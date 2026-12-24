@@ -8,7 +8,7 @@
 	/** How the centre action sits in the bar (`data-action-look`). */
 	export type BottomNavActionVariant = "raised" | "seated" | "tint";
 	/** What the centre action shows: its icon in a circle, or icon and word in a pill. */
-	export type BottomNavActionForm = "icon" | "label";
+	export type BottomNavActionContent = "icon" | "label";
 	/** How the cells share the bar. */
 	export type BottomNavCells = "fit" | "equal";
 
@@ -21,10 +21,10 @@
 		url?: URL;
 		/** How the current cell is marked: `tint` (default) a soft brand surface behind the icon, `ink` a neutral surface with a coloured icon, `bar` a short line on the bar's top edge. */
 		navMark?: NavMark;
-		/** How the centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. Beside a bar the page pins for its own action, every look wears the tint. */
+		/** How the centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. Beside a bar the page pins for its own action, every look wears the tint. With `actionContent="label"` the default is `seated`. */
 		actionLook?: BottomNavActionVariant;
-		/** What the centre action shows: `icon` (default) a circle with the icon alone, `label` a 44 px pill with icon and word, for an area with two places whose one task has to be read. Its word is the button's own text. `raised` has no such form and is drawn `seated`. */
-		actionForm?: BottomNavActionForm;
+		/** What the centre action shows: `icon` (default) a circle with the icon alone, `label` a 44 px pill with icon and word, for an area with two places whose one task has to be read. Its word is the button's own text. `raised` has no such form and is drawn `seated`. Beside more than two cells the icon stands alone, and the word stays the button's name. */
+		actionContent?: BottomNavActionContent;
 		/** How the cells share the bar: `fit` (default) equal cells, until a word needs more and takes it from the shorter ones beside it, `equal` always equal, a long word is cut. */
 		cells?: BottomNavCells;
 		/** Something outside the bar (a workspace switcher, footer content, an account) needs the More button. */
@@ -86,8 +86,8 @@
 		bottomItems,
 		url,
 		navMark = "tint",
-		actionLook = "tint",
-		actionForm = "icon",
+		actionLook,
+		actionContent = "icon",
 		cells = "fit",
 		hasExtra = false,
 		onMore,
@@ -115,7 +115,9 @@
 	const columns = $derived(
 		!action ? "minmax(0, 1fr)" : split.start.length > 0 ? "minmax(0, 1fr) auto minmax(0, 1fr)" : "auto",
 	);
-	const look = $derived(actionForm === "label" && actionLook === "raised" ? "seated" : actionLook);
+	/** The word needs the room of the cells beside it: more than one on a side leave none. */
+	const content = $derived(actionContent === "label" && split.start.length <= 1 && split.end.length <= 1 ? "label" : "icon");
+	const look = $derived(content === "icon" ? (actionLook ?? "tint") : actionLook === "tint" ? "tint" : "seated");
 	/** The id of the cell that looks current; `"more"` for the More button. */
 	const currentKey = $derived(split.moreCurrent && split.more ? "more" : split.currentCellId);
 
@@ -188,7 +190,7 @@
 
 	$effect(() => {
 		const row = rowEl;
-		void [split, currentKey, look, actionForm];
+		void [split, currentKey, look, content];
 		if (!row) return;
 		const fit = cells === "fit";
 		if (fit) settle(row);
@@ -298,7 +300,8 @@
 	data-nav-mark={navMark}
 	data-has-action={action ? "" : undefined}
 	data-action-look={action ? look : undefined}
-	data-action-form={action ? actionForm : undefined}
+	data-action-content={action ? content : undefined}
+	data-action-word={action && actionContent !== content ? "hidden" : undefined}
 	data-cells={cells}
 	data-indicator={indicatorAt === null ? undefined : "live"}
 	aria-label={label}
@@ -633,16 +636,16 @@
 		[data-slot="bottom-nav-row"][data-squeeze] {
 			padding-inline: 0.125rem;
 		}
-		[data-action-form="icon"][data-action-look="tint"] [data-squeeze] > [data-slot="bottom-nav-action"],
-		[data-action-form="icon"][data-action-look="seated"] [data-squeeze] > [data-slot="bottom-nav-action"] {
+		[data-action-content="icon"][data-action-look="tint"] [data-squeeze] > [data-slot="bottom-nav-action"],
+		[data-action-content="icon"][data-action-look="seated"] [data-squeeze] > [data-slot="bottom-nav-action"] {
 			--_action-size: var(--au-bottom-nav-action-size, var(--au-hit-min));
 			inline-size: calc(var(--_action-size) + 0.25rem);
 		}
 		/* As narrow as a finger the seated pill is a circle. */
-		[data-action-form="icon"][data-action-look="seated"] [data-squeeze] > [data-slot="bottom-nav-action"] {
+		[data-action-content="icon"][data-action-look="seated"] [data-squeeze] > [data-slot="bottom-nav-action"] {
 			--_action-block: var(--_action-size);
 		}
-		[data-action-form="icon"][data-action-look="tint"] > [data-squeeze] {
+		[data-action-content="icon"][data-action-look="tint"] > [data-squeeze] {
 			--_under: 0.375rem;
 		}
 		[data-action-look="raised"] > [data-squeeze] {
@@ -817,7 +820,7 @@
 			stroke-width: var(--_action-stroke) !important;
 		}
 		/* ── The labelled action: icon and word in a pill as high as a finger, in the middle of the row ── */
-		[data-action-form="label"] [data-slot="bottom-nav-action"] {
+		[data-action-content="label"] [data-slot="bottom-nav-action"] {
 			--_action-block: var(--au-hit-min) !important;
 			--_action-label: 0rem !important;
 			--_action-above: calc((var(--_action-block) - max(var(--_height), 56px)) / 2) !important;
@@ -827,7 +830,7 @@
 			max-inline-size: 45cqi;
 			padding-inline: 0.25rem;
 		}
-		[data-action-form="label"] [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+		[data-action-content="label"] [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
@@ -841,21 +844,20 @@
 			font-weight: 600;
 			white-space: nowrap;
 		}
-		[data-action-form="label"] [data-squeeze] > [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+		[data-action-content="label"] [data-squeeze] > [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
 			padding-inline: 0.75rem !important;
 		}
+		/* The word leaves with those of the cells, and stays the button's name. */
 		@container bottom-nav (inline-size < 19rem) {
-			[data-action-form="label"] [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
-				padding-inline: 0.75rem !important;
-			}
-		}
-		/* A phone at 200 %: the word leaves too, and stays the button's name. */
-		@container bottom-nav (inline-size < 15rem) {
-			[data-action-form="label"] [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+			[data-action-content="label"] [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
 				gap: 0 !important;
 				padding-inline: 0 !important;
 				font-size: 0 !important;
 			}
+		}
+		[data-action-word="hidden"] [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+			gap: 0 !important;
+			font-size: 0 !important;
 		}
 		@media (prefers-reduced-motion: no-preference) {
 			/* What opens from the button is placed against it, so a popup's trigger holds still. */

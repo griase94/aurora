@@ -1,6 +1,6 @@
 export {
   default as BottomNav,
-  type BottomNavActionForm,
+  type BottomNavActionContent,
   type BottomNavActionVariant,
   type BottomNavCells,
   type BottomNavProps,

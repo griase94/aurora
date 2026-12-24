@@ -501,7 +501,7 @@ describe("AppShell in the browser", () => {
     expect(document.activeElement?.getAttribute("href")).toBe("/schedule");
   });
 
-  it("the system's Back closes the open drawer, and closeNavOnBack={false} leaves it to the page", async () => {
+  it("the system's Back closes the open drawer, and navCloseOnBack={false} leaves it to the page", async () => {
     const live: Array<{ onclose: (() => void) | null; destroy(): void }> = [];
     vi.stubGlobal(
       "CloseWatcher",
@@ -526,11 +526,27 @@ describe("AppShell in the browser", () => {
     expect(shell().dataset.drawer).toBe("closed");
     unmount();
     live.length = 0;
-    render(Host, { props: { items: ITEMS, url: at("/"), navOpen: true, closeNavOnBack: false } });
+    render(Host, { props: { items: ITEMS, url: at("/"), navOpen: true, navCloseOnBack: false } });
     await tick();
     expect(shell().dataset.drawer).toBe("open");
     expect(live).toHaveLength(0);
     vi.unstubAllGlobals();
+  });
+
+  it("tells the app once which groups the person opened, and hands it the main element", async () => {
+    shellWidth = 1280;
+    const onOpenGroupsChange = vi.fn();
+    const onMain = vi.fn();
+    render(Host, { props: { items: ITEMS, url: at("/"), onOpenGroupsChange, mainId: "content", onMain } });
+    await tick();
+    expect((onMain.mock.lastCall![0] as HTMLElement).id).toBe("content");
+    expect(document.querySelector('[data-slot="app-shell-skip-link"]:not([data-target="nav"])')!.getAttribute("href")).toBe("#content");
+    const toggle = panelOf().querySelector<HTMLButtonElement>('button[aria-expanded="false"]')!;
+    toggle.click();
+    flushSync();
+    expect(onOpenGroupsChange).toHaveBeenCalledTimes(1);
+    expect(onOpenGroupsChange.mock.calls[0]![0]).toHaveLength(1);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("keeps the drawer for a link opened elsewhere and for a press something inside has used", async () => {

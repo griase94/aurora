@@ -526,9 +526,9 @@ test("a soft hyphen is where a rail label breaks, and the link is named without 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(storyUrl(LONG), { waitUntil: "load" });
   const link = page.locator(
-    '[data-rail-badge="count"] [href="/telecommunications"]',
+    '[data-rail-badge="count"] [href="/communications"]',
   );
-  await expect(link).toHaveAccessibleName("Telecommunications");
+  await expect(link).toHaveAccessibleName("Communications");
   expect(
     await link
       .locator('[data-slot="side-nav-label"]')

@@ -59,10 +59,12 @@ an item a `shortLabel`. `cells="equal"` keeps every cell equal and cuts at once.
 ### The action with its word
 
 For an area with two places and one task, used a few times a year, write the word
-beside the plus: `actionForm="label"`, and a Button with its text in the `action`
-snippet. It is a pill 44 px high, at most 45 % of the bar. `navMark="ink"` with
-`actionLook="seated"` leaves the action as the one filled thing. On a phone at
-200 % the word leaves and stays the button's name.
+beside the plus: `actionContent="label"`, and a Button with its text in the `action`
+snippet. It is a pill 44 px high, at most 45 % of the bar. It wears
+the primary button's light (`actionLook="seated"`) unless you name another look;
+`navMark="ink"` leaves it as the one filled thing. Under 19rem the word leaves
+with those of the cells, and beside more than two cells the icon stands alone;
+the word stays the button's name.
 
 <Canvas of={Stories.LabelledAction} sourceState="none" withToolbar={false} />
 

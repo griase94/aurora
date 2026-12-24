@@ -549,4 +549,18 @@ test("the action with its word: 44 px high, in the middle, at most 45 % of the b
       .locator('[data-bar-frame="word-195"]')
       .getByRole("button", { name: "Submit" }),
   ).toBeVisible();
+  // Under 19rem the words of the cells leave, and the action's with them.
+  const narrow = await wordsOf(page, "word-280");
+  expect(narrow.action!.width).toBeCloseTo(44, 0);
+  // Beside four cells it is the round icon, in the middle, and still named.
+  const full = await wordsOf(page, "word-full");
+  expect(full.action!.width).toBeCloseTo(full.action!.height, 0);
+  expect(
+    Math.abs(full.action!.centre - (full.bar.left + full.bar.right) / 2),
+  ).toBeLessThanOrEqual(0.5);
+  await expect(
+    page
+      .locator('[data-bar-frame="word-full"]')
+      .getByRole("button", { name: "Submit" }),
+  ).toBeVisible();
 });

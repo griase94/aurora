@@ -138,9 +138,9 @@ export const LONG_WORD_NAV: NavItem[] = [
     badgeLabel: "3 to look at",
   },
   {
-    id: "telecom",
-    label: "Telecommuni\u00ADcations",
-    href: "/telecommunications",
+    id: "communications",
+    label: "Communi\u00ADcations",
+    href: "/communications",
     icon: ChartColumn,
   },
   ...FOOTER,

@@ -3,7 +3,7 @@
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
 	import type { NavItem, NavItemState, NavMark, NavMode, NavSubitemHeight, ShellSlotLayout } from "../../../nav/index.js";
-	import type { BottomNavActionForm, BottomNavActionVariant, BottomNavCells } from "../bottom-nav/index.js";
+	import type { BottomNavActionContent, BottomNavActionVariant, BottomNavCells } from "../bottom-nav/index.js";
 	import type { SideNavRailBadge } from "../side-nav/index.js";
 	import type { PageAnchor } from "../_shared/page-anchor.js";
 	import type { AppShellMessages } from "./messages.js";
@@ -55,7 +55,7 @@
 		/** Called with the new value when the drawer opens or closes. */
 		onNavOpenChange?: (open: boolean) => void;
 		/** The system's Back closes the open drawer instead of leaving the page, where the browser has a CloseWatcher (Chromium, so Android). Default `true`. Read once. */
-		closeNavOnBack?: boolean;
+		navCloseOnBack?: boolean;
 		/** A navigation is in flight: after a short delay a thin line under the top bar and `aria-busy` on main. */
 		pending?: boolean;
 		/** `document` (default) scrolls the page; `main` makes main the scroll container, with the bottom bar in flow under it. */
@@ -78,10 +78,10 @@
 		subitemHeight?: NavSubitemHeight | (string & {});
 		/** How the bars meet the page: `sheet` (default) the page is a raised sheet on the app's ground, `tone` a frame around a slightly tinted page, `blend` they are the page's own edge. Below a 40rem shell `sheet` is `blend`. */
 		frame?: AppShellFrame;
-		/** How the bottom bar's centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. While the page has a primary button or pins an action of its own, every look wears the tint. */
+		/** How the bottom bar's centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. While the page has a primary button or pins an action of its own, every look wears the tint. With `actionContent="label"` the default is `seated`. */
 		actionLook?: BottomNavActionVariant;
-		/** What the bottom bar's centre action shows: `icon` (default) a circle with the icon alone, `label` a 44 px pill with icon and word, for an area with two places. */
-		actionForm?: BottomNavActionForm;
+		/** What the bottom bar's centre action shows: `icon` (default) a circle with the icon alone, `label` a 44 px pill with icon and word, for an area with two places; beside more cells the icon stands alone. */
+		actionContent?: BottomNavActionContent;
 		/** How the cells of the bottom bar share it: `fit` (default) equal, until a word needs more, or `equal`, a long word is cut. */
 		bottomCells?: BottomNavCells;
 		/** The id of the main landmark, for links and tests of the app's own. Default: a generated one. */
@@ -186,7 +186,7 @@
 		onSidebarCollapsedChange,
 		navOpen = $bindable(false),
 		onNavOpenChange,
-		closeNavOnBack = true,
+		navCloseOnBack = true,
 		pending = false,
 		scroll = "document",
 		pageAnchor,
@@ -198,8 +198,8 @@
 		navMark = "tint",
 		subitemHeight = "compact",
 		frame = "sheet",
-		actionLook = "tint",
-		actionForm = "icon",
+		actionLook,
+		actionContent = "icon",
 		bottomCells = "fit",
 		mainId: mainIdProp,
 		mainRef: mainEl = $bindable(null),
@@ -355,7 +355,7 @@
 	const back = createOverlayBack({
 		router: aurora.router,
 		// Read once: Back is armed per surface, not per render.
-		closeOnBack: untrack(() => closeNavOnBack),
+		closeOnBack: untrack(() => navCloseOnBack),
 		onDismiss: () => {
 			setNavOpen(false);
 			// A binding that refuses keeps the drawer open, and Back armed.
@@ -605,6 +605,7 @@
 		// The centre action comes and goes with its snippet, and stands higher or lower with its look: measure again then.
 		void action;
 		void actionLook;
+		void actionContent;
 		void frame;
 		const ro = new ResizeObserver(measure);
 		for (const el of [root, bannerEl, topEl, barEl, panel, scroller]) if (el) ro.observe(el);
@@ -943,7 +944,7 @@
 					url={page}
 					{navMark}
 					{actionLook}
-					{actionForm}
+					{actionContent}
 					cells={bottomCells}
 					hasExtra={!!navFoot || !!workspace}
 					moreOpen={drawerOpen}

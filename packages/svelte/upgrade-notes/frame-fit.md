@@ -3,7 +3,7 @@
 - `BottomNav`: a word that needs more than an equal cell takes the room from the shorter ones on its
   side, instead of being cut. Where every word fits nothing changes. `cells="equal"` (`bottomCells`
   on `AppShell`) keeps equal cells.
-- `BottomNav`: `actionForm="label"` draws the centre action as a pill with icon and word, for an area
+- `BottomNav`: `actionContent="label"` draws the centre action as a pill with icon and word, for an area
   with two places.
 - `SideNav`: `railBadge="count"` (on `AppShell` too) writes an item's count on the rail's icon, as the
   bottom bar does. The default stays the dot.

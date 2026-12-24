@@ -89,11 +89,19 @@ describe("BottomNav on the server", () => {
   });
 
   it("gives the action a form with its word, and draws raised as seated there", () => {
-    expect(html({ url: at("/"), action })).toMatch(/<nav[^>]*data-action-form="icon"/);
-    const out = html({ url: at("/"), action, actionForm: "label", actionLook: "raised" });
-    expect(out).toMatch(/<nav[^>]*data-action-look="seated"/);
-    expect(out).toMatch(/<nav[^>]*data-action-form="label"/);
-    expect(html({ url: at("/"), actionForm: "label" })).not.toContain("data-action-form");
+    expect(html({ url: at("/"), action })).toMatch(/<nav[^>]*data-action-content="icon"/);
+    const items = ITEMS.filter((it) => it.id === "home" || it.id === "schedule");
+    const two = { url: at("/"), items, bottomItems: ["home", "schedule"], action, actionContent: "label" };
+    for (const actionLook of [undefined, "raised", "seated"]) {
+      const out = html({ ...two, actionLook });
+      expect(out).toMatch(/<nav[^>]*data-action-look="seated"/);
+      expect(out).toMatch(/<nav[^>]*data-action-content="label"/);
+    }
+    expect(html({ ...two, actionLook: "tint" })).toMatch(/<nav[^>]*data-action-look="tint"/);
+    // Beside more cells there is no room for the word: the icon alone, as without the prop.
+    const full = html({ url: at("/"), action, actionContent: "label" });
+    expect(full).toMatch(/<nav[^>]*data-action-look="tint" data-action-content="icon" data-action-word="hidden"/);
+    expect(html({ url: at("/"), actionContent: "label" })).not.toContain("data-action-content");
   });
 
   it("two places beside an action stand on its two sides, without a More", () => {

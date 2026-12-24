@@ -145,7 +145,7 @@
 			onclick={follow(key)}
 			navMark={opts.navMark}
 			actionLook={opts.actionLook}
-			actionForm={opts.labelled ? "label" : undefined}
+			actionContent={opts.labelled ? "label" : undefined}
 			cells={opts.cells}
 			action={opts.withAction === false ? undefined : opts.labelled ? submit : newJob}
 		/>
@@ -270,12 +270,11 @@
 	{#snippet template()}
 		<!-- Two places and one task, for people who come twice a year: the word beside the plus. -->
 		<div class="flex flex-wrap items-start gap-6">
-			{#each [320, 390, 600, 195] as width (width)}
-				{@render figure(`actionForm="label" at ${width} px`, `word-${width}`, "/", width, {
+			{#each [320, 390, 600, 280, 195] as width (width)}
+				{@render figure(`actionContent="label" at ${width} px`, `word-${width}`, "/", width, {
 					items: PORTAL_NAV,
 					bottom: ["overview", "expenses"],
 					navMark: "ink",
-					actionLook: "seated",
 					labelled: true,
 				})}
 			{/each}
@@ -283,8 +282,10 @@
 				items: PORTAL_NAV,
 				bottom: ["overview", "expenses"],
 				navMark: "ink",
+				actionLook: "tint",
 				labelled: true,
 			})}
+			{@render figure("Beside four cells the icon stands alone", "word-full", "/jobs", 390, { labelled: true })}
 		</div>
 	{/snippet}
 </Story>
