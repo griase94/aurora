@@ -300,7 +300,8 @@
 			const r = el.getBoundingClientRect();
 			const d = box.getBoundingClientRect();
 			const rtl = getComputedStyle(el).direction === 'rtl';
-			colStart = Math.round(rtl ? d.right - r.right : r.left - d.left);
+			// The card stands inside the line a sheet's dock draws round itself, the same on both sides.
+			colStart = Math.round((rtl ? d.right - r.right : r.left - d.left) - box.clientLeft);
 			colSize = Math.round(r.width);
 		};
 		read();

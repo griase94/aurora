@@ -225,7 +225,9 @@
 			font-size: var(--_name);
 			font-weight: 600;
 			line-height: 1.2;
-			overflow-wrap: anywhere;
+			/* It wraps between words only: a word longer than the slot ends in dots, never in the middle of itself. */
+			overflow: hidden;
+			text-overflow: ellipsis;
 		}
 		/* auto: the wordmark, and the mark when the slot is narrow. */
 		.brand-mark[data-variant="auto"] {

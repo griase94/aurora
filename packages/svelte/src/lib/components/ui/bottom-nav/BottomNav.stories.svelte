@@ -33,7 +33,7 @@
 		],
 		canon: [
 			{ size: "bar", classes: "--au-bottom-nav-height (3.5rem) plus the bottom safe area; cells at least 48 px wide and 56 px tall", guard: "bottom-nav.spec.ts" },
-			{ size: "action", classes: "actionLook raised (default): 3.5rem, 20 px above the bar; seated: 3.5rem by 2.5rem, inside it; tint: 3.25rem, 16 px above. Centred in its own column", guard: "bottom-nav.spec.ts" },
+			{ size: "action", classes: "actionLook tint (default): 3.25rem, its icon on the line of the others; raised: 3.5rem, 20 px above the bar; seated: 3.5rem by 2.5rem, inside it. Centred in its own column", guard: "bottom-nav.spec.ts" },
 		],
 		tokens: [
 			"--au-bottom-nav-height",
@@ -74,7 +74,7 @@
 	};
 	const LONG_NAV = FIELD_NAV.map((it) => (LONG[it.id] ? { ...it, label: LONG[it.id]!.label } : it));
 	const SHORT_NAV = FIELD_NAV.map((it) => ({ ...it, ...LONG[it.id] }));
-	const ACTION_LOOKS = ["raised", "seated", "tint"] as const;
+	const ACTION_LOOKS = ["tint", "raised", "seated"] as const;
 	/** A form of your own: the hooks win over every look. */
 	const CUSTOM_ACTION =
 		"--au-bottom-nav-action-size: 2.75rem; --au-bottom-nav-action-lift: 0px; --au-bottom-nav-action-radius: var(--au-radius-control); --au-bottom-nav-action-fill: var(--au-ink-1); --au-bottom-nav-action-ink: var(--au-surface); --au-bottom-nav-action-elevation: none";
@@ -88,7 +88,7 @@
 			actionLook: { control: "inline-radio", options: ACTION_LOOKS },
 			navMark: { control: "inline-radio", options: NAV_MARKS },
 		} as never,
-		args: { items: FIELD_NAV, bottomItems: BOTTOM, actionLook: "raised", navMark: "tint" } as never,
+		args: { items: FIELD_NAV, bottomItems: BOTTOM, actionLook: "tint", navMark: "tint" } as never,
 	});
 </script>
 

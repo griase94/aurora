@@ -205,16 +205,17 @@
 		desktop: { control: "inline-radio", options: ["inset", "hidden", "static"] },
 		staticFrom: { control: "inline-radio", options: ["md", "45rem", "60rem", "64rem"], if: { arg: "desktop", eq: "static" } },
 		navigation: { control: "inline-radio", options: ["auto", "sidebar", "top"] },
+		scroll: { control: "inline-radio", options: ["document", "main"] },
 		sidebarFrom: { control: "inline-radio", options: ["lg", "xl"] },
 		collapsed: { control: "boolean" },
 		gutter: { control: "inline-radio", options: ["page", "fixed"] },
 	} as never}
-	args={{ desktop: "inset", staticFrom: "md", navigation: "auto", sidebarFrom: "xl", collapsed: false, gutter: "page" } as never}
+	args={{ desktop: "inset", staticFrom: "md", navigation: "auto", scroll: "document", sidebarFrom: "xl", collapsed: false, gutter: "page" } as never}
 >
 	{#snippet template(args)}
 		{@const a = args as Record<string, unknown>}
 		<AuroraRoot brand={FIELD_BRAND} locale="en" currency="EUR">
-			<AppShell items={a.navigation === "top" ? TOP_NAV : FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={fieldUrl("/jobs/open")} navigation={a.navigation as never} sidebarFrom={a.sidebarFrom as string} sidebarCollapsed={a.collapsed as boolean}>
+			<AppShell items={a.navigation === "top" ? TOP_NAV : FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={fieldUrl("/jobs/open")} navigation={a.navigation as never} scroll={a.scroll as never} sidebarFrom={a.sidebarFrom as string} sidebarCollapsed={a.collapsed as boolean}>
 				<PageShell>
 					<h1 class="text-xl font-semibold text-(--au-ink-1)">Boiler service, unit 4</h1>
 					<div data-testid="shell-content" class="mt-4 flex flex-col gap-3">
