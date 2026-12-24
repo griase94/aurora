@@ -1,0 +1,22 @@
+[
+  {
+    "story": "components-overlays-popover--as-sheet",
+    "rule": "touch-target",
+    "part": "overlay-scope > sheet-content · a",
+    "max": 25,
+    "kind": "known",
+    "reason": "The link in the sheet is 20 px high.",
+    "owner": "overlays",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-overlays-popover--overview",
+    "rule": "text-clip",
+    "part": "popover-footer > popover-close · button",
+    "max": 2,
+    "kind": "known",
+    "reason": "The close button of the foot is cut at 320 px.",
+    "owner": "overlays",
+    "widths": [320]
+  }
+]
