@@ -1220,9 +1220,9 @@
 					<div
 						data-slot="toolbar-row-find"
 						class={[
-							'contents md:flex md:min-w-0 md:items-center md:gap-2',
+							'flex min-w-0 items-center gap-2 max-md:contents',
 							// The cap (a field of 20rem) holds on wide screens, where both groups share the line.
-							search && (view ? 'md:grow 2xl:max-w-[26.5rem]' : 'md:grow 2xl:max-w-80')
+							search && (view ? 'grow 2xl:max-w-[26.5rem]' : 'grow 2xl:max-w-80')
 						]}
 					>
 					{#if view}
@@ -1272,7 +1272,7 @@
 					{#if search}
 						<!-- The search is row 1's SHOCK ABSORBER: it takes
 						     what is free and gives way to the stated floor under
-						     pressure, 200px from md and 224 from xl. On a shared line
+						     pressure, 200px. On a shared line
 						     it takes only a fifth of the spare room (the second group
 						     grows four times as fast): with all of it the lens stood
 						     at the far right of the row, where it read as a second
@@ -1287,7 +1287,7 @@
 						     clientWidth` check, because an overflow that is VISIBLE
 						     does not scroll. -->
 						<div
-							class="max-md:hidden w-50 min-w-50 grow xl:w-56 xl:min-w-56"
+							class="max-md:hidden w-50 min-w-50 grow"
 						>
 							<input
 								type="search"
@@ -1316,7 +1316,7 @@
 					{/if}
 					<div
 						data-slot="toolbar-row-narrow"
-						class="contents md:flex md:min-w-0 md:grow-4 md:flex-wrap md:items-center md:gap-2"
+						class="flex min-w-0 grow-4 flex-wrap items-center gap-2 max-md:contents"
 					>
 					{#if lens && lensFrom === 'row'}
 						<!-- `max-w-full` on the lens from md: a call site's chip row
