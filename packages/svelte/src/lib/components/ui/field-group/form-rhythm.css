@@ -25,6 +25,12 @@
 }
 
 @layer aurora.components {
+  /* A field gives way to its column in a grid and never widens it. Here, not
+     as a utility, so that every width class of a caller wins. */
+  [data-slot="field-group"] {
+    min-inline-size: 0;
+  }
+
   /* A named rhythm sets the same token, so the nearest scope wins. The second
      selector is the app's rhythm as a Fieldset knows it from the context, for
      one that does not inherit it: in a popover it stands outside the element

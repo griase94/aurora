@@ -848,6 +848,8 @@
 							// An Ort that started empty had its town from the data: ask again, as at load.
 							const code = field?.getRaw() ?? '';
 							if (gone || !back || initialCity?.trim() || !isFullPostcode(code, country)) return;
+							// Unless the postcode going back has asked already.
+							if (resolving && lookingFor === `${country}:${code}`) return;
 							startLookup(code);
 							show();
 						});

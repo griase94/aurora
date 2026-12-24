@@ -24,6 +24,8 @@
 - A `Field.Root` beside a taller one in a grid row keeps its control under its label. The free height went between
   them, so two controls of a row stood at different heights and a `Select` lost its chevron from its middle. Remove an
   `items-start` that was there for this. Find: `grep -rnE "items-start" src | grep -i grid`.
+  A `Field.Root` with a height of its own holds its content at the top too: `class="content-center"` centres it, and
+  `class="grid-rows-[auto_1fr]"` lets the control fill the height.
 - Check: a form that is submitted with `use:enhance` and stays open, once after a successful submit.
 
 ```json aurora-entry

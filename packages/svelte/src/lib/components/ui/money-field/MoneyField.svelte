@@ -841,9 +841,10 @@
 					form,
 					() => ({ cents, text }),
 					(before) => {
-						if (!gone) return;
-						if (cents === before.cents) cents = start.cents;
-						if (text === before.text) text = start.text;
+						// Both or neither: they are one amount, and the page may have written one of them.
+						if (!gone || cents !== before.cents || text !== before.text) return;
+						cents = start.cents;
+						text = start.text;
 					}
 				)
 			: () => {};
