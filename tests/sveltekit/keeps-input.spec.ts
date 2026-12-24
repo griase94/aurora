@@ -76,6 +76,32 @@ function everyWay(touch: boolean) {
 test.describe("with a mouse", () => {
   everyWay(false);
 
+  for (const way of ["Esc", "Back"]) {
+    test(`${way} on the question goes back to the form`, async ({ page }) => {
+      await openDialog(page);
+      await title(page).fill("Bread");
+      await page.keyboard.press("Escape");
+      await expect(question(page)).toBeVisible();
+      await WAYS[way]?.(page, false);
+      await expect(question(page)).toBeHidden();
+      await expect(title(page)).toHaveValue("Bread");
+      await expect(title(page)).toBeFocused();
+      await stays(page);
+    });
+  }
+
+  test("data loaded anew under the open dialog leaves what was typed", async ({
+    page,
+  }) => {
+    await openDialog(page);
+    await title(page).fill("Bread");
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await page.locator("#entry-date").focus();
+    await expect(title(page)).toHaveValue("Bread");
+    await page.keyboard.press("Escape");
+    await expect(question(page)).toBeVisible();
+  });
+
   test("a half-typed date counts as typed", async ({ page }) => {
     await openDialog(page);
     await page.locator("#entry-date").pressSequentially("12");
@@ -88,9 +114,13 @@ test.describe("with a mouse", () => {
   }) => {
     await openDialog(page);
     await title(page).fill("Bread");
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.locator("#entry-date").fill("15.03.2026");
+    // The second click of a double click meets a dialog on its way out.
+    await page.getByRole("button", { name: "Save" }).dblclick();
     await expect(title(page)).toBeHidden();
+    await expect(question(page)).toBeHidden();
     await expect(page.locator('[data-keeps="saved"]')).toHaveText("Bread");
+    await expect(page.locator('[data-keeps="saves"]')).toHaveText("1");
 
     await opener(page).click();
     await expect(title(page)).toHaveValue("Bread");
@@ -101,7 +131,20 @@ test.describe("with a mouse", () => {
     await expect(page.locator('[data-keeps="page"]')).toHaveText("1");
   });
 
-  test("closing the tab makes the browser ask, only with something typed", async ({
+  test("closing the tab with nothing typed asks nothing", async ({ page }) => {
+    await openDialog(page);
+    const asked: string[] = [];
+    page.on("dialog", (prompt) => {
+      asked.push(prompt.type());
+      void prompt.accept();
+    });
+    const closed = page.waitForEvent("close");
+    await page.close({ runBeforeUnload: true });
+    await closed;
+    expect(asked).toEqual([]);
+  });
+
+  test("closing the tab with something typed makes the browser ask", async ({
     page,
   }) => {
     await openDialog(page);

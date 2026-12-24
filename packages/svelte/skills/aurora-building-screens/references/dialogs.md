@@ -65,44 +65,50 @@ way of closing ends in your setter.
   let asking = $state(false);
   let lastField: HTMLElement | null = null;
 
-  // Every opening starts from the entry as it is now.
+  // Every opening starts from the entry as it is now. The derived value keeps
+  // a new `entry` from starting over while the dialog is open.
+  const shown = $derived(open);
   $effect.pre(() => {
-    if (!open) return;
+    if (!shown) return;
     untrack(() => {
-      draft = { ...entry };
+      draft = $state.snapshot(entry);
       start = JSON.stringify(draft);
     });
   });
 
-  // A half-typed date or time leaves its value empty: only the field itself knows.
+  // A half-typed date or time leaves its value empty: only the field itself
+  // knows. An empty required field reports an error too, but nobody typed.
   const halfTyped = (el: Element) =>
-    el instanceof HTMLInputElement && (el.validity.badInput || el.validity.customError);
+    el instanceof HTMLInputElement &&
+    (el.validity.badInput || (el.validity.customError && el.value !== ""));
   const changed = () =>
     JSON.stringify(draft) !== start || [...(form?.elements ?? [])].some(halfTyped);
 
   // Every way to close ends here.
   function setOpen(next: boolean) {
-    if (!next && changed()) asking = true;
-    else open = next;
+    if (next || !open || !changed()) open = next;
+    else {
+      // The question gives the focus back to where it finds it: to the field,
+      // not to the button that was pressed.
+      lastField?.focus();
+      asking = true;
+    }
   }
-  // Back closes the dialog, not the page under it. On a reload the browser asks.
-  beforeNavigate(({ cancel, willUnload }) => {
-    if (!open || (willUnload && !changed())) return;
+  // Back closes what is on top, not the page under it. On a reload the browser asks.
+  beforeNavigate(({ cancel, type }) => {
+    if (!open || (type === "leave" && !changed())) return;
     cancel();
-    if (!willUnload) setOpen(false);
+    if (type === "leave") return;
+    if (asking) asking = false;
+    else setOpen(false);
   });
   // The question closes first: closed together, neither gives the focus back.
   const discard = () => void tick().then(() => (open = false));
-  // "Keep editing" goes on in the field, not on the button that was pressed.
-  function backToField(event: Event) {
-    if (!lastField) return;
-    event.preventDefault();
-    lastField.focus();
-  }
 
   function save(event: SubmitEvent) {
     event.preventDefault();
-    onsave({ ...draft });
+    if (!open) return; // a second click while the dialog leaves
+    onsave($state.snapshot(draft));
     open = false; // past setOpen: what is saved is not lost
   }
 </script>
@@ -110,6 +116,7 @@ way of closing ends in your setter.
 <Dialog.Root bind:open={() => open, setOpen}>
   <Dialog.Content dragToDismiss={false}>
     <Dialog.Header><Dialog.Title>Entry</Dialog.Title></Dialog.Header>
+    <!-- A press outside takes the focus away before the question opens. -->
     <form
       id="entry-form"
       bind:this={form}
@@ -120,8 +127,8 @@ way of closing ends in your setter.
         <FieldGroup label="Title" for="entry-title">
           <Input id="entry-title" bind:value={draft.title} />
         </FieldGroup>
-        <FieldGroup label="Date" for="entry-date">
-          <DateField id="entry-date" bind:value={draft.date} />
+        <FieldGroup label="Date" for="entry-date" required>
+          <DateField id="entry-date" required bind:value={draft.date} />
         </FieldGroup>
       </Dialog.Body>
     </form>
@@ -136,12 +143,14 @@ way of closing ends in your setter.
       confirmLabel="Discard"
       messages={{ cancel: "Keep editing" }}
       onConfirm={discard}
-      contentProps={{ onCloseAutoFocus: backToField }}
+      contentProps={{ returnFocus: () => lastField }}
     />
   </Dialog.Content>
 </Dialog.Root>
 ```
 
+- `onsave` keeps the entry at once here. For a request, await it with `pending` on
+  `Dialog.Content` and set `open = false` only when it succeeded: a failed save keeps the input.
 - Set `open = false` before a `goto` or a redirect of your own: while the dialog is open,
   `beforeNavigate` holds every navigation back.
 - Test each way of closing with something typed: Esc, the close button, a press outside, Cancel,
