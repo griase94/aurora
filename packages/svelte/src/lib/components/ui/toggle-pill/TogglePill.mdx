@@ -24,7 +24,7 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 Two layers, and that they are **different sizes** is the anatomy: `PILL_HULL`
 is the invisible 44/40 hit area (40 only under a fine pointer, so a
 tablet's finger keeps 44), `PILL_CAP` the visible 34/30 capsule inside it
-(`ui/pill-class.ts:50-79`, `PILL_HULL` and `PILL_CAP`).
+(`ui/pill-class.ts:52-81`, `PILL_HULL` and `PILL_CAP`).
 
 The reason is written in `ui/pill-class.ts:22-26`: the row stands next to 40 px
 toolbar controls, and a pill that matched them edge to edge would read as a
@@ -33,7 +33,7 @@ toolbar controls, and a pill that matched them edge to edge would read as a
 
 And the edge is a `box-shadow`, never a `border`: a border vanishes in the
 active branch and takes 2 px of box width with it, which made the row visibly
-shift on selection (`ui/pill-class.ts:40-42`).
+shift on selection (`ui/pill-class.ts:42-44`).
 
 There is no anatomy overlay. The component emits no `data-slot`, and the Handbuch
 never adds an attribute to a component for its own benefit; the anatomy belongs
@@ -101,7 +101,7 @@ pinned in `pill-class.test.ts`.
 Leaving the attribute out turns a toggle into an ordinary button, and the
 screen reader then no longer says whether the filter applies.
 
-**Sets** `aria-disabled` instead of `disabled` (`FilterChipToggle.svelte:9-14, 80`).
+**Sets** `aria-disabled` instead of `disabled` (`FilterChipToggle.svelte:9-14, 81`).
 That is a deliberate decision: the control keeps its place in the tab order, a
 screen reader can announce it, and the **click handler** is what refuses
 (`FilterChipToggle.svelte:82-85`). A `disabled` button drops out, and a user who never
@@ -109,7 +109,7 @@ gets there never learns why nothing happens.
 
 **The focus ring hangs on the capsule, not on the hull** — through
 `group-focus-visible/chip`. A ring around the invisible 44 px hull would float
-as a second, ghostly pill around the first (`ui/pill-class.ts:45-49`).
+as a second, ghostly pill around the first (`ui/pill-class.ts:47-51`).
 
 Contrast: the label identifies (`--ink-700` on `--card`, 12.2:1), the active
 state is the brand fill. The hairline is therefore ornament — but not free to
