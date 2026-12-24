@@ -10,8 +10,7 @@
   share less than 25rem (a list of about 27.5rem), and beside them in a wider list, where a long
   one wraps. A `Tooltip` that is `open` from the start shows. A press on a field while a
   `Toggletip` is open leaves focus in that field.
-- Find: `grep -rnE "requireTyped|typedConfirm|<Callout[^>]* compact|<Popover.Content|<Skeleton"
-src`.
+- Find: `grep -rnE "requireTyped|<Callout[^>]* compact|<Popover.Content|<Skeleton" src`.
 - Decide: a loose Popover that draws something outside its own edge gets
   `class="overflow-visible"`. A Skeleton in a flex row that shall not fill it gets a width class
   (`w-24`), or its neighbours get `shrink-0`. A width or a `max-h-*` class you added against one
