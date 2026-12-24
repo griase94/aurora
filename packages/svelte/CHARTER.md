@@ -1933,15 +1933,20 @@ or below a floating bar. Chrome that stays put while content scrolls under
 it (a bottom action bar, the selection dock, a stuck list head, column head
 or table head) is opaque: its fill is a surface token
 (`--au-surface-raised`, or the page's `--au-surface` for the ground around a
-floating card), with no `backdrop-filter`, no hairline and no shadow on the
-edge content runs under. A floating card on that opaque ground may keep its
-own ring and shadow: nothing runs under it. Content fades into the chrome's
-colour over its last stretch instead: the shared ramp (`pinned-fade-above`,
-`pinned-fade-below`, eased stops over `--au-pinned-fade`), or a component's
-own gradient on the same stops, shown only while content is beneath
-(`data-scrolled`, `data-stuck`, or a component's documented stuck attribute
-such as the Table's `data-head-stuck`). A sticky head reserves its 1px edge
-at rest, so sticking moves no row.
+floating card), with no `backdrop-filter` and no shadow on the edge content
+runs under. A floating card on that opaque ground may keep its own ring and
+shadow: nothing runs under it.
+
+The edge itself has two forms, and which one a bar wears is the app's choice,
+never a component's. By default content fades into the chrome's colour over
+its last stretch: the shared ramp (`pinned-fade-above`, `pinned-fade-below`,
+eased stops over `--au-pinned-fade`), or a component's own gradient on the
+same stops. Or a hairline parts the two. One of them, never both, and only
+while content is beneath (`data-scrolled`, `data-stuck`, or a component's
+documented stuck attribute such as the Table's `data-head-stuck`): at rest a
+bar has no edge. Where bars stand on each other, only the last one before the
+content draws it. A sticky head reserves its 1px edge at rest, so sticking
+moves no row.
 
 Inside an overlay the fill is what that surface paints: the surface states
 its colour as `--au-pinned-ground` and the step of its level as
@@ -2129,6 +2134,19 @@ inside the component nor a bare number in its API:
 
 A setting with one right answer (the focus outline, a touch target's
 minimum) stays a constant: a preset nobody should pick is not a choice.
+
+A new value is named by what somebody sees or gets, in one plain English
+word: `quiet`, `soft`, `outline`. Not by how it is made (`mask`, `mix-12`),
+by a colour or a brand (`pink`), by its rank (`default`, `new`, `v2`) or by
+the screen that asked for it. The same look has the same word on every
+component:
+
+- `plain` adds nothing;
+- `quiet` is the same thing one step back;
+- `tint` is a pale ground in the colour of the thing, `edged` a ground with
+  a line round it;
+- `outline` is a line without a ground, `solid` a filled shape;
+- `custom` sets nothing: the element brings its own values.
 
 Where another rule closes a vocabulary (`size`, `tone`, `variant`, motion),
 that rule wins: the prop takes its names only, and a custom value there is a
