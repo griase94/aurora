@@ -12,12 +12,11 @@ const colours = (day: Locator) =>
     return { backgroundColor, color };
   });
 
-async function openCalendar(page: Page, theme: string) {
+async function openCalendar(page: Page, theme: "Light" | "Dark") {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(
-    `${storyUrl("components-fields-datefield--phone-sheet")}&globals=theme:${theme}`,
-    { waitUntil: "load" },
-  );
+  await page.goto(storyUrl("components-fields-datefield--phone-sheet", theme), {
+    waitUntil: "load",
+  });
   const chosen = page.locator(
     '[data-testid^="date-calendar-day-"][data-selected]',
   );
@@ -39,7 +38,7 @@ async function openCalendar(page: Page, theme: string) {
   return { chosen, rest, hoverChosen };
 }
 
-for (const theme of ["Light", "Dark"]) {
+for (const theme of ["Light", "Dark"] as const) {
   test(`the chosen day keeps its colours under the mouse (${theme})`, async ({
     page,
   }) => {
