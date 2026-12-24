@@ -57,7 +57,7 @@
 {#snippet lines(sum: (typeof COSTS)[number])}
   <div class="grid gap-2">
     {#each sum.lines as [label, cents] (label)}
-      <div class="flex items-baseline justify-between gap-4"><span>{label}</span><Money class="text-lead" valueInCents={cents} currency="EUR" /></div>
+      <div class="flex items-baseline justify-between gap-4"><span>{label}</span><Money class="font-normal text-ink-700" valueInCents={cents} currency="EUR" /></div>
     {/each}
   </div>
 {/snippet}

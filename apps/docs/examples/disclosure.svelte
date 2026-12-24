@@ -8,11 +8,11 @@
     {#snippet trailing()}<Money valueInCents={90250} currency="EUR" />{/snippet}
     <div class="flex justify-between gap-4">
       <span>Workshop hall</span>
-      <Money valueInCents={84000} currency="EUR" />
+      <Money class="font-normal text-ink-700" valueInCents={84000} currency="EUR" />
     </div>
-    <div class="flex justify-between gap-4">
+    <div class="mt-2 flex justify-between gap-4">
       <span>Heating</span>
-      <Money valueInCents={6250} currency="EUR" />
+      <Money class="font-normal text-ink-700" valueInCents={6250} currency="EUR" />
     </div>
   </Disclosure>
   <Disclosure title="Travel" description="1 receipt">

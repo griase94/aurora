@@ -162,7 +162,8 @@
 		{#each sum.lines as line (line.label)}
 			<div class="flex flex-wrap items-baseline justify-between gap-x-4">
 				<dt class="min-w-0 [overflow-wrap:anywhere]">{line.label}</dt>
-				<dd class="ms-auto text-lead"><Money valueInCents={line.cents} currency="EUR" /></dd>
+				<!-- Quieter than the sum it adds up to; one width in RTL, so the digits end together. -->
+				<dd class="m-0 ms-auto text-right rtl:min-w-20"><Money class="font-normal text-ink-700" valueInCents={line.cents} currency="EUR" /></dd>
 			</div>
 		{/each}
 	</dl>
@@ -172,7 +173,7 @@
 	<DisclosureGroup {chevron} openKeys={open ? [open] : []}>
 		{#each list as sum (sum.key)}
 			<Disclosure key={sum.key} title={sum.title} description={sum.description}>
-				{#snippet trailing()}<Money valueInCents={total(sum)} currency="EUR" />{/snippet}
+				{#snippet trailing()}<Money class="text-right rtl:min-w-20" valueInCents={total(sum)} currency="EUR" />{/snippet}
 				{@render amounts(sum)}
 			</Disclosure>
 		{/each}

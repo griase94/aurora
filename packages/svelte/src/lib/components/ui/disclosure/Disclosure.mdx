@@ -37,14 +37,17 @@ row.
 ### Rules
 
 - Say in the row what is inside and how much it is. "More details" is no title.
+- Keep the parts quieter than the sum they add up to: text size, regular weight, ink 2.
 - Put a control of the row into `actions`, never into `trailing` or the title.
 - Show what everybody needs. A closed row hides it from those who only look.
 - Inside a card use `row` or `plain`.
 
 ```svelte
 <DisclosureGroup type="single">
-  <Disclosure title="Rooms" description="3 receipts">…</Disclosure>
-  <Disclosure title="Travel" description="2 receipts">…</Disclosure>
+  <Disclosure title="Rooms" description="3 receipts">
+    {#snippet trailing()}<Money valueInCents={102250} />{/snippet}
+    Heating <Money class="font-normal text-ink-700" valueInCents={6250} />
+  </Disclosure>
 </DisclosureGroup>
 ```
 
@@ -156,7 +159,7 @@ back. The row then stays open until you close it.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
-- `disabled` with a `reason`: the row can be read and focused, does not open on a press, and says why.
+- `disabled` with a `reason`: the row can be read and focused, does not open on a press, and says why. A lock stands in the chevron's place.
 - `pending`: an operation on the row is running. The row still opens and closes.
 - `loading`: the content is on its way. Three lines stand in for it, or your `skeleton`.
 - `lazy`: the content is mounted on the first opening. Until then find-in-page cannot reach it.
@@ -176,9 +179,17 @@ does not open for a moment first.
 <Canvas of={Stories.LongGerman} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
-Minimum width: 288px, the content width of a 320px screen. Where title and
-trailing part do not fit side by side, the trailing part takes a line of its
-own at the end.
+Minimum width: 288px, the content width of a 320px screen. The trailing
+part stays on the title's first line, and a long title wraps beside it. It goes
+under the title only where the title would keep less than 10rem. Trailing part,
+chevron and actions are centred on the title's first line, whatever follows it.
+
+Directly in a card with `CARD_PAD`, the first and the last row keep the card's
+inset: their own room above and below the words reaches into it.
+
+In a right-to-left page an amount ends at its currency sign. Give the amounts of
+a group one width and align them right (`text-right rtl:min-w-20`), and their
+digits stand under each other.
 
 The ground under the pointer reaches 8px past the text on both sides. Give a row
 that much room.
