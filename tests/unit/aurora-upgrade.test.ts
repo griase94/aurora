@@ -654,8 +654,10 @@ describe("what a command cannot reach", () => {
     );
     put("packages/ui/package.json", "{}");
     put("packages/ui/dist/Row.svelte", kbd);
-    expect(asksForKbd()).toBe(true);
+    // The old link still leads to the other folder, and that is what runs.
+    expect(asksForKbd()).toBe(false);
     rmSync(join(app, "node_modules/@acme/ui"));
+    expect(asksForKbd()).toBe(true);
     symlinkSync(join(app, "packages/ui"), join(app, "node_modules/@acme/ui"));
     expect(asksForKbd()).toBe(true);
     rmSync(join(app, "packages/ui/dist"), { recursive: true });
