@@ -1,6 +1,6 @@
 /**
  * The look axis `chosen`: what a chosen filter pill paints under each preset.
- * `fill` must paint what a chosen pill always painted; `tint` must hold its
+ * `solid` must paint what a chosen pill always painted; `tint` must hold its
  * contrast in every brand, a grey one included.
  */
 import { describe, expect, it } from "vitest";
@@ -10,12 +10,12 @@ import { resolveColor, toHex, type Mode } from "./brand/resolve.js";
 import type { BrandValues } from "./tokens/types.js";
 
 const MODES = ["light", "dark"] as const;
-const maps = (values: BrandValues, chosen?: "tint" | "fill") =>
+const maps = (values: BrandValues, chosen?: "tint" | "solid") =>
   brandTokenMaps(values, undefined, chosen ? { chosen } : {});
 const paint = (
   name: string,
   mode: Mode,
-  chosen?: "tint" | "fill",
+  chosen?: "tint" | "solid",
   values: BrandValues = {},
 ) => resolveColor(`var(--${name})`, maps(values, chosen)[mode], mode);
 
@@ -39,7 +39,7 @@ const BRANDS: Record<string, BrandValues> = {
   ),
 };
 
-describe("chosen: fill, the default", () => {
+describe("chosen: solid, the default", () => {
   it.each(MODES)("%s: ground and ring are nothing under the fill", (mode) => {
     expect(paint("au-pill-on-ground", mode).alpha).toBe(0);
     for (const [role, ink] of [

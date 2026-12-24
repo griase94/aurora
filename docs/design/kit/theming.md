@@ -627,11 +627,11 @@ no width there.
 
 | `data-aurora-chosen` | What it is for |
 | --- | --- |
-| `fill` | the default: the brand's fill with its glow; for one row of filters, where the chosen one is found from across the room |
+| `solid` | the default: the brand's fill with its glow; for one row of filters, where the chosen one is found from across the room |
 | `tint` | the chosen tint, brand ink and a ring; for lists with several filters on at once, or a view whose primary button should stay the one lit thing |
 | `custom` | nothing is set: the element sets the knobs itself |
 
-| Knob | tint | fill | What it is |
+| Knob | tint | solid | What it is |
 | --- | --- | --- | --- |
 | `--au-chosen-fill` | 0% | 100% | 100% paints the brand's fill and its glow, 0% leaves the tint and the ring; a value between is a mix no contrast pair covers |
 | `--au-chosen-ring` | 1px | 1.5px | the ring of a chosen pill without the fill, and of a chosen All that narrows nothing |

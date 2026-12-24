@@ -1,6 +1,6 @@
 # A chosen filter pill can be marked quietly
 
-- New look axis `data-aurora-chosen`: `fill` (the default) is the brand's fill with its glow, as
+- New look axis `data-aurora-chosen`: `solid` (the default) is the brand's fill with its glow, as
   before; `tint` is the chosen tint with brand ink and a ring; `custom` sets `--au-chosen-fill` and
   `--au-chosen-ring` itself. It reaches FilterChips, TogglePill and a set filter trigger (tone `a` in
   both looks, tone `b` under `tint`).

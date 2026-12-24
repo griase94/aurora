@@ -588,14 +588,14 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "chosen",
     "au-chosen-fill",
     "percentage",
-    { tint: "0%", fill: "100%" },
+    { tint: "0%", solid: "100%" },
     "chosen: 100% paints the brand's fill and its glow on a chosen pill, 0% leaves the tint and the ring",
   ),
   knob(
     "chosen",
     "au-chosen-ring",
     "dimension",
-    { tint: "1px", fill: "1.5px" },
+    { tint: "1px", solid: "1.5px" },
     "chosen: the ring of a chosen pill without the fill, and of a chosen All that narrows nothing",
   ),
   knob(
