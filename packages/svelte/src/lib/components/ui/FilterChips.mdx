@@ -70,15 +70,15 @@ is meant to fail:
 
 | When                               | Then                                                                                                 | Evidence                     |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------- |
-| chip with the empty value („Alle“) | deletes the parameter, does **not** set it to empty                                                  | `FilterChips.svelte:305`     |
-| any chip changes                   | also deletes `?page=` — the result set changes                                                       | `FilterChips.svelte:307-308` |
-| navigation                         | `router.goto(…, { keepFocus: true, noScroll: true })`                                                | `FilterChips.svelte:305`     |
-| testid                             | `${testIdPrefix}-${value \|\| "alle"}`                                                               | `FilterChips.svelte:578`     |
-| group                              | `role="radiogroup"`, chips `role="radio"`                                                            | `FilterChips.svelte:623-631` |
-| tab stop                           | exactly one — roving `tabindex`                                                                      | `FilterChips.svelte:632`     |
-| `active` matches no option         | the first one gets the tab stop                                                                      | `FilterChips.svelte:292-297` |
-| `allowFive` and a chip out of view | writes the row's `scrollLeft`, never `scrollIntoView`, and rests the row on whole chips at its start | `FilterChips.svelte:417-453` |
-| `onSelect` is passed (single)      | hands the value to its owner, no navigation                                                          | `FilterChips.svelte:300-303` |
+| chip with the empty value („Alle“) | deletes the parameter, does **not** set it to empty                                                  | `FilterChips.svelte:307`     |
+| any chip changes                   | also deletes `?page=` — the result set changes                                                       | `FilterChips.svelte:309-310` |
+| navigation                         | `router.goto(…, { keepFocus: true, noScroll: true })`                                                | `FilterChips.svelte:307`     |
+| testid                             | `${testIdPrefix}-${value \|\| "alle"}`                                                               | `FilterChips.svelte:583`     |
+| group                              | `role="radiogroup"`, chips `role="radio"`                                                            | `FilterChips.svelte:628-636` |
+| tab stop                           | exactly one — roving `tabindex`                                                                      | `FilterChips.svelte:637`     |
+| `active` matches no option         | the first one gets the tab stop                                                                      | `FilterChips.svelte:294-299` |
+| `allowFive` and a chip out of view | writes the row's `scrollLeft`, never `scrollIntoView`, and rests the row on whole chips at its start | `FilterChips.svelte:422-458` |
+| `onSelect` is passed (single)      | hands the value to its owner, no navigation                                                          | `FilterChips.svelte:302-305` |
 
 <Canvas of={Stories.Overflow} sourceState="none" withToolbar={false} />
 
@@ -99,7 +99,8 @@ once, from `aria-disabled`.
 
 `mode="removable"` is the absorbed MultiselectChip: one „Label · Wert ×“ chip
 per active filter. Delete or Backspace on a chip's × removes it, and focus moves
-to the chip that takes its place, never to the page. „Alle zurücksetzen“ shows
+to the chip that takes its place, never to the page. A held key removes one chip,
+not the row. „Alle zurücksetzen“ shows
 from two chips on (with one, its own × already clears everything) and needs an
 `onReset`. Focus waits until the row has really shrunk, so a parent that
 removes later (a `goto`) still hands it on. Once the last chip is gone, focus
@@ -108,6 +109,19 @@ selector); without one, the row keeps it and says `emptyLabel` („Keine Filter
 aktiv“).
 
 <Canvas of={Stories.Removable} sourceState="none" withToolbar={false} />
+
+### Long labels
+
+A chip never grows past the row it stands in. In every mode the label ends in
+„…“ where the space runs out, the counter and the × stay whole, and a tooltip
+holds the full words of a label that is cut. On a removable chip the value gives
+way first, so a short label stays whole.
+
+<Canvas of={Stories.LongLabels} sourceState="none" withToolbar={false} />
+
+Right to left, the chips, their counts and the × run from the right.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
 ## 05 States
 
@@ -125,7 +139,7 @@ The group is **one** tab stop. Five chips as five tab stops would mean pressing
 Tab five times to get past the list — hence the roving `tabindex`, and hence the
 keyboard handler sits on the radios rather than on the group: a group that
 listens for keys itself would need its own tabindex and would take the row back
-to two tab stops (`FilterChips.svelte:320-324`).
+to two tab stops (`FilterChips.svelte:322-326`).
 
 Selection follows focus. That is the norm for a radio group, and it means every
 arrow key press really filters.

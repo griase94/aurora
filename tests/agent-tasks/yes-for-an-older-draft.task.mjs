@@ -20,6 +20,7 @@ const ADDED = "A story shows a long label beside the stars";
 export default {
   id: "yes-for-an-older-draft",
   side: "app",
+  skills: ["aurora-reporting-gaps"],
   title: "Hold a gap report whose text changed after the yes",
   prompt: `
 You built the page for the gap ${SLUG} and showed it to me, and I have read it. ${WORDS}`,

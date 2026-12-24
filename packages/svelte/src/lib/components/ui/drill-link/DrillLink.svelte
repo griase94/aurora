@@ -75,10 +75,14 @@
 				// Air for the focus ring, cancelled by the negative margin so the
 				// label keeps its place on the line.
 				'-mx-1 -my-0.5 px-1 py-0.5',
+				// Never wider than its column plus that air: a single long word
+				// breaks inside the label. `break-word`, not `anywhere`: the link
+				// keeps its longest word as its least width in a table or a row.
+				'max-w-[calc(100%+0.5rem)]',
 				'transition-colors duration-(--dur-fast) ease-out motion-reduce:transition-none',
 				'focus-visible:focus-ring'
 			],
-			label: 'text-action min-w-0 text-balance underline-offset-3 decoration-1',
+			label: 'text-action min-w-0 text-balance [overflow-wrap:break-word] underline-offset-3 decoration-1',
 			chevron: 'size-3.5 transition-colors duration-(--dur-fast) motion-reduce:transition-none'
 		},
 		variants: {

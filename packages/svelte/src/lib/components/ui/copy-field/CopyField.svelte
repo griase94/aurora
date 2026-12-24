@@ -9,8 +9,8 @@
 
 	THE ANNOUNCEMENT LIVES OUTSIDE. A screen reader needs ONE live region per
 	page, not one per field: N regions would either be ignored or read over each
-	other. So this component reports via `onCopied(label)` and the page hosts a
-	single `CopyAnnouncer`. That split is the whole reason the announcer is a
+	other. So this component reports via `onCopied(label, button)` and the page
+	hosts a single `CopyAnnouncer`. That split is the whole reason the announcer is a
 	sibling component and not baked in here.
 
 	`disabled` is a real state, not an absence: the Werkstatt shows a disabled
@@ -41,8 +41,12 @@
 		 * name, no visible text.
 		 */
 		display?: 'chip' | 'icon';
-		/** Fires with the label once the value is on the clipboard. */
-		onCopied?: (label: string) => void;
+		/**
+		 * Fires with the label once the value is on the clipboard. The second
+		 * argument is the button that copied: hand both to
+		 * `CopyAnnouncer.announce`, so the message is heard inside a modal too.
+		 */
+		onCopied?: (label: string, button?: HTMLButtonElement) => void;
 		/** Fires when the clipboard refused (permissions, insecure context). */
 		onError?: (label: string) => void;
 		/** Fires when `copied` changes (the click's copied state and its end). */
@@ -83,8 +87,10 @@
 
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
-	async function copy() {
+	async function copy(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		if (disabled) return;
+		// `currentTarget` is empty again after the await.
+		const button = e.currentTarget;
 		try {
 			await navigator.clipboard.writeText(value);
 		} catch {
@@ -96,7 +102,7 @@
 			copied = true;
 			onCopiedChange?.(true);
 		}
-		onCopied?.(label);
+		onCopied?.(label, button);
 		clearTimeout(timer);
 		timer = setTimeout(() => {
 			copied = false;
