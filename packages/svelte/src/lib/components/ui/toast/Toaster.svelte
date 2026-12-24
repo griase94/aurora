@@ -72,7 +72,7 @@
 				`--${type}-border: ${tinted ? toneVar(tone, "edge") : "var(--color-border)"}`,
 				`--${type}-text: ${tinted ? toneVar(tone, "onTint") : "var(--color-popover-foreground)"}`,
 				`--${type}-mark: ${toneVar(tone, "onTint")}`,
-				`--${type}-tile: ${face === "panel" ? toneVar(tone, "tint") : `var(--sev-${tone}-tile)`}`,
+				`--${type}-tile: var(--sev-${tone}-tile)`,
 				`--${type}-desc: ${face === "quiet" ? "var(--ink-700)" : toneVar(tone, "onTint")}`,
 			);
 		}
