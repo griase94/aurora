@@ -474,6 +474,31 @@ describe("Button as a link", () => {
     expect(onclick).toHaveBeenCalledTimes(1);
   });
 
+  it("a link that is off refuses its click: the caller's handler does not run", async () => {
+    const onclick = vi.fn();
+    const { container } = render(Button, { props: { href: "/app", disabled: true, onclick, children: label } });
+    await fireEvent.click(root(container));
+    expect(onclick).not.toHaveBeenCalled();
+  });
+
+  it("a link that is off wears the off surface; a gated and a busy one keep theirs", () => {
+    const css = readFileSync(join(__dirname, "button.css"), "utf8").replace(/\s+/g, " ");
+    expect(css).toContain(
+      'a[data-button-size][aria-disabled="true"]:not( [aria-busy="true"], [data-gate] ) { color: var(--ink-500);',
+    );
+    const off = 'a[data-button-size][aria-disabled="true"]:not([aria-busy="true"], [data-gate])';
+    const matches = (props: Record<string, unknown>) => {
+      const el = root(render(Button, { props: { href: "/app", children: label, ...props } }).container);
+      const hit = el.matches(off);
+      cleanup();
+      return hit;
+    };
+    expect(matches({ disabled: true })).toBe(true);
+    expect(matches({})).toBe(false);
+    expect(matches({ gated: true })).toBe(false);
+    expect(matches({ pending: true })).toBe(false);
+  });
+
   it("Enter on a live link is left to the browser", () => {
     const onclick = vi.fn();
     const { container } = render(Button, { props: { href: "/app", onclick, children: label } });

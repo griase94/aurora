@@ -19,6 +19,9 @@
   and `md` CloseButton take the inner radius, and an off CloseButton has the ink of other
   off buttons.
 - CloseButton now carries `data-button-size="sm"` instead of `"icon-sm"`.
+- A `disabled` Button with `href` looks off now, like a disabled button, and no longer runs its
+  `onclick`. It wore its full look and only had no address.
+- A hidden `done` label no longer widens the page: it wraps with the label it replaces.
 - Under reduced motion IconSwap cross-fades and DrillLink colours fade.
 - Find: `grep -rnE "announce\(|icon-sm|\[data-slot=.?close-button|buttonVariants" src`.
 - Do: move an announcement of your own for a pending Button into `messages`. Key a style or
@@ -67,6 +70,16 @@
       "keep": {
         "none": "defect",
         "why": "A fixed corner ignored the radius a brand sets."
+      }
+    },
+    {
+      "components": ["button", "icon-button"],
+      "look": "changed",
+      "was": "A disabled button with an address wore its full look.",
+      "now": "It wears the grey of every disabled button.",
+      "keep": {
+        "none": "defect",
+        "why": "It looked live and led nowhere."
       }
     },
     {

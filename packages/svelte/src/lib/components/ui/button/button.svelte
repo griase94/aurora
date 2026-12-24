@@ -540,11 +540,12 @@
 	// A time, not a flag: a `pending` that starts long after a press is not that press's.
 	const PRESS_HOLDS_MS = 2000;
 	let pressedAt = -Infinity;
-	// Busy refuses everything: a second submit never leaves. Gated refuses
+	// Busy refuses everything: a second submit never leaves. So does a link that is
+	// off, which has no native `disabled` to do it. Gated refuses
 	// the default action (submit, navigation) but lets the caller's handler
 	// run, so it can point at the reason.
 	function handleClick(e: MouseEvent) {
-		if (busy) {
+		if (busy || isDisabled) {
 			e.preventDefault();
 			return;
 		}
@@ -855,8 +856,9 @@
 	{#if hasDoneSlot}
 		<!-- The done stack: label and confirmation share one grid cell, so the
 		     button is as wide as the wider layer in every state and nothing
-		     reflows at the moment of success. -->
-		<span data-slot="button-label-stack" class="inline-grid [gap:inherit] [&>*]:[grid-area:1/1]">
+		     reflows at the moment of success. The cell may shrink to the button:
+		     the hidden layer, too, wraps instead of widening the page. -->
+		<span data-slot="button-label-stack" class="inline-grid max-w-full min-w-0 grid-cols-[minmax(0,auto)] [gap:inherit] [&>*]:min-w-0 [&>*]:[grid-area:1/1]">
 			<span
 				data-slot="button-label"
 				class="inline-flex items-center justify-center [gap:inherit]"
