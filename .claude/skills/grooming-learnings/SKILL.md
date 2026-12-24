@@ -23,7 +23,8 @@ about. The commands write files only: commit the ledger folder after each step t
 2. **Refresh what the library knows.** `git fetch origin --tags`, then the issue list the way
    `learn next` prints it.
 3. **Judge one after another.** `learn next` prints one record with its evidence. Read the
-   code it shows before the sentence: the place decides, not the wording. Take the first
+   code it shows before the sentence: the place decides, not the wording. For an override read
+   what the library draws there today as well: many are leftovers the app can delete. Take the first
    verdict that holds:
 
    | Verdict        | It is this when                                                        | Proof (`--of`)  |
