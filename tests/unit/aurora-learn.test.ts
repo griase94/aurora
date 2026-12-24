@@ -1622,6 +1622,31 @@ describe("repeated overrides", () => {
     expect(await close(id)).toBe(0);
   });
 
+  it("keep a verdict to the classes it was given for", async () => {
+    world({
+      ...all(screen("italic")),
+      "package.json": pkg("@acme/acme-ledger", "0.5.0"),
+    });
+    await scan();
+    const { id } = only();
+    await run("judge", id, "fixed-in", "--of", "0.5.0", ...WHY);
+    // the same files get one more class, and others get that one alone
+    commit("app-one", all(screen("italic uppercase")));
+    commit("app-one", all(screen("uppercase"), "de"));
+    await scan();
+    const fresh = bySaw("uppercase");
+    expect(fresh).toMatchObject({ state: "new" });
+    expect(fresh.seen).toHaveLength(5);
+    expect(records().find((r) => r.id === id).seen).toHaveLength(3);
+    await run("news", "one");
+    expect(deletable()).toContain("src/c.svelte:2 landed in 0.5.0");
+    expect(deletable()).not.toContain("src/d.svelte");
+    const before = records();
+    await scan();
+    expect(said()).toContain("0 new, 0 updated");
+    expect(records()).toEqual(before);
+  });
+
   it("stay dropped for the classes that were judged, and only for those", async () => {
     world(all(screen("italic")));
     await scan();

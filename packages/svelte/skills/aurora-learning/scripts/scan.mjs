@@ -156,14 +156,15 @@ const overridesOf = once((/** @type {OpenApp} */ { sources }) => {
 });
 
 /**
- * The classes of a component that stand together in many files. Those that
- * were turned down stand apart, so that one more beside them is a new signal.
- * @type {(open: OpenApp, isDropped: (print: string) => boolean) => Found[]}
+ * The classes of a component that stand together in many files. Those of a
+ * judged record stand apart: its verdict is about them, and says nothing of
+ * one more beside them, which is a new signal.
+ * @type {(open: OpenApp, judgedAs: (print: string) => string) => Found[]}
  */
-function repeatedClasses(open, isDropped) {
+function repeatedClasses(open, judgedAs) {
   const signals = [...overridesOf(open)].flatMap(
     ([name, { part, classes }]) => {
-      /** @type {{ tokens: string[], shared: string[], places: Map<string, number>, off: boolean }[]} */
+      /** @type {{ tokens: string[], shared: string[], places: Map<string, number>, judged: string }[]} */
       const groups = [];
       const often = [...classes]
         .filter(([, files]) => files.size >= REPEATED_IN)
@@ -171,9 +172,9 @@ function repeatedClasses(open, isDropped) {
       for (const [token, files] of often) {
         const both = (/** @type {string[]} */ shared) =>
           shared.filter((f) => files.has(f));
-        const off = isDropped(`repeat:${name}:${token}`);
+        const judged = judgedAs(`repeat:${name}:${token}`);
         const group = groups.find(
-          (g) => g.off === off && both(g.shared).length >= REPEATED_IN,
+          (g) => g.judged === judged && both(g.shared).length >= REPEATED_IN,
         );
         if (group) {
           group.tokens.push(token);
@@ -184,7 +185,7 @@ function repeatedClasses(open, isDropped) {
             tokens: [token],
             shared: [...files.keys()],
             places: files,
-            off,
+            judged,
           });
       }
       return groups.map(({ tokens, places }) => {
@@ -366,14 +367,16 @@ export function scan(call) {
   const parts = openLibrary(ledger)
     .files(COMPONENTS)
     .map((f) => f.slice(COMPONENTS.length + 1).split("/")[0] ?? "");
-  const isDropped = (/** @type {string} */ print) =>
-    withPrint(ledger, print)?.state === "dropped";
+  const judgedAs = (/** @type {string} */ print) => {
+    const record = withPrint(ledger, print);
+    return record && record.state !== "new" ? record.id : "";
+  };
   // every app is read before anything is written
   const read = apps.map((app) => {
     const open = openApp(app);
     const markers = markerSignals(open, [...new Set(parts)]);
     const { notes, unread } = skillNotes(open);
-    const repeats = repeatedClasses(open, isDropped);
+    const repeats = repeatedClasses(open, judgedAs);
     const found = `${markers.length} marker(s), ${notes.length} skill note(s), ${repeats.length} repeated override(s)`;
     return { app, found, unread, signals: [...markers, ...notes, ...repeats] };
   });
