@@ -204,17 +204,18 @@ describe("what the amount field said goes with its reset", () => {
       flushSync();
     }
   };
-  const chips = () => document.querySelectorAll("[data-slot=money-ask] [data-smart-chip]").length;
+  /** What the field is described by, there without the line's own fading. */
+  const said = (part: "ask" | "working") => document.getElementById(`${FIELDS.money}-${part}`);
 
   it.each([{}, { start: START }])("a question about a paste (%j)", async (props) => {
     render(Harness, { props });
     await settle();
     const before = { texts: texts(), held: held() };
     put("insertFromPaste", "Rechnung 4711 250,00 €");
-    expect(chips()).toBe(1);
+    expect(said("ask")).not.toBe(null);
     form().reset();
     await settle();
-    await vi.waitFor(() => expect(chips()).toBe(0));
+    expect(said("ask")).toBe(null);
     expect(document.querySelector("[data-pending]")).toBe(null);
     expect(texts()).toEqual(before.texts);
     expect(held()).toEqual(before.held);
@@ -226,13 +227,12 @@ describe("what the amount field said goes with its reset", () => {
     put("insertText", "12,50+3,20");
     field("money").blur();
     await settle();
-    expect(document.querySelector("[data-slot=money-working]")).not.toBe(null);
+    expect(said("working")).not.toBe(null);
     form().reset();
     await settle();
     put("insertText", "15,70");
-    await vi.waitFor(() =>
-      expect(document.querySelector("[data-slot=money-working]")).toBe(null),
-    );
+    expect(held().money).toBe(1570);
+    expect(said("working")).toBe(null);
   });
 });
 
