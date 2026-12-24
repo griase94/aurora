@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cutWidth } from "./close-gap.js";
 import { acceptedTypes, accepts, shortName, sizeText, splitName, typeName } from "./file.js";
 
 const file = (name: string, type = "") => ({ name, type });
@@ -47,5 +48,9 @@ describe("the words for a file", () => {
     const short = shortName("scan-of-the-signed-agreement-second-version.pdf");
     expect(short).toBe("scan-of-the-signed-…sion.pdf");
     expect(short).toHaveLength(28);
+  });
+  it("narrows the cut part to the glyphs that show, so no gap stands in the name", () => {
+    expect(cutWidth([10, 20, 30, 40], 12, 45)).toBe(42);
+    expect(cutWidth([10, 20], 12, 5)).toBe(12);
   });
 });

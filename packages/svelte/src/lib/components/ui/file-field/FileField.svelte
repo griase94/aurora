@@ -88,6 +88,7 @@ browser's validation reach. Joins the nearest Field.
 	import { Button, buttonVariants } from "../button/index.js";
 	import { joinField } from "../field/join.js";
 	import { IconButton } from "../icon-button/index.js";
+	import { closeGap } from "./close-gap.js";
 	import { acceptedTypes, accepts, shortName, sizeText, splitName, typeName } from "./file.js";
 	import { fileFieldMessages } from "./messages.js";
 	import "./file-field.css";
@@ -433,11 +434,13 @@ browser's validation reach. Joins the nearest Field.
 </script>
 
 {#snippet fileName(name: string)}
-	{@const [start, end] = splitName(name)}
-	<!-- Cut in the middle: the start gives way, the ending always shows. -->
-	<span data-slot="file-field-name" title={name}
-		><span data-slot="file-field-name-start">{start}</span>{#if end}<span>{end}</span>{/if}</span
-	>
+	{#key name}
+		{@const [start, end] = splitName(name)}
+		<!-- Cut in the middle: the start gives way, the ending always shows. -->
+		<span data-slot="file-field-name" title={name} {@attach closeGap}
+			><span data-slot="file-field-name-start">{start}</span>{#if end}<span>{end}</span>{/if}</span
+		>
+	{/key}
 {/snippet}
 
 <div

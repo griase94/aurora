@@ -10,6 +10,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { finishWebAnimations } from "./_helpers/settle";
 import { storyUrl, type KitThemeGlobal } from "./_helpers/story-url";
 
 const PAGE = "components-fields-filefield";
@@ -31,6 +32,30 @@ async function open(page: Page, story: string, theme?: KitThemeGlobal) {
   await page.locator('[data-slot="file-field"]').first().waitFor();
   await page.evaluate(() => document.fonts.ready);
 }
+
+/** The empty width between a cut name's ellipsis and its ending, at most: one would read as a space. */
+const gaps = (page: Page) =>
+  page.locator('[data-slot="file-field-name-start"]').evaluateAll((starts) =>
+    (starts as HTMLElement[]).flatMap((start) => {
+      const room = start.getBoundingClientRect().width;
+      if (start.scrollWidth <= Math.ceil(room)) return [];
+      const pen = document.createElement("canvas").getContext("2d")!;
+      const style = getComputedStyle(start);
+      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const range = document.createRange();
+      range.setStart(start.firstChild!, 0);
+      let shown = 0;
+      for (let i = 1; i <= start.textContent!.length; i += 1) {
+        range.setEnd(start.firstChild!, i);
+        const width =
+          range.getBoundingClientRect().width + pen.measureText("…").width;
+        if (width <= room) shown = width;
+      }
+      return room - shown > 1.5
+        ? [`${start.textContent}: ${(room - shown).toFixed(1)} px`]
+        : [];
+    }),
+  );
 
 /** Parts that stand on two lines, or reach out of their frame, or lie on one another. */
 const broken = (page: Page) =>
@@ -106,6 +131,7 @@ for (const [width, finger] of [
         await open(page, story);
         expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
         expect(await broken(page)).toEqual([]);
+        await expect.poll(() => gaps(page)).toEqual([]);
       });
 
     test("an empty, a busy and a filled field are equally high", async ({
@@ -271,6 +297,8 @@ for (const theme of ["Light", "Dark"] as const)
   for (const story of ["states", "layouts", "in-a-form"])
     test(`${story} passes axe in ${theme}`, async ({ page }) => {
       await open(page, story, theme);
+      // A field's error fades in: half-way there its colour is not its own.
+      await finishWebAnimations(page, false);
       const results = await new AxeBuilder({ page })
         .disableRules(PAGE_SCOPE_RULES)
         .analyze();
