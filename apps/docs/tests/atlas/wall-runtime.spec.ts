@@ -153,6 +153,19 @@ async function expectWallRestylesLocally(
   expect(total, "a wall big enough to tell the two apart").toBeGreaterThan(
     2500,
   );
+  // Chromium takes the page for "asked about" once some element fits the rest of a
+  // `body:has(…) .x`. Left to chance, the fault shows in some loads only; so the
+  // test brings such a question, and an insert that may answer it.
+  await page.evaluate(() => {
+    const style = document.createElement("style");
+    style.textContent =
+      "body:has(.probe-answer) .probe-asked { outline-color: red }";
+    const asked = document.createElement("i");
+    asked.className = "probe-asked";
+    document.head.append(style);
+    document.body.append(asked);
+    void document.body.offsetHeight;
+  });
   const browser = page.context().browser()!;
   // The marks tell this test's own inserts from the wall's: on a busy machine it
   // is still mounting tiles, and a tile's new stylesheet restyles the page once.
@@ -169,6 +182,7 @@ async function expectWallRestylesLocally(
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
       void document.body.offsetHeight;
       const c = src.cloneNode(true) as HTMLElement;
+      c.classList.add("probe-answer");
       size = c.querySelectorAll("*").length;
       performance.mark("insert-start");
       host.appendChild(c);
