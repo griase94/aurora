@@ -94,7 +94,9 @@ describe("Hero-Field-Familie", () => {
 
   it("A date's mask is quieter than a figure: the same size, in the plain weight", () => {
     const date = cn(HERO_INPUT, HERO_MASK).split(" ");
-    expect(date).toContain("placeholder:font-normal");
+    expect(date).toContain(
+      "placeholder:font-[weight:var(--au-date-mask-weight,400)]",
+    );
     expect(date).not.toContain("placeholder:font-semibold");
     // One size for the pair, empty too.
     expect(date).toContain("placeholder:text-[clamp(0.9375rem,8cqi,1.5rem)]");
