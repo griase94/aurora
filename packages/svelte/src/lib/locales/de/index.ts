@@ -28,10 +28,12 @@ import { textareaMessagesDe } from "./textarea.js";
 import { dateChromeMessagesDe, dateMessagesDe } from "./date.js";
 import { deltaMessagesDe } from "./delta.js";
 import { emailMessagesDe } from "./email.js";
+import { disclosureMessagesDe } from "./disclosure.js";
 import { fieldMessagesDe } from "./field-messages.js";
 import { ibanMessagesDe } from "./iban.js";
 import { kbdMessagesDe } from "./kbd.js";
 import { listMessagesDe } from "./list.js";
+import { meterMessagesDe } from "./meter.js";
 import { moneyMessagesDe } from "./money.js";
 import { numberMessagesDe } from "./number.js";
 import { postcodeMessagesDe } from "./postcode.js";
@@ -64,11 +66,13 @@ export { dateEngineMessagesDe } from "./date-engine.js";
 export { DATE_PHRASES_DE } from "./date-phrases.js";
 export { deltaMessagesDe } from "./delta.js";
 export { emailMessagesDe } from "./email.js";
+export { disclosureMessagesDe } from "./disclosure.js";
 export { fieldMessagesDe } from "./field-messages.js";
 export { GATE_WORDS_DE } from "./gate.js";
 export { ibanMessagesDe } from "./iban.js";
 export { kbdMessagesDe } from "./kbd.js";
 export { listMessagesDe } from "./list.js";
+export { meterMessagesDe } from "./meter.js";
 export { moneyMessagesDe } from "./money.js";
 export { numberMessagesDe } from "./number.js";
 export { postcodeMessagesDe } from "./postcode.js";
@@ -105,12 +109,14 @@ export const de: CompletePack = {
   dateChrome: dateChromeMessagesDe,
   delta: deltaMessagesDe,
   email: emailMessagesDe,
+  disclosure: disclosureMessagesDe,
   entityRow: entityRowMessagesDe,
   field: fieldMessagesDe,
   form: formMessagesDe,
   iban: ibanMessagesDe,
   kbd: kbdMessagesDe,
   list: listMessagesDe,
+  meter: meterMessagesDe,
   money: moneyMessagesDe,
   number: numberMessagesDe,
   overlay: overlayMessagesDe,

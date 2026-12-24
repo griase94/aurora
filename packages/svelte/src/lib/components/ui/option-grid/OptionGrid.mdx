@@ -81,10 +81,18 @@ looks right even when the value is set from outside.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+<Canvas of={Stories.LongWords} sourceState="none" withToolbar={false} />
+
+Right to left, the pairs start at the right and a sub line stays under its label.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
 An option row is `OPTION_CLASS` (`option-class.ts`): `min-h-11` at every width,
-one column up to `sm`, then two. It belongs to the flat FIELD family
+two columns once the grid itself is 22.5rem wide, one below that, whatever the
+window. A word too long for its option breaks inside it (Long words, above).
+It belongs to the flat FIELD family
 — it stands among form fields (the RejectDialog textarea under it), so it no
 longer steps down to 40 px from md. `min-h`, not `h`: a label that wraps to two
 lines grows the row. The class string lives in a component-free module, so
@@ -111,6 +119,9 @@ The `onselect` callback fires **only** on a real user pick, never on a
 programmatic change of `value`. That is the separation that keeps a form reset
 from looking like input.
 
+A form reset brings back the `value` the grid had at mount, as it does for a
+RadioGroup and a Switch. A `value` you write in your own `onreset` stays.
+
 <KitKeymap />
 
 <KitKnownGaps />
@@ -133,7 +144,7 @@ from looking like input.
 
 The props are `options`, `value`, `name`, `legend`, `legendClass`, `columns`,
 `branch`, `testid` and `onselect`. `columns={2}` puts two options side by side
-from `sm`, where an option with `full` takes the whole row; `branch` renders a
+once the grid is 22.5rem wide, where an option with `full` takes the whole row; `branch` renders a
 follow-up under the chosen option.
 `value` is bindable; set `name` as soon as the grid is submitted with a form.
 
