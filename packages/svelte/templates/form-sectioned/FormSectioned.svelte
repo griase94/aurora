@@ -453,7 +453,6 @@
 
 			<FormFooter
 				sticky
-				layout="inline"
 				secondary={cancel}
 				submitting={saving}
 				submitLabel={create ? "Add person" : "Save changes"}
