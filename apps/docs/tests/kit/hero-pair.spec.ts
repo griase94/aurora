@@ -411,7 +411,8 @@ test("a symbol before a large amount stays between the sign and the figure", asy
       else el.removeAttribute("data-sign-place");
       return drawn;
     });
-  expect(beside).toMatch(/^"−"\s*"£"$/);
+  // One string or two: browsers write the computed list either way.
+  expect(beside.replace(/["\s]/g, "")).toBe("−£");
 
   // Longer than the field: the text scrolls, and the symbol waits before it.
   const input = page.locator(".smart-input").first();
