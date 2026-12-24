@@ -481,12 +481,10 @@ describe("Button as a link", () => {
     expect(onclick).not.toHaveBeenCalled();
   });
 
-  it("a link that is off wears the off surface; a gated and a busy one keep theirs", () => {
+  it("a link that is off wears the off surface; a gated, a busy and a live one keep theirs", () => {
+    const off = "a[data-button-size][data-disabled]:not([data-gate], .btn-gated)";
     const css = readFileSync(join(__dirname, "button.css"), "utf8").replace(/\s+/g, " ");
-    expect(css).toContain(
-      'a[data-button-size][aria-disabled="true"]:not( [aria-busy="true"], [data-gate] ) { color: var(--ink-500);',
-    );
-    const off = 'a[data-button-size][aria-disabled="true"]:not([aria-busy="true"], [data-gate])';
+    expect(css).toContain(`${off} {`);
     const matches = (props: Record<string, unknown>) => {
       const el = root(render(Button, { props: { href: "/app", children: label, ...props } }).container);
       const hit = el.matches(off);
@@ -497,6 +495,20 @@ describe("Button as a link", () => {
     expect(matches({})).toBe(false);
     expect(matches({ gated: true })).toBe(false);
     expect(matches({ pending: true })).toBe(false);
+    // Not Button's `disabled`: the old gate class, and an attribute of the caller's.
+    expect(matches({ "aria-disabled": "true", class: "btn-gated" })).toBe(false);
+    expect(matches({ "aria-disabled": "true" })).toBe(false);
+  });
+
+  it("only a done label with a very long word may break inside, so a usual one keeps the button's width", () => {
+    const done = (doneLabel: string) => {
+      const { container } = render(Button, { props: { done: false, doneLabel, children: label } });
+      const cls = container.querySelector('[data-slot="button-done"]')!.className;
+      cleanup();
+      return cls;
+    };
+    expect(done("Alles gespeichert")).not.toContain("overflow-wrap");
+    expect(done("Zuwendungsbescheinigung verschickt")).toContain("[overflow-wrap:anywhere]");
   });
 
   it("Enter on a live link is left to the browser", () => {

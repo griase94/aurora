@@ -21,7 +21,8 @@
 - CloseButton now carries `data-button-size="sm"` instead of `"icon-sm"`.
 - A `disabled` Button with `href` looks off now, like a disabled button, and no longer runs its
   `onclick`. It wore its full look and only had no address.
-- A hidden `done` label no longer widens the page: it wraps with the label it replaces.
+- A `doneLabel` with a word of 16 letters or more no longer widens the page while it is hidden: that
+  word may break.
 - Under reduced motion IconSwap cross-fades and DrillLink colours fade.
 - Find: `grep -rnE "announce\(|icon-sm|\[data-slot=.?close-button|buttonVariants" src`.
 - Do: move an announcement of your own for a pending Button into `messages`. Key a style or

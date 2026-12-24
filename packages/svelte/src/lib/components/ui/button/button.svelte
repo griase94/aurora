@@ -497,6 +497,9 @@
 	// Only the form family's `done` word, not the whole messages machinery.
 	const doneWord = messageKey("form", "done", "Saved");
 	const doneLabel = $derived(doneLabelProp ?? ownMessages?.done ?? doneWord());
+	// The hidden layer holds the button's width. A usual word of it may; one longer
+	// than this breaks instead of pushing the page wide while nobody sees it.
+	const doneBreaks = $derived(/\S{16,}/.test(doneLabel));
 	const pendingWord = messageKey("form", "pending", "Working…");
 	// `loading` is the old name of `pending`.
 	const pending = $derived(pendingProp ?? loading);
@@ -856,9 +859,8 @@
 	{#if hasDoneSlot}
 		<!-- The done stack: label and confirmation share one grid cell, so the
 		     button is as wide as the wider layer in every state and nothing
-		     reflows at the moment of success. The cell may shrink to the button:
-		     the hidden layer, too, wraps instead of widening the page. -->
-		<span data-slot="button-label-stack" class="inline-grid max-w-full min-w-0 grid-cols-[minmax(0,auto)] [gap:inherit] [&>*]:min-w-0 [&>*]:[grid-area:1/1]">
+		     reflows at the moment of success. -->
+		<span data-slot="button-label-stack" class="inline-grid [gap:inherit] [&>*]:[grid-area:1/1]">
 			<span
 				data-slot="button-label"
 				class="inline-flex items-center justify-center [gap:inherit]"
@@ -872,7 +874,7 @@
 			     the swap timing is the completion moment in button.css. -->
 			<span
 				data-slot="button-done"
-				class="inline-flex items-center justify-center gap-1.5"
+				class={cn("inline-flex items-center justify-center gap-1.5", doneBreaks && "[overflow-wrap:anywhere]")}
 				aria-hidden={showDone ? undefined : "true"}
 			>
 				<IconSwap swapped={showDone} draw>
@@ -903,6 +905,7 @@
 		href={isDisabled || gated || busy ? undefined : href}
 		aria-disabled={isDisabled || gated || busy ? "true" : undefined}
 		aria-busy={busy ? "true" : undefined}
+		data-disabled={isDisabled ? "" : undefined}
 		data-gate={gated ? "" : undefined}
 		data-done={showDone ? "" : undefined}
 		data-charge={hasCharge ? (shownCharged ? "full" : "charging") : undefined}
