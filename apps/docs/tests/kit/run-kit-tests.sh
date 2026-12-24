@@ -226,7 +226,14 @@ case "${KIT_SELECTION:-}" in
     printf '[kit-test] sample: bash apps/docs/tests/kit/run-kit-tests.sh --shard=%s\n' "$SHARD" ;;
 esac
 
-BASE=(--config "$CONFIG" --grep-invert @visual)
+# The geometry lint opens every story and is meant for the night
+# (geometry-lint.spec.ts); it runs here only for a caller who names its file.
+SKIP="@visual|@geometry"
+for a in ${ARGS[@]+"${ARGS[@]}"}; do
+  case "$a" in *geometry-lint|*geometry-lint.spec.ts*) SKIP="@visual" ;;
+    geometry) echo "[kit] the sweep over every story is left out; name it: geometry-lint.spec.ts" ;; esac
+done
+BASE=(--config "$CONFIG" --grep-invert "$SKIP")
 if [ -n "$SHARD" ]; then
   # Outside test-results/kit: Playwright empties its outputDir when a run starts.
   LIST="test-results/kit-shard-${SHARD/\//-of-}.txt"

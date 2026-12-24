@@ -290,6 +290,22 @@ describe("ListHead — the view switch", () => {
     expect(onChange).toHaveBeenCalledWith("matrix");
   });
 
+  it("draws the view's glyph in every segment, and names the segment by its label", () => {
+    const { container } = render(Harness, {
+      props: { view: twoViews("list") },
+    });
+    for (const [id, name] of [
+      ["toolbar-view-list", "Liste"],
+      ["toolbar-view-matrix", "Matrix"],
+    ]) {
+      const segment = container.querySelector(
+        `[role="radio"][data-testid="${id}"]`,
+      )!;
+      expect(segment.querySelectorAll("svg"), id).toHaveLength(1);
+      expect(segment.getAttribute("aria-label")).toBe(name);
+    }
+  });
+
   it("opens row 1 with the view switch, ahead of the search", () => {
     const { container } = render(Harness, {
       props: {

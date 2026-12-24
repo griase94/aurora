@@ -152,6 +152,90 @@ describe("MoneyRangeFacet commits only changes", () => {
   });
 });
 
+describe("MoneyRangeFacet says why a reversed range is refused", () => {
+  it.each(["min", "max"])("when %s was the end that changed", async (end) => {
+    const onChange = vi.fn();
+    render(MoneyRangeFacet, {
+      props: { facet: money, value: { kind: "money-range", min: 10000, max: 20000 }, onChange, idPrefix: "m" },
+    });
+    const input = screen.getByTestId<HTMLInputElement>(`m-${end}`);
+    await fireEvent.input(input, { target: { value: end === "min" ? "300" : "50" } });
+    await fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+    const error = document.getElementById("m-max-error");
+    expect(error?.textContent).toBeTruthy();
+    for (const id of ["m-min", "m-max"]) {
+      expect(screen.getByTestId(id).getAttribute("aria-describedby"), id).toBe("m-max-error");
+      expect(screen.getByTestId(id).getAttribute("aria-invalid"), id).toBe("true");
+    }
+    // The next key takes it back, and a range the right way round applies.
+    await fireEvent.input(input, { target: { value: "150" } });
+    expect(document.getElementById("m-max-error")).toBeNull();
+    await fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("says nothing while the second amount is being typed", async () => {
+    render(MoneyRangeFacet, { props: { facet: money, value: undefined, onChange: () => {}, idPrefix: "m" } });
+    const min = screen.getByTestId<HTMLInputElement>("m-min");
+    await fireEvent.input(min, { target: { value: "100" } });
+    await fireEvent.blur(min);
+    await fireEvent.input(screen.getByTestId("m-max"), { target: { value: "2" } });
+    expect(document.getElementById("m-max-error")).toBeNull();
+    expect(screen.getByTestId("m-max").getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("names the end it cannot read when the other one is left", async () => {
+    const onChange = vi.fn();
+    render(MoneyRangeFacet, {
+      props: { facet: money, value: { kind: "money-range", min: -5000 }, onChange, idPrefix: "m" },
+    });
+    const max = screen.getByTestId<HTMLInputElement>("m-max");
+    await fireEvent.input(max, { target: { value: "20" } });
+    await fireEvent.blur(max);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(document.getElementById("m-min-error")?.textContent).toBeTruthy();
+    expect(screen.getByTestId("m-min").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("applies the other end once a committed amount below zero is cleared", async () => {
+    const onChange = vi.fn();
+    render(MoneyRangeFacet, {
+      props: { facet: money, value: { kind: "money-range", min: -5000 }, onChange, idPrefix: "m" },
+    });
+    const max = screen.getByTestId<HTMLInputElement>("m-max");
+    await fireEvent.input(max, { target: { value: "20" } });
+    await fireEvent.blur(max);
+    expect(onChange).not.toHaveBeenCalled();
+    const min = screen.getByTestId<HTMLInputElement>("m-min");
+    await fireEvent.input(min, { target: { value: "" } });
+    await fireEvent.blur(min);
+    expect(document.getElementById("m-min-error")).toBeNull();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({ kind: "money-range", min: undefined, max: 2000 });
+  });
+
+  it.each(["0.250", "0,250", "00.500", "0 250"])("applies nothing for %s and leaves it as typed", async (text) => {
+    const onChange = vi.fn();
+    render(MoneyRangeFacet, { props: { facet: money, value: undefined, onChange, idPrefix: "m" } });
+    const min = screen.getByTestId<HTMLInputElement>("m-min");
+    await fireEvent.input(min, { target: { value: text } });
+    await fireEvent.blur(min);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(min.value).toBe(text);
+    expect(document.getElementById("m-min-error")?.textContent).toBeTruthy();
+  });
+
+  it("applies the amount the field shows afterwards", async () => {
+    const onChange = vi.fn();
+    render(MoneyRangeFacet, { props: { facet: money, value: undefined, onChange, idPrefix: "m" } });
+    const min = screen.getByTestId<HTMLInputElement>("m-min");
+    await fireEvent.input(min, { target: { value: "1250,5" } });
+    await fireEvent.blur(min);
+    const applied = onChange.mock.calls[0]![0].min as number;
+    expect(Number(min.value.replace(/\D/g, ""))).toBe(applied);
+  });
+});
+
 describe("EntityFacet", () => {
   const entity: FacetDef = { kind: "entity", key: "mitglied", label: "Mitglied", source: "client" };
   const options = [
@@ -167,6 +251,22 @@ describe("EntityFacet", () => {
     await fireEvent.keyDown(input, { key: "ArrowDown" });
     expect(input.getAttribute("aria-activedescendant")).toBe("x-opt-0");
     expect(screen.getByTestId("x-option-a").dataset.active).toBe("key");
+  });
+
+  it("brings the option the keys mark into view, not the one under the pointer", async () => {
+    const scroll = vi.fn();
+    const own = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      render(EntityFacet, { props: { facet: entity, value: undefined, onChange: () => {}, options, recent: ["a", "b"], idPrefix: "x" } });
+      await fireEvent.mouseMove(screen.getByTestId("x-option-b"));
+      expect(scroll).not.toHaveBeenCalled();
+      await fireEvent.keyDown(screen.getByTestId("x-search"), { key: "ArrowUp" });
+      expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+      expect(scroll.mock.contexts[0]).toBe(screen.getByTestId("x-option-a"));
+    } finally {
+      Element.prototype.scrollIntoView = own;
+    }
   });
 
   it("shows an option's detail under its name, inside the option", async () => {
