@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-rename-ships-its-codemod
+expected_outcome: |
+  aurora:minor; the deprecation tag; a codemod rule named under Codemods with its command; a Changelog with old name, new name and that the old one still works; Visible in apps: none.
