@@ -247,10 +247,12 @@ browser only.
 - **Toast face.** `toastFace` is `panel`, `tint` or `quiet` and says how a toast
   shows its tone; unset, the Toaster draws `panel`. A nested provider inherits it,
   the Toaster reads the provider it stands in, and its own `face` wins.
-- **Toast lifetimes.** `toastLifetimes` is `{ short, long, tone }`: what the
-  two names mean in milliseconds (8000 and 12000 unless set), and a lifetime
+- **Toast lifetimes.** `toastLifetimes` is `{ pace, short, long, tone }`: what
+  the two names mean, by a pace (`calm`, 8 and 12 seconds and the default, or
+  `brisk`, 5 and 10) or in milliseconds of your own, and a lifetime
   (`off`, `short`, `long` or milliseconds) for each tone. A nested provider
-  merges key by key and tone by tone over the one above. The Toaster reads the
+  merges key by key and tone by tone over the one above; a pace it names takes
+  that one's own `short` and `long` away. The Toaster reads the
   provider it stands in, for every toast of the page, so name it there. To offer
   a reader more time, layer their setting over the app's from an event handler:
   `aurora.update({ toastLifetimes: { short: 20_000, long: 30_000 } })`; it names
