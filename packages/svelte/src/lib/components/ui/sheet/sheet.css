@@ -43,7 +43,7 @@
   [data-slot="sheet-content"]:is([data-presentation="docked"], [data-preset="bottom-sheet"]) {
     --sheet-pad: min(1.25rem, 20px);
   }
-  [dir="rtl"] [data-slot="sheet-content"],
+  [dir="rtl"] [data-slot="sheet-content"]:not([dir="ltr"]),
   [data-slot="sheet-content"][dir="rtl"] {
     --_sheet-dir: -1;
   }
@@ -97,10 +97,10 @@
   [data-slot="sheet-content"][data-side="end"] {
     --_sheet-pad-end: max(var(--sheet-pad), env(safe-area-inset-right, 0px));
   }
-  :is([dir="rtl"] [data-slot="sheet-content"], [data-slot="sheet-content"][dir="rtl"])[data-side="start"] {
+  :is([dir="rtl"] [data-slot="sheet-content"]:not([dir="ltr"]), [data-slot="sheet-content"][dir="rtl"])[data-side="start"] {
     --_sheet-pad-start: max(var(--sheet-pad), env(safe-area-inset-right, 0px));
   }
-  :is([dir="rtl"] [data-slot="sheet-content"], [data-slot="sheet-content"][dir="rtl"])[data-side="end"] {
+  :is([dir="rtl"] [data-slot="sheet-content"]:not([dir="ltr"]), [data-slot="sheet-content"][dir="rtl"])[data-side="end"] {
     --_sheet-pad-end: max(var(--sheet-pad), env(safe-area-inset-left, 0px));
   }
 

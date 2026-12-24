@@ -292,11 +292,19 @@ test("a side sheet keeps its content clear of the camera of a phone on its side"
       CAMERA / 2,
     );
   }
-  // As tall as the window the X is placed another way.
-  const tall = await openPlayground(page, 1000, 800);
-  await expect(tall).not.toHaveAttribute("data-short");
-  for (const { part, room } of await roomAtEdge(tall, "right"))
-    expect(room, `tall: ${part}`).toBeGreaterThanOrEqual(CAMERA - 0.5);
+  // Over a page: in a phone's low window the X is sticky, in a tall one not.
+  for (const [width, height, low] of [
+    [844, 390, true],
+    [1000, 800, false],
+  ] as const) {
+    const sheet = await openPlayground(page, width, height);
+    await expect(sheet).toHaveCount(1);
+    expect((await sheet.getAttribute("data-short")) !== null).toBe(low);
+    for (const { part, room } of await roomAtEdge(sheet, "right"))
+      expect(room, `${width} x ${height}: ${part}`).toBeGreaterThanOrEqual(
+        CAMERA - 0.5,
+      );
+  }
 });
 
 test("the buttons of a small side sheet fill its row, the act last", async ({
