@@ -85,3 +85,19 @@
 		</div>
 	{/snippet}
 </Story>
+
+<Story name="Long content" exportName="LongContent" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="w-48 max-w-full" lang="de">
+			<ConnectionStatus online={false} label="Keine Verbindung zum Vereinsserver" />
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar">
+			<ConnectionStatus online={false} label="غير متصل" message="ستُحفظ تغييراتك عند عودة الاتصال." />
+		</div>
+	{/snippet}
+</Story>

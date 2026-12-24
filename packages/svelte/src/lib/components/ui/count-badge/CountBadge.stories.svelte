@@ -146,3 +146,32 @@
 		</DoDont>
 	{/snippet}
 </Story>
+
+<Story name="Large counts" exportName="LargeCounts" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-3">
+			{#each VARIANTS as variant (variant)}
+				<div class="flex flex-wrap items-center gap-4">
+					{#each [99, 1701, 12345] as count (count)}
+						<span class="inline-flex items-center gap-2 text-sm text-ink-900">
+							Belege <CountBadge {count} {variant} decorative={false} />
+						</span>
+					{/each}
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex flex-wrap items-center gap-4">
+			<span class="inline-flex items-center gap-2 text-sm text-ink-900">
+				إيصالات مفتوحة <CountBadge count={12} decorative={false} />
+			</span>
+			<span class="inline-flex items-center gap-2 text-sm text-ink-900">
+				رسائل جديدة <CountBadge count={1701} variant="solid" decorative={false} />
+			</span>
+		</div>
+	{/snippet}
+</Story>
