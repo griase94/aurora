@@ -19,7 +19,7 @@ import * as Stories from "./Sparkline.stories.svelte";
 ## 01 Overview
 
 The course of one figure, small enough to stand under it. The figure stays the
-first thing read; the line says how it got there.
+first thing read, then the last point; the quieter line says how it got there.
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
@@ -92,8 +92,8 @@ At `size="sm"` it goes into the `meta` slot of a
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
 - A dashed line marks zero, only where the values cross it.
-- A missing value leaves a gap. A single value between two gaps is a dot.
-- One or two values are dots: they are no course yet.
+- A missing value leaves a gap. A value alone between two gaps is a dot.
+- Two values are joined by a line. One value is no course: it is printed, at every size, and nothing is drawn.
 - Equal values are a level line, and the sentence says "Unchanged at €24".
 - Without a value it says so, at the height the line will have.
 
@@ -106,7 +106,8 @@ At `size="sm"` it goes into the `meta` slot of a
 <Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
-It fills its container, down to a minimum width of 8 rem. In a readout that is too
+It fills its container from 8 rem up to 24 rem and stands at the start of a wider
+one: stretched further, the same course is a flat thread. In a readout that is too
 narrow, the label is shortened and the value never is. Time runs from left to right
 in every language, so the line is not mirrored; the readout is.
 
@@ -137,7 +138,7 @@ The arrows follow the line as it is drawn, also in a right-to-left page.
 
 - Label a point by its time, short: "Mar", "12 May", "Week 14".
 - Print values with the precision the figure beside it has.
-- Leave the judgement to the words beside it. The line has one ink.
+- Leave the judgement to the words beside it. No colour of the line says good or bad.
 
 ## 09 Playground
 
@@ -151,8 +152,9 @@ The arrows follow the line as it is drawn, also in a right-to-left page.
 
 ## 11 Tokens
 
-`--au-sparkline-height` is the component's own knob: the height of the drawing, in
-place of the one its `size` gives.
+Two knobs are the component's own: `--au-sparkline-height` is the height of the
+drawing, in place of the one its `size` gives, and `--au-sparkline-max-width` the
+widest it gets (24rem; `none` fills any container).
 
 <KitTokens />
 

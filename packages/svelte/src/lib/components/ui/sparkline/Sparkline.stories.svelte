@@ -67,6 +67,7 @@
 		],
 		tokens: [
 			"--au-sparkline-height",
+			"--au-sparkline-max-width",
 			"--au-ink-1",
 			"--au-ink-3",
 			"--au-ink-4",
@@ -283,7 +284,25 @@
 	{/snippet}
 </Story>
 
-<Story name="Widths" exportName="Widths" tags={["!dev"]}>
+<Story
+	name="Widths"
+	exportName="Widths"
+	tags={["!dev"]}
+	play={async ({ canvasElement, step }) => {
+		await step("The last point ends inside the box, flush with its edge", async () => {
+			for (const line of canvasElement.querySelectorAll('[data-slot="sparkline"]')) {
+				const point = line.querySelector('[data-kind="last"]');
+				const over = (point?.getBoundingClientRect().right ?? Number.NaN) - line.getBoundingClientRect().right;
+				await expect(Math.abs(over)).toBeLessThan(1);
+			}
+		});
+		await step("No line is wider than 24rem", async () => {
+			const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+			for (const line of canvasElement.querySelectorAll('[data-slot="sparkline"]'))
+				await expect(line.getBoundingClientRect().width).toBeLessThanOrEqual(24 * rem + 0.5);
+		});
+	}}
+>
 	{#snippet template()}
 		<div class="flex flex-col gap-8">
 			{#each [160, 320, 960] as width (width)}

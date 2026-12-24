@@ -70,12 +70,14 @@ describe("sparkOf", () => {
     expect(s.missing).toBe(2);
   });
 
-  it("claims no course for one or two values", () => {
+  it("joins two values like any others, and has no line for one", () => {
     const two = spark([1, 2]);
-    expect(two.line).toBe("");
-    expect(two.area).toBe("");
-    expect(two.lone).toHaveLength(2);
-    expect(spark([5]).last.x).toBe(100);
+    expect(two.line).toMatch(/^M0 [\d.]+L100 [\d.]+$/);
+    expect(two.area).toMatch(/^M0 100L.*L100 100Z$/);
+    expect(two.lone).toEqual([]);
+    const one = spark([5]);
+    expect(one.line).toBe("");
+    expect(one.lone).toEqual([one.last]);
   });
 });
 

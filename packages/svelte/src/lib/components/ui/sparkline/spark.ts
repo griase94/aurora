@@ -26,11 +26,11 @@ export interface Spark {
   highest: SparkPoint;
   /** How many items have no value. */
   missing: number;
-  /** The path of the line, broken at every gap; empty for one or two values. */
+  /** The path of the line, broken at every gap; empty where no two values are neighbours. */
   line: string;
   /** The path of the layer under it. */
   area: string;
-  /** Points no line reaches: between two gaps, or a series too short for a line. */
+  /** Points no line reaches: alone between two gaps, or the only value. */
   lone: SparkPoint[];
   /** Every value is the same. */
   flat: boolean;
@@ -42,8 +42,6 @@ export interface Spark {
 const ROOM = 0.1;
 /** What adding fractions leaves behind, relative to the values: no movement. */
 const NOISE = 1e-12;
-/** Two values are a change, not a course: from here on a line is drawn. */
-const LINE_FROM = 3;
 
 const round = (n: number) => Math.round(n * 100) / 100;
 const at = ({ x, y }: SparkPoint) => `${x} ${y}`;
@@ -108,8 +106,7 @@ export function sparkOf(
     else runs.push([point]);
     previous = point;
   }
-  const drawn =
-    points.length < LINE_FROM ? [] : runs.filter((run) => run.length > 1);
+  const drawn = runs.filter((run) => run.length > 1);
   const zero = lo < 0 && hi > 0 ? height(0) : null;
   // The layer lies between the line and the side zero is on: below what is
   // positive, above what is negative, so a deeper shortfall has more of it.
@@ -128,10 +125,7 @@ export function sparkOf(
           `M${run[0].x} ${ground}L${run.map(at).join("L")}L${(run[run.length - 1] ?? run[0]).x} ${ground}Z`,
       )
       .join(""),
-    lone:
-      points.length < LINE_FROM
-        ? points
-        : runs.flatMap((run) => (run.length === 1 ? run : [])),
+    lone: runs.flatMap((run) => (run.length === 1 ? run : [])),
     flat,
     zero,
   };

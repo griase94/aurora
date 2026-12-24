@@ -72,13 +72,20 @@ describe("Sparkline on the server", () => {
     expect(html({ readout: false })).not.toMatch(/slider|sparkline-readout/);
   });
 
-  it("draws dots and no line for two values, and nothing to walk for one", () => {
+  it("joins two values with a line that ends in the one marked point", () => {
     const two = html({ months: MONTHS.slice(0, 2), area: true });
-    expect(two).not.toMatch(/data-slot="sparkline-(line|area)"/);
-    expect(two.match(/data-slot="sparkline-point"/g)).toHaveLength(2);
-    const one = html({ months: MONTHS.slice(0, 1) });
-    expect(picture(one)).toBe("Balance. One value: 1,200 (Jan).");
-    expect(one).not.toContain('role="slider"');
+    expect(two).toMatch(/data-slot="sparkline-line"/);
+    expect(two).toMatch(/data-slot="sparkline-area"/);
+    expect(two.match(/data-slot="sparkline-point"/g)).toHaveLength(1);
+  });
+
+  it("prints one value in words and draws nothing, at every size", () => {
+    for (const size of ["sm", "md"]) {
+      const one = html({ months: MONTHS.slice(0, 1), size });
+      expect(one).not.toMatch(/<svg|role="slider"|sparkline-plot/);
+      expect(one).toMatch(/class="sr-only[^"]*">Balance\. One value: 1,200 \(Jan\)\.</);
+      expect(one).toMatch(/data-slot="sparkline-readout"[^>]*aria-hidden="true"/);
+    }
   });
 
   it("says so when there is nothing to draw", () => {
