@@ -25,6 +25,7 @@
         "input",
         "list-toolbar",
         "money-field",
+        "select",
         "smart-field",
         "styles",
         "textarea",
