@@ -23,7 +23,8 @@ with nothing to do gets its reason in the pull request.
 3. **`<name>.test.ts`** beside it; a `.test.svelte` is a harness.
 4. **`<Name>.stories.svelte`, `<Name>.mdx`:** the Handbook page (`writing-handbook-pages`).
 5. **`<Name>.showcase.svelte`:** the Atlas specimen (`building-atlas-specimens`).
-6. **Changelog**, and `packages/svelte/upgrade-notes/<slug>.md` when `look-check` names the component.
+6. **`## Changelog`** in the pull request's text (there is no changelog file), and
+   `packages/svelte/upgrade-notes/<slug>.md` when `look-check` names the component.
 
 A family is the folder `packages/svelte/src/lib/components/ui/<family>/`; name new files as its others
 are (older families use lowercase). The copyable example is `apps/docs/examples/<slug>.svelte`
