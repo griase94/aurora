@@ -348,6 +348,16 @@ test("forced colours: the calendar tells the selected day and today from the res
   expect(popover.width).toBeGreaterThanOrEqual(1);
 });
 
+// The shadow that draws a tooltip's edge is dropped there.
+test("forced colours: an open tooltip keeps an edge", async ({ page }) => {
+  await open(page, "components-overlays-tooltip--states");
+  const bubble = '[data-slot="tooltip-content"]';
+  await page.locator(bubble).first().waitFor();
+  const edge = await outlineOf(page, bubble);
+  expect(edge.style).toBe("solid");
+  expect(edge.width).toBeGreaterThanOrEqual(1);
+});
+
 // Forced colours paint every --ink-500 as CanvasText, so a
 // disabled menu item read as enabled. Both item slots that can be disabled
 // (the plain item and the radio item of a sort or filter menu) take GrayText.

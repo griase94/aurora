@@ -29,8 +29,9 @@
     padding-block: 7px;
     padding-inline: 9px;
     /* The edge forced colours paints. Not a border: the hairline of the shadow
-       would lie inside it, a second rim. */
-    outline: 1px solid transparent;
+       would lie inside it, a second rim. Important, because bits-ui writes
+       `outline: none` on the element. */
+    outline: 1px solid transparent !important;
     border-radius: var(--au-radius-inner);
     background: var(--_surface);
     color: var(--_ink);
@@ -55,7 +56,7 @@
   }
   @media (forced-colors: active) {
     [data-slot="tooltip-content"] {
-      outline-color: CanvasText;
+      outline-color: CanvasText !important;
       background: Canvas;
       color: CanvasText;
       box-shadow: none;

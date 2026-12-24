@@ -45,6 +45,7 @@
         "dropdown-menu",
         "combobox",
         "date-field",
+        "list-query",
         "tooltip"
       ],
       "look": "changed",
@@ -63,8 +64,7 @@
       "was": "The description of a bottom sheet was 12px and grey.",
       "now": "It is 15px in the ink of a Sheet's description.",
       "keep": {
-        "none": "accessibility",
-        "why": "In Dark the grey had 4.4:1 on the sheet, under the 4.5:1 small text needs."
+        "manual": "In an app stylesheet, outside any layer: [data-preset=\"bottom-sheet\"] [data-slot=\"sheet-description\"] { font-size: var(--text-meta); line-height: var(--text-meta--line-height); }. Leave the ink: in Dark the grey had 4.4:1 on the sheet, and small text needs 4.5:1."
       },
       "story": "components-overlays-bottomsheet--states",
       "design": ["overlays"]

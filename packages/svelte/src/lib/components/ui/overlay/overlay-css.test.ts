@@ -36,15 +36,23 @@ describe("the edge of an anchored surface", () => {
   it.each(["popover/popover-content.svelte", "dropdown-menu/dropdown-menu-content.svelte"])(
     "%s keeps an outline for forced colours, and no border",
     (file) => {
-      const classes = /"(origin-[^"]*shadow-elev-3[^"]*)"/.exec(readFileSync(join(UI, file), "utf8"))?.[1]?.split(" ") ?? [];
-      expect(classes).toEqual(expect.arrayContaining(["outline!", "outline-transparent!", "outline-offset-0!"]));
+      const source = readFileSync(join(UI, file), "utf8");
+      expect(source).toContain("outline! outline-transparent! outline-offset-0!");
+      const classes = /"(origin-[^"]*shadow-elev-3[^"]*)"/.exec(source)?.[1]?.split(" ") ?? [];
+      expect(classes).toContain("shadow-elev-3");
       expect(classes.filter((c) => /^border/.test(c))).toEqual([]);
     }
   );
 
+  it("a Popover that scrolls by keyboard keeps the outline and shows its focus", () => {
+    expect(readFileSync(join(UI, "popover/popover-content.svelte"), "utf8")).toContain(
+      '"outline outline-transparent outline-offset-0 focus-visible:focus-ring-inset"'
+    );
+  });
+
   it("the tooltip's bubble does the same", () => {
     const bubble = /\[data-slot="tooltip-content"\] \{([^}]*)\}/.exec(readFileSync(join(UI, "tooltip/tooltip.css"), "utf8"))?.[1];
-    expect(bubble).toContain("outline: 1px solid transparent;");
+    expect(bubble).toContain("outline: 1px solid transparent !important;");
     expect(bubble).not.toMatch(/\n\s*border:/);
   });
 });
