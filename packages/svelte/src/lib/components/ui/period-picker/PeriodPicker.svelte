@@ -781,8 +781,11 @@
 		/* The frame's own 3px at the outer end belong to the step: 44px in all under a finger. */
 		.step {
 			--press-scale: 0.96;
+			/* Over the label's edge, so the 44px reach under a finger is whole. */
+			z-index: 1;
 			flex: none;
-			inline-size: calc(var(--_row) - 3px);
+			/* Large text on a small screen: the steps give way first, down to 44px with the frame. */
+			inline-size: clamp(41px, (100cqi - 10rem) / 2, var(--_row) - 3px);
 			color: var(--au-ink-2);
 		}
 		.trigger {
@@ -901,8 +904,25 @@
 		}
 
 		/* ── fill: the steps at both ends, the label in the middle ─────────── */
+		.period-picker[data-layout="fill"] {
+			flex-wrap: wrap;
+		}
 		.period-picker[data-layout="fill"] .trigger {
 			flex-basis: 0;
+		}
+		/* Too little room for a month between two steps: the label takes the line, the steps stand under it. */
+		@container period-picker (width < 11rem) {
+			.cell {
+				min-block-size: calc(var(--_row) - 6px);
+			}
+			.period-picker[data-layout="fill"] .trigger {
+				order: -1;
+				flex-basis: 100%;
+				padding-inline: 0.25rem;
+			}
+			.step {
+				flex: 1 1 40%;
+			}
 		}
 		/* The word stands whole or not at all, and the same in every month: it has
 		   its width only where the longest label of the year fits beside it. The
@@ -945,7 +965,7 @@
 			justify-content: flex-start;
 		}
 		.period-picker[data-look="split"] .step {
-			inline-size: var(--_row);
+			inline-size: clamp(44px, (100cqi - 10rem) / 2, var(--_row));
 		}
 
 		/* ── the jump ──────────────────────────────────────────────────────── */

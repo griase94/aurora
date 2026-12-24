@@ -5,7 +5,7 @@
  * and with text twice as large. Only a browser with the real font can show it.
  */
 import { expect, test } from "@playwright/test";
-import { storyUrl } from "./_helpers/story-url";
+import { openStory } from "./_helpers/open-story";
 
 const PAGE = "components-choice-periodpicker";
 
@@ -15,7 +15,7 @@ for (const width of [320, 1440])
       page,
     }) => {
       await page.setViewportSize({ width, height: 844 });
-      await page.goto(storyUrl(`${PAGE}--steady-width`), { waitUntil: "load" });
+      await openStory(page, `${PAGE}--steady-width`);
       await page
         .locator('[data-case="fit"] [data-slot="period-picker"]')
         .waitFor();
@@ -53,7 +53,7 @@ test("the list of years opens with the chosen one in view", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 844 });
-  await page.goto(storyUrl(`${PAGE}--units`), { waitUntil: "load" });
+  await openStory(page, `${PAGE}--units`);
   await page
     .locator('[data-unit="year"] [data-slot="period-picker-trigger"]')
     .click();
@@ -68,7 +68,7 @@ test("the steps stand at the ends, and the chevron 6px after the name and its st
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 844 });
-  await page.goto(storyUrl(`${PAGE}--status`), { waitUntil: "load" });
+  await openStory(page, `${PAGE}--status`);
   await page.locator('[data-slot="period-picker"]').first().waitFor();
   await page.evaluate(() => document.fonts.ready);
   const drawn = await page
