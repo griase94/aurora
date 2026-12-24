@@ -87,6 +87,8 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   ),
   ...text(
     "au-selected-text",
+    // The chip of a chosen segment is the card.
+    "au-surface-raised",
     "au-selected-tint",
     "au-primary-tint",
     "au-primary-tint-hover",
