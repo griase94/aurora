@@ -4,7 +4,9 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # Data visualization
 
-Aurora ships no chart component yet. It ships the chart tokens (the
+Aurora ships one small chart, the
+[Sparkline](?path=/docs/components-charts-sparkline--docs): the course of one
+figure, beside its number. For everything larger it ships the chart tokens (the
 `--dataviz-*` family in `packages/tokens/src/lib/aurora.css`: series, tints,
 track, baseline, crosshair, halo, deficit) and the four rules a chart built on
 them has to pass. An application's own charts live in that application, and
@@ -14,8 +16,10 @@ their pages in its workshop.
    do not resolve `var()` — `fill="var(--x)"` has no effect. The way is
    `style:fill` / `style:stroke`.
 2. **Mobile without hover.** A phone has no hover; a chart whose values only
-   appear on hover has no values on a phone. Every chart therefore has an
-   `sr-only` table twin, and that twin is also the answer for screen readers.
+   appear on hover has no values on a phone. Every full chart therefore has an
+   `sr-only` table twin, and that twin is also the answer for screen readers. A
+   sparkline has none: its number stands beside it, and a sentence gives its
+   first, last, lowest and highest value.
 3. **Robust at real data size.** Not pretty at three data points and
    unreadable at three hundred.
 4. **Meaning before identity.** A deficit is not red because red is bad, but

@@ -179,7 +179,7 @@
   "packages/svelte/src/lib/components/ui/select/select.stories.svelte → packages/svelte/src/lib/components/ui/select/select.svelte:36": "08e2908c2a7e31f8",
   "packages/svelte/src/lib/components/ui/stat-card/StatCard.mdx → packages/svelte/src/lib/components/ui/stat-card/StatCard.svelte:147-156": "fb2f6edabb046c3c",
   "packages/svelte/src/lib/components/ui/stat-card/StatCard.mdx → packages/svelte/src/lib/components/ui/stat-card/StatCard.svelte:51-52": "d9eb282385219b6d",
-  "packages/svelte/src/lib/components/ui/stat-card/StatCard.mdx → packages/svelte/src/lib/components/ui/stat-card/StatCard.svelte:91-93": "189ed6a3ac25cc2c",
+  "packages/svelte/src/lib/components/ui/stat-card/StatCard.mdx → packages/svelte/src/lib/components/ui/stat-card/StatCard.svelte:91-93": "ddf28d4bf1a37e39",
   "packages/svelte/src/lib/components/ui/stat-card/StatCard.stories.svelte → packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:70": "db69373d074e079a",
   "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.mdx → packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:142-143": "dd72f7dcff3b4351",
   "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.mdx → packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:15-27": "c1f5e5eac07d6a8a",
