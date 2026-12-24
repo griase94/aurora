@@ -44,13 +44,13 @@ describe("overview: blocks that have nothing", () => {
   it("does not call a day without work and without claims a start", () => {
     render(Overview, { props: { ...sample().first!, tasks: [] } });
     expect(heads()[0]).toBe("Waiting for you");
-    expect(screen.queryByText("Nothing waits for you")).not.toBeNull();
+    expect(screen.queryByText("No claim waits for you")).not.toBeNull();
   });
 
   it("keeps the work's place on a day when nothing waits", () => {
     render(Overview, { props: sample().quiet! });
     expect(heads()[0]).toBe("Waiting for you");
-    expect(screen.queryByText("Nothing waits for you")).not.toBeNull();
+    expect(screen.queryByText("No claim waits for you")).not.toBeNull();
   });
 });
 
@@ -110,6 +110,32 @@ describe("overview: what leads", () => {
     // Without a context the amounts are plain numbers.
     for (const amount of ["4,468.60", "1,611.00"])
       expect(document.body.textContent!.split(amount), amount).toHaveLength(2);
+  });
+});
+
+describe("overview: how amounts and days are written", () => {
+  it("sets the cents of the one large amount a step quieter, and keeps the amount whole", () => {
+    const { container } = render(Overview, { props: sample().default! });
+    const cents = [...container.querySelectorAll(".text-figure-cents")].find(
+      (run) => run.parentElement!.textContent!.includes("4,468"),
+    );
+    expect(cents?.textContent).toBe(".60");
+    expect(cents?.parentElement?.textContent).toMatch(/^\D?4,468\.60$/);
+  });
+
+  it("leaves the year out of this year's days, and only of those", () => {
+    const props = sample().default!;
+    const latest = props.latest as Extract<Props["latest"], unknown[]>;
+    render(Overview, {
+      props: {
+        ...props,
+        latest: [latest[0]!, { ...latest[1]!, submittedAt: "2025-12-30" }],
+      },
+    });
+    const meta = (what: string) =>
+      screen.getByText(what).closest('[role="listitem"]')!.textContent;
+    expect(meta(latest[0]!.what)).not.toContain("2026");
+    expect(meta(latest[1]!.what)).toContain("2025");
   });
 });
 

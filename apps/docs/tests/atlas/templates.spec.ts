@@ -524,6 +524,31 @@ test("the overview leads with the work, and no block leaves a hole above another
   follows(widest.figures, widest.payout);
 });
 
+test("on a tablet the overview keeps one large amount, and its button is as wide as its words", async ({
+  page,
+}) => {
+  await overviewBlocks(page, "default", 768);
+  const sizes = await page.evaluate(() => {
+    const size = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+    const cents = document.querySelector(".text-figure-cents")!;
+    return {
+      large: size(cents.parentElement!),
+      cents: size(cents),
+      figures: [
+        ...document.querySelectorAll('[data-slot="stat-card-value"]'),
+      ].map(size),
+    };
+  });
+  expect(sizes.cents).toBeLessThan(sizes.large * 0.7);
+  expect(sizes.figures).toHaveLength(2);
+  for (const figure of sizes.figures)
+    expect(figure).toBeLessThan(sizes.large * 0.7);
+  const button = (await page
+    .getByRole("link", { name: "Add the IBAN" })
+    .boundingBox())!;
+  expect(button.width).toBeLessThan(240);
+});
+
 /** The sectioned form as the frame's own document. */
 async function openForm(page: Page, state: string) {
   await page.goto(`/frame.html#frame=/t/form-sectioned?state=${state}&lang=en`);
