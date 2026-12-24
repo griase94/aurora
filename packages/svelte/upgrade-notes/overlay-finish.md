@@ -103,7 +103,10 @@
       "was": "A menu taller than its window ended at the edge as if it were complete.",
       "now": "Its rows fade over 32px at most at each edge they go on under, and a row reached by key stops clear of the fade.",
       "keep": {
-        "css": "[data-slot=\"dropdown-menu-content\"][data-slot]::before, [data-slot=\"dropdown-menu-content\"][data-slot]::after { content: none; }"
+        "css": [
+          "[role=\"menu\"][role][data-more-above]::before, [role=\"menu\"][role][data-more]::after { content: none; }",
+          "[role=\"menu\"][role] { scroll-padding-block: auto; }"
+        ]
       },
       "story": "components-overlays-dropdownmenu--playground",
       "design": ["overlays"]

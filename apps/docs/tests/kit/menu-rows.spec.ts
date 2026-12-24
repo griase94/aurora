@@ -351,38 +351,98 @@ test("in a low window the rows dissolve at the edge they go on under", async ({
   expect(await menu.evaluate((el) => el.scrollHeight)).toBe(tall);
 });
 
-test("Dark: the fade of a low menu has the menu's own colour", async ({
+for (const theme of ["Light", "Dark"] as const)
+  test(`${theme}: at the edge of a low menu nothing of a row is left`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 200 });
+    await page.goto(storyUrl(`${ID}--playground`, theme), {
+      waitUntil: "load",
+    });
+    // The same menu without its strips, to know where a text passes the edge.
+    await page.addStyleTag({
+      content: `${MENU}.bare::before, ${MENU}.bare::after { content: none !important }`,
+    });
+    await page.getByRole("button", { name: "Aktionen" }).click();
+    const menu = page.locator(MENU);
+    await expect(menu).toHaveAttribute("data-more", "");
+    await page.mouse.move(900, 100);
+    await expect
+      .poll(() =>
+        menu.evaluate((el) => el.getAnimations({ subtree: true }).length),
+      )
+      .toBe(0);
+    const box = (await menu.boundingBox())!;
+    /** How far the brightest or darkest pixel of one line is from the bare menu beside the rows. */
+    const ink = async (y: number) => {
+      const png = await page.screenshot({
+        clip: { x: box.x + 3, y, width: box.width - 6, height: 1 },
+      });
+      const { data, info } = await sharp(png)
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      let most = 0;
+      for (let i = 0; i < data.length; i++)
+        most = Math.max(most, Math.abs(data[i]! - data[i % info.channels]!));
+      return most;
+    };
+    const room = await menu.evaluate((el) => el.scrollHeight - el.clientHeight);
+    expect(
+      room,
+      "both strips have their full height somewhere",
+    ).toBeGreaterThan(64);
+    const lines = {
+      top: Math.round(box.y) + 3,
+      bottom: Math.round(box.y + box.height) - 4,
+    };
+    const crossed = { top: 0, bottom: 0 };
+    for (let at = 32; at <= room - 32; at += 3) {
+      await menu.evaluate((el, top) => {
+        el.scrollTop = top;
+        return new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        );
+      }, at);
+      for (const edge of ["top", "bottom"] as const) {
+        await menu.evaluate((el) => el.classList.add("bare"));
+        const bare = await ink(lines[edge]);
+        await menu.evaluate((el) => el.classList.remove("bare"));
+        if (bare < 60) continue;
+        crossed[edge] += 1;
+        expect
+          .soft(await ink(lines[edge]), `${edge}, scrolled by ${at}`)
+          .toBeLessThan(16);
+      }
+    }
+    expect(crossed.top, "a text passed the upper edge").toBeGreaterThan(0);
+    expect(crossed.bottom, "a text passed the lower edge").toBeGreaterThan(0);
+  });
+
+test("a row reached by key stands clear of the fades of a low menu", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 240 });
-  await page.goto(storyUrl(`${ID}--playground`, "Dark"), { waitUntil: "load" });
-  await page.getByRole("button", { name: "Aktionen" }).click();
+  await page.setViewportSize({ width: 1440, height: 200 });
+  await page.goto(storyUrl(`${ID}--playground`), { waitUntil: "load" });
+  await page.getByRole("button", { name: "Aktionen" }).focus();
+  await page.keyboard.press("Enter");
   const menu = page.locator(MENU);
   await expect(menu).toHaveAttribute("data-more", "");
-  await page.mouse.move(700, 100);
-  await expect
-    .poll(() =>
-      menu.evaluate((el) => el.getAnimations({ subtree: true }).length),
-    )
-    .toBe(0);
-  // Beside the rows is the bare menu, on them the strip: one colour, at the edge.
-  const box = (await menu.boundingBox())!;
-  const png = await page.screenshot({
-    clip: {
-      x: box.x + 2,
-      y: box.y + box.height - 3,
-      width: box.width - 4,
-      height: 1,
-    },
-  });
-  const { data, info } = await sharp(png)
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const at = (x: number) => [
-    ...data.subarray(x * info.channels).subarray(0, 3),
-  ];
-  const bare = at(0);
-  const strip = at(Math.round(info.width / 2));
-  for (const i of [0, 1, 2])
-    expect(Math.abs(bare[i]! - strip[i]!), `${bare} ${strip}`).toBeLessThan(4);
+  let between = 0;
+  for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp"]) {
+    await page.keyboard.press(key);
+    const m = await menu.evaluate((el) => {
+      const row = document.activeElement!.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return {
+        above: el.scrollTop,
+        below: el.scrollHeight - el.clientHeight - el.scrollTop,
+        top: row.top - box.top,
+        bottom: box.bottom - row.bottom,
+      };
+    });
+    expect(m.top).toBeGreaterThanOrEqual(Math.min(m.above, 32) - 1);
+    expect(m.bottom).toBeGreaterThanOrEqual(Math.min(m.below, 32) - 1);
+    if (m.above > 1 && m.below > 1) between += 1;
+  }
+  expect(between, "a row in the middle was reached").toBeGreaterThan(0);
 });
