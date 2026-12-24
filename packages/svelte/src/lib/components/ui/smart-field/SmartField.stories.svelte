@@ -102,7 +102,7 @@
 			size: { control: "inline-radio", options: ["default", "pair", "hero"], description: "`default` 44px; `pair` and `hero` 56px (pair: each half of the two-field row of a range, hero: one value at text-title).", table: { defaultValue: { summary: '"default"' } } },
 			refusal: { control: "inline-radio", options: ["escalate", "pop", "tint"], description: "How the field says no: `tint`, `pop`, or `escalate` (pop, then a wiggle on a repeat).", table: { defaultValue: { summary: '"escalate"' } } },
 			fieldCharge: { control: "inline-radio", options: ["ring", "edge", "ring+edge", "none"], description: "The field's own charge drawing.", table: { defaultValue: { summary: '"ring"' } } },
-			problemLook: { control: "inline-radio", options: ["critical", "warn"], description: "How a shown problem looks. Default `critical`, red.", table: { defaultValue: { summary: "PROBLEM_LOOK" } } },
+			problemLook: { control: "inline-radio", options: ["red", "amber"], description: "How a shown problem looks. Default red.", table: { defaultValue: { summary: "PROBLEM_LOOK" } } },
 			disabled: { control: "boolean" },
 			readonly: { control: "boolean" },
 			ringAtRest: { control: "boolean", description: "Keep the ring at rest with the product `chargeOf` (the Playground passes the honest progress).", table: { defaultValue: { summary: "false" } } },
@@ -113,7 +113,7 @@
 			// The Playground's Button prop, not a SmartField one.
 			...PLAYGROUND_BUTTON_ARG_TYPES,
 		},
-		args: { id: "smartfield-playground", name: "mitgliedsnummer", size: "default", refusal: "escalate", fieldCharge: "ring", problemLook: "critical", ringAtRest: false, ...PLAYGROUND_BUTTON_ARGS, disabled: false, readonly: false, numeric: true, mask: memberNoMask, validate: validateMemberNo },
+		args: { id: "smartfield-playground", name: "mitgliedsnummer", size: "default", refusal: "escalate", fieldCharge: "ring", problemLook: "red", ringAtRest: false, ...PLAYGROUND_BUTTON_ARGS, disabled: false, readonly: false, numeric: true, mask: memberNoMask, validate: validateMemberNo },
 	});
 
 	const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

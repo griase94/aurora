@@ -96,12 +96,12 @@
 			afterLeave: { control: "inline-radio", options: ["result", "expression", "ghost"], description: "What a sum shows after leave.", table: { defaultValue: { summary: '"result"' } } },
 			currencyPlace: { control: "inline-radio", options: ["hairline", "edge"], description: "The € at the hairline or at the edge.", table: { defaultValue: { summary: '"hairline"' } } },
 			sign: { control: "inline-radio", options: ["none", "minus", "plus"], description: "Hero: a leading sign glyph." },
-			problemLook: { control: "inline-radio", options: ["critical", "warn"], description: "How a shown problem looks. Default `critical`, red.", table: { defaultValue: { summary: "PROBLEM_LOOK" } } },
+			problemLook: { control: "inline-radio", options: ["red", "amber"], description: "How a shown problem looks. Default red.", table: { defaultValue: { summary: "PROBLEM_LOOK" } } },
 			disabled: { control: "boolean" },
 			readonly: { control: "boolean" },
 			enterkeyhint: SMART_NATIVE_ARG_TYPES.enterkeyhint,
 		},
-		args: { id: "moneyfield-playground", name: "betrag", size: "default", calculate: true, phoneSums: "key", afterLeave: "result", currencyPlace: "hairline", sign: "none", composingLook: "edge", signPlace: "box", sumInk: "strong", sumPlace: "end", heroTap: "end", problemLook: "critical", disabled: false, readonly: false },
+		args: { id: "moneyfield-playground", name: "betrag", size: "default", calculate: true, phoneSums: "key", afterLeave: "result", currencyPlace: "hairline", sign: "none", composingLook: "edge", signPlace: "box", sumInk: "strong", sumPlace: "end", heroTap: "end", problemLook: "red", disabled: false, readonly: false },
 	});
 
 	const lineOf = (root: HTMLElement, id: string) =>

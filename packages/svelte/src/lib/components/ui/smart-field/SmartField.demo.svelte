@@ -186,7 +186,7 @@
 				{@render memberField('m-leave')}
 			</SmartMoment>
 			<SmartMoment title="Left too early, amber look" how="The same under the amber look." type="202607" leave>
-				{@render memberField('m-leave-a', { look: 'warn' })}
+				{@render memberField('m-leave-a', { look: 'amber' })}
 			</SmartMoment>
 			<SmartMoment title="Ghost and its key" how="Typed Tü: → or End takes “rkis”." type="Tü" target="#m-ghost">
 				<ColourField id="m-ghost" />

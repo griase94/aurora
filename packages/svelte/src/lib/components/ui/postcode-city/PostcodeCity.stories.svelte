@@ -115,13 +115,13 @@
 		argTypes: {
 			country: { control: "inline-radio", options: ["DE", "AT", "CH"], description: "The PLZ's length and the table the towns come from." },
 			derivation: { control: "object", description: "The two derivation switches: `{ single: 'fill' | 'offer', several: 'chips' | 'list' }`." },
-			problemLook: { control: "inline-radio", options: ["critical", "warn"], description: "How a shown problem looks." },
+			problemLook: { control: "inline-radio", options: ["red", "amber"], description: "How a shown problem looks." },
 			required: { control: "boolean" },
 			disabled: { control: "boolean" },
 			readonly: { control: "boolean" },
 			enterkeyhint: SMART_NATIVE_ARG_TYPES.enterkeyhint,
 		},
-		args: { idPrefix: "postcodecity-playground", country: "DE", problemLook: "critical", required: false, disabled: false, readonly: false, resolvePostcode: resolvePlz },
+		args: { idPrefix: "postcodecity-playground", country: "DE", problemLook: "red", required: false, disabled: false, readonly: false, resolvePostcode: resolvePlz },
 	});
 
 	const plz = (root: HTMLElement) => root.querySelector<HTMLInputElement>("#demo-postcode")!;

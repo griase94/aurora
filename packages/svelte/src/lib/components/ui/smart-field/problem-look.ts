@@ -5,24 +5,21 @@
  * unstable `@aurora/svelte/studio-looks` entry; it may change or go away in a
  * 0.x minor.
  *
- *  - `warn`: every problem the field finds is amber, the icon in the line;
+ *  - `amber`: every problem the field finds is amber, the icon in the line;
  *    red only for the server's word.
- *  - `critical`: the field is red exactly when it tells assistive tech it is
+ *  - `red`: the field is red exactly when it tells assistive tech it is
  *    invalid, as every field control does with `aria-invalid`: the red edge,
  *    the icon in the field, a red sentence. A product rule that wants a
  *    problem shown at once on a value that is not invalid yet keeps the
  *    amber line until it is.
  */
-export type ProblemLook = "warn" | "critical" | ProblemLookColour;
-
-/** @deprecated Use `warn` for `amber` and `critical` for `red`. */
-export type ProblemLookColour = "amber" | "red";
+export type ProblemLook = "amber" | "red";
 
 /**
  * The shipped problem look.
- * @default "critical"
+ * @default "red"
  */
-export const PROBLEM_LOOK: ProblemLook = "critical";
+export const PROBLEM_LOOK: ProblemLook = "red";
 
 /**
  * The tone of a shown problem: `critical` (red edge, icon in the field) or
@@ -34,7 +31,7 @@ export function problemTone(
   look: ProblemLook,
   ariaInvalid: boolean,
 ): "warn" | "critical" {
-  if (look === "warn" || look === "amber") return "warn";
+  if (look === "amber") return "warn";
   return ariaInvalid ? "critical" : "warn";
 }
 
