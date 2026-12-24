@@ -23,7 +23,7 @@
       "design": ["status", "overlays"]
     },
     {
-      "components": ["confirm-dialog"],
+      "components": ["ConfirmDialog"],
       "look": "changed",
       "was": "The badge beside the title of a ConfirmDialog wore its tone's tint, in Dark darker than the dialog.",
       "now": "It wears the tone's tile, a little lighter than the dialog in Dark.",
