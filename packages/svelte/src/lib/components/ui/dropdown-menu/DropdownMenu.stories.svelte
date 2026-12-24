@@ -249,7 +249,7 @@
 <!-- The menu's place in the frame is 4rem narrower than the window, so its
      limit is too: a frame cuts what a page would not. -->
 <Story name="Long labels" exportName="LongLabels" tags={["!dev"]}>
-	{#snippet template()}{@render framed(longRows, "34rem", undefined, "max-w-[min(20rem,calc(100vw-4rem))]")}{/snippet}
+	{#snippet template()}<div lang="de">{@render framed(longRows, "34rem", undefined, "max-w-[min(20rem,calc(100vw-4rem))]")}</div>{/snippet}
 </Story>
 
 <Story name="RTL" exportName="Rtl" tags={["!dev"]}>

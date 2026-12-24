@@ -106,7 +106,7 @@
       "components": ["dropdown-menu"],
       "look": "changed",
       "was": "A single word longer than the menu was cut off, and forced colours hid the line between rows.",
-      "now": "The word breaks onto a second line, and the line is drawn.",
+      "now": "The word breaks onto a second line, with a hyphen where the browser knows the language, and the line is drawn.",
       "keep": {
         "none": "defect",
         "why": "Text and a separation were lost."

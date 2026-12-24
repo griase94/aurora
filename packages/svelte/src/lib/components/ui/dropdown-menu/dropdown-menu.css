@@ -35,8 +35,13 @@
     line-height: var(--text-sm--line-height);
     color: inherit;
     text-decoration: none;
-    /* A long word breaks instead of leaving the menu. */
+    /* A long word breaks instead of leaving the menu, with a hyphen where the
+       browser knows the language: words of 12 letters and more, 5 on each side. */
     overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 12 5 5;
+    -webkit-hyphenate-limit-before: 5;
+    -webkit-hyphenate-limit-after: 5;
     cursor: default;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
