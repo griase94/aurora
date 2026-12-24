@@ -5,6 +5,7 @@ sheet under a finger on a small screen (`presentation`). Its code loads once
 the page runs, so a page pays for it after its start.
 -->
 <script lang="ts">
+	import { tick } from "svelte";
 	import { warnOnce } from "../dialog/context.js";
 	import { getPopoverContext } from "./context.js";
 	import { loadPopoverSurface, popoverSurface } from "./load-surface.svelte.js";
@@ -35,6 +36,19 @@ the page runs, so a page pays for it after its start.
 		};
 	});
 
+	const elementOf = (anchor: unknown) =>
+		typeof anchor === "string" ? document.querySelector(anchor) : anchor instanceof Element ? anchor : null;
+
+	// Closed again before it was drawn: nothing else says that it has left.
+	let waited = false;
+	$effect(() => {
+		if (Surface || ctx.open) waited = !Surface;
+		else if (waited) {
+			waited = false;
+			void tick().then(() => ctx.complete(false));
+		}
+	});
+
 	// Who goes on to something else while it is on its way does not want it any
 	// more: it would open over what they do now, and take the focus from it.
 	$effect(() => {
@@ -42,7 +56,9 @@ the page runs, so a page pays for it after its start.
 		const cancel = () => ctx.setOpen(false);
 		const closes = () => (props.interactOutsideBehavior ?? "close").endsWith("close");
 		const pressed = (e: PointerEvent) => {
-			if (closes() && !ctx.trigger?.contains(e.target as Node)) cancel();
+			// A caller's own button opens and closes it like a trigger.
+			const own = [ctx.trigger, elementOf(props.anchor ?? props.customAnchor)];
+			if (closes() && !own.some((el) => el?.contains(e.target as Node))) cancel();
 		};
 		const key = (e: KeyboardEvent) => {
 			if (e.key === "Tab" && closes()) cancel();

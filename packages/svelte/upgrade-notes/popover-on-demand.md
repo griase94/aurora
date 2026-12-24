@@ -6,7 +6,11 @@
   who goes on to something else first takes it back. If the code cannot be loaded, the popover closes
   again and the next press asks once more. After that nothing looks or behaves differently.
 - Focus goes into a popover once per opening. Before, a changed prop on an open `Popover.Content` sent it
-  back to the first control, and `onOpenAutoFocus` and `onCloseAutoFocus` ran again each time.
+  back to the first control, and `onOpenAutoFocus` and `onCloseAutoFocus` ran again each time. Only when the
+  control that has focus goes away with a content you swap does focus go to the first control again.
+- An opening taken back before the code is there says so with `onOpenChange(false)` and
+  `onOpenChangeComplete(false)`. `onDismiss`, `onEscapeKeydown` and `onInteractOutside` are not asked:
+  there was nothing to dismiss yet.
 - Find: tests that open one in a simulated page and read it at once, directly or inside a part above:
   `grep -rlE "Popover|Combobox|Date(Picker|Field)|Facet|ViewTabs|QueryRow|ListHead|ConnectionStatus" src --include="*.test.*" --include="*.spec.*"`.
 - Do: wait for the surface there: `await screen.findByRole("dialog")` instead of `getByRole`,

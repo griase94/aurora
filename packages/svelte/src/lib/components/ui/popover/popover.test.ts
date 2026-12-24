@@ -307,6 +307,20 @@ describe("ui/popover: focus goes in once per opening", () => {
     expect(onOpenAutoFocus).toHaveBeenCalledTimes(2);
   });
 
+  it("and stays inside when the pressed control goes with the content it swaps", async () => {
+    await open({ drills: true });
+    await fireEvent.click(screen.getByTestId("entry"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("back")));
+    // A caller that places it itself keeps the last word.
+    const place = () => requestAnimationFrame(() => screen.getByTestId("value").focus());
+    await fireEvent.click(screen.getByTestId("back"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("entry")));
+    screen.getByTestId("entry").addEventListener("click", place);
+    await fireEvent.click(screen.getByTestId("entry"));
+    await settle();
+    expect(document.activeElement).toBe(screen.getByTestId("value"));
+  });
+
   it("and back out when the app takes the open surface away", async () => {
     const view = await open({ parts: true });
     await view.rerender({ parts: true, removed: true });

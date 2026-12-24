@@ -16,6 +16,7 @@
 		noTrigger = false,
 		hover = false,
 		removed = false,
+		drills = false,
 		portalWrapper,
 		onOpenChange,
 		onOpenChangeComplete,
@@ -40,6 +41,8 @@
 		hover?: boolean;
 		/** The app takes the Content away, open or not. */
 		removed?: boolean;
+		/** A list whose entry swaps the content and the surface's class in place. */
+		drills?: boolean;
 		/** Wrap the Content in the deprecated Popover.Portal. */
 		portalWrapper?: { to?: string; disabled?: boolean };
 		onOpenChange?: (open: boolean) => void;
@@ -54,6 +57,7 @@
 	$effect(() => {
 		onRef?.(contentRef);
 	});
+	let drilled = $state(false);
 	let cellEl = $state<HTMLElement | null>(null);
 </script>
 
@@ -72,8 +76,15 @@
 	>
 		{#if !noTrigger}<Popover.Trigger openOnHover={hover} openDelay={0}>open</Popover.Trigger>{/if}
 		{#snippet surface()}
-			{#if !removed}<Popover.Content bind:ref={contentRef} anchor={cell ? cellEl : undefined} {...content}>
-				{#if body}
+			{#if !removed}<Popover.Content bind:ref={contentRef} anchor={cell ? cellEl : undefined} class={drills && drilled ? "w-96" : undefined} {...content}>
+				{#if drills}
+					{#if drilled}
+						<button data-testid="back" onclick={() => (drilled = false)}>back</button>
+						<input data-testid="value" aria-label="Value" />
+					{:else}
+						<button data-testid="entry" onclick={() => (drilled = true)}>entry</button>
+					{/if}
+				{:else if body}
 					{@render body()}
 				{:else if parts}
 					<Popover.Header>

@@ -88,13 +88,26 @@ it("a press that comes first opens it when it arrives, focus and callbacks as ev
 
 it("a second press while it loads takes the first one back", async () => {
   const onOpenChange = vi.fn();
-  render(Harness, { props: { onOpenChange } });
+  const onOpenChangeComplete = vi.fn();
+  render(Harness, { props: { onOpenChange, onOpenChangeComplete } });
   await fireEvent.click(trigger());
   await fireEvent.click(trigger());
   loader.answer(true);
   await settle();
   expect(surface()).toBeNull();
   expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+  // Nothing stood, so there is one word: it is gone.
+  expect(onOpenChangeComplete.mock.calls).toEqual([[false]]);
+});
+
+it("a press on its anchor while it loads is the caller's own", async () => {
+  const onOpenChange = vi.fn();
+  render(Harness, { props: { cell: true, onOpenChange } });
+  await fireEvent.click(trigger());
+  await fireEvent.pointerDown(document.querySelector('[data-testid="cell"]')!);
+  expect(onOpenChange.mock.calls).toEqual([[true]]);
+  loader.answer(true);
+  await waitFor(() => expect(surface()?.dataset.state).toBe("open"));
 });
 
 it.each([
