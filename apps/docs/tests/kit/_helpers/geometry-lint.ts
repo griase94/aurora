@@ -633,6 +633,18 @@ export const lintGeometry = async ({
         !el.parentElement.matches("li, nav")
       )
         continue;
+      // A 44 px hit area of its own: where two of them meet they share the
+      // overlap, and neither control is a small target for that.
+      const reaches = ["::before", "::after"].some((part) => {
+        const p = getComputedStyle(el, part);
+        return (
+          p.position === "absolute" &&
+          p.pointerEvents !== "none" &&
+          parseFloat(p.width) >= 44 &&
+          parseFloat(p.height) >= 44
+        );
+      });
+      if (reaches) continue;
       const h = 21;
       const small = [
         [-h, 0],
