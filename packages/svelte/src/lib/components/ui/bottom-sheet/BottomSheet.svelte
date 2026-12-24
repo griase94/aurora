@@ -230,7 +230,7 @@ use `Sheet side="bottom"`.
 		<Sheet.Header class={srOnlyHeader ? 'sr-only' : undefined}>
 			<Sheet.Title level={titleLevel}>{title}</Sheet.Title>
 			{#if description}
-				<Sheet.Description class="text-meta text-ink-500">{description}</Sheet.Description>
+				<Sheet.Description>{description}</Sheet.Description>
 			{/if}
 		</Sheet.Header>
 		{#if srOnlyHeader && closeMode === 'always'}
