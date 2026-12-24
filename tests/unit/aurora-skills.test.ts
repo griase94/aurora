@@ -559,6 +559,17 @@ describe("check-screen", () => {
     writeFileSync(join(root, "src", "bad.ts"), 'toast.error("x")');
     expect(await screen.main(["src"], root)).toBe(1);
     expect(await screen.main(["missing"], root)).toBe(2);
+    // What aurora-upgrade writes is nobody's to correct, also when it is named.
+    for (const [name, files] of [
+      ["own.css", 1],
+      ["aurora-keep.css", 0],
+    ] as const) {
+      writeFileSync(join(root, "src", name), ".a { color: red; }");
+      await screen.main([`src/${name}`], root);
+      expect(console.log).toHaveBeenCalledWith(
+        expect.stringContaining(`, ${files} file(s) scanned`),
+      );
+    }
   });
 });
 

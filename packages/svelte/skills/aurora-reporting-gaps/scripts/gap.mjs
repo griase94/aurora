@@ -2724,7 +2724,7 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       console.log(
         `  found on ${r.foundAt}, and the app has ${r.installed} now: see that it still holds there, then set aurora.version in its gap.json (and the version in the draft of a defect or a skill gap) and run gap check ${r.slug}${r.status === "presented" ? `, then gap present ${r.slug}, since its page names the old version` : ""}; if the newer version closed it, gap keep ${r.slug}`,
       );
-    // what the issue's state asks of the app; aurora-upgrading step 9 acts on it
+    // what the issue's state asks of the app; aurora-upgrading step 10 acts on it
     if (issue?.state === "open" && issue.labels.includes("state:needs-info"))
       console.log(
         `  a question waits on the issue: answer it in reply.md; gap file ${r.slug} --reply reply.md names the text to show the person and how it is posted on their yes`,
