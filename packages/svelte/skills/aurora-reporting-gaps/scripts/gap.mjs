@@ -2702,7 +2702,7 @@ function recordIssue(
   record.issue = { ...at, filedAt: io.now().toISOString() };
   writeRecord(dir, record);
   console.log(
-    `aurora-workaround comments that name "gap ${record.slug}" should now name ${at.url}.`,
+    `Filed: ${at.url}\naurora-workaround comments that name "gap ${record.slug}" should now name it instead.`,
   );
 }
 
