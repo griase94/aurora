@@ -142,6 +142,11 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   let pushedIndex: number | null = null;
   let pushed = false;
   /**
+   * Whether that entry has been in browser history. A host may add it after
+   * `pushState` returned (SvelteKit 3), or refuse it.
+   */
+  let landed = false;
+  /**
    * A dismissal called `history.back()` over the entry at index `from`, which
    * lands later (popstate) or, when the host cancels the traversal, never.
    * Until it lands the router still shows our entry: not one to restore.
@@ -150,9 +155,12 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
 
   /**
    * The index of our entry when the surface closed with other entries on top
-   * of it (a child's). Reached again, it is gone over, not restored.
+   * of it (a child's), or before the host had added it. Reached, it is gone
+   * over, not restored.
    */
   let stale: number | null = null;
+  /** Destroyed while the host had yet to add the entry: stop once it is left. */
+  let finishing = false;
 
   const present = () => !!key && router.state[key] === true;
   const ours = () => !popping && present();
@@ -200,8 +208,13 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   function push(): void {
     if (!key) return;
     router.pushState("", { ...router.state, [key]: true });
-    pushedIndex = router.historyIndex();
+    own();
+  }
+  /** The router's current entry, there or coming, is ours. */
+  function own(): void {
     pushed = true;
+    pushedIndex = router.historyIndex();
+    landed = pushedIndex === null || router.hasShallowEntry();
   }
   function pop(): void {
     if (!key || !pushed) return;
@@ -209,9 +222,11 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     // Reopened and closed again before the last pop landed: that one does it.
     if (landing() || !present()) return;
     const index = router.historyIndex();
-    if (index !== null && index === pushedIndex && router.hasShallowEntry()) {
-      popping = { from: index, at: performance.now() };
-      history.back();
+    if (index !== null && index === pushedIndex) {
+      if (router.hasShallowEntry()) {
+        popping = { from: index, at: performance.now() };
+        history.back();
+      } else stale = index; // Not there yet: Back now would leave the page.
     } else {
       // Another entry is on top: only that one can be cleared now, ours below
       // still carries the key.
@@ -231,12 +246,12 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     const index = router.historyIndex();
     if (index !== null && index > stale) return true;
     const reached = index === stale && here;
+    // Closed before the host had added it: wait until it is there.
+    if (reached && !router.hasShallowEntry()) return true;
     stale = null;
     if (!reached) return false;
-    if (router.hasShallowEntry()) {
-      popping = { from: index!, at: performance.now() };
-      history.back();
-    }
+    popping = { from: index!, at: performance.now() };
+    history.back();
     return true;
   }
 
@@ -272,6 +287,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     stop = $effect.root(() => {
       $effect(() => {
         const here = present();
+        if (here && router.hasShallowEntry()) landed = true;
         if (popping) {
           // Our own `history.back()`: wait until it has landed.
           if (!left(popping.from)) return;
@@ -287,8 +303,10 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
         }
         if (open && !dismissed && pushed && !here) {
           pushed = false;
-          dismiss("back");
-        } else if (!open && !skipStale(here) && here) options.onRestore?.();
+          // An entry the host refused was never there to go Back from.
+          if (landed) dismiss("back");
+        } else if (!open && !skipStale(here) && here && !finishing) options.onRestore?.();
+        if (finishing && stale === null) queueMicrotask(() => stop?.());
       });
     });
 
@@ -309,8 +327,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
         if (!present()) push();
         else {
           // Restored on mount or by Forward, or not left yet: already ours.
-          pushed = true;
-          pushedIndex = router.historyIndex();
+          own();
         }
       }
       arm();
@@ -328,7 +345,8 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     restored: ours,
     destroy() {
       disarm();
-      stop?.();
+      finishing = stale !== null && stale === router.historyIndex() && !router.hasShallowEntry();
+      if (!finishing) stop?.();
       open = false;
       leave();
     },

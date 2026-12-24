@@ -36,7 +36,11 @@ export interface AuroraRouter {
    * path included); the router does not resolve it again.
    */
   goto(href: string, options?: AuroraNavigateOptions): Promise<void>;
-  /** Add a history entry carrying `state`; `href` "" keeps the URL. */
+  /**
+   * Add a history entry carrying `state`; `href` "" keeps the URL. `state` and
+   * `historyIndex()` answer for that entry as soon as this returns, also where
+   * the host adds it later; if the host refuses it, for the old one again.
+   */
   pushState(href: string, state: Record<string, unknown>): void;
   /** Rewrite the current entry's state; `href` "" keeps the URL. */
   replaceState(href: string, state: Record<string, unknown>): void;
@@ -52,7 +56,8 @@ export interface AuroraRouter {
   /**
    * True when the current history entry is one this router pushed with
    * shallow state, so `history.back()` leaves that state and stays on the
-   * page. False for a router that keeps no shallow state in browser history.
+   * page. False for a router that keeps no shallow state in browser history,
+   * and while a pushed entry has not been added yet.
    */
   hasShallowEntry(): boolean;
 }

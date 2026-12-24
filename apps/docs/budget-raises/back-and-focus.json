@@ -1,0 +1,6 @@
+{
+  "why": "The SvelteKit adapter follows an entry SvelteKit 3 adds only after pushState has returned, so an overlay with historyEntry can leave it again.",
+  "entries": {
+    "sveltekit": 170
+  }
+}
