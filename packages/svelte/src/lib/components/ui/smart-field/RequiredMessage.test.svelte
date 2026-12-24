@@ -33,16 +33,28 @@
 		{/snippet}
 	</FieldGroup>
 	<DateField id="day" name="day" label="Day" required requiredMessage="On which day?" />
-	<DateField id="masked" name="masked" label="Masked" engine="mask" required requiredMessage="Until which day?" />
+	<FieldGroup label="Masked" for="masked" requiredMessage="Not this one.">
+		{#snippet children({ describedBy })}
+			<DateField id="masked" name="masked" engine="mask" required requiredMessage="Until which day?" aria-describedby={describedBy} />
+		{/snippet}
+	</FieldGroup>
 	<IbanField id="iban" name="iban" label="IBAN" required requiredMessage="Which account?" />
 	<EmailField id="email" name="email" label="Email" required requiredMessage="Where do we write to?" />
 	<Field.Root required requiredMessage="Who paid?">
 		<Field.Label>Paid by</Field.Label>
 		<RadioGroup {items} />
 	</Field.Root>
-	<Field.Root required>
-		<Field.Label>City</Field.Label>
-		<Input />
+	<RadioGroup label="Sent by" required {items} data-required-message="Who sends it?" />
+	<!-- The inner field has no words of its own: the outer ones are about something else. -->
+	<Field.Root requiredMessage="Not this one.">
+		<Field.Label>Place</Field.Label>
+		<FieldGroup label="City" for="city">
+			{#snippet children({ describedBy })}<Input id="city" required aria-describedby={describedBy} />{/snippet}
+		</FieldGroup>
+	</Field.Root>
+	<Field.Root required requiredMessage="">
+		<Field.Label>Seen by</Field.Label>
+		<RadioGroup {items} />
 	</Field.Root>
 	<button type="submit">Send</button>
 </form>

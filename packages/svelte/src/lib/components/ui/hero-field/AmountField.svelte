@@ -94,6 +94,8 @@
 		/** Upper bound in cents, inclusive. Default `HERO_AMOUNT_MAX_CENTS` (9.999.999,99 €). */
 		max?: number;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		id?: string;
 		placeholder?: string;
@@ -164,6 +166,7 @@
 		size = 'hero',
 		max = HERO_AMOUNT_MAX_CENTS,
 		required = false,
+		requiredMessage,
 		disabled = false,
 		id,
 		placeholder,
@@ -208,6 +211,7 @@
 		sign={size === 'hero' ? sign : 'none'}
 		{max}
 		{required}
+		{requiredMessage}
 		{disabled}
 		{placeholder}
 		invalid={ariaInvalid === true}

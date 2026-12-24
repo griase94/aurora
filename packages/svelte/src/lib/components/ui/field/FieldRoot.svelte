@@ -241,9 +241,6 @@ the server HTML is already wired.
 				get required() {
 					return flag("required", required);
 				},
-				get requiredMessage() {
-					return active() ? requiredMessage : undefined;
-				},
 				get labelId() {
 					return active() ? renderedLabelId() : undefined;
 				},
@@ -289,7 +286,7 @@ the server HTML is already wired.
 	data-invalid={invalid ? "" : undefined}
 	data-disabled={resolvedDisabled ? "" : undefined}
 	data-required={required ? "" : undefined}
-	data-required-message={requiredMessage}
+	data-required-message={requiredMessage || undefined}
 	data-readonly={readonly ? "" : undefined}
 	class={cn(className)}
 	{...rest}

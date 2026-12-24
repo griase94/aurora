@@ -90,11 +90,12 @@ export function targets(): Target[] {
     });
   }
 
-  // 2. Top-level ui/*.svelte — a component that never grew a folder.
+  // 2. Top-level ui/*.svelte — a component that never grew a folder. A demo is
+  //    a helper of the story beside it.
   const uiRoot = join(KIT_COMPONENTS, "ui");
   for (const file of readdirSync(uiRoot)) {
     if (!file.endsWith(".svelte")) continue;
-    if (/\.(test|stories|showcase)\.svelte$/.test(file)) continue;
+    if (/\.(test|stories|showcase|demo)\.svelte$/.test(file)) continue;
     const full = join(uiRoot, file);
     out.push({
       key: rel(full),

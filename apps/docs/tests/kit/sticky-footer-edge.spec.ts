@@ -1,6 +1,6 @@
 /**
  * Where a sticky FormFooter comes to rest in a padded scroller (`stickyFooter`,
- * edges.ts restOffset).
+ * edges.ts restPlaceOf).
  *
  * A sticky box stops at its scroller's padding edge, so the page would scroll
  * through the padding strip below the footer. The stuck footer moves down over
@@ -119,4 +119,35 @@ test("a form further down the page finds its bar when it comes into the window",
   expect((await frame.boundingBox())!.y).toBeGreaterThan(480);
   await frame.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await expect.poll(gap).toBe(0);
+});
+
+test("in a page that scrolls as a whole the footer sits on AppShell's bar, clear of its raised action", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.goto(
+    `${storyUrl("components-page-frames-formfooter--playground")}&args=sticky:!true`,
+    { waitUntil: "load" },
+  );
+  const footer = page.locator('[data-slot="form-footer"]');
+  await footer.waitFor();
+  const at = () =>
+    footer.evaluate((el) => ({
+      room: innerHeight - el.getBoundingClientRect().bottom,
+      pad: parseFloat(getComputedStyle(el).paddingBottom),
+    }));
+  // A form longer than the window.
+  await footer.evaluate((el) => {
+    el.before(
+      Object.assign(document.createElement("div"), { style: "height: 60rem" }),
+    );
+  });
+  await expect.poll(at).toEqual({ room: 0, pad: FOOTER_PAD });
+  // What AppShell writes for a bar of 64 px whose action stands 20 px above it.
+  await page.evaluate(() => {
+    const root = document.documentElement.style;
+    root.setProperty("--au-app-shell-inset-bottom", "84px");
+    root.setProperty("--fab-overhang", "20px");
+  });
+  await expect.poll(at).toEqual({ room: 64, pad: FOOTER_PAD + 20 });
 });

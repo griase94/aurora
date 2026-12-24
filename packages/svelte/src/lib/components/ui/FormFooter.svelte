@@ -24,15 +24,17 @@
 	 * continues under it, and gives the scroller the clearance that
 	 * keeps a field reached with Tab out from under it (WCAG 2.4.11), and
 	 * sits it on the tab bar, or flush on the scroller's bottom edge where no
-	 * bar is (`--sticky-bottom`; edges.ts restOffset). On a tab bar the home
-	 * indicator is the bar's to clear (`--sticky-safe`).
+	 * bar is (`--sticky-bottom`; edges.ts restPlaceOf). On a tab bar the home
+	 * indicator is the bar's to clear (`--sticky-safe`), and the footer keeps
+	 * clear of an action that stands out of the bar (`--sticky-lift`). In a page
+	 * that scrolls as a whole all three come from what AppShell publishes.
 	 * `<FormFooter sticky>` does both itself. A unit test fails a file that
 	 * uses STICKY_FOOTER without `use:stickyFooter`.
 	 */
 	import { stickyFooter as pinnedFooter } from './sticky-action-bar/edges.js';
 	export const stickyFooter = pinnedFooter;
 	export const STICKY_FOOTER =
-		'sticky bottom-[var(--sticky-bottom,0px)] z-10 chrome-pinned pinned-fade-above [--au-pinned-fill:initial] [--_pinned-page:var(--background)] pb-[max(var(--sticky-safe,env(safe-area-inset-bottom)),1rem)] ' +
+		'sticky bottom-[var(--sticky-bottom,max(0px,var(--au-app-shell-inset-bottom,0px)_-_var(--fab-overhang,0px)))] z-10 chrome-pinned pinned-fade-above [--au-pinned-fill:initial] [--_pinned-page:var(--background)] pb-[calc(max(var(--sticky-safe,env(safe-area-inset-bottom,0px)_-_var(--au-app-shell-inset-bottom,0px)),1rem)_+_var(--sticky-lift,min(var(--fab-overhang,0px),var(--au-app-shell-inset-bottom,0px))))] ' +
 		'data-keyboard:bottom-(--kb-inset) data-keyboard:pb-4';
 </script>
 

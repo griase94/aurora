@@ -33,6 +33,7 @@
  * focus has nowhere to go, so its sentence is spoken, as after a blocked submit.
  */
 import { announce } from "../../../a11y/announce.js";
+import { ownRequiredWords } from "../_shared/required-words.js";
 import { accessibleLabelText } from "./label-text.js";
 import { guardedForms } from "./guarded-forms.js";
 import { smartFieldMessagesEn, type SmartFieldMessages } from "./messages.js";
@@ -138,7 +139,6 @@ function nativeLabel(el: HTMLInputElement): string {
   );
 }
 
-/** The guard of a form, installing it on first use. */
 /**
  * The guard of `form`, made on first call. `messages` (a getter, so it follows
  * a runtime language switch) gives the sentences for native controls; a smart
@@ -262,9 +262,7 @@ export function smartSubmitGuard(
     if (el.validity.customError) return el.validationMessage;
     const m = guardMessages.get(form)?.() ?? smartFieldMessagesEn;
     if (!el.validity.valueMissing) return m.notYet;
-    // The words of the control, or of the field around it.
-    const words = el.closest<HTMLElement>("[data-required-message]");
-    return words?.dataset["requiredMessage"] || m.required;
+    return ownRequiredWords(el) || m.required;
   }
   /** The native controls that show a sentence of this guard. */
   const marked = new Set<HTMLInputElement>();

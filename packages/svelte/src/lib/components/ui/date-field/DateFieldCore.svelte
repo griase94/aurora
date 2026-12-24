@@ -550,7 +550,7 @@
 				onblur={onBlur}
 				onkeydown={onKeydown}
 				{required}
-				data-required-message={requiredMessage}
+				data-required-message={requiredMessage || undefined}
 				{disabled}
 				{readonly}
 				aria-invalid={ariaInvalid ? 'true' : undefined}
@@ -596,7 +596,7 @@
 				onblur={onBlur}
 				onkeydown={onKeydown}
 				{required}
-				data-required-message={requiredMessage}
+				data-required-message={requiredMessage || undefined}
 				{disabled}
 				{readonly}
 				aria-invalid={ariaInvalid ? 'true' : undefined}
