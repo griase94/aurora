@@ -35,7 +35,7 @@
       "was": "In a compact list row on a phone, amount and status stood in one narrow column beside the name and the facts, the amount over the status, and a long status wrapped inside its pill.",
       "now": "The amount stands beside the name on the first line; on the second the facts stand left and the status right. A status that does not fit there takes a line of its own and never wraps inside its pill.",
       "keep": {
-        "manual": "No setting brings the narrow column back. `phoneLayout=\"regular\"` on an EntityRow or an EntityList, or `entityRowPhoneLayout=\"regular\"` on AuroraRoot, gives the tall row instead, with status and amount together on a line under the facts."
+        "manual": "No setting brings the narrow column back. `phoneLayout=\"regular\"` on an EntityRow or an EntityList, or `entityRowPhoneLayout=\"regular\"` on AuroraRoot, gives the tall row instead, with status and amount together on a line under the facts. An app that keeps `phone-row-layout.1` has that row already and does nothing here."
       },
       "story": "components-data-display-entityrow--phone-real-lengths",
       "design": ["lists", "layout"]
