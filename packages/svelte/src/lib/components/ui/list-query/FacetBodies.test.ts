@@ -180,6 +180,22 @@ describe("MoneyRangeFacet says why a reversed range is refused", () => {
     expect(screen.getByTestId("m-min").getAttribute("aria-invalid")).toBe("true");
   });
 
+  it("applies the other end once a committed amount below zero is cleared", async () => {
+    const onChange = vi.fn();
+    render(MoneyRangeFacet, {
+      props: { facet: money, value: { kind: "money-range", min: -5000 }, onChange, idPrefix: "m" },
+    });
+    const max = screen.getByTestId<HTMLInputElement>("m-max");
+    await fireEvent.input(max, { target: { value: "20" } });
+    await fireEvent.blur(max);
+    expect(onChange).not.toHaveBeenCalled();
+    const min = screen.getByTestId<HTMLInputElement>("m-min");
+    await fireEvent.input(min, { target: { value: "" } });
+    await fireEvent.blur(min);
+    expect(document.getElementById("m-min-error")).toBeNull();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({ kind: "money-range", min: undefined, max: 2000 });
+  });
+
   it.each(["0.250", "0,250", "00.500", "0 250"])("applies nothing for %s and leaves it as typed", async (text) => {
     const onChange = vi.fn();
     render(MoneyRangeFacet, { props: { facet: money, value: undefined, onChange, idPrefix: "m" } });

@@ -119,7 +119,8 @@
 	import { cn } from '../../../utils.js';
 	import CornerDownLeft from '@lucide/svelte/icons/corner-down-left';
 	import { fitPlaceholder, hintLabels, placeholderHint, scopeHint } from './tier.js';
-	import { formatCount, hitsLabel, isFigure } from './labels.js';
+	import { isFigure } from './figure.js';
+	import { formatCount, hitsLabel } from './labels.js';
 	import { useListFormat } from './use-list-format.js';
 	import { lastWord, suggest, SUGGEST_MAX_DESKTOP } from './suggest.js';
 	import { readToken } from '../../../engines/query/tokens.js';

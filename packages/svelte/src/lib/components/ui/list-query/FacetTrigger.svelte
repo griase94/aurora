@@ -44,7 +44,7 @@
 	 *   so the state never rests on a fill alone.
 	 */
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import { isFigure } from './labels.js';
+	import { isFigure } from './figure.js';
 	import X from '@lucide/svelte/icons/x';
 	import { cn } from '../../../utils.js';
 	import { TRIGGER_TONE } from './knobs.js';

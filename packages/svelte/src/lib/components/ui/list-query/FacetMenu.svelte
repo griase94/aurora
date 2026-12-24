@@ -44,7 +44,8 @@
 	import { PILL_CAP, PILL_HULL, PILL_OFF } from '../pill-class.js';
 	import FacetBody from './FacetBody.svelte';
 	import { preloadFacetBody } from './facet-body.js';
-	import { facetValueLabel, isFigure } from './labels.js';
+	import { isFigure } from './figure.js';
+	import { facetValueLabel } from './labels.js';
 	import { tabLeaves } from './focus-exit.js';
 	import { useListFormat } from './use-list-format.js';
 

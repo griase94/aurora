@@ -8,8 +8,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import MoneyRangeFacet from "./MoneyRangeFacet.svelte";
 import ResultLine from "./ResultLine.svelte";
 import { facetMoney } from "./facet-money.js";
-import { formatListAmount, formatMoneyRange, isFigure } from "./labels.js";
+import { isFigure } from "./figure.js";
+import * as listQuery from "./index.js";
+import { formatListAmount, formatMoneyRange } from "./labels.js";
 import { LIST_FORMAT_EN } from "./list-format.js";
+import * as queryEngine from "../../../engines/query/index.js";
 import type { FacetDef, FilterDef } from "../../../engines/query/types.js";
 import {
   AURORA_CONTEXT_KEY,
@@ -308,6 +311,18 @@ describe("facetMoney", () => {
     ["-1.234,56", null, null],
     ["-1,234.56", null, null],
     ["  1.234,56  ", 123456, 123456],
+    // Digits on one side of the mark only, and zeros in front without one.
+    ["5,", 500, 500],
+    [",5", 50, 50],
+    ["0", 0, 0],
+    ["00", 0, 0],
+    ["007", 700, 700],
+    ["5-", null, null],
+    ["1e3", null, null],
+    ["12,345.678", null, null],
+    // Full-width digits and marks, as an East Asian keyboard types them.
+    ["\uff11\uff12\uff15\uff10", 125000, 125000],
+    ["\uff11\uff12\uff0c\uff15\uff10", 1250, 1250],
     ["", undefined, undefined],
     ["   ", undefined, undefined],
   ])("reads %j in German and English or refuses it", (text, eur, usd) => {
@@ -341,6 +356,45 @@ describe("facetMoney", () => {
   it("refuses more than the address of a list can carry", () => {
     expect(de.read("10.000.000.000")).toBe(1_000_000_000_000);
     expect(de.read("10.000.000.000,01")).toBeNull();
+    expect(us.read("10,000,000,000")).toBe(1_000_000_000_000);
+    expect(us.read("10,000,000,000.01")).toBeNull();
+    // The limit counts minor units: a yen has none below it.
+    const yen = facetMoney({ locale: "ja-JP", currency: "JPY" });
+    expect(yen.read("1,000,000,000,000")).toBe(1_000_000_000_000);
+    expect(yen.read("1,000,000,000,001")).toBeNull();
+  });
+
+  it("reads an Arabic amount with its symbol and direction marks", () => {
+    const aed = facetMoney({ locale: "ar-AE", currency: "AED" });
+    const written = new Intl.NumberFormat("ar-AE", {
+      style: "currency",
+      currency: "AED",
+      numberingSystem: "latn",
+    } as Intl.NumberFormatOptions).format(1250.5);
+    expect(written).toContain("\u200f");
+    expect(aed.read(written)).toBe(125050);
+    expect(aed.read("1,250.50 \u062f.\u0625.\u200f")).toBe(125050);
+  });
+
+  it("reads it too where the engine counts the direction mark to the symbol", () => {
+    const own = Intl.NumberFormat.prototype.formatToParts;
+    const spy = vi
+      .spyOn(Intl.NumberFormat.prototype, "formatToParts")
+      .mockImplementation(function (this: Intl.NumberFormat, n) {
+        return own
+          .call(this, n)
+          .map((p) =>
+            p.type === "currency" ? { ...p, value: `${p.value}\u200f` } : p,
+          );
+      });
+    try {
+      // A currency no other test reads: the symbol is kept per locale.
+      const qar = facetMoney({ locale: "ar-QA", currency: "QAR" });
+      expect(qar.mark?.text).toContain("\u200f");
+      expect(qar.read("\u200f1,250.50 \u0631.\u0642.\u200f")).toBe(125050);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("rounds a fraction of a minor unit and leaves a non-number empty", () => {
@@ -368,8 +422,19 @@ describe("isFigure", () => {
       expect(isFigure(text), text).toBe(true);
   });
 
-  it("does not hold for a pick of several years", () => {
-    expect(isFigure("2021, 2022, 2023, 2024")).toBe(false);
+  it("does not hold for several picks named by digits", () => {
+    for (const text of [
+      "2021, 2022, 2023, 2024",
+      "2021/22, 2022/23, 2023/24",
+      "4711-1, 4711-2",
+    ])
+      expect(isFigure(text), text).toBe(false);
+  });
+
+  it("is no public name, nor is the limit of an amount", () => {
+    expect(listQuery).not.toHaveProperty("isFigure");
+    expect(listQuery).not.toHaveProperty("CENTS_LIMIT");
+    expect(queryEngine).not.toHaveProperty("CENTS_LIMIT");
   });
 
   it("does not hold for names, with or without a number", () => {

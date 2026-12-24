@@ -17,7 +17,7 @@ import {
   type MoneyConfig,
 } from "../money-field/money-expr.js";
 import { moneyParts } from "../../../engines/money/format.js";
-import { CENTS_LIMIT } from "../../../engines/query/codec.js";
+import { CENTS_LIMIT } from "../../../engines/query/limits.js";
 import type { ListFormat } from "./list-format.js";
 
 /** The mark in the field: the currency's symbol, on the side the locale writes it. */
@@ -74,7 +74,9 @@ function currencyMarks(cfg: MoneyConfig): string[] {
   // Swiss francs are written with these two as often as by their code.
   const spoken = cfg.currency === "CHF" ? ["Fr.", "SFr."] : [];
   return [cfg.symbol, narrow ?? cfg.symbol, cfg.currency, ...spoken]
-    .map((mark) => mark.normalize("NFKC").toUpperCase())
+    // Some engines count a direction mark to an Arabic symbol; the text read
+    // has none left.
+    .map((mark) => mark.normalize("NFKC").replace(NO_WIDTH, "").toUpperCase())
     .flatMap((mark) => [mark, mark.replace(/\.$/, "")])
     .sort((a, b) => b.length - a.length);
 }
