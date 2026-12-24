@@ -304,6 +304,23 @@ describe("a surface on its way in", () => {
     expect(guard.goesOn()).toBe(true);
   });
 
+  it("a tap on the page behind from before the first frame that shows the surface does not close it", () => {
+    release();
+    let frame = () => {};
+    vi.stubGlobal("requestAnimationFrame", (next: () => void) => ((frame = next), 1));
+    travelling("0px 200px");
+    open(20);
+    // The page is busy: the surface is in the document and nobody has seen it.
+    press(document.body, { ms: 150, y: 100 });
+    expect(guard.goesOn()).toBe(true);
+    vi.spyOn(performance, "now").mockReturnValue(clock + 300);
+    frame();
+    press(document.body, { ms: 290, heard: 310, y: 100 });
+    expect(guard.goesOn()).toBe(true);
+    press(document.body, { ms: 1100, y: 100 });
+    expect(guard.goesOn()).toBe(false);
+  });
+
   it("knows a tap from the way in that a busy page hears after the arrival", () => {
     release();
     let frame = () => {};

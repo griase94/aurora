@@ -24,7 +24,8 @@
  * finger, and another one there. A browser then sends the click to the other
  * control or (Safari on iOS) none, so the lift of the finger decides. A tap
  * where the surface neither is nor comes to rest aims at none of its parts: on
- * the page behind it closes the surface, on its way in as at rest.
+ * the page behind it closes the surface, on its way in as at rest. Not before
+ * the first frame that shows the surface: until then the tap means the page.
  *
  * A press elsewhere on a surface at rest, a click without a pointer (a key, a
  * screen reader, `element.click()`) and the first press after a pause always
@@ -161,13 +162,16 @@ export function createOpeningPress(): OpeningPress {
       // When the surface stood: seen frame by frame, so that a tap from before
       // counts as one even where a busy page hears of it after the arrival.
       let stood = -Infinity;
+      // And when a frame showed it first.
+      let seen = opened;
       let frame = 0;
       const watch = () => {
+        seen = Math.min(seen, performance.now());
         if (travels(node)) frame = requestAnimationFrame(watch);
         else stood = performance.now();
       };
       if (travels(node)) {
-        stood = Infinity;
+        seen = stood = Infinity;
         frame = requestAnimationFrame(watch);
       }
       let released = false;
@@ -192,7 +196,7 @@ export function createOpeningPress(): OpeningPress {
         const left = Math.hypot(...way);
         const travelled = press.at < stood || left > ARRIVED_PX;
         // Judged as it begins: it may end after the opening press is over.
-        if (goesOn() || press.at < opened || (travelled && !clearOf(node, way, e))) early = press;
+        if (goesOn() || press.at < seen || (travelled && !clearOf(node, way, e))) early = press;
         else if (left > 0) aimed = { control: pressable(on) };
       };
       // Something else stands under the finger as it lifts: the control has its
