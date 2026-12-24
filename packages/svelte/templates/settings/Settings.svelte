@@ -428,8 +428,11 @@
 
 <Dialog.Root bind:open={editOpen}>
 	<!-- In at the choice that is in force, and back to the row, also in a browser that does not focus a pressed button. -->
+	<!-- An amount may be typed: a drag on a phone must not close the sheet and lose it. Closing on purpose does not ask, since
+	     the dialog holds one choice that is quickly made again; a dialog with more in it asks first. -->
 	<Dialog.Content
 		size="sm"
+		dragToDismiss={false}
 		pending={editing !== undefined && busy(editing)}
 		initialFocus={() => document.getElementById(`${uid}-edit`)?.querySelector<HTMLElement>(":checked") ?? null}
 		returnFocus={() => document.getElementById(`${uid}-${editing}-change`)}
