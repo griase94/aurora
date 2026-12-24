@@ -179,9 +179,11 @@ async function inShell(
       position: style.position,
       bar: span(bar),
       padding: [style.paddingLeft, style.paddingRight],
-      // Where the bar's own content may begin: its box less its padding.
+      // Where the bar's own content may begin: its box less its line, which it
+      // has on a sheet, and its padding.
       actionsFrom:
         span(bar).start +
+        parseFloat(rtl ? style.borderRightWidth : style.borderLeftWidth) +
         parseFloat(rtl ? style.paddingRight : style.paddingLeft),
       contentStart: span(el('[data-testid="shell-content"]')!).start,
       actionsEnd: span(buttons[buttons.length - 1]!).end,
