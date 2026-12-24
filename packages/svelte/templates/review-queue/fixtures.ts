@@ -103,7 +103,7 @@ const course: Rest = {
     alt: "Receipt of Harbour First Aid, 18 July 2026: two places on the course 218.00, two handbooks 20.90, total 238.90 euros, paid by card",
     previewUrl: receipt(
       "HARBOUR FIRST AID",
-      "9 Lifeboat Lane",
+      "9 Lifeboat Terrace",
       "18/07/2026 09:02",
       [
         ["Course, 2 places", "218.00"],
