@@ -1269,7 +1269,9 @@ describe("gap file", () => {
       status: "filed",
       issue: { number: 7, url: URL_7, filedAt: "2030-01-02T03:04:05.000Z" },
     });
-    expect(said()).toContain(`should now name ${URL_7}.`);
+    expect(said()).toContain(
+      `\nFiled: ${URL_7}\naurora-workaround comments that name "gap ${SLUG}" should now name it`,
+    );
     expect(await run(root, ["present", SLUG])).toBe(2);
   });
 
