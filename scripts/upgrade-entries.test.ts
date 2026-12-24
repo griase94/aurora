@@ -239,6 +239,16 @@ describe("keep.find", () => {
   });
 });
 
+describe("a note about the installed skills", () => {
+  it("says so and nothing else", () => {
+    expect(parseEntry(note({ skills: true })).problems).toEqual([]);
+    expect(parseEntry(note({ skills: false })).problems).toHaveLength(1);
+    expect(
+      parseEntry(note({ skills: true, codemods: ["x"] })).problems,
+    ).toHaveLength(1);
+  });
+});
+
 describe("keep.settledBy", () => {
   it("names one look, beside a sentence for a person", () => {
     const problems = (keep: object) =>

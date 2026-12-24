@@ -833,7 +833,7 @@ describe("what a command cannot reach", () => {
 
 describe("what is asked of a person", () => {
   /** `apply` from 0.31.0, beside a library that says what each part draws. */
-  const installed = (notes: object[]) => {
+  const installed = (notes: object[], more: Record<string, string> = {}) => {
     const at = "node_modules/@aurora/svelte";
     const parts = ["tabs", "toggletip", "field"];
     const file = (part: string) => `./dist/${part}/index.js`;
@@ -844,6 +844,7 @@ describe("what is asked of a person", () => {
       }),
     );
     for (const part of parts) put(`${at}/${file(part)}`, "");
+    for (const [f, text] of Object.entries(more)) put(`${at}/dist/${f}`, text);
     put("src/F.svelte", page('import "@aurora/svelte/field";', ""));
     if (!existsSync(join(app, "package.json"))) put("package.json", "{}");
     rmSync(join(app, ".aurora"), { recursive: true, force: true });
@@ -987,6 +988,57 @@ describe("what is asked of a person", () => {
     rmSync(join(app, ".aurora"), { recursive: true });
     expect(runWith(notes, "apply", "--from", "0.32.0")).toBe(1);
     expect(said()).toContain("tabs.1: Set it.");
+  });
+
+  it("is not asked for a part that only lends a class or a text", () => {
+    const notes = (components: string[]) => [
+      {
+        slug: "rows",
+        title: "Rows",
+        version: "0.33.0",
+        changes: [look({ manual: "Set it." }, components)],
+      },
+    ];
+    // Toggletip is there as a module, and its component is drawn nowhere.
+    const lends = { "toggletip/Toggletip.svelte": "" };
+    expect(installed(notes(["toggletip"]), lends)).toBe(0);
+    // `styles` beside a named part is where that part's own rules lie.
+    expect(installed(notes(["toggletip", "styles"]), lends)).toBe(0);
+    expect(installed(notes(["styles"]), lends)).toBe(1);
+    const draws = {
+      ...lends,
+      "toggletip/index.js": 'export * from "./Toggletip.svelte";',
+    };
+    expect(installed(notes(["toggletip"]), draws)).toBe(1);
+  });
+
+  it("ends the reading list with the command that prints it", () => {
+    const text = (slug: string, more: object) => ({
+      slug,
+      title: `T ${slug}`,
+      body: "- x.",
+      version: "0.33.0",
+      ...more,
+    });
+    const same = (components: string[]) => ({
+      changes: [{ components, look: "same", why: "x" }],
+    });
+    installed([
+      text("a", same(["field", "styles"])),
+      text("b", {}),
+      text("far", same(["tabs", "styles"])),
+      text("skill", { skills: true }),
+    ]);
+    expect(said()).toContain(
+      [
+        "  a: T a",
+        "  b: T b",
+        "  About parts this app does not show: far",
+        "  About the installed skills only: skill",
+        "Read them all in one call:",
+        "  pnpm exec aurora-upgrade show a b",
+      ].join("\n"),
+    );
   });
 
   it("needs a copy that was packed", () => {

@@ -283,9 +283,11 @@ export function isForeign({ manifests, linked }, cwd) {
  * @param {{ cwd: string, src: string, code?: ReturnType<typeof codeOf> }} app
  *   its folder, the one of its pages from there, and its code when it was read
  *   already
- * @returns {((part: string) => boolean) & { unread?: boolean }} whether the
- *   app may show a part, by its name in an upgrade note (`date-field`,
- *   `FilterChips`). `unread`: it may use the library in code that was not read,
+ * @returns {((part: string) => boolean) & { unread?: boolean, draws?: (part: string) => boolean }}
+ *   whether the app may show a part, by its name in an upgrade note
+ *   (`date-field`, `FilterChips`). `draws`: whether a component of it is among
+ *   what the app shows, and not only a class or a text it lends to another.
+ *   `unread`: it may use the library in code that was not read,
  *   or under another name, so a search through the code proves nothing.
  */
 export function reach(pkg, { cwd, src, code }) {
@@ -437,8 +439,18 @@ export function reach(pkg, { cwd, src, code }) {
       .filter((file) => !isPack(file))
       .flatMap((file) => namesOf(relative(dist, file))),
   );
-  return (part) =>
+  const components = (/** @type {Iterable<string>} */ files) =>
+    new Set([...files].filter((f) => f.endsWith(".svelte")).flatMap(namesOf));
+  const has = components(
+    readdirSync(dist, { recursive: true, encoding: "utf8" }),
+  );
+  const drawn = components([...seen].map((file) => relative(dist, file)));
+  const shows = (/** @type {string} */ part) =>
     ANYWHERE.includes(part) ||
     !known.has(kebab(part)) ||
     shown.has(kebab(part));
+  return Object.assign(shows, {
+    draws: (/** @type {string} */ part) =>
+      shows(part) && (!has.has(kebab(part)) || drawn.has(kebab(part))),
+  });
 }

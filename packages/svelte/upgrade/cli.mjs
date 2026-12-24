@@ -709,11 +709,23 @@ function run(
    * @param {Look} l
    */
   const mayShow = (l) =>
-    shows(l.components) &&
+    (wayToKeep(l) === "none" || l.keep?.css || l.keep?.root
+      ? shows(l.components)
+      : draws(l.components)) &&
     (!l.keep?.find ||
       reaching().unread === true ||
       holding(l.keep.find).length > 0);
   const shows = (/** @type {string[]} */ parts) => parts.some(reaching());
+  /**
+   * The same for a look that is kept where a component is used: a part that
+   * only lends a class or a text to another has no such place, and `styles`
+   * beside a named part is where that part's own rules lie.
+   * @param {string[]} parts
+   */
+  const draws = (parts) => {
+    const named = parts.filter((p) => p !== "styles");
+    return (named.length ? named : parts).some(reaching().draws ?? reaching());
+  };
   /**
    * Whether another look, kept, leaves nothing to do for this one. A place of
    * the app that goes its own way (`settledUnless`) still has to be looked at.
@@ -726,18 +738,36 @@ function run(
     (!keep.settledUnless ||
       (!reaching().unread && !holding(keep.settledUnless).length));
 
-  /** The notes a person reads, those of parts the app may show first. @param {Entry[]} prose */
+  /**
+   * The notes a person reads: those of parts the app may show, the ones that
+   * ask nothing of its code in a line each, and the command that prints all.
+   * @param {Entry[]} prose
+   */
   const reading = (prose) => {
-    const [near, far] = [true, false].map((is) =>
-      prose.filter(
-        (n) => (n.changes?.some((c) => shows(c.components)) ?? true) === is,
-      ),
-    );
+    const GENERAL = new Set(["styles", "tokens", "_shared"]);
+    const near = (/** @type {Entry} */ n) =>
+      n.changes?.some(({ components }) => {
+        const named = components.filter((c) => !GENERAL.has(c));
+        return shows(named.length ? named : components);
+      }) ?? true;
+    const slugs = (/** @type {Entry[]} */ notes) =>
+      notes.map((n) => n.slug).join(", ");
+    const skills = prose.filter((n) => n.skills);
+    const code = prose.filter((n) => !n.skills);
+    const here = code.filter(near);
+    const far = code.filter((n) => !here.includes(n));
     return [
-      ...(near ?? []).map((n) => `  ${n.slug}: ${n.title}`),
-      ...(far?.length
+      ...here.map((n) => `  ${n.slug}: ${n.title}`),
+      ...(far.length
+        ? [`  About parts this app does not show: ${slugs(far)}`]
+        : []),
+      ...(skills.length
+        ? [`  About the installed skills only: ${slugs(skills)}`]
+        : []),
+      ...(here.length
         ? [
-            `  About parts this app does not show: ${far.map((n) => n.slug).join(", ")}`,
+            "Read them all in one call:",
+            `  pnpm exec aurora-upgrade show ${here.map((n) => n.slug).join(" ")}`,
           ]
         : []),
     ];
@@ -880,10 +910,7 @@ function run(
           (id) => `  ${id}${REGENERATE[id] ?? ""}`,
         ),
       );
-      section(
-        "What else changed, behaviour first of all. Read each with `aurora-upgrade show <note>`:",
-        reading(prose),
-      );
+      section("What else changed, behaviour first of all:", reading(prose));
       return 0;
     }
     case "apply": {
@@ -932,7 +959,7 @@ function run(
         log(`\nPut right:\n${r.gaps.map((g) => `  ${g}`).join("\n")}`);
       if (prose.length)
         log(
-          `\nWhat else changed, behaviour first of all. Read each with \`aurora-upgrade show <note>\`:\n${reading(prose).join("\n")}`,
+          `\nWhat else changed, behaviour first of all:\n${reading(prose).join("\n")}`,
         );
       if (!left.length) return 0;
       log(`\nLeft for you:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`);
