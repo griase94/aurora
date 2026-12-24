@@ -1,7 +1,8 @@
 /**
  * What rowFit reads from a row and writes on its list, on a small DOM. No
- * layout here: widths come from `data-w`, displays from inline styles. The
- * looks are measured in apps/docs/tests/kit/row-columns.spec.ts.
+ * layout here: widths come from `data-w`, places from `data-x`, displays from
+ * inline styles. The looks are measured in
+ * apps/docs/tests/kit/row-columns.spec.ts and row-fact-columns.spec.ts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerRowFit, trailOf } from "./row-fit.js";
@@ -43,7 +44,8 @@ beforeEach(() => {
   vi.spyOn(proto, "getBoundingClientRect").mockImplementation(function (
     this: HTMLElement,
   ) {
-    return new DOMRect(0, 0, width(this) || 400, 20);
+    const x = Number(this.getAttribute("data-x") ?? 0);
+    return new DOMRect(x, 0, width(this) || 400, 20);
   });
   vi.spyOn(proto, "getClientRects").mockImplementation(function (
     this: HTMLElement,
@@ -197,5 +199,93 @@ describe("the action's column", () => {
     register(el);
     await decided();
     expect(el.hasAttribute("data-row-acted")).toBe(true);
+  });
+});
+
+describe("the facts' columns on the list", () => {
+  /** A row whose trail starts 900px after its name. */
+  const factRow = (meta: string) => `<div><div data-slot="entity-row-grid">
+    <div data-slot="entity-row-title"><span data-w="100">Name</span></div>
+    <div data-slot="entity-row-meta">${meta}</div>
+    <div data-slot="entity-row-trail" data-x="900" style="${FLEX}">${SUM}</div>
+  </div></div>`;
+  const fact = (w: number, mark = "") => `<span data-w="${w}" ${mark}>x</span>`;
+  const DATE = 'data-row-fact="date"';
+  const PLACE = 'data-row-fact="place"';
+  const FLAG = "data-row-fact-end";
+  const ROWS =
+    factRow(fact(60) + fact(80, DATE) + fact(120, PLACE)) +
+    factRow(fact(64) + fact(90, PLACE) + fact(48, FLAG));
+
+  function factList(rows: string) {
+    const el = list(rows);
+    el.setAttribute("data-row-facts", "columns");
+    return el;
+  }
+  const places = (el: HTMLElement) =>
+    [...el.querySelectorAll('[data-slot="entity-row-meta"]')].map((meta) =>
+      [...meta.children].map((f) => f.getAttribute("data-row-fact-at")),
+    );
+  const length = (el: HTMLElement, track: string) =>
+    el.style.getPropertyValue(`--row-fact-${track}`);
+
+  it("are written in rem, and each fact says its track", async () => {
+    const el = factList(ROWS);
+    register(el);
+    await decided();
+    expect(el.getAttribute("data-row-band")).toBe("on");
+    expect(el.hasAttribute("data-row-fact-tracks")).toBe(true);
+    expect(["1", "2", "3", "4", "end"].map((t) => length(el, t))).toEqual([
+      "4rem",
+      "5rem",
+      "7.5rem",
+      "",
+      "3rem",
+    ]);
+    expect(places(el)).toEqual([
+      ["1", "2", "3"],
+      ["1", "3", "end"],
+    ]);
+  });
+
+  it("are not written without the attribute, and follow it", async () => {
+    const el = list(ROWS);
+    register(el);
+    await decided();
+    expect(el.hasAttribute("data-row-fact-tracks")).toBe(false);
+    expect(length(el, "1")).toBe("");
+    el.setAttribute("data-row-facts", "columns");
+    await decided();
+    expect(el.hasAttribute("data-row-fact-tracks")).toBe(true);
+    el.removeAttribute("data-row-facts");
+    await decided();
+    expect(el.hasAttribute("data-row-fact-tracks")).toBe(false);
+    expect(length(el, "1")).toBe("");
+  });
+
+  it("go for the whole list where they do not fit beside the names", async () => {
+    const el = factList(ROWS);
+    register(el);
+    await decided();
+    expect(el.hasAttribute("data-row-fact-tracks")).toBe(true);
+    el.firstElementChild!.insertAdjacentHTML(
+      "afterend",
+      factRow(fact(20) + fact(700, DATE)),
+    );
+    register(el);
+    await decided();
+    expect(el.getAttribute("data-row-band")).toBe("on");
+    expect(el.hasAttribute("data-row-fact-tracks")).toBe(false);
+    expect(length(el, "2")).toBe("");
+  });
+
+  it("go where a row has a full-width line", async () => {
+    const el = factList(
+      ROWS + factRow(fact(60) + '<div class="w-full" data-w="90">x</div>'),
+    );
+    register(el);
+    await decided();
+    expect(el.hasAttribute("data-row-fit")).toBe(true);
+    expect(el.hasAttribute("data-row-fact-tracks")).toBe(false);
   });
 });

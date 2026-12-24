@@ -1102,6 +1102,80 @@
     }
   }
 
+  /* A measured list's facts in columns (`facts="columns"` on the list, only in
+   * its band). row-fit.ts writes `data-row-fact-tracks` and a length per track
+   * on the host and each fact's track on the fact, and sizes the name column
+   * so that every row's facts begin on one edge. A track without a length is
+   * no track (`var(…,)`). `minmax(…, auto)`: a fact wider than its track
+   * widens its own row's until the list has decided again. The flags' track is
+   * the last one. */
+  [data-row-fact-tracks] {
+    --row-fact-1: initial;
+    --row-fact-2: initial;
+    --row-fact-3: initial;
+    --row-fact-4: initial;
+    --row-fact-5: initial;
+    --row-fact-6: initial;
+    --row-fact-end: initial;
+    --_row-fact-1: minmax(var(--row-fact-1), auto);
+    --_row-fact-2: minmax(var(--row-fact-2), auto);
+    --_row-fact-3: minmax(var(--row-fact-3), auto);
+    --_row-fact-4: minmax(var(--row-fact-4), auto);
+    --_row-fact-5: minmax(var(--row-fact-5), auto);
+    --_row-fact-6: minmax(var(--row-fact-6), auto);
+    --_row-fact-end: minmax(var(--row-fact-end), auto);
+    --_row-fact-cols: var(--_row-fact-1,) var(--_row-fact-2,)
+      var(--_row-fact-3,) var(--_row-fact-4,) var(--_row-fact-5,)
+      var(--_row-fact-6,) var(--_row-fact-end,);
+  }
+  @container (width >= 48rem) {
+    /* Not in an inner host that keeps its facts in a line. */
+    [data-row-fact-tracks]
+      [data-slot="entity-row-grid"]
+      [data-slot="entity-row-meta"]:not(
+        [data-row-fact-tracks] [data-row-fit]:not([data-row-fact-tracks]) *
+      ) {
+      --meta-sep: 0px;
+      display: grid;
+      grid-template-columns: var(--_row-fact-cols);
+      column-gap: 1.5rem;
+      justify-content: start;
+      justify-items: start;
+      clip-path: none;
+    }
+  }
+  /* The separator's strip is `--meta-sep` wide, so in a track it has no width
+   * and the clip leaves no dot; read aloud it still parts the facts. No query
+   * here: a fact's nearest container is its meta, not the row. */
+  [data-row-fact-tracks] [data-slot="entity-row-meta"] > *::before {
+    clip-path: inset(0);
+  }
+  [data-row-fact-tracks] [data-slot="entity-row-meta"] > * {
+    grid-row: 1;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="1"] {
+    grid-column: 1;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="2"] {
+    grid-column: 2;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="3"] {
+    grid-column: 3;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="4"] {
+    grid-column: 4;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="5"] {
+    grid-column: 5;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="6"] {
+    grid-column: 6;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="end"] {
+    grid-column: -2;
+    justify-self: end;
+  }
+
   /* An archived row is quiet all the way across: its money and its pill
    * step down to neutral ink like its name (a bright green amount on a
    * muted row reads as live). `!important` because the amount's colour is a

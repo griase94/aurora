@@ -38,6 +38,20 @@ describe("EntityList", () => {
     expect(list.className).toContain("gap-2");
   });
 
+  it.each(["ledger", "cards"] as const)(
+    "asks for fact columns only when told to (%s)",
+    async (variant) => {
+      const { container, rerender } = render(EntityList, {
+        props: { label: "Liste", variant, children: rows },
+      });
+      const list = () =>
+        container.querySelector<HTMLElement>('[data-slot="entity-list"]')!;
+      expect(list().hasAttribute("data-row-facts")).toBe(false);
+      await rerender({ facts: "columns" });
+      expect(list().getAttribute("data-row-facts")).toBe("columns");
+    },
+  );
+
   it("renders the optional column header above the rows, sticky", () => {
     const header = createRawSnippet(() => ({
       render: () => "<div>Name</div>",

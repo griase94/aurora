@@ -26,6 +26,9 @@
 - A list keeps its own trail where one of its rows has another direction in `trailingClass`
   (`flex-col`, `flex-row-reverse`) or display (`grid`, `block`), more than three parts, bare text, or a button or link among
   the last two parts.
+- New, and nothing changes by itself: `facts="columns"` on an `EntityList` gives each fact of
+  its rows (`meta`) a column too, from 48rem of row and without the dots. Mark a fact that some
+  rows lack with `data-row-fact="<name>"` and a flag with `data-row-fact-end`.
 - On a phone, in a `compact` row, a word too long for the room beside the amount is hyphenated
   and the amount stays on the name's first line; before, only a word of 22 letters was, and a
   shorter one sent the amount to a line of its own between the name and the facts. It takes the
