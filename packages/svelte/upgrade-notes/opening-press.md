@@ -9,3 +9,15 @@
   `event.detail`) can go. A browser test that taps the opener and then, within half a second, a
   control at the same place waits in between; single clicks of a mouse need no wait.
 - Check: open one confirm with a double tap on a phone; it stays open and unanswered.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["overlay"],
+      "look": "same",
+      "why": "Only which presses count in the first moment; nothing is drawn differently."
+    }
+  ]
+}
+```
