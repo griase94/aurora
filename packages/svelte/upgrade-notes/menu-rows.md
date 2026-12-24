@@ -106,11 +106,22 @@
       "components": ["dropdown-menu"],
       "look": "changed",
       "was": "A single word longer than the menu was cut off, and forced colours hid the line between rows.",
-      "now": "The word breaks onto a second line, and the line is drawn.",
+      "now": "The word breaks onto a second line, with a hyphen where the browser knows the language, and the line is drawn.",
       "keep": {
         "none": "defect",
         "why": "Text and a separation were lost."
       },
+      "design": ["overlays"]
+    },
+    {
+      "components": ["dropdown-menu"],
+      "look": "changed",
+      "was": "A heading over two lines could leave one word alone on the second.",
+      "now": "Its lines are about the same length.",
+      "keep": {
+        "css": "[data-slot=\"dropdown-menu-label\"][data-slot] { text-wrap: wrap; }"
+      },
+      "story": "components-overlays-dropdownmenu--long-labels",
       "design": ["overlays"]
     },
     {

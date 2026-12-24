@@ -103,7 +103,7 @@ for (const [story, dir] of [
   }) => {
     await open(page, story);
     const menu = page.locator(MENU).first();
-    await expect(menu).toHaveAttribute("dir", dir);
+    await expect(menu).toHaveCSS("direction", dir);
     const ends = await menu.evaluate(
       (el, [lead, keys, mark]) => {
         const rtl = getComputedStyle(el).direction === "rtl";

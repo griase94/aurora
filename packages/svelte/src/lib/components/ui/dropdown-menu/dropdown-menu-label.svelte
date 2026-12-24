@@ -25,7 +25,7 @@
 	const heading = inMenuGroup();
 	const uid = $props.id();
 
-	const LOOK = "text-meta px-2.5 pt-2 pb-1 font-medium text-ink-500 [overflow-wrap:anywhere] data-inset:ps-8.5";
+	const LOOK = "text-meta px-2.5 pt-2 pb-1 font-medium text-balance text-ink-500 [overflow-wrap:anywhere] data-inset:ps-8.5";
 	const indented = $derived(inset ? "" : undefined);
 
 	if (DEV) {

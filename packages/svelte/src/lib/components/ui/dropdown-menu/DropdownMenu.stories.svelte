@@ -194,7 +194,7 @@
 {/snippet}
 {#snippet longRows()}
 	<DropdownMenu.Label>Zuwendungsbestätigung für das Geschäftsjahr 2026</DropdownMenu.Label>
-	<DropdownMenu.Item icon={Mail} shortcut={["mod", "shift", "M"]}>Zuwendungsbestätigung an alle Mitglieder per E-Mail verschicken</DropdownMenu.Item>
+	<DropdownMenu.Item icon={Mail} shortcut={["mod", "shift", "M"]}>Zuwendungsbestätigung an alle Mitglieder per E‑Mail verschicken</DropdownMenu.Item>
 	<DropdownMenu.CheckboxItem checked>Abgeschlossene Geschäftsjahre in der Übersicht anzeigen</DropdownMenu.CheckboxItem>
 	<DropdownMenu.Item icon={Pencil} disabled description="Das Geschäftsjahr 2025 ist festgeschrieben und lässt sich nicht mehr ändern">Buchungen nachträglich bearbeiten</DropdownMenu.Item>
 	<DropdownMenu.Item>Aufwandsentschädigungsverzichtserklärungsvorlagenverzeichnis</DropdownMenu.Item>
@@ -246,8 +246,10 @@
 	{/snippet}
 </Story>
 
+<!-- The menu's place in the frame is 4rem narrower than the window, so its
+     limit is too: a frame cuts what a page would not. -->
 <Story name="Long labels" exportName="LongLabels" tags={["!dev"]}>
-	{#snippet template()}{@render framed(longRows, "34rem")}{/snippet}
+	{#snippet template()}<div lang="de">{@render framed(longRows, "34rem", undefined, "max-w-[min(20rem,calc(100vw-4rem))]")}</div>{/snippet}
 </Story>
 
 <Story name="RTL" exportName="Rtl" tags={["!dev"]}>
