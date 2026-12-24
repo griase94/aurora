@@ -506,6 +506,31 @@ describe("review queue: returning", () => {
     }
   });
 
+  it("says a refusal on the page when the dialog was given up before it came", async () => {
+    const claim = sample().returning!.claim!;
+    const { rerender } = open("returning");
+    await fireEvent.input(note(), { target: { value: "The total is cut." } });
+    await press("Return and go on");
+    await press("Cancel");
+    await vi.waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    await rerender({ form: { ...closed(claim), decision: "return" } });
+    await tick();
+    expect(screen.getByRole("alert").textContent).toContain(
+      "The payout is closed.",
+    );
+  });
+
+  it("does not take the focus out of the dialog for a refusal of the decision before", async () => {
+    const { rerender } = open("noticed");
+    await press(/^Take back/);
+    await press("Return");
+    await tick();
+    note().focus();
+    await rerender({ form: notTakenBack(sample().noticed!.last!) });
+    await tick();
+    expect(document.activeElement).toBe(note());
+  });
+
   it("sends the note with the same keys", async () => {
     const { kinds } = open("returning");
     await fireEvent.input(note(), { target: { value: "The total is cut." } });

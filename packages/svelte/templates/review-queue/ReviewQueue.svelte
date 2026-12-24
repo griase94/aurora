@@ -272,9 +272,9 @@
 			act = null;
 			quiet(AFTER_AN_ANSWER_MS);
 			// The claim stays, and so does the place on the page: the refusal has to come into sight. Where the pressed button
-			// went with it, the focus goes to the one that tries again, or to the heading. A refused return is said in its dialog.
+			// went with it, the focus goes to the one that tries again, or to the heading, but never away from an open dialog.
 			if (refusal?.stale && inDialog) landing = "";
-			else if (refusal?.stale || kind === "undo") ((undoable && refusalBox?.querySelector("button")) || heading())?.focus({ preventScroll: true });
+			else if (!inDialog && (refusal?.stale || kind === "undo")) ((undoable && refusalBox?.querySelector("button")) || heading())?.focus({ preventScroll: true });
 			refusalBox?.scrollIntoView({ block: "nearest" });
 			return;
 		}
@@ -295,6 +295,12 @@
 		if (inDialog) landing = act ? words : "";
 		else if (act) land(words);
 		act = null;
+	});
+
+	/** The refusal the open dialog has said: on the page it then only stands to be read again. */
+	let said = $state.raw<QueueRefusal | null>(null);
+	$effect(() => {
+		if (returnOpen && refusal?.decision === "return") said = refusal;
 	});
 
 	/** Posts one decision, or stops it: one at a time, and none on a claim nobody can have read yet. */
@@ -498,9 +504,9 @@
 									<!-- Nothing went wrong, somebody was faster. The way on stands where the decision stood. -->
 									<div bind:this={refusalBox} class="scroll-my-4"><Callout tone="info" title="This claim already has an answer" subtitle={refusal.message} /></div>
 								{:else if refusal && !(returnOpen && refusal.decision === "return")}
-									<!-- A refused return is said in its dialog first; here it is only to be read again. -->
+									<!-- A refused return is said in its dialog while that is open. -->
 									<div bind:this={refusalBox} class="scroll-my-4">
-										<Callout tone="critical" role={refusal.decision === "return" ? "note" : undefined} title={REFUSED[refusal.decision]} subtitle={refusal.message} />
+										<Callout tone="critical" role={refusal === said ? "note" : undefined} title={REFUSED[refusal.decision]} subtitle={refusal.message} />
 									</div>
 								{/if}
 								{#each claim.notices ?? [] as { title, detail, href, linkLabel }, i (i)}
