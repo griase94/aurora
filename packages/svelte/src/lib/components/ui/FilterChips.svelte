@@ -378,6 +378,9 @@
 	const CHIP_ROW_BLEED_SCROLL = 'max-sm:-me-4 max-sm:snap-x max-sm:snap-proximity max-sm:[&>*]:snap-start';
 	const rowClass = $derived(
 		[
+			// In a grid or a flex row too, the row gives way and its chips cut
+			// their labels; without it the longest label set the column's width.
+			'min-w-0',
 			allowFive ? CHIP_ROW_SCROLL : `${CHIP_ROW} max-sm:flex-wrap max-sm:overflow-visible`,
 			bleed ? (allowFive ? `${CHIP_ROW_BLEED_SCROLL} scroll-ps-1 overscroll-x-contain` : CHIP_ROW_BLEED) : '',
 			// A scroll comes to rest on a chip's start, so its word is whole.
@@ -558,7 +561,7 @@
 
 {#if mode === 'multiple'}
 	<div
-		class={['flex flex-col gap-1', layout === 'scroll' ? 'min-w-0 items-stretch' : 'items-start']}
+		class={['flex min-w-0 flex-col gap-1', layout === 'scroll' ? 'items-stretch' : 'items-start']}
 		data-slot="filter-chips"
 		data-mode="multiple"
 	>
@@ -602,7 +605,7 @@
 		role="group"
 		aria-label={ariaLabel}
 		tabindex="-1"
-		class="flex flex-wrap items-center gap-2 rounded-control focus-visible:focus-ring"
+		class="flex min-w-0 flex-wrap items-center gap-2 rounded-control focus-visible:focus-ring"
 		data-slot="filter-chips"
 		data-mode="removable"
 	>

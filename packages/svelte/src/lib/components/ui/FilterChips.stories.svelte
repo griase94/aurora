@@ -67,7 +67,7 @@
 				kind: "note",
 				date: "2026-09-15",
 				what: "The counter carries `data-slot=\"chip-count\"`: a scrolling row's fade reads where a chip's words end and never leaves a number standing without them.",
-				where: "packages/svelte/src/lib/components/ui/FilterChips.svelte:660-663",
+				where: "packages/svelte/src/lib/components/ui/FilterChips.svelte:663-666",
 			},
 			{
 				date: "2026-09-15",
