@@ -27,8 +27,10 @@ write the rule.
 
 The report names the case somebody saw; the rule is about the shape. So do not wait to learn
 which component it was: say the shape in a line ("an icon alone in a box of a fixed size"), search
-the sources for every part that has it, and let the check cover all of them. The case that was
-reported is then one of them, or the list shows it is already fixed.
+the sources for every part that has it, and let the check cover all of them. The check finds the
+faulty ones; you need not know them to write it. Where you cannot run it, write it all the same
+and name the run as open in the pull request: a finished check that waits for its first run is
+worth more than a report that nothing could be decided.
 
 Ask where a machine meets the break first:
 
@@ -40,7 +42,7 @@ Ask where a machine meets the break first:
    `apps/docs/tests/kit/target-size.spec.ts` walks every All variants story, with a list of known
    cases that only shrinks; `apps/docs/tests/kit/pinned-regions.spec.ts` measures named stories. Mark
    what to measure with a `data-*` attribute the component sets, and state the tolerance in px.
-4. **Only in a person's eye** (is it calm, does it convince): an `R-` rule, and the moment somebody
+4. **Only in a person's eye** (is it calm, does it convince; what a ruler can tell belongs to 3): an `R-` rule, and the moment somebody
    looks at it, named in the critique
    (`.claude/skills/taking-an-issue-to-release/references/design-critique.md`).
 

@@ -70,7 +70,7 @@ Read the failed step first (`gh run view <id> --log-failed`). Nothing below touc
 nothing is lost by waiting: the next run releases every merge since the latest tag.
 
 - **`build` failed:** nothing was released. The cause is on `main`: merge a fix with its label.
-- **`publish` failed at the release step:** look whether `gh release view <tag>` shows a draft.
+- **`publish` failed at the release step** (creating it or uploading its files): look whether `gh release view <tag>` shows a draft.
   A draft is what an upload that broke off left behind: delete that draft, only that
   (`gh release delete <tag> --yes`), then `gh run rerun <id> --failed`. No draft: re-run the
   same way; a release that is already published and matches its sums ends green.
@@ -98,7 +98,7 @@ nothing is lost by waiting: the next run releases every merge since the latest t
 - A rename a script can do ships its codemod now (`packages/svelte/codemods/rules/`), and the
   Changelog names it under `Codemods:` with the command. Apps move while both names work, and the
   cleanup release has to wait for the last of them. The Changelog says old name, new name and that the
-  old one still works; `Visible in apps: none` when nobody sees a difference.
+  old one still works. `Visible in apps:` speaks of what a person sees on the screen: a rename is `none`.
 - A deprecated alias stays until every consuming app's pinned Aurora version has the new name.
   It never goes in the pull request that deprecates it, nor one by one.
 
