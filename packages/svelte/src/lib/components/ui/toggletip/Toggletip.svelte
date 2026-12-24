@@ -235,6 +235,14 @@
 		if (framed || elsewhere) event.preventDefault();
 	}
 
+	/** Focus goes back to the trigger, unless the press that closed the bubble put it elsewhere. */
+	function returnFocus(event: Event) {
+		const active = document.activeElement;
+		const elsewhere =
+			active && active !== document.body && active !== triggerEl && !contentEl?.contains(active);
+		if (framed || elsewhere) event.preventDefault();
+	}
+
 	function triggerProps(props: Record<string, unknown>) {
 		const { "aria-haspopup": _popup, onkeydown, ...kept } = props;
 		return {
