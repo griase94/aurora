@@ -74,7 +74,7 @@
 		sticky = false,
 		messages: ownMessages,
 		secondary,
-		layout = 'stack',
+		layout: layoutProp,
 	}: {
 		/** The required fields still empty, by label; the footer names them instead of a disabled submit. */
 		missing?: string[];
@@ -92,14 +92,17 @@
 		secondary?: Snippet;
 		/**
 		 * How `secondary` and the submit sit below ~28rem of footer width, from there up both
-		 * sit on one line, secondary then submit, end-aligned: `stack` (default) full width,
-		 * submit on top; `stack-reverse` full width, secondary on top; `inline` side by side
-		 * at every width. Without `secondary` it has no effect.
+		 * sit on one line, secondary then submit, end-aligned: `stack` full width, submit on
+		 * top; `stack-reverse` full width, secondary on top; `inline` side by side, the submit
+		 * taking the rest of the line. Default: `inline` when `sticky` (two stacked buttons
+		 * pinned over a phone take too much of it), else `stack`. Without `secondary` it has
+		 * no effect.
 		 */
 		layout?: 'inline' | 'stack' | 'stack-reverse';
 	} = $props();
 	const t = useMessages(formMessages, () => ownMessages);
 	const submitLabel = $derived(submitLabelProp ?? t.submit);
+	const layout = $derived(layoutProp ?? (sticky ? 'inline' : 'stack'));
 
 	const missingId = $props.id();
 
@@ -130,7 +133,9 @@
 {/snippet}
 
 {#snippet reason(cls?: string)}
-	<div class={cn('min-w-0', cls)} aria-live="polite" aria-atomic="true">
+	<!-- An empty (still mounted) live region leaves the flex flow: no blank line, no
+	     row gap beside the buttons (a negative margin cannot cancel a wrapped line's gap). -->
+	<div class={cn('min-w-0 empty:absolute', cls)} aria-live="polite" aria-atomic="true">
 		{#if missing.length > 0}
 			<GateReason id={missingId} live={false} data-testid="form-footer-missing">
 				{t.missing} {missing.join(', ')}
@@ -179,16 +184,31 @@
 			>
 				<div
 					data-slot="form-footer-secondary"
-					class={cn('flex max-w-full gap-2', layout !== 'inline' && 'flex-col items-stretch @md:flex-row', layout === 'stack' && 'order-3 @md:order-none')}
+					class={cn(
+						'flex max-w-full gap-2',
+						// Alone on its line it fills it; beside the submit the 999 there
+						// leaves it next to nothing to grow by.
+						layout === 'inline'
+							? 'grow flex-wrap justify-end *:grow @md:grow-0 @md:*:grow-0'
+							: 'flex-col items-stretch @md:flex-row',
+						layout === 'stack' && 'order-3 @md:order-none'
+					)}
 				>
 					{@render secondary()}
 				</div>
-				{@render submitButton(layout === 'stack' ? 'order-1 @md:order-none' : undefined)}
+				<!-- At rest the basis is the label, so the row wraps before a word
+				     breaks. Busy, the basis is 0 and the Button's locked width stands
+				     in: the longer busy label wraps inside it, the row stays put. -->
+				{@render submitButton(
+					layout === 'inline'
+						? cn('grow-[999] @md:grow-0', submitting && 'basis-0 @md:basis-auto')
+						: layout === 'stack'
+							? 'order-1 @md:order-none'
+							: undefined
+				)}
 				{@render reason(
 					cn(
-						// An empty (still mounted) live region leaves the flex flow: no blank line, no
-						// row gap above the buttons (a negative margin cannot cancel a wrapped line's gap).
-						'empty:absolute @md:order-first @md:flex-1 @md:basis-48',
+						'@md:order-first @md:flex-1 @md:basis-48',
 						layout === 'inline' && 'order-first basis-full',
 						layout === 'stack' && 'order-2'
 					)
