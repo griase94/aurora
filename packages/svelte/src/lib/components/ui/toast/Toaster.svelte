@@ -655,7 +655,7 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 		border-radius: 0;
 		border-start-start-radius: calc(var(--radius-surface) - 1px);
 		border-end-start-radius: calc(var(--radius-surface) - 1px);
-		background: var(--neutral-tint);
+		background: var(--neutral-tile);
 		/* The panel fades with the toast's text as the deck opens: the overlay
 		   duration, next to svelte-sonner's own 400ms. */
 		transition:
