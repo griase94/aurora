@@ -7,6 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
 const STACK = "foundations-pinned-regions--stack";
+const IN_BOX = "components-data-display-listhead--in-scrolling-box";
 const TRAILS = "components-data-display-entityrow--phone-other-trails";
 
 /** Scrolls by 2 px a step: where the head begins to pin, and where it is marked. */
@@ -84,6 +85,27 @@ for (const padding of [24, 40]) {
       page.locator('[data-slot="entity-list-header"]'),
     ).toBeVisible();
     const read = await pinAndMark(page, '[data-slot="entity-list-header"]');
+    expect(read.early).toBe(false);
+    expect(read.pinned).toBeGreaterThan(0);
+    expect(read.marked - read.pinned).toBeGreaterThanOrEqual(0);
+    expect(read.marked - read.pinned).toBeLessThanOrEqual(2);
+  });
+
+  test(`a list head on a phone in a box padded by ${padding} px is marked when it pins`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(storyUrl(IN_BOX), { waitUntil: "load" });
+    const bar = page.locator('[data-slot="list-head-bar"]');
+    await bar.waitFor();
+    await page.getByTestId("scrolling-box").evaluate((el, pad) => {
+      el.setAttribute("data-padded", "");
+      el.style.paddingTop = `${pad}px`;
+      const space = document.createElement("div");
+      space.style.height = "60px";
+      el.prepend(space);
+    }, padding);
+    const read = await pinAndMark(page, '[data-slot="list-head-bar"]');
     expect(read.early).toBe(false);
     expect(read.pinned).toBeGreaterThan(0);
     expect(read.marked - read.pinned).toBeGreaterThanOrEqual(0);

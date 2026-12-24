@@ -331,6 +331,7 @@
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
 	import { overflowClass } from './tiers.js';
 	import { readPageAnchor } from '../_shared/page-anchor.js';
+	import { stickyLine } from '../_shared/sticky-line.js';
 	import { acceptSuggestion, deadFacets, offersChoice, rowFacets } from '../list-query/row-model.js';
 	import { atLeast } from '../list-query/tier.js';
 	import { activeFilterItems } from '../list-query/labels.js';
@@ -680,6 +681,8 @@
 	let stickyBox = $state.raw<HTMLElement | null>(null);
 	/** What the shell has pinned over the head, in px: the sentinel's scroll margin carries it. */
 	let pinTop = $state(0);
+	/** The padding of the box the head sticks in: a sticky `top` counts from inside it. */
+	let boxPad = $state(0);
 	onMount(() => {
 		// Asked again on resize: a pane may scroll by itself from md up only.
 		const read = () => (stickyBox = sentinel && stickyBoxOf(sentinel));
@@ -689,9 +692,12 @@
 	});
 	$effect(() => {
 		const el = sentinel;
-		void stickyBox;
+		const box = stickyBox;
 		if (!el) return;
-		const read = () => (pinTop = parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+		const read = () => {
+			pinTop = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+			boxPad = box ? stickyLine(el, 'top', box) : 0;
+		};
 		read();
 		// The shell writes its measured inset on the root element: a banner that comes or goes.
 		const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(read);
@@ -726,7 +732,7 @@
 		if (!sentinel || typeof IntersectionObserver === 'undefined') return;
 		const io = new IntersectionObserver(([entry]) => (stuck = !entry!.isIntersecting), {
 			root: stickyBox ?? document,
-			rootMargin: `${-pinTop}px 0px 0px 0px`
+			rootMargin: `${-(pinTop + boxPad)}px 0px 0px 0px`
 		});
 		io.observe(sentinel);
 		return () => io.disconnect();
