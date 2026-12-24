@@ -80,19 +80,19 @@ const COOLER_IN_DARK: Record<string, Table> = {
     "au-critical-tint": "75 35 40 / 1",
     "au-critical-tint-hover": "88 37 44 / 1",
     "au-critical-edge": "122 66 73 / 1",
-    "au-critical-tile": "254 19 95 / 0.15",
+    "au-critical-tile": "254 19 95 / 0.28",
   },
   neutral: {
     "au-critical-tint": "74 35 40 / 1",
     "au-critical-tint-hover": "87 37 44 / 1",
     "au-critical-edge": "122 67 65 / 1",
-    "au-critical-tile": "254 19 95 / 0.15",
+    "au-critical-tile": "254 19 95 / 0.28",
   },
   sample: {
     "au-critical-tint": "74 35 40 / 1",
     "au-critical-tint-hover": "87 37 44 / 1",
     "au-critical-edge": "121 68 66 / 1",
-    "au-critical-tile": "254 19 95 / 0.15",
+    "au-critical-tile": "254 19 95 / 0.28",
   },
 };
 /** A painted colour with whole channels: what a screen shows. */

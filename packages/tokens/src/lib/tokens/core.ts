@@ -1189,7 +1189,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Critical",
     "au-critical-tile",
-    statusTile("critical", "au-ref-critical-8", "22%"),
+    statusTile("critical", "au-ref-critical-8", "28%"),
     "critical icon tile, one step deeper than its ground",
     { aliases: ["sev-critical-tile"] },
   ),
