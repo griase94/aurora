@@ -208,6 +208,7 @@
 	import { dateMessages } from './date-messages.js';
 	import { readDate, stepDate, type SmartDateOptions } from './smart-date.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { onFormReset } from '../_shared/form-reset.js';
 	import DateQuickPicks from './DateQuickPicks.svelte';
 	import { DATE_QUICK_AT, resolveQuicks } from './quick-picks.js';
 	/** A line at least this wide quotes 12 characters, a narrower one 8. */
@@ -1093,8 +1094,22 @@
 		}
 	}
 
+	// svelte-ignore state_referenced_locally
+	const initial = value;
 	onMount(() => {
+		const form = input?.form;
+		// SmartField has put its text back by then; the day follows (a seed never reports one).
+		const offReset = form
+			? onFormReset(
+					form,
+					() => value,
+					(before) => {
+						if (value === before) value = initial;
+					}
+				)
+			: () => {};
 		return () => {
+			offReset();
 			clearTimeout(echoTimer);
 			clearTimeout(stepSayTimer);
 		};
