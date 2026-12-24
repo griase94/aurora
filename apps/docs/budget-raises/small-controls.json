@@ -1,0 +1,9 @@
+{
+  "why": "Long labels end in the chip, the offline pill and the option: a shared helper sets the tooltip of a cut label.",
+  "entries": {
+    "filter-chips": 861,
+    "multiselect-chip": 350,
+    "option-grid": 526,
+    "toggle-pill": 326
+  }
+}

@@ -8,7 +8,7 @@
     "packages/svelte/src/lib/components/ui/pill-class.ts:50-79": "d26f5462ca89b2d9",
     "packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:28-31": "c771154e684a8f55",
     "packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:80": "aca90db3377e3ca5",
-    "packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:81-84": "a5acc590faa88d43",
+    "packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:82-85": "a5acc590faa88d43",
     "packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:9-14": "e5203398544e8741"
   }
 }

@@ -1,9 +1,9 @@
 {
   "page": "packages/svelte/src/lib/components/ui/copy-field/CopyField.mdx",
   "pins": {
-    "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:113": "45ade63228e1be9b",
-    "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:148-186": "5878c869d1062f16",
+    "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:119": "45ade63228e1be9b",
+    "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:154-192": "5878c869d1062f16",
     "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:16-18": "2eb918d2a8f012fe",
-    "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:63": "42b8b30a4d23d642"
+    "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:67": "42b8b30a4d23d642"
   }
 }

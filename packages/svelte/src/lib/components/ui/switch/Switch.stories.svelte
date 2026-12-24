@@ -238,3 +238,11 @@
 		</DoDont>
 	{/snippet}
 </Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="w-80 max-w-full">
+			<Switch checked description="يظهر اسمك لبقية الأعضاء.">إظهار اسمي في قائمة الأعضاء</Switch>
+		</div>
+	{/snippet}
+</Story>
