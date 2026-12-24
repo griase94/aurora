@@ -8,21 +8,5 @@
     "reason": "The last line of a toast loses 1.6 px after the window grew.",
     "owner": "overlays",
     "widths": [390]
-  },
-  {
-    "story": "components-feedback-toast--*",
-    "rule": "typeface",
-    "part": "toaster > toast-action · button",
-    "kind": "known",
-    "reason": "The toast library sets the system's typeface on its root.",
-    "owner": "overlays"
-  },
-  {
-    "story": "components-feedback-toast--*",
-    "rule": "typeface",
-    "part": "toaster · div",
-    "kind": "known",
-    "reason": "The toast library sets the system's typeface on its root.",
-    "owner": "overlays"
   }
 ]
