@@ -35,8 +35,8 @@ a plain `number`, keep ONE named constant until the bump.)
 - `duration: "short" | "long" | "off" | <ms>` on a call. `short` is 8 s, `long` 12 s, `off`
   stays until closed. A custom number gets a comment saying why.
 - `toastLifetimes` once on `AuroraRoot` (or `provideAurora`), above the `Toaster`, sets what
-  the names mean and a lifetime per tone for the whole app:
-  `toastLifetimes={{ short: 10_000, tone: { critical: "long" } }}`.
+  the names mean and a lifetime per tone for the whole app: `pace: "brisk"` is 5 and 10 s, and
+  `toastLifetimes={{ short: 10_000, tone: { critical: "long" } }}` names your own.
 - What wins: the call's `duration`; then a toast with an `action` stays until closed; then the
   app's `tone`; then the library's (neutral, info, success `short`; warn `long`; critical `off`).
 - Every timer pauses on hover, on keyboard focus in the stack and while the page is hidden.

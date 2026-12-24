@@ -702,3 +702,41 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+test("a callout's icon stands by its text's first two lines at 320px, however long the text, compact too", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await open(page, "components-feedback-callout--tall-notice");
+  const boxes = await page
+    .locator("#storybook-root [data-slot=callout-head]")
+    .evaluateAll((heads) =>
+      heads.map((head) => {
+        const icon = head
+          .querySelector("[data-slot=callout-icon]")!
+          .getBoundingClientRect();
+        const text = head.lastElementChild!;
+        const box = text.getBoundingClientRect();
+        const line = parseFloat(getComputedStyle(text).lineHeight);
+        const lines = Math.round(box.height / line);
+        return {
+          compact: !!head.closest("[data-compact]"),
+          lines,
+          // From the middle of the first two lines (or of the one there is).
+          off:
+            icon.top +
+            icon.height / 2 -
+            box.top -
+            (Math.min(lines, 2) * line) / 2,
+        };
+      }),
+    );
+  for (const compact of [false, true])
+    expect(
+      boxes.some((b) => b.compact === compact && b.lines > 3),
+      `a long ${compact ? "compact " : ""}notice among ${JSON.stringify(boxes)}`,
+    ).toBe(true);
+  // A pixel for the gap between a title and its text.
+  for (const b of boxes)
+    expect(Math.abs(b.off), JSON.stringify(b)).toBeLessThanOrEqual(1.5);
+});
