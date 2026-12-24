@@ -38,7 +38,7 @@
     },
     "previewCss": {
       "bytes": 434132,
-      "why": "434132 + 10 %: up from 412 KB, with the same folders of apps/docs/.storybook/preview.css scanned. Of the step over the old limit of 432 KB, packages/svelte/src/lib/components/ui/button/button.svelte brings the most: every look has a pressed state and the neutral one a ground of its own at rest, hovered and disabled, whose tokens are in packages/tokens/src/lib/tokens/core.ts; packages/svelte/src/lib/components/ui/drill-link/DrillLink.svelte brings the pressed link. It was 455 KB while the whole repository was scanned"
+      "why": "434132 + 10 %: up from 412 KB. packages/svelte/templates/record-detail joined the folders apps/docs/.storybook/preview.css scans (about 1 KB), and the last 5 KB are the looks of a press: packages/svelte/src/lib/components/ui/button/button.svelte (about 2 KB: the neutral look has a ground of its own at rest, hovered and disabled, the warn and link looks a pressed state), packages/svelte/src/lib/components/ui/drill-link/DrillLink.svelte (1.4 KB) and their tokens in packages/tokens/src/lib/tokens/core.ts. It was 455 KB while the whole repository was scanned"
     },
     "previewJs": {
       "bytes": 949100,
