@@ -205,6 +205,16 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   run of the same head, a run a new push replaced) gives no verdict (its check ends skipped or
   cancelled, never failed): the verdict is the run that finished. Never an admin override. The merge releases by
   itself; never tag or create releases by hand, never commit a version bump.
+- **Merging on a selected run:** allowed, when the summary of the job `changes` shows the kit run,
+  its units, its shards and its reason; without that it does not count as green. It proves the pages
+  that load a changed file. It does not see a style of one component that changes another one with no
+  import between them: the nightly full kit finds that, after the merge. So the reviewer or whoever
+  merges asks for `ci:full` on a risky change (shared styles, anything a second family renders), and
+  an `aurora:minor` pull request that changes a default others inherit gets it once, on its ready
+  head.
+- **A red nightly stops the merges.** `kit-nightly.yml` runs the whole kit on `main` every night; when
+  it is red, nothing merges until the cause is fixed or reverted. Its summary and its issue list the
+  merges since the last green one.
 - **Public repo, forever:** every commit, commit message and pull request text is published, and
   history cannot be taken back. What never belongs here is listed under "What belongs here". English
   only.
@@ -216,13 +226,17 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   CI does: `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` (or an installed
   `actionlint`).
 - **What CI runs:** `kit`, `atlas` and `site` run what the diff reaches
-  (`scripts/ci/kit-select.mjs`): a package, the lockfile, the docs app or `ci.yml` runs all ten kit
-  shards, a change to kit spec files only runs those files. The label `ci:full` forces the full kit,
-  `atlas` and `site` on a pull request that is ready; adding it re-runs CI. A draft runs none of the
-  three, with or without that label; marking it ready starts them. Every label change re-runs CI and
-  cancels the run in progress, so give a pull request its labels when you open it
-  (`gh pr create --label …`) and add none while its run is going. The first kit shard keeps the
-  built Handbook as the artifact `handbook-<head sha>` for three days: `gh run download <run> -n handbook-<head sha> -D <dir>`,
+  (`scripts/ci/kit-select.mjs`). For the kit, `scripts/ci/kit-units.mjs` follows the imports from the
+  changed files to the stories, docs pages and specs that load them, show their types or link to
+  them: that is a **selected run**, on as many shards as it needs. A token, a global style, a file on every page, a moved file, the lockfile
+  or `ci.yml` is a **full run** on all ten. The summary of the job `changes` says which of the two it
+  was, the units, the shards and the reason; `ci-ok` repeats it as a notice and is red without a
+  reason. The label `ci:full` forces the full kit, `atlas` and `site` on a pull request that is
+  ready; adding it re-runs CI. A draft runs none of the three, with or without that label; marking it
+  ready starts them. Every label change re-runs CI and cancels the run in progress, so give a pull
+  request its labels when you open it (`gh pr create --label …`) and add none while its run is going.
+  The first kit shard keeps the built Handbook as the artifact `handbook-<head sha>` for three days:
+  `gh run download <run> -n handbook-<head sha> -D <dir>`,
   then serve `<dir>` with any static file server. `kit-nightly.yml` runs the whole kit on
   `main` every night; the `sveltekit` job (the router adapter in a built SvelteKit app, once per
   supported major) runs when the diff reaches the adapter, `examples/sveltekit`, the lane or the
