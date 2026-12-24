@@ -227,7 +227,7 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 - **Level 1** (`--au-elev-1`): a card, the thumb of a switch, the chosen segment.
 - **Level 2** (`--au-elev-2`): a card that lifts under the pointer.
 - **Level 3** (`--au-elev-3`): menus, popovers, tooltips; a toast uses its drop.
-- **Level 4** (`--au-elev-4`): dialogs and sheets.
+- **Level 4** (`--au-elev-4`): dialogs and sheets, in Dark no lighter than a menu: the scrim parts them from the page.
 - **Primary button** (`--au-button-primary-elev`, `-hover`, `-press`): a top light, a contact shadow and a soft drop; a press trades them for an inner shade.
 - **Buttons beside it** (`--au-button-{secondary,critical,success}-elev`, `-press`): the app's depth. `flat` has none. `soft`, the default, puts a contact shadow under the neutral button. `raised` also gives critical and success a top light and a drop in their own hue. `plastic` also makes the neutral button a key, with a lit face and a firm lower edge.
 
