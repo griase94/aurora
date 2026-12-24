@@ -9,8 +9,8 @@
 		/**
 		 * The field forgives its problem while it is being corrected: its edge
 		 * is neutral and its line says a neutral word (an IBAN's countdown).
-		 * The row says that word in the field's neutral tone, so the summary
-		 * never flags what the field does not; it keeps its place, because a
+		 * The row says that word and drops the critical ink of its name, so the
+		 * summary never flags what the field does not; it keeps its place, because a
 		 * row that left and came back would move the form under the caret.
 		 */
 		quiet?: boolean;
@@ -64,10 +64,11 @@
 	 * and when `announceKey` changes (the next submit), and nowhere else. A
 	 * page rendered with errors from the server sets `focusOnMount`.
 	 *
-	 * Look: the critical tint with its edge and on-tint ink (the Tone a
-	 * refusal carries everywhere), the alert icon once, at the heading. Each
-	 * row is one link, and only its field name is underlined: underlining the
-	 * whole sentence too made eight rows a wall of red rules. The underline keeps the row reading as a link in forced colours.
+	 * Look: the critical tint with its edge, the tone's octagon once, at the
+	 * heading. The heading and the field names wear the critical ink, the
+	 * sentences the body ink, as in a Callout: eight red sentences left nothing
+	 * to find. Each row is one link, and only its field name is underlined:
+	 * underlining the whole sentence too made eight rows a wall of rules. The underline keeps the row reading as a link in forced colours.
 	 *
 	 * Where: at the TOP of the form, before the first field (placed above the submit row it slid under a phone's fixed dock). The
 	 * form still moves focus to the first gap; the summary is read when it
@@ -75,7 +76,8 @@
 	 * (FieldGroup), so a refusal is announced once, here.
 	 */
 	import { onMount, tick, untrack } from 'svelte';
-	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	// The critical tone's own glyph (toneIcon), as in a Callout or a flag.
+	import OctagonAlertIcon from '@lucide/svelte/icons/octagon-alert';
 	import { getFieldMessages } from './messages.js';
 	import { jumpScrollBehavior } from './jump.js';
 
@@ -188,28 +190,33 @@
 			class="scroll-mt-4 rounded-control border border-severity-critical-edge bg-severity-critical-tint px-4 py-3 text-severity-critical-on-tint focus-visible:focus-ring forced-colors:border-[CanvasText]"
 		>
 			<h2 id={headingId} class="flex items-start gap-2 text-body font-semibold">
-				<CircleAlertIcon class="mt-0.5 size-4 flex-none" aria-hidden="true" />
+				<OctagonAlertIcon class="mt-0.5 size-4 flex-none" aria-hidden="true" />
 				<span class="min-w-0 text-balance">{heading}</span>
 			</h2>
 			<!-- Each row is a BLOCK link holding two inline spans: an
 			     inline-flex wrap kept a short row on one line and stacked a long
 			     one's sentence under its name, so rows read in two shapes. Now
 			     every row flows like a sentence. Rows sit 24px tall and 4px apart
-			     for a mouse; under a coarse pointer each grows to 44px. -->
+			     for a mouse; under a coarse pointer each grows to 44px, and a
+			     hairline of the box's edge between two rows says that the height
+			     is the row's. The rows' own padding then stands in for the list's
+			     gap to the heading and for most of the box's lower padding. -->
 			<!-- `role="list"`: Safari drops the list semantics of a `<ul>` without markers. -->
-			<ul role="list" class="mt-2 flex flex-col gap-1 ps-6 pointer-coarse:gap-0">
+			<ul role="list" class="mt-2 flex flex-col gap-1 ps-6 pointer-coarse:mt-0 pointer-coarse:-mb-2 pointer-coarse:gap-0">
 				{#each items as item (item.key)}
-					<li>
+					<li class="border-severity-critical-edge pointer-coarse:not-first:border-t">
 						<a
 							href={isId(item.target) ? `#${item.target}` : '#'}
 							data-slot="error-summary-link"
 							data-target={item.target}
 							onclick={(e) => jump(e, item)}
-							class="group/link block min-h-6 rounded-sm py-0.5 text-body text-pretty focus-visible:focus-ring pointer-coarse:min-h-11 pointer-coarse:py-2.5"
-							><span class="font-medium underline decoration-1 underline-offset-2 group-hover/link:decoration-2"
-								>{item.label}</span
-							>:&#32;<span data-quiet={item.quiet || undefined} class={item.quiet ? 'text-ink-700' : undefined}
-								>{item.message}</span
+							class="group/link block min-h-6 rounded-sm py-0.5 text-body text-pretty text-ink-700 focus-visible:focus-ring pointer-coarse:min-h-11 pointer-coarse:py-3"
+							><span
+								class={[
+									'font-medium underline decoration-1 underline-offset-2 group-hover/link:decoration-2',
+									!item.quiet && 'text-severity-critical-on-tint'
+								]}>{item.label}</span
+							>:&#32;<span data-quiet={item.quiet || undefined}>{item.message}</span
 							></a
 						>
 					</li>

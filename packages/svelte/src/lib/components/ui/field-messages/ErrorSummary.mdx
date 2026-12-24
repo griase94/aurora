@@ -23,11 +23,12 @@ the summary appears only once a submit was refused.
 
 ## 02 Anatomy
 
-- **Box**: the critical tint with its edge and on-tint ink, the alert icon
-  once, at the heading. It is a focus target (`tabindex="-1"`) for a page
+- **Box**: the critical tint with its edge, the tone's octagon once, at the
+  heading, which wears the critical ink. It is a focus target (`tabindex="-1"`) for a page
   that comes back from a full-page post (`focusOnMount`).
-- **Row**: one block link per gap. Only the field name is underlined, so
-  eight rows do not read as a wall of red rules; the underline keeps the row
+- **Row**: one block link per gap. Only the field name is underlined and in
+  the critical ink, the sentence is in the body ink, so eight rows do not read
+  as a wall of red; the underline keeps the row
   a link in forced colours.
 - **Status line**: a visually hidden `role="status"`, always mounted, written
   when the list appears and on every new refusal (`announceKey`), never while
@@ -70,7 +71,7 @@ applies once the summary shows.
 ## 06 Sizes & canon
 
 A row is 24px tall for a mouse, 4px from the next, and 44px under a coarse
-pointer.
+pointer, with a hairline of the box's edge between two rows.
 
 <KitCanon />
 
@@ -104,7 +105,7 @@ passt’s“. Each row's label is the field's name on screen, never a column nam
 and its sentence names the recovery („Gib einen Betrag über 0,00 € ein.“).
 A row says exactly what its field says, in the field's tone: while an edit
 forgives a smart field's problem (neutral edge, a countdown on its line), the
-row says that countdown in neutral ink (`quiet`) and keeps its place, so the
+row says that countdown, its name in neutral ink too (`quiet`), and keeps its place, so the
 summary never flags what the field does not and the form never moves under
 the caret.
 
