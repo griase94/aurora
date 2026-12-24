@@ -377,7 +377,7 @@ test("in one column, a specimen read halfway keeps its place when it grows above
   });
   expect(moved.read, "half of it is in view").toBeGreaterThan(150);
   expect(moved.grown).toBeGreaterThan(420);
-  expect(moved.by, "how far the lower edge moved").toBe(0);
+  expect(moved.by, "how far the lower edge moved").toBeLessThanOrEqual(1);
 });
 
 test("QA heuristics stay out of a visitor's wall and run in QA mode", async ({

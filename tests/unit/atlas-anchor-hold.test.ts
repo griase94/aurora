@@ -190,6 +190,18 @@ describe("a scroll that rests short of its target", () => {
     expect(t.seat).not.toHaveBeenCalled();
   });
 
+  it("lets a reader go who drags the scrollbar back to where the page started", () => {
+    const t = target(5000);
+    holdAnchor(() => t.el, { settling: () => true });
+    step(3);
+    t.seat.mockClear();
+    scrollY = 0;
+    step(STILL + 1);
+    expect(holding()).toBe(false);
+    expect(t.seat).not.toHaveBeenCalled();
+    expect(scrollY).toBe(0);
+  });
+
   it("goes there at once when a smooth scroll has not begun", () => {
     const t = target(21_231);
     const instant = t.seat.getMockImplementation()!;

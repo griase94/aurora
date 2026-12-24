@@ -59,8 +59,8 @@ export function holdAnchor(
   let stopped = false;
   let placedAt: number | null = null;
   let lastY = window.scrollY;
-  /** Where the page stood before the first scroll. */
-  const from = lastY;
+  /** The page has scrolled since the hold began: a smooth scroll can take a while to start. */
+  let moved = false;
   let still = 0;
   let missing = 0;
   let landed = false;
@@ -107,16 +107,17 @@ export function holdAnchor(
       else {
         lastY = window.scrollY;
         still = 0;
+        moved = true;
       }
       if (still === STILL && !seated) {
         // At rest is not yet in place: the browser's scroll anchoring can
         // move the scroll off a target that never moved, when something in
         // view changes place as the scroll arrives (Tile.svelte keeps a grid's
         // specimens out of that). Such a shift is a part of a screen. Farther
-        // off, the reader has dragged the scrollbar, unless the page stands
-        // where it started: then the smooth scroll has not begun.
+        // off, the reader has dragged the scrollbar, unless nothing has moved
+        // yet: then the smooth scroll has not begun.
         const top = Math.abs(el.getBoundingClientRect().top);
-        if (top > window.innerHeight && window.scrollY !== from) return stop();
+        if (top > window.innerHeight && (moved || !smooth)) return stop();
         // Seat it once: a scroll after that is the reader's.
         seated = true;
         el.scrollIntoView({ block: "start", behavior: "instant" });
