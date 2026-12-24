@@ -345,7 +345,7 @@
 				{#if sortOptions.length}
 					<SortButton
 						{placement}
-						look="pill"
+						look="box"
 						dir={snap.state.sort ? snap.state.dir : def.defaultSort?.dir}
 						options={sortOptions}
 						value={snap.state.sort ?? def.defaultSort?.key ?? sortOptions[0]!.value}
