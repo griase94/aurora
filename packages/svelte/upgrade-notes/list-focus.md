@@ -10,10 +10,11 @@
   first row's checkbox.
 - `SelectionBar`: with nothing selected the commit stays in the tab order and wears the waiting look of a `gated`
   button instead of `disabled`, so its reason in `gate` can be heard. "Select all" is off while submitting.
-  A test that asks `.disabled` of the commit asks `aria-disabled` now.
+  A test that asks whether the commit is disabled (`.disabled`, `toBeDisabled`, `toBeEnabled`, `:disabled`)
+  asks `aria-disabled` now.
 - Find: `grep -rnE "onRetry|onReset|onDiscard|onexit|onExit|<EmptyState" src --include="*.svelte"`
   and `grep -rn "document.activeElement" src`; for the commit in tests
-  `grep -rniE "toBeEnabled|disabled" src tests e2e`.
+  `grep -rniE "enabled|disabled" src tests e2e`.
 - Do: remove code that moved focus by hand after these. Focus the app has set is left alone, so
   keeping it does no harm. Code that checks `document.activeElement === document.body` after such
   an action sees another element now: drop the check, or ask for the element you mean.
