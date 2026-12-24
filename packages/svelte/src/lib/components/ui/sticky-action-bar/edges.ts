@@ -344,6 +344,8 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
             : "env(safe-area-inset-bottom, 0px)",
     );
     set("--sticky-lift", !found ? null : main ? "var(--fab-overhang, 0px)" : `${at?.lift ?? 0}px`);
+    // Pinned on the lower edge of the app shell's main, the footer covers a piece of that edge.
+    node.toggleAttribute("data-on-main", !!main);
     watch(el);
   };
   // Chrome that mounts late (after the one re-read below) or a shell that
@@ -409,6 +411,7 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
         window.removeEventListener("resize", rest);
       }
       for (const name of [...written]) set(name, null);
+      node.removeAttribute("data-on-main");
     },
   };
 }

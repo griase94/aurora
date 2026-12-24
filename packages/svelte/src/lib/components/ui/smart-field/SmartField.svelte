@@ -166,8 +166,6 @@
 		 * it stays whose it was, with its check.
 		 */
 		reseed(text: string, options?: { keep?: boolean }): void;
-		/** Step the server's word back, as an edit does: the value it was about is gone. */
-		dismissError(): void;
 		/**
 		 * What the field says from here on is spoken, as after an edit of its own: another field is about
 		 * to change what this one thinks of its value.
@@ -175,6 +173,11 @@
 		wake(): void;
 		/** Speak through the field's throttled polite channel. */
 		say(text: string, current?: () => boolean): void;
+		/**
+		 * The server's word steps back, as it does at an edit: for a host that
+		 * answers an act of the person's without changing the text (a paste that asks).
+		 */
+		dismissError(): void;
 	}
 
 	/** Where "loads up" lives inside the field (IN-foundation-charge: C = ring, D = edge). */
@@ -1784,7 +1787,7 @@
 					speak: (t) => announce(t, { from: el }),
 					softStop: () =>
 						softStop && !storedUnasked && suggestion && result.suggestion?.confident
-							? `${raw}`
+							? `${raw}|${result.suggestion.value}`
 							: null,
 					// The soft stop shows the chip and keeps the person IN the field
 					// (as in EmailField): a second Enter sends what they typed, Tab reaches
@@ -1917,7 +1920,7 @@
 				: { type: 'edit', snap, source: 'prefill', now: now() }
 		);
 	}
-	/** Step the server's word back, as an edit does (see SmartFieldApi.dismissError). */
+	/** The server's word steps back (see SmartFieldApi.dismissError). */
 	export function dismissError() {
 		errorCleared = error;
 		host?.dismissError();
