@@ -20,13 +20,15 @@
  *     component, stylesheet or SvelteKit `$app` module is imported in Node and
  *     must export something. The rest need a bundler; the example apps build
  *     them.
- * 3. a package that declares the `aurora-codemods` bin: the documented
+ * 3. every entry that could lose a stylesheet in an app's build is built with
+ *    Vite, and no component may arrive without its sheet (consumer-styles.mjs).
+ * 4. a package that declares the `aurora-codemods` bin: the documented
  *    `pnpm exec aurora-codemods --list` exits 0 in the project, where the
  *    package is installed under its `@aurora/<name>` alias.
- * 4. a package that declares the `aurora-skills` bin: `pnpm exec aurora-skills`
+ * 5. a package that declares the `aurora-skills` bin: `pnpm exec aurora-skills`
  *    installs the shipped agent skills into the project's .claude/skills
  *    without their evals, and `--check` is green right after.
- * 5. a package that declares the `aurora-templates` bin: the first template it
+ * 6. a package that declares the `aurora-templates` bin: the first template it
  *    lists is copied into the project and imports from `@aurora/svelte`.
  * A package with no entry besides `./package.json`, an entry that does not
  * resolve or resolves to a missing file, and a failing import each fail the
@@ -47,6 +49,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkStyles } from "./consumer-styles.mjs";
 import { pin, pnpmProblem } from "./consumer/aurora-pin.mjs";
 import { parseName, topLevel } from "./lib/packages.mjs";
 
@@ -300,6 +303,7 @@ function checkPackage(pkg) {
       problems: [`${manifest.name}: has no entry besides ./package.json`],
       resolved: 0,
       imported: 0,
+      plain: new Map(),
     };
   /** @type {string[]} */
   const subpaths = [];
@@ -348,10 +352,10 @@ function checkPackage(pkg) {
     }
   }
   if (!resolved) problems.push(`${manifest.name}: no entry resolves`);
-  return { problems, resolved, imported };
+  return { problems, resolved, imported, plain };
 }
 
-function main() {
+async function main() {
   const dir = process.argv[2];
   if (!dir) {
     console.error("usage: consumer-smoke.mjs <dir-with-tarballs>");
@@ -392,8 +396,14 @@ function main() {
     for (const pkg of locate(manifests, app)) {
       const r = checkPackage(pkg);
       problems.push(...r.problems);
+      const styles = await checkStyles({
+        app: pkg.base,
+        dir: pkg.dir,
+        entries: r.plain,
+      });
+      problems.push(...styles.problems);
       console.log(
-        `consumer-smoke: ${pkg.name}: ${r.resolved} resolution(s) to existing files, ${r.imported} entr${r.imported === 1 ? "y" : "ies"} imported in Node`,
+        `consumer-smoke: ${pkg.name}: ${r.resolved} resolution(s) to existing files, ${r.imported} entr${r.imported === 1 ? "y" : "ies"} imported in Node, ${styles.built} built for their styles`,
       );
     }
     const hasBin = manifests.some(
@@ -526,7 +536,7 @@ if (
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   try {
-    main();
+    await main();
   } catch (e) {
     console.error(`consumer-smoke: ${/** @type {Error} */ (e).message}`);
     process.exit(1);

@@ -33,7 +33,8 @@ understood (see Two engines, after 04 Variants).
   and a sheet on a phone. It sits inside the trailing edge of the field, at
   every size.
 - **Beside a Betrag** (`size="hero"`): the Betrag's twin: the hero shell at 56px, the calendar glyph leading and the
-  date as a bold right-aligned figure (`ui/hero-field/hero-field-class.ts`).
+  date as a bold right-aligned figure (`ui/hero-field/hero-field-class.ts`), on the
+  Betrag's ground: the other fields' own, and on a card the shallow well.
   In a `HeroPair` the figure takes the Betrag's size, so the two never differ,
   and the pair stacks wherever a whole date would not fit beside the Betrag.
   `heroAnatomy="field"` is the other answer: the field grammar at the
@@ -76,8 +77,10 @@ The three smart parts, on a field caught mid-date:
 - `plausible="past"` for a date that is ordinarily in the past (a birth date,
   a start date: 120 years back to today), `plausible="future"` for one ahead
   (a due date: today to 10 years ahead). The default, `"recent"`, is one year
-  either side of today, so any other date gets the soft "unusual" hint. `false`
-  turns the hint off; `{ from, to }` sets an own window.
+  either side of today, so any other date the person enters gets the soft
+  "unusual" hint (a stored one is not asked about until it is edited; the
+  field's `seededCheck`). `false` turns the hint off; `{ from, to }` sets an own
+  window.
 - The default engine (smart) only in a form whose server action reads its
   dates with a form-date parser (the reference app's `isoDates`): a phrase posted
   without JavaScript arrives as text. Every form of the reference app does; a new action wraps its `formData()` the same way.
@@ -124,11 +127,12 @@ the field's day is marked, so the other one stays a tap away.
 `quickAt` says where they stand; set it app-wide with the context's
 `dateQuickAt` (`provideAurora`, `AuroraRoot`), and a field's own prop wins:
 
-- `line` (the default): in the row the field keeps under its frame for its
-  messages. They cost the form no height, they sit right under the field they
-  fill, and the field's own sentence takes the row while it speaks. Beside a
-  hint, and after a problem, they stand in a row of their own right below it.
-  A long list wraps under a mouse and scrolls sideways under a finger.
+- `auto` (the default): `inside` on a screen from 768 px, `line` on a smaller
+  one, where a finger has the row to itself and the frame is short.
+- `line`: in the row under the frame, right under the field they fill. The
+  field's own sentence takes the row while it speaks. Beside a hint, and after
+  a problem, they stand in a row of their own right below it. A long list wraps
+  under a mouse and scrolls sideways under a finger.
 - `inside`: in the frame while the field is empty; the first character clears
   them. For a wide field in a form whose rows must all look alike.
 - `label`: words at the end of the label's row. For a dense dialog in which
@@ -232,8 +236,9 @@ replaced by the next refresh.
 Every state at each form size, and for the figure anatomy. Invalid follows
 The red edge (the critical mark role), the alert icon inside the field
 (at the figure's ruler), and the sentence under it. Focus is the pink `focus-ring` outline outside the
-red edge, so both read at once. Read-only keeps the card and the ink on its
-quiet edge and turns the calendar off; under the smart engine it says nothing and
+red edge, so both read at once. Read-only is the look of every
+read-only field (Field, Read-only) and turns the calendar off: the lock stands where the
+calendar was, at the start in the figure and at the end in the field; under the smart engine it says nothing and
 takes no focus from a pointer (SmartField, read-only). Disabled is the well with `ink-500`.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />

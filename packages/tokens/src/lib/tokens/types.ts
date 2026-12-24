@@ -76,6 +76,11 @@ export interface TokenDef {
    */
   coarse?: string;
   /**
+   * The value on a screen from 48rem (`md`), where it differs. Only for a
+   * token with a `density` map. Dimensions only.
+   */
+  wide?: string;
+  /**
    * The value inside a density scope (`data-aurora-density`), where it
    * differs from the comfortable value. A density the map leaves out
    * restates the comfortable value, so the nearest scope always decides.
@@ -107,6 +112,8 @@ export interface DensityValue {
   value: string;
   /** Under a coarse pointer. */
   coarse?: string;
+  /** On a screen from 48rem. */
+  wide?: string;
 }
 
 /**
@@ -132,7 +139,9 @@ export interface LookAxis {
  * The look axes. A new axis is one row here and its knobs in the token list
  * (`core.ts`); the generator needs no change.
  *
- * `edges` how firmly a field and a secondary button draw their outline.
+ * `edges`    how firmly a field and a secondary button draw their outline.
+ * `readonly` what a read-only field keeps of the editable one: its box and a
+ *            lock, or the value alone.
  */
 export const LOOK_AXES = {
   edges: {
@@ -140,6 +149,11 @@ export const LOOK_AXES = {
     presets: ["quiet", "regular", "strong"],
     default: "regular",
     moreContrast: "strong",
+  },
+  readonly: {
+    attribute: "data-aurora-readonly",
+    presets: ["plain", "boxed"],
+    default: "boxed",
   },
 } as const satisfies Readonly<Record<string, LookAxis>>;
 

@@ -12,11 +12,14 @@
 # `env:`, never spliced into a shell line.
 #
 # The browser jobs (`kit`, `atlas`, `site`) run what the diff reaches
-# (scripts/ci/kit-select.mjs). The label `ci:full` forces all of them in full;
-# adding it re-runs this workflow. A draft runs none of the three unless it
-# carries `ci:full`; marking it ready re-runs this workflow with those the
-# diff reaches. They are most of the shared runner pool's time, and a draft is
-# still being pushed to.
+# (scripts/ci/kit-select.mjs): for the kit, the stories, pages and specs that
+# load a changed file (kit-units.mjs), and all of it when that cannot be told.
+# `kit-nightly.yml` runs the whole kit on main. The label `ci:full` forces all of them in full
+# on a pull request that is ready; adding it re-runs this workflow. A draft
+# runs none of the three, with or without `ci:full`; marking it ready re-runs
+# this workflow with those the diff reaches (all of them with `ci:full`).
+# They are most of the shared runner pool's time, and a draft is still being
+# pushed to.
 name: CI
 
 on:
@@ -60,7 +63,9 @@ jobs:
       sveltekit: ${{ steps.diff.outputs.sveltekit }}
       lane: ${{ steps.kit.outputs.lane }}
       kit: ${{ steps.kit.outputs.kit }}
+      kit_reason: ${{ steps.kit.outputs.kit_reason }}
       kit_specs: ${{ steps.kit.outputs.kit_specs }}
+      kit_units: ${{ steps.kit.outputs.kit_units }}
       kit_shards: ${{ steps.kit.outputs.kit_shards }}
       kit_shard_total: ${{ steps.kit.outputs.kit_shard_total }}
       atlas: ${{ steps.kit.outputs.atlas }}
@@ -76,7 +81,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          files="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          files="$(git -c core.quotepath=off diff --name-only "$BASE_SHA...$HEAD_SHA")"
           printf '%s\n' "$files"
           touches() { if grep -qE "$1" <<<"$files"; then echo true; else echo false; fi; }
           {
@@ -86,9 +91,14 @@ jobs:
             echo "foundations=$(touches '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc)$')"
             echo "tooling=$(touches '^(scripts/|\.github/)')"
             echo "workflows=$(touches '^\.github/(workflows|actions)/')"
-            echo "release=$(touches '^(\.github/workflows/release(-build)?\.yml|scripts/(release|pack|upgrade-notes|consumer-smoke)\.mjs|scripts/(lib|consumer)/|\.github/workflows/ci\.yml|\.github/actions/)')"
+            echo "release=$(touches '^(\.github/workflows/release(-build)?\.yml|scripts/(release|pack|upgrade-notes|consumer-smoke|consumer-styles)\.mjs|scripts/(lib|consumer)/|\.github/workflows/ci\.yml|\.github/actions/)')"
             echo "sveltekit=$(touches '^(packages/svelte/src/lib/(sveltekit\.ts|components/ui/(_shared/aurora-(router|context)(\.svelte)?\.ts|context/))|packages/svelte/package\.json|examples/sveltekit/|scripts/(sveltekit-consumer\.mjs|aurora-entries\.mjs|(aurora-)?pack\.mjs|slot\.mjs|lib/)|tests/(sveltekit/|_helpers/slot-guard\.ts)|\.github/workflows/kit-nightly\.yml|playwright\.sveltekit\.config\.ts|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|\.github/workflows/ci\.yml|\.github/actions/)')"
           } | tee -a "$GITHUB_OUTPUT"
+      # The selection reads two TypeScript helpers of the kit as they are: the
+      # repository's Node strips the types, the runner's own may be older.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
       - name: What the kit, Atlas and site jobs run
         id: kit
         env:
@@ -101,7 +111,9 @@ jobs:
         # also refuses missing or malformed outputs).
         run: |
           set -euo pipefail
-          changed="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          # Both sides of a move: a file that is gone is a full kit run. Names
+          # as they are: git quotes one with an umlaut unless told otherwise.
+          changed="$(git -c core.quotepath=off diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA")"
           selection="$(CHANGED_FILES="$changed" node scripts/ci/kit-select.mjs)"
           printf '%s\n' "$selection"
           printf '%s\n' "$selection" >>"$GITHUB_OUTPUT"
@@ -283,7 +295,7 @@ jobs:
   kit:
     name: kit (${{ matrix.shard }}/${{ needs.changes.outputs.kit_shard_total }})
     needs: changes
-    if: needs.changes.outputs.kit == 'full' || needs.changes.outputs.kit == 'specs'
+    if: contains(fromJSON('["full", "units", "specs"]'), needs.changes.outputs.kit)
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -332,6 +344,7 @@ jobs:
         env:
           KIT_MODE: ${{ needs.changes.outputs.kit }}
           KIT_SPECS: ${{ needs.changes.outputs.kit_specs }}
+          KIT_UNITS: ${{ needs.changes.outputs.kit_units }}
           SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.kit_shard_total }}
         run: |
           set -euo pipefail
@@ -342,7 +355,27 @@ jobs:
               exit 1
             fi
             printf 'Spec files: %s\n' "${specs[*]}"
-            bash apps/docs/tests/kit/run-kit-tests.sh "${specs[@]}"
+            # docs-pages.spec.ts runs these three specs' page checks by
+            # default; an edited one is measured the older way, where it runs
+            # them itself (tests/unit/kit-mechanics-default.test.ts).
+            older=()
+            current=()
+            for spec in "${specs[@]}"; do
+              case "${spec##*/}" in
+                docs-axe.spec.ts | docs-390.spec.ts | links.spec.ts) older+=("$spec") ;;
+                *) current+=("$spec") ;;
+              esac
+            done
+            [ "${#current[@]}" -eq 0 ] || bash apps/docs/tests/kit/run-kit-tests.sh "${current[@]}"
+            if [ "${#older[@]}" -gt 0 ]; then
+              printf 'Run these locally with: KIT_MECHANICS=0 bash apps/docs/tests/kit/run-kit-tests.sh %s\n' "${older[*]}"
+              KIT_MECHANICS=0 bash apps/docs/tests/kit/run-kit-tests.sh "${older[@]}"
+            fi
+          elif [ "$KIT_MODE" = units ]; then
+            # Story titles and kit spec files, one per line; the runner refuses
+            # an empty list.
+            jq -r '.[]' <<<"$KIT_UNITS" >"$RUNNER_TEMP/kit-units.txt"
+            bash apps/docs/tests/kit/run-kit-tests.sh --shard="$SHARD" --select "$RUNNER_TEMP/kit-units.txt"
           else
             bash apps/docs/tests/kit/run-kit-tests.sh --shard="$SHARD"
           fi
@@ -502,6 +535,8 @@ jobs:
           SVELTEKIT: ${{ needs.changes.outputs.sveltekit }}
           LANE: ${{ needs.changes.outputs.lane }}
           KIT: ${{ needs.changes.outputs.kit }}
+          KIT_REASON: ${{ needs.changes.outputs.kit_reason }}
+          KIT_SHARD_TOTAL: ${{ needs.changes.outputs.kit_shard_total }}
           ATLAS: ${{ needs.changes.outputs.atlas }}
           SITE: ${{ needs.changes.outputs.site }}
         run: |
@@ -517,12 +552,21 @@ jobs:
             esac
           done
           case "$KIT" in
-            none | specs | full) ;;
-            *) err "the changes output kit is '$KIT', not none, specs or full" ;;
+            none | specs | units | full) ;;
+            *) err "the changes output kit is '$KIT', not none, specs, units or full" ;;
           esac
+          # What the green means, where the merge is decided: a selected run
+          # that cannot say what it covered is not green.
+          [ -n "$KIT_REASON" ] || err "the selection gave no reason for its kit run"
+          case "$KIT" in
+            none) said="no kit run" ;;
+            full) said="full run, $KIT_SHARD_TOTAL shards" ;;
+            *) said="selected run, $KIT_SHARD_TOTAL shards" ;;
+          esac
+          [ "$LANE" = draft ] || echo "::notice title=kit::$said: $KIT_REASON (units: the summary of the job 'changes')"
           case "$LANE" in
             full) ;;
-            draft) echo "::notice title=ci-draft::the kit, Atlas and site jobs did not run: mark the pull request ready, or add the label ci:full" ;;
+            draft) echo "::notice title=ci-draft::the kit, Atlas and site jobs did not run: a draft runs none of them, with or without ci:full; mark the pull request ready" ;;
             *) err "the changes output lane is '$LANE', not draft or full" ;;
           esac
           # expect <job> <selected: true|false>

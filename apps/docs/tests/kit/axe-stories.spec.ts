@@ -58,9 +58,13 @@ import {
   type StartingStorage,
   type StorageState,
 } from "./_helpers/preview";
-import { record } from "./_helpers/ab-ledger";
+import { record, RECORDING } from "./_helpers/ab-ledger";
 import { fileFailures } from "./_helpers/file-verdict";
-import { finishWebAnimations } from "./_helpers/settle";
+import {
+  finishWebAnimations,
+  watchSettle,
+  type Settle,
+} from "./_helpers/settle";
 
 const STATIC_DIR = process.env["KIT_STATIC_DIR"] ?? "storybook-static";
 const SHOT_DIR = "test-results/kit/shots";
@@ -291,6 +295,7 @@ async function openStoryOnce(
   openedBy?: OpenedBy,
 ): Promise<boolean> {
   if (openedBy === undefined) {
+    if (RECORDING) await watchSettle(page);
     await page.goto(storyUrl(id, themeGlobal), { waitUntil: "load" });
   }
   // Portaled content counts here too, for the reason given at the assertion
@@ -397,9 +402,13 @@ async function openStoryOnce(
   return true;
 }
 
+/** Whole apps side by side (LookCompare), loaded lazily: neither awaited nor
+ * scanned here, because the single story each frame shows is scanned itself. */
+const COMPARED_FRAME = "[data-look] iframe";
+
 /** The Stage's specimen frames, by the URL frame.ts builds — not every iframe:
  * a PDF preview's frame is no story and has no theme to wait for. */
-const STAGE_FRAME = 'iframe[src^="iframe.html?"]';
+const STAGE_FRAME = `iframe[src^="iframe.html?"]:not(${COMPARED_FRAME})`;
 
 const FREEZE_CSS =
   "*,*::before,*::after{transition:none !important;animation:none !important;}";
@@ -516,7 +525,9 @@ async function scanWhenAxeIsFree(
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     try {
       return (await configure(
-        new AxeBuilder({ page }).disableRules([...PAGE_SCOPE_RULES]),
+        new AxeBuilder({ page })
+          .disableRules([...PAGE_SCOPE_RULES])
+          .exclude(COMPARED_FRAME),
       ).analyze()) as AxeResults;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -555,7 +566,7 @@ type StoryScan = {
   dontDeclared: string[];
   dontFired: string[];
   /** What the settle step saw (finishWebAnimations), for the ledger. */
-  settle: { needed: boolean; late: boolean };
+  settle: Settle;
 };
 
 async function scanStory(page: Page, onNeed = false): Promise<StoryScan> {

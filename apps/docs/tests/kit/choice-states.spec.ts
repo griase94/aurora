@@ -42,6 +42,38 @@ test("a read-only switch and a read-only, unanswered radio show the focus ring",
   expect(await style(mark, "border-top-style")).toBe("dashed");
 });
 
+test("a click on Reset brings back the answers the form started with", async ({
+  page,
+}) => {
+  // A real click: the browser clears the inputs after the event's microtasks,
+  // which a script's form.reset() does not show.
+  await open(page, "components-choice-radiogroup--reset");
+  const yearly = page.getByRole("radio", { name: "Yearly" });
+  const reminder = page.getByRole("switch");
+  const sent = () =>
+    page.evaluate(() => [
+      ...new FormData(document.querySelector("form")!).entries(),
+    ]);
+  const start = await sent();
+  expect(start).toEqual([
+    ["plan", "yearly"],
+    ["reminder", "on"],
+  ]);
+  for (const change of [true, false]) {
+    if (change) {
+      await page.getByRole("radio", { name: "Monthly" }).click();
+      await page.getByText("Remind me before it renews").click();
+      expect(await sent()).toEqual([["plan", "monthly"]]);
+    }
+    await page.getByRole("button", { name: "Undo changes" }).click();
+    await expect(yearly).toBeChecked();
+    await expect(reminder).toBeChecked();
+    // Still there once every timer of the reset has run.
+    await page.waitForTimeout(100);
+    expect(await sent()).toEqual(start);
+  }
+});
+
 test("under the pointer, invalid stays red and a chosen card stays chosen", async ({
   page,
 }) => {
@@ -111,6 +143,83 @@ test("a one-line label with a height keeps box and text in its middle", async ({
   const at = await middle(row);
   for (const part of ['[data-slot="checkbox-box"]', "text=Marlene"])
     expect(Math.abs((await middle(row.locator(part))) - at)).toBeLessThan(1.5);
+});
+
+test.describe("under a finger", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  const choices = (page: Page, group: string) =>
+    page.locator(group).evaluateAll((items) =>
+      items.map((item) => {
+        const box = item.getBoundingClientRect();
+        const mark = item
+          .querySelector('[data-slot="radio-group-indicator"]')!
+          .getBoundingClientRect();
+        const text = item
+          .querySelector('[data-slot="radio-group-text"]')!
+          .getBoundingClientRect();
+        return {
+          top: box.top,
+          height: box.height,
+          text: text.height,
+          line: text.top,
+          off: (text.top + text.bottom - box.top - box.bottom) / 2,
+          beside: text.left - mark.right,
+          markAt: (mark.top + mark.bottom) / 2 - text.top,
+        };
+      }),
+    );
+  const LIST =
+    '[data-layout="list"][data-orientation] [data-slot="radio-group-item"]';
+
+  test("a choice is 44 px high or as high as its text, never both added up", async ({
+    page,
+  }) => {
+    await open(page, "components-choice-radiogroup--layouts");
+    // One label that needs three lines: its text is higher than a finger.
+    await page
+      .locator(`${LIST} [data-slot="radio-group-text"] > :first-child`)
+      .nth(1)
+      .evaluate((el) => {
+        el.textContent = "Quarterly, in four payments of the same size ".repeat(
+          3,
+        );
+      });
+    const items = await choices(page, LIST);
+    expect(items.some((i) => i.text > 44)).toBe(true);
+    expect(items.some((i) => i.text < 30)).toBe(true);
+    for (const { height, text, off, beside } of items) {
+      expect(height).toBeCloseTo(Math.max(44, text), 0);
+      expect(Math.abs(off)).toBeLessThanOrEqual(1);
+      expect(beside).toBeCloseTo(12, 0);
+    }
+  });
+
+  test("choices side by side keep their first lines on one height", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await open(page, "components-choice-radiogroup--widths");
+    const row = await choices(
+      page,
+      'figure:last-of-type [data-orientation="horizontal"] [data-slot="radio-group-item"]',
+    );
+    // One line each, and one with a description.
+    expect(row.length).toBe(4);
+    expect(Math.max(...row.map((i) => i.text))).toBeGreaterThan(
+      Math.min(...row.map((i) => i.text)) + 10,
+    );
+    for (const i of row) {
+      expect(i.height).toBeGreaterThanOrEqual(43.5);
+      expect(Math.abs(i.line - row[0]!.line)).toBeLessThanOrEqual(0.5);
+      // Chosen or not, the mark is where it was: on the first line.
+      expect(Math.abs(i.markAt - row[1]!.markAt)).toBeLessThanOrEqual(0.5);
+    }
+  });
 });
 
 test.describe("forced colours", () => {

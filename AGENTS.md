@@ -17,6 +17,7 @@ pnpm aurora:pack --out .pack && node scripts/consumer-smoke.mjs .pack
 pnpm scope:check          # every @<scope>/aurora-<name> agrees with package.json
 pnpm scope:set <scope>    # move all packages to another npm scope
 node scripts/release.mjs  # release logic (CI runs it on main; you never release by hand)
+pnpm train:budgets <ref>… # size budgets of origin/main plus these heads (--atlas for Atlas's)
 ```
 
 The kit (Handbook, Atlas, examples):
@@ -46,6 +47,9 @@ SVELTEKIT_CONSUMER=<app> pnpm test:sveltekit
                           # examples/sveltekit on SvelteKit 3 (or 2) from the tarballs,
                           # built, and the router adapter driven in it (CI: `sveltekit`)
 pnpm slot status          # the machine-wide CPU budget the test and build scripts queue for
+node scripts/agent-tasks.mjs list
+                          # real jobs with a scripted check, to measure how well agents work
+                          # with this repository and in an app (tests/agent-tasks/README.md)
 ```
 
 Run `pnpm kit:build` before `pnpm kit:test` and `pnpm kit:showcase:build` before `pnpm test:atlas`:
@@ -67,6 +71,8 @@ private root: use `pnpm aurora:pack`. `*.tgz` is git-ignored.
   `aurora-skills` bin); their paths are an app's. A release that changes what an app must do
   updates them.
 - `docs/CONSUMING.md`: the consumer contract. Change it with any change to how apps install Aurora.
+- `PRODUCT.md` (whom Aurora serves and what it promises) and `DESIGN.md` (the rules of its look, and which
+  of them an app or a brand decides): read both before you design, change or review how anything looks.
 
 **Keep the relative layout.** Paths between these folders are relative and written out in many
 places: `apps/docs/package.json` runs `../../scripts/slot.mjs`, `apps/docs/vercel.json` runs
@@ -104,6 +110,10 @@ changes a convention updates its skill in the same pull request. When any skill 
 wrong or left out what you needed, say so in one line of your pull request, outside the Changelog:
 `Skill notes: <skill>: <what it said or missed> → <what was right>`. The review turns it into an
 issue; without the line the next agent is misled the same way.
+
+Before and after you change what agents read (a skill, this file, `packages/*/AGENTS.md`, a command or
+its error message) to fix how they work, run the task it is about with `scripts/agent-tasks.mjs` and
+put both pass rates in the pull request.
 
 ## What belongs here
 
@@ -164,12 +174,22 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   without a file. A pull request that grows past a budget never edits the base file: it adds
   `apps/docs/budget-raises/<slug>.json` (`{ "why", "entries"?, "atlas"? }`, format in that
   folder's README); `node scripts/kit-entry-size.mjs --raise <slug> --why "<reason>"` writes
-  the entries part. Atlas's own budgets (`apps/docs/scripts/check-atlas-budgets.mjs`) add the
-  `atlas` part. The reason also goes in the pull request.
+  the entries part. The reason also goes in the pull request. These budgets protect what an app
+  loads and stay tight.
+- **Docs site budgets** (Atlas's and the Handbook's, `apps/docs/scripts/check-atlas-budgets.mjs`
+  and `check-handbook-budgets.mjs`): the ones that grow with every page and specimen are a
+  baseline in `apps/docs/site-budgets.json` plus 10 % room, so a pull request that adds pages
+  needs no raise file. Every line prints the room left. A change that uses the room up records
+  a new baseline (the value CI's failing line prints) and says why in the pull request. A raise
+  file's `atlas` part is not counted any more; do not add one.
 - **Upgrade note** (a change an app must act on that no type check catches): add
   `packages/svelte/upgrade-notes/<slug>.md` (format in that folder's README), never a version
   heading. The pack writes the notes into the upgrading skill's `known-changes.md` under the
   release that contains them; `tests/unit/upgrade-notes.test.ts` checks every note.
+- **Look entry** (any change of a component's markup, classes, styles, defaults or tokens): a
+  note ends with an `aurora-entry` block that says what the look was and is and how an app keeps
+  the old one, or why it is the same. `node scripts/ci/look-check.mjs`, run after the commit,
+  names the components that need one and prints the block to fill in.
 
 ## Rules
 
@@ -178,12 +198,23 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   (`minor` is breaking then). Fill the template's Changelog, Visible in apps and Not checked by CI.
 - **Merge gate:** an independent review of the whole pull request with no blocker and no major
   open, plus a green `ci-ok` on the final head commit. A draft reports `ci-draft`, which is not
-  `ci-ok`. GitHub does not enforce the gate, so look `ci-ok` up by name on the head commit
+  `ci-ok`: the full run a pull request is judged by is the one on its head after it was marked
+  ready. GitHub does not enforce the gate, so look `ci-ok` up by name on the head commit
   before you merge: after `gh pr ready` the checks of the draft run are green until the new run
   starts. A pull request whose base changed needs a new run too. A run cancelled as a whole (a twin
   run of the same head, a run a new push replaced) gives no verdict (its check ends skipped or
   cancelled, never failed): the verdict is the run that finished. Never an admin override. The merge releases by
   itself; never tag or create releases by hand, never commit a version bump.
+- **Merging on a selected run:** allowed, when the summary of the job `changes` shows the kit run,
+  its units, its shards and its reason; without that it does not count as green. It proves the pages
+  that load a changed file. It does not see a style of one component that changes another one with no
+  import between them: the nightly full kit finds that, after the merge. So the reviewer or whoever
+  merges asks for `ci:full` on a risky change (shared styles, anything a second family renders), and
+  an `aurora:minor` pull request that changes a default others inherit gets it once, on its ready
+  head.
+- **A red nightly stops the merges.** `kit-nightly.yml` runs the whole kit on `main` every night; when
+  it is red, nothing merges until the cause is fixed or reverted. Its summary and its issue list the
+  merges since the last green one.
 - **Public repo, forever:** every commit, commit message and pull request text is published, and
   history cannot be taken back. What never belongs here is listed under "What belongs here". English
   only.
@@ -195,11 +226,17 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   CI does: `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` (or an installed
   `actionlint`).
 - **What CI runs:** `kit`, `atlas` and `site` run what the diff reaches
-  (`scripts/ci/kit-select.mjs`): a package, the lockfile, the docs app or `ci.yml` runs all ten kit
-  shards, a change to kit spec files only runs those files. The label `ci:full` forces the full kit,
-  `atlas` and `site` on a pull request; adding it re-runs CI. A draft without that label runs none of
-  the three; marking it ready starts them. The first kit shard keeps the built Handbook as the
-  artifact `handbook-<head sha>` for three days: `gh run download <run> -n handbook-<head sha> -D <dir>`,
+  (`scripts/ci/kit-select.mjs`). For the kit, `scripts/ci/kit-units.mjs` follows the imports from the
+  changed files to the stories, docs pages and specs that load them, show their types or link to
+  them: that is a **selected run**, on as many shards as it needs. A token, a global style, a file on every page, a moved file, the lockfile
+  or `ci.yml` is a **full run** on all ten. The summary of the job `changes` says which of the two it
+  was, the units, the shards and the reason; `ci-ok` repeats it as a notice and is red without a
+  reason. The label `ci:full` forces the full kit, `atlas` and `site` on a pull request that is
+  ready; adding it re-runs CI. A draft runs none of the three, with or without that label; marking it
+  ready starts them. Every label change re-runs CI and cancels the run in progress, so give a pull
+  request its labels when you open it (`gh pr create --label …`) and add none while its run is going.
+  The first kit shard keeps the built Handbook as the artifact `handbook-<head sha>` for three days:
+  `gh run download <run> -n handbook-<head sha> -D <dir>`,
   then serve `<dir>` with any static file server. `kit-nightly.yml` runs the whole kit on
   `main` every night; the `sveltekit` job (the router adapter in a built SvelteKit app, once per
   supported major) runs when the diff reaches the adapter, `examples/sveltekit`, the lane or the

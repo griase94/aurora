@@ -28,7 +28,7 @@ the package:
   components, for server code and plain Node.
 - `@aurora/svelte/utils`, `/a11y`, `/motion`, `/actions`: `cn`, the
   announcer, the motion helpers and the Svelte actions.
-- `@aurora/svelte/locales/<lang>`: a message pack (`de`).
+- `@aurora/svelte/locales/<lang>`: a message pack (`en`, `de`).
 - `@aurora/svelte/sveltekit`: the router adapter for SvelteKit apps. It is
   the only entry that needs the optional peer `@sveltejs/kit`: 2.21 or
   later (the adapter needs `$app/state`, from 2.12; `bits-ui`'s `runed`
@@ -102,8 +102,9 @@ the app's `.claude/skills/`; run it after every version bump and commit the fold
   their presets, and a brand; never a restyled component.
 - `aurora-upgrading`: moving the app to a new version.
 - `aurora-reporting-gaps`: when the library lacks something. It keeps the app's context in
-  the app, drafts a neutral issue and shows it to a person, who files it. Nothing about an
-  app is ever posted to this package's public repository by an agent.
+  the app, drafts a neutral issue, shows it to a person on a page and files it only on that
+  person's yes for the text they saw. Nothing about an app ever reaches this package's
+  public repository.
 
 When one of these skills sent you wrong or left out what you needed, write one line into
 the app's `.aurora/skill-notes.md` (the skill, the Aurora version, what it said, what was

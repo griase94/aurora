@@ -40,23 +40,26 @@ rules; the component APIs are in the package. Look them up, never guess a prop.
 5. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
    from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal
-   locale or currency inside a screen is a bug.
+   locale or currency inside a screen is a bug. Density, mode and form rhythm are set
+   there too; a look axis (`data-aurora-edges`) is an attribute on `<html>` instead. A
+   screen sets none of them for the whole app; when one part of it may differ is in the
+   skill `aurora-theming`.
 
 ## The screen rules
 
 Each rule has a reference with the why, the parts and a worked example. Read the reference
 for every rule your screen touches.
 
-| Rule                   | In short                                                                                                                                                                              | Reference                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Layout                 | one main column; container queries, not viewport breakpoints; logical start and end                                                                                                   | [layout.md](references/layout.md)                 |
-| Pinned regions         | a sticky head or a pinned bar is opaque and flush with its scroller's edge; nothing readable under, over or beside it; it never moves at the scroll end                               | [pinned-regions.md](references/pinned-regions.md) |
-| Forms                  | every control labelled and wired by `Field.Root` or `FieldGroup`; errors on the field; `FormFooter` says what is missing instead of a disabled submit; native `name` on every control | [forms.md](references/forms.md)                   |
-| Toasts                 | the tone follows what happened; a toast the person must act on stays, feedback closes itself; input errors belong on the field, not in a toast                                        | [toasts.md](references/toasts.md)                 |
-| Dialogs                | a dialog that holds typed input or asks for confirmation is not closed by a drag; `pending` while a request runs; `alert` for destructive confirms                                    | [dialogs.md](references/dialogs.md)               |
-| Lists and tables       | search, filters, sort, page and view live in the URL through the list query; never write those parameters by hand                                                                     | [lists.md](references/lists.md)                   |
-| Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                          | [lists.md](references/lists.md)                   |
-| Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                  | [toasts.md](references/toasts.md)                 |
+| Rule                   | In short                                                                                                                                                                                                                          | Reference                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Layout                 | one main column; container queries, not viewport breakpoints; logical start and end                                                                                                                                               | [layout.md](references/layout.md)                 |
+| Pinned regions         | a sticky head or a pinned bar is opaque and flush with its scroller's edge; nothing readable under, over or beside it; it never moves at the scroll end                                                                           | [pinned-regions.md](references/pinned-regions.md) |
+| Forms                  | every control labelled and wired by `Field.Root` or `FieldGroup`; errors on the field; the room between fields is the form rhythm; `FormFooter` says what is missing instead of a disabled submit; native `name` on every control | [forms.md](references/forms.md)                   |
+| Toasts                 | the tone follows what happened; a toast the person must act on stays, feedback closes itself; input errors belong on the field, not in a toast                                                                                    | [toasts.md](references/toasts.md)                 |
+| Dialogs                | a dialog that holds typed input switches its drag off (`ConfirmDialog` and `alert` never drag); `pending` while a request runs; `alert` for destructive confirms                                                                  | [dialogs.md](references/dialogs.md)               |
+| Lists and tables       | search, filters, sort, page and view live in the URL through the list query; never write those parameters by hand                                                                                                                 | [lists.md](references/lists.md)                   |
+| Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                                                                      | [lists.md](references/lists.md)                   |
+| Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                                                              | [toasts.md](references/toasts.md)                 |
 
 Three rules hold everywhere:
 
@@ -85,7 +88,7 @@ many places. Load the skill `aurora-reporting-gaps` before you write the workaro
    comment that skill gives (`aurora-workaround: …`). `aurora-upgrading` greps for that
    word on every bump.
 3. It keeps the app's context in the app, drafts the issue in general words and shows it
-   to the person, who files it. Nothing about the app is ever posted by you.
+   to the person; it is filed on their yes. Nothing about the app is ever posted.
 
 ## If this skill misled you
 
@@ -113,11 +116,14 @@ the app has no type check, say so in your hand-back: the screen's types are then
 person's judgement: answer each one in the code (fix it, or leave a one-line comment that
 says why it is right). Read [checks.md](references/checks.md) for what each finding means.
 
-Then look at the screen, in a browser, at **320, 390, 768, 1024 and 1440 px**, Light and
-Dark. Without a browser in reach, the screen is not done: hand back the list below as "not
-verified", never as passed.
+Then look at the screen, in a browser, at **320, 390, 768, 1024 and 1440 px** and once in a
+very wide window (3440 px), Light and Dark. Without a browser in reach, the screen is not
+done: hand back the list below as "not verified", never as passed.
 
 - no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
+- in the very wide window the extra room does what the screen decided (a content width,
+  columns, a pane beside the content): no line of text across the window, nothing stranded
+  in a corner;
 - scroll every pinned bar and sticky head to the end and back: opaque, flush, nothing visible
   beneath or beside it, no jump at the end, the focused field never hidden under it;
 - every control reachable and operable with the keyboard alone, focus visible, Esc closes

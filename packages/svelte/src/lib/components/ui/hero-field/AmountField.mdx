@@ -35,6 +35,19 @@ Components/DateField.
   24px), so a Betrag in a half-width cell at 390 steps down before it clips.
 - **Value**: right-aligned tabular 700 in the booking type's accent, with the
   optional sign glyph before it and the € after it.
+- **Ground**: the ground of every other field (`--au-surface-raised`), so a Betrag
+  on a tinted page is as white as the fields around it. On a card it is the brand's
+  shallow well (`--au-surface-hero`). A kit card, a dialog, a sheet and a popover say
+  so by themselves, and so does any box with a class from `shadow-elev-1` to
+  `shadow-elev-4`. A flat box of your own is a card with one line,
+  `--au-field-hero-ground: var(--au-surface-hero)`. A tinted part
+  of a card goes back with `--au-field-hero-ground: initial`; `bg-muted`,
+  `bg-accent`, `bg-secondary` and `bg-wash` do it by themselves. Only the bare
+  classes count. A responsive or state variant (`max-sm:shadow-none`,
+  `sm:shadow-elev-1`, `bg-muted/50`, a tone's tint) says it itself with the knob,
+  for example `max-sm:[--au-field-hero-ground:initial]`.
+  `--au-field-hero-surface`, on the root or on a part of the page, is your own
+  colour there, on a card or not.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -73,6 +86,39 @@ was typed.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
+### Sign caption
+
+The sign box in the field is decoration. `SignCaption` says the sign in a sentence ("Booked as an
+expense with a minus.") and is the Betrag's hint. `indicator="dot"` adds the money role's dot and
+sets the kind in bold.
+
+```svelte
+<FieldGroup label="Amount" for="amount">
+  {#snippet hint()}<SignCaption type="ausgabe" />{/snippet}
+  <!-- the AmountField, with aria-describedby={describedBy} -->
+</FieldGroup>
+```
+
+A screen that shows the sign another way (a coloured header, a switch beside the field) still owes
+a screen reader the sentence: pass `signCaptionText` as the hint, visually hidden. Give it the
+`signCaption` family in effect as its second argument; without one the sentence is English.
+
+```svelte
+<script lang="ts">
+  import { useMessages } from "@aurora/svelte/context";
+  import { signCaptionMessages, signCaptionText } from "@aurora/svelte/hero-field";
+
+  const words = useMessages(signCaptionMessages);
+</script>
+
+<FieldGroup label="Amount" for="amount">
+  {#snippet hint()}<span class="sr-only">{signCaptionText("ausgabe", words)}</span>{/snippet}
+  <!-- the AmountField, with aria-describedby={describedBy} -->
+</FieldGroup>
+```
+
+<Canvas of={Stories.SignCaptions} sourceState="none" withToolbar={false} />
+
 ## 05 States
 
 Invalid: the red edge (the critical mark role), the alert icon
@@ -81,6 +127,11 @@ pink outline outside the edge. While the field is wrong, sign, figure and € tu
 the money colour returns with a valid value.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+The ground follows the surface: the other fields' own on a page, the shallow well on a
+card, and the other fields' own again in a tinted part of that card.
+
+<Canvas of={Stories.Grounds} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 

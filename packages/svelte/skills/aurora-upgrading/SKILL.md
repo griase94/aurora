@@ -43,12 +43,15 @@ the screens it touches, and the pull request says all of it.
 5. **Run the codemods** each release in the range names, oldest first:
    ```sh
    pnpm exec aurora-codemods --list
-   pnpm exec aurora-codemods --rule <id> src            # dry run: read what would change
-   pnpm exec aurora-codemods --rule <id> --write src
+   pnpm exec aurora-codemods --rule <id> src            # dry run: names the files and the manual notes
+   pnpm exec aurora-codemods --rule <id> --write src    # then read the rewrite: git diff
    pnpm exec aurora-codemods --rule <id> --check src     # CI form: exit 0 now
    ```
    Every `manual` note (`path:line: note`) is a place only you can finish: work through each
    and say in the pull request what you did. Read the diff of the rewrite, do not trust it.
+   Then dry-run every rule that `--list` prints and the notes of the range did not name: a
+   release whose notes say `Codemods: not stated` can still ship its rule, and a rule with
+   nothing to do in the app says so in a second.
 6. **Triage the behaviour changes.** Go through [known-changes.md](references/known-changes.md)
    for every version in the range, and through your list from step 2. For each change, find
    the app's call sites (`grep`), decide per site, and fix. Type checks find renamed props;
@@ -67,7 +70,7 @@ the screens it touches, and the pull request says all of it.
    and the fix belongs in Aurora, load the skill `aurora-reporting-gaps` (kind `defect`): it
    checks that this is the library's to fix, gives the workaround its one named place and
    its `aurora-workaround:` comment, drafts the issue in general words and shows it to the
-   person, who files it. You never post it.
+   person. It is filed on their yes for that text, never without it.
 9. **Close what the range closed.** List the open ends:
    `grep -rn "aurora-workaround" src` and `pnpm exec aurora-skills gap status`, which says
    for each filed gap what its issue asks of the app:
@@ -79,7 +82,8 @@ the screens it touches, and the pull request says all of it.
    - _declined_: the workaround is the app's own code now. Replace the `aurora-workaround`
      comment with a plain one that says why the code exists, and delete the gap's folder;
      the issue keeps the history.
-   - _a question waits_: answer it as `aurora-reporting-gaps` step 9 says; the person sends it.
+   - _a question waits_: answer it as `aurora-reporting-gaps` step 9 says; the answer is
+     posted on the person's yes for that text.
 
    Then show the person the lines in `.aurora/skill-notes.md` (skills that misled since
    the last bump): each one becomes a gap of kind `skill` or is deleted.
@@ -88,6 +92,9 @@ the screens it touches, and the pull request says all of it.
     than the local gates): the type check (`svelte-check`, `tsc`), lint, unit tests, the
     build, the e2e specs of the screens the changes touch, the app's own extra lanes
     (database, secret scan). Then look at the touched screens at the widths `aurora-building-screens` names.
+    A release can land while you work: run step 1's `gh release list` once more before the
+    gates. A newer release either joins the range (steps 2 to 9 for it alone) or is named in
+    the pull request as not included, by the task's wording.
 11. **Write the pull request:** from and to versions; per release, what applied and what you
     did; the codemods run and their manual notes handled; behaviour changes triaged with the
     decision per kind of site; workarounds added (with their removal condition) and removed;

@@ -151,8 +151,8 @@
 				<IconButton icon={X} size="sm" aria-label="{removeLabel} {chosen.name}" onclick={remove} />
 			</div>
 		{:else}
-			<!-- As wide as the fields on a phone, its own width from 28rem. -->
-			<div class="flex flex-col @md:block">
+			<!-- As wide as the fields it stands among. -->
+			<div class="flex flex-col">
 				<!-- Named by its own words: the field's label alone would name it "Receipt". -->
 				<Button {id} variant="secondary" aria-label="{label}: {chooseLabel}" aria-describedby={describedBy} aria-invalid={invalid} onclick={() => input?.click()}>
 					<Paperclip aria-hidden="true" />{chooseLabel}

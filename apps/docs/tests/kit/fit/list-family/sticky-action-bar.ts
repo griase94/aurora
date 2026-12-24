@@ -6,6 +6,7 @@ export const stickyActionBar: FamilyStories = {
   stories: [
     "components-page-frames-stickyactionbar--playground",
     "components-page-frames-stickyactionbar--states",
+    "components-page-frames-stickyactionbar--beside-content",
   ],
   known: {},
 };

@@ -447,4 +447,20 @@ describe("InlineConfirm reserveArmedWidth", () => {
     expect(rest!.className).toMatch(/\binvisible\b/);
     expect(armedLayer!.getAttribute("aria-hidden")).toBeNull();
   });
+
+  it("fades the arriving label in; the leaving one is gone at once", async () => {
+    render(InlineConfirm, {
+      props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {}, reserveArmedWidth: true },
+    });
+    const button = screen.getByTestId("inline-confirm");
+    // It presses like every other control, and the press eases.
+    expect(button.classList.contains("press-scale")).toBe(true);
+    expect(button.className).toMatch(/transition-\[[^\]]*\bscale\b[^\]]*\]/);
+    const [rest, armedLayer] = [...document.querySelector("[data-slot=inline-confirm-label-stack]")!.children] as HTMLElement[];
+    await fireEvent.click(button);
+    expect(armedLayer!.className).toMatch(/transition-opacity/);
+    expect(armedLayer!.className).not.toMatch(/\binvisible\b|opacity-0/);
+    expect(rest!.className).toMatch(/\binvisible opacity-0\b/);
+    expect(rest!.className).not.toMatch(/transition-opacity/);
+  });
 });

@@ -1,19 +1,25 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
+	import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
 	import Plus from "@lucide/svelte/icons/plus";
 	import Search from "@lucide/svelte/icons/search";
 	import Bell from "@lucide/svelte/icons/bell";
 	import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
 	import { AppShell } from "@aurora/svelte/app-shell";
-	import type { AppShellSlotState } from "@aurora/svelte/app-shell";
+	import { stuck } from "@aurora/svelte/actions";
+	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Button } from "@aurora/svelte/button";
+	import { Input } from "@aurora/svelte/input";
 	import { SelectionBar } from "@aurora/svelte/selection-bar";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
 	import type { NavItem } from "@aurora/svelte/nav";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import { AuroraRoot } from "@aurora/svelte/aurora-root";
+	import FrameDemo from "$kit/stand-ins/FrameDemo.svelte";
+	import LookCompare from "$kit/handbuch/LookCompare.svelte";
+	import type { KitTheme } from "$kit/handbuch/frame";
 	import { FIELD_BRAND, FIELD_NAV, fieldUrl } from "../side-nav/demo-field-service-nav.js";
 
 	const kit: KitParameters = {
@@ -57,9 +63,12 @@
 			"--au-app-shell-nav-press-fill",
 			"--au-app-shell-nav-active-fill",
 			"--au-app-shell-nav-active-ink",
+			"--au-app-shell-nav-indicator",
+			"--au-app-shell-nav-radius",
 			"--au-app-shell-nav-focus-ring",
 			"--au-app-shell-nav-subitem-height",
 			"--au-app-shell-ground",
+			"--au-app-shell-bar-surface",
 			"--au-app-shell-bar-min",
 			"--au-app-shell-brand-width",
 			"--au-app-shell-command-width",
@@ -98,6 +107,53 @@
 		{ id: "help", label: "Help", href: "/help", placement: "footer" },
 	];
 
+	/** The knobs of the stories that ask how the frame looks: the page it holds and a second brand. */
+	const PAGE_KNOBS = {
+		page: { control: "inline-radio", options: ["list", "record"] },
+		brand: { control: "inline-radio", options: ["aurora", "green"] },
+	};
+	const PAGE_ARGS = { page: "list", brand: "aurora" };
+
+	const NAV_MARKS = [
+		{ value: "tint", note: "A soft brand surface, the same object in every form." },
+		{ value: "ink", note: "A neutral surface; the colour is in the icon alone." },
+		{ value: "bar", note: "No surface: a short line at the edge." },
+	] as const;
+	const FRAMES = [
+		{ value: "blend", note: "The bars are the page's own edge; only the side panel is a surface." },
+		{ value: "tone", note: "Bars and panel are one frame, the page is a step off it." },
+		{ value: "sheet", note: "The page is a sheet on the app's ground. On a phone it is blend." },
+	] as const;
+	const ACTION_LOOKS = [
+		{ value: "raised", note: "The primary button's own light, lifted out of the bar." },
+		{ value: "seated", note: "The same light, inside the bar." },
+		{ value: "tint", note: "Present, but not the loudest thing on the page." },
+	] as const;
+	const BAR_TITLES = [
+		{ value: "scrolled", note: "Once the heading has gone under the bar." },
+		{ value: "never", note: "The bar keeps the brand; the page has its heading." },
+		{ value: "always", note: "Also at rest, where it stands above the heading." },
+	] as const;
+	const PAGE_ANCHORS = [
+		{ value: "centred", note: "The column stands in the middle of the free room." },
+		{ value: "anchored", note: "The column stays near the navigation; the free room gathers at the end." },
+		{ value: "rail", note: "Anchored, and a list docks its key figures beside its rows." },
+	] as const;
+	/** Only a very wide window has room to give away: the question is where the page stands in it. */
+	const ULTRAWIDE = { label: "Ultra-wide, 3440 px, drawn from edge to edge", width: 3440, height: 1440, whole: true };
+	const PHONE = { label: "Phone, 390 px", width: 390, height: 760 };
+	const TABLET = { label: "Tablet, 900 px, with the rail", width: 900, height: 620 };
+	const DESKTOP = { label: "Desktop, 1200 px", width: 1200, height: 620 };
+	/** The same screens a little way down the page, where the bars meet running content. */
+	const PHONE_SCROLLED = { ...PHONE, label: "Phone, 390 px, scrolled", args: { scrolled: true } };
+	const DESKTOP_SCROLLED = { ...DESKTOP, label: "Desktop, 1200 px, scrolled", args: { scrolled: true } };
+	const SCROLLED_KNOB = { scrolled: { control: "boolean" } };
+	const BAR_TITLE_KNOB = { titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always"] } };
+	const PAGE_ANCHOR_KNOB = { pageAnchor: { control: "inline-radio", options: ["centred", "anchored", "rail"] } };
+	/** The record page pins its own action on the bar: the centre action gives way. */
+	const PHONE_PINNED = { ...PHONE, label: "Phone, 390 px, the page pins its own action", args: { page: "record", pinned: true } };
+	const PINNED_KNOB = { pinned: { control: "boolean", if: { arg: "page", eq: "record" } } };
+
 	const { Story } = defineMeta({
 		title: "Components/Page frames/AppShell",
 		component: AppShell,
@@ -109,8 +165,12 @@
 			// Named as a string: read from the prop, the type is a list, and a length from the URL would be dropped.
 			sidebarFrom: { control: "text", type: "string" },
 			pending: { control: "boolean" },
+			navMark: { control: "inline-radio", options: ["tint", "ink", "bar"] },
+			subitemHeight: { control: "text", type: "string" },
+			frame: { control: "inline-radio", options: ["blend", "tone", "sheet"] },
+			actionLook: { control: "inline-radio", options: ["raised", "seated", "tint"] },
 		} as never,
-		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false } as never,
+		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false, navMark: "tint", subitemHeight: "compact", frame: "blend", actionLook: "raised" } as never,
 	});
 </script>
 
@@ -149,9 +209,9 @@
 	<div data-page-shell data-width="list" data-stand-in class="mx-auto flex max-w-(--page-max,1200px) flex-col gap-4 px-(--page-pad,1rem) py-6">
 		<h2 class="text-xl font-semibold text-(--au-ink-1)">{title}</h2>
 		{#if field}
-			<label class="flex max-w-80 flex-col gap-1 text-sm text-(--au-ink-2)">
+			<label class="flex flex-col gap-1 text-sm text-(--au-ink-2) sm:max-w-80">
 				Find a job
-				<input data-stand-in-field class="h-10 rounded-lg border border-(--au-edge-input) bg-(--au-surface-raised) px-3 text-(--au-ink-1)" />
+				<Input data-stand-in-field type="search" name="job" autocomplete="off" />
 			</label>
 		{/if}
 		<div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
@@ -233,6 +293,10 @@
 				sidebarFrom={a.sidebarFrom as string}
 				scroll={a.scroll as never}
 				pending={a.pending as boolean}
+				navMark={a.navMark as never}
+				subitemHeight={a.subitemHeight as string}
+				frame={a.frame as never}
+				actionLook={a.actionLook as never}
 				onclick={follow("playground")}
 				action={newJob}
 				command={search}
@@ -251,6 +315,141 @@
 	{#snippet template(_args, ctx)}
 		{#snippet body()}{@render app("overview", "/jobs/open")}{/snippet}
 		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
+<!-- ── How the frame looks: one story per question, and all its options side by side ── -->
+
+{#snippet demo(a: Record<string, unknown>, theme: unknown, look: Partial<AppShellProps>)}
+	<FrameDemo
+		items={FIELD_NAV}
+		logo={FIELD_BRAND}
+		page={a.page as "list" | "record"}
+		brand={a.brand as "aurora" | "green"}
+		theme={String(theme)}
+		scrolled={a.scrolled === true}
+		pinned={a.pinned === true}
+		{look}
+	/>
+{/snippet}
+
+<Story name="Nav mark" exportName="NavMark" argTypes={PAGE_KNOBS as never} args={PAGE_ARGS as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{@render demo(a, ctx.globals.theme, { navMark: a.navMark as never })}
+	{/snippet}
+</Story>
+
+<Story name="Nav mark compared" exportName="NavMarkCompared" tags={["!dev"]} argTypes={PAGE_KNOBS as never} args={PAGE_ARGS as never} parameters={{ layout: "padded" }}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="navMark"
+			options={NAV_MARKS}
+			screens={[PHONE, TABLET, DESKTOP]}
+			args={{ page: String(a.page), brand: String(a.brand) }}
+			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
+		/>
+	{/snippet}
+</Story>
+
+<!-- Main scrolls in all three, so the sheet stands still and the values differ in the frame alone. -->
+<Story name="Frame" exportName="Frame" argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB } as never} args={{ ...PAGE_ARGS, scrolled: false } as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{@render demo(a, ctx.globals.theme, { frame: a.frame as never, scroll: "main" })}
+	{/snippet}
+</Story>
+
+<Story name="Frame compared" exportName="FrameCompared" tags={["!dev"]} argTypes={PAGE_KNOBS as never} args={PAGE_ARGS as never} parameters={{ layout: "padded" }}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="frame"
+			options={FRAMES}
+			screens={[DESKTOP, DESKTOP_SCROLLED, PHONE_SCROLLED]}
+			args={{ page: String(a.page), brand: String(a.brand) }}
+			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
+		/>
+	{/snippet}
+</Story>
+
+<!-- The bottom bar shows in a window under 40rem: open this one phone-wide. -->
+<Story name="Centre action" exportName="CentreAction" argTypes={{ ...PAGE_KNOBS, ...PINNED_KNOB } as never} args={{ ...PAGE_ARGS, pinned: false } as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{@render demo(a, ctx.globals.theme, { actionLook: a.actionLook as never })}
+	{/snippet}
+</Story>
+
+<Story name="Centre action compared" exportName="CentreActionCompared" tags={["!dev"]} argTypes={PAGE_KNOBS as never} args={PAGE_ARGS as never} parameters={{ layout: "padded" }}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="actionLook"
+			options={ACTION_LOOKS}
+			screens={[PHONE, PHONE_PINNED]}
+			args={{ page: String(a.page), brand: String(a.brand) }}
+			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Bar title" exportName="BarTitle" argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB, ...BAR_TITLE_KNOB } as never} args={{ ...PAGE_ARGS, page: "record", scrolled: true, titleInBar: "scrolled" } as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{@render demo(a, ctx.globals.theme, { titleInBar: a.titleInBar as never })}
+	{/snippet}
+</Story>
+
+<Story name="Bar title compared" exportName="BarTitleCompared" tags={["!dev"]} argTypes={PAGE_KNOBS as never} args={{ ...PAGE_ARGS, page: "record" } as never} parameters={{ layout: "padded" }}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="titleInBar"
+			options={BAR_TITLES}
+			screens={[PHONE_SCROLLED, { ...PHONE, label: "Phone, 390 px, at rest" }, DESKTOP_SCROLLED]}
+			args={{ page: String(a.page), brand: String(a.brand), scrolled: false }}
+			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
+		/>
+	{/snippet}
+</Story>
+
+<!-- The values part only where the window is much wider than the page: open this one at 3440 px. -->
+<Story name="Page anchor" exportName="PageAnchor" argTypes={{ brand: PAGE_KNOBS.brand, ...PAGE_ANCHOR_KNOB } as never} args={{ brand: "aurora", pageAnchor: "centred" } as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<FrameDemo
+			items={FIELD_NAV}
+			logo={FIELD_BRAND}
+			brand={a.brand as "aurora" | "green"}
+			theme={String(ctx.globals.theme)}
+			keyFigures
+			look={{ pageAnchor: a.pageAnchor as never }}
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Page anchor compared" exportName="PageAnchorCompared" tags={["!dev"]} argTypes={{ brand: PAGE_KNOBS.brand } as never} args={{ brand: "aurora" } as never} parameters={{ layout: "padded" }}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="pageAnchor"
+			options={PAGE_ANCHORS}
+			screens={[ULTRAWIDE]}
+			args={{ brand: String(a.brand) }}
+			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
+		/>
 	{/snippet}
 </Story>
 
@@ -376,6 +575,43 @@
 					<Button variant="outline" class="flex-1">Cancel</Button>
 					<Button class="flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
 				</StickyActionBar>
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 390, body)}
+	{/snippet}
+</Story>
+
+<Story name="A line in the bar's place" exportName="BarLine" tags={["!dev"]} argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] } }} args={{ scroll: "main" } as never}>
+	{#snippet template(args, ctx)}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={BOTTOM}
+				url={pageOf("bar-line", "/invoices")}
+				scroll={(args as { scroll?: string }).scroll as never}
+				onclick={follow("bar-line")}
+				action={newJob}
+				command={search}
+				account={me}
+			>
+				<div class="mx-auto flex max-w-300 flex-col px-4 pb-6">
+					<!-- The line and what scrolls away with the page: the count is not in the pinned box. -->
+					<div
+						use:stuck
+						data-takes-bar
+						class="sticky top-(--au-app-shell-inset-top) z-30 -mx-4 flex min-h-14 items-center gap-1 px-4 chrome-pinned pinned-fade-below"
+					>
+						<h1 class="m-0 min-w-0 flex-1 truncate text-title-s font-semibold text-ink-900">Invoices</h1>
+						<Button size="icon" variant="ghost" aria-label="Sort invoices"><ArrowUpDown /></Button>
+						<Button size="icon" variant="ghost" aria-label="Filter invoices" class="-me-2.5"><SlidersHorizontal /></Button>
+					</div>
+					<p class="m-0 mb-4 text-meta text-ink-500">30 invoices, 4 of them open</p>
+					<ul class="m-0 flex list-none flex-col gap-3 p-0">
+						{#each Array.from({ length: 30 }, (_, i) => i + 1) as n (n)}
+							<li class="rounded-xl bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">Invoice {2040 + n}, boiler service</li>
+						{/each}
+					</ul>
+				</div>
 			</AppShell>
 		{/snippet}
 		{@render box(ctx.viewMode, 390, body)}

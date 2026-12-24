@@ -231,19 +231,20 @@
 	// never moves the layout and is always in the description.
 	let plainRefusal = $state(false);
 	function onFieldRefuse(e: Event) {
-		if (smartClaims > 0) return; // a smart field says it in its own line
+		if (smartClaims > 0 || (e.target as Element).closest('[data-slot="field"], [data-slot="field-group"]') !== groupEl) return; // a smart field or an inner Field says it itself
 		plainRefusal = true;
 		refusalText = (e as CustomEvent<{ reason: string }>).detail?.reason ?? null;
 		clearTimeout(refusalTimer);
 		refusalTimer = setTimeout(() => (refusalText = null), 3000);
 	}
-	function onFieldInput() {
+	function onFieldInput() { // in the capture phase: a control may refuse part of a text in this very event
 		if (refusalText) refusalText = null;
 		if (nativeProblem) nativeProblem = null;
 	}
 	function onFieldProblem(e: Event) {
-		if (smartClaims > 0) return;
-		nativeProblem = (e as CustomEvent<{ message: string }>).detail?.message ?? null;
+		if (smartClaims > 0 || e.defaultPrevented) return;
+		e.preventDefault();
+		nativeProblem = (e as CustomEvent<{ message: string | null }>).detail?.message ?? null;
 	}
 	const onRefusalReady = () => (plainRefusal = true);
 
@@ -354,7 +355,7 @@
 		el.addEventListener('fieldrefuse', onFieldRefuse);
 		el.addEventListener('fieldrefuse-ready', onRefusalReady);
 		el.addEventListener('fieldproblem', onFieldProblem);
-		el.addEventListener('change', onFieldInput);
+		el.addEventListener('change', onFieldInput, true);
 		if (el.querySelector('[data-refusable]')) plainRefusal = true;
 		// Bubble phase: a submit the smart guard holds (capture, stopped) never
 		// reaches the server and re-arms nothing.
@@ -368,7 +369,7 @@
 			el.removeEventListener('fieldrefuse', onFieldRefuse);
 			el.removeEventListener('fieldrefuse-ready', onRefusalReady);
 			el.removeEventListener('fieldproblem', onFieldProblem);
-			el.removeEventListener('change', onFieldInput);
+			el.removeEventListener('change', onFieldInput, true);
 			clearTimeout(refusalTimer);
 		};
 	});
@@ -394,7 +395,7 @@
 		'[&_:is(input:not([type=hidden]),textarea)]:scroll-mt-[1.625rem]',
 		className
 	]}
-	oninput={onFieldInput}
+	oninputcapture={onFieldInput}
 >
 	<!-- The label row is a fixed 20px with or without an aside, so two fields
 	     side by side start their controls on one line (a 23px chip in one label row pushed its field 5px below its neighbour). -->
@@ -471,7 +472,7 @@
 			data-slot="field-hint"
 			data-tone={nativeTone}
 			class={[
-				'flex max-w-[70ch] items-start gap-1.5 text-meta',
+				'[display:var(--field-verdict-owned,flex)] max-w-[70ch] items-start gap-1.5 text-meta',
 				nativeTone === 'critical' ? 'text-severity-critical-text' : 'text-ink-900'
 			]}
 		><CircleAlertIcon
@@ -520,7 +521,7 @@
 
 	<!-- After the line, whatever voice it has: quick chips follow it in tab order. -->
 	{#if after}<div data-slot="field-after">{@render after()}</div>{/if}
-	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row class="min-h-7">
+	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row>
 			{#if restAt === 'after'}{@render smartRest()}{/if}
 		</div>{/if}
 </div>

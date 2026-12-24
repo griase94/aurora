@@ -226,6 +226,9 @@ export function reduceTiming(s: TimingState, e: TimingEvent): TimingState {
         // Treated as paste + leave: validate at once, check without a bloom.
         n.leftSinceEdit = true;
         if (valid) n = showCheck(n, e.now, false);
+        // The check a person earned was for their value: on one put back by
+        // the page it stays without its moment, as at load.
+        if (e.source === "prefill" && n.check) n.checkQuiet = true;
         if (leftProblem(n)) n.problem = raise(n.problem, "leave");
         return n;
       }

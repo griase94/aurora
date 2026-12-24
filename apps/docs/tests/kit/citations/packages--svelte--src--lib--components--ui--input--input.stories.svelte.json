@@ -1,7 +1,7 @@
 {
   "page": "packages/svelte/src/lib/components/ui/input/input.stories.svelte",
   "pins": {
-    "packages/svelte/src/lib/components/ui/input/input.svelte:151": "561ac659b1d986ac",
-    "packages/svelte/src/lib/components/ui/input/input.svelte:87": "4732af01881f7920"
+    "packages/svelte/src/lib/components/ui/input/input.svelte:150": "561ac659b1d986ac",
+    "packages/svelte/src/lib/components/ui/input/input.svelte:86": "4732af01881f7920"
   }
 }
