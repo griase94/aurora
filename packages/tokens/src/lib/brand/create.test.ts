@@ -28,6 +28,7 @@ import {
   checkContrast,
   CONTRAST_PAIRS,
   isPaletteGap,
+  measurePair,
   PALETTE_GAPS,
 } from "./contract.js";
 import {
@@ -370,6 +371,53 @@ describe("tints and the ink ladder", () => {
       parseColor(navy.roles.dark["--au-primary-tint-source"]!).l,
     ).toBeGreaterThan(0.45);
   });
+});
+
+describe("the lifted planes of Dark", () => {
+  it("a menu and a dialog are measured with the white step they lay on the overlay", () => {
+    const pair = {
+      fg: "au-ink-3",
+      bg: "au-surface-overlay",
+      kind: "text",
+    } as const;
+    const { light, dark } = brandTokenMaps();
+    const bare = measurePair(pair, dark, "dark");
+    const film = { ...pair, film: "au-elev-4-surface" };
+    const on = measurePair(film, dark, "dark");
+    expect(on.bgHex).not.toBe(bare.bgHex);
+    expect(on.ratio).toBeLessThan(bare.ratio);
+    // Light lays nothing on it.
+    expect(measurePair(film, light, "light").bgHex).toBe(
+      measurePair(pair, light, "light").bgHex,
+    );
+  });
+
+  it("the step a dialog had fails the contract, today's holds", () => {
+    const lifted = (step?: string) =>
+      checkContrast(
+        step === undefined
+          ? DEFAULT_BRAND_VALUES
+          : {
+              ...DEFAULT_BRAND_VALUES,
+              "au-elev-4-surface": {
+                ...DEFAULT_BRAND_VALUES["au-elev-4-surface"]!,
+                dark: `inset 0 0 0 100vmax rgb(255 255 255 / ${step})`,
+              },
+            },
+      ).filter((p) => p.film && !p.pass);
+    expect(lifted()).toEqual([]);
+    expect(lifted("0.085").map((p) => p.fg)).toEqual(["au-ink-3"]);
+  });
+
+  it.each(["#737373", "#0f766e", "#7c3aed", "#dc2626", "#eab308"])(
+    "%s: a generated brand's overlay is no lighter than the default's",
+    (primary) => {
+      const { roles } = createBrand({ id: "lifted", primary });
+      expect(
+        parseColor(roles.dark["--au-surface-overlay"]!).l,
+      ).toBeLessThanOrEqual(0.257);
+    },
+  );
 });
 
 describe("the focus ring", () => {

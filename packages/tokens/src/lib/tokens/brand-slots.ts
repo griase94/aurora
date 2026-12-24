@@ -451,7 +451,9 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
   // ── Elevation parts ──
   // Light reads depth from the drop. Dark cannot (a shadow on a near-black
   // page barely shows), so each level also lifts its own surface and grades
-  // its top highlight.
+  // its top highlight. A dialog lifts no further than a menu: both paint on the
+  // overlay surface, which is a step already, and at 8.5 % muted text on it
+  // measured 4.34:1. The scrim parts a dialog from the page.
   ...[1, 2, 3, 4].map((n) =>
     slot(
       "Elevation",
@@ -476,7 +478,7 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
         ...(n === 1
           ? {}
           : {
-              dark: `inset 0 0 0 100vmax rgb(255 255 255 / ${[0.035, 0.06, 0.085][n - 2]})`,
+              dark: `inset 0 0 0 100vmax rgb(255 255 255 / ${[0.035, 0.06, 0.06][n - 2]})`,
             }),
         aliases: [`elev-${n}-surface`],
       },

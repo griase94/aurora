@@ -58,6 +58,7 @@ import {
   MINIMUM,
   brandTokenMaps,
   colorStops,
+  groundName,
   measurePair,
   type PairResult,
 } from "./contract.js";
@@ -390,6 +391,9 @@ const away = (ground: string): "darker" | "lighter" =>
     : "darker";
 
 // ── the model ──────────────────────────────────────────────────────────────
+
+/** The lightness of the overlay surface in Dark, at most. */
+const OVERLAY_DARK_L = 0.255;
 
 /** The colours the solver may still move, per mode. */
 interface Palette {
@@ -797,7 +801,9 @@ export function createBrand(input: BrandInput): Brand {
       : {
           surface: n[0]!,
           raised: n[1]!,
-          overlay: n[3]!,
+          // Not lighter than the default brand's: a menu and a dialog lay their
+          // white step on it, and muted text has to read on that.
+          overlay: { ...n[3]!, l: Math.min(n[3]!.l, OVERLAY_DARK_L) },
           sunken: n[2]!,
           hover: n[2]!,
           hero: n[2]!,
@@ -1180,7 +1186,7 @@ export function createBrand(input: BrandInput): Brand {
           message: "",
           from: hex(before),
           finish: (to) =>
-            `The brand tint's source was ${f.mode === "light" ? "lightened" : "darkened"} from lightness ${round(before.l, 2)} to ${lightnessOf(to)}: --${f.fg} measured ${f.ratio}:1 on --${f.bg}, under ${f.min}:1, and the ink tier stays where it is.`,
+            `The brand tint's source was ${f.mode === "light" ? "lightened" : "darkened"} from lightness ${round(before.l, 2)} to ${lightnessOf(to)}: --${f.fg} measured ${f.ratio}:1 on ${groundName(f)}, under ${f.min}:1, and the ink tier stays where it is.`,
         });
       } else if (movable) {
         const before = p[movable] as Lch;
@@ -1202,7 +1208,7 @@ export function createBrand(input: BrandInput): Brand {
           message: "",
           from: hex(before),
           finish: (to) =>
-            `--${f.fg} was ${lightnessOf(to) < before.l ? "darkened" : "lightened"} (lightness ${round(before.l, 2)} to ${lightnessOf(to)}): it measured ${f.ratio}:1 on --${f.bg}, under ${f.min}:1.`,
+            `--${f.fg} was ${lightnessOf(to) < before.l ? "darkened" : "lightened"} (lightness ${round(before.l, 2)} to ${lightnessOf(to)}): it measured ${f.ratio}:1 on ${groundName(f)}, under ${f.min}:1.`,
         });
       } else if (edge) {
         const before = p[edge];
@@ -1219,7 +1225,7 @@ export function createBrand(input: BrandInput): Brand {
           mode: f.mode,
           message: "",
           finish: (to) =>
-            `--${f.fg} was strengthened (alpha ${round(before, 2)} to ${round(alphaOf(to), 2)}): the edge measured ${f.ratio}:1 on --${f.bg}, under 3:1.`,
+            `--${f.fg} was strengthened (alpha ${round(before, 2)} to ${round(alphaOf(to), 2)}): the edge measured ${f.ratio}:1 on ${groundName(f)}, under 3:1.`,
         });
       } else if (f.bg === "au-shell-ground") {
         // A fixed tone (a status text) on the page ground: the wash stops
@@ -1255,7 +1261,7 @@ export function createBrand(input: BrandInput): Brand {
           message: "",
           from: hex(before),
           finish: (to) =>
-            `--${f.bg} was ${f.mode === "light" ? "lightened" : "darkened"} (lightness ${round(before.l, 3)} to ${round(parseColor(to).l, 3)}): --${f.fg}, which no brand may change, measured ${f.ratio}:1 on it, under ${f.min}:1.`,
+            `--${f.bg} was ${f.mode === "light" ? "lightened" : "darkened"} (lightness ${round(before.l, 3)} to ${round(parseColor(to).l, 3)}): --${f.fg}, which no brand may change, measured ${f.ratio}:1 on ${f.film ? groundName(f) : "it"}, under ${f.min}:1.`,
         });
       } else if (f.fg === "au-primary-on" || f.fg === "au-pill-count-on-ink") {
         // The label on a fill, the partner or a stop of the strong ramp.
@@ -1317,7 +1323,7 @@ export function createBrand(input: BrandInput): Brand {
       level: "error",
       role: `--${f.fg}`,
       mode: f.mode,
-      message: `--${f.fg} (${f.fgHex}) on --${f.bg} (${f.bgHex}) measures ${f.ratio}:1, under ${f.min}:1, after the solver's last round: do not ship this brand.`,
+      message: `--${f.fg} (${f.fgHex}) on ${groundName(f)} (${f.bgHex}) measures ${f.ratio}:1, under ${f.min}:1, after the solver's last round: do not ship this brand.`,
     });
   // ── advisories ──
   for (const mode of ["light", "dark"] as const) {

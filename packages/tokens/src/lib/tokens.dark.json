@@ -4147,7 +4147,7 @@
           "type": "shadow",
           "description": "surface step of level 4: an inset fill that paints over the background, under the content",
           "light": "inset 0 0 0 100vmax transparent",
-          "dark": "inset 0 0 0 100vmax rgb(255 255 255 / 0.085)"
+          "dark": "inset 0 0 0 100vmax rgb(255 255 255 / 0.06)"
         },
         "--au-elev-1-drop": {
           "type": "shadow",

@@ -12,7 +12,7 @@
       "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
     --au-surface: light-dark(#ffffff, #0e0e0e);
     --au-surface-raised: light-dark(#ffffff, #181818);
-    --au-surface-overlay: light-dark(#ffffff, #282828);
+    --au-surface-overlay: light-dark(#ffffff, #232323);
     --au-surface-sunken: light-dark(#f4f4f4, #202020);
     --au-surface-hover: light-dark(#f4f4f4, #202020);
     --au-surface-hero: light-dark(#f9f9f9, #202020);
@@ -139,7 +139,7 @@
     --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
     --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
     --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
-    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
     --au-elev-1-drop:
       0 1px 2px rgb(3 3 3 / 0.55), 0 14px 32px -12px rgb(3 3 3 / 0.7);
     --au-elev-2-drop:
@@ -168,7 +168,7 @@
       --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
       --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
       --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
-      --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+      --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
       --au-elev-1-drop:
         0 1px 2px rgb(3 3 3 / 0.55), 0 14px 32px -12px rgb(3 3 3 / 0.7);
       --au-elev-2-drop:

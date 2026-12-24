@@ -264,7 +264,7 @@
     --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
     --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
     --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
-    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
     --au-elev-1-drop:
       0 1px 2px rgb(4 2 10 / 0.55), 0 14px 32px -12px rgb(4 2 10 / 0.7);
     --au-elev-2-drop:
@@ -304,7 +304,7 @@
       --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
       --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
       --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
-      --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+      --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
       --au-elev-1-drop:
         0 1px 2px rgb(4 2 10 / 0.55), 0 14px 32px -12px rgb(4 2 10 / 0.7);
       --au-elev-2-drop:

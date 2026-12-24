@@ -69,7 +69,7 @@
 [data-aurora-brand="lime"]:where(.dark, [data-aurora-mode="dark"]) {
   --au-surface: #0d0f0c;
   --au-surface-raised: #171915;
-  --au-surface-overlay: #262923;
+  --au-surface-overlay: #21241e;
   --au-surface-sunken: #1f221c;
   --au-surface-hover: #1f221c;
   --au-surface-hero: #1f221c;
@@ -112,7 +112,7 @@
   --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
   --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
   --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
-  --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+  --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
   --au-elev-1-drop: 0 1px 2px rgb(2 4 1 / 0.55), 0 14px 32px -12px rgb(2 4 1 / 0.7);
   --au-elev-2-drop: 0 2px 4px rgb(2 4 1 / 0.55), 0 20px 44px -16px rgb(2 4 1 / 0.78);
   --au-elev-3-drop: 0 2px 6px rgb(2 4 1 / 0.6), 0 22px 48px -14px rgb(2 4 1 / 0.8);
@@ -123,7 +123,7 @@
   [data-aurora-brand="lime"]:where([data-aurora-mode="system"]) {
     --au-surface: #0d0f0c;
     --au-surface-raised: #171915;
-    --au-surface-overlay: #262923;
+    --au-surface-overlay: #21241e;
     --au-surface-sunken: #1f221c;
     --au-surface-hover: #1f221c;
     --au-surface-hero: #1f221c;
@@ -166,7 +166,7 @@
     --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
     --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
     --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
-    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
     --au-elev-1-drop: 0 1px 2px rgb(2 4 1 / 0.55), 0 14px 32px -12px rgb(2 4 1 / 0.7);
     --au-elev-2-drop: 0 2px 4px rgb(2 4 1 / 0.55), 0 20px 44px -16px rgb(2 4 1 / 0.78);
     --au-elev-3-drop: 0 2px 6px rgb(2 4 1 / 0.6), 0 22px 48px -14px rgb(2 4 1 / 0.8);

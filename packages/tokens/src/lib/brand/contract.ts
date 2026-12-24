@@ -31,6 +31,11 @@ export interface ContrastPair {
   /** Background role. A gradient role is measured at each of its stops. */
   bg: string;
   kind: PairKind;
+  /**
+   * A role that lays a film over the ground, `au-elev-4-surface`: the white
+   * step of a lifted plane in Dark. The pair is measured on the film.
+   */
+  film?: string;
 }
 
 /** The ratio a pair must reach. */
@@ -51,6 +56,11 @@ const text = (fg: string, ...bgs: string[]): ContrastPair[] =>
   bgs.map((bg) => ({ fg, bg, kind: "text" }));
 const ui = (fg: string, ...bgs: string[]): ContrastPair[] =>
   bgs.map((bg) => ({ fg, bg, kind: "ui" }));
+/** The same pairs on a menu and on a dialog, which lift the overlay surface. */
+const lifted = (pairs: ContrastPair[]): ContrastPair[] =>
+  ["au-elev-3-surface", "au-elev-4-surface"].flatMap((film) =>
+    pairs.map((p) => ({ ...p, film })),
+  );
 
 export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   // Ink on every surface and on the page ground.
@@ -124,7 +134,26 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   // well on a card.
   ...text("au-field-placeholder", "au-surface-raised", "au-surface-hero"),
   ...ui("au-open-mark", "au-surface-raised", "au-surface-hover"),
+  // What a menu, a popover and a dialog write on their lifted ground.
+  ...lifted([
+    ...[
+      "au-ink-1",
+      "au-ink-2",
+      "au-ink-3",
+      "au-primary-text",
+      "au-critical-text",
+      "au-warn-text",
+      "au-info-text",
+      "au-success-text",
+    ].flatMap((ink) => text(ink, "au-surface-overlay")),
+    ...ui("au-focus-ring", "au-surface-overlay"),
+    ...ui("au-control-edge", "au-surface-overlay"),
+  ]),
 ];
+
+/** The ground of a pair in words, its film included: `--a under --b`. */
+export const groundName = (p: Pick<ContrastPair, "bg" | "film">): string =>
+  p.film ? `--${p.bg} under --${p.film}` : `--${p.bg}`;
 
 /**
  * Pairs of the contract that today's palette (the default brand, and the
@@ -147,8 +176,13 @@ export const PALETTE_GAPS: ReadonlyArray<ContrastPair & { mode: Mode }> = [
 ];
 
 /** Whether a measured pair is one of today's palette's known gaps. */
-export const isPaletteGap = (r: Pick<PairResult, "fg" | "bg" | "mode">) =>
-  PALETTE_GAPS.some((g) => g.fg === r.fg && g.bg === r.bg && g.mode === r.mode);
+export const isPaletteGap = (
+  r: Pick<PairResult, "fg" | "bg" | "film" | "mode">,
+) =>
+  PALETTE_GAPS.some(
+    (g) =>
+      g.fg === r.fg && g.bg === r.bg && g.film === r.film && g.mode === r.mode,
+  );
 
 export interface PairResult extends ContrastPair {
   mode: Mode;
@@ -213,6 +247,14 @@ export function colorStops(
     .map((p) => p.replace(/\s+-?[\d.]+%$/, ""));
 }
 
+/** The colour a film role lays over a ground: the last one of its shadow. */
+function filmColor(role: string, tokens: TokenMap, mode: Mode) {
+  const value = substitute(`var(--${role})`, tokens, mode);
+  const color = /(?:rgb|rgba|oklch|hsl|color)\([^()]*\)|#[0-9a-f]{3,8}/gi;
+  const last = value.match(color)?.at(-1);
+  return last === undefined ? undefined : resolveColor(last, tokens, mode);
+}
+
 /** Measure one pair in one mode. A gradient ground yields its weakest stop. */
 export function measurePair(
   pair: ContrastPair,
@@ -224,7 +266,9 @@ export function measurePair(
   for (const stop of colorStops(`var(--${pair.bg})`, tokens, mode)) {
     const bg = resolveColor(stop, tokens, mode);
     // A translucent ground sits on the card; a translucent mark on its ground.
-    const bgHex = (bg.alpha ?? 1) < 1 ? flatten(bg, raised) : toHex(bg);
+    const bare = (bg.alpha ?? 1) < 1 ? flatten(bg, raised) : toHex(bg);
+    const film = pair.film && filmColor(pair.film, tokens, mode);
+    const bgHex = film ? flatten(film, resolveColor(bare, {}, mode)) : bare;
     const fg = resolveColor(`var(--${pair.fg})`, tokens, mode);
     const fgHex =
       (fg.alpha ?? 1) < 1
