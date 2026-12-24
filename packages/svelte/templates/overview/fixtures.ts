@@ -21,6 +21,7 @@ const tasks: Task[] = [
     title: "Decide on 17 claims",
     reason: "The oldest waits since 23 July.",
     href: "#claims?status=waiting",
+    act: "Start with the oldest",
     amountCents: 446_860,
     late: "6 are late",
   },
@@ -30,6 +31,7 @@ const tasks: Task[] = [
     title: "Ask for 4 receipts",
     reason: "These claims cannot be approved without one.",
     href: "#claims?receipt=missing",
+    act: "Ask for them",
     amountCents: 45_550,
   },
   {
@@ -39,30 +41,18 @@ const tasks: Task[] = [
     reason:
       "The bank returned the money for “Printing of the exhibition guide”: that account is closed.",
     href: "#CL-2026-0384",
+    act: "Open the claim",
     amountCents: 16_900,
   },
 ];
 
+// What waits and what goes out on Friday stand in the tasks and the payout: no amount is on the page twice.
 const figures: Figure[] = [
-  {
-    id: "waiting",
-    label: "Waiting for a decision",
-    cents: 446_860,
-    against: "17 claims",
-    href: "#claims?status=waiting",
-  },
-  {
-    id: "approved",
-    label: "Approved, not yet paid",
-    cents: 161_100,
-    against: "8 claims, due on Friday",
-    href: "#claims?status=approved",
-  },
   {
     id: "paid",
     label: "Paid this year",
     cents: 3_194_620,
-    against: "€2,310 more than by this day last year",
+    against: "€2,310 more than a year ago",
     href: "#claims?status=paid",
   },
   {
@@ -160,10 +150,6 @@ export function states(demo: {
     quiet: {
       ...base,
       tasks: [],
-      figures: [
-        { ...figures[0]!, cents: 0, against: "No claims" },
-        ...figures.slice(1),
-      ],
       payout: { ...payout, checks: [{ ok: true, label: "Ready to go out" }] },
       latest: latest.map((claim, i) => ({
         ...claim,
@@ -179,6 +165,7 @@ export function states(demo: {
           title: "Add the people who hand in claims",
           reason: "Name, email and the account their money goes to.",
           href: "#people/new",
+          act: "Add people",
         },
         {
           id: "budget",
@@ -186,6 +173,7 @@ export function states(demo: {
           title: "Set the budget for this year",
           reason: "The overview then shows what is left of it.",
           href: "#budget",
+          act: "Set the budget",
         },
         {
           id: "form",
@@ -194,6 +182,7 @@ export function states(demo: {
           reason:
             "Anyone with the link can hand in a claim, without an account.",
           href: "#form",
+          act: "Share the form",
         },
       ],
       figures: [],
@@ -234,18 +223,13 @@ export function states(demo: {
           title: "Close August",
           reason: "Nothing blocks it.",
           href: "#periods/2026-08",
+          act: "Close it",
         },
       ],
       figures: [
-        { ...figures[0]!, cents: 128_499_050, against: "1,204 claims" },
+        { ...figures[0]!, cents: 984_120_015 },
         {
           ...figures[1]!,
-          cents: 98_450_075,
-          against: "312 claims, due on Friday",
-        },
-        { ...figures[2]!, cents: 984_120_015 },
-        {
-          ...figures[3]!,
           cents: -4_120_015,
           against: "More was spent than the €9,800,000 planned for 2026",
         },

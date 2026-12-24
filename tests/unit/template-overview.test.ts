@@ -54,6 +54,35 @@ describe("overview: blocks that have nothing", () => {
   });
 });
 
+describe("overview: what leads", () => {
+  const link = (name: string) => screen.getByRole("link", { name });
+
+  it("gives the first task the page's one main button", () => {
+    render(Overview, { props: sample().default! });
+    expect(link("Start with the oldest").getAttribute("href")).toBe(
+      "#claims?status=waiting",
+    );
+    expect(link("Start with the oldest").dataset.variant).toBe("primary");
+    expect(link("Check the payout").dataset.variant).toBe("secondary");
+    // The others are rows; the leading task is not there a second time.
+    expect(
+      screen.queryByRole("link", { name: "Ask for 4 receipts" }),
+    ).not.toBeNull();
+    expect(screen.getAllByText("Decide on 17 claims")).toHaveLength(1);
+  });
+
+  it("hands the main button to the payout on a day without work", () => {
+    render(Overview, { props: sample().quiet! });
+    expect(link("Check the payout").dataset.variant).toBe("primary");
+  });
+
+  it("says no amount twice", () => {
+    render(Overview, { props: sample().default! });
+    for (const amount of ["€4,468.60", "€1,611.00"])
+      expect(screen.getAllByText(amount)).toHaveLength(1);
+  });
+});
+
 describe("overview: what did not load", () => {
   it("asks again for the one block that failed", async () => {
     const onretry = vi.fn();

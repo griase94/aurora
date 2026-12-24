@@ -417,13 +417,13 @@ test("the overview leads with the work, and no block leaves a hole above another
     expect(below.top - above.end).toBeLessThan(64);
   };
 
-  // A phone: one column in the order of the document, the first task on the first screen.
+  // A phone: one column in the order of the document, the first task and its button on the first screen.
   const phone = await overviewBlocks(page, "default", 390);
   follows(phone.work, phone.figures);
   follows(phone.figures, phone.payout);
   follows(phone.payout, phone.latest);
   await expect(
-    page.getByRole("link", { name: "Decide on 17 claims" }),
+    page.getByRole("link", { name: "Start with the oldest" }),
   ).toBeInViewport({ ratio: 1 });
 
   // Two columns: the latest claims stand right under the work, also on a day when the work is one short card.
@@ -437,10 +437,11 @@ test("the overview leads with the work, and no block leaves a hole above another
     follows(wide.work, wide.latest);
   }
 
-  // Three columns from 96rem of page width.
+  // Three columns from 96rem of page width, figures and payout still the last.
   const widest = await overviewBlocks(page, "default", 1920);
   expect(Math.abs(widest.latest.top - widest.work.top)).toBeLessThan(2);
-  expect(widest.latest.x).toBeGreaterThan(widest.figures.right);
+  expect(widest.latest.x).toBeGreaterThan(widest.work.right);
+  expect(widest.figures.x).toBeGreaterThan(widest.latest.right);
   follows(widest.figures, widest.payout);
 });
 

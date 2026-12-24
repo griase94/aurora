@@ -27,11 +27,11 @@
   "adapt": [
     {
       "place": "Task and KIND in Overview.svelte",
-      "change": "The kinds of work that can wait, with one icon each. The route writes the sentences: a verb, the number, and a link to the list already narrowed to it. The most pressing comes first; three to five are plenty."
+      "change": "The kinds of work that can wait, with one icon each. The route writes the sentences: a verb, the number, a link to the list already narrowed to it, and the words for its button. The most pressing comes first and leads the page; three to five are plenty."
     },
     {
       "place": "Figure, in the route's `load`",
-      "change": "Two or four amounts, each with its period or what it is compared with, and a link to the records behind it. Counts and percentages take another `format` on StatCard."
+      "change": "Two or four amounts that no task and no payout on the page says already, each with its period or what it is compared with, and a link to the records behind it. Counts and percentages take another `format` on StatCard."
     },
     {
       "place": "Payout and its section",
@@ -47,7 +47,7 @@
     },
     {
       "place": "PageShell's `width`, and COLUMNS in the script",
-      "change": "The page is `wide`, two columns from 60rem and three from 96rem. The classes that start with `@[60rem]` and `@[96rem]` name the same two widths, so change them together."
+      "change": "The page is `wide`, two columns from 60rem and three from 96rem; figures and payout are the last one at both. The classes that start with `@[60rem]` and `@[96rem]` name the same two widths, so change them together."
     }
   ],
   "notFor": [
@@ -133,17 +133,17 @@
     {
       "id": "default",
       "title": "A working day",
-      "note": "Three things wait, the first with what is late in it; four amounts, a payout with one thing to put right, and the latest five claims."
+      "note": "Three things wait. The first leads with its amount, what is late in it and the page's one main button; two figures, a payout with one thing to put right, and the latest five claims."
     },
     {
       "id": "quiet",
       "title": "Nothing waits",
-      "note": "The block says so in the place of the work, and the latest claims follow right under it. The payout is ready to go out."
+      "note": "The block says so in the place of the work, and the latest claims follow right under it. The payout is ready to go out, and its button is the main one that day."
     },
     {
       "id": "first",
       "title": "The first day",
-      "note": "No claims yet: the work is to set things up, and there are no figures and no payout to show empty."
+      "note": "No claims yet: the work is to set things up, one step after the other, and there are no figures and no payout to show empty."
     },
     {
       "id": "loading",
@@ -163,7 +163,7 @@
     {
       "id": "long",
       "title": "Long content",
-      "note": "A task that runs to several lines, amounts in the millions and one below zero, long names, and a payout with two things to put right."
+      "note": "A leading task that runs to several lines, amounts in the millions and one below zero, long names, and a payout with two things to put right."
     }
   ],
   "decisions": [
@@ -195,15 +195,26 @@
       "options": ["What to set up", "Every block, empty"]
     },
     {
+      "id": "figures",
+      "question": "Which figures belong here?",
+      "default": "Those that say how the year goes and stand nowhere else on the page. What waits and what goes out next carry their own amounts.",
+      "options": ["Only what is said nowhere else", "Every total of the app"]
+    },
+    {
       "id": "primary",
-      "question": "Is there one main button on the page?",
-      "default": "No. Every task is a way in, and the payout's button is a quiet one. An app in which people mostly start something new puts that one action into PageHeader's `actions`."
+      "question": "What is the one main button?",
+      "default": "The first task's: it leads the page with the one large figure. The other tasks are rows. On a day without work the payout's button takes its place. An app in which people mostly start something new puts that action into PageHeader's `actions` and makes the first task's button a secondary one.",
+      "options": ["The first task", "Starting something new"]
     }
   ],
   "gaps": [
     {
       "what": "StatCard shows no trend: its own text sends a figure that moves to a tile the library does not have.",
       "standIn": "The comparison is a sentence under the figure."
+    },
+    {
+      "what": "Money draws an amount in one size. The one large figure of a page has quieter cents; only StatCard sets them so.",
+      "standIn": "The leading amount shows its cents in full size."
     },
     {
       "what": "The library has no part for a share of a whole (a budget used up, a limit coming closer).",
