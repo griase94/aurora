@@ -4,13 +4,15 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # Data visualization
 
-Aurora ships one small chart, the
-[Sparkline](?path=/docs/components-charts-sparkline--docs): the course of one
-figure, beside its number. For everything larger it ships the chart tokens (the
-`--dataviz-*` family in `packages/tokens/src/lib/aurora.css`: series, tints,
-track, baseline, crosshair, halo, deficit) and the four rules a chart built on
-them has to pass. An application's own charts live in that application, and
-their pages in its workshop.
+Aurora ships one small chart, `Sparkline`: the course of one figure, beside its
+number. For everything larger it ships the chart tokens (the `--dataviz-*`
+family in `packages/tokens/src/lib/aurora.css`: series, tints, track, baseline,
+crosshair, halo, deficit) and the four rules a chart built on them has to pass.
+An application's own charts live in that application, and their pages in its
+workshop.
+
+The small chart has a page of its own:
+[Sparkline](?path=/docs/components-charts-sparkline--docs).
 
 1. **Tokens only.** No colour in a chart is a literal. SVG attributes, however,
    do not resolve `var()` — `fill="var(--x)"` has no effect. The way is
