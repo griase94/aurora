@@ -85,6 +85,7 @@
 	 * mismatch.
 	 */
 	import * as Popover from "../popover/index.js";
+	import { loadPopoverSurface } from "../popover/load-surface.svelte.js";
 	import { announce } from "../../../a11y/announce.js";
 	import { returnFocus } from "../overlay/focus.js";
 	import { cutTitle } from "../_shared/cut-title.js";
@@ -120,6 +121,9 @@
 	const reconnectMessage = $derived(reconnectMessageProp ?? t.backOnline);
 
 	const isOnline = $derived(online ?? connection.online);
+
+	// The details open when the connection is gone: their code comes before that.
+	$effect(() => void loadPopoverSurface());
 
 	// Server and hydration render "none"; the client decides in its first effect.
 	let shown = $state<"none" | ConnectionPillState>("none");
@@ -202,7 +206,7 @@
 				<WifiOff aria-hidden="true" />
 				<span class="min-w-0 truncate leading-normal" {@attach cutTitle(label)}>{label}</span>
 			</Popover.Trigger>
-			<!-- Two lines about the pill: they stay at it, and need no code that a dead connection cannot fetch. -->
+			<!-- Two lines about the pill: they stay at it, and the code of a sheet, which a dead connection could not fetch, is not needed. -->
 			<Popover.Content bind:ref={details} presentation="anchored" aria-label={label} class="w-(--conn-popover-width,18rem) text-body leading-relaxed text-ink-700 text-pretty" sideOffset={8} collisionPadding={12}>
 				{message}
 			</Popover.Content>
