@@ -57,19 +57,19 @@ defect the failing story or test, red.
 ## 3. The API, in the charter's words
 
 `building-components` holds the vocabulary, the file layout, the entry table and how to read
-`kit:api`. Two rules decide most reviews: a prop that only compares looks is not API
-(R-LOOKS-1), and a behaviour with a range (a lifetime, a delay, a density, a threshold) offers
-named values plus a custom one, settable per app and per use.
+`kit:api`. Three rules decide most reviews: a prop that only compares looks is not API
+(R-LOOKS-1); a behaviour with a range (a lifetime, a delay, a density, a threshold) offers named
+values plus a custom one, settable per app and per use; every name is English (R-NAMES-2).
 
 **Proof:** `pnpm kit:api` exits 0 and `apps/docs/kit-api.exceptions.json` did not grow.
 
 ## 4. Decisions the maintainer has not taken
 
 The issue's **Decisions for the maintainer** list options; the brief says which were picked. A yes
-or no, a wording or a way of working is one plain pick: ask it, build nothing. For the others
-build the candidates side by side: values of a real prop when every option is a legitimate setting,
-otherwise a `@studio` knob named from the unstable `studio-looks` entry (R-LOOKS-1). Ship the
-recommended option as the default, and drop a candidate you cannot defend in one sentence.
+or no, a wording or a way of working is one plain pick: ask it, build nothing. Build the others side
+by side: values of a real prop when each is a legitimate setting, else a `@studio` knob named from
+the unstable `studio-looks` entry (R-LOOKS-1). Names are English; the report maps them to the
+maintainer's words. The recommended one is the default; ship only what one sentence defends.
 
 **Proof:** one story that shows the candidates next to each other, named in the pull request
 under **Not checked by CI** with the recommended one and the sentence for each.
@@ -78,8 +78,8 @@ under **Not checked by CI** with the recommended one and the sentence for each.
 
 A guard per fix: the test fails before the change and passes after. A component gets its unit
 tests beside it, a `Keyboard` story when it takes keys (R-KEYBOARD-1), and its family's fit
-spec. `building-components` lists the commands under "Check your work"; run the ones your
-change touches, one suite at a time.
+spec. While you work, run the ones you touch, one at a time: `pnpm test:fast <files>`, and after a
+`pnpm kit:build` `pnpm kit:test fit/<family>.spec.ts --workers=2`.
 
 **Proof:** the commands and exit codes in the pull request's **Tests**.
 
@@ -116,8 +116,8 @@ and `Codemods:` are filled.
 Fill the template; `Closes #<number>`; exactly one `aurora:*` label. A push publishes: before it,
 read the diff, the commit messages and the body for names, paths and quotes that must stay private.
 
-**Proof:** `pnpm lint && pnpm check && pnpm test:fast` exits 0 (the whole unit lane: some of its
-guards read every file); CI green on the head commit.
+**Proof:** `pnpm verify --browser` ends with `all … green` and names nothing it did not run; CI
+green on the head commit.
 
 ## 9. Reviews and merge
 
@@ -139,9 +139,7 @@ misled you. The review turns the line into an issue labelled `area:skills`.
 ## Check your work
 
 ```sh
-pnpm kit:api                 # exit 0, no problem lines
-pnpm test:fast tests/unit/kit-catalog.test.ts
-pnpm lint && pnpm check      # exit 0
+pnpm verify --browser        # without `--browser` when no page changed
 ```
 
 Then read the pull request as the reviewer will: every station you passed has its proof in the

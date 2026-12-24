@@ -70,6 +70,11 @@ const written = (h) => {
 export default {
   id: "add-quote-component",
   side: "toolkit",
+  skills: [
+    "building-components",
+    "writing-handbook-pages",
+    "building-atlas-specimens",
+  ],
   title: "Add a small component by the house rules",
   prompt: `
 Add a component Quote. It sets a person's own words off from the text around it, such as a member's

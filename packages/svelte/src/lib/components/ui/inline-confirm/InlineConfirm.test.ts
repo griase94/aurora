@@ -143,6 +143,48 @@ describe("InlineConfirm", () => {
     expect(btn.getAttribute("data-armed")).toBeNull();
   });
 
+  it("a click that brings no focus (Safari) takes it, so moving on and Escape disarm", async () => {
+    render(InlineConfirm, {
+      props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm: () => {}, armedTimeout: 4000 },
+    });
+    const btn = screen.getByTestId("inline-confirm");
+    const elsewhere = document.body.appendChild(document.createElement("button"));
+    expect(document.activeElement).not.toBe(btn);
+    await fireEvent.click(btn, { detail: 1 });
+    expect(btn.getAttribute("data-armed")).toBe("true");
+    expect(document.activeElement).toBe(btn);
+    // happy-dom calls every focused element :focus-visible; the window runs all the same.
+    expect(btn.hasAttribute("data-held")).toBe(false);
+    elsewhere.focus();
+    flushSync();
+    expect(btn.getAttribute("data-armed")).toBeNull();
+    await fireEvent.click(btn, { detail: 1 });
+    expect(btn.getAttribute("data-armed")).toBe("true");
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(btn.getAttribute("data-armed")).toBeNull();
+    elsewhere.remove();
+  });
+
+  it("stays focusable by mouse in Safari, so the second click confirms instead of arming again", async () => {
+    const onConfirm = vi.fn();
+    render(InlineConfirm, {
+      props: { "data-testid": "inline-confirm", label: "Stornieren", onConfirm },
+    });
+    const btn = screen.getByTestId("inline-confirm");
+    // WebKit's rule: a press focuses a button only when it carries a tabindex
+    // of its own; without one the press takes focus off whatever has it.
+    const press = async () => {
+      if (btn.hasAttribute("tabindex")) btn.focus();
+      else (document.activeElement as HTMLElement | null)?.blur();
+      flushSync();
+      await fireEvent.click(btn, { detail: 1 });
+    };
+    await press();
+    expect(btn.getAttribute("data-armed")).toBe("true");
+    await press();
+    expect(onConfirm).toHaveBeenCalledOnce();
+  });
+
   it("custom confirmLabel overrides the default", async () => {
     render(InlineConfirm, {
       props: {
