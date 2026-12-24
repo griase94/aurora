@@ -5,8 +5,12 @@
 	/**
 	 * The kebab trigger, as a constant, for the rare menu that cannot use
 	 * `RowActionsMenu` itself (a context menu, a trigger inside a header).
-	 * It also sizes the icon in it: a 44px button draws dots of about 4px, a smaller one keeps 2.5px.
-	 * 44px on touch, 36px from `md` up. The old copies were `h-8 w-8` (32px) and
+	 *
+	 * It sizes the icon in it as well: a 44px button draws dots of about 4px, a
+	 * smaller one keeps 2.5px. It is a size container for that, so the button
+	 * keeps a fixed width: a label in it would not widen it.
+	 *
+	 * 44px on touch, 40px from `md` up. The old copies were `h-8 w-8` (32px) and
 	 * `h-9 w-9` (36px) — the first misses the 44px touch floor by 12px, and
 	 * both were written twice each. `md:min-h-9` is not decoration: `min-h-11`
 	 * has no md counterpart of its own, so without it the min-height outranks

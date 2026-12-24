@@ -44,7 +44,7 @@
 			{ size: "Trigger", classes: "size-11, md:size-10, and 44 again under a coarse pointer", guard: "packages/svelte/src/lib/components/ui/entity-row/entity-row.test.ts" },
 			{ size: "Dots", classes: "22px icon, stroke 2.25 (dots of about 4px) below md and under a coarse pointer; 16px and 1.75 with a mouse from md up", guard: "packages/svelte/src/lib/components/ui/entity-row/entity-row.test.ts" },
 		],
-		tokens: ["--secondary", "--ink-500", "--ink-900", "--ring", "--popover", "--au-row-menu-glyph", "--au-row-menu-stroke"],
+		tokens: ["--secondary", "--ink-500", "--ink-900", "--ring", "--popover", "--au-row-menu-glyph", "--au-row-menu-stroke", "--au-row-menu-middle"],
 		related: ["EntityRow", "DropdownMenu", "InlineConfirm", "LockChip"],
 		guards: ["packages/svelte/src/lib/components/ui/entity-row/entity-row.test.ts"],
 		history: [
@@ -144,7 +144,8 @@
 </Story>
 
 <!-- The dots on a phone in three sizes: `large` is the default, the others set
-     the two hooks. The button and the row keep their size in all. -->
+     the two hooks. The button and the row keep their size in all. The frame holds
+     the button at its phone size, so a wide window shows the phone's dots too. -->
 <Story
 	name="Phone dots"
 	exportName="PhoneDots"
@@ -153,7 +154,7 @@
 >
 	{#snippet template(args)}
 		{@const hooks = { before: "--au-row-menu-glyph: var(--icon-md); --au-row-menu-stroke: 1.75", medium: "--au-row-menu-glyph: 1.25rem; --au-row-menu-stroke: 2" }[(args as unknown as { dots?: string }).dots ?? ""]}
-		<div class="max-w-[22.375rem]" style={hooks}>
+		<div class="max-w-[22.375rem] [&_[data-slot=row-actions-trigger]]:size-11!" style={hooks}>
 			<EntityList label="Members">
 				{#each MEMBERS.slice(0, 3) as member (member.id)}
 					{#snippet rowActions()}

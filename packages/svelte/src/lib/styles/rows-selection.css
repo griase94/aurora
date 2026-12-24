@@ -510,7 +510,10 @@
   }
   @container (width < 30rem) {
     [data-slot="entity-row-grid"] {
-      --_row-act-c: calc(var(--text-lead) * var(--text-lead--line-height) / 2);
+      --_row-act-c: var(
+        --au-row-menu-middle,
+        calc(var(--text-lead) * var(--text-lead--line-height) / 2)
+      );
     }
   }
   @container (30rem <= width < 48rem) {

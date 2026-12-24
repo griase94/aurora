@@ -537,8 +537,10 @@ for (const width of [320, 390]) {
         };
         const range = document.createRange();
         range.selectNodeContents(
-          row.querySelector('[data-slot="entity-row-title"]')!,
+          row.querySelector('[data-slot="entity-row-title"]')!
+            .firstElementChild!,
         );
+        // The name's own lines, not the flex box around it.
         const line = range.getClientRects()[0]!;
         return {
           line: line.top + line.height / 2,
