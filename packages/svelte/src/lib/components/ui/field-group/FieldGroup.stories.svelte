@@ -242,6 +242,37 @@
 	{/snippet}
 </Story>
 
+<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="@container w-[30rem] max-w-full">
+			<div class="form-rows flex flex-col">
+				<FieldGroup label="Konto" for="{ctx.id}-off">
+					{#snippet children({ describedBy, invalid })}
+						<Input id="{ctx.id}-off" disabled value="Vereinskonto" aria-describedby={describedBy} aria-invalid={invalid} />
+					{/snippet}
+				</FieldGroup>
+				<FieldGroup label="Belegnummer" for="{ctx.id}-locked">
+					{#snippet children({ describedBy, invalid })}
+						<Input id="{ctx.id}-locked" readonly value="2026-014" aria-describedby={describedBy} aria-invalid={invalid} />
+					{/snippet}
+				</FieldGroup>
+				<div class="form-rows grid gap-x-4 @min-[24rem]:grid-cols-2">
+					<FieldGroup label="Vorname" for="{ctx.id}-first">
+						{#snippet children({ describedBy, invalid })}
+							<Input id="{ctx.id}-first" value="Marlene" aria-describedby={describedBy} aria-invalid={invalid} />
+						{/snippet}
+					</FieldGroup>
+					<FieldGroup label="Nachname" for="{ctx.id}-last" error="Gib deinen Nachnamen ein.">
+						{#snippet children({ describedBy, invalid })}
+							<Input id="{ctx.id}-last" aria-describedby={describedBy} aria-invalid={invalid} />
+						{/snippet}
+					</FieldGroup>
+				</div>
+			</div>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
