@@ -5,7 +5,7 @@
  * stack-reverse: secondary above submit, inline: side by side); from @md all
  * three are one row, secondary first. With nothing missing the (still
  * mounted) reason must leave no gap above the buttons. Without a secondary the
- * submit is as wide as a narrow form, whatever the window.
+ * submit is as wide as a form (up to 40rem), whatever the window.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -43,7 +43,7 @@ async function measure(page: Page, width: number, empty: boolean) {
   );
 }
 
-test("the only button fills a narrow form in a wide window, and keeps its own width in a wide form", async ({
+test("the only button ends on the fields' line up to a form's width, and is as wide as its words on a wider page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -66,7 +66,24 @@ test("the only button fills a narrow form in a wide window, and keeps its own wi
       );
     }, width);
   expect(await share("20rem")).toBeCloseTo(1, 2);
-  expect(await share("40rem")).toBeLessThan(0.6);
+  expect(await share("40rem")).toBeCloseTo(1, 2);
+  expect(await share("48rem")).toBeLessThan(0.6);
+});
+
+test("layout inline keeps the only button as wide as its words in a form", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.goto(storyUrl("components-page-frames-formfooter--one-button"), { waitUntil: "load" });
+  const share = (id: string) =>
+    page.getByTestId(id).evaluate((el) => {
+      const button = el.querySelector("button")!.getBoundingClientRect();
+      const field = el.querySelector('[data-slot="input"], input')!.getBoundingClientRect();
+      return { width: button.width / field.width, end: button.right - field.right };
+    });
+  const alone = await share("one-button-640");
+  expect(alone.width).toBeCloseTo(1, 2);
+  expect(Math.abs(alone.end)).toBeLessThan(1);
+  expect((await share("one-button-640-inline")).width).toBeLessThan(0.6);
+  expect((await share("one-button-860")).width).toBeLessThan(0.6);
 });
 
 test("a sticky FormFooter with a secondary is one row on a phone, the submit larger", async ({

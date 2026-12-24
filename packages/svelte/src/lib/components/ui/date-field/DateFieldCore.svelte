@@ -28,6 +28,7 @@
 		HERO_WRAP_ERROR,
 		HERO_PREFIX,
 		HERO_INPUT,
+		HERO_MASK,
 		HERO_INVALID_ICON,
 		READONLY_FIGURE,
 		READONLY_GLYPH
@@ -446,7 +447,7 @@
 	const locked = $derived(readonly && !ariaInvalid && !disabled);
 
 	const heroInput = $derived(
-		cn(HERO_INPUT, 'text-[color:var(--ink-900)]', ariaInvalid ? 'pr-2' : 'pr-2.5 sm:pr-4', locked && READONLY_FIGURE)
+		cn(HERO_INPUT, HERO_MASK, 'text-[color:var(--ink-900)]', ariaInvalid ? 'pr-2' : 'pr-2.5 sm:pr-4', locked && READONLY_FIGURE)
 	);
 
 	// The hero's calendar trigger: the 24px prefix box is its visible target,

@@ -143,6 +143,11 @@ export const HERO_INPUT =
   "placeholder:text-placeholder placeholder:font-semibold " +
   "placeholder:text-[clamp(0.9375rem,8cqi,1.5rem)]";
 
+/** Added to HERO_INPUT where the placeholder is a format („TT.MM.JJJJ") and
+ *  not a figure („0,00"): at the figure's size, for a pair has one, in the plain
+ *  weight, so an empty date is not the loudest thing of its form. */
+export const HERO_MASK = "placeholder:font-normal";
+
 /** The trailing currency glyph (€) — accent-coloured, 18/700. */
 export const HERO_SUFFIX =
   "flex-none grid place-items-center pl-1.5 pr-4 text-title-s font-bold text-[color:var(--hero-accent)]";
