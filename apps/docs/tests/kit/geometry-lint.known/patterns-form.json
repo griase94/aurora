@@ -1,12 +1,12 @@
 [
   {
-    "story": "patterns-form--*",
-    "rule": "touch-target",
-    "part": "page-shell-content > segmented-control \u00b7 button[role=radio]",
-    "max": 11,
+    "story": "patterns-form--refused",
+    "rule": "glyph-line",
+    "part": "smart-shell > smart-status · span",
+    "max": 2,
     "kind": "known",
-    "reason": "The segments are 34 px high and have no hit area.",
-    "owner": "templates",
-    "widths": [320]
+    "reason": "The status glyph stands 1.4 px above the middle of its text.",
+    "owner": "fields",
+    "widths": [390, 768, 1440, 3440]
   }
 ]
