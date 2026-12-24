@@ -321,7 +321,10 @@
 		suggestionDescribe?: string;
 		/** The first submit with a confident, unanswered suggestion stops once and keeps focus in the field. */
 		softStop?: boolean;
-		/** An async resolver is running: spinner after 300 ms. */
+		/**
+		 * An answer is under way: a spinner after 300 ms. A value that is right on its own keeps its
+		 * check until then; where the answer decides whether it is right, pass `check={!resolving}` too.
+		 */
 		resolving?: boolean;
 		/** Where the field shows how far it has got: `ring` in the status slot, `edge` along the bottom edge, `ring+edge` both, `none` nowhere. */
 		fieldCharge?: FieldCharge;
