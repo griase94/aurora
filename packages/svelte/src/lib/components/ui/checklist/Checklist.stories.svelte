@@ -172,3 +172,17 @@
 		</DoDont>
 	{/snippet}
 </Story>
+
+<!-- One word of thirty letters and a fix link of forty characters. -->
+<Story name="Long words" exportName="LongWords">
+	{#snippet template()}
+		<div class="w-full max-w-md">
+			<Checklist
+				items={[
+					{ ok: true, label: "Zuwendungsbestätigungsformular", sub: "Zuwendungsbestätigungsformular" },
+					{ ok: false, label: "Zuwendungsbestätigungsformular fehlt", fixHref: "#formular", fixLabel: "Zuwendungsbestätigung erneut verschicken" },
+				]}
+			/>
+		</div>
+	{/snippet}
+</Story>
