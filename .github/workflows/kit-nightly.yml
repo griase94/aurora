@@ -9,7 +9,7 @@
 # A red scheduled run files one `kit-nightly-red` issue (or comments on the
 # open one) with the merges since the last green one: nothing merges until its
 # cause is fixed or reverted (AGENTS.md); a finding of the geometry sweep alone
-# files `geometry-red` and stops nothing. The next green scheduled run closes it. A run started by hand
+# files `geometry-red` and stops nothing. The next green scheduled run, or sweep, closes its issue. A run started by hand
 # files nothing. Public-repo safety as in ci.yml: read-only token for every
 # job but the verdict, which may only write issues; actions pinned by commit
 # SHA; no secrets.
@@ -254,7 +254,23 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}/2
           GEOMETRY_DUMP: ${{ github.workspace }}/test-results/geometry
-        run: bash apps/docs/tests/kit/run-kit-tests.sh geometry-lint.spec.ts --shard="$SHARD"
+        run: |
+          set -o pipefail
+          bash apps/docs/tests/kit/run-kit-tests.sh geometry-lint.spec.ts --shard="$SHARD" | tee "$RUNNER_TEMP/geometry.log"
+      - name: The result in the run's summary
+        if: ${{ !cancelled() }}
+        env:
+          SHARD: ${{ matrix.shard }}/2
+        run: |
+          log="$RUNNER_TEMP/geometry.log"
+          [ -f "$log" ] || echo "The sweep did not start." > "$log"
+          {
+            echo "### Geometry of every story, shard $SHARD"
+            echo '```text'
+            # The runner's closing lines: which tests are red, and the counts.
+            sed 's/\x1b\[[0-9;]*m//g' "$log" | tail -n 40 | cut -c1-300 | sed "s/\`/'/g"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       # On a green run too: the list is corrected from it.
       - name: Keep every finding, excused ones included
         if: ${{ !cancelled() }}
@@ -435,7 +451,7 @@ jobs:
           if [ "$(jq -r '.geometry.result' <<<"$NEEDS")" = success ]; then
             geometry="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts?per_page=100" \
               --jq '[.artifacts[].name | select(startswith("geometry-red-"))] | sort | join(", ")')" ||
-              geometry="its result could not be read"
+              geometry=unread
             echo "- geometry sweep (an issue of its own): ${geometry:-green}" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
           # Only a scheduled run on main is a verdict on main.
@@ -461,18 +477,21 @@ jobs:
             else
               gh issue create --title "$2" --label "$1" --body "$2 on \`${SHA:0:9}\` ($3): ${RUN_URL}
 
-          $4 The next green nightly closes this issue.
+          $4
 
           $range"
             fi
           }
           file kit-nightly-red "The kit nightly is red" "$bad" \
-            "Nothing merges until the cause is fixed or reverted, and no release goes out. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it."
+            "Nothing merges until the cause is fixed or reverted, and no release goes out. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it. The next green nightly closes this issue."
           # After it, and failing nothing: this issue is advice. A sweep that
-          # did not run says nothing about the geometry.
-          if [ "$(jq -r '.geometry.result' <<<"$NEEDS")" = success ]; then
+          # did not run, or whose result could not be read, says nothing about
+          # the geometry: the open issue stays as it is.
+          if [ "$geometry" = unread ]; then
+            echo "::warning title=geometry::the result of the sweep could not be read; its issue stays as it is"
+          elif [ "$(jq -r '.geometry.result' <<<"$NEEDS")" = success ]; then
             file geometry-red "The geometry sweep is red" "$geometry" \
-              "This stops neither the merges nor a release. Open the geometry jobs: each finding names its story, part and width. Fix the part, or give it an entry with a reason beside the others in \`apps/docs/tests/kit/geometry-lint.known/\`; an entry that says \"no longer breaks\" is removed." ||
+              "This stops neither the merges nor a release. The sweep opens every story at five widths, in Light and Dark, and looks for parts that are cut off, overlap or stand off their line. Open the geometry jobs: each finding names its story, part and width. Fix the part, or give it an entry with a reason beside the others in \`apps/docs/tests/kit/geometry-lint.known/\`; remove an entry that the sweep reports as no longer needed. A shard that never got to its first page is listed too: then its log names the fault. The next night whose sweep is green closes this issue." ||
               echo "::warning title=geometry::the sweep's issue could not be written (${geometry:-green})"
           fi
           [ -z "$bad" ] || exit 1

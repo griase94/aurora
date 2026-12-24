@@ -152,6 +152,21 @@ describe("the kit nightly's verdict", () => {
     expect(verdict({}, env).code).toBe(0);
   });
 
+  it("files and closes nothing for the geometry when the sweep's result cannot be read", () => {
+    const { code, calls } = verdict(
+      {},
+      { GH_FAILS: "/artifacts", OPEN_ISSUE: "125" },
+    );
+    expect(code).toBe(0);
+    expect(calls).not.toContain("--label geometry-red");
+  });
+
+  it("closes the geometry's issue after a green sweep, also in a night that is red elsewhere", () => {
+    const { code, calls } = verdict({ kit: "failure" }, { OPEN_ISSUE: "125" });
+    expect(code).toBe(1);
+    expect(calls).toContain("issue close 125 --comment Green again");
+  });
+
   it("leaves the geometry's issue alone in a night whose sweep did not finish", () => {
     const { code, calls } = verdict(
       { geometry: "failure" },
