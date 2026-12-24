@@ -73,6 +73,9 @@ route — that is the reason this component exists (`ListHead.svelte:294-297`).
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+An empty list offers its first act once: the button stands in the empty state,
+and the head shows no second one.
+
 **Search and filter.** A list with more than ten rows asks through ListHead's `query` prop: the row,
 its facets, the result line and the continuation come from `list-query`, laid
 out by the tier rule (Components/Data display/List query/Overview). The frames

@@ -74,7 +74,7 @@ for (const width of [320, 390]) {
         el.scrollWidth > el.clientWidth + 0.5 ||
         getComputedStyle(el).textOverflow === "ellipsis",
     }));
-    expect(r.text).toBe("2 selected");
+    expect(r.text).toBe("2 ausgewählt");
     expect(r.cut).toBe(false);
   });
 }
@@ -193,36 +193,40 @@ for (const width of [320, 360, 390, 768]) {
 }
 
 for (const rem of [16, 18, 22]) {
-  test(`patterns-detail-page--page: a long facts label stays on one line in a ${rem}rem box`, async ({
+  test(`components-data-display-factstable--all-variants: a long label stays on one line in a ${rem}rem box`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(storyUrl("patterns-detail-page--page"), {
-      waitUntil: "load",
-    });
-    const table = page
-      .locator('[data-slot="facts-table"]')
-      .filter({ hasText: "Leistungszeitraum" });
+    await page.goto(
+      storyUrl("components-data-display-factstable--all-variants"),
+      { waitUntil: "load" },
+    );
+    const table = page.locator('[data-slot="facts-table"]').first();
     await table.waitFor();
     await page.evaluate(() => document.fonts.ready);
     const measured = await table.evaluate((el, width) => {
       el.style.inlineSize = `${width}rem`;
+      // One label beside a short value takes a long word. Every value of the
+      // table is measured at this width, its own and the long ones.
       const label = [...el.querySelectorAll("dt")].find(
-        (dt) => dt.textContent?.trim() === "Leistungszeitraum",
+        (dt) => dt.textContent?.trim() === "Eintritt",
       )!;
+      label.textContent = "Leistungszeitraum";
       const text = document.createRange();
       text.selectNodeContents(label);
       const edge = el.getBoundingClientRect().right;
       return {
         lines: new Set([...text.getClientRects()].map((r) => r.top)).size,
-        cut: [...el.querySelectorAll("dd")].filter(
-          (dd) =>
-            dd.scrollWidth > dd.clientWidth ||
-            dd.getBoundingClientRect().right > edge + 0.5,
-        ).length,
+        cut: [...el.querySelectorAll("dd")]
+          .filter(
+            (dd) =>
+              dd.scrollWidth > dd.clientWidth ||
+              dd.getBoundingClientRect().right > edge + 0.5,
+          )
+          .map((dd) => dd.textContent?.trim()),
       };
     }, rem);
-    expect(measured).toEqual({ lines: 1, cut: 0 });
+    expect(measured).toEqual({ lines: 1, cut: [] });
   });
 }
 
