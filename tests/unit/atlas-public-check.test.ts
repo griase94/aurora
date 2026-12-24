@@ -46,6 +46,7 @@ const FILES = [
   "handbook/assets/DetailPage.stories-C23eSkd3.js",
   "handbook/iframe.html",
   "kit.json",
+  "catalog.json",
   "llms-full.txt",
   "p/foundations-voice.md",
 ];
