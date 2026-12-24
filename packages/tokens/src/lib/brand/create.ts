@@ -261,11 +261,14 @@ export const INK_LADDER = 1.3;
 const ACHROMATIC = 0.02;
 
 /**
- * Below this chroma a colour does not carry a label by its hue. A chosen label
- * in such an ink reads as a paler grey than the ones beside it, so as switched
- * off: it takes the strongest ink instead.
+ * Below this chroma an ink does not carry a label by its hue. A chosen label
+ * in it reads as a paler grey than the ones beside it, so as switched off: it
+ * takes the strongest ink instead. Read off the solved ink of each mode, not
+ * off the seed: a pale pink seed has a vivid ink in Light.
  */
-const FAINT_HUE = 0.05;
+const FAINT_HUE = 0.06;
+const chosenInk = (p: { primaryText: Lch }): "ink1" | "primaryText" =>
+  p.primaryText.c < FAINT_HUE ? "ink1" : "primaryText";
 
 /**
  * A yellow's hue at a darker lightness: it turns toward amber (70°) the
@@ -660,7 +663,6 @@ export function createBrand(input: BrandInput): Brand {
   // colour hue 0 (pink), so without a hue of their own its neutrals take at
   // most the seed's own chroma.
   const achromatic = seed.c < ACHROMATIC;
-  const chosenInk = seed.c < FAINT_HUE ? "au-ink-1" : "au-primary-text";
   const neutralHue = input.neutral?.hue ?? seed.h;
   const neutralChroma = Math.min(
     0.04,
@@ -924,6 +926,8 @@ export function createBrand(input: BrandInput): Brand {
     const D = palette.dark;
     const edgeL = L.ink1;
     const white: Lch = { l: 1, c: 0, h: 0 };
+    const chosenRole = (p: Palette) =>
+      chosenInk(p) === "ink1" ? "var(--au-ink-1)" : "var(--au-primary-text)";
     const pair = (pick: (p: Palette) => Lch): BrandValue =>
       ld(hex(pick(L)), hex(pick(D)));
     const gradient = (
@@ -1042,7 +1046,7 @@ export function createBrand(input: BrandInput): Brand {
       // fill itself, it is a shade deeper, and mid-tone seeds left the chosen
       // label just under 4.5:1 on it.
       "au-selected-tint-source": { light: "var(--au-primary-tint-source)" },
-      "au-selected-text": { light: `var(--${chosenInk})` },
+      "au-selected-text": ld(chosenRole(L), chosenRole(D)),
       "au-focus-ring": { light: "var(--au-primary-text)" },
       "au-selection": pair((p) => p.selection),
       "au-gradient-brand": {
@@ -1137,7 +1141,6 @@ export function createBrand(input: BrandInput): Brand {
     "au-neutral-on-tint": "ink2",
     "au-primary-text": "primaryText",
     "au-primary-on-tint": "primaryText",
-    "au-selected-text": chosenInk === "au-ink-1" ? "ink1" : "primaryText",
     "au-focus-ring": "primaryText",
     "au-selection": "selection",
     "au-open-mark": "openMark",
@@ -1180,7 +1183,8 @@ export function createBrand(input: BrandInput): Brand {
     const tintMoved = new Set<Mode>();
     for (const f of failing) {
       const p = palette[f.mode];
-      const movable = MOVABLE[f.fg];
+      const movable =
+        f.fg === "au-selected-text" ? chosenInk(p) : MOVABLE[f.fg];
       const edge = EDGE[f.fg];
       const tintRoom =
         f.mode === "light"

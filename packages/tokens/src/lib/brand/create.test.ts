@@ -495,7 +495,7 @@ describe("the chosen tint", () => {
 
   // A grey ink at 4.5:1 is legible and still paler than the labels that are
   // not chosen, which stand in ink-2: the chosen one looked switched off.
-  it.each(["#737373", "#111111", "#ffffff", "#64748b", "#78716c"])(
+  it.each(["#737373", "#111111", "#ffffff", "#64748b", "#78716c", "#a3b18a"])(
     "%s, hardly a hue: the chosen label is no paler than the ones beside it",
     (primary) => {
       const { contrast, values } = createBrand({ id: "chosen", primary });
@@ -511,10 +511,14 @@ describe("the chosen tint", () => {
     },
   );
 
-  it("a colour that shows keeps the brand's ink on the chosen label", () => {
-    const { values } = createBrand({ id: "chosen", primary: "#0f7a4d" });
-    expect(values["au-selected-text"]).toEqual({
+  it("an ink with a hue stays on the chosen label, in the mode that has it", () => {
+    const chosen = (primary: string) =>
+      createBrand({ id: "chosen", primary }).values["au-selected-text"];
+    expect(chosen("#0f7a4d")).toEqual({ light: "var(--au-primary-text)" });
+    // A pale pink: a vivid ink in Light, nearly white in Dark.
+    expect(chosen("#fde2e4")).toEqual({
       light: "var(--au-primary-text)",
+      dark: "var(--au-ink-1)",
     });
   });
 });
