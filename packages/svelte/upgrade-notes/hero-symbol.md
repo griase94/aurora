@@ -4,6 +4,7 @@
   before the figure, on its line and in its size. It stood behind the figure in every locale, so one screen showed both
   "1,250.00 €" and "€1,250.00". In German nothing changes.
   - `MoneyField currencyPlace="edge"` keeps the symbol at the trailing edge.
+- `AmountField` takes `readonly`, as `MoneyField` and `DateField` do: a locked entry shows its amount like its date.
 - Check: an entry form in English.
 
 ```json aurora-entry

@@ -95,6 +95,8 @@
 		max?: number;
 		required?: boolean;
 		disabled?: boolean;
+		/** A value to read and copy, not to change; it is still submitted. */
+		readonly?: boolean;
 		id?: string;
 		placeholder?: string;
 		'aria-invalid'?: boolean;
@@ -165,6 +167,7 @@
 		max = HERO_AMOUNT_MAX_CENTS,
 		required = false,
 		disabled = false,
+		readonly = false,
 		id,
 		placeholder,
 		'aria-invalid': ariaInvalid,
@@ -209,6 +212,7 @@
 		{max}
 		{required}
 		{disabled}
+		{readonly}
 		{placeholder}
 		invalid={ariaInvalid === true}
 		describedBy={ariaDescribedBy}

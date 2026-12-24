@@ -294,6 +294,21 @@
 					<AmountField id="{ctx.id}-big" name="betrag" value="1.234.567,89" direction="out" sign="minus" aria-describedby={describedBy} />
 				{/snippet}
 			</FieldGroup>
+			<FieldGroup label="Gebucht" for="{ctx.id}-locked">
+				{#snippet children({ describedBy })}
+					<AmountField id="{ctx.id}-locked" name="gebucht" value="42,80" direction="out" sign="minus" readonly aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Gebucht am" for="{ctx.id}-locked-date">
+				{#snippet children({ describedBy })}
+					<DateField id="{ctx.id}-locked-date" size="hero" name="datum" value="2026-07-26" readonly aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Gebühr" for="{ctx.id}-locked-field">
+				{#snippet children({ describedBy })}
+					<AmountField id="{ctx.id}-locked-field" name="gebuehr" size="field" value="1,20" readonly aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
 		</div>
 	{/snippet}
 </Story>
