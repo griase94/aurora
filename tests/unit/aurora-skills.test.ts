@@ -470,7 +470,7 @@ describe("check-screen", () => {
 
   it("asks about a dialog with typed input that can still be dragged closed", () => {
     const dialog =
-      "<Dialog.Root>\n<Dialog.Content>\n<textarea></textarea>\n</Dialog.Content>\n</Dialog.Root>";
+      "<Dialog.Root>\n<Dialog.Content>\n<Textarea />\n</Dialog.Content>\n</Dialog.Root>";
     expect(check(dialog)).toEqual([
       expect.objectContaining({ line: 2, level: "review", id: "dialog-drag" }),
     ]);
@@ -517,7 +517,7 @@ describe("check-screen", () => {
     // every field a person types into counts, the number fields too
     for (const field of ["NumberField", "AmountField"])
       expect(
-        ids(dialog.replace("<textarea></textarea>", `<${field} />`)),
+        ids(dialog.replace("<Textarea />", `<${field} />`)),
         field,
       ).toEqual(["review dialog-drag"]);
   });
