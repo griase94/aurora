@@ -203,6 +203,19 @@
 	{#snippet template()}<div class="sm:p-4">{@render besideContent()}</div>{/snippet}
 </Story>
 
+{#snippet visitNav()}
+	<ul class="flex flex-col gap-1 text-sm text-(--au-ink-2)">
+		{#each ["Steps", "Parts", "Photos"] as part (part)}<li class="rounded-control px-3 py-2">{part}</li>{/each}
+	</ul>
+{/snippet}
+
+{#snippet visitAside()}
+	<div data-testid="shell-aside" class="rounded-surface bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">
+		<p class="font-semibold text-(--au-ink-1)">Customer</p>
+		<p class="mt-1">Imani Rookwood, ground floor</p>
+	</div>
+{/snippet}
+
 <!-- A whole page in the shell: the shell says where its navigation ends, and the bar starts there. -->
 <Story
 	name="App shell"
@@ -218,14 +231,16 @@
 		anchor: { control: "inline-radio", options: ["centred", "anchored"] },
 		gutter: { control: "inline-radio", options: ["page", "fixed"] },
 		ends: { control: "inline-radio", options: ["column", "window"] },
+		beside: { control: "inline-radio", options: ["none", "aside", "nav", "both"], description: "What stands beside the content: a side pane, a local navigation." },
+		status: { control: "boolean", description: "A line at the start of the bar." },
 	} as never}
-	args={{ desktop: "inset", staticFrom: "md", navigation: "auto", sidebarFrom: "xl", collapsed: false, page: "list", anchor: "centred", gutter: "page", ends: "column" } as never}
+	args={{ desktop: "inset", staticFrom: "md", navigation: "auto", sidebarFrom: "xl", collapsed: false, page: "list", anchor: "centred", gutter: "page", ends: "column", beside: "none", status: false } as never}
 >
 	{#snippet template(args)}
 		{@const a = args as Record<string, unknown>}
 		<AuroraRoot brand={FIELD_BRAND} locale="en" currency="EUR">
 			<AppShell items={a.navigation === "top" ? TOP_NAV : FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={fieldUrl("/jobs/open")} navigation={a.navigation as never} sidebarFrom={a.sidebarFrom as string} sidebarCollapsed={a.collapsed as boolean} pageAnchor={a.anchor as never}>
-				<PageShell width={a.page as never}>
+				<PageShell width={a.page as never} nav={a.beside === "nav" || a.beside === "both" ? visitNav : undefined} aside={a.beside === "aside" || a.beside === "both" ? visitAside : undefined}>
 					<h1 class="text-xl font-semibold text-(--au-ink-1)">Boiler service, unit 4</h1>
 					<div data-testid="shell-content" class="mt-4 flex flex-col gap-3">
 						{#each Array.from({ length: 14 }, (_, i) => i + 1) as n (n)}
@@ -236,7 +251,8 @@
 					</div>
 					<!-- A URL's args take no "@": the container widths are named without it here. -->
 					<StickyActionBar desktop={a.desktop as never} staticFrom={a.desktop !== "static" ? undefined : a.staticFrom === "md" ? "md" : (`@${a.staticFrom}` as never)} reserve class={[a.gutter === "fixed" && "[--au-page-pad:1rem]", a.ends === "window" && "[--au-page-room-start:0px] [--au-page-room-end:0px]"].filter(Boolean).join(" ")}>
-						<div class="flex flex-wrap justify-end gap-3">
+						<div class="flex flex-wrap items-center justify-end gap-3">
+							{#if a.status}<p class="me-auto text-sm text-(--au-ink-2) max-md:w-full">14 of 14 steps done</p>{/if}
 							<Button variant="outline" class="max-md:grow">Reschedule</Button>
 							<Button class="max-md:grow">Complete visit</Button>
 						</div>

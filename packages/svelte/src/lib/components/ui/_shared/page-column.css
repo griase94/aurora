@@ -20,7 +20,9 @@
    Published on the column, for a part inside it that spans the window
    (StickyActionBar):
      --au-page-room-start, --au-page-room-end: the free room beside the column,
-       from the page frame's edge; after it a scrollbar of the shell's main too
+       from the page frame's edge; after it a scrollbar of the shell's main too.
+       In the page's content they reach to the content: a navigation or a side
+       pane beside it counts as room
    A custom width arrives inline as --au-page-width-custom. */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
@@ -106,8 +108,10 @@
   /* ── PageShell's column ── */
   [data-page-shell] > [data-slot="page-shell-column"] {
     /* The margins below as lengths: 100cqi is the page frame's width. */
-    --au-page-room-start: min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2));
-    --au-page-room-end: calc(max(0px, 100cqi - var(--au-page-max)) - min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2)) + var(--_main-sb, 0px));
+    --_room-start: min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2));
+    --_room-end: calc(max(0px, 100cqi - var(--au-page-max)) - min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2)) + var(--_main-sb, 0px));
+    --au-page-room-start: var(--_room-start);
+    --au-page-room-end: var(--_room-end);
     box-sizing: border-box;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -123,6 +127,14 @@
 
   [data-slot="page-shell-column"] > * {
     min-inline-size: 0;
+  }
+
+  /* In the content the room goes on over a navigation or a side pane that is a
+     column beside it: an act ends under what it acts on, not under the pane.
+     Both tracks are 0rem while they are stacked. */
+  [data-page-shell] > [data-slot="page-shell-column"] > [data-slot="page-shell-content"] {
+    --au-page-room-start: calc(var(--_room-start) + var(--_page-nav));
+    --au-page-room-end: calc(var(--_room-end) + var(--_page-aside));
   }
 
   /* Below 56rem the local navigation is a disclosure above the content. */

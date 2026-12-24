@@ -3,13 +3,15 @@
 - Inside a `PageShell` that is narrower than its window, the last action ends where the page's content ends.
   Before, it stood at the window's edge: far from a form of 40rem on a desktop, and further on a wide screen.
   The bar itself still spans the window, and on a page that fills its window nothing changes.
-- A `PageShell` publishes the free room beside its column as `--au-page-room-start` and `--au-page-room-end`,
+- On a page with a side pane or a local navigation the actions keep to the content between them: a form's
+  button ends under the form, not under the pane.
+- A `PageShell` publishes the free room beside its content as `--au-page-room-start` and `--au-page-room-end`,
   for a part of your own that spans the window.
 - Find: `grep -rn -A6 "<StickyActionBar" src`. Look for a wrapper inside a bar that holds its content to the page
   (`max-w-*`, `mx-auto`), and for a bar that does it on its own box (`max-w-*`, `mx-auto`, `ps-*`, `pe-*`, `px-*` in its `class`).
 - Do: take both out; the bar does it. A bar capped on its own box would add the free room to its cap, and the actions
   would have no space left. For another gutter set `--au-page-pad` on the bar.
-- Check: a form page and a list page with a pinned bar at 1280, 1920 and 3440 px.
+- Check: a form page, a list page and a page with a side pane, each with a pinned bar, at 1280, 1920 and 3440 px.
 
 ```json aurora-entry
 {
@@ -28,7 +30,7 @@
     {
       "components": ["page-shell", "_shared"],
       "look": "same",
-      "why": "It publishes the free room beside its column as two lengths; nothing in it reads them."
+      "why": "It publishes the free room beside its content as two lengths; nothing in it reads them."
     }
   ]
 }

@@ -258,6 +258,29 @@ test.describe("in an app shell", () => {
       expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
     });
 
+  // A pane or a navigation beside the content: the actions keep to the content.
+  for (const [width, args, dir] of [
+    [1440, "page:form;beside:aside"],
+    [1440, "page:list;beside:both"],
+    [1920, "page:form;beside:both;anchor:anchored"],
+    [3440, "page:list;beside:both", "rtl"],
+    [820, "page:form;beside:both"],
+    [390, "page:form;beside:both"],
+  ] as const)
+    test(`${width}, ${args}${dir ? `, ${dir}` : ""}: the actions keep to the content beside a pane`, async ({
+      page,
+    }) => {
+      const s = await inShell(page, width, `desktop:inset;${args}`, dir);
+      expect(s.bar.end).toBeCloseTo(s.window.width, 0);
+      expect(s.actionsFrom).toBeCloseTo(s.contentStart, 0);
+      expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
+      if (width >= 1440)
+        expect(
+          s.window.width - s.contentEnd,
+          "the pane stands beside the content",
+        ).toBeGreaterThan(300);
+    });
+
   test("the bar follows a window that is drawn narrower and a sidebar that folds", async ({
     page,
   }) => {
