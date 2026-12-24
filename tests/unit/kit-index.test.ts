@@ -37,6 +37,11 @@ import {
   stripRefs,
   whenToUse,
 } from "../../apps/docs/scripts/kit-index";
+import {
+  LOOK_AXES,
+  TOKENS,
+  type LookAxis,
+} from "../../packages/tokens/src/lib/tokens/index";
 import { packagedIndex } from "../../scripts/aurora-pack.mjs";
 import { waitForKitGen } from "./helpers/ensure-kit-gen";
 import { itApp } from "./helpers/scan-roots";
@@ -172,6 +177,33 @@ describe("kit index", () => {
     expect(index.tokens.find((t) => t.name === "--primary")?.layer).toBe(
       "brand",
     );
+  });
+
+  it("carries every look axis with all its knobs, in kit.json and llms.txt", () => {
+    const axes = Object.entries(LOOK_AXES) as [string, LookAxis][];
+    const { lookAxes } = kitIndex(components);
+    const text = llmsTxt(components);
+    expect(Object.keys(lookAxes)).toEqual(axes.map(([name]) => name));
+    for (const [name, axis] of axes) {
+      const { knobs, ...facts } = lookAxes[name]!;
+      expect(facts, name).toEqual(axis);
+      const own = TOKENS.filter((t) => t.look?.axis === name);
+      expect(own.length, name).toBeGreaterThan(0);
+      expect(knobs, name).toEqual(
+        own.map((t) => ({
+          name: `--${t.name}`,
+          type: t.type,
+          description: t.description,
+          values: t.look!.presets,
+        })),
+      );
+      const line = text
+        .split("\n")
+        .find((l) => l.startsWith(`- [${axis.attribute}](`));
+      for (const value of [...axis.presets, "custom"])
+        expect(line, name).toContain(`\`${value}\``);
+      expect(line, name).toContain(`\`${axis.default}\` (default)`);
+    }
   });
 
   it("llms.txt names every component's readable page first, and a docs link only where the Handbuch serves one", () => {
@@ -660,7 +692,7 @@ describe("props read true to the type", () => {
     // "WHAT HAPPENS", "ACTUALLY". A legal citation keeps its § („§ 64 AO“);
     // an acronym keeps its capitals.
     const ACRONYMS = new Set(
-      "IBAN BIC URL CSS DOM RTL LTR ISO API ADR WCAG MIME HTTP DSGVO CTA ARIA KPI SVG PDF PNG JPEG HEIC JSON HTML CSV XML SEPA EPC EÜR GOBD UTF FAB OS UI QR AA AAA ASCII IDN BBAN OCR BCP PLZ".split(
+      "IBAN BIC URL CSS DOM RTL LTR ISO API ADR WCAG MIME HTTP DSGVO GDPR CTA ARIA KPI SVG PDF PNG JPEG HEIC JSON HTML CSV XML SEPA EPC EÜR GOBD UTF FAB OS UI QR AA AAA ASCII IDN BBAN OCR BCP PLZ".split(
         " ",
       ),
     );

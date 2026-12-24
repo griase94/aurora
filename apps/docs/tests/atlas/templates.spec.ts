@@ -404,23 +404,29 @@ test("the receipt can be read on the page, beside the facts where there is room"
     return {
       receipt: (await receipt.boundingBox())!,
       facts: (await facts.boundingBox())!,
+      // The page scrolls inside the frame, which ends before the window does.
+      page: (await page.locator('[data-slot="app-shell-main"]').boundingBox())!,
     };
   };
   const wide = await place(1440);
   expect(wide.receipt.x).toBeGreaterThan(wide.facts.x + wide.facts.width);
   // On the first screen, down to its last line.
-  expect(wide.receipt.y + wide.receipt.height).toBeLessThan(844);
+  expect(wide.receipt.y + wide.receipt.height).toBeLessThan(
+    wide.page.y + wide.page.height,
+  );
   const phone = await place(390);
   expect(phone.receipt.y).toBeGreaterThan(phone.facts.y + phone.facts.height);
   // Whole: neither cut nor squeezed out of its shape.
   for (const { receipt } of [wide, phone])
     expect(receipt.height / receipt.width).toBeCloseTo(372 / 360, 1);
-  // In one column of a desk's width the picture is held to 24rem, so its total, three quarters down,
+  // In one column of a desk's width the picture is held to 22rem, so its total, three quarters down,
   // is read without scrolling.
   const desk = await place(1280);
   expect(desk.receipt.y).toBeGreaterThan(desk.facts.y + desk.facts.height);
-  expect(desk.receipt.height).toBeLessThanOrEqual(384);
-  expect(desk.receipt.y + desk.receipt.height * 0.8).toBeLessThan(844);
+  expect(desk.receipt.height).toBeLessThanOrEqual(352);
+  expect(desk.receipt.y + desk.receipt.height * 0.76).toBeLessThan(
+    desk.page.y + desk.page.height,
+  );
 });
 
 test("a refused return says so inside its dialog and keeps the note", async ({
