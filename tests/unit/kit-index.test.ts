@@ -713,7 +713,7 @@ describe("props read true to the type", () => {
     // "WHAT HAPPENS", "ACTUALLY". A legal citation keeps its § („§ 64 AO“);
     // an acronym keeps its capitals.
     const ACRONYMS = new Set(
-      "IBAN BIC URL CSS DOM RTL LTR ISO API ADR WCAG MIME HTTP DSGVO CTA ARIA KPI SVG PDF PNG JPEG HEIC JSON HTML CSV XML SEPA EPC EÜR GOBD UTF FAB OS UI QR AA AAA ASCII IDN BBAN OCR BCP PLZ".split(
+      "IBAN BIC URL CSS DOM RTL LTR ISO API ADR WCAG MIME HTTP DSGVO GDPR CTA ARIA KPI SVG PDF PNG JPEG HEIC JSON HTML CSV XML SEPA EPC EÜR GOBD UTF FAB OS UI QR AA AAA ASCII IDN BBAN OCR BCP PLZ".split(
         " ",
       ),
     );
