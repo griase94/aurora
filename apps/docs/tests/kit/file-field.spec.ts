@@ -770,6 +770,22 @@ for (const deviceScaleFactor of [1, 2])
     });
   });
 
+test("in High Contrast a drop zone keeps its dashed edge", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await open(page, "variants");
+  const [edge, ground] = await page
+    .locator(`${fieldOf("-dropzone-e")} [data-slot="file-field-frame"]`)
+    .evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [
+        `${style.borderTopStyle} ${style.borderTopColor}`,
+        getComputedStyle(document.body).backgroundColor,
+      ];
+    });
+  expect(edge).toContain("dashed");
+  expect(edge).not.toContain(ground!);
+});
+
 test("a button in the head keeps its size when a file is there", async ({
   page,
 }) => {
