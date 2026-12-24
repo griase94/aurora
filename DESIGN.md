@@ -257,7 +257,7 @@ Lines are few. Space separates siblings and groups; a hairline separates rows of
 
 ## Components
 
-The parts below show the grammar. Every component's page in the Handbook has its own rules, states and measures, and [the charter](packages/svelte/CHARTER.md) has the API.
+The parts below show the grammar. Each component has its own rules, states and measures (its page in the Handbook; in an app `pnpm exec aurora-skills component <Name>`), and [the charter](packages/svelte/CHARTER.md) has the API.
 
 ### Buttons
 
@@ -311,7 +311,7 @@ More: [States](apps/docs/src/lib/kit/foundations/States.mdx), [Motion](apps/docs
 - **Do** separate siblings with space and rows of data with a hairline.
 - **Do** keep a waiting form's button pressable and say what is missing.
 - **Do** give every touch target at least 44px, even where the visible part is smaller.
-- **Do** say on the component's page, with the reason, when a rule here does not fit it.
+- **Do** say so, with the reason, where a rule here does not fit: on the component's page in Aurora, in the app's own design document in an app.
 
 ### Don't:
 

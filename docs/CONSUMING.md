@@ -151,7 +151,8 @@ Playwright in the app and a list of pages, `.aurora/surfaces.mjs`; `--help` expl
 The package carries Aurora's own design document, `node_modules/@aurora/svelte/DESIGN.md`. An
 app's `DESIGN.md` needs only what is the app's: its brand, the meaning of its own colours, the
 settings it chose, its own components and pages. For the rest it points at that file, which
-always describes the installed version.
+always describes the installed version. A section or generated block that goes for that reason
+also goes from `design/design-context.json` (next paragraph).
 
 An app that keeps a design document (`DESIGN.md`) with values from the library lets
 `aurora-context` hold it true: `write` fills the blocks between `generated:start` and

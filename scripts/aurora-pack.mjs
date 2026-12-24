@@ -367,23 +367,24 @@ export const packagedIndex = (text) =>
  * The design document as the package carries it, so an app's own document can
  * point at the version it has installed instead of describing Aurora again. A
  * link to a file beside it in the package stays one; any other file of the
- * repository is read there.
+ * repository is read there, as that version had it. It reads the inline links
+ * the document is written with; the unit test refuses any other kind. A change
+ * to the document alone cuts no release: it comes with the next one.
  * @param {string} text DESIGN.md of the repository's root
- * @param {string} repository `https://github.com/<owner>/<repo>`
+ * @param {string} tree `https://github.com/<owner>/<repo>/blob/<ref>`
  * @param {readonly string[]} beside the files at the package's root
  */
-export const packagedDesign = (text, repository, beside) =>
+export const packagedDesign = (text, tree, beside) =>
   text.replace(/\]\((?![a-z]+:|#)([^)\s]+)\)/g, (_, path) => {
     const own = path.replace(/^packages\/svelte\//, "");
     return own !== path && beside.includes(own.replace(/#.*$/, ""))
       ? `](${own})`
-      : `](${repository}/blob/main/${path})`;
+      : `](${tree}/${path})`;
   });
 
 /**
  * The agent index a tarball carries (kit.json, llms.txt, catalog.json, and the
- * design document). Always
- * generated fresh in the public mode (KIT_PUBLIC=1: no maintainer rows, no private
+ * design document). Always generated fresh in the public mode (KIT_PUBLIC=1: no maintainer rows, no private
  * prose) into a scratch folder, never read from a development run's output,
  * so a tarball cut before the split carries nothing the public build drops.
  * @param {string} scratch
@@ -405,11 +406,13 @@ function agentIndex(scratch) {
   const svelte = JSON.parse(
     readFileSync(join(REPO, "packages/svelte/package.json"), "utf8"),
   );
+  const repository = svelte.repository.url.replace(/^git\+|\.git$/g, "");
+  const ref = svelte.version === "0.0.0" ? "main" : `v${svelte.version}`;
   writeFileSync(
     join(dir, "DESIGN.md"),
     packagedDesign(
       readFileSync(join(REPO, "DESIGN.md"), "utf8"),
-      svelte.repository.url.replace(/^git\+|\.git$/g, ""),
+      `${repository}/blob/${ref}`,
       svelte.files,
     ),
   );
