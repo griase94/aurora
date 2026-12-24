@@ -15,6 +15,7 @@
 </script>
 
 <script lang="ts">
+	import { onFormReset } from '../_shared/form-reset.js';
 	import { OPTION_CLASS } from './option-class.js';
 
 	/**
@@ -74,13 +75,33 @@
 		onselect?: (value: string) => void;
 	} = $props();
 
+	const initial = value;
+	let root = $state<HTMLFieldSetElement | null>(null);
+
 	function pick(next: string): void {
 		value = next;
 		onselect?.(next);
 	}
+
+	$effect(() => {
+		const owner = root?.form;
+		if (!owner) return;
+		// The browser has cleared every radio by then, and a caller that wrote
+		// `value` in its own reset listener keeps it. A branch may hold radios
+		// of another group: only this one's are set.
+		return onFormReset(
+			owner,
+			() => value,
+			(before) => {
+				if (value === before) value = initial;
+				for (const r of root?.querySelectorAll('input') ?? [])
+					if (r.type === 'radio' && r.name === name) r.checked = r.value === value;
+			}
+		);
+	});
 </script>
 
-<fieldset data-testid={testid}>
+<fieldset bind:this={root} data-testid={testid}>
 	<legend class={legendClass ?? 'mb-2 text-meta font-bold text-ink-700'}
 		>{#if typeof legend === 'string'}{legend}{:else}{@render legend()}{/if}</legend
 	>

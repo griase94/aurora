@@ -6,7 +6,8 @@
  * checked at a time), because that substrate is what buys arrow-key navigation
  * and the single tab stop for free.
  */
-import { render, cleanup, screen } from "@testing-library/svelte";
+import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
+import { flushSync } from "svelte";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import OptionGrid from "./OptionGrid.svelte";
 
@@ -108,6 +109,45 @@ describe("OptionGrid", () => {
     expect(dot.className).not.toContain("group-has-");
     expect(dot.parentElement!.className).toContain("peer-checked:[--option-dot:1]");
     expect(dot.className).toContain("forced-colors:bg-[Highlight]");
+  });
+});
+
+describe("OptionGrid in a form that is reset", () => {
+  const radio = (value: string) => screen.getByTestId(`option-grid-${value}`).querySelector<HTMLInputElement>("input")!;
+  const inForm = (props: { value?: string; onselect?: (value: string) => void }) => {
+    const form = document.body.appendChild(document.createElement("form"));
+    render(OptionGrid, { props: { options, legend: "Grund", ...props }, target: form });
+    return form;
+  };
+  /** The control writes in a timer, after the browser's own reset. */
+  const reset = async (form: HTMLFormElement) => {
+    form.reset();
+    await new Promise((r) => setTimeout(r));
+    flushSync();
+  };
+
+  it("goes back to the value it had at mount, and does not call it a pick", async () => {
+    const onselect = vi.fn();
+    const form = inForm({ value: "a", onselect });
+    await reset(form);
+    expect(radio("a").checked).toBe(true);
+    await fireEvent.click(radio("b"));
+    await reset(form);
+    expect(radio("a").checked).toBe(true);
+    expect(radio("b").checked).toBe(false);
+    expect(screen.getByTestId("option-grid-a").dataset["selected"]).toBe("");
+    expect(screen.getByTestId("option-grid-b").dataset["selected"]).toBe(undefined);
+    expect(onselect.mock.calls).toEqual([["b"]]);
+    form.remove();
+  });
+
+  it("without a first value it goes back to no answer", async () => {
+    const form = inForm({});
+    await fireEvent.click(radio("b"));
+    await reset(form);
+    expect(form.querySelector("input:checked")).toBeNull();
+    expect(form.querySelector("[data-selected]")).toBeNull();
+    form.remove();
   });
 });
 

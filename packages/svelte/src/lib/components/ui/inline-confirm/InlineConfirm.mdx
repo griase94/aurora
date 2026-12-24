@@ -91,6 +91,10 @@ That line is what makes the component usable inside a dialog at all: without
 it, Esc would disarm the button **and** close the dialog, and the user would
 lose the surface they were on.
 
+**Takes** focus when a click arms it. Safari does not focus a clicked button,
+and without focus neither moving on nor Esc would disarm it. This focus does not
+hold the `armedTimeout` window; keyboard focus does.
+
 **Hit area.** The drawn button is 36 px (`min-h-9`) so it fits a dense row;
 `hit-area` grows the target to 44 px each way under a coarse pointer, the kit's
 touch floor (`apps/docs/tests/kit/target-size.spec.ts`).

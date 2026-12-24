@@ -94,7 +94,8 @@ once, from `aria-disabled`.
 
 `mode="removable"` is the absorbed MultiselectChip: one „Label · Wert ×“ chip
 per active filter. Delete or Backspace on a chip's × removes it, and focus moves
-to the chip that takes its place, never to the page. „Alle zurücksetzen“ shows
+to the chip that takes its place, never to the page. A held key removes one chip,
+not the row. „Alle zurücksetzen“ shows
 from two chips on (with one, its own × already clears everything) and needs an
 `onReset`. Focus waits until the row has really shrunk, so a parent that
 removes later (a `goto`) still hands it on. Once the last chip is gone, focus

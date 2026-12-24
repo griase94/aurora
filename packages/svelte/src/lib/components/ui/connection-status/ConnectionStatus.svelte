@@ -84,6 +84,7 @@
 	 */
 	import * as Popover from "../popover/index.js";
 	import { announce } from "../../../a11y/announce.js";
+	import { returnFocus } from "../overlay/focus.js";
 	import { connection } from "./connection.js";
 	import { cn } from "../../../utils.js";
 	import WifiOff from "@lucide/svelte/icons/wifi-off";
@@ -123,6 +124,18 @@
 	let turned = $state(false);
 	let firstRun = true;
 
+	let root = $state<HTMLElement | null>(null);
+	let details = $state<HTMLElement | null>(null);
+
+	/**
+	 * The pill and its details are about to go: focus on them goes to the page's
+	 * fallback, as after an overlay whose trigger is gone, never to `body`.
+	 */
+	function handFocusOn() {
+		const active = document.activeElement;
+		if (active && (root?.contains(active) || details?.contains(active))) returnFocus(null, { preventScroll: true });
+	}
+
 	$effect(() => {
 		const offline = !isOnline;
 		const current = untrack(() => shown);
@@ -148,7 +161,10 @@
 			}, OFFLINE_SETTLE_MS);
 			return () => clearTimeout(t);
 		}
-		if (current === "offline") shown = "back";
+		if (current === "offline") {
+			untrack(handFocusOn);
+			shown = "back";
+		}
 	});
 
 	/** The all-clear is fading out. */
@@ -176,15 +192,15 @@
 	});
 </script>
 
-<span class={cn("inline-flex items-center", className)} data-slot="connection-status" data-state={shown}>
+<span bind:this={root} class={cn("inline-flex items-center", className)} data-slot="connection-status" data-state={shown}>
 	{#if shown === "offline"}
 		<Popover.Root bind:open>
-			<Popover.Trigger class={connectionPill({ state: "offline", turned })} aria-label="{label}, Details">
+			<Popover.Trigger class={connectionPill({ state: "offline", turned })} aria-label={t.offlineDetails(label)}>
 				<WifiOff aria-hidden="true" />
 				{label}
 			</Popover.Trigger>
 			<!-- Two lines about the pill: they stay at it, and need no code that a dead connection cannot fetch. -->
-			<Popover.Content presentation="anchored" aria-label={label} class="w-(--conn-popover-width,18rem) text-body leading-relaxed text-ink-700 text-pretty" sideOffset={8} collisionPadding={12}>
+			<Popover.Content bind:ref={details} presentation="anchored" aria-label={label} class="w-(--conn-popover-width,18rem) text-body leading-relaxed text-ink-700 text-pretty" sideOffset={8} collisionPadding={12}>
 				{message}
 			</Popover.Content>
 		</Popover.Root>

@@ -48,6 +48,18 @@ describe("ui/multiselect-chip", () => {
     expect(onRemove).toHaveBeenCalledOnce();
   });
 
+  it("a held Backspace or Delete removes once: its repeats do nothing", async () => {
+    const onRemove = vi.fn();
+    render(MultiselectChip, { props: { label: "Status", value: "Genehmigt", onRemove } });
+    const removeButton = screen.getByRole("button", { name: /entfernen/i });
+    for (const key of ["Backspace", "Delete"]) {
+      await fireEvent.keyDown(removeButton, { key });
+      await fireEvent.keyDown(removeButton, { key, repeat: true });
+      await fireEvent.keyDown(removeButton, { key, repeat: true });
+    }
+    expect(onRemove).toHaveBeenCalledTimes(2);
+  });
+
   it("has an accessible aria-label on the remove button", () => {
     render(MultiselectChip, {
       props: { label: "Status", value: "Genehmigt", onRemove: vi.fn() },

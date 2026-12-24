@@ -124,7 +124,7 @@
 		<StatesRow
 			states={["ruhe", "hover", "fokus"]}
 			rule="The × is a 24px button (the WCAG 2.5.8 floor on a fine pointer); `hit-area` grows its touch to 44px under a coarse pointer without growing the 30px chip."
-			ruleSource="FilterChipRemovable.svelte:86"
+			ruleSource="FilterChipRemovable.svelte:87"
 		>
 			{#snippet specimen()}
 				<MultiselectChip label="Sphäre" value="Zweckbetrieb" onRemove={() => {}} />

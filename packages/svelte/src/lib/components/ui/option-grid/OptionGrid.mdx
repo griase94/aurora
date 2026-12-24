@@ -111,6 +111,9 @@ The `onselect` callback fires **only** on a real user pick, never on a
 programmatic change of `value`. That is the separation that keeps a form reset
 from looking like input.
 
+A form reset brings back the `value` the grid had at mount, as it does for a
+RadioGroup and a Switch. A `value` you write in your own `onreset` stays.
+
 <KitKeymap />
 
 <KitKnownGaps />

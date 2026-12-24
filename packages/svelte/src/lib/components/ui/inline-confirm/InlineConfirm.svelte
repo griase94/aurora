@@ -167,12 +167,24 @@
 		if (e.detail > 1 || (touched && sinceLast < DOUBLE_TAP_MS)) return;
 		if (!armed) {
 			flipped = shouldFlip();
+			takeFocus();
 			armed = true;
 			announce(consequence ? `${armedLabel} ${consequence}` : armedLabel, { from: buttonEl });
 			return;
 		}
 		armed = false;
 		onConfirm();
+	}
+
+	/**
+	 * Safari does not focus a button on click, and blur and Escape reach only
+	 * the focused one. A key press has focus already, so focus taken here never
+	 * came from the keyboard and does not hold the window.
+	 */
+	function takeFocus() {
+		if (!buttonEl || document.activeElement === buttonEl) return;
+		buttonEl.focus({ preventScroll: true });
+		keyboardFocus = false;
 	}
 
 	function disarm() {

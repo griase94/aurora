@@ -28,7 +28,7 @@ The interesting line is invisible. The × gets its 44 px hit area from an
 `::after` overlay (`after:-inset-3`), **not** from the button box — a
 `min-h-11 min-w-11` button inside a `py-1` pill inflated every chip to 44 px tall
 with a 44 px blank tail, and that is exactly what made an active filter row look
-broken beside the toolbar (`FilterChipRemovable.svelte:52-55`).
+broken beside the toolbar (`FilterChipRemovable.svelte:53-56`).
 
 The overlay gives the thumb its area without taking the pill its shape.
 
@@ -84,7 +84,7 @@ label should not be optional — “Remove 2026” does not say removed from wha
 
 **Sets** a second keyboard gesture: Backspace and Delete remove the chip while
 the × has focus (A3-01). It is the gesture people know from tag inputs, and it
-costs nothing.
+costs nothing. A held key counts as one press.
 
 The × itself is an `<svg>` without a title and `aria-hidden` — the name sits on
 the button.

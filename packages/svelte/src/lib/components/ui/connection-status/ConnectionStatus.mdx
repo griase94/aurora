@@ -19,7 +19,8 @@ pill turns into „Wieder online“ for two seconds and leaves.
 
 ## 02 Anatomy
 
-One pill, which is also the popover's trigger. Its accessible name is „Offline, Details“.
+One pill, which is also the popover's trigger. Its accessible name is „Offline, Details“
+(the status family's `offlineDetails`).
 
 ## 03 When to use
 
@@ -55,7 +56,9 @@ One. The pill has two faces over time, offline and the brief „Wieder online“
 - **Flapping:** dropping again while „Wieder online“ is still showing turns the
   pill straight back to „Offline“, without leaving first.
 - **Reconnect:** `RECONNECT_MS` (2000ms) of „Wieder online“, then the pill fades
-  away over `--dur-fast`.
+  away over `--dur-fast`. „Wieder online“ is not a control: focus on the pill or
+  in its details goes to the page's `[data-focus-fallback]`, else to `main`, as
+  after an overlay whose trigger is gone.
 - **Announcements:** each change is spoken once through the shared polite
   region `$lib/a11y/announce` (one region for the whole document). The pill's
   accessible name is „Offline, Details“.

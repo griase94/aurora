@@ -41,7 +41,8 @@
 	function onKeyDown(e: KeyboardEvent) {
 		if (e.key === "Backspace" || e.key === "Delete") {
 			e.preventDefault();
-			onRemove();
+			// The row moves focus to the next chip: a held key would clear them all.
+			if (!e.repeat) onRemove();
 		}
 	}
 </script>
