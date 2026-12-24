@@ -119,6 +119,58 @@ const knob = <A extends LookAxisName>(
 const share = (strong: string, of: string) =>
   `color-mix(in srgb, var(--${strong}) var(--${of}), transparent)`;
 
+// The layers of a depth role. A role that reads a knob is one value for both
+// modes, so what differs by mode is a light-dark() inside it.
+/** A token's colour at an alpha. */
+const tone = (source: string, pct: number) =>
+  `color-mix(in srgb, var(--${source}) ${pct}%, transparent)`;
+const white = (pct: number) => tone("au-ref-white", pct);
+const black = (pct: number) => tone("au-ref-black", pct);
+const ink = (pct: number) => tone("au-ink-1", pct);
+/** A depth layer's colour per mode, at the share a depth knob holds. */
+const lift = (light: string, dark: string, of: string) =>
+  `color-mix(in srgb, light-dark(${light}, ${dark}) var(--${of}), transparent)`;
+
+/** The depth of a filled button other than the primary, in its own colour. */
+const filledDepth = (name: string, fill: string): TokenDef[] => {
+  const of = "au-depth-commit";
+  const lip = `inset 0 1px 0 ${lift(white(22), white(16), of)}`;
+  return [
+    core(
+      "Button",
+      `au-button-${name}-elev`,
+      [
+        lip,
+        `0 1px 2px ${lift(tone(fill, 30), black(50), of)}`,
+        `0 5px 14px -6px ${lift(tone(fill, 36), tone(fill, 42), of)}`,
+      ].join(", "),
+      `a filled ${name} button at rest, from depth raised on: the primary's grammar in its own colour`,
+      { tier: "comp", type: "shadow" },
+    ),
+    core(
+      "Button",
+      `au-button-${name}-elev-hover`,
+      [
+        lip,
+        `0 2px 4px ${lift(tone(fill, 34), black(55), of)}`,
+        `0 10px 22px -8px ${lift(tone(fill, 46), tone(fill, 56), of)}`,
+      ].join(", "),
+      `a filled ${name} button under a pointer, from depth raised on`,
+      { tier: "comp", type: "shadow" },
+    ),
+    core(
+      "Button",
+      `au-button-${name}-press`,
+      [
+        `0 1px 1px ${lift(tone(fill, 34), black(50), of)}`,
+        `inset 0 2px 5px -1px ${lift(black(24), black(45), of)}`,
+      ].join(", "),
+      `a filled ${name} button held down, from depth raised on`,
+      { tier: "comp", type: "shadow" },
+    ),
+  ];
+};
+
 /** The ink a state layer is drawn with: ink in Light, white in Dark. */
 const LAYER_INK = "light-dark(var(--au-ink-1), var(--au-ref-white))";
 
@@ -242,6 +294,27 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "dimension",
     { quiet: "1.5px", regular: "1.5px", strong: "2px" },
     "edges: the edge width of a checkbox or radio mark; its colour, --au-control-edge, is no share",
+  ),
+  knob(
+    "depth",
+    "au-depth-commit",
+    "percentage",
+    { flat: "0%", soft: "0%", raised: "100%", plastic: "100%" },
+    "depth: the share of its lift a filled commit other than the primary wears",
+  ),
+  knob(
+    "depth",
+    "au-depth-contact",
+    "percentage",
+    { flat: "0%", soft: "100%", raised: "100%", plastic: "100%" },
+    "depth: the share of the contact shadow under a neutral button",
+  ),
+  knob(
+    "depth",
+    "au-depth-key",
+    "percentage",
+    { flat: "0%", soft: "0%", raised: "0%", plastic: "100%" },
+    "depth: the share of the key (top light, face, underside) a neutral button wears",
   ),
   knob(
     "readonly",
@@ -562,6 +635,36 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     share("au-field-edge-strong", "au-edges-action"),
     "edge of a neutral outline button (the secondary Button, a toolbar button): as firm as the field beside it, with a knob of its own",
     { tier: "comp" },
+  ),
+  // The depth of the other buttons (data-aurora-depth). The primary is not on
+  // the axis: its light and depth are brand slots.
+  ...filledDepth("critical", "au-critical-fill"),
+  ...filledDepth("success", "au-success-fill"),
+  core(
+    "Button",
+    "au-button-secondary-elev",
+    [
+      `inset 0 1px 0 ${lift(white(90), white(10), "au-depth-key")}`,
+      `0 1px 2px ${lift(ink(7), black(45), "au-depth-contact")}`,
+      `0 1.5px 0 ${lift(ink(16), black(55), "au-depth-key")}`,
+      `0 3px 4px -1px ${lift(ink(10), black(50), "au-depth-key")}`,
+    ].join(", "),
+    "a neutral button at rest: a contact shadow, and under plastic a key",
+    { tier: "comp", type: "shadow" },
+  ),
+  core(
+    "Button",
+    "au-button-secondary-press",
+    `inset 0 1px 2px ${lift(ink(12), black(50), "au-depth-key")}`,
+    "a neutral key held down",
+    { tier: "comp", type: "shadow" },
+  ),
+  core(
+    "Button",
+    "au-button-secondary-face",
+    `linear-gradient(180deg, ${lift("transparent", white(5), "au-depth-key")}, ${lift(ink(4), "transparent", "au-depth-key")})`,
+    "the face of a neutral key: a hint of a curve",
+    { tier: "comp", type: "gradient" },
   ),
   core(
     "Button",
