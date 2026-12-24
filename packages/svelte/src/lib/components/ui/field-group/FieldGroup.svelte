@@ -356,6 +356,8 @@
 		get keptHintId() {
 			if (!keepsHint) return undefined;
 			if (keptBeside) return keptId;
+			// In a line one id covers the hint and what stands below it.
+			if (lineOwned()) return lineId;
 			return errorShown ? undefined : hintId;
 		},
 		get aside() {

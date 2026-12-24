@@ -101,8 +101,8 @@ describe("keepHint", () => {
   });
 
   it("a date field that says its own error goes on pointing at the hint that stayed", async () => {
-    const refuse = async (keepHint: boolean, groupError?: string) => {
-      const input = await show({ kind: "mask-date", keepHint, groupError });
+    const refuse = async (keepHint: boolean, groupError?: string, lineRows?: number) => {
+      const input = await show({ kind: "mask-date", keepHint, groupError, lineRows });
       await fireEvent.focus(input);
       await fireEvent.input(input, { target: { value: "99.99.2026" } });
       await fireEvent.blur(input);
@@ -118,6 +118,11 @@ describe("keepHint", () => {
     const text = await refuse(true, ERROR);
     expect(text).toContain(HINT);
     expect(text).not.toContain(ERROR);
+    cleanup();
+    // In a line with rows of its own both stay on screen, and both are read.
+    const inLine = await refuse(true, ERROR, 1);
+    expect(inLine).toContain(HINT);
+    expect(inLine).toContain(ERROR);
   });
 
   it("the town's error alone keeps the hints too, and each half reads them once", async () => {
@@ -174,6 +179,20 @@ describe("the line under a field", () => {
     expect(kept()).toBe(first);
     await view.rerender({ ...props, content: null });
     expect(kept()).toBe(first);
+  });
+
+  it("the hint comes back at once: no sentence still fades under it and pushes the form down", async () => {
+    const said = { key: "e", tone: "success", text: "Twelve euros", grow: true };
+    for (const props of [
+      { id: "l", forId: "f", hint: HINT, kept: HINT },
+      { id: "l", forId: "f", hint: HINT, movesHint: true },
+    ]) {
+      const view = render(FieldLine, { props: { ...props, content: said as never } });
+      await view.rerender({ ...props, content: null });
+      expect(view.container.querySelectorAll(".smart-line-cell")).toHaveLength(1);
+      expect(view.container.textContent!.trim()).toBe(HINT);
+      cleanup();
+    }
   });
 
   it("an answer that is no problem takes the hint's place", () => {

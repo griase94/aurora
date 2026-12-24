@@ -58,7 +58,7 @@
 		<MoneyField id="kh" {error} />
 	</FieldGroup>
 {:else if kind === 'mask-date'}
-	<FieldGroup label="Date" for="kh" {hint} {keepHint} error={groupError}>
+	<FieldGroup label="Date" for="kh" {hint} {keepHint} {lineRows} error={groupError}>
 		{#snippet children({ describedBy, invalid })}
 			<DateField id="kh" engine="mask" aria-describedby={describedBy} aria-invalid={invalid} />
 		{/snippet}

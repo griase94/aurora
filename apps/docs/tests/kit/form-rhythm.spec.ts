@@ -95,6 +95,7 @@ test("quick picks under a date keep a full gap to the next label", async ({
       .filter((top) => top > bottom);
     return Math.min(...below) - bottom;
   });
+  // 12 px, less what a row of text loses to whole device pixels (16.8 px a row).
   expect(gap).toBeGreaterThanOrEqual(11.5);
 });
 

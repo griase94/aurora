@@ -697,8 +697,9 @@
 	const problem = (c: FieldLineContent | null | undefined) =>
 		c?.tone === 'warn' || c?.tone === 'critical';
 	/** The hints stay beside a problem that may take a row: across the pair, above the sentences, so those keep their places. */
+	const keepsHints = $derived(!!(keepHint ?? aurora.keepHint));
 	const keptHint = $derived(
-		(keepHint ?? aurora.keepHint) && [plzVoice, cityLine].some((c) => problem(c) && c?.grow)
+		keepsHints && [plzVoice, cityLine].some((c) => problem(c) && c?.grow)
 			? bothHints
 			: undefined
 	);
@@ -997,6 +998,7 @@
 				hint={plzHint}
 				{hinted}
 				restFloor={!keptHint}
+				movesHint={keepsHints}
 				hold={plzHold}
 				reserve={!!(plzReserve || cityReserve)}
 			/>
@@ -1015,6 +1017,7 @@
 				hint={keptHint ? undefined : cityHint}
 				{hinted}
 				restFloor={!keptHint}
+				movesHint={keepsHints}
 				hold={cityHold}
 				reserve={!!(plzReserve || cityReserve) && !stacked}
 			/>
