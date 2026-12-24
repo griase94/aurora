@@ -234,6 +234,7 @@
 	import { tick, untrack } from 'svelte';
 	import { useAurora, useMessages } from './_shared/aurora-context.js';
 	import { cutTitle } from './_shared/cut-title.js';
+	import { untilKeyup } from './_shared/until-keyup.js';
 	import FilterChipToggle from './toggle-pill/FilterChipToggle.svelte';
 	import FilterChipRemovable from './multiselect-chip/FilterChipRemovable.svelte';
 	import { OVERFLOW_FADE } from './segmented-control/segment-class.js';
@@ -677,6 +678,10 @@
 	<button
 		type="button"
 		{onclick}
+		onkeydown={(e) => {
+			// Focus moves to a chip or the filter button while the key is down.
+			if (e.key === 'Enter' && !e.repeat) untilKeyup('Enter');
+		}}
 		data-slot="filter-chips-reset"
 		data-testid={`${testIdPrefix}-reset`}
 		class="hit-area inline-flex h-[34px] flex-none items-center rounded-full px-2 text-body font-medium text-ink-700 underline decoration-1 underline-offset-2 transition-colors duration-(--dur-fast) hover:text-ink-900 hover:decoration-2 focus-visible:focus-ring md:h-[30px] {extra}"

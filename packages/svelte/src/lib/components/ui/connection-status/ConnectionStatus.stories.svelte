@@ -91,6 +91,11 @@
 		<div class="w-48 max-w-full" lang="de">
 			<ConnectionStatus online={false} label="Keine Verbindung zum Vereinsserver" />
 		</div>
+		<!-- A long title gives way, the pill never does. -->
+		<div class="mt-4 flex w-80 max-w-full items-center gap-3" lang="de" data-testid="header">
+			<span class="truncate text-base font-semibold">Zuwendungsbestätigungen für das laufende Jahr</span>
+			<ConnectionStatus online={false} label="Offline" />
+		</div>
 	{/snippet}
 </Story>
 
