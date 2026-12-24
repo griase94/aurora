@@ -71,7 +71,7 @@
 		};
 	});
 
-	const IDS = ["spec-neutral", "spec-info", "spec-success", "spec-warn", "spec-critical", "spec-action"] as const;
+	const IDS = ["spec-neutral", "spec-info", "spec-success", "spec-warn", "spec-critical", "spec-action", "spec-line"] as const;
 	const KEEP = { duration: Number.POSITIVE_INFINITY };
 	const SHOW: (() => void)[] = [
 		() => toast("Draft saved", { ...KEEP, id: IDS[0], description: "Only you can see it until you publish." }),
@@ -89,6 +89,8 @@
 				description: toastFacts("EXP-0031", "48.60"),
 				action: { label: "Undo", onAction: () => {} },
 			}),
+		// One line: the title, the action and the close X share it.
+		() => toast.success("Lia Bruun removed", { id: IDS[6], action: { label: "Undo", onAction: () => {} } }),
 	];
 
 	const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
