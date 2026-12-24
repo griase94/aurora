@@ -67,6 +67,47 @@ export async function served(h, use) {
 export const tags = (html, names) =>
   html.match(new RegExp(`<(?:${names})\\b(?:[^>"]|"[^"]*")*>`, "g")) ?? [];
 
+/** What the element with this id says, its children's words included. @param {string} html @param {string} id */
+function says(html, id) {
+  const open =
+    id && tags(html, "[a-z][\\w-]*").find((t) => t.includes(` id="${id}"`));
+  if (!open) return "";
+  const name = /^<([\w-]+)/.exec(open)?.[1];
+  const from = html.indexOf(open) + open.length;
+  let depth = 1;
+  for (const m of html
+    .slice(from)
+    .matchAll(new RegExp(`<(/?)${name}\\b`, "g"))) {
+    depth += m[1] ? -1 : 1;
+    if (!depth)
+      return html
+        .slice(from, from + m.index)
+        .replace(/<!--[\s\S]*?-->|<[^>]*>/g, "")
+        .trim();
+  }
+  return "";
+}
+
+/**
+ * How many fields a refused page marks as wrong and explains: elements with
+ * aria-invalid whose description says something the page before the post did
+ * not say there, so a hint alone is no message. A group of radios and its
+ * radios, described by the same ids, count once.
+ * @param {string} html the refused page @param {string} before the page as it was first served
+ */
+export const explained = (html, before) =>
+  new Set(
+    tags(html, "[a-z][\\w-]*")
+      .filter((tag) => /\saria-invalid="true"/.test(tag))
+      .map((tag) => /\saria-describedby="([^"]+)"/.exec(tag)?.[1] ?? "")
+      .filter((ids) =>
+        ids.split(/\s+/).some((id) => {
+          const text = says(html, id);
+          return text && text !== says(before, id);
+        }),
+      ),
+  ).size;
+
 /** Whether the page at `url` links to `path`, however the link is written. @param {string} html @param {string} url @param {string} path */
 export const links = (html, url, path) =>
   tags(html, "a").some((tag) => {

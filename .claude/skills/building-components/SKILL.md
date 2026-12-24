@@ -33,7 +33,7 @@ with nothing to do gets its reason in the pull request.
 
 A family is the folder `packages/svelte/src/lib/components/ui/<family>/`; name new files as its others
 are (older families use lowercase). The copyable example is `apps/docs/examples/<slug>.svelte`
-(`writing-agent-ready-docs`). Browser specs that cross components (axe, keyboard plays, target size,
+(`writing-agent-ready-docs`). Browser specs that cross components (axe, geometry, keyboard plays, target size,
 reduced motion, forced colours) live in `apps/docs/tests/kit/`; add one only for what a `play` cannot prove.
 
 ## The charter's vocabulary
@@ -128,7 +128,7 @@ pnpm test:fast                                # once at the end, new files under
 pnpm -C apps/docs docs:check                  # blocks and example files type-check
 pnpm -C apps/docs llm:check
 pnpm -C apps/docs kit:build                   # kit:test serves this build: build first
-pnpm -C apps/docs kit:test axe-stories target-size -g "<Title> · " --workers=2
+pnpm -C apps/docs kit:test axe-stories target-size geometry-lint -g "<Title> · " --workers=2
 pnpm -C apps/docs kit:test reduced-motion forced-colors --workers=2
 pnpm check && pnpm lint && node scripts/ci/look-check.mjs   # the look rule reads commits
 ```
