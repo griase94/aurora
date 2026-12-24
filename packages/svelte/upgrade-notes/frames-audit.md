@@ -61,10 +61,11 @@
       "components": ["bottom-nav"],
       "look": "changed",
       "was": "The outer cells of the bottom bar reached the window's edge, and the centre action's column was at least 64 px wide.",
-      "now": "The row keeps 6 px at both ends, so a long word stands off the edge at 320 px, and the column is at least 60 px wide.",
+      "now": "The row keeps 4 px at both ends and the cells give up 1 px each side, so a long word is whole and stands off the edge at 320 px; the column is at least 60 px wide.",
       "keep": {
         "css": [
           "[data-slot=\"bottom-nav\"] [data-slot=\"bottom-nav-row\"][data-slot] { padding-inline: 0; }",
+          "[data-slot=\"bottom-nav\"] [data-slot=\"bottom-nav-cell\"][data-slot] { padding-inline: 0.125rem; }",
           "[data-slot=\"bottom-nav\"] [data-slot=\"bottom-nav-action\"][data-slot] { min-inline-size: 4rem; }"
         ]
       },

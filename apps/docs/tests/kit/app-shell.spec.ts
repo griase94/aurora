@@ -798,6 +798,49 @@ test("a written name never costs the phone's bar a second row, and has more room
     .toBeCloseTo(224, 0);
 });
 
+for (const look of ["tint", "raised"])
+  test(`at 320 px every word of the bottom bar is whole and stands off the edge: ${look}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${storyUrl(PLAYGROUND)}&args=actionLook:${look}`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-navigation", "bottom");
+    const words = () =>
+      page.locator('[data-slot="bottom-nav-label"]').evaluateAll((labels) =>
+        labels.map((label) => {
+          // The word's own width, measured beside the box that may cut it.
+          const probe = document.createElement("span");
+          const cs = getComputedStyle(label);
+          probe.style.cssText = `position:absolute;white-space:nowrap;font:${cs.font};letter-spacing:${cs.letterSpacing}`;
+          probe.textContent = label.textContent;
+          label.parentElement!.append(probe);
+          const need = probe.getBoundingClientRect().width;
+          probe.remove();
+          const box = label.getBoundingClientRect();
+          return {
+            word: label.textContent,
+            spare: box.width - need,
+            left: box.left,
+            right: innerWidth - box.right,
+          };
+        }),
+      );
+    const check = async () => {
+      for (const { word, spare, left, right } of await words()) {
+        expect(spare, word ?? "").toBeGreaterThan(-0.05);
+        expect(Math.min(left, right), word ?? "").toBeGreaterThanOrEqual(4);
+      }
+    };
+    await check();
+    // The current page's word is heavier, and the longest of them here.
+    const dashboard = page.locator('[data-slot="bottom-nav-cell"]').first();
+    await dashboard.click();
+    await expect(dashboard).toHaveAttribute("data-current", /.*/);
+    await check();
+  });
+
 test("at 320 px the bar with a menu button, a search, an action and the account is one row", async ({
   page,
 }) => {

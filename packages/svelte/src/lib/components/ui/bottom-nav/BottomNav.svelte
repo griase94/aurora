@@ -306,8 +306,9 @@
 			justify-content: center;
 			block-size: var(--_height);
 			min-block-size: 56px;
-			/* The words of the outer cells keep off the window's edge at 320 px. */
-			padding-inline: 0.375rem;
+			/* The words of the outer cells keep off the window's edge at 320 px. With the cells' own 1 px a word of
+			   60 px, "Dashboard" as the current page, is still whole there beside a 56 px action. */
+			padding-inline: 0.25rem;
 			/* A phone's bar and its centre action stand over the page's own cards: a hairline parts the two, and the
 			   action's ring cuts it. A shell takes it away where an action bar rests on this one. */
 			background: linear-gradient(var(--_nav-line, var(--au-bottom-nav-edge, var(--au-edge-hairline))) 0 0) top / 100% 1px no-repeat;
@@ -325,7 +326,7 @@
 			min-block-size: 56px;
 			margin: 0;
 			padding-block: 0.25rem;
-			padding-inline: 0.125rem;
+			padding-inline: 0.0625rem;
 			border: 0;
 			border-radius: 0;
 			background: transparent;
@@ -565,6 +566,10 @@
 		@container bottom-nav (inline-size < 15rem) {
 			[data-slot="bottom-nav-row"] {
 				padding-inline: 0;
+			}
+			/* The dot moves onto the icon's corner, so the last one is whole at the bar's end. */
+			[data-slot="bottom-nav-badge"] {
+				inset-inline-start: calc(50% + 0.1875rem);
 			}
 			[data-slot="bottom-nav-action"] {
 				--_action-size: var(--au-bottom-nav-action-size, var(--au-hit-min)) !important;
