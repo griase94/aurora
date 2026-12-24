@@ -1,0 +1,8 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/stat-card/StatCard.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/stat-card/StatCard.svelte:147-156": "fb2f6edabb046c3c",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCard.svelte:51-52": "d9eb282385219b6d",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCard.svelte:91-93": "ddf28d4bf1a37e39"
+  }
+}
