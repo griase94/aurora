@@ -1178,6 +1178,8 @@
 		   16 px (a phone zooms into a smaller focused input). */
 		:global(.smart-shell.iban-shell) {
 			container-type: inline-size;
+			/* What a DE IBAN needs with its status, for a parent as wide as its content. */
+			contain-intrinsic-inline-size: 18rem;
 		}
 		:global(.smart-shell.iban-shell[data-size='hero'] .smart-slot) {
 			font-size: clamp(1rem, calc((100cqi - 4.25rem) / 15.2), var(--text-title));

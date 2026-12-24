@@ -1445,6 +1445,7 @@
 		   16 → 15 → 13 px, so „27.10.2026" never clips from a 137 px half. */
 		[data-pair] {
 			container-type: inline-size;
+			contain-intrinsic-inline-size: 8.625rem;
 		}
 		@container (max-width: 11rem) {
 			[data-pair] :global(.date-shell) {

@@ -203,3 +203,56 @@ test("HeroPair at a 17.5rem row (the 320 sheet) stacks and a 1.234.567,89 fits",
   expect(clip.input).toBeLessThanOrEqual(1);
   expect(clip.overlay).toBeLessThanOrEqual(1);
 });
+
+// A size container has no width of its content: each names the one it needs.
+for (const [story, part, least] of [
+  [
+    "components-fields-ibanfield--hero",
+    '[data-slot="smart-shell"].iban-shell',
+    240,
+  ],
+  [
+    "components-fields-field--orientation",
+    '[data-slot="field"][data-orientation="horizontal"]',
+    200,
+  ],
+] as const) {
+  test(`${story}: in a parent as wide as its content the field keeps a width`, async ({
+    page,
+  }) => {
+    await open(page, story, 1440);
+    const width = await page
+      .locator(part)
+      .first()
+      .evaluate((el) => {
+        const box = document.createElement("div");
+        box.style.cssText = "display: inline-flex";
+        document.querySelector("#storybook-root")!.append(box);
+        box.append(el);
+        return el.getBoundingClientRect().width;
+      });
+    expect(width).toBeGreaterThan(least);
+  });
+}
+
+test("a long name of a gap wraps on a phone, one that fits stays whole", async ({
+  page,
+}) => {
+  await open(page, "components-feedback-formgateline--states", 320);
+  const line = page
+    .locator('[data-slot="form-gate-line"][data-mode="count"]:has(button)')
+    .first();
+  const [before, after, room] = await line.evaluate((el) => {
+    const gap = el.querySelector<HTMLElement>('[data-slot="form-gate-gap"]')!;
+    const short = gap.getClientRects().length && gap.offsetHeight;
+    gap.textContent =
+      "Umsatzsteueridentifikationsnummer des Rechnungsempfängers";
+    return [
+      short,
+      gap.offsetHeight,
+      el.getBoundingClientRect().right - gap.getBoundingClientRect().right,
+    ];
+  });
+  expect(after).toBeGreaterThan(before * 1.5);
+  expect(room).toBeGreaterThanOrEqual(-1);
+});

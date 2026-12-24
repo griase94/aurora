@@ -17,6 +17,7 @@ export interface FieldsetState {
 export interface FieldsetContext extends FieldsetState {
   readonly headingLevel: 2 | 3 | 4 | 5 | 6;
   readonly invalid: boolean;
+  readonly required: boolean;
   /** The group's own line (description and error): the Legend renders it after itself, else the Root after its children. */
   readonly line: Snippet;
   /** A Legend says it is there (it renders the line); call during its initialisation. */

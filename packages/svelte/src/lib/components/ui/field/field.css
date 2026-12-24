@@ -76,6 +76,9 @@
   /* Horizontal and auto: the field is its own container. */
   [data-slot="field"]:is([data-orientation="horizontal"], [data-orientation="auto"]) {
     container: field / inline-size;
+    /* A container has no width of its content: in a parent as wide as its content
+       (a flex row, a dialog's foot) the field stood on its padding alone. */
+    contain-intrinsic-inline-size: 15rem;
   }
   /* Horizontal from 20rem (two columns under that are unusable); auto from 34rem. */
   @container field (min-width: 20rem) {

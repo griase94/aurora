@@ -1,0 +1,51 @@
+# Fields go back with their form, and a disabled one posts nothing
+
+- A form reset brings `MoneyField`, `AmountField`, `DateField` (both engines), `EmailField`, `IbanField`,
+  `PostcodeCity` and `SmartField` back to the value they started with: the text, the bound value and what is
+  posted. Until now the browser emptied the text and the bound value stayed, so an `AmountField` could post the
+  old amount from an empty field. SvelteKit's `use:enhance` resets a form after a successful submit too.
+  - Find: `grep -rnE "\.reset\(\)|type=.reset|use:enhance" src`.
+  - Do: a workaround that cleared these values beside a reset can go. A value the page writes in its own `reset`
+    listener stays. A form that must keep what was entered passes `reset: false` to `update()`.
+- A disabled `AmountField`, and a disabled `DateField engine="mask"`, no longer post their value. A form that relied
+  on it sends the value itself, or uses `readonly` where the field has it.
+- The open list of a `Combobox` has the field's name (its label's text) where it had the placeholder's. A test that
+  finds the search input by the placeholder's words as its name finds it by the label now. A search that finds
+  nothing is announced.
+- `Fieldset.Root required` is said after the legend ("required", key `required` of the `field` family). Nothing is drawn.
+- A gap name of `FormGateLine` that is longer than its line wraps.
+- An `IbanField`, a `DateField size="pair"` and a horizontal `Field` keep a width in a parent as wide as its content.
+- Check: a form that is submitted with `use:enhance` and stays open, once after a successful submit.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": [
+        "combobox",
+        "date-field",
+        "field-messages",
+        "fieldset",
+        "gate-line",
+        "hero-field",
+        "postcode-city",
+        "smart-field"
+      ],
+      "look": "same",
+      "why": "They post, announce and go back with their form; a long gap name wraps where it ran out of its line."
+    },
+    {
+      "components": ["date-field", "field", "iban-field"],
+      "look": "changed",
+      "was": "In a parent as wide as its content the field shrank to its padding.",
+      "now": "It keeps the width its value needs.",
+      "keep": {
+        "none": "defect",
+        "why": "The value could not be read."
+      },
+      "design": ["fields"]
+    }
+  ],
+  "regenerate": ["message-pack"]
+}
+```
