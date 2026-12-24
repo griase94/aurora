@@ -152,7 +152,9 @@ describe("<Toaster>", () => {
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => width);
     const height = () => (width < 300 ? 100 : 60);
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(height);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 0, width, height()));
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      () => ({ x: 0, y: 0, top: 0, left: 0, right: width, bottom: height(), width, height: height() }) as DOMRect,
+    );
     render(Toaster);
     toast.error("First");
     toast.error("Second");
