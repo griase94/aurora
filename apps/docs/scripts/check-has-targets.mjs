@@ -16,6 +16,11 @@
 // is always such a rule. A `:has()` on the target itself is none, and neither is one
 // with a `+` or a `~` right behind it: that restyles siblings only.
 //
+// A second list is a report and fails nothing yet. Behind a `:has()` a tag or a
+// `[data-slot=…]` is a name most elements share: in a list of 200 rows such a rule
+// restyles every row when five of them change (6,311 elements instead of 370 with
+// all of them gone). A class, or an attribute only the target has, costs nothing.
+//
 // The shapes in tests/unit/kit-has-targets.test.ts were measured in Chromium, each
 // on a page of 2,000 elements.
 //
@@ -80,8 +85,20 @@ function functions(compound) {
 
 const HAS = ":has(";
 
-/** Whether `selector` makes the set wide; `asked` when a `:has()` stands before it. */
-function isWide(selector, asked = false) {
+/** What names a target: a class, an id, an attribute or a tag; pseudo-classes and `*` do not. */
+const anyName = (rest) =>
+  rest.replace(/::?[a-z-]+/g, "").replace(/[*&]/g, "") !== "";
+/** The same without what most elements share: a tag, `data-slot`. */
+const ownName = (rest) =>
+  /[.#]|\[/.test(
+    rest.replace(/::?[a-z-]+/g, "").replace(/\[data-slot[^\]]*\]/g, ""),
+  );
+
+/**
+ * Whether `selector` makes the set wide: its target has no name by `named`.
+ * `asked` when a `:has()` stands before it.
+ */
+function isWide(selector, named, asked = false) {
   const parts = split(selector, " >+~");
   const target = parts.pop()?.[0] ?? "";
   const { found, rest } = functions(target);
@@ -99,14 +116,14 @@ function isWide(selector, asked = false) {
   if (
     [...lists, ...branches("not")]
       .flat()
-      .some((branch) => branch.includes(HAS) && isWide(branch))
+      .some((branch) => branch.includes(HAS) && isWide(branch, named))
   )
     return true;
-  // A class, an id, an attribute or a tag; pseudo-classes and `*` name nothing.
-  if (!behind || rest.replace(/::?[a-z-]+/g, "").replace(/[*&]/g, ""))
-    return false;
+  if (!behind || named(rest)) return false;
   // `:is(a, b)` names its target when every branch does.
-  return !lists.some((list) => list.every((branch) => !isWide(branch, true)));
+  return !lists.some((list) =>
+    list.every((branch) => !isWide(branch, named, true)),
+  );
 }
 
 /** Every selector of `css` with a `:has()`, in full: a nested rule's with its parents'. */
@@ -148,7 +165,14 @@ function askingSelectors(css) {
 
 /** The selectors of `css` that make a `:has()` restyle every descendant. */
 export function wideHasTargets(css) {
-  return askingSelectors(css).filter((selector) => isWide(selector));
+  return askingSelectors(css).filter((selector) => isWide(selector, anyName));
+}
+
+/** Those whose target has only a name that most elements share. */
+export function sharedHasTargets(css) {
+  return askingSelectors(css).filter(
+    (selector) => isWide(selector, ownName) && !isWide(selector, anyName),
+  );
 }
 
 function main() {
@@ -179,6 +203,13 @@ function main() {
     console.log(
       `✓ :has(): every target behind one has a name (${asking} selectors in ${files.length} CSS files)`,
     );
+  const shared = new Set(all.flatMap(([, css]) => sharedHasTargets(css)));
+  if (shared.size) {
+    console.log(
+      `\n! ${shared.size} selectors behind a :has() name their target only by a tag or a [data-slot]. In a long list each restyles every row when one changes. A report, no failure; a new rule names its target by a class or an attribute of its own:`,
+    );
+    for (const selector of shared) console.log(`  ${selector}`);
+  }
   process.exit(bad ? 1 : 0);
 }
 

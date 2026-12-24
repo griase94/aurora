@@ -9,7 +9,10 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fileTempRoot } from "../_helpers/temp-root";
-import { wideHasTargets } from "../../apps/docs/scripts/check-has-targets.mjs";
+import {
+  sharedHasTargets,
+  wideHasTargets,
+} from "../../apps/docs/scripts/check-has-targets.mjs";
 
 const SCRIPT = resolve("apps/docs/scripts/check-has-targets.mjs");
 const TMP = fileTempRoot("has-targets");
@@ -77,6 +80,34 @@ describe("a target that names nothing behind a :has()", () => {
   });
 });
 
+describe("a target behind a :has() with a name that most elements share", () => {
+  const shared = (selector: string) => sharedHasTargets(`${selector}{top:0}`);
+
+  it.each([
+    ".row:has(.x) [data-slot=title]",
+    '.list:has(.x) [data-slot="title"]:first-child',
+    ".row:has(.x) span",
+    ".row:has(.x)>:is(th,td)",
+    ":is(.page>.column,.shell:has(.x)>:where([data-slot=bar],[data-slot=main]))",
+    ".row:has(.x)>[data-slot=body]::before",
+  ])("is reported: %s", (selector) => {
+    expect(shared(selector)).toEqual([selector]);
+  });
+
+  it.each([
+    ".row:has(.x) .title",
+    ".row:has(.x) [data-title]",
+    ".row:has(.x) [data-slot=title].title",
+    ".row:has(.x)",
+    ".row:has(.x)+[data-slot=title]",
+    ".row [data-slot=title]",
+    // That one fails already, in the list above.
+    ".row:has(.x)>*",
+  ])("is not seen in: %s", (selector) => {
+    expect(shared(selector)).toEqual([]);
+  });
+});
+
 describe("a sheet as a build may write it", () => {
   it.each([
     ["the target nested in the question", ".a:has(.b){color:red;>*{top:0}}"],
@@ -113,6 +144,13 @@ describe("the script", () => {
   it("passes a build whose targets have names", () => {
     const r = run({ "a.css": ".a:has(.b) .c{top:0}", "b.css": ".x>*{top:0}" });
     expect(r.out).toContain("2 CSS files");
+    expect(r.code).toBe(0);
+  });
+
+  it("reports a target with a shared name and passes", () => {
+    const r = run({ "a.css": ".a:has(.b) [data-slot=c]{top:0}" });
+    expect(r.out).toContain("1 selectors behind a :has()");
+    expect(r.out).toContain(".a:has(.b) [data-slot=c]");
     expect(r.code).toBe(0);
   });
 
