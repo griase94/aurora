@@ -242,9 +242,9 @@ describe("Checkbox: the deprecated names", () => {
     };
     const old = looks({ labelClass: root, contentClass: body });
     expect(old).toEqual(looks({ class: root, labelProps: { class: body } }));
-    // What these two rendered before the names moved.
+    // What these two rendered before the names moved, and how a label wraps.
     expect(old[0]).toBe(
-      "group/checkbox content-center items-start align-middle grid-cols-[auto_minmax(0,1fr)] cursor-pointer grid w-full gap-3 py-2 text-lead",
+      "group/checkbox content-center items-start align-middle text-pretty [overflow-wrap:break-word] grid-cols-[auto_minmax(0,1fr)] cursor-pointer grid w-full gap-3 py-2 text-lead",
     );
     expect(old[2]).toBe(body);
     vi.restoreAllMocks();
@@ -413,7 +413,7 @@ describe("Checkbox: sizes", () => {
   it("sm and md take the type around them, lg and xl set their own", () => {
     const type = (size: "sm" | "md" | "lg" | "xl") => {
       const { unmount } = render(Checkbox, { props: { size, children: text("All") } });
-      const found = classes("checkbox").filter((c) => /^text-/.test(c));
+      const found = classes("checkbox").filter((c) => /^text-(?!pretty$)/.test(c));
       unmount();
       return found;
     };

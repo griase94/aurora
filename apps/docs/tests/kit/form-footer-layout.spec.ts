@@ -97,13 +97,23 @@ test("a press that closes the last gap on its way is sent: the button stays unde
   );
   const field = (name: string) => page.locator(`[id$="-${name}"]`).first();
   await field("amount").fill("12");
-  await field("purpose").fill("Saatgut");
+  await field("date").fill("4/12/2026");
   await field("iban").fill("DE89 3704 0044 0532 0130 00");
   await field("receipts").check();
-  // The date takes a typed text when it loses the focus: with the press.
-  await field("date").fill("4/12/2026");
+  // A field that hands over its value when it loses the focus: with the press.
+  await field("purpose").focus();
+  await field("purpose").evaluate((el) =>
+    el.addEventListener(
+      "blur",
+      () => {
+        (el as HTMLInputElement).value = "Saatgut";
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      },
+      { once: true },
+    ),
+  );
   const reason = page.getByTestId("form-footer-missing");
-  await expect(reason).toContainText("Paid on");
+  await expect(reason).toContainText("Purpose");
   await expect(reason).not.toContainText("IBAN");
 
   const button = page.getByRole("button", { name: "Send" });
