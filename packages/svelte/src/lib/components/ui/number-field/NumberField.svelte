@@ -289,13 +289,20 @@ plain number (`1234.5`). Joins the nearest Field.
 	const mark = () => ref?.setCustomValidity(problemText || (dropped ? t.numbersOnly : ""));
 	$effect(() => mark());
 
-	/** A reason was given for the value that stands. */
-	let told = false;
-	/** The value moved on without an edit, from outside or by a reset: the reason is no longer true. */
+	/** A reason stands for the value: the Field or FieldGroup that shows it, and the input it is about. */
+	let told: { host: Element; of: HTMLElement } | null = null;
+	/** The value or its rules moved on without an edit: the reason is no longer true. */
 	function moved() {
-		if (told) ref?.dispatchEvent(new Event("fieldrefuse-over", { bubbles: true }));
-		told = false;
+		if (!told) return;
+		const { host, of } = told;
+		told = null;
+		host.dispatchEvent(new CustomEvent("fieldrefuse-over", { detail: of }));
+		host.dispatchEvent(new CustomEvent("fieldproblem", { cancelable: true, detail: { message: null } }));
 	}
+	$effect.pre(() => {
+		void [min, max, step, commitBehavior];
+		untrack(moved);
+	});
 
 	/** The person changed something. */
 	let dirty = $state(false);
@@ -377,7 +384,8 @@ plain number (`1234.5`). Joins the nearest Field.
 	 * it `stays` until the next edit: whoever looks at the next field already still finds it.
 	 */
 	function explain(event: "fieldrefuse" | "fieldproblem", text: string, speak = true) {
-		told = true;
+		const host = ref?.closest('[data-slot="field"], [data-slot="field-group"]');
+		told = ref && host ? { host, of: ref } : null;
 		ref?.dispatchEvent(new CustomEvent(event, { bubbles: true, detail: { reason: text, message: text, stays: true } }));
 		if (speak) announce(text, { from: ref });
 	}
@@ -433,6 +441,7 @@ plain number (`1234.5`). Joins the nearest Field.
 
 	function put(next: number) {
 		dirty = true;
+		told = null;
 		write(next);
 		if (!ref) return;
 		ref.value = shown;
@@ -580,6 +589,7 @@ plain number (`1234.5`). Joins the nearest Field.
 	const stopHold = () => () => clearTimeout(holding);
 	onDestroy(() => {
 		changed = stepped = false;
+		moved();
 		endPress?.();
 		clearTimeout(forget);
 	});
@@ -796,6 +806,7 @@ plain number (`1234.5`). Joins the nearest Field.
 			if (own) return;
 			draft = String(next ?? "");
 			dirty = true;
+			told = null; // the edit itself has cleared it
 			seen(); // typed over: the text before is history
 		}
 	}

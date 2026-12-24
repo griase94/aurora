@@ -87,7 +87,9 @@ the field invalid. A `step` is a grid: with 0.25, a typed 1.3 becomes 1.25.
 Leave `step` out where any fraction is allowed; the buttons then add one.
 
 Either way the reason is spoken, and the FieldGroup or Field around it shows it in the
-line under the field.
+line under the field until the next edit, a new value or a reset. A button of your own
+that clears a field whose value is `null` already changes nothing the field could see:
+give it `type="reset"`, or a new `{#key}`.
 
 ### In a form that validates itself
 
