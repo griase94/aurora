@@ -24,7 +24,7 @@ an internal dependency, and no public type names it. Each toast has its tone's
 icon (a neutral one only an icon you pass), a title, an optional description, one optional
 action and a close X, inset at the inline end on the title line. The action
 stands before the X, or under the text where the text would get less than 11rem
-(13rem beside a panel).
+(beside a tone's panel: where the text does not fit on one line with it).
 
 The facade never reads context: `toast()` and `undoToast()` queue data only
 (the tone, the caller's strings, an optional action). The Toaster resolves its

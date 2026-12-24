@@ -521,9 +521,10 @@ on-screen keyboard on a coarse pointer.
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-content]) {
 		overflow-wrap: anywhere;
 	}
-	/* Beside a panel the text keeps 13rem; with less room the action drops under it. */
+	/* Beside a panel there is room for a short text and its action on one line.
+	   A longer text takes the whole width, and the action drops under it. */
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"]:has(> [data-icon]) [data-content]) {
-		flex-basis: 13rem;
+		flex-basis: auto;
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title]) {
 		font-size: var(--text-body);
@@ -553,7 +554,8 @@ on-screen keyboard on a coarse pointer.
 	 * The icon: the tone's glyph on the tone's tile, as a Callout draws it.
 	 * Two hooks make the final look one CSS line:
 	 *   --au-toast-icon-size   the tile (default 28px; the glyph is 10px
-	 *                          smaller, at least 16px, so 28 → 18)
+	 *                          smaller, at least 16px, so 28 → 18); level
+	 *                          with a title of one line up to 40px
 	 *   --au-toast-icon-align  center (default: centred on the toast's
 	 *                          content block) or start (on the first line)
 	 */
@@ -567,7 +569,7 @@ on-screen keyboard on a coarse pointer.
 		width: var(--_au-toast-icon);
 		height: var(--_au-toast-icon);
 		margin: 0;
-		margin-block: clamp(-8px, (var(--_au-toast-line) - var(--_au-toast-icon)) / 2, 0px);
+		margin-block: clamp(-12px, (var(--_au-toast-line) - var(--_au-toast-icon)) / 2, 0px);
 		align-self: var(--au-toast-icon-align, center);
 		border-radius: var(--radius-control);
 		background: var(--neutral-tile);
@@ -605,7 +607,10 @@ on-screen keyboard on a coarse pointer.
 		margin-block: 0;
 		/* `center` would shrink an out-of-flow box to its glyph. */
 		align-self: stretch;
-		padding-block: 15px;
+		/* The toast's 16px less the hairline, and less again where the glyph is
+		   taller than one line: in the shortest toast it still sits in the middle. */
+		--_au-toast-glyph: max(1rem, calc(var(--_au-toast-panel) - 24px));
+		padding-block: calc(15px + min(0px, (var(--_au-toast-line) - var(--_au-toast-glyph)) / 2));
 		align-items: var(--au-toast-icon-align, center);
 		border-radius: 0;
 		border-start-start-radius: calc(var(--radius-surface) - 1px);
@@ -620,8 +625,8 @@ on-screen keyboard on a coarse pointer.
 	}
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-icon] > *),
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-icon] svg) {
-		width: max(1rem, calc(var(--_au-toast-panel) - 24px));
-		height: max(1rem, calc(var(--_au-toast-panel) - 24px));
+		width: var(--_au-toast-glyph);
+		height: var(--_au-toast-glyph);
 	}
 	/* The loading face: the spinner in ink-500 on the neutral tile. */
 	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"][data-type="loading"] [data-icon]) {

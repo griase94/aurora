@@ -340,14 +340,20 @@ for (const face of ["panel", "tint", "quiet"])
         action: middle("[data-button]") - title,
         icon: middle("[data-icon] svg") - title,
         height: el.getBoundingClientRect().height,
+        // The line, 16px above and below it, and the edge of a face that has one.
+        line:
+          parseFloat(
+            getComputedStyle(el.querySelector("[data-title]")!).lineHeight,
+          ) +
+          32 +
+          2 * parseFloat(getComputedStyle(el).borderTopWidth),
         font: getComputedStyle(el.querySelector("[data-title]")!).fontFamily,
         page: getComputedStyle(document.body).fontFamily,
       };
     });
     for (const off of [m.close, m.action, m.icon])
       expect(Math.abs(off), JSON.stringify(m)).toBeLessThanOrEqual(1);
-    // 16 + a line of 21 + 16: as tall as a toast of one line without an action.
-    expect(m.height, JSON.stringify(m)).toBeLessThanOrEqual(55);
+    expect(Math.abs(m.height - m.line), JSON.stringify(m)).toBeLessThan(1);
     expect(m.font).toBe(m.page);
   });
 

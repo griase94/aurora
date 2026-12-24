@@ -4,9 +4,10 @@
   an end corner now stands right beside the `PageShell` column instead. A centred page of 1200 px
   keeps the corner up to about 2600 px, a narrow form page up to about 2060 px. The stack also
   clears a docked `SelectionBar` by itself.
-- A toast's text is in the app's own typeface; it was in the system font. A toast of one line
-  with an action or an icon tile is as tall as that line and its padding (53 px), and its title,
-  action and close button are level.
+- A toast's text is in the app's own typeface; it was in the system font.
+- In a toast of one line the title, the action and the close button are level, and the toast is
+  about 8 px less tall. With a tone's panel the action stands beside a short text; it used to drop
+  under it every time. Under a longer text it ends 12 px above the toast's edge, not 16.
 - Find: `grep -rnE "<Toaster|--au-toast-inset" src`.
 - Decide: `anchor="window"` on the Toaster keeps the corner at every width. Drop an
   `--au-toast-inset` that only made room for a SelectionBar.
@@ -56,11 +57,22 @@
       "components": ["toast"],
       "look": "changed",
       "was": "In a toast of one line with an action or an icon tile the close button sat a few pixels above the title.",
-      "now": "Title, action and close button share the line, and the toast is 53 px tall instead of 60.",
+      "now": "Title, action and close button share the line, and the toast is about 8 px less tall.",
       "keep": {
         "none": "defect",
         "why": "The three parts of one line stood on two."
       },
+      "design": ["overlays"]
+    },
+    {
+      "components": ["toast"],
+      "look": "changed",
+      "was": "In a toast with a tone's panel the action always stood under the text.",
+      "now": "It stands beside a text that leaves room for it, and under a longer one.",
+      "keep": {
+        "manual": "In CSS outside any layer: [data-sonner-toaster][data-face=\"panel\"] [data-sonner-toast][data-styled=\"true\"]:has(> [data-icon]) [data-content] { flex-basis: 13rem !important; }"
+      },
+      "story": "components-feedback-toast--faces",
       "design": ["overlays"]
     }
   ]
