@@ -109,3 +109,10 @@ carry older prose; do not copy their shape.
   choice between siblings is not asked here but in the cluster's decision table.
 - **Also called**: the words people use for the component that are not in its name, separated
   by commas. They are search words, not synonyms to explain.
+
+## A finding of the geometry lint
+
+A geometry finding is fixed, or gets one entry with a reason in
+`apps/docs/tests/kit/geometry-lint.known/<page>.json`: `allow` when the part is right as it is, `known`
+with an owner when its fix comes later. No rule is ever switched off for a story; a specimen that
+shows a mistake on purpose stands in `DoDont`, which the check skips.

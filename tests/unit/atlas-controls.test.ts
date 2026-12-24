@@ -33,6 +33,9 @@ describe("stage control hints", () => {
         if (m[3]!.trim().toLowerCase() === m[2]!.toLowerCase())
           bad.push(`${f}: ${m[2]}`);
     }
-    expect(bad).toEqual([]);
+    expect(
+      bad,
+      "the label of a control says what it changes, not the control's own name",
+    ).toEqual([]);
   });
 });

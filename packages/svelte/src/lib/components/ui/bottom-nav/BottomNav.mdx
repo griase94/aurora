@@ -24,12 +24,12 @@ for everything that has no cell. It reads the tree of the navigation model
 (`NavItem` from `@aurora/svelte/nav`); `bottomItems` names the items that
 get a cell, and `splitBottomNav` decides the rest.
 
-| You want to …                                  | Use                                       |
-| ---------------------------------------------- | ----------------------------------------- |
-| show the main destinations on a phone          | `<BottomNav {items} {bottomItems} />`     |
-| put a "New" button in the middle               | the `action` snippet                      |
-| open the full navigation from More             | `onMore` and `moreOpen`                   |
-| force More for content outside the bar         | `hasExtra`                                |
+| You want to …                          | Use                                   |
+| -------------------------------------- | ------------------------------------- |
+| show the main destinations on a phone  | `<BottomNav {items} {bottomItems} />` |
+| put a "New" button in the middle       | the `action` snippet                  |
+| open the full navigation from More     | `onMore` and `moreOpen`               |
+| force More for content outside the bar | `hasExtra`                            |
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
@@ -55,22 +55,22 @@ items when nothing else needs More. The cell dresses its direct child button
 or link (`> :is(button, a)`) itself, whatever variant the Button has;
 `actionLook` says how:
 
-| `actionLook`       | What you see                                                                  |
-| ------------------ | ----------------------------------------------------------------------------- |
-| `raised` (default) | the primary button's own light on a 56 px circle, 20 px above the bar         |
-| `seated`           | the same light on a 56 by 40 px pill inside the bar                           |
-| `tint`             | a quiet brand tint on a 52 px circle, 16 px above the bar                     |
+| `actionLook`     | What you see                                                                  |
+| ---------------- | ----------------------------------------------------------------------------- |
+| `tint` (default) | a quiet brand tint on a 52 px circle, its icon on the line of the other icons |
+| `raised`         | the primary button's own light on a 56 px circle, 20 px above the bar         |
+| `seated`         | the same light on a 56 by 40 px pill inside the bar                           |
 
 The hooks win over every look and make a form of your own:
 
-| Hook                                | What it sets                                                          |
-| ----------------------------------- | --------------------------------------------------------------------- |
-| `--au-bottom-nav-action-size`       | width and height                                                      |
-| `--au-bottom-nav-action-lift`       | how far it rises from the middle of the bar; `0px` puts it inside      |
-| `--au-bottom-nav-action-fill`       | the fill, at rest, under the pointer and pressed                      |
-| `--au-bottom-nav-action-ink`        | the icon's colour                                                     |
-| `--au-bottom-nav-action-radius`     | the corners; the default is round                                     |
-| `--au-bottom-nav-action-elevation`  | the whole `box-shadow`, the ring in the bar's surface included        |
+| Hook                               | What it sets                                                      |
+| ---------------------------------- | ----------------------------------------------------------------- |
+| `--au-bottom-nav-action-size`      | width and height                                                  |
+| `--au-bottom-nav-action-lift`      | how far it rises from the middle of the bar; `0px` puts it inside |
+| `--au-bottom-nav-action-fill`      | the fill, at rest, under the pointer and pressed                  |
+| `--au-bottom-nav-action-ink`       | the icon's colour                                                 |
+| `--au-bottom-nav-action-radius`    | the corners; the default is round                                 |
+| `--au-bottom-nav-action-elevation` | the whole `box-shadow`, the ring in the bar's surface included    |
 
 It stays exactly centred, its hit area is never under 44 px, and a raised one is
 lifted, never clipped: nothing of it reaches into the safe area below the row.

@@ -1,0 +1,30 @@
+[
+  {
+    "story": "components-fields-datefield-engine--*",
+    "rule": "glyph-centre",
+    "part": "smart-trail > smart-status · span",
+    "max": 2,
+    "kind": "known",
+    "reason": "The question mark stands 1 px below the middle of its circle.",
+    "owner": "fields"
+  },
+  {
+    "story": "components-fields-datefield-engine--*",
+    "rule": "touch-target",
+    "part": "field-hint > date-field-choices · button",
+    "max": 19,
+    "kind": "known",
+    "reason": "The suggestions under a date are 26 px high.",
+    "owner": "fields",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-datefield-engine--states",
+    "rule": "row-height",
+    "part": "date-field > smart-shell · div",
+    "max": 5,
+    "kind": "allow",
+    "reason": "A form field stands beside the smaller one of a toolbar.",
+    "widths": [768, 1440, 3440]
+  }
+]

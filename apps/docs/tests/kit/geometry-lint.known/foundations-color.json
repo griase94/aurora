@@ -1,0 +1,12 @@
+[
+  {
+    "story": "foundations-color--*",
+    "rule": "touch-target",
+    "part": "summary",
+    "name": "Old names, removed next release",
+    "max": 20,
+    "kind": "allow",
+    "reason": "A fold-out list of the documentation page.",
+    "widths": [320, 390]
+  }
+]

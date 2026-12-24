@@ -124,7 +124,7 @@ pnpm test:fast tests/unit/kit-doc-blocks.test.ts tests/unit/kit-parameters-stale
 pnpm -C apps/docs docs:check                  # type-checks the blocks and the examples
 pnpm -C apps/docs kit:build                   # kit:test and handbook:check read this build
 pnpm -C apps/docs handbook:check
-pnpm -C apps/docs kit:test axe-stories -g "<Title> · " --workers=2   # axe over the stories
+pnpm -C apps/docs kit:test axe-stories geometry-lint -g "<Title> · " --workers=2  # a geometry finding: references/examples.md
 pnpm -C apps/docs kit:test docs-pages -g "<Title>" --workers=2       # axe, links and width of the MDX page
 pnpm -C apps/docs kit:test docs-blocks --workers=2                   # when a block changed
 pnpm lint
