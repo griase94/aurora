@@ -103,6 +103,22 @@ renders.
   (see the Confirm pattern).
 - A short menu of choices on a phone → `BottomSheet`.
 
+**Ask first**
+
+- Does it hold typed input that is not saved yet? Then bind `open` with a function binding whose
+  setter keeps it true while you ask: the dialog then refuses to close. A one-way `open={x}`
+  cannot refuse.
+- Does a save run inside it? Then set `pending`: every way out is refused until it settles.
+- Must it be answered before anything else goes on? Then `dismissible={false}`, and give every
+  answer a button.
+- Does the person type first, as in a command palette? Then `placement="top"`, which stays above
+  a phone's keyboard.
+- Should Back close it in every browser? Then name a `historyEntry`.
+
+**Also called**
+
+- modal, popup, pop-up window, lightbox, overlay window
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Behaviour
@@ -203,9 +219,13 @@ To keep a dialog open (unsaved changes), call `preventDefault()` in
 
 ### On the server
 
-A Dialog, Sheet or BottomSheet that portals (the default) renders nothing until
-the page has hydrated, also with `open` set. Keep a form that must work without
-JavaScript in the page's flow, not in an overlay.
+A dialog moves through its portal to the end of `body`, and that happens in the
+browser: the server's HTML does not contain it. (`portal={null}` renders it in
+place; this is about every other one.) Two things follow, for Sheet as well. A page
+that loads with a dialog open, for example after a form was refused, shows it
+only once the scripts have run, so repeat the reason in the page itself. And a
+form in a dialog cannot be reached without JavaScript: where it has to be, give
+it a page of its own and let the trigger be a link to that page.
 
 ## 05 States
 

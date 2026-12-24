@@ -4,6 +4,8 @@
 	import type { Snippet } from "svelte";
 	import {
 		SEGMENT_BASE,
+		SEGMENT_CORNER,
+		SEGMENT_ICON,
 		SEGMENT_INDICATOR,
 		SEGMENT_LABEL,
 		SEGMENT_OFF,
@@ -65,10 +67,13 @@
 		/** @deprecated Use the native `aria-label`. */
 		ariaLabel?: string;
 		/**
-		 * `md` (default): the row canon, a 44px track on phones and 40 from md.
-		 * `sm`: a 36px track for dense inline use. `field`: a form field, a
-		 * flat 44 at every width like the inputs beside it. All answer a 44px
-		 * touch.
+		 * `md` (default): standing alone, each segment is as tall as a button
+		 * (40 with a mouse, 44 under a finger), the track grows round it
+		 * (50 / 54), and inside a row scope (`data-control-scope="row"`) it
+		 * draws as `row`. `row`: on one line with buttons, a search or chips,
+		 * the track is 44, and 40 from md with a mouse. `sm`: a 36px track for
+		 * dense inline use. `field`: one line with an input, a flat 44. All
+		 * answer a 44px touch.
 		 */
 		size?: SegmentSize;
 		/**
@@ -79,8 +84,8 @@
 		/** The segments share the full width of the container (a form row). */
 		stretch?: boolean;
 		/**
-		 * @deprecated `default` = `md`; `field` = size `field` +
-		 * `stretch`; `gate` = `md` + `stretch`; `icons` = `iconOnly`; `lens` = Tabs `variant="segmented"`
+		 * @deprecated `default` = `md`; `gate` and `field` = `md` + `stretch`;
+		 * `icons` = `row` + `iconOnly`; `lens` = Tabs `variant="segmented"`
 		 * (it still renders a tablist here while its callers move).
 		 */
 		variant?: SegmentedVariant;
@@ -114,9 +119,9 @@
 	}: SegmentedControlProps = $props();
 
 	// The deprecated variants map onto the three knobs; an explicit knob wins.
-	// The deprecated `field` variant always meant a form field, so it takes
-	// the field height (the Spende and Ausgabe sheets' choices beside inputs).
-	const size = $derived<SegmentSize>(sizeProp ?? (variant === "field" ? "field" : "md"));
+	// The deprecated `icons` variant was the toolbar switch, so it takes the
+	// row height; `field` was a choice in its own row, so it stands alone.
+	const size = $derived<SegmentSize>(sizeProp ?? (variant === "icons" ? "row" : "md"));
 	const iconOnly = $derived(iconOnlyProp ?? variant === "icons");
 	const stretch = $derived(stretchProp ?? (variant === "field" || variant === "gate"));
 	const isTabs = $derived(variant === "lens");
@@ -224,7 +229,7 @@
 	)}
 	{...restProps}
 >
-	<span data-slot="segment-indicator" aria-hidden="true" class={SEGMENT_INDICATOR}></span>
+	<span data-slot="segment-indicator" aria-hidden="true" class={cn(SEGMENT_INDICATOR, SEGMENT_CORNER[size])}></span>
 	{#each options as opt, i (opt.value)}
 		{@const selected = opt.value === value}
 		<button
@@ -245,12 +250,15 @@
 				SEGMENT_BASE,
 				SEGMENT_SIZE[size],
 				stretch && SEGMENT_STRETCH,
+				// Stretched, the room beside the label is only a minimum: small, so
+				// two words stay on one line in a card on a phone.
+				stretch && size === "md" && "px-(--segment-px,0.5rem)",
 				// `lens` (deprecated) spread its segments evenly inside a track
 				// the caller widens (`w-full sm:w-auto`), as it did on main.
-				isTabs && !stretch && "flex-1",
-				// 40 wide: two neighbours 4px apart keep their 44px touch regions
-				// from overlapping (a square 30px chip overlapped each side by 4px).
-				iconOnly && "w-10 flex-none px-0",
+				// Under a finger that track is full, so the room beside a label is
+				// a minimum there too: three words stay on one line.
+				isTabs && !stretch && "flex-1 pointer-coarse:px-(--segment-px,0.75rem)",
+				iconOnly && SEGMENT_ICON[size],
 				selected ? SEGMENT_ON : SEGMENT_OFF
 			)}
 		>

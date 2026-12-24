@@ -27,7 +27,9 @@ The sheet's name: the content's `aria-labelledby` points at it. Every sheet has 
 	{level}
 	data-slot="sheet-title"
 	class={cn(
-		"text-title-s font-semibold text-ink-900 text-balance [overflow-wrap:break-word] hyphens-auto [hyphenate-limit-chars:10_4_4] in-data-has-close:pe-10 focus-visible:outline-hidden",
+		"text-title-s font-semibold text-ink-900 text-balance [overflow-wrap:break-word] hyphens-auto [hyphenate-limit-chars:10_4_4] in-data-has-close:pe-10",
+		// It takes the first focus under a finger and is no tab stop: no ring.
+		"focus-visible:outline-hidden",
 		className
 	)}
 	{...restProps as Omit<DialogPrimitive.TitleProps, "ref" | "level" | "class">}
