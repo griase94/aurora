@@ -193,8 +193,8 @@
 
   /* The old names of the roles an axis scope restates. */
   :where([data-aurora-chosen]) {
-    --pill-count-on: var(--au-pill-count-on);
-    --pill-count-on-ink: var(--au-pill-count-on-ink);
+    --pill-count-on: var(--au-pill-count-on); /* old */
+    --pill-count-on-ink: var(--au-pill-count-on-ink); /* old */
   }
 
   /* The old names of the roles an axis scope restates. */
