@@ -8,7 +8,7 @@ import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitMaintainer,
 
 ## 01 Overview
 
-Its offsets come from the shell tokens the tab bar and sidebar also use, so it cannot drift from them. It is pinned chrome: an opaque `--card` fill with no blur, no line and no shadow; it rides on the iOS keyboard while it is open, and while content continues under it the content fades into the bar over `--au-pinned-fade` (the `pinned-fade-above` ramp).
+Its offsets come from what the shell publishes, `--tabbar-h` and `--fab-overhang` under it and `--au-app-shell-inset-start` beside it, so it cannot drift from the tab bar and the navigation. It is pinned chrome: an opaque `--card` fill with no blur, no line and no shadow; it rides on the iOS keyboard while it is open, and while content continues under it the content fades into the bar over `--au-pinned-fade` (the `pinned-fade-above` ramp).
 
 | You want to … | Use |
 | --- | --- |
@@ -71,14 +71,22 @@ One bar. The tab bar's centre button pokes `--fab-overhang` above the tab bar; t
 
 ## 04 Behaviour
 
-On a phone it sits above the tab bar. With the software keyboard open (iOS does not resize the layout viewport), it sits on the keyboard instead and drops the tab bar offset, which the keyboard covers. At the end of the content nothing is beneath it and the fade is gone; while content continues under it, the content fades into the bar. From `md` it hides, insets beside the sidebar, or turns into an inline row.
+On a phone it sits above the tab bar. With the software keyboard open (iOS does not resize the layout viewport), it sits on the keyboard instead and drops the tab bar offset, which the keyboard covers. At the end of the content nothing is beneath it and the fade is gone; while content continues under it, the content fades into the bar. From `md` it hides, starts beside the sidebar, or turns into an inline row.
+
+### Beside the navigation
+
+The bar is opaque and stands on the navigation's layer, so its box starts where the navigation ends: a rail keeps its foot, and with the links in the top bar the bar starts at the window's edge. Under an `AppShell` there is nothing to set. In an app with a sidebar of its own, set `--sidebar-w-collapsed` (from `md`) and `--sidebar-w` (from `lg`) to its widths; the bar adds the sidebar's 1px edge.
+
+Its gutter is the page column's: inside a `PageShell` it reads `--au-page-pad`, so the last action ends where the page's content ends; anywhere else it is `1rem`. A `px-*` class on the bar still wins. In a window wider than the column's cap the bar goes on across the page: there the actions belong in the page header, or in the flow with `desktop="static"`.
+
+<Canvas of={Stories.InAppShellCompared} sourceState="none" withToolbar={false} />
 
 ### From the foot to beside the content
 
 A page with a side column wants its actions in that column, and only once the column exists. `desktop="static"` leaves the foot at the viewport's `md`; `staticFrom` moves that switch to where the page's layout changes. One bar, three situations:
 
 - **On a phone** it is the foot above the tab bar.
-- **In between**, from `md` up to the switch, it stays pinned at the bottom and clears the sidebar, as `inset` does.
+- **In between**, from `md` up to the switch, it stays pinned at the bottom beside the sidebar, as `inset` does.
 - **Beside the content**, from the switch on, it is a plain row where it stands in the markup: no offset, no padding, no fill. `reserve` ends with it.
 
 <Canvas of={Stories.BesideContent} sourceState="none" withToolbar={false} />

@@ -104,3 +104,73 @@ test.describe("staticFrom at a container width", () => {
     });
   }
 });
+
+/** Where the bar, the navigation and the page's content stand, in window px. */
+async function inShell(page: Page, width: number, args: string) {
+  await page.setViewportSize({ width, height: 700 });
+  const story = "components-page-frames-stickyactionbar--in-app-shell";
+  await page.goto(`${storyUrl(story)}&args=${args}`);
+  await page.locator('[data-slot="app-shell"][data-measured]').waitFor();
+  return page.evaluate(() => {
+    const el = (sel: string) => document.querySelector<HTMLElement>(sel);
+    const box = (sel: string) => el(sel)?.getBoundingClientRect();
+    const panel = el('[data-slot="app-shell-nav-panel"]');
+    const docked = !!panel?.checkVisibility();
+    const bar = box('[data-slot="sticky-action-bar"]')!;
+    const buttons = document.querySelectorAll(
+      '[data-slot="sticky-action-bar"] [data-slot="button"]',
+    );
+    const content = box('[data-testid="shell-content"]')!;
+    // Every link of the panel's foot, by what lies on top at its centre.
+    const foot = [...(panel?.querySelectorAll("a[href]") ?? [])].filter((a) =>
+      a.checkVisibility(),
+    );
+    const covered = foot
+      .filter((a) => {
+        const { x, y, width: w, height: h } = a.getBoundingClientRect();
+        const top = document.elementFromPoint(x + w / 2, y + h / 2);
+        return !panel!.contains(top);
+      })
+      .map((a) => a.textContent!.trim());
+    return {
+      docked,
+      links: foot.length,
+      covered,
+      navEnd: docked ? panel!.getBoundingClientRect().right : 0,
+      bar: { left: bar.left, right: bar.right, bottom: bar.bottom },
+      actionsEnd: buttons[buttons.length - 1]!.getBoundingClientRect().right,
+      contentEnd: content.right,
+      window: { width: innerWidth, height: innerHeight },
+    };
+  });
+}
+
+test.describe("in an app shell", () => {
+  for (const [width, desktop, docked] of [
+    [390, "inset", false],
+    [700, "hidden", true],
+    [700, "inset", true],
+    [820, "inset", true],
+    [1280, "inset", true],
+  ] as const)
+    test(`${width}, ${desktop}: beside the navigation, its last action on the page's column`, async ({
+      page,
+    }) => {
+      const s = await inShell(page, width, `desktop:${desktop}`);
+      expect(s.docked, "the rail or the sidebar shows").toBe(docked);
+      if (docked) expect(s.links, "the panel holds links").toBeGreaterThan(4);
+      expect(s.covered, "links under the bar").toEqual([]);
+      expect(s.bar.left).toBeCloseTo(s.navEnd, 0);
+      expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
+      if (docked) expect(s.bar.bottom).toBeCloseTo(s.window.height, 0);
+    });
+
+  test("1280 with the links in the top bar: from the window's edge", async ({
+    page,
+  }) => {
+    const s = await inShell(page, 1280, "desktop:inset;navigation:top");
+    expect(s.docked).toBe(false);
+    expect(s.bar.left).toBe(0);
+    expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
+  });
+});
