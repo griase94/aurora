@@ -13,17 +13,18 @@
      --au-form-row-gap  the pitch of a scope (a token: 0.625rem or more; it
                         starts as `auto`, and at 1rem in a compact scope; from
                         2rem on a one-line sentence moves nothing)
-     --_form-rows       the pitch in effect, set inside a form only: read on
-                        the form and on a part that names a rhythm, nowhere else
+     --_form-rows       the pitch in effect: set on the form and on a part that
+                        names a rhythm; 1rem outside a form
      --_form-gap        what the form's container gives of it
      --_form-label      a label to its control: closer under a pitch of 15 px
      --_line-rest       from a sentence to the next label, where the field keeps room for it
+     --_line-keeps      outside a form, where a smart field keeps room: it ends below that room
      --_line-opens      0 at a pitch closer than `regular`, else far below it: the least
                         a sentence may reach into the container's gap
 
    A form is a Fieldset, or any stack of fields with the class `form-rows`.
-   Outside one nothing here applies: a plain field keeps no room, a smart
-   field keeps one chip row under itself, as FieldLine says. */
+   Outside one the gap is the page's own: every field ends with its frame, a
+   smart one too, and what it says opens a row of its own (`:root` below). */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 /* Registered, so a script reads the resolved length. */
@@ -34,6 +35,20 @@
 }
 
 @layer aurora.components {
+  /* Outside a form: what the `tight` pitch makes of the values below, whatever
+     gap the page gives its fields, so a stack without the class has one rhythm
+     for plain and smart fields. `--au-field-line-room` keeps room for what a
+     smart field says there: 1.75rem is one row of chips, and then nothing under
+     the field moves while someone types. */
+  :root {
+    --_form-rows: 1rem;
+    --_form-label: min(var(--space-label, 0.375rem), 0.4rem);
+    --_line-rest: 0.575rem;
+    --_line-min: max(0.425rem - var(--_form-label), var(--au-field-line-room, 0rem));
+    --_line-keeps: min(var(--au-field-line-room, 0rem) * 999, 0.425rem);
+    --_chip-h: 1.625rem;
+  }
+
   /* A field gives way to its column in a grid and never widens it. Here, not
      as a utility, so that every width class of a caller wins. */
   [data-slot="field-group"] {
@@ -117,6 +132,7 @@
     --_line-opens: min(0rem, (1.99rem - var(--_form-rows)) * 999);
     --_line-min: clamp(0rem, var(--_form-rows) - var(--_form-label) - 0.575rem, 1.05rem);
     --_line-below: 1.05rem;
+    --_line-keeps: 0rem;
     --_rest-lift: -0.1875rem;
     --_chip-h: clamp(1.5rem, var(--_form-rows) - 0.625rem, 1.625rem);
   }
@@ -154,7 +170,8 @@
      whose quick picks may still go into the frame (below). */
   [data-smart-line]:not([data-hint]):is([data-silent], :has(.date-quick[data-pending])) {
     --_sentence-end: calc(
-      min(var(--_line-rest, 1rem), var(--_form-rows, 2rem) - var(--_form-label, 0rem)) - var(--_form-gap, 1rem)
+      min(var(--_line-rest, 1rem), var(--_form-rows, 2rem) - var(--_form-label, 0rem)) - var(--_form-gap, 1rem) +
+        var(--_line-keeps, 0rem)
     );
   }
   /* With a hint of its own, the whole gap, whatever its line says now. */
@@ -213,10 +230,10 @@
   /* A chip row is taller than a sentence. It stands close under its own field
      and draws over the free room, so a question that comes while someone
      types moves nothing and is never nearer to the next label. */
-  :is([data-slot="fieldset"], .form-rows) [data-chips]:has(.smart-chip) {
+  [data-chips]:has(.smart-chip) {
     margin-block: calc(0.0625rem - var(--_form-label)) calc(1.2375rem - var(--_chip-h));
   }
-  :is([data-slot="fieldset"], .form-rows) [data-chips]:not(:has(.smart-chip)) {
+  [data-chips]:not(:has(.smart-chip)) {
     margin-block-end: -0.625rem;
   }
   /* The resting row under a sentence: close to it. */

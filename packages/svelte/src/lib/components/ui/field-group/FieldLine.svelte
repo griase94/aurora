@@ -211,7 +211,7 @@
 	// The ruling is that sentences fit one line in the narrowest field they
 	// ship in (lineRows for two).
 	let clamped = $state(false);
-	/** How far a chip row may draw below the line's own rows, px: in a form, the room before the next label. */
+	/** How far a chip row may draw below the line's own rows, px: into the room before the next label. */
 	const CHIP_ROOM = 9;
 	$effect(() => {
 		void shown;
@@ -243,9 +243,8 @@
 				}
 				return bottom;
 			};
-			const room = getComputedStyle(node).getPropertyValue('--_form-rows') ? CHIP_ROOM : 0;
 			const over = shown?.snippet
-				? !roomBelow && !!cell && drawnBottom() > node.getBoundingClientRect().bottom + room + 1
+				? !roomBelow && !!cell && drawnBottom() > node.getBoundingClientRect().bottom + CHIP_ROOM + 1
 				: !!span && span.scrollHeight > span.clientHeight + 1;
 			if (over && !shown?.snippet && shown?.short && !useShort) {
 				useShort = true;
@@ -521,7 +520,7 @@
 			line-height: var(--text-meta--line-height);
 			transition: min-height var(--dur-fast) var(--ease-out);
 		}
-		/* One chip row; in a form what its pitch leaves (form-rhythm.css). */
+		/* What the pitch leaves (form-rhythm.css; without that sheet one chip row). */
 		.smart-line {
 			--smart-line-min: var(--_line-min, 1.75rem);
 			/* A row beyond the first, where the line keeps room for a sentence at

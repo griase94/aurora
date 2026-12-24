@@ -1105,7 +1105,8 @@
 		/* Both halves silent, or one with a hint: as every smart field's line. */
 		.pc-line-row:not(:has(:global([data-smart-line]:not([data-silent])))) {
 			margin-bottom: calc(
-				min(var(--_line-rest, 1rem), var(--_form-rows, 2rem) - var(--_form-label, 0rem)) - var(--_form-gap, 1rem)
+				min(var(--_line-rest, 1rem), var(--_form-rows, 2rem) - var(--_form-label, 0rem)) - var(--_form-gap, 1rem) +
+					var(--_line-keeps, 0rem)
 			);
 		}
 		.pc-line-row:has(:global([data-smart-line][data-hint])) {

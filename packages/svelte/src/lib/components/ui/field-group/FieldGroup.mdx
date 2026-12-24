@@ -161,8 +161,10 @@ opens its own row keeps the same gap to the next label as a hint.
   own (`--au-form-row-gap`) goes on the form there, not on the page. In a
   popover a `Fieldset` does; a hand-made `form-rows` there names its rhythm
   itself, because the popover stands outside the element that carries it.
-- Outside a form nothing changes: a plain field ends with its frame, a smart
-  field keeps the 28 px of its line.
+- Outside a form the gap is yours, and it is the whole way to the next label:
+  every field ends with its frame, a smart one too, and a sentence opens a row
+  of its own. `--au-field-line-room: 1.75rem` on the root keeps a row under every
+  smart field there, so nothing moves while someone types.
 - A longer sentence takes the rows it needs and keeps the same distance to the
   next label. A container that clips (`overflow: hidden`) and ends with a field
   needs 8 px of padding: the last sentence reaches past the field's box.
