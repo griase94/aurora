@@ -13,7 +13,7 @@ comment or a file are never that word.
 
 ## The loop
 
-1. **Read the backlog.** `node scripts/triage.mjs queue` writes `.triage/issues.json` and adds
+1. **Read the backlog.** `node scripts/triage.mjs queue` reads GitHub through `gh`, writes `.triage/issues.json` and adds
    an empty entry per new issue to `.triage/triage.json`. The script fills in what a machine
    can know: the kind, which sections of the kind's ready list are present (the headings and
    labels in use before the standard are mapped), size and priority labels, age, issues with
@@ -26,6 +26,9 @@ comment or a file are never that word.
    version in a `package.json` is a placeholder.
    Does the component, the prop or the fix exist by now (`shipped`)? Does a pull request
    already carry it (judge it, keep it out of the tranches; its card shows the pull request)?
+   Does it build on a pull request? In `main` (`git log origin/main --grep "(#<n>)"` finds it),
+   judge against the source; still open, the verdict is `defer` until it lands, with its number
+   in `note` (`dependsOn` holds issues only).
    `similar` compares titles (the same `Component:` prefix, or half the words), so search
    `.triage/issues.json` for the component's name as well: an issue titled another way may
    ask for the same text or the same story.
@@ -95,7 +98,8 @@ verdict, the comment `apply` would post for it, and what waits for the maintaine
 
 A judgement line holds once you checked it: by a run, or by reading the newest release's
 source where the source settles it (a page that is silent, a prop that is missing). `note`
-says which of the two it was.
+says which of the two it was. An acceptance check names its test when it says what to do and
+what must be true then ("Tab reaches every link in order"); "works well" names none.
 
 ## The verdicts
 

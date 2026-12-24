@@ -494,6 +494,11 @@
       "svelte": "./src/lib/components/ui/status-pill/index.ts",
       "default": "./src/lib/components/ui/status-pill/index.ts"
     },
+    "./stepper": {
+      "types": "./src/lib/components/ui/stepper/index.ts",
+      "svelte": "./src/lib/components/ui/stepper/index.ts",
+      "default": "./src/lib/components/ui/stepper/index.ts"
+    },
     "./sticky-action-bar": {
       "types": "./src/lib/components/ui/sticky-action-bar/index.ts",
       "svelte": "./src/lib/components/ui/sticky-action-bar/index.ts",
@@ -1041,6 +1046,11 @@
         "types": "./dist/components/ui/status-pill/index.d.ts",
         "svelte": "./dist/components/ui/status-pill/index.js",
         "default": "./dist/components/ui/status-pill/index.js"
+      },
+      "./stepper": {
+        "types": "./dist/components/ui/stepper/index.d.ts",
+        "svelte": "./dist/components/ui/stepper/index.js",
+        "default": "./dist/components/ui/stepper/index.js"
       },
       "./sticky-action-bar": {
         "types": "./dist/components/ui/sticky-action-bar/index.d.ts",

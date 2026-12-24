@@ -44,6 +44,7 @@ import { pageHeaderMessagesDe } from "./page-header.js";
 import { pageShellMessagesDe } from "./page-shell.js";
 import { smartFieldMessagesDe } from "./smart-field.js";
 import { radioGroupMessagesDe } from "./radio-group.js";
+import { stepperMessagesDe } from "./stepper.js";
 import { switchMessagesDe } from "./switch.js";
 import { tableMessagesDe } from "./table.js";
 import { toggletipMessagesDe } from "./toggletip.js";
@@ -77,6 +78,7 @@ export { sideNavMessagesDe } from "./side-nav.js";
 export { breadcrumbsMessagesDe } from "./breadcrumbs.js";
 export { pageHeaderMessagesDe } from "./page-header.js";
 export { pageShellMessagesDe } from "./page-shell.js";
+export { stepperMessagesDe } from "./stepper.js";
 export { switchMessagesDe } from "./switch.js";
 export { tableMessagesDe } from "./table.js";
 export { textareaMessagesDe } from "./textarea.js";
@@ -121,6 +123,7 @@ export const de: CompletePack = {
   signCaption: signCaptionMessagesDe,
   smartField: smartFieldMessagesDe,
   status: statusMessagesDe,
+  stepper: stepperMessagesDe,
   switch: switchMessagesDe,
   table: tableMessagesDe,
   textarea: textareaMessagesDe,
