@@ -1,4 +1,4 @@
-import { scrollParent, stickyLine } from "../components/ui/_shared/sticky-line";
+import { scrollParent, stickyLine } from "../components/ui/_shared/sticky-line.js";
 
 /**
  * stuck — tells a `position: sticky` element when it is actually stuck.
