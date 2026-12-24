@@ -13,6 +13,8 @@
   A width class on the Content holds beside the trigger only.
 - Check: the trigger's name. It is the sheet's title now: "Actions for Anna Huber", not "More".
 - Check: a test that reads a menu without a name.
+- `onOpenChangeComplete` of the DropdownMenu now says `true` once the menu stands, in both forms;
+  before, only `false` came. A handler that takes every call for a closing reads its argument.
 
 ```json aurora-entry
 {

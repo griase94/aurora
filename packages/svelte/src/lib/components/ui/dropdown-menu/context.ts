@@ -9,7 +9,7 @@ export interface DropdownMenuContext {
   readonly open: boolean;
   /** Open or close, and say so (`onOpenChange`). */
   setOpen(open: boolean): void;
-  /** The sheet has arrived or left (`onOpenChangeComplete`). */
+  /** The surface has arrived or left (`onOpenChangeComplete`). */
   complete(open: boolean): void;
   /** The rows stand in a sheet; the Content sets it. */
   sheet: boolean;

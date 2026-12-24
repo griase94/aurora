@@ -14,6 +14,7 @@
 	import { OVERLAY_ANCHORED } from "../overlay-motion/index.js";
 	import { useDensity } from "../density/index.js";
 	import { warnOnce } from "../dialog/context.js";
+	import { watchArrival } from "../overlay/arrival.svelte.js";
 	import { overlayPresentation } from "../overlay/presentation.svelte.js";
 	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
@@ -74,38 +75,17 @@
 	/** Until it has opened once, a menu that wants a sheet keeps nothing ready beside its trigger. */
 	const shown = $derived(opened ?? (wanted === "anchored" ? "anchored" : Sheet ? "sheet" : "pending"));
 	let phase: "closed" | "waiting" | "open" = "closed";
-	/** bits-ui reports an arrival only for a surface that stood ready at the opening. */
-	let late = $state(false);
 	$effect.pre(() => {
 		if (!menu?.open) {
 			// Nothing was shown, so nothing else says that it has left.
 			if (phase === "waiting") void tick().then(() => menu?.complete(false));
 			phase = "closed";
-			late = false;
-			return;
+		} else if (phase !== "open") {
+			phase = form === "pending" ? "waiting" : "open";
+			opened = form === "pending" ? undefined : form;
 		}
-		if (phase === "open") return;
-		const stood = untrack(() => shown) === "anchored";
-		phase = form === "pending" ? "waiting" : "open";
-		opened = form === "pending" ? undefined : form;
-		late = form === "anchored" && !stood;
 	});
-	$effect(() => {
-		const el = ref;
-		if (!late || !el) return;
-		let frame = requestAnimationFrame(() => {
-			// Its motion starts with the second frame.
-			frame = requestAnimationFrame(() => {
-				const moves = (el.getAnimations?.() ?? []).map((a) => a.finished);
-				void Promise.allSettled(moves).then(() => {
-					if (!late) return;
-					late = false;
-					menu?.complete(true);
-				});
-			});
-		});
-		return () => cancelAnimationFrame(frame);
-	});
+	watchArrival(() => ref, () => !!menu?.open && shown === "anchored", () => menu?.complete(true));
 	$effect.pre(() => {
 		if (menu) menu.sheet = shown === "sheet";
 	});
