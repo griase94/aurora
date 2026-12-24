@@ -1,12 +1,7 @@
-<script lang="ts" module>
-	/** A section of these pages: what the strip and its panel read. */
-	export type DemoSection = { id: string; label: string; count?: number };
-</script>
-
 <script lang="ts">
-	/** One live strip with its panel, for the pages that compare the looks. The panel is a TabPanel: under a pinned head the two stand apart. */
+	/** One live strip with its panel, for the pages that compare the looks. */
 	import type { Snippet } from "svelte";
-	import { TabPanel, Tabs, type TabsVariant } from "./index.js";
+	import { Tabs, tabId, tabPanelId, type TabItem, type TabsVariant } from "./index.js";
 
 	let {
 		variant,
@@ -18,7 +13,7 @@
 		panel,
 	}: {
 		variant?: TabsVariant;
-		tabs: readonly DemoSection[];
+		tabs: readonly TabItem[];
 		/** The id of the tab that is active first. */
 		start: string;
 		/** The tablist's accessible name. */
@@ -27,29 +22,18 @@
 		/** A title: it and the strip stand in a head that sticks to the scroller around this. */
 		pinned?: string;
 		/** What stands in the panel; a line with the active tab's label by default. */
-		panel?: Snippet<[DemoSection]>;
+		panel?: Snippet<[TabItem]>;
 	} = $props();
 
 	const uid = $props.id();
+	const own = $derived(tabs.map((t) => ({ ...t, id: `${uid}-${t.id}` })));
 	let picked = $state<string>();
-	const value = $derived(picked ?? start);
-	const current = $derived(tabs.find((t) => t.id === value) ?? tabs[0]);
+	const value = $derived(picked ?? `${uid}-${start}`);
+	const current = $derived(own.find((t) => t.id === value) ?? own[0]);
 </script>
 
 {#snippet strip()}
-	<Tabs
-		id={uid}
-		{variant}
-		{layout}
-		line={pinned ? false : undefined}
-		items={tabs}
-		getKey={(t) => t.id}
-		getLabel={(t) => t.label}
-		getCount={(t) => t.count}
-		{value}
-		onValueChange={(id) => (picked = id)}
-		aria-label={name}
-	/>
+	<Tabs {variant} {layout} line={pinned ? false : undefined} tabs={own} {value} onValueChange={(id) => (picked = id)} aria-label={name} />
 {/snippet}
 
 {#if pinned}
@@ -61,7 +45,13 @@
 	{@render strip()}
 {/if}
 {#if current}
-	<TabPanel tabs={uid} value={current.id} class="pt-4 text-body text-ink-700 {pinned ? 'px-(--card-pad) pb-4' : ''}">
+	<div
+		id={tabPanelId(current.id)}
+		role="tabpanel"
+		aria-labelledby={tabId(current.id)}
+		tabindex="0"
+		class="pt-4 text-body text-ink-700 {pinned ? 'px-(--card-pad) pb-4' : ''}"
+	>
 		{#if panel}{@render panel(current)}{:else}Inhalt von „{current.label}“.{/if}
-	</TabPanel>
+	</div>
 {/if}

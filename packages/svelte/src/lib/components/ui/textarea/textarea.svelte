@@ -235,7 +235,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 					? "text-severity-critical-text"
 					: count >= limit * 0.9
 						? "text-severity-warn-text"
-						: "text-ink-500"}>{m.count({ count, limit })}</span
+						: "text-placeholder"}>{m.count({ count, limit })}</span
 			>
 			<span data-slot="textarea-announcer" role="status" class="sr-only">{said}</span>
 		</div>
