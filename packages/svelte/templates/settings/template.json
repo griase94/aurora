@@ -24,7 +24,7 @@
   "adapt": [
     {
       "place": "`claim-rules.ts`",
-      "change": "The app's own rules, what each one can be, and the words its values read as on the page. A rule that is on or off gets a `{@render toggle(…)}` in its section; any other gets a line in VALUE, a `{@render value(…)}` and its choices in the dialog."
+      "change": "The app's own rules, what each one can be, and the words its values read as on the page. A rule that is on or off gets a line in SWITCH and a `{@render toggle(…)}` in its section; any other gets a line in VALUE, a `{@render value(…)}` and its choices in the dialog."
     },
     {
       "place": "The sections in the markup",
@@ -113,7 +113,7 @@
     {
       "prop": "changedBy",
       "type": "string[]",
-      "meaning": "Who may change the rules, when the person signed in may not: every rule then shows how it stands and offers nothing. Leave it out for somebody who may; an empty list names nobody."
+      "meaning": "Who may change the rules, when the person signed in may not: every rule then shows how it stands, in a word and without a switch, and offers nothing. Leave it out for somebody who may; an empty list names nobody."
     },
     {
       "prop": "waiting",
@@ -128,7 +128,7 @@
     {
       "prop": "refusal",
       "type": "RuleRefusal | null",
-      "meaning": "The last save that did not go through: the rule, the reason in words, and for a rule with a value what was posted. Hand one in as well when the connection dropped: without it a switch turns back without a word. The page holds one at a time, the latest. A switch turns back and says why under it; a value's dialog stays open or opens again. Give each refusal an object of its own; one the reader has answered with another try is no longer shown."
+      "meaning": "The last save that did not go through: the rule, the reason in words, for a rule with a value what was posted, and in `fix` the way to what stood in the way. Hand one in as well when the connection dropped: without it a switch turns back without a word. The page holds one at a time, the latest. A switch turns back and says why under it; a value's dialog stays open or opens again. Give each refusal an object of its own; one the reader has answered with another try is no longer shown."
     },
     {
       "prop": "problem",
@@ -180,7 +180,7 @@
     {
       "id": "refused",
       "title": "A switch refused",
-      "note": "The switch stands where the server left it, with the reason under it."
+      "note": "The switch stands where the server left it, with the reason under it and the way to put that right."
     },
     {
       "id": "editing",
@@ -215,7 +215,7 @@
     {
       "id": "long",
       "title": "Long content",
-      "note": "A long name, a very large amount, three people who can change the rules and a reason over several lines."
+      "note": "A long name, a very large amount and a reason over several lines."
     }
   ],
   "decisions": [
@@ -250,6 +250,10 @@
     }
   ],
   "gaps": [
+    {
+      "what": "A switch that is on and cannot be turned looks like one that can: its read-only edge does not show on the brand's colour.",
+      "standIn": "Somebody who only reads sees a word instead of a switch."
+    },
     {
       "what": "A settings row with a value: the switch has a row layout, but no part shows a rule with its value and a way to change it, and no part shows a rule that cannot be changed.",
       "standIn": "A grid of the rule, its value and a button, with the text sizes and the height of the switch's row."

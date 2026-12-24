@@ -104,6 +104,29 @@
 	}
 	const refusedAt = (rule: Rule) => (refusal?.rule === rule && refusal !== past && !busy(rule) ? refusal.message : undefined);
 
+	type Reading = { reads: string; means: string };
+	/** The rules that are on or off: their name, what turning them means, and how each one stands for somebody who only reads. */
+	const SWITCH: { [R in Exclude<SwitchRule, "formOpen">]: { name: string; description: string; on: Reading; off: Reading } } = {
+		receiptRequired: {
+			name: "A receipt",
+			description: "While this is off, a claim without one has to say why.",
+			on: { reads: "Required", means: "No claim is taken without one." },
+			off: { reads: "Optional", means: "A claim without one has to say why." },
+		},
+		categoryRequired: {
+			name: "A category",
+			description: "While this is off, whoever approves the claim adds it.",
+			on: { reads: "Required", means: "Whoever sends the claim picks one." },
+			off: { reads: "Optional", means: "Whoever approves the claim adds it." },
+		},
+		tellClaimant: {
+			name: "An email after each step",
+			description: "To the claimant, when a claim is approved, returned or paid.",
+			on: { reads: "On", means: "To the claimant, when a claim is approved, returned or paid." },
+			off: { reads: "Off", means: "The claimant looks up how a claim stands." },
+		},
+	};
+
 	const money = (cents: number) => formatMoney(cents, "auto", { locale: aurora.locale, currency: aurora.currency });
 	const days = (count: number | null) => `${(count ?? 0).toLocaleString(aurora.locale)} ${count === 1 ? "day" : "days"}`;
 	/** The rules with a value: their name, what the dialog asks, and how the value reads in its row. */
@@ -241,38 +264,51 @@
 
 {#snippet nav()}<SideNav items={areas} {url} aria-label="Settings" />{/snippet}
 
-<!-- A rule that is on or off: it saves the moment it is turned, and turns back when the save is refused. -->
-{#snippet toggle(rule: SwitchRule, label: string, description: string)}
-	<form
-		method="POST"
-		action={formActions.save}
-		onsubmit={save(rule)}
-		class={refusedAt(rule) && "pb-2.5"}
-		onchange={async ({ currentTarget: form }) => {
-			// The post carries the new state once the page has it.
-			await tick();
-			form.requestSubmit();
-		}}
-	>
-		<input type="hidden" name="rule" value={rule} />
-		<Field.Root for="{uid}-{rule}" name="value" error={refusedAt(rule)} errorKey={refusal}>
-			<Switch
-				layout="row"
-				{description}
-				value="on"
-				uncheckedValue="off"
-				readonly={locked}
-				pending={busy(rule)}
-				bind:checked={() => stands(rule), (next) => turn(rule, next)}
-			>{label}</Switch>
-		</Field.Root>
-	</form>
+<!-- The way to what stood in the way of a save. -->
+{#snippet wayOut(rule: Rule, place = "")}
+	{#if refusedAt(rule) && refusal?.fix}<div class={place}><DrillLink href={refusal.fix.href}>{refusal.fix.label}</DrillLink></div>{/if}
+{/snippet}
+
+<!-- A rule that is on or off: it saves the moment it is turned, and turns back when the save is refused. For somebody who
+     only reads it is a word like every other value: a switch that cannot be turned still looks as if it could. -->
+{#snippet toggle(rule: keyof typeof SWITCH)}
+	{@const { name, description, on, off } = SWITCH[rule]}
+	{#if locked}
+		{@const now = stands(rule) ? on : off}
+		{@render value(name, now.means, now.reads)}
+	{:else}
+		<form
+			method="POST"
+			action={formActions.save}
+			onsubmit={save(rule)}
+			class={refusedAt(rule) && "pb-2.5"}
+			onchange={async ({ currentTarget: form }) => {
+				// The post carries the new state once the page has it.
+				await tick();
+				form.requestSubmit();
+			}}
+		>
+			<input type="hidden" name="rule" value={rule} />
+			<Field.Root for="{uid}-{rule}" name="value" error={refusedAt(rule)} errorKey={refusal}>
+				<Switch
+					layout="row"
+					{description}
+					value="on"
+					uncheckedValue="off"
+					pending={busy(rule)}
+					bind:checked={() => stands(rule), (next) => turn(rule, next)}
+				>{name}</Switch>
+			</Field.Root>
+			<!-- Under the reason, where its words begin. -->
+			{@render wayOut(rule, "ms-5 mt-1")}
+		</form>
+	{/if}
 {/snippet}
 
 <!-- A rule with a value: how it stands, and the way to change it, which says the value as well. The value stands under
      its rule on a phone and beside it where there is room. -->
 {#snippet value(name: string, description: string, reads: string, rule?: ValueRule)}
-	{@const id = `${uid}-${rule ?? "fixed"}`}
+	{@const id = rule && `${uid}-${rule}`}
 	{@const changes = rule !== undefined && !locked}
 	<div
 		class={[
@@ -284,7 +320,7 @@
 			<p class="text-lead text-ink-900">{name}</p>
 			<p class="text-meta text-pretty text-ink-500">{description}</p>
 		</div>
-		<p id="{id}-value" class="col-start-1 row-start-2 mt-1 text-body font-medium text-ink-900 tabular-nums @[40rem]:col-start-2 @[40rem]:row-start-1 @[40rem]:mt-0 @[40rem]:max-w-44 @[40rem]:text-end @[40rem]:text-balance">{reads}</p>
+		<p id={id && `${id}-value`} class="col-start-1 row-start-2 mt-1 text-body font-medium text-ink-900 tabular-nums @[40rem]:col-start-2 @[40rem]:row-start-1 @[40rem]:mt-0 @[40rem]:max-w-44 @[40rem]:text-end @[40rem]:text-balance">{reads}</p>
 		{#if rule && changes}
 			<Button id="{id}-change" class="col-start-2 row-span-2 row-start-1 @[40rem]:col-start-3 @[40rem]:row-span-1" size="sm" variant="secondary" aria-label="Change: {name}" aria-describedby="{id}-value" onclick={() => change(rule)}>Change</Button>
 		{/if}
@@ -297,8 +333,8 @@
 			{#snippet action()}<Button onclick={again}>Try again</Button>{/snippet}
 		</EmptyState>
 	{:else}
-		<PageHeader title="Claims">
-			{#snippet meta()}<span>The rules for everyone in {organisation}.{locked ? "" : " A change counts at once."}</span>{/snippet}
+		<PageHeader title="Rules for claims">
+			{#snippet meta()}<span>For everyone in {organisation}.{locked ? "" : " A change counts at once."}</span>{/snippet}
 		</PageHeader>
 
 		{#if !rules}
@@ -309,7 +345,12 @@
 						<div class={CARD}>
 							{#each { length: rows } as _, j (j)}
 								<div class="flex min-h-11 items-center justify-between gap-4 py-2.5">
-									<div class="flex flex-1 flex-col gap-1.5"><Skeleton class="w-40" label={null} /><Skeleton lineRole="meta" class="w-full max-w-72" label={null} /></div>
+									<!-- On a phone a rule's sentence or its value takes a third line. -->
+									<div class="flex flex-1 flex-col gap-1.5">
+										<Skeleton class="w-40" label={null} />
+										<Skeleton lineRole="meta" class="w-full max-w-72" label={null} />
+										<Skeleton lineRole="meta" class="w-20 @[40rem]:hidden" label={null} />
+									</div>
 									<Skeleton shape="block" class="h-6 w-11 rounded-full" label={null} />
 								</div>
 							{/each}
@@ -326,8 +367,8 @@
 				<section class={SECTION} aria-labelledby="{uid}-needs">
 					<h2 id="{uid}-needs" class={HEADING}>What a claim needs</h2>
 					<div class={CARD}>
-						{@render toggle("receiptRequired", "A receipt", "While this is off, a claim without one has to say why.")}
-						{@render toggle("categoryRequired", "A category", "While this is off, whoever approves the claim adds it.")}
+						{@render toggle("receiptRequired")}
+						{@render toggle("categoryRequired")}
 						{@render value(VALUE.latestAfterDays.name, "How long after the expense a claim is still taken.", VALUE.latestAfterDays.reads(rules), "latestAfterDays")}
 					</div>
 				</section>
@@ -336,8 +377,8 @@
 					<h2 id="{uid}-approval" class={HEADING}>Approval</h2>
 					<div class={CARD}>
 						{@render value(VALUE.secondApprovalFromCents.name, "When a claim needs two people instead of one.", VALUE.secondApprovalFromCents.reads(rules), "secondApprovalFromCents")}
-						<!-- A rule nobody can change is still one people look for here: it says how it stands, and offers nothing. -->
-						{@render value("Approving one’s own claim", "Somebody else decides, whatever the amount.", "Never")}
+						<!-- A rule nobody can change is still one people look for here: it says how it stands, and why it offers nothing. -->
+						{@render value("Approving one’s own claim", "This rule is fixed: somebody else decides, whatever the amount.", "Never")}
 					</div>
 				</section>
 
@@ -345,7 +386,7 @@
 					<h2 id="{uid}-payout" class={HEADING}>Payout</h2>
 					<div class={CARD}>
 						{@render value(VALUE.payoutDay.name, "Approved claims are paid together.", VALUE.payoutDay.reads(rules), "payoutDay")}
-						{@render toggle("tellClaimant", "An email after each step", "The claimant hears when a claim is approved, returned or paid.")}
+						{@render toggle("tellClaimant")}
 					</div>
 				</section>
 
@@ -354,24 +395,28 @@
 						<h2 id="{uid}-form" class={HEADING}>The claim form</h2>
 						<DrillLink href={formHref}>See the form</DrillLink>
 					</div>
-					<div class="{CARD_SURFACE} flex flex-col gap-4 p-(--card-pad) sm:flex-row sm:items-center sm:justify-between">
-						<div class="min-w-0">
-							<p class="text-lead text-ink-900">{rules.formOpen ? "The form is open" : "The form is closed"}</p>
-							<p class="text-meta text-pretty text-ink-500">
-								{rules.formOpen ? "Everyone with the link can send a claim." : "Whoever opens it reads that no claims are taken right now."}
-							</p>
-							{#if refusedAt("formOpen")}<p role="alert" class="mt-1 text-meta text-severity-critical-text">{refusedAt("formOpen")}</p>{/if}
+					<!-- A row like the ones above. That it has a card of its own and asks first says enough about its weight. -->
+					<div class={CARD}>
+						<div class="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5">
+							<div class="flex min-w-0 flex-col gap-0.5">
+								<p class="text-lead text-ink-900">{rules.formOpen ? "The form is open" : "The form is closed"}</p>
+								<p class="text-meta text-pretty text-ink-500">
+									{rules.formOpen ? "Everyone with the link can send a claim." : "Whoever opens it reads that no claims are taken right now."}
+								</p>
+								{#if refusedAt("formOpen")}<p role="alert" class="mt-1 text-meta text-severity-critical-text">{refusedAt("formOpen")}</p>{/if}
+								{@render wayOut("formOpen", "mt-1")}
+							</div>
+							{#if !locked}
+								<form bind:this={formSwitch} method="POST" action={formActions.save} onsubmit={save("formOpen")} class="grid shrink-0">
+									<input type="hidden" name="rule" value="formOpen" />
+									<input type="hidden" name="value" value={rules.formOpen ? "off" : "on"} />
+									<!-- One button for both, so the focus stays on it. Closing stops everyone at once and asks first; opening does no harm. -->
+									<Button type={rules.formOpen ? "button" : "submit"} size="sm" variant="secondary" pending={busy("formOpen")} onclick={rules.formOpen ? () => (closing = true) : undefined}>
+										{rules.formOpen ? "Close the form…" : "Open the form"}
+									</Button>
+								</form>
+							{/if}
 						</div>
-						{#if !locked}
-							<form bind:this={formSwitch} method="POST" action={formActions.save} onsubmit={save("formOpen")} class="grid shrink-0">
-								<input type="hidden" name="rule" value="formOpen" />
-								<input type="hidden" name="value" value={rules.formOpen ? "off" : "on"} />
-								<!-- One button for both, so the focus stays on it. Closing stops everyone at once and asks first; opening does no harm. -->
-								<Button type={rules.formOpen ? "button" : "submit"} variant="secondary" pending={busy("formOpen")} onclick={rules.formOpen ? () => (closing = true) : undefined}>
-									{rules.formOpen ? "Close the form…" : "Open the form"}
-								</Button>
-							</form>
-						{/if}
 					</div>
 				</section>
 			</div>
@@ -395,7 +440,10 @@
 			</Dialog.Header>
 			<Dialog.Body>
 				<div class="flex flex-col gap-stack">
-					{#if refusedAt(rule)}<Callout tone="critical" title="That was not saved" subtitle={refusedAt(rule)} />{/if}
+					{#if refusedAt(rule)}
+						{#snippet way()}{#if refusal?.fix}<Button size="sm" variant="secondary" href={refusal.fix.href}>{refusal.fix.label}</Button>{/if}{/snippet}
+						<Callout tone="critical" title="That was not saved" subtitle={refusedAt(rule)} actions={refusal?.fix ? way : undefined} />
+					{/if}
 					<form id="{uid}-edit" method="POST" action={formActions.save} novalidate onsubmit={save(rule)} class="form-rows flex flex-col">
 						<input type="hidden" name="rule" value={rule} />
 						{#if rule === "secondApprovalFromCents"}

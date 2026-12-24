@@ -86,12 +86,13 @@ export function states(demo: {
     saving: { ...base, rules: strict, saving: ["receiptRequired"] },
     refused: {
       ...base,
-      rules: strict,
+      // It was turned on, and turned back with the answer.
+      rules: { ...strict, categoryRequired: false },
       refusal: {
         ok: false,
         rule: "categoryRequired",
-        message:
-          "This was not saved: 3 categories have no account yet. Give each one an account first.",
+        message: "This was not saved: 3 categories have no account yet.",
+        fix: { label: "Give each one an account", href: "#categories" },
       },
     },
     editing: { ...base, rules: strict, edit: "payoutDay" },
@@ -103,7 +104,8 @@ export function states(demo: {
         rule: "secondApprovalFromCents",
         value: "500000",
         message:
-          "Nobody else can approve yet: Mateus Quillfeather has not accepted the invitation. Try again once that is done.",
+          "2 claims wait for their second approval. Once they have it, the amount can change.",
+        fix: { label: "See the 2 claims", href: "#claims" },
       },
     },
     closed: showing({ ...strict, formOpen: false }, "default"),
@@ -132,11 +134,6 @@ export function states(demo: {
       },
       organisation:
         "Moss & Lantern Association for Workshops, Repairs and Neighbourhood Learning",
-      changedBy: [
-        "Maximiliane Ottilie Hohenfels-Wintersteiger",
-        "Wanjiru Pettibone",
-        "Mateus Quillfeather",
-      ],
       refusal: {
         ok: false,
         rule: "tellClaimant",

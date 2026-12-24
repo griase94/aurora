@@ -23,12 +23,16 @@ export type SwitchRule = {
 /** The rules with a value of their own, changed in a dialog. */
 export type ValueRule = Exclude<Rule, SwitchRule>;
 
-/** A save that did not go through: which rule, why, in words, and the value as it was posted (an amount in cents), so nobody types it again. */
+/**
+ * A save that did not go through: which rule, why, in words, and the value as it was posted (an amount in cents), so nobody
+ * types it again. `fix`: the place where what stood in the way is put right.
+ */
 export type RuleRefusal = {
   ok: false;
   rule: Rule;
   message: string;
   value?: string;
+  fix?: { label: string; href: string };
 };
 
 /** The choices of the rules with a value. A label is also what the page shows as the value. */
@@ -62,5 +66,5 @@ export const PAYOUT_DAY: {
 /** One is never enough from an amount on, which the reader types under the second choice. */
 export const SECOND_APPROVAL: { value: string; label: string }[] = [
   { value: "none", label: "Never, one is enough" },
-  { value: "amount", label: "From an amount on" },
+  { value: "amount", label: "From a certain amount" },
 ];

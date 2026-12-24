@@ -99,10 +99,12 @@ describe("settings: a switch", () => {
   it("drops the reason once it is turned again, although the app still holds it", async () => {
     const { props, rerender } = open("refused");
     expect(screen.queryByText(/^This was not saved/)).not.toBeNull();
+    expect(screen.queryByRole("link", { name: /account/ })).not.toBeNull();
     await turn(/^A category/);
-    await rerender({ rules: { ...props.rules!, categoryRequired: false } });
-    expect(rule(/^A category/).checked).toBe(false);
+    await rerender({ rules: { ...props.rules!, categoryRequired: true } });
+    expect(rule(/^A category/).checked).toBe(true);
     expect(screen.queryByText(/^This was not saved/)).toBeNull();
+    expect(screen.queryByRole("link", { name: /account/ })).toBeNull();
   });
 
   it("is not turned back by the answer to another one, whether the app says what it saves or not", async () => {
@@ -206,7 +208,7 @@ describe("settings: a value", () => {
 
   it("starts without the old reason when it is opened again", async () => {
     open("value-refused");
-    const reason = /^Nobody else can approve yet/;
+    const reason = /^2 claims wait for their second approval/;
     expect(screen.queryByText(reason)).not.toBeNull();
     await press("Cancel");
     await vi.waitFor(() => expect(dialog()).toBeNull());
@@ -241,7 +243,9 @@ describe("settings: a value", () => {
     unmount();
     const loose = open("loose");
     await press("Change: Second approval");
-    await fireEvent.click(screen.getByRole("radio", { name: /^From an/ }));
+    await fireEvent.click(
+      screen.getByRole("radio", { name: /^From a certain/ }),
+    );
     await press("Save");
     expect(loose.posts).toEqual([]);
     expect(dialog()).not.toBeNull();
@@ -310,9 +314,11 @@ describe("settings: only to look at", () => {
     expect(screen.queryByRole("button", { name: /^Change/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /form/ })).toBeNull();
     expect(dialog()).toBeNull();
-    await turn(/^A receipt/);
+    // How each one stands is a word, for the rules that are on or off as well.
+    expect(screen.queryAllByRole("switch")).toHaveLength(0);
+    for (const word of ["Optional", "Required", "On", "Every Friday"])
+      expect(screen.queryByText(word), word).not.toBeNull();
     expect(posts).toEqual([]);
-    expect(screen.queryByText("Every Friday")).not.toBeNull();
   });
 });
 
@@ -360,7 +366,7 @@ describe("settings: a failure", () => {
     await rerender({ problem: null, rules: sample().default!.rules });
     await tick();
     expect(document.activeElement).toBe(head());
-    expect(head().textContent).toContain("Claims");
+    expect(head().textContent).toContain("Rules for claims");
     expect(spoken).toEqual([]);
   });
 });
