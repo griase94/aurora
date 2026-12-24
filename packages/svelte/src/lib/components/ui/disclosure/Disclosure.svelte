@@ -26,7 +26,7 @@
 		 * wide; `--au-disclosure-leading-size` sets another width.
 		 */
 		leading?: Snippet;
-		/** What the closed row already says at its end: a count, a sum, a status. It goes under the title where that would keep less than 10rem beside it. Text only; it is part of the row's name. */
+		/** What the closed row already says at its end: a count, a sum, a status. It goes under the title where that would keep less than 11rem beside it. Text only; it is part of the row's name. */
 		trailing?: Snippet;
 		/** Buttons, a menu or a link of the row. They stand beside the pressable part, not inside it. */
 		actions?: Snippet;

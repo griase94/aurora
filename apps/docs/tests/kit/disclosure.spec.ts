@@ -9,7 +9,7 @@
  * in the unit test.
  */
 import { expect, test } from "@playwright/test";
-import { storyUrl } from "./_helpers/story-url";
+import { letLinksWork, openStory } from "./_helpers/open-story";
 
 const STORY = "components-data-display-disclosure";
 
@@ -24,9 +24,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const)
     }) => {
       await page.emulateMedia({ reducedMotion });
       await page.setViewportSize({ width: 1024, height: 800 });
-      await page.goto(storyUrl(`${STORY}--standing-still`), {
-        waitUntil: "load",
-      });
+      await openStory(page, `${STORY}--standing-still`);
       const row = page.getByTestId("still-travel").locator("summary");
       await row.evaluate((el, anchor) => {
         document.documentElement.style.setProperty("overflow-anchor", anchor);
@@ -73,7 +71,8 @@ for (const [way, button] of [
     page,
   }) => {
     await page.setViewportSize({ width: 1024, height: 800 });
-    await page.goto(storyUrl(`${STORY}--jump-inside`), { waitUntil: "load" });
+    await letLinksWork(page);
+    await openStory(page, `${STORY}--jump-inside`);
     await page
       .locator("form")
       .getByRole(button, { name: button === "link" ? /Deposit/ : "Save" })
@@ -115,7 +114,7 @@ for (const [way, button] of [
 test("before the script the chevron follows the native row", async ({
   page,
 }) => {
-  await page.goto(storyUrl(`${STORY}--with-actions`), { waitUntil: "load" });
+  await openStory(page, `${STORY}--with-actions`);
   // Copies without the script stand in for the server's markup, which has no
   // utility on the chevron (the server test holds that).
   const turned = await page
@@ -140,7 +139,7 @@ for (const width of [320, 1280]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(storyUrl(`${STORY}--with-actions`), { waitUntil: "load" });
+    await openStory(page, `${STORY}--with-actions`);
     const ends = await page
       .locator('[data-slot="disclosure"][data-state="open"]')
       .evaluate((root) =>
@@ -159,7 +158,7 @@ for (const story of ["with-actions", "leading-trailing", "long-german"])
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 900 });
-    await page.goto(storyUrl(`${STORY}--${story}`), { waitUntil: "load" });
+    await openStory(page, `${STORY}--${story}`);
     const offs = await page
       .locator('[data-slot="disclosure"]')
       .evaluateAll((rows) =>
@@ -188,7 +187,7 @@ for (const story of ["with-actions", "leading-trailing", "long-german"])
     for (const off of offs) expect(off).toBeLessThanOrEqual(1);
   });
 
-test("a sum goes under the title only when that would keep less than 10rem", async ({
+test("a sum goes under the title only when that would keep less than 11rem", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1024, height: 900 });
@@ -203,10 +202,10 @@ test("a sum goes under the title only when that would keep less than 10rem", asy
         return top("trailing") - top("title");
       }),
     );
-  await page.goto(storyUrl(`${STORY}--containers`), { waitUntil: "load" });
+  await openStory(page, `${STORY}--containers`);
   for (const drop of await drops('[data-fit-part="container-288"]'))
     expect(Math.abs(drop)).toBeLessThanOrEqual(1);
-  await page.goto(storyUrl(`${STORY}--long-german`), { waitUntil: "load" });
+  await openStory(page, `${STORY}--long-german`);
   const [long, short] = await drops('[data-slot="disclosure-group"]');
   expect(long).toBeGreaterThan(20);
   expect(Math.abs(short!)).toBeLessThanOrEqual(1);
@@ -215,7 +214,7 @@ test("a sum goes under the title only when that would keep less than 10rem", asy
 test("one gap from the words to the content, in a row and in a card", async ({
   page,
 }) => {
-  await page.goto(storyUrl(`${STORY}--variants`), { waitUntil: "load" });
+  await openStory(page, `${STORY}--variants`);
   for (const variant of ["row", "card"]) {
     const gap = await page
       .locator(`[data-slot="disclosure"][data-variant="${variant}"]`)
@@ -236,7 +235,7 @@ test("one gap from the words to the content, in a row and in a card", async ({
 test("rows at a card's edge keep its inset above and below", async ({
   page,
 }) => {
-  await page.goto(storyUrl(`${STORY}--with-actions`), { waitUntil: "load" });
+  await openStory(page, `${STORY}--with-actions`);
   const inset = () =>
     page.locator('[data-slot="disclosure-group"]').evaluate((group) => {
       const card = group.parentElement!;
@@ -270,7 +269,7 @@ test("rows at a card's edge keep its inset above and below", async ({
 test("right to left, the digits of a group's amounts end together", async ({
   page,
 }) => {
-  await page.goto(storyUrl(`${STORY}--rtl`), { waitUntil: "load" });
+  await openStory(page, `${STORY}--rtl`);
   const groups = await page
     .locator('[data-slot="disclosure-group"]')
     .evaluateAll((all) =>
@@ -294,7 +293,7 @@ test("right to left, the digits of a group's amounts end together", async ({
 test("Enter and Space open and close; Tab goes in only while it is open", async ({
   page,
 }) => {
-  await page.goto(storyUrl(`${STORY}--keyboard`), { waitUntil: "load" });
+  await openStory(page, `${STORY}--keyboard`);
   const row = page.locator("summary");
   const details = page.locator("details");
   const after = page.getByRole("button", { name: "After" });
@@ -320,7 +319,7 @@ test("Enter and Space open and close; Tab goes in only while it is open", async 
 test("a real press opens and closes, and toggles once each", async ({
   page,
 }) => {
-  await page.goto(storyUrl(`${STORY}--keyboard`), { waitUntil: "load" });
+  await openStory(page, `${STORY}--keyboard`);
   const row = page.locator("summary");
   const details = page.locator("details");
   await expect(details).not.toHaveAttribute("open");
@@ -338,7 +337,7 @@ test("a real press opens and closes, and toggles once each", async ({
 });
 
 test("a card inside a card has no frame of its own", async ({ page }) => {
-  await page.goto(storyUrl(`${STORY}--variants`), { waitUntil: "load" });
+  await openStory(page, `${STORY}--variants`);
   const cards = page.locator('[data-slot="disclosure"][data-variant="card"]');
   await expect(cards.first()).not.toHaveCSS("box-shadow", "none");
   await expect(cards.last()).toHaveCSS("box-shadow", "none");
@@ -347,7 +346,7 @@ test("a card inside a card has no frame of its own", async ({ page }) => {
 test("print shows a closed row's content, unless told not to", async ({
   page,
 }) => {
-  await page.goto(storyUrl(`${STORY}--print`), { waitUntil: "load" });
+  await openStory(page, `${STORY}--print`);
   const height = (id: string) =>
     page.getByTestId(id).evaluate((el) => el.getBoundingClientRect().height);
   const closed = await height("print-open");

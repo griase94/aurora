@@ -475,7 +475,7 @@
 
 <Story name="Long German titles" exportName="LongGerman" tags={["!dev"]}>
 	{#snippet template()}
-		<AuroraRoot locale="de-DE" currency="EUR" messages={de} class="w-[320px] max-w-full">
+		<AuroraRoot locale="de-DE" currency="EUR" messages={de} class="w-[336px] max-w-full px-2">
 			{@render sums(GERMAN, "raum")}
 		</AuroraRoot>
 	{/snippet}
@@ -513,7 +513,7 @@
 	{#snippet template()}
 		<div class="flex flex-wrap items-start gap-x-8 gap-y-10">
 			{#each [288, 480, 720] as w (w)}
-				<div data-fit-part="width-{w}" style="inline-size: {w}px; max-inline-size: 100%">
+				<div data-fit-part="width-{w}" class="px-2" style="inline-size: {w}px; max-inline-size: 100%">
 					{@render sums(COSTS, "material")}
 				</div>
 			{/each}

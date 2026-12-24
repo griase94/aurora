@@ -35,11 +35,11 @@
     --_lead: 0rem;
     --_chevron-start: 0rem;
     --_chevron-end: calc(var(--_glyph) + var(--_gap));
-    /* A title gives the trailing part room down to 10rem, or to its own width
+    /* A title gives the trailing part room down to 11rem, or to its own width
        where that is less; below that the trailing part goes under it. */
     --_text: contents;
     --_line-flex: 1 1 0%;
-    --_title-flex: 1 1 10rem;
+    --_title-flex: 1 1 11rem;
     --_title-max: max-content;
     min-inline-size: 0;
   }
