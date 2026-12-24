@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
+import { tick } from "svelte";
 import SegmentedControl from "./segmented-control.svelte";
 
 afterEach(() => cleanup());
@@ -171,6 +172,45 @@ describe("SegmentedControl", () => {
       await fireEvent.keyDown(radio("Option B"), { key: "ArrowRight" });
       expect(document.activeElement).toBe(radio("Option C"));
       expect(onValueChange).toHaveBeenLastCalledWith("c");
+    });
+
+    const stops = () => screen.getAllByRole("radio").filter((r) => r.getAttribute("tabindex") === "0");
+
+    it("carries the tab stop while it holds the focus, so Tab leaves the group from there", async () => {
+      render(SegmentedControl, { props: { "aria-label": "Auswahl", options: withReason, value: "a" } });
+      expect(stops()).toEqual([radio("Option A")]);
+      radio("Option A").focus();
+      await fireEvent.keyDown(radio("Option A"), { key: "ArrowRight" });
+      expect(document.activeElement).toBe(radio("Option B"));
+      expect(stops()).toEqual([radio("Option B")]);
+      radio("Option B").blur();
+      await tick();
+      expect(stops()).toEqual([radio("Option A")]);
+    });
+
+    it("takes the tab stop when it is chosen, or when nothing else can be reached", async () => {
+      const { rerender } = render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options: withReason, value: "b" },
+      });
+      expect(stops()).toEqual([radio("Option B")]);
+      await rerender({
+        options: [
+          { value: "a", label: "Option A", disabled: true },
+          { value: "b", label: "Option B", disabled: "Closed since March" },
+        ],
+        value: "a",
+      });
+      expect(stops()).toEqual([radio("Option B")]);
+    });
+
+    it("a glyph alone keeps its name in the tooltip, before the reason", () => {
+      render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options: withReason, value: "a", iconOnly: true },
+      });
+      expect(radio("Option B").getAttribute("title")).toBe("Option B: Closed since March");
+      expect(radio("Option B").hasAttribute("data-disabled")).toBe(true);
+      expect(radio("Option A").getAttribute("title")).toBe("Option A");
+      expect(radio("Option A").hasAttribute("data-disabled")).toBe(false);
     });
 
     it("an empty reason is no reason: the option is on", () => {

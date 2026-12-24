@@ -117,8 +117,8 @@ stop. A disabled segment is `ink-300` text, never an opacity step.
 `disabled: true` takes a segment out of reach. `disabled: "Closed since March"`
 says why: the segment keeps `aria-disabled`, the arrow keys stop on it without
 choosing it, a screen reader reads the reason and a pointer sees it as the
-tooltip. A finger sees neither, so where the reason matters it also stands
-beside the switch.
+tooltip, after the label where only a glyph shows. A finger sees neither, so
+where the reason matters it also stands beside the switch.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
@@ -149,7 +149,8 @@ the hit area and the chosen segment.
 **Sets** `role="radiogroup"` with `aria-checked` per segment (the deprecated
 `lens` alias still renders `tablist` with `aria-selected`).
 
-**Sets** the roving tab stop: exactly **one** stop for the whole group.
+**Sets** the roving tab stop: exactly **one** stop for the whole group, under
+the focus while the focus is in it, else on the chosen segment.
 
 **Focus first, then selection.** A radio group moves both or neither. The code
 focuses even when the value does not change (Home on the already-first option),
@@ -162,7 +163,9 @@ unreachable segment (`segmented-control.svelte:164-169`).
 
 The Keyboard story proves every row of the keymap table one by one, including
 the two a naive rebuild gets wrong: that Tab lands on the **selected** segment,
-and that wrapping goes **past** the disabled 2024 instead of onto it.
+and that wrapping goes **past** the disabled 2024 instead of onto it. A second
+switch proves the segment that is off with a reason: the arrows reach it, the
+choice stays, and Tab leaves the group from there.
 
 <KitKeymap />
 
@@ -174,8 +177,9 @@ and that wrapping goes **past** the disabled 2024 instead of onto it.
   Geldspende buchen“.
 - As short as possible — the track shares its width. In a stretched track a
   longer label takes a second line, and a word longer than its segment is
-  divided: by the rules of the page's `lang`, or anywhere where the browser has
-  none.
+  divided, from 14 letters by the rules of the page's `lang`. Give a stretched
+  track a parent with a width of its own: in a table cell or an `auto` column it
+  shrinks further than its words.
 - The `aria-label` is the question: „Beitragsjahr“, „Spendenart“, „Bezahlt von“.
 - With `icons` the `label` is the whole accessible name and must therefore
   stand on its own.

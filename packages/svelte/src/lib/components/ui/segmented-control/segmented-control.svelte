@@ -140,18 +140,25 @@
 
 	let buttons: HTMLButtonElement[] = $state([]);
 
+	/** The segment that holds the focus, by value, so a changed list cannot leave a stale one. */
+	let focusedValue = $state<string | null>(null);
+	const focusedIndex = $derived(options.findIndex((o) => o.value === focusedValue && o.disabled !== true));
+
 	/**
 	 * The roving tab stop. It has to land on an option that CAN take focus, so
 	 * it skips a disabled one twice over: when `value` points at a disabled
 	 * option, and when `value` matches no option at all. Otherwise the group
 	 * would have zero tab stops and be unreachable by keyboard — a `tabindex="0"`
-	 * on a disabled button is not a tab stop.
+	 * on a disabled button is not a tab stop. While the focus is in the group the
+	 * stop is under it, so Tab leaves from a segment that is off with a reason too.
 	 */
 	const focusIndex = $derived.by(() => {
-		const i = options.findIndex((o) => o.value === value && !o.disabled);
-		if (i !== -1) return i;
+		if (focusedIndex !== -1) return focusedIndex;
+		const chosen = options.findIndex((o) => o.value === value && o.disabled !== true);
+		if (chosen !== -1) return chosen;
 		const firstEnabled = options.findIndex((o) => !o.disabled);
-		return firstEnabled === -1 ? 0 : firstEnabled;
+		if (firstEnabled !== -1) return firstEnabled;
+		return Math.max(0, options.findIndex((o) => o.disabled !== true));
 	});
 
 	function selectableIndices(): number[] {
@@ -186,8 +193,7 @@
 	function moveSelection(direction: 1 | -1) {
 		const indices = reachableIndices();
 		if (indices.length === 0) return;
-		const focused = buttons.findIndex((b) => b && b === b.ownerDocument.activeElement);
-		const currentIdx = focused === -1 ? options.findIndex((o) => o.value === value) : focused;
+		const currentIdx = focusedIndex === -1 ? options.findIndex((o) => o.value === value) : focusedIndex;
 		const currentSlot = indices.indexOf(currentIdx);
 		// If current cannot be reached (currentSlot === -1) start from beginning/end
 		let nextSlot: number;
@@ -259,15 +265,18 @@
 			aria-checked={isTabs ? undefined : selected}
 			aria-selected={isTabs ? selected : undefined}
 			aria-label={iconOnly ? opt.label : undefined}
-			title={reason ?? (iconOnly ? opt.label : undefined)}
+			title={iconOnly ? (reason ? `${opt.label}: ${reason}` : opt.label) : reason}
 			disabled={opt.disabled === true}
 			aria-disabled={reason === undefined ? undefined : "true"}
+			data-disabled={opt.disabled ? "" : undefined}
 			aria-describedby={reason === undefined ? undefined : `${uid}-reason-${i}`}
 			data-value={opt.value}
 			data-state={selected ? "on" : "off"}
 			data-testid={opt.testId}
 			tabindex={i === focusIndex ? 0 : -1}
 			onclick={() => handleClick(opt)}
+			onfocus={() => (focusedValue = opt.value)}
+			onblur={() => (focusedValue = null)}
 			class={cn(
 				SEGMENT_BASE,
 				SEGMENT_SIZE[size],

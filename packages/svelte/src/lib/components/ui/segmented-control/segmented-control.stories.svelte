@@ -59,7 +59,7 @@
 			{ keys: "← / ↑", effect: "Previous selectable segment, with the same wrap.", provenBy: "Keyboard" },
 			{ keys: "Home", effect: "First selectable segment — focuses even when it was already selected.", provenBy: "Keyboard" },
 			{ keys: "End", effect: "Last selectable segment.", provenBy: "Keyboard" },
-			{ keys: "Tab", effect: "ONE stop for the whole group (roving tabindex).", provenBy: "Keyboard" },
+			{ keys: "Tab", effect: "ONE stop for the whole group (roving tabindex), under the focus while it is inside.", provenBy: "Keyboard" },
 		],
 		canon: [
 			{ size: "md (default)", classes: "segment min-h-control-row + hit-area; the track grows round it (p-1)", guard: "tests/unit/control-height-canon.test.ts" },
@@ -369,9 +369,36 @@ Stacked, the stretch track takes the card. -->
 	if (document.activeElement !== y2026) {
 		throw new Error("End must land on the last selectable option");
 	}
+
+	// Off with a reason: within reach of the arrows, never chosen by them.
+	const monat = canvas.getByRole("radio", { name: "Monat" });
+	const quartal = canvas.getByRole("radio", { name: "Quartal" });
+	await userEvent.tab();
+	if (document.activeElement !== monat) {
+		throw new Error("Tab must leave the group and land on the next one's selected segment");
+	}
+	await userEvent.keyboard("{ArrowRight}");
+	if (document.activeElement !== quartal || monat.getAttribute("aria-checked") !== "true") {
+		throw new Error("ArrowRight must focus the segment that is off with a reason and leave the choice alone");
+	}
+	await userEvent.tab({ shift: true });
+	if (document.activeElement !== y2026) {
+		throw new Error("Shift+Tab must leave the group from a segment that is off with a reason");
+	}
 }}>
 	{#snippet template()}
-		<SegmentedControl aria-label="Beitragsjahr" options={JAHRE} value={tastaturWert} onValueChange={(v) => (tastaturWert = v)} />
+		<div class="flex flex-col items-start gap-3">
+			<SegmentedControl aria-label="Beitragsjahr" options={JAHRE} value={tastaturWert} onValueChange={(v) => (tastaturWert = v)} />
+			<SegmentedControl
+				aria-label="Zeitraum"
+				options={[
+					{ value: "monat", label: "Monat" },
+					{ value: "quartal", label: "Quartal", disabled: "Erst ab April" },
+					{ value: "jahr", label: "Jahr" },
+				]}
+				value="monat"
+			/>
+		</div>
 	{/snippet}
 </Story>
 
