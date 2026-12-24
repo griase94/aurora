@@ -99,12 +99,12 @@ describe("settings: a switch", () => {
   it("drops the reason once it is turned again, although the app still holds it", async () => {
     const { props, rerender } = open("refused");
     expect(screen.queryByText(/^This was not saved/)).not.toBeNull();
-    expect(screen.queryByRole("link", { name: /account/ })).not.toBeNull();
+    expect(screen.queryByRole("link", { name: /^Give each/ })).not.toBeNull();
     await turn(/^A category/);
     await rerender({ rules: { ...props.rules!, categoryRequired: true } });
     expect(rule(/^A category/).checked).toBe(true);
     expect(screen.queryByText(/^This was not saved/)).toBeNull();
-    expect(screen.queryByRole("link", { name: /account/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Give each/ })).toBeNull();
   });
 
   it("is not turned back by the answer to another one, whether the app says what it saves or not", async () => {
