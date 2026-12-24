@@ -351,13 +351,15 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
   // first scroll, the moment the footer starts to stick.
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => rest()) : null;
   // A bar outside the window cannot be hit: a scroller further down the page is
-  // read again when its bottom edge has come in, which is when it leaves the
-  // strip along the window's lower edge.
+  // read again when its bottom edge has come in, clear of the window's lower
+  // edge. The root reaches far up, so all of the scroller is in it from then on,
+  // however it came: step by step, or in one jump of the page.
   const io =
     typeof IntersectionObserver !== "undefined"
-      ? new IntersectionObserver((seen) => seen.some((s) => !s.isIntersecting) && rest(), {
+      ? new IntersectionObserver((seen) => seen.some((s) => s.isIntersecting) && rest(), {
           root: node.ownerDocument,
-          rootMargin: "-99% 0px 0px 0px",
+          rootMargin: "1000000px 0px -1% 0px",
+          threshold: 0.999,
         })
       : null;
   const onScroll = () => {

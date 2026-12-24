@@ -268,8 +268,8 @@ describe("restPlaceOf (the strip between a sticky footer and the tab bar)", () =
     expect(restPlaceOf(footer, main)).toEqual({ offset: -23, bar: true, lift: 0 });
   });
 
-  it("is 0 without padding, or for a footer outside its scroller", () => {
-    const { main, footer } = shell("0px", 787);
+  it("is 0 with neither padding nor a bar, or for a footer outside its scroller", () => {
+    const { main, footer } = shell("0px", null);
     expect(restPlaceOf(footer, main)).toEqual({ offset: 0, bar: false, lift: 0 });
     const outside = document.createElement("div");
     document.body.append(outside);
@@ -376,9 +376,9 @@ describe("restPlaceOf (the strip between a sticky footer and the tab bar)", () =
     document.elementsFromPoint = inWindow;
     const entry = (isIntersecting: boolean) =>
       seen([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
-    entry(true);
-    expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("-80px");
     entry(false);
+    expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("-80px");
+    entry(true);
     expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("-23px");
     edge.destroy();
     expect(disconnect).toHaveBeenCalled();

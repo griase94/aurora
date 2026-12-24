@@ -1,0 +1,6 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/postcode-city/PostcodeCity.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/postcode-city/PostcodeCityTown.svelte:915": "65880e2f6020a47c"
+  }
+}
