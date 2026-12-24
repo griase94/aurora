@@ -11,14 +11,43 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
-import { FORCE_LABEL, KIT_SHARDS, kitSelection, main } from "./kit-select.mjs";
+import {
+  FORCE_LABEL,
+  KIT_SHARDS,
+  kitSelection,
+  main,
+  shardsFor,
+  summary,
+} from "./kit-select.mjs";
+import { UNREAD_BY_DOCS, type KitUnits } from "./kit-units.mjs";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const SCRIPT = fileURLToPath(new URL("./kit-select.mjs", import.meta.url));
 
 const exists = () => true;
-const select = (files: string[], labels: string[] = []) =>
-  kitSelection({ files, labels, exists });
+/** What the import graph answers; kit-units.test.ts holds the graph itself. */
+const FULL: KitUnits = { mode: "full", reason: "a file on every page" };
+const some = (share: number): KitUnits => ({
+  mode: "units",
+  titles: ["Components/Actions/Badge"],
+  specs: ["apps/docs/tests/kit/badge.spec.ts"],
+  share,
+  reason: "1 changed file reaches 1 of 124 pages",
+});
+const select = (
+  files: string[],
+  labels: string[] = [],
+  graph: KitUnits = FULL,
+) => {
+  const { reason, ...rest } = kitSelection({
+    files,
+    labels,
+    exists,
+    select: () => graph,
+  });
+  expect(reason, "every selection says why").not.toBe("");
+  return rest;
+};
 const every = Array.from({ length: KIT_SHARDS }, (_, i) => i + 1);
 
 describe("kitSelection", () => {
@@ -27,37 +56,132 @@ describe("kitSelection", () => {
       lane: "full",
       kit: "none",
       specs: [],
+      units: [],
       shards: [1],
       atlas: false,
       site: false,
     });
   });
 
-  it("runs everything when a package, the lockfile or this workflow changes", () => {
+  it("runs everything when the lockfile, a manifest or this workflow changes", () => {
     for (const file of [
-      "packages/svelte/src/lib/components/ui/button/Button.svelte",
-      "packages/tokens/src/tokens.css",
       "pnpm-lock.yaml",
       "package.json",
       ".github/workflows/ci.yml",
       ".github/actions/playwright-chromium/action.yml",
       "tests/_helpers/shard.ts",
       "scripts/ci/kit-select.mjs",
+      "scripts/ci/kit-units.mjs",
     ])
       expect(select([file]), file).toEqual({
         lane: "full",
         kit: "full",
         specs: [],
+        units: [],
         shards: every,
         atlas: true,
         site: true,
       });
   });
 
-  it("runs the full kit, the Atlas and the site for a docs source change", () => {
+  it("runs everything when git had to quote a changed path", () => {
+    expect(select(['"packages/svelte/src/a\\nb.svelte"'])).toMatchObject({
+      kit: "full",
+      shards: every,
+      atlas: true,
+      site: true,
+    });
+  });
+
+  it("runs what a package or docs change reaches, on the shards it needs", () => {
+    for (const file of [
+      "packages/svelte/src/lib/components/ui/badge/badge.svelte",
+      "apps/docs/src/lib/kit/handbuch/Stage.svelte",
+    ])
+      expect(select([file], [], some(0.1)), file).toEqual({
+        lane: "full",
+        kit: "units",
+        specs: [],
+        units: [
+          "Components/Actions/Badge",
+          "apps/docs/tests/kit/badge.spec.ts",
+        ],
+        shards: every.slice(0, shardsFor(0.1)),
+        atlas: true,
+        site: true,
+      });
+  });
+
+  it("runs the full kit when the graph cannot narrow the change", () => {
     expect(
-      select(["apps/docs/src/lib/kit/showcase/Wall.svelte"]),
+      select(["packages/tokens/src/lib/tokens.css"], [], FULL),
     ).toMatchObject({ kit: "full", shards: every, atlas: true, site: true });
+  });
+
+  it("runs neither the Atlas nor the site for what no docs build reads", () => {
+    const nothing: KitUnits = {
+      mode: "units",
+      titles: [],
+      specs: [],
+      share: 0,
+      reason: "0 changed files reach 0 of 124 pages",
+    };
+    const unread = UNREAD_BY_DOCS.map((dir) => `${dir}/README.md`);
+    expect(select(unread, [], nothing)).toMatchObject({
+      kit: "none",
+      atlas: false,
+      site: false,
+    });
+    // One file of the package that is built brings both back, and so does the label.
+    for (const file of [
+      "packages/svelte/src/lib/index.ts",
+      "packages/svelte/templates/index-list/template.json",
+      "packages/svelte/skills.md",
+    ])
+      expect(select([...unread, file], [], nothing), file).toMatchObject({
+        atlas: true,
+        site: true,
+      });
+    expect(select(unread, [FORCE_LABEL])).toMatchObject({
+      kit: "full",
+      atlas: true,
+      site: true,
+    });
+  });
+
+  it("runs no kit when no page and no spec reads the change, but the Atlas and the site", () => {
+    const nothing: KitUnits = {
+      mode: "units",
+      titles: [],
+      specs: [],
+      share: 0,
+      reason: "0 changed files reach 0 of 124 pages",
+    };
+    expect(
+      select(["packages/svelte/upgrade/entries.json"], [], nothing),
+    ).toMatchObject({ kit: "none", atlas: true, site: true });
+  });
+
+  it("never asks the graph about a draft, the label or a shared input", () => {
+    const asked = () => {
+      throw new Error("asked");
+    };
+    const file = "packages/svelte/src/lib/index.ts";
+    for (const input of [
+      { files: [file], draft: true },
+      { files: [file], labels: [FORCE_LABEL] },
+      { files: [file, "pnpm-lock.yaml"] },
+    ])
+      expect(() =>
+        kitSelection({ ...input, exists, select: asked }),
+      ).not.toThrow();
+  });
+
+  it("scales the shards with the stories, one to ten", () => {
+    expect(shardsFor(0)).toBe(2);
+    expect(shardsFor(1)).toBe(KIT_SHARDS);
+    const steps = Array.from({ length: 101 }, (_, i) => shardsFor(i / 100));
+    expect([...steps].sort((a, b) => a - b)).toEqual(steps);
   });
 
   it("runs only the changed kit spec files when nothing else in the kit changed", () => {
@@ -74,6 +198,7 @@ describe("kitSelection", () => {
         "apps/docs/tests/kit/anatomy.spec.ts",
         "apps/docs/tests/kit/links.spec.ts",
       ],
+      units: [],
       shards: [1],
       atlas: false,
       site: false,
@@ -103,6 +228,7 @@ describe("kitSelection", () => {
       lane: "full",
       kit: "none",
       specs: [],
+      units: [],
       shards: [1],
       atlas: true,
       site: false,
@@ -128,9 +254,11 @@ describe("kitSelection", () => {
       lane: "draft",
       kit: "none",
       specs: [],
+      units: [],
       shards: [1],
       atlas: false,
       site: false,
+      reason: "a draft runs no browser job",
     });
   });
 
@@ -148,9 +276,11 @@ describe("kitSelection", () => {
       lane: "draft",
       kit: "none",
       specs: [],
+      units: [],
       shards: [1],
       atlas: false,
       site: false,
+      reason: "a draft runs no browser job",
     });
   });
 
@@ -166,9 +296,11 @@ describe("kitSelection", () => {
       lane: "full",
       kit: "full",
       specs: [],
+      units: [],
       shards: every,
       atlas: true,
       site: true,
+      reason: `the label ${FORCE_LABEL}`,
     });
   });
 
@@ -177,6 +309,7 @@ describe("kitSelection", () => {
       lane: "full",
       kit: "full",
       specs: [],
+      units: [],
       shards: every,
       atlas: true,
       site: true,
@@ -192,6 +325,7 @@ describe("kitSelection", () => {
         lane: "full",
         kit: "full",
         specs: [],
+        units: [],
         shards: every,
         atlas: false,
         site: false,
@@ -208,6 +342,7 @@ describe("kitSelection", () => {
         lane: "full",
         kit: "none",
         specs: [],
+        units: [],
         shards: [1],
         atlas: true,
         site: false,
@@ -217,12 +352,17 @@ describe("kitSelection", () => {
 });
 
 describe("main", () => {
-  const run = (env: Record<string, string>, exists = () => true) => {
+  const run = (
+    env: Record<string, string>,
+    exists = () => true,
+    graph: KitUnits = FULL,
+  ) => {
     const out: string[] = [];
     const err: string[] = [];
     const code = main({
       env,
       exists,
+      select: () => graph,
       write: (t) => out.push(t),
       error: (t) => err.push(t),
     });
@@ -236,7 +376,9 @@ describe("main", () => {
       [
         "lane=full",
         "kit=specs",
+        "kit_reason=only kit spec files changed",
         'kit_specs=["apps/docs/tests/kit/links.spec.ts"]',
+        "kit_units=[]",
         "kit_shards=[1]",
         "kit_shard_total=1",
         "atlas=false",
@@ -244,6 +386,48 @@ describe("main", () => {
         "",
       ].join("\n"),
     );
+  });
+
+  it("prints the units, and writes the summary a merge is decided on", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kit-select-summary-"));
+    try {
+      const file = join(dir, "summary.md");
+      const r = run(
+        {
+          CHANGED_FILES: "packages/svelte/src/lib/x.ts\n",
+          GITHUB_STEP_SUMMARY: file,
+        },
+        undefined,
+        some(0.1),
+      );
+      expect(r.out).toContain(
+        "kit=units\nkit_reason=1 changed file reaches 1 of 124 pages\n",
+      );
+      expect(r.out).toContain(
+        'kit_units=["Components/Actions/Badge","apps/docs/tests/kit/badge.spec.ts"]\n',
+      );
+      const text = readFileSync(file, "utf8");
+      expect(text).toContain(`Selected run on ${shardsFor(0.1)} of 10 shards`);
+      expect(text).toContain("1 changed file reaches 1 of 124 pages");
+      expect(text).toContain("- Components/Actions/Badge\n");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("calls a full run one, with its reason", () => {
+    const s = kitSelection({ files: ["package.json"], exists });
+    expect(summary(s)).toContain("### Kit: Full run on 10 of 10 shards");
+    expect(summary(s)).toContain("Why: package.json is an input of every");
+  });
+
+  it("keeps a path in the reason from writing a second output line", () => {
+    const r = run({ CHANGED_FILES: "packages/x\n" }, undefined, {
+      mode: "full",
+      reason: "a\nkit=none`$(x)` was moved",
+    });
+    expect(r.out).toContain("kit_reason=a?kit?none??(x)? was moved\n");
+    expect(r.out.match(/^kit=/gm)).toHaveLength(1);
   });
 
   it("reads DRAFT: only the exact string true is a draft", () => {
@@ -319,12 +503,87 @@ describe("ci.yml uses the selection fail-closed", () => {
     expect(written).toBeGreaterThan(selected);
   });
 
+  it("asks git for the names as they are, umlauts included", () => {
+    for (const step of ci.jobs["changes"]!.steps)
+      for (const line of (step.run ?? "").match(/^.*\bdiff\b.*$/gm) ?? [])
+        if (!line.trim().startsWith("#"))
+          expect(line).toContain("git -c core.quotepath=off diff");
+  });
+
   // `always()` also runs in a run cancelled as a whole (a twin run of the
   // same head, or a run replaced by a new push), where every need reads
   // "cancelled": it then reported a red ci-ok beside the real verdict.
   it("ci-ok's condition is !cancelled(), not always()", () => {
     const job = ci.jobs["ci-ok"] as unknown as { if?: string };
     expect(job.if).toBe("${{ !cancelled() }}");
+  });
+
+  describe("the browser jobs wait for the cheap ones", () => {
+    type Waiting = { if: string; needs: string[] };
+    const jobs = ci.jobs as unknown as Record<string, Waiting>;
+    /** GitHub's own words in the condition, answered with a run's results. */
+    const starts = (
+      name: string,
+      results: Record<string, string>,
+      { labels = [] as string[], selected = true, cancelled = false } = {},
+    ) => {
+      const terms: [RegExp, boolean | string][] = [
+        [/!cancelled\(\)/g, !cancelled],
+        [
+          /contains\(github\.event\.pull_request\.labels\.\*\.name, 'ci:full'\)/g,
+          labels.includes(FORCE_LABEL),
+        ],
+        [
+          /contains\(fromJSON\('\["full", "units", "specs"\]'\), needs\.changes\.outputs\.kit\)/g,
+          selected,
+        ],
+        // Its own output, not another job's.
+        [
+          new RegExp(`needs\\.changes\\.outputs\\.${name} == 'true'`, "g"),
+          selected,
+        ],
+      ];
+      let rule = jobs[name]!.if;
+      for (const [re, value] of terms) rule = rule.replace(re, String(value));
+      rule = rule.replace(
+        /needs\.(\w+)\.result == 'success'/g,
+        (_, job: string) => {
+          expect(jobs[name]!.needs, `${name} reads ${job}`).toContain(job);
+          return String((results[job] ?? "success") === "success");
+        },
+      );
+      // Only true, false, &&, || and parentheses are left to evaluate.
+      expect(rule).toMatch(/^(?:true|false|&&|\|\||[()\s])+$/);
+      return new Function(`return (${rule});`)() as boolean;
+    };
+
+    it.each(["kit", "atlas", "sveltekit"])("%s", (name) => {
+      expect(starts(name, {})).toBe(true);
+      expect(starts(name, {}, { selected: false })).toBe(false);
+      for (const job of ["static", "unit"])
+        for (const result of ["failure", "cancelled", "skipped"]) {
+          expect(starts(name, { [job]: result }), `${job} ${result}`).toBe(
+            false,
+          );
+          // The way out: every fault in one run.
+          expect(
+            starts(name, { [job]: result }, { labels: [FORCE_LABEL] }),
+            `${job} ${result} with the label`,
+          ).toBe(true);
+        }
+      expect(starts(name, {}, { labels: [FORCE_LABEL], cancelled: true })).toBe(
+        false,
+      );
+      expect(starts(name, {}, { labels: [FORCE_LABEL], selected: false })).toBe(
+        false,
+      );
+    });
+
+    it("sveltekit has nothing to install without pack's tarballs, label or not", () => {
+      expect(
+        starts("sveltekit", { pack: "failure" }, { labels: [FORCE_LABEL] }),
+      ).toBe(false);
+    });
   });
 
   it("ci-ok validates the selection and checks every job against it", () => {
@@ -338,7 +597,7 @@ describe("ci.yml uses the selection fail-closed", () => {
       );
     const run = okStep.run!;
     expect(run).toMatch(/^set -euo pipefail$/m);
-    expect(run).toContain("none | specs | full)");
+    expect(run).toContain("none | specs | units | full)");
     expect(run).toContain("true | false)");
     const needs = (ci.jobs["ci-ok"] as unknown as { needs: string[] }).needs;
     for (const job of needs)
@@ -384,6 +643,8 @@ describe("ci.yml uses the selection fail-closed", () => {
           KIT: "full",
           ATLAS: "true",
           SITE: "true",
+          KIT_REASON: "a reason",
+          KIT_SHARD_TOTAL: "10",
           ...env,
         },
         encoding: "utf8",
@@ -409,6 +670,31 @@ describe("ci.yml uses the selection fail-closed", () => {
         expect(ok({}, ["kit"]).status).toBe(1);
       },
     );
+
+    it.skipIf(!jq)("says why the browser jobs did not start", () => {
+      const r = ok({}, ["unit", "kit", "atlas"]);
+      expect(r.status).toBe(1);
+      expect(r.stdout).toContain("start only after a green static and unit");
+      expect(ok({}, []).stdout).not.toContain("start only after");
+      // Nothing waited: a draft, or `ci:full` after a red unit test.
+      expect(
+        ok({ ...none, LANE: "draft" }, ["unit", ...browser]).stdout,
+      ).not.toContain("start only after");
+      expect(ok({}, ["unit"]).stdout).not.toContain("start only after");
+    });
+
+    it.skipIf(!jq)("says selected or full, the shards and the reason", () => {
+      expect(ok({}, []).stdout).toContain(
+        "::notice title=kit::full run, 10 shards: a reason",
+      );
+      const units = ok({ KIT: "units", KIT_SHARD_TOTAL: "3" }, []);
+      expect(units.status, units.stdout).toBe(0);
+      expect(units.stdout).toContain("selected run, 3 shards: a reason");
+    });
+
+    it.skipIf(!jq)("fails a run whose selection gives no reason", () => {
+      expect(ok({ KIT: "units", KIT_REASON: "" }, []).status).toBe(1);
+    });
 
     it.skipIf(!jq)("fails a selection without a lane", () => {
       expect(ok({ ...none, LANE: "" }, browser).status).toBe(1);
