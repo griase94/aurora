@@ -222,11 +222,25 @@ describe("SegmentedControl", () => {
     });
   });
 
-  it("a stretched segment divides a word longer than itself", () => {
-    render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a", stretch: true } });
-    const cls = screen.getByRole("radio", { name: "Option A" }).className;
-    expect(cls).toContain("[overflow-wrap:anywhere]");
-    expect(cls).toContain("hyphens-auto");
+  it("a stretched segment lets the language divide a long word, and no other", () => {
+    const labels = ["Vierteljährlich", "Monatlich", "Beitrags-Freiheit"];
+    render(SegmentedControl, {
+      props: {
+        "aria-label": "Turnus",
+        options: labels.map((label) => ({ value: label, label })),
+        value: "Monatlich",
+        stretch: true,
+      },
+    });
+    const [long, short, hyphen] = labels.map((name) => screen.getByRole("radio", { name }).className);
+    for (const cls of [long, short, hyphen]) expect(cls).toContain("[overflow-wrap:anywhere]");
+    expect(long).toContain("hyphens-auto");
+    // Safari has no limit for the length of a word, only for its two halves.
+    expect(long).toContain("[-webkit-hyphenate-limit-before:5]");
+    for (const cls of [short, hyphen]) {
+      expect(cls).toContain("hyphens-manual");
+      expect(cls).not.toContain("hyphens-auto");
+    }
   });
 
   it("only a stretched segment with a printed label asks for the room of its word", () => {

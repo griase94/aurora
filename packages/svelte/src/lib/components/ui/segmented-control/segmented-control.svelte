@@ -11,14 +11,16 @@
 		SEGMENT_OFF,
 		SEGMENT_ON,
 		SEGMENT_SIZE,
+		SEGMENT_DIVIDED,
 		SEGMENT_STRETCH,
 		SEGMENT_STRETCH_PAD,
 		SEGMENT_TRACK_BASE,
 		SEGMENT_TRACK_LAYOUT,
 		SEGMENT_TRACK_SIZE,
+		SEGMENT_WHOLE,
 		type SegmentSize
 	} from "./segment-class.js";
-	import { segmentRooms } from "./segment-room.js";
+	import { mayDivide, segmentRooms } from "./segment-room.js";
 	import { isRtl, slidingIndicator } from "./sliding-indicator.js";
 
 	export type SegmentedOption = {
@@ -290,6 +292,7 @@
 				SEGMENT_BASE,
 				SEGMENT_SIZE[size],
 				stretch && SEGMENT_STRETCH,
+				stretch && (mayDivide(opt.label) ? SEGMENT_DIVIDED : SEGMENT_WHOLE),
 				stretch && SEGMENT_STRETCH_PAD[size],
 				// `lens` (deprecated) spread its segments evenly inside a track
 				// the caller widens (`w-full sm:w-auto`), as it did on main.

@@ -7,7 +7,7 @@
  * The words are an estimate from their letters, not a measurement: it is there
  * with the first paint, on the server too, and needs no observer. Where it is a
  * little off, the segments are a little uneven; where the track has no room
- * for it at all, the word is divided (SEGMENT_STRETCH). What stands beside a
+ * for it at all, the word is divided (SEGMENT_DIVIDED). What stands beside a
  * word is no estimate: `--_segment-pad` is the padding the segment draws.
  */
 
@@ -36,7 +36,7 @@ const GAP = 0.25;
 /** A glyph of 1rem before the label, and the gap after it, in rem. */
 const GLYPH = 1.375;
 
-/** From how many letters on the page's language may divide a word (`hyphenate-limit-chars` in SEGMENT_STRETCH). */
+/** From how many letters on the page's language may divide a word. */
 const DIVIDED_FROM = 14;
 /** The part of such a word that its longer half takes with its hyphen, about: "Mitglied-schaft". */
 const HALF = 0.6;
@@ -47,20 +47,16 @@ const width = (word: string) =>
     0,
   );
 
-/**
- * What a word needs at least, its widest piece: a line may end after a hyphen
- * or a slash, at a soft hyphen, and in a long piece where the language allows.
- */
+/** The pieces of a word without any rule: a line may end after a hyphen or a slash, and at a soft hyphen. */
+const pieces = (word: string) => word.replace(/[-/](?=\p{L})/gu, "$&\u00ad").split("\u00ad");
+const isLong = (piece: string) => piece.replace(/\P{L}/gu, "").length >= DIVIDED_FROM;
+
+/** Whether a label holds a word long enough to be divided by the language's rules. */
+export const mayDivide = (label: string): boolean => label.split(SPACE).flatMap(pieces).some(isLong);
+
+/** What a word needs at least: its widest piece, of a long one the longer half. */
 const least = (word: string) =>
-  Math.max(
-    ...word
-      .replace(/[-/](?=\p{L})/gu, "$&\u00ad")
-      .split("\u00ad")
-      .map(
-        (piece) =>
-          width(piece) * (piece.replace(/\P{L}/gu, "").length < DIVIDED_FROM ? 1 : HALF),
-      ),
-  );
+  Math.max(...pieces(word).map((piece) => width(piece) * (isLong(piece) ? HALF : 1)));
 
 const widest = (label: string, of: (word: string) => number) =>
   Math.max(...label.split(SPACE).map(of));

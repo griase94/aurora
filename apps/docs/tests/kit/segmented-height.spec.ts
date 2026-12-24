@@ -220,6 +220,28 @@ test.describe("under a finger at 390", () => {
         });
       expect(short).toBeGreaterThan(1);
       expect(tall, `at ${width}`).toEqual([]);
+      // A long word is divided by the language's rules down to its last line:
+      // each line has four letters or more, never "entschädigu", "ng".
+      const lines = await page
+        .locator(`${tracks} [data-slot="segment-label"]`)
+        .evaluateAll((all) =>
+          all
+            .filter((el) => /^\p{L}{14,}$/u.test(el.textContent!.trim()))
+            .map((el) => {
+              const text = el.firstChild as Text;
+              const count = new Map<number, number>();
+              for (let i = 0; i < text.length; i++) {
+                const letter = document.createRange();
+                letter.setStart(text, i);
+                letter.setEnd(text, i + 1);
+                const top = Math.round(letter.getBoundingClientRect().top);
+                count.set(top, (count.get(top) ?? 0) + 1);
+              }
+              return Math.min(...count.values());
+            }),
+        );
+      expect(lines.length).toBeGreaterThan(0);
+      expect(Math.min(...lines), `at ${width}`).toBeGreaterThanOrEqual(4);
     }
   });
 });
