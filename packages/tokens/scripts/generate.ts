@@ -14,6 +14,7 @@
  *   tokens.json          the DTCG export (Light; tokens.dark.json: Dark)
  *   deprecated.json      the deprecated names and their successors
  *   custom-properties.json  every custom property the sheets declare
+ *   ../../AGENTS.md      the tokens by purpose, for agents
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -35,6 +36,7 @@ import {
   CORE_TOKENS,
   PRODUCT_TOKENS,
 } from "../src/lib/tokens/index.js";
+import { renderAgentNotes } from "./agent-notes.js";
 import { renderExtraFiles } from "./generate-extra.js";
 
 const LIB = resolve(dirname(fileURLToPath(import.meta.url)), "../src/lib");
@@ -69,6 +71,10 @@ export async function renderAll(): Promise<Record<string, string>> {
   out["custom-properties.json"] = await formatted(
     "custom-properties.json",
     renderCustomPropertiesJson(out),
+  );
+  out["../../AGENTS.md"] = await formatted(
+    "../../AGENTS.md",
+    renderAgentNotes(out["tailwind.css"] ?? ""),
   );
   return out;
 }
@@ -105,7 +111,7 @@ if (
       writeFileSync(path, text);
     }
     console.log(
-      `wrote ${Object.keys(files).length} files under packages/tokens/src/lib`,
+      `wrote ${Object.keys(files).length} files under packages/tokens`,
     );
   }
 }
