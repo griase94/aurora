@@ -83,14 +83,14 @@ export function loadCases(root = REPO) {
 /**
  * A short name for a skill's text, its references and scripts included and its
  * cases left out: two rounds with the same print measured the same skill.
- * @param {string} dir
+ * @param {string} dir @param {string[]} [without] files to leave out
  */
-export function fingerprint(dir) {
+export function fingerprint(dir, without = []) {
   const hash = createHash("sha256");
   const files = readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile())
     .map((e) => relative(dir, join(e.parentPath, e.name)))
-    .filter((p) => !p.startsWith("evals/"))
+    .filter((p) => !p.startsWith("evals/") && !without.includes(p))
     .sort();
   for (const f of files)
     hash.update(`${f}\0`).update(readFileSync(join(dir, f)));
