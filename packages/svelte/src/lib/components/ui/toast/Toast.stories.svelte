@@ -330,6 +330,8 @@
 			<FormFooter sticky submitLabel="Save invoice" />
 		{:else}
 			<StickyActionBar><Button class="w-full">Mark as paid</Button></StickyActionBar>
+			<!-- The bar stands above an app's tab bar on a phone; a stand-in for it. -->
+			<div class="fixed inset-x-0 bottom-0 grid h-(--tabbar-h) place-items-center border-t border-hairline bg-muted text-meta text-ink-500 md:hidden" aria-hidden="true">Tab bar of the app</div>
 		{/if}
 	{/snippet}
 </Story>
