@@ -106,7 +106,8 @@ const USAGE = `Usage: aurora-skills gap <command>   (from the app's root)
                         count the private terms; propose some; add them to the file
   check <slug>          check the record and the draft, and write issue.md
   read <slug> "<sentence>"
-                        after reading issue.md as a stranger: what they could tell from it
+                        after reading issue.md as a stranger: what they could tell from it,
+                        in at most ${READ_LENGTH} characters
   present <slug> [--hosted] [--out <dir>]
                         build the page for the person; --hosted leaves the app's context out
                         and refuses while the privacy check finds anything
@@ -209,7 +210,7 @@ export const OPTIONS = {
   },
   reach: {
     preset: "A new preset or prop; the default stays",
-    default: "The default changes; the old look stays selectable",
+    default: "The default changes",
     token: "A token changes for every component that uses it",
     unsure: "Not sure",
   },
@@ -622,6 +623,7 @@ const recordShape = (/** @type {string} */ kind) =>
       screen: "string",
       asked: "string",
       files: list("string"),
+      learnings: list("string"),
       workaround: object({ what: "string", where: "string" }),
       shots: list(
         object({
@@ -810,29 +812,62 @@ function headingProblems(/** @type {any} */ record) {
     });
 }
 
-/** The fields the page shows at a glance, held to references/record.md. */
+/** The fields the page shows at a glance and their most characters; also in
+ * references/record.md. */
+const LIMITS = {
+  "summary.title": 80,
+  "summary.oneLine": 220,
+  strangerRead: READ_LENGTH,
+  "public.title": 90,
+  "public.tried[].why": 240,
+  "public.states[].shows": 160,
+  "public.decisions[].options[].what": 120,
+};
+
+/** The limits a kind's record has to keep, in one line. */
+const limitsOf = (/** @type {string} */ kind) =>
+  Object.entries(LIMITS)
+    .filter(([name]) => {
+      const field = /^public\.(\w+)/.exec(name)?.[1];
+      return !field || Object.hasOwn(KINDS[kind].fields, field);
+    })
+    .map(([name, max]) => `${name} ${max}`)
+    .join(", ");
+
 function lengthProblems(/** @type {any} */ record) {
   const p = record.public;
-  /** @type {[string, string, number][]} */
+  /** @type {[string, string, keyof typeof LIMITS][]} */
   const limits = [
-    ["summary.title", record.summary.title, 80],
-    ["summary.oneLine", record.summary.oneLine, 220],
-    ["strangerRead", record.strangerRead, READ_LENGTH],
-    ["public.title", p.title, 90],
+    ["summary.title", record.summary.title, "summary.title"],
+    ["summary.oneLine", record.summary.oneLine, "summary.oneLine"],
+    ["strangerRead", record.strangerRead, "strangerRead"],
+    ["public.title", p.title, "public.title"],
   ];
   p.tried.forEach((/** @type {any} */ t, /** @type {number} */ i) =>
-    limits.push([`public.tried[${i}].why`, t.why, 240]),
+    limits.push([`public.tried[${i}].why`, t.why, "public.tried[].why"]),
   );
   (p.states ?? []).forEach((/** @type {any} */ s, /** @type {number} */ i) =>
-    limits.push([`public.states[${i}].shows`, s.shows, 160]),
+    limits.push([
+      `public.states[${i}].shows`,
+      s.shows,
+      "public.states[].shows",
+    ]),
   );
   (p.decisions ?? []).forEach((/** @type {any} */ d, /** @type {number} */ i) =>
     d.options.forEach((/** @type {any} */ o, /** @type {number} */ j) =>
-      limits.push([`public.decisions[${i}].options[${j}].what`, o.what, 120]),
+      limits.push([
+        `public.decisions[${i}].options[${j}].what`,
+        o.what,
+        "public.decisions[].options[].what",
+      ]),
     ),
   );
   return limits
-    .map(([name, value, max]) => ({ name, max, length: [...value].length }))
+    .map(([name, value, of]) => ({
+      name,
+      max: LIMITS[of],
+      length: [...value].length,
+    }))
     .filter((l) => l.length > l.max)
     .map((l) => `${l.name}: ${l.length} characters, at most ${l.max}`);
 }
@@ -1807,6 +1842,7 @@ function newGap(/** @type {Call} */ { cwd, io, args, options }) {
   console.log(
     `Fill ${relative(cwd, join(dir, "gap.json"))}, then run gap check ${slug}`,
   );
+  console.log(`At most this many characters: ${limitsOf(kind)}`);
   return 0;
 }
 

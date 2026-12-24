@@ -44,6 +44,7 @@ section).
     "screen": "…", // which screen, in the app's own words
     "asked": "…", // what the person asked for
     "files": ["src/…"],
+    "learnings": [], // ids of the app's own notes this gap came from; may stay empty
     "workaround": { "what": "…", "where": "src/lib/…:12" },
     "shots": [
       {
@@ -137,7 +138,8 @@ was expected, `tried` holds the steps (`what`) and the smallest snippet, `defect
 
 `componentState` (**required**: the story, state or variant where it shows), `decisions`
 (**required**: the alternatives, each one a good designer could defend, one recommended),
-`reach` (**required**: `preset`, `default`, `token`, `unsure`), `accessibility`.
+`reach` (**required**: `preset`, `default`, `token`, `unsure`; take `unsure` when none of the
+others is right), `accessibility`.
 
 ### skill (an Aurora skill misled an agent or lacked something)
 

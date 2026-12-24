@@ -46,11 +46,13 @@ the screens it touches, and the pull request says all of it.
    ```sh
    pnpm exec aurora-codemods --list
    pnpm exec aurora-codemods --rule <id> src            # dry run: names the files and the manual notes
-   pnpm exec aurora-codemods --rule <id> --write src    # then read the rewrite: git diff
+   pnpm exec aurora-codemods --rule <id> --write src    # on a clean tree; then git diff
    pnpm exec aurora-codemods --rule <id> --check src     # CI form: exit 0 now
    ```
    Every `manual` note (`path:line: note`) is a place only you can finish: work through each
-   and say in the pull request what you did. Read the diff of the rewrite, do not trust it.
+   and say in the pull request what you did. A site that is right as it stands keeps its note:
+   every later run prints it again, it never fails `--check`, and the pull request is where
+   it is answered. Read the diff of the rewrite, do not trust it.
    Then dry-run every rule that `--list` prints and the notes of the range did not name: a
    release whose notes say `Codemods: not stated` can still ship its rule, and a rule with
    nothing to do in the app says so in a second.

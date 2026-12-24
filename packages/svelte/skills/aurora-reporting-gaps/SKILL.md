@@ -89,13 +89,13 @@ person's language>`. The slug is in general words (`row-count-badge`, not the sc
 5. **Fill the private terms once per app.** `pnpm exec aurora-skills gap terms --seed
 --write`, then ask the person to prune the ordinary words and add what only they know
    (the organisation's name, customer and product names, people). The check fails on an
-   empty list: a scrub that knows no private word proves nothing. Nobody there to ask: add
-   the names you can see in the app yourself, go on, and say in your hand-back that the
-   list wants their eye.
+   empty list: a scrub that knows no private word proves nothing. Nobody there to ask: do
+   both yourself as far as the app shows it, go on, and say in your hand-back that the list
+   wants their eye.
 6. **Check, then read it as a stranger.** `pnpm exec aurora-skills gap check <slug>` until
    it exits 0; it writes `issue.md`. Read that file as someone who has never seen the app.
    Could they tell which app, organisation or person it came from? Could they start
-   building? Fix the draft, then record what a stranger could tell, in one sentence:
+   building? Fix the draft, then record what a stranger could tell, in at most 240 characters:
    `pnpm exec aurora-skills gap read <slug> "<the sentence>"`. An edit afterwards asks
    for the read again.
 7. **Present.** `pnpm exec aurora-skills gap present <slug>` builds the page and prints its
