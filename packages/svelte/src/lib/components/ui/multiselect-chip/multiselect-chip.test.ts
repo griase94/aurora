@@ -83,17 +83,18 @@ describe("ui/multiselect-chip", () => {
     expect(screen.getByText("Mitgliederversammlung").className).toContain("shrink-[9999]");
   });
 
-  it("a held Enter does not press what takes the focus after the chip", () => {
+  it.each(["Enter", "Backspace", "Delete"])("a held %s does not reach what takes the focus after the chip", (key) => {
     const onRemove = vi.fn();
     render(MultiselectChip, { props: { label: "Status", value: "Offen", onRemove } });
     const next = document.createElement("button");
     document.body.append(next);
     const press = (el: Element, type: string, repeat = false) => {
-      const e = new KeyboardEvent(type, { key: "Enter", repeat, bubbles: true, cancelable: true });
+      const e = new KeyboardEvent(type, { key, repeat, bubbles: true, cancelable: true });
       el.dispatchEvent(e);
       return e.defaultPrevented;
     };
-    expect(press(screen.getByRole("button", { name: /entfernen/i }), "keydown")).toBe(false);
+    // Enter clicks, so its first press goes through; the other two remove here.
+    expect(press(screen.getByRole("button", { name: /entfernen/i }), "keydown")).toBe(key !== "Enter");
     expect(press(next, "keydown", true)).toBe(true);
     press(next, "keyup");
     expect(press(next, "keydown")).toBe(false);

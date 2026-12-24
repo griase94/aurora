@@ -506,6 +506,34 @@ describe("FilterChips absorbs TogglePill and MultiselectChip", () => {
     expect(group.style.gridTemplateColumns).toBe("repeat(4, minmax(0, 1fr))");
   });
 
+  it("a held Enter on the reset does not press what takes the focus", async () => {
+    const next = document.createElement("button");
+    document.body.append(next);
+    render(FilterChips, {
+      props: {
+        mode: "removable",
+        items: [
+          { key: "a", label: "Status", value: "Offen" },
+          { key: "b", label: "Jahr", value: "2026" },
+        ],
+        onRemove: () => {},
+        onReset: () => {},
+        ariaLabel: "Aktive Filter",
+        testIdPrefix: "f",
+      },
+    });
+    const press = (el: Element, type: string, repeat = false) => {
+      const e = new KeyboardEvent(type, { key: "Enter", repeat, bubbles: true, cancelable: true });
+      el.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(press(screen.getByTestId("f-reset"), "keydown")).toBe(false);
+    expect(press(next, "keydown", true)).toBe(true);
+    press(next, "keyup");
+    expect(press(next, "keydown", true)).toBe(false);
+    next.remove();
+  });
+
   it("removable: one chip per active filter; reset from two chips on", async () => {
     const onRemove = vi.fn();
     const onReset = vi.fn();

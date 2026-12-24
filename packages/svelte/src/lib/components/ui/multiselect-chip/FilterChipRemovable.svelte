@@ -2,6 +2,7 @@
 	import type { PickerMessages } from "../combobox/messages.js";
 	import { pickerMessages } from "../combobox/messages.js";
 	import { useMessages } from "../_shared/aurora-context.js";
+	import { untilKeyup } from "../_shared/until-keyup.js";
 	/**
 	 * One removable filter chip, „Label · Wert ×": the part FilterChips
 	 * `mode="removable"` draws its active-filter row with (FilterChips absorbs MultiselectChip). The remove button is a 24px round
@@ -40,30 +41,15 @@
 
 	function onKeyDown(e: KeyboardEvent) {
 		// The row moves focus to the next chip: a held key would clear them all.
-		// A held Enter clicks the button again and again.
+		// A held Enter clicks the button again and again. With the last chip gone,
+		// focus stands on the filter button or the search field.
 		if (e.key === "Enter") return e.repeat ? e.preventDefault() : untilKeyup("Enter");
 		if (e.key === "Backspace" || e.key === "Delete") {
 			e.preventDefault();
-			if (!e.repeat) onRemove();
+			if (e.repeat) return;
+			untilKeyup(e.key);
+			onRemove();
 		}
-	}
-
-	/**
-	 * With the last chip gone, focus stands on whatever comes next (the filter
-	 * button): the key that is still down must not press that.
-	 */
-	function untilKeyup(key: string) {
-		const swallow = (e: KeyboardEvent) => {
-			if (e.key === key && e.repeat) e.preventDefault();
-		};
-		const done = () => {
-			removeEventListener("keydown", swallow, true);
-			removeEventListener("keyup", done, true);
-			removeEventListener("blur", done);
-		};
-		addEventListener("keydown", swallow, true);
-		addEventListener("keyup", done, true);
-		addEventListener("blur", done);
 	}
 </script>
 

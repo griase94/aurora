@@ -115,3 +115,20 @@ test("Components/Choice/OptionGrid · the pair answers to the grid's own width, 
   // 28rem, 20rem and 13rem in one window.
   expect(columns).toEqual([2, 1, 1]);
 });
+
+test("Components/Status & identity/ConnectionStatus · the pill keeps its word beside a long title", async ({
+  page,
+}) => {
+  await open(
+    page,
+    "components-status-identity-connectionstatus--long-content",
+    390,
+  );
+  const word = page
+    .getByTestId("header")
+    .locator('[data-slot="connection-status"] button > span');
+  await word.waitFor();
+  expect(await word.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+});
