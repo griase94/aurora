@@ -52,11 +52,11 @@
   ],
   "do": [
     {
-      "find": "\\bfieldproblem\\b",
+      "find": "\\b(?:on)?fieldproblem\\b",
       "what": "Drop the listener where it draws the reason around a Field.Root, a CheckboxRow or a RadioGroup: they show it themselves now."
     },
     {
-      "find": "setCustomValidity\\(\\s*[\\\"'`][\\w-]+[\\\"'`]\\s*\\)",
+      "find": "setCustomValidity\\((?:[^;\\n]*?[?:]\\s*)?[\\\"'`][\\w-]+[\\\"'`]\\s*[,:)]",
       "what": "Write a sentence for a person instead of the flag: it is shown and spoken now."
     }
   ]

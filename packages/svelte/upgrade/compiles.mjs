@@ -21,11 +21,11 @@ import { pathToFileURL } from "node:url";
  */
 
 /**
- * The tools of an app; null when it has none installed. The compiler is
+ * The tools of an app, or why they do not load. The compiler is
  * loaded as a bundler loads it: `require` would get a bundle that has a printer
  * of its own inside, and not the one from the app's lock file.
  * @param {string} cwd
- * @returns {Promise<Tools | null>}
+ * @returns {Promise<Tools | { missing: string }>}
  */
 export async function toolsOf(cwd) {
   const load = (/** @type {string} */ file) => import(pathToFileURL(file).href);
@@ -51,8 +51,9 @@ export async function toolsOf(cwd) {
       compileModule: svelte.compileModule,
       read: (js) => parse(js, { ecmaVersion: "latest", sourceType: "module" }),
     };
-  } catch {
-    return null;
+  } catch (e) {
+    const [missing = ""] = /** @type {Error} */ (e).message.split("\n");
+    return { missing };
   }
 }
 

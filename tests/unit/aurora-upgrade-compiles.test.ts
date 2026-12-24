@@ -5,6 +5,7 @@
  * build stops in a file nobody there wrote.
  */
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { main } from "../../packages/svelte/upgrade/cli.mjs";
@@ -12,11 +13,12 @@ import {
   toolsOf,
   unbuildable,
 } from "../../packages/svelte/upgrade/compiles.mjs";
+import type { Tools } from "../../packages/svelte/upgrade/compiles.mjs";
 import { fileTempRoot } from "../_helpers/temp-root.js";
 
 const TMP = fileTempRoot("aurora-upgrade-compiles");
 const HERE = join(import.meta.dirname, "../../packages/svelte");
-const tools = (await toolsOf(HERE))!;
+const tools = (await toolsOf(HERE)) as Tools;
 
 const files: Record<string, string> = {
   "node_modules/@aurora/svelte/package.json": JSON.stringify({
@@ -62,8 +64,14 @@ describe("the tools of an app", () => {
     expect(tools.printer).toMatch(/^\d+\./);
   });
 
+  it("are not the bundle `require` gets, which has a printer of its own", () => {
+    const bundle = createRequire(join(HERE, "package.json"))("svelte/compiler");
+    expect(tools.compile).not.toBe(bundle.compile);
+  });
+
   it("are none where Svelte is not installed", async () => {
-    expect(await toolsOf(mkdtempSync(join(TMP, "none-")))).toBeNull();
+    const none = await toolsOf(mkdtempSync(join(TMP, "none-")));
+    expect((none as { missing: string }).missing).toContain("svelte");
   });
 });
 
@@ -93,7 +101,7 @@ describe("what cannot be built", () => {
 });
 
 describe("aurora-upgrade check", () => {
-  const check = (app: string, own: typeof tools) => {
+  const check = (app: string, own: Tools | { missing: string }) => {
     const out: string[] = [];
     const opts = {
       cwd: app,
@@ -110,6 +118,13 @@ describe("aurora-upgrade check", () => {
 
   it("asks about the parts the app uses, and no others", () => {
     expect(check(appWith(), leaky).code).toBe(0);
+  });
+
+  it("says so where the app's Svelte does not load", () => {
+    const { code, said } = check(appWith(), { missing: "no svelte here" });
+    expect(code).toBe(0);
+    expect(said).toContain("Did not try to build Aurora's parts");
+    expect(said).toContain("no svelte here");
   });
 
   it("is red, with the versions and the part", () => {

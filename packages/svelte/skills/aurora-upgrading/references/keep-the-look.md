@@ -8,16 +8,16 @@ looks as before, and each improvement is a small one of its own, with a picture.
 
 Run them in the app's folder, after the new version is pinned and the codemods have run.
 
-| Command                  | What it does                                                                                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `plan --from <version>`  | Reads only. Lists what cannot stay, what a person has to do, what `apply` keeps, the codemods and the notes to read.                                         |
-| `apply --from <version>` | Puts the old look in place. `--from` is the version the app comes from; later runs read it from the record.                                                  |
-| `check`                  | Reads only. Exit 1 when a kept look is missing, something is left for a person, or the record is behind the installed version. It belongs in the app's CI.   |
-| `offers`                 | The new looks the app holds back.                                                                                                                            |
-| `show <id>`              | One of them, with its whole note.                                                                                                                            |
-| `take <id>`              | Uses the new look and removes what kept the old one. It names a setting of `AuroraRoot` or `provideAurora` that was written by hand: take that out yourself. |
-| `keep <id>`              | Goes back to the old look.                                                                                                                                   |
-| `done <id>`              | You have done what was left for a person, or decided against it.                                                                                             |
+| Command                  | What it does                                                                                                                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plan --from <version>`  | Reads only. Lists what cannot stay, what a person has to do, what `apply` keeps, the codemods and the notes to read.                                                                                       |
+| `apply --from <version>` | Puts the old look in place. `--from` is the version the app comes from; later runs read it from the record.                                                                                                |
+| `check`                  | Reads only. Exit 1 when a kept look is missing, something is left for a person, the record is behind the installed version, or the app's Svelte cannot build a part of Aurora. It belongs in the app's CI. |
+| `offers`                 | The new looks the app holds back.                                                                                                                                                                          |
+| `show <id>`              | One of them, with its whole note.                                                                                                                                                                          |
+| `take <id>`              | Uses the new look and removes what kept the old one. It names a setting of `AuroraRoot` or `provideAurora` that was written by hand: take that out yourself.                                               |
+| `keep <id>`              | Goes back to the old look.                                                                                                                                                                                 |
+| `done <id>`              | You have done what was left for a person, or decided against it.                                                                                                                                           |
 
 An id is `<note>.<n>`; the note's name alone means all of its changes. `<note>.do<n>` is no look:
 it is something the app has to change in its own code, and only `done` takes it.
@@ -44,8 +44,8 @@ and nothing is written for it; it is named in one line as nothing to change for.
 another kept look answers. Where that is not certain, it asks. The lines that name a file and a
 value come first.
 
-`check` also builds every part of Aurora the app uses, with the app's own Svelte, and names the
-one that does not build. Did the lock file move `svelte` or `esrap` beside Aurora? Put them back;
+`check` also builds every part of Aurora the app uses, with the app's own Svelte and its default
+options, and names the one that does not build. It says so when it could not try. Did the lock file move `svelte` or `esrap` beside Aurora? Put them back;
 an upgrade moves Aurora's own lines and what they require, nothing else.
 
 `apply` and `check` end with these lines when no command can do it:

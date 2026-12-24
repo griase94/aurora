@@ -13,7 +13,8 @@
  *   pnpm exec aurora-upgrade take <id>…            use the new look (`<note>` or `<note>.<n>`)
  *   pnpm exec aurora-upgrade keep <id>…            go back to the old one
  *   pnpm exec aurora-upgrade done <id>…            a person has seen to what was left of it
- *   pnpm exec aurora-upgrade check                 for CI: exit 1 when the record is behind
+ *   pnpm exec aurora-upgrade check                 for CI: exit 1 when the record is behind, work
+ *                                                  is left, or a part of Aurora does not build
  *
  *   --from <v>   the version the app comes from (default: the recorded one)
  *   --css <f>    the stylesheet that imports `@aurora/svelte/css` (default: src/app.css)
@@ -59,7 +60,15 @@ import {
   wanted,
   wayToKeep,
 } from "./looks.mjs";
-import { ASIDE, bare, codeOf, isForeign, reach, textOf } from "./reach.mjs";
+import {
+  ASIDE,
+  bare,
+  blanked,
+  codeOf,
+  isForeign,
+  reach,
+  textOf,
+} from "./reach.mjs";
 import {
   applyEdits,
   attribute,
@@ -192,7 +201,7 @@ const compilerOf = (cwd) => {
 
 /**
  * @param {string[]} argv
- * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log?: (line: string) => void, parse?: import("./sites.mjs").Parse, tools?: Tools }} [opts]
+ * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log?: (line: string) => void, parse?: import("./sites.mjs").Parse, tools?: Tools | { missing: string } }} [opts]
  *   pkg: the folder of the installed package. tools: the app's compiler; without
  *   it `check` builds nothing
  * @returns {number} the exit code
@@ -209,7 +218,7 @@ export function main(argv, opts = {}) {
 
 /**
  * @param {string[]} argv
- * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log: (line: string) => void, parse?: import("./sites.mjs").Parse, tools?: Tools }} opts
+ * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log: (line: string) => void, parse?: import("./sites.mjs").Parse, tools?: Tools | { missing: string } }} opts
  */
 function run(
   argv,
@@ -768,11 +777,16 @@ function run(
   let reached = null;
   const reaching = () =>
     (reached ??= reach(pkg, { cwd, src, code: codeRead() }));
-  /** All of the app's code, read once. @type {{ file: string, text: string }[] | null} */
+  /** All of the app's code, read once. @type {{ file: string, text: string, foreign: boolean }[] | null} */
   let whole = null;
-  /** The files that hold what a person has to change. @param {string} find */
-  const holding = (find) => {
+  /**
+   * The files that hold what a person has to change.
+   * @param {string} find
+   * @param {boolean} [own] only the app's own code, not another app's beside it
+   */
+  const holding = (find, own = false) => {
     const { files: code, styles, markdown } = codeRead();
+    const foreign = whole ? () => false : isForeign(codeRead(), cwd);
     // The app's own styles too: they may reach into a part's markup.
     whole ??= [...code, ...styles.filter((f) => basename(f) !== KEEP)]
       .filter(
@@ -784,9 +798,12 @@ function run(
       .map((f) => ({
         file: relative(cwd, f).split(sep).join("/"),
         text: bare(textOf(f)),
+        foreign: foreign(f),
       }));
     const some = new RegExp(find);
-    const files = whole.filter((s) => some.test(s.text)).map((s) => s.file);
+    const files = whole
+      .filter((s) => !(own && s.foreign) && some.test(s.text))
+      .map((s) => s.file);
     const page = (/** @type {string} */ f) => f.startsWith(`${src}/`);
     return [...files.filter(page), ...files.filter((f) => !page(f))];
   };
@@ -799,7 +816,8 @@ function run(
    */
   const mayShow = (l) =>
     l.task
-      ? codeRead().unsure === true || holding(l.keep?.find ?? "").length > 0
+      ? codeRead().unsure === true ||
+        holding(l.keep?.find ?? "", true).length > 0
       : (l.keep?.prop ? draws : shows)(l.components) &&
         (!l.keep?.find ||
           reaching().unread === true ||
@@ -883,21 +901,23 @@ function run(
   };
   /** The lines of a file a search finds, as `file:12, 40`. */
   const linesIn = (/** @type {string} */ file, /** @type {string} */ find) => {
-    const some = new RegExp(find);
-    const lines = textOf(at(file))
-      .split("\n")
-      .flatMap((line, i) => (some.test(bare(line)) ? [i + 1] : []));
-    return lines.length ? `${file}:${lines.join(", ")}` : file;
+    const text = blanked(textOf(at(file)));
+    const lines = [...text.matchAll(new RegExp(find, "g"))].map(
+      (m) => text.slice(0, m.index).split("\n").length,
+    );
+    return lines.length ? `${file}:${[...new Set(lines)].join(", ")}` : file;
   };
   /** Where a look that a person keeps may show. @param {Look} l */
   const where = (l) => {
     if (l.task) {
       const find = l.keep?.find ?? "";
-      const files = holding(find);
+      const files = holding(find, true);
       // Each of them has to change, so all are named.
       return files.length
         ? files.map((f) => `\n    ${linesIn(f, find)}`).join("")
-        : `\n    No file that could be read holds it: search for ${find}`;
+        : codeRead().unsure
+          ? `\n    Some of the app's code is not here to be read, and the rest does not hold it: search for ${find}`
+          : "\n    Nothing holds it any more.";
     }
     const { find } = l.keep ?? {};
     const files = find
@@ -974,7 +994,7 @@ function run(
       if (!hits.length)
         throw new Error(
           found.length
-            ? `${word} is something to do, not a look: aurora-upgrade done ${word}`
+            ? `${word} is something to do, not a look: pnpm exec aurora-upgrade done ${word}`
             : `the app has no look "${word}"`,
         );
       return { word, hits, one: hits[0]?.id === word };
@@ -1216,11 +1236,17 @@ function run(
         log(
           `Waits for a person:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`,
         );
-      const broken = tools ? unbuildable(pkg, tools, reaching().files) : [];
+      const { files } = reaching();
+      const able = tools && "compile" in tools ? tools : null;
+      const broken = able ? unbuildable(pkg, able, files) : [];
+      if (tools && !able)
+        log(
+          `Did not try to build Aurora's parts, the app's Svelte did not load: ${/** @type {{ missing: string }} */ (tools).missing}`,
+        );
       if (broken.length)
         log(
           [
-            `Svelte ${tools?.version} with esrap ${tools?.printer} cannot build these parts of Aurora, so the app's build stops too:`,
+            `Svelte ${able?.version} with esrap ${able?.printer} cannot build these parts of Aurora${files ? ", so the app's build stops too" : "; which of them the app uses could not be told"}:`,
             ...broken.map((b) => `  ${b.file}: ${b.why}`),
             "Did the lock file move svelte or esrap beside Aurora? Put them back where they were, or raise Svelte. If neither moved, the fault is the library's: report it.",
           ].join("\n"),
@@ -1248,7 +1274,9 @@ if (
 ) {
   const argv = process.argv.slice(2);
   // Only `check` builds anything; the compiler loads as a module, so it waits.
-  const tools = argv.includes("check") ? await toolsOf(process.cwd()) : null;
+  const tools = argv.includes("check")
+    ? await toolsOf(process.cwd())
+    : undefined;
   // Not process.exit(): it would cut off what a pipe has not read yet.
   process.exitCode = main(argv, tools ? { tools } : {});
 }

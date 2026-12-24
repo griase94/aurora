@@ -56,16 +56,18 @@ const BUILT = new Set(["build", "dist", "coverage", "storybook-static"]);
 const LISTS =
   /^(noExternal|external|include|exclude|dedupe|name|packageName|package)$/;
 
+/** A comment, or a string, which may hold what looks like one. */
+const COMMENT =
+  /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(?<![^\s({[,;=>])\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<![:\w])\/\/.*$/gm;
 /**
  * A text without comments; what stands in a string stays. A `/*` inside a
  * regular expression or a path is none.
  * @param {string} text
  */
-export const bare = (text) =>
-  text.replace(
-    /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(?<![^\s({[,;=>])\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<![:\w])\/\/.*$/gm,
-    (_, string) => string ?? " ",
-  );
+export const bare = (text) => text.replace(COMMENT, (_, s) => s ?? " ");
+/** The same with every place where it was, for line numbers. @param {string} text */
+export const blanked = (text) =>
+  text.replace(COMMENT, (all, s) => s ?? all.replace(/[^\n]/g, " "));
 /** @param {string} text */
 const importsOf = (text) => [...text.matchAll(IMPORT)].map(([, id = ""]) => id);
 

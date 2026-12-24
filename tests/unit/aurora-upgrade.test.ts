@@ -1242,8 +1242,38 @@ describe("something to change in the app's own code", () => {
     expect(said()).not.toContain("About parts this app does not show");
     expect(runWith(notes, "check")).toBe(1);
     expect(said()).toContain(`${ACTION}:2, 4`);
+    put(ACTION, "/*\n parseMoney\n*/\nlet a;\n");
+    put("src/lib/b.ts", "");
+    expect(runWith(notes, "check")).toBe(1);
+    expect(said()).toContain("Nothing holds it any more.");
     expect(runWith(notes, "done", "money.do1")).toBe(0);
     expect(runWith(notes, "check")).toBe(0);
+  });
+
+  it("names the line of a place, not of a comment before it", () => {
+    put(ACTION, "/*\n parseMoney\n*/\n<!-- parseMoney\n-->\nparseMoney(a);\n");
+    runWith(notes, "apply", "--from", "0.32.0");
+    expect(said()).toContain(`${ACTION}:6`);
+    expect(said()).not.toContain(`${ACTION}:2`);
+  });
+
+  it("does not ask for a change in another app of the repository", () => {
+    const repo = app;
+    put("pnpm-workspace.yaml", "packages:\n  - apps/*\n");
+    app = join(repo, "apps/one");
+    for (const [p, text] of Object.entries({
+      "package.json": '{ "name": "one" }',
+      "../two/package.json": '{ "name": "two", "scripts": { "dev": "vite" } }',
+      "../two/svelte.config.js": "export default {};\n",
+      "../two/src/app.html": HTML,
+      "../two/src/routes/+page.server.ts": calls,
+      "src/app.css": CSS,
+      "src/app.html": HTML,
+      "src/Page.svelte": PAGE,
+    }))
+      put(p, text);
+    expect(runWith(notes, "apply", "--from", "0.32.0")).toBe(0);
+    expect(said()).toContain("Nothing in this app to change for: money.do1");
   });
 
   it("asks nothing where the app has no such place", () => {
@@ -1257,7 +1287,7 @@ describe("something to change in the app's own code", () => {
   it("asks where some of the app's own code is not there to be read", () => {
     put("package.json", '{ "dependencies": { "@app/ui": "workspace:*" } }');
     expect(runWith(notes, "apply", "--from", "0.32.0")).toBe(1);
-    expect(said()).toContain("No file that could be read holds it");
+    expect(said()).toContain("not here to be read");
   });
 
   it("is no look to take or to keep, and the note's name means both", () => {
@@ -1291,6 +1321,56 @@ describe("the searches of the real notes", () => {
     const block = /```json aurora-entry\n([\s\S]*?)\n```/.exec(text)?.[1] ?? "";
     return JSON.parse(block).changes[nth].keep;
   };
+
+  it("find what an app has to change in its own code", () => {
+    const finds = (slug: string, nth = 0) => {
+      const text = readFileSync(
+        join(ROOT, "packages/svelte/upgrade-notes", `${slug}.md`),
+        "utf8",
+      );
+      const block = /```json aurora-entry\n([\s\S]*?)\n```/.exec(text)?.[1];
+      return new RegExp(JSON.parse(block ?? "").do[nth].find);
+    };
+    for (const [find, text, is] of [
+      [finds("field-refusal"), "<div onfieldrefuse={tell}>", true],
+      [
+        finds("field-refusal"),
+        'el.addEventListener("fieldrefuse", tell)',
+        true,
+      ],
+      [finds("field-refusal"), "<div on:fieldrefuse={tell}>", true],
+      [finds("field-refusal"), "const fieldrefused = 1;", false],
+      [finds("guard-sentence"), "<form onfieldproblem={tell}>", true],
+      [finds("guard-sentence", 1), 'el.setCustomValidity("invalid")', true],
+      [
+        finds("guard-sentence", 1),
+        'el.setCustomValidity(bad ? "invalid" : "")',
+        true,
+      ],
+      [
+        finds("guard-sentence", 1),
+        "el.setCustomValidity(ok ? '' : 'invalid')",
+        true,
+      ],
+      [finds("guard-sentence", 1), 'el.setCustomValidity("")', false],
+      [
+        finds("guard-sentence", 1),
+        'el.setCustomValidity("Pick a day.")',
+        false,
+      ],
+      [
+        finds("guard-sentence", 1),
+        'el.setCustomValidity(t("pickADay"))',
+        false,
+      ],
+      [
+        finds("field-style-fields-only"),
+        '<div data-field-style="crisp">',
+        true,
+      ],
+    ] as const)
+      expect([text, find.test(text)]).toEqual([text, is]);
+  });
 
   it("find segmented tabs, and no other tabs", () => {
     const find = new RegExp(searches("tabs-look", 3).find);

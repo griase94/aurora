@@ -23,7 +23,7 @@
   ],
   "do": [
     {
-      "find": "\\bfieldrefuse\\b",
+      "find": "\\b(?:on)?fieldrefuse\\b",
       "what": "Drop the listener where it draws the reason around a Field.Root: the field shows it itself now."
     }
   ]
