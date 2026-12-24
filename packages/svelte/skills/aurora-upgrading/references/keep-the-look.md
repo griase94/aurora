@@ -15,7 +15,7 @@ Run them in the app's folder, after the new version is pinned and the codemods h
 | `check`                  | Reads only. Exit 1 when a kept look is missing, something is left for a person, or the record is behind the installed version. It belongs in the app's CI. |
 | `offers`                 | The new looks the app holds back.                                                                                                                          |
 | `show <id>`              | One of them, with its whole note.                                                                                                                          |
-| `take <id>`              | Uses the new look and removes what kept the old one.                                                                                                       |
+| `take <id>`              | Uses the new look and removes what kept the old one. It names a setting written by hand into `provideAurora`: take that out yourself.                      |
 | `keep <id>`              | Goes back to the old look.                                                                                                                                 |
 | `done <id>`              | You have done what was left for a person, or decided against it.                                                                                           |
 
@@ -30,7 +30,8 @@ An id is `<note>.<n>`; the note's name alone means all of its changes.
 - `.aurora/looks.json`, the record of every decision.
 
 Commit all of them. Do not edit `aurora-keep.css` or the record: `take`, `keep` and `done`
-do. Other places than `src/app.css`, `src/app.html` and `src`: pass `--css`, `--html` and
+do. Never start the record anew: it alone knows which props came from the command, and without
+it `take` leaves them in the code as the app's own. Other places than `src/app.css`, `src/app.html` and `src`: pass `--css`, `--html` and
 `--src` once, the record remembers them.
 
 ## Left for you
@@ -44,7 +45,9 @@ value come first.
 `apply` and `check` end with these lines when no command can do it:
 
 - **A sentence that starts with an id** (`tabs-look.2: Give each underline Tabs ...`): do
-  what it says in the files named under it, or decide that the new look is fine.
+  what it says in the files named under it, or decide that the new look is fine. Where the old
+  look cannot be kept in every place the app shows the part, take the new one everywhere: two
+  looks of one part side by side are worse than either.
 - **"with {...props}"**: look at the object that is spread. Does it set the prop? Then
   nothing is missing. Otherwise write the prop on the tag.
 - **"as a value, not as a tag"**, **"in a script"** and **"may be Aurora's"**: find where the

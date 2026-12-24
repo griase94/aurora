@@ -656,6 +656,33 @@ function run(
     ];
   };
 
+  /**
+   * A setting a person wrote into `provideAurora` to keep a look. It still
+   * keeps it once the look is taken, and only a person can take it out.
+   * @param {Look} l
+   */
+  const stillSet = ({ id, keep }) => {
+    if (keep?.prop?.component !== "AuroraRoot") return [];
+    const { name, value } = keep.prop;
+    const js = /^\{[\s\S]*\}$/.test(value)
+      ? value.slice(1, -1).trim()
+      : JSON.stringify(value);
+    const quoted = js.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const key = new RegExp(
+      `(?<![\\w$.-])${name}["']?\\s*:\\s*${quoted.replace(/^"|"$/g, "[\"'`]")}(?![\\w.])`,
+    );
+    return sources()
+      .filter(
+        ({ file, text }) =>
+          !ASIDE.test(file) &&
+          callsOf(bare(text), "provideAurora").some((args) => key.test(args)),
+      )
+      .map(
+        ({ file }) =>
+          `${id}: ${file} still sets \`${name}: ${js}\` in provideAurora: take it out there, or the old look stays`,
+      );
+  };
+
   /** Writes what `reconcile` found. @param {ReturnType<typeof reconcile>} r */
   const write = ({ edits, next }) => {
     for (const [file, text] of edits)
@@ -1058,9 +1085,15 @@ function run(
           r.todo.filter((t) => about.has(t.id)),
         ),
       ];
-      if (!left.length) return 0;
-      log(`Left for you:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`);
-      return 1;
+      const still =
+        command === "take"
+          ? words.flatMap((w) => w.hits.flatMap((l) => stillSet(l)))
+          : [];
+      if (still.length)
+        log(`Still set by hand:\n${still.map((x) => `  ${x}`).join("\n")}`);
+      if (left.length)
+        log(`Left for you:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`);
+      return left.length || still.length ? 1 : 0;
     }
     case "check": {
       if (!record) {

@@ -1376,6 +1376,19 @@ describe("a setting of AuroraRoot", () => {
     expect(open()).toBe(true);
   });
 
+  it("is named once its look is taken, until it is out of the call", () => {
+    put("src/Root.svelte", context("dateQuickAt: 'line'"));
+    upgrade();
+    expect(runWith(picks, "take", "picks.1")).toBe(1);
+    expect(said()).toContain(
+      'picks.1: src/Root.svelte still sets `dateQuickAt: "line"` in provideAurora: take it out there',
+    );
+    // Another value is the app's own.
+    put("src/Root.svelte", context("dateQuickAt: 'auto'"));
+    expect(runWith(picks, "take", "picks.1")).toBe(0);
+    expect(said()).not.toContain("still sets");
+  });
+
   it("stays open in an app that has neither, or an AuroraRoot in a story", () => {
     put(
       "src/A.stories.svelte",
