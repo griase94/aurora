@@ -12,6 +12,9 @@
 	/** How a rail shows an item's badge: the count, or a dot that only says "something". */
 	export type SideNavRailBadge = "count" | "dot";
 
+	/** What a label keeps free for its bolder, current form: its lines too, or its width alone. */
+	export type SideNavLabelRoom = "steady" | "fit";
+
 	export type SideNavProps<T extends NavItem = NavItem> = WithElementRef<
 		Omit<HTMLAttributes<HTMLElement>, "children">
 	> & {
@@ -30,6 +33,8 @@
 		railLabels?: SideNavRailLabels;
 		/** How a rail shows an item's badge: `dot` (default) a dot, `count` the number on the icon's corner, as the bottom bar does. */
 		railBadge?: SideNavRailBadge;
+		/** How many lines a label takes outside a rail: `steady` (default) as many as its bolder form needs, so no row moves when the page changes, `fit` as many as the word needs as it stands, so a label that fits its row is one line; it may take a second as the current page. With `fit` a word that has to break takes a hyphen. */
+		labelRoom?: SideNavLabelRoom;
 		/** How the current item is marked: `tint` a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the start edge. Default `tint`; inside a PageShell `ink`, so the page's own navigation stays quieter than the app's. */
 		navMark?: NavMark;
 		/** How tall the items under a parent are with a mouse: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Where the pointer is a finger never less than 44 px. */
@@ -81,6 +86,7 @@
 		layout = "expanded",
 		railLabels = "always",
 		railBadge = "dot",
+		labelRoom = "steady",
 		navMark: navMarkProp,
 		subitemHeight = "compact",
 		openGroups = $bindable([]),
@@ -412,7 +418,7 @@
 				{#if onRail && badge}{@render mark(badge, railBadge)}{/if}
 			</span>
 		{/if}
-		<!-- data-label draws a hidden copy at the current weight: a label of one line keeps its width as it becomes current. -->
+		<!-- data-label draws a hidden copy at the current weight: the row keeps its size when it becomes current. -->
 		<span data-slot="side-nav-label" data-label={it.label} data-soft={soft ? "" : undefined} data-last={onRail || badge || it.external || hasKids(it) ? undefined : ""} aria-hidden={soft ? "true" : undefined}><span>{it.label}</span></span>
 		{#if soft}<span class="sr-only">{spokenLabel(it.label)}</span>{/if}
 	{/if}
@@ -606,6 +612,7 @@
 	data-slot="side-nav"
 	data-layout={layout}
 	data-rail-labels={rail ? railLabels : undefined}
+	data-label-room={labelRoom}
 	data-nav-mark={navMark}
 	data-subitem-height={customSub ? "custom" : subitemHeight || "compact"}
 	style:--_sub-custom={customSub}
@@ -742,32 +749,34 @@
 			flex: 1;
 			min-inline-size: 0;
 			overflow-wrap: anywhere;
-			hyphens: auto;
 			display: grid;
 		}
 		/* A label that says where it breaks breaks nowhere else. */
-		[data-slot="side-nav-label"][data-soft] {
-			hyphens: manual;
+		[data-label-room="fit"] [data-slot="side-nav-label"]:not([data-soft]) {
+			hyphens: auto;
 		}
 		/* The last thing in its row, it ends 8 px before the edge, not 12, before it takes a second line. */
-		[data-slot="side-nav-label"][data-last] {
+		[data-label-room="fit"] [data-slot="side-nav-label"][data-last] {
 			margin-inline-end: -0.25rem;
 		}
 		[data-slot="side-nav-label"] > span {
 			grid-area: 1 / 1;
 			min-inline-size: 0;
 		}
-		/* The current weight's room, on one line: a word that fits its row as it is shown must not wrap because its
-		   bolder form would not. A long label may then take its second line as it becomes current. */
+		/* The current weight's room is always there, lines included. */
 		[data-slot="side-nav-label"]::after {
 			content: attr(data-label);
 			grid-area: 1 / 1;
 			min-inline-size: 0;
-			overflow: hidden;
 			font-weight: 600;
-			white-space: nowrap;
 			visibility: hidden;
 			pointer-events: none;
+		}
+		/* With `fit` on one line: a word that fits its row as it is shown does not wrap because its bolder form
+		   would not. A long label may then take its second line as it becomes current. */
+		[data-label-room="fit"] [data-slot="side-nav-label"]::after {
+			overflow: hidden;
+			white-space: nowrap;
 		}
 		[data-slot="side-nav-icon"] {
 			position: relative;
@@ -1169,6 +1178,9 @@
 			font-weight: 500;
 			line-height: 0.875rem;
 			text-align: center;
+		}
+		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-label"]:not([data-soft]) {
+			hyphens: auto;
 		}
 		/* A rail label keeps its weight, so it needs no room for another. */
 		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-label"]::after {

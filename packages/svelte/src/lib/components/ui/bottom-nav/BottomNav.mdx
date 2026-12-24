@@ -48,11 +48,11 @@ get a cell, and `splitBottomNav` decides the rest.
 
 ### Room for the words
 
-The cells are equally wide until a word needs more than its share: then its cell
-takes the room from the shorter ones on its side, and the action stays in the
-middle. Where a side is still too narrow, the action gives way to 44 px and the
-word beside it reaches under its curve. Only after that a word is cut; give such
-an item a `shortLabel`. `cells="equal"` keeps every cell equal and cuts at once.
+The cells are equally wide, and a word that needs more is cut; give such an item
+a `shortLabel`. With `cells="fit"` its cell takes the room from the shorter ones on
+its side instead, and the action stays in the middle. Where a side is still too
+narrow, the action gives way to 44 px and the word beside it reaches under its
+curve. Only after that a word is cut.
 
 <Canvas of={Stories.LongWords} sourceState="none" withToolbar={false} />
 
@@ -176,8 +176,8 @@ up its children's; More shows a dot when an item behind it has a badge.
 ## 06 Sizes & canon
 
 The bar is `--au-bottom-nav-height` (3.5rem) tall plus the safe area. Cells
-share the width equally until a word needs more (`cells="fit"`), are 56 px tall
-and, from 19rem up, at least 44 px wide. Below 19rem (`NAV_WIDTHS.barLabels`) every label becomes
+share the width equally, or with `cells="fit"` until a word needs more, and are
+56 px tall; from 19rem up a fitted cell is at least 44 px wide. Below 19rem (`NAV_WIDTHS.barLabels`) every label becomes
 screen-reader-only at once, by a container query on the bar; the bar is never
 half labelled, and a count becomes a dot, so it covers no icon. Screen readers
 still hear the count. Below 15rem, a phone zoomed to 200 %, the centre action

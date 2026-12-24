@@ -799,13 +799,16 @@ test("a written name never costs the phone's bar a second row, and has more room
 });
 
 for (const look of ["tint", "raised"])
-  test(`at 320 px every word of the bottom bar is whole and stands off the edge: ${look}`, async ({
+  test(`at 320 px bottomCells="fit" shows every word of the bottom bar whole and off the edge: ${look}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto(`${storyUrl(PLAYGROUND)}&args=actionLook:${look}`, {
-      waitUntil: "load",
-    });
+    await page.goto(
+      `${storyUrl(PLAYGROUND)}&args=actionLook:${look};bottomCells:fit`,
+      {
+        waitUntil: "load",
+      },
+    );
     await expect(shell(page)).toHaveAttribute("data-navigation", "bottom");
     await page.evaluate(() => document.fonts.ready);
     const words = () =>
@@ -876,7 +879,7 @@ const ownBrand = (page: Page, name: string) =>
     .locator('[data-slot="app-shell-home"]')
     .evaluate((home, words) => {
       home.innerHTML =
-        '<span style="display:flex;align-items:center;gap:12px"><svg width="36" height="36" style="flex:none"></svg><span data-name style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></span>';
+        '<span data-slot="app-shell-brand"><span style="display:flex;align-items:center;gap:12px"><svg width="36" height="36" style="flex:none"></svg><span data-name style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></span></span>';
       home.querySelector("[data-name]")!.textContent = words;
     }, name);
 
@@ -913,8 +916,10 @@ for (const width of [320, 390])
         };
       };
       const besideTitle = read();
-      // A logo that cannot shrink ends at the link's edge.
-      const clips = getComputedStyle(home).overflowX;
+      // A logo that cannot shrink ends with the snippet's box.
+      const clips = getComputedStyle(
+        home.querySelector('[data-slot="app-shell-brand"]')!,
+      ).overflowX;
       // The markup of a bar without a title: the home link stands in the row itself.
       home.closest('[data-slot="app-shell-lead"]')!.replaceWith(home);
       return { besideTitle, alone: read(), clips };
@@ -2664,6 +2669,86 @@ for (const width of [320, 390])
     expect(control.x - brand.x - brand.width).toBeCloseTo(8, 0);
     expect(plain.wide).toBeLessThanOrEqual(0);
   });
+
+for (const width of [320, 390])
+  test(`at ${width} px titleInBar="never" keeps the scope right after the mark, in one row, also scrolled`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${storyUrl(SCOPE)}&args=titleInBar:never`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    const read = () =>
+      slot(page, "app-shell-topbar-row").evaluate((row) => {
+        const box = (sel: string) =>
+          row.querySelector(sel)!.getBoundingClientRect();
+        return {
+          height: Math.round(row.getBoundingClientRect().height),
+          gap:
+            box('[data-slot="app-shell-scope"] button').left -
+            box('[data-slot="app-shell-home"]').right,
+          mark: box('[data-slot="app-shell-home"]').width,
+        };
+      });
+    const rest = await read();
+    expect(rest.height).toBe(56);
+    expect(rest.gap).toBeCloseTo(8, 0);
+    expect(rest.mark).toBeLessThanOrEqual(48);
+    await page.evaluate(() => window.scrollTo(0, 400));
+    expect(await read()).toEqual(rest);
+  });
+
+test('at 1440 px titleInBar="never" keeps the scope on the page\'s edge while it scrolls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto(`${storyUrl(SCOPE)}&args=titleInBar:never`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const off = () =>
+    shell(page).evaluate((el) => {
+      const words = (node: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return range.getBoundingClientRect().left;
+      };
+      return (
+        words(el.querySelector('[data-slot="app-shell-scope"] button')!) -
+        words(el.querySelector("h1")!)
+      );
+    });
+  expect(Math.abs(await off())).toBeLessThanOrEqual(1);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  expect(Math.abs(await off())).toBeLessThanOrEqual(1);
+});
+
+test("before the shell has measured itself a phone draws the scope beside the brand, not over it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(storyUrl(SCOPE), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  // What the server sends: the desktop's form, not measured yet.
+  const gap = await shell(page).evaluate((el) => {
+    el.removeAttribute("data-measured");
+    el.setAttribute("data-navigation", "sidebar");
+    const row = el.querySelector('[data-slot="app-shell-topbar-row"]')!;
+    const home = row
+      .querySelector('[data-slot="app-shell-home"]')!
+      .getBoundingClientRect();
+    return {
+      mark: home.width,
+      gap:
+        row
+          .querySelector('[data-slot="app-shell-scope"] button')!
+          .getBoundingClientRect().left - home.right,
+    };
+  });
+  expect(gap.mark).toBeGreaterThan(20);
+  expect(gap.gap).toBeCloseTo(8, 0);
+});
 
 test("the scope keeps one edge between a list and a narrow form", async ({
   page,

@@ -417,6 +417,11 @@
     text-decoration: none;
   }
 
+  /* The box around a brand of the app's own: there for a phone's bar alone, which cuts it (below). */
+  [data-slot="app-shell-brand"] {
+    display: contents;
+  }
+
   /* A brand that is written out takes more room than a logo where the row has it. */
   [data-slot="app-shell"]:not([data-model="top"]) [data-slot="app-shell-home"]:has([data-slot="brand-mark-name"]) {
     --_home-w: var(--au-app-shell-brand-width, 14rem);
@@ -581,10 +586,31 @@
     --_lead-w: max-content;
   }
 
-  /* Nothing before it: the control's word stands on the column's edge, its padding outside. */
-  [data-slot="app-shell"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown])) > [data-slot="app-shell-lead"] {
+  /* Nothing before it: the control's word stands on the column's edge, its padding outside. By the model and the
+     width, not by the form the script reports: the server draws the desktop's form on a phone too. */
+  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown])) > [data-slot="app-shell-lead"] {
     --_lead-w: 0px;
     margin-inline-end: calc(-0.25rem - var(--au-app-shell-scope-inset, 0.75rem));
+  }
+
+  @container app-shell (min-width: 40rem) {
+    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown])) > [data-slot="app-shell-lead"] {
+      --_lead-w: 0px;
+      margin-inline-end: calc(-0.25rem - var(--au-app-shell-scope-inset, 0.75rem));
+    }
+  }
+
+  /* Beside links the brand keeps its width here too. */
+  @container app-shell (min-width: 40rem) {
+    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] {
+      flex: 0 0 auto;
+      inline-size: var(--_lead-w);
+    }
+  }
+
+  /* The finger's area around a mark alone reaches 8 px to both sides: the menu button keeps its own. */
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-menu-button"] {
+    margin-inline-end: 0.25rem;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -594,7 +620,7 @@
   }
 
   /* Beside links the brand keeps its width; the links give way. */
-  [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-home"] {
+  [data-slot="app-shell"][data-model="top"] :is([data-slot="app-shell-home"], [data-slot="app-shell-lead"]) {
     flex: 0 0 var(--_brand-w);
   }
 
@@ -604,15 +630,18 @@
     [data-slot="app-shell"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-home"]:not(:has([data-slot="brand-mark"])) {
       flex: 1 1 min(6rem, var(--_brand-w));
       min-inline-size: 0;
+    }
+
+    /* The cut is on the snippet's own box: on the link it would clip the finger's area around a narrow mark too. */
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-brand"]:not(:has([data-slot="brand-mark"])) {
+      display: flex;
+      align-items: center;
+      min-inline-size: 0;
+      max-inline-size: 100%;
       overflow: clip;
     }
 
-    /* Up to the scope's button, so the finger's area around a narrow mark is not clipped. */
-    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) [data-slot="app-shell-home"]:not(:has([data-slot="brand-mark"])) {
-      overflow-clip-margin: 0.5rem;
-    }
-
-    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-home"]:not(:has([data-slot="brand-mark"])) > * {
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-brand"]:not(:has([data-slot="brand-mark"])) > * {
       min-inline-size: 0;
     }
   }
@@ -847,9 +876,9 @@
     padding-inline: var(--_panel-pad);
   }
 
-  /* A quiet button in the foot is one more row of the panel: the rows' inset, gap, icon and weight. The rail
-     keeps its icon buttons. `!important` because a Button dresses itself in utilities. */
-  [data-slot="app-shell-nav-panel"]:not([data-layout="rail"]) > [data-slot="app-shell-nav-foot"] > [data-slot="button"][data-variant="ghost"]:not([data-button-size="icon"]) {
+  /* A quiet button in the foot marked `data-nav-row` is one more row of the panel: the rows' inset, gap, icon and
+     weight. `!important` because a Button dresses itself in utilities. */
+  [data-slot="app-shell-nav-panel"]:not([data-layout="rail"]) > [data-slot="app-shell-nav-foot"] > [data-nav-row] {
     justify-content: flex-start !important;
     gap: 0.75rem !important;
     min-block-size: var(--au-row-h) !important;
@@ -860,7 +889,7 @@
     text-align: start;
   }
 
-  [data-slot="app-shell-nav-panel"]:not([data-layout="rail"]) > [data-slot="app-shell-nav-foot"] > [data-slot="button"][data-variant="ghost"]:not([data-button-size="icon"]) svg {
+  [data-slot="app-shell-nav-panel"]:not([data-layout="rail"]) > [data-slot="app-shell-nav-foot"] > [data-nav-row] svg {
     inline-size: 1.25rem !important;
     block-size: 1.25rem !important;
     stroke-width: 1.75;

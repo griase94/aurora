@@ -501,7 +501,7 @@ describe("AppShell in the browser", () => {
     expect(document.activeElement?.getAttribute("href")).toBe("/schedule");
   });
 
-  it("the system's Back closes the open drawer, and navCloseOnBack={false} leaves it to the page", async () => {
+  it("the system's Back is the page's own, and closes the open drawer with navCloseOnBack", async () => {
     const live: Array<{ onclose: (() => void) | null; destroy(): void }> = [];
     vi.stubGlobal(
       "CloseWatcher",
@@ -515,7 +515,7 @@ describe("AppShell in the browser", () => {
         }
       },
     );
-    const { unmount } = render(Host, { props: { items: ITEMS, url: at("/") } });
+    const { unmount } = render(Host, { props: { items: ITEMS, url: at("/"), navCloseOnBack: true } });
     await tick();
     expect(live).toHaveLength(0);
     document.querySelector<HTMLButtonElement>('[data-slot="app-shell-menu-button"]')!.click();
@@ -526,7 +526,7 @@ describe("AppShell in the browser", () => {
     expect(shell().dataset.drawer).toBe("closed");
     unmount();
     live.length = 0;
-    render(Host, { props: { items: ITEMS, url: at("/"), navOpen: true, navCloseOnBack: false } });
+    render(Host, { props: { items: ITEMS, url: at("/"), navOpen: true } });
     await tick();
     expect(shell().dataset.drawer).toBe("open");
     expect(live).toHaveLength(0);

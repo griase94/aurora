@@ -272,7 +272,7 @@
 	{#if s.layout === "rail"}
 		<Button size="icon" variant="ghost" aria-label="Preferences"><SlidersHorizontal /></Button>
 	{:else}
-		<Button variant="ghost"><SlidersHorizontal />Preferences</Button>
+		<Button variant="ghost" data-nav-row><SlidersHorizontal />Preferences</Button>
 	{/if}
 {/snippet}
 
@@ -303,7 +303,7 @@
 	</AppShell>
 {/snippet}
 
-<Story name="Playground" exportName="Playground" argTypes={{ bottomBar: { type: "boolean", table: { disable: true } } } as never} args={{ bottomBar: true } as never}>
+<Story name="Playground" exportName="Playground" argTypes={{ bottomBar: { type: "boolean", table: { disable: true } }, bottomCells: { control: "inline-radio", options: ["equal", "fit"] } } as never} args={{ bottomBar: true, bottomCells: "equal" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		{#snippet body()}
@@ -319,6 +319,7 @@
 				subitemHeight={a.subitemHeight as string}
 				frame={a.frame as never}
 				actionLook={a.actionLook as never}
+				bottomCells={a.bottomCells as never}
 				onclick={follow("playground")}
 				action={newJob}
 				command={search}
@@ -437,13 +438,13 @@
 </Story>
 
 <!-- One quiet control at the bar's start says what the pages are about; the title stands before it once the bar shows one. -->
-<Story name="Scope" exportName="Scope" argTypes={{ navigation: { control: "inline-radio", options: ["auto", "drawer"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, brandName: { type: "boolean" } } as never} args={{ navigation: "auto", page: "jobs", titleInBar: "scrolled" } as never}>
+<Story name="Scope" exportName="Scope" argTypes={{ bottomBar: { type: "boolean" }, navigation: { control: "inline-radio", options: ["auto", "drawer", "top"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, brandName: { type: "boolean" } } as never} args={{ bottomBar: true, navigation: "auto", page: "jobs", titleInBar: "scrolled" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		{#snippet body()}
 			<AppShell
 				items={FIELD_NAV}
-				bottomItems={BOTTOM}
+				bottomItems={a.bottomBar === false ? undefined : BOTTOM}
 				url={pageOf("scope", "/jobs/open")}
 				navigation={a.navigation as never}
 				titleInBar={a.titleInBar as never}

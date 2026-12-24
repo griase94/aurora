@@ -111,9 +111,9 @@ describe("BottomNav on the server", () => {
     expect(cells).toEqual(["home", "action", "schedule"]);
   });
 
-  it("cells share the bar by need unless they are asked to be equal", () => {
-    expect(html({ url: at("/") })).toMatch(/<nav[^>]*data-cells="fit"/);
-    expect(html({ url: at("/"), cells: "equal" })).toMatch(/<nav[^>]*data-cells="equal"/);
+  it("cells share the bar equally unless they are asked to fit their words", () => {
+    expect(html({ url: at("/") })).toMatch(/<nav[^>]*data-cells="equal"/);
+    expect(html({ url: at("/"), cells: "fit" })).toMatch(/<nav[^>]*data-cells="fit"/);
   });
 
   it("shows a short label and keeps the full one as the cell's name", () => {

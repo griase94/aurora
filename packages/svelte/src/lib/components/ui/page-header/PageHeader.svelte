@@ -279,7 +279,7 @@
 			flex: 1 1 0;
 			flex-wrap: wrap;
 			align-items: center;
-			gap: 0.5rem 0.75rem;
+			gap: 0.25rem 0.75rem;
 			min-inline-size: 0;
 		}
 
@@ -296,7 +296,7 @@
 		}
 
 		/* Title and figure share a baseline in a line of their own, so the leading
-		   part stands before both. The title keeps 14rem; below that the figure
+		   part stays beside both. The title keeps 14rem; below that the figure
 		   stands under it, at the start. */
 		.figure-line {
 			display: flex;
@@ -316,24 +316,6 @@
 			display: flex;
 			flex: none;
 			align-items: center;
-		}
-
-		/* The leading part stands on the title's first line, however many lines the title has and however tall the
-		   part is: an unseen piece of title text in its middle lends it that line's baseline. */
-		.title-line:has(> .leading) {
-			align-items: baseline;
-		}
-
-		.leading {
-			min-block-size: var(--_band, 0px);
-		}
-
-		.leading::before {
-			content: "\200b";
-			inline-size: 0;
-			font-size: 1.5rem;
-			font-weight: 600;
-			line-height: 1.25;
 		}
 
 		/* Longer than its line, a pill gives way instead of running under the actions. */
@@ -420,15 +402,16 @@
 				display: contents;
 			}
 
+			/* A small mark stands on the title's centre line. */
 			.with-leading > .title-line > .leading {
 				grid-row: 1 / span 3;
-				align-self: baseline;
+				align-self: start;
+				min-block-size: max(var(--_band, 0px), 1.875rem);
 			}
 
 			.with-leading > .title-line > .title-group,
 			.with-leading > .title-line > .figure-line {
 				grid-column: 2;
-				align-self: baseline;
 				align-content: center;
 				min-block-size: var(--_band, 0px);
 			}

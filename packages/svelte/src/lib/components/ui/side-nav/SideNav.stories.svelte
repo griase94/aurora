@@ -363,11 +363,17 @@
 			{#each ["/subscriptions/rates", "/subscriptions/contracts"] as start (start)}
 				<figure class="m-0 flex w-60 max-w-full flex-col gap-1.5">
 					<div class="rounded-xl bg-(--au-surface-raised) p-3" data-panel={start}>
-						<SideNav items={LONG_WORD_NAV} aria-label={labelOf(`long-${start}`)} url={pageOf(`long-${start}`, start)} onclick={follow(`long-${start}`)} />
+						<SideNav items={LONG_WORD_NAV} labelRoom="fit" aria-label={labelOf(`long-${start}`)} url={pageOf(`long-${start}`, start)} onclick={follow(`long-${start}`)} />
 					</div>
-					<figcaption class="text-meta text-ink-500">240 px, current: <code>{start}</code></figcaption>
+					<figcaption class="text-meta text-ink-500"><code>labelRoom="fit"</code>, 240 px, current: <code>{start}</code></figcaption>
 				</figure>
 			{/each}
+			<figure class="m-0 flex w-60 max-w-full flex-col gap-1.5">
+				<div class="rounded-xl bg-(--au-surface-raised) p-3" data-panel="steady">
+					<SideNav items={LONG_WORD_NAV} aria-label={labelOf("long-steady")} url={pageOf("long-steady", "/subscriptions/rates")} onclick={follow("long-steady")} />
+				</div>
+				<figcaption class="text-meta text-ink-500"><code>labelRoom="steady"</code>, the default: the bolder form's lines are always there</figcaption>
+			</figure>
 			{#each ["count", "dot"] as const as badge (badge)}
 				<figure class="m-0 flex flex-col gap-1.5">
 					<div class="w-fit rounded-xl bg-(--au-surface-raised)" data-rail-badge={badge}>

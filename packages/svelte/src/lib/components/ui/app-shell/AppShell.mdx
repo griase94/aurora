@@ -34,7 +34,7 @@ sidebar on a desktop, from the same panel.
 | a sidebar that never becomes a drawer         | `navigation="sidebar"`                       |
 | two to six links in the top bar               | `navigation="top"`                           |
 | search that opens at the top on a phone       | the `command` snippet (`iconOnly` on phones) |
-| preferences or an account card under the tree | the `navFoot` snippet; a `ghost` Button in it stands as one more row |
+| preferences or an account card under the tree | the `navFoot` snippet; `data-nav-row` on a `ghost` Button makes it one more row |
 | an organisation name under the brand          | the `workspace` snippet                      |
 | an embedded host with its own height          | `scroll="main"`                              |
 | a year or a client beside the page's title    | the `scope` snippet                          |
@@ -180,10 +180,12 @@ custom form through the hooks, which win over the named value.
 |                 | `seated`             | the same light, inside the bar                                                                                                        | the same                                                                                                                       |
 | `actionContent`    | `icon` (default)     | the centre action is a circle with its icon                                                                                           |                                                                                                                                |
 |                 | `label`              | a pill 44 px high with icon and word, for an area with two places                                                                     |                                                                                                                                |
-| `bottomCells`   | `fit` (default)      | the bottom bar's cells are equal, until a word needs more room                                                                        |                                                                                                                                |
-|                 | `equal`              | always equal, a long word is cut                                                                                                      |                                                                                                                                |
+| `bottomCells`   | `equal` (default)    | the bottom bar's cells are equal, a long word is cut                                                                                  |                                                                                                                                |
+|                 | `fit`                | equal until a word needs more room, which it takes from the shorter ones                                                              |                                                                                                                                |
 | `railBadge`     | `dot` (default)      | a rail marks an item's count with a dot on its icon                                                                                   |                                                                                                                                |
 |                 | `count`              | the number itself, as in the bottom bar                                                                                               |                                                                                                                                |
+| `navLabelRoom`  | `steady` (default)   | a label of the sidebar keeps the lines of its bolder form, so nothing moves when the page changes                                     |                                                                                                                                |
+|                 | `fit`                | as many lines as the word needs as it stands                                                                                          |                                                                                                                                |
 | `titleInBar`    | `scrolled` (default) | the page's title in the top bar once its heading has gone under it                                                                    | none: it wears the text tokens                                                                                                 |
 |                 | `never`              | the bar keeps the brand                                                                                                               |                                                                                                                                |
 |                 | `phone`              | `always` below a 40rem shell, for pages that show no title of their own there; `scrolled` from there                                                                              |                                                                                                                                |
@@ -321,10 +323,10 @@ stands, and from the inline start with a menu button. It leaves the same way.
 While it is open the rest of the frame is `inert`, the document does not scroll
 and Tab stays inside. A link opened in a new tab or window leaves it open.
 
-**The system's Back** closes the open drawer instead of leaving the page, wherever
-the browser tells a page about it: Chromium, so Android (`navCloseOnBack`,
-default `true`). The swipe of an iPhone and the Back button of a browser's own
-bar still lead to the page before.
+**The system's Back** leaves the page, also with the drawer open. With
+`navCloseOnBack` it closes the drawer first, wherever the browser tells a page
+about it: Chromium, so Android. The swipe of an iPhone and the Back button of a
+browser's own bar still lead to the page before.
 
 `pending` shows a thin line under the top bar and sets `aria-busy` on main, both
 after the kit's busy delay.

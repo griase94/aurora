@@ -10,7 +10,7 @@
 	/** What the centre action shows: its icon in a circle, or icon and word in a pill. */
 	export type BottomNavActionContent = "icon" | "label";
 	/** How the cells share the bar. */
-	export type BottomNavCells = "fit" | "equal";
+	export type BottomNavCells = "equal" | "fit";
 
 	export type BottomNavProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "children">> & {
 		/** The whole navigation tree; the bar shows the items named in `bottomItems`. */
@@ -25,7 +25,7 @@
 		actionLook?: BottomNavActionVariant;
 		/** What the centre action shows: `icon` (default) a circle with the icon alone, `label` a 44 px pill with icon and word, for an area with two places whose one task has to be read. Its word is the button's own text. `raised` has no such form and is drawn `seated`. Beside more than two cells the icon stands alone, and the word stays the button's name. */
 		actionContent?: BottomNavActionContent;
-		/** How the cells share the bar: `fit` (default) equal cells, until a word needs more and takes it from the shorter ones beside it, `equal` always equal, a long word is cut. */
+		/** How the cells share the bar: `equal` (default) all equally wide, a long word is cut, `fit` equal until a word needs more and takes it from the shorter ones beside it. */
 		cells?: BottomNavCells;
 		/** Something outside the bar (a workspace switcher, footer content, an account) needs the More button. */
 		hasExtra?: boolean;
@@ -88,7 +88,7 @@
 		navMark = "tint",
 		actionLook,
 		actionContent = "icon",
-		cells = "fit",
+		cells = "equal",
 		hasExtra = false,
 		onMore,
 		moreOpen = false,
@@ -370,25 +370,31 @@
 			justify-content: center;
 			block-size: var(--_height);
 			min-block-size: 56px;
-			/* The words of the outer cells keep off the window's edge at 320 px. */
-			padding-inline: 0.25rem;
 			/* A phone's bar and its centre action stand over the page's own cards: a hairline parts the two, and the
 			   action's ring cuts it. A shell takes it away where an action bar rests on this one. */
 			background: linear-gradient(var(--_nav-line, var(--au-bottom-nav-edge, var(--au-edge-hairline))) 0 0) top / 100% 1px no-repeat;
 		}
 
-		/* ── The cells of the bar, or of one side of the action: equal, until a word needs more than its share ── */
+		/* Fitted, the words of the outer cells keep off the window's edge at 320 px. */
+		:where([data-cells="fit"]) [data-slot="bottom-nav-row"] {
+			padding-inline: 0.25rem;
+		}
+
+		/* ── The cells of the bar, or of one side of the action: equal, or with `fit` until a word needs more ── */
 		[data-slot="bottom-nav-cells"] {
 			display: grid;
 			grid-auto-flow: column;
-			grid-auto-columns: minmax(auto, 1fr);
+			grid-auto-columns: minmax(0, 1fr);
 			min-inline-size: 0;
 		}
-		[data-cells="equal"] [data-slot="bottom-nav-cells"] {
-			grid-auto-columns: minmax(0, 1fr);
+		[data-cells="fit"] [data-slot="bottom-nav-cells"] {
+			grid-auto-columns: minmax(auto, 1fr);
+		}
+		[data-cells="fit"] [data-slot="bottom-nav-row"] {
+			--_action-col: 3.75rem;
 		}
 		/* A short word keeps its room; what is missing is cut from the longest. */
-		[data-squeeze="cut"] > [data-slot="bottom-nav-cells"] {
+		[data-cells="fit"] [data-squeeze="cut"] > [data-slot="bottom-nav-cells"] {
 			grid-auto-columns: minmax(0, max-content);
 			justify-content: space-between;
 		}
@@ -401,7 +407,7 @@
 			align-items: center;
 			justify-content: center;
 			box-sizing: border-box;
-			min-inline-size: min-content;
+			min-inline-size: 0;
 			min-block-size: 56px;
 			margin: 0;
 			padding-block: 0.25rem;
@@ -415,10 +421,11 @@
 			cursor: pointer;
 			-webkit-tap-highlight-color: transparent;
 		}
-		[data-cells="equal"] [data-slot="bottom-nav-cell"],
-		[data-squeeze="cut"] [data-slot="bottom-nav-cell"] {
+		[data-cells="fit"] [data-slot="bottom-nav-cell"] {
+			min-inline-size: min-content;
+		}
+		[data-cells="fit"] [data-squeeze="cut"] [data-slot="bottom-nav-cell"] {
 			min-inline-size: 0;
-			padding-inline: 0.0625rem;
 		}
 		[data-squeeze] [data-slot="bottom-nav-cell"] {
 			padding-inline: 0.0625rem;
@@ -598,7 +605,7 @@
 			   row stays centred on it instead of growing the track from its top. */
 			grid-template-rows: minmax(0, 1fr);
 			place-items: center;
-			inline-size: max(3.75rem, calc(var(--_action-size) + 0.5rem));
+			inline-size: max(var(--_action-col, 4rem), calc(var(--_action-size) + 0.5rem));
 			block-size: max(var(--_height), 56px);
 			translate: 0 calc(-1 * var(--_action-lift));
 		}

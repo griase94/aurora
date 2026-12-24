@@ -753,7 +753,7 @@ test("the back link's chevron stands on the title's edge", async ({ page }) => {
   expect(Math.abs(off)).toBeLessThanOrEqual(1.5);
 });
 
-test("a pill moves under a long title; the leading part stands before both", async ({
+test("a pill moves under a long title; the leading part stays beside both", async ({
   page,
 }) => {
   await page.goto(storyUrl(HEADER_STATES), { waitUntil: "load" });
@@ -765,7 +765,7 @@ test("a pill moves under a long title; the leading part stands before both", asy
     await box("title"),
     await box("trailing"),
   ];
-  expect(trailing.y).toBeGreaterThanOrEqual(title.y + title.height + 7.5);
+  expect(trailing.y).toBeGreaterThanOrEqual(title.y + title.height);
   expect(Math.abs(trailing.x - title.x)).toBeLessThanOrEqual(1);
   expect(leading.x + leading.width).toBeLessThan(title.x);
 });
@@ -788,26 +788,6 @@ test("a long name on the local navigation's button is whole, on a line more", as
   expect(box[0]).toBeLessThanOrEqual(0);
   expect(box[1]).toBeGreaterThanOrEqual(40);
 });
-
-for (const id of ["long-title", "leading-described"])
-  test(`the leading part stands on the title's first line: ${id}`, async ({
-    page,
-  }) => {
-    await page.goto(storyUrl(HEADER_STATES), { waitUntil: "load" });
-    const off = await page.getByTestId(id).evaluate((el) => {
-      const mark = el
-        .querySelector('[data-slot="page-header-leading"] > *')!
-        .getBoundingClientRect();
-      const title = el.querySelector('[data-slot="page-header-title"]')!;
-      const line = parseFloat(getComputedStyle(title).lineHeight);
-      return (
-        mark.top +
-        mark.height / 2 -
-        (title.getBoundingClientRect().top + line / 2)
-      );
-    });
-    expect(Math.abs(off)).toBeLessThanOrEqual(1);
-  });
 
 test("the description and the facts start under the title, beside the leading part", async ({
   page,
