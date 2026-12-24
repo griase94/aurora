@@ -272,7 +272,9 @@ Pressable, and only one of them lit.
 
 ### Chips and pills
 
-A status or filter pill is fully round; a classification chip takes the inner corner. A filter pill at rest wears the button edge as a ring. A chosen filter pill takes the brand's fill (`--au-pill-fill-on`) with the brand glow by default; an app that sets `data-aurora-chosen="tint"` marks it with the chosen tint, brand ink and a ring instead, so the primary button stays the one lit thing.
+A status or filter pill is fully round; a classification chip takes the inner corner. A filter pill at rest wears the button edge as a ring. A chosen filter pill takes the brand's fill (`--au-pill-fill-on`) with the brand glow by default; an app that sets `data-aurora-chosen="tint"` marks it with the chosen tint, its ink and a ring instead, so the primary button stays the one lit thing. A set filter trigger is a chosen pill too. A chosen label is never paler than the ones beside it: in a brand that is nearly grey it takes the strongest ink.
+
+In a row of tools the form tells the meaning. A **pill filters**: 30px high on the row's centre line, 8px apart, with a 44px target under a finger. A **box searches or acts**, sorting included, and all boxes of a row share one height: 40px with a mouse, 44px under a finger.
 
 ### Cards and wells
 
