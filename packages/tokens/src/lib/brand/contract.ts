@@ -6,9 +6,8 @@
  * the tests walk it for every brand the package ships. A pair names roles,
  * never colours, so it measures whatever a brand puts into them.
  *
- * The app's annotated pair table (component names, APCA pins, product pairs)
- * is the richer list; tests/unit/aurora-contract-drift.test.ts fails when it
- * measures a pair of two Aurora roles this contract does not hold.
+ * The annotated pair table of the tests (component names, APCA pins) is
+ * the richer list: tests/unit/helpers/aurora-contrast-pairs.ts.
  */
 import { AURORA_TOKENS, withRenamedSlots } from "../tokens/index.js";
 import { cssValue, splitLightDark } from "../generate.js";
@@ -17,6 +16,7 @@ import { apca, contrast } from "./color.js";
 import {
   flatten,
   resolveColor,
+  splitArgs,
   substitute,
   toHex,
   type Mode,
@@ -110,7 +110,7 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   // choice, not the brand's.
   ...ui("au-field-edge-strong", "au-surface-raised", ...GROUNDS),
   ...ui("au-control-edge", "au-surface-raised"),
-  // The primary button stands off whatever it sits on, not only the card.
+  // The primary button stands off the page grounds, not only the card.
   ...ui("au-primary-fill", ...GROUNDS),
 
   // Status tones on the brand's surfaces, on the page ground and on their
@@ -134,7 +134,10 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   // well on a card.
   ...text("au-field-placeholder", "au-surface-raised", "au-surface-hero"),
   ...ui("au-open-mark", "au-surface-raised", "au-surface-hover"),
-  // What a menu, a popover and a dialog write on their lifted ground.
+  // What a menu, a popover and a dialog write on their lifted ground. Two
+  // roles miss 3:1 there in Dark and are not held to it: the primary fill,
+  // whose label names the button without its edge, and the strong field edge,
+  // a known gap of the page ground too.
   ...lifted([
     ...[
       "au-ink-1",
@@ -146,8 +149,16 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
       "au-info-text",
       "au-success-text",
     ].flatMap((ink) => text(ink, "au-surface-overlay")),
-    ...ui("au-focus-ring", "au-surface-overlay"),
-    ...ui("au-control-edge", "au-surface-overlay"),
+    ...[
+      "au-ink-4",
+      "au-focus-ring",
+      "au-control-edge",
+      "au-critical-mark",
+      "au-warn-mark",
+      "au-info-mark",
+      "au-success-mark",
+      "au-open-mark",
+    ].flatMap((mark) => ui(mark, "au-surface-overlay")),
   ]),
 ];
 
@@ -247,12 +258,31 @@ export function colorStops(
     .map((p) => p.replace(/\s+-?[\d.]+%$/, ""));
 }
 
-/** The colour a film role lays over a ground: the last one of its shadow. */
-function filmColor(role: string, tokens: TokenMap, mode: Mode) {
-  const value = substitute(`var(--${role})`, tokens, mode);
-  const color = /(?:rgb|rgba|oklch|hsl|color)\([^()]*\)|#[0-9a-f]{3,8}/gi;
-  const last = value.match(color)?.at(-1);
-  return last === undefined ? undefined : resolveColor(last, tokens, mode);
+/** An inset layer of a spread from here on fills its box; below it is a ring. */
+const FILLS = 50;
+
+/**
+ * The colours a film role lays over a ground, the lowest first: the inset
+ * layers of its shadow that fill the box. A ring (a small spread) and a drop
+ * lie beside the text, not under it. A layer that cannot be read is an error:
+ * left out, a brand would pass on a ground nobody sees.
+ */
+function filmColors(role: string, tokens: TokenMap, mode: Mode) {
+  const layers = splitArgs(substitute(`var(--${role})`, tokens, mode));
+  return layers.reverse().flatMap((layer) => {
+    const parts = splitArgs(layer.replace(/\s+/g, " "), " ");
+    if (!parts.includes("inset")) return [];
+    const isLength = (part: string) => /^[+-]?[\d.]+[a-z]*$/i.test(part);
+    const [, , , spread = "0"] = parts.filter(isLength);
+    const rest = parts.filter((p) => p !== "" && p !== "inset" && !isLength(p));
+    if (rest.length === 1 && parseFloat(spread) < FILLS) return [];
+    try {
+      if (rest.length !== 1) throw new Error("one colour expected");
+      return [resolveColor(rest[0]!, tokens, mode)];
+    } catch (cause) {
+      throw new Error(`--${role} (${mode}): cannot read "${layer}"`, { cause });
+    }
+  });
 }
 
 /** Measure one pair in one mode. A gradient ground yields its weakest stop. */
@@ -267,8 +297,11 @@ export function measurePair(
     const bg = resolveColor(stop, tokens, mode);
     // A translucent ground sits on the card; a translucent mark on its ground.
     const bare = (bg.alpha ?? 1) < 1 ? flatten(bg, raised) : toHex(bg);
-    const film = pair.film && filmColor(pair.film, tokens, mode);
-    const bgHex = film ? flatten(film, resolveColor(bare, {}, mode)) : bare;
+    const films = pair.film ? filmColors(pair.film, tokens, mode) : [];
+    const bgHex = films.reduce(
+      (under, film) => flatten(film, resolveColor(under, {}, mode)),
+      bare,
+    );
     const fg = resolveColor(`var(--${pair.fg})`, tokens, mode);
     const fgHex =
       (fg.alpha ?? 1) < 1

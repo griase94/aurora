@@ -409,6 +409,54 @@ describe("the lifted planes of Dark", () => {
     expect(lifted("0.085").map((p) => p.fg)).toEqual(["au-ink-3"]);
   });
 
+  const inkOnFilm = (dark: string) => {
+    const own = { ...DEFAULT_BRAND_VALUES["au-elev-4-surface"]!, dark };
+    const maps = brandTokenMaps({
+      ...DEFAULT_BRAND_VALUES,
+      "au-elev-4-surface": own,
+    });
+    return measurePair(
+      {
+        fg: "au-ink-3",
+        bg: "au-surface-overlay",
+        kind: "text",
+        film: "au-elev-4-surface",
+      },
+      maps.dark,
+      "dark",
+    ).ratio;
+  };
+  const FILL = "inset 0 0 0 100vmax";
+
+  it.each([
+    [`${FILL} rgb(255 255 255 / 0.085)`, 4.34],
+    [`${FILL} #ffffff16`, 4.34],
+    [`${FILL} color-mix(in oklab, #ffffff 8.5%, transparent)`, 4.34],
+    [`${FILL} color-mix(in srgb, white 8.5%, transparent)`, 4.34],
+    ["rgb(255 255 255 / 0.085) 0 0 0 100vmax inset", 4.34],
+    [`${FILL} rgb(255 255 255 / 0.085), 0 0 4px rgb(0 0 0 / 0.5)`, 4.34],
+    [
+      `inset 0 0 0 1px rgb(255 255 255 / 0.5), ${FILL} rgb(255 255 255 / 0.085)`,
+      4.34,
+    ],
+    [`${FILL} rgb(255 255 255 / 0.05), ${FILL} rgb(255 255 255 / 0.05)`, 4.17],
+    [`${FILL} transparent`, 5.62],
+    ["none", 5.62],
+  ])("reads the film of a hand-written brand: %s", (film, ratio) => {
+    expect(inkOnFilm(film)).toBe(ratio);
+  });
+
+  it("names the role of a film it cannot read, and never skips it", () => {
+    for (const film of [
+      `${FILL} rgb(from white r g b / 0.085)`,
+      "inset 0 0 0 calc(100vmax) white",
+      FILL,
+    ])
+      expect(() => inkOnFilm(film), film).toThrow(
+        /--au-elev-4-surface \(dark\): cannot read/,
+      );
+  });
+
   it.each(["#737373", "#0f766e", "#7c3aed", "#dc2626", "#eab308"])(
     "%s: a generated brand's overlay is no lighter than the default's",
     (primary) => {
