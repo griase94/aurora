@@ -153,6 +153,13 @@
     padding: 0 var(--sheet-pad) var(--sheet-pad);
     gap: 1.25rem;
   }
+  /* A Body that ends the sheet stops 1px above its edge: the edge is painted
+     inside the surface, and a form's pinned footer would cover it. */
+  [data-slot="sheet-content"]:not([data-side="bottom"], :has([data-slot="sheet-footer"]))
+    [data-slot="sheet-body"] {
+    margin-block-end: 1px;
+    padding-block-end: calc(var(--sheet-pad) - 1px);
+  }
   [data-slot="sheet-content"] [data-slot="sheet-footer"] {
     padding: 0.75rem var(--sheet-pad) max(var(--sheet-pad), env(safe-area-inset-bottom));
     flex-direction: row;
