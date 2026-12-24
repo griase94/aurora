@@ -111,16 +111,26 @@
       "design": ["overlays"]
     },
     {
-      "components": ["sheet", "popover"],
+      "components": ["sheet"],
       "look": "changed",
       "was": "A bottom sheet with a body and no footer left 16px more below its content, outside the part that scrolls.",
       "now": "The body scrolls to the sheet's edge.",
       "keep": {
         "css": [
           "[data-slot=\"sheet-content\"][data-slot][data-slot][data-side=\"bottom\"]:not([data-preset=\"bottom-sheet\"]):not(:has([data-slot=\"sheet-footer\"])) { padding-block-end: max(env(safe-area-inset-bottom), 1rem); }",
-          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-side=\"bottom\"]:not([data-preset=\"bottom-sheet\"]):not(:has([data-slot=\"sheet-footer\"])) [data-slot=\"sheet-body\"] { padding-block-end: var(--sheet-pad); }",
-          "[data-popover-content][data-slot=\"sheet-content\"][data-slot][data-slot]:not([data-has-footer]) { padding-block-end: max(env(safe-area-inset-bottom), 1rem) !important; }"
+          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-side=\"bottom\"]:not([data-preset=\"bottom-sheet\"]):not(:has([data-slot=\"sheet-footer\"])) [data-slot=\"sheet-body\"] { padding-block-end: var(--sheet-pad); }"
         ]
+      },
+      "design": ["overlays"]
+    },
+    {
+      "components": ["popover"],
+      "look": "changed",
+      "was": "A popover shown as a sheet, with a body and no footer, left 16px below the part that scrolls.",
+      "now": "The body scrolls to the sheet's edge.",
+      "keep": {
+        "none": "defect",
+        "why": "Text was cut off above an empty strip."
       },
       "design": ["overlays"]
     },
@@ -137,7 +147,7 @@
       "design": ["overlays"]
     },
     {
-      "components": ["form-footer", "sticky-action-bar"],
+      "components": ["FormFooter", "sticky-action-bar"],
       "look": "changed",
       "was": "With a phone's keyboard open, a sticky form footer in a sheet or a docked dialog was lifted twice and stood in the middle of the form; in a window lower than 30rem it stayed pinned.",
       "now": "It stands on the keyboard once, and at the end of the content in a low window.",
