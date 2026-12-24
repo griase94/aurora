@@ -92,6 +92,11 @@
    saves). A Switch inside a submitted form still posts like a checkbox (its `name`, plus
    `uncheckedValue` while off when set); use it there only where the app decided so.
 10. **Checkbox lists on touch** use the 44 px row form where the library offers it.
+11. **Every row of a form is filled.** A control alone in its row takes the whole of it, a
+    date and the submit included: a narrow one between full-width neighbours reads as a
+    mistake, most of all on a phone. Values that belong together share a row, and there the
+    widths follow the values: a short one (`Input`'s `width`, or a narrow cell) beside a
+    neighbour that takes the rest, as the house number stands beside the street.
 
 ## Worked example
 

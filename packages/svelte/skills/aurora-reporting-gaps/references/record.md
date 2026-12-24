@@ -20,7 +20,9 @@ other file is made from it.
 
 `gap new <slug> --kind <kind>` writes this file with every field of the kind, empty. Fill it;
 never add a field of your own (`gap check` refuses unknown fields, so a typo cannot hide a
-section).
+section). `--from <file.json>` takes `summary`, `private` and `public` from a file you wrote
+before, in the shape below, and says at once what is missing; delete that file afterwards, it
+holds the private half.
 
 ```jsonc
 {

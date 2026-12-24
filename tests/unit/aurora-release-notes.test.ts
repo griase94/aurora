@@ -124,14 +124,49 @@ describe("the lines to act on", () => {
       "The label wraps instead of breaking at 200 % text.",
       "A line breaks after the unit. Nothing breaks.",
       "```md\nBreaking: an example\n```",
+      "No breaking changes.",
+      "This is not a breaking change.",
+      "Nothing here is breaking.",
+      "Use `break-words` on the cell; a non-breaking space stays.",
     ])
       expect(list(sentence), sentence).toEqual([]);
+    for (const [sentence, says] of [
+      ["This is a breaking change for wrappers."],
+      ["A breaking change: `size` is gone."],
+      ["### Breaking changes", "Breaking changes"],
+      ["- `size` renamed (breaking).", "`size` renamed (breaking)"],
+      ["This breaks an app that sets `size`."],
+      ["Old links break."],
+      ["It is no longer supported and breaks a build."],
+    ] as [string, string?][])
+      expect(list(sentence), sentence).toEqual([
+        `#60 Rows (${says ?? sentence.replace(/\.$/, "")})`,
+      ]);
     expect(list("- **Breaking:** `size` is gone.")).toEqual([
       "#60 Rows (**Breaking:** `size` is gone)",
     ]);
     expect(
       list("The pack grows. Breaking for a typed pack: add the letters."),
     ).toEqual(["#60 Rows (Breaking for a typed pack: add the letters)"]);
+  });
+
+  it.each([
+    ["in a list", "- ```svelte\n  <A />\n  ```"],
+    ["on one line", "```<A/>```"],
+    ["that is never closed", "```svelte\n<A />"],
+    ["that shows a heading", "~~~md\n### B (#9)\n~~~"],
+    ["that shows the run's lines", "```md\nVisible in apps: none\n```"],
+  ])("a code block %s hides nothing after it", (_, block) => {
+    const { act } = summarise(
+      body(
+        `### Rows (#60)\n\n${block}\n\nVisible in apps: improvement\n\nCodemods: none\n\n### Next (#61)\n\nx\n\nVisible in apps: none\n\nCodemods: next-rule\n\n## Upgrade notes\n\n### A note\n\ntext`,
+      ),
+    );
+    expect(act).toEqual([
+      "#60 Rows (visible: improvement)",
+      "#61 Next (codemods: next-rule)",
+      "upgrade note: A note",
+    ]);
   });
 
   it("lists a named codemod, a visible change and a breaking note, and no line that says none", () => {

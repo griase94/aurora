@@ -1,9 +1,9 @@
 /**
  * A dialog with a form in it that closes on Esc, on a press outside or on Back
- * without a word throws away what was typed. The rule judges a file as one
- * dialog: it looks for a form with typed input inside an overlay and for any
- * sign of a guard. A dialog whose fields apply at once (a filter) has no form
- * to lose and stays silent.
+ * without a word throws away what was typed. Each dialog is judged by its own
+ * body, or by the whole file when it renders a snippet, which may stand
+ * elsewhere. Any sign of a guard in the file counts for all of them. A dialog
+ * whose fields apply at once (a filter) has no form to lose and stays silent.
  */
 const OVERLAY = [
   "Dialog.Content",
@@ -26,7 +26,7 @@ export default {
   files: "svelte",
   finds:
     "a dialog with a form closes on Esc, a press outside or Back without asking",
-  todo: "make sure what was typed survives every way of closing: it is there again on the next opening, or the dialog asks first (references/dialogs.md, rule 4)",
+  todo: "ask before it closes with something typed in it (references/dialogs.md, rule 4); a dialog that shows it again on the next opening gets a waiver that says so",
   from: "People lost a half-filled form to one press of Esc; the drag was guarded, the other ways of closing were not.",
   examples: {
     bad: [
@@ -43,6 +43,8 @@ export default {
       `<Sheet.Root bind:open>
   <Sheet.Content><form method="post"><Textarea name="reason" /></form></Sheet.Content>
 </Sheet.Root>`,
+      `{#snippet fields()}<form method="post"><Input name="note" /></form>{/snippet}
+<Dialog.Root bind:open><Dialog.Content>{@render fields()}</Dialog.Content></Dialog.Root>`,
     ],
     good: [
       // asks itself
@@ -66,20 +68,26 @@ export default {
       `<Sheet.Root bind:open>
   <Sheet.Content><Input bind:value={query.member} /></Sheet.Content>
 </Sheet.Root>`,
+      // the form stands on the page, the dialog only asks
+      `<form method="post"><Input name="note" /><Button type="submit">Save</Button></form>
+<Dialog.Root bind:open><Dialog.Content>What the statuses mean.</Dialog.Content></Dialog.Root>`,
       // must be answered, so no way of closing it by accident
       `<Dialog.Root bind:open>
   <Dialog.Content dismissible={false}><form method="post"><Input name="note" /></form></Dialog.Content>
 </Dialog.Root>`,
     ],
   },
-  /** @param {{ markup: string, tags: (name: string) => { index: number, tag: string }[] }} file */
+  /** @param {{ markup: string, tags: (...names: string[]) => { index: number, tag: string, body: string }[] }} file */
   check(file) {
-    if (!SUBMITS.test(file.markup) || !TYPED.test(file.markup)) return [];
     if (GUARD.test(file.markup)) return [];
-    // one finding per file: the guard, once written, serves them all
-    const first = OVERLAY.flatMap((name) => file.tags(name))
+    const loses = (/** @type {string} */ part) =>
+      SUBMITS.test(part) && TYPED.test(part);
+    return file
+      .tags(...OVERLAY)
       .filter(({ tag }) => !MAY_NOT_CLOSE.test(tag))
-      .sort((a, b) => a.index - b.index)[0];
-    return first ? [{ index: first.index }] : [];
+      .filter(({ body }) =>
+        loses(/\{@render\b/.test(body) ? file.markup : body),
+      )
+      .map(({ index }) => ({ index }));
   },
 };

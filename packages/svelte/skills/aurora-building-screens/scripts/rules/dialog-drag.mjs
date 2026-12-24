@@ -45,6 +45,7 @@ export default {
     bad: [
       "<Dialog.Content><Input bind:value={name} /></Dialog.Content>",
       "<DialogContent dragToDismiss><textarea></textarea></DialogContent>",
+      "<Dialog.Content><Combobox.Root><Combobox.Input /></Combobox.Root></Dialog.Content>",
       "{#snippet form()}<DateField />{/snippet}\n<Dialog.Content>{@render form()}</Dialog.Content>",
     ],
     good: [
@@ -55,8 +56,10 @@ export default {
     ],
   },
   check(file) {
+    // `Combobox.Root` is a Combobox
     const typed = file
-      .tags(...TYPED_INPUTS)
+      .tags()
+      .filter(({ name }) => TYPED_INPUTS.includes(name.split(".")[0] ?? ""))
       .filter(({ tag }) => !/type\s*=\s*["']hidden["']/.test(tag));
     return file
       .tags("Dialog.Content", "DialogContent")

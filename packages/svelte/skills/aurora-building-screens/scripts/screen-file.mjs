@@ -14,8 +14,8 @@
  * @property {string} path as it was given
  * @property {"svelte" | "css" | "script"} kind
  * @property {string} text the file as it is
- * @property {string} markup without HTML comments and whole-line or block script comments
- * @property {string} code without any comment, those of a stylesheet and at the end of a line included
+ * @property {string} markup without HTML comments, those of a stylesheet and whole-line or block script comments
+ * @property {string} code without any comment, those at the end of a line included
  * @property {(...names: string[]) => Tag[]} tags the tags of these names, or every tag
  * @property {Block[]} styles the innermost rule blocks of a stylesheet or of `<style>`
  * @property {OldNames | null} oldNames the old token names of the installed package, if it has the list
@@ -24,11 +24,38 @@
 /** The same length in spaces, newlines kept: positions and line numbers hold. */
 const blank = (/** @type {string} */ c) => c.replace(/[^\n]/g, " ");
 
-const noCssComments = (/** @type {string} */ css) =>
-  css.replace(/\/\*[\s\S]*?\*\//g, blank);
+/*
+ * A string is matched before a comment and kept, so the `/*` of
+ * `accept="image/*"` opens none. A regular expression is matched for the
+ * quotes in it.
+ */
+const STRING = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/.source;
+const TEMPLATE = /`(?:[^`\\]|\\[\s\S])*`/.source;
+const REGEXP =
+  /(?<=(?:^|[=(,:[!&|?{};]|\breturn)\s*)\/(?![*/])(?:[^/\\\n[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\//
+    .source;
+const BLOCK = /\/\*[\s\S]*?\*\//.source;
+const CSS_PARTS = new RegExp(`${STRING}|${BLOCK}`, "g");
+const SCRIPT_PARTS = new RegExp(
+  `${STRING}|${TEMPLATE}|${BLOCK}|(?<=^|\\s)//.*$|${REGEXP}`,
+  "gm",
+);
+const LINE_PARTS = new RegExp(`${STRING}|(?<=\\s)//.*$`, "gm");
 
+const noCssComments = (/** @type {string} */ css) =>
+  css.replace(CSS_PARTS, (m) => (m.startsWith("/*") ? blank(m) : m));
+
+/** Block comments and whole lines of comment; one at the end of a line stays. */
 const noScriptComments = (/** @type {string} */ code) =>
-  code.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/^[ \t]*\/\/.*$/gm, blank);
+  code.replace(SCRIPT_PARTS, (m, /** @type {number} */ at) => {
+    if (m.startsWith("/*")) return blank(m);
+    if (!m.startsWith("//")) return m;
+    const line = code.slice(code.lastIndexOf("\n", at - 1) + 1, at);
+    return line.trim() ? m : blank(m);
+  });
+
+const noLineComments = (/** @type {string} */ code) =>
+  code.replace(LINE_PARTS, (m) => (m.startsWith("//") ? blank(m) : m));
 
 /** Applies `change` to the content of every `<name>` element of the text. */
 const inside = (
@@ -139,11 +166,17 @@ export function readScreen(text, path, oldNames = null) {
   const markup =
     kind === "script"
       ? noScriptComments(text)
-      : inside(
-          text.replace(/<!--[\s\S]*?-->/g, blank),
-          "script",
-          noScriptComments,
-        );
+      : kind === "css"
+        ? noCssComments(text)
+        : inside(
+            inside(
+              text.replace(/<!--[\s\S]*?-->/g, blank),
+              "script",
+              noScriptComments,
+            ),
+            "style",
+            noCssComments,
+          );
   /** @type {Tag[] | undefined} */
   let all;
   /** @type {string | undefined} */
@@ -157,22 +190,14 @@ export function readScreen(text, path, oldNames = null) {
     markup,
     oldNames,
     get code() {
-      return (code ??= (
-        kind === "css"
-          ? noCssComments(text)
-          : inside(markup, "style", noCssComments)
-      ).replace(/(?<=\s)\/\/.*$/gm, blank));
+      return (code ??= noLineComments(markup));
     },
     get styles() {
       return (styles ??=
         kind === "css"
-          ? cssBlocks(noCssComments(text))
+          ? cssBlocks(markup)
           : [...markup.matchAll(/(<style[^>]*>)([\s\S]*?)<\/style>/g)].flatMap(
-              (m) =>
-                cssBlocks(
-                  noCssComments(m[2] ?? ""),
-                  m.index + (m[1] ?? "").length,
-                ),
+              (m) => cssBlocks(m[2] ?? "", m.index + (m[1] ?? "").length),
             ));
     },
     tags(...names) {
@@ -187,8 +212,17 @@ export function readScreen(text, path, oldNames = null) {
           get body() {
             if (/\/\s*>$/.test(tag)) return "";
             const from = m.index + tag.length;
-            const end = markup.indexOf(`</${name}`, from);
-            return markup.slice(from, end < 0 ? undefined : end);
+            // up to its own closing tag, past those of the same name inside it
+            let depth = 1;
+            for (const other of markup
+              .slice(from)
+              .matchAll(new RegExp(`<(/?)${name}(?![\\w.:-])`, "g"))) {
+              const at = from + other.index;
+              if (other[1]) depth--;
+              else if (!/\/\s*>$/.test(tagText(markup, at))) depth++;
+              if (!depth) return markup.slice(from, at);
+            }
+            return markup.slice(from);
           },
           get classes() {
             return bareTokens(tag);

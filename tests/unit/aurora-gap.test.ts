@@ -367,9 +367,12 @@ describe("gap new and gap check", () => {
       { private: { learnings: [1] } },
     ])
       expect(await from(wrong)).toBe(2);
-    expect(
-      await run(root, ["new", SLUG, "--kind", "defect", "--from", "gone.json"]),
-    ).toBe(2);
+    write(root, "torn.json", '{ "summary": ');
+    for (const file of ["gone.json", "torn.json", ""])
+      expect(
+        await run(root, ["new", SLUG, "--kind", "defect", "--from", file]),
+        file,
+      ).toBe(2);
     expect(existsSync(folder(root))).toBe(false);
 
     output = [];

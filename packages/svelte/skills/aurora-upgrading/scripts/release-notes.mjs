@@ -51,8 +51,66 @@ export function inRange(tags, from, to) {
     .map((x) => x.t);
 }
 
-/** A sentence that says a change is breaking, not one about words that break. */
-const BREAKING = /(?:^|[.;:]\s+|\b(?:is|are)\s+)(?:[-*>\s]*)breaking\b/i;
+/** What says "break" and breaks no app: a denial, and how text wraps. */
+const HARMLESS = [
+  /\bnothing(?:\s+[\w-]+){0,5}\s+break(?:s|ing)?\b/gi,
+  /\b(?:no|non|not|never|without|instead of)(?:\s+(?!longer\b)[\w-]+)?[\s-]+break(?:s|ing)?\b/gi,
+  /\b(?:line|page|word|column)[\s-]break(?:s|ing)?\b/gi,
+  /\b(?:lines?|words?|names?|labels?|texts?|titles?|headings?|numbers?|amounts?|address(?:es)?)\s+break(?:s|ing)?\s+(?:between|after|before|at|inside|into|onto|only|anywhere)\b/gi,
+];
+
+/**
+ * From the first sentence of a line that says something breaks, or "". Any
+ * wording counts but the harmless ones: a line too many costs a glance, a
+ * missing one an upgrade.
+ */
+function breaking(/** @type {string} */ line) {
+  const sentences = line.split(/(?<=[.;!?])\s+/);
+  const at = sentences.findIndex((s) =>
+    /\bbreak(?:s|ing)?\b/i.test(
+      HARMLESS.reduce((t, h) => t.replace(h, " "), s.replace(/`[^`]*`/g, " ")),
+    ),
+  );
+  return at < 0
+    ? ""
+    : sentences
+        .slice(at)
+        .join(" ")
+        .replace(/^[-*+>#\s]*\s/, "")
+        .replace(/\.$/, "");
+}
+
+/** The heading of a pull request's entry, which ends with its number. */
+const ENTRY = /^###\s.*\(#\d+\)$/;
+
+/**
+ * The lines of closed code blocks. A block that is still open where the next
+ * entry starts is a slip in one Changelog and hides nothing.
+ */
+function inCode(/** @type {string[]} */ lines) {
+  /** @type {Set<number>} */
+  const code = new Set();
+  for (let i = 0; i < lines.length; i++) {
+    const open = /^(?:(?:[-*+>]|\d+[.)])\s+)*(`{3,}(?!.*`)|~{3,})/.exec(
+      lines[i] ?? "",
+    )?.[1];
+    if (!open) continue;
+    const next = lines.findIndex(
+      (l, j) =>
+        j > i && (ENTRY.test(l) || l === "## Upgrade notes" || closes(l, open)),
+    );
+    if (next < 0 || !closes(lines[next] ?? "", open)) continue;
+    for (; i < next; i++) code.add(i);
+    code.add(next);
+  }
+  return code;
+}
+
+/** Whether a line is nothing but the end of the block that `open` started. */
+const closes = (/** @type {string} */ line, /** @type {string} */ open) =>
+  /^(?:`{3,}|~{3,})$/.test(line) &&
+  line[0] === open[0] &&
+  line.length >= open.length;
 
 /**
  * The part of a release body an upgrade reads, and what it has to act on: one
@@ -75,16 +133,14 @@ export function summarise(body) {
   let entry = { number: "", title: "", says: [] };
   let inEntry = false;
   let inNotes = false;
-  let fence = "";
   const open = () => {
     if (!list.includes(entry)) list.push(entry);
     return entry.says;
   };
-  for (const line of changes.split("\n")) {
-    const l = line.trim();
-    const mark = /^(`{3,}|~{3,})/.exec(l)?.[1] ?? "";
-    if (mark && (!fence || l === mark)) fence = fence ? "" : mark;
-    if (fence) continue;
+  const lines = changes.split("\n").map((l) => l.trim());
+  const code = inCode(lines);
+  for (const [i, l] of lines.entries()) {
+    if (code.has(i)) continue;
     if (/^##\s/.test(l)) {
       inNotes = /^##\s+Upgrade notes$/.test(l);
       inEntry = false;
@@ -111,15 +167,8 @@ export function summarise(body) {
         open().push(`${name}: ${value.replace(/\.$/, "")}`);
       continue;
     }
-    const at = BREAKING.exec(l)?.index;
-    // from the start of that sentence
-    if (at !== undefined)
-      open().push(
-        l
-          .slice(l.lastIndexOf(". ", at) + 1)
-          .replace(/^[-*>\s]*\s/, "")
-          .replace(/\.$/, ""),
-      );
+    const said = breaking(l);
+    if (said) open().push(said);
   }
   const act = list.map((e) =>
     typeof e === "string"

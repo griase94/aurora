@@ -1798,8 +1798,15 @@ const GIVEN = ["summary", "private", "public"];
 
 /** What `gap new --from` puts into the record of that kind. */
 function readGiven(/** @type {string} */ file, /** @type {string} */ kind) {
-  if (!existsSync(file)) throw new Stop(`no file ${file}`);
-  const given = readJson(file);
+  if (!existsSync(file) || !statSync(file).isFile())
+    throw new Stop(`no file ${file}`);
+  /** @type {any} */
+  let given;
+  try {
+    given = JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    throw new Stop(`${file}: ${/** @type {Error} */ (e).message}`);
+  }
   if (!given || typeof given !== "object" || Array.isArray(given))
     throw new Stop(`${file} is not a JSON object`);
   const own = Object.keys(given).filter((k) => !GIVEN.includes(k));
@@ -1827,6 +1834,7 @@ function newGap(/** @type {Call} */ { cwd, io, args, options }) {
   if (!REPO.test(repo)) throw new Stop(`${repo} is not <owner>/<name>`);
   const dir = folderOf(cwd, slug);
   if (existsSync(dir)) throw new Stop(`${slug} exists already`);
+  if (options.from === "") throw new Stop("--from names no file");
   const given = options.from ? readGiven(resolve(cwd, options.from), kind) : {};
   ensureHome(cwd);
   mkdirSync(dir, { recursive: true });
@@ -1836,9 +1844,11 @@ function newGap(/** @type {Call} */ { cwd, io, args, options }) {
     ...given,
   };
   writeRecord(dir, complete(record, recordShape(kind)));
-  if (options.from)
-    for (const p of evaluate(cwd, slug, io).problems)
+  if (options.from) {
+    const { problems, scrub: found } = evaluate(cwd, slug, io);
+    for (const p of [...problems, ...failures(found?.results ?? [])])
       console.log(`${slug}: ${p}`);
+  }
   console.log(
     `Fill ${relative(cwd, join(dir, "gap.json"))}, then run gap check ${slug}`,
   );
