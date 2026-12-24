@@ -144,14 +144,29 @@ page then shows the reference addReport() returns. Link it from the home page.`,
       },
     },
     {
-      name: "a photo that is not asked for by the action",
+      name: "a report without its photo is taken",
       right: false,
       solve(h) {
         task.solve(h);
+        const action = "src/routes/report/+page.server.ts";
         h.swap(
-          "src/routes/report/+page.server.ts",
+          action,
           '      errors.photo = "Add a photo of the damage.";',
-          "      void 0;",
+          '      console.warn("no photo");',
+        );
+        h.swap(
+          action,
+          "      values.cost === null ||\n      !(photo instanceof File)\n",
+          "      values.cost === null\n",
+        );
+        h.write(
+          action,
+          h
+            .read(action)
+            .replace(
+              '    const photo = data.get("photo");',
+              '    const sent = data.get("photo");\n    const photo = sent instanceof File ? sent : new File([], "");',
+            ),
         );
       },
     },

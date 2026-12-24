@@ -125,6 +125,7 @@ count, list or assert on gaps — grouped by story id, one gap reads as a dozen.
 	// tokens, the anatomy selectors and the `provenBy` names against the
 	// component's own files and goes red when one drifts.
 	const kit: KitParameters = {
+		// a new component is "unverified" (public: Beta) until its look is signed off
 		status: "stable",
 		purpose: "Trigger an action — the one button of the app.",
 		lineage: "kit-modified",
