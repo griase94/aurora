@@ -25,7 +25,7 @@
       "design": ["forms", "status"]
     },
     {
-      "components": ["segmented-control"],
+      "components": ["segmented-control", "styles"],
       "look": "changed",
       "was": "A control with nothing to choose kept its filled track and raised chip.",
       "now": "The track has a hairline and no ground, and the chip lies flat.",

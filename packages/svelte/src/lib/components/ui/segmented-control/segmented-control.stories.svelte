@@ -262,6 +262,19 @@ Stacked, the stretch track takes the card. -->
 				]}
 				value="monat"
 			/>
+			<!-- In a row of controls the words are smaller and stand further from the edge. -->
+			<div data-control-scope="row" class="max-w-80">
+				<SegmentedControl
+					stretch
+					aria-label="Turnus in einer Leiste"
+					options={[
+						{ value: "monat", label: "Monatlich" },
+						{ value: "quartal", label: "Vierteljährlich" },
+						{ value: "jahr", label: "Jährlich" },
+					]}
+					value="monat"
+				/>
+			</div>
 			<SegmentedControl
 				stretch
 				aria-label="Beleg"

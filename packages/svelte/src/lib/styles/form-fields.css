@@ -230,7 +230,7 @@
 
 /* The lock before the label of a segment that is off. In a stretched segment
    it gives way to the word: beside the longest word of its label
-   (`--segment-word`, an estimate: segment-room.ts) and the gap there has to be
+   (`--_segment-word`, an estimate: segment-room.ts) and the gap there has to be
    room for it, or that word would be divided for a sign. A width in percent
    and no container query: that one takes the label out of the control's own
    width, and a control sized by its words would shrink. */
@@ -242,9 +242,7 @@
     block-size: 0.875rem;
   }
   [data-slot="segmented-control"][data-stretch] [data-slot="segment-lock"] {
-    --_spare: calc(
-      (100% - var(--segment-word) - 0.875rem - 0.375rem) * 999
-    );
+    --_spare: calc((100% - var(--_segment-word) - 0.875rem - 0.375rem) * 999);
     inline-size: clamp(0px, var(--_spare), 0.875rem);
     margin-inline-end: clamp(-0.375rem, var(--_spare), 0px);
   }
