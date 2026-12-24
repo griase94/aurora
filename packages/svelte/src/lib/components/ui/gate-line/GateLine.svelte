@@ -44,7 +44,10 @@
 		value: string;
 		/** Called with the chosen option's value. */
 		onValueChange?: (value: string) => void;
-		/** @deprecated Use `onValueChange`. */
+		/**
+		 * The old name of `onValueChange`.
+		 * @deprecated Use `onValueChange`.
+		 */
 		onChange?: (value: string) => void;
 		/** Segment options. Required: both callers pass their own. */
 		options: GateOption[];
