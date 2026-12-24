@@ -256,7 +256,7 @@ export function plausibleRange(
 }
 
 export interface SmartDateOptions {
-  /** The day „today" is, ISO. Default: the device's calendar day (`localTodayIso`). */
+  /** The day “today” is, ISO. Default: the device's calendar day (`localTodayIso`). */
   today?: string;
   /**
    * How many characters of an unreadable text the line has room to quote
