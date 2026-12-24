@@ -1729,6 +1729,162 @@ describe("gap file", () => {
     });
   });
 
+  describe("where the person lets a review stand for the yes (--reviewed)", () => {
+    const REVIEWED = "A fresh reader found nothing left: right, and private.";
+    const VERIFIED =
+      "Release 0.36.0: the story of Input shows no name or size.";
+    const LIST: Answer = { status: 0, stdout: "[]" };
+    const agent = (
+      over: Record<string, unknown> = {},
+      answers: { list?: Answer } = { list: LIST },
+    ) =>
+      terminal(
+        "",
+        { isTTY: false, env: { CLAUDECODE: "1" }, ...over },
+        answers,
+      );
+    const allowed = (root: string, settings = '{ "filing": "reviewed" }') =>
+      write(root, ".aurora/settings.json", settings);
+    const claims = (root: string, over: Record<string, string> = {}) =>
+      Object.entries({
+        verified: VERIFIED,
+        reviewed: REVIEWED,
+        shown: String(read(root).presented.hash).slice(0, 12),
+        ...over,
+      }).flatMap(([option, words]) => (words ? [`--${option}`, words] : []));
+
+    it("files the reviewed text and keeps both sentences, not a yes", async () => {
+      const root = await presented();
+      allowed(root);
+      const t = agent();
+      expect(
+        await run(root, ["file", SLUG, ...claims(root)], t.io),
+        said(),
+      ).toBe(0);
+      expect(t.calls.at(-1)?.args.slice(0, 2)).toEqual(["issue", "create"]);
+      expect(t.calls.at(-1)?.body).toBe(gap.issueText(read(root)).body);
+      expect(read(root)).toMatchObject({
+        status: "filed",
+        review: {
+          words: REVIEWED,
+          verified: VERIFIED,
+          at: "2030-01-02T03:04:05.000Z",
+          hash: read(root).presented.hash,
+        },
+      });
+      expect(read(root).approval).toBeUndefined();
+      expect(said()).not.toContain("On the person's yes");
+      expect(said()).toContain(`"${REVIEWED}"`);
+    });
+
+    it.each<[string, string | null]>([
+      ["without the setting", null],
+      ["where the setting says ask", '{ "filing": "ask" }'],
+      ["where the setting is about something else", "{}"],
+    ])("files nothing %s", async (_name, settings) => {
+      const root = await presented();
+      if (settings) allowed(root, settings);
+      const t = agent();
+      expect(await run(root, ["file", SLUG, ...claims(root)], t.io)).toBe(2);
+      expect(said()).toContain("This app files on the person's yes");
+      expect(t.calls).toEqual([]);
+      expect(read(root).status).toBe("presented");
+    });
+
+    it.each(['{ "filing": "always" }', '{ "filing": tru', "null"])(
+      "a setting it cannot read files nothing: %s",
+      async (settings) => {
+        const root = await presented();
+        allowed(root, settings);
+        const t = agent();
+        expect(await run(root, ["file", SLUG, ...claims(root)], t.io)).toBe(2);
+        expect(said()).toContain("settings.json");
+        expect(t.calls).toEqual([]);
+      },
+    );
+
+    it.each<[string, Record<string, string>, string]>([
+      ["no word on how it was seen", { verified: "" }, "--verified is missing"],
+      ["no review", { reviewed: "" }, "--reviewed and --shown go together"],
+      ["no text named", { shown: "" }, "--reviewed and --shown go together"],
+      ["a yes beside it", { approved: "Yes." }, "give one of them"],
+      ["another text", { shown: "0123456789ab" }, "The review was of the text"],
+    ])("refuses %s", async (_name, over, message) => {
+      const root = await presented();
+      allowed(root);
+      const t = agent();
+      expect(await run(root, ["file", SLUG, ...claims(root, over)], t.io)).toBe(
+        2,
+      );
+      expect(said()).toContain(message);
+      expect(t.calls.filter((c) => c.args[1] === "create")).toEqual([]);
+    });
+
+    it("keeps every other gate: an edit, the scrub, a build", async () => {
+      const root = await presented();
+      allowed(root);
+      const args = ["file", SLUG, ...claims(root)];
+      const build = agent({ env: { CI: "true" } });
+      expect(await run(root, args, build.io)).toBe(2);
+      expect(said()).toContain("CI is set");
+      write(root, ".aurora/private-terms.txt", "settings\n");
+      expect(await run(root, args, agent().io)).toBe(2);
+      expect(said()).toContain("private terms (1): settings");
+      write(root, ".aurora/private-terms.txt", "Zebrafish\n");
+      edit(root, (r) => (r.public.useCase += " More."));
+      expect(await run(root, args, agent().io)).toBe(2);
+      expect(said()).toContain("changed after its page was built");
+    });
+
+    it("looks for a twin at the first try, and files nothing when gh cannot say", async () => {
+      const root = await presented();
+      allowed(root);
+      const { title } = gap.issueText(read(root));
+      const args = ["file", SLUG, ...claims(root)];
+      const twin = agent(
+        {},
+        {
+          list: { status: 0, stdout: JSON.stringify([{ title, url: URL_7 }]) },
+        },
+      );
+      expect(await run(root, args, twin.io)).toBe(2);
+      expect(said()).toContain(`has an issue with this title, ${URL_7}`);
+      expect(said()).not.toContain("An earlier try");
+      const mute = agent({}, { list: { status: 1, stdout: "" } });
+      expect(await run(root, args, mute.io)).toBe(2);
+      expect(said()).toContain("gh could not list the issues");
+      expect(read(root).status).toBe("presented");
+    });
+
+    it("posts a reviewed answer, and marks it as reviewed", async () => {
+      const root = await presented();
+      await run(root, ["filed", SLUG, URL_7]);
+      allowed(root);
+      const ANSWER = "It also happens at 320 px.";
+      write(root, "answer.md", ANSWER);
+      const shown = createHash("sha256").update(ANSWER).digest("hex");
+      const args = claims(root, { verified: "", shown });
+      const t = agent();
+      expect(
+        await run(root, ["file", SLUG, "--reply", "answer.md", ...args], t.io),
+        said(),
+      ).toBe(0);
+      expect(read(root).replies).toMatchObject([
+        { by: "review", words: REVIEWED, text: shown, posted: true },
+      ]);
+    });
+
+    it("the status names who a presented gap waits for", async () => {
+      const root = await presented();
+      await run(root, ["status"]);
+      expect(said()).toContain("waits for the person's answer");
+      allowed(root);
+      output = [];
+      await run(root, ["status"]);
+      expect(said()).toContain("waits for a second reader");
+    });
+  });
+
   it("prints repository, title, labels, the complete text and the hash before it asks", async () => {
     const root = await presented();
     // An agent built the page again, and hid a line from a terminal.

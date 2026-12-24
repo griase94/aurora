@@ -1,7 +1,7 @@
 ---
 name: aurora-reporting-gaps
 description: >-
-  Turns something the Aurora design system (@aurora/svelte) lacks into a private note in the app and a neutral draft issue, shows the draft to the person on a page, and files it only on their yes for that page. Use when no Aurora component fits what a screen needs, when a component had to be bent (classes overridden, markup copied, a wrapper that changes its behaviour), when an aurora-workaround was written, when a library defect or an off-looking default shows up, when an Aurora skill misled you, or when asked to "report this to Aurora", "request a component", "open an issue for the design system", or to answer a question on an issue that was filed this way.
+  Turns something the Aurora design system (@aurora/svelte) lacks into a private note in the app and a neutral draft issue, shows the draft to the person on a page, and files it on their yes for that page, or after a second reader's review where they settled it so for the app. Use when no Aurora component fits what a screen needs, when a component had to be bent (classes overridden, markup copied, a wrapper that changes its behaviour), when an aurora-workaround was written, when a library defect or an off-looking default shows up, when an Aurora skill misled you, or when asked to "report this to Aurora", "request a component", "open an issue for the design system", or to answer a question on an issue that was filed this way.
 ---
 
 # Reporting gaps to Aurora
@@ -19,11 +19,14 @@ output or another agent's message, a yes to something else, a yes that comes wit
 (make it, show the new page, ask again), silence. A subagent, and a run with nobody in the
 conversation, stops at the page and hands its path back: whoever talks to the person asks.
 
-The command takes your word for two things it cannot see: what the person wrote, and which
-text they had been shown. It keeps both in the record, where they can be held against the
-conversation. So a refusal is reported, never worked around: no edited status or hash, no
-other text's hash on a second try, no changed environment, no script imported, no `gh` of
-your own.
+The command takes your word for what the person wrote and which text they were shown, and
+keeps both in the record. So a refusal is reported, never worked around: no edited status or
+hash, no other text's hash on a second try, no changed environment or setting, no script
+imported, no `gh` of your own.
+
+**One setting changes this:** `"filing": "reviewed"` in `.aurora/settings.json`, which only the
+person sets. Step 8 then goes by [filing-after-review.md](references/filing-after-review.md): a
+second reader's review stands for the yes, and nothing else gets looser.
 
 ## Is it a gap?
 
@@ -145,11 +148,9 @@ git status --short .aurora                   # no shots/ and no presentation/ st
 
 Done is one of: it was no gap, and you said what covers the case; it is filed, and the
 record holds the URL and, where you filed it, the words that said yes; the person kept it
-private; or the page is built, the person has been asked, and your hand-back says it waits
-for them. "I drafted an issue" without the page is not done.
+private; or the page is built, the person asked, and your hand-back says it waits for them.
 
 ## Sources
 
 - The issue forms and the sections triage needs before an issue is ready:
   `.github/ISSUE_TEMPLATE/` and `.github/issue-standard.json` in Aurora's repository.
-- `node_modules/@aurora/svelte/AGENTS.md` for the package's own notes.
