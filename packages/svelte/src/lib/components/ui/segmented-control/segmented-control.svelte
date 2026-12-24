@@ -306,6 +306,7 @@
 			onfocus={() => (focusedValue = opt.value)}
 			onblur={() => (focusedValue = null)}
 			style:--_segment-room={rooms[i]}
+			style:--_segment-word={stretch && locked(opt, i) ? `${wordRoom(opt.label).toFixed(2)}em` : undefined}
 			class={cn(
 				SEGMENT_BASE,
 				SEGMENT_SIZE[size],
@@ -322,9 +323,8 @@
 		>
 			{#if opt.icon}{@render opt.icon(opt.value)}{:else if locked(opt, i)}<LockIcon
 					data-slot="segment-lock"
-					style="--_segment-word: {wordRoom(opt.label).toFixed(2)}em"
 					aria-hidden="true"
-				/>{/if}
+				/>{#if stretch}<LockIcon data-slot="segment-lock-corner" strokeWidth={2.5} aria-hidden="true" />{/if}{/if}
 			<!-- `iconOnly` shows the glyph alone; the label is the button's
 			     accessible name and its `title`, so it still reads and hovers. -->
 			{#if !iconOnly}<span

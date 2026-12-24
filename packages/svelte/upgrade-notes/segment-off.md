@@ -1,6 +1,7 @@
 # A segment that is off looks off
 
-- A segment that is off has a lock before its label. It differed from a free one by one step of
+- A segment that is off has a lock before its label, or a smaller one in its corner where a stretched
+  segment has no room for it. It differed from a free one by one step of
   grey. An option with an `icon` of its own keeps that one.
 - `disabled` on SegmentedControl takes all of it out of reach. Its track then loses its ground, and
   the chosen value stays readable in grey. All options off, or a `<fieldset disabled>` around the
@@ -19,8 +20,8 @@
       "components": ["segmented-control"],
       "look": "changed",
       "was": "A segment that is off was one step of grey lighter than a free one.",
-      "now": "It also has a lock before its label, where the longest word leaves the room.",
-      "keep": { "css": "[data-slot=\"segment-lock\"] { display: none; }" },
+      "now": "It also has a lock before its label, or a smaller one in its corner where the words need all the room.",
+      "keep": { "css": "[data-slot^=\"segment-lock\"] { display: none; }" },
       "story": "components-choice-segmentedcontrol--off",
       "design": ["forms", "status"]
     },

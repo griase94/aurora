@@ -46,7 +46,7 @@ const look = (page: Page, specimen: string) =>
       return out;
     });
 
-/** The lines a label takes, with its lock and without, and whether that lock is there. */
+/** The lines a label takes, with its lock and without, and whether that lock is there, or the one in the corner. */
 const lines = (segment: Locator) =>
   segment.evaluate((button) => {
     const range = document.createRange();
@@ -60,6 +60,10 @@ const lines = (segment: Locator) =>
     )!;
     const out = {
       lock: lock.getBoundingClientRect().width > 0,
+      corner:
+        button
+          .querySelector('[data-slot="segment-lock-corner"]')!
+          .getBoundingClientRect().width > 0,
       withLock: count(),
       without: 0,
     };
@@ -84,6 +88,7 @@ test("the lock stands where the word has room beside it, and never costs the wor
     for (const name of ["Vereinskonto", "Vierteljährlich"]) {
       const found = await lines(one.getByRole("radio", { name }));
       expect(found.withLock, `${name} at ${width}`).toBe(found.without);
+      expect(found.corner, `${name} at ${width}`).toBe(!found.lock);
       seen.push(`${name} ${width} ${found.lock}`);
     }
   }

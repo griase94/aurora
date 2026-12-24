@@ -535,6 +535,7 @@ describe("the look of off", () => {
     });
     expect(lock("Option A")).toBeNull();
     expect(lock("Option B")?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Option B" }).querySelectorAll("svg")).toHaveLength(1);
     expect(lock("Option C")).not.toBeNull();
   });
 
@@ -579,17 +580,21 @@ describe("the look of off", () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it("the lock knows the longest word it has to leave room for", () => {
+  it("a stretched segment knows the longest word its lock has to leave room for, and has a second lock for its corner", () => {
     render(SegmentedControl, {
       props: {
         "aria-label": "Auswahl",
+        stretch: true,
         options: [{ value: "a", label: "Option A" }, { value: "b", label: "Privat verauslagt", disabled: true }],
         value: "a",
       },
     });
-    expect((lock("Privat verauslagt") as SVGElement).style.getPropertyValue("--_segment-word").trim()).toBe(
-      `${wordRoom("verauslagt").toFixed(2)}em`,
-    );
+    const off = screen.getByRole("radio", { name: "Privat verauslagt" });
+    expect(off.style.getPropertyValue("--_segment-word").trim()).toBe(`${wordRoom("verauslagt").toFixed(2)}em`);
+    expect(off.querySelector('[data-slot="segment-lock-corner"]')?.getAttribute("aria-hidden")).toBe("true");
+    const free = screen.getByRole("radio", { name: "Option A" });
+    expect(free.style.getPropertyValue("--_segment-word")).toBe("");
+    expect(free.querySelector("svg")).toBeNull();
   });
 
   it("a control without options yet does not say that it is off", () => {
