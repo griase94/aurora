@@ -462,6 +462,7 @@
     width: 1.125rem;
     height: 1.125rem;
     margin: 0;
+    translate: none;
     pointer-events: none;
   }
   .smart-shell[data-status-at="badge"] .smart-trail > .smart-status {
@@ -469,12 +470,6 @@
   }
   .smart-shell[data-status-at="badge"] .smart-lead > .smart-status {
     left: var(--smart-glyph-start, 0px);
-  }
-  .smart-shell[data-status-at="badge"]
-    :is(.smart-trail, .smart-lead)
-    > .smart-status
-    .smart-alert {
-    place-items: center;
   }
 }
 /* Forced colours: the mark in the glyph's place in CanvasText, as the glyph. */
