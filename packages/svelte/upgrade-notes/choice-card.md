@@ -1,0 +1,65 @@
+# One look for a card you choose from: OptionGrid takes RadioGroup's
+
+- `OptionGrid` and `RadioGroup layout="cards"` draw the same card. The new default is `dot`: a filled mark
+  with a light core, a 2 px edge round the chosen card, a label of 15 px. An `OptionGrid` had an open ring
+  with a dot, a 1 px edge and 13 px; its cards are at least 56 px high now, 44 before.
+- In a `RadioGroup` with cards the mark stands in the middle of the card's whole content. It stood on the
+  first line of the label. In a group that mixes cards of one line with cards that have a description, the
+  latter are 10 px lower, and first lines side by side no longer share one height. A list keeps its mark on
+  the first line.
+- Decide: `variant="ring"` on an `OptionGrid` is its look from before. `choiceCardVariant="ring"` on
+  `AuroraRoot` (or in `provideAurora`) sets it for the whole app, and then for RadioGroup's cards too.
+  Find: `grep -rnE "<OptionGrid|layout=.cards." src`.
+- Do: an own rule on an OptionGrid's circle reaches the filled one as well: a rule that gives
+  `[data-slot="option-radio"]` a ground must leave out the chosen one (`:not(:checked + *)`), or its light
+  core stands on a light ground. The core is drawn by the circle itself; `[data-slot="option-dot"]` is gone.
+  Find: `grep -rnE "option-(radio|dot)" src tests`.
+- A long word breaks inside an OptionGrid's card instead of running out of it.
+- Names, values, `onselect`, `onValueChange`, test ids and the keyboard are as before.
+- Check: a form with an OptionGrid at 390 px, and a dialog that holds one: it needs up to 12 px more per
+  option.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["option-grid"],
+      "look": "changed",
+      "was": "The chosen option had an open ring with a dot and a 1px edge, the label was 13px, and an option was at least 44px high.",
+      "now": "It has a filled mark with a light core and a 2px edge, the label is 15px, and an option is at least 56px high.",
+      "why": "OptionGrid and RadioGroup's cards do the same job and looked different in one form.",
+      "keep": {
+        "prop": {
+          "component": "OptionGrid",
+          "name": "variant",
+          "value": "ring"
+        }
+      },
+      "story": "components-choice-optiongrid--looks",
+      "design": ["fields", "forms", "edges"]
+    },
+    {
+      "components": ["radio-group"],
+      "look": "changed",
+      "was": "The mark of a card stood on the first line of its label.",
+      "now": "It stands in the middle of the card's whole content, and a card with a description is no taller beside a card of one line than alone.",
+      "why": "The mark belongs to the card, not to its first line.",
+      "keep": {
+        "css": [
+          "[data-layout=\"cards\"] > [data-slot=\"radio-group-items\"] > [data-slot=\"radio-group-item\"] { align-items: flex-start; }",
+          "[data-layout=\"cards\"] [data-slot=\"radio-group-item\"] > [data-slot=\"radio-group-indicator\"] { margin-block-start: max(0px, calc((1lh - var(--au-radio-size)) / 2)); }",
+          "[data-layout=\"cards\"] [data-slot=\"radio-group-item\"] > [data-slot=\"radio-group-text\"] { margin-block-start: max(0px, calc((var(--au-radio-size) - 1lh) / 2)); }",
+          "[data-layout=\"cards\"] > [data-slot=\"radio-group-items\"]:has([data-slot=\"radio-group-label\"]:only-child) > [data-slot=\"radio-group-item\"] { --_block: max(0.75rem, calc((var(--_card) - max(1lh, var(--au-radio-size))) / 2)); }"
+        ]
+      },
+      "story": "components-choice-radiogroup--choice-cards",
+      "design": ["fields", "forms"]
+    },
+    {
+      "components": ["_shared", "aurora-root"],
+      "look": "same",
+      "why": "The context carries the app's look of these cards; nothing is drawn there."
+    }
+  ]
+}
+```

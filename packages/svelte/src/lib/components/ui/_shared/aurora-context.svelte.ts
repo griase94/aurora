@@ -31,6 +31,7 @@ import type { EmptyIllustration } from "./illustration.js";
 import type { EntityRowPhoneLayout } from "../entity-row/phone-layout.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
 import type { TabsStripVariant } from "../tabs/variant.js";
+import type { ChoiceCardVariant } from "../radio-group/choice-card.js";
 import type { DateQuickAt } from "../date-field/quick-picks.js";
 import type { NumberFieldSteppers } from "../number-field/steppers.js";
 import type { FormRhythm } from "../field-group/form-rhythm.js";
@@ -128,6 +129,11 @@ export interface AuroraContext {
    * Unset, Tabs draws its default (`underline`).
    */
   readonly tabsVariant: TabsStripVariant | undefined;
+  /**
+   * The look of every card one chooses from (RadioGroup's cards, OptionGrid)
+   * that names none: `dot` or `ring`. Unset, they draw their default (`dot`).
+   */
+  readonly choiceCardVariant: ChoiceCardVariant | undefined;
   /**
    * Where the quick picks of every DateField that names no `quickAt` stand:
    * `auto`, `line`, `inside`, `label` or `calendar`. Unset, a DateField uses
@@ -239,6 +245,14 @@ export interface AuroraContextInput {
    * or `soft`. Default: unset, so each strip draws `underline`.
    */
   tabsVariant?: TabsStripVariant;
+  /**
+   * The look of every card one chooses from below that names no `variant`, in
+   * a RadioGroup with `layout="cards"` and in an OptionGrid: `dot` (a filled
+   * mark, a strong edge round the chosen card) or `ring` (an open circle with a
+   * dot, a thin edge, a lower card with a smaller label). Default: unset, so
+   * each draws `dot`.
+   */
+  choiceCardVariant?: ChoiceCardVariant;
   /**
    * Where the quick picks of every DateField below that names no `quickAt`
    * stand: `auto` (`inside` from 48rem, `line` on a smaller screen), `line`
@@ -424,6 +438,7 @@ function resolve(
     entityRowPhoneLayout:
       input.entityRowPhoneLayout ?? base?.entityRowPhoneLayout,
     tabsVariant: input.tabsVariant ?? base?.tabsVariant,
+    choiceCardVariant: input.choiceCardVariant ?? base?.choiceCardVariant,
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
     numberSteppers: input.numberSteppers ?? base?.numberSteppers,
     formRhythm: input.formRhythm ?? base?.formRhythm,
@@ -513,6 +528,9 @@ class AuroraContextState implements AuroraContext {
   }
   get tabsVariant() {
     return this.#r.tabsVariant;
+  }
+  get choiceCardVariant() {
+    return this.#r.choiceCardVariant;
   }
   get dateQuickAt() {
     return this.#r.dateQuickAt;

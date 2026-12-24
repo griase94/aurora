@@ -252,23 +252,29 @@ test("forced colours: a checked checkbox differs from an unchecked one", async (
   expect(boxes.off).not.toBe("missing");
 });
 
-test("forced colours: the chosen OptionGrid radio shows its dot", async ({
+test("forced colours: the chosen OptionGrid radio is filled and shows its core", async ({
   page,
 }) => {
   await open(page, "components-choice-optiongrid--all-variants");
   const highlight = await systemColour(page, "Highlight");
-  const dot = await page.evaluate(() => {
+  const highlightText = await systemColour(page, "HighlightText");
+  const mark = await page.evaluate(() => {
     const input = document.querySelector<HTMLInputElement>(
       'input[type="radio"]:checked',
     )!;
-    const d = input
+    const circle = input
       .closest("label")!
-      .querySelector<HTMLElement>('[data-slot="option-dot"]')!;
-    const cs = getComputedStyle(d);
-    return { opacity: cs.opacity, bg: cs.backgroundColor };
+      .querySelector<HTMLElement>('[data-slot="option-radio"]')!;
+    const core = getComputedStyle(circle, "::after");
+    return {
+      fill: getComputedStyle(circle).backgroundColor,
+      opacity: core.opacity,
+      core: core.backgroundColor,
+    };
   });
-  expect(dot.opacity).toBe("1");
-  expect(dot.bg).toBe(highlight);
+  expect(mark.fill).toBe(highlight);
+  expect(mark.opacity).toBe("1");
+  expect(mark.core).toBe(highlightText);
 });
 
 test("forced colours: the Combobox's active option and its list keep a cue", async ({

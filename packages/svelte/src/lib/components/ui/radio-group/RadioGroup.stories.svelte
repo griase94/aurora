@@ -1,7 +1,8 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect } from "storybook/test";
-	import { RadioGroup } from "./index.js";
+	import { CHOICE_CARD_VARIANT, RadioGroup, type ChoiceCardVariant } from "./index.js";
+	import ChoiceCards from "./ChoiceCards.demo.svelte";
 	import * as Field from "../field/index.js";
 	import { Button } from "../button/index.js";
 	import { Switch } from "../switch/index.js";
@@ -14,6 +15,7 @@
 
 	const IMPORT_LINE = 'import { RadioGroup } from "@aurora/svelte/radio-group";';
 	const INDICATORS: RadioIndicator[] = ["filled", "ring"];
+	const VARIANTS: ChoiceCardVariant[] = ["dot", "ring"];
 
 	const kit: KitParameters = {
 		importLine: IMPORT_LINE,
@@ -35,13 +37,17 @@
 		],
 		canon: [
 			{ size: "sm", classes: "indicator 16", guard: "radio-group.test.ts" },
-			{ size: "md", classes: "indicator 20; card min-height 56", guard: "radio-group.test.ts" },
-			{ size: "lg", classes: "indicator 24; card min-height 64", guard: "radio-group.test.ts" },
-			{ size: "xl", classes: "indicator 32; card min-height 88", guard: "radio-group.test.ts" },
+			{ size: "md", classes: "indicator 20; card min-height 56, 44 with ring", guard: "radio-group.test.ts" },
+			{ size: "lg", classes: "indicator 24; card min-height 64, 52 with ring", guard: "radio-group.test.ts" },
+			{ size: "xl", classes: "indicator 32; card min-height 88, 76 with ring", guard: "radio-group.test.ts" },
 		],
 		tokens: ["--au-selected", "--au-on-selected", "--au-selected-tint", "--control-border", "--field-edge"],
 		related: ["Components/Choice/Checkbox", "Components/Choice/Switch", "Components/Choice/OptionGrid", "Components/Fields/Field"],
-		guards: ["packages/svelte/src/lib/components/ui/radio-group/radio-group.test.ts"],
+		guards: [
+			"packages/svelte/src/lib/components/ui/radio-group/radio-group.test.ts",
+			"packages/svelte/src/lib/components/ui/radio-group/choice-card.test.ts",
+			"apps/docs/tests/kit/choice-card.spec.ts",
+		],
 	};
 
 	const { Story } = defineMeta({
@@ -51,12 +57,14 @@
 		parameters: { kit },
 		argTypes: {
 			layout: { control: "inline-radio", options: ["list", "cards"] },
+			variant: { control: "inline-radio", options: VARIANTS },
 			orientation: { control: "inline-radio", options: ["vertical", "horizontal"] },
 			size: { control: "inline-radio", options: [...CONTROL_SIZES] },
 			indicator: { control: "inline-radio", options: INDICATORS },
 		},
 		args: {
 			layout: "list",
+			variant: CHOICE_CARD_VARIANT,
 			orientation: "vertical",
 			size: "md",
 			required: false,
@@ -121,9 +129,8 @@
 				<RadioGroup {indicator} label="List" description="The default." items={plans} value="yearly" name="{ctx.id}-list" />
 				<RadioGroup {indicator} label="List, horizontal" orientation="horizontal" items={contact} value="email" name="{ctx.id}-h" />
 			</div>
-			<RadioGroup {indicator} layout="cards" label="Cards" items={plans} value="yearly" name="{ctx.id}-cards" />
+			<RadioGroup layout="cards" label="Cards" items={plans} value="yearly" name="{ctx.id}-cards" />
 			<RadioGroup
-				{indicator}
 				layout="cards"
 				label="Cards with a wide item"
 				items={contact}
@@ -132,6 +139,12 @@
 				name="{ctx.id}-wide"
 			/>
 		</div>
+	{/snippet}
+</Story>
+
+<Story name="Choice cards" exportName="ChoiceCards" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<ChoiceCards id={ctx.id} />
 	{/snippet}
 </Story>
 

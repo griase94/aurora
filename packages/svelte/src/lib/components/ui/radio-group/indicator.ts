@@ -1,5 +1,5 @@
 /**
- * What marks a chosen radio. A comparison knob: groups ship with
+ * What marks a chosen radio of a list; a card's mark is its `variant`. A comparison knob: groups ship with
  * `RADIO_INDICATOR`, and the `indicator` prop exists to show the options side
  * by side (a docs page, a design review). Imported from the unstable
  * `@aurora/svelte/studio-looks` entry; it may change or go away in a 0.x minor.

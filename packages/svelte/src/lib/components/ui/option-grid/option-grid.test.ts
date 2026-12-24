@@ -74,13 +74,6 @@ describe("OptionGrid", () => {
     );
   });
 
-  it("keeps the 44px floor at every width", () => {
-    render(OptionGrid, { props: { options, value: "a", legend: "Grund" } });
-    const card = screen.getByTestId("option-grid-a").className;
-    expect(card).toContain("min-h-11");
-    expect(card).not.toMatch(/\bmd:(min-)?h-/);
-  });
-
   it("two unnamed grids are two groups, not one", () => {
     const { container } = render(OptionGrid, {
       props: { options, value: "a", legend: "Eins" },
@@ -93,21 +86,15 @@ describe("OptionGrid", () => {
     expect(container.querySelector<HTMLInputElement>("input:checked")?.value).toBe("a");
   });
 
-  it("the selected dot reads the ring's custom property, set by the input's peer state", () => {
-    // peer-* reaches only the input's siblings; the dot is nested inside the
-    // ring, so a peer-checked opacity on the dot never showed. The
-    // ring is the input's sibling and hands the dot a custom property. Not
-    // group-has-*: that is `:has() *`, and made every DOM insert on a page
-    // restyle the whole document (the Atlas wall).
-    const { container } = render(OptionGrid, {
-      props: { options, value: "a", legend: "Grund-Vorlage" },
-    });
-    const dot = container.querySelector('[data-slot="option-dot"]')!;
-    expect(dot.className).toContain("[opacity:var(--option-dot,0)]");
-    expect(dot.className).not.toContain("peer-checked");
-    expect(dot.className).not.toContain("group-has-");
-    expect(dot.parentElement!.className).toContain("peer-checked:[--option-dot:1]");
-    expect(dot.className).toContain("forced-colors:bg-[Highlight]");
+  it("draws the mark right behind its radio, which is what chooses it", () => {
+    // The stylesheet asks the input itself (`:checked + mark`): no state in
+    // JavaScript, so the mark is right even when the value is set from outside.
+    render(OptionGrid, { props: { options, value: "a", legend: "Grund" } });
+    for (const card of screen.getAllByRole("radio").map((r) => r.parentElement!)) {
+      const mark = card.querySelector('[data-slot="option-radio"]')!;
+      expect(mark.previousElementSibling!.tagName).toBe("INPUT");
+      expect(mark.getAttribute("aria-hidden")).toBe("true");
+    }
   });
 });
 
@@ -126,14 +113,5 @@ describe("OptionGrid — sub line and one column", () => {
     render(OptionGrid, { props: { options: payers, value: "verein", legend: "Wer hat bezahlt?", columns: 1 } });
     const grid = screen.getByTestId("option-grid").querySelector("div") as HTMLElement;
     expect(grid.className).not.toContain("sm:grid-cols-2");
-  });
-
-  it("the checked option's dot is wired to the ring's custom property, not to group-has-*", () => {
-    render(OptionGrid, { props: { options: payers, value: "member", legend: "Wer hat bezahlt?", columns: 1 } });
-    const dot = screen
-      .getByTestId("option-grid-member")
-      .querySelector('[data-slot="option-dot"]') as HTMLElement;
-    expect(dot.className).toContain("[opacity:var(--option-dot,0)]");
-    expect(dot.className).not.toContain("peer-checked:opacity-100");
   });
 });

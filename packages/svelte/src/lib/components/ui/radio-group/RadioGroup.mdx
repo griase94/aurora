@@ -49,6 +49,8 @@ shows the reason as its description.
 - Does an answer need a sentence to be understood? Then give the items a `description`, and
   `layout="cards"` where the choice carries the page.
 - Can an answer be out of reach for now? Then disable it with a reason instead of hiding it.
+- Is the choice in a form that already has an `OptionGrid`? Its cards and these look alike, so the
+  two may stand together; new code takes this component.
 - Is there a safe default? Then set `value`; without one, `required` asks for an answer.
 
 **Also called**
@@ -66,6 +68,20 @@ column: one column below 28rem of the group's width, two from there, three from
 item span the whole row, such as a catch-all "Other".
 
 <Canvas of={Stories.Layouts} sourceState="none" withToolbar={false} />
+
+`variant` is the look of the cards. `dot` (the default) fills the mark, draws a 2 px edge round the
+chosen card and sets the label in the size of a field's value: the answer reads at a glance, among
+fields as well. `ring` is quieter and lower: an open circle with a dot, a 1 px edge, a label of
+13 px. Set it once for the whole app with the context's `choiceCardVariant`; a group's own
+`variant` wins. The cards of an `OptionGrid` take the same names and are drawn by the same rules.
+
+<Canvas of={Stories.ChoiceCards} sourceState="none" withToolbar={false} />
+
+The mark of a card stands in the middle of the card's whole content, in both looks: beside one
+line, two lines, a label with a description, or what an `item` snippet draws. A long description on
+a narrow phone keeps it in the middle too, because the mark belongs to the card and not to its
+first line. In a list (`layout="list"`) the mark stays on the first line of its label. Choosing a
+card moves nothing in it.
 
 ## 05 States
 
@@ -94,6 +110,8 @@ Labels over three lines.
 ## 06 Sizes & canon
 
 <Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+
+A card is at least 56px high, 64 at `lg` and 88 at `xl`; with `variant="ring"` 44, 52 and 76.
 
 Under a coarse pointer a choice of a list is at least 44px high, with its text in the middle; a
 choice whose text is higher than that adds nothing. Choices side by side keep their first lines on
@@ -149,8 +167,8 @@ of its own: check its contrast against `--au-selected-tint`.
 
 <KitMaintainer>
 
-The indicator is a comparison knob (`indicator`, from the unstable
-`studio-looks` entry): `filled` ships, `ring` (today's OptionGrid mark) is shown
-on the Layouts story for the open question on the chosen mark.
+The mark of a list is a comparison knob (`indicator`, from the unstable
+`studio-looks` entry): `filled` ships, `ring` is shown on the Layouts story.
+A card's mark is not: it comes with `variant`.
 
 </KitMaintainer>
