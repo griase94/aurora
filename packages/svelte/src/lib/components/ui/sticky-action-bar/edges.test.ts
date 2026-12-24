@@ -268,8 +268,8 @@ describe("restPlaceOf (the strip between a sticky footer and the tab bar)", () =
     expect(restPlaceOf(footer, main)).toEqual({ offset: -23, bar: true, lift: 0 });
   });
 
-  it("is 0 without padding, or for a footer outside its scroller", () => {
-    const { main, footer } = shell("0px", 787);
+  it("is 0 with neither padding nor a bar, or for a footer outside its scroller", () => {
+    const { main, footer } = shell("0px", null);
     expect(restPlaceOf(footer, main)).toEqual({ offset: 0, bar: false, lift: 0 });
     const outside = document.createElement("div");
     document.body.append(outside);
@@ -282,6 +282,10 @@ describe("restPlaceOf (the strip between a sticky footer and the tab bar)", () =
   });
 
   it("a bar taller than the padding lifts the footer onto it", () => {
+    // A shell that pads by nothing: the bar's whole height, 57 px.
+    const bare = shell("0px", 787);
+    expect(restPlaceOf(bare.footer, bare.main)).toEqual({ offset: 57, bar: true, lift: 0 });
+    document.body.innerHTML = "";
     // 57 px of bar and 34 of home indicator, and a shell that pads by the 57.
     const { main, footer } = shell("57px", 753);
     expect(restPlaceOf(footer, main)).toEqual({ offset: 34, bar: true, lift: 0 });
