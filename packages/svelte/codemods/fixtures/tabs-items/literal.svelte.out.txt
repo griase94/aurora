@@ -1,0 +1,21 @@
+<script lang="ts">
+  import { Tabs, type TabItem } from "@aurora/svelte/tabs";
+
+  const tabs: TabItem[] = [
+    { id: "details", label: "Details, all of them" },
+    { id: "files", label: "Files", count: files.length },
+  ];
+  let section = $state("details");
+</script>
+
+<Tabs items={tabs} getKey={(tab) => tab.id} getLabel={(tab) => tab.label} getCount={(tab) => tab.count} value={section} aria-label="Job" onValueChange={(id) => (section = id)} />
+<Tabs
+  variant="segmented"
+  aria-label="Period"
+  items={[
+    { id: "month", label: "Month" },
+    { id: "year", label: "Year" },
+  ]} getKey={(tab) => tab.id} getLabel={(tab) => tab.label}
+  bind:value={period}
+/>
+<Tabs.Root value="a" active />

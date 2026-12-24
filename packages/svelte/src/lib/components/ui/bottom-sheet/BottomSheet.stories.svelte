@@ -8,6 +8,7 @@
 	import Receipt from "@lucide/svelte/icons/receipt-euro";
 	import HandCoins from "@lucide/svelte/icons/hand-coins";
 	import Copy from "@lucide/svelte/icons/copy";
+	import Folder from "@lucide/svelte/icons/folder";
 	import Share from "@lucide/svelte/icons/share";
 	import Trash from "@lucide/svelte/icons/trash-2";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -77,6 +78,8 @@
 		"history": []
 	};
 
+	const FOLDERS = ["Bank statements", "Contracts", "Donation receipts", "Events 2025", "Events 2026", "Grant applications", "Insurance", "Invoices out", "Membership", "Office supplies", "Payroll", "Rent and utilities", "Tax office", "Travel"];
+
 	const { Story } = defineMeta({
 		title: "Components/Overlays/BottomSheet",
 		component: BottomSheet,
@@ -108,7 +111,7 @@
 		] as row (row.label)}
 			{@const Icon = row.icon}
 			<li>
-				<button type="button" class="flex min-h-12 w-full items-center gap-3 px-5 text-start text-body {row.tone} hover:bg-secondary focus-visible:focus-ring">
+				<button type="button" class="flex min-h-12 w-full items-center gap-3 px-5 text-start text-body {row.tone} hover:bg-secondary focus-visible:focus-ring-inset">
 					<Icon size={20} strokeWidth={2} aria-hidden="true" />
 					<span>{row.label}</span>
 				</button>
@@ -170,6 +173,31 @@
 				{#snippet children(to)}
 					<BottomSheet open title="Invoice INV-2026-1004" description="Draft, issued today" portal={to}>
 						{@render actions()}
+					</BottomSheet>
+				{/snippet}
+			</OverlayFrame>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- More choices than fit: they scroll under the title, and the title, the
+     grabber and the X stay. -->
+<Story name="Long list" exportName="LongList">
+	{#snippet template()}
+		<div class="max-w-[390px]">
+			<OverlayFrame height="32rem" label="Move INV-2026-1004 to another folder">
+				{#snippet children(to)}
+					<BottomSheet open title="Move to a folder" description="INV-2026-1004" portal={to}>
+						<ul class="m-0 flex list-none flex-col p-0" aria-label="Folders">
+							{#each FOLDERS as folder (folder)}
+								<li>
+									<button type="button" class="flex min-h-12 w-full items-center gap-3 px-5 text-start text-body text-ink-900 hover:bg-secondary focus-visible:focus-ring-inset">
+										<Folder size={20} strokeWidth={2} aria-hidden="true" />
+										<span>{folder}</span>
+									</button>
+								</li>
+							{/each}
+						</ul>
 					</BottomSheet>
 				{/snippet}
 			</OverlayFrame>

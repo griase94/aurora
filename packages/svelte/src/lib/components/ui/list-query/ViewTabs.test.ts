@@ -98,7 +98,7 @@ describe("ViewTabs — B, tabs", () => {
 
   it("leaves the hairline to the bar, and keeps its height in every density", () => {
     const { container } = render(ViewTabs, { props: { views, hrefFor, onSelect: () => {}, placement: "B" as const } });
-    const frame = container.querySelector('[role="tablist"]')!.closest('[data-slot^="tabs-"]')!;
+    const frame = container.querySelector('[role="tablist"]')!.closest('[data-slot="tabs"]')!;
     const words = frame.className.split(/\s+/);
     expect(words).not.toContain("border-b");
     expect(words).toEqual(expect.arrayContaining(["[--au-control-h-md:2.5rem]", "pointer-coarse:[--au-control-h-md:2.75rem]"]));

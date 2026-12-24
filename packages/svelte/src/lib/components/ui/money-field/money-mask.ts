@@ -67,15 +67,12 @@ export interface MoneyMaskHooks {
    * `ghost` (C) collapses it and the component shows the working beside it.
    */
   afterLeave?(): "result" | "expression" | "ghost";
+  /** The component puts back a text of its own (the working of a sum): taken as it stands. */
+  own?(text: string): boolean;
+  /** A paste was refused: a question about an earlier one is over. */
+  onpasterefused?(): void;
   /** The field draws a sign glyph of its own (a hero's „−"): a typed minus changes no meaning there. */
   hasSign?(): boolean;
-}
-
-/** A calculation as the field holds one after its leave (`12,50+3,20`); a year's date is none. */
-function isWorking(text: string, cfg: MoneyConfig): boolean {
-  if (/\s/.test(text) || /^\d{4}-\d\d-\d\d$/.test(text)) return false;
-  const ev = evaluateMoney(text, cfg);
-  return ev.verdict === "valid" && ev.expression;
 }
 
 export function createMoneyMask(h: MoneyMaskHooks): Mask {
@@ -142,9 +139,8 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
       }
       auto = null;
       typed = null;
-      // The field's own working brought back (a taken "Show working", a draft):
-      // what the keys may write is no foreign paste to be judged as a day or a time.
-      if (kind === "replace" && raw === "" && isWorking(chars, cfg))
+      // What the field writes back itself is no foreign text to be judged as a day or a time.
+      if (kind === "replace" && raw === "" && h.own?.(chars))
         return { insert: "", refused: null, replace: { raw: chars, caret: chars.length } };
       const p = pasteInto(raw, at, at, chars, cfg);
       const m = h.messages();
@@ -190,6 +186,7 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
         };
       }
       if (p.refused) {
+        h.onpasterefused?.();
         return {
           insert: "",
           refused: refusal(p.refused.key, p.refused.glyph, at, p.refused.quote),
