@@ -39,8 +39,8 @@ Majors:
 
 5. **Changelog lines parse.** `Visible in apps: fix | improvement | none` and
    `Codemods: none | <ids with the command>` are plain lines under `## Changelog` as in
-   the template, not headings of their own: the release notes read only those lines and
-   say "not stated" otherwise.
+   the template, not headings of their own (`static` checks that they parse). Check that the word is
+   true: a change of behaviour is never `none`.
 6. **A new rule has its five parts** (the `changing-a-rule` skill), and the charter change is
    its own pull request.
 7. **Skills follow conventions.** A changed convention updates the skill that states it, in

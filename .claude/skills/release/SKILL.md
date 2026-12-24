@@ -45,7 +45,8 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
   then merge the next: that is also the way to give a pull request a version of its own.
 - **Release notes are the pull requests' own text.** `scripts/release.mjs notes` quotes each
   merged pull request's `## Changelog` section and its `Visible in apps: fix | improvement |
-none` line (`not stated` when missing). Write the Changelog for an app owner: what changed
+none` line. CI refuses a package change without them (`scripts/ci/release-lines.mjs`), because
+  the notes would say `not stated`. A change of behaviour is a `fix` or an `improvement` too. Write the Changelog for an app owner: what changed
   and what to do when it breaks them. A breaking change carries its migration note there.
   Each note states whether an app must run a codemod: `Codemods: none`, or `Codemods: <rule ids>`
   with the command (`pnpm exec aurora-codemods --rule <id> --write <paths>`). The upgrade notes
