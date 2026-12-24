@@ -61,6 +61,17 @@
       "story": "components-feedback-callout--action-styles"
     },
     {
+      "components": ["callout"],
+      "look": "changed",
+      "was": "A link action's label of two lines stood centred, and a slim or compact callout broke a long word without a hyphen.",
+      "now": "The label starts on the text's edge, and all three densities hyphenate words of 12 letters and more.",
+      "keep": {
+        "none": "defect",
+        "why": "The default density hyphenated already, and a centred label stood on no edge."
+      },
+      "story": "components-feedback-callout--long-words"
+    },
+    {
       "components": ["result-balance"],
       "look": "changed",
       "was": "The head icon stood on a card-coloured tile, a black hole in Dark; a long subtitle was cut, counts had no grouping, and the last row had more room below than the first above.",

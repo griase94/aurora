@@ -473,7 +473,7 @@
 <Story name="Long words" exportName="LongWords">
 	{#snippet template()}
 		{#snippet long()}<Button variant="secondary" size="sm">Zuwendungsbestätigung erneut verschicken</Button>{/snippet}
-		<div class="flex w-full max-w-lg flex-col gap-4">
+		<div lang="de" class="flex w-full max-w-lg flex-col gap-4">
 			<div data-testid="default"><Callout tone="info" title="Zuwendungsbestätigungsformular" subtitle="Das Zuwendungsbestätigungsformular fehlt." actions={long} /></div>
 			<div data-testid="link"><Callout tone="info" actionStyle="link" title="Beleg fehlt" actions={long} /></div>
 			<div data-testid="slim"><Callout slim tone="info" title="Zuwendungsbestätigungsformular." subtitle="Bitte prüfen." actions={long} /></div>

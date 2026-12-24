@@ -161,6 +161,30 @@ test("one short action stays on the compact callout's line at 390", async ({
   expect(act.y).toBeLessThan(text.y + text.height);
 });
 
+test("a callout hyphenates in every density, and a wrapped link label starts on the text's edge", async ({
+  page,
+}) => {
+  await open(page, CALLOUT);
+  for (const id of ["default", "slim", "compact"]) {
+    const words = page
+      .getByTestId(id)
+      .getByText("Zuwendungsbestätigungsformular", { exact: false })
+      .first();
+    expect(await words.evaluate((el) => getComputedStyle(el).hyphens), id).toBe(
+      "auto",
+    );
+  }
+  const label = page.getByTestId("link").getByRole("button");
+  const lines = await label.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 1);
+    return rects.map((r) => r.left - el.getBoundingClientRect().left);
+  });
+  expect(lines.length).toBeGreaterThan(1);
+  for (const left of lines) expect(left).toBeLessThanOrEqual(2);
+});
+
 test("a skeleton has a width in a parent that shrinks to its content", async ({
   page,
 }) => {
