@@ -183,6 +183,18 @@ out keeps the value of the scope around it, or the default's:
   before the axis. Toolbar buttons and pills had a lighter edge of their own
   and take the full edge under `strong` too.
 
+### Read-only fields
+
+`data-aurora-readonly` sets what a read-only field keeps of the editable one.
+`boxed`, the default, is the same box with a quieter edge and a lock; `plain` is
+the value as a line of text; `custom` sets `--au-readonly-box` and
+`--au-readonly-lock` (1 or 0) itself. When to use which, with every field kind:
+Components/Fields/Field, chapter 05.
+
+```html
+<main data-aurora-readonly="plain">…</main>
+```
+
 ## Make a brand
 
 A brand is custom properties only, under `[data-aurora-brand="<id>"]`. The

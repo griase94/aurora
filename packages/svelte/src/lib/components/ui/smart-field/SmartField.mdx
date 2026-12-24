@@ -38,9 +38,9 @@ Chapter 05, Smart states, shows each of these moments as a still.
 ## 02 Anatomy
 
 - **Shell**: `FIELD_SHELL_CLASS`, FIELD_SURFACE's grammar on a wrapper: the field edge with
-  its hover step, the `focus-ring` outline while the input has focus, read-only on its quiet
-  edge (`--field-edge-readonly`), disabled in the well.
-- **Read-only** runs no engine: no status, no chip, no ghost and nothing in the line but the
+  its hover step, the `focus-ring` outline while the input has focus, read-only with a
+  quieter edge and a lock (or the value alone, `data-aurora-readonly`), disabled in the well.
+- **Read-only** runs no engine: no verdict (the status slot holds the lock), no chip, no ghost and nothing in the line but the
   server's word or a standalone field's hint. A press on it, its label or its shell lands
   nowhere (no caret, no focus ring); Tab still reaches it, so a screen reader announces it as
   read-only and the keyboard selects and copies the value, and a double-click selects the
@@ -116,7 +116,8 @@ check, the refusal and its line, the submit guard and a charging button.
 
 Any plain text control gets the same refusal with `{@attach refusal(rule, { mode })}` on the kit
 Input or Textarea (`use:refusable` on a native element): the refused glyph pops at the caret,
-the field never moves, the reason is spoken and stands in the FieldGroup's line.
+the field never moves, the reason is spoken and stands in the line of the FieldGroup or
+Field around it.
 
 <Canvas of={Stories.GeneralField} />
 

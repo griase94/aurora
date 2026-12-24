@@ -46,16 +46,19 @@ export const HERO_WRAP =
   // side-by-side Betrag/Datum pair (`grid-cols-2`) by 11px at 375 and 66px
   // at 320. A column narrower than the floor now gets a
   // narrower shell, and the figure steps down inside it.
-  "@container flex items-center min-w-0 [contain-intrinsic-inline-size:9.5rem] sm:[contain-intrinsic-inline-size:11rem] min-h-14 rounded-control overflow-hidden border " +
+  "@container flex items-center min-w-0 [contain-intrinsic-inline-size:9.5rem] sm:[contain-intrinsic-inline-size:11rem] min-h-[calc(3.5rem*var(--field-box,1))] rounded-control overflow-hidden border-[length:calc(1px*var(--field-box,1))] " +
   "bg-[var(--au-field-hero-surface,var(--au-field-hero-ground,var(--au-surface-raised)))] transition-[border-color] duration-(--dur-fast) " +
   // The hover step skips a disabled, read-only or invalid field (invalid
   // beats hover, as in FIELD_CLASS).
   "border-field-edge hover:not-has-[input:is(:disabled,[readonly],[aria-invalid=true])]:border-field-edge-hover " +
   // Disabled and read-only follow FIELD_CLASS (a disabled hero must not
   // look like a resting one): disabled is the well with the hairline,
-  // read-only the quiet read-only edge on the field's own surface.
+  // read-only the quiet edge on the same ground, or neither, nor the
+  // height, without the box (data-aurora-readonly, field-class/index.ts).
   "has-[input:disabled]:border-hairline has-[input:disabled]:bg-(--au-field-disabled-ground) " +
-  "has-[input[readonly]]:not-has-[input[aria-invalid=true]]:border-field-edge-readonly " +
+  "has-[input[readonly]:enabled]:not-has-[input[aria-invalid=true]]:border-field-edge-readonly " +
+  "has-[input[readonly]:enabled]:not-has-[input[aria-invalid=true]]:[--field-box:var(--au-readonly-box,1)] " +
+  "has-[input[readonly]:enabled]:not-has-[input[aria-invalid=true]]:bg-[color-mix(in_srgb,var(--au-field-hero-surface,var(--au-field-hero-ground,var(--au-surface-raised)))_calc(var(--au-readonly-box,1)*100%),transparent)] " +
   "has-[input:focus-visible]:focus-ring";
 
 /** Error override for the shell (adds after HERO_WRAP). Invalid is the
@@ -90,6 +93,16 @@ export const HERO_INVALID_ICON =
  *  390px and up are unaffected in appearance beyond 4px more value room. */
 export const HERO_PREFIX =
   "flex-none grid place-items-center size-6 ml-1.5 mr-0.5 sm:ml-3.5 sm:mr-2 text-[color:var(--hero-accent)]";
+
+/** Added to a read-only hero's glyph, where the lock stands: it goes with the box, as the insets do. */
+export const READONLY_GLYPH =
+  "[--field-lock:1.125rem] w-[calc(1.5rem*var(--au-readonly-box,1))] ml-[calc(0.375rem*var(--au-readonly-box,1))] mr-[calc(0.125rem*var(--au-readonly-box,1))] sm:ml-[calc(0.875rem*var(--au-readonly-box,1))] sm:mr-[calc(0.5rem*var(--au-readonly-box,1))]";
+
+/** Added to a read-only hero's input: with the box the figure stands at its
+ *  ruler, without one the input takes its text's width and starts where the
+ *  label does. */
+export const READONLY_FIGURE =
+  "flex-[var(--au-readonly-box,1)_1_auto] field-sizing-content pr-[calc(0.625rem*var(--au-readonly-box,1))] sm:pr-[calc(1rem*var(--au-readonly-box,1))]";
 
 /** The value input — identical metric in both fields (right-aligned tabular
  *  700). The figure is sized from its FIELD, not the viewport: the shell is an inline-size container and the value takes 8cqi between

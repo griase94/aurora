@@ -1,4 +1,4 @@
-import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import { Meta, Canvas, Controls } from "@storybook/addon-docs/blocks";
 import * as Stories from "./Field.stories.svelte";
 import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
 
@@ -90,6 +90,37 @@ the label; `required` draws nothing.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+A control that refuses a key (`{@attach refusal(rule)}` on an Input) or changes a number
+(`NumberField`) says why in the description's place, until the next edit or for three seconds.
+The field stays valid, and an error goes first. Without a description the field grows by that
+line wherever nothing keeps the room: outside a form, in a form at a pitch under 2rem, and as
+a form's last field. A description of one line keeps it.
+
+<Canvas of={Stories.RefusedKeys} sourceState="none" withToolbar={false} />
+
+### Read-only
+
+A read-only field can be focused, selected and submitted, not changed. Every field kind
+draws it the same way, and `data-aurora-readonly` picks one of two looks, on the root for an
+app or on any part of a page:
+
+- `boxed`, the default: the editable field's box with a quieter edge and a lock at the
+  inline end. For one locked field among editable ones, and for a form shown before it can
+  be edited: every field keeps its place and size when it opens.
+- `plain`: the value as a line of text that starts where its label starts. For a detail page
+  where nothing is editable.
+
+```html
+<main data-aurora-readonly="plain">…</main>
+```
+
+An invalid read-only field has its box, the red edge and the alert in both. Select has no
+read-only state of its own (see its page); Checkbox, RadioGroup and Switch keep a dashed
+mark in both looks.
+
+<Canvas of={Stories.ReadOnly} sourceState="none" withToolbar={false} />
+<Controls of={Stories.ReadOnly} />
+
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
@@ -100,10 +131,11 @@ the label; `required` draws nothing.
 
 **Sets** `for` on the label (or `aria-labelledby` on a control a label cannot
 name, whose label then focuses it on press), `aria-describedby` with the visible
-description and error, `aria-invalid="true"` while invalid, and `required` (or
+description, error or reason, `aria-invalid="true"` while invalid, and `required` (or
 `aria-required` on a non-native control). The error region is polite and
 announces a message that appears after the page has loaded; inside a form with an
-ErrorSummary it stays quiet, and the summary speaks once for every field.
+ErrorSummary it stays quiet, and the summary speaks once for every field. The reason
+for a refused key stands outside that region, because the control speaks it itself.
 
 **Expects** one control. A second one gets no ids and logs a warning in
 development; when the first one is destroyed (an outro swap), the next one takes

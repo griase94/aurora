@@ -61,6 +61,12 @@ the summary appears only once a submit was refused.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+Render it from the start, with `items` empty until a refusal: its status line has to be in the page
+before it can speak. Empty, it takes no room, not even a row gap of a `gap` form, and your `class`
+applies once the summary shows.
+
+<Canvas of={Stories.BeforeRefusal} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
 A row is 24px tall for a mouse, 4px from the next, and 44px under a coarse
@@ -124,7 +130,9 @@ under itself: a smart field, and a native control inside a `FieldGroup` or a
 A message set with `setCustomValidity` is said as it is. Two ways out:
 
 - `data-guard="off"` (or `formnovalidate`) on the submit button skips the guard
-  for that press; your handler then runs and judges the form itself.
+  for that press; your handler then runs and judges the form itself. With
+  `data-guard="off"` a NumberField still holds one press after it dropped an
+  entry that was no number.
 - `smartSubmitGuard(form).gaps()` lists the smart fields still open (`label` and
   `jump`; a native control that is missing is not in it) and `subscribe(cb)`
   fires after every guarded submit attempt and when a held suggestion lapses,

@@ -73,7 +73,7 @@
 			{ size: "row", classes: "FIELD_CLASS at --au-control-h-row (the toolbar canon)", guard: "tests/unit/control-height-canon.test.ts" },
 			{ size: "hero", classes: "HERO_WRAP at the Betrag's 56px, the figure at the Betrag's size (HeroPair publishes --hero-figure-size; alone clamp(18px, 8cqi, 24px)); heroAnatomy=\"field\": FIELD_CLASS + h-14 min-h-14", guard: "packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts" },
 			{ size: "hero field (smart engine)", classes: "FIELD_SHELL_CLASS at 56px ([data-size=pair]); in half a column the insets, the calendar zone and the value step like PAIR_INPUT, and the status rides on the calendar when the date would not fit beside it (measured)", guard: "PairFit (play)" },
-			{ size: "hero figure (smart engine)", classes: "HERO_INPUT's clamp(18px, 8cqi, 24px) and placeholder rule on the smart shell; the calendar glyph leading, a static mark when read-only", guard: "packages/svelte/src/lib/components/ui/date-field/SmartDateField.test.ts" },
+			{ size: "hero figure (smart engine)", classes: "HERO_INPUT's clamp(18px, 8cqi, 24px) and placeholder rule on the smart shell; the calendar glyph leading, a lock in its place when read-only", guard: "packages/svelte/src/lib/components/ui/date-field/SmartDateField.test.ts" },
 		],
 		tokens: ["--field-edge", "--field-edge-hover", "--card", "--ring", "--sev-critical-accent", "--sev-critical-text", "--placeholder", "--ink-500"],
 		related: ["Components/Fields/AmountField", "Components/Fields/FieldGroup", "Components/Fields/Input", "Components/JahrField"],
@@ -292,10 +292,10 @@
 					<StatesRow captionFirst
 						states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
 						rule={size === "hero"
-							? "The shell takes the critical edge (`HERO_WRAP_ERROR`) and the alert icon at the ruler (`HERO_INVALID_ICON`). A read-only figure drops the calendar trigger; the glyph stays as a static mark."
+							? "The shell takes the critical edge (`HERO_WRAP_ERROR`) and the alert icon at the ruler (`HERO_INVALID_ICON`). A read-only figure has a lock in the calendar trigger's place."
 							: size === "hero field"
 								? "The field grammar at the Betrag's 56px: the same edge, icon, read-only and disabled states as every date field, so the row keeps one height and the Betrag stays the only figure."
-								: "`aria-invalid` draws the critical edge and the icon inside the field; read-only keeps the card with a hairline, disabled sits in the well."}
+								: "`aria-invalid` draws the critical edge and the icon inside the field; read-only keeps the box with a quieter edge and a lock, disabled sits in the well."}
 						ruleSource={size === "hero" ? "ui/hero-field/hero-field-class.ts" : "ui/field-class/index.ts"}
 					>
 						{#snippet specimen(state)}

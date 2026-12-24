@@ -30,7 +30,7 @@
 			{ n: 2, label: "Enum, more than seven: a searchable checkbox list, picks pinned on top", selector: '[data-slot="enum-facet-list"]' },
 			{ n: 3, label: "Entity: an inline combobox, recent picks first", selector: '[data-slot="entity-facet"]' },
 			{ n: 4, label: "Date range: presets, the month grid where declared, Von and Bis", selector: '[data-slot="date-range-facet"]' },
-			{ n: 5, label: "Money range: von and bis in de-DE money, applied on Enter or blur", selector: '[data-slot="money-range-facet"]' },
+			{ n: 5, label: "Money range: von and bis in the app's money, applied on Enter or blur", selector: '[data-slot="money-range-facet"]' },
 		],
 		keymap: [
 			{ keys: "← → (enum, single)", effect: "Moves the selection along the radiogroup", provenBy: "Enum" },

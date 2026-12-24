@@ -86,8 +86,83 @@ Set `min={0}` where a negative number makes no sense.
 the field invalid. A `step` is a grid: with 0.25, a typed 1.3 becomes 1.25.
 Leave `step` out where any fraction is allowed; the buttons then add one.
 
-Either way the reason is spoken, and a FieldGroup shows it in the line under
-the field. A Field has no such line: put the bounds in its description there.
+Either way the reason is spoken, and the FieldGroup or Field around it shows it in the
+line under the field.
+
+### In a form that validates itself
+
+An entry that is no number (`22,,5`) is dropped when the field is left, and the
+last number comes back. A form with `novalidate` reads that number and would
+save it unseen, so the field holds the first submit after it, moves focus back
+and says why in the field's line: use a FieldGroup, which has one. The next
+press goes through. Smart fields in the form install a
+submit guard, which then does the holding; `data-guard="off"` on the button opts
+out of the guard, not of this one look. A button that saves nothing (Back,
+Delete) takes `formnovalidate`; one with `formmethod="dialog"` is never held.
+A plain button in a `<form method="dialog">` is held once like any other.
+`form.submit()` sends no event, so nothing can hold it: call `requestSubmit()`.
+
+A form that saves by itself while the person types gets the number so far. The
+text stays as it is, and `onCommit` waits for the end of the entry. `clamp`
+gives the nearest allowed number; `validate` passes the number on as typed, and
+`verdict` is `invalid`. While the text is no number, a lone minus too, the
+submit is held without a word. An entry that was dropped in another field holds
+it as well: its line says why, focus stays, and the hold lasts until the person
+goes back to that field or presses a button.
+
+`value` waits until an entry is finished. `onStateChange` tells what is typed
+right now, in the words the smart fields use:
+
+```svelte
+<script lang="ts">
+  import { FieldGroup } from "@aurora/svelte/field-group";
+  import { NumberField, type NumberFieldState } from "@aurora/svelte/number-field";
+
+  let saved = $state<number | null>(20);
+  let hours = $state<number | null>(20);
+  let entry = $state<NumberFieldState>();
+  // Half-typed counts: ask before leaving the page.
+  const unsaved = $derived(!!entry && (entry.verdict === "malformed" || entry.parsed !== saved));
+</script>
+
+<form
+  novalidate
+  onsubmit={(e) => {
+    e.preventDefault();
+    saved = hours;
+  }}
+>
+  <FieldGroup label="Hours" for="hours">
+    {#snippet children({ describedBy })}
+      <NumberField
+        id="hours"
+        aria-describedby={describedBy}
+        bind:value={hours}
+        min={0}
+        onStateChange={(s) => (entry = s)}
+      />
+    {/snippet}
+  </FieldGroup>
+  <button>{unsaved ? "Save changes" : "Save"}</button>
+</form>
+```
+
+A Save button with `type="button"` sends no `submit`, so nothing can be held.
+Stop there yourself and go to the field; once the person is in it, the next
+press saves:
+
+```ts
+function save() {
+  if (entry?.verdict === "malformed" || (entry?.dropped && !entry.focused)) {
+    document.getElementById("hours")?.focus();
+    return;
+  }
+  saved = hours;
+}
+```
+
+`dropped` and `dirty` clear when another number comes from outside. A new record
+with the same number looks like no change: wrap the field in `{#key id}`.
 
 ### What it reads
 

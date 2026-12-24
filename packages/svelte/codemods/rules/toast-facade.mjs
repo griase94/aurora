@@ -42,6 +42,7 @@ const FACADE = new Set([
   "ToastAction",
   "ToastApi",
   "ToastDismissReason",
+  "ToastFace",
   "ToastLifetime",
   "ToastLifetimes",
   "ToastOptions",
@@ -74,7 +75,6 @@ const SONNER_PROPS = [
   "closeButtonAriaLabel",
   "pauseWhenPageIsHidden",
   "swipeDirections",
-  "face",
 ];
 
 /** The note at every former `toast.error`. */
@@ -176,6 +176,11 @@ const rule = {
               ? `${nameOf(part)} is svelte-sonner's own type, not the facade's type of the same name, so it stays on svelte-sonner: replace it by hand`
               : `${nameOf(part)} is svelte-sonner's own; the facade has no such export, so it stays on svelte-sonner: replace it by hand`,
         );
+      if (move.some((part) => nameOf(part) === "ToastFace"))
+        flag(
+          m.index,
+          'ToastFace is "panel", "tint" or "quiet" now: replace a "loud" by hand',
+        );
       if (move.length === 0) continue;
       localToast(`{${move.join(",")}}`);
       if (keep.length === 0) {
@@ -252,6 +257,13 @@ const rule = {
           a[3] === "right"
             ? `position="${a[2]}-right" is physical; the Toaster takes logical corners: set position="${a[2]}-end" by hand`
             : `position="${a[2]}-left" is physical and the Toaster has no start corner (it draws at ${a[2]}-end): set position="${a[2]}-end" or "${a[2]}-center" by hand`,
+        );
+      for (const a of tag.matchAll(
+        /\sface=(?:(["'])loud\1|\{[^}]*?(["'`])loud\2)/g,
+      ))
+        flag(
+          m.index + a.index + 1,
+          'face="loud" is gone: drop it for the default face (panel), or name "tint", the nearest look',
         );
       for (const p of SONNER_PROPS)
         for (const a of tag.matchAll(new RegExp(`\\s${p}(?=[\\s=/>]|$)`, "g")))

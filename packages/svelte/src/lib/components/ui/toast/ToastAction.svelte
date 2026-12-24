@@ -25,4 +25,4 @@
 	const text = $derived(label ?? (word ? currentToastMessages()[word] : ""));
 </script>
 
-<button type="button" data-button="" data-slot="toast-action" onclick={onpress}>{text}</button>
+<button type="button" class="press-scale" data-button="" data-slot="toast-action" onclick={onpress}>{text}</button>

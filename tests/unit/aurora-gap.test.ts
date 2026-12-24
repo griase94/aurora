@@ -786,6 +786,31 @@ describe("gap present", () => {
     expect(window.AURORA_GAP.issue.hash).toBe(read(root).presented.hash);
   });
 
+  it("the page reads an escaped pipe as part of its cell", async () => {
+    const root = app();
+    await draft(root);
+    // The draft escapes a pipe in its states table; the page's reader of a row comes from its source.
+    const { body } = gap.issueText(read(root));
+    const row = /^\| open .*$/m.exec(body)?.[0] ?? "";
+    expect(row).toContain("\\|");
+    const source = readFileSync(
+      resolve(
+        "packages/svelte/skills/aurora-reporting-gaps/assets/presentation/index.html",
+      ),
+      "utf8",
+    );
+    const reader = /const cells = (\(row\) =>[\s\S]*?);\n/.exec(source)?.[1];
+    expect(reader).toBeDefined();
+    const cells = (text: string) => [
+      ...runInNewContext(`(${reader})(row)`, { row: text }),
+    ];
+    expect(cells(row)).toEqual(["open", "the panel | the chevron"]);
+    // An empty cell keeps its place, and an escaped pipe may end the last one.
+    expect(cells("|  | b |")).toEqual(["", "b"]);
+    expect(cells("| a |  |  ")).toEqual(["a", ""]);
+    expect(cells("| `x \\| y` | z \\| |")).toEqual(["`x | y`", "z |"]);
+  });
+
   it("carries every field the page's example has", async () => {
     const root = app();
     await draft(root);

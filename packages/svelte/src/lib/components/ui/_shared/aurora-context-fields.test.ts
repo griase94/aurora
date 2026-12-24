@@ -90,6 +90,19 @@ describe("switchThumbGlyph", () => {
   });
 });
 
+describe("toastFace", () => {
+  it("is unset by default, takes the input, is inherited, and update() switches it", () => {
+    expect(createAuroraContext().toastFace).toBeUndefined();
+    const outer = createAuroraContext({ toastFace: "quiet" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).toastFace).toBe("quiet");
+    expect(createAuroraContext({ toastFace: "tint" }, outer).toastFace).toBe("tint");
+    outer.update({ toastFace: "panel" });
+    expect(outer.toastFace).toBe("panel");
+    outer.update(null);
+    expect(outer.toastFace).toBe("quiet");
+  });
+});
+
 describe("entityRowPhoneLayout", () => {
   it("is unset by default, takes the input and is inherited by a nested provider", () => {
     expect(createAuroraContext().entityRowPhoneLayout).toBeUndefined();

@@ -20,6 +20,13 @@
 `critical` never closes by itself: use it only for what the person must acknowledge. Feedback
 on their own input that stays on screen forever covers the screen's controls.
 
+## Face
+
+`toastFace` once on `AuroraRoot` (or `provideAurora`), above the `Toaster`: `panel` (default:
+the raised surface, the tone in a panel at the start), `tint` (the whole toast on its tone's
+tint) or `quiet` (the tone only in the icon). Never recolour a toast with app CSS; sizes have
+hooks (`--au-toast-panel-size`, `--au-toast-icon-size`, `--au-toast-icon-align`).
+
 ## Lifetime
 
 Name a lifetime, do not write a number. (Where the installed `ToastOptions.duration` is still
@@ -48,9 +55,12 @@ settable once per app and per use. Take a named value first.
 
 ## Placement
 
-One `Toaster` at the app root. It sits at the logical `bottom-end` by default; on a phone it
-must clear a bottom bar: set `--au-toast-inset` on the root to the bar's height instead of
-moving toasts by hand.
+One `Toaster` at the app root. It sits at the logical `bottom-end` by default. It clears
+AppShell's bottom bar and a docked `SelectionBar` by itself; for another bottom bar set
+`--au-toast-inset` on the root to the bar's height instead of moving toasts by hand.
+
+On a window much wider than the page the stack stands beside the `PageShell` column, not in the
+far corner. `anchor="window"` on the `Toaster` keeps the corner.
 
 ## Worked example
 

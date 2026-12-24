@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
-	import { AmountField, HeroPair } from "./index.js";
+	import { AmountField, HeroPair, SignCaption, signCaptionText } from "./index.js";
 	import { DateField } from "../date-field/index.js";
 	import { FieldGroup } from "../field-group/index.js";
 	import { Input } from "../input/index.js";
@@ -160,6 +160,33 @@
 				</div>
 			{/snippet}
 		</VariantMatrix>
+	{/snippet}
+</Story>
+
+<!-- The sign caption's two looks, and the sentence for a screen that shows the
+     sign another way. -->
+{#snippet signField(id: string, indicator?: "none" | "dot")}
+	<FieldGroup label="Amount" for={id}>
+		{#snippet hint()}
+			{#if indicator}
+				<SignCaption type="ausgabe" {indicator} />
+			{:else}
+				<span class="sr-only">{signCaptionText("ausgabe")}</span>
+			{/if}
+		{/snippet}
+		{#snippet children({ describedBy })}
+			<AmountField {id} name="betrag" sign="minus" aria-describedby={describedBy} />
+		{/snippet}
+	</FieldGroup>
+{/snippet}
+
+<Story name="Sign caption" exportName="SignCaptions" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex w-full flex-col gap-6 sm:w-64">
+			{@render signField("sign-plain", "none")}
+			{@render signField("sign-dot", "dot")}
+			{@render signField("sign-hidden")}
+		</div>
 	{/snippet}
 </Story>
 

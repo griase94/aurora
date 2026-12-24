@@ -64,6 +64,17 @@ describe("FactsTable", () => {
     expect(long.closest('[data-slot="kv-block"]')).toBeTruthy();
   });
 
+  it("under 20rem a label takes what it needs, but not in a row that stacks earlier", () => {
+    const { container } = render(FactsTable, { props: { rows } });
+    const [name, , iban] = [...container.querySelectorAll('[data-slot="kv"]')];
+    expect(name!.className).toContain("fit-content(var(--facts-lbl))");
+    expect(name!.querySelector("dd")!.className).toContain(
+      "max-w-[calc(100cqi-7rem)]",
+    );
+    expect(iban!.className).not.toContain("fit-content");
+    expect(iban!.innerHTML).not.toContain("100cqi");
+  });
+
   it("applies the transaction-type tone to amount values", () => {
     render(FactsTable, { props: { rows } });
     const amount = screen.getByText("12,50 €");

@@ -12,7 +12,6 @@ import DeprecatedToaster, { type DeprecatedToasterProps } from "./sonner.svelte"
 import { warnOnce } from "./warn.js";
 import ToastSpecimenNext from "../toast/ToastSpecimen.svelte";
 import {
-  TOAST_FACE as TOAST_FACE_NEXT,
   TOAST_GAP as TOAST_GAP_NEXT,
   TOAST_TYPE_TONE as TOAST_TYPE_TONE_NEXT,
 } from "../toast/Toaster.svelte";
@@ -99,10 +98,10 @@ export function toasterStacking(
   return { expand: wide, visibleToasts: 3, gap: TOAST_GAP_NEXT };
 }
 
-/** @deprecated The Toaster's `face` prop (`tint` or `quiet`). */
+/** @deprecated The Toaster's `face` prop (`panel`, `tint` or `quiet`). */
 export type ToastFace = "loud" | "tint" | "quiet";
 /** @deprecated The Toaster draws the shipped face itself. */
-export const TOAST_FACE: ToastFace = TOAST_FACE_NEXT;
+export const TOAST_FACE: ToastFace = "tint";
 /** @deprecated Toasts take a tone (`toast.warn`, `toast.critical`). */
 export const TOAST_TYPE_TONE = TOAST_TYPE_TONE_NEXT;
 /** @deprecated The Toaster's list gap. */

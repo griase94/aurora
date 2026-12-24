@@ -40,7 +40,7 @@
       {
         id: "faces",
         title: { en: "Every kind, standing still", de: "Jede Art, ruhig gestellt" },
-        note: { en: "Neutral, info, success, warn, critical and a toast with an action, each with its tone's mark and an inset close.", de: "Neutral, Hinweis, Erfolg, Warnung, kritisch und ein Toast mit Aktion, jeder mit dem Zeichen seines Tons und einem Schließen innen." },
+        note: { en: "Neutral, info, success, warn, critical and a toast with an action. A panel at the start carries the tone and its mark.", de: "Neutral, Hinweis, Erfolg, Warnung, kritisch und ein Toast mit Aktion. Ein Feld am Anfang trägt den Ton und sein Zeichen." },
         render: faces,
       },
     ],
@@ -76,11 +76,13 @@
        faces demo, and a second would draw every toast twice. The bar under it
        is the few seconds it stays. -->
   <div class="w-full max-w-80 overflow-hidden rounded-surface border border-(--color-border) bg-popover text-popover-foreground shadow-md" aria-hidden="true">
-    <div class="flex gap-2 p-4">
-      <OctagonAlertIcon class="mt-0.5 size-4 shrink-0 text-(--sev-critical-text)" />
-      <div class="min-w-0">
+    <div class="flex">
+      <div class="grid w-12 shrink-0 place-items-center" style="background: var(--sev-critical-tint)">
+        <OctagonAlertIcon class="size-6 text-(--sev-critical-on-tint)" />
+      </div>
+      <div class="min-w-0 p-4">
         <p class="text-sm font-semibold">The IBAN is missing</p>
-        <p class="text-sm text-(--ink-500)">The payout is not possible.</p>
+        <p class="text-sm text-(--sev-critical-on-tint)">The payout is not possible.</p>
       </div>
     </div>
     <div class="h-1 w-1/3 bg-(--ink-300)"></div>

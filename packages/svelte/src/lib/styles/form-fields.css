@@ -12,6 +12,8 @@
  * ── Field roles ───────────────────────────────────────────────────────────
  *   --field-edge        border at rest; FIELD_CLASS reads it (border-field-edge)
  *   --field-edge-hover  border under a pointer (hover:border-field-edge-hover)
+ *   --field-edge-readonly  border of a read-only field; none where
+ *                       data-aurora-readonly takes the box
  *   --field-radius      corner, follows --radius (default var(--radius-lg)),
  *                       read by FormGateLine
  *
@@ -48,10 +50,11 @@
       var(--au-ink-1)
     );
     /* Read-only stays a step under the editable edge:
-     the crisp edge at about half its strength. */
+     the crisp edge at about half its strength, and none without the box
+     (data-aurora-readonly). */
     --au-field-edge-readonly: color-mix(
       in srgb,
-      var(--au-control-edge) 55%,
+      var(--au-control-edge) calc(55% * var(--au-readonly-box, 1)),
       transparent
     );
     /* The old names, restated here: an alias resolves on the element that
@@ -70,7 +73,11 @@
     --au-field-edge: var(--au-edge-hairline);
     --au-field-edge-hover: var(--au-edge-hairline);
     /* Never firmer than the editable edge it sits beside: the hairline too. */
-    --au-field-edge-readonly: var(--au-edge-hairline);
+    --au-field-edge-readonly: color-mix(
+      in srgb,
+      var(--au-edge-hairline) calc(100% * var(--au-readonly-box, 1)),
+      transparent
+    );
     --field-edge: var(--au-field-edge);
     --field-edge-hover: var(--au-field-edge-hover);
     --field-edge-readonly: var(--au-field-edge-readonly);
@@ -99,22 +106,49 @@
   :root,
   [data-theme] {
     --field-invalid-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dc2626' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E");
+    --field-readonly-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6776' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E");
   }
   .dark,
   [data-theme].dark,
   [data-aurora-mode="dark"],
   [data-theme][data-aurora-mode="dark"] {
     --field-invalid-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff7777' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E");
+    --field-readonly-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239e96b1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E");
   }
   @media (prefers-color-scheme: dark) {
     [data-aurora-mode="system"],
     [data-theme][data-aurora-mode="system"] {
       --field-invalid-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff7777' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E");
+      --field-readonly-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239e96b1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E");
     }
   }
 
   /*
- * --field-icon-pos — where FIELD_CLASS paints the invalid mark: the inline
+ * --field-readonly-icon — the Lock (Lucide, stroke 2) that FIELD_CLASS paints
+ * at the inline end of a read-only field, declared beside the alert above. Its
+ * stroke is the literal `--ink-500` of each mode, for the same reason. Forced
+ * colours leave a background image as it is, on a ground that may be white or
+ * black: there it takes one grey that stands 4.5:1 on both.
+ *
+ * Forced colours also make every read-only field `boxed`, whatever its scope
+ * says: a line of text without an edge would read as no field where every
+ * other field is told by its edge.
+ */
+  @media (forced-colors: active) {
+    :where([data-aurora-brand], [data-theme], [data-aurora-readonly]) {
+      --au-readonly-box: 1 !important;
+      --au-readonly-lock: 1 !important;
+    }
+    :root,
+    [data-theme],
+    .dark,
+    [data-aurora-mode] {
+      --field-readonly-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23767676' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E") !important;
+    }
+  }
+
+  /*
+ * --field-icon-pos — where FIELD_CLASS paints the invalid mark and the lock: the inline
  * end, 12px in. Background positions have no logical keywords, so the side
  * follows the nearest `dir` attribute here (custom properties inherit).
  */
@@ -175,18 +209,5 @@
     [data-theme][data-aurora-mode="system"] {
       --segment-track-edge: rgb(255 255 255 / 0.12);
     }
-  }
-
-  /*
- * --segment-chip-edge — the 1px edge of the selected chip (owner decision
- * segment-edge). The chip against its well measures about
- * 1.1:1 in both modes, and the selected ink differs from the unselected one by
- * about 1.2:1, so under achromatopsia the selection read through the shadow
- * alone. The field edge gives the
- * chip a boundary of its own (3:1 on the card only at data-aurora-edges="strong"). `transparent` is the shadow-only look.
- */
-  :root,
-  [data-theme] {
-    --segment-chip-edge: var(--field-edge);
   }
 }

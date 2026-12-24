@@ -177,7 +177,11 @@ describe("on-critical role adoption", () => {
  *    ring of its own, not as a stain (the tint measured 1.14:1).
  */
 import { MODES, px } from "../test-support/aurora-tokens.test.helpers";
-import { mixOklab, wcag } from "../test-support/color.test.helpers";
+import {
+  mixOklab,
+  overSurface,
+  wcag,
+} from "../test-support/color.test.helpers";
 import { toneVar } from "./tone";
 
 /** The hex a toneVar() value resolves to: a token, or the open mark's mix. */
@@ -222,15 +226,18 @@ describe.each(MODES)("status marks (%s)", (mode, tokens) => {
  *    title and description at >= 4.5:1 on its ground and its icon at >= 3:1,
  *    in both themes. The warn toast in Light measured 4.59:1: this guard is
  *    what keeps a token retune from dropping it under the floor unseen.
+ *    The panel face's ground is the popover under the elevation step's own
+ *    lift (--au-elev-3-surface, a white film in Dark), its icon's the panel.
  */
 import {
   toastFaceStyle,
   TOAST_TYPE_TONE,
 } from "../components/ui/toast/Toaster.svelte";
+import type { ToastFace } from "../components/ui/toast/face";
 import { resolveValue } from "../test-support/aurora-tokens.test.helpers";
 
 /** The face's custom properties as a map, with Tailwind's colour aliases mapped to the theme's tokens. */
-function faceVars(face: "tint" | "quiet"): Record<string, string> {
+function faceVars(face: ToastFace): Record<string, string> {
   return Object.fromEntries(
     toastFaceStyle(face)
       .split("; ")
@@ -244,12 +251,22 @@ function faceVars(face: "tint" | "quiet"): Record<string, string> {
   );
 }
 
+/** The colour of an inset fill (`inset 0 0 0 100vmax rgb(…)`); none for a transparent one. */
+const film = (fill: string) =>
+  fill.match(/rgb\([^)]*\)/)?.[0] ?? "rgb(255 255 255 / 0)";
+
 describe.each(MODES)("toast faces (%s)", (mode, tokens) => {
-  for (const face of ["tint", "quiet"] as const) {
+  for (const face of ["panel", "tint", "quiet"] as const) {
     for (const type of Object.keys(TOAST_TYPE_TONE)) {
       it(`${face} ${type}: text and description >= 4.5:1, icon >= 3:1 on the toast`, () => {
         const vars = faceVars(face);
-        const bg = resolveValue(vars[`--${type}-bg`]!, tokens);
+        const ground = resolveValue(vars[`--${type}-bg`]!, tokens);
+        const bg =
+          face === "panel"
+            ? overSurface(film(tokens["--au-elev-3-surface"]!), ground)
+            : ground;
+        const tile =
+          face === "panel" ? resolveValue(vars[`--${type}-tile`]!, tokens) : bg;
         const text = resolveValue(vars[`--${type}-text`]!, tokens);
         const desc = resolveValue(vars[`--${type}-desc`]!, tokens);
         const mark = resolveValue(vars[`--${type}-mark`]!, tokens);
@@ -262,7 +279,7 @@ describe.each(MODES)("toast faces (%s)", (mode, tokens) => {
           `${mode} ${face} ${type} description`,
         ).toBeGreaterThanOrEqual(4.5);
         expect(
-          wcag(mark, bg),
+          wcag(mark, tile),
           `${mode} ${face} ${type} icon`,
         ).toBeGreaterThanOrEqual(3);
       });

@@ -23,6 +23,7 @@
 		withPrimary = true,
 		withKpi = false,
 		withLens = false,
+		lensFrom,
 		withFilter = false,
 		withSort = false,
 		search,
@@ -40,6 +41,7 @@
 		withPrimary?: boolean;
 		withKpi?: boolean;
 		withLens?: boolean;
+		lensFrom?: 'row' | 'own';
 		withFilter?: boolean;
 		withSort?: boolean;
 		search?: ListHeadSearch;
@@ -78,6 +80,7 @@
 	{primaryPlacement}
 	kpi={withKpi ? kpiSnippet : undefined}
 	lens={withLens ? lensSnippet : undefined}
+	{lensFrom}
 	filter={withFilter ? filterSnippet : undefined}
 	sort={withSort ? sortSnippet : undefined}
 >

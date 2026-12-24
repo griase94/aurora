@@ -223,6 +223,9 @@
     "--au-field-placeholder": {
       "source": "core.css"
     },
+    "--au-field-readonly-ground": {
+      "source": "core.css"
+    },
     "--au-focus-ring": {
       "source": "brands/default.css"
     },
@@ -399,6 +402,12 @@
     },
     "--au-radius-surface": {
       "source": "brands/default.css"
+    },
+    "--au-readonly-box": {
+      "source": "core.css"
+    },
+    "--au-readonly-lock": {
+      "source": "core.css"
     },
     "--au-ref-black": {
       "source": "core.css"

@@ -1,7 +1,8 @@
 /**
  * Resolves a token's CSS value to a colour without a browser: `var()` chains,
  * `light-dark()` and `color-mix()` in sRGB, OKLab and OKLCH, with CSS's own
- * rules for percentages and premultiplied alpha.
+ * rules for percentages and premultiplied alpha. A percentage may be a product
+ * (`calc(55% * 1)`): two look axes that share one role.
  *
  * The generator needs it to measure what a browser will paint: a tint is a
  * `color-mix()` over two other tokens, and its contrast pair can only be
@@ -85,6 +86,15 @@ export function substitute(
     }
   }
   return out;
+}
+
+/** `calc(55% * 0.5)` or `calc(0.5 * 55%)` as the percentage it stands for. */
+function products(text: string): string {
+  return text.replace(
+    /calc\(\s*([\d.]+)(%?)\s*\*\s*([\d.]+)(%?)\s*\)/g,
+    (whole, a: string, pa: string, b: string, pb: string) =>
+      pa === pb ? whole : `${Number(a) * Number(b)}%`,
+  );
 }
 
 const TRANSPARENT: Rgb = { mode: "rgb", r: 0, g: 0, b: 0, alpha: 0 };
@@ -171,7 +181,7 @@ function colorOf(text: string): Rgb {
 
 /** The colour a value resolves to in a mode: sRGB channels 0..1 and alpha. */
 export function resolveColor(value: string, tokens: TokenMap, mode: Mode): Rgb {
-  return colorOf(substitute(value, tokens, mode));
+  return colorOf(products(substitute(value, tokens, mode)));
 }
 
 /** `#rrggbb` of an opaque colour, channels clipped to sRGB. */

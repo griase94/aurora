@@ -2,6 +2,7 @@
 	import { cn } from '../../../utils.js';
 	import {
 		SEGMENT_BASE,
+		SEGMENT_CORNER,
 		SEGMENT_INDICATOR,
 		SEGMENT_LABEL,
 		OVERFLOW_FADE,
@@ -9,6 +10,7 @@
 		SEGMENT_ON,
 		SEGMENT_SIZE,
 		SEGMENT_TRACK_GROUP,
+		SEGMENT_TRACK_SHAPE,
 		SEGMENT_TRACK_SURFACE
 	} from '../segmented-control/segment-class.js';
 	import {
@@ -616,7 +618,7 @@
 				{#if soft}
 					<!-- From the start edge: centred, a regular label would stand a
 					     pixel off the title and move as it turns bold. -->
-					{@render boldLabel(tab.label, 'items-start')}
+					{@render boldLabel(tab.label, 'items-start after:font-semibold')}
 				{:else}
 					<span class={cn('min-w-0 truncate', LABEL_CAP)}>{tab.label}</span>
 				{/if}
@@ -641,7 +643,7 @@
 	</div>
 {/snippet}
 
-<!-- A label box that reserves the chosen 600 width (SEGMENT_LABEL's hidden
+<!-- A label box that reserves the chosen width (SEGMENT_LABEL's hidden
      twin), so no tab changes its width as the selection moves. -->
 {#snippet boldLabel(label: string, align = 'items-center')}
 	<span data-slot="segment-label" data-label={label} class={cn(SEGMENT_LABEL, align, LABEL_CAP, 'after:max-w-full')}
@@ -653,13 +655,14 @@
 	<!-- Two boxes: the FRAME is the well (edge, fill, radius) and stays whole;
 	     the STRIP inside it scrolls and carries the edge fade, so a strip that
 	     overflows at 390 fades its segments and keeps its own right edge. The
-	     frame is the control height border-box, the strip its content box.
+	     frame grows round the strip; in a row scope the frame is the row height
+	     border-box and the segments stretch into it.
 	     `overflow-y-hidden`: a segment's 44px touch region (hit-area) is taller
 	     than the strip, and an overflow-x scroller would otherwise scroll it
 	     vertically under touch. -->
 	<div
 		data-slot="tabs-track"
-		class={cn(SEGMENT_TRACK_SURFACE, 'relative flex min-h-control-md min-w-0 px-1', layout === 'hug' && 'w-fit max-w-full', className)}
+		class={cn(SEGMENT_TRACK_SURFACE, SEGMENT_TRACK_SHAPE.md, 'relative flex min-w-0 px-1', layout === 'hug' && 'w-fit max-w-full', className)}
 	>
 		{@render chevron('start', chevronStart, 'start-1', 'group-hover/chevron:bg-card')}
 		{@render chevron('end', chevronEnd, 'end-1', 'group-hover/chevron:bg-card')}
@@ -675,8 +678,8 @@
 			class={cn(
 				SEGMENT_TRACK_GROUP,
 				// -my-px lays the scroller over the frame's 1px border, so it is the
-				// frame's full 44px tall and clips no segment's touch region on a
-				// phone (42, the border ate a pixel each side); py-[5px]
+				// frame's full height and clips no segment's touch region on a
+				// phone (the border would eat a pixel each side); py-[5px]
 				// keeps the segments exactly where py-1 inside the border had them.
 				'scroll-x-quiet -my-px flex min-w-0 flex-1 gap-1 overflow-y-hidden overscroll-x-contain py-[5px]',
 				FADE
@@ -686,7 +689,7 @@
 			<span
 				data-slot="segment-indicator"
 				aria-hidden="true"
-				class={cn(SEGMENT_INDICATOR, 'duration-(--dur-base) ease-(--ease-out-expo)')}
+				class={cn(SEGMENT_INDICATOR, SEGMENT_CORNER.md, 'duration-(--dur-base) ease-(--ease-out-expo)')}
 			></span>
 			{#each tabs as tab, i (tab.id)}
 				{@const isActive = tab.id === active}
@@ -714,7 +717,9 @@
 						// past that the TRACK scrolls (scroll-x-quiet + the edge fade),
 						// never the page. `shrink-0` keeps a label whole.
 						'shrink-0 transition-[color,background-color,box-shadow,scale]',
-						layout === 'stretch' ? 'flex-1 px-2' : 'px-4',
+						layout === 'stretch'
+							? 'flex-1 px-2 in-data-[control-scope=row]:px-2'
+							: 'in-data-[control-scope=row]:px-4',
 						isActive ? SEGMENT_ON : cn(SEGMENT_OFF, 'press-scale')
 					)}
 				>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { TOAST_FACE, TOAST_TYPE_TONE, toastFaceStyle, type ToastFace } from "./Toaster.svelte";
+import { TOAST_FACE, type ToastFace } from "./face";
+import { TOAST_TYPE_TONE, toastFaceStyle } from "./Toaster.svelte";
 import { toneVar } from "../_shared/tone";
 
 /** The face as a map: `--success-bg` → its value. */
@@ -12,21 +13,30 @@ function parse(face: ToastFace): Record<string, string> {
 }
 
 describe("toast faces speak the core Tone", () => {
-  it("ships tint: every typed toast on its tone's tint; the description in the tone's ink", () => {
-    expect(TOAST_FACE).toBe("tint");
+  it("draws panel by default: the raised surface, the tone in the panel and in the description's ink", () => {
+    expect(TOAST_FACE).toBe("panel");
     const shipped = parse(TOAST_FACE);
     for (const [type, tone] of Object.entries(TOAST_TYPE_TONE)) {
-      expect(shipped[`--${type}-bg`], type).toBe(toneVar(tone, "tint"));
-      expect(shipped[`--${type}-border`], type).toBe(toneVar(tone, "edge"));
-      expect(shipped[`--${type}-text`], type).toBe(toneVar(tone, "onTint"));
-      // The on-tint ink: >= 4.5:1 on the tint in both themes, guarded in
-      // aurora-theme-contrast.test.ts.
+      expect(shipped[`--${type}-bg`], type).toBe("var(--color-popover)");
+      expect(shipped[`--${type}-text`], type).toBe("var(--color-popover-foreground)");
+      expect(shipped[`--${type}-tile`], type).toBe(toneVar(tone, "tint"));
+      expect(shipped[`--${type}-mark`], type).toBe(toneVar(tone, "onTint"));
       expect(shipped[`--${type}-desc`], type).toBe(toneVar(tone, "onTint"));
-      expect(shipped[`--${type}-tile`], type).toBe(`var(--sev-${tone}-tile)`);
     }
   });
 
-  it.each(["tint", "quiet"] as const)("%s: every colour slot is set, from tokens only", (face) => {
+  it("tint puts every typed toast on its tone's tint, the description in the tone's ink", () => {
+    const tint = parse("tint");
+    for (const [type, tone] of Object.entries(TOAST_TYPE_TONE)) {
+      expect(tint[`--${type}-bg`], type).toBe(toneVar(tone, "tint"));
+      expect(tint[`--${type}-border`], type).toBe(toneVar(tone, "edge"));
+      expect(tint[`--${type}-text`], type).toBe(toneVar(tone, "onTint"));
+      expect(tint[`--${type}-desc`], type).toBe(toneVar(tone, "onTint"));
+      expect(tint[`--${type}-tile`], type).toBe(`var(--sev-${tone}-tile)`);
+    }
+  });
+
+  it.each(["panel", "tint", "quiet"] as const)("%s: every colour slot is set, from tokens only", (face) => {
     const vars = parse(face);
     for (const type of Object.keys(TOAST_TYPE_TONE)) {
       for (const part of ["bg", "border", "text", "mark", "tile", "desc"]) {

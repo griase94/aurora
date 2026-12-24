@@ -73,7 +73,7 @@
 			{
 				date: "2026-10-29",
 				ruling:
-					"Lands in Aurora on main's field grammar: FIELD_SHELL_CLASS (field edge, hover step, focus-ring outline, read-only hairline, disabled well), FieldGroup's meta line, and the shown-problem look (`PROBLEM_LOOK`). The IANA list is a lazy chunk; until it arrives no ending is called unknown.",
+					"Lands in Aurora on main's field grammar: FIELD_SHELL_CLASS (field edge, hover step, focus-ring outline, read-only edge and lock, disabled well), FieldGroup's meta line, and the shown-problem look (`PROBLEM_LOOK`). The IANA list is a lazy chunk; until it arrives no ending is called unknown.",
 			},
 		],
 	};
@@ -341,7 +341,7 @@
 	{#snippet template()}
 		<StatesRow captionFirst
 			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
-			rule="FIELD_SHELL_CLASS speaks FIELD_SURFACE's grammar on the shell: the field edge with its hover step, the `focus-ring` outline while the input has focus, the critical edge and the alert in the status slot for the server's word, read-only on a hairline, disabled in the well. A problem the field finds itself takes the `PROBLEM_LOOK`."
+			rule="FIELD_SHELL_CLASS speaks FIELD_SURFACE's grammar on the shell: the field edge with its hover step, the `focus-ring` outline while the input has focus, the critical edge and the alert in the status slot for the server's word, read-only in the same box with a lock, disabled in the well. A problem the field finds itself takes the `PROBLEM_LOOK`."
 			ruleSource="ui/field-class/index.ts"
 		>
 			{#snippet specimen(state)}

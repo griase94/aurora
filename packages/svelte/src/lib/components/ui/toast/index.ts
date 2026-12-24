@@ -16,6 +16,8 @@ export {
   type ToastOptions,
   type ToastTone,
 } from "./toast.js";
+export type { ToastFace } from "./face.js";
+export type { ToasterAnchor } from "./place.js";
 export type { ToastLifetime, ToastLifetimes } from "./lifetime.js";
 export { undoToast, type UndoOutcome, type UndoToastOptions } from "./undo-toast.js";
 export type { ToastMessages } from "./messages.js";

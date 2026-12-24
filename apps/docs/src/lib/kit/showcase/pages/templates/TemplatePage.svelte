@@ -85,7 +85,7 @@
     {#if few}
       <!-- As tall as the Select beside it, so the labels above the two stand on one line. -->
       <div class="items-center max-sm:hidden sm:flex sm:min-h-11">
-        <SegmentedControl aria-label={label} {value} onValueChange={pick} {options} />
+        <SegmentedControl size="row" aria-label={label} {value} onValueChange={pick} {options} />
       </div>
     {/if}
   </div>

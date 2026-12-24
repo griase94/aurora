@@ -1,7 +1,10 @@
 <script lang="ts">
-	import { Toaster } from "@aurora/svelte/sonner";
+	import { Toaster, type ToastFace } from "@aurora/svelte/sonner";
 </script>
 
 <Toaster dir="rtl" position="top-left" />
 <Toaster position={'bottom-right'} />
 <Toaster position="top-center" />
+<Toaster face="loud" />
+<Toaster face="quiet" />
+<Toaster face={dense ? 'loud' : 'tint'} />

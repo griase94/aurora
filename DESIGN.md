@@ -201,7 +201,7 @@ A page has a measure. `PageShell` names four: `form` (40rem), `list` (75rem), `w
 
 **Look at a page at 390, 1440 and 3440px, each in Light and in Dark.** A component also holds at 320px without sideways scroll.
 
-A control is 44px high by default (`sm` 32, `lg` 52, `xl` 64). In a toolbar, a filter bar, a pager or a list head every control takes the row's height, `--au-control-h-row`: 40px under a fine pointer (compact 32, touch 44), 44px under a coarse one.
+A control is 44px high by default (`sm` 32, `lg` 52, `xl` 64). In a toolbar, a filter bar, a pager or a list head every control takes the row's height, `--au-control-h-row`: 40px under a fine pointer (compact 32, touch 44), 44px under a coarse one. A segmented control that stands alone takes that height on each segment and its track grows round them; on a line with other controls the track takes the row's height.
 
 ### Named Rules
 
@@ -242,8 +242,8 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 
 Corners are roles, and a brand may choose sharper or rounder ones, so nothing may rely on a number.
 
-- **Inner** (6px): things inside a control or a row, such as a menu item, a segment, a tooltip; classification chips and badges.
-- **Control** (10px): buttons, fields, option cards. A large button takes the surface corner.
+- **Inner** (6px): things inside a control or a row, such as a menu item, a segment in a row, a tooltip; classification chips and badges.
+- **Control** (10px): buttons, fields, option cards, a segment that stands alone. A large button takes the surface corner.
 - **Surface** (14px): cards, callouts, menus, popovers, toasts, dialogs, sheets.
 - **Stage** (24px): the one stage card of a public page.
 - **Full**: status and filter pills, counters, radios, switches.
