@@ -2269,7 +2269,8 @@ type Props = {
 Don't:
 
 ```ts
-type Place = "lead" | "middle" | "top" | "below"; // two of them from a comparison, set by nobody
+// "top" and "below" came from a comparison, nobody sets them
+type Place = "lead" | "middle" | "top" | "below";
 ```
 
 ## What this changes in the planned APIs
