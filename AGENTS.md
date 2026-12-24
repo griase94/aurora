@@ -115,7 +115,8 @@ issue; without the line the next agent is misled the same way.
 
 Before and after you change what agents read (a skill, this file, `packages/*/AGENTS.md`, a command or
 its error message) to fix how they work, run the task it is about with `scripts/agent-tasks.mjs` and
-put both pass rates in the pull request.
+put both pass rates in the pull request. For a skill, `scripts/skill-evals.mjs` runs its cases and tasks
+in one round (`tests/skill-evals/README.md`).
 
 ## What belongs here
 
