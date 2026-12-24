@@ -536,7 +536,8 @@
   }
 
   [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has(> [data-slot="app-shell-title"][data-shown]) {
-    --_lead-w: max-content;
+    /* Over the room of a written brand, which is hidden now. */
+    --_lead-w: max-content !important;
   }
 
   [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] {
