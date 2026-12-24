@@ -10,6 +10,8 @@
   first lines side by side stay on one height. A group in which every card has a description looks as before.
 - `RadioGroup size="xl"`: the first line stands level with the middle of its circle; it stood 4 px higher.
 - The label of a `CheckboxRow`, a `Checkbox`, a `Switch` or a radio option no longer leaves one word alone on its last line.
+- The chosen day of a calendar keeps its fill while the mouse is on it. Its figure turned white on nearly white there, so
+  it was gone right after the click that chose it.
 - Check: an empty entry form, a group of cards without descriptions.
 
 ```json aurora-entry
@@ -34,6 +36,17 @@
       "keep": {
         "none": "defect",
         "why": "The text was off the centre of its card and of its circle."
+      },
+      "design": ["fields"]
+    },
+    {
+      "components": ["date-field"],
+      "look": "changed",
+      "was": "Under the mouse the chosen day of the calendar lost its fill, and its white figure with it.",
+      "now": "It keeps its fill.",
+      "keep": {
+        "none": "defect",
+        "why": "The day that was just chosen could not be read."
       },
       "design": ["fields"]
     },
