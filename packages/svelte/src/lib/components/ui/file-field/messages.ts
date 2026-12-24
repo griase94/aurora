@@ -15,7 +15,7 @@ export interface FileFieldMessages {
   photo: string;
   /** Under the act, where a file can be dropped. */
   orDrop: string;
-  /** The prompt of a wide empty row, beside its button. */
+  /** The prompt over the button of an empty `stack`, and of a wide empty row, beside its button. */
   dropHere: string;
   /** A field without a file: read-only, or a wide row under a finger. */
   none: string;

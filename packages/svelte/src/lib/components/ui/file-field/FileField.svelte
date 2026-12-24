@@ -97,6 +97,7 @@ browser's validation reach. Joins the nearest Field.
 	import FieldLock from "../_shared/FieldLock.svelte";
 	import { onFormReset } from "../_shared/form-reset.js";
 	import { guardProblem } from "../_shared/guard-problem.svelte.js";
+	import { cn } from "../../../utils.js";
 	import { Button, buttonVariants } from "../button/index.js";
 	import { joinField } from "../field/join.js";
 	import { IconButton } from "../icon-button/index.js";
@@ -135,6 +136,8 @@ browser's validation reach. Joins the nearest Field.
 	const aurora = useAurora();
 	const variant = $derived(variantProp ?? aurora.fileFieldVariant ?? "dropzone");
 	const layout = $derived(layoutProp === "auto" && variant === "dropzone" ? "stack" : layoutProp);
+	/** In a stack a button is as wide as the field: large text wraps in it and is never cut. */
+	const stacked = $derived(layout === "stack" ? "h-auto min-h-control-sm min-w-0 shrink py-1.5 whitespace-normal" : undefined);
 	const t = useMessages(fileFieldMessages, () => messages);
 	const initial = value;
 	let root = $state<HTMLDivElement | null>(null);
@@ -610,13 +613,13 @@ browser's validation reach. Joins the nearest Field.
 			{#if view === "empty"}
 				{#if capture}
 					<span data-slot="file-field-photo-button">
-						<Button type="button" variant="secondary" size="sm" disabled={off} aria-label={t.photo} onclick={photo}
+						<Button type="button" variant="secondary" size="sm" class={stacked} disabled={off} aria-label={t.photo} onclick={photo}
 							><CameraIcon aria-hidden="true" /><span>{t.photo}</span></Button
 						>
 					</span>
 				{/if}
 				<span data-slot="file-field-choose-button" aria-hidden="true">
-					<span class={buttonVariants({ variant: "secondary", size: "sm" })}><FileUpIcon aria-hidden="true" />{t.choose}</span>
+					<span class={cn(buttonVariants({ variant: "secondary", size: "sm" }), stacked)}><FileUpIcon aria-hidden="true" />{t.choose}</span>
 				</span>
 			{/if}
 			<input

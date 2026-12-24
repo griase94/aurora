@@ -173,6 +173,7 @@
 					<Demo id="{ctx.id}-{variant}-e" label="Empty" {variant} capture />
 					<Demo id="{ctx.id}-{variant}-o" label="A file is dragged over it" {variant} show="over" capture />
 					<Demo id="{ctx.id}-{variant}-n" label="Required, without the camera" {variant} error="Add the receipt." />
+					<Demo id="{ctx.id}-{variant}-a" label="Required, any file" {variant} accept={undefined} maxBytes={undefined} capture error="Add a file." />
 					<Demo id="{ctx.id}-{variant}-b" label="Being prepared" {variant} show="busy" />
 					<Demo id="{ctx.id}-{variant}-f" label="Filled" {variant} stored={SCAN} />
 				</figure>

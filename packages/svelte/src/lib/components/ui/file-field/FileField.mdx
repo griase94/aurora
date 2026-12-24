@@ -70,8 +70,9 @@ the row, inside the frame; a file dropped on it counts too.
 
 - `dropzone`, the default: a dashed area on the ground it stands on, what fits in its middle and
   the buttons across its width. Under a mouse it says that a file can be dropped there. Under a
-  finger, where nobody drags a file, it says nothing of it and offers the camera and the picker.
-  With a file it is a row in the frame of every field, lower than the empty area.
+  finger, where nobody drags a file, it says nothing of it and shows the picker, and with `capture`
+  the camera. With a file it is a row of 96 px in the frame of every field, never higher than the
+  empty area.
 - `quiet`: the frame of every field from the start, as high empty as filled, so nothing below it moves.
 
 Name one for the whole app with `fileFieldVariant` on `AuroraRoot`; a field's own `variant` wins.
@@ -97,14 +98,15 @@ width the field says "Replace"; below that a glyph stands for the word.
 ## 05 States
 
 `data-state` is `empty`, `over`, `busy`, `filled` or `refused`. A file that does not
-fit is turned away with its reason: the wrong type, too large, empty or not
+fit is turned away with its reason, once it is chosen or dropped and not while it is dragged: the wrong type, too large, empty or not
 readable, more than one at once, or what `prepare` could not do. The file held
 before stays, and the sentence says so. The reason stands where the field's error stands,
 and an older error of the form gives way to it. The form hears `input` and `change` only
 for a file the field took.
 
 The mark of an invalid field stands at its end, before the buttons there; an empty
-`stack`, `split` or `stage` has it in the top corner.
+`stack`, `split` or `stage` has it in the top corner. A `stack` that shows nothing but its buttons
+has it over them.
 
 Read-only is one line of 64 px in every layout, in the read-only look of every field.
 

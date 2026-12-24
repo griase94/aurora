@@ -7,7 +7,7 @@
    default, `stack`, `split` and `stage` write theirs over them, and `auto` takes
    the split's while the field is narrower than 24rem. The height is one of them, so
    an empty, a busy and a filled field are equally high; only what fills the
-   frame changes. An empty stack alone is as high as what it holds. A field that
+   frame changes. An empty stack alone grows with what it holds. A field that
    holds a file is a row again, with a place that fills the layout's height.
    Read-only is the row's height in every layout.
 
@@ -52,6 +52,7 @@
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
+    min-block-size: var(--_h);
     overflow: clip;
     border: calc(var(--_edge) * var(--_box)) solid var(--au-field-edge);
     border-radius: var(--au-radius-control);
@@ -81,9 +82,10 @@
     position: relative;
     box-sizing: border-box;
     display: flex;
+    flex: 1 0 auto;
     align-items: stretch;
-    /* The frame's two edges are part of its height. */
-    min-block-size: calc(var(--_h) - 2px);
+    /* The frame's two edges are part of its height; under a head the body has it alone. */
+    min-block-size: calc(var(--_h) - 2 * var(--_edge));
   }
   [data-slot="file-field-main"] {
     position: relative;
@@ -327,22 +329,30 @@
 
   /* ── Stack: the words over the buttons, and those fill the width ── */
   [data-slot="file-field"][data-layout="stack"][data-view="empty"] > [data-slot="file-field-frame"] {
-    --_h: 0rem;
+    --_h: 6rem;
     --_align: center;
     --_pad: 0rem;
     --_pad-end: 0rem;
     --_wrap: normal;
-    /* The buttons are the field's own controls here, as high as a row of them. */
-    --au-control-h-sm: var(--au-control-h-row);
   }
   [data-slot="file-field"][data-layout="stack"][data-view="empty"] [data-slot="file-field-body"] {
     flex-wrap: wrap;
+    align-content: center;
     gap: 0.5rem;
     padding: 1rem;
   }
   [data-slot="file-field"][data-layout="stack"][data-view="empty"] [data-slot="file-field-main"] {
     flex: 1 0 100%;
     padding-block: 0 0.25rem;
+  }
+  [data-slot="file-field"][data-layout="stack"][data-view="empty"] [data-slot="file-field-allowed"] {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    white-space: normal;
+  }
+  /* The corner is the mark's. */
+  [data-slot="file-field"][data-layout="stack"][data-view="empty"][data-invalid] [data-slot="file-field-main"] {
+    padding-inline: 1rem;
   }
   [data-slot="file-field"][data-layout="stack"][data-view="empty"] [data-slot="file-field-place"],
   [data-slot="file-field"][data-layout="stack"] [data-say="choose"],
@@ -353,7 +363,10 @@
     display: inline;
   }
   [data-slot="file-field"][data-layout="stack"] :is([data-slot="file-field-photo-button"], [data-slot="file-field-choose-button"]) {
+    /* The buttons are the field's own controls here, as high as a row of them. */
+    --au-control-h-sm: var(--au-control-h-row);
     flex: 1 1 auto;
+    min-inline-size: 0;
     padding: 0;
   }
   [data-slot="file-field"][data-layout="stack"] [data-slot="file-field-choose-button"] {
@@ -536,11 +549,16 @@
     }
   }
 
-  /* ── The drop zone: a dashed edge on the ground it stands on, while it waits for a file ── */
+  /* ── The drop zone: a dashed edge on the ground it stands on, while it waits for a file.
+     Gaps take half of a line away, so it has the edge of a checkbox, 3:1 in every setting. ── */
   [data-slot="file-field"][data-variant="dropzone"][data-view="empty"] > [data-slot="file-field-frame"] {
     --_edge: 1.5px;
     --_ground: transparent;
     border-style: dashed;
+  }
+  [data-slot="file-field"][data-variant="dropzone"][data-view="empty"]:not([data-invalid], [data-disabled], [data-readonly], [data-state="over"])
+    > [data-slot="file-field-frame"] {
+    border-color: var(--au-control-edge);
   }
 
   /* ── Under a finger: nothing to drop, a camera at hand ── */
@@ -549,6 +567,13 @@
     [data-slot="file-field"][data-layout="stack"][data-view="empty"] [data-slot="file-field-prompt"],
     [data-slot="file-field"][data-layout="stack"][data-view="empty"]:not([data-allowed]) [data-slot="file-field-main"] {
       display: none;
+    }
+    /* No line of words is left to stand beside: the mark has one of its own over the buttons. */
+    [data-slot="file-field"][data-layout="stack"][data-view="empty"]:not([data-allowed]) [data-slot="file-field-mark"] {
+      position: static;
+      display: flex;
+      flex: 1 0 100%;
+      justify-content: center;
     }
     [data-slot="file-field"][data-layout="stack"] [data-slot="file-field-photo-button"] {
       display: flex;
@@ -592,6 +617,10 @@
   @media (hover: hover) and (pointer: fine) {
     [data-slot="file-field"]:not([data-invalid], [data-readonly], [data-disabled]) > [data-slot="file-field-frame"]:hover {
       border-color: var(--au-field-edge-hover);
+    }
+    [data-slot="file-field"][data-variant="dropzone"][data-view="empty"]:not([data-invalid], [data-readonly], [data-disabled], [data-state="over"])
+      > [data-slot="file-field-frame"]:hover {
+      border-color: var(--au-field-edge-hover-strong);
     }
     [data-slot="file-field"][data-view="empty"]:not([data-disabled], [data-state="over"]) > [data-slot="file-field-frame"]:hover {
       background-color: color-mix(
@@ -648,7 +677,6 @@
   /* The file is over it: the line closes. */
   [data-slot="file-field"][data-variant="dropzone"][data-state="over"] > [data-slot="file-field-frame"] {
     border-style: solid;
-    box-shadow: none;
   }
   [data-slot="file-field"][data-state="over"] [data-slot="file-field-place"] {
     color: var(--au-primary-text);

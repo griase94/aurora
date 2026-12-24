@@ -3,8 +3,8 @@
  *
  *  - nothing runs over the page or wraps inside the frame, in English and
  *    German, at 320, 390 and 1280, under a finger and a mouse;
- *  - an empty, a busy and a filled field are equally high, per layout, but for
- *    a stack: that is as high as its words and buttons until it has a file;
+ *  - an empty, a busy and a filled field are equally high, per layout and in
+ *    either variant, but for a stack: that grows with its words and buttons;
  *  - the layout follows the field's width and the pointer picks the camera;
  *  - every target under a finger has 44 px;
  *  - a file from the picker and a dropped one are what the form posts;
@@ -133,6 +133,24 @@ const broken = (page: Page) =>
             `${label}: ${(act as HTMLElement).dataset["slot"]} on words`,
           );
       }
+      const mark = frame
+        .querySelector("[data-slot=file-field-mark] svg")
+        ?.getBoundingClientRect();
+      for (const el of mark
+        ? frame.querySelectorAll(
+            "button, [data-slot=file-field-choose-button] > span",
+          )
+        : []) {
+        const b = el.getBoundingClientRect();
+        if (
+          b.width &&
+          mark!.left < b.right &&
+          mark!.right > b.left &&
+          mark!.top < b.bottom &&
+          mark!.bottom > b.top
+        )
+          out.push(`${label}: the mark on "${el.textContent?.trim()}"`);
+      }
       return out;
     }),
   );
@@ -199,6 +217,7 @@ for (const [width, finger] of [
       expect([stack[1], stack[2], stack[3], stack[5]]).toEqual([
         96, 96, 96, 64,
       ]);
+      expect(Math.min(...stack.slice(0, 5))).toBe(96);
     });
 
     test("a drop zone's buttons fill it, and it names a drop only where one can be made", async ({
@@ -676,7 +695,7 @@ for (const width of [320, 390])
         });
         const cut = await page
           .locator(
-            '[data-slot="file-field"][data-view="empty"]:not([data-layout="row"]) :is([data-slot="file-field-prompt"], [data-slot="file-field-photo"])',
+            '[data-slot="file-field"][data-view="empty"]:not([data-layout="row"]) :is([data-slot="file-field-prompt"], [data-slot="file-field-photo"]), [data-layout="stack"][data-view="empty"] :is([data-slot="file-field-allowed"], button, [data-slot="file-field-choose-button"] > span)',
           )
           .evaluateAll((els) =>
             els.flatMap((el) =>
@@ -688,9 +707,89 @@ for (const width of [320, 390])
             ),
           );
         expect(cut, story).toEqual([]);
+        // The frame clips what is wider than it: a button has to stay inside.
+        const out = await page
+          .locator(
+            '[data-layout="stack"][data-view="empty"] :is(button, [data-slot="file-field-choose-button"] > span)',
+          )
+          .evaluateAll((els) =>
+            els.flatMap((el) => {
+              const r = el.getBoundingClientRect();
+              const f = el
+                .closest('[data-slot="file-field-frame"]')!
+                .getBoundingClientRect();
+              return r.width && (r.left < f.left || r.right > f.right)
+                ? [`${el.textContent?.trim()} ${r.width} in ${f.width}`]
+                : [];
+            }),
+          );
+        expect(out, story).toEqual([]);
       }
     });
   });
+
+for (const deviceScaleFactor of [1, 2])
+  test.describe(`a drop zone on a screen of ${deviceScaleFactor}`, () => {
+    test.use({ viewport: { width: 390, height: 900 }, deviceScaleFactor });
+    test("has the height of its layout, and an edge that is seen", async ({
+      page,
+    }) => {
+      await open(page, "layouts");
+      for (const [layout, height] of [
+        ["row", 64],
+        ["split", 96],
+        ["stage", 200],
+      ] as const) {
+        const empty = page.locator(
+          `[data-layout-frame="${layout}"] [data-slot="file-field"][data-view="empty"]`,
+        );
+        const heights = await empty.evaluateAll((els) =>
+          els.map((el) => {
+            (el as HTMLElement).dataset["variant"] = "dropzone";
+            return el.firstElementChild!.getBoundingClientRect().height;
+          }),
+        );
+        expect(heights, layout).toEqual([height, height]);
+      }
+      // As firm as the edge of a checkbox, which holds 3:1 in every setting.
+      const [edge, checkbox] = await page
+        .locator('[data-layout-frame="split"] [data-slot="file-field-frame"]')
+        .first()
+        .evaluate((frame) => {
+          const probe = document.createElement("i");
+          probe.style.border = "1px solid var(--au-control-edge)";
+          frame.append(probe);
+          frame.getAnimations().forEach((a) => a.finish());
+          const both = [frame, probe].map(
+            (el) => getComputedStyle(el).borderTopColor,
+          );
+          probe.remove();
+          return both;
+        });
+      expect(edge).toBe(checkbox);
+    });
+  });
+
+test("a button in the head keeps its size when a file is there", async ({
+  page,
+}) => {
+  await open(page, "variants");
+  const size = await page.locator(fieldOf("-dropzone-e")).evaluate((el) => {
+    const read = (at: Element) => {
+      const probe = document.createElement("i");
+      probe.style.cssText = "display: block; height: var(--au-control-h-sm)";
+      at.append(probe);
+      const { height } = probe.getBoundingClientRect();
+      probe.remove();
+      return height;
+    };
+    return [
+      read(el.querySelector('[data-slot="file-field-frame"]')!),
+      read(document.body),
+    ];
+  });
+  expect(size[0]).toBe(size[1]);
+});
 
 test("without JavaScript the native control shows, and no dead button", async ({
   page,
