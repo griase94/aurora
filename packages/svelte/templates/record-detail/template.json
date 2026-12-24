@@ -29,7 +29,7 @@
     },
     {
       "place": "STATUS and EVENT in RecordDetail.svelte",
-      "change": "One word and one tone per state, one phrase per event. Use the same words and tones as the list the record comes from."
+      "change": "One word and one tone per state, one phrase per event. Use the same words and tones as the list the record comes from. The list quiets a settled state to a neutral pill, so the open ones stand out; on the record's own page every state keeps its tone."
     },
     {
       "place": "The head: PageHeader's `title`, `figure` and `meta`",
@@ -88,7 +88,6 @@
     "@aurora/svelte/date",
     "@aurora/svelte/dialog",
     "@aurora/svelte/empty-state",
-    "@aurora/svelte/entity-row",
     "@aurora/svelte/facts-table",
     "@aurora/svelte/field",
     "@aurora/svelte/iban-field",
@@ -208,7 +207,7 @@
     {
       "id": "long",
       "title": "Long content",
-      "note": "A purpose that runs to five lines on a phone, a long note, a large amount, and a claim that went back and came again: the head keeps the amount whole, the text wraps inside its section, and the answer stands under the head. The receipt is a file without a picture: a row that opens it."
+      "note": "A purpose that runs to five lines on a phone, a long note, a large amount, and a claim that went back and came again: the head keeps the amount whole, the text wraps inside its section, and the answer stands under the head. The receipt is a till roll far taller than wide: the page shows it whole and small, the file large."
     }
   ],
   "decisions": [
@@ -275,7 +274,7 @@
   "gaps": [
     {
       "what": "Attachment preview: the library has no part that shows a file large enough to read, opens it in a viewer and offers a download.",
-      "standIn": "A picture of the receipt inside a card surface that links to the file; a file without a picture is an EntityRow with its name and size.",
+      "standIn": "A picture of the receipt inside a card surface that links to the file; a file without a picture is the same link with its name and size.",
       "issue": "https://github.com/griase94/aurora/issues/85"
     },
     {

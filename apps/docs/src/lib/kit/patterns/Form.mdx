@@ -56,7 +56,7 @@ nothing to enter, only something to confirm.
 3. One `FieldGroup` per field. It hands `describedBy` and `invalid` through to
    the control: the control MUST point at whichever line is showing, or a
    screen reader reads the field and never the reason it was rejected
-   (`FieldGroup.svelte:259-265, 421`).
+   (`FieldGroup.svelte:259-265, 422`).
 4. Every control takes the full width of the lane: no cap for a date, a phone
    number or an amount. Only a pair that belongs together shares a row, such
    as first and last name, or postcode and town.
@@ -88,8 +88,8 @@ live region mounted together with its text is not read.
 <Canvas of={Stories.Refused} sourceState="none" withToolbar={false} />
 
 **The long form.** Sections, each a `fieldset` with its heading as the `legend`: tight spacing
-inside a section (16 px), generous between sections (40 px). Every control takes
-the full width; only a pair shares a row. First and last name stand side by side
+inside a section (16 px on a phone, 20 px from `md`), generous between sections
+(40 px). Every control takes the full width; only a pair shares a row. First and last name stand side by side
 from `md` and stack on a phone. Postcode and town stay side by side while the row
 holds both, and fill a row each below that. An amount and its date, two fields of
 one rank with one height, share a `HeroPair`: one column on every phone, side by

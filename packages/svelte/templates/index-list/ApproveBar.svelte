@@ -131,7 +131,7 @@
 			</div>
 			<!-- On the narrowest phones the sum's side needs the room: the head says what is counted. -->
 			<Button pending={approving} disabled={count === 0} onclick={onApprove}>
-				{#if count === 0}{commitLabel}{:else}<span>Approve {formatCount(count, aurora.locale)}<span class="max-[22rem]:sr-only"> {noun}</span></span>{/if}
+				{#if count === 0}{commitLabel}{:else}<span>Approve {formatCount(count, aurora.locale)} <span class="max-[22rem]:sr-only">{noun}</span></span>{/if}
 			</Button>
 		</div>
 	</StickyActionBar>

@@ -209,15 +209,15 @@ describe("record-detail: the evidence", () => {
     expect(picture.getAttribute("width")).toBe("360");
     expect(picture.closest("a")?.getAttribute("href")).toBe("#receipt");
     expect(
-      screen.queryByRole("link", { name: "Open receipt-hardware-store.jpg" }),
-    ).toBeNull();
+      screen.getAllByRole("link", { name: /receipt-hardware-store\.jpg/ }),
+    ).toHaveLength(1);
   });
 
-  it("falls back to a row that opens a file without a picture", () => {
+  it("opens a file without a picture from its name", () => {
     render(RecordDetail, { props: sample().paid });
     expect(
       screen
-        .getByRole("link", { name: "Open craft-shop-receipt.pdf" })
+        .getByRole("link", { name: /^Open craft-shop-receipt\.pdf/ })
         .getAttribute("href"),
     ).toBe("#receipt");
   });
