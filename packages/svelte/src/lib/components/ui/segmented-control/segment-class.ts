@@ -148,10 +148,43 @@ export const SEGMENT_TRACK_LAYOUT = {
 /**
  * A stretched segment may wrap its label to two balanced lines instead of
  * running past the track at 390 („Verzicht begründen"); the track grows with
- * it. A hugging segment keeps its label on one line.
+ * it. The segments are equally wide until a word needs more than its share:
+ * that one takes the room the others leave over (`--_segment-room`,
+ * segment-room.ts). Where there is none left, long words are divided
+ * (SEGMENT_DIVIDED), or they would run into the next one; a label without one
+ * is never hyphenated. That also takes the word's width out of
+ * the track's smallest one, so a stretched track needs a parent with a width
+ * of its own, not a table cell or an `auto` column. A hugging segment keeps
+ * its label on one line.
  */
 export const SEGMENT_STRETCH =
-  "min-w-0 flex-1 basis-0 text-center leading-tight whitespace-normal [text-wrap:balance]";
+  "min-w-(--_segment-room,0) flex-1 basis-0 text-center leading-tight whitespace-normal [text-wrap:balance] " +
+  "[overflow-wrap:anywhere]";
+
+/**
+ * Whether the language's rules may divide a label (`mayDivide`, segment-room.ts).
+ * The label decides and not a limit of 14 letters in CSS: Chromium counts what
+ * is left of a word after its first line as a word of its own, so
+ * "Aufwands-entschädigung" went on as "entschädigu", "ng"; and Safari has no
+ * limit for a word's length at all, only for its two halves.
+ */
+export const SEGMENT_DIVIDED =
+  "hyphens-auto [hyphenate-limit-chars:10_5_4] [-webkit-hyphenate-limit-before:5] [-webkit-hyphenate-limit-after:4]";
+export const SEGMENT_WHOLE = "hyphens-manual";
+
+/**
+ * The room beside a stretched label, only a minimum there: small at `md`, so
+ * two words stay on one line in a card on a phone. As a property, because
+ * segment-room.ts counts with the padding that is drawn.
+ */
+export const SEGMENT_STRETCH_PAD: Record<SegmentSize, string> = {
+  md:
+    "[--_segment-pad:var(--segment-px,0.5rem)] in-data-[control-scope=row]:[--_segment-pad:0.75rem] " +
+    "px-(--_segment-pad) in-data-[control-scope=row]:px-(--_segment-pad)",
+  row: "[--_segment-pad:0.75rem] px-(--_segment-pad)",
+  sm: "[--_segment-pad:0.625rem] px-(--_segment-pad)",
+  field: "[--_segment-pad:0.75rem] px-(--_segment-pad)",
+};
 
 /** The sliding chip. Hidden until the action has measured (see sliding-indicator.ts). */
 export const SEGMENT_INDICATOR =
@@ -166,7 +199,9 @@ export const SEGMENT_BASE =
   "hit-area relative inline-flex items-center justify-center gap-1.5 font-medium whitespace-nowrap select-none [&_svg]:shrink-0 " +
   "transition-colors duration-(--dur-fast) " +
   "focus-visible:focus-ring-inset disabled:cursor-not-allowed disabled:text-ink-300 " +
-  "forced-colors:disabled:text-[GrayText]";
+  // Off with a reason: `aria-disabled`, so it stays within reach, and looks as off.
+  "aria-disabled:cursor-not-allowed aria-disabled:text-ink-300 " +
+  "forced-colors:disabled:text-[GrayText] forced-colors:aria-disabled:text-[GrayText]";
 
 export const SEGMENT_SIZE: Record<SegmentSize, string> = {
   // A button's room and label, since the segment is as tall as one. In a row
@@ -211,7 +246,7 @@ export const SEGMENT_ON =
  * `not-disabled:`, never `enabled:`: `:enabled` matches form controls only,
  * so a Tabs LINK segment (an `<a>`) never got its hover.
  */
-export const SEGMENT_OFF = "text-ink-500 not-disabled:hover:text-ink-900";
+export const SEGMENT_OFF = "text-ink-500 not-disabled:not-aria-disabled:hover:text-ink-900";
 
 /**
  * The edge fade of a scrolling strip (overflowFade in sliding-indicator.ts
