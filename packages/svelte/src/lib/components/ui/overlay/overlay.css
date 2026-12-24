@@ -188,7 +188,8 @@
   }
   /* Of two, the first takes half the row at most, so an act with a short word
      never looks like the smaller choice. Words that need more keep it, and the
-     row breaks where it did: only what a button grows by is held back. */
+     row breaks where it did: only what a button grows by is held back.
+     `!important` because every button carries `max-w-full` as a utility. */
   :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
       [data-presentation="docked"],
       [data-presentation="fullscreen"]
@@ -196,7 +197,7 @@
     :is([data-slot="sheet-footer"], [data-slot="dialog-footer"]):not([data-equal], [data-stacked], [data-layout="stacked"])
     > [data-button-size]:first-child:nth-last-child(2) {
     min-width: fit-content;
-    max-width: calc(50% - var(--spacing));
+    max-width: calc(50% - var(--spacing)) !important;
   }
   :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
       [data-presentation="docked"],
