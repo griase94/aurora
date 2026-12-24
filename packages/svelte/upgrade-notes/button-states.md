@@ -22,6 +22,7 @@
 - A `disabled` Button with `href` looks off now, like a disabled button, and no longer runs its
   `onclick`. It wore its full look and only had no address.
 - A `pending` Button without an icon no longer grows while it works: the spinner takes its room from the button's own padding.
+  Nor does it stand past its column when a phone is turned meanwhile.
   Take out a fixed width you gave a button for that reason. A pending button with `px-0` or a gap of its own needs an icon, or the
   spinner stands over its edge: `grep -rnE "<Button[^>]*(pending|loading)" src`.
 - A `doneLabel` with a word of 16 letters or more no longer widens the page while it is hidden: that

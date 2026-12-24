@@ -59,3 +59,41 @@ for (const size of ["sm", "md", "lg", "xl"])
         0,
       );
     });
+
+test("a phone turned while a full-width button works: it stays in its column", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto(`${storyUrl(PLAYGROUND)}&args=pending:!false`, {
+    waitUntil: "load",
+  });
+  const button = page.locator('[data-slot="button"]').first();
+  await button.waitFor();
+  await page.addStyleTag({
+    content: '[data-slot="button"] { width: 100% !important }',
+  });
+  const width = () => button.evaluate((el) => (el as HTMLElement).offsetWidth);
+  const rest = await width();
+  expect(rest, "as wide as the turned phone's column").toBeGreaterThan(390);
+  await page.evaluate((storyId) => {
+    (
+      globalThis as unknown as {
+        __STORYBOOK_ADDONS_CHANNEL__: {
+          emit: (event: string, payload: unknown) => void;
+        };
+      }
+    ).__STORYBOOK_ADDONS_CHANNEL__.emit("updateStoryArgs", {
+      storyId,
+      updatedArgs: { pending: true },
+    });
+  }, PLAYGROUND);
+  await expect(button).toHaveAttribute("aria-busy", "true");
+  expect(await width(), "busy is as wide as at rest").toBe(rest);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    )
+    .toBeLessThanOrEqual(0);
+  expect(await width()).toBeLessThan(390);
+});

@@ -527,7 +527,8 @@
 	// released as it ends. A minimum, not a lock: a longer busy label may
 	// widen it (the spinner does not, button.css), but it never shrinks under
 	// the pointer. The layout width, not getBoundingClientRect: a button still
-	// easing back from its press scale would lock 2 % narrow.
+	// easing back from its press scale would lock 2 % narrow. Never past its
+	// column (`min(…, 100%)`): a phone may be turned while the button works.
 	let restWidth = $state<number | null>(null);
 	$effect.pre(() => {
 		const b = busy;
@@ -911,7 +912,7 @@
 		data-charge={hasCharge ? (shownCharged ? "full" : "charging") : undefined}
 		role={isDisabled || gated || busy ? "link" : undefined}
 		tabindex={isDisabled ? -1 : gated || busy ? 0 : undefined}
-		style:min-inline-size={restWidth ? `${restWidth}px` : undefined}
+		style:min-inline-size={restWidth ? `min(${restWidth}px, 100%)` : undefined}
 		onclick={handleClick}
 		onkeydown={handleKeydown}
 		data-control-scope={size === "row" ? "row" : undefined}
@@ -939,7 +940,7 @@
 		data-gate={gated ? "" : undefined}
 		data-done={showDone ? "" : undefined}
 		data-charge={hasCharge ? (shownCharged ? "full" : "charging") : undefined}
-		style:min-inline-size={restWidth ? `${restWidth}px` : undefined}
+		style:min-inline-size={restWidth ? `min(${restWidth}px, 100%)` : undefined}
 		onclick={handleClick}
 		onkeydown={handleKeydown}
 		data-control-scope={size === "row" ? "row" : undefined}
