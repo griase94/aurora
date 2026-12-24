@@ -76,7 +76,7 @@
 	const TONE: Record<TriggerTone | 'off', string> = {
 		off: 'bg-card text-ink-700 shadow-(--pill-edge-ring) hover:bg-(--pill-fill-hover) hover:text-ink-900',
 		a: 'bg-(image:--pill-fill-on) text-primary-foreground shadow-(--glow-brand)',
-		b: 'bg-brand-tint text-brand-on-tint inset-ring inset-ring-brand-edge hover:bg-brand-tint-hover',
+		b: 'bg-brand-tint text-(--au-selected-text) inset-ring inset-ring-brand-edge hover:bg-brand-tint-hover',
 		c: 'bg-secondary text-ink-900 shadow-(--pill-edge-ring) hover:bg-(--pill-fill-press)'
 	};
 </script>

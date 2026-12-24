@@ -1,7 +1,8 @@
 # In a grey brand the chosen label is the strongest one
 
 - In a brand made with `createBrand` from a grey, or from a colour with hardly any hue such as slate or
-  sage, the label of a chosen tab, navigation entry or quick pick stood in the brand's own text ink.
+  sage, the label of a chosen tab, navigation entry or quick pick, and of a set filter in the query
+  row, stood in the brand's own text ink.
   That ink is a mid grey, so the chosen label was paler than the labels beside it and looked switched
   off. It now stands in the text ink of headings, `--au-ink-1`, in the mode where the brand's ink has
   hardly any hue: a pale pink keeps its red label in Light.
@@ -16,16 +17,16 @@
   layer, or on `:root` while the brand stands on `<body>`, loses once that sheet is written again.
   Find: `grep -rn "au-selected-text" src`. Do: move the value into the brand's rule, or into a rule for
   the same `data-aurora-brand` after it.
-- Check: tabs, the navigation and the quick picks of a date field in the grey brand, in Light and in
-  Dark.
+- Check: tabs, the navigation, the quick picks of a date field and a set filter in the grey brand, in
+  Light and in Dark.
 
 ```json aurora-entry
 {
   "changes": [
     {
-      "components": ["tokens"],
+      "components": ["tokens", "list-query"],
       "look": "changed",
-      "was": "In a grey brand the label of a chosen tab, navigation entry or quick pick was a mid grey, paler than the labels beside it.",
+      "was": "In a grey brand the label of a chosen tab, navigation entry, quick pick or set filter was a mid grey, paler than the labels beside it.",
       "now": "It is the strongest ink of the page, so the chosen one reads first.",
       "keep": {
         "manual": "Write `--au-selected-text: var(--au-primary-text)` into the generated rule of the brand, or in a rule for the same `data-aurora-brand` after it: that sheet is outside the layers, so a value on `:root` does not reach it."

@@ -85,7 +85,12 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   ...["au-ink-2", "au-ink-3"].flatMap((ink) =>
     text(ink, "au-primary-tint", "au-primary-tint-hover", "au-selected-tint"),
   ),
-  ...text("au-selected-text", "au-selected-tint"),
+  ...text(
+    "au-selected-text",
+    "au-selected-tint",
+    "au-primary-tint",
+    "au-primary-tint-hover",
+  ),
   ...ui("au-selected-edge", "au-surface-raised", "au-selected-tint"),
   ...text("au-pill-count-on-ink", "au-pill-count-on"),
   ...text("au-selection", "au-surface-raised"),
