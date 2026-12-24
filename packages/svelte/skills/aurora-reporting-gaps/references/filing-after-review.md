@@ -7,6 +7,9 @@ setting, close this file: step 8 of the skill is the way. The setting replaces t
 the yes, and the stop where nobody is in the conversation. One session files, the one the
 person works with: a subagent, or a session another one started, hands over the record, the
 reader's verdict and the command, and that session reads the text once more before it files.
+The hash is the record's: it covers repository, title, labels and body, so `gap status` checks it
+and no checksum of `issue.md` does. Who gets the text without the record gets the body's own
+`shasum -a 256` beside it.
 
 The setting covers a new issue and an answer on an issue you filed. It covers no other post, no
 label, no close, and no draft you are unsure of. Unsure is a reason to show the page and ask,
