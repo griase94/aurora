@@ -46,7 +46,7 @@ describe("Select size", () => {
   ] as const)("%s: the alert icon has the chevron's size and clears it and the text", (size, end, icon, room) => {
     const { select } = parts({ size, "aria-invalid": true });
     has(select, `aria-invalid:bg-position-[right_${end}_center]`, `aria-invalid:bg-size-[${icon}]`, room);
-    expect(select.className.match(/aria-invalid:bg-size-/g)).toHaveLength(1);
+    expect(select.className.match(/(^| )aria-invalid:bg-size-/g)).toHaveLength(1);
   });
 
   it("never reaches the native attribute, which would open a list box", () => {

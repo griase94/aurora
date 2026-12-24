@@ -242,7 +242,7 @@ describe("ui/combobox size and width", () => {
     const button = trigger({ size, "aria-invalid": true });
     expect(classes(button)).toContain(`aria-invalid:bg-position-[right_${end}_center]`);
     expect(classes(button)).toContain(`aria-invalid:bg-size-[${icon}]`);
-    expect(button.className.match(/aria-invalid:bg-size-/g)).toHaveLength(1);
+    expect(button.className.match(/(^| )aria-invalid:bg-size-/g)).toHaveLength(1);
     expect(classes(button.querySelector("svg")!)).toContain(room);
   });
 
