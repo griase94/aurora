@@ -41,7 +41,9 @@
 			{ keys: "Arrow keys", effect: "Move one period or one row; past the end of a year they go on into the next.", provenBy: "Keyboard" },
 			{ keys: "Home / End", effect: "Go to the first and the last period of the row; in the list of years, of the list.", provenBy: "Keyboard" },
 			{ keys: "Page up / Page down", effect: "Go one year back or on; in the list of years, one view.", provenBy: "Keyboard" },
-			{ keys: "Enter / Space", effect: "In the list: chooses the period and closes; focus is back on the label.", provenBy: "Keyboard" },
+			{ keys: "Enter", effect: "In the list: chooses the period and closes; focus is back on the label.", provenBy: "Keyboard" },
+			{ keys: "Space", effect: "In the list, where the choices are buttons and not links: the same as Enter.", provenBy: "Keyboard" },
+			{ keys: "Enter / Space", effect: "On a step that is off: shows why; Esc closes the reason.", provenBy: "Keyboard" },
 			{ keys: "Esc", effect: "Closes the list without a choice; focus is back on the label.", provenBy: "Keyboard" },
 		],
 		canon: [
@@ -186,7 +188,7 @@
 			<div class="flex flex-wrap items-start gap-6">
 				<figure class="m-0 flex flex-col items-start gap-2">
 					<PeriodPicker aria-label="Period with an end" value="2026-03" min="2024-07" max="2026-03" />
-					{@render caption("the last month on offer: the step on is off and stays in place")}
+					{@render caption("the last month on offer: press the step on and it says why it is off")}
 				</figure>
 				<figure class="m-0 flex flex-col items-start gap-2">
 					<PeriodPicker
@@ -274,24 +276,23 @@
 	{/snippet}
 </Story>
 
-<Story
-	name="Steady width"
-	exportName="SteadyWidth"
-	tags={["!dev"]}
-	play={async ({ canvas, canvasElement, userEvent, step }) => {
-		const next = canvas.getByRole("button", { name: "Next month" });
-		const at = () => canvasElement.querySelector('[data-slot="period-picker-next"]')!.getBoundingClientRect().left;
-		const before = at();
-		await step("From May to September the step on stays where it is", async () => {
-			for (const month of ["June", "July", "August", "September"]) {
-				await userEvent.click(next);
-				await expect(canvas.getByRole("button", { name: `${month} 2026` })).toBeVisible();
-				await expect(at()).toBe(before);
-			}
-		});
-	}}
->
-	{#snippet template()}<PeriodScope><PeriodPicker aria-label="Period" value="2026-05" /></PeriodScope>{/snippet}
+<!-- The status comes and goes on the way, and the words are German: the widths must hold all the same. -->
+<Story name="Steady width" exportName="SteadyWidth" tags={["!dev"]}>
+	{#snippet template()}
+		<PeriodScope lang="de">
+			<div class="flex max-w-full flex-col items-start gap-4">
+				<div data-case="fit" class="max-w-full">
+					<PeriodPicker aria-label="Zeitraum" value="2026-05" getStatus={closedBefore("2026-07", "abgeschlossen")} />
+				</div>
+				<div data-case="fill" class="w-full max-w-xl">
+					<PeriodPicker aria-label="Zeitraum, breit" layout="fill" value="2026-05" getStatus={closedBefore("2026-07", "abgeschlossen")} />
+				</div>
+				<div data-case="container" class="w-[320px] max-w-full">
+					<PeriodPicker aria-label="Zeitraum, schmal" layout="fill" value="2026-05" getStatus={closedBefore("2026-07", "abgeschlossen")} />
+				</div>
+			</div>
+		</PeriodScope>
+	{/snippet}
 </Story>
 
 <Story
@@ -332,6 +333,22 @@
 			await gone();
 			await waitFor(() => expect(label("July 2026")).toHaveFocus());
 		});
+		await step("Space chooses too", async () => {
+			await userEvent.keyboard("{Enter}");
+			await on("2026-07");
+			await userEvent.keyboard("{ArrowRight}");
+			await on("2026-08");
+			await userEvent.keyboard(" ");
+			await gone();
+			await waitFor(() => expect(label("August 2026")).toHaveFocus());
+			await userEvent.keyboard("{ArrowDown}");
+			await on("2026-08");
+			await userEvent.keyboard("{ArrowLeft}");
+			await on("2026-07");
+			await userEvent.keyboard("{Enter}");
+			await gone();
+			await waitFor(() => expect(label("July 2026")).toHaveFocus());
+		});
 		await step("Enter and Space open it, Esc closes it without a choice", async () => {
 			for (const key of ["{Enter}", " "]) {
 				await userEvent.keyboard(key);
@@ -343,11 +360,28 @@
 				await waitFor(() => expect(label("July 2026")).toHaveFocus());
 			}
 		});
+		await step("At the end the step on shows why it is off", async () => {
+			const reason = () => document.querySelector('[data-slot="toggletip-content"]');
+			await userEvent.click(label("July 2026"));
+			await on("2026-07");
+			await userEvent.keyboard("{PageDown}");
+			await on("2027-07");
+			await userEvent.keyboard("{ArrowDown}{End}");
+			await on("2027-12");
+			await userEvent.keyboard("{Enter}");
+			await gone();
+			label("Next month").focus();
+			await userEvent.keyboard("{Enter}");
+			await waitFor(() => expect(reason()).toHaveTextContent("No later period"));
+			await expect(label("Next month")).toHaveFocus();
+			await userEvent.keyboard("{Escape}");
+			await waitFor(() => expect(reason()).toBeNull());
+		});
 	}}
 >
 	{#snippet template()}
 		<PeriodScope>
-			<div class="min-h-96"><PeriodPicker aria-label="Period" value="2026-03" contentProps={{ presentation: "anchored" }} /></div>
+			<div class="min-h-96"><PeriodPicker aria-label="Period" value="2026-03" max="2027-12" contentProps={{ presentation: "anchored" }} /></div>
 		</PeriodScope>
 	{/snippet}
 </Story>

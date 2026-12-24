@@ -138,7 +138,7 @@ the label in the middle.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
-While `pending` is set the label keeps the new period and the steps still work, so
+While `pending` is set the label shows the new period and the steps go on from it, so
 three quick presses go three months on. The spinner waits a moment before it shows.
 
 ### Status
@@ -153,6 +153,7 @@ The word is always part of the name that is read out.
 <Canvas of={Stories.Bounds} sourceState="none" withToolbar={false} />
 
 A step without a period behind it is off and keeps its place and its focus. A
+press on it says why: "No later period", or the reason from `getDisabled`. A
 period that is off in the list still takes focus; its reason stands under the
 list.
 
@@ -179,7 +180,8 @@ second line.
 <Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
 
 **Sets**: a `group` with your name; buttons, or links with `getHref`; a `grid` with
-the chosen period as `aria-selected` and today's as `aria-current="date"`. After a
+the chosen period as `aria-current="true"`; the name of today's says so: "March
+2026, this month". A period that is off points at its reason. After a
 step the new period is read out once. After a choice in the list the focus is back
 on the label, whose name says it.
 
@@ -205,8 +207,32 @@ the steps are hidden and the period stays.
 <Canvas of={Stories.Links} sourceState="none" withToolbar={false} />
 
 With `getHref` every step and every choice is a link, so it can open in a new tab,
-and the steps work before the page's script has loaded. In a GET form, `name` sends the period
-with the form's other values.
+and the steps work before the page's script has loaded. The label shows the asked
+period at once. It goes back when `pending` ends without it, or when the page
+stops the navigation, so pass `pending`: without it, quick presses in an app with
+a router start from the old period.
+
+In SvelteKit set `data-sveltekit-keepfocus` and `data-sveltekit-noscroll`, or a step
+loses its focus and the page jumps to the top. The list lies elsewhere in the
+document, so it needs them too, through `contentProps`:
+
+```svelte
+<PeriodPicker
+  aria-label="Period"
+  value={data.month}
+  getHref={(month) => `?month=${month}`}
+  pending={navigating.to !== null}
+  data-sveltekit-keepfocus
+  data-sveltekit-noscroll
+  contentProps={{
+    "data-sveltekit-keepfocus": true,
+    "data-sveltekit-noscroll": true,
+  }}
+/>
+```
+
+In a GET form, `name` sends the period the label shows, and an empty
+value for everything.
 
 ## 09 Playground
 
