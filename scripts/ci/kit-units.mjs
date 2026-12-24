@@ -93,6 +93,8 @@ const NOT_IN_HANDBOOK = [
   /^apps\/docs\/(tests\/atlas\/|playwright\.atlas\.config\.ts$)/,
   /^apps\/docs\/(budget-raises|kit-entry-budgets)\//,
   /^apps\/docs\/tests\/kit\/citations\.lock\.json$/,
+  // Read by the geometry lint's night run; the unit tests check its entries.
+  /^apps\/docs\/tests\/kit\/geometry-lint\.known\//,
 ];
 /**
  * What `kit:gen` turns into the pages about the whole library (the charter is

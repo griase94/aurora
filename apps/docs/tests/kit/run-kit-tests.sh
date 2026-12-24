@@ -226,11 +226,12 @@ case "${KIT_SELECTION:-}" in
     printf '[kit-test] sample: bash apps/docs/tests/kit/run-kit-tests.sh --shard=%s\n' "$SHARD" ;;
 esac
 
-# The geometry lint opens every story and has a night job of its own
+# The geometry lint opens every story and is meant for the night
 # (geometry-lint.spec.ts); it runs here only for a caller who names its file.
 SKIP="@visual|@geometry"
 for a in ${ARGS[@]+"${ARGS[@]}"}; do
-  case "$a" in *geometry-lint|*geometry-lint.spec.ts*) SKIP="@visual" ;; esac
+  case "$a" in *geometry-lint|*geometry-lint.spec.ts*) SKIP="@visual" ;;
+    geometry) echo "[kit] the sweep over every story is left out; name it: geometry-lint.spec.ts" ;; esac
 done
 BASE=(--config "$CONFIG" --grep-invert "$SKIP")
 if [ -n "$SHARD" ]; then
