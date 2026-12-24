@@ -32,7 +32,8 @@
       "was": "The first label of an `underline` strip stood 12 px inside its column, a tab had 12 px of padding and no least width on touch, the rule stood on the hairline and was 4 px wider than its label on each side, and a press filled nothing.",
       "now": "The first label stands on the column's edge, the padding is 8 px, a tab is at least 44 px wide on touch, the rule covers the hairline and is as wide as its label, and a press fills the tab.",
       "keep": {
-        "manual": "Give each underline Tabs `class=\"[&>div]:ms-0 [&>div]:mb-0 [&_[role=tab]]:px-3 pointer-coarse:[&_[role=tab]]:min-w-0 [&_[role=tab]]:active:bg-transparent max-sm:[&_[role=tablist]]:gap-1\"`; around ViewTabs put an element with `class=\"[&_[data-slot=tabs-underline]>div]:ms-0 [&_[role=tab]]:px-3 pointer-coarse:[&_[role=tab]]:min-w-0 [&_[role=tab]]:active:bg-transparent max-sm:[&_[role=tablist]]:gap-1\"`."
+        "manual": "Give each underline Tabs `class=\"[&>div]:ms-0 [&>div]:mb-0 [&_[role=tab]]:px-3 pointer-coarse:[&_[role=tab]]:min-w-0 [&_[role=tab]]:active:bg-transparent max-sm:[&_[role=tablist]]:gap-1\"`; around ViewTabs, and around the QueryRow or ListHead that shows one, put an element with `class=\"[&_[data-slot=tabs-underline]>div]:ms-0 [&_[role=tab]]:px-3 pointer-coarse:[&_[role=tab]]:min-w-0 [&_[role=tab]]:active:bg-transparent max-sm:[&_[role=tablist]]:gap-1\"`.",
+        "find": "\\b(Tabs|ViewTabs|QueryRow|ListHead)\\b"
       },
       "design": ["navigation", "layout"]
     },
@@ -57,7 +58,8 @@
       "was": "The tabs of a `segmented` track had 16 px of padding from `sm`.",
       "now": "They have 8 px.",
       "keep": {
-        "manual": "Give each segmented Tabs `class=\"sm:[&_[role=tab]]:px-4\"`."
+        "manual": "Give each segmented Tabs `class=\"sm:[&_[role=tab]]:px-4\"`.",
+        "find": "\\btabsVariant\\b|\\bTabs\\s+as\\b|^(?=[\\s\\S]*\\bTabs\\b)[\\s\\S]*?(\\b(segmented|pill)\\b|\\{\\s*variant\\s*\\}|<[^<>]*?\\bTabs\\b(?:(?!/>|</)[\\s\\S])*?(\\{\\s*\\.\\.\\.|\\bvariant\\s*=\\s*[\"']?\\{(?!\\s*[\"']underline[\"']\\s*\\})))"
       },
       "design": ["navigation"]
     }
