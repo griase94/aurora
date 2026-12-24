@@ -154,8 +154,6 @@
       var(--au-selected-tint-source) var(--au-tint-mix),
       var(--au-tint-ground)
     );
-    /* text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card) */
-    --au-selected-text: var(--au-primary-text);
     /* edge or ring of a selected option card (>= 3:1 on card) */
     --au-selected-edge: var(--au-primary-text);
     /* hover of a filled selected control: the fill mixed with ink, opaque (one step deeper in both modes, so its on-colour holds) */
@@ -590,7 +588,7 @@
     );
     /* text on the critical tint */
     --au-critical-on-tint: var(--au-critical-text);
-    /* edge of a critical surface */
+    /* edge of a critical surface; Dark mixes a larger share of the mark, so it is as firm as the other tones */
     --au-critical-edge: light-dark(
       color-mix(
         in var(--au-tones-mix),
@@ -599,7 +597,7 @@
       ),
       color-mix(
         in var(--au-tones-mix),
-        var(--au-ref-critical-8) 40%,
+        var(--au-critical-mark) 46%,
         var(--au-surface-raised)
       )
     );
@@ -654,7 +652,7 @@
     );
     /* text on the warn tint */
     --au-warn-on-tint: var(--au-warn-text);
-    /* edge of a warn surface */
+    /* edge of a warn surface; amber is light, so Light takes a larger share of it */
     --au-warn-edge: light-dark(
       color-mix(
         in var(--au-tones-mix),
@@ -989,7 +987,12 @@
     /* the colour the brand edge and the text highlight mix from: the identity, or a step of its ramp where the identity would not show on the card */
     --au-primary-mix-source: var(--au-identity);
     /* the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it */
-    --au-selected-tint-source: var(--au-selected);
+    --au-selected-tint-source: light-dark(
+      var(--au-selected),
+      var(--au-primary-tint-source)
+    );
+    /* label of a chosen thing on a quiet ground: the brand's text ink, or the strongest ink in a brand whose colour is nearly grey (>= 4.5:1 on card and on the chosen tint) */
+    --au-selected-text: var(--au-primary-text);
     /* the focus outline (>= 3:1 on every surface) */
     --au-focus-ring: var(--au-primary-text);
     /* ink of a selected control (a checked box, the active segment) */
@@ -1713,7 +1716,7 @@
     /* tones: warn, the share of its tone in the tint, in Light */
     --au-tones-warn-tint: 13%;
     /* tones: warn, the share of its tone in the edge of a toned surface, in Light */
-    --au-tones-warn-edge: 45%;
+    --au-tones-warn-edge: 60%;
     /* tones: warn, the share of its tone in an icon tile, in Light */
     --au-tones-warn-tile: 20%;
     /* tones: success, the share of its tone in the tint, in Light */
@@ -1752,7 +1755,7 @@
     --au-tones-critical-edge: 40%;
     --au-tones-critical-tile: 15%;
     --au-tones-warn-tint: 13%;
-    --au-tones-warn-edge: 45%;
+    --au-tones-warn-edge: 60%;
     --au-tones-warn-tile: 20%;
     --au-tones-success-tint: 13%;
     --au-tones-success-edge: 40%;
@@ -2024,7 +2027,7 @@
       ),
       color-mix(
         in var(--au-tones-mix),
-        var(--au-ref-critical-8) 40%,
+        var(--au-critical-mark) 46%,
         var(--au-surface-raised)
       )
     );

@@ -12,7 +12,11 @@
  * as the year.
  */
 
-import { formatMoney, formatPlainAmount } from "../../../engines/money/format.js";
+import {
+  formatMoney,
+  formatPlainAmount,
+  type MoneySign,
+} from "../../../engines/money/format.js";
 import { activeFilterCount } from "../../../engines/query/codec.js";
 import type {
   FacetDef,
@@ -102,10 +106,14 @@ export function formatDateRange(
 }
 
 /** One amount in the format's locale and currency, or a plain number without a currency. */
-export function formatListAmount(cents: number, f: ListFormat = LIST_FORMAT_EN): string {
+export function formatListAmount(
+  cents: number,
+  f: ListFormat = LIST_FORMAT_EN,
+  sign: MoneySign = "auto",
+): string {
   return f.currency
-    ? formatMoney(cents, { locale: f.locale, currency: f.currency })
-    : formatPlainAmount(cents, { locale: f.locale });
+    ? formatMoney(cents, { locale: f.locale, currency: f.currency, sign })
+    : formatPlainAmount(cents, { locale: f.locale, sign });
 }
 
 /** A money range: "12.50", "from 50.00", "up to 100.00", "50.00 – 100.00". */

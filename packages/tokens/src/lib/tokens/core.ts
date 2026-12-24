@@ -102,10 +102,11 @@ const statusMix = (
   light: string,
   dark: string,
   ground: string,
+  darkSource = source,
 ) => {
-  const at = (pct: string) =>
-    `color-mix(in var(--au-tones-mix), var(--${source}) ${pct}, ${ground})`;
-  return `light-dark(${at(light)}, ${at(dark)})`;
+  const at = (from: string, pct: string) =>
+    `color-mix(in var(--au-tones-mix), var(--${from}) ${pct}, ${ground})`;
+  return `light-dark(${at(source, light)}, ${at(darkSource, dark)})`;
 };
 const statusTint = (
   tone: string,
@@ -119,12 +120,18 @@ const statusTint = (
     dark,
     "var(--au-tint-ground)",
   );
-const statusEdge = (tone: string, source: string, dark: string) =>
+const statusEdge = (
+  tone: string,
+  source: string,
+  dark: string,
+  darkSource = source,
+) =>
   statusMix(
     source,
     `var(--au-tones-${tone}-edge)`,
     dark,
     "var(--au-surface-raised)",
+    darkSource,
   );
 const statusTile = (tone: string, source: string, dark: string) =>
   statusMix(source, `var(--au-tones-${tone}-tile)`, dark, "transparent");
@@ -525,7 +532,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "tones",
     "au-tones-warn-edge",
     "percentage",
-    { classic: "45%", pop: "60%" },
+    { classic: "60%", pop: "60%" },
     "tones: warn, the share of its tone in the edge of a toned surface, in Light",
   ),
   knob(
@@ -681,12 +688,6 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "au-selected-tint",
     tint("au-selected-tint-source"),
     "quiet ground of a selected row, option card or day range (its ink holds >= 4.5:1 on it)",
-  ),
-  core(
-    "Selected",
-    "au-selected-text",
-    "var(--au-primary-text)",
-    "text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card)",
   ),
   core(
     "Selected",
@@ -1128,8 +1129,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Critical",
     "au-critical-edge",
-    statusEdge("critical", "au-ref-critical-8", "40%"),
-    "edge of a critical surface",
+    statusEdge("critical", "au-ref-critical-8", "46%", "au-critical-mark"),
+    "edge of a critical surface; Dark mixes a larger share of the mark, so it is as firm as the other tones",
     { aliases: ["sev-critical-edge"] },
   ),
   core(
@@ -1196,10 +1197,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "Warn",
     "au-warn-edge",
     statusEdge("warn", "au-warn-fill", "45%"),
-    "edge of a warn surface",
-    {
-      aliases: ["sev-warn-edge"],
-    },
+    "edge of a warn surface; amber is light, so Light takes a larger share of it",
+    { aliases: ["sev-warn-edge"] },
   ),
   core(
     "Warn",

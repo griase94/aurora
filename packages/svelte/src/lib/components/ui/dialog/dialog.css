@@ -199,6 +199,13 @@
     ) {
     --_dialog-end: max(var(--dialog-pad), env(safe-area-inset-bottom));
   }
+  /* Centred it stops 1px above the edge: the edge is painted inside the
+     surface, and a form's pinned footer would cover it. */
+  [data-slot="dialog-content"][data-presentation="centered"]:not([data-short]):not(
+      :has([data-slot="dialog-footer"])
+    ) {
+    --_dialog-end: calc(var(--dialog-pad) - 1px);
+  }
 
   /* ── footer ───────────────────────────────────────────────────────────
      Centred: one row, end-aligned, the act wraps above the rest. Docked and

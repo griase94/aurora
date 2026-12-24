@@ -64,26 +64,33 @@ const NEGATIVE = { light: "225 29 72 / 1", dark: "239 80 119 / 1" };
 const MOVED = ["dataviz-deficit", "utility dataviz-deficit"];
 
 /**
- * And in Dark the tint, its hover, the edge and the tile of critical, which
- * were a brown close to warn's: they are drawn from a cooler red.
+ * In Light the edge of warn, the faintest of the tones on a card. It is the
+ * same on every brand here, whose cards are all white.
+ */
+const FIRMER_IN_LIGHT: Table = { "au-warn-edge": "251 198 137 / 1" };
+
+/**
+ * And in Dark the tint, its hover and the tile of critical, which were a brown
+ * close to warn's: they are drawn from a cooler red. Its edge, the faintest in
+ * Dark, is drawn from the mark.
  */
 const COOLER_IN_DARK: Record<string, Table> = {
   default: {
     "au-critical-tint": "75 35 40 / 1",
     "au-critical-tint-hover": "88 37 44 / 1",
-    "au-critical-edge": "110 38 60 / 1",
+    "au-critical-edge": "122 66 73 / 1",
     "au-critical-tile": "254 19 95 / 0.15",
   },
   neutral: {
     "au-critical-tint": "74 35 40 / 1",
     "au-critical-tint-hover": "87 37 44 / 1",
-    "au-critical-edge": "110 39 51 / 1",
+    "au-critical-edge": "122 67 65 / 1",
     "au-critical-tile": "254 19 95 / 0.15",
   },
   sample: {
     "au-critical-tint": "74 35 40 / 1",
     "au-critical-tint-hover": "87 37 44 / 1",
-    "au-critical-edge": "108 41 52 / 1",
+    "au-critical-edge": "121 68 66 / 1",
     "au-critical-tile": "254 19 95 / 0.15",
   },
 };
@@ -109,14 +116,14 @@ describe.each(CASES)("$set, $brand brand", ({ brand, looks }) => {
         expect(was[name], name).not.toBe(NEGATIVE[mode]);
         was[name] = NEGATIVE[mode];
       }
-      if (mode === "dark")
-        for (const name of Object.keys(was)) {
-          const now = COOLER_IN_DARK[brand]![token(tokenOf(name))?.name ?? ""];
-          if (!now) continue;
-          expect(whole(was[name]!), name).not.toBe(now);
-          expect(whole(paints(name, maps, mode)), name).toBe(now);
-          delete was[name];
-        }
+      const meant = mode === "dark" ? COOLER_IN_DARK[brand]! : FIRMER_IN_LIGHT;
+      for (const name of Object.keys(was)) {
+        const now = meant[token(tokenOf(name))?.name ?? ""];
+        if (!now) continue;
+        expect(whole(was[name]!), name).not.toBe(now);
+        expect(whole(paints(name, maps, mode)), name).toBe(now);
+        delete was[name];
+      }
       expect(Object.keys(was).length).toBeGreaterThan(0);
       expect(
         Object.fromEntries(

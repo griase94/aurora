@@ -83,6 +83,7 @@ rules.
 	import { tick } from "svelte";
 	import { cn } from "../../../utils.js";
 	import { useMessages } from "../_shared/aurora-context.js";
+	import { onFormReset } from "../_shared/form-reset.js";
 	import { choiceListMessages } from "./messages.js";
 
 	let {
@@ -144,9 +145,16 @@ rules.
 	$effect(() => {
 		const owner = input?.form;
 		if (!owner) return;
-		const reset = () => (value = initial);
-		owner.addEventListener("reset", reset);
-		return () => owner.removeEventListener("reset", reset);
+		// After the browser's own reset, which emptied the stand-in. What the
+		// caller wrote meanwhile stays.
+		return onFormReset(
+			owner,
+			() => value,
+			(before) => {
+				if (value === before) value = initial;
+				if (input) input.value = value ?? "";
+			},
+		);
 	});
 </script>
 
@@ -1327,9 +1335,14 @@ stand-in:
   the visible control. A segmented field (a time, a date and time) is such
   a control too: its stand-in carries the ISO value and `required`, `min`
   and `max`;
-- either way, the component restores its initial value on the form's
-  `reset` event, and dispatches a bubbling `input` and `change` from the
-  stand-in when the user commits a value, so form-level listeners see it.
+- either way, the component restores its initial value when the form is
+  reset, and dispatches a bubbling `input` and `change` from the stand-in
+  when the user commits a value, so form-level listeners see it. It writes
+  that value in a timer (`_shared/form-reset.ts`), never in the `reset`
+  listener or a microtask: after a click on a reset button both run before
+  the browser's own part, which then empties the control again. It writes the
+  stand-in there too: a value that did not change renders nothing, and the
+  stand-in would post what the browser left in it.
 
 A multiple selection renders one stand-in per value (`name` repeated). While
 nothing is selected and the control is `required`, it renders one empty
@@ -1340,8 +1353,10 @@ Form-associated custom elements (`ElementInternals`) are not used: Svelte
 components are not custom elements, and a native stand-in works in every
 browser and with progressive enhancement.
 
-Navigation and view state (the active tab of a tab list, which panel is
-open, a page link) is not data entry and takes no `name`. A choice that
+Navigation and view state (the active tab of a tab list, the current step of
+a course, which panel is open, a page link) is not data entry and takes no
+`name`. The checker knows it by its role (`tablist`, `tab`) or by
+`aria-current="step"`. A choice that
 filters or sorts a list is data entry: in a GET form it is what round-trips
 through the URL.
 
@@ -2252,7 +2267,7 @@ a later change, once the base carries the new key.
 What the checker cannot see, and review must: user-facing text written
 straight into markup (C-MSG-1 reads prop defaults only); the slot name of a
 scroller inside its frame (`<name>-list`, C-SLOT-1); whether a value
-control is data entry beyond the tab-list exemption (C-FORM-1); ids built
+control is data entry beyond the exemption for tab lists and steps (C-FORM-1); ids built
 from caller data without the `$props.id()` prefix (C-ID-1); durations computed
 at run time (C-MOTION-1); keyboard models, motion under reduced motion, and
 the other `R-` rules.

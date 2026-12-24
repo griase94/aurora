@@ -269,7 +269,7 @@
   }
   [data-layout="cards"] [data-slot="radio-group-item"][data-state="checked"] {
     background: var(--au-selected-tint);
-    /* The edge role, not the fill: --au-selected on the tint is 2.99:1 in Dark. */
+    /* The edge role, not the fill: --au-selected on the tint is under 3:1 in Dark. */
     box-shadow: inset 0 0 0 2px var(--au-radio-on, var(--au-selected-edge));
   }
   [data-layout="cards"] [data-slot="radio-group-item"]:has(> :focus-visible) {

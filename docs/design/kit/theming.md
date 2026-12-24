@@ -52,9 +52,13 @@ Roles, by family:
   edge and the text highlight); a generated brand takes both from its ramp's
   solid step, so a white or pale seed in Light and a dark one in Dark still
   give a tint, an edge and a highlight that show. The tint of a chosen thing
-  has a source of its own, `--au-selected-tint-source`: the chosen fill by
-  default, the brand tint's source in a generated brand, because that one is
-  solved until the ink on it holds 4.5:1.
+  has a source of its own, `--au-selected-tint-source`: by default the chosen
+  fill in Light and the brand tint's source in Dark, where a pink fill mixed
+  that dark turns brown; in a generated brand the brand tint's source in both,
+  because that one is solved until the ink on it holds 4.5:1. Its label is
+  `--au-selected-text`: the brand's text ink, or `--au-ink-1` in a generated
+  brand whose colour is nearly grey, where the brand's ink would be paler than
+  the labels that are not chosen.
 - **Status tones**, fixed across brands: `--au-{critical|warn|info|success}`
   with `-mark`, `-text`, `-tint`, `-on-tint`, `-edge`, `-tile`, and
   `-fill`/`-on-fill` for all four (warn's on-fill is dark ink: white
@@ -182,6 +186,8 @@ names only what it changes.
   [data-aurora-brand="kranich"] {
     --au-identity: #0f766e;
     --au-primary-fill: #0f766e;
+    /* The button's second colour and the tints mix from it: left out, it stays Aurora's magenta. */
+    --au-primary-partner: var(--au-primary-fill);
     --au-primary-text: light-dark(#0f766e, #5eead4);
   }
 }
@@ -487,7 +493,7 @@ default.
 | `--au-tones-critical-edge` | 40% | 42% |
 | `--au-tones-critical-tile` | 15% | 12% |
 | `--au-tones-warn-tint` | 13% | 22% |
-| `--au-tones-warn-edge` | 45% | 60% |
+| `--au-tones-warn-edge` | 60% | 60% |
 | `--au-tones-warn-tile` | 20% | 20% |
 | `--au-tones-success-tint` | 13% | 20% |
 | `--au-tones-success-edge` | 40% | 45% |

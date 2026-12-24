@@ -81,6 +81,33 @@ later surface stacks above an earlier one at the same layer.
 No other `z-index` of 40 or more belongs in a component: a custom surface sets
 `z-index: var(--au-overlay-layer)`.
 
+## A backdrop of your own
+
+Reach for a Dialog, a Sheet or a BottomSheet first: they bring the focus trap,
+Esc, Back and the background hiding as well, and `Dialog.Content` with
+`presentation="fullscreen"` fills a phone's screen and stands centred above that.
+Where an app draws a modal surface itself, its backdrop takes the library's scrim
+with one attribute:
+
+```svelte
+<script lang="ts">
+	import { OVERLAY_SCRIM_MOTION } from "@aurora/svelte/overlay-motion";
+	import "@aurora/svelte/overlay/overlay.css";
+</script>
+
+<div data-overlay-scrim class="{OVERLAY_SCRIM_MOTION} fixed inset-0"></div>
+```
+
+- **The attribute** is the colour, the blur and the layer of every modal, and
+  what they do in a kiosk, under reduced transparency and in forced colours. Its
+  rules are in `overlay.css`. The library's overlays import that file for
+  themselves; a page that shows none of them does not have it, so import it.
+- **The class** fades the scrim in when it mounts. To fade it out, set
+  `data-state="closed"` and unmount it when its transition has ended.
+- **`bg-overlay-scrim`** is something else: the brand's full scrim colour, darker
+  and with no blur. Beside a dialog it reads as another app, so it is for a
+  viewer that shuts the page out.
+
 ## Background hiding
 
 While a modal is open, everything outside it is hidden from assistive technology

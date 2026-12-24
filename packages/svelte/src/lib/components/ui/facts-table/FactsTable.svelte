@@ -2,7 +2,7 @@
 	FactsTable — the Aurora key/value facts block (a shared primitive).
 
 	ALL values sit on ONE right-hand ruler
-	(tabular where numeric), label column is a fixed width, baselines align.
+	(tabular where numeric), label column is a fixed width (under 20rem: what the row's label needs, up to it), baselines align.
 	A long free-text value renders as a full-width sub-row (`block`) with the
 	label on top and the text left-aligned below — never squeezed onto the
 	ruler. IBAN is tabular + nowrap and is NEVER middle-ellipsised; in a table
@@ -130,6 +130,9 @@
 	 */
 	const IBAN_SIDE_MAX = 16;
 	const ibanStacks = (row: FactRow) => (row.variant ?? 'text') === 'iban' && String(row.value).length > IBAN_SIDE_MAX;
+
+	/** Rows that stack before 20rem take none of the narrow table's column rule. */
+	const stacksEarly = (row: FactRow) => ibanStacks(row) || row.block === 'auto';
 </script>
 
 {#snippet partsOf(parts: FactPart[])}
@@ -150,6 +153,7 @@
 >
 	{#each rows as row (row.label)}
 		{@const variant = row.variant ?? 'text'}
+		{@const narrow = !stacksEarly(row)}
 		{#if isBlock(row)}
 			<!-- full-width sub-row: label on top, text left below, hairline divider -->
 			<div
@@ -170,9 +174,9 @@
 						: 'border-t border-(--hairline) first:border-t-0',
 					ibanStacks(row) && '@max-[26rem]:gap-1 @max-[26rem]:[--kv-cols:minmax(0,1fr)]',
 					row.block === 'auto' && '@max-[32rem]:gap-1 @max-[32rem]:[--kv-cols:minmax(0,1fr)]',
-					// A narrow table (a 320 phone) gives the label column less, so
-					// a masked IBAN still fits beside its label.
-					'@max-[20rem]:[--facts-lbl:6.5rem]',
+					// A narrow table (a 320 phone): the label takes what it needs up to its
+					// share, and only this row's value competes with it.
+					narrow && '@min-[15rem]:@max-[20rem]:[--kv-cols:fit-content(var(--facts-lbl))_minmax(min-content,1fr)]',
 					// Too narrow for label and value side by side (a phone at a
 					// raised text size; the threshold is in rem, so it moves with
 					// the text): every row stacks, the value under its label. Not
@@ -188,6 +192,7 @@
 				<dt
 					class={cn(
 						'hyphens-auto',
+						narrow && '@min-[15rem]:@max-[20rem]:min-w-24',
 						row.total ? 'text-lead font-semibold text-ink-900' : 'text-body text-ink-500',
 						hasOperator ? 'flex items-baseline' : row.indent && 'ps-3.5',
 						row.indent && 'text-meta'
@@ -199,6 +204,8 @@
 					class={cn(
 						// one ruler: every value is right-aligned, even plain text
 						'min-w-0 text-right text-body font-semibold text-ink-900',
+						// Capped to the row less the label's 6rem and the gap, so a long word breaks in it.
+						narrow && '@min-[15rem]:@max-[20rem]:max-w-[calc(100cqi-7rem)] @min-[15rem]:@max-[20rem]:[overflow-wrap:break-word]',
 						tabular(variant) && 'tabular-nums',
 						// A number, a date or an amount never breaks inside itself.
 						(variant === 'num' || variant === 'amount' || variant === 'date') && 'whitespace-nowrap',

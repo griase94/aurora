@@ -345,6 +345,18 @@ describe("ListHead query — selection and the rail", () => {
     d.destroy();
   });
 
+  it("writes that sum in the app's own currency, not a fixed euro", () => {
+    setAuroraFallback({ ...deFallback, locale: "en-US", currency: "USD" });
+    const d = demo("?beitrag=offen");
+    render(Harness, { props: { controller: d.controller, selection: { ...selection, count: 8, sumCents: 55_200 } } });
+    // The head's own count: the stand-in bar formats for itself.
+    const text = screen.getByTestId("selection-count").textContent;
+    setAuroraFallback(deFallback);
+    expect(text).toContain("$552.00");
+    expect(text).not.toContain("€");
+    d.destroy();
+  });
+
   it("docks the FacetRail when the query asks for the rail", () => {
     const d = demo();
     render(Harness, { props: { controller: d.controller, rail: true } });

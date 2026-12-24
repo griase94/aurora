@@ -36,9 +36,9 @@
 			{ keys: "← → ↑ ↓ in the scroll region", effect: "Scroll the table sideways and, with a height of its own, up and down.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; 2.75rem rows under a coarse pointer", guard: "table.test.ts" },
-			{ size: "compact", classes: "rows 2rem, 2.5rem while a row holds a control", guard: "table.test.ts" },
-			{ size: "touch", classes: "rows 3rem", guard: "table.test.ts" },
+			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; 2.75rem rows under a coarse pointer; 0.5rem more than the control in rows that hold one (3rem at this density)", guard: "table.test.ts" },
+			{ size: "compact", classes: "rows 2rem, 2.5rem while the rows hold a control (a default button stands 1px clear)", guard: "table.test.ts" },
+			{ size: "touch", classes: "rows 3rem, 3.25rem while the rows hold a control", guard: "table.test.ts" },
 			{ size: "kiosk", classes: "rows 4rem, body text 1.25rem", guard: "table.test.ts" },
 		],
 		tokens: [
@@ -50,6 +50,7 @@
 			"--au-table-sticky-bottom",
 			"--au-table-max-height",
 			"--au-table-max-width",
+			"--au-table-control-gap",
 			"--au-table-inset",
 		],
 		related: ["Components/Data display/EntityList", "Components/Data display/FactsTable"],
@@ -82,6 +83,7 @@
 		error?: string | true;
 		stickyHead?: boolean;
 		actions?: boolean;
+		actionSize?: "sm";
 		pin?: boolean;
 		current?: string;
 		disabled?: string;
@@ -126,7 +128,7 @@
 				<Table.Head label="Area" column="area" />
 				<Table.Head label="Status" column="status" />
 				<Table.Head label="Hours" column="minutes" numeric sortable sortFirst="desc" />
-				{#if o.actions}<Table.Head label="Actions" />{/if}
+				{#if o.actions}<Table.Head label="Actions" class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs} />{/if}
 			</Table.Row>
 		</Table.Header>
 		<Table.Body state={o.state}>
@@ -139,7 +141,7 @@
 					<Table.Cell column="minutes">{clock(row.minutes)}</Table.Cell>
 					{#if o.actions}
 						<Table.Cell class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}>
-							<Button variant="secondary">Edit</Button>
+							<Button variant="secondary" size={o.actionSize}>Edit</Button>
 						</Table.Cell>
 					{/if}
 				</Table.Row>
@@ -222,6 +224,34 @@
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
 		{@render staff({ variant: args.variant, density: args.density, stickyHead: args.stickyHead, pending: args.pending, actions: true })}
+	{/snippet}
+</Story>
+
+<!-- The room a row gives its control, as three looks. `small` also takes the
+     dense button: the default size keeps its padding and stays taller than 32 px.
+     Its row height follows the small control: under a coarse pointer the control
+     is 44 px and the row 52. -->
+<Story
+	name="Row controls"
+	exportName="RowControls"
+	argTypes={{ controls: { control: "inline-radio", options: ["clear", "small", "flush"], description: "`clear` (default): 40 px controls in 48 px rows. `small`: 32 px controls in 40 px rows. `flush`: 40 px controls in 40 px rows." }, loading: { control: "boolean", description: "Skeleton rows, at the height the marked head reserves." } } as never}
+	args={{ controls: "clear", loading: false } as never}
+>
+	{#snippet template(args)}
+		{@const knobs = args as unknown as { controls?: string; loading?: boolean }}
+		{@const look = knobs.controls}
+		<div class="w-full max-w-3xl">
+			{@render staff({
+				variant: args.variant,
+				density: args.density,
+				stickyHead: args.stickyHead,
+				pending: args.pending,
+				state: knobs.loading ? "loading" : undefined,
+				actions: true,
+				actionSize: look === "small" ? "sm" : undefined,
+				style: look === "small" ? "--au-control-h-row: var(--au-control-h-sm)" : look === "flush" ? "--au-table-control-gap: 0rem" : undefined,
+			})}
+		</div>
 	{/snippet}
 </Story>
 

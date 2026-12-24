@@ -310,6 +310,13 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
     "au-selected-tint-source",
     "var(--au-selected)",
     "the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it",
+    { dark: "var(--au-primary-tint-source)" },
+  ),
+  slot(
+    "Primary",
+    "au-selected-text",
+    "var(--au-primary-text)",
+    "label of a chosen thing on a quiet ground: the brand's text ink, or the strongest ink in a brand whose colour is nearly grey (>= 4.5:1 on card and on the chosen tint)",
   ),
   slot(
     "Primary",

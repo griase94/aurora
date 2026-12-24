@@ -20,7 +20,11 @@ The files of the change (`git diff --name-only <base>...HEAD`) or of the screen:
 folder and what it imports from the app. A nested route (the detail page under a list) is a
 screen of its own unless the task names it; say in the report what you left out. Read from the
 task or the pull request what a person does on this screen; every later judgement ("is this
-the main action?") depends on it. A file of the change that is no screen (a test, the root
+the main action?") depends on it. With pictures or a browser at hand, look before you read any
+code, the phone first, and write down the three things that catch the eye: once you know the
+code you no longer see the screen as a stranger does. For a screen you built yourself start a
+fresh agent with this skill; when you cannot, review it and say in the report that nobody else
+looked. A file of the change that is no screen (a test, the root
 layout, the HTML template, a record) is read for what it does to screens, such as a setting
 at the root or a global style, and not reviewed as one.
 
@@ -44,9 +48,8 @@ Go through the screen part by part: every control, list, message and overlay.
   decisions where it keeps one (a decisions folder, an ADR, a design log). A look the owner
   picked is no finding; say that it is a pick, and name the record.
 - **Deprecated?** A component or a prop the installed version marks deprecated is a finding,
-  with what replaces it. The card names a deprecated component; for props read the
-  component's entry in `node_modules/@aurora/svelte/kit.json` (the description starts with
-  "Deprecated").
+  with what replaces it. The card says both: a deprecated component in its head, deprecated
+  props in one line under the ones in use.
 - **Workarounds.** Every `aurora-workaround` comment names a gap or an issue; one whose fix
   the installed version already ships is a finding.
 - **From a template?** A file whose first line says `aurora-template: <id>@<version>` is a
@@ -81,8 +84,8 @@ Open the screen in a browser at 320, 390, 768, 1024 and 1440 px and in a very wi
 `aurora-building-screens` (sideways scroll, pinned bars to the end and back, keyboard only,
 every state once). A review adds what a checklist cannot:
 
-- **One main action.** What the eye lands on first is what the person came to do; a second
-  loud element competes with it.
+- **One main action.** What caught the eye first (step 1) is what the person came to do; a
+  second loud element competes with it.
 - **Calm.** No border inside a border, even spacing between like things, nothing cut off or
   floating in an empty field.
 - **The phone is its own layout**, not the desktop squeezed: the main action in reach, nothing
