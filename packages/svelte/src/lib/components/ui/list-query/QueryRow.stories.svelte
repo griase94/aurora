@@ -135,6 +135,10 @@
 <Story name="Many" exportName="Many">
 	{#snippet template()}{#snippet body()}<QueryScreen kind="inbox" />{/snippet}{@render screen(body)}{/snippet}
 </Story>
+<!-- The most a line holds: a view switch, the search, the filters, the sort and the page's actions. -->
+<Story name="With tools" exportName="WithTools">
+	{#snippet template()}{#snippet body()}<QueryScreen kind="members" tools />{/snippet}{@render screen(body)}{/snippet}
+</Story>
 <Story name="Filtered" exportName="Filtered">
 	{#snippet template()}{#snippet body()}<QueryScreen kind="inbox" search="?kategorie=Bewirtung&betragMin=5000" />{/snippet}{@render screen(body)}{/snippet}
 </Story>

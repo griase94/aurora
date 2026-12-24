@@ -6,7 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
-const STORY = "components-data-display-list-query-queryrow--playground";
+const STORY = "components-data-display-list-query-queryrow--with-tools";
 
 async function open(page: Page, width: number) {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -55,11 +55,10 @@ for (const width of [768, 1024, 1280, 1440, 3440]) {
         const r = el.getBoundingClientRect();
         return { left: r.left, right: r.right, middle: r.top + r.height / 2 };
       });
-    if (await tools.isVisible()) {
-      const [a, b] = [await rect(sort), await rect(tools)];
-      expect(Math.round(b.left - a.right)).toBe(8);
-      expect(Math.abs(b.middle - a.middle)).toBeLessThanOrEqual(1);
-    }
+    await expect(tools).toBeVisible();
+    const [a, b] = [await rect(sort), await rect(tools)];
+    expect(Math.round(b.left - a.right)).toBe(8);
+    expect(Math.abs(b.middle - a.middle)).toBeLessThanOrEqual(1);
     // 16px between two groups that share a line.
     const field = await rect(search);
     const area = await rect(row.getByTestId("list-query-triggers"));
@@ -74,6 +73,31 @@ for (const width of [768, 1024, 1280, 1440, 3440]) {
     ).toBeLessThanOrEqual(0);
   });
 }
+
+test("a crowded row keeps one line from 60rem on, two below it", async ({
+  page,
+}) => {
+  await open(page, 1440);
+  const row = page.getByTestId("list-query-row").first();
+  // Lead, search, sort and actions of the widest kind that share the line:
+  // what they leave the filters is 11rem.
+  const height = (px: number) =>
+    row.evaluate(async (el, width) => {
+      let qr: HTMLElement = el;
+      while (!getComputedStyle(qr).containerName.includes("qr"))
+        qr = qr.parentElement!;
+      qr.style.width = `${width}px`;
+      const kids = [...el.children] as HTMLElement[];
+      const tools = kids.at(-1)!;
+      const lead = kids[0]!.getBoundingClientRect().width;
+      tools.style.width = `${960 - lead - 240 - 176 - 3 * 16}px`;
+      await new Promise((done) => setTimeout(done, 200));
+      return el.getBoundingClientRect().height;
+    }, px);
+  expect(await height(960)).toBe(40);
+  expect(await height(976)).toBe(40);
+  expect(await height(950)).toBeGreaterThan(80);
+});
 
 test("a search with tokens is as high as the controls beside it at 1440", async ({
   page,

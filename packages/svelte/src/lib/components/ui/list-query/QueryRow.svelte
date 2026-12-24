@@ -745,7 +745,7 @@
 			- from the one-line width: one line, the search at a width that
 			  depends on the row's width only, never on what the triggers say.
 			Every row goes to one line at 60rem, crowded (a lead or tools beside
-			the query) or not; the triggers' area may shrink to 12rem before it
+			the query) or not; the triggers' area may shrink to 11rem before it
 			wraps, and the fit folds what it cannot hold into `+ Filter`. With
 			the FacetRail docked (≥ 2240) the triggers live in the rail and the
 			field takes 25rem.
@@ -813,9 +813,9 @@
 				<div
 					bind:this={triggerArea}
 					class={cn(
-						// 12rem holds one trigger and `+ Filter`: at 1280 a crowded
+						// 11rem holds `+ Filter` and a short trigger: at 1280 a crowded
 						// row with „Erinnern 2026“ still keeps one line.
-						'flex min-w-0 flex-1 basis-48 items-center gap-2 max-md:hidden',
+						'flex min-w-0 flex-1 basis-44 items-center gap-2 max-md:hidden',
 						rail && 'rail:hidden'
 					)}
 					data-testid="list-query-triggers"
