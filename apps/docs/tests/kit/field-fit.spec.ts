@@ -235,6 +235,49 @@ for (const [story, part, least] of [
   });
 }
 
+test("in an auto grid on the narrowest phone that width never widens the page", async ({
+  page,
+}) => {
+  for (const [story, part] of [
+    [
+      "components-fields-ibanfield--hero",
+      '[data-slot="field-group"]:has(.iban-shell)',
+    ],
+    [
+      "components-fields-field--orientation",
+      '[data-slot="field"][data-orientation="horizontal"]',
+    ],
+  ] as const) {
+    await open(page, story, 320);
+    // 200 % text: a width in rem doubles, the phone does not.
+    for (const text of ["100%", "200%"]) {
+      const over = await page
+        .locator(part)
+        .first()
+        .evaluate((el, size) => {
+          document.documentElement.style.fontSize = size;
+          const card = document.createElement("div");
+          card.style.cssText = "padding: 0 16px; width: 100vw";
+          const grid = document.createElement("div");
+          grid.style.display = "grid";
+          // Once as the grid's own item, once with an element around it.
+          const wrap = document.createElement("div");
+          document.body.append(card);
+          card.append(grid);
+          grid.append(el);
+          const alone = grid.scrollWidth - grid.clientWidth;
+          grid.append(wrap);
+          wrap.append(el);
+          const wrapped = grid.scrollWidth - grid.clientWidth;
+          document.querySelector("#storybook-root")!.prepend(el);
+          card.remove();
+          return Math.max(alone, wrapped);
+        }, text);
+      expect(over, `${story} at ${text}`).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
 test("a long name of a gap wraps on a phone, one that fits stays whole", async ({
   page,
 }) => {

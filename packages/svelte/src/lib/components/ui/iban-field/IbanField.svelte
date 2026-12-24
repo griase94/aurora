@@ -374,12 +374,24 @@
 		return applyWhole(strict, '', v).raw !== applyWhole(ibanPendingMask(), '', v).raw;
 	}
 	let mounted = false;
+	// svelte-ignore state_referenced_locally
+	const stored = value ?? '';
+	/** The text on its way into the field, as it was before any mask read it. */
+	let incoming = '';
 	const base = $derived(!real || keepSeed ? ibanPendingMask() : real);
 	const mask: Mask = $derived({
 		...base,
+		normalize(text) {
+			incoming = text;
+			return base.normalize(text);
+		},
 		accept(r, at, chars, kind) {
-			// The first edit after mount judges by the registry again.
-			if (keepSeed && mounted) keepSeed = false;
+			// The stored value put in whole again (the form was reset, the page took an
+			// edit back) stays as it was at mount; any other edit judges by the registry.
+			if (real && kind === 'replace' && r === '' && stored && incoming === stored && seedChanges(stored)) {
+				keepSeed = true;
+				chars = ibanPendingMask().normalize(stored).raw;
+			} else if (keepSeed && mounted) keepSeed = false;
 			// Any further edit clears the reading; the mask sets it again if this one reads too.
 			const kept = { readValue, readNote, readAt };
 			readValue = null;
@@ -1178,8 +1190,9 @@
 		   16 px (a phone zooms into a smaller focused input). */
 		:global(.smart-shell.iban-shell) {
 			container-type: inline-size;
-			/* What a DE IBAN needs with its status, for a parent as wide as its content. */
-			contain-intrinsic-inline-size: 18rem;
+			/* What a DE IBAN needs with its status, for a parent as wide as its content;
+			   never so much that a narrow page or enlarged text scrolls sideways. */
+			contain-intrinsic-inline-size: min(18rem, 100vw - 6rem);
 		}
 		:global(.smart-shell.iban-shell[data-size='hero'] .smart-slot) {
 			font-size: clamp(1rem, calc((100cqi - 4.25rem) / 15.2), var(--text-title));

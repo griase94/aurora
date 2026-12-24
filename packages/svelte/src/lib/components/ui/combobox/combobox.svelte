@@ -181,12 +181,6 @@
 		}
 	});
 
-	// The list's last row says it to the eye only: focus stays in the search input.
-	const nothing = $derived(shown && filtered.length === 0);
-	$effect(() => {
-		if (nothing) announce(untrack(() => emptyText), { from: untrack(() => inputRef) });
-	});
-
 	function isSelected(v: string): boolean {
 		return value.includes(v);
 	}
@@ -296,6 +290,13 @@
 			moved = false;
 			activeIndex = Math.max(0, options.findIndex((o) => isSelected(o.value)));
 		});
+	});
+
+	// The list's last row says it to the eye only: focus stays in the search input.
+	// After the effect above, so the last search is gone when the list opens again.
+	const nothing = $derived(shown && filtered.length === 0);
+	$effect(() => {
+		if (nothing) announce(untrack(() => emptyText), { from: untrack(() => inputRef) });
 	});
 
 	// Follow the active option with the scroll viewport during keyboard nav —
