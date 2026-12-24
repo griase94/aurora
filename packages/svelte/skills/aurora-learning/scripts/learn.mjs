@@ -69,8 +69,8 @@ import {
   VERSION,
   withPrint,
 } from "./ledger.mjs";
-import { askRules, news, rulesOf } from "./news.mjs";
-import { scan } from "./scan.mjs";
+import { askRule, askRules, news, rulesOf } from "./news.mjs";
+import { scan, tracesOf } from "./scan.mjs";
 
 /** @typedef {import("./ledger.mjs").Call} Call */
 /** @typedef {import("./ledger.mjs").Learning} Learning */
@@ -91,13 +91,17 @@ const USAGE = `Usage: aurora-skills learn <command> [--ledger <folder>]
       [--part <name>]        the part, where the record names a wrong one
                              ${VERDICTS.join(", ")}
   reopen <id> --why <sentence>
-                             a dropped, landed or solved one goes back to new
+                             a dropped, landed or solved one goes back to new,
+                             and its closed places are open again
   promoted                   the kept ones: to draft, and on their way
   land <id> --to <target>… [--in <version>]
                              where it went, and the version that has it
   news <app> [--rules <folder>] [--json]
                              what newer rules find in this app, what it can
-                             delete, and what a person has to look at
+                             delete, and what waits for somebody to look
+  close <id>… --app <app> --why <what you looked at>
+                             the fault is gone in this app; closed in every
+                             app that saw it, the learning is solved
   status [--json]            the learnings by state, and why some were dropped
   stats [--json]             how the loop itself does
   leak <file|->              private names in a text or a diff, every line of it
@@ -339,10 +343,75 @@ function reopen(call) {
   const was = [record.verdict, record.landed, ...record.to].filter(Boolean);
   record.log.push({ at: now, did: `was ${was.join(" ")}: ${record.why}` });
   backToNew(record, `${REOPENED}${why}`, now);
-  for (const s of record.seen) delete s.rules;
+  for (const s of record.seen) {
+    delete s.rules;
+    delete s.closed;
+  }
   Object.assign(record, { to: [], why: "" });
   save(ledger, record);
   console.log(`${record.id} is new again: ${record.part}: ${record.saw}`);
+  return done(afterwards(call));
+}
+
+/** @type {(open: import("./ledger.mjs").OpenApp, record: Learning) => string[]} the places where a fault can be seen to stand in an app */
+function standsAt(open, record) {
+  const own = SHIPPED.filter((r) => rulesOf(record).includes(r.id));
+  const hits = record.seen.flatMap(({ app, at, rules: saw }) =>
+    own.flatMap((rule) => {
+      const isAsked = app === open.app.id && saw?.includes(rule.id);
+      const answer = isAsked ? askRule(open, rule, at) : "";
+      if (typeof answer === "string") return [];
+      const { path } = placeOf(at);
+      return answer.map(({ line }) => `${path}:${line} (${rule.id})`);
+    }),
+  );
+  const traces = tracesOf(open, record);
+  return [
+    ...traces.map(({ path, line, what }) => `${path}:${line} (${what})`),
+    ...new Set(hits),
+  ];
+}
+
+/**
+ * Somebody looked: the fault is gone in this app. Refuses for all ids when
+ * one of them can be seen to stand there still.
+ * @type {(call: Call) => number}
+ */
+function close(call) {
+  const { now, args, options, ledger } = call;
+  if (!args.length || !options.app)
+    throw new Stop("close needs an id and --app <app>", 2);
+  const app = appOf(ledger, options.app);
+  const why = reasonOf(call);
+  const records = [...new Set(args)].map((id) => recordOf(ledger, id));
+  const openIn = (/** @type {Learning} */ r) =>
+    r.seen.filter((s) => s.app === app.id && !s.closed);
+  const refused = records.flatMap((r) => {
+    if (r.state !== "landed")
+      return [`${r.id} is ${r.state}: only a landed one is closed`];
+    if (!r.seen.some((s) => s.app === app.id))
+      return [`${r.id} was not seen in ${app.id}`];
+    if (!openIn(r).length) return [`${r.id} is closed in ${app.id} already`];
+    const places = standsAt(openApp(app), r);
+    return places.length
+      ? [`${r.id} still stands in ${app.id}: ${places.join(", ")}`]
+      : [];
+  });
+  if (refused.length)
+    throw new Stop(`nothing was closed:\n  ${refused.join("\n  ")}`);
+  for (const record of records) {
+    for (const s of openIn(record)) s.closed = why;
+    record.log.push({ at: now, did: `closed in ${app.id}` });
+    const left = new Set(record.seen.flatMap((s) => (s.closed ? [] : s.app)));
+    if (!left.size) {
+      record.state = "solved";
+      record.log.push({ at: now, did: "solved" });
+    }
+    save(ledger, record);
+    console.log(
+      `${record.id}: closed in ${app.id}, ${left.size ? `still open in ${[...left].join(", ")}` : "the last app, so it is solved"}.`,
+    );
+  }
   return done(afterwards(call));
 }
 
@@ -414,6 +483,14 @@ function land(call) {
   console.log(`${record.id}: ${did}. It has: ${record.to.join(", ")}.`);
   if (unseen.length)
     console.log(`Not proven at every place:\n  ${unseen.join("\n  ")}`);
+  if (
+    options.in &&
+    record.verdict !== "fixed-in" &&
+    !record.to.some((t) => t.startsWith("pr:"))
+  )
+    console.log(
+      "`news` will offer nothing for deletion: `--to pr:<n>`, with no rule: or note: beside it, says that a component was repaired.",
+    );
   return done(
     options.in ? cmd(`news ${record.seen[0]?.app}`) : afterwards(call),
   );
@@ -563,6 +640,7 @@ const COMMANDS = {
   reopen: { run: reopen, args: 1, options: { why: TEXT } },
   promoted: { run: promoted, args: 0 },
   land: { run: land, args: 1, options: { to: LIST, in: TEXT } },
+  close: { run: close, args: Infinity, options: { app: TEXT, why: TEXT } },
   news: { run: news, args: 1, options: { rules: TEXT, ...JSON_FLAG } },
   status: { run: status, args: 0, options: JSON_FLAG },
   stats: { run: stats, args: 0, options: JSON_FLAG },

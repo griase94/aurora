@@ -52,9 +52,12 @@ about. The commands write files only: commit the ledger folder after each step t
    that was wrong, also a `fixed-in`.
 5. **Draft each one**, by the next section.
 6. **Record where it went.** `learn land <id> --to rule:<id>` (or `pr:`, `issue:`, `gap:`,
-   `note:`) while it is under way, and the same with `--in <version>` once it is released.
+   `note:`) while it is under way, and the same with `--in <version>` once it is released. Name
+   the `pr:` alone when a component was repaired: only then the apps are told to delete their
+   workaround. A rule or a note repairs nothing.
 7. **Send it back.** `learn news <app>` for every app. The list is the work order for whoever
-   maintains that app, together with its next upgrade.
+   maintains that app, together with its next upgrade. They look and run `learn close`; the
+   command never calls a learning solved by itself, and neither do you without having looked.
 8. **Look at the loop itself.** `learn stats` prints a line for each measure over its limit
    and what follows from it. Write that change as a draft and put it to the maintainer.
 

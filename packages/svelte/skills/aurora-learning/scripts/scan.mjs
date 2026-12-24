@@ -16,6 +16,7 @@ import {
   fileOf,
   fingerprint,
   isCarried,
+  isOlder,
   isSamePrint,
   kebab,
   lineAt,
@@ -37,7 +38,7 @@ import {
 /** @typedef {import("./ledger.mjs").OpenApp} OpenApp */
 /** @typedef {{ key: string, line: number, saw: string, after: string, to: string[] }} Marker `after`: the code behind its comment */
 
-const SKILL_NOTES = ".aurora/skill-notes.md";
+export const SKILL_NOTES = ".aurora/skill-notes.md";
 /** New records of one app in one run, and how many of them are overrides. */
 const MAX_NEW = 15;
 const MAX_REPEATS = 5;
@@ -154,11 +155,15 @@ const overridesOf = once((/** @type {OpenApp} */ { sources }) => {
   return found;
 });
 
-/** @type {(app: OpenApp) => Found[]} the classes of a component that stand together in many files */
-function repeatedClasses(open) {
+/**
+ * The classes of a component that stand together in many files. Those that
+ * were turned down stand apart, so that one more beside them is a new signal.
+ * @type {(open: OpenApp, isDropped: (print: string) => boolean) => Found[]}
+ */
+function repeatedClasses(open, isDropped) {
   const signals = [...overridesOf(open)].flatMap(
     ([name, { part, classes }]) => {
-      /** @type {{ tokens: string[], shared: string[], places: Map<string, number> }[]} */
+      /** @type {{ tokens: string[], shared: string[], places: Map<string, number>, off: boolean }[]} */
       const groups = [];
       const often = [...classes]
         .filter(([, files]) => files.size >= REPEATED_IN)
@@ -166,7 +171,10 @@ function repeatedClasses(open) {
       for (const [token, files] of often) {
         const both = (/** @type {string[]} */ shared) =>
           shared.filter((f) => files.has(f));
-        const group = groups.find((g) => both(g.shared).length >= REPEATED_IN);
+        const off = isDropped(`repeat:${name}:${token}`);
+        const group = groups.find(
+          (g) => g.off === off && both(g.shared).length >= REPEATED_IN,
+        );
         if (group) {
           group.tokens.push(token);
           group.shared = both(group.shared);
@@ -176,6 +184,7 @@ function repeatedClasses(open) {
             tokens: [token],
             shared: [...files.keys()],
             places: files,
+            off,
           });
       }
       return groups.map(({ tokens, places }) => {
@@ -193,17 +202,27 @@ function repeatedClasses(open) {
   return signals.sort((a, b) => b.seen.length - a.seen.length);
 }
 
-/** @type {(open: OpenApp, print: string) => { path: string, line: number }[]} where a marker or an override still stands, in however few files */
-export function tracesOf(open, print) {
-  const [, name = "", tokens = ""] = /^repeat:([^:]+):(.+)$/.exec(print) ?? [];
-  if (!name)
-    return (markersOf(open).get(print) ?? []).map(({ path, marker }) => ({
-      path,
-      line: marker.line,
-    }));
-  const classes = overridesOf(open).get(name)?.classes;
-  const files = tokens.split(" ").flatMap((t) => [...(classes?.get(t) ?? [])]);
-  return [...new Map(files)].map(([path, line]) => ({ path, line }));
+/**
+ * Where a marker or an override of a record still stands in an app, in
+ * however few files: asked with every class the record has named, also one
+ * that no longer stands with the others.
+ * @type {(open: OpenApp, record: Learning) => { path: string, line: number, what: string }[]}
+ */
+export function tracesOf(open, { print, seen }) {
+  const own = seen.flatMap((s) => (s.app === open.app.id && s.print) || []);
+  const places = [...new Set([print, ...own])].flatMap((p) => {
+    const [, name, tokens = ""] = /^repeat:([^:]+):(.+)$/.exec(p) ?? [];
+    if (!name)
+      return (markersOf(open).get(p) ?? []).map(({ path, marker }) => ({
+        ...{ path, line: marker.line, what: "marker" },
+      }));
+    const classes = overridesOf(open).get(name)?.classes;
+    return tokens
+      .split(" ")
+      .flatMap((t) => [...(classes?.get(t) ?? [])])
+      .map(([path, line]) => ({ path, line, what: "override" }));
+  });
+  return [...new Map(places.map((p) => [`${p.path}:${p.line}`, p])).values()];
 }
 
 /** @type {(app: OpenApp) => { notes: Found[], unread: string[] }} the lines of an app's notes on skills */
@@ -296,34 +315,42 @@ function markerSignals(open, parts) {
 
 /**
  * Holds a signal against its record. What the app carried is replaced by what
- * it carries now; a note only has its line corrected. Says whether anything
- * changed.
+ * it carries now, and what comes back to a closed place is a new sighting. A
+ * note only has its line corrected, unless it names a newer version: then the
+ * fault was seen again. Says whether anything changed.
  * @type {(record: Learning, signal: Found, now: string) => boolean}
  */
 function refresh(record, signal, now) {
   const [first] = signal.seen;
   if (!first) return false;
-  const isTrace = isCarried(first);
-  const own = record.seen.filter(
+  const known = record.seen.filter(
     (s) =>
       s.app === first.app &&
       s.from === first.from &&
-      (!isTrace || isSamePrint(s.print ?? "", signal.print)),
+      (!isCarried(s) || isSamePrint(s.print ?? "", signal.print)),
   );
-  if (!own.length) return addSightings(record, signal.seen, now).added;
-  // two notes of one app in a record: which of them moved is not known
-  if (!isTrace && (record.print !== signal.print || own.length > 1))
-    return false;
+  if (!isCarried(first)) {
+    if (known.every((s) => isOlder(s.aurora, first.aurora)))
+      return addSightings(record, signal.seen, now).added;
+    // two notes of one version in a record: which of them moved is not known
+    const [note, other] = known.filter((s) => s.aurora === first.aurora);
+    if (!note || other || record.print !== signal.print || note.at === first.at)
+      return false;
+    note.at = first.at;
+    return true;
+  }
   // solved means it was gone everywhere, so this one is back
-  const isBack = isTrace && record.state === "solved";
+  const isBack = known.length > 0 && record.state === "solved";
   if (isBack) backToNew(record, `${AGAIN} in ${record.landed}`, now);
-  const fresh = signal.seen.map(
-    (s) =>
-      own.find((o) => o.at === s.at && o.print === s.print) ?? {
-        ...s,
-        aurora: own.find((o) => fileOf(o) === fileOf(s))?.aurora ?? s.aurora,
-      },
-  );
+  const own = known.filter((s) => !s.closed);
+  if (!own.length)
+    return addSightings(record, signal.seen, now).added || isBack;
+  const fresh = signal.seen.map((s) => {
+    const same = own.find((o) => o.at === s.at && o.print === s.print);
+    if (same) return same;
+    const { aurora, rules } = own.find((o) => fileOf(o) === fileOf(s)) ?? s;
+    return { ...s, aurora, ...(rules && { rules }) };
+  });
   if (own.length === fresh.length && fresh.every((s) => own.includes(s)))
     return isBack;
   record.seen = [...record.seen.filter((s) => !own.includes(s)), ...fresh];
@@ -339,12 +366,14 @@ export function scan(call) {
   const parts = openLibrary(ledger)
     .files(COMPONENTS)
     .map((f) => f.slice(COMPONENTS.length + 1).split("/")[0] ?? "");
+  const isDropped = (/** @type {string} */ print) =>
+    withPrint(ledger, print)?.state === "dropped";
   // every app is read before anything is written
   const read = apps.map((app) => {
     const open = openApp(app);
     const markers = markerSignals(open, [...new Set(parts)]);
     const { notes, unread } = skillNotes(open);
-    const repeats = repeatedClasses(open);
+    const repeats = repeatedClasses(open, isDropped);
     const found = `${markers.length} marker(s), ${notes.length} skill note(s), ${repeats.length} repeated override(s)`;
     return { app, found, unread, signals: [...markers, ...notes, ...repeats] };
   });

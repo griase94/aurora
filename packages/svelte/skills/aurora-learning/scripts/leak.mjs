@@ -20,10 +20,12 @@ const isBoundary = (left = " ", right = " ") =>
   !/\p{L}/u.test(right) ||
   (/\p{Ll}/u.test(left) && /\p{Lu}/u.test(right));
 
+const GAP = "[^\\p{L}\\p{N}]{0,12}";
 /**
  * Where a term stands as a whole word, without case. `acme-ledger` is also
- * "Acme Ledger", `acme_ledger`, `acmeLedger` and `AcmeLedgerCard`; the marks
- * at the start of a line (`>`, `*`, `#`, `|`, a diff's `+`) do not part it.
+ * "Acme Ledger", `acme_ledger`, `acmeLedger` and `AcmeLedgerCard`: up to
+ * twelve characters that are neither letter nor digit may part its words, so
+ * a line break with its marks too, and no word may.
  * @type {(text: string, term: string) => number[]}
  */
 export function findTerm(text, term) {
@@ -33,7 +35,7 @@ export function findTerm(text, term) {
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
   if (!words.length) return [];
-  return [...text.matchAll(new RegExp(words.join("[-_./*>#|+\\s]*"), "giu"))]
+  return [...text.matchAll(new RegExp(words.join(GAP), "giu"))]
     .filter(
       ({ index, 0: hit }) =>
         isBoundary(text[index - 1], hit[0]) &&

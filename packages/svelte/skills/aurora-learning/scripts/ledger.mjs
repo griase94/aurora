@@ -3,7 +3,7 @@
  * clone and the registered apps) and `learnings/<id>.json` (one record each).
  * Apps and library are read as git objects at a ref, never from a working
  * tree. What cannot be read stops the command: "nothing found" must not mean
- * "not looked", since a marker that is gone counts as solved.
+ * "not looked".
  */
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -18,7 +18,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { oldTokenNames } from "../../aurora-building-screens/scripts/check-screen.mjs";
 
-/** @typedef {{ app: string, at: string, aurora: string, from: string, commit?: string, print?: string, rules?: string[] }} Sighting `commit`: where `add` read the place; `print`: of the marker or the override it is; `rules`: those that find the fault at this place */
+/** @typedef {{ app: string, at: string, aurora: string, from: string, commit?: string, print?: string, rules?: string[], closed?: string }} Sighting `commit`: where `add` read the place; `print`: of the marker or the override it is; `rules`: those that find the fault at this place; `closed`: what somebody looked at who found it gone */
 /** @typedef {{ id: string, part: string, saw: string, right: string, impact: string, seen: Sighting[], kind: string, state: string, verdict: string, to: string[], landed: string, why: string, print: string, log: { at: string, did: string }[] }} Learning */
 /** @typedef {{ print: string, part: string, saw: string, right: string, impact?: string, kind?: string, to?: string[], seen: Sighting[] }} Found what a report or a scan says */
 /** @typedef {{ id: string, path: string, ref: string, src: string, names: string[] }} App */
@@ -254,6 +254,7 @@ const FIELDS = {
     commit: maybe(matches(/^[0-9a-f]{4,64}$/)),
     print: maybe(isFilled),
     rules: maybe((v) => Array.isArray(v) && v.every(matches(KEBAB))),
+    closed: maybe(isSentence),
   }),
   kind: oneOf(["", ...KINDS]),
   state: oneOf(STATES),
@@ -423,24 +424,26 @@ export function backToNew(record, did, now) {
  * unless the app still runs a version from before the fix: there the fault is
  * expected, and counting it would accuse a fix that works. A workaround it
  * still carries accuses nothing either. What was solved is then landed again.
+ * A closed sighting is not the same as an open one at its place.
  * @type {(record: Learning, seen: Sighting[], now: string) => { added: boolean, reopened: boolean }}
  */
 export function addSightings(record, seen, now) {
   const keyOf = (/** @type {Sighting} */ s) =>
-    [s.app, s.at, s.aurora, s.from, s.print].join("\n");
+    [s.app, s.at, s.aurora, s.from, s.print, s.closed].join("\n");
   const known = new Set(record.seen.map(keyOf));
   const fresh = seen.filter((s) => !known.has(keyOf(s)));
   if (!fresh.length) return { added: false, reopened: false };
   record.seen.push(...fresh);
   const apps = [...new Set(fresh.map((s) => s.app))].join(", ");
   record.log.push({ at: now, did: `seen in ${apps}` });
+  const open = fresh.filter((s) => !s.closed);
   const reopened =
     record.landed !== "" &&
-    fresh.some(
+    open.some(
       (s) => !isCarried(s) && (!s.aurora || !isOlder(s.aurora, record.landed)),
     );
   if (reopened) backToNew(record, `${AGAIN} in ${record.landed}`, now);
-  else if (record.state === "solved") record.state = "landed";
+  else if (record.state === "solved" && open.length) record.state = "landed";
   return { added: true, reopened };
 }
 

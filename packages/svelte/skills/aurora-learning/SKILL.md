@@ -78,14 +78,22 @@ It prints its lists and keeps them in the ledger's `news/` folder:
 2. **You can delete this**: workarounds whose cause is gone in the named version. Move to that
    version first (`aurora-upgrading`), delete the workaround and its comment, and look at the
    screen again.
-3. **Look yourself**: places of a learning that no rule sees. Open them, fix what still holds, and
-   say which in your hand-back; only a person or you can tell that they are done.
+3. **Look, then close**: every other place of a learning whose answer is out, with what the command
+   can tell about it. Open it, fix what still holds, or delete the answered line in your notes.
 
 Work through them in one pull request of the app, or in the one that upgrades it. The command
 reads the branch the ledger names for the app, not your checkout: a place you fixed leaves the
-list once the fix is on that branch and fetched. Until then hold your fix against the checks
-below. A learning counts as solved when a rule that saw its places finds them clean in every app:
-nobody has to report back. Places no rule saw stay on the list.
+first two lists once the fix is on that branch and fetched. Until then hold your fix against the
+checks below.
+
+Nothing counts as solved by itself. Once the fix is on that branch and you have seen every place of
+a learning in this app clean, say so:
+
+```sh
+pnpm exec aurora-skills learn close <id> --app <id> --why "<what you looked at>"
+```
+
+It refuses while it can still see the fault. It cannot see everything, so your look counts.
 
 ## If this skill misled you
 
@@ -100,4 +108,4 @@ pnpm exec aurora-skills check-screen <file>     # after fixing: the rule finds n
 ```
 
 Done is: every fault you met is in the ledger or named in your hand-back with the reason why
-not, and for each line of the news you can say fixed, ignored with a reason, or left and why.
+not, and for each line of the news you can say fixed, closed, ignored with a reason, or left and why.
