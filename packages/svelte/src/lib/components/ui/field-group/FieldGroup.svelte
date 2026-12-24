@@ -401,7 +401,7 @@
 <div
 	bind:this={groupEl}
 	data-slot="field-group"
-	data-required-message={requiredMessage}
+	data-required-message={requiredMessage || undefined}
 	data-line={lineOwned() || after ? undefined : errorShown || nativeProblem || hint ? 'text' : 'empty'}
 	data-hint={hint ? '' : undefined}
 	class={[

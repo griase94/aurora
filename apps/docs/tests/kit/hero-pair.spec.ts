@@ -382,6 +382,10 @@ test("a symbol before a large amount stays between the sign and the figure", asy
             (parseFloat(drawn.width) + parseFloat(drawn.paddingRight)) -
             (sign?.getBoundingClientRect().right ?? inset),
           flow: getComputedStyle(flow).visibility === "visible",
+          // The slot stays in the frame, or a scroller around the form moves sideways.
+          inside:
+            shell.querySelector(".smart-slot")!.getBoundingClientRect().right <=
+            shell.getBoundingClientRect().right,
         };
       }),
     );
@@ -392,6 +396,7 @@ test("a symbol before a large amount stays between the sign and the figure", asy
       drawn: true,
       clipped: false,
       flow: false,
+      inside: true,
     });
     expect(field.room).toBeGreaterThanOrEqual(-1);
   }
@@ -411,7 +416,8 @@ test("a symbol before a large amount stays between the sign and the figure", asy
       else el.removeAttribute("data-sign-place");
       return drawn;
     });
-  expect(beside).toMatch(/^"−"\s*"£"$/);
+  // One string or two: browsers write the computed list either way.
+  expect(beside.replace(/["\s]/g, "")).toBe("−£");
 
   // Longer than the field: the text scrolls, and the symbol waits before it.
   const input = page.locator(".smart-input").first();

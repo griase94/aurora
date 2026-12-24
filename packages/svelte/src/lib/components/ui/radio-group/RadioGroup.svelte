@@ -87,6 +87,7 @@
 	import { onFormReset } from "../_shared/form-reset.js";
 	import { useWords } from "../_shared/words.js";
 	import { guardProblem } from "../_shared/guard-problem.svelte.js";
+	import { ownRequiredWords } from "../_shared/required-words.js";
 	import { joinField } from "../field/join.js";
 	import { formHasSummary } from "../field-messages/jump.js";
 	import { radioGroupMessagesEn } from "./messages.js";
@@ -182,7 +183,7 @@
 	const shape = $derived(items.map((it) => `${getKey(it)}:${!!getDisabled(it)}`).join("\n"));
 	$effect(() => {
 		void [items.length, shape, off];
-		const message = asked && value == null ? (field?.requiredMessage ?? t.required) : "";
+		const message = asked && value == null ? (ownRequiredWords(ref) ?? t.required) : "";
 		const all = inputs();
 		for (const r of all) r.setCustomValidity("");
 		all.find((r) => !r.disabled)?.setCustomValidity(message);

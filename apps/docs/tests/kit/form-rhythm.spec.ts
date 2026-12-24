@@ -320,6 +320,33 @@ test("in a dialog a section's heading stands close to its fields, with a line be
   expect((await measure()).line).toBeCloseTo(0, 0);
 });
 
+test("a Field.Root beside a FieldGroup stands on its line, label and frame", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl("patterns-form--long-form"), { waitUntil: "load" });
+  await page.locator(GROUP).first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const [mail, phone] = await page.evaluate(() =>
+    ["E-Mail", "Telefon"].map((name) => {
+      const label = [...document.querySelectorAll("label")].find((l) =>
+        l.textContent!.trim().startsWith(name),
+      )!;
+      const frame = document
+        .getElementById(label.htmlFor)!
+        .closest('[data-slot="smart-shell"], [data-slot="input"]')!;
+      return {
+        group: !!label.closest('[data-slot="field-group"]'),
+        label: label.firstElementChild!.getBoundingClientRect().top,
+        frame: frame.getBoundingClientRect().top,
+      };
+    }),
+  );
+  expect([mail!.group, phone!.group]).toEqual([true, false]);
+  expect(Math.abs(mail!.label - phone!.label)).toBeLessThan(0.1);
+  expect(Math.abs(mail!.frame - phone!.frame)).toBeLessThan(0.1);
+});
+
 test("on the narrowest phone a smart field stands at the pitch of a plain one", async ({
   page,
 }) => {

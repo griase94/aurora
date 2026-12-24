@@ -12,6 +12,8 @@
 - The label of a `CheckboxRow`, a `Checkbox`, a `Switch` or a radio option no longer leaves one word alone on its last line.
 - The chosen day of a calendar keeps its fill while the mouse is on it. Its figure turned white on nearly white there, so
   it was gone right after the click that chose it.
+- `Field.Root` beside a `FieldGroup` in one row: their labels and frames stand on one line. The label row of a
+  `Field.Root` was 1 px less tall, so its frame stood 1 px higher; a form of `Field.Root`s grows by 1 px a field.
 - Check: an empty entry form, a group of cards without descriptions.
 
 ```json aurora-entry
@@ -49,6 +51,17 @@
         "why": "The day that was just chosen could not be read."
       },
       "design": ["fields"]
+    },
+    {
+      "components": ["field"],
+      "look": "changed",
+      "was": "The label row of a Field.Root was 1 px less tall than a FieldGroup's, so side by side their frames stood 1 px apart.",
+      "now": "Both rows are 20 px tall, and the frames stand on one line.",
+      "keep": {
+        "none": "defect",
+        "why": "Two fields of one row did not line up."
+      },
+      "design": ["fields", "forms"]
     },
     {
       "components": ["checkbox", "radio-group", "switch"],

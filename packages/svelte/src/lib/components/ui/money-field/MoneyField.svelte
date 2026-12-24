@@ -1705,6 +1705,16 @@
 				--money-room: 1.1rem;
 			}
 		}
+		/* No € behind the figure: the room is the trail's inset, or the slot ends
+		   past the frame and a scroller around the form moves sideways. */
+		.money-field[data-size='hero'][data-currency='lead'] {
+			--money-room: 0.625rem;
+		}
+		@media (min-width: 40rem) {
+			.money-field[data-size='hero'][data-currency='lead'] {
+				--money-room: 1rem;
+			}
+		}
 		.money-field[data-size='hero'] :global(.smart-input),
 		.money-field[data-size='hero'] :global(.smart-overlay) {
 			padding-right: var(--money-room);

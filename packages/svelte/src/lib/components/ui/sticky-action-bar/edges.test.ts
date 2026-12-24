@@ -3,7 +3,7 @@
  * is mocked: happy-dom has no software keyboard and no pinch-zoom.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { aboveKeyboard, coveredBottom, restOffset, scrollEdge, stickyFooter } from "./edges";
+import { aboveKeyboard, coveredBottom, restPlaceOf, scrollEdge, stickyFooter } from "./edges";
 
 type Listener = () => void;
 
@@ -230,7 +230,7 @@ describe("footer clearance (WCAG 2.4.11)", () => {
   });
 });
 
-describe("restOffset (the strip between a sticky footer and the tab bar)", () => {
+describe("restPlaceOf (the strip between a sticky footer and the tab bar)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     document.body.innerHTML = "";
@@ -265,25 +265,67 @@ describe("restOffset (the strip between a sticky footer and the tab bar)", () =>
 
   it("comes down over the shell padding the tab bar does not cover", () => {
     const { main, footer } = shell("80px", 787);
-    expect(restOffset(footer, main)).toEqual({ offset: -23, bar: true });
+    expect(restPlaceOf(footer, main)).toEqual({ offset: -23, bar: true, lift: 0 });
   });
 
   it("is 0 without padding, or for a footer outside its scroller", () => {
     const { main, footer } = shell("0px", 787);
-    expect(restOffset(footer, main)).toEqual({ offset: 0, bar: false });
+    expect(restPlaceOf(footer, main)).toEqual({ offset: 0, bar: false, lift: 0 });
     const outside = document.createElement("div");
     document.body.append(outside);
-    expect(restOffset(outside, main)).toEqual({ offset: 0, bar: false });
+    expect(restPlaceOf(outside, main)).toEqual({ offset: 0, bar: false, lift: 0 });
   });
 
   it("with no fixed bar below, drops the footer onto the scroller's edge", () => {
     const { main, footer } = shell("24px", null);
-    expect(restOffset(footer, main)).toEqual({ offset: -24, bar: false });
+    expect(restPlaceOf(footer, main)).toEqual({ offset: -24, bar: false, lift: 0 });
   });
 
-  it("a bar covering all of the padding leaves nothing to come down over", () => {
-    const { main, footer } = shell("24px", 800);
-    expect(restOffset(footer, main)).toEqual({ offset: 0, bar: true });
+  it("a bar taller than the padding lifts the footer onto it", () => {
+    // 57 px of bar and 34 of home indicator, and a shell that pads by the 57.
+    const { main, footer } = shell("57px", 753);
+    expect(restPlaceOf(footer, main)).toEqual({ offset: 34, bar: true, lift: 0 });
+    const bare = shell("0px", 787);
+    expect(restPlaceOf(bare.footer, bare.main)).toEqual({ offset: 57, bar: true, lift: 0 });
+  });
+
+  it("the window's own bar is not the bar of a box that scrolls past it", () => {
+    const { main, footer } = shell("24px", 787);
+    // The box ends 8 px above the window's edge, behind the page's bar.
+    main.getBoundingClientRect = () =>
+      ({ top: -8, height: 844, bottom: 836, left: 0, right: 390, width: 390, x: 0, y: -8 }) as DOMRect;
+    expect(restPlaceOf(footer, main)).toEqual({ offset: -24, bar: false, lift: 0 });
+  });
+
+  it("keeps clear of an action that stands out of the bar", () => {
+    const { main, footer } = shell("80px", 787);
+    const bar = document.querySelector("nav")!;
+    const action = document.createElement("button");
+    action.getBoundingClientRect = () => ({ top: 767, height: 56, bottom: 823 }) as DOMRect;
+    bar.append(action);
+    const hits = document.elementsFromPoint;
+    document.elementsFromPoint = (x, y) => (y === 785 ? (x === 195 ? [action, main] : [main]) : hits(x, y));
+    expect(restPlaceOf(footer, main)).toEqual({ offset: -23, bar: true, lift: 20 });
+  });
+
+  it("in a page that scrolls as a whole AppShell's own tokens decide, and in its main they do in part", () => {
+    const names = ["--sticky-bottom", "--sticky-safe", "--sticky-lift"];
+    const read = (el: HTMLElement) => names.map((n) => el.style.getPropertyValue(n));
+    const loose = document.createElement("div");
+    document.body.append(loose);
+    const page = stickyFooter(loose);
+    expect(read(loose)).toEqual(["", "", ""]);
+    page.destroy();
+    const { main, footer } = shell("0px", null);
+    main.setAttribute("data-slot", "app-shell-main");
+    const inMain = stickyFooter(footer);
+    expect(read(footer)).toEqual([
+      "0px",
+      "calc(env(safe-area-inset-bottom, 0px) - var(--tabbar-h, 0px))",
+      "var(--fab-overhang, 0px)",
+    ]);
+    inMain.destroy();
+    expect(read(footer)).toEqual(["", "", ""]);
   });
 
   it("on a bar the home indicator is the bar's to clear; without one it is the footer's", () => {
@@ -298,7 +340,7 @@ describe("restOffset (the strip between a sticky footer and the tab bar)", () =>
     const alone = shell("24px", null);
     const flat = stickyFooter(alone.footer);
     expect(alone.footer.style.getPropertyValue("--sticky-bottom")).toBe("-24px");
-    expect(alone.footer.style.getPropertyValue("--sticky-safe")).toBe("");
+    expect(alone.footer.style.getPropertyValue("--sticky-safe")).toBe("env(safe-area-inset-bottom, 0px)");
     flat.destroy();
   });
 

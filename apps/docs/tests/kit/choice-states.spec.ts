@@ -366,13 +366,17 @@ for (const theme of ["Light", "Dark"] as const)
         return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
       };
       const contrast = (item: Element) => {
-        const ground = getComputedStyle(item).backgroundColor;
+        // A card that is not offered may have no ground of its own: what lies
+        // under it counts, from the page up.
+        const ground: string[] = [];
+        for (let at: Element | null = item; at; at = at.parentElement)
+          ground.unshift(getComputedStyle(at).backgroundColor);
         const mark = getComputedStyle(
           item.querySelector('[data-slot="radio-group-indicator"]')!,
         );
         const lit = [
-          seen(ground),
-          seen(ground, mark.backgroundColor, mark.borderTopColor),
+          seen(...ground),
+          seen(...ground, mark.backgroundColor, mark.borderTopColor),
         ].sort((a, b) => b - a);
         return (lit[0]! + 0.05) / (lit[1]! + 0.05);
       };
