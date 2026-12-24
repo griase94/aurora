@@ -18,7 +18,7 @@
         "none": "defect",
         "why": "The button did nothing there."
       },
-      "design": ["layout"]
+      "design": ["navigation"]
     }
   ]
 }
