@@ -1359,7 +1359,7 @@ export function scrub(source, demo, facts) {
     ),
     result(
       "paths",
-      "File paths and $lib imports (a file of Aurora's own is written with its package: @aurora/svelte/upgrade/reach.mjs)",
+      "File paths and $lib imports (a file of Aurora's own is written with its package, in backticks: `@aurora/svelte/upgrade/reach.mjs`)",
       find(local, PATHS),
     ),
     result("mail", "E-mail addresses", find(all, MAIL)),
