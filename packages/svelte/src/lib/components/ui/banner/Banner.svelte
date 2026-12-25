@@ -275,6 +275,10 @@
 			column-gap: 1rem;
 			margin-block-start: 0.25rem;
 		}
+		/* A snippet that shows its act only sometimes. */
+		.banner .banner-actions:empty {
+			display: none;
+		}
 		/* A finger gets the full height; the band's own room below is part of it. */
 		@media (pointer: coarse) {
 			.banner-actions {

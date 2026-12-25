@@ -1,0 +1,212 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Banner.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A Banner is part of the frame: flush, over the full width, without corners, ring or shadow. A
+Callout speaks inside the content; a Banner speaks for everything under it.
+
+| You want to …                        | Use                                      |
+| ------------------------------------ | ---------------------------------------- |
+| say that the app is offline          | `<Banner tone="warn">You are offline. …` |
+| mark a test system or a mode         | `tone="neutral"` with a `title`          |
+| say that all work stops              | `tone="critical" look="solid"`           |
+| offer the one way forward            | `actions`, a link or a Button            |
+| let the person close it              | `onDismiss`                              |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- One at a time. An `{#if} … {:else if}` with the most serious state first decides which.
+- One sentence, and what follows from it for the person.
+- In an `AppShell` it goes into the `banner` slot. Without a shell it is the first thing on the page.
+- It says what is true now. When that ends, take it away.
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For one thing that is true for the whole page or app: offline, a locked period, a read-only view, a test system.
+
+**No**
+
+- For the result of an action.
+- For an advert that is on every page.
+
+**Instead**
+
+- About one card, form or section → `Callout`.
+- The result of one action → `Toaster` with `toast`.
+- The connection is gone and nothing waits for it → `ConnectionStatus`.
+- A question before an action → `ConfirmDialog`.
+
+**Ask first**
+
+- Is it true for everything under it? If not, it belongs on the surface it is about.
+- Can the person do something about it? Then give it one act, named after the result.
+- Will it end by itself? Then leave out the close button and remove it when it is over.
+
+**Also called**
+
+- banner, system bar, announcement bar, environment bar, site notice
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Tone
+
+<Canvas of={Stories.Tones} sourceState="none" withToolbar={false} />
+
+`neutral` is for a stage or a mode. It is ink on a quiet ground without a glyph, so a test
+system does not look like a warning.
+
+### Look
+
+<Canvas of={Stories.Looks} sourceState="none" withToolbar={false} />
+
+`tint` is the default. `edged` adds a line on the inner side, for a page whose own ground is
+close to the tint. `solid` fills the band: keep it for the one state that stops all work.
+
+### Align
+
+<Canvas of={Stories.Align} sourceState="none" withToolbar={false} />
+
+With `auto` one line stands in the middle of the band from 40rem on. Below that, and as soon
+as it needs a second line, it begins at the start edge. In a band wider than 90 characters the
+lines keep that measure, begin on one edge and stay in the middle. `start` suits a page whose
+content is all on the start edge; `center` also centres two lines.
+
+### Action
+
+<Canvas of={Stories.WithAction} sourceState="none" withToolbar={false} />
+
+The act follows the words. On a phone it has a line of its own on their edge. A Button is drawn
+as a text act here, whatever its variant; `variant="link"` says so in the code. It never lights up.
+
+### Glyph
+
+<Canvas of={Stories.CustomGlyph} sourceState="none" withToolbar={false} />
+
+Each tone brings its own. `icon` names the subject instead, `showIcon={false}` draws none.
+
+## 05 States
+
+### Arrive and leave
+
+<Canvas of={Stories.Dismiss} sourceState="none" withToolbar={false} />
+
+The ground is there at once and the words fade in; nothing slides. Under reduced motion nothing
+fades either.
+
+`onDismiss` draws the close button, and so does `onOpenChange`. The banner then closes itself.
+Remember the choice in `onDismiss`, or bind `open`:
+
+```svelte
+<Banner bind:open={showNotice} onDismiss={rememberDismissal}>
+  Maintenance on Sunday, 6 to 8 a.m.
+</Banner>
+```
+
+### In the app frame
+
+<Canvas of={Stories.InAppFrame} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.InAppFramePhone} sourceState="none" withToolbar={false} />
+
+The shell's `banner` slot keeps it in place above the top bar.
+
+### Outside a shell
+
+<Canvas of={Stories.OutsideShell} sourceState="none" withToolbar={false} />
+
+It has no position of its own. `class="sticky top-0"` keeps it in view.
+
+It clears a notch by itself: in a shell only in the `banner` slot, without one wherever it
+stands. If something of your own is above it, set `--au-banner-safe-top: 0px`.
+
+### Dark
+
+<Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+It follows its own width, not the window's. Minimum width: 16rem. It is not printed.
+
+## 07 Accessibility
+
+**Sets**: a `section` that is a landmark, so it can be found and passed over. It is named by its
+kind and its title: "Notice", "Warning: You are offline.", "Important". A name of your own goes into `aria-label`.
+
+**Says**, through the shared live region, its kind and its words once when it appears after the
+page has loaded. A banner that came with the page is not announced. `critical` interrupts, every
+other tone waits for a pause. `live={false}` keeps it quiet, for example where a page the person
+has just opened brings it along; `live` also announces it on load. A banner that changes its
+words is not said again: give the new state a banner of its own with `{:else if}` or `{#key}`.
+
+**Keeps the place**: closing it puts the focus back where it was before it came in, else on
+`[data-focus-fallback]`, else on `main`.
+
+**Expects** words that are true without the colour and without the glyph, which is hidden from a reader.
+
+<KitKeymap />
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Say what is true, then what follows: "You are offline. Changes are kept and sent when the connection returns."
+- The `title` is a short sentence with its full stop, not a label.
+- An act names its result: "Go to April", not "More".
+
+<Canvas of={Stories.German} sourceState="none" withToolbar={false} />
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+`--au-banner-pad-block` is the room above and under the words; without it one line is as high as a
+row of controls. `--au-banner-safe-top` replaces the room for a notch.
+
+<KitTokens />
+
+<KitMaintainer />
