@@ -572,7 +572,10 @@ for (const width of [320, 390]) {
           line: line.top + line.height / 2,
           dots: rect(row.querySelector('[data-slot="row-actions-trigger"]'))!
             .mid,
-          meta: rect(row.querySelector('[data-slot="entity-row-meta"]')),
+          // The last fact: a compact row's meta has no box of its own.
+          meta: rect(
+            row.querySelector('[data-slot="entity-row-meta"] > :last-child'),
+          ),
           pill: rect(row.querySelector('[data-slot="status-pill"]')),
         };
       }),
@@ -692,7 +695,11 @@ for (const { width, text } of [
         expect(left + 0.14 * text).toBeCloseTo(row.title.left, 0);
         wrapped++;
       }
-      expect(row.height).toBeLessThanOrEqual(compact[i]!.height + 1);
+      // Both layouts fill lines with whole facts, so with the status in front
+      // the last fact may need a line more.
+      expect(row.height).toBeLessThanOrEqual(
+        compact[i]!.height + (text === 100 ? 1 : 0.21 * text),
+      );
     });
     expect(wrapped).toBeGreaterThan(0);
     // `compact`: the status ends at the amounts' edge, on the last line of the
