@@ -39,7 +39,9 @@ understood (see Two engines, after 04 Variants).
   and the pair stacks wherever a whole date would not fit beside the Betrag.
   `heroAnatomy="field"` is the other answer: the field grammar at the
   Betrag's 56px, value in the field's weight and the trigger at the trailing
-  edge.
+  edge. The mask of an empty one has the figure's size in the plain weight; `--au-date-mask-weight`
+  sets another (`600` is as bold as an empty Betrag), `--au-date-mask-scale` a smaller one (`0.75`),
+  until the first digit is typed.
 
 Label, hint and a caller's error belong to the `FieldGroup` around it. The
 field's own refusal (an impossible date) renders under the field and replaces
@@ -115,6 +117,10 @@ Three sizes of one control. `field` is the 44px form canon; `row` steps down to
 40px from md for a toolbar; `hero` is the date beside a Betrag, shown here the
 way it ships (the figure in a HeroPair), and next to it the field grammar at
 56px, the other `heroAnatomy`.
+
+`width="sm"` (10rem) fits a date in a wide column. The calendar button stays in the frame; the row
+of quick picks and the messages keep the column. The hero follows `width` too, except the figure
+of the `mask` engine, which fills its column.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 

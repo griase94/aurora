@@ -14,6 +14,8 @@
 	import { NumberField } from "../number-field/index.js";
 	import { PostcodeCity } from "../postcode-city/index.js";
 	import { refusal } from "../smart-field/index.js";
+	import { CARD_SURFACE } from "../card-class.js";
+	import type { FieldWidth } from "../_shared/control-size.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -47,6 +49,21 @@
 
 	const READ_ONLY_LOOKS = ["boxed", "plain"] as const;
 
+	/** `data-aurora-fields`: a step up, a step down; `level` sets the roles by hand to the card's own colour (how it was). */
+	const GROUNDS = {
+		raised: {},
+		recessed: {},
+		level: { "--au-field-ground": "var(--au-surface-raised)", "--au-field-readonly-ground": "var(--au-surface-raised)", "--au-field-hero-well": "var(--au-surface-hero)", "--au-field-disabled-ground": "light-dark(var(--au-surface-sunken), var(--au-surface))" },
+	} as const;
+	type Ground = keyof typeof GROUNDS;
+	const cssOf = (values: Record<string, string>) =>
+		Object.entries(values).map(([name, value]) => `${name}: ${value}`).join("; ");
+	const SURFACES = [
+		{ name: "Page", class: "bg-background" },
+		{ name: "Card", class: CARD_SURFACE },
+		{ name: "Dialog", class: "bg-popover shadow-elev-3" },
+	] as const;
+
 	const digits = (ch: string) => (/\d/.test(ch) ? null : "A member number has digits only.");
 
 	const { Story } = defineMeta({
@@ -79,6 +96,52 @@
 	</Field.Root>
 {/snippet}
 
+<!-- One field of each kind; without `width` the knob on an ancestor decides. -->
+{#snippet kinds(id: string, width?: FieldWidth)}
+	<FieldGroup label="Name" for="{id}-name">
+		{#snippet children({ describedBy, invalid })}
+			<Input id="{id}-name" value="Ada Example" {width} aria-describedby={describedBy} aria-invalid={invalid} />
+		{/snippet}
+	</FieldGroup>
+	{#each ["smart", "mask"] as const as engine (engine)}
+		<FieldGroup label={engine === "smart" ? "Date" : "Date, mask engine"} for="{id}-date-{engine}">
+			{#snippet children({ describedBy, invalid })}
+				<DateField
+					id="{id}-date-{engine}"
+					name="date-{engine}"
+					label="Date"
+					{engine}
+					value="2026-10-14"
+					today="2026-10-14"
+					{width}
+					aria-describedby={describedBy}
+					aria-invalid={invalid}
+				/>
+			{/snippet}
+		</FieldGroup>
+	{/each}
+	<FieldGroup label="Amount" for="{id}-amount">
+		{#snippet children({ describedBy, invalid })}
+			<MoneyField id="{id}-amount" name="amount" cents={2460} currency="EUR" {width} {describedBy} {invalid} />
+		{/snippet}
+	</FieldGroup>
+	<FieldGroup
+		label="Email"
+		for="{id}-email"
+		error="Another account uses this address. Choose a different one, or sign in with it."
+	>
+		{#snippet children({ describedBy, invalid })}
+			<EmailField id="{id}-email" name="email" value="ada@example.org" {width} {describedBy} {invalid} />
+		{/snippet}
+	</FieldGroup>
+	<FieldGroup label="IBAN" for="{id}-iban">
+		{#snippet children({ describedBy, invalid })}
+			<IbanField id="{id}-iban" value="DE89370400440532013000" {width} {describedBy} {invalid} />
+		{/snippet}
+	</FieldGroup>
+	<PostcodeCity idPrefix="{id}-place" postcode="80331" city="München" {width} />
+{/snippet}
+
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
 		<div class="w-full max-w-xl">
@@ -109,7 +172,7 @@
 <Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
-			{#snippet specimen()}<div class="w-72">{@render amount(`${ctx.id}-a`)}</div>{/snippet}
+			{#snippet specimen()}<div class="w-72 max-w-full">{@render amount(`${ctx.id}-a`)}</div>{/snippet}
 		</Anatomy>
 	{/snippet}
 </Story>
@@ -155,12 +218,72 @@
 				<Field.Control>
 					{#snippet children({ props })}
 						<div role="radiogroup" class="flex gap-2" {...props}>
-							<button type="button" role="radio" aria-checked="true" class="size-8 rounded-full bg-primary" aria-label="Pink"></button>
-							<button type="button" role="radio" aria-checked="false" tabindex={-1} class="size-8 rounded-full bg-ink-500" aria-label="Grey"></button>
+							<button type="button" role="radio" aria-checked="true" class="size-8 rounded-full bg-primary pointer-coarse:size-11" aria-label="Pink"></button>
+							<button type="button" role="radio" aria-checked="false" tabindex={-1} class="size-8 rounded-full bg-ink-500 pointer-coarse:size-11" aria-label="Grey"></button>
 						</div>
 					{/snippet}
 				</Field.Control>
 			</Field.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<!--
+	The same fields on the three surfaces of a page. `fields` is the value of `data-aurora-fields`:
+	"raised" is the default. "level" is no value of it: the story sets the roles by hand to show the
+	card's own colour on every surface.
+-->
+<Story
+	name="Grounds"
+	exportName="Grounds"
+	argTypes={{
+		fields: {
+			control: "inline-radio",
+			options: Object.keys(GROUNDS),
+			description: "The value of data-aurora-fields. In Light all of them are white.",
+		},
+	} as never}
+	args={{ fields: "raised" } as never}
+	parameters={{ controls: { include: ["fields"] } }}
+>
+	{#snippet template(args, ctx)}
+		{@const name = (args as unknown as { fields?: Ground }).fields ?? "raised"}
+		<div
+			class="grid items-start gap-5 lg:grid-cols-3"
+			data-testid="field-grounds"
+			data-aurora-fields={name === "level" ? undefined : name}
+			style={cssOf(GROUNDS[name])}
+		>
+			{#each SURFACES as surface (surface.name)}
+				{@const id = `${ctx.id}-${surface.name.toLowerCase()}`}
+				<section class={["flex flex-col gap-4 rounded-surface p-5", surface.class]} data-surface={surface.name}>
+					<h3 class="text-title-s font-semibold text-ink-900">{surface.name}</h3>
+					<Field.Root for="{id}-name">
+						<Field.Label>Name</Field.Label>
+						<Input value="Noor Tanaka" />
+					</Field.Root>
+					<Field.Root for="{id}-kind">
+						<Field.Label>Kind</Field.Label>
+						<Select value="">
+							<option value="" disabled>Choose a kind</option>
+							<option value="fees">Fees</option>
+						</Select>
+					</Field.Root>
+					<FieldGroup label="Amount" for="{id}-amount">
+						{#snippet children({ describedBy, invalid })}
+							<MoneyField id="{id}-amount" cents={125000} currency="EUR" size="hero" {describedBy} {invalid} />
+						{/snippet}
+					</FieldGroup>
+					<Field.Root for="{id}-number" readonly>
+						<Field.Label>Number, read-only</Field.Label>
+						<Input value="2026-014" />
+					</Field.Root>
+					<Field.Root for="{id}-off" disabled>
+						<Field.Label>Reference, disabled</Field.Label>
+						<Input value="March 2026" />
+					</Field.Root>
+				</section>
+			{/each}
 		</div>
 	{/snippet}
 </Story>
@@ -200,6 +323,10 @@
 			<Field.Root for="{ctx.id}-combobox" readonly>
 				<Field.Label>Combobox</Field.Label>
 				<Combobox options={[{ value: "fees", label: "Fees" }, { value: "rent", label: "Rent" }]} value={["fees"]} />
+			</Field.Root>
+			<Field.Root for="{ctx.id}-select" readonly>
+				<Field.Label>Select</Field.Label>
+				<Select value="fees"><option value="fees">Fees</option><option value="rent">Rent</option></Select>
 			</Field.Root>
 			<Field.Root for="{ctx.id}-number" readonly>
 				<Field.Label>NumberField</Field.Label>
@@ -297,6 +424,31 @@
 					<Input />
 				</Field.Root>
 			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Smart field widths" exportName="SmartFieldWidths" tags={["!dev"]} globals={{ locale: "en" }}>
+	{#snippet template(_args, ctx)}
+		<div class="flex max-w-full flex-col gap-10">
+			<figure class="m-0 flex w-[34rem] max-w-full flex-col gap-4" data-widths="prop">
+				<figcaption class="text-meta text-ink-500">width="md" on each field</figcaption>
+				{@render kinds(`${ctx.id}-prop`, "md")}
+			</figure>
+			<figure class="m-0 flex w-[34rem] max-w-full flex-col gap-4" data-widths="knob" style="--au-field-width: 20rem">
+				<figcaption class="text-meta text-ink-500">--au-field-width: 20rem on the group</figcaption>
+				{@render kinds(`${ctx.id}-knob`)}
+			</figure>
+			<figure class="m-0 flex w-[34rem] max-w-full flex-col gap-4" data-widths="least">
+				<figcaption class="text-meta text-ink-500">width="xs": an IBAN keeps its groups whole</figcaption>
+				{#each ["default", "hero"] as const as size (size)}
+					<FieldGroup label={size === "hero" ? "IBAN, hero" : "IBAN"} for="{ctx.id}-least-{size}">
+						{#snippet children({ describedBy, invalid })}
+							<IbanField id="{ctx.id}-least-{size}" name="iban-{size}" value="DE89370400440532013000" {size} width="xs" {describedBy} {invalid} />
+						{/snippet}
+					</FieldGroup>
+				{/each}
+			</figure>
 		</div>
 	{/snippet}
 </Story>

@@ -96,15 +96,15 @@ export const entityRowMessagesDe: EntityRowMessages = {
 };
 
 const KIND_DE = {
-  ausgabe: "Ausgabe",
-  einnahme: "Einnahme",
-  spende: "Spende",
+  out: "Ausgabe",
+  in: "Einnahme",
+  gift: "Spende",
 } as const;
 
 export const signCaptionMessagesDe: SignCaptionMessages = {
-  caption: ({ type, sign }) => [
+  caption: ({ direction, sign }) => [
     "Wird als ",
-    KIND_DE[type],
+    KIND_DE[direction],
     ` mit ${sign === "minus" ? "Minus" : "Plus"} gebucht.`,
   ],
 };

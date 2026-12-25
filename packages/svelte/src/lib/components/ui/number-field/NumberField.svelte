@@ -81,7 +81,7 @@
 		invalid?: boolean;
 		/** Control height on the size map; default `md`. */
 		size?: ControlSize;
-		/** Caps the width by content type instead of the number's own width. */
+		/** Caps the width by content type. Default: the column's width in a `Field` or `FieldGroup`, else the number's own. On a phone a number in one of them fills its column either way. */
 		width?: FieldWidth;
 		/** Content before the number: an icon or a short label. Not focusable. */
 		leading?: Snippet;
@@ -128,7 +128,7 @@
 
 	const BUTTON = [
 		"relative inline-flex shrink-0 cursor-default touch-manipulation select-none items-center justify-center text-ink-500",
-		"transition-colors duration-(--dur-fast) hover:not-aria-disabled:bg-secondary hover:not-aria-disabled:text-ink-900 active:not-aria-disabled:bg-[color-mix(in_oklch,currentColor_var(--au-state-press-mix,14%),transparent)]",
+		"transition-colors duration-(--dur-fast) hover:not-aria-disabled:bg-(--_field-plate) hover:not-aria-disabled:text-ink-900 active:not-aria-disabled:bg-[color-mix(in_oklch,currentColor_var(--au-state-press-mix,14%),transparent)]",
 		"group-data-readonly/input:hidden aria-disabled:text-ink-300 forced-colors:aria-disabled:text-[GrayText]",
 	].join(" ");
 	/** `--_h` is the control's height at this size, so a row or density scope moves the buttons with the field. */
@@ -136,7 +136,7 @@
 		trailing:
 			"h-[calc(var(--_h)-0.5rem)] w-7 rounded-md after:absolute after:inset-x-0 after:-inset-y-1 pointer-coarse:w-11 [&_svg]:size-4",
 		split:
-			"size-[calc(var(--_h)-0.5rem)] rounded-md bg-secondary text-ink-700 after:absolute after:-inset-1 [&_svg]:size-4",
+			"size-[calc(var(--_h)-0.5rem)] rounded-md bg-(--_field-plate) text-ink-700 after:absolute after:-inset-1 [&_svg]:size-4",
 		stacked: "h-[calc((var(--_h)-0.5rem)/2)] w-6 rounded-sm [&_svg]:size-3.5",
 	};
 </script>
@@ -168,6 +168,7 @@ plain number (`1234.5`). Joins the nearest Field.
 	import { cn } from "../../../utils.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { controlHeightVar, resolveControlSize } from "../_shared/control-size.js";
+	import { onFormReset } from "../_shared/form-reset.js";
 	import { messageKey } from "../_shared/message-key.js";
 	import type { FieldContext } from "../field/context.svelte.js";
 	import { Input } from "../input/index.js";
@@ -289,6 +290,21 @@ plain number (`1234.5`). Joins the nearest Field.
 	const mark = () => ref?.setCustomValidity(problemText || (dropped ? t.numbersOnly : ""));
 	$effect(() => mark());
 
+	/** A reason stands for the value: the Field or FieldGroup that shows it, and the input it is about. */
+	let told: { host: Element; of: HTMLElement } | null = null;
+	/** The value or its rules moved on without an edit: the reason is no longer true. */
+	function moved() {
+		if (!told) return;
+		const { host, of } = told;
+		told = null;
+		host.dispatchEvent(new CustomEvent("fieldrefuse-over", { detail: of }));
+		host.dispatchEvent(new CustomEvent("fieldproblem", { cancelable: true, detail: { message: null, of } }));
+	}
+	$effect.pre(() => {
+		void [min, max, step, commitBehavior];
+		untrack(moved);
+	});
+
 	/** The person changed something. */
 	let dirty = $state(false);
 	/** The value as this field last wrote or saw it; another one came from outside. */
@@ -298,6 +314,7 @@ plain number (`1234.5`). Joins the nearest Field.
 		untrack(() => {
 			if (now === known) return;
 			known = now;
+			moved();
 			dropped = false;
 			dirty = draft !== null;
 		});
@@ -363,9 +380,15 @@ plain number (`1234.5`). Joins the nearest Field.
 		own = false;
 	}
 
-	/** The reason in the line of the Field or FieldGroup, and spoken. */
+	/**
+	 * The reason in the line of the Field or FieldGroup, and spoken. It is about the text that was left, so
+	 * it `stays` until the next edit: whoever looks at the next field already still finds it.
+	 */
 	function explain(event: "fieldrefuse" | "fieldproblem", text: string, speak = true) {
-		ref?.dispatchEvent(new CustomEvent(event, { bubbles: true, detail: { reason: text, message: text } }));
+		const host = ref?.closest('[data-slot="field"], [data-slot="field-group"]');
+		told = ref && host ? { host, of: ref } : null;
+		// Cancelable: the innermost field that shows it takes the event, as from the submit guard.
+		ref?.dispatchEvent(new CustomEvent(event, { bubbles: true, cancelable: true, detail: { reason: text, message: text, stays: true } }));
 		if (speak) announce(text, { from: ref });
 	}
 
@@ -420,6 +443,7 @@ plain number (`1234.5`). Joins the nearest Field.
 
 	function put(next: number) {
 		dirty = true;
+		told = null;
 		write(next);
 		if (!ref) return;
 		ref.value = shown;
@@ -567,6 +591,7 @@ plain number (`1234.5`). Joins the nearest Field.
 	const stopHold = () => () => clearTimeout(holding);
 	onDestroy(() => {
 		changed = stepped = false;
+		moved();
 		endPress?.();
 		clearTimeout(forget);
 	});
@@ -615,19 +640,21 @@ plain number (`1234.5`). Joins the nearest Field.
 			// What a commit would make of the text, for a submit that leaves no field.
 			return { name: el.name, payload: report.canonical };
 		});
-		// After the browser and Svelte's own binding have put the first text back.
-		const onReset = (e: Event) =>
-			setTimeout(() => {
-				if (e.defaultPrevented) return;
-				value = initial;
+		// A caller that wrote `value` in its own reset listener keeps it.
+		const offReset = onFormReset(
+			form,
+			() => value,
+			(before) => {
+				if (value === before) value = initial;
 				known = value ?? null;
 				draft = null;
+				moved();
 				changed = stepped = dropped = dirty = false;
-			});
-		form.addEventListener("reset", onReset);
+			},
+		);
 		return () => {
 			detach();
-			form.removeEventListener("reset", onReset);
+			offReset();
 		};
 	});
 
@@ -782,6 +809,7 @@ plain number (`1234.5`). Joins the nearest Field.
 			if (own) return;
 			draft = String(next ?? "");
 			dirty = true;
+			told = null; // the edit itself has cleared it
 			seen(); // typed over: the text before is history
 		}
 	}
@@ -803,7 +831,8 @@ plain number (`1234.5`). Joins the nearest Field.
 		looks && ROOM[looks[0]],
 		looks && (looks[0] !== looks[1] || looks[1] === "trailing") && ROOM_COARSE[looks[1]],
 		signed && "pointer-coarse:[--_sign:2.25rem]",
-		!width && "w-(--_own) max-w-full",
+		// foundations.css asks for the first two by name before it fills a column.
+		!width && "w-(--_own) max-w-full min-w-(--_number-fill,0px)",
 		place,
 		className,
 	)}

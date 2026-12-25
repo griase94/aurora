@@ -572,7 +572,10 @@ for (const width of [320, 390]) {
           line: line.top + line.height / 2,
           dots: rect(row.querySelector('[data-slot="row-actions-trigger"]'))!
             .mid,
-          meta: rect(row.querySelector('[data-slot="entity-row-meta"]')),
+          // The last fact: a compact row's meta has no box of its own.
+          meta: rect(
+            row.querySelector('[data-slot="entity-row-meta"] > :last-child'),
+          ),
           pill: rect(row.querySelector('[data-slot="status-pill"]')),
         };
       }),
@@ -692,14 +695,23 @@ for (const { width, text } of [
         expect(left + 0.14 * text).toBeCloseTo(row.title.left, 0);
         wrapped++;
       }
-      expect(row.height).toBeLessThanOrEqual(compact[i]!.height + 1);
+      // Both layouts fill lines with whole facts, so with the status in front
+      // the last fact may need a line more.
+      expect(row.height).toBeLessThanOrEqual(compact[i]!.height + 0.21 * text);
     });
     expect(wrapped).toBeGreaterThan(0);
-    // Three facts and a short status share a line more often than before.
-    if (width === 390 && text === 100)
-      expect(first.some((r, i) => r.height < compact[i]!.height - 10)).toBe(
-        true,
-      );
+    // `compact`: the status ends at the amounts' edge, on the last line of the
+    // facts where it fits there, clear of the last fact.
+    let shared = 0;
+    for (const row of compact) {
+      expect(row.status.right).toBeCloseTo(row.amount.right, 0);
+      const last = row.facts.at(-1)!;
+      if (row.status.top >= last.bottom - 1) continue;
+      expect(row.status.left - last.right).toBeGreaterThanOrEqual(11);
+      expect(row.facts[0]!.left + 0.14 * text).toBeCloseTo(row.title.left, 0);
+      if (last.top >= row.facts[0]!.bottom - 1) shared++;
+    }
+    if (width === 390 && text === 100) expect(shared).toBeGreaterThan(2);
   });
 }
 
@@ -822,4 +834,156 @@ test("components-data-display-entityrow--phone-status-first: rows without facts,
   );
   expect(right).toBeCloseTo(10, 0);
   expect(left).toBeLessThan(-100);
+});
+
+// A settled status in a ledger wears no pill: the space of one would leave its
+// mark or its word short of the edge every other row ends on.
+for (const { width, dir } of [
+  { width: 390, dir: "ltr" },
+  { width: 430, dir: "ltr" },
+  { width: 320, dir: "ltr" },
+  { width: 390, dir: "rtl" },
+])
+  test(`components-data-display-entityrow--phone-settled-status: a status without a pill stands on the edge at ${width} ${dir}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      storyUrl("components-data-display-entityrow--phone-settled-status"),
+      { waitUntil: "load" },
+    );
+    await page.getByTestId("settled-compact").waitFor();
+    await page.evaluate((d) => {
+      document.documentElement.dir = d;
+      return document.fonts.ready;
+    }, dir);
+    for (const layout of ["compact", "regular", "status-first"]) {
+      const rows = await page.getByTestId(`settled-${layout}`).evaluate(
+        (list, rtl) =>
+          [...list.querySelectorAll('[data-slot="entity-row-grid"]')].map(
+            (row) => {
+              const slot = (name: string) =>
+                row.querySelector(`[data-slot="${name}"]`)!;
+              // From the reading edge: a mirrored page measures the same.
+              const box = (el: Element) => {
+                const r = el.getBoundingClientRect();
+                return {
+                  start: rtl ? -r.right : r.left,
+                  end: rtl ? -r.left : r.right,
+                  top: r.top,
+                  bottom: r.bottom,
+                };
+              };
+              const pill = slot("status-pill");
+              return {
+                settled: pill.getAttribute("data-tone") === "neutral",
+                pill: box(pill),
+                first: box(pill.firstElementChild!),
+                label: box(slot("status-pill-label")),
+                title: box(slot("entity-row-title")),
+                amount: box(slot("entity-row-trail").lastElementChild!),
+                fact: box(slot("entity-row-meta").firstElementChild!),
+              };
+            },
+          ),
+        dir === "rtl",
+      );
+      expect(rows.filter((r) => r.settled).length).toBe(3);
+      // Under 20rem every layout is `regular`.
+      const leads = layout === "status-first" && width >= 390;
+      for (const r of rows.filter((r) => r.settled)) {
+        if (leads) expect(r.first.start).toBeCloseTo(r.title.start, 0);
+        else if (layout === "compact" && width >= 390)
+          expect(r.label.end).toBeCloseTo(r.amount.end, 0);
+        // Beside the amount: only the row's own gap between the two.
+        else if (r.pill.top < r.amount.bottom && r.pill.bottom > r.amount.top)
+          expect(r.amount.start - r.label.end).toBeCloseTo(12, 0);
+      }
+      if (leads) {
+        // The fact after the status starts at one place in every row.
+        const starts = rows.map((r) => r.fact.start);
+        expect(Math.max(...starts) - Math.min(...starts)).toBeLessThan(1);
+      }
+    }
+  });
+
+test("compact: a hidden last fact, a pill beside a name, and two pills keep their gaps", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-status-first"),
+    { waitUntil: "load" },
+  );
+  const list = page.getByTestId("status-compact");
+  await list.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const read = await list.evaluate((el) => {
+    const rows = [...el.querySelectorAll('[data-slot="entity-row-grid"]')];
+    const part = (i: number, slot: string) =>
+      rows[i]!.querySelector(`[data-slot="entity-row-${slot}"]`)!;
+    const text = (node: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].at(-1)!;
+    };
+    // The last fact is hidden on a phone, and the one before it fills the line.
+    const facts = part(0, "meta").children;
+    facts[3]!.setAttribute("style", "display: none");
+    const gaps: number[] = [];
+    for (let n = 1; n <= 24; n++) {
+      facts[2]!.textContent = "m".repeat(n);
+      const pill = part(0, "trail").firstElementChild!.getBoundingClientRect();
+      const fact = text(facts[2]!);
+      if (pill.top < fact.bottom && pill.bottom > fact.top)
+        gaps.push(pill.left - fact.right);
+    }
+    // As EntityRow writes a row without `meta`, with a status alone.
+    part(1, "meta").remove();
+    part(1, "trail").removeAttribute("data-after-facts");
+    part(1, "trail").lastElementChild!.remove();
+    const name = part(1, "title").firstElementChild!;
+    const beside: number[] = [];
+    for (let n = 1; n <= 24; n++) {
+      name.textContent = "Hall hire ".repeat(3) + "m".repeat(n);
+      const pill = part(1, "trail").firstElementChild!.getBoundingClientRect();
+      const line = text(name);
+      if (pill.top < line.bottom && pill.bottom > line.top)
+        beside.push(pill.left - name.getBoundingClientRect().right);
+    }
+    // Two pills: side by side, or one above the other, always at the edge.
+    const trail = part(3, "trail");
+    trail.prepend(trail.firstElementChild!.cloneNode(true));
+    const pills: { apart: number; stacked: number; edge: number }[] = [];
+    for (let n = 1; n <= 24; n++) {
+      part(3, "meta").children[3]!.textContent = "m".repeat(n);
+      const [a, b, amount] = [...trail.children].map((c) =>
+        c.getBoundingClientRect(),
+      );
+      pills.push({
+        apart: b!.left - a!.right,
+        stacked: a!.bottom <= b!.top ? Math.abs(a!.right - b!.right) : -1,
+        edge: Math.abs(b!.right - amount!.right),
+      });
+    }
+    // The facts stand as far under the name as in a row with one pill.
+    const under = [3, 4].map((i) => {
+      const facts = part(i, "meta").firstElementChild!;
+      return (
+        facts.getBoundingClientRect().top -
+        part(i, "title").getBoundingClientRect().bottom
+      );
+    });
+    return { gaps, beside, pills, under };
+  });
+  expect(read.gaps.length).toBeGreaterThan(3);
+  expect(Math.min(...read.gaps)).toBeGreaterThanOrEqual(11);
+  expect(read.beside.length).toBeGreaterThan(3);
+  expect(Math.abs(read.under[0]! - read.under[1]!)).toBeLessThan(3);
+  expect(Math.min(...read.beside)).toBeGreaterThanOrEqual(11);
+  for (const p of read.pills) {
+    if (p.stacked < 0) expect(p.apart).toBeCloseTo(12, 0);
+    else expect(p.stacked).toBeLessThan(1);
+    expect(p.edge).toBeLessThan(1);
+  }
 });

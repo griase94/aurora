@@ -67,6 +67,11 @@ export interface FieldMessages {
    * in the pack, because "optional" is also the German word.
    */
   optional?: string;
+  /**
+   * Fieldset: said after the legend of a `required` group, whose controls
+   * cannot say it one by one ("Choose at least one day").
+   */
+  required?: string;
   /** ErrorSummary: the heading over the list of gaps after a refused submit. */
   summaryTitle: (count: number) => string;
   /**
@@ -90,6 +95,7 @@ export const fieldMessagesEn: FieldMessages = {
   listParts: intlListParts("en", { type: "unit", style: "short" }),
   sectionComplete: "(complete)",
   optional: "optional",
+  required: "required",
   summaryTitle: (count) =>
     count === 1 ? "One thing still needs you" : `${count} things still need you`,
   summaryEcho: (count) =>

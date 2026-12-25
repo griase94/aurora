@@ -1,0 +1,7 @@
+/** Props for an <AmountField > in a form. */
+export const sample = "<AmountField id='a' type='ausgabe' />";
+export const lines = [
+  `<AmountField
+    id="b"
+  />`,
+];

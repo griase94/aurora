@@ -914,7 +914,7 @@
 							onchange={barSelection!.onToggleAllOpen}
 							disabled={barSelection!.allOpenDisabled}
 							data-testid="selection-all-open"
-							labelClass="min-h-11 min-w-0 max-w-full px-1 text-sm leading-tight font-medium text-balance text-ink-700"
+							class="min-h-11 min-w-0 max-w-full px-1 text-sm leading-tight font-medium text-balance text-ink-700"
 						>
 							{barSelection!.allOpenLabel}
 						</Checkbox>

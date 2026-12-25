@@ -321,7 +321,12 @@
 		if (speaking || !el) return;
 		const node = el;
 		const read = () => {
-			restH = node.getBoundingClientRect().height;
+			const cells = [...node.querySelectorAll<HTMLElement>(':scope > .smart-line-cell')];
+			// A voice that is still fading out is no part of the rest: a chip row
+			// that had just gone kept its height under the next sentence.
+			restH = cells.some((c) => c.inert)
+				? Math.max(reservedHeight(node), ...cells.filter((c) => !c.inert).map((c) => c.getBoundingClientRect().height))
+				: node.getBoundingClientRect().height;
 		};
 		read();
 		if (typeof ResizeObserver === 'undefined') return;

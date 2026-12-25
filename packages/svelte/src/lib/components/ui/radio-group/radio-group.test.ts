@@ -58,7 +58,7 @@ describe("RadioGroup", () => {
   it("says the required message until a pick, then clears it", async () => {
     render(Harness);
     flushSync();
-    expect(radio("Monthly").validationMessage).toBe("Choose one option");
+    expect(radio("Monthly").validationMessage).toBe("Choose one option.");
     await fireEvent.click(radio("Yearly"));
     expect(radio("Monthly").validationMessage).toBe("");
   });
@@ -129,11 +129,11 @@ describe("RadioGroup", () => {
     const { rerender } = render(RadioGroup, { props: { label: "L", required: true, items: [a, b, c] } });
     flushSync();
     expect(custom("A")).toBe(false);
-    expect(radio("B").validationMessage).toBe("Choose one option");
+    expect(radio("B").validationMessage).toBe("Choose one option.");
     expect(custom("C")).toBe(false);
     await rerender({ items: [c, b, a] });
     flushSync();
-    expect(radio("C").validationMessage).toBe("Choose one option");
+    expect(radio("C").validationMessage).toBe("Choose one option.");
     expect(custom("B")).toBe(false);
   });
 
@@ -165,6 +165,15 @@ describe("RadioGroup", () => {
     expect(live.textContent).toContain("Pick one");
   });
 
+  it("an alert icon stands before the error, hidden from the name", () => {
+    const items = [{ value: "a", label: "A" }];
+    const { container } = render(RadioGroup, { props: { label: "L", items, error: "Pick one" } });
+    const line = container.querySelector('[data-slot="radio-group-error"]')!;
+    expect(line.firstElementChild!.tagName).toBe("svg");
+    expect(line.firstElementChild!.getAttribute("aria-hidden")).toBe("true");
+    expect(line.textContent!.trim()).toBe("Pick one");
+  });
+
   it("the error is described on the group only, not again on each radio", () => {
     const items = [{ value: "a", label: "A", description: "First" }];
     render(RadioGroup, { props: { label: "L", items, error: "Pick one" } });
@@ -186,6 +195,6 @@ describe("RadioGroup", () => {
     component.disableFirst();
     flushSync();
     expect(radio("A").validity.customError).toBe(false);
-    expect(radio("B").validationMessage).toBe("Choose one option");
+    expect(radio("B").validationMessage).toBe("Choose one option.");
   });
 });

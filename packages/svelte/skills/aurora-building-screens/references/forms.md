@@ -19,7 +19,8 @@
      `Input` inside it; either wrapper shows under the field why a number was refused or
      changed. Any other control goes in a `FieldGroup`, or, if it is a
      native control of your own, joins through `Field.Control`. A section with a legend is a `Fieldset`
-     (`@aurora/svelte/fieldset`, `headingLevel` set). A bare `Label` is only for a control
+     (`@aurora/svelte/fieldset`, `headingLevel` set; inside a Dialog or Sheet it is already 3,
+     and the heading a caps label below the title). A bare `Label` is only for a control
      with nothing else to wire: no hint, no error, not required.
 2. **Specialised fields for specialised values.** Never a plain input with a hand-written
    parser for one of these:
@@ -78,13 +79,15 @@
    `tone="critical"`, `role="alert"`) above the submit, cleared on the next submit. A toast
    is not where an input error goes.
 6. **The submit stays enabled.** `FormFooter`'s `missing` names the empty required fields
-   instead of disabling the button; `submitting` shows the busy state. A press while
-   something is missing moves focus to the first control marked `data-missing="true"`
-   instead of submitting, so mark each field that is still a gap.
+   instead of disabling the button; `submitting` shows the busy state. Each gap is
+   `{ label, target }`, the target the id of its control: a press while something is
+   missing moves focus there instead of submitting.
 7. **Secondary actions** go into `FormFooter`'s `secondary` snippet, before the submit. On a
    phone the footer stacks with the submit on top (the default `layout="stack"`), and every
    control in it is as wide as the buttons. A `sticky` footer lays the two side by side
    instead (its default `layout="inline"`).
+   A submit that stands alone fills the footer up to a form's width by itself: give it no
+   width class.
 8. **Dates have a plausible window, and the common day is one tap.** `DateField`'s
    `plausible` is `"recent"` by default (about a year around today); a birth date takes
    `"past"`, a due date `"future"`, a fixed range `{ from, to }`. A date that is nearly always
@@ -121,19 +124,20 @@
   let cents = $state<number | null>(null);
   let hours = $state<number | null>(null);
   const missing = $derived(
-    [!title && "Title", !date && "Date", cents === null && "Amount"].filter(
-      (x): x is string => !!x,
-    ),
+    [
+      { open: !title, label: "Title", target: "entry-title" },
+      { open: !date, label: "Date", target: "entry-date" },
+      { open: cents === null, label: "Amount", target: "entry-amount" },
+    ].filter((gap) => gap.open),
   );
 </script>
 
 <!-- form-rows gives the fields one pitch; it replaces a gap-* of your own. -->
 <form method="POST" class="form-rows flex flex-col">
-  <!-- Input joins the Field: no id, name or aria-* on the control itself.
-       data-missing is where a press on the gated submit lands. -->
-  <Field.Root name="title" required error={form?.errors?.title}>
+  <!-- Input joins the Field: no id, name or aria-* on the control itself. -->
+  <Field.Root for="entry-title" name="title" required error={form?.errors?.title}>
     <Field.Label>Title</Field.Label>
-    <Input bind:value={title} data-missing={title ? undefined : "true"} />
+    <Input bind:value={title} />
   </Field.Root>
 
   <!-- The specialised fields go in a FieldGroup: it labels them and hands them the wiring. -->

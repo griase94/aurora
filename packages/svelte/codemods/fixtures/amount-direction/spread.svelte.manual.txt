@@ -1,0 +1,2 @@
+line 5: <AmountField> spreads props after its type: a type in them wins over it, but would lose to a direction; rename both to direction (ausgabe → out, einnahme → in, spende → gift)
+line 6: <SignCaption> spreads props after its type: a type in them wins over it, but would lose to a direction; rename both to direction (ausgabe → out, einnahme → in, spende → gift)

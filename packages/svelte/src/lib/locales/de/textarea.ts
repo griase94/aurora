@@ -11,7 +11,7 @@ export const textareaMessagesDe: TextareaMessages = {
     }),
   over: ({ over }) =>
     plural("de", over, {
-      one: "1 Zeichen zu viel",
-      other: (n) => `${n} Zeichen zu viel`,
+      one: "1 Zeichen zu viel.",
+      other: (n) => `${n} Zeichen zu viel.`,
     }),
 };

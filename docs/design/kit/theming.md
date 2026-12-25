@@ -105,6 +105,11 @@ the element that declares it. To move a token for a subtree, set the
 }
 ```
 
+A role made from another one resolves on the brand scope, so it does not follow
+such a move: a field in that part keeps its white ground in Light
+(`--au-field-ground`, made from `--au-surface-raised`). Set the role there too
+where it should follow; in Dark it is a layer and follows any surface.
+
 ## 2 · Modes
 
 A colour is written once: `--au-surface-hero: light-dark(#faf7fb,
@@ -508,12 +513,32 @@ the figure starts where the label starts; a browser without
 does not touch the axis.
 
 **Not on the axis.** A checkbox, a radio and a switch keep their dashed edge.
-CopyField is no read-only field. A native `<select>` has no read-only state and
-stays as it is.
+CopyField is no read-only field. A bare native `<select>` has no read-only state
+and stays as it is; the `Select` component has one and follows the axis.
 
 A brand that still pins `--au-field-edge-readonly` (see `edges`) keeps that edge
 colour on its own element in `plain` too; it does not show, because the edge has
 no width there.
+
+### `fields`: which way a field leaves its surface in Dark
+
+| `data-aurora-fields` | What it is for |
+| --- | --- |
+| `raised` | the default: page, card, field and button are steps that each get lighter |
+| `recessed` | a field is a well in its surface and the buttons lie over it; on the bare page the step is small and the edge carries the field |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | raised | recessed | What it is |
+| --- | --- | --- | --- |
+| `--au-fields-white` | 100% | 0% | the layer over the surface: white, or black |
+| `--au-fields-layer` | 5% | 44% | how much of that layer lies there |
+| `--au-fields-clip` | `border-box` | `padding-box` | where the ground ends; the edge stays off a black layer, which would dim it |
+
+The ground is a layer and not a colour, so a field needs not know what it stands on.
+In Light every field is white; `recessed` changes only what lies under its edge. On a dialog, the lightest
+surface, the quiet words of a field would fall below 4.5:1 over the white layer, so
+`--au-field-placeholder` is a little lighter than the third ink in Dark, and everything
+quiet that is read inside a field takes it.
 
 ## 5 · The rule
 
