@@ -212,6 +212,23 @@ look when it opens moves everything below.
 }
 ```
 
+## A setting nobody has chosen yet
+
+It is in the app so that work can go on, and the person's answer is still to come. After a few
+weeks nobody can tell it from a decision, so it says so itself, in a comment beside it, and is
+not written down as a decision anywhere:
+
+```html
+<!-- aurora-open: quieter field outlines everywhere?; other value: regular -->
+<html data-aurora-brand="aurora" data-aurora-edges="quiet"></html>
+```
+
+- One line, beginning `aurora-open: <question>; other value: <value>` in any file, so that
+  `grep -rn "aurora-open:" src` lists what is open. No names of people: visitors can read the
+  comments in `src/app.html`.
+- Your hand-back asks the question. Once it is answered, set the chosen value and replace the
+  comment with the reason.
+
 ## A part in another mode
 
 A light sheet of paper on a dark page is a scope of its own: the element carries its brand
