@@ -24,6 +24,16 @@ afterEach(() => {
 
 const bare = (html: string) => html.replace(/<!--.*?-->/g, "");
 
+/** The server has no page: with this test's own, the part would think somebody had just pressed something. */
+function serverHtml(props: Record<string, unknown>): string {
+  vi.stubGlobal("document", undefined);
+  try {
+    return server.render(props);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}
+
 it.each([
   ["a sentence", {}],
   [
@@ -36,7 +46,7 @@ it.each([
   vi.spyOn(document, "readyState", "get").mockReturnValue("complete");
   const target = document.createElement("div");
   document.body.append(target);
-  target.innerHTML = server.render(props);
+  target.innerHTML = serverHtml(props);
   const drawn = bare(target.innerHTML);
   const root = target.querySelector('[data-slot="banner"]');
 
