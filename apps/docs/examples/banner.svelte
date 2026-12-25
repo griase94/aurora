@@ -2,14 +2,15 @@
   import { Banner } from "@aurora/svelte/banner";
   import { Button } from "@aurora/svelte/button";
 
-  let offline = $state(true);
+  let online = $state(true);
   let locked = $state(true);
 </script>
 
-<svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
+<!-- Reads the browser at once, also for a page that is opened offline. -->
+<svelte:window bind:online />
 
 <!-- One at a time, the most serious first. In an AppShell this is its `banner` slot. -->
-{#if offline}
+{#if !online}
   <Banner tone="warn">You are offline. Changes are kept and sent when the connection returns.</Banner>
 {:else if locked}
   <Banner title="March is closed.">
