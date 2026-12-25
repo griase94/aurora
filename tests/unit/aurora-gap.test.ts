@@ -2033,6 +2033,29 @@ describe("gap file", () => {
     expect(await run(root, ["keep", SLUG])).toBe(2);
   });
 
+  it("joins an issue somebody else filed from a draft, and answers there", async () => {
+    const root = app();
+    await draft(root);
+    expect(await run(root, ["filed", SLUG, URL_7])).toBe(2);
+    expect(read(root).status).toBe("draft");
+    const quiet = terminal("");
+    expect(await run(root, ["join", SLUG, URL_7], quiet.io)).toBe(0);
+    expect(said()).toContain(`Joined: ${URL_7}`);
+    expect(read(root)).toMatchObject({
+      status: "filed",
+      issue: { number: 7, url: URL_7, joined: true },
+    });
+    expect(quiet.calls).toEqual([]);
+    // nothing files the same gap a second time
+    expect(await run(root, ["present", SLUG])).toBe(2);
+    expect(await run(root, ["join", SLUG, URL_7])).toBe(2);
+    write(root, "answer.md", "It also happens at 320 px.");
+    const t = terminal("7");
+    const args = ["file", SLUG, "--reply", "answer.md"];
+    expect(await run(root, args, t.io)).toBe(0);
+    expect(t.calls[0]?.args.slice(0, 3)).toEqual(["issue", "comment", URL_7]);
+  });
+
   it("records an issue by its number", async () => {
     const root = await presented();
     expect(await run(root, ["filed", SLUG, "7"])).toBe(0);

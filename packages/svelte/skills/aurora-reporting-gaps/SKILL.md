@@ -56,9 +56,9 @@ Decide before you write anything; most "gaps" are a component used against its p
    (`<owner>/aurora` is the `repository` of `node_modules/@aurora/svelte/package.json`). Every
    word must match, so begin with one; then the prop, then the symptom. Found, you stop here: add
    what you learned to the note; a release that carries it, or a merged pull request that waits
-   for one, is a bump (`aurora-upgrading`); an issue or an open pull request goes into the
-   workaround comment by its URL, and the person decides whether to add what it lacks. No network
-   or no `gh`: go on, and say with the page that nothing was searched there.
+   for one, is a bump (`aurora-upgrading`); an issue or an open pull request goes into the workaround
+   comment by its URL. It lacks a use or a case this app has: after `gap new`,
+   `gap join <slug> <issue url>`, then answer there (step 9). No network or no `gh`: go on, and say so.
 3. **Ask whose it is.** Would a second, unrelated app need this? A composition only this
    app needs is the app's own component, built from Aurora's parts and tokens. No gap.
 4. **Name the kind**, one change to one part per gap: what ships apart is reported apart.

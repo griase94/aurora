@@ -131,6 +131,10 @@ const USAGE = `Usage: aurora-skills gap <command>   (from the app's root)
                         the same from the person's own terminal: prints the text, asks to confirm
   filed <slug> <issue-url|number>
                         record an issue the person filed through the form
+  join <slug> <issue-url|number>
+                        somebody reported this before: tie the record to that issue, from a
+                        draft too. It posts nothing; what the issue lacks goes there with
+                        file <slug> --reply <file.md>
   keep <slug>           the gap stays private
   status [--json]       every record and its issue
   -h, --help            print this usage`;
@@ -2697,12 +2701,17 @@ function recordIssue(
   /** @type {any} */ record,
   /** @type {{ number: number, url: string }} */ at,
   /** @type {Io} */ io,
+  joined = false,
 ) {
   record.status = "filed";
-  record.issue = { ...at, filedAt: io.now().toISOString() };
+  record.issue = {
+    ...at,
+    filedAt: io.now().toISOString(),
+    ...(joined && { joined }),
+  };
   writeRecord(dir, record);
   console.log(
-    `Filed: ${at.url}\naurora-workaround comments that name "gap ${record.slug}" should now name it instead.`,
+    `${joined ? "Joined" : "Filed"}: ${at.url}\naurora-workaround comments that name "gap ${record.slug}" should now name it instead.`,
   );
 }
 
@@ -2740,7 +2749,10 @@ function lookUp(
   return at;
 }
 
-function filed(/** @type {Call} */ { cwd, io, args }) {
+/** An issue somebody else filed says the same: nothing is filed twice, and an answer can go there. */
+const joinIssue = (/** @type {Call} */ call) => filed(call, true);
+
+function filed(/** @type {Call} */ { cwd, io, args }, joined = false) {
   const slug = requireSlug(args[0]);
   const { dir, record } = soundRecord(cwd, slug);
   const { repo } = record.target;
@@ -2753,14 +2765,14 @@ function filed(/** @type {Call} */ { cwd, io, args }) {
     throw new Stop(
       `name an issue of ${repo}: https://github.com/${repo}/issues/<number>`,
     );
-  if (record.status !== "presented")
+  if (record.status !== "presented" && !(joined && record.status === "draft"))
     throw new Stop(`${slug} is ${record.status}, not presented`);
   if (io.run("gh", ["--version"]).status === 0)
-    recordIssue(dir, record, lookUp(io, repo, at.number), io);
+    recordIssue(dir, record, lookUp(io, repo, at.number), io, joined);
   else {
     // The form is the way without gh, so its issue must be recordable too.
     console.log(`warning: gh is not on the PATH; ${at.url} was not looked up`);
-    recordIssue(dir, record, at, io);
+    recordIssue(dir, record, at, io, joined);
   }
   return 0;
 }
@@ -2911,7 +2923,8 @@ const COMMANDS = {
       shown: TEXT,
     },
   },
-  filed: { run: filed, args: 2 },
+  filed: { run: (call) => filed(call), args: 2 },
+  join: { run: joinIssue, args: 2 },
   keep: { run: keep, args: 1 },
   status: { run: status, args: 0, options: { json: FLAG } },
 };
