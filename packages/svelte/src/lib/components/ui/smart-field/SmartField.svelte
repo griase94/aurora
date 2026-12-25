@@ -404,7 +404,9 @@
 		ref?: HTMLInputElement | null;
 		/**
 		 * More attributes for the input, on the server too: `aria-label`, `title`, a
-		 * test id. What the field sets itself wins; handlers run before its own.
+		 * test id. What the field sets itself wins. `onkeydown`, `onfocus`, `onblur`
+		 * and `onscroll` run before the field's own; a prevented `onkeydown` keeps the
+		 * key from the ghost and from the `onkeydown` prop.
 		 */
 		inputProps?: Omit<HTMLInputAttributes, 'value' | 'type' | 'class' | 'id' | 'name' | 'size'>;
 		class?: string;
@@ -2051,7 +2053,10 @@
 			use:readonlyPointer={readonly && !disabled}
 			onkeydown={handleKeydown}
 			onfocus={handleFocus}
-			onscroll={measure}
+			onscroll={(e) => {
+				inputProps?.onscroll?.(e);
+				measure();
+			}}
 			onblur={(e) => {
 				inputProps?.onblur?.(e);
 				// An input without the caret (left, or focus on a trail key) shows the
