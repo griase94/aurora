@@ -125,28 +125,114 @@ test("an act is a text act, whatever Button it is", async ({ page }) => {
   }
 });
 
-test("in a shell the banner clears the notch, and the top bar does not again", async ({
+test("busy, disabled and gated acts read as text acts, on the tint and on the fill", async ({
   page,
 }) => {
-  await openStory(page, `${BANNER}--in-app-frame`);
-  const shell = slot(page, "app-shell");
-  await shell.evaluate((el) =>
-    el.style.setProperty("--au-app-shell-safe-top", "59px"),
-  );
-  await expect(slot(page, "banner")).toHaveCSS("padding-top", "59px");
-  await expect(shell).toHaveAttribute("data-banner", "");
-  await expect(slot(page, "app-shell-topbar")).toHaveCSS("padding-top", "0px");
+  await openStory(page, `${BANNER}--act-states`);
+  for (const look of ["tint", "solid"])
+    for (const state of ["ready", "busy", "disabled", "gated"]) {
+      const root = page.getByRole("region", { name: `${look}, ${state}` });
+      const act = slot(root, "banner-actions").locator("button");
+      await expect(act).toHaveCSS("background-image", "none");
+      await expect(act).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(act).toHaveCSS("padding-left", "0px");
+      await expect(act).toHaveCSS("border-top-width", "0px");
+      await expect(act).toHaveCSS(
+        "text-decoration-line",
+        state === "ready" ? "underline" : "none",
+      );
+      // The ink of the fill, of the tone, or the quieter ink of the page.
+      const ink = await root.evaluate(
+        (el, token) => {
+          const probe = el.appendChild(document.createElement("i"));
+          if (token) probe.style.color = `var(${token})`;
+          const { color } = getComputedStyle(probe);
+          probe.remove();
+          return color;
+        },
+        look === "solid"
+          ? ""
+          : state === "ready" || state === "busy"
+            ? "--tone-on-tint"
+            : "--au-ink-2",
+      );
+      await expect(act).toHaveCSS("color", ink);
+    }
 });
 
-test("under reduced motion nothing fades", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await openStory(page, `${BANNER}--dismiss`);
-  await page.getByRole("button", { name: "Go offline" }).click();
-  const animations = await slot(page, "banner").evaluate(
-    (el) => el.getAnimations({ subtree: true }).length,
+test("in forced colours the band has a line and a filled act no edge", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await openStory(page, `${BANNER}--act-states`);
+  await expect(slot(page, "banner").first()).toHaveCSS(
+    "border-bottom-width",
+    "1px",
   );
-  expect(animations).toBe(0);
+  for (const act of await slot(page, "banner-actions").locator("button").all())
+    await expect(act).toHaveCSS("border-top-width", "0px");
 });
+
+test("auto, right to left: at the right edge on a phone, in the middle of a wide band", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await openStory(page, `${BANNER}--rtl`);
+  const root = page.locator('[data-slot="banner"][data-align="auto"]');
+  const phone = await box(root);
+  const line = await box(slot(root, "banner-words"));
+  expect(
+    Math.abs(phone.x + phone.width - (line.x + line.width) - 16),
+  ).toBeLessThan(1);
+  const cross = await box(slot(root, "close-button"));
+  expect(cross.x + cross.width).toBeLessThanOrEqual(line.x);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const band = await box(root);
+  const words = await box(slot(root, "banner-words"));
+  expect(
+    Math.abs(words.x + words.width / 2 - (band.x + band.width / 2)),
+  ).toBeLessThan(1);
+});
+
+test("the notch is cleared once: outside a shell, in its slot, and not elsewhere in it", async ({
+  page,
+}) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { top: 59 },
+  });
+  await openStory(page, `${BANNER}--tones`);
+  await expect(slot(page, "banner").first()).toHaveCSS("padding-top", "59px");
+
+  await openStory(page, `${BANNER}--in-app-frame`);
+  await expect(slot(page, "app-shell")).toHaveAttribute("data-banner", "");
+  await expect(slot(page, "banner")).toHaveCSS("padding-top", "59px");
+  await expect(slot(page, "app-shell-topbar")).toHaveCSS("padding-top", "0px");
+  // The same band, on the page.
+  const elsewhere = await slot(page, "app-shell-main").evaluate((main) => {
+    const band = document.querySelector('[data-slot="banner"]')!;
+    const copy = main.appendChild(band.cloneNode(true) as HTMLElement);
+    const { paddingTop } = getComputedStyle(copy);
+    copy.remove();
+    return paddingTop;
+  });
+  expect(elsewhere).toBe("0px");
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const)
+  test(`the words ${reducedMotion === "reduce" ? "stand still" : "fade in"}: motion ${reducedMotion}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await openStory(page, `${BANNER}--dismiss`);
+    await page.getByRole("button", { name: "Go offline" }).click();
+    const name = await slot(page, "banner")
+      .locator(":scope > div")
+      .evaluate((row) => getComputedStyle(row).animationName);
+    if (reducedMotion === "reduce") expect(name).toBe("none");
+    else expect(name).toContain("banner-words-in");
+  });
 
 test("closed by keyboard, the focus is back where it was", async ({ page }) => {
   await openStory(page, `${BANNER}--dismiss`);

@@ -26,9 +26,13 @@ function heard(politeness?: string): string {
   return region(politeness);
 }
 
-/** The page is still loading, or has loaded. */
-function page(state: DocumentReadyState) {
+/** The page is still loading, or has loaded; and whether somebody has pressed something. */
+function page(state: DocumentReadyState, hasBeenActive = false) {
   vi.spyOn(document, "readyState", "get").mockReturnValue(state);
+  Object.defineProperty(navigator, "userActivation", {
+    configurable: true,
+    value: { hasBeenActive },
+  });
 }
 
 beforeEach(() => {
@@ -40,6 +44,7 @@ afterEach(() => {
   resetAnnouncer();
   setAuroraFallback();
   vi.restoreAllMocks();
+  Reflect.deleteProperty(navigator, "userActivation");
   vi.useRealTimers();
 });
 
@@ -126,6 +131,13 @@ describe("Banner: what it says", () => {
     render(Banner, { children });
     expect(heard()).toBe("");
     expect(slot("banner")?.hasAttribute("data-arrived")).toBe(false);
+  });
+
+  it("says one that follows an act while the page still loads", () => {
+    page("interactive", true);
+    render(Banner, { children });
+    expect(heard()).toBe("Notice: Changes are kept.");
+    expect(slot("banner")?.hasAttribute("data-arrived")).toBe(true);
   });
 
   it("says one that opens again, also when it came with the page", async () => {
@@ -217,5 +229,57 @@ describe("Banner: closing it", () => {
     expect(document.activeElement).toBe(
       screen.getByRole("button", { name: "Before" }),
     );
+  });
+
+  /** The focus is on the cross, and came from `from`. */
+  async function focusCross(from: HTMLElement | null) {
+    close()!.focus();
+    await fireEvent.focusIn(close()!, { relatedTarget: from });
+  }
+  const before = () => screen.getByRole("button", { name: "Before" });
+  const settled = async () => {
+    await tick();
+    await tick();
+  };
+
+  it("gives the focus back when the caller takes the banner away", async () => {
+    const { rerender } = render(Host, { onDismiss: () => {} });
+    await focusCross(before());
+    await rerender({ shown: false });
+    await settled();
+    expect(slot("banner")).toBeNull();
+    expect(document.activeElement).toBe(before());
+  });
+
+  it("gives the focus back when `open` turns false", async () => {
+    const props = { children, onDismiss: () => {} };
+    const main = document.body.appendChild(document.createElement("main"));
+    const { rerender } = render(Banner, { ...props, open: true });
+    await focusCross(null);
+    await rerender({ open: false });
+    await settled();
+    expect(document.activeElement).toBe(main);
+    main.remove();
+  });
+
+  it("does not touch the focus when it was not inside", async () => {
+    const { rerender } = render(Host, { onDismiss: () => {} });
+    await focusCross(before());
+    await fireEvent.focusOut(close()!, { relatedTarget: before() });
+    close()!.blur();
+    await rerender({ shown: false });
+    await settled();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("keeps the place while the window is left and entered again", async () => {
+    render(Host, { onDismiss: () => {} });
+    await focusCross(before());
+    // The browser names no other element, and the cross stays the active one.
+    await fireEvent.focusOut(close()!, { relatedTarget: null });
+    await settled();
+    await fireEvent.focusIn(close()!, { relatedTarget: null });
+    await press();
+    expect(document.activeElement).toBe(before());
   });
 });

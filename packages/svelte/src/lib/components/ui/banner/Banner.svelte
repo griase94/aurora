@@ -25,12 +25,13 @@
 		showIcon?: boolean;
 		/** One link or Button that follows the words. Whatever its variant, it is drawn as a text act. */
 		actions?: Snippet;
+		/** Whether it shows. Default `true`: a banner stands where its state is true, so it needs no switch. Bind it to keep or reopen one that a person can close. */
 		open?: boolean;
 		/** Called after the person closed it, not when you set `open`. Passing it draws the close button. */
 		onOpenChange?: (open: boolean) => void;
 		/** The person closed it: remember it here. Passing it draws the close button. */
 		onDismiss?: () => void;
-		/** `tint` (default), `edged` with a line on the inner side, or `solid` for the one state that stops all work. */
+		/** `tint` (default), `edged` with a line on the inner side, or `solid`, the loudest: for when nobody can go on. */
 		look?: BannerLook;
 		/** `auto` (default): centred on one line from 40rem on, else at the start edge. `start` and `center` hold at every width. */
 		align?: BannerAlign;
@@ -55,14 +56,15 @@
 <script lang="ts">
 	/**
 	 * @component
-	 * Banner: one thing that is true for the whole page or app right now, such as
-	 * being offline or a test system. It is part of the frame: flush, over the
-	 * full width, without corners, ring or shadow. For a notice about one surface,
-	 * use Callout.
+	 * Banner: a state of the whole app, told in one sentence across its top edge:
+	 * the connection is gone, this is a test system. It has the look of the app's
+	 * own bars, from edge to edge and flat. For a notice about one surface, use
+	 * Callout.
 	 */
 	import { tick, untrack } from "svelte";
 	import { announce } from "../../../a11y/announce.js";
 	import { cn } from "../../../utils.js";
+	import { cameWithPage } from "../_shared/arrival.js";
 	import { useMessages } from "../_shared/aurora-context.js";
 	import { HYPHENATE } from "../_shared/hyphenate.js";
 	import { toneIcon, toneStyle } from "../_shared/tone.js";
@@ -106,16 +108,8 @@
 	);
 
 	// ── Said once, when it is news ──
-	/**
-	 * Created on a page that has loaded. The server's own banner is already in the
-	 * document while it hydrates, under the same id, and is no news.
-	 */
-	function appears(): boolean {
-		if (typeof document === "undefined") return false;
-		return document.readyState === "complete" && !document.getElementById(wordsId);
-	}
-	/** Fades the words in; a banner that came with the page stands still. */
-	let arrived = $state(appears());
+	/** It appeared in a running page: the words fade in. One that came with the page stands still. */
+	let arrived = $state(!cameWithPage(wordsId));
 	let words = $state<HTMLElement | null>(null);
 	let said = untrack(() => !arrived && live !== true);
 
@@ -136,22 +130,48 @@
 		});
 	});
 
-	// ── Closing keeps the person's place ──
+	// ── Its end keeps the person's place ──
 	/** What had the focus before it came in here. */
 	let origin: HTMLElement | null = null;
+	/** The focus is in here. Once the banner has left the page, the page can no longer tell. */
+	let inside = false;
 
-	async function dismiss() {
-		const held = !!ref?.contains(document.activeElement);
+	function enter(from: EventTarget | null) {
+		// Coming back to the window: the focus never left.
+		if (!inside) origin = from instanceof HTMLElement ? from : null;
+		inside = true;
+	}
+	function leave(to: EventTarget | null) {
+		if (to instanceof Node) {
+			inside = !!ref?.contains(to);
+			return;
+		}
+		// Towards nothing: a press beside it, the window left, or the banner being
+		// removed right now. Only the first one means that the person has gone.
+		queueMicrotask(() => {
+			if (ref?.isConnected) inside = ref.contains(document.activeElement);
+		});
+	}
+	/** However it ends: by the cross, by its act, or because the state is over. */
+	async function handBack() {
+		if (!inside) return;
+		inside = false;
+		await tick();
+		// Somebody else may have moved the focus already.
+		const now = document.activeElement;
+		if (now && now !== document.body && now.isConnected) return;
+		returnFocus(origin, { preventScroll: true });
+	}
+	$effect(() => {
+		if (!open) void handBack();
+	});
+	$effect(() => () => void handBack());
+
+	function dismiss() {
 		open = false; // a function binding may refuse: read it back
 		if (open) return;
 		onOpenChange?.(false);
 		onDismiss?.();
-		if (!held) return;
-		await tick();
-		// The caller may have moved the focus already.
-		const now = document.activeElement;
-		if (now && now !== document.body && now.isConnected) return;
-		returnFocus(origin, { preventScroll: true });
 	}
 </script>
 
@@ -170,9 +190,11 @@
 		{...rest}
 		onfocusin={(e) => {
 			rest.onfocusin?.(e);
-			const from = e.relatedTarget;
-			if (from instanceof Node && ref?.contains(from)) return;
-			origin = from instanceof HTMLElement ? from : null;
+			enter(e.relatedTarget);
+		}}
+		onfocusout={(e) => {
+			rest.onfocusout?.(e);
+			leave(e.relatedTarget);
 		}}
 	>
 		<div class="banner-row">
@@ -204,6 +226,8 @@
 			--_fill: var(--tone-tint);
 			--_ink: var(--au-ink-1);
 			--_accent: var(--tone-on-tint);
+			/* An act that is off or waits: no tone and no underline, still easy to read. */
+			--_off: var(--au-ink-2);
 			/* Outside a shell it is the first band of the page. */
 			--_notch: var(--au-banner-safe-top, env(safe-area-inset-top, 0px));
 			container: banner / inline-size;
@@ -229,6 +253,7 @@
 			--_fill: var(--_solid);
 			--_ink: var(--_on-solid);
 			--_accent: var(--_on-solid);
+			--_off: var(--_on-solid);
 		}
 
 		.banner-row {
@@ -372,6 +397,10 @@
 			.banner {
 				border-block-end: 1px solid CanvasText;
 			}
+			/* On every look: the fill is gone as well. */
+			.banner[data-look] {
+				--_off: GrayText;
+			}
 		}
 		@media print {
 			.banner {
@@ -385,6 +414,10 @@
 	@layer utilities {
 		/* A text act in the tone's ink, whatever variant it came as. */
 		.banner .banner-actions :global(:is(a, button)) {
+			/* A gated act gets its ground and ink from these, in a layer above this one. */
+			--gate-ground: transparent;
+			--gate-edge: transparent;
+			--gate-ink: var(--_off);
 			position: relative;
 			max-inline-size: 100%;
 			min-block-size: 0;
@@ -393,14 +426,19 @@
 			border: 0;
 			background: none;
 			box-shadow: none;
+			/* A busy act keeps its ink: its spinner says that it runs. */
+			color: var(--_accent);
 			font-size: inherit;
 			font-weight: 600;
 			line-height: inherit;
 			text-align: start;
+			text-decoration: none;
 			white-space: normal;
 		}
+		.banner .banner-actions :global(:is(a, button):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])) {
+			color: var(--_off);
+		}
 		.banner .banner-actions :global(:is(a, button):not(:disabled, [aria-disabled="true"])) {
-			color: var(--_accent);
 			text-decoration: underline;
 			text-decoration-color: color-mix(in oklab, currentColor 50%, transparent);
 			text-underline-offset: 0.2em;
@@ -429,6 +467,15 @@
 		/* The brand's ring has no contrast on a fill. */
 		.banner[data-look="solid"] :global(:is(a, button):focus-visible) {
 			outline-color: currentColor;
+		}
+	}
+
+	/* There a filled Button draws an edge in this layer; a text act has none. */
+	@layer aurora-states {
+		@media (forced-colors: active) {
+			.banner .banner-actions :global([data-button-size]) {
+				border-width: 0;
+			}
 		}
 	}
 </style>

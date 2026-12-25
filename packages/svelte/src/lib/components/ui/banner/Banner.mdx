@@ -59,12 +59,13 @@ Callout speaks inside the content; a Banner speaks for everything under it.
 
 - About one card, form or section → `Callout`.
 - The result of one action → `Toaster` with `toast`.
-- The connection is gone and nothing waits for it → `ConnectionStatus`.
+- The connection dropped and nobody loses anything by it → `ConnectionStatus`, the pill in the header.
 - A question before an action → `ConfirmDialog`.
 
 **Ask first**
 
 - Is it true for everything under it? If not, it belongs on the surface it is about.
+- Is it about the connection? Where work waits for it, use the Banner instead of `ConnectionStatus`. Never mount both: each says it.
 - Can the person do something about it? Then give it one act, named after the result.
 - Will it end by itself? Then leave out the close button and remove it when it is over.
 
@@ -88,7 +89,8 @@ system does not look like a warning.
 <Canvas of={Stories.Looks} sourceState="none" withToolbar={false} />
 
 `tint` is the default. `edged` adds a line on the inner side, for a page whose own ground is
-close to the tint. `solid` fills the band: keep it for the one state that stops all work.
+close to the tint. `solid` fills the band and is the loudest thing on the screen: use it when
+nobody can go on until the state is over.
 
 ### Align
 
@@ -105,6 +107,11 @@ content is all on the start edge; `center` also centres two lines.
 
 The act follows the words. On a phone it has a line of its own on their edge. A Button is drawn
 as a text act here, whatever its variant; `variant="link"` says so in the code. It never lights up.
+
+<Canvas of={Stories.ActStates} sourceState="none" withToolbar={false} />
+
+A busy act keeps its ink and gets the spinner. One that is disabled or gated loses the tone and
+the underline.
 
 ### Glyph
 
@@ -167,14 +174,17 @@ It follows its own width, not the window's. Minimum width: 16rem. It is not prin
 **Sets**: a `section` that is a landmark, so it can be found and passed over. It is named by its
 kind and its title: "Notice", "Warning: You are offline.", "Important". A name of your own goes into `aria-label`.
 
-**Says**, through the shared live region, its kind and its words once when it appears after the
-page has loaded. A banner that came with the page is not announced. `critical` interrupts, every
-other tone waits for a pause. `live={false}` keeps it quiet, for example where a page the person
-has just opened brings it along; `live` also announces it on load. A banner that changes its
+**Says**, through the shared live region, its kind and its words once when it appears in a
+running page. A banner that came with the page is not announced. `critical` interrupts, every
+other tone waits for a pause. `live={false}` keeps it quiet: use it in an app without server
+rendering for a banner of its first page, which can come after the load, and where a page the
+person has just opened brings it along. `live` also announces it on load. A banner that changes its
 words is not said again: give the new state a banner of its own with `{:else if}` or `{#key}`.
 
-**Keeps the place**: closing it puts the focus back where it was before it came in, else on
-`[data-focus-fallback]`, else on `main`.
+**Keeps the place**: when the banner goes while the focus is in it, the focus goes back to where
+it was before it came in, else to `[data-focus-fallback]`, else to `main`. That holds for the close
+button, for an act that ends the state, and for a state that ends by itself. A focus that you or
+the person moved elsewhere stays there.
 
 **Expects** words that are true without the colour and without the glyph, which is hidden from a reader.
 

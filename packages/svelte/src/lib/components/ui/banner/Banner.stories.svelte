@@ -32,7 +32,7 @@
 	const kit: KitParameters = {
 		importLine: 'import { Banner } from "@aurora/svelte/banner";',
 		status: "unverified",
-		purpose: "Say one thing that is true for the whole page or app right now, as a part of the frame.",
+		purpose: "Tell everybody in the app about a state it is in, in one sentence across its top edge.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/banner/Banner.svelte",
 		anatomy: [
@@ -233,6 +233,22 @@
 	{/snippet}
 </Story>
 
+<Story name="Act states" exportName="ActStates" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- A filled Button on purpose: whatever comes in reads as a text act. -->
+		<div class="flex flex-col gap-2">
+			{#each ["tint", "solid"] as const as look (look)}
+				{#each [{ state: "ready" }, { state: "busy", pending: true }, { state: "disabled", disabled: true }, { state: "gated", gated: true }] as { state, ...props } (state)}
+					<Banner tone="critical" {look} title="Payments are stopped." aria-label="{look}, {state}">
+						The act is {state}.
+						{#snippet actions()}<Button variant="primary" {...props}>Try again</Button>{/snippet}
+					</Banner>
+				{/each}
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Custom glyph" exportName="CustomGlyph" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex flex-col gap-2">
@@ -346,6 +362,7 @@
 				تُحفظ التغييرات وتُرسل عند عودة الاتصال.
 				{#snippet actions()}<Button variant="link">عرض التغييرات</Button>{/snippet}
 			</Banner>
+			<Banner tone="neutral" title="نظام تجريبي." messages={{ bannerDismiss: "إغلاق" }} onDismiss={act}>لا يُرسل شيء.</Banner>
 		</div>
 	{/snippet}
 </Story>
