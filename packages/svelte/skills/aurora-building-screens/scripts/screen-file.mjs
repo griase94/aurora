@@ -63,7 +63,9 @@ function gapRecords(/** @type {string} */ path) {
   for (let dir = from; ; dir = dirname(dir)) {
     app ||= existsSync(join(dir, "package.json"));
     const gaps = join(dir, ".aurora", "gaps");
-    if (existsSync(gaps)) for (const slug of readdirSync(gaps)) slugs.add(slug);
+    if (existsSync(gaps))
+      for (const slug of readdirSync(gaps))
+        if (existsSync(join(gaps, slug, "gap.json"))) slugs.add(slug);
     if (existsSync(join(dir, ".git")) || dirname(dir) === dir) break;
   }
   const found = app ? slugs : null;

@@ -262,8 +262,18 @@ describe("the aurora-skills bin", () => {
     expect(log.mock.calls.flat().join("\n")).toContain(
       ".claude/rules/aurora-screens.md: differs",
     );
-    // an earlier version's rule goes, a rule of the app's own stays
+    // the stamp is lost with the skills folder, or written by an older version
+    // that knew no rules: the file is still ours
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    rmSync(join(root, ".claude", "skills"), { recursive: true });
+    expect(await installer.main([], root, SOURCE)).toBe(0);
     const stampFile = join(root, ".claude", "skills", ".aurora-skills.json");
+    const older = JSON.parse(readFileSync(stampFile, "utf8"));
+    delete older[manifest.name].rules;
+    writeFileSync(stampFile, JSON.stringify(older));
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(0);
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    // an earlier version's rule goes, a rule of the app's own stays
     const stamp = JSON.parse(readFileSync(stampFile, "utf8"));
     stamp[manifest.name].rules.push("aurora-old.md", "../../outside.md");
     writeFileSync(stampFile, JSON.stringify(stamp));

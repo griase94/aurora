@@ -96,6 +96,12 @@ describe("the file a rule reads", () => {
       recursive: true,
     });
     mkdirSync(join(root, ".aurora/gaps/row-count"), { recursive: true });
+    for (const gap of [
+      "apps/web/.aurora/gaps/signature-pad",
+      ".aurora/gaps/row-count",
+    ])
+      writeFileSync(join(root, gap, "gap.json"), "{}");
+    mkdirSync(join(root, ".aurora/gaps/empty"));
     // no package.json above: no app, so nobody can say
     expect(readScreen("", join(root, "Page.svelte")).gapRecords).toBe(null);
     writeFileSync(join(root, "apps/web/package.json"), "{}");

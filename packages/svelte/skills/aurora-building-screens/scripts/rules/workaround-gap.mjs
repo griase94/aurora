@@ -1,6 +1,10 @@
-/** `aurora-workaround: <what>; gap <slug>; …`, also over the lines of a comment. */
+/** What a workaround says of itself, up to the end of its comment. */
+const SAID =
+  /aurora-workaround((?:(?!aurora-workaround|\*\/|-->)[\s\S]){0,400})/g;
+/** `gap <slug>` as a part of its own: "gap between rows is 4px" names none. */
 const NAMED =
-  /aurora-workaround:(?:(?!aurora-workaround|\*\/|-->)[\s\S]){0,400}?;[\s*/]*gap\s+([a-z0-9]+(?:-[a-z0-9]+)*)/g;
+  /[;,.:][\s*/]*gap:?[\s*/]+["'`]?([a-z0-9]+(?:-[a-z0-9]+)*)["'`]?[ \t]*(?:[;,.\n]|$)/;
+const ISSUE = /\/issues\/\d+/;
 
 /** @type {import("../screen-rules.mjs").ScreenRule} */
 export default {
@@ -21,8 +25,20 @@ export default {
         path: "pad.ts",
         text: "/**\n * aurora-workaround: a pad to sign on;\n * gap signature-pad; remove when it ships\n */",
       },
+      {
+        gapRecords: [],
+        text: "<!-- aurora-workaround: gap `signature-pad` -->",
+      },
     ],
     good: [
+      {
+        gapRecords: [],
+        text: "<!-- aurora-workaround: the row is too tall; gap between rows is 4px -->",
+      },
+      {
+        gapRecords: [],
+        text: "<!-- aurora-workaround: a pad; https://github.com/example-owner/aurora/issues/7; gap signature-pad -->",
+      },
       {
         gapRecords: ["signature-pad"],
         text: "<!-- aurora-workaround: a pad to sign on; gap signature-pad; remove when it ships -->",
@@ -35,11 +51,17 @@ export default {
   },
   check: ({ text, gapRecords }) =>
     gapRecords
-      ? [...text.matchAll(NAMED)]
-          .filter((m) => !gapRecords.has(m[1] ?? ""))
-          .map((m) => ({
-            index: m.index,
-            message: `the workaround names gap ${m[1]}, and .aurora/gaps/ has no such record`,
-          }))
+      ? [...text.matchAll(SAID)].flatMap((m) => {
+          const said = m[1] ?? "";
+          const slug = NAMED.exec(said)?.[1];
+          return !slug || gapRecords.has(slug) || ISSUE.test(said)
+            ? []
+            : [
+                {
+                  index: m.index,
+                  message: `the workaround names gap ${slug}, and .aurora/gaps/ has no such record`,
+                },
+              ];
+        })
       : [],
 };

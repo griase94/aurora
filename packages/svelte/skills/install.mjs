@@ -96,6 +96,11 @@ export function shippedSkills(root = HERE) {
     .sort();
 }
 
+/** Stands in every rule we ship: the stamp lies in another folder and can be lost. */
+const RULE_MARK = "<!-- Written by aurora-skills;";
+const isOurRule = (/** @type {string} */ path, /** @type {string[]} */ known) =>
+  known.includes(basename(path)) || text(path).includes(RULE_MARK);
+
 /** Where a rule stands beside this file; installed, it is `<name>.md`. */
 const ruleSource = (/** @type {string} */ root, /** @type {string} */ name) =>
   join(root, name.replace(/\.md$/, ".rule.md"));
@@ -244,7 +249,7 @@ export function differences(source, target, pkg = packageInfo(source).name) {
   for (const name of shippedRules(source)) {
     const to = join(rules, name);
     if (!existsSync(to)) out.push(`../rules/${name}: not installed`);
-    else if (!known.includes(name))
+    else if (!isOurRule(to, known))
       out.push(
         `../rules/${name}: exists but was not installed by aurora-skills; rename or remove it, then install`,
       );
@@ -282,7 +287,7 @@ export function install(
   const known = (entry?.rules ?? []).filter((n) => SAFE_RULE.test(n));
   if (rules)
     for (const n of shippedNow)
-      if (existsSync(join(rules, n)) && !known.includes(n))
+      if (existsSync(join(rules, n)) && !isOurRule(join(rules, n), known))
         throw new Error(
           `${join(rules, n)} already exists and was not installed by aurora-skills; rename or remove it first`,
         );
@@ -378,14 +383,16 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
   const { version } = packageInfo(source);
   const rel = relative(cwd, target);
   const shown = rel === "" ? "." : rel.startsWith("..") ? target : rel;
-  const rules = rulesFolder(target) && shippedRules(source).length > 0;
-  const folders = rules ? `${shown} and ${dirname(shown)}/rules` : shown;
+  const at = rulesFolder(target);
+  const rules = at && shippedRules(source).length > 0;
+  const shownRules = at ? relative(cwd, at) : "";
+  const folders = rules ? `${shown} and ${shownRules}` : shown;
   if (check) {
     const diff = differences(source, target);
     for (const d of diff)
       console.log(
         d.startsWith("../")
-          ? `${dirname(shown)}/${d.slice(3)}`
+          ? d.replace("../rules", shownRules)
           : `${shown}/${d}`,
       );
     if (diff.length) {
@@ -407,7 +414,7 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
     return 2;
   }
   console.log(
-    `aurora-skills: installed ${done.join(", ")} (Aurora ${version}) into ${shown}${rules ? `, and ${shippedRules(source).join(", ")} into ${dirname(shown)}/rules` : ""}; commit ${rules ? "both and keep formatters off them" : "the folder and keep formatters off it"}`,
+    `aurora-skills: installed ${done.join(", ")} (Aurora ${version}) into ${shown}${rules ? `, and ${shippedRules(source).join(", ")} into ${shownRules}` : ""}; commit ${rules ? "both and keep formatters off them" : "the folder and keep formatters off it"}`,
   );
   return 0;
 }
