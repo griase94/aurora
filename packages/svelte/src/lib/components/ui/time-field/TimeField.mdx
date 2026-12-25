@@ -1,0 +1,167 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitKeymap,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./TimeField.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+Type `930` and leave the field: it holds `09:30` and shows it the way the
+reader writes a time. Nothing has to be selected, and no colon has to be found
+on a phone.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+The frame is the one every smart field has, so a time and a date in one row
+are equally high and behave alike.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For a time of day somebody knows or agrees on: a start, an end, opening
+  times.
+
+**No**
+
+- For a length of time ("1.5 hours"). That is a number.
+- For the moment something happened. Show it; do not ask for it.
+
+**Instead**
+
+- A day → DateField.
+- A number of hours → NumberField with a unit.
+- Two or three fixed slots → RadioGroup.
+
+**Also called**
+
+- time picker, time input, clock, hour, start time, end time
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### What it reads
+
+Digits are enough. The separator may be a colon, a point, a comma or a space;
+AM and PM may be one letter; the words for noon and midnight come with the
+language.
+
+<Canvas of={Stories.Reads} sourceState="none" withToolbar={false} />
+
+### The list
+
+The clock opens the times on offer, at the time in the field or at the present
+one. Typing never opens it. `choices` sets the distance, names the times, or
+takes the button away. Any other time can still be typed; `step` is what forbids
+it.
+
+<Canvas of={Stories.Choices} sourceState="none" withToolbar={false} />
+
+### The end of something
+
+Give the end its start with `durationFrom`. The list begins after it and shows
+how long each choice takes, and the line under the field says the same. An end
+that is not later is a problem in words, or with `allowNextDay` the next day.
+
+<Canvas of={Stories.Meeting} sourceState="none" withToolbar={false} />
+
+### Bounds and steps
+
+A time between two steps is never rounded. The field offers both neighbours,
+and one press takes one.
+
+<Canvas of={Stories.Bounds} sourceState="none" withToolbar={false} />
+
+### With a date
+
+<Canvas of={Stories.WithDate} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+### When the value changes
+
+- `value` follows the typing as soon as the text can mean one time only. `10`
+  could still become `10:30`, so it waits until the field is left, Enter is
+  pressed or the form is sent.
+- A time that breaks `min`, `max`, `step` or the start stays in `value`, and the
+  field is marked invalid. A form with a submit guard is held; check the value
+  on the server as well.
+- Text that names no time leaves `value` empty and stays in the field, so it
+  can be corrected.
+
+## 06 Sizes & canon
+
+As wide as its column. A start and an end, or a date and a time, share a row
+equally.
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Sets** a plain text field with a short description of how little has to be
+typed. The list is one listbox; each option is read with its length. A problem
+is spoken when the field is left, never while a time is still being typed.
+
+**Expects** a name: a FieldGroup or Field label, or `aria-label`.
+
+A phone shows the number pad. On the 12-hour clock it has no letters, so a key
+in the field switches between AM and PM while the field is in use.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Name the time by what happens then: "Start", "Doors open", not "Time 1".
+- Say the bounds in the hint when a person would not expect them.
+
+The clock is the app's `hourCycle`, else the locale's. Set `hourCycle` on a
+field only where the clock is part of the subject, as in a timetable.
+
+<Canvas of={Stories.TwelveHours} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.German} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+### On the server
+
+With JavaScript the form posts `HH:mm`. Without it, the text goes as it was
+typed. `parseTimeText` of `@aurora/svelte/date` reads both.
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

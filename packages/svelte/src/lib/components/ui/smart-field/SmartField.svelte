@@ -400,6 +400,8 @@
 		atRest?: Snippet;
 		/** Bindable: the input element. */
 		input?: HTMLInputElement;
+		/** Bindable: the input element, by the name every component has for it; `null` while there is none. */
+		ref?: HTMLInputElement | null;
 		/**
 		 * More attributes for the input, on the server too: `aria-label`, `title`, a
 		 * test id. What the field sets itself wins; handlers run before its own.
@@ -537,6 +539,7 @@
 		problemLook = PROBLEM_LOOK,
 		invalidOnLeave = false,
 		input = $bindable(),
+		ref = $bindable(null),
 		inputProps,
 		class: className,
 		'data-testid': testId
@@ -2019,7 +2022,13 @@
 	<span class="smart-slot">
 		<input
 			{...inputProps}
-			bind:this={input}
+			bind:this={
+				() => input ?? null,
+				(el) => {
+					input = el ?? undefined;
+					ref = el;
+				}
+			}
 			{id}
 			{name}
 			type="text"

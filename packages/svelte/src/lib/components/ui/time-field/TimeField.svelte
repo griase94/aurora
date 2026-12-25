@@ -429,7 +429,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	/** The field's name, from its label or its own attributes. */
 	function readName() {
 		const label = own["aria-label"];
-		const by = own["aria-labelledby"]?.split(/\s+/).map((ref) => document.getElementById(ref)) ?? [];
+		const by = own["aria-labelledby"]?.split(/\s+/).map((it) => document.getElementById(it)) ?? [];
 		const labels = by.length ? by : [...(ref?.labels ?? [])];
 		fieldName = label || labels.map((el) => (el ? accessibleLabelText(el) : "")).filter(Boolean).join(" ");
 	}
@@ -525,7 +525,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 				<TimeList
 					bind:ref={list}
 					{options}
-					value={reading?.time ?? known}
+					value={reading?.time ?? plainTimeOf(value)}
 					at={opensAt}
 					label={fieldName || t.chooseTime}
 					title={fieldName || t.chooseTime}
@@ -551,7 +551,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 >
 	<SmartField
 		bind:this={field}
-		bind:input={() => ref ?? undefined, (el) => (ref = el ?? null)}
+		bind:ref
 		{id}
 		{name}
 		{mask}
@@ -570,7 +570,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		numeric
 		fit={false}
 		describedBy={described}
-		inputProps={own as SmartFieldProps["inputProps"]}
+		{...{ inputProps: own as SmartFieldProps["inputProps"] }}
 		ghost={focused ? (reading?.ghost ?? "") : ""}
 		onghostaccept={takeGhost}
 		suggestion={offers.length ? offerRow : undefined}
@@ -633,8 +633,29 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		}
 	}
 
-	/* Half a phone's row holds the time and one key: while AM and PM can be switched, the clock waits. */
 	@layer utilities {
+		/* Two times in a narrow phone's row: insets, clock and check give way before "10:30 PM" does. */
+		@container (max-width: 11rem) {
+			.time-field :global(.time-shell) {
+				--smart-pad-x: 0.625rem;
+				--smart-gap: 0.375rem;
+			}
+			.time-field :global(.time-shell .time-trigger) {
+				width: min(2.25rem, 36px);
+			}
+		}
+		@container (max-width: 9.5rem) {
+			.time-field :global(.time-shell) {
+				--smart-pad-x: 0.5rem;
+			}
+			.time-field :global(.time-shell .time-trigger) {
+				width: min(2rem, 32px);
+			}
+			.time-field :global(.time-shell .smart-status:is([data-s="check"], [data-s="ring"])) {
+				display: none;
+			}
+		}
+		/* Half a phone's row holds the time and one key: while AM and PM can be switched, the clock waits. */
 		@container (max-width: 13rem) {
 			.time-field[data-switch] :global(.time-shell .time-trigger) {
 				display: none;
