@@ -1,0 +1,336 @@
+/**
+ * TimeField in happy-dom: when `value` moves and when it waits, what a form
+ * posts and resets, the keys, the offers, the list and the length after a
+ * start. The grammar itself is time-reading.test.ts; the sheet on a phone and
+ * the widths are the browser spec's.
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { flushSync } from "svelte";
+
+const spoken = vi.hoisted(() => [] as string[]);
+vi.mock("../../../a11y/announce", () => ({ announce: (message: string) => void spoken.push(message) }));
+
+import Harness from "./TimeField.test.svelte";
+import { loadPopoverSurface } from "../popover/load-surface.svelte.js";
+import { timeFieldMessagesEn } from "./messages.js";
+
+// The line's crossfade runs on Web Animations; here each one ends on the next task.
+Object.defineProperty(Element.prototype, "animate", {
+  configurable: true,
+  value() {
+    const a = { onfinish: null as null | (() => void), currentTime: 0, finished: Promise.resolve(), cancel() {}, finish() {}, play() {}, pause() {} };
+    setTimeout(() => a.onfinish?.(), 0);
+    return a;
+  },
+});
+
+const input = () => screen.getByRole("textbox") as HTMLInputElement;
+const value = () => document.querySelector("output")!.textContent;
+const line = () => document.querySelector("[data-smart-line]")?.textContent ?? "";
+const task = () => new Promise((r) => setTimeout(r, 10));
+
+function type(text: string) {
+  const el = input();
+  el.focus();
+  for (const data of text) {
+    el.dispatchEvent(new InputEvent("beforeinput", { inputType: "insertText", data, cancelable: true }));
+    flushSync();
+  }
+}
+function key(k: string, init: KeyboardEventInit = {}, on: Element = input()) {
+  const e = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...init });
+  on.dispatchEvent(e);
+  flushSync();
+  return e;
+}
+async function leave() {
+  screen.getByTestId("other").focus();
+  await task();
+  flushSync();
+}
+/** happy-dom fires no `formdata` for `new FormData(form)`; browsers do. */
+function posted() {
+  const form = input().form!;
+  const formData = new FormData(form);
+  form.dispatchEvent(Object.assign(new Event("formdata"), { formData }));
+  return formData.getAll("time");
+}
+
+beforeAll(() => loadPopoverSurface());
+beforeEach(() => void vi.spyOn(document, "hasFocus").mockReturnValue(true));
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  spoken.length = 0;
+});
+
+describe("typing", () => {
+  it("930 and a Tab is all it takes", async () => {
+    const onValueChange = vi.fn();
+    render(Harness, { onValueChange });
+    type("930");
+    expect(value()).toBe("09:30");
+    expect(input().value).toBe("930");
+    expect(line()).toContain("09:30");
+    await leave();
+    expect(input().value).toBe("09:30");
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("09:30");
+    expect(input().getAttribute("aria-invalid")).toBe("false");
+  });
+
+  it("finishes an hour alone when the field is left, and draws how before that", async () => {
+    render(Harness);
+    type("9");
+    expect(document.querySelector("[data-slot=smart-ghost]")?.textContent).toBe(":00");
+    expect(value()).toBe("");
+    await leave();
+    expect(input().value).toBe("09:00");
+    expect(value()).toBe("09:00");
+  });
+
+  it("End takes the completion, Tab does not", () => {
+    render(Harness);
+    type("9");
+    expect(key("Tab").defaultPrevented).toBe(false);
+    expect(input().value).toBe("9");
+    key("End");
+    expect(input().value).toBe("09:00");
+    expect(value()).toBe("09:00");
+  });
+
+  it("waits while another digit could still change the time", async () => {
+    const seen: string[] = [];
+    render(Harness, { onValueChange: (v: string) => seen.push(v) });
+    type("1030");
+    expect(seen).toEqual(["10:30"]);
+    await leave();
+    expect(seen).toEqual(["10:30"]);
+  });
+
+  it("does not scold while typing, and says on leave what it could not read", async () => {
+    render(Harness, { start: "08:00" });
+    input().focus();
+    input().select();
+    type("25");
+    expect(input().getAttribute("aria-invalid")).toBe("false");
+    await leave();
+    expect(line()).toContain(timeFieldMessagesEn.noSuchTime);
+    expect(input().getAttribute("aria-invalid")).toBe("true");
+    expect(input().value).toBe("25");
+    expect(value()).toBe("");
+  });
+
+  it("reads and writes the 12-hour clock of the locale", async () => {
+    render(Harness, { locale: "en-US" });
+    type("9:30");
+    expect(value(), "AM is only a reading so far").toBe("");
+    type("p");
+    expect(value()).toBe("21:30");
+    await leave();
+    expect(input().value).toBe("9:30 PM");
+  });
+
+  it("leaves a stored value alone, a database's seconds included", async () => {
+    const onValueChange = vi.fn();
+    render(Harness, { start: "09:30:00", onValueChange });
+    expect(input().value).toBe("09:30");
+    input().focus();
+    await leave();
+    expect(value()).toBe("09:30:00");
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("shows what a refusing caller kept", async () => {
+    render(Harness, { start: "08:00", accept: (_next: string, before: string) => before });
+    key("ArrowUp");
+    await task();
+    expect(input().value).toBe("08:00");
+  });
+
+  it("follows a value from outside", async () => {
+    const { component } = render(Harness, { start: "08:00" });
+    (component as unknown as { set(v: string): void }).set("10:15");
+    flushSync();
+    expect(input().value).toBe("10:15");
+  });
+});
+
+describe("events and forms", () => {
+  it("sends input while typing and change once the entry is finished", async () => {
+    const oninput = vi.fn();
+    const onchange = vi.fn();
+    render(Harness, { oninput, onchange });
+    type("930");
+    await task();
+    expect(oninput).toHaveBeenCalled();
+    expect(onchange).not.toHaveBeenCalled();
+    await leave();
+    expect(onchange).toHaveBeenCalledOnce();
+  });
+
+  it("posts HH:mm whatever stands in the field", async () => {
+    render(Harness, { locale: "en-US" });
+    type("9:30p");
+    expect(posted()).toEqual(["21:30"]);
+    cleanup();
+    render(Harness, { max: "18:00" });
+    type("1900");
+    expect(posted(), "a refused time is still a time").toEqual(["19:00"]);
+    cleanup();
+    render(Harness);
+    expect(posted()).toEqual([""]);
+  });
+
+  it("goes back with its form", async () => {
+    render(Harness, { start: "08:00" });
+    key("ArrowUp");
+    expect(value()).toBe("08:15");
+    screen.getByText("reset").click();
+    await task();
+    flushSync();
+    expect(value()).toBe("08:00");
+    expect(input().value).toBe("08:00");
+  });
+
+  it("finishes the entry before a submit reads the value", () => {
+    render(Harness);
+    type("9");
+    input().form!.requestSubmit();
+    flushSync();
+    expect(value()).toBe("09:00");
+  });
+
+  it("joins a Field, and stands alone with aria-label", () => {
+    render(Harness, { wrap: "field", required: true });
+    expect(screen.getByLabelText("Beginn")).toBe(input());
+    expect(input().name).toBe("time");
+    expect(input().required).toBe(true);
+    cleanup();
+    render(Harness, { wrap: "none", hint: "Ortszeit" });
+    expect(screen.getByRole("textbox", { name: "Beginn" })).toBe(input());
+    expect(line()).toContain("Ortszeit");
+  });
+});
+
+describe("rules", () => {
+  it("offers both neighbours of a time between two steps, and takes the pressed one", async () => {
+    render(Harness, { step: 15 });
+    type("0907");
+    await leave();
+    expect(value(), "never rounded by itself").toBe("09:07");
+    expect(input().getAttribute("aria-invalid")).toBe("true");
+    const offers = document.querySelector("[data-slot=time-field-offers]")!;
+    const chips = [...offers.querySelectorAll("button")];
+    expect(chips.map((b) => b.textContent?.trim())).toEqual(["09:00", "09:15"]);
+    chips[1]!.click();
+    flushSync();
+    expect(value()).toBe("09:15");
+  });
+
+  it("names the bound", async () => {
+    render(Harness, { min: "08:00" });
+    type("730");
+    await leave();
+    expect(line()).toContain(timeFieldMessagesEn.notBefore("08:00"));
+  });
+});
+
+describe("keys", () => {
+  it("steps to the next quarter, an hour with Shift, and says it once", async () => {
+    render(Harness, { start: "09:07" });
+    input().focus();
+    key("ArrowUp");
+    expect(value()).toBe("09:15");
+    key("ArrowUp", { shiftKey: true });
+    expect(value()).toBe("10:15");
+    key("PageDown");
+    key("ArrowDown");
+    expect(value()).toBe("09:00");
+    await new Promise((r) => setTimeout(r, 300));
+    expect(spoken.filter((s) => s === "09:00")).toHaveLength(1);
+    expect(spoken).not.toContain("10:15");
+  });
+
+  it("stops at a bound and says so", () => {
+    render(Harness, { start: "18:00", max: "18:00" });
+    input().focus();
+    key("ArrowUp");
+    expect(value()).toBe("18:00");
+    expect(line()).toContain(timeFieldMessagesEn.notAfter("18:00"));
+  });
+
+  it("leaves the arrow keys alone with stepKeys off, and a read-only value too", () => {
+    render(Harness, { start: "09:00", stepKeys: false });
+    expect(key("ArrowUp").defaultPrevented).toBe(false);
+    cleanup();
+    render(Harness, { start: "09:00", readonly: true });
+    key("ArrowUp");
+    expect(value()).toBe("09:00");
+    expect(screen.queryByRole("button", { name: timeFieldMessagesEn.chooseTime })).toBeNull();
+  });
+});
+
+describe("the list", () => {
+  const listbox = () => screen.findByRole("listbox", { name: "Beginn" });
+  const active = (el: HTMLElement) => document.getElementById(el.getAttribute("aria-activedescendant")!);
+
+  it("never opens by typing, opens with Alt and the arrow at the value, and picks with Enter", async () => {
+    render(Harness, { start: "09:30" });
+    type("");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    key("ArrowDown", { altKey: true });
+    const list = await listbox();
+    expect(active(list)?.textContent?.trim()).toBe("09:30");
+    expect(active(list)?.getAttribute("aria-selected")).toBe("true");
+    key("ArrowDown", {}, list);
+    key("PageDown", {}, list);
+    expect(active(list)?.textContent?.trim()).toBe("11:00");
+    key("Enter", {}, list);
+    expect(value()).toBe("11:00");
+    expect(input().value).toBe("11:00");
+    await waitFor(() => expect(document.activeElement).toBe(input()));
+  });
+
+  it("finds a time by its digits", async () => {
+    render(Harness);
+    await fireEvent.click(screen.getByRole("button", { name: timeFieldMessagesEn.chooseTime }));
+    const list = await listbox();
+    expect(active(list)?.textContent?.trim(), "now, 14:20").toBe("14:00");
+    for (const digit of "163") key(digit, {}, list);
+    expect(active(list)?.textContent?.trim()).toBe("16:30");
+  });
+
+  it("is gone with choices none", () => {
+    render(Harness, { choices: "none" });
+    expect(screen.queryByRole("button", { name: timeFieldMessagesEn.chooseTime })).toBeNull();
+    expect(key("ArrowDown", { altKey: true }).defaultPrevented).toBe(false);
+  });
+});
+
+describe("the end of something", () => {
+  it("says how long it takes, in the line and beside each time", async () => {
+    render(Harness, { durationFrom: "09:00", locale: "en-GB" });
+    type("1030");
+    expect(line()).toMatch(/1\Whr 30\Wmin/);
+    key("ArrowDown", { altKey: true });
+    await screen.findByRole("listbox");
+    expect(screen.getAllByRole("option")[0]!.getAttribute("aria-label")).toMatch(/^09:30, 30\Wmin/);
+  });
+
+  it("an end before its start is a problem in words", async () => {
+    render(Harness, { durationFrom: "09:00" });
+    type("0800");
+    await leave();
+    expect(line()).toContain(timeFieldMessagesEn.afterStart("09:00"));
+    expect(value()).toBe("08:00");
+  });
+
+  it("or the next day, where that is allowed", async () => {
+    render(Harness, { durationFrom: "23:00", allowNextDay: true, locale: "en-GB" });
+    type("0600");
+    expect(line()).toMatch(/next day, 7\Whr/);
+    await leave();
+    expect(input().getAttribute("aria-invalid")).toBe("false");
+  });
+});

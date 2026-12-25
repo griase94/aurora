@@ -45,6 +45,7 @@ import { sparklineMessagesEn } from "../../components/ui/sparkline/messages.js";
 import { statusMessagesEn } from "../../components/ui/skeleton/messages.js";
 import { stepperMessagesEn } from "../../components/ui/stepper/messages.js";
 import { tableMessagesEn } from "../../components/ui/table/messages.js";
+import { timeFieldMessagesEn } from "../../components/ui/time-field/messages.js";
 import { toastMessagesEn } from "../../components/ui/toast/messages.js";
 import { radioGroupMessagesEn } from "../../components/ui/radio-group/messages.js";
 import { switchMessagesEn } from "../../components/ui/switch/messages.js";
@@ -92,6 +93,7 @@ export const en: CompletePack = {
   switch: switchMessagesEn,
   table: tableMessagesEn,
   textarea: textareaMessagesEn,
+  timeField: timeFieldMessagesEn,
   toast: toastMessagesEn,
   toggletip: toggletipMessagesEn,
 };
