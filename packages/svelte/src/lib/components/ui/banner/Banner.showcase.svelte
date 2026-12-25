@@ -15,6 +15,7 @@
     importName: "Banner",
     line: { en: "One thing that is true for the whole app, as part of the frame" },
     keywords: ["banner", "test system", "maintenance", "system bar", "announcement bar"],
+    tileShape: "wide",
     stage: { mode: "inline", width: "wide" },
     controls: {
       tone: { type: "select", options: [...TONES], default: "info", initial: "warn" },
