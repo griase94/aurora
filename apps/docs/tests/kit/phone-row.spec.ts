@@ -477,4 +477,349 @@ test("a placeholder row stands in the layout of its rows", async ({ page }) => {
     return Math.abs(part.getBoundingClientRect().top - top("title"));
   });
   expect(beside).toBeLessThan(2);
+  // `status-first` too: the amount beside the name, and no dot on its bar.
+  const first = await row.evaluate((el) => {
+    el.querySelector('[data-slot="entity-row-grid"]')!.setAttribute(
+      "data-phone-layout",
+      "status-first",
+    );
+    const box = (query: string) =>
+      el.querySelector(query)!.getBoundingClientRect();
+    const title = box('[data-slot="entity-row-title"]');
+    const facts = box('[data-slot="entity-row-meta"] > *');
+    const amount = box('[data-slot="entity-row-trail"] > *');
+    return {
+      beside: Math.abs(amount.top - title.top),
+      edge: amount.right - box('[data-slot="entity-row-body"]').right,
+      facts: facts.left - title.left,
+      dot: getComputedStyle(
+        el.querySelector('[data-slot="entity-row-trail"] > *')!,
+        "::after",
+      ).content,
+    };
+  });
+  expect(first.beside).toBeLessThan(2);
+  expect(first.edge).toBeCloseTo(0, 0);
+  // The fact's own 14 px of dot stand before the name's edge.
+  expect(first.facts).toBeCloseTo(-14, 0);
+  expect(first.dot).toBe("none");
+});
+
+test("components-overlays-rowactionsmenu--phone-dots: larger dots, the same 44 px button and the same row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const measure = async (arg: string) => {
+    await page.goto(
+      `${storyUrl("components-overlays-rowactionsmenu--phone-dots")}${arg}`,
+      { waitUntil: "load" },
+    );
+    const trigger = page.locator('[data-slot="row-actions-trigger"]').first();
+    await trigger.waitFor();
+    return trigger.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const svg = el.querySelector("svg")!;
+      const scale = svg.getBoundingClientRect().width / 24;
+      const row = el.closest('[role="listitem"]')!.getBoundingClientRect();
+      return {
+        dot: (2 + parseFloat(getComputedStyle(svg).strokeWidth)) * scale,
+        button: [box.width, box.height],
+        row: row.height,
+      };
+    });
+  };
+  const now = await measure("");
+  const before = await measure("&args=dots:before");
+  expect(before.dot).toBeCloseTo(2.5, 1);
+  const medium = await measure("&args=dots:medium");
+  expect(medium.dot).toBeCloseTo(3.3, 1);
+  expect(medium.row).toBe(before.row);
+  expect(now.dot).toBeGreaterThan(3.7);
+  expect(now.button).toEqual([44, 44]);
+  expect(before.button).toEqual([44, 44]);
+  expect(now.row).toBe(before.row);
+});
+
+for (const width of [320, 390]) {
+  test(`components-data-display-entityrow--phone-real-lengths: the dots stand on the name's first line, a status level with its facts at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(
+      storyUrl("components-data-display-entityrow--phone-real-lengths"),
+      { waitUntil: "load" },
+    );
+    await page.locator('[data-slot="row-actions-trigger"]').first().waitFor();
+    const rows = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          '[data-slot="entity-row-grid"]:has([data-slot="row-actions-trigger"])',
+        ),
+      ].map((row) => {
+        const rect = (el: Element | null) => {
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, mid: r.top + r.height / 2 };
+        };
+        const range = document.createRange();
+        range.selectNodeContents(
+          row.querySelector('[data-slot="entity-row-title"]')!
+            .firstElementChild!,
+        );
+        // The name's own lines, not the flex box around it.
+        const line = range.getClientRects()[0]!;
+        return {
+          line: line.top + line.height / 2,
+          dots: rect(row.querySelector('[data-slot="row-actions-trigger"]'))!
+            .mid,
+          meta: rect(row.querySelector('[data-slot="entity-row-meta"]')),
+          pill: rect(row.querySelector('[data-slot="status-pill"]')),
+        };
+      }),
+    );
+    // The size the row styles give the icon, in a story that sets none itself.
+    const icon = page.locator('[data-slot="row-actions-trigger"] svg').first();
+    expect((await icon.boundingBox())!.width).toBeCloseTo(22, 0);
+    expect(rows.length).toBeGreaterThan(3);
+    let shared = 0;
+    for (const { line, dots, meta, pill } of rows) {
+      expect(Math.abs(dots - line)).toBeLessThanOrEqual(1.5);
+      if (!meta || !pill || pill.top >= meta.bottom) continue;
+      shared++;
+      expect(Math.abs(pill.mid - meta.mid)).toBeLessThanOrEqual(1);
+    }
+    if (width === 390) expect(shared).toBeGreaterThan(0);
+  });
+}
+
+for (const { width, text } of [
+  { width: 430, text: 100 },
+  { width: 390, text: 100 },
+  { width: 360, text: 100 },
+  { width: 390, text: 110 },
+]) {
+  test(`components-data-display-entityrow--phone-status-first: the status leads every row's facts at ${width}, text ${text} %`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      storyUrl("components-data-display-entityrow--phone-status-first"),
+      { waitUntil: "load" },
+    );
+    await page.getByTestId("status-status-first").waitFor();
+    await page.evaluate((t) => {
+      document.documentElement.style.fontSize = `${t}%`;
+      return document.fonts.ready;
+    }, text);
+    const read = (layout: string) =>
+      page.getByTestId(`status-${layout}`).evaluate((list) =>
+        [...list.querySelectorAll('[data-slot="entity-row-grid"]')].map(
+          (row) => {
+            const box = (el: Element) => {
+              const r = el.getBoundingClientRect();
+              return {
+                left: r.left,
+                right: r.right,
+                top: r.top,
+                bottom: r.bottom,
+              };
+            };
+            const part = (slot: string) =>
+              row.querySelector(`[data-slot="entity-row-${slot}"]`)!;
+            const trail = [...part("trail").children];
+            return {
+              height: row.getBoundingClientRect().height,
+              title: box(part("title")),
+              status: box(trail[0]!),
+              amount: box(trail.at(-1)!),
+              facts: [...part("meta").children].map(box),
+              body: box(part("body")),
+            };
+          },
+        ),
+      );
+    // The hairline between two rows is drawn as in a compact row: the pixels
+    // just above a row, at its middle, differ from the ground above them.
+    const lines = async (layout: string) => {
+      const row = page
+        .getByTestId(`status-${layout}`)
+        .locator('[data-slot="entity-row"]')
+        .nth(1);
+      await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      const box = (await row.boundingBox())!;
+      const strip = (y: number) =>
+        page.screenshot({
+          clip: {
+            x: Math.round(box.x + box.width / 2),
+            y,
+            width: 24,
+            height: 4,
+          },
+        });
+      const [edge, ground] = [
+        await strip(Math.round(box.y) - 2),
+        await strip(Math.round(box.y) - 8),
+      ];
+      return !edge.equals(ground);
+    };
+    expect(await lines("compact")).toBe(true);
+    expect(await lines("status-first")).toBe(true);
+    const first = await read("status-first");
+    const compact = await read("compact");
+    expect(first.length).toBe(7);
+    const start = first[0]!.status.left;
+    let wrapped = 0;
+    first.forEach((row, i) => {
+      // One place: the name's edge, under the name, before every fact.
+      expect(row.status.left).toBeCloseTo(start, 0);
+      expect(row.status.left).toBeCloseTo(row.title.left, 0);
+      expect(row.status.top).toBeGreaterThanOrEqual(row.title.bottom + 2);
+      expect(row.amount.right).toBeCloseTo(row.body.right, 0);
+      for (const fact of row.facts) {
+        expect(fact.bottom).toBeGreaterThan(row.status.top);
+        expect(fact.right).toBeLessThanOrEqual(row.body.right + 1);
+        const sameLine =
+          fact.top < row.status.bottom && fact.bottom > row.status.top;
+        if (sameLine)
+          expect(fact.left).toBeGreaterThanOrEqual(row.status.right - 7);
+      }
+      // A line of facts under the status starts at the name's edge; a fact's
+      // box starts with the 14 px of its dot.
+      const under = row.facts.filter((f) => f.top >= row.status.bottom - 1);
+      for (const top of new Set(under.map((f) => Math.round(f.top)))) {
+        const line = under.filter((f) => Math.abs(f.top - top) < 2);
+        const left = Math.min(...line.map((f) => f.left));
+        expect(left + 0.14 * text).toBeCloseTo(row.title.left, 0);
+        wrapped++;
+      }
+      expect(row.height).toBeLessThanOrEqual(compact[i]!.height + 1);
+    });
+    expect(wrapped).toBeGreaterThan(0);
+    // Three facts and a short status share a line more often than before.
+    if (width === 390 && text === 100)
+      expect(first.some((r, i) => r.height < compact[i]!.height - 10)).toBe(
+        true,
+      );
+  });
+}
+
+for (const { width, dir } of [
+  { width: 360, dir: "ltr" },
+  { width: 390, dir: "ltr" },
+  { width: 390, dir: "rtl" },
+]) {
+  test(`status-first: the amounts share an edge, with one part and without actions too, at ${width} ${dir}`, async ({
+    page,
+  }) => {
+    await open(page, width);
+    await page.evaluate((d) => (document.documentElement.dir = d), dir);
+    const list = page.getByTestId("phone-status-first");
+    // The pill beside a name goes under it in every row, as in `compact`.
+    for (const layout of ["compact", "status-first"])
+      await expect(page.getByTestId(`phone-${layout}`)).toHaveAttribute(
+        "data-title-extra",
+        "below",
+      );
+    const rows = await measure(page, "status-first");
+    expect(rows.flatMap((r) => r.overlaps)).toEqual([]);
+    const edge = (r: Row) => (dir === "rtl" ? r.amountLeft : r.amountRight);
+    const spread = (all: number[]) => Math.max(...all) - Math.min(...all);
+    expect(spread(rows.map(edge))).toBeLessThan(1);
+    // An amount alone, after facts: the dot of a status in plain words is not for it.
+    const lone = await list.evaluate((el) =>
+      [...el.querySelectorAll("[data-after-facts] > :only-child")].map(
+        (part) => getComputedStyle(part, "::after").content,
+      ),
+    );
+    expect(lone).toEqual(["none"]);
+
+    await page.goto(
+      storyUrl("components-data-display-entityrow--phone-no-menus"),
+      { waitUntil: "load" },
+    );
+    const plain = page.getByTestId("plain-status-first");
+    await plain.waitFor();
+    await page.evaluate((d) => (document.documentElement.dir = d), dir);
+    const ends = await plain.evaluate(
+      (el, d) =>
+        [...el.querySelectorAll('[data-slot="entity-row-trail"]')].map(
+          (trail) => {
+            const box = trail.lastElementChild!.getBoundingClientRect();
+            return d === "rtl" ? box.left : box.right;
+          },
+        ),
+      dir,
+    );
+    expect(ends.length).toBeGreaterThan(3);
+    expect(spread(ends)).toBeLessThan(1);
+  });
+}
+
+test("components-data-display-entityrow--phone-status-first: rows without facts, and right to left", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-status-first"),
+    { waitUntil: "load" },
+  );
+  const list = page.getByTestId("status-status-first");
+  await list.waitFor();
+  const read = await list.evaluate((el) => {
+    const rows = [...el.querySelectorAll('[data-slot="entity-row-grid"]')];
+    const part = (i: number, slot: string) =>
+      rows[i]!.querySelector(`[data-slot="entity-row-${slot}"]`)!;
+    const box = (node: Element) => {
+      const r = node.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    };
+    const dot = () =>
+      getComputedStyle(part(6, "trail").firstElementChild!, "::after").content;
+    const withFacts = dot();
+    document.documentElement.dir = "rtl";
+    const rtl = {
+      title: box(part(3, "title")),
+      status: box(part(3, "trail").firstElementChild!),
+      clip: getComputedStyle(part(3, "body")).clipPath,
+      amounts: rows.map((_, i) => box(part(i, "trail").lastElementChild!).left),
+    };
+    document.documentElement.dir = "ltr";
+    // As EntityRow writes a row without `meta`.
+    for (const i of [0, 1, 2, 6]) {
+      part(i, "meta").remove();
+      part(i, "trail").removeAttribute("data-after-facts");
+    }
+    part(0, "trail").firstElementChild!.remove();
+    part(1, "trail").lastElementChild!.remove();
+    return {
+      rtl,
+      amount: [box(part(0, "title")), box(part(0, "trail").firstElementChild!)],
+      pill: [box(part(1, "title")), box(part(1, "trail").firstElementChild!)],
+      end: box(part(1, "body")).right,
+      both: [box(part(2, "title")), box(part(2, "trail").firstElementChild!)],
+      withFacts,
+      dot: dot(),
+    };
+  });
+  const middle = (b: { top: number; bottom: number }) => (b.top + b.bottom) / 2;
+  const [name, amount] = read.amount;
+  expect(Math.abs(middle(name!) - middle(amount!))).toBeLessThanOrEqual(1.5);
+  // A status alone: one line, as in `compact`. With an amount: under the name.
+  const [title, pill] = read.pill;
+  expect(Math.abs(middle(title!) - middle(pill!))).toBeLessThanOrEqual(1.5);
+  expect(pill!.right).toBeCloseTo(read.end, 0);
+  const [above, status] = read.both;
+  expect(status!.left).toBeCloseTo(above!.left, 0);
+  expect(status!.top).toBeGreaterThanOrEqual(above!.bottom + 2);
+  expect(read.withFacts).toContain("·");
+  expect(read.dot).toBe("none");
+  expect(read.rtl.status.right).toBeCloseTo(read.rtl.title.right, 0);
+  const { amounts } = read.rtl;
+  expect(Math.max(...amounts) - Math.min(...amounts)).toBeLessThan(1);
+  // top, right, bottom, left: the clipped strip is at the right.
+  const [, right, , left] = [...read.rtl.clip.matchAll(/-?[\d.]+px/g)].map(
+    ([value]) => parseFloat(value),
+  );
+  expect(right).toBeCloseTo(10, 0);
+  expect(left).toBeLessThan(-100);
 });

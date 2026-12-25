@@ -1,7 +1,6 @@
 /**
- * Tabs `indicator`: view tabs draw the underline in the selection
- * hue, so pink stays on the four places the pink budget allows; every other strip keeps
- * the brand underline.
+ * Tabs `indicator`: every strip draws the brand underline, view tabs too;
+ * `selection` draws it in the selection hue for an app that keeps that look.
  */
 import { describe, it, expect, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/svelte";

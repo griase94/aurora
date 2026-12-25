@@ -1,7 +1,0 @@
-{
-  "why": "A required group of fields says so, a reset puts a stored value back, and a read-only amount keeps its currency after the figure.",
-  "entries": {
-    "fieldset": 501,
-    "smart-field": 2200
-  }
-}

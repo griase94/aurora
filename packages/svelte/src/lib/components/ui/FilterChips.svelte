@@ -59,7 +59,7 @@
 		 * lopsided end edge where the badge used to be.
 		 */
 		countsFrom?: 'md';
-		/** Run the row to the pane's edges — see `CHIP_ROW_BLEED`. */
+		/** With `allowFive`: run the scrolling row to the pane's end edge. A row that wraps has nothing to run on. */
 		bleed?: boolean;
 		/**
 		 * A row that is allowed to be longer than its box. Adds the fade, snap
@@ -117,7 +117,7 @@
 	interface MultipleProps extends Common {
 		/** Independent on/off chips. */
 		mode: 'multiple';
-		/** `layout="scroll"` only: run the row to the pane's right edge (`CHIP_ROW_BLEED`). */
+		/** `layout="scroll"` only: run the row to the pane's end edge. */
 		bleed?: boolean;
 		options: FilterChipOption[];
 		/** The pressed values; bindable. */
@@ -239,7 +239,7 @@
 	import FilterChipRemovable from './multiselect-chip/FilterChipRemovable.svelte';
 	import { OVERFLOW_FADE } from './segmented-control/segment-class.js';
 	import { inlineEdges, isRtl, overflowFade, OVERFLOW_FADE_RTL } from './segmented-control/sliding-indicator.js';
-	import { CHIP_ROW, CHIP_ROW_BLEED } from './chip-row-class.js';
+	import { CHIP_GAP, CHIP_ROW } from './chip-row-class.js';
 	import {
 		PILL_CAP,
 		PILL_COUNT,
@@ -374,7 +374,8 @@
 	 * A scrolling row that bleeds: it runs on under the page gutter to the
 	 * screen's edge, where the measured fade (not the gutter) ends it. The
 	 * 2.5rem end padding stays the fade's, so the active chip still scrolls
-	 * clear of it; CHIP_ROW_BLEED's own physical padding would override it.
+	 * clear of it. The end edge only: before the row may stand a control (a
+	 * view toggle), and a leading bleed would pull the first chip under it.
 	 */
 	const CHIP_ROW_BLEED_SCROLL = 'max-sm:-me-4 max-sm:snap-x max-sm:snap-proximity max-sm:[&>*]:snap-start';
 	const rowClass = $derived(
@@ -382,8 +383,8 @@
 			// In a grid or a flex row too, the row gives way and its chips cut
 			// their labels; without it the longest label set the column's width.
 			'min-w-0',
-			allowFive ? CHIP_ROW_SCROLL : `${CHIP_ROW} max-sm:flex-wrap max-sm:px-1 max-sm:-mx-1`,
-			bleed ? (allowFive ? `${CHIP_ROW_BLEED_SCROLL} scroll-ps-1 overscroll-x-contain` : CHIP_ROW_BLEED) : '',
+			allowFive ? CHIP_ROW_SCROLL : `${CHIP_ROW} max-sm:flex-wrap max-sm:overflow-visible`,
+			bleed && allowFive ? `${CHIP_ROW_BLEED_SCROLL} scroll-ps-1 overscroll-x-contain` : '',
 			// A scroll comes to rest on a chip's start, so its word is whole.
 			allowFive && 'max-sm:[&>*]:snap-start'
 		]
@@ -437,12 +438,13 @@
 
 	type Edges = ReturnType<typeof inlineEdges>;
 	/**
-	 * The row rests on whole chips at its start (TF2 r2, „745" at 390): the
-	 * scroll that brings the chosen chip clear of the end fade could leave the
-	 * chip before it cut down to its count, and a numeral without its label
-	 * reads as a wrong number. When one would be cut, scroll on until it sits
-	 * in the fade's transparent edge (OVERFLOW_FADE's `--hide-start`, 0.75rem),
-	 * as long as the chosen chip stays clear of the start fade.
+	 * The scroll that brings the chosen chip clear of the end fade can leave
+	 * the chip before it cut down to its count („745" at 390), and a numeral
+	 * without its label reads as a wrong number. When less than a word of the
+	 * label would be left, scroll on until that chip sits in the fade's
+	 * transparent edge (OVERFLOW_FADE's `--hide-start`, 0.75rem), as long as
+	 * the chosen chip stays clear of the start fade. A chip that still shows
+	 * its words stays: it says that the row goes on.
 	 */
 	function wholeChipAtStart(box: Edges, chosen: Edges, shift: number, clearance: number, rtl: boolean): number {
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -451,6 +453,10 @@
 			if (!b) continue;
 			const r = inlineEdges(b.getBoundingClientRect(), rtl);
 			if (r.start - shift >= edge || r.end - shift <= edge) continue;
+			const count = b.querySelector('[data-slot="chip-count"]')?.getBoundingClientRect();
+			// A hidden count (`countsFrom`) has no box: the words run to the chip's end.
+			const words = count?.width ? inlineEdges(count, rtl).start : r.end;
+			if (words - shift - box.start >= 2.5 * rem) return 0;
 			const extra = r.end - shift - edge;
 			return chosen.start - shift - extra >= box.start + clearance ? extra : 0;
 		}
@@ -566,12 +572,12 @@
 			role="group"
 			aria-label={ariaLabel}
 			class={layout === 'grid'
-				? 'grid w-full gap-2'
+				? `grid w-full ${CHIP_GAP}`
 				: layout === 'scroll'
 					? `${CHIP_ROW_SCROLL} ${bleed ? CHIP_ROW_BLEED_SCROLL : 'max-w-full'}`
-					: `${CHIP_ROW} max-sm:flex-wrap max-sm:px-1 max-sm:-mx-1`}
+					: `${CHIP_ROW} max-sm:flex-wrap max-sm:overflow-visible`}
 			style:grid-template-columns={layout === 'grid' ? `repeat(${columns}, minmax(0, 1fr))` : undefined}
-			use:overflowFade={{ whole: true }}
+			use:overflowFade={{ tail: '[data-slot="chip-count"]' }}
 		>
 			{#each options as opt (opt.value)}
 				<FilterChipToggle
@@ -584,7 +590,9 @@
 				/>
 			{/each}
 			{#if layout !== 'grid' && resettable}
-				{@render reset(resetMultiple)}
+				<!-- Its padding is hit area: wrapped onto a line of its own, the word
+				     starts on the chips' edge. A scrolling row keeps it clear of the last chip. -->
+				{@render reset(resetMultiple, layout === 'scroll' ? '' : '-ms-2')}
 			{/if}
 		</div>
 		{#if layout === 'grid' && resettable}
@@ -625,7 +633,7 @@
 		{/if}
 	</div>
 {:else}
-	<div class={rowClass} role="radiogroup" aria-label={ariaLabel} use:overflowFade={{ whole: true }}>
+	<div class={rowClass} role="radiogroup" aria-label={ariaLabel} data-slot="filter-chips" data-mode="single" use:overflowFade={{ tail: '[data-slot="chip-count"]' }}>
 		{#each options as opt, i (opt.value)}
 			{@const isActive = opt.value === active}
 			{@const isZero = opt.count === 0}
@@ -638,7 +646,7 @@
 				data-testid={`${testIdPrefix}-${opt.value || 'alle'}`}
 				onclick={() => select(opt.value)}
 				onkeydown={(event) => onKeydown(event, i)}
-				class={[PILL_HULL, 'max-w-full']}
+				class={[PILL_HULL, 'max-w-full min-w-11 justify-center']}
 			>
 				<span
 					class={[
@@ -655,7 +663,8 @@
 						opt.count !== undefined && countHidden && 'max-md:pe-[13px]'
 					]}
 					><span class="min-w-0 truncate" {@attach cutTitle(opt.label)}>{opt.label}</span>{#if opt.count !== undefined}<span
-							class={[PILL_COUNT, 'flex-none', pillCountClass(isActive && opt.selectedLook !== 'rest', isZero), countHidden && 'max-md:hidden']}
+							data-slot="chip-count"
+							class={[PILL_COUNT, 'flex-none', pillCountClass(isActive && opt.selectedLook !== 'rest', isZero, opt.selectedLook === 'quiet'), countHidden && 'max-md:hidden']}
 							>{opt.count.toLocaleString(aurora.locale)}</span
 						>{/if}</span
 				>

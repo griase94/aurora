@@ -25,9 +25,8 @@ with nothing to do gets its reason in the pull request.
 5. **`<Name>.showcase.svelte`:** the Atlas specimen (`building-atlas-specimens`).
 6. **`## Changelog`** in the pull request's text (there is no changelog file), and
    `packages/svelte/upgrade-notes/<slug>.md` when `look-check` names the component.
-7. **A new family** has three files a command writes, and CI is red without them: the exports maps
-   (`node scripts/aurora-package.mjs`), its size budget (`node scripts/kit-entry-size.mjs --seed`), and
-   the golden text of its specimen, also when it has no words of its own
+7. **A new family** has two files a command writes, and CI is red without them: the exports maps
+   (`node scripts/aurora-package.mjs`) and the golden text of its specimen, also when it has no words of its own
    (`pnpm test:fast packages/svelte/src/lib/locales/golden-de.test.ts -u -t "words <entry id>$"`; read it). Its
    `kit.status` is `unverified`, and `kit-api.exceptions.json` never names it, `population` included.
 
@@ -40,13 +39,13 @@ reduced motion, forced colours) live in `apps/docs/tests/kit/`; add one only for
 
 ## The charter's vocabulary
 
-- Every rule has a stable id. A `C-` rule (`C-VALUE-1`, `C-ROOT-1`, `C-DOC-1`, …) is checked
-  by `kit:api` on every pull request; an `R-` rule (`R-KEYBOARD-1`, `R-THEME-1`, …) is checked
-  in review. Cite the id in commit messages, review comments and waivers, never a paraphrase.
-- The charter's last section lists what the checker cannot see (text written straight into
-  markup, ids built from caller data, run-time durations, keyboard models, reduced motion).
-  Review those by hand on every change.
-- When a rule is unclear, follow the charter's Do example, not a library's own docs.
+- Every rule has a stable id. A `C-` rule (`C-VALUE-1`, `C-ROOT-1`, …) is checked by `kit:api` on
+  every pull request; an `R-` rule (`R-KEYBOARD-1`, …) is checked in review. Cite the id in commit
+  messages, review comments and waivers, never a paraphrase.
+- A behaviour with a range (a lifetime, a delay, a density, a threshold) takes named values plus a
+  custom one, per app and per use, never a bare number alone (R-PRESET-1).
+- The charter's last section lists what the checker cannot see: review it by hand on every change.
+  When a rule is unclear, follow the charter's Do example, not a library's own docs.
 
 ## The entry table and the exports maps
 
@@ -125,12 +124,12 @@ A component pull request is done when every line holds, however small the task s
 ```sh
 pnpm test:fast packages/svelte/src/lib/components/ui/<family>   # while you work
 pnpm verify --browser                         # at the end, after the commit; takes minutes, so in the background
-pnpm verify --only <name>,<name>              # after a fix: the red ones again
+pnpm verify --only <name>,<name>              # after a fix: the red ones again; then the whole run once more
 ```
 
 `pnpm verify` finds the changed components' pages itself, goes on after a red check and says what
 is wrong with each; `--list` shows the commands behind it. Done is its last line `verify: all …
-green` from one whole run on the final commit: a check you leave out is the one CI finds. A token
+green` from one whole run on the final commit, and your report names every check that was red. A token
 or a shared file has no page of its own: name some it is about, `--page "Components/Actions/Button"`.
 Left to CI are the other components' pages that show yours (the run names them), the packed sizes
 (`pnpm aurora:pack`, yours to run when an entry is new) and the Atlas specs.

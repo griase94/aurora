@@ -51,10 +51,10 @@
  */
 export const PILL_HULL =
   "group/chip flex min-h-11 items-center rounded-full " +
-  // 40 only under a fine pointer: an iPad at 768 or 1024 is a
-  // finger, and keeps the 44px target. The visible
-  // capsule is the same either way.
-  "focus-visible:[outline:2px_solid_transparent] focus-visible:[outline-offset:2px] pointer-fine:min-h-10";
+  // 40 only under a fine pointer: an iPad at 768 or 1024 is a finger, and
+  // keeps the 44px target. The padding holds wrapped lines 10px apart
+  // under the taller capsule of a narrow window too.
+  "focus-visible:[outline:2px_solid_transparent] focus-visible:[outline-offset:2px] pointer-fine:min-h-10 pointer-fine:py-[5px]";
 
 /**
  * The visible capsule. End padding is the CALLER's, because it depends on
@@ -164,7 +164,8 @@ export const PILL_DISABLED_ON =
   "forced-colors:text-[GrayText] forced-colors:border-2 forced-colors:border-[Highlight]";
 
 /**
- * The counter's four branches. It flips polarity on the active pill — a
+ * The counter's branches: at rest and chosen, each with and without a zero, and
+ * `quiet` for a chosen pill that wears PILL_ON_QUIET. It flips polarity on the active pill — a
  * recessed grey chip becomes a bright shield with a brand digit — and a zero
  * count becomes an outline instead of a filled chip, so "no matches" reads as
  * an empty slot rather than as a solid badge saying 0.
@@ -174,7 +175,15 @@ export const PILL_DISABLED_ON =
  * the same colour. In the night `--card` is #201a30 and the brand digit on it
  * measures 3.33:1.
  */
-export function pillCountClass(active: boolean, zero: boolean): string {
+export function pillCountClass(active: boolean, zero: boolean, quiet = false): string {
+  if (active && quiet) {
+    // On PILL_ON_QUIET's light well the counter is ink like the label. It once
+    // took the fill's colours there: a brand digit on the one pill that marks
+    // nothing, and a zero in white on almost white.
+    return zero
+      ? "bg-transparent text-ink-700 shadow-(--pill-edge-ring) forced-colors:text-[HighlightText] forced-colors:shadow-[inset_0_0_0_1px_HighlightText]"
+      : "bg-(--pill-count) text-ink-900 forced-colors:bg-[HighlightText] forced-colors:text-[Highlight]";
+  }
   if (active) {
     // The zero outline on the active pill is the label colour (the
     // primary-foreground white) as a ring, a token rather than a literal

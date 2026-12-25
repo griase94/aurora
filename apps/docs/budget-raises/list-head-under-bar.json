@@ -1,6 +1,0 @@
-{
-  "why": "EntityList reads the box it stands in and the app shell's inset, so its column head pins under the shell's bar",
-  "entries": {
-    "entity-row": 1040
-  }
-}

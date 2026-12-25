@@ -16,6 +16,7 @@ import { dateChromeMessagesEn } from "../../components/ui/date-field/date-chrome
 import { dateMessagesEn } from "../../components/ui/date-field/smart-date.js";
 import { deltaMessagesEn } from "../../components/ui/delta/messages.js";
 import { emailMessagesEn } from "../../components/ui/email-field/email-messages.js";
+import { disclosureMessagesEn } from "../../components/ui/disclosure/messages.js";
 import { entityRowMessagesEn } from "../../components/ui/entity-row/messages.js";
 import { fieldMessagesEn } from "../../components/ui/field-messages/messages.js";
 import { fileFieldMessagesEn } from "../../components/ui/file-field/messages.js";
@@ -24,10 +25,12 @@ import { ibanMessagesEn } from "../../components/ui/iban-field/iban-messages.js"
 import { kbdMessagesEn } from "../../components/ui/kbd/messages.js";
 import { listMessagesEn } from "../../components/ui/list-query/messages.js";
 import { meterMessagesEn } from "../../components/ui/meter/messages.js";
+import { progressMessagesEn } from "../../components/ui/progress/messages.js";
 import { moneyMessagesEn } from "../../components/ui/money-field/money-messages.js";
 import { numberMessagesEn } from "../../components/ui/number-field/messages.js";
 import { overlayMessagesEn } from "../../components/ui/close-button/messages.js";
 import { paginationMessagesEn } from "../../components/ui/pagination/messages.js";
+import { periodPickerMessagesEn } from "../../components/ui/period-picker/messages.js";
 import { pickerMessagesEn } from "../../components/ui/combobox/messages.js";
 import { postcodeMessagesEn } from "../../components/ui/postcode-city/messages.js";
 import { selectionBarMessagesEn } from "../../components/ui/selection-bar/messages.js";
@@ -61,6 +64,7 @@ export const en: CompletePack = {
   dateChrome: dateChromeMessagesEn,
   delta: deltaMessagesEn,
   email: emailMessagesEn,
+  disclosure: disclosureMessagesEn,
   entityRow: entityRowMessagesEn,
   field: fieldMessagesEn,
   fileField: fileFieldMessagesEn,
@@ -69,12 +73,14 @@ export const en: CompletePack = {
   kbd: kbdMessagesEn,
   list: listMessagesEn,
   meter: meterMessagesEn,
+  progress: progressMessagesEn,
   money: moneyMessagesEn,
   number: numberMessagesEn,
   overlay: overlayMessagesEn,
   pageHeader: pageHeaderMessagesEn,
   pageShell: pageShellMessagesEn,
   pagination: paginationMessagesEn,
+  periodPicker: periodPickerMessagesEn,
   picker: pickerMessagesEn,
   postcode: postcodeMessagesEn,
   radioGroup: radioGroupMessagesEn,

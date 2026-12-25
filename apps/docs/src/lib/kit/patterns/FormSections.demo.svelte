@@ -1,6 +1,6 @@
 <script lang="ts">
-	// The long form of the pattern page: named sections, one pitch, two right edges (half and
-	// whole), and a footer that stays in reach. The fields are the ones for their values.
+	// The long form of the pattern page: named sections, one pitch, every control as wide as
+	// the lane (a pair shares a row), and a footer that stays in reach. The fields are the ones for their values.
 	import { Button } from "@aurora/svelte/button";
 	import { CheckboxRow } from "@aurora/svelte/checkbox";
 	import { DateField } from "@aurora/svelte/date-field";
@@ -91,27 +91,25 @@
 					<Field.Label>Nachname</Field.Label>
 					<Input bind:value={last} autocomplete="family-name" />
 				</Field.Root>
-				<FieldGroup label="Geburtsdatum" for={id("born")} optional hint="Nur für den Jugendbeitrag.">
-					{#snippet children({ describedBy })}
-						<DateField id={id("born")} name="born" bind:value={born} plausible="past" direction="past" aria-describedby={describedBy} />
-					{/snippet}
-				</FieldGroup>
 			</div>
+			<FieldGroup label="Geburtsdatum" for={id("born")} optional hint="Nur für den Jugendbeitrag.">
+				{#snippet children({ describedBy })}
+					<DateField id={id("born")} name="born" bind:value={born} plausible="past" direction="past" aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
 		</Fieldset.Root>
 
 		<Fieldset.Root variant="section">
 			<Fieldset.Legend>Kontakt</Fieldset.Legend>
-			<div class="form-rows grid gap-x-4 sm:grid-cols-2">
-				<FieldGroup label="E-Mail" for={id("email")} required>
-					{#snippet children({ describedBy, invalid })}
-						<EmailField id={id("email")} name="email" required bind:value={email} seededCheck={false} {describedBy} {invalid} />
-					{/snippet}
-				</FieldGroup>
-				<Field.Root for={id("phone")} name="phone" optional>
-					<Field.Label>Telefon</Field.Label>
-					<Input type="tel" bind:value={phone} autocomplete="tel" />
-				</Field.Root>
-			</div>
+			<FieldGroup label="E-Mail" for={id("email")} required>
+				{#snippet children({ describedBy, invalid })}
+					<EmailField id={id("email")} name="email" required bind:value={email} seededCheck={false} {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+			<Field.Root for={id("phone")} name="phone" optional>
+				<Field.Label>Telefon</Field.Label>
+				<Input type="tel" bind:value={phone} autocomplete="tel" />
+			</Field.Root>
 			<Field.Root for={id("street")} name="street" required>
 				<Field.Label>Straße und Hausnummer</Field.Label>
 				<Input bind:value={street} autocomplete="street-address" />
@@ -125,13 +123,11 @@
 				<Field.Label>Mitgliedsart</Field.Label>
 				<RadioGroup items={KINDS} bind:value={kind} layout="cards" columns={1} />
 			</Field.Root>
-			<div class="form-rows grid gap-x-4 sm:grid-cols-2">
-				<FieldGroup label="Eintritt" for={id("since")} required>
-					{#snippet children({ describedBy, invalid })}
-						<DateField id={id("since")} name="since" required bind:value={since} aria-describedby={describedBy} aria-invalid={invalid} />
-					{/snippet}
-				</FieldGroup>
-			</div>
+			<FieldGroup label="Eintritt" for={id("since")} required>
+				{#snippet children({ describedBy, invalid })}
+					<DateField id={id("since")} name="since" required bind:value={since} aria-describedby={describedBy} aria-invalid={invalid} />
+				{/snippet}
+			</FieldGroup>
 			<FieldGroup label="IBAN" for={id("iban")} required>
 				{#snippet children({ describedBy, invalid })}
 					<IbanField id={id("iban")} name="iban" required bind:value={iban} {describedBy} {invalid} />
