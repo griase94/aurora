@@ -89,6 +89,11 @@ export function scrollMemory() {
   let key = entryKey();
   /** Back or forward was pressed and its page has not come yet: the scroller still shows the page before. */
   let popped = false;
+  /**
+   * Where the scroller was last seen or put. A page drawn anew is short for a
+   * moment, and the browser has cut the scroller's own place by then.
+   */
+  let stood = 0;
   return {
     /** Back or forward was pressed. `stays`: only the entry changes, not the page (a closed sheet), so no page change follows. */
     pop(stays: boolean, top: number): void {
@@ -107,16 +112,23 @@ export function scrollMemory() {
     /** Remember where the current entry stands. */
     save(top: number): void {
       if (!popped) key = entryKey();
+      stood = top;
       saved.set(key, top);
     },
-    /** The page's address has changed: where the scroller belongs now, or null to leave it alone. */
-    turn(samePath: boolean, top: number): number | null {
+    /**
+     * The page's address has changed: where the scroller belongs now, or null
+     * to leave it alone. `samePage`: the app says it is the page before, though
+     * its path may be another and its content drawn anew.
+     */
+    turn(samePath: boolean, top: number, samePage = samePath): number | null {
       key = entryKey();
       const place = popped ? saved.get(key) : undefined;
       popped = false;
-      if (place !== undefined) return place;
-      saved.set(key, samePath ? top : 0);
-      return samePath ? null : 0;
+      if (place !== undefined) return (stood = place);
+      const still = samePage && samePath;
+      stood = still ? top : samePage ? stood : 0;
+      saved.set(key, stood);
+      return still ? null : stood;
     },
   };
 }

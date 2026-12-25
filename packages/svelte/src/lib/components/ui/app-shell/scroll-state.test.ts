@@ -27,14 +27,18 @@ describe("scrollMemory", () => {
         main.top = top;
         memory.save(top);
       },
+      /** The browser cuts the place of a page that is short now; its scroll event comes a frame later. */
+      cut(top: number) {
+        main.top = top;
+      },
       push: (key: string) => at(key, "push"),
       back(key: string, stays = false) {
         at(key, "traverse");
         memory.pop(stays, main.top);
       },
       /** The router has drawn the page of the current address. */
-      turn(samePath: boolean) {
-        const top = memory.turn(samePath, main.top);
+      turn(samePath: boolean, samePage?: boolean) {
+        const top = memory.turn(samePath, main.top, samePage);
         if (top !== null) main.top = top;
         return top;
       },
@@ -60,6 +64,29 @@ describe("scrollMemory", () => {
     expect(b.turn(false)).toBe(0);
     b.back("filtered");
     expect(b.turn(false)).toBe(800);
+  });
+
+  it("another path of the same page keeps the place, also where the page was drawn anew", () => {
+    const b = browser();
+    b.scroll(1800);
+    b.push("form");
+    // The new content is still short: the browser has cut the place, and has not said so yet.
+    b.cut(200);
+    expect(b.turn(false, true)).toBe(1800);
+    b.push("list");
+    b.cut(0);
+    expect(b.turn(false, true)).toBe(1800);
+    b.push("record");
+    expect(b.turn(false, false)).toBe(0);
+    b.back("list");
+    expect(b.turn(false, false)).toBe(1800);
+  });
+
+  it("a query the app calls another page starts at the top", () => {
+    const b = browser();
+    b.scroll(800);
+    b.push("page-2");
+    expect(b.turn(true, false)).toBe(0);
   });
 
   it("a hash link's jump belongs to the new entry, though the router turned before the browser made it", () => {

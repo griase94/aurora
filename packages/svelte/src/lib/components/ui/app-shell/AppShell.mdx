@@ -320,6 +320,25 @@ main is tall enough, the person scrolls or two seconds are over.
 
 <Canvas of={Stories.ScrollMain} sourceState="none" withToolbar={false} />
 
+A new page is one with another path. Where two addresses show the same page to
+the eye, say so with `samePage`: a form with an address of its own that opens as
+a dialog over its list, `/jobs/new` over `/jobs`. The list then stands still while the
+form opens, and is where it was after Cancel and after Save, also when the route
+draws the list again. Back and Forward return to the place of their entry
+whatever the function says, and an address that was opened directly starts at its
+top. It can say "another page" for a changed query as well: the next page of
+results then starts at its top.
+
+```svelte
+<AppShell
+  {items}
+  scroll="main"
+  samePage={(from, to) => area(from) === area(to)}
+>…</AppShell>
+```
+
+<Canvas of={Stories.SamePage} sourceState="none" withToolbar={false} />
+
 ## 05 States
 
 The drawer opens from the side of its button, `min(20rem, 100% - 3.5rem)` wide,
