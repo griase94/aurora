@@ -45,12 +45,12 @@
 			{ open: !first, label: "Vorname", target: id("first") },
 			{ open: !last, label: "Nachname", target: id("last") },
 			{ open: !email, label: "E-Mail", target: id("email") },
-			{ open: !street, label: "Straße", target: id("street") },
+			{ open: !street, label: "Straße und Hausnummer", target: id("street") },
 			{ open: !postcode, label: "PLZ", target: id("home-postcode") },
 			{ open: !city, label: "Ort", target: id("home-city") },
 			{ open: !since, label: "Eintritt", target: id("since") },
 			{ open: !iban, label: "IBAN", target: id("iban") },
-			{ open: !debit, label: "Lastschrift", target: id("debit") },
+			{ open: !debit, label: "Zustimmung zur Abbuchung", target: id("debit") },
 		].filter((gap) => gap.open),
 	);
 
