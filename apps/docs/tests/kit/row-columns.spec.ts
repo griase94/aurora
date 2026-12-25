@@ -494,57 +494,62 @@ test("a list inside another one has its own trail", async ({ page }) => {
   expect(Math.abs(inner.status - 6 * inner.rem)).toBeLessThan(0.5);
 });
 
-// Facts too long for the band keep the rows stacked. To measure the column head
-// the list shows its band for a moment, which is shorter: a page at its end
+// While a list is measured its rows stand without the last decision, a changed
+// one on a single line: the list is shorter for a moment, and a page at its end
 // would be moved up by that and stay there.
-test("a list scrolled to its end stays there while it is measured", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1024, height: 900 });
-  await page.goto(
-    storyUrl("components-data-display-entitylist--column-header"),
-    { waitUntil: "load" },
-  );
-  await page.evaluate(() => document.fonts.ready);
-  const scroller = page.getByTestId("entity-list-header-scroller");
-  const list = scroller.locator('[data-slot="entity-list"]').first();
-  await expect(list).toHaveAttribute("data-row-band", "on");
-  await list.evaluate((el) => {
-    for (const fact of el.querySelectorAll<HTMLElement>(
-      '[data-slot="entity-row"] [data-slot="entity-row-meta"] > .truncate',
-    )) {
-      fact.classList.remove("truncate");
-      fact.textContent = "Garden, tools and everything around them ".repeat(5);
-    }
-  });
-  await expect(list).toHaveAttribute("data-row-band", "off");
-
-  const [before, after] = await scroller.evaluate(async (box) => {
-    const el = box.querySelector<HTMLElement>('[data-row-band="off"]')!;
-    box.scrollTop = box.scrollHeight;
-    const from = box.scrollTop;
-    // The head is measured once the band's attribute has been off and on.
-    const measured = new Promise<void>((done) => {
-      new MutationObserver((_, watch) => {
-        watch.disconnect();
-        done();
-      }).observe(el, { attributeFilter: ["data-row-band"] });
-    });
-    const word = document.createTreeWalker(
-      el.querySelector('[data-slot="entity-row"]')!,
-      NodeFilter.SHOW_TEXT,
-      (n) =>
-        n.textContent!.startsWith("Garden")
-          ? NodeFilter.FILTER_ACCEPT
-          : NodeFilter.FILTER_SKIP,
+for (const [head, why] of [
+  [true, "with its column head"],
+  [false, "without a column head"],
+] as const)
+  test(`a list scrolled to its end stays there while it is measured, ${why}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto(
+      storyUrl("components-data-display-entitylist--column-header"),
+      { waitUntil: "load" },
     );
-    word.nextNode()!.textContent =
-      "Tools, garden and everything around them ".repeat(5);
-    await measured;
-    return [from, box.scrollTop];
+    await page.evaluate(() => document.fonts.ready);
+    const scroller = page.getByTestId("entity-list-header-scroller");
+    const list = scroller.locator('[data-slot="entity-list"]').first();
+    await expect(list).toHaveAttribute("data-row-band", "on");
+    await list.evaluate((el, keep) => {
+      if (!keep) el.querySelector("[data-row-head]")!.remove();
+      // Too long for the band, so the rows stay stacked.
+      for (const fact of el.querySelectorAll<HTMLElement>(
+        '[data-slot="entity-row"] [data-slot="entity-row-meta"] > .truncate',
+      )) {
+        fact.classList.remove("truncate");
+        fact.textContent = "Garden, tools and everything around them ".repeat(
+          5,
+        );
+      }
+    }, head);
+    await expect(list).toHaveAttribute("data-row-band", "off");
+
+    const { from, to, runs } = await scroller.evaluate(async (box) => {
+      const el = box.querySelector<HTMLElement>('[data-row-band="off"]')!;
+      box.scrollTop = box.scrollHeight;
+      const from = box.scrollTop;
+      const facts = [
+        ...el.querySelectorAll('[data-slot="entity-row-meta"] > *'),
+      ].filter((f) => f.textContent!.startsWith("Garden"));
+      performance.clearMeasures("row-fit");
+      // The same length in every row: only the measuring can move anything.
+      for (const fact of facts) {
+        fact.textContent = "Garden, tools, and everything around them".repeat(
+          5,
+        );
+      }
+      while (!performance.getEntriesByName("row-fit").length)
+        await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      const runs = performance.getEntriesByName("row-fit").length;
+      return { from, to: box.scrollTop, runs };
+    });
+    expect(runs, "the list was measured again").toBeGreaterThan(0);
+    expect(from, "the story scrolls").toBeGreaterThan(100);
+    expect(Math.abs(to - from)).toBeLessThanOrEqual(1);
+    await expect(list).toHaveAttribute("data-row-band", "off");
+    expect(await list.evaluate((el) => el.style.minHeight)).toBe("");
   });
-  expect(before, "the story scrolls").toBeGreaterThan(100);
-  expect(Math.abs(after! - before!)).toBeLessThanOrEqual(1);
-  await expect(list).toHaveAttribute("data-row-band", "off");
-  expect(await list.evaluate((el) => el.style.minHeight)).toBe("");
-});

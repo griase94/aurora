@@ -1249,8 +1249,35 @@ function invalidate(host: Host) {
   for (const g of host.rows) cache.delete(g);
 }
 
+/**
+ * Keeps a list's height while it is measured, and gives the app's own back.
+ * Rows are read without the last decision, and some of them on one line: the
+ * list is shorter for that moment, and the browser would move a page scrolled
+ * to its end up by the difference and leave it there. The 1px is for what
+ * `offsetHeight` rounds away.
+ */
+function hold(el: HTMLElement): () => void {
+  const { minHeight } = el.style;
+  const priority = el.style.getPropertyPriority("min-height");
+  el.style.setProperty("min-height", `${el.offsetHeight + 1}px`, "important");
+  return () => {
+    if (minHeight) el.style.setProperty("min-height", minHeight, priority);
+    else el.style.removeProperty("min-height");
+  };
+}
+
 function run(host: Host): void {
   host.frame = 0;
+  // Before the first decision nobody has scrolled the list.
+  const release = host.decided ? hold(host.el) : undefined;
+  try {
+    decide(host);
+  } finally {
+    release?.();
+  }
+}
+
+function decide(host: Host): void {
   const started = performance.now();
   const el = host.el;
   const all = [...host.rows].filter((g) => g.isConnected);
@@ -1309,13 +1336,7 @@ function run(host: Host): void {
   // depends on what was decided before.
   const band = el.getAttribute("data-row-band");
   const headGrid = el.querySelector<HTMLElement>("[data-row-head]");
-  // Without its band a stacked list is shorter. It keeps its height meanwhile,
-  // or a page scrolled to its end would be clamped and not come back.
-  const held = el.style.minHeight;
-  if (headGrid && band !== null) {
-    el.style.minHeight = `${el.getBoundingClientRect().height}px`;
-    setAttr(el, "data-row-band", null);
-  }
+  if (headGrid) setAttr(el, "data-row-band", null);
   const headTrail = headGrid ? trailOf(headGrid, boxWidth, true) : undefined;
 
   let headFacts: FitFact[] = [];
@@ -1326,10 +1347,7 @@ function run(host: Host): void {
   }
 
   const count = measure(laid, skipped);
-  if (headGrid && band !== null) {
-    setAttr(el, "data-row-band", band);
-    el.style.minHeight = held;
-  }
+  if (headGrid) setAttr(el, "data-row-band", band);
   const rows: FitRow[] = [];
   const read = [...laid, ...skipped];
   // Names claim their tracks in the order of the page, not of registration.
