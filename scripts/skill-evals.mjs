@@ -83,7 +83,7 @@ import {
  *   kind: "case" | "job", told: boolean, id: string, skills: string[], prints: Record<string, string>,
  *   model: string, effort: string, run: number, date: string, commit: string,
  *   verdict: "passed" | "failed" | "unjudged", reason: string, lines: Line[],
- *   loaded: string[], turns: number, seconds: number, dollars: number, tokens: Tokens,
+ *   loaded: string[], loadedFirst: string[], turns: number, seconds: number, dollars: number, tokens: Tokens,
  *   prompt?: string, grader?: { model: string, dollars: number },
  * }} Result
  */
@@ -364,6 +364,8 @@ export function deeds(rows) {
   const commands = [];
   const read = new Set();
   const loaded = new Set();
+  /** @type {string[] | undefined} the skills open when it first wrote a file */
+  let first;
   const turns = new Set();
   for (const r of rows) {
     const content = Array.isArray(r.message?.content) ? r.message.content : [];
@@ -393,6 +395,8 @@ export function deeds(rows) {
       if (use.name === "Skill" && !b.is_error)
         loaded.add(String(i.skill ?? i.command ?? ""));
       if (b.is_error) continue;
+      if (use.name === "Edit" || use.name === "Write")
+        first ??= [...loaded].filter(Boolean);
       if (use.name === "Read") read.add(String(i.file_path));
       const opened =
         use.name === "Read"
@@ -413,6 +417,7 @@ export function deeds(rows) {
     commands,
     read: [...read],
     loaded: [...loaded].filter(Boolean),
+    loadedFirst: first ?? [...loaded].filter(Boolean),
     // a stopped session has none: what it said last was on the way
     answer: end.subtype === "success" ? String(end.result ?? "") : "",
     turns: turns.size,
@@ -1142,6 +1147,7 @@ async function main() {
       lines: [],
       ...said,
       loaded: did.loaded,
+      loadedFirst: did.loadedFirst,
       turns: did.turns,
       seconds: did.seconds,
       dollars: did.dollars,

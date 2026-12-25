@@ -171,6 +171,19 @@ it("a grader sees what was done, never what was thought or said on the way", () 
     expect(prompt).not.toContain(hidden);
 });
 
+it("a skill opened after the first edit counts as late", () => {
+  const skill = (id: string, name: string) => [
+    use(id, "Skill", { skill: name }),
+    got(id, "loaded"),
+  ];
+  const edit = [use("2", "Edit", { file_path: "/w/a" }), got("2", "done")];
+  const late = deeds([...skill("1", "a"), ...edit, ...skill("3", "b")]);
+  expect(late.loaded).toEqual(["a", "b"]);
+  expect(late.loadedFirst).toEqual(["a"]);
+  // a run that writes nothing was never late
+  expect(deeds(skill("1", "a")).loadedFirst).toEqual(["a"]);
+});
+
 it("one missed criterion fails a run, one open question leaves it unjudged", () => {
   const met = { name: "a", verdict: "met" as const, why: "seen" };
   expect(judge(["a"], [met]).verdict).toBe("passed");
