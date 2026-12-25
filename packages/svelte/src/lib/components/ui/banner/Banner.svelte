@@ -13,7 +13,7 @@
 	export type BannerProps = WithElementRef<
 		Omit<HTMLAttributes<HTMLElement>, "title" | "role" | "children">
 	> & {
-		/** What kind of thing is true. Default `info`. A stage or a mode, such as a test system, is `neutral`. */
+		/** What kind of thing is true. Default `info`. For a stage or a mode, such as a test system, take the neutral one. */
 		tone?: Tone;
 		/** A semibold lead-in on the same line as the sentence. */
 		title?: string;
