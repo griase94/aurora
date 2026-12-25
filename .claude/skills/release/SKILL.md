@@ -47,8 +47,8 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
   together on a branch from `main`, in a pull request that is not a draft, with a green `ci-ok`
   on that head, then squash-merged in the same order while `main` stands still. Each of them also
   passed the merge gate on its own head. Otherwise merge them one by one.
-- **Release notes are the pull requests' own text.** "At a glance" comes first: what was wrong and
-  is fixed, what differs on purpose (their titles), and what no app sees. Then
+- **Release notes are the pull requests' own text.** "At a glance" comes first: new parts (read from
+  the exports and templates), what was wrong and is fixed, what differs on purpose, what no app sees. Then
   `scripts/release.mjs notes` quotes each
   merged pull request's `## Changelog` section and its `Visible in apps: fix | improvement |
 none` line. CI refuses a text the notes could not quote (`scripts/ci/release-lines.mjs`): they
