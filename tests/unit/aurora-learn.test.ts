@@ -331,6 +331,8 @@ export const words = "aurora-workaround: no comment; gap no-comment";\n`,
 <!-- GAP: G-7 (the row has no slot for a mark). -->\n`,
       "src/e.ts": "/* cannot see a GAP: a user without a row */\n",
       "src/f.test.ts": "// GAP: G-9 a test is no screen\n",
+      "src/app.css": "/* GAP: G-8 the head has no lower edge */\n",
+      "src/aurora-keep.css": "/* GAP: G-6 an upgrade wrote this file */\n",
     });
     expect(await run("scan", "--app", "one")).toBe(0);
     expect(
@@ -340,6 +342,7 @@ export const words = "aurora-workaround: no comment; gap no-comment";\n`,
     ).toEqual([
       "marker:one:G-003",
       "marker:one:G-7",
+      "marker:one:G-8",
       "marker:one:date-field-by-hand",
       "marker:one:https://example.com/x/issues/46",
     ]);
