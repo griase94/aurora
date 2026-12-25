@@ -13,10 +13,11 @@
  *
  * ANATOMY (CSS px, from the design plate's chip rows):
  *
- *   hull     44 (< md, or any coarse pointer) / 40 (≥ md with a fine
- *            pointer), transparent — the hit area, and the
- *            `group/chip` the focus ring hangs off
- *   capsule   34 / 30, the VISIBLE pill, sitting inside that hull
+ *   hull     44 under a finger / 40 under a fine pointer, transparent —
+ *            the hit area, and the `group/chip` the focus ring hangs off
+ *   capsule   34 / 30 by the same question, the VISIBLE pill, sitting inside
+ *            that hull. The pointer decides, never the window's width: a
+ *            tablet is a finger, a narrow window with a mouse is not
  *   counter   19 high, min 22 wide, 11/700 tabular
  *
  * Why the capsule is smaller than the hull: the row stands next to 40px
@@ -52,8 +53,9 @@
 export const PILL_HULL =
   "group/chip flex min-h-11 items-center rounded-full " +
   // 40 only under a fine pointer: an iPad at 768 or 1024 is a finger, and
-  // keeps the 44px target. The padding holds wrapped lines 10px apart
-  // under the taller capsule of a narrow window too.
+  // keeps the 44px target. The capsule leaves 5px above and below it either
+  // way, so wrapped lines stand 10px apart; the padding holds that where a
+  // caller's capsule is taller.
   "focus-visible:[outline:2px_solid_transparent] focus-visible:[outline-offset:2px] pointer-fine:min-h-10 pointer-fine:py-[5px]";
 
 /**
@@ -62,7 +64,7 @@ export const PILL_HULL =
  */
 export const PILL_CAP =
   "inline-flex h-[34px] items-center gap-2 rounded-full ps-[13px] text-body font-semibold whitespace-nowrap " +
-  "motion-safe:transition-[background-color,box-shadow,transform,color] motion-safe:duration-(--dur-fast) md:h-[30px] " +
+  "motion-safe:transition-[background-color,box-shadow,transform,color] motion-safe:duration-(--dur-fast) pointer-fine:h-[30px] " +
   // Focus is the one `focus-ring` (2px outline, 2px gap) drawn on the
   // visible capsule while the hull has keyboard focus. A tight
   // box-shadow ring once stood here, the only control in the app without the gap.

@@ -38,7 +38,9 @@ describe("pill geometry", () => {
 
   it("the capsule is 34 → 30 and never wraps", () => {
     expect(PILL_CAP).toContain("h-[34px]");
-    expect(PILL_CAP).toContain("md:h-[30px]");
+    // By the pointer: at 744 and 1024 a finger gets the taller capsule.
+    expect(PILL_CAP).toContain("pointer-fine:h-[30px]");
+    expect(PILL_CAP).not.toMatch(/(^|\s)(sm|md|lg):h-/);
     expect(PILL_CAP).toContain("whitespace-nowrap");
     // Start padding is the primitive's, end padding is the caller's — it
     // depends on whether a counter follows.

@@ -32,8 +32,8 @@
 	 * changed. Inactive it reads „Status ▾“; active „Status: Offen,
 	 * Geprüft“ with a separate × that clears it.
 	 *
-	 * - The capsule is the filter pill's anatomy (`pill-class.ts`): 34px on a
-	 *   phone, 30px from md, inside a 44/40 hull, so it lines up with the
+	 * - The capsule is the filter pill's anatomy (`pill-class.ts`): 34px under
+	 *   a finger, 30px under a mouse, inside a 44/40 hull, so it lines up with the
 	 *   quick chips and the 40px row controls beside it.
 	 * - A name truncates at about 28ch, a figure wraps; the full statement is the title and
 	 *   the accessible name („Status: Offen, Geprüft. Filter ändern“), and the
@@ -90,7 +90,7 @@
 >
 	<span
 		class={cn(
-			'inline-flex min-h-[34px] max-w-full min-w-0 items-center rounded-full text-body font-semibold md:min-h-[30px]',
+			'inline-flex min-h-[34px] max-w-full min-w-0 items-center rounded-full text-body font-semibold pointer-fine:min-h-[30px]',
 			'motion-safe:transition-[background-color,box-shadow,color] motion-safe:duration-(--dur-fast)',
 			// Forced colours: every capsule gets a system edge (both states, so
 			// the box never shifts); the active one a 2px Highlight edge.

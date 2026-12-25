@@ -23,7 +23,7 @@
 	/**
 	 * One independent on/off filter chip (aria-pressed), the part FilterChips
 	 * `mode="multiple"` draws its rows and grids with (FilterChips absorbs TogglePill). It wears the shared pill look (`ui/pill-class.ts`):
-	 * a 34px capsule on phones, 30px from md, inside a 44/40 hit area.
+	 * a 34px capsule under a finger, 30px under a mouse, inside a 44/40 hit area.
 	 *
 	 * The capsule fills its hull (`w-full justify-center`), so the same chip
 	 * sits centred in a grid cell (the month picker) and hugs its label in a

@@ -268,7 +268,7 @@ export const FIELD_NAV_EDGES: NavItem[] = [
 /** The brand of the made-up app, drawn as SVG data so no file is fetched. */
 const wordmark = (ink: string) =>
   `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="106" height="28" viewBox="0 0 106 28"><rect x="1" y="3" width="22" height="22" rx="7" fill="#7c4dff"/><path d="M8 18l4-8 4 8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="30" y="20" font-family="Inter,system-ui,sans-serif" font-size="16" font-weight="650" fill="${ink}">Fieldwork</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="110" height="28" viewBox="0 0 110 28"><rect x="1" y="1" width="26" height="26" rx="8" fill="#7c4dff"/><path d="M9 19l5-10 5 10" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="34" y="20" font-family="Inter,system-ui,sans-serif" font-size="16" font-weight="650" fill="${ink}">Fieldwork</text></svg>`,
   )}`;
 const square = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><rect x="1" y="1" width="26" height="26" rx="8" fill="#7c4dff"/><path d="M9 19l5-10 5 10" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -282,7 +282,7 @@ export const FIELD_BRAND: AuroraBrand = {
     dark: wordmark("#f4f2fa"),
     mark: square,
     alt: "Fieldwork",
-    width: 106,
+    width: 110,
     height: 28,
     markWidth: 28,
     markHeight: 28,
