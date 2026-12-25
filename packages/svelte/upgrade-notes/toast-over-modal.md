@@ -15,6 +15,8 @@
   now leave one after another, before the next frame.
 - Do: drop a `--au-toast-inset` that was set to clear a dialog's footer, a StickyActionBar or a
   FormFooter. An inset you set still wins, for a bar of another kind.
+- In a test: while a dialog is open the words of a toast are in the page twice, in the toast and
+  in the text spoken from the dialog. Look for them inside `[data-sonner-toast]`.
 - Check: raise a toast while a dialog stays open, on a phone.
 
 ```json aurora-entry
