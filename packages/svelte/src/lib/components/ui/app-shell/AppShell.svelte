@@ -713,7 +713,9 @@
 		const next = last + 1 < drawn.length ? at(last + 1) : null;
 		const end = next ? (rtl ? next.right : next.left) : rtl ? edge.left + parseFloat(style.paddingLeft) : edge.right - parseFloat(style.paddingRight);
 		const free = Math.max(0, (rtl ? at(last).left - end : end - at(last).right) - (next ? parseFloat(style.columnGap) : 0));
-		const room = at(lead).width + free - BACK_REM * rootFont;
+		// A scope stands on the lead's edge without the arrow and after it with one: a margin of the lead that counts with its width.
+		const pulled = parseFloat(getComputedStyle(drawn[lead]!).marginInlineEnd) || 0;
+		const room = at(lead).width + pulled + free - BACK_REM * rootFont;
 		return room >= TITLE_MIN_REM * rootFont || words.scrollWidth <= room;
 	}
 	$effect(() => {
