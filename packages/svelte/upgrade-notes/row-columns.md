@@ -4,7 +4,7 @@
   column free: their amounts end where the others do, and they are as tall (56 px on a desk, not
   52). A list where no row has either keeps nothing free. It holds for an `EntityList`, a
   `data-row-fit-host`, a `data-ledger` box and months that share one parent.
-- In selection mode, where the links and with them the chevrons go, a list that had them keeps
+- In selection mode, from 30rem, where the links and with them the chevrons go, a list that had them keeps
   the column and the height: no amount moves and no row shrinks. A list that is first shown in
   that mode (a checkbox leads its rows) keeps the height only, and one that never had links or
   menus gets 4 px taller per row there. An app that moves a sum above the list by the missing
@@ -29,7 +29,8 @@
 - New, and nothing changes by itself: `facts="columns"` on an `EntityList` gives each fact of
   its rows (`meta`) a column too, from 48rem of row and without the dots. Mark a fact that some
   rows lack with `data-row-fact="<name>"` and a flag with `data-row-fact-end`.
-- On a phone, in a `compact` row, a word too long for the room beside the amount is hyphenated
+  The columns stand in the order in which the page's first rows name them.
+- On a phone, in a `compact` or a `status-first` row, a word too long for the room beside the amount is hyphenated
   and the amount stays on the name's first line; before, only a word of 22 letters was, and a
   shorter one sent the amount to a line of its own between the name and the facts. It takes the
   page's `lang` and the browser's dictionary for it. In a row under 22rem a word may be
@@ -69,7 +70,7 @@
     {
       "components": ["entity-row", "styles"],
       "look": "changed",
-      "was": "In a compact row on a phone a word of up to 21 letters that did not fit beside the amount stayed whole, and the amount dropped to a line of its own between the name and the facts.",
+      "was": "In a compact or status-first row on a phone a word of up to 21 letters that did not fit beside the amount stayed whole, and the amount dropped to a line of its own between the name and the facts.",
       "now": "Such a word is hyphenated where the browser can, and the amount stays beside the name on the first line.",
       "keep": {
         "manual": "No setting keeps such a word whole. `phoneLayout=\"regular\"` on an EntityRow or an EntityList gives the name its line alone, with the amount on a line under the facts."

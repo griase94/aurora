@@ -1309,7 +1309,13 @@ function run(host: Host): void {
   // depends on what was decided before.
   const band = el.getAttribute("data-row-band");
   const headGrid = el.querySelector<HTMLElement>("[data-row-head]");
-  if (headGrid) setAttr(el, "data-row-band", null);
+  // Without its band a stacked list is shorter. It keeps its height meanwhile,
+  // or a page scrolled to its end would be clamped and not come back.
+  const held = el.style.minHeight;
+  if (headGrid && band !== null) {
+    el.style.minHeight = `${el.getBoundingClientRect().height}px`;
+    setAttr(el, "data-row-band", null);
+  }
   const headTrail = headGrid ? trailOf(headGrid, boxWidth, true) : undefined;
 
   let headFacts: FitFact[] = [];
@@ -1320,7 +1326,10 @@ function run(host: Host): void {
   }
 
   const count = measure(laid, skipped);
-  if (headGrid) setAttr(el, "data-row-band", band);
+  if (headGrid && band !== null) {
+    setAttr(el, "data-row-band", band);
+    el.style.minHeight = held;
+  }
   const rows: FitRow[] = [];
   const read = [...laid, ...skipped];
   // Names claim their tracks in the order of the page, not of registration.
