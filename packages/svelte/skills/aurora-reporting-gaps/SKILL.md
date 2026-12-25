@@ -68,7 +68,7 @@ Decide before you write anything; most "gaps" are a component used against its p
 | `request`    | nothing in Aurora does the job                                                   |
 | `change`     | the right component stops short: a part, a prop, a state, also for a better look |
 | `defect`     | it does not do what its page or the charter says, or the page is wrong or silent |
-| `refinement` | it works and looks or feels off, and moving what exists (a default) mends it     |
+| `refinement` | it works as designed and looks off to the person; moving a default mends it      |
 | `skill`      | an Aurora skill said something wrong or left out what you needed                 |
 
 You are past this section when you can say the kind, the components you tried, and for each
