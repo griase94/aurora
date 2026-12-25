@@ -238,7 +238,7 @@
 		<!-- A filled Button on purpose: whatever comes in reads as a text act. -->
 		<div class="flex flex-col gap-2">
 			{#each ["tint", "solid"] as const as look (look)}
-				{#each [{ state: "ready" }, { state: "busy", pending: true }, { state: "disabled", disabled: true }, { state: "gated", gated: true }] as { state, ...props } (state)}
+				{#each [{ state: "ready" }, { state: "busy", pending: true }, { state: "disabled", disabled: true }, { state: "gated", gated: true }, { state: "disabled link", href: "#", disabled: true }] as { state, ...props } (state)}
 					<Banner tone="critical" {look} title="Payments are stopped." aria-label="{look}, {state}">
 						The act is {state}.
 						{#snippet actions()}<Button variant="primary" {...props}>Try again</Button>{/snippet}

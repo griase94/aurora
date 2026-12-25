@@ -418,6 +418,8 @@
 			--gate-ground: transparent;
 			--gate-edge: transparent;
 			--gate-ink: var(--_off);
+			/* A press tints a Button's ground, and a text act has none. */
+			--button-press-mix: 0%;
 			position: relative;
 			max-inline-size: 100%;
 			min-block-size: 0;
@@ -470,8 +472,14 @@
 		}
 	}
 
-	/* There a filled Button draws an edge in this layer; a text act has none. */
 	@layer aurora-states {
+		/* A link that is off gets the ground of a disabled Button in this layer. */
+		.banner .banner-actions :global(a[data-button-size][data-disabled]:not([data-gate], [data-charge])) {
+			border-color: transparent;
+			background-color: transparent;
+			color: var(--_off);
+		}
+		/* There a filled Button draws an edge in this layer; a text act has none. */
 		@media (forced-colors: active) {
 			.banner .banner-actions :global([data-button-size]) {
 				border-width: 0;

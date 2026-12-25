@@ -130,9 +130,18 @@ test("busy, disabled and gated acts read as text acts, on the tint and on the fi
 }) => {
   await openStory(page, `${BANNER}--act-states`);
   for (const look of ["tint", "solid"])
-    for (const state of ["ready", "busy", "disabled", "gated"]) {
-      const root = page.getByRole("region", { name: `${look}, ${state}` });
-      const act = slot(root, "banner-actions").locator("button");
+    for (const state of [
+      "ready",
+      "busy",
+      "disabled",
+      "gated",
+      "disabled link",
+    ]) {
+      const root = page.getByRole("region", {
+        name: `${look}, ${state}`,
+        exact: true,
+      });
+      const act = slot(root, "banner-actions").locator("a, button");
       await expect(act).toHaveCSS("background-image", "none");
       await expect(act).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       await expect(act).toHaveCSS("padding-left", "0px");
