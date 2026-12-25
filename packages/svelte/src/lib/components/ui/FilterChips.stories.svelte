@@ -354,7 +354,7 @@
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "hover", "fokus"]}
-			rule="The 44px hull (`min-h-11`, `pointer-fine:min-h-10`) takes the focus and the capsule draws it (`group-focus-visible/chip:focus-ring`): a 2px outline, 2px off."
+			rule="The 44px hull (40px under a mouse) takes the focus and the capsule draws it (`group-focus-visible/chip:focus-ring`): a 2px outline, 2px off."
 			ruleSource="pill-class.ts, PILL_HULL and PILL_CAP"
 		>
 			{#snippet specimen()}
