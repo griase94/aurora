@@ -1,7 +1,0 @@
-{
-  "why": "Checkbox takes invalid, a description and the sizes lg and xl, and keeps the old names of its three classes with a warning; the selection bar draws one.",
-  "entries": {
-    "checkbox": 977,
-    "selection-bar": 1609
-  }
-}

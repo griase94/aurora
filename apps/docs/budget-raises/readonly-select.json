@@ -1,6 +1,0 @@
-{
-  "why": "Select can be locked: it refuses the pointer, the keys and a change that comes another way, and shows the lock.",
-  "entries": {
-    "select": 634
-  }
-}

@@ -1,8 +1,0 @@
-{
-  "why": "Select has a size and a width, a lock of its own and one end for each size. FormFooter takes targets, ref and attributes. RadioGroup's error line has an icon.",
-  "entries": {
-    "form-footer": 953,
-    "radio-group": 185,
-    "select": 814
-  }
-}
