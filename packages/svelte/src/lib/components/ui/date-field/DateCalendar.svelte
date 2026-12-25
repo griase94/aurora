@@ -27,6 +27,7 @@
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { cn } from '../../../utils.js';
+	import { QUICK_PILL } from '../_shared/quick-pill.js';
 	import type { BoundMessage } from '../../../engines/date/input.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	import { quickTestKey, resolveQuicks, type DateQuick } from './quick-picks.js';
@@ -280,7 +281,7 @@
 			data-testid="date-calendar-quick-{quickTestKey(pick.key)}"
 			class={cn(
 				controlH,
-				'flex items-center rounded-full bg-secondary px-3.5 text-body font-medium text-ink-700 transition-colors hover:text-ink-900 duration-(--dur-fast) aria-pressed:bg-(--au-selected-tint) aria-pressed:text-(--au-selected-text) focus-visible:focus-ring press-scale forced-colors:border'
+				QUICK_PILL
 			)}
 		>
 			{pick.label}

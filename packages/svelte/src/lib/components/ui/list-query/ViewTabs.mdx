@@ -33,7 +33,7 @@ import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, K
 
 | When | then | Source |
 | --- | --- | --- |
-| view-tabs B (default) | link tabs with the selection underline; past its width the strip scrolls at every width, fading and showing a chevron only on an edge with more behind it; the active view rests whole (a name too long for the strip ends in an ellipsis), the arrow keys walk the strip; „+ Ansicht“, the bin and „geändert“ stay pinned outside the scroller | `ViewTabs.svelte`, `Tabs.svelte` |
+| view-tabs B (default) | link tabs with the brand underline of every tab (`indicator="selection"`, or `viewIndicator` on the list, draws it in the selection colour); past its width the strip scrolls at every width, fading and showing a chevron only on an edge with more behind it; the active view rests whole (a name too long for the strip ends in an ellipsis), the arrow keys walk the strip; „+ Ansicht“, the bin and „geändert“ stay pinned outside the scroller | `ViewTabs.svelte`, `Tabs.svelte` |
 | view-tabs A | „Ansicht: Alle ▾“ menu | `ViewTabs.svelte` |
 | `homeLabel` | the home tab's name when the home is not everything (the Inbox's „Zu prüfen“); default: the `list` family's `viewHome` ("All" in English) | `ViewTabs.svelte`, `ListQueryDef.homeLabel` |
 | view-tabs C | views as the first chip row | `ViewTabs.svelte` |
