@@ -57,7 +57,7 @@ export const NO_KEEP = ["defect", "removed", "accessibility"];
  *   story?: string,
  *   design?: string[],
  * }} Change
- * @typedef {{ changes: Change[], codemods?: string[], regenerate?: string[], silent?: true }} Entry
+ * @typedef {{ changes?: Change[], codemods?: string[], regenerate?: string[], silent?: true, skills?: true }} Entry
  */
 
 const BLOCK = /^```json aurora-entry[ \t]*\n([\s\S]*?)^```[ \t]*$/gm;
@@ -332,8 +332,16 @@ export function entryProblems(entry, known = {}) {
     "codemods",
     "regenerate",
     "silent",
+    "skills",
   ]);
   if (odd.length) out.push(`unknown ${odd.join(", ")}`);
+  if ("skills" in entry) {
+    if (entry["skills"] !== true || Object.keys(entry).length > 1)
+      out.push(
+        '"skills" is true and stands alone: no part of the library changes, the note is about the installed skills',
+      );
+    return out;
+  }
   const changes = entry["changes"];
   if (!Array.isArray(changes) || !changes.length)
     out.push('"changes" is not a list with at least one change');

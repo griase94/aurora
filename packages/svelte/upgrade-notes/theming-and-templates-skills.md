@@ -4,3 +4,7 @@
 - Find: `grep -rn -E "data-field-style|border-color|!important" src`, the places where the app forces a look today; `grep -rn "aurora-template:" src`, the screens that came from a template.
 - Decide/Do: run `pnpm exec aurora-skills` after the bump and commit the installed skills. Nothing else has to change. A forced look that a preset would give can move to the preset when the screen is next touched.
 - Check: `pnpm exec aurora-skills --check` exits 0, and `.claude/skills/aurora-theming/SKILL.md` exists.
+
+```json aurora-entry
+{ "skills": true }
+```

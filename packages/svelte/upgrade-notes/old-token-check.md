@@ -4,3 +4,7 @@
 - Find: `pnpm exec aurora-skills check-screen src`.
 - Decide/Do: write the new name. Leave an old one where the app sets that property itself, in this file or in another, and say so on the line before: `<!-- aurora-check-ignore old-token: <reason> -->` in markup, `/* aurora-check-ignore old-token: <reason> */` in CSS.
 - Check: the same command names no file you wanted to move.
+
+```json aurora-entry
+{ "skills": true }
+```

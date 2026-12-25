@@ -72,6 +72,9 @@ names.
 - `"silent": true` beside `changes`: apps have nothing to read here, so the note stays out of
   `known-changes.md` and the release notes. Only where every look is the `same`, an app runs
   nothing, and the text has no Find, Decide, Do or Check.
+- `{ "skills": true }` as the whole block: no part of the library looks or behaves
+  differently, the note is about the installed skills and their scripts. What the app has to do for them
+  stands in the note's text; `aurora-upgrade` prints it with the notes a person reads.
 - `keep`: the first of these that brings the old look back exactly: `css` (custom properties, or
   rules of the component's own stylesheet; the command puts them in the layer `aurora.components`,
   so they do not reach a look made of utility classes), `root` (`data-aurora-*` attributes on

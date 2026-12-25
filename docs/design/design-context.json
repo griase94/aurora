@@ -26,19 +26,185 @@
         "info": "--au-info-fill",
         "success": "--au-success-fill"
       },
-      "typography": { "from": "--text-<role>", "family": "--au-font-sans" },
-      "rounded": { "from": "--au-radius-<role>", "full": "9999px" },
-      "spacing": { "from": "--space-<role>" }
+      "typography": {
+        "from": "--text-<role>",
+        "family": "--au-font-sans"
+      },
+      "rounded": {
+        "from": "--au-radius-<role>",
+        "full": "9999px"
+      },
+      "spacing": {
+        "from": "--space-<role>"
+      }
     }
   },
   "sections": {
-    "Overview": ["data-aurora-*", "packages/tokens/src/lib/brand/contract.ts"],
-    "Colors": ["--au-*-fill", "--au-*-text", "--au-*-mark", "--au-tint-*", "--au-ink-*", "--au-surface*", "--au-edge-*"],
-    "Typography": ["--text-*", "--au-font-*"],
-    "Layout": ["--space-*", "--au-form-row-gap", "--au-control-h*", "--segment-*", "page-shell"],
-    "Elevation & Depth": ["--au-elev-*", "--au-button-primary-*", "--au-button-*-elev", "--au-button-*-press", "--au-depth-*", "--au-pinned-*"],
-    "Shapes": ["--au-radius*"],
-    "Components": ["button", "field-class", "pill-class", "callout", "status-pill", "toast", "--au-field-*", "--au-selected-*", "--au-current-*"],
+    "Overview": [
+      "data-aurora-*",
+      "packages/tokens/src/lib/brand/contract.ts"
+    ],
+    "Colors": [
+      "--au-*-fill",
+      "--au-*-text",
+      "--au-*-mark",
+      "--au-tint-*",
+      "--au-ink-*",
+      "--au-surface*",
+      "--au-edge-*",
+      "--au-button-edge",
+      "--au-control-edge",
+      "--au-critical-*",
+      "--au-field-edge",
+      "--au-identity",
+      "--au-primary-partner"
+    ],
+    "Typography": [
+      "--text-*",
+      "--au-font-*"
+    ],
+    "Layout": [
+      "--space-*",
+      "--au-form-row-gap",
+      "--au-control-h*",
+      "--segment-*",
+      "--au-card-pad",
+      "page-shell"
+    ],
+    "Elevation & Depth": [
+      "--au-elev-*",
+      "--au-button-primary-*",
+      "--au-button-*-elev",
+      "--au-button-*-press",
+      "--au-button-secondary-*",
+      "--au-depth-*",
+      "--au-pinned-*"
+    ],
+    "Shapes": [
+      "--au-radius*"
+    ],
+    "Components": [
+      "button",
+      "field-class",
+      "pill-class",
+      "callout",
+      "status-pill",
+      "toast",
+      "--au-field-*",
+      "--au-selected-*",
+      "--au-current-*",
+      "--press-scale",
+      "--dur-*",
+      "--au-dur-*",
+      "--ease-*",
+      "--au-focus-ring",
+      "--au-pill-fill-on"
+    ],
     "Do's and Don'ts": []
+  },
+  "reviewed": {
+    "Overview": {
+      "hash": {
+        "data-aurora-*": "17c33136"
+      },
+      "parts": {}
+    },
+    "Colors": {
+      "hash": {
+        "--au-*-fill": "b61d25f0",
+        "--au-*-text": "fee88a94",
+        "--au-*-mark": "0bdbb957",
+        "--au-tint-*": "b0437ca5",
+        "--au-ink-*": "970a72ce",
+        "--au-surface*": "5f28af19",
+        "--au-edge-*": "1fd4c12f",
+        "--au-button-edge": "84d4e119",
+        "--au-control-edge": "5e47732f",
+        "--au-critical-*": "34c37655",
+        "--au-field-edge": "9769930c",
+        "--au-identity": "bb713465",
+        "--au-primary-partner": "e6287e69"
+      },
+      "parts": {
+        "--au-*-fill": "58eb68a1",
+        "--au-tint-*": "9e3f5ea4",
+        "--au-ink-*": "eca82352",
+        "--au-surface*": "3c3398ba",
+        "--au-button-edge": "f900db4e",
+        "--au-field-edge": "a42a118b"
+      }
+    },
+    "Typography": {
+      "hash": {
+        "--text-*": "996461f4",
+        "--au-font-*": "a325b0e2"
+      },
+      "parts": {}
+    },
+    "Layout": {
+      "hash": {
+        "--space-*": "084c439c",
+        "--au-form-row-gap": "6f737777",
+        "--au-control-h*": "2551a997",
+        "--segment-*": "a6cebf56",
+        "--au-card-pad": "2d088d11"
+      },
+      "parts": {
+        "--space-*": "d2939b78",
+        "--au-form-row-gap": "482b56bd",
+        "--au-control-h*": "f0b3a565",
+        "--segment-*": "e3d95a81",
+        "--au-card-pad": "64f0d01a"
+      }
+    },
+    "Elevation & Depth": {
+      "hash": {
+        "--au-elev-*": "bae1f22c",
+        "--au-button-primary-*": "77f412a6",
+        "--au-button-*-elev": "84a80f81",
+        "--au-button-*-press": "cfb89687",
+        "--au-button-secondary-*": "6904185a",
+        "--au-depth-*": "0fe9bd94",
+        "--au-pinned-*": "09b5e893"
+      },
+      "parts": {
+        "--au-elev-*": "3697cb08",
+        "--au-button-primary-*": "289b2c29",
+        "--au-button-*-elev": "6ecf30b7",
+        "--au-button-*-press": "e11fa723",
+        "--au-button-secondary-*": "ff494b7b",
+        "--au-depth-*": "c464195c",
+        "--au-pinned-*": "5cf9a0bd"
+      }
+    },
+    "Shapes": {
+      "hash": {
+        "--au-radius*": "99ca4183"
+      },
+      "parts": {}
+    },
+    "Components": {
+      "hash": {
+        "--au-field-*": "d7c5c9ab",
+        "--au-selected-*": "f927b384",
+        "--au-current-*": "0c060e80",
+        "--press-scale": "4141515a",
+        "--dur-*": "80f8b7b2",
+        "--au-dur-*": "0cc08e3f",
+        "--ease-*": "c07d32f1",
+        "--au-focus-ring": "5817b908",
+        "--au-pill-fill-on": "94b17761"
+      },
+      "parts": {
+        "--au-field-*": "578aa2f3",
+        "--press-scale": "f3254773",
+        "--dur-*": "61b0b4bd",
+        "--ease-*": "e3854e1d"
+      }
+    },
+    "Do's and Don'ts": {
+      "hash": {},
+      "parts": {}
+    }
   }
 }

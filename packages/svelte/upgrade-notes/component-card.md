@@ -4,3 +4,7 @@
 - Find: `grep -rn "kit.json" CLAUDE.md AGENTS.md .claude --include="*.md" --exclude-dir="aurora-*"` for instructions of the app's own that send an agent into the file by hand.
 - Decide/Do: run `pnpm exec aurora-skills` after the bump and commit the installed skills. An instruction the grep finds names the command instead: the file is large, and the card has what a call site needs.
 - Check: `pnpm exec aurora-skills component Button` prints a line that starts with "Import:".
+
+```json aurora-entry
+{ "skills": true }
+```

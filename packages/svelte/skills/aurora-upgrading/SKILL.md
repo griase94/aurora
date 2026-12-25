@@ -19,26 +19,26 @@ the screens it touches, and the pull request says all of it.
    names one: `gh release list --repo <owner>/aurora --exclude-drafts --limit 5`. `<owner>`
    is the account in the pinned tarball URL (an app pinned from npm has none: take the owner
    from the package's `repository` field and pass `--repo <owner>/aurora` to `notes`).
-2. **Read every release in the range, not only the target.** Each release's notes quote the
-   pull requests' Changelogs; the breaking ones carry the migration note.
+2. **Read every release in the range, not only the target.** Can this machine not reach GitHub?
+   Then stop and say so if the new version is not installed yet. If it is, skip this step and step
+   3: `aurora-upgrade plan` (step 6) names the changes; where that does not run, read all of the
+   installed `references/known-changes.md`. Say so in the pull request. With GitHub:
    ```sh
    pnpm exec aurora-skills notes <from> <to> > aurora-notes.md
    ```
-   It prints every release after `<from>` up to `<to>`, oldest first, and ends with what to act
+   It prints the Changelogs of every release after `<from>` up to `<to>`, and ends with what to act
    on: one line per pull request that shows in an app, brings a codemod, breaks something or
    left one of these open (`not stated`: read that pull request's Changelog yourself), and one
    per upgrade note. Read every entry, not only that list. The command comes with the
    installed package from 0.24.0 on; an app on an older version reads each release with
    `gh release view v<x> --repo <owner>/aurora` instead, or runs `notes` after step 4.
-   `notes` reads GitHub. Without access to it do not try again: skip this step and step 3,
-   pin unless the new version is installed already, and let `aurora-upgrade plan`
-   (step 6) name the changes; say so in the pull request.
 3. **Read the known changes before you pin.** The installed skills describe your current
    version; the list of traps for every version ships in the newest release's tarball
    (`<latest>` from step 1), so read it from there even when your target is older:
    `gh release download v<latest> --repo <owner>/aurora --pattern '*-aurora-svelte-<latest>.tgz' -O - | tar -xzOf - package/skills/aurora-upgrading/references/known-changes.md`.
 4. **Pin and re-install the skills.** First keep the old side for step 11: pictures of the
-   app's main screens now, or a second checkout of the commit you start from.
+   app's main screens now, or a second checkout of the commit you start from. Pinned already?
+   The old side is a checkout of the parent of the commit that pinned it (`git log -- package.json`).
    `node scripts/aurora-pin.mjs <to>` checks the
    checksums, rewrites the pins and installs (no `scripts/aurora-pin.mjs` in the app yet:
    copy it from the release notes' Install section first). Then `pnpm exec aurora-skills`
@@ -65,28 +65,31 @@ the screens it touches, and the pull request says all of it.
    pnpm exec aurora-upgrade apply --from <from>   # keeps every old look it has a recipe for
    pnpm exec aurora-upgrade check                 # exit 0 once nothing is left for you
    ```
-   Do what `apply` lists under "Left for you", then `done <id>`; while something is on that
-   list, `apply` exits 1, which is no failure. It asks nothing about parts the app does not show.
-   A part the app starts to use later has its new look from the start.
-   Do not take a new look in the upgrade's own commit: `offers` lists them for later, one
-   by one. How each command works and what to commit: [keep-the-look.md](references/keep-the-look.md).
-   This step says nothing about behaviour: the next one is as much part of the upgrade.
-7. **Triage the behaviour changes**, the notes `plan` lists under "What else changed":
-   `aurora-upgrade show <note>` prints one. They are the sections of
-   [known-changes.md](references/known-changes.md) after 0.30.1, so read that file only for the versions up to 0.30.1 in your range. Go through
-   your list from step 2 as well. For each change, find
-   the app's call sites (`grep`), decide per site, and fix. Type checks find renamed props;
-   they do not find a toast that now stays forever or a dialog that now closes on a drag.
-   Then look for what the app built itself that the range now ships: for each new entry in
-   the notes (`@aurora/svelte/<entry>`), search the app for its own version (a folder of
-   stand-ins, a component of the same name, a wrapper over the native element). Swap it
-   where the look stays the same; a swap people would see goes into the pull request as a
-   decision for whoever owns the app's look, with the file and the entry named.
+   Do what `apply` lists under "Left for you", then `done <id>`; until then `apply` exits 1,
+   which is no failure. Take no new look in the upgrade's own commit: `offers` lists them for
+   later, one by one. How each command works and what to commit:
+   [keep-the-look.md](references/keep-the-look.md). None of this covers behaviour: that is step 7.
+7. **Triage the behaviour changes**, the notes `plan` lists under "What else changed". Run the
+   command it gives: it writes the notes on your app's parts and on the installed skills into a
+   file. Read that file to its end, every note; one on the skills can ask something of the app
+   too. Notes on parts the app does not show have a command of their own: read one when its
+   name is something the app has built itself. For the versions up to 0.30.1 in your range
+   read [known-changes.md](references/known-changes.md); later ones are in the file.
+   - Take the notes one after the other, then your list from step 2. For each, find the app's
+     call sites (`grep`), decide per site, and fix. Type checks find renamed props; they do not
+     find a toast that now stays forever or a dialog that now closes on a drag.
+   - Look for what the app built itself that the range now ships: for each new entry in the
+     notes (`@aurora/svelte/<entry>`), search the app for a stand-in or a component of that
+     name (`check-screen src` lists native ones as `hand-made-control`). Swap it where the look
+     stays the same; a swap people would see goes into the pull request as a decision for
+     whoever owns the app's look, with the file and the entry named.
+   - Done when the pull request has a line for each note that touches the app ("`<file:line>`,
+     did …"), one for the notes without a hit and what you searched for, one for those left
+     unread as about other parts, and one for what the app built itself.
 8. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated
-   CSS, a source string or a DOM detail the app does not own breaks on every bump without
-   any user-visible change. Rewrite it to test the app's behaviour (what a person sees or
-   can do), not Aurora's implementation. A test that caught a real behaviour change stays
-   and the app adapts, or the change goes into step 9.
+   CSS, a source string or a DOM detail the app does not own breaks on every bump. Rewrite it
+   to test what a person sees or can do. A test that caught a real behaviour change stays and
+   the app adapts, or the change goes into step 9.
 9. **A library defect: workaround with a note.** When the new version is wrong for the app
    and the fix belongs in Aurora, load the skill `aurora-reporting-gaps` (kind `defect`): it
    checks that this is the library's to fix, gives the workaround its one named place and
@@ -137,10 +140,8 @@ pnpm exec aurora-context check                       # only with a design-contex
 pnpm exec aurora-skills check-screen <files>          # the files this upgrade changed
 ```
 
-Run `check-screen` on `src` once as well: a finding in a file the upgrade did not touch is
-older than the upgrade; list it in the pull request instead of fixing it here.
-
-Green is every command exiting 0, plus the app's own type check, lint, unit and build.
+Run `check-screen` on `src` once as well; in files the upgrade did not touch, list what it finds
+in the pull request, unfixed. Green: every command in the block exits 0, and the app's type check, lint, unit and build pass.
 
 ## If this skill misled you
 

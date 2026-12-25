@@ -12,16 +12,14 @@
  *                 then docs/design/design-context.json)
  *   --html <f>    the page shell whose root carries the look (default: src/app.html)
  *   --css <f>     a stylesheet, with everything it imports; repeat it for more,
- *                 in the order they load (default: src/app.css)
+ *                 in the order they load (default: src/app.css); one with a *
+ *                 in it, quoted, is a pattern
  *   --brand <id>  the brand on the root (default: the map's `brand`); a page
  *                 shell is then not needed
  *   --warn        check: print the sections to read again, but do not fail for them
  *
- * In Aurora's own repository the sources are named:
- *
- *   node packages/svelte/upgrade/context.mjs check \
- *     --css packages/tokens/src/lib/tailwind.css \
- *     --css packages/svelte/src/lib/styles/foundations.css
+ * In Aurora's own repository the stylesheets are named one by one:
+ * `tests/unit/design-document.test.ts` does it, and prints the commands.
  *
  * The map lists `blocks` (the text between `generated:start <name>` and
  * `generated:end <name>`) and `sections` (a level 2 heading and what it
@@ -50,7 +48,11 @@
  *
  * `read` writes to the map's `reviewed`: per heading the version and a hash of
  * each thing it reads that has a value. A plain version there means "read
- * against it, hash unknown". A section has to be read again when a token or
+ * against it, hash unknown". `parts` is the same for what the styles set on a
+ * part of the page only (a dialog, a denser scope), as written and with their
+ * selectors, so a rule that is only rewritten asks too; a stylesheet
+ * a component brings itself has to be named with `--css` for that. A section
+ * has to be read again when a token or
  * an attribute it reads has another value, or when a later version changed
  * the look of a component it reads and the app has not kept the old one
  * (`.aurora/looks.json`). After an edit of the text, run `read` in the same
@@ -77,6 +79,7 @@ import { parseArgs } from "node:util";
 import { between, compareVersions, looksOf } from "./looks.mjs";
 import {
   breakpoints,
+  inParts,
   resolver,
   split,
   stripComments,
@@ -92,7 +95,7 @@ import {
  * @typedef {{ from?: string, family?: string, own?: Record<string, string | Named>, [key: string]: string | Named | Record<string, string | Named> | undefined }} Group
  * @typedef {{ file: string, form: string, brand?: string, mode?: string, colors?: Group, typography?: Group, rounded?: Group, spacing?: Group, byHand?: string[] }} Block
  * @typedef {Named & { step?: number, pattern?: boolean }} Source
- * @typedef {string | { version?: string, hash: Record<string, string> }} Reviewed
+ * @typedef {string | { version?: string, hash: Record<string, string>, parts?: Record<string, string> }} Reviewed
  * @typedef {{ describes?: string[], blocks?: Record<string, Block>, sections?: Record<string, string[]>, reviewed?: Record<string, Reviewed> }} DesignMap
  * @typedef {{ at: (dark: boolean, width?: number, coarse?: boolean) => Resolver, widths: number[] }} Values
  *   `widths`: one on each side of every breakpoint, ascending
@@ -838,9 +841,14 @@ export function main(
             attributes: { ...shell.attributes, "data-aurora-brand": brand },
           }
         : shell;
-    const css = (options.css ?? ["src/app.css"]).map((f) =>
-      stylesheet(realpathSync(at(f))),
-    );
+    const css = (options.css ?? ["src/app.css"])
+      .flatMap((f) => {
+        if (!f.includes("*")) return [f];
+        const files = globSync(f, { cwd }).sort();
+        if (!files.length) throw new Error(`--css ${f}: no such file`);
+        return files;
+      })
+      .map((f) => stylesheet(realpathSync(at(f))));
     const pkg = packageDir("@aurora/svelte", cwd) ?? resolve(HERE, "..");
     const sheets = css.join("\n");
     for (const brand of brands) {
@@ -963,6 +971,31 @@ export function main(
       );
     };
 
+    const parts = inParts(
+      css,
+      roots.flatMap((root) => [inMode(root, false), inMode(root, true)]),
+    );
+    /** What an item reads in parts: the hash, and the values to print. */
+    const partsOf = (/** @type {string} */ item) => {
+      const is = glob(item);
+      const found = [...parts].filter(([n]) => is.test(n)).sort();
+      return found.length
+        ? {
+            hash: short(
+              found
+                .flatMap(([n, set]) =>
+                  set.map((p) => `${n}: ${p.value} { ${p.selector}`).sort(),
+                )
+                .join("\n"),
+            ),
+            now: found.map(
+              ([n, set]) =>
+                `${n}: ${[...new Set(set.map((p) => p.value))].sort().join("; ")}`,
+            ),
+          }
+        : null;
+    };
+
     if (command === "read") {
       const next = { ...reviewed };
       for (const heading of headings) {
@@ -975,6 +1008,12 @@ export function main(
           ...(version ? { version } : {}),
           hash: Object.fromEntries(
             reads.filter(hashed).map((item) => [item, hashOf(item)]),
+          ),
+          parts: Object.fromEntries(
+            reads.flatMap((item) => {
+              const set = partsOf(item);
+              return set ? [[item, set.hash]] : [];
+            }),
           ),
         };
       }
@@ -1140,8 +1179,13 @@ export function main(
         if (reads.length) unknown.push(heading);
         continue;
       }
-      const { version: from, hash } =
-        typeof last === "string" ? { version: last, hash: null } : last;
+      const {
+        version: from,
+        hash,
+        parts: inside,
+      } = typeof last === "string"
+        ? { version: last, hash: null, parts: undefined }
+        : last;
       /** @type {string[]} */
       const why = [];
       const valued = reads.filter(hashed);
@@ -1162,6 +1206,12 @@ export function main(
                 : [];
             why.push([`${item} has other values`, ...now].join("; "));
           }
+          // A record without `parts` is from before they were read.
+          const set = partsOf(item);
+          if (inside && item in hash && inside[item] !== set?.hash)
+            why.push(
+              `${item} is set in another way in a part of the page${set && set.now.length <= 4 ? `; now ${set.now.join(", ")}` : ""}`,
+            );
         }
       } else if (valued.length) {
         if (from === version) unknown.push(heading);

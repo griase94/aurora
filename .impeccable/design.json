@@ -546,6 +546,11 @@
         "section": "elevation"
       },
       {
+        "name": "The One Step Up Rule",
+        "body": "In Dark a page, a card and a dialog are three steps of one hue. A neutral button is a light layer one step above whichever it stands on (`--au-button-secondary-ground`), never the colour of one of them. In Light it is white and its edge carries it.",
+        "section": "elevation"
+      },
+      {
         "name": "The Ring Inside The Shadow Rule",
         "body": "A surface on the page is edged by the ring in its elevation, never by a border. The edge costs no box pixel, so a lift moves nothing.",
         "section": "elevation"
@@ -557,7 +562,7 @@
       },
       {
         "name": "The Opaque Chrome Rule",
-        "body": "Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, with no hairline, shadow or blur on the edge; content dissolves into it over `--au-pinned-fade` (24px), and only while there is content beneath. Modals, toasts and side rails are not pinned chrome, and a floating card on an opaque ground keeps its ring and shadow.",
+        "body": "Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, in the ground of the page or card it stands on (an app whose page is a gradient names it in `--au-pinned-fill`), with no shadow or blur on the edge and no hairline; only a phone's bottom bar keeps one, because it stands over the page's own cards. Content dissolves into the bar over `--au-pinned-fade` (24px), and only while there is content beneath. Where the app shell gives the page an edge of its own (its sheet or tone frame), the fade under the top bar is 10px, so that the page keeps its edge and corners; over a bottom bar with a raised button the fade starts above that button. An action bar at a sheet's foot carries on the sheet's own line. Modals, toasts and side rails are not pinned chrome, and a floating card on an opaque ground keeps its ring and shadow.",
         "section": "elevation"
       },
       {
