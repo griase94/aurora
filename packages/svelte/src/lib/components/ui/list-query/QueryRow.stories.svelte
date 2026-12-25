@@ -86,7 +86,7 @@
      are zero here, so the selection's phone foot sits on the viewport's
      bottom edge, as it sits on the tab bar in the app. -->
 {#snippet screen(children: import("svelte").Snippet, wide = false)}
-	<div class={["mx-auto w-full px-4 py-6 sm:px-6 md:px-8", wide ? "max-w-[100rem]" : "max-w-[75rem]"]} style="--tabbar-h: 0px; --fab-overhang: 0px">{@render children()}</div>
+	<div class={["mx-auto w-full px-4 py-6 sm:px-6 md:px-8", wide ? "max-w-[100rem]" : "max-w-[75rem]"]} style="--tabbar-h: 0px; --fab-overhang: 0px; --au-list-max-width: none">{@render children()}</div>
 {/snippet}
 
 <Story name="Playground" exportName="Playground">

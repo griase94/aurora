@@ -14,8 +14,10 @@ import {
   checksFor,
   ownPages,
   lastCall,
+  lastLine,
   pick,
   readChange,
+  redSoFar,
   runAll,
   runCommand,
   stopTree,
@@ -281,9 +283,48 @@ describe("a run", () => {
       Promise.resolve({ ok: true }),
     );
     expect(verdict(green)).toBe("verify: all 1 green");
-    expect(verdict(green, { notRun: "the browser checks" })).toBe(
-      "verify: all 1 green; not run: the browser checks",
+    expect(
+      verdict(green, {
+        notRun: "the browser checks",
+        whole: "pnpm verify --browser",
+      }),
+    ).toBe(
+      "verify: all 1 green; not run: the browser checks. To finish, on the final commit: pnpm verify --browser",
     );
+    expect(verdict(green, { wasRed: ["pages", "units"] })).toBe(
+      "verify: all 1 green; red on the way: pages, units",
+    );
+  });
+
+  it("names in the last green line what was red in a call before it", async () => {
+    const file = join(TMP, "new-folder/red.json");
+    const call = async (branch: string, ok: boolean, only = false) =>
+      lastLine(
+        file,
+        branch,
+        await runAll([check("pages")], () => Promise.resolve({ ok })),
+        { only },
+      );
+    expect(await call("one", true)).toBe("verify: all 1 green");
+    expect(await call("one", false)).toMatch(/^verify: red: pages\./);
+    expect(await call("one", true, true)).not.toContain("on the way");
+    expect(await call("one", true)).toBe(
+      "verify: all 1 green; red on the way: pages",
+    );
+    expect(await call("two", true)).toBe("verify: all 1 green");
+  });
+
+  it("keeps the red checks of each branch apart, and not for ever", () => {
+    const file = join(TMP, "red.json");
+    const day = 86_400_000;
+    redSoFar(file, "one", ["pages"], day);
+    redSoFar(file, "two", ["lint"], day);
+    redSoFar(file, "one", ["units", "pages"], 2 * day);
+    expect(redSoFar(file, "one", [], 3 * day)).toEqual(["pages", "units"]);
+    expect(redSoFar(file, "two", [], 3 * day)).toEqual(["lint"]);
+    expect(redSoFar(file, "two", [], 20 * day)).toEqual([]);
+    writeFileSync(file, "{");
+    expect(redSoFar(file, "one")).toEqual([]);
   });
 
   it("ends with the call that finishes the work", () => {
@@ -302,7 +343,7 @@ describe("a run", () => {
     expect(lastCall({ ...values, only: "api" }, pages, quiet)).toMatchObject({
       whole: "pnpm verify --browser",
       only: true,
-      notRun: "the browser checks (--browser)",
+      notRun: "the browser checks",
     });
     expect(
       lastCall({ ...values, base: "origin/next", page: ["A/B"] }, pages, pages),
@@ -427,6 +468,7 @@ describe("the change of a checkout", () => {
     write("notes.txt", "mine\n");
 
     const change = readChange("main", root);
+    expect(change.branch).toBe("change");
     expect(change.changed).toEqual([
       "notes.txt",
       "packages/deleted.ts",
@@ -442,6 +484,10 @@ describe("the change of a checkout", () => {
       "packages/new.ts",
     ]);
     expect(change.files).not.toContain("packages/deleted.ts");
+    git("checkout", "-q", "--detach");
+    expect(readChange("main", root).branch).toBe(
+      git("rev-parse", "HEAD").trim(),
+    );
     expect(() => readChange("nowhere", root)).toThrow(/git fetch origin main/);
   });
 });

@@ -1,9 +1,0 @@
-{
-  "why": "The PeriodPicker brings the arithmetic of months, quarters and years to the date engine, its words to both message packs and its look to the studio's list.",
-  "entries": {
-    "date": 900,
-    "locales--de": 680,
-    "locales--en": 560,
-    "studio-looks": 60
-  }
-}

@@ -5,6 +5,9 @@
  * the runner turns it into a line.
  */
 
+import { existsSync, globSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+
 /** @typedef {{ index: number, name: string, tag: string, body: string, classes: string[] }} Tag */
 /** @typedef {{ index: number, body: string }} Block */
 /** @typedef {Record<string, string | null>} OldNames null: removed without a successor */
@@ -19,7 +22,32 @@
  * @property {(...names: string[]) => Tag[]} tags the tags of these names, or every tag
  * @property {Block[]} styles the rule blocks of a stylesheet or of `<style>`, each with its own declarations: a block inside it is blanked
  * @property {OldNames | null} oldNames the old token names of the installed package, if it has the list
+ * @property {Set<string> | null} librarySlots the names in `data-slot` that the installed Aurora sets itself; null when none is installed above the file
  */
+
+const SETS_SLOT = /[\s"']data-slot["']?\s*[=:]\s*\{?\s*["'`]([\w-]+)["'`]/g;
+/** @type {Map<string, Set<string>>} */
+const slotsOf = new Map();
+/** From the file's own place upwards: in a monorepo the app has the package, not the root. */
+function librarySlots(/** @type {string} */ path) {
+  for (let dir = dirname(resolve(path)); ; dir = dirname(dir)) {
+    const cwd = join(dir, "node_modules/@aurora/svelte/dist");
+    const seen = slotsOf.get(cwd);
+    if (seen) return seen;
+    if (existsSync(cwd)) {
+      const slots = new Set(
+        globSync("**/*.{svelte,js}", { cwd }).flatMap((file) =>
+          [...readFileSync(join(cwd, file), "utf8").matchAll(SETS_SLOT)].map(
+            (m) => m[1] ?? "",
+          ),
+        ),
+      );
+      slotsOf.set(cwd, slots);
+      return slots;
+    }
+    if (dirname(dir) === dir) return null;
+  }
+}
 
 /** The same length in spaces, newlines kept: positions and line numbers hold. */
 const blank = (/** @type {string} */ c) => c.replace(/[^\n]/g, " ");
@@ -236,6 +264,9 @@ export function readScreen(text, path, oldNames = null) {
     text,
     markup,
     oldNames,
+    get librarySlots() {
+      return librarySlots(path);
+    },
     get code() {
       return (code ??= noLineComments(markup));
     },

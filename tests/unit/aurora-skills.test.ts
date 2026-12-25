@@ -395,9 +395,7 @@ describe("check-screen", () => {
       ),
     ).toEqual(["error pin-translucent"]);
     expect(
-      ids(
-        '<table class="sticky top-0 bg-background [&_tr]:hover:bg-muted/50">',
-      ),
+      ids('<div class="sticky top-0 bg-background [&_tr]:hover:bg-muted/50">'),
     ).toEqual([]);
     expect(ids('<div class="fixed inset-0 bg-black/50">')).toEqual([]);
     expect(

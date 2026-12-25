@@ -100,7 +100,8 @@ This package ships agent skills in `skills/`, and `pnpm exec aurora-skills` copi
 the app's `.claude/skills/`; run it after every version bump and commit the folder.
 
 - `aurora-building-screens`: the screen rules (layout, pinned regions, forms, toasts, dialogs,
-  lists, the phone and desktop check). Load it first when you build or change a screen.
+  lists, the check at the end). Load it first when you build or change a screen.
+  A screen is looked at in five widths, 390, 744, 1024, 1440 and 3440 px, Light and Dark.
 - `aurora-reviewing-screens`: a review of a screen, with findings by file, line and rule.
 - `aurora-theming`: how the app or one part of it looks. Mode, density, the look axes with
   their presets, and a brand; never a restyled component.

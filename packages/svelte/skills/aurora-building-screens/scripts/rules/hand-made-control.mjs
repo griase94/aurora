@@ -1,5 +1,5 @@
 /**
- * A control drawn from native elements beside Aurora's own looks and behaves
+ * A basic part drawn from native elements beside Aurora's own looks and behaves
  * a little different: another height, no error line, no size for a finger.
  * Nobody finds it by searching for a component's name, so it is found by the
  * element or the role it is made of.
@@ -9,6 +9,8 @@ const ELEMENTS = {
   select: "Select",
   textarea: "Textarea",
   dialog: "Dialog",
+  button: "Button, IconButton or QuietAction",
+  table: "Table",
 };
 /** @type {Record<string, string>} */
 const INPUTS = {
@@ -58,9 +60,9 @@ export default {
   level: "review",
   files: "svelte",
   finds:
-    "a control made of a native element or a role that Aurora has a component for",
+    "a basic part made of a native element or a role that Aurora has a component for",
   todo: "use the component it names (`aurora-skills component <Name>`); when none does the job, that is a gap",
-  from: "Pick the component first (SKILL.md): a switch drawn by hand stayed unnoticed, since the search was for component names.",
+  from: "An app builds no basic part of its own (SKILL.md): a switch drawn by hand stayed unnoticed, since the search was for component names.",
   examples: {
     bad: [
       `<select name="year"><option>2026</option></select>`,
@@ -69,6 +71,8 @@ export default {
       `<button type="button" class="toggle" class:on aria-pressed={on} onclick={flip}><span class="knob"></span></button>`,
       `<div role="tablist"><button role="tab">A</button></div>`,
       `<textarea name="note"></textarea>`,
+      `<button type="submit" class="h-10 px-4">Save</button>`,
+      `<table class="w-full"><tbody></tbody></table>`,
     ],
     good: [
       `<Select name="year" {options} />`,
@@ -84,7 +88,9 @@ export default {
       // the element inside a part of Aurora's: its own markup, handed over by a snippet
       `<Checkbox>{#snippet child({ props })}<button {...props}>x</button>{/snippet}</Checkbox>`,
       `<TogglePill pressed={on}>Mine</TogglePill>`,
-      `<button type="submit">Save</button>`,
+      `<Button type="submit">Save</Button>`,
+      // a table that only arranges: the text of an e-mail
+      `<table role="presentation"><tbody></tbody></table>`,
     ],
   },
   check: (file) =>
@@ -98,13 +104,16 @@ export default {
           !/\{\s*\.\.\./.test(tag),
       )
       .flatMap(({ name, tag, index }) => {
+        const role = literal(tag, "role");
         const instead =
-          ROLES[literal(tag, "role")] ??
-          ELEMENTS[name] ??
-          (name === "input" ? INPUTS[typeOf(tag)] : undefined) ??
-          (name === "button" && /\saria-pressed(?=[\s=/>])/.test(tag)
-            ? "TogglePill, Switch for a setting, OptionGrid for one of several"
-            : undefined);
+          role === "presentation" || role === "none"
+            ? undefined
+            : (ROLES[role] ??
+              (name === "button" && /\saria-pressed(?=[\s=/>])/.test(tag)
+                ? "TogglePill, Switch for a setting, OptionGrid for one of several"
+                : undefined) ??
+              ELEMENTS[name] ??
+              (name === "input" ? INPUTS[typeOf(tag)] : undefined));
         return instead
           ? [
               {

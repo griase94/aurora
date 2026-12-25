@@ -378,7 +378,7 @@ describe("an app's own screen rules", () => {
   });
 
   it("--json says the same to a script, and nothing else on the way", async () => {
-    const root = app("<NoResults {query} />\n<table></table>\n", {
+    const root = app('<NoResults {query} />\n<table role="none"></table>\n', {
       "plain-table.mjs": rule("plain-table"),
       "torn.mjs": "export default {",
     });
