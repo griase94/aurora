@@ -272,7 +272,7 @@
 				type="button"
 				id="removable-filter-trigger"
 				onclick={() => (aktiv = AKTIV)}
-				class="inline-flex h-11 items-center gap-1.5 rounded-control border border-field-edge bg-card px-3 text-body font-medium text-ink-700 hover:border-field-edge-hover focus-visible:focus-ring md:h-10"
+				class="inline-flex h-control-row items-center gap-1.5 rounded-control border border-field-edge bg-card px-3 text-body font-medium text-ink-700 hover:border-field-edge-hover focus-visible:focus-ring"
 				>Filter</button
 			>
 			<FilterChips

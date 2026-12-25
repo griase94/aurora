@@ -90,7 +90,7 @@
 >
 	<span
 		class={cn(
-			'inline-flex min-h-[34px] max-w-full min-w-0 items-center rounded-full text-body font-semibold md:min-h-[30px]',
+			'inline-flex min-h-[34px] max-w-full min-w-0 items-center rounded-full text-body font-semibold pointer-fine:min-h-[30px]',
 			'motion-safe:transition-[background-color,box-shadow,color] motion-safe:duration-(--dur-fast)',
 			// Forced colours: every capsule gets a system edge (both states, so
 			// the box never shifts); the active one a 2px Highlight edge.
