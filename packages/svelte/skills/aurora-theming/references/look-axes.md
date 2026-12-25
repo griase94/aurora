@@ -170,8 +170,8 @@ not written down as a decision anywhere:
 - One line, beginning `aurora-open: <question>; other value: <value>` in any file, so that
   `grep -rn "aurora-open:" src` lists what is open. No names of people: visitors can read the
   comments in `src/app.html`.
-- Your hand-back asks the question. The answer replaces the comment with the reason, or the value
-  with the other one.
+- Your hand-back asks the question. Once it is answered, set the chosen value and replace the
+  comment with the reason.
 
 ## A part in another mode
 

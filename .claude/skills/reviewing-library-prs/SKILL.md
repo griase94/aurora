@@ -92,7 +92,7 @@ Majors:
     a fresh agent or a person who did not build it looked at the final pictures (the role, never
     a name), what was found and what became of it
     (`.claude/skills/taking-an-issue-to-release/references/design-critique.md`).
-    Missing: a finding, also for a small fix. So are pictures of only the page a fault was found
+    Missing: a finding, also when the pull request is one small fix. So are pictures of only the page a fault was found
     on, when other families show the changed code. Your own reading of the diff does not stand in for it; if you built
     nothing here and have the pictures, run it by that page. A documented look is no finding.
 13. **Direction.** Logical properties only; no `:dir(` (the guard

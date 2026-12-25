@@ -41,9 +41,8 @@ in which order, the one act, its states. A rework of a whole screen starts with 
    when, not for, instead, what to ask first, every prop with the values it takes, and an
    example. Read it before you write the tag, for each component you use. The exact types are
    in `node_modules/@aurora/svelte/dist/**/*.d.ts`.
-4. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
-   `.svelte` file. When no part does the job, go to "When the library falls short" before you
-   build anything.
+4. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a `.svelte` file.
+   No part does the job? "When the library falls short" comes before you build anything.
 5. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
    from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal
@@ -92,18 +91,19 @@ Five rules hold everywhere:
 
 ## When the library falls short
 
-Before you work around a missing part, a wrong default or a bug, load `aurora-reporting-gaps`:
+Before you work around a missing part, a wrong default or a bug, load `aurora-reporting-gaps`: most
+"gaps" are a component used against its card. For a real one take the first of these that does the
+job, in ONE place (a named constant, helper or wrapper) under that skill's `aurora-workaround: …`:
 
-1. It decides first whether this is a gap at all. Most are a component used against its card.
-2. A real gap gets the first of these that does the job, in ONE place (a named constant, helper or
-   wrapper such as `NO_DRAG_DISMISS`) under that skill's comment `aurora-workaround: …`:
-   a setting of the library (prop, size, density, look axis); another part, or several put together;
-   for a kind of control Aurora does not have at all (a signature, a seat plan), one of the app's
-   own that works with the keyboard alone, has a label and posts its value under a native `name`.
-   None fits: the screen goes without that piece and the hand-back says so; a screen that is no
-   use without it is the person's decision, with the gap's page beside it. Never: CSS over a part,
-   a copy of its markup, a basic part of the app's own "until then".
-3. It drafts the issue in general words and says how it is filed. Nothing about the app is ever posted.
+1. a setting of the library: a prop, a size, a density, a look axis;
+2. another part, or several put together;
+3. for a kind of control Aurora does not have at all (a signature, a seat plan, a file upload), one of
+   the app's own: it works with the keyboard alone, has a label, posts under a native `name`;
+4. for a `defect` that hides or breaks something, one CSS rule. A look you miss is no defect;
+5. nothing: the screen goes without that piece and the hand-back says so. A screen that is no use
+   without it is the person's decision, with the gap's page beside it.
+
+A copy of a part's markup and a basic part of the app's own "until then" are never on the list.
 
 ## If this skill misled you
 

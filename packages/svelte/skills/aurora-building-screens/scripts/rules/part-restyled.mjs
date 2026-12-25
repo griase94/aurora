@@ -10,8 +10,15 @@ import { dirname, join, resolve } from "node:path";
 /** Classes that say how a part looks. Where it stands (margin, width, grid, order) is the screen's. */
 const LOOK =
   /^(?:bg-|from-|to-|via-|border(?:-|$)|rounded(?:-|$)|shadow(?:-|$)|ring(?:-|$)|outline(?:-|$)|(?:min-|max-)?h-(?!full|screen|dvh|svh|auto|fit)|size-|p[xytbse]?-|font-|leading-|tracking-|text-(?!left|right|center|start|end|justify|wrap|nowrap|balance|pretty))/;
-/** A placeholder has the size of what it stands for: only its class can say it. */
-const SIZED_BY_CLASS = "Skeleton";
+/**
+ * A placeholder has the size of what it stands for: only its class can say it.
+ * The root draws nothing itself: its class is the page's.
+ */
+const BY_CLASS = new Set(["Skeleton", "AuroraRoot"]);
+/** `hover:bg-ink`, `md:h-20`: the class behind its variants. */
+const BEHIND_VARIANTS = /(?<=[\s"'`])(?:[a-z][a-z0-9@-]*:)+([\w./!-]+)/g;
+/** `style="…"` and `style:height={…}` on a tag. */
+const STYLE = /\sstyle(?::([\w-]+)|=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\}))/g;
 /** An amount is a word in a line: it takes the type of the place where it stands. */
 const A_WORD = "Money";
 const TYPE = /^(?:font-|leading-|tracking-|text-)/;
@@ -82,6 +89,8 @@ export default {
       `<script>import { Button } from "@aurora/svelte/button";</script><Button class="mt-4 h-12 rounded-full">Pay</Button>`,
       `<script>import { Button } from "@aurora/svelte/button";</script><Button class="w-20!">Pay</Button>`,
       `<script>import * as Dialog from "@aurora/svelte/dialog";</script><Dialog.Content class={cn("p-0", extra)} />`,
+      `<script>import { Button } from "@aurora/svelte/button";</script><Button class="md:h-20">Pay</Button>`,
+      `<script>import { Button } from "@aurora/svelte/button";</script><Button style="height: 60px">Pay</Button>`,
       `<div class="[&_[data-slot=table-row]]:border-0">{@render children()}</div>`,
       `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root class="loans" /><style>main :global(.loans thead th) { background: navy; }</style>`,
       `<style>.year :global([data-slot='table-head']) { background: none; }</style>`,
@@ -89,6 +98,7 @@ export default {
         path: "app.css",
         text: `[data-slot="list-head-bar"] { box-shadow: none; }`,
       },
+      { path: "app.css", text: `[data-slot="table-row"] > td { padding: 0; }` },
     ],
     good: [
       `<script>import { Button } from "@aurora/svelte/button";</script><Button size="lg" class="mt-4 w-full md:col-span-2">Pay</Button>`,
@@ -99,6 +109,8 @@ export default {
       // where a part stands, or whether it is there, is the screen's to ask
       `<div class="has-[[data-slot=table-row]]:mt-4"></div>`,
       `<button onclick={() => root.querySelector('[data-slot="field"] input')?.focus()}>Fix it</button>`,
+      `<style>.app:has([data-slot="field"]) { background: none; } .page > :global([data-slot="table"]) { margin-top: 1rem; }</style>`,
+      `<script>import { AuroraRoot } from "@aurora/svelte/aurora-root";</script><AuroraRoot class="min-h-dvh bg-background" />`,
       // a slot of the app's own
       `<div data-slot="gate-row"></div><style>[data-slot="gate-row"] { padding: 0; }</style>`,
     ],
@@ -120,27 +132,40 @@ export default {
           },
         ];
       });
+    /** @param {string} text without what stands in `:has()`: that part is asked for, not painted */
+    const noHas = (text) =>
+      text.replace(/:has\((?:[^()]|\([^()]*\))*\)/g, (m) =>
+        " ".repeat(m.length),
+      );
     const parts = partsOf(file.code);
+    const isPart = (/** @type {string} */ name) =>
+      !BY_CLASS.has(name) && parts.has(name.split(".")[0] ?? "");
     const tags = file.kind === "css" ? [] : file.tags();
     /** The app's own class names on parts of Aurora's: a stylesheet can reach in by them. */
     const handles = new Set(
-      tags
-        .filter(
-          ({ name }) =>
-            name !== SIZED_BY_CLASS && parts.has(name.split(".")[0] ?? ""),
-        )
-        .flatMap(({ classes }) => classes),
+      tags.filter(({ name }) => isPart(name)).flatMap(({ classes }) => classes),
     );
     return [
-      ...tags.flatMap(({ index, name, classes }) => {
-        const look =
-          name !== SIZED_BY_CLASS && parts.has(name.split(".")[0] ?? "")
-            ? classes.filter(
-                (c) =>
-                  FORCED.test(c) ||
-                  (LOOK.test(c) && !(name === A_WORD && TYPE.test(c))),
-              )
-            : [];
+      ...tags.flatMap(({ index, name, tag, classes }) => {
+        if (!isPart(name)) return [];
+        const paints = (/** @type {string} */ c) =>
+          FORCED.test(c) ||
+          (LOOK.test(c) && !(name === A_WORD && TYPE.test(c)));
+        const look = [
+          ...classes.filter(paints),
+          ...[...tag.matchAll(BEHIND_VARIANTS)]
+            .filter((m) => paints(m[1] ?? ""))
+            .map((m) => m[0]),
+          ...[...tag.matchAll(STYLE)]
+            .filter((m) =>
+              LOOK_CSS.test(
+                m[1]
+                  ? `${m[1]}:`
+                  : (m[2] ?? m[3] ?? m[4] ?? "").replace(/^[`"']/, ""),
+              ),
+            )
+            .map(() => "its style"),
+        ];
         return look.length
           ? [
               {
@@ -157,15 +182,19 @@ export default {
       ),
       // a selector stands in front of its block, behind the end of what came before
       ...file.styles.flatMap(({ index, body }) => {
+        if (!LOOK_CSS.test(body)) return [];
         const before = file.markup.slice(0, index);
-        const from =
-          Math.max(...["{", "}", ";", ">"].map((c) => before.lastIndexOf(c))) +
-          1;
-        const selector = before.slice(from);
+        const from = Math.max(
+          ...["{", "}", ";"].map((c) => before.lastIndexOf(c) + 1),
+          ...[...before.matchAll(/<style[^>]*>/g)].map(
+            (m) => m.index + m[0].length,
+          ),
+        );
+        const selector = noHas(before.slice(from));
         const by = [...selector.matchAll(/\.([A-Za-z_][\w-]*)/g)].find((m) =>
           handles.has(m[1] ?? ""),
         );
-        return by && LOOK_CSS.test(body)
+        return by
           ? [
               {
                 index: from + by.index,
