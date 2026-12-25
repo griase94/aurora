@@ -451,11 +451,6 @@
 			text-decoration-color: color-mix(in oklab, currentColor 50%, transparent);
 			text-underline-offset: 0.2em;
 		}
-		.banner .banner-actions :global([data-gate][aria-disabled="true"]) {
-			text-decoration: underline dotted;
-			text-decoration-color: color-mix(in oklab, currentColor 70%, transparent);
-			text-underline-offset: 0.2em;
-		}
 		.banner .banner-actions :global(:is(a, button):not(:disabled, [aria-disabled="true"]):hover) {
 			text-decoration-color: currentColor;
 		}
@@ -484,6 +479,12 @@
 	}
 
 	@layer aurora-states {
+		/* A Button that waits loses every line in this layer; a text act keeps a dotted one. */
+		.banner .banner-actions :global([data-button-size][data-gate][aria-disabled="true"]) {
+			text-decoration: underline dotted;
+			text-decoration-color: color-mix(in oklab, currentColor 70%, transparent);
+			text-underline-offset: 0.2em;
+		}
 		/* A link that is off gets the ground of a disabled Button in this layer. */
 		.banner .banner-actions :global(a[data-button-size][data-disabled]:not([data-gate], [data-charge])) {
 			border-color: transparent;
