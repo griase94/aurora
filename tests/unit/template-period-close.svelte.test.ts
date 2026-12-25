@@ -46,8 +46,13 @@ const dialog = () =>
   screen.queryByRole("alertdialog") ?? screen.queryByRole("dialog");
 const inDialog = () => within(dialog()!);
 
+/** jsdom has no layout and no scrolling. */
+const seen = vi.fn();
+Element.prototype.scrollIntoView = seen;
+
 afterEach(() => {
   cleanup();
+  seen.mockClear();
   spoken.length = 0;
 });
 
@@ -195,6 +200,7 @@ describe("period close: closing", () => {
     await waitFor(() => expect(dialog()).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(answer()));
     expect(answer().textContent).toBe("August is closed");
+    expect(seen.mock.contexts).toContain(answer());
   });
 
   it("keeps the question open when it is refused and could be asked again", async () => {

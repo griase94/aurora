@@ -303,6 +303,8 @@
 		const title = answer ?? shell?.querySelector<HTMLElement>("h1") ?? null;
 		if (!title) return null;
 		title.tabIndex = -1;
+		// It shows no ring, so it has to be in sight.
+		title.scrollIntoView({ block: "nearest" });
 		if (refused) announce(refused.message, { from: title });
 		return title;
 	}
@@ -396,8 +398,8 @@
 						<Skeleton shape="block" class="h-11 w-full @[30rem]:w-44 @[30rem]:self-end" label={null} />
 					</div>
 				{:else}
-					<!-- It only gets the focus from the script, to be read: nothing to press, so no ring. -->
-					<h2 bind:this={answer} id="{uid}-answer" class="{HEADING} outline-none">{verdict}</h2>
+					<!-- It only gets the focus from the script, to be read: nothing to press, so no ring but in forced colours. -->
+					<h2 bind:this={answer} id="{uid}-answer" class="{HEADING} outline-hidden">{verdict}</h2>
 					{#if refused}
 						<Callout tone="critical" title={refused.act === "close" ? `${name} was not closed` : `${name} was not reopened`} subtitle={refused.message} />
 					{/if}
