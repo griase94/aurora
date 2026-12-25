@@ -128,6 +128,21 @@ describe("the key press that closed a surface", () => {
     expect(press(trigger, "Enter")).toBe(true);
   });
 
+  it("leaves the first Enter alone after a pointer has pressed since the close", () => {
+    press(field, "Enter");
+    returnFocus(trigger);
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    vi.advanceTimersByTime(200);
+    expect(press(trigger, "Enter")).toBe(true);
+  });
+
+  it("does not blame a key of long ago when a timer closes", () => {
+    press(field, "Enter");
+    vi.advanceTimersByTime(30_000);
+    returnFocus(trigger);
+    expect(press(trigger, "Enter")).toBe(true);
+  });
+
   it("is over after a pause", () => {
     press(field, "Enter");
     returnFocus(trigger);

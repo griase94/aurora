@@ -13,16 +13,20 @@
  * key, another control, a pointer and the same key after a pause always work.
  * The pause counts from the moment the focus is back: a save may take two
  * seconds, and an Enter just after it still means the dialog. A press that is
- * refused does not start it again, so an impatient row of presses gets through. What a person types into a text field is never taken: only an
+ * refused does not start it again, so an impatient row of presses gets
+ * through. What a person types into a text field is never taken: only an
  * Enter that would send its form.
  * Internal.
  */
 
 /** A press of the closing key this soon after the focus came back belongs to it (ms). */
 const RUN_MS = 500;
+/** A key older than this did not close the surface: a timer did, or Back (ms). */
+const SAVE_MS = 10_000;
 
 /** The key of the latest press that counted; none once a pointer has pressed. */
 let last = "";
+let lastAt = -Infinity;
 /** The key that is down. */
 let held = "";
 /** What got the focus back and when, until a press of its own is heard, and the key that closed. */
@@ -62,6 +66,7 @@ export function trackKeys(): void {
         home = null;
         spent = "";
         last = key;
+        lastAt = at;
         return;
       }
       spent = key;
@@ -70,7 +75,11 @@ export function trackKeys(): void {
     },
     true,
   );
-  document.addEventListener("pointerdown", () => (last = ""), { capture: true, passive: true });
+  const pressed = () => {
+    last = "";
+    home = null;
+  };
+  document.addEventListener("pointerdown", pressed, { capture: true, passive: true });
   // Only the browser's own press is held back here: a listener may count keys.
   const rest = (e: KeyboardEvent) => {
     if (e.key === spent && e.target === home) e.preventDefault();
@@ -88,9 +97,10 @@ export function trackKeys(): void {
 
 /** `target` has the focus back from a surface that closed. */
 export function focusCameHome(target: Element): void {
-  if (!presses(last)) return;
+  const now = performance.now();
+  if (!presses(last) || now - lastAt > SAVE_MS) return;
   home = target;
   closing = last;
-  since = performance.now();
+  since = now;
   if (held === last) spent = held;
 }

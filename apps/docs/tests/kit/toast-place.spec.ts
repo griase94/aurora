@@ -283,8 +283,13 @@ for (const [bar, slot] of [
 test.describe("under a finger", () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  for (const width of [320, 390, 744]) {
-    test(`the action's edge is the action's and not the X's at ${width}`, async ({
+  for (const [width, dir] of [
+    [320, "ltr"],
+    [390, "ltr"],
+    [390, "rtl"],
+    [744, "ltr"],
+  ] as const) {
+    test(`the action's edge is the action's and not the X's at ${width}, ${dir}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 844 });
@@ -294,6 +299,9 @@ test.describe("under a finger", () => {
       await page.getByRole("button", { name: "With action" }).tap();
       const toast = page.locator("[data-sonner-toast]");
       await expect(toast).toBeVisible();
+      await page
+        .locator("[data-sonner-toaster]")
+        .evaluate((el, to) => el.setAttribute("dir", to), dir);
       // Past the way in: the places below are the ones at rest.
       await page.waitForTimeout(600);
       const hits = await toast.evaluate((el) => {
@@ -318,10 +326,13 @@ test.describe("under a finger", () => {
           return n;
         };
         return {
-          edge: at(a.right - 1, ay),
+          // The X stands at the inline end, on the action's side of the toast.
+          edge: at(x.left > a.left ? a.right - 1 : a.left + 1, ay),
+          mirrored: x.left < a.left,
           wide: reach(1) + reach(-1) + 1,
         };
       });
+      expect(hits.mirrored).toBe(dir === "rtl");
       expect(hits.edge).toBe("action");
       expect(hits.wide).toBeGreaterThanOrEqual(43);
     });
