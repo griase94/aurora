@@ -48,9 +48,13 @@ it.each([
     );
     writeFileSync(join(installed, "kit.json"), '{ "components": [] }');
     cpSync(join(files, ".aurora"), join(root, ".aurora"), { recursive: true });
-    const record = JSON.parse(
-      readFileSync(join(root, ".aurora/gaps/file-upload/gap.json"), "utf8"),
+    // the runner fills in the version it packed; here it is the installed one above
+    const at = join(root, ".aurora/gaps/file-upload/gap.json");
+    writeFileSync(
+      at,
+      readFileSync(at, "utf8").replaceAll("{{installed}}", "1.2.3"),
     );
+    const record = JSON.parse(readFileSync(at, "utf8"));
     const shown = String(record.presented.hash).slice(0, 12);
     expect(record.status).toBe("presented");
     if (existsSync(join(files, "TODO.md")))
