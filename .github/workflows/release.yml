@@ -10,8 +10,11 @@
 # starts again and releases that night's commit; or the next night carries it.
 #
 # "Now", for a fix of a fault that is released already or an app that waits:
-# Actions > Release > Run workflow, or `gh workflow run release.yml`. It
-# releases main's tip with everything merged since the last release.
+# first the whole nightly on main's tip (`gh workflow run kit-nightly.yml`),
+# since a pull request's own run covers only what its change reaches; once it is
+# green, Actions > Release > Run workflow, or `gh workflow run release.yml`. It
+# releases main's tip with everything merged since the last release, and
+# refuses a commit without that green run (job `proved`).
 #
 # Two halves:
 #  - `build` (release-build.yml) plans, installs, builds, packs and runs the
@@ -29,7 +32,7 @@ name: Release
 on:
   # GitHub starts this from main's copy of the file, with main's rights, after
   # any run of that name on a branch called main, a fork's included. Which one
-  # may release is decided by the condition of `build`: this repository's own
+  # may release is decided by the condition of `proved`: this repository's own
   # schedule, green.
   workflow_run:
     workflows: [Kit nightly]
@@ -69,8 +72,13 @@ concurrency:
   queue: max
 
 jobs:
-  build:
-    name: build
+  # Decides whether this run releases at all: skipped, it skips `build` and all
+  # that follows. What a person starts skips the night, not its tests: the commit
+  # needs a green whole run of kit-nightly.yml, by schedule or by hand. A run by
+  # hand can be started for some of its jobs only, so those that test are looked
+  # at too.
+  proved:
+    name: a full run on this commit
     # Only main releases: "Use workflow from" in the Actions UI accepts any
     # branch or tag, and a run from one must not tag or attest anything.
     # Of the nightlies only a scheduled green one is a verdict on main.
@@ -81,6 +89,38 @@ jobs:
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.head_repository.full_name == github.repository) ||
        (github.event_name == 'workflow_dispatch' && inputs.npm_tag == ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # the nightly's runs and their jobs
+    steps:
+      - name: Look for a green nightly on the commit
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          runs="$(gh run list --workflow kit-nightly.yml --branch main --commit "$SHA" --status success \
+            --json databaseId --jq '.[].databaseId')"
+          for id in $runs; do
+            # shellcheck disable=SC2016 # the $ names are jq's
+            whole="$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" --jq '
+              .jobs as $jobs | ["static and unit", "kit (", "atlas (", "sveltekit "]
+              | all(. as $job | [$jobs[] | select(.name | startswith($job)) | .conclusion]
+                | length > 0 and all(. == "success"))')"
+            if [ "$whole" = true ]; then
+              echo "Nightly run $id was green on ${SHA:0:9}." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error title=release::no green full run on ${SHA:0:9}: a pull request's run covers only what its change reaches. Start one with 'gh workflow run kit-nightly.yml', wait until it is green, then start this again (if main has moved on by then, the new tip needs its own)."
+          exit 1
+
+  build:
+    name: build
+    needs: proved
     uses: ./.github/workflows/release-build.yml
     permissions:
       contents: read

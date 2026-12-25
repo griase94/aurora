@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   symlinkSync,
   writeFileSync,
@@ -203,17 +204,20 @@ describe("check-atlas-budgets", () => {
     const multi = join(docs, "storybook-static/showcase");
     mkdirSync(multi, { recursive: true });
     mkdirSync(join(docs, "storybook-static/showcase-single"));
-    // Its budgets, the paths their reasons name and what Tailwind resolves.
+    // Its budgets, and the repository beside its build: a reason may name any
+    // file of it, and Tailwind resolves from it.
     writeFileSync(join(root, BASELINE_PATH), FILE);
-    symlinkSync(join(REPO, "packages"), join(root, "packages"));
-    for (const name of [
-      "package.json",
-      "node_modules",
-      "src",
-      "scripts",
-      ".storybook",
-    ])
-      symlinkSync(join(REPO, "apps/docs", name), join(docs, name));
+    for (const [from, to, own] of [
+      [REPO, root, ["apps", ".git"]],
+      [
+        join(REPO, "apps/docs"),
+        docs,
+        ["storybook-static", "site-budgets.json"],
+      ],
+    ] as const)
+      for (const name of readdirSync(from))
+        if (!(own as readonly string[]).includes(name))
+          symlinkSync(join(from, name), join(to, name));
     const page = (files: number) =>
       `<link rel="stylesheet" href="./a.css">${'<script type="module" src="./a.js"></script>'.repeat(files)}`;
     writeFileSync(join(multi, "index.html"), page(1));
