@@ -123,6 +123,13 @@
 
 	const tabular = (v: FactVariant) => v === 'num' || v === 'amount' || v === 'date' || v === 'iban';
 
+	/** The pieces of an address up to its „@", and those of its domain. */
+	const emailRuns = (email: string) => {
+		const parts = emailBreakParts(email);
+		const at = parts.findIndex((part) => part.endsWith('@')) + 1;
+		return { before: at > 0 ? parts.slice(0, at) : parts, domain: at > 0 ? parts.slice(at) : [] };
+	};
+
 	/**
 	 * An IBAN that fits beside its label stays there: a masked one („DE89 ••••
 	 * 3000", 14 characters) fits a phone's ruler, so only a whole IBAN moves
@@ -134,6 +141,8 @@
 	/** Rows that stack before 20rem take none of the narrow table's column rule. */
 	const stacksEarly = (row: FactRow) => ibanStacks(row) || row.block === 'auto';
 </script>
+
+{#snippet runs(parts: string[])}{#each parts as part, pi (pi)}{#if pi > 0}<wbr />{/if}{part}{/each}{/snippet}
 
 {#snippet partsOf(parts: FactPart[])}
 	{#each parts as part, pi (pi)}{#if part.href}<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- caller-supplied in-app route --><a
@@ -235,9 +244,15 @@
 							>{/each}
 					{:else if variant === 'email'}
 						<!-- An address breaks at its seams, after the „@" and before a
-						     „.", never inside a word („…@dev.loca / l" at 200 % text). -->
-						<span class="[overflow-wrap:anywhere]"
-							>{#each emailBreakParts(String(row.value)) as part, pi (pi)}{#if pi > 0}<wbr />{/if}{part}{/each}</span
+						     „.", never inside a word („…@dev.loca / l" at 200 % text).
+						     The domain is a box of its own, so it goes to the next line
+						     whole; only one that is wider than the line breaks itself. An
+						     address reads from left to right also in a right-to-left page,
+						     where the box would else stand before the „@". -->
+						{@const { before, domain } = emailRuns(String(row.value))}
+						<span dir="ltr" class="[overflow-wrap:anywhere]"
+							>{@render runs(before)}{#if domain.length > 0}<wbr /><span class="inline-block max-w-full">{@render runs(domain)}</span
+								>{/if}</span
 						>
 					{:else if row.parts}
 						{@render partsOf(row.parts)}
