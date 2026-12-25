@@ -46,7 +46,7 @@ import { isSilent } from "./upgrade-entries.mjs";
 import { NOTES_DIR, parseFragment, WRITTEN_LATER } from "./upgrade-notes.mjs";
 
 /** @typedef {"major" | "minor" | "patch"} Level */
-/** @typedef {{ number: number, title: string, body: string, labels: string[], url?: string, newLook?: boolean }} PullRequest */
+/** @typedef {{ number: number, title: string, body: string, labels: string[], url?: string, newLook?: boolean, newParts?: string[] }} PullRequest */
 /** @typedef {{ name: string, sha: string }} Tag */
 
 const LEVELS = /** @type {const} */ (["major", "minor", "patch"]);
@@ -290,17 +290,33 @@ const visibleAnswer = (pr) =>
   visibleInApps(pr.body) ?? (pr.newLook ? "improvement" : null);
 
 /**
- * A day's changes at a glance, above the full entries: what was wrong and is
- * fixed, what differs on purpose, and what no app sees. Nothing for a release
- * of one pull request.
+ * A day's changes at a glance, above the full entries: what is new, what was
+ * wrong and is fixed, what differs on purpose, and what no app sees. A pull
+ * request that brings a new part stands under New only, whatever its text
+ * answers: an app sees a new part once it uses it. Nothing for a release of
+ * one pull request.
  * @param {PullRequest[]} prs
  * @returns {string[]}
  */
 export function atAGlance(prs) {
   if (prs.length < 2) return [];
   const answering = (/** @type {string | null} */ answer) =>
-    prs.filter((pr) => visibleAnswer(pr) === answer);
+    prs.filter((pr) => !pr.newParts?.length && visibleAnswer(pr) === answer);
   const out = ["## At a glance", ""];
+  const fresh = prs.filter((pr) => pr.newParts?.length);
+  if (fresh.length)
+    out.push(
+      "**New**",
+      "",
+      ...fresh.map((pr) => {
+        const parts = pr.newParts?.map((p) => `\`${p}\``).join(", ");
+        const also = ["fix", "improvement"].includes(visibleAnswer(pr) ?? "")
+          ? "; changes something that was there, too"
+          : "";
+        return `- ${pr.title.trim()} (#${pr.number}): ${parts}${also}`;
+      }),
+      "",
+    );
   for (const [title, answer] of /** @type {const} */ ([
     ["It was wrong and is fixed", "fix"],
     ["It looks or behaves differently on purpose", "improvement"],
@@ -608,6 +624,52 @@ function bringsNewLook(/** @type {string} */ sha) {
     .some((f) => namesNewLook(git("show", `${sha}:${f}`) + "\n", f));
 }
 
+/** The names a package.json offers for import, without stylesheets and the like. */
+const entryNames = (/** @type {string} */ manifest) =>
+  Object.keys(JSON.parse(manifest).exports ?? {}).filter(
+    (k) => k.startsWith("./") && !/\.(css|json)$/.test(k),
+  );
+
+/**
+ * What a change adds for an app to use: the entries its package.json did not
+ * offer before, and the screen templates that were not there.
+ * @param {{ manifest: string, templates: string[] }} before
+ * @param {{ manifest: string, templates: string[] }} after
+ * @returns {string[]}
+ */
+export function partsAdded(before, after) {
+  const entries = entryNames(before.manifest);
+  return [
+    ...entryNames(after.manifest)
+      .filter((k) => !entries.includes(k))
+      .map((k) => k.slice(2)),
+    ...after.templates
+      .filter((t) => !before.templates.includes(t))
+      .map((t) => `templates/${t}`),
+  ];
+}
+
+/** What a commit on main adds for an app to use (`partsAdded`). */
+function bringsNewParts(/** @type {string} */ sha) {
+  const at = (/** @type {string} */ rev) => ({
+    manifest: git("show", `${rev}:packages/svelte/package.json`),
+    // Folders only: the files beside them are the templates' own tooling.
+    templates: git(
+      "ls-tree",
+      "-d",
+      "--name-only",
+      `${rev}:packages/svelte/templates`,
+    )
+      .split("\n")
+      .filter(Boolean),
+  });
+  try {
+    return partsAdded(at(`${sha}^`), at(sha));
+  } catch {
+    return []; // the first commit, or one from before a package or its templates
+  }
+}
+
 /**
  * The commits a release looks up pull requests for: every one since the latest
  * tag. Before the first release there is no range, only a history to cut off.
@@ -659,6 +721,7 @@ function cmdPrs(args) {
         ),
         url: pr.html_url,
         newLook: bringsNewLook(sha),
+        newParts: bringsNewParts(sha),
       });
   }
   writeFileSync(out, JSON.stringify([...prs.values()], null, 2) + "\n");
