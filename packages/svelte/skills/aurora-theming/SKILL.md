@@ -114,13 +114,13 @@ contrast no longer gets it there.
   from `@aurora/tokens` do that. Under `prefers-contrast: more` a look axis that has a preset
   for it takes that preset by itself, over a custom one too: leave that alone.
 
-Record an app-wide setting with its reason where the app keeps its design decisions; in an
-app without such a place, a one-line comment beside the attribute is the record.
+Record an app-wide setting with its reason where the app keeps its design decisions, else in a
+one-line comment beside it. The person has not chosen yet? Then it is no decision: mark it as
+[look-axes.md](references/look-axes.md) says at its end, and ask in your hand-back.
 
 ## 4. Check
 
-Each line has to hold before the change is done; hand back any you could not look at as
-"not verified".
+Each line has to hold; hand back any you could not look at as "not verified".
 
 - **Both modes.** The changed screens in Light and Dark, at 390, 1440 and 3440 px. Dark is
   new in the app? `pnpm exec aurora-skills check-screen src` names, under `fixed-colour`,
