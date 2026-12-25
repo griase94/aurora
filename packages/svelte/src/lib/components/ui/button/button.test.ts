@@ -17,6 +17,12 @@ import { createRawSnippet } from "svelte";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DOCKED_CANCEL } from "../dialog/dialog-footer.svelte";
+import * as announcer from "../../../a11y/announce.js";
+import {
+  AURORA_CONTEXT_KEY,
+  createAuroraContext,
+} from "../_shared/aurora-context.js";
+import { formMessagesDe } from "../../../locales/de/chrome.js";
 import Button, {
   BUTTON_FIT_CONTAINER,
   buttonVariants,
@@ -26,6 +32,8 @@ import Button, {
   BUTTON_VARIANTS,
   resolveButtonVariant,
 } from "./button.svelte";
+import IconButton from "../icon-button/IconButton.svelte";
+import Download from "@lucide/svelte/icons/download";
 
 afterEach(() => cleanup());
 
@@ -210,7 +218,7 @@ describe("Button core variants", () => {
 describe("Button disabled surface", () => {
   // A faded fill fails its own label (a 50 % green measured 2.07:1); every
   // filled variant locks to the neutral --c-off surface instead.
-  it.each(["primary", "secondary", "critical", "critical-subtle", "warn-subtle", "success", "fill"] as const)(
+  it.each(["primary", "critical", "success", "fill"] as const)(
     "%s locks to --c-off with ink-500",
     (variant) => {
       const classes = buttonVariants({ variant }).split(/\s+/);
@@ -220,6 +228,22 @@ describe("Button disabled surface", () => {
       ]) {
         expect(classes, `${variant} ${cls}`).toContain(cls);
       }
+    },
+  );
+
+  // On the slab a secondary that is off wore the ground of one under a pointer.
+  it.each(["secondary", "critical-subtle", "warn-subtle"] as const)(
+    "%s gives its ground back and keeps a hairline, with ink-500",
+    (variant) => {
+      const off = buttonVariants({ variant })
+        .split(/\s+/)
+        .filter((c) => /^disabled:not-aria-busy:(bg|border|text)-/.test(c));
+      expect(off.sort()).toEqual([
+        "disabled:not-aria-busy:bg-(--au-button-secondary-ground-off)",
+        "disabled:not-aria-busy:bg-none",
+        "disabled:not-aria-busy:border-(--au-button-secondary-edge-off)",
+        "disabled:not-aria-busy:text-ink-500",
+      ]);
     },
   );
 });
@@ -240,7 +264,7 @@ describe("Button depth", () => {
       "active:[--button-depth:var(--au-button-secondary-press)]",
     ]);
     expect(classesOf({ variant: "secondary" })).toEqual(
-      expect.arrayContaining(["bg-card", "bg-(image:--button-face)", "shadow-(--button-depth)"]),
+      expect.arrayContaining(["bg-(--au-button-secondary-ground)", "bg-(image:--button-face)", "shadow-(--button-depth)"]),
     );
     for (const tone of ["critical", "success"] as const)
       expect(depthOf(classesOf({ variant: "primary", tone })), tone).toEqual([
@@ -289,7 +313,7 @@ describe("Button depth", () => {
     const rendered = root(render(Button, { props: o }).container);
     for (const classes of [classesOf(o), [...rendered.classList]]) {
       expect(classes).toContain("bg-linear-to-r");
-      expect(classes).toContain("bg-card");
+      expect(classes).toContain("bg-(--au-button-secondary-ground)");
       expect(classes).not.toContain("bg-(image:--button-face)");
       expect(classes.filter((c) => c.endsWith("bg-none"))).toEqual(["disabled:not-aria-busy:bg-none"]);
     }
@@ -299,7 +323,7 @@ describe("Button depth", () => {
     const own = "[background-image:linear-gradient(red,blue)]";
     const rendered = root(render(Button, { props: { variant: "secondary", class: own } }).container);
     expect([...rendered.classList]).toContain(own);
-    expect([...rendered.classList]).toContain("bg-card");
+    expect([...rendered.classList]).toContain("bg-(--au-button-secondary-ground)");
     expect([...rendered.classList]).not.toContain("bg-(image:--button-face)");
   });
 
@@ -466,6 +490,46 @@ describe("Button as a link", () => {
     expect(onclick).toHaveBeenCalledTimes(1);
   });
 
+  it("a link that is off refuses its click: the caller's handler does not run", async () => {
+    const onclick = vi.fn();
+    const { container } = render(Button, { props: { href: "/app", disabled: true, onclick, children: label } });
+    await fireEvent.click(root(container));
+    expect(onclick).not.toHaveBeenCalled();
+  });
+
+  it("a link that is off wears the off surface; a gated, a busy and a live one keep theirs", () => {
+    const off = "a[data-button-size][data-disabled]:not([data-gate], .btn-gated)";
+    const css = readFileSync(join(__dirname, "button.css"), "utf8").replace(/\s+/g, " ");
+    expect(css).toContain(`${off} {`);
+    // A secondary that is off, a toned one too, takes its own pair, and as the later rule.
+    const own = css.indexOf('&[data-variant="secondary"]:not([data-charge]) { background-color: var(--au-button-secondary-ground-off); border-color: var(--au-button-secondary-edge-off); }');
+    expect(own).toBeGreaterThan(css.indexOf("border-color: var(--c-off-edge)"));
+    const matches = (props: Record<string, unknown>) => {
+      const el = root(render(Button, { props: { href: "/app", children: label, ...props } }).container);
+      const hit = el.matches(off);
+      cleanup();
+      return hit;
+    };
+    expect(matches({ disabled: true })).toBe(true);
+    expect(matches({})).toBe(false);
+    expect(matches({ gated: true })).toBe(false);
+    expect(matches({ pending: true })).toBe(false);
+    // Not Button's `disabled`: the old gate class, and an attribute of the caller's.
+    expect(matches({ "aria-disabled": "true", class: "btn-gated" })).toBe(false);
+    expect(matches({ "aria-disabled": "true" })).toBe(false);
+  });
+
+  it("only a done label with a very long word may break inside, so a usual one keeps the button's width", () => {
+    const done = (doneLabel: string) => {
+      const { container } = render(Button, { props: { done: false, doneLabel, children: label } });
+      const cls = container.querySelector('[data-slot="button-done"]')!.className;
+      cleanup();
+      return cls;
+    };
+    expect(done("Alles gespeichert")).not.toContain("overflow-wrap");
+    expect(done("Zuwendungsbescheinigung verschickt")).toContain("[overflow-wrap:anywhere]");
+  });
+
   it("Enter on a live link is left to the browser", () => {
     const onclick = vi.fn();
     const { container } = render(Button, { props: { href: "/app", onclick, children: label } });
@@ -488,5 +552,150 @@ describe("Button wrapping (WCAG 1.4.4)", () => {
     for (const size of ["sm", "icon", "icon-sm"] as const) {
       expect(buttonVariants({ size })).toContain("whitespace-nowrap");
     }
+  });
+});
+
+describe("Button pending announcement", () => {
+  const spy = () => vi.spyOn(announcer, "announce").mockImplementation(() => {});
+  afterEach(() => vi.restoreAllMocks());
+
+  it("speaks once when a focused button becomes pending", async () => {
+    const announce = spy();
+    const { container, rerender } = render(Button, { props: { pending: false, children: label } });
+    const el = root(container);
+    el.focus();
+    await rerender({ pending: true, children: label });
+    expect(announce.mock.calls).toEqual([["Working…", { from: el }]]);
+  });
+
+  it("stays silent for a button that was neither focused nor pressed", async () => {
+    const announce = spy();
+    const { rerender } = render(Button, { props: { pending: false, children: label } });
+    await rerender({ pending: true, children: label });
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it("speaks for a press that did not focus the button", async () => {
+    const announce = spy();
+    const { container, rerender } = render(Button, { props: { pending: false, children: label } });
+    const el = root(container);
+    await fireEvent.click(el);
+    expect(document.activeElement).not.toBe(el);
+    await rerender({ pending: true, children: label });
+    expect(announce).toHaveBeenCalledTimes(1);
+  });
+
+  it("forgets a press after two seconds, and never counts a gated one", async () => {
+    vi.useFakeTimers();
+    const announce = spy();
+    const late = render(Button, { props: { pending: false, children: label } });
+    await fireEvent.click(root(late.container));
+    vi.advanceTimersByTime(2000);
+    await late.rerender({ pending: true, children: label });
+    cleanup();
+    const gated = render(Button, { props: { pending: false, gated: true, children: label } });
+    await fireEvent.click(root(gated.container));
+    await gated.rerender({ pending: true, gated: false, children: label });
+    expect(announce).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it("speaks once per start, not for other changes while pending", async () => {
+    const announce = spy();
+    const { container, rerender } = render(Button, { props: { pending: false, children: label } });
+    root(container).focus();
+    await rerender({ pending: true, children: label });
+    await rerender({ pending: true, variant: "secondary", children: label });
+    expect(announce).toHaveBeenCalledTimes(1);
+    await rerender({ pending: false, children: label });
+    await rerender({ pending: true, children: label });
+    expect(announce).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes the word from the context's pack, or from `messages`", async () => {
+    const announce = spy();
+    const context = new Map([[AURORA_CONTEXT_KEY, createAuroraContext({ messages: { form: formMessagesDe } })]]);
+    const packed = render(Button, { props: { pending: false, children: label }, context });
+    root(packed.container).focus();
+    await packed.rerender({ pending: true, children: label });
+    expect(announce.mock.lastCall?.[0]).toBe("Wird ausgeführt …");
+    cleanup();
+    const own = { pending: false, messages: { pending: "Sending" }, children: label };
+    const mine = render(Button, { props: own, context });
+    root(mine.container).focus();
+    await mine.rerender({ ...own, pending: true });
+    expect(announce.mock.lastCall?.[0]).toBe("Sending");
+  });
+
+  it("ends with the done label alone, or with nothing", async () => {
+    const announce = spy();
+    const props = { pending: false, done: false, doneLabel: "Booked", children: label };
+    const { container, rerender } = render(Button, { props });
+    root(container).focus();
+    await rerender({ ...props, pending: true });
+    await rerender({ ...props, done: true });
+    expect(announce.mock.calls.map((c) => c[0])).toEqual(["Working…", "Booked"]);
+    await rerender({ ...props, pending: true });
+    announce.mockClear();
+    await rerender(props);
+    expect(announce).not.toHaveBeenCalled();
+  });
+});
+
+describe("Button press", () => {
+  const css = readFileSync(join(__dirname, "button.css"), "utf8");
+  const layer = /\[data-button-size\]:not\(([^)]*)\):is\(:active, \[data-pressed\]\):not\(([^)]*)\)/;
+
+  it("tints every look but the primary, warn and the links with one layer, and no look sets its own active ground", () => {
+    // Those four press in a way of their own: the primary's shade, the hover ring, the underline.
+    const without = [...layer.exec(css)![1]!.matchAll(/data-look="([\w-]+)"/g)].map(([, look]) => look);
+    expect(without).toEqual(["primary", "warn-subtle", "link", "link-critical"]);
+    expect(buttonVariants({ variant: "secondary", tone: "warn" })).toContain("active:ring-1");
+    for (const tone of ["neutral", "critical"] as const)
+      expect(buttonVariants({ variant: "link", tone })).toContain("active:underline");
+    // Both knobs of the layer, and the app's own step before the look's.
+    expect(css.replace(/\s+/g, " ")).toContain(
+      "var(--_press-ink, currentColor) var(--button-press-mix, var(--_press-mix, var(--au-state-press-mix)))",
+    );
+    for (const variant of BUTTON_VARIANTS)
+      for (const tone of ["neutral", "critical", "warn", "success"] as const)
+        // A Button must not get both: the one active fill left is for an element of one's own.
+        expect(buttonVariants({ variant, tone }), `${variant} ${tone}`).not.toMatch(/(?<!not-data-\[button-size\]:)active:bg-\[color-mix/);
+    expect(buttonVariants({ variant: "ghost", tone: "critical" })).toContain("not-data-[button-size]:active:bg-[color-mix");
+  });
+
+  it("never tints what never presses", () => {
+    const excluded = layer.exec(css)![2]!;
+    for (const state of [":disabled", '[aria-disabled="true"]', "[data-gate]", "[data-done]"])
+      expect(excluded).toContain(state);
+    // A popup trigger must not move; it still tints.
+    expect(excluded).not.toContain("aria-haspopup");
+  });
+
+  it("presses a small IconButton deeper, a large one like a Button", () => {
+    const press = "[--press-scale:var(--press-scale-icon)]";
+    for (const [size, deeper] of [["sm", true], ["md", true], ["lg", false], ["xl", false]] as const) {
+      const { container } = render(IconButton, { props: { size, icon: Download, "aria-label": "Export" } });
+      expect(root(container).classList.contains(press), size).toBe(deeper);
+      cleanup();
+    }
+    expect(readFileSync(join(__dirname, "../../../styles/motion.css"), "utf8")).toMatch(/--press-scale-icon: 0\.96;/);
+  });
+});
+
+describe("Button corners", () => {
+  it("lg and xl take the surface radius, sm and md the control radius", () => {
+    for (const variant of BUTTON_VARIANTS)
+      for (const size of BUTTON_SIZES) {
+        const el = root(render(Button, { props: { variant, size } }).container);
+        const radii = [...el.classList].filter((c) => c.startsWith("rounded-"));
+        expect(radii, `${variant}/${size}`).toEqual([size === "lg" || size === "xl" ? "rounded-surface" : "rounded-control"]);
+        cleanup();
+      }
+  });
+
+  it("no size writes a radius of its own", () => {
+    for (const size of BUTTON_SIZES)
+      expect(buttonVariants({ size }), size).not.toMatch(/rounded-\[/);
   });
 });
