@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
@@ -15,7 +15,7 @@ import {
   expandEntry,
   exportEntries,
   importSpecifiers,
-  nodeLoadable,
+  nodeGraph,
   topLevel,
 } from "./consumer-smoke.mjs";
 
@@ -95,7 +95,7 @@ describe("expandEntry", () => {
     }));
 });
 
-describe("nodeLoadable", () => {
+describe("nodeGraph", () => {
   it("follows relative imports and refuses Svelte, CSS and $app modules", () =>
     withDir((dir) => {
       write(dir, {
@@ -106,12 +106,60 @@ describe("nodeLoadable", () => {
         "lib/styled.js": 'import "./s.css";\nexport const y = 1;\n',
         "kit.js": 'import { goto } from "$app/navigation";\nexport { goto };\n',
         "lazy.js": 'export const load = () => import("./lib/C.svelte");\n',
+        "lib/C.svelte": "<p>c</p>",
+        "lib/s.css": "p{}",
       });
-      expect(nodeLoadable(join(dir, "plain.js"))).toBe(true);
-      expect(nodeLoadable(join(dir, "comp.js"))).toBe(false);
-      expect(nodeLoadable(join(dir, "deep.js"))).toBe(false);
-      expect(nodeLoadable(join(dir, "kit.js"))).toBe(false);
-      expect(nodeLoadable(join(dir, "lazy.js"))).toBe(false);
+      expect(nodeGraph(join(dir, "plain.js"))).toEqual({
+        loadable: true,
+        missing: [],
+      });
+      expect(nodeGraph(join(dir, "comp.js"))).toEqual({
+        loadable: false,
+        missing: [],
+      });
+      expect(nodeGraph(join(dir, "deep.js"))).toEqual({
+        loadable: false,
+        missing: [],
+      });
+      expect(nodeGraph(join(dir, "kit.js"))).toEqual({
+        loadable: false,
+        missing: [],
+      });
+      expect(nodeGraph(join(dir, "lazy.js"))).toEqual({
+        loadable: false,
+        missing: [],
+      });
+    }));
+
+  it("names an import that no file answers, as Node reads it, at any depth", () =>
+    withDir((dir) => {
+      write(dir, {
+        "noext.js": 'export { x } from "./lib/x";\n',
+        "folder.js": 'export { x } from "./lib";\n',
+        "gone.js": 'export { x } from "./lib/gone.js";\n',
+        "deep.js": 'export * from "./lib/two.js";\n',
+        "lib/two.js": 'export { x } from "./x";\n',
+        "lib/x.js": "export const x = 1;\n",
+        "first.js": 'import "./C.svelte";\nexport * from "./lib/gone.js";\n',
+        "last.js": 'export * from "./lib/gone.js";\nimport "./s.css";\n',
+        "nosvelte.js": 'import "./None.svelte";\n',
+        "C.svelte": "<p>c</p>",
+        "s.css": "p{}",
+      });
+      const missing = (entry: string) => {
+        const graph = nodeGraph(join(dir, entry));
+        expect(graph.loadable).toBe(false);
+        return graph.missing.map((m) => [relative(dir, m.from), m.spec]);
+      };
+      expect(missing("noext.js")).toEqual([["noext.js", "./lib/x"]]);
+      expect(missing("folder.js")).toEqual([["folder.js", "./lib"]]);
+      expect(missing("gone.js")).toEqual([["gone.js", "./lib/gone.js"]]);
+      expect(missing("deep.js")).toEqual([["lib/two.js", "./x"]]);
+      expect(missing("first.js")).toEqual([["first.js", "./lib/gone.js"]]);
+      expect(missing("last.js")).toEqual([["last.js", "./lib/gone.js"]]);
+      expect(missing("nosvelte.js")).toEqual([
+        ["nosvelte.js", "./None.svelte"],
+      ]);
     }));
 
   it("reads static, re-export and dynamic specifiers", () => {

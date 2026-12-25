@@ -150,28 +150,45 @@ export function importSpecifiers(/** @type {string} */ code) {
 }
 
 /**
- * Whether Node can load a module of an installed package on its own: its
- * graph of relative imports stays in JavaScript files and reaches no Svelte
- * component, stylesheet or SvelteKit `$` module. Bare imports of other
- * packages are left to Node.
+ * An entry's graph of relative imports, walked to its end.
+ *
+ * `loadable`: whether Node can load the entry on its own, because the graph
+ * stays in JavaScript files and reaches no Svelte component, stylesheet or
+ * SvelteKit `$` module. Bare imports of other packages are left to Node.
+ *
+ * `missing`: the relative imports no file answers. Node takes a specifier as
+ * it stands, so `./helper` for `./helper.js` is one of them, though a bundler
+ * finds the file. They are a fault of the package whether or not the entry is
+ * loadable.
  * @param {string} file absolute path of the entry's module
- * @returns {boolean}
+ * @returns {{ loadable: boolean, missing: { from: string, spec: string }[] }}
  */
-export function nodeLoadable(file) {
-  const seen = new Set();
+export function nodeGraph(file) {
+  const seen = new Set([file]);
   const todo = [file];
+  /** @type {{ from: string, spec: string }[]} */
+  const missing = [];
+  let loadable = true;
   while (todo.length) {
-    const f = /** @type {string} */ (todo.pop());
-    if (seen.has(f)) continue;
-    seen.add(f);
-    if (!/\.m?js$/.test(f) || !existsSync(f)) return false;
-    for (const spec of importSpecifiers(readFileSync(f, "utf8"))) {
-      if (spec.startsWith("$")) return false;
-      if (spec.startsWith("./") || spec.startsWith("../"))
-        todo.push(resolve(dirname(f), spec));
+    const from = /** @type {string} */ (todo.pop());
+    if (!/\.m?js$/.test(from)) {
+      loadable = false;
+      continue;
+    }
+    for (const spec of importSpecifiers(readFileSync(from, "utf8"))) {
+      if (spec.startsWith("$")) loadable = false;
+      if (!spec.startsWith("./") && !spec.startsWith("../")) continue;
+      const target = resolve(dirname(from), spec);
+      if (!statSync(target, { throwIfNoEntry: false })?.isFile()) {
+        loadable = false;
+        missing.push({ from, spec });
+      } else if (!seen.has(target)) {
+        seen.add(target);
+        todo.push(target);
+      }
     }
   }
-  return true;
+  return { loadable, missing };
 }
 
 /**
@@ -304,6 +321,7 @@ function checkPackage(pkg) {
       problems: [`${manifest.name}: has no entry besides ./package.json`],
       resolved: 0,
       imported: 0,
+      leftOut: 0,
       plain: new Map(),
     };
   /** @type {string[]} */
@@ -342,8 +360,21 @@ function checkPackage(pkg) {
     }
   }
   let imported = 0;
+  let leftOut = 0;
+  /** @type {Set<string>} several entries reach the same module */
+  const told = new Set();
   for (const [spec, file] of plain) {
-    if (!nodeLoadable(file)) continue;
+    const { loadable, missing } = nodeGraph(file);
+    for (const m of missing) {
+      const what = `${relative(dir, m.from)} imports "${m.spec}", and no file answers it`;
+      if (!told.has(what)) problems.push(`${spec}: ${what}`);
+      told.add(what);
+    }
+    if (!loadable) {
+      // Named above when a file is missing; else it needs a bundler.
+      if (!missing.length) leftOut += 1;
+      continue;
+    }
     const code = `const m = await import(${JSON.stringify(spec)}); if (!Object.keys(m).length) throw new Error("no exports"); console.log(${JSON.stringify(spec)} + ": " + Object.keys(m).join(", "));`;
     try {
       run("node", ["--input-type=module", "-e", code], base);
@@ -353,7 +384,7 @@ function checkPackage(pkg) {
     }
   }
   if (!resolved) problems.push(`${manifest.name}: no entry resolves`);
-  return { problems, resolved, imported, plain };
+  return { problems, resolved, imported, leftOut, plain };
 }
 
 async function main() {
@@ -404,7 +435,7 @@ async function main() {
       });
       problems.push(...styles.problems);
       console.log(
-        `consumer-smoke: ${pkg.name}: ${r.resolved} resolution(s) to existing files, ${r.imported} entr${r.imported === 1 ? "y" : "ies"} imported in Node, ${styles.built} built for their styles`,
+        `consumer-smoke: ${pkg.name}: ${r.resolved} resolution(s) to existing files, ${r.imported} entr${r.imported === 1 ? "y" : "ies"} imported in Node, ${r.leftOut} left out (they need a bundler), ${styles.built} built for their styles`,
       );
     }
     const hasBin = manifests.some(
