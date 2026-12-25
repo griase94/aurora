@@ -76,6 +76,7 @@
       "--au-button-primary-*",
       "--au-button-*-elev",
       "--au-button-*-press",
+      "--au-button-secondary-*",
       "--au-depth-*",
       "--au-pinned-*"
     ],
@@ -162,6 +163,7 @@
         "--au-button-primary-*": "77f412a6",
         "--au-button-*-elev": "84a80f81",
         "--au-button-*-press": "cfb89687",
+        "--au-button-secondary-*": "6904185a",
         "--au-depth-*": "0fe9bd94",
         "--au-pinned-*": "09b5e893"
       },
@@ -170,6 +172,7 @@
         "--au-button-primary-*": "289b2c29",
         "--au-button-*-elev": "6ecf30b7",
         "--au-button-*-press": "e11fa723",
+        "--au-button-secondary-*": "ff494b7b",
         "--au-depth-*": "c464195c",
         "--au-pinned-*": "5cf9a0bd"
       }
