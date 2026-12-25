@@ -18,7 +18,7 @@
 
 	/**
 	 * What the chip says, which decides how it is drawn:
-	 *  - `status`: how a record STANDS. Tinted ground in the tone, full radius.
+	 *  - `status`: how a record STANDS. Tinted ground in the tone, a full pill on one line.
 	 *  - `classification`: what a record IS (a Sphäre, a category). Neutral
 	 *    ground, ink-700 label, an 8px mark in the series colour, the inner
 	 *    radius, so it never competes with a status beside it.
@@ -129,13 +129,18 @@
 	 * tone needs no edit here.
 	 */
 	const INTENT: Record<StatusPillIntent, string> = {
+		// 0.875rem (14px): half of md's height, so one line is a full pill at both sizes,
+		// and a label that wraps stands in a rounded box, not in an egg. There the
+		// mark stays on the first line: a grid centres its one row in the pill's
+		// height, and in that row the mark is as tall as a line (leading-tight).
 		// The share of the tone's edge is the look axis `data-aurora-status`: none by default.
 		status:
-			'rounded-full border-[color-mix(in_srgb,var(--tone-edge)_var(--au-status-edge,0%),transparent)] bg-(--tone-tint) text-(--tone-on-tint)',
+			'inline-grid grid-flow-col content-center items-start justify-start rounded-(--au-status-pill-radius,0.875rem) border-[color-mix(in_srgb,var(--tone-edge)_var(--au-status-edge,0%),transparent)] bg-(--tone-tint) text-(--tone-on-tint) ' +
+			'[&>:is([data-slot=status-pill-icon],.status-pill-ring)]:h-[1.25em] [&>[data-slot=status-pill-dot]:not(.status-pill-ring)]:mt-[calc((1.25em-0.375rem)/2)]',
 		classification: 'rounded-inner border-transparent bg-(--neutral-tint) text-ink-700',
 		// text-meta: `text-id` sets no size, so md's text-body would survive;
 		// a Kennung is 12/500 at every size.
-		identifier: 'rounded-none border-transparent bg-transparent px-0 text-meta text-id text-ink-500',
+		identifier: 'rounded-none border-0 bg-transparent px-0 text-meta text-id text-ink-500',
 		count: 'justify-center rounded-full border-transparent bg-(--tone-tint) font-semibold text-(--tone-on-tint) tabular-nums'
 	};
 </script>
@@ -248,6 +253,8 @@
 			data-slot="status-pill-label"
 			class={cn(
 				'block min-w-0 leading-tight',
+				// Digits are capitals: centred on their height, not on the line box.
+				intent === 'count' && '[text-box:trim-both_cap_alphabetic]',
 				overflow === 'truncate'
 					? 'truncate'
 					: // A Kennung never breaks at its hyphens („INV- / 2026-005"): an identifier is one token.
