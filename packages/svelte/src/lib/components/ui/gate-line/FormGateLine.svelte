@@ -67,11 +67,10 @@
 	);
 
 	/**
-	 * One gap name. The two pseudo-elements are the layered hit areas
-	 * described on the component: ::after is the full 14px catch-all (z -2),
-	 * at least 44px wide where the name is short („IBAN“),
-	 * ::before claims the upper half of the row gap below (z -1). Both sit
-	 * under every text box, so a tap on a name always reaches that name.
+	 * One gap name. The two pseudo-elements are the layered hit areas described on
+	 * the component: ::after is the full 14px catch-all (z -2), at least 44px wide
+	 * for a short name, ::before claims the upper half of the row gap below (z -1).
+	 * Both sit under every text box, so a tap on a name always reaches that name.
 	 */
 	export const GATE_GAP_CLASS = [
 		'pointer-events-auto relative cursor-pointer rounded-inner underline decoration-current/35 decoration-1 underline-offset-3 hover:decoration-current',
