@@ -32,11 +32,11 @@ Four vertical steps, tight inside a group and generous between groups:
 Two families, one rule each, plus the shells around them — held in place by
 `tests/unit/control-height-canon.test.ts`, not by a comment:
 
-| Family                                               | Rule                   | Why                                                                                                                                  |
-| ---------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Form fields** and the page's one CTA               | flat `h-11`            | Eight to eleven stacked fields gain nothing at 40 px, lose touch comfort and jump when the size changes. The CTA stands beside them. |
-| **Row controls** (toolbar, list-head primary, pager) | `h-11 md:h-10`         | A toolbar next to a list is a dense row; there the 4 px count.                                                                       |
-| **Shells** (pills)                                   | `min-h-11 md:min-h-10` | No fixed height: the content may wrap.                                                                                               |
+| Family                                               | Rule                             | Why                                                                                                                                  |
+| ---------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Form fields** and the page's one CTA               | flat `h-11`                      | Eight to eleven stacked fields gain nothing at 40 px, lose touch comfort and jump when the size changes. The CTA stands beside them. |
+| **Row controls** (toolbar, list-head primary, pager) | `h-11 md:h-10`                   | A toolbar next to a list is a dense row; there the 4 px count.                                                                       |
+| **Shells** (pills)                                   | `min-h-11 pointer-fine:min-h-10` | No fixed height: the content may wrap. The pointer decides, not the width.                                                           |
 
 The button spells both geometries as sizes: `size="cta"` is the flat 44 px at
 every width, `md` (the default; `row` is its deprecated name) the

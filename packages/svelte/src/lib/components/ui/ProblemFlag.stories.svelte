@@ -22,7 +22,7 @@
 		canon: [
 			{
 				size: "only",
-				classes: "StatusPill md with py-1 and a 14px corner: a pill at one line (28), a card's corner at two; the link adds a 14px chevron and hit-area (44 on a coarse pointer); tone from toneStyle()",
+				classes: "StatusPill md with a 14px corner: a pill at one line (28), a card's corner at two; the link adds a 14px chevron and hit-area (44 on a coarse pointer); tone from toneStyle()",
 				guard: "tests/unit/control-height-canon.test.ts",
 			},
 		],

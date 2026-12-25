@@ -41,8 +41,8 @@
 		canon: [
 			{
 				size: "Hull",
-				classes: "min-h-11 md:min-h-10",
-				guard: "control-height-canon.test.ts — 44 px on a phone, 40 from md",
+				classes: "min-h-11 pointer-fine:min-h-10",
+				guard: "control-height-canon.test.ts — 44 px under a finger, 40 under a mouse",
 			},
 		],
 		tokens: [
@@ -354,7 +354,7 @@
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "hover", "fokus"]}
-			rule="The 44px hull (`min-h-11`, `md:min-h-10`) takes the focus and the capsule draws it (`group-focus-visible/chip:focus-ring`): a 2px outline, 2px off."
+			rule="The 44px hull (`min-h-11`, `pointer-fine:min-h-10`) takes the focus and the capsule draws it (`group-focus-visible/chip:focus-ring`): a 2px outline, 2px off."
 			ruleSource="pill-class.ts, PILL_HULL and PILL_CAP"
 		>
 			{#snippet specimen()}
