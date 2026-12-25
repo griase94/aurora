@@ -4,7 +4,7 @@
  * own hidden elements never unhidden, nested hides released in order.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hideOutside, ignoreToasterPress } from "./hide-outside.js";
+import { hideOutside, ignoreToasterPress, pressPath } from "./hide-outside.js";
 import { ensureAnnouncer, resetAnnouncer } from "../../../a11y/announce.js";
 
 const hidden = (el: Element) => el.getAttribute("aria-hidden") === "true";
@@ -133,6 +133,23 @@ describe("ignoreToasterPress", () => {
     document.getElementById("page")!.dispatchEvent(elsewhere);
     expect(seen).toBe(false);
     expect(elsewhere.defaultPrevented).toBe(false);
+  });
+});
+
+describe("a press bits-ui wraps in a Proxy, whose methods throw", () => {
+  it.each([
+    ["undo", true],
+    ["page", false],
+  ])("is judged by its target: %s", (id, inToaster) => {
+    document.body.innerHTML = `<div data-slot="toaster"><button id="undo">Undo</button></div><button id="page">Page</button>`;
+    const target = document.getElementById(id)!;
+    const wrapped = new PointerEvent("pointerdown", { cancelable: true });
+    Object.defineProperty(wrapped, "target", { value: target });
+    wrapped.composedPath = () => {
+      throw new TypeError("Illegal invocation");
+    };
+    expect(pressPath(wrapped)).toEqual([target]);
+    expect(ignoreToasterPress(wrapped)).toBe(inToaster);
   });
 });
 

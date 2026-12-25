@@ -16,6 +16,9 @@
  *                versions (aurora-upgrading's scripts/release-notes.mjs)
  *   pnpm exec aurora-skills gap <command>           record what the library lacks and
  *                draft the issue for it (aurora-reporting-gaps' scripts/gap.mjs)
+ *   pnpm exec aurora-skills learn <command>         keep what the app taught in the ledger,
+ *                and list what other apps' learnings mean for this one
+ *                (aurora-learning's scripts/learn.mjs)
  *   pnpm exec aurora-skills choose <words…>         which component fits: the decision
  *                table and the nearest components (aurora-building-screens'
  *                scripts/catalog.mjs)
@@ -64,9 +67,10 @@ const STAMP = ".aurora-skills.json";
 const SAFE_NAME = /^aurora-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const USAGE = `Usage: aurora-skills [--dir <skills folder>] [--check] [--list]
-       aurora-skills check-screen <paths…>
+       aurora-skills check-screen <paths…> | --rules | --prove
        aurora-skills notes <from> <to> [--repo <owner>/aurora]
        aurora-skills gap <command>   (gap --help lists the commands)
+       aurora-skills learn <command> (learn --help lists the commands)
        aurora-skills choose <words…> [--json]
        aurora-skills component <Name> [--json]
 
@@ -265,6 +269,7 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
     "check-screen": ["aurora-building-screens", "scripts", "check-screen.mjs"],
     notes: ["aurora-upgrading", "scripts", "release-notes.mjs"],
     gap: ["aurora-reporting-gaps", "scripts", "gap.mjs"],
+    learn: ["aurora-learning", "scripts", "learn.mjs"],
     choose: ["aurora-building-screens", "scripts", "catalog.mjs"],
     component: ["aurora-building-screens", "scripts", "catalog.mjs"],
   };
@@ -284,7 +289,7 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
       console.log(USAGE);
       return 0;
     } else if (a === "--check") check = true;
-    else if (a === "--list") list = true;
+    else if (a === "--list" || a === "list") list = true;
     else if (a === "--dir" || a.startsWith("--dir=")) {
       const v = a === "--dir" ? argv[++i] : a.slice("--dir=".length);
       if (!v) {
@@ -293,7 +298,8 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
       }
       dir = v;
     } else {
-      console.error(`aurora-skills: unknown option ${a}\n\n${USAGE}`);
+      const what = a.startsWith("-") ? "option" : "command";
+      console.error(`aurora-skills: unknown ${what} ${a}\n\n${USAGE}`);
       return 2;
     }
   }
@@ -335,4 +341,7 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
 
 const invoked = process.argv[1];
 if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
-  main(process.argv.slice(2)).then((code) => process.exit(code));
+  main(process.argv.slice(2)).then((code) => {
+    // not process.exit(): it cuts off what a slow reader of a pipe has not taken
+    process.exitCode = code;
+  });

@@ -42,8 +42,8 @@ import {
   TOKENS,
   type LookAxis,
 } from "../../packages/tokens/src/lib/tokens/index";
-import { packagedIndex } from "../../scripts/aurora-pack.mjs";
-import { waitForKitGen } from "./helpers/ensure-kit-gen";
+import { packagedDesign, packagedIndex } from "../../scripts/aurora-pack.mjs";
+import { ensureKitGen } from "./helpers/ensure-kit-gen";
 import { itApp } from "./helpers/scan-roots";
 
 const REPO = resolve(__dirname, "..", "..");
@@ -229,6 +229,27 @@ describe("kit index", () => {
     expect(composed).toContain("(/handbook/c/");
   });
 
+  it("llms.txt leads to the screens an app can copy and to the catalogue, on the site and in the package", () => {
+    const root = join(REPO, "packages/svelte/templates");
+    const ids = readdirSync(root).filter((id) =>
+      existsSync(join(root, id, "template.json")),
+    );
+    expect(ids.length).toBeGreaterThan(0);
+    const site = llmsTxt(components, "/handbook", { publicBuild: true });
+    expect(site).toContain("(/handbook/catalog.json)");
+    for (const text of [site, packagedIndex(llmsTxt(components))]) {
+      const screens = /^## Screens\n([\s\S]*?)(?=^## )/m.exec(text)?.[1] ?? "";
+      expect(screens).toContain("aurora-templates add <id>");
+      for (const id of ids)
+        expect(screens, id).toMatch(
+          new RegExp(
+            `^- \\[[^\\]]+\\]\\(https://\\S+/templates/${id}\\) \\(\`${id}\`\\): \\S`,
+            "m",
+          ),
+        );
+    }
+  });
+
   it("the package's llms.txt keeps every component and no link to a page of the site", () => {
     const site = llmsTxt(components, "", { publicBuild: true });
     const text = packagedIndex(site);
@@ -248,6 +269,35 @@ describe("kit index", () => {
     expect(text).not.toMatch(/^## .+\s*$(?![\s\S])/m);
     // Links that leave the site stay.
     expect(text).toContain("](https://");
+  });
+
+  it("the package's DESIGN.md has no link that ends in nowhere", () => {
+    const design = readFileSync(join(REPO, "DESIGN.md"), "utf8");
+    const base = "https://github.com/o/r/blob/v1.2.3";
+    const { files } = JSON.parse(
+      readFileSync(join(REPO, "packages/svelte/package.json"), "utf8"),
+    ) as { files: string[] };
+    expect(files).toContain("DESIGN.md");
+    const text = packagedDesign(design, base, files);
+    // Whatever follows `](` or `]: `, so a kind of link the packer does not
+    // rewrite is red here.
+    const links = [...text.matchAll(/\](?:\(|: *)([^)\s]+)/g)].map(
+      (m) => m[1]!,
+    );
+    expect(links).toContain("CHARTER.md");
+    for (const link of links.filter((l) => l !== "CHARTER.md")) {
+      expect(link).toMatch(/^https:\/\//);
+      if (link.startsWith(base))
+        expect(existsSync(join(REPO, link.replace(`${base}/`, ""))), link).toBe(
+          true,
+        );
+    }
+    // Nothing but the links changes.
+    const plain = (t: string) => t.replace(/\]\([^)]*\)/g, "]()");
+    expect(plain(text)).toBe(plain(design));
+    expect(
+      packagedDesign("[a](x.md#b) [b](#here) [c](mailto:x)", base, ["x.md"]),
+    ).toBe(`[a](${base}/x.md#b) [b](#here) [c](mailto:x)`);
   });
 
   it("Choose a component resolves every row to a page", () => {
@@ -480,11 +530,9 @@ describe("kit index", () => {
   });
 
   it("the public files land where the site serves them", () => {
-    // Only meaningful after kit:gen; the build test checks the HTTP side.
-    // Another worker may be running kit:gen into the same folder: wait for it.
-    waitForKitGen(REPO);
+    // The build test checks the HTTP side.
+    ensureKitGen(REPO);
     const dir = join(REPO, "apps/docs/src/lib/kit/generated/public");
-    if (!existsSync(dir)) return;
     expect(readdirSync(dir).sort()).toEqual([
       "c",
       // The decision tables and components `aurora-skills choose` reads.
@@ -584,9 +632,8 @@ describe("per-component facts (kit-components.json, c/<slug>.md)", () => {
   });
 
   it("kit:gen writes one page per row, and no other", () => {
-    // Only meaningful after kit:gen.
+    ensureKitGen(REPO);
     const gen = join(REPO, "apps/docs/src/lib/kit/generated");
-    if (!existsSync(join(gen, "kit-components.json"))) return;
     const written = JSON.parse(
       readFileSync(join(gen, "kit-components.json"), "utf8"),
     ) as { slug: string; layer?: string; docsId?: string | null }[];

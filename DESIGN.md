@@ -115,7 +115,9 @@ components:
 
 ## Overview
 
-**Creative North Star: "Calm paper with one light on it"**
+**Creative North Star: "The Calm Instrument"**
+
+Precise, quiet, measurable: a tool a person trusts with numbers. Nothing on it moves, glows or shouts unless it is the one thing to do next.
 
 A screen at rest shows surfaces, type and space, and almost no drawn lines. The one thing that looks lit and pressable is the primary action. Depth is a budget, spent where it carries meaning: on what commits and on what floats. Everything else earns its quality through rhythm, alignment, concentric corners, exact states and the way it answers a press.
 
@@ -132,7 +134,7 @@ Aurora is a library, so its look has three owners. The library fixes the grammar
 ### Who decides what
 
 - **The library fixes** the status tones, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
-- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
+- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`auto`, `tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
 - **The brand contributes** the identity and primary colours, one or two of them in the button's fill, the surfaces and their tint, the inks, the full strength of edges, the corner radii, the typeface, the page ground, and the hue of drops and glows. None of it is a defect in itself; hold it against the contrast contract, not against a taste.
 
 The frontmatter holds the Light values of `aurora`, the brand that applies when an app names none. Every other brand has values of its own, such as the grey `neutral`, which shows the system in nobody's colour. Judge a screen by the brand it wears. Values: [default.css](packages/tokens/src/lib/brands/default.css), [neutral.css](packages/tokens/src/lib/brands/neutral.css), [core.css](packages/tokens/src/lib/core.css). How the owners fit together: [theming.md](docs/design/kit/theming.md).
@@ -195,7 +197,7 @@ Samples: [Foundations/Typography](apps/docs/src/lib/kit/foundations/Typography.m
 
 ## Layout
 
-The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap` (16px on a phone and 20px from 768px by default, compact 16px, or the form rhythm the app names), and a hint or an error appears inside it.
+The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap` (16px on a phone and 20px from 768px by default, compact 16px, or the form rhythm the app names), and a hint or an error appears inside it. A pinned action bar spans the window and keeps its actions on the page's column: the last one ends where the page's content ends, at 390 as at 3440px. A top bar keeps at least the list's measure, so the navigation stays where it is from page to page.
 
 A page has a measure. `PageShell` names four: `form` (40rem), `list` (75rem), `wide` (105rem) and `full` (150rem). A side pane adds its own width; the content does not stretch. A component answers to the width of its container, not to the window.
 
@@ -225,7 +227,7 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 - **Level 1** (`--au-elev-1`): a card, the thumb of a switch, the chosen segment.
 - **Level 2** (`--au-elev-2`): a card that lifts under the pointer.
 - **Level 3** (`--au-elev-3`): menus, popovers, tooltips; a toast uses its drop.
-- **Level 4** (`--au-elev-4`): dialogs and sheets.
+- **Level 4** (`--au-elev-4`): dialogs and sheets, in Dark no lighter than a menu: the scrim parts them from the page.
 - **Primary button** (`--au-button-primary-elev`, `-hover`, `-press`): a top light, a contact shadow and a soft drop; a press trades them for an inner shade.
 - **Buttons beside it** (`--au-button-{secondary,critical,success}-elev`, `-press`): the app's depth. `flat` has none. `soft`, the default, puts a contact shadow under the neutral button. `raised` also gives critical and success a top light and a drop in their own hue. `plastic` also makes the neutral button a key, with a lit face and a firm lower edge.
 
@@ -243,7 +245,7 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 
 Corners are roles, and a brand may choose sharper or rounder ones, so nothing may rely on a number.
 
-- **Inner** (6px): things inside a control or a row, such as a menu item, a segment in a row, a tooltip; classification chips and badges.
+- **Inner** (6px): things inside a control or a row, such as a segment in a row, a tooltip; classification chips and badges.
 - **Control** (10px): buttons, fields, option cards, a segment that stands alone. A large button takes the surface corner.
 - **Surface** (14px): cards, callouts, menus, popovers, toasts, dialogs, sheets.
 - **Stage** (24px): the one stage card of a public page.
@@ -257,7 +259,7 @@ Lines are few. Space separates siblings and groups; a hairline separates rows of
 
 ## Components
 
-The parts below show the grammar. Every component's page in the Handbook has its own rules, states and measures, and [the charter](packages/svelte/CHARTER.md) has the API.
+The parts below show the grammar. Each component has its own rules, states and measures (its page in the Handbook; in an app `pnpm exec aurora-skills component <Name>`), and [the charter](packages/svelte/CHARTER.md) has the API.
 
 ### Buttons
 
@@ -311,7 +313,7 @@ More: [States](apps/docs/src/lib/kit/foundations/States.mdx), [Motion](apps/docs
 - **Do** separate siblings with space and rows of data with a hairline.
 - **Do** keep a waiting form's button pressable and say what is missing.
 - **Do** give every touch target at least 44px, even where the visible part is smaller.
-- **Do** say on the component's page, with the reason, when a rule here does not fit it.
+- **Do** say so, with the reason, where a rule here does not fit: on the component's page in Aurora, in the app's own design document in an app.
 
 ### Don't:
 

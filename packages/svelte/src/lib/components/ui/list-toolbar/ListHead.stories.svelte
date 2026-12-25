@@ -15,6 +15,8 @@
 	import { Button } from "../button/index.js";
 	import { StatCard, StatCardStrip } from "../stat-card/index.js";
 	import { EntityList, EntityRow } from "../entity-row/index.js";
+	import { AppShell } from "../app-shell/index.js";
+	import { FIELD_NAV } from "../side-nav/demo-field-service-nav.js";
 	import { StatusPill } from "../status-pill/index.js";
 	import { MultiselectChip } from "../multiselect-chip/index.js";
 	import FilterChips from "../FilterChips.svelte";
@@ -168,19 +170,19 @@
 				date: "2026-09-15",
 				ruling:
 					"ListHead replaces PageHeader + ListToolbar on every list; the order hero → KPI → tools → list belongs to the Kit, not the page.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:272",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:275",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1024",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1085",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1356",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1439",
 			},
 			{
 				date: "2026-09-28",
@@ -203,7 +205,7 @@
 		tags: ["status:stable"],
 		parameters: {
 			// The two phone surfaces of this head — the sort sheet and the ⋯ sheet —
-			// open by writing the router's state (SortButton.svelte:205,
+			// open by writing the router's state (SortButton.svelte:212,
 			// ToolbarOverflow.svelte:79), which in the Handbuch is the story router
 			// (apps/docs/src/lib/kit/fixtures/router.svelte.ts). Its own `pushState`
 			// only logs the call, so without this they could be pressed and nothing
@@ -251,6 +253,9 @@
 			parts: ALL_PARTS,
 		},
 	});
+
+	/** The page the shell's navigation marks as current. */
+	const SHELL_URL = new URL("https://example.com/jobs/open");
 </script>
 
 <!-- The building blocks every story composes from. Snippets rather than wrapper
@@ -312,7 +317,7 @@
 
 <!-- The filter surface is rendered TWICE with different placements, and the
      caller renders exactly one carrier per placement — the contract `ListHead`
-     states for `filter` (ListHead.svelte:219-225). -->
+     states for `filter` (ListHead.svelte:222-228). -->
 {#snippet filterTrigger(placement: "row" | "bar")}
 	{#if placement === "row"}
 		<button type="button" class="max-md:hidden {TOOLBAR_BUTTON}" onclick={fn()}>
@@ -363,6 +368,20 @@
 {#snippet listBody()}
 	<EntityList label="Mitgliederliste">
 		{#each [MEMBERS[1], MEMBERS[4], MEMBERS[6]] as member (member.id)}
+			<EntityRow
+				role="listitem"
+				title="{member.nachname}, {member.vorname}"
+				href="/app/mitglieder/{member.id}"
+				meta={rowMeta}
+				trailing={rowTrailing}
+			/>
+		{/each}
+	</EntityList>
+{/snippet}
+
+{#snippet longBody()}
+	<EntityList label="Mitgliederliste">
+		{#each Array.from({ length: 40 }, (_, i) => MEMBERS[i % MEMBERS.length]!) as member, i (i)}
 			<EntityRow
 				role="listitem"
 				title="{member.nachname}, {member.vorname}"
@@ -625,10 +644,30 @@
 	</div>
 </Story>
 
+<!-- The page scrolls under the shell's bar: on a phone the head pins below that bar, never behind it. -->
+<Story name="In a shell" exportName="InShell" parameters={{ layout: "fullscreen" }} asChild>
+	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL}>
+		<div class="px-4 py-6 sm:px-6">
+			<ListHead title="Mitglieder" meta={metaLine} primary={primaryAction} search={SEARCH} lens={lensChips} children={longBody} />
+		</div>
+	</AppShell>
+</Story>
+
+<!-- The same head in a box that scrolls by itself: the shell's bar is not over that box, so the head pins at its top. -->
+<Story name="Scrolling box" exportName="InScrollingBox" parameters={{ layout: "fullscreen" }} asChild>
+	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL}>
+		<div class="px-4 py-6">
+			<div data-testid="scrolling-box" class="relative h-96 overflow-y-auto rounded-surface bg-wash px-4">
+				<ListHead title="Mitglieder" meta={metaLine} search={SEARCH} lens={lensChips} children={longBody} />
+			</div>
+		</div>
+	</AppShell>
+</Story>
+
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:574) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:593) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>

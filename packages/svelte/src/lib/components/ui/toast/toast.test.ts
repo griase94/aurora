@@ -12,6 +12,9 @@ const { sonnerMock, announceMock } = vi.hoisted(() => {
   for (const k of ["success", "info", "warning", "error", "loading", "dismiss"]) {
     fn[k] = vi.fn((_m: unknown, d?: { id?: string }) => d?.id ?? "x");
   }
+  // Every toast raised since the last test is on show.
+  const raising = [fn, ...["success", "info", "warning", "error", "loading"].map((k) => fn[k]!)];
+  fn.getActiveToasts = vi.fn(() => raising.flatMap((m) => m.mock.calls.map(([, d]) => ({ id: d?.id }))));
   return { sonnerMock: fn, announceMock: vi.fn() };
 });
 
@@ -80,6 +83,14 @@ describe("resolveToastLifetime", () => {
     ["past the timer limit is off", "success", { duration: 2 ** 31 - 1 }, app, OFF],
     ["below the timer limit is kept", "success", { duration: 2 ** 31 - 2 }, app, 2 ** 31 - 2],
     ["an app's short of Infinity is off", "neutral", {}, { short: OFF }, OFF],
+    ["calm is the library's short", "neutral", {}, { pace: "calm" }, TOAST_SHORT_MS],
+    ["calm is the library's long", "warn", {}, { pace: "calm" }, TOAST_LONG_MS],
+    ["brisk shortens the short", "neutral", {}, { pace: "brisk" }, 5000],
+    ["brisk shortens the long", "warn", {}, { pace: "brisk" }, 10000],
+    ["brisk reaches a call by name", "critical", { duration: "short" }, { pace: "brisk" }, 5000],
+    ["brisk leaves critical off", "critical", {}, { pace: "brisk" }, OFF],
+    ["the app's own number wins over the pace", "neutral", {}, { pace: "brisk", short: 6000 }, 6000],
+    ["an unknown pace is the library's", "neutral", {}, { pace: "slow" as "calm" }, TOAST_SHORT_MS],
   ];
   it.each(rows)("%s", (_name, tone, options, setting, ms) => {
     expect(resolveToastLifetime(tone, options, setting)).toBe(ms);
@@ -237,6 +248,14 @@ describe("ids, update and dismiss", () => {
     data.onDismiss();
 
     expect(reasons).toEqual(["timeout", "swipe", "close-button", "programmatic"]);
+  });
+
+  it("closing an id that is not on show says nothing about the toast raised with it next", () => {
+    const onDismiss = vi.fn();
+    toast.dismiss("upload");
+    toast("Uploaded", { id: "upload", onDismiss });
+    last().onDismiss();
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "swipe" });
   });
 
   it("toastFacts joins the parts with a no-break space before the dot", () => {

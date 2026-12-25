@@ -39,6 +39,12 @@
 		/** Whether a saved view is the person's own or the Verein's; defaults to {@link VIEW_SHARING}. */
 		sharing?: ViewSharing;
 		/**
+		 * The line under the active view: `brand` (default), as under every
+		 * other tab, or `selection`, the colour of selected data.
+		 * @default "brand"
+		 */
+		indicator?: 'brand' | 'selection';
+		/**
 		 * The home tab's name (`ListQueryDef.homeLabel`). Default: the `list` family's
 		 * `viewHome` ("All" in English), unless the list opens narrowed (the
 		 * Inbox's „Zu prüfen“), so the strip never
@@ -63,7 +69,7 @@
 	 *
 	 * - `B` tabs above the query row (default): „Alle · Zu prüfen · … ·
 	 *   + Ansicht“, a scrolling strip with an edge fade on a phone. The active
-	 *   rule is Control Indigo, never pink (pink is spent on the filters).
+	 *   rule has the brand colour of every tab; `indicator="selection"` draws it in the selection hue.
 	 * - `A` a menu „Ansichten ▾“ (FilterBar's shape).
 	 * - `C` the views as the first chip row.
 	 *
@@ -91,6 +97,7 @@
 	import { FieldGroup } from '../field-group/index.js';
 	import { Input } from '../input/index.js';
 	import Tabs from '../tabs/Tabs.svelte';
+	import { ownTabLinks } from '../tabs/tab-items.js';
 	import FilterChips from '../FilterChips.svelte';
 	import { PILL_CAP, PILL_HULL, PILL_OFF } from '../pill-class.js';
 	import { cn } from '../../../utils.js';
@@ -115,6 +122,7 @@
 		currentParams = () => '',
 		placement = VIEW_PLACEMENT,
 		sharing = VIEW_SHARING,
+		indicator = 'brand',
 		homeLabel: homeLabelProp,
 		homeActive = true,
 		messages: ownMessages,
@@ -209,13 +217,16 @@
 				: ''
 	);
 
+	/** Views are links, so they stay on the deprecated `tabs`: `items` has no links. */
 	const tabs = $derived(
-		all.map((v) => ({
-			id: v.id,
-			label: v.scope === 'shared' && sharing === 'c' ? t.viewShared(v.label) : v.label,
-			href: hrefFor(v.id === ALL ? '' : v.id),
-			'data-testid': `list-query-view-${v.id}`
-		}))
+		ownTabLinks(
+			all.map((v) => ({
+				id: v.id,
+				label: v.scope === 'shared' && sharing === 'c' ? t.viewShared(v.label) : v.label,
+				href: hrefFor(v.id === ALL ? '' : v.id),
+				'data-testid': `list-query-view-${v.id}`
+			}))
+		)
 	);
 </script>
 
@@ -437,7 +448,7 @@
 			<!-- The strip's own box is the container its labels measure against
 			     (`@container`), so a long view name truncates only where the
 			     strip, not the bar, runs out of room. -->
-			<Tabs tabs={tabs} value={activeId} aria-label={t.viewsLabel} indicator="selection" line={false} class="@container min-w-0 flex-1 [--au-control-h-md:2.5rem] pointer-coarse:[--au-control-h-md:2.75rem]" />
+			<Tabs tabs={tabs} value={activeId} aria-label={t.viewsLabel} {indicator} line={false} class="@container min-w-0 flex-1 [--au-control-h-md:2.5rem] pointer-coarse:[--au-control-h-md:2.75rem]" />
 			{#if dirty}
 				{@render dirtyBar()}
 			{:else}

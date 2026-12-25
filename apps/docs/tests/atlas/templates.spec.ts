@@ -84,6 +84,16 @@ for (const hash of ["#/t", ...TEMPLATES.map((m) => `#/t/${m.id}`)])
     expect(await sideways(page)).toBeLessThanOrEqual(0);
   });
 
+/**
+ * What a field of the public form says about itself, looked up in that field.
+ * The submit guard also speaks the first gap's sentence, so for a moment the
+ * same words stand in the page's announcer too.
+ */
+const said = (form: ReturnType<typeof screen>, id: string, text: string) =>
+  form
+    .locator(`:is([data-slot="field-group"], [data-slot="field"]):has(#${id})`)
+    .getByText(text, { exact: true });
+
 test("the public form answers a press with gaps in its fields", async ({
   page,
 }) => {
@@ -94,9 +104,10 @@ test("the public form answers a press with gaps in its fields", async ({
   const form = screen(page);
   await form.getByRole("button", { name: "Send claim" }).click();
   // The submit guard stops the press: focus is in the first gap, and the
-  // plain fields and the receipt are marked, as the smart fields are.
+  // plain fields, the receipt and the confirmation are marked, as the smart
+  // fields are.
   await expect(form.locator("#claim-what")).toBeFocused();
-  for (const id of ["claim-what", "claim-name", "claim-proof"])
+  for (const id of ["claim-what", "claim-name", "claim-proof", "claim-consent"])
     await expect(form.locator(`#${id}`)).toHaveAttribute(
       "aria-invalid",
       "true",
@@ -104,9 +115,37 @@ test("the public form answers a press with gaps in its fields", async ({
   // Each of them says what it needs in its own line.
   await expect(
     form.locator(
-      '[data-slot="field-group"]:has(#claim-name) [data-slot="field-hint"]',
+      '[data-slot="field"]:has(#claim-name) [data-slot="field-error"]',
     ),
   ).toBeVisible();
+  await expect(said(form, "claim-proof", "Add the receipt.")).toBeVisible();
+  await expect(
+    said(form, "claim-consent", "Confirm that you paid this yourself."),
+  ).toBeVisible();
+});
+
+test("a press without a receipt leads to it, before the confirmation below it", async ({
+  page,
+}) => {
+  await open(page, "#/t/public-submission?state=filled");
+  await expect(
+    page.locator("[data-template-stage] iframe[data-frame-ready]"),
+  ).toHaveCount(1, { timeout: 15_000 });
+  const form = screen(page);
+  await form.getByRole("button", { name: /^Remove / }).click();
+  await form.getByRole("button", { name: "Send claim" }).click();
+  const missing = said(form, "claim-proof", "Add the receipt.");
+  await expect(missing).toBeVisible();
+  // The part one sees has the focus, not the file input behind it.
+  await expect(form.locator("#claim-proof")).toBeFocused();
+  await form.locator('input[type="file"]').setInputFiles({
+    name: "receipt.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("made up"),
+  });
+  await expect(missing).toHaveCount(0);
+  await form.getByRole("button", { name: "Send claim" }).click();
+  await expect(form.locator("#claim-consent")).toBeFocused();
 });
 
 test("the public form asks for the confirmation before it posts", async ({
@@ -119,7 +158,7 @@ test("the public form asks for the confirmation before it posts", async ({
   const form = screen(page);
   await form.getByRole("button", { name: "Send claim" }).click();
   await expect(
-    form.getByText("Confirm that you paid this yourself."),
+    said(form, "claim-consent", "Confirm that you paid this yourself."),
   ).toBeVisible();
   await expect(form.locator("#claim-consent")).toBeFocused();
 });
@@ -156,8 +195,8 @@ test("the server's word on a receipt goes with that file, and the next one start
  * edge is inside the viewport, and once the frame's toast region is up (it
  * loads when the frame is idle).
  */
-async function openList(page: Page, state: string) {
-  await page.setViewportSize({ width: 1280, height: 900 });
+async function openList(page: Page, state: string, width = 1280) {
+  await page.setViewportSize({ width, height: 900 });
   await page.goto(`/frame.html#frame=/t/index-list?state=${state}&lang=en`);
   await expect(page.locator('[data-template="index-list"]')).toBeVisible({
     timeout: 15_000,
@@ -205,33 +244,82 @@ test("while an approval is on its way nothing about the selection can change", a
   );
 });
 
-test("a refused approval keeps the selection and says so, until the next try", async ({
+test("a refused approval keeps the selection and says so beside the button, until the next try", async ({
   page,
 }) => {
   const list = await openList(page, "approve-failed");
   const commit = list.locator('[data-slot="selection-commit"]');
-  const toasts = list.locator("[data-sonner-toast]");
+  const refused = list.getByRole("alert").getByText("Not approved");
   await commit.click();
-  await expect(toasts).toContainText(
-    "The claims were not approved. Your selection is still here.",
-  );
+  await expect(refused).toBeVisible();
+  // Both notes and the button stay on one line where the list is wide enough.
+  const bar = await list.locator('[data-slot="selection-bar"]').boundingBox();
+  expect(bar!.height).toBeLessThan(72);
   // The same three claims, ready for another try.
   await expect(commit).toHaveText("Approve 3 claims");
   await expect(commit).not.toHaveAttribute("aria-busy", "true");
   await expect(
     list.getByRole("checkbox", { name: /^Select /, checked: true }),
   ).toHaveCount(3);
-  // The next try goes through. The refusal is taken back with it: the two
-  // sentences never stand side by side.
+  // The next try goes through, and the sentence goes with the bar.
   await commit.click();
-  await expect(toasts.filter({ hasText: "3 claims approved" })).toHaveCount(1);
-  await expect(toasts.filter({ hasText: "not approved" })).toHaveCount(0);
+  await expect(
+    list
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "3 claims approved" }),
+  ).toHaveCount(1);
+  await expect(refused).toHaveCount(0);
   await expect(commit).toHaveCount(0);
 });
 
-/** The record page as the frame's own document, on a phone. */
-async function openRecord(page: Page, state: string) {
+test("on a phone the selection has one exit, one count and one foot", async ({
+  page,
+}) => {
+  const list = await openList(page, "approve-failed", 390);
+  const foot = list.locator('[data-slot="sticky-action-bar"]');
+  await expect(list.getByRole("button", { name: /selection/i })).toHaveCount(1);
+  await expect(list.getByText(/^3 selected/)).toHaveCount(1);
+  await expect(foot.getByText("1 without a receipt")).toBeVisible();
+  const approve = foot.getByRole("button", { name: "Approve 3 claims" });
+  await approve.click();
+  await expect(foot.getByText("Not approved")).toBeVisible();
+  // The last claim scrolls clear of the foot.
+  const last = list.locator('[data-slot="entity-row"]').last();
+  await page.evaluate(() => {
+    document.scrollingElement?.scrollTo(0, 1e6);
+    document.querySelector('[data-slot="app-shell-main"]')?.scrollTo(0, 1e6);
+  });
+  const row = (await last.boundingBox())!;
+  const bar = (await foot.boundingBox())!;
+  expect(row.y + row.height).toBeLessThanOrEqual(bar.y + 1);
+  await approve.click();
+  await expect(foot).toHaveCount(0);
+});
+
+test("a tablet turned to a phone's width while picking keeps the list's end clear of the foot", async ({
+  page,
+}) => {
+  const list = await openList(page, "selecting", 1024);
+  const foot = list.locator('[data-slot="sticky-action-bar"]');
+  await expect(foot).toBeHidden();
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect(foot).toBeVisible();
+  await expect(list.locator('[data-slot="selection-bar"]')).toHaveCount(0);
+  const last = list.locator('[data-slot="entity-row"]').last();
+  await expect(async () => {
+    await page.evaluate(() => {
+      document.scrollingElement?.scrollTo(0, 1e6);
+      document.querySelector('[data-slot="app-shell-main"]')?.scrollTo(0, 1e6);
+    });
+    const row = (await last.boundingBox())!;
+    const bar = (await foot.boundingBox())!;
+    expect(row.y + row.height).toBeLessThanOrEqual(bar.y + 1);
+  }).toPass({ timeout: 5_000 });
+});
+
+/** The record page as the frame's own document, on a phone unless a width is given. */
+async function openRecord(page: Page, state: string, width = 390) {
+  await page.setViewportSize({ width, height: 844 });
   await page.goto(`/frame.html#frame=/t/record-detail?state=${state}&lang=en`);
   await expect(page.locator('[data-template="record-detail"]')).toBeVisible({
     timeout: 15_000,
@@ -274,6 +362,69 @@ test("a decision refused because the claim moved on offers to load it again", as
   await expect(record.getByText(/^To be paid on /)).toBeVisible();
 });
 
+test("the decision is the page's foot until its column stands beside the record", async ({
+  page,
+}) => {
+  const place = async (width: number) => {
+    const record = await openRecord(page, "default", width);
+    const approve = record.getByRole("button", { name: "Approve" });
+    await expect(approve).toHaveCount(1);
+    await expect(approve).toBeInViewport({ ratio: 1 });
+    const history = record.getByRole("heading", { name: "History" });
+    return {
+      button: (await approve.boundingBox())!,
+      history: (await history.boundingBox())!,
+    };
+  };
+  // On a tablet as on a phone it stands on the first screen, at its foot.
+  for (const width of [390, 820]) {
+    const { button } = await place(width);
+    expect(button.y).toBeGreaterThan(844 - 160);
+  }
+  // Beside the rail, not over it: its last entry takes a press.
+  await openRecord(page, "default", 820);
+  await page
+    .getByRole("link", { name: "Settings" })
+    .click({ trial: true, timeout: 5_000 });
+  // On a wide page it opens the side column, over the history.
+  const { button, history } = await place(1440);
+  expect(button.y + button.height).toBeLessThanOrEqual(history.y);
+  expect(button.y).toBeLessThan(400);
+  expect(button.x + button.width).toBeGreaterThan(history.x);
+});
+
+test("the receipt can be read on the page, beside the facts where there is room", async ({
+  page,
+}) => {
+  const place = async (width: number) => {
+    const record = await openRecord(page, "default", width);
+    const receipt = record.getByRole("img", { name: /^Receipt of/ });
+    const facts = record.locator('[data-slot="facts-table"]').first();
+    await expect(receipt).toBeVisible();
+    return {
+      receipt: (await receipt.boundingBox())!,
+      facts: (await facts.boundingBox())!,
+    };
+  };
+  // The app frame's sheet ends 12 px before the window, which is 844 px high; what lies under that edge is not seen.
+  const seen = 844 - 12;
+  const wide = await place(1440);
+  expect(wide.receipt.x).toBeGreaterThan(wide.facts.x + wide.facts.width);
+  // On the first screen, down to its last line.
+  expect(wide.receipt.y + wide.receipt.height).toBeLessThan(seen);
+  const phone = await place(390);
+  expect(phone.receipt.y).toBeGreaterThan(phone.facts.y + phone.facts.height);
+  // Whole: neither cut nor squeezed out of its shape.
+  for (const { receipt } of [wide, phone])
+    expect(receipt.height / receipt.width).toBeCloseTo(372 / 360, 1);
+  // In one column of a desk's width the picture is held to 22rem, so its total, three quarters down,
+  // is read without scrolling.
+  const desk = await place(1280);
+  expect(desk.receipt.y).toBeGreaterThan(desk.facts.y + desk.facts.height);
+  expect(desk.receipt.height).toBeLessThanOrEqual(352);
+  expect(desk.receipt.y + desk.receipt.height * 0.76).toBeLessThan(seen);
+});
+
 test("a refused return says so inside its dialog and keeps the note", async ({
   page,
 }) => {
@@ -302,6 +453,239 @@ test("a claim that did not load can be tried again", async ({ page }) => {
   await expect(
     record.getByRole("heading", { level: 1, name: /Paint and brushes/ }),
   ).toBeVisible();
+});
+
+/**
+ * The overview at a width: where each block's heading starts and where its
+ * last part ends, read in one go. The section itself is stretched by the grid,
+ * so its own box says nothing about a hole.
+ */
+async function overviewBlocks(page: Page, state: string, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`/frame.html#frame=/t/overview?state=${state}&lang=en`);
+  // A change of the address after the hash does not load the page again: wait for the state itself.
+  await expect(
+    page.locator(
+      `[data-template-state="${state}"] [data-slot="page-header"] h1`,
+    ),
+  ).toBeVisible({ timeout: 15_000 });
+  await page.evaluate(() => document.fonts.ready);
+  return page.evaluate(() => {
+    const block = (name: string) => {
+      const heading = [...document.querySelectorAll("h2")].find(
+        (h) => h.textContent === name,
+      )!;
+      const box = heading.getBoundingClientRect();
+      const last = heading.closest("section")!.lastElementChild!;
+      const end = last.getBoundingClientRect();
+      return { x: end.left, right: end.right, top: box.top, end: end.bottom };
+    };
+    return {
+      work: block("Waiting for you"),
+      figures: block("How things stand"),
+      payout: block("Next payout"),
+      latest: block("Latest claims"),
+    };
+  });
+}
+
+test("the overview leads with the work, and no block leaves a hole above another", async ({
+  page,
+}) => {
+  /** The distance between two blocks: near enough to belong together, far enough to tell apart. */
+  const follows = (above: { end: number }, below: { top: number }) => {
+    expect(below.top - above.end).toBeGreaterThan(20);
+    expect(below.top - above.end).toBeLessThan(64);
+  };
+
+  // A phone: one column in the order of the document, the first task and its button on the first screen.
+  const phone = await overviewBlocks(page, "default", 390);
+  follows(phone.work, phone.figures);
+  follows(phone.figures, phone.payout);
+  follows(phone.payout, phone.latest);
+  await expect(
+    page.getByRole("link", { name: "Start with the oldest" }),
+  ).toBeInViewport({ ratio: 1 });
+
+  // Two columns: the latest claims stand right under the work, also on a day when the work is one short card.
+  for (const state of ["default", "quiet"]) {
+    const wide = await overviewBlocks(page, state, 1440);
+    expect(Math.abs(wide.figures.top - wide.work.top)).toBeLessThan(2);
+    expect(wide.figures.x).toBeGreaterThan(wide.work.right);
+    expect(wide.payout.x).toBe(wide.figures.x);
+    expect(wide.latest.x).toBe(wide.work.x);
+    follows(wide.figures, wide.payout);
+    follows(wide.work, wide.latest);
+  }
+
+  // Three columns from 96rem of page width, in the order of the document.
+  const widest = await overviewBlocks(page, "default", 1920);
+  expect(Math.abs(widest.latest.top - widest.work.top)).toBeLessThan(2);
+  expect(widest.figures.x).toBeGreaterThan(widest.work.right);
+  expect(widest.latest.x).toBeGreaterThan(widest.figures.right);
+  follows(widest.figures, widest.payout);
+});
+
+test("on a tablet the overview keeps one large amount, and its button is as wide as its words", async ({
+  page,
+}) => {
+  await overviewBlocks(page, "default", 768);
+  const sizes = await page.evaluate(() => {
+    const size = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+    const cents = document.querySelector(".text-figure-cents")!;
+    return {
+      large: size(cents.parentElement!),
+      cents: size(cents),
+      figures: [
+        ...document.querySelectorAll('[data-slot="stat-card-value"]'),
+      ].map(size),
+    };
+  });
+  expect(sizes.cents).toBeLessThan(sizes.large * 0.7);
+  expect(sizes.figures).toHaveLength(2);
+  for (const figure of sizes.figures)
+    expect(figure).toBeLessThan(sizes.large * 0.7);
+  const button = (await page
+    .getByRole("link", { name: "Add the IBAN" })
+    .boundingBox())!;
+  expect(button.width).toBeLessThan(240);
+});
+
+/** The review queue as the frame's own document. */
+async function openQueue(page: Page, state: string, width = 390) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`/frame.html#frame=/t/review-queue?state=${state}&lang=en`);
+  const queue = page.locator(`[data-template-state="${state}"]`);
+  await expect(queue).toBeVisible({ timeout: 15_000 });
+  await page.evaluate(() => document.fonts.ready);
+  return queue;
+}
+
+test("a decision in the review queue brings the next claim, read from its top", async ({
+  page,
+}) => {
+  await openQueue(page, "default");
+  // Decided at the end of the page: the foot is in reach there as well.
+  const approve = page.getByRole("button", { name: "Approve", exact: true });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(approve).toBeInViewport({ ratio: 1 });
+  await approve.click();
+  const next = page.getByRole("heading", {
+    level: 1,
+    name: "Sound desk repair",
+  });
+  await expect(next).toBeFocused();
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("The receipt adds up to less")).toBeVisible();
+});
+
+test("Control and Enter approves the claim in front, and leaves a link its own Enter", async ({
+  page,
+}) => {
+  const queue = await openQueue(page, "default", 1440);
+  const now = page.getByRole("heading", { level: 1 });
+  await queue.getByRole("link", { name: "History" }).focus();
+  await page.keyboard.press("Control+Enter");
+  await expect(now).toHaveText("Moss trays and potting soil");
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.keyboard.press("Control+Enter");
+  await expect(now).toHaveText("Sound desk repair");
+  await expect(now).toBeFocused();
+});
+
+test("the review queue's decision stands beside the receipt, and the next claims where a third column has room", async ({
+  page,
+}) => {
+  const place = async (width: number) => {
+    const queue = await openQueue(page, "default", width);
+    const approve = queue.getByRole("button", { name: "Approve", exact: true });
+    await expect(approve).toHaveCount(1);
+    await expect(approve).toBeInViewport({ ratio: 1 });
+    const receipt = queue.getByRole("img", { name: /^Receipt of/ });
+    await expect(receipt).toBeVisible();
+    return {
+      approve: (await approve.boundingBox())!,
+      receipt: (await receipt.boundingBox())!,
+      next: queue.getByRole("heading", { name: "Next in line" }),
+    };
+  };
+  const phone = await place(390);
+  expect(phone.approve.y).toBeGreaterThan(700);
+  await expect(phone.next).toBeHidden();
+  const desk = await place(1440);
+  expect(desk.approve.x).toBeGreaterThan(desk.receipt.x + desk.receipt.width);
+  expect(desk.approve.y).toBeLessThan(desk.receipt.y);
+  await expect(desk.next).toBeHidden();
+  const wide = await place(1920);
+  await expect(wide.next).toBeVisible();
+  const next = (await wide.next.boundingBox())!;
+  expect(next.x).toBeGreaterThan(wide.approve.x + wide.approve.width);
+});
+
+test("a return needs its reason, and then lands on the next claim's name", async ({
+  page,
+}) => {
+  const queue = await openQueue(page, "default");
+  await queue.getByRole("button", { name: "Return", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Return this claim?" });
+  await dialog.getByRole("button", { name: "Return and go on" }).click();
+  await expect(dialog.getByText("Say what needs to change.")).toBeVisible();
+  const reason = dialog.getByRole("textbox");
+  await expect(reason).toBeFocused();
+  await reason.fill("The total is cut off.");
+  await dialog.getByRole("button", { name: "Return and go on" }).click();
+  await expect(dialog).toHaveCount(0);
+  const next = page.getByRole("heading", {
+    level: 1,
+    name: "Sound desk repair",
+  });
+  await expect(next).toBeFocused();
+  await expect(next).toBeInViewport({ ratio: 1 });
+  // The line over it says what became of the last one, and a note on its way cannot be taken back.
+  await expect(
+    page.getByText("Just returned: Moss trays and potting soil"),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: /^Take back/ })).toHaveCount(0);
+});
+
+test("two quick presses approve one claim, not two", async ({ page }) => {
+  await openQueue(page, "first", 1440);
+  await page
+    .getByRole("button", { name: "Approve", exact: true })
+    .evaluate((approve: HTMLElement) => {
+      const { x, y, width, height } = approve.getBoundingClientRect();
+      approve.click();
+      // Whatever stands there once the next claim has come takes the second press.
+      return new Promise<void>((done) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            document
+              .elementFromPoint(x + width / 2, y + height / 2)
+              ?.closest("button")
+              ?.click();
+            done();
+          }),
+        ),
+      );
+    });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Moss trays and potting soil",
+  );
+});
+
+test("a decision refused after the fact is said above the next claim, which can be decided", async ({
+  page,
+}) => {
+  const queue = await openQueue(page, "overtaken");
+  await expect(
+    queue.getByText("Not approved: Postage for the spring newsletter"),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(queue.getByText("This claim already has an answer")).toHaveCount(
+    0,
+  );
+  await expect(
+    queue.getByRole("button", { name: "Approve", exact: true }),
+  ).toBeInViewport({ ratio: 1 });
 });
 
 /** The sectioned form as the frame's own document. */
@@ -372,8 +756,6 @@ test.describe("the sectioned form on a phone", () => {
 
   test("a stored person saves as it stands", async ({ page }) => {
     const form = await openForm(page, "default");
-    // The IBAN field's registry is a chunk of its own; before it is in, a stored IBAN stops the press.
-    await page.waitForLoadState("networkidle");
     await form.getByRole("button", { name: "Save changes" }).tap();
     await expect(form.getByRole("button", { name: /Saving/ })).toBeVisible();
   });

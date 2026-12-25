@@ -1,9 +1,13 @@
 /** Tabs: roles, the roving tab stop, the keyboard, the value API and the scrolling strip. */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { compile } from "svelte/compiler";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
 import TabsTest from "./tabs.test.svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
-import Tabs, { tabId, tabPanelId } from "./Tabs.svelte";
+import Tabs from "./Tabs.svelte";
+import { tabId, tabPanelId } from "./tab-items.js";
 
 const BUTTON_TABS = [
   { id: "a", label: "Übersicht" },
@@ -29,6 +33,19 @@ describe("Tabs", () => {
     render(TabsTest, { props: { tabs: BUTTON_TABS, active: "a" } });
     expect(screen.getByRole("tablist", { name: "Test-Tabs" })).toBeTruthy();
     expect(screen.getAllByRole("tab")).toHaveLength(3);
+  });
+
+  it("the lane that follows the pointer is presentational and stands outside the tablist", () => {
+    render(TabsTest, { props: { tabs: BUTTON_TABS, active: "a" } });
+    const list = screen.getByRole("tablist");
+    expect(list.parentElement!.getAttribute("role")).toBe("presentation");
+    for (const tab of screen.getAllByRole("tab")) expect(tab.parentElement).toBe(list);
+  });
+
+  it("compiles without a warning, so an app may fail its check on one", () => {
+    const file = resolve(import.meta.dirname, "Tabs.svelte");
+    const { warnings } = compile(readFileSync(file, "utf8"), { filename: file, generate: false });
+    expect(warnings.map((w) => w.code)).toEqual([]);
   });
 
   it("marks exactly one tab selected", () => {
@@ -123,6 +140,20 @@ describe("Tabs", () => {
     }
   });
 
+  it("opens a link tab with Space, once per press, and leaves a button's Space to the browser", async () => {
+    render(TabsTest, { props: { tabs: LINK_TABS, active: "a" } });
+    const link = screen.getAllByRole("tab")[1]!;
+    const opened = vi.fn((e: Event) => e.preventDefault());
+    link.addEventListener("click", opened);
+    // Prevented: otherwise the page scrolls.
+    expect(await fireEvent.keyDown(link, { key: " " })).toBe(false);
+    expect(await fireEvent.keyDown(link, { key: " ", repeat: true })).toBe(false);
+    expect(opened).toHaveBeenCalledTimes(1);
+    cleanup();
+    render(TabsTest, { props: { tabs: BUTTON_TABS, active: "a" } });
+    expect(await fireEvent.keyDown(screen.getAllByRole("tab")[1]!, { key: " " })).toBe(true);
+  });
+
   it("activates the next tab on ArrowRight and wraps at the end", async () => {
     const onSelect = vi.fn();
     render(TabsTest, { props: { tabs: BUTTON_TABS, active: "a", onSelect } });
@@ -176,13 +207,13 @@ describe("Tabs", () => {
       const { container } = render(TabsTest, {
         props: { tabs: BUTTON_TABS, active: "b", variant },
       });
-      const list = container.querySelector('[data-slot="tabs"]')!;
+      const list = container.querySelector('[data-slot="tabs-list"]')!;
       expect(list.getAttribute("data-variant")).toBe("segmented");
       expect(list.getAttribute("role")).toBe("tablist");
-      const frame = list.closest<HTMLElement>('[data-slot="tabs-track"]')!;
+      const frame = list.closest<HTMLElement>('[data-slot="tabs"]')!;
       expect(frame.className.split(/\s+/)).toContain("bg-(--segment-track)");
       const on = screen.getByRole("tab", { selected: true }).className.split(/\s+/);
-      expect(on).toContain("text-(--segment-on-ink,var(--primary-text))");
+      expect(on).toContain("text-(--segment-on-ink,var(--au-selected-text))");
       expect(on).toContain("hit-area");
       cleanup();
     }
@@ -214,7 +245,7 @@ describe("Tabs", () => {
     const { container } = render(TabsTest, {
       props: { tabs: BUTTON_TABS, active: "a" },
     });
-    const list = container.querySelector('[data-slot="tabs"]')!;
+    const list = container.querySelector('[data-slot="tabs-list"]')!;
     expect(list.className).toContain("scroll-x-quiet");
     expect(list.className).toContain("data-[overflow=end]:[mask-image:");
   });
@@ -267,8 +298,8 @@ describe("Tabs", () => {
     const { container } = render(TabsTest, {
       props: { tabs: BUTTON_TABS, active: "a", variant: "segmented" },
     });
-    const frame = container.querySelector<HTMLElement>('[data-slot="tabs-track"]')!;
-    const strip = container.querySelector<HTMLElement>('[data-slot="tabs"]')!;
+    const frame = container.querySelector<HTMLElement>('[data-slot="tabs"]')!;
+    const strip = container.querySelector<HTMLElement>('[data-slot="tabs-list"]')!;
     expect(frame.contains(strip)).toBe(true);
     expect(frame.className).toContain("border-(--segment-track-edge)");
     expect(frame.className).not.toContain("mask-image");
@@ -313,7 +344,9 @@ function fakeLayout() {
   Object.defineProperty(proto, "scrollWidth", {
     configurable: true,
     get(this: HTMLElement) {
-      return isStrip(this) ? 620 : 0;
+      // A long label is wider than its room.
+      const cut = this.classList.contains("truncate") && this.textContent!.length > 20;
+      return isStrip(this) ? 620 : cut ? 1 : 0;
     },
   });
   Object.defineProperty(proto, "clientWidth", {
@@ -380,7 +413,7 @@ describe("Tabs scrolling", () => {
     const chevron = (side: string) =>
       container.querySelector<HTMLButtonElement>(`[data-slot="tabs-scroll"][data-side="${side}"]`)!;
     return {
-      strip: container.querySelector<HTMLElement>('[data-slot="tabs"]')!,
+      strip: container.querySelector<HTMLElement>('[data-slot="tabs-list"]')!,
       shown: () => ({ start: !chevron("start").hidden, end: !chevron("end").hidden }),
       end: chevron("end"),
     };
@@ -420,6 +453,22 @@ describe("Tabs scrolling", () => {
         expect(container.querySelector('[role="tab"]')!.innerHTML).toContain("var(--tabs-w,100cqw)");
         cleanup();
       }
+    } finally {
+      layout.restore();
+    }
+  });
+
+  it("a label that is cut says its whole text on hover, one that fits has no title", async () => {
+    const layout = fakeLayout();
+    try {
+      const long = "Zuwendungsbestätigungen des Vorjahres";
+      const tabs = [...SIX, { id: "long", label: long }];
+      const { container } = render(TabsTest, { props: { tabs, active: "t0" } });
+      await Promise.resolve();
+      const titles = [...container.querySelectorAll('[role="tab"] .truncate')].map((el) =>
+        el.getAttribute("title"),
+      );
+      expect(titles).toEqual([...SIX.map(() => null), long]);
     } finally {
       layout.restore();
     }

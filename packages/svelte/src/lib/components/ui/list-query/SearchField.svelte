@@ -403,7 +403,7 @@
 	<div
 		class={cn(
 			FIELD_SURFACE,
-			'flex min-h-11 cursor-text items-center gap-1.5 pe-1 ps-3 has-[input:focus-visible]:focus-ring',
+			'flex min-h-11 cursor-text items-center gap-1.5 pe-1 ps-3 has-[input:focus-visible]:focus-ring pointer-fine:min-h-10',
 			// 44 on touch, 40 with a fine pointer: the row's one box
 			// height, the same as its switch, sort and tools.
 			tokenMode ? 'flex-wrap py-1' : 'h-11 pointer-fine:h-10',
@@ -415,7 +415,7 @@
 		{#if tokenMode && tokens}
 			{#each tokens as t (t.key)}
 				<span
-					class="inline-flex min-h-7 max-w-full min-w-0 items-center gap-1 rounded-full bg-brand-tint ps-2.5 pe-0.5 text-body text-brand-on-tint"
+					class="inline-flex min-h-7 max-w-full min-w-0 items-center gap-1 rounded-full bg-brand-tint ps-2.5 pe-0.5 text-body text-(--au-selected-text)"
 					data-testid="list-query-token-{t.key}"
 					title={t.full}
 				>
@@ -464,7 +464,7 @@
 			{value}
 			placeholder={tokenMode && tokens?.length ? m.searchMorePlaceholder : shortHint || m.searchPlaceholder}
 			title={hint ? m.searchesIn(hint) : undefined}
-			class="{tokenMode ? 'h-9 min-w-[8ch]' : 'h-full min-w-[3ch]'} flex-1 truncate bg-transparent text-base text-foreground focus-visible:[outline:none] placeholder:text-placeholder disabled:cursor-not-allowed pointer-fine:text-lead [&::-webkit-search-cancel-button]:hidden"
+			class="{tokenMode ? 'h-8.5 min-w-[8ch] pointer-fine:h-7.5' : 'h-full min-w-[3ch]'} flex-1 truncate bg-transparent text-base text-foreground focus-visible:[outline:none] placeholder:text-placeholder disabled:cursor-not-allowed pointer-fine:text-lead [&::-webkit-search-cancel-button]:hidden"
 			style:outline-style|important="none"
 			data-testid={inputTestId}
 			data-slot="search-input"
@@ -488,7 +488,7 @@
 		{#if value}
 			<button
 				type="button"
-				class="hit-area grid size-9 shrink-0 place-items-center rounded-control text-ink-500 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring"
+				class="{tokenMode ? 'size-8.5 pointer-fine:size-7.5' : 'size-9'} hit-area grid shrink-0 place-items-center rounded-control text-ink-500 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring"
 				aria-label={m.clearSearch}
 				data-testid={clearTestId}
 				data-slot="search-clear"

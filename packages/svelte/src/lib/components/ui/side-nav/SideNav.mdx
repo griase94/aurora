@@ -103,7 +103,7 @@ quieter than the app's, so two current places never wear the same mark.
 | `navMark`          | Surface                 | Label              | Icon                | Line                              |
 | ------------------ | ----------------------- | ------------------ | ------------------- | --------------------------------- |
 | `tint` (default)   | `--au-selected-tint`    | `--au-selected-text` | as the label        | none                              |
-| `ink`              | `--au-surface-sunken`, in Dark a step lighter | `--au-ink-1`       | `--au-current-indicator` | none                         |
+| `ink`              | `--au-surface-sunken`, in Dark a step lighter | `--au-ink-1`       | `--au-selected-text`     | none                         |
 | `bar`              | none                    | `--au-ink-1`       | as the label        | 3 by 20 px at the start edge, `--au-current-indicator` |
 
 For a mark of your own set the hooks over any of the three:
@@ -132,13 +132,20 @@ navigation below it, and wins over the prop.
 
 <Canvas of={Stories.SubitemHeight} sourceState="none" withToolbar={false} />
 
+<Canvas of={Stories.LongLabels} sourceState="none" withToolbar={false} />
+
 ### Rail
+
+An item's count is a dot on its icon; `railBadge="count"` writes the number
+there, as the bottom bar does. A long word breaks at
+the soft hyphens (`\u00AD`) in its `label` and nowhere else; they are left out
+of its name. Without one the browser hyphenates by the page's language.
 
 The rail is 4rem wide, or 6rem with labels under the icons. `railLabels` is
 `always` by default; `touch` shows them under a coarse pointer only, `never` not
 at all. Without labels a tooltip names an icon on hover and keyboard focus, the
-first after 150 ms and the next at once; an item with a flyout needs none. A
-badge is a dot on the icon; its count is in the link's name.
+first after 150 ms and the next at once; an item with a flyout needs none. An
+item's count is in the link's name too.
 
 <Canvas of={Stories.Rail} sourceState="none" withToolbar={false} />
 
@@ -167,7 +174,10 @@ inert; they take focus once it opens.
 
 The current link wears the mark of `navMark`, a semibold label, a heavier icon
 stroke and `aria-current`. The label keeps the room of its semibold form at all
-times, so nothing moves when the page changes. In the rail the label keeps its
+times, so nothing moves when the page changes. With `labelRoom="fit"` it keeps that
+form's width and not its lines: a row has two lines only when the words it shows
+need them, and one that fits at rest and not in its semibold form takes its second
+line as the current page. In the rail the label keeps its
 weight and the mark stands on the icon. The parent of the current item shows
 strong ink and the heavier stroke, no mark. Its group opens with the page; the reader may still close
 it. A closed group shows its children's badges added up, in the most severe

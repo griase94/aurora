@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
+import { tick } from "svelte";
 import SegmentedControl from "./segmented-control.svelte";
 
 afterEach(() => cleanup());
@@ -110,6 +111,152 @@ describe("SegmentedControl", () => {
     expect(onChange).toHaveBeenCalledWith("a");
   });
 
+  it("a caller's onkeydown runs first, and the arrow keys still work", async () => {
+    const onkeydown = vi.fn();
+    const onValueChange = vi.fn();
+    render(SegmentedControl, {
+      props: { "aria-label": "Auswahl", options, value: "a", onValueChange, onkeydown },
+    });
+    await fireEvent.keyDown(screen.getByRole("radio", { name: "Option A" }), { key: "ArrowRight" });
+    expect(onkeydown).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith("b");
+  });
+
+  it("a caller's onkeydown may keep the key for itself", async () => {
+    const onValueChange = vi.fn();
+    render(SegmentedControl, {
+      props: {
+        "aria-label": "Auswahl",
+        options,
+        value: "a",
+        onValueChange,
+        onkeydown: (e: KeyboardEvent) => e.preventDefault(),
+      },
+    });
+    await fireEvent.keyDown(screen.getByRole("radio", { name: "Option A" }), { key: "ArrowRight" });
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  describe("an option that is off with a reason", () => {
+    const withReason = [
+      { value: "a", label: "Option A" },
+      { value: "b", label: "Option B", disabled: "Closed since March" },
+      { value: "c", label: "Option C" },
+    ];
+    const radio = (name: string) => screen.getByRole("radio", { name });
+
+    it("stays within reach, says why and cannot be chosen", async () => {
+      const onValueChange = vi.fn();
+      render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options: withReason, value: "a", onValueChange },
+      });
+      const off = radio("Option B");
+      expect(off.hasAttribute("disabled")).toBe(false);
+      expect(off.getAttribute("aria-disabled")).toBe("true");
+      expect(off.getAttribute("title")).toBe("Closed since March");
+      const described = document.getElementById(off.getAttribute("aria-describedby")!);
+      expect(described?.textContent).toBe("Closed since March");
+      await fireEvent.click(off);
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it("an arrow key stops on it without choosing it, and the next one goes on from there", async () => {
+      const onValueChange = vi.fn();
+      render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options: withReason, value: "a", onValueChange },
+      });
+      radio("Option A").focus();
+      await fireEvent.keyDown(radio("Option A"), { key: "ArrowRight" });
+      expect(document.activeElement).toBe(radio("Option B"));
+      expect(onValueChange).not.toHaveBeenCalled();
+      await fireEvent.keyDown(radio("Option B"), { key: "ArrowRight" });
+      expect(document.activeElement).toBe(radio("Option C"));
+      expect(onValueChange).toHaveBeenLastCalledWith("c");
+    });
+
+    const stops = () => screen.getAllByRole("radio").filter((r) => r.getAttribute("tabindex") === "0");
+
+    it("carries the tab stop while it holds the focus, so Tab leaves the group from there", async () => {
+      render(SegmentedControl, { props: { "aria-label": "Auswahl", options: withReason, value: "a" } });
+      expect(stops()).toEqual([radio("Option A")]);
+      radio("Option A").focus();
+      await fireEvent.keyDown(radio("Option A"), { key: "ArrowRight" });
+      expect(document.activeElement).toBe(radio("Option B"));
+      expect(stops()).toEqual([radio("Option B")]);
+      radio("Option B").blur();
+      await tick();
+      expect(stops()).toEqual([radio("Option A")]);
+    });
+
+    it("takes the tab stop when it is chosen, or when nothing else can be reached", async () => {
+      const { rerender } = render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options: withReason, value: "b" },
+      });
+      expect(stops()).toEqual([radio("Option B")]);
+      await rerender({
+        options: [
+          { value: "a", label: "Option A", disabled: true },
+          { value: "b", label: "Option B", disabled: "Closed since March" },
+        ],
+        value: "a",
+      });
+      expect(stops()).toEqual([radio("Option B")]);
+    });
+
+    it("a glyph alone keeps its name in the tooltip, before the reason", () => {
+      render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options: withReason, value: "a", iconOnly: true },
+      });
+      expect(radio("Option B").getAttribute("title")).toBe("Option B: Closed since March");
+      expect(radio("Option B").hasAttribute("data-disabled")).toBe(true);
+      expect(radio("Option A").getAttribute("title")).toBe("Option A");
+      expect(radio("Option A").hasAttribute("data-disabled")).toBe(false);
+    });
+
+    it("an empty reason is no reason: the option is on", () => {
+      render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options: [{ value: "a", label: "Option A", disabled: "" }], value: "a" },
+      });
+      expect(radio("Option A").hasAttribute("aria-disabled")).toBe(false);
+      expect(radio("Option A").hasAttribute("aria-describedby")).toBe(false);
+    });
+  });
+
+  it("a stretched segment lets the language divide a long word, and no other", () => {
+    const labels = ["Vierteljährliche Überweisung", "Monatlich", "Beitrags-Freiheit"];
+    render(SegmentedControl, {
+      props: {
+        "aria-label": "Turnus",
+        options: labels.map((label) => ({ value: label, label })),
+        value: "Monatlich",
+        stretch: true,
+      },
+    });
+    const [long, short, hyphen] = labels.map((name) => screen.getByRole("radio", { name }).className);
+    for (const cls of [long, short, hyphen]) expect(cls).toContain("[overflow-wrap:anywhere]");
+    expect(long).toContain("hyphens-auto");
+    // Safari has no limit for the length of a word, only for its two halves.
+    expect(long).toContain("[-webkit-hyphenate-limit-before:5]");
+    for (const cls of [short, hyphen]) {
+      expect(cls).toContain("hyphens-manual");
+      expect(cls).not.toContain("hyphens-auto");
+    }
+  });
+
+  it("only a stretched segment with a printed label asks for the room of its word", () => {
+    const room = (props: Record<string, unknown>) => {
+      const { unmount } = render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options, value: "a", ...props },
+      });
+      const value = screen.getByRole("radio", { name: "Option A" }).style.getPropertyValue("--_segment-room");
+      unmount();
+      return value;
+    };
+    expect(room({ stretch: true })).toMatch(/^calc\(/);
+    expect(room({})).toBe("");
+    expect(room({ stretch: true, iconOnly: true })).toBe("");
+  });
+
   it("moves focus with the selection", async () => {
     const onChange = vi.fn();
     render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a", onChange } });
@@ -171,7 +318,7 @@ describe("SegmentedControl", () => {
         props: { "aria-label": "Auswahl", options, value: "a", onChange: () => {}, variant },
       });
       const on = screen.getByRole("radio", { name: "Option A" }).className.split(/\s+/);
-      expect(on, variant).toContain("text-(--segment-on-ink,var(--primary-text))");
+      expect(on, variant).toContain("text-(--segment-on-ink,var(--au-selected-text))");
       expect(on, variant).toContain("bg-card");
       cleanup();
     }
@@ -184,7 +331,7 @@ describe("SegmentedControl", () => {
     expect(track.dataset.size).toBe("md");
     expect(track.className.split(/\s+/)).not.toContain("min-h-11");
     expect(screen.getByRole("radio", { name: "Option A" }).className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["min-h-(--segment-h,var(--au-control-h-row))", "flex-1", "px-(--segment-px,0.5rem)"]),
+      expect.arrayContaining(["min-h-(--segment-h,var(--au-control-h-row))", "flex-1", "[--_segment-pad:var(--segment-px,0.5rem)]"]),
     );
     // `flex`, never `flex w-full`: a block flex fills its container and
     // still honours a caller's margin (GateLine's mx-4 overflowed by it).
@@ -343,7 +490,7 @@ describe("SegmentedControl — the chosen segment", () => {
 
   it("reads the ink role with the brand's text colour as its fallback, and sets none", () => {
     const { track, on } = draw();
-    expect(on).toContain("text-(--segment-on-ink,var(--primary-text))");
+    expect(on).toContain("text-(--segment-on-ink,var(--au-selected-text))");
     expect(track.join(" ")).not.toContain("--segment-on-ink");
   });
 

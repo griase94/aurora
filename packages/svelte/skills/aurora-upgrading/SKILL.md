@@ -24,10 +24,10 @@ the screens it touches, and the pull request says all of it.
    ```sh
    pnpm exec aurora-skills notes <from> <to> > aurora-notes.md
    ```
-   It prints every release after `<from>` up to `<to>`, oldest first, and ends with the
-   lines to act on: `Codemods:` that are not `none`, `Visible in apps: fix | improvement`,
-   breaking notes, and `not stated` (the notes did not say: read that pull request's
-   Changelog yourself). Read every entry, not only that list. The command comes with the
+   It prints every release after `<from>` up to `<to>`, oldest first, and ends with what to act
+   on: one line per pull request that shows in an app, brings a codemod, breaks something or
+   left one of these open (`not stated`: read that pull request's Changelog yourself), and one
+   per upgrade note. Read every entry, not only that list. The command comes with the
    installed package from 0.24.0 on; an app on an older version reads each release with
    `gh release view v<x> --repo <owner>/aurora` instead, or runs `notes` after step 4.
    `notes` reads GitHub. Without access to it do not try again: skip this step and step 3,
@@ -49,11 +49,13 @@ the screens it touches, and the pull request says all of it.
    ```sh
    pnpm exec aurora-codemods --list
    pnpm exec aurora-codemods --rule <id> src            # dry run: names the files and the manual notes
-   pnpm exec aurora-codemods --rule <id> --write src    # then read the rewrite: git diff
+   pnpm exec aurora-codemods --rule <id> --write src    # on a clean tree; then git diff
    pnpm exec aurora-codemods --rule <id> --check src     # CI form: exit 0 now
    ```
    Every `manual` note (`path:line: note`) is a place only you can finish: work through each
-   and say in the pull request what you did. Read the diff of the rewrite, do not trust it.
+   and say in the pull request what you did. A site that is right as it stands keeps its note:
+   every later run prints it again, it never fails `--check`, and the pull request is where
+   it is answered. Read the diff of the rewrite, do not trust it.
    Then dry-run every rule that `--list` prints and the notes of the range did not name: a
    release whose notes say `Codemods: not stated` can still ship its rule, and a rule with
    nothing to do in the app says so in a second.
@@ -88,8 +90,8 @@ the screens it touches, and the pull request says all of it.
 9. **A library defect: workaround with a note.** When the new version is wrong for the app
    and the fix belongs in Aurora, load the skill `aurora-reporting-gaps` (kind `defect`): it
    checks that this is the library's to fix, gives the workaround its one named place and
-   its `aurora-workaround:` comment, drafts the issue in general words and shows it to the
-   person. It is filed on their yes for that text, never without it.
+   its `aurora-workaround:` comment, drafts the issue in general words and says how it is
+   filed: on the person's yes for that text, or as the filing setting they made allows.
 10. **Close what the range closed.** List the open ends:
     `grep -rn "aurora-workaround" src` and `pnpm exec aurora-skills gap status`, which says
     for each filed gap what its issue asks of the app:
@@ -102,7 +104,7 @@ the screens it touches, and the pull request says all of it.
       comment with a plain one that says why the code exists, and delete the gap's folder;
       the issue keeps the history.
     - _a question waits_: answer it as `aurora-reporting-gaps` step 9 says; the answer is
-      posted on the person's yes for that text.
+      posted on the person's yes for that text, or as that skill's filing setting says.
 
     Then show the person the lines in `.aurora/skill-notes.md` (skills that misled since
     the last bump): each one becomes a gap of kind `skill` or is deleted.

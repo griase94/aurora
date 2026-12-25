@@ -1,0 +1,8 @@
+{
+  "why": "The bar takes a scope and a title for phones, the bottom bar shares its room by the words and draws an action with its word, the rail writes its counts; an item without an icon shows its first letter, and the narrow and zoomed bars have their own dots.",
+  "entries": {
+    "app-shell": 5198,
+    "bottom-nav": 2209,
+    "side-nav": 1183
+  }
+}

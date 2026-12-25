@@ -57,6 +57,14 @@ describe("consumerPackage", () => {
     });
   });
 
+  it("names the repository's pnpm: outside the checkout nothing else does", () => {
+    const pkg = consumerPackage(fixture, { major: "3", tarballs, installed });
+    expect(pkg.packageManager).toMatch(/^pnpm@\d/);
+    expect(pkg.packageManager).toBe(
+      JSON.parse(readFileSync("package.json", "utf8")).packageManager,
+    );
+  });
+
   it("refuses a major it does not know", () => {
     expect(() =>
       consumerPackage(fixture, { major: "4", tarballs, installed }),

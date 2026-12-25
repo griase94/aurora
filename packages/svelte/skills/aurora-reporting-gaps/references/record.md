@@ -7,6 +7,7 @@ other file is made from it.
 .aurora/
   .gitignore            written by `gap new`: shots and built pages stay out of git
   private-terms.txt     words that must never leave the app, one per line
+  settings.json         optional, set by the person, never by an agent: `"filing"`, `ask` or `reviewed`
   skill-notes.md        notes on skills that misled (see the skill's last step)
   gaps/<slug>/
     gap.json            status, the app's context, the draft
@@ -20,7 +21,9 @@ other file is made from it.
 
 `gap new <slug> --kind <kind>` writes this file with every field of the kind, empty. Fill it;
 never add a field of your own (`gap check` refuses unknown fields, so a typo cannot hide a
-section).
+section). `--from <file.json>` takes `summary`, `private` and `public` from a file you wrote
+before, in the shape below, and says at once what is missing; delete that file afterwards, it
+holds the private half.
 
 ```jsonc
 {
@@ -44,6 +47,7 @@ section).
     "screen": "…", // which screen, in the app's own words
     "asked": "…", // what the person asked for
     "files": ["src/…"],
+    "learnings": [], // ids of the app's own notes this gap came from; may stay empty
     "workaround": { "what": "…", "where": "src/lib/…:12" },
     "shots": [
       {
@@ -121,6 +125,78 @@ because triage reads the options by those letters; `why` on every option, since 
 one a good designer could defend), `size` (`s`, `m`, `l`), `upgrade` (`{ breaking, notes }`: here
 `breaking` is `true` or `false`, not one of the words a `change` takes).
 
+Where each field stands, on an invented part. The other kinds use the same shapes:
+
+```json
+{
+  "public": {
+    "title": "SplitAmount: one amount shared between several people",
+    "component": "SplitAmount",
+    "useCase": "Someone who paid for a group divides the amount between its members. A few times a month, on a phone, right after the entry was saved.",
+    "tried": [
+      {
+        "component": "MoneyField",
+        "what": "One field per person",
+        "verdict": "lacks",
+        "why": "Nothing keeps the shares equal to the whole while one of them changes."
+      }
+    ],
+    "layer": "core",
+    "anatomy": [
+      {
+        "n": 1,
+        "name": "Row",
+        "role": "one person with their share",
+        "layout": "row",
+        "children": [
+          { "n": 2, "name": "Name", "role": "who pays the share" },
+          { "n": 3, "name": "Share", "role": "the amount, editable" }
+        ]
+      },
+      {
+        "n": 4,
+        "name": "Rest",
+        "role": "what is not shared out",
+        "optional": true
+      }
+    ],
+    "states": [{ "name": "Even", "shows": "Equal shares, no rest" }],
+    "api": {
+      "code": "<SplitAmount total={4800} bind:shares {people} />",
+      "props": [
+        {
+          "name": "total",
+          "type": "number",
+          "does": "The whole, in minor units"
+        }
+      ]
+    },
+    "accessibility": ["Each share is named by its person"],
+    "acceptance": ["A story shows a rest of one cent"],
+    "decisions": [
+      {
+        "question": "Who takes the odd cent?",
+        "options": [
+          {
+            "key": "a",
+            "what": "The first person",
+            "why": "Needs no question",
+            "recommended": true
+          },
+          {
+            "key": "b",
+            "what": "The person who paid",
+            "why": "Feels fair to the others"
+          }
+        ]
+      }
+    ],
+    "size": "m",
+    "upgrade": { "breaking": false, "notes": "" }
+  }
+}
+```
+
 ### change (something that exists should do more or differ)
 
 `breaking` (**required**: `no`, `default`, `name`, `unsure`), then `api` (for a component:
@@ -137,7 +213,8 @@ was expected, `tried` holds the steps (`what`) and the smallest snippet, `defect
 
 `componentState` (**required**: the story, state or variant where it shows), `decisions`
 (**required**: the alternatives, each one a good designer could defend, one recommended),
-`reach` (**required**: `preset`, `default`, `token`, `unsure`), `accessibility`.
+`reach` (**required**: `preset`, `default`, `token`, `unsure`; take `unsure` when none of the
+others is right), `accessibility`.
 
 ### skill (an Aurora skill misled an agent or lacked something)
 
@@ -153,19 +230,21 @@ decision option's `what` 120. Longer thoughts belong in `useCase` or the API ske
 
 ## Status
 
-| Status         | Set by                  | Means                                                         |
-| -------------- | ----------------------- | ------------------------------------------------------------- |
-| `draft`        | `gap new`               | being written                                                 |
-| `presented`    | `gap present`           | the page exists for exactly this text, not for an earlier one |
-| `filed`        | `gap file`, `gap filed` | filed on the person's yes or by them; `issue` holds the URL   |
-| `kept-private` | `gap keep`              | the person decided it stays in the app                        |
+| Status         | Set by                  | Means                                                                                                    |
+| -------------- | ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| `draft`        | `gap new`               | being written                                                                                            |
+| `presented`    | `gap present`           | the page exists for exactly this text, not for an earlier one                                            |
+| `filed`        | `gap file`, `gap filed` | filed on the person's yes, by them, or after a review where the setting allows it; `issue` holds the URL |
+| `kept-private` | `gap keep`              | the person decided it stays in the app                                                                   |
 
 `gap present` writes `presented`: the hash of the text the page shows, the time, and where
 the page was built. `gap file --approved '<words>' --shown <hash>` files only while that hash
 is the draft's, and writes `approval` before it posts: the person's words as quoted, the
 time, and the hash of the text they covered. An answer goes the same way, tied to the hash
 of the answer's own text, and adds an entry to `replies` (`posted` says whether GitHub took
-it). `gap keep` removes an `approval`. All of this stays in the app: no page and no issue
+it). Where `.aurora/settings.json` says `"filing": "reviewed"`,
+`gap file --verified '<how>' --reviewed '<what>' --shown <hash>` writes `review` in place of
+`approval`: both sentences, the time and the hash. `gap keep` removes either. All of this stays in the app: no page and no issue
 carries it.
 
 `gap status` shows each filed record with its issue's state and what that asks of the app: a

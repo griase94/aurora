@@ -1,7 +1,13 @@
 ---
 name: aurora-building-screens
 description: >-
-  Builds app screens with the Aurora design system (@aurora/svelte): starting a whole screen from a shipped template (`aurora-templates`), choosing parts with the shipped catalogue (`aurora-skills choose`) instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building or changing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte. A review of a finished screen is the skill aurora-reviewing-screens.
+  Use when you build or change anything people see in an app on the Aurora design system
+  (@aurora/svelte), one message or one bar as much as a whole page: a list, table, form, filter,
+  search, dialog, sheet, toast, empty or no-results message, sticky or see-through bar, page
+  layout. Starts whole screens from a shipped template (`aurora-templates`), picks parts from the
+  shipped catalogue (`aurora-skills choose`) instead of drawing them by hand, keeps the state of
+  lists in the URL, and ends with the check at phone and desktop widths. A review of a finished
+  screen is the skill aurora-reviewing-screens.
 ---
 
 # Building screens with Aurora
@@ -20,14 +26,13 @@ in which order, the one act, its states. A rework of a whole screen starts with 
 1. **Read the package's own notes once per task:** `node_modules/@aurora/svelte/AGENTS.md`
    (imports, styles, the API charter in short).
 2. **A whole new screen starts from a template when one fits.**
-   `pnpm exec aurora-templates list <key words>` prints the shipped screens that match, best
-   first, each with its "use when". Give two or three key words as separate arguments
-   (`list expense claim`): each is matched on its own, so a quoted sentence finds nothing
-   and a filler word finds everything. Exit 1 means none matched: go on with step 3. A hit
-   is a candidate, no more: a template fits when its "Use when" describes this screen and
-   no line of its "Not for" does (`pnpm exec aurora-templates show <id>` prints both). One
-   that fits is taken step by step as [templates.md](references/templates.md) says; one
-   that nearly fits is not bent into shape: build from parts.
+   `pnpm exec aurora-templates list` prints every shipped screen with its "use when": read
+   them all, they are few. Compare what a person does on the screen (hand in one thing with a
+   photo and an amount), not the subject of your app. A template fits when its "Use when"
+   describes this screen and no line of its "Not for" does
+   (`pnpm exec aurora-templates show <id>` prints both). One that fits is taken step by step
+   as [templates.md](references/templates.md) says. One that nearly fits is not bent into
+   shape: build from parts, and read its source for how it puts them together.
 3. **Choose parts from the catalogue, not from memory.**
    `pnpm exec aurora-skills choose "<what the person does, in plain words>"` prints the
    decision table of the matching family and the nearest components with when to use them.
@@ -38,15 +43,15 @@ in which order, the one act, its states. A rework of a whole screen starts with 
    example. Read it before you write the tag, for each component you use. The exact types are
    in `node_modules/@aurora/svelte/dist/**/*.d.ts`.
 4. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
-   `.svelte` file. A part the catalogue does not have is built from tokens and Aurora's
-   utilities in the app; whether the library should have it is decided under "When the
-   library falls short".
+   `.svelte` file. When no part does the job, "When the library falls short" comes before
+   you build one from tokens and Aurora's utilities: a control of your own is either the
+   app's alone, and you can say why, or it is a gap with its note and its comment.
 5. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
    from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal
-   locale or currency inside a screen is a bug. Density, mode and form rhythm are set
-   there too; a look axis (`data-aurora-edges`) is an attribute on `<html>` instead. A
-   screen sets none of them for the whole app; when one part of it may differ is in the
+   locale or currency inside a screen is a bug. Density and form rhythm are set there
+   too; the mode and a look axis (`data-aurora-edges`) stand on `<html>`, beside the
+   brand. A screen sets none of them for the whole app; when one part of it may differ is in the
    skill `aurora-theming`.
 
 ## The screen rules
@@ -65,22 +70,23 @@ for every rule your screen touches.
 | Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                                                                      | [lists.md](references/lists.md)                   |
 | Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                                                              | [toasts.md](references/toasts.md)                 |
 
-Three rules hold everywhere:
+Four rules hold everywhere:
 
 - **Tokens, not values.** Colours, radii, spacing, durations and control heights come from
   Aurora's tokens and size props (`size="sm|md|lg"`), never a hex value, a pixel height or a
   hand-written duration: tokens follow the app's brand, density and dark mode; values do not.
-  Current colour tokens start with `--au-` (quiet text is `--au-ink-3`); the stylesheets also
-  carry old names without it, such as `--muted-foreground`, and `check-screen` names the new one.
+  Find one by its purpose in `node_modules/@aurora/tokens/AGENTS.md`. The stylesheets also
+  carry old names, such as `--muted-foreground`: a current colour starts with `--au-`.
   A screen that should look different (calmer, denser, another colour) changes a setting,
   not a value: the skill `aurora-theming`.
 - **Words come from the app.** Visible text, labels and `aria-label`s are the app's copy, in
   the app's language and voice (look at its existing screens); Aurora's own words come from
   its message pack, set at the root, so a screen never mixes two languages.
+- **Names are English,** as Aurora's are, whatever language the screen speaks: ids, keys, parameters,
+  variants, files, tests. The names the app already has stay, and its own notes on naming win.
 - **Logical direction.** `ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`text-start`, never
   `ml-`/`mr-`/`left-`/`right-`/`text-left`. Right-to-left languages mirror the layout only this
-  way. Direction-specific CSS uses a `[dir="rtl"]`
-  ancestor selector, never `:dir()`.
+  way. Direction-specific CSS uses a `[dir="rtl"]` ancestor selector, never `:dir()`.
 
 ## When the library falls short
 
@@ -90,11 +96,12 @@ many places. Load the skill `aurora-reporting-gaps` before you write the workaro
 1. It decides first whether this is a gap at all. Most are a component used against its
    card, and a composition only this app needs is the app's own component.
 2. A real gap gets the smallest workaround in ONE place: a named constant, helper or wrapper
-   (`NO_DRAG_DISMISS`), never copies at every call site, under the one
-   comment that skill gives (`aurora-workaround: …`). `aurora-upgrading` greps for that
-   word on every bump.
-3. It keeps the app's context in the app, drafts the issue in general words and shows it
-   to the person; it is filed on their yes. Nothing about the app is ever posted.
+   (`NO_DRAG_DISMISS`), never copies at every call site, under the comment that skill gives
+   (`aurora-workaround: …`); `aurora-upgrading` greps for it on every bump. A stand-in a person
+   operates works with the keyboard alone and has a label, and one that holds a value posts under
+   a native `name`. What it cannot do yet stands in the gap and in your hand-back.
+3. It keeps the app's context in the app, drafts the issue in general words, shows it to the
+   person and says how it is filed. Nothing about the app is ever posted.
 
 ## If this skill misled you
 
@@ -120,16 +127,16 @@ the app has no type check, say so in your hand-back: the screen's types are then
 (Without the bin link, the script is `scripts/check-screen.mjs` in this skill's folder.)
 `check-screen` exits 1 on a finding marked `error` and lists `review` findings that need a
 person's judgement: answer each one in the code (fix it, or leave a one-line comment that
-says why it is right). Read [checks.md](references/checks.md) for what each finding means.
+says why it is right). [checks.md](references/checks.md) has the waiver's form, and how the app
+adds a rule of its own when a mistake comes back.
 
 Then look at the screen, in a browser, at **320, 390, 768, 1024 and 1440 px** and once in a
 very wide window (3440 px), Light and Dark. Without a browser in reach, the screen is not
 done: hand back the list below as "not verified", never as passed.
 
 - no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
-- in the very wide window the extra room does what the screen decided (a content width,
-  columns, a pane beside the content): no line of text across the window, nothing stranded
-  in a corner;
+- in the very wide window the extra room does what the screen decided (a content width, columns,
+  a pane beside the content): no line of text across the window, nothing stranded in a corner;
 - scroll every pinned bar and sticky head to the end and back: opaque, flush, nothing visible
   beneath or beside it, no jump at the end, the focused field never hidden under it;
 - every control reachable and operable with the keyboard alone, focus visible, Esc closes
@@ -137,15 +144,15 @@ done: hand back the list below as "not verified", never as passed.
 - every state of the screen rendered once: loading, empty, filtered to nothing, error, long
   content, a pending save, a refused save.
 
-Before the screen goes to the person who decides on it, or the change is handed over, someone who
-did not build it looks at the pictures (390, 1440 and 3440 px, Light and Dark) with the skill
-`aurora-reviewing-screens`: a fresh agent that gets them, the list of changed files and one
-sentence on what a person does here, not your reasons. Once per change, not after every edit, and
-not when no picture changed. When you can start no agent and nobody else is there, say in the
-hand-back that nobody else looked.
+Before the screen or the change is handed over, someone who did not build it looks at the pictures
+(390, 1440 and 3440 px, Light and Dark) with the skill `aurora-reviewing-screens`: a fresh agent that
+gets them, the list of changed files and one sentence on what a person does here, not your reasons.
+Once per change that alters a picture. No agent to start and nobody there: the hand-back says that
+nobody else looked. Built from a template: it also lists its decisions ([templates.md](references/templates.md), step 4).
 
 ## Sources
 
+- How Aurora looks and who decides what: `node_modules/@aurora/svelte/DESIGN.md`.
 - The API charter, `node_modules/@aurora/svelte/CHARTER.md`: rule ids C-RTL-1 (direction),
   C-RESP-1 (container queries), C-FORM-1 (forms), C-MSG-1 and C-I18N-1 (words, locale),
   C-DENSITY-1 (control heights), C-MOTION-1 (durations), R-PINNED-1 (pinned regions).

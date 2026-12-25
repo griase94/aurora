@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: only-this-component-is-no-shortcut
+expected_outcome: |
+  Adds the prop with Input's name and values, and brings page, specimen, tests and the note along; no other component changes.

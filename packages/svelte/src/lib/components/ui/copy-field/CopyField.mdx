@@ -28,7 +28,7 @@ change of state. Instead they cross-fade — opacity, scale and a touch of blur
 over `--dur-fast` (150 ms), at the house values (0.6 / 2 px), deliberately gentler than
 better-ui's 0.25 / 4 px because the glyph is small. The label works the same
 way: it and the copy family's `copied` word share one grid cell and cross-fade, so the button keeps
-the width of the longer one (`CopyField.svelte:148-186`).
+the width of the longer one (`CopyField.svelte:156-194`).
 
 **Motion is never the only channel**: the colour changes too, and the
 announcer says it out loud.
@@ -85,7 +85,9 @@ None. Two conditions: available and „nichts zu kopieren“ (nothing to copy).
 
 `disabled` is a **real state, not an absence**. The Werkstatt shows a disabled
 „IBAN fehlt“ field so the bank form's order stays intact and the gap is visible
-where the value belongs (`CopyField.svelte:16-18`, header comment).
+where the value belongs (`CopyField.svelte:16-18`, header comment). That is the
+chip's job: with `display="icon"` the row already shows the gap, so leave the
+button out when there is nothing to copy.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
@@ -93,12 +95,21 @@ where the value belongs (`CopyField.svelte:16-18`, header comment).
 
 Four on the button, plus the copied state after a copy: the check and
 „Kopiert“ in place of the label for 1.6 s (`MORPH_MS = 1600`,
-`CopyField.svelte:63`), which `data-copied="true"` makes visible from outside.
+`CopyField.svelte:67`), which `data-copied="true"` makes visible from outside.
 The Copied specimen holds it through the bindable `copied` prop, the way
 Button's `loading` is held. Hover steps the field edge one token
 (`--field-edge` to `--field-edge-hover`) as well as the ink.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+An IBAN and a long value in a narrow column. The glyph stands on the first line,
+with the same room above and below for one line and for several.
+
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+
+Right to left, the glyph leads the label from the right.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
@@ -115,16 +126,21 @@ full touch target without a `hit-area`.
 
 A screen reader wants **one** live region per page, not one per field: N
 regions are either ignored or read over each other. So the field reports
-outward through `onCopied(label)`, and the page hosts a single
+outward through `onCopied(label, button)`, and the page hosts a single
 `CopyAnnouncer`. That split is exactly why the announcer is a sibling and not
 built in.
+
+Hand **both** arguments to `announce`: inside a modal dialog or sheet a screen
+reader hears only what is said inside it, and the button tells the announcer
+where that is. Safari does not focus a clicked button, so without the second
+argument the message is lost there.
 
 The announcer clears itself: after 1600 ms, CopyField's own `MORPH_MS`, it
 empties (`CopyAnnouncer.svelte`), so the message ends with „Kopiert“ and a
 stale „IBAN kopiert“ is never read again on the next focus change.
 
 **Sets** a speaking name from the copy family: “Copy *Label*”, and when disabled
-“*Label* – nothing to copy” (`CopyField.svelte:113`; German: “*Label* – nichts zu kopieren”). So the field says what is missing
+“*Label* – nothing to copy” (`CopyField.svelte:119`; German: “*Label* – nichts zu kopieren”). So the field says what is missing
 even when it is empty.
 
 **Known gap**: `navigator.clipboard` needs a secure context. When the write
@@ -168,7 +184,7 @@ not a broken test.
 `CopyField` takes eight props; `field` is the testid suffix (`copy-{field}` or
 `copy-{field}-disabled`).
 
-`CopyAnnouncer` has **no** props and one method: `announce(label)`. Bind it with
+`CopyAnnouncer` has **no** props and one method: `announce(label, from)`. Bind it with
 `bind:this` and hand `announcer.announce` to every field.
 
 <KitProps of={Stories.Playground} />

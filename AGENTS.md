@@ -11,13 +11,15 @@ pnpm install --frozen-lockfile
 pnpm lint                 # eslint . && prettier --check .  (before every push)
 pnpm check                # tsc for scripts, `check` in every package
 pnpm test:fast [files]    # vitest unit lane; pass files while iterating
+pnpm verify               # every check that needs no browser, one line each; --browser adds the
+                          # browser specs of the changed pages, --only <names> repeats some
 pnpm aurora:pack          # build + pack + publint + attw per package; tarballs removed
 pnpm aurora:pack --out .pack && node scripts/consumer-smoke.mjs .pack
                           # keep the tarballs and install them in a throwaway project
 pnpm scope:check          # every @<scope>/aurora-<name> agrees with package.json
 pnpm scope:set <scope>    # move all packages to another npm scope
-node scripts/release.mjs  # release logic (CI runs it on main; you never release by hand)
-pnpm train:budgets <ref>… # size budgets of origin/main plus these heads (--atlas for Atlas's)
+node scripts/release.mjs  # release logic (CI runs it once a day; you never release by hand)
+pnpm kit:entry-size       # what each entry weighs against main (--only popover, --base v0.60.0)
 ```
 
 The kit (Handbook, Atlas, examples):
@@ -103,6 +105,8 @@ that matches your task before you start:
   `taking-an-issue-to-release`
 - a skill misled an agent, an issue labelled `area:skills`, a `Skill notes:` line:
   `maintaining-skills`
+- carrying what the apps learned into the library and back to every app (the ledger, `learn`):
+  `grooming-learnings`
 
 The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
 names against this repository, and this list to exactly the skills that exist. A pull request that
@@ -113,7 +117,8 @@ issue; without the line the next agent is misled the same way.
 
 Before and after you change what agents read (a skill, this file, `packages/*/AGENTS.md`, a command or
 its error message) to fix how they work, run the task it is about with `scripts/agent-tasks.mjs` and
-put both pass rates in the pull request.
+put both pass rates in the pull request. For a skill, `scripts/skill-evals.mjs` runs its cases and tasks
+in one round (`tests/skill-evals/README.md`).
 
 ## What belongs here
 
@@ -153,7 +158,7 @@ checked against: change them in a pull request of their own, not beside a compon
 
 ## Codemods, fit specs and size budgets
 
-Four pieces of shared tooling; a change adds a file to each, never a framework.
+Shared tooling: a change adds a file of its own, never a framework.
 
 - **Codemod rule** (a change an app must follow): add `packages/svelte/codemods/rules/<name>.mjs`
   exporting `{ id, description, files, apply(text, path) -> { text, manual } }` as the default,
@@ -168,34 +173,36 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   (`pickFitStories` finds them by title). Name parts that must not overlap with
   `data-fit-part`. A spec renders at most 300 times, on two workers, in four minutes; run it with
   `pnpm kit:test fit/<family>.spec.ts --workers=2`.
-- **Size budget** (a new public entry): add `apps/docs/kit-entry-budgets/<entry>.json`, one file per
-  entry, as `{ "bytes": n }`; `node scripts/kit-entry-size.mjs --seed` writes the missing ones at
-  today's size plus 5 %. `tests/unit/kit-entry-budgets.test.ts` fails an entry over its budget or
-  without a file. A pull request that grows past a budget never edits the base file: it adds
-  `apps/docs/budget-raises/<slug>.json` (`{ "why", "entries"?, "atlas"? }`, format in that
-  folder's README); `node scripts/kit-entry-size.mjs --raise <slug> --why "<reason>"` writes
-  the entries part. The reason also goes in the pull request. These budgets protect what an app
-  loads and stay tight.
+- **Entry sizes** (what an app loads): no budget is stored. CI's job `size` measures every public
+  entry in the pull request and on the main it merges into. An entry may grow by 10 % (at least
+  200 bytes) without a word, what it loads at once and what it loads only on opening counted
+  apart; the frame, which every page of an app loads, by 2 %. More than that is red until the
+  pull request's text says why, one line for all entries that share the reason:
+  `Size: popover, dialog: <what grew, with a file this pull request changes, and why it has to>`.
+  The job prints which files grew; a reason that names no changed source file counts as none.
+  Then re-run the failed job; no push is needed. A new entry has no limit; the job prints its size.
 - **Docs site budgets** (Atlas's and the Handbook's, `apps/docs/scripts/check-atlas-budgets.mjs`
   and `check-handbook-budgets.mjs`): the ones that grow with every page and specimen are a
   baseline in `apps/docs/site-budgets.json` plus 10 % room, so a pull request that adds pages
-  needs no raise file. Every line prints the room left. A change that uses the room up records
-  a new baseline (the value CI's failing line prints) and says why in the pull request. A raise
-  file's `atlas` part is not counted any more; do not add one.
+  changes nothing there. Every line prints the room left. A change that uses the room up records
+  a new baseline (the entry CI's failing line prints) with a `why` that names the file or folder
+  that grew; the check fails on a number changed without it. Find what grew first.
 - **Upgrade note** (a change an app must act on that no type check catches): add
   `packages/svelte/upgrade-notes/<slug>.md` (format in that folder's README), never a version
   heading. The pack writes the notes into the upgrading skill's `known-changes.md` under the
   release that contains them; `tests/unit/upgrade-notes.test.ts` checks every note.
 - **Look entry** (any change of a component's markup, classes, styles, defaults or tokens): a
-  note ends with an `aurora-entry` block that says what the look was and is and how an app keeps
-  the old one, or why it is the same. `node scripts/ci/look-check.mjs`, run after the commit,
+  note (your own, or the one of the same part that no release has yet) ends with an
+  `aurora-entry` block that says what the look was and is and how an app keeps the old one, or
+  why it is the same. `node scripts/ci/look-check.mjs`, run after the commit,
   names the components that need one and prints the block to fill in; CI's `static` job is red without it.
 
 ## Rules
 
 - **Pull requests only**; never push to `main`. Draft until ready. Exactly one label of
   `aurora:{major,minor,patch,skip}`: `skip` only without `packages/**` changes, no `major` while 0.x
-  (`minor` is breaking then). Fill the template's Changelog, Visible in apps and Not checked by CI.
+  (`minor` is breaking then). Fill the template's Changelog, Visible in apps, Codemods and Not
+  checked by CI.
 - **Merge gate:** an independent review of the whole pull request with no blocker and no major
   open, plus a green `ci-ok` on the final head commit. A draft reports `ci-draft`, which is not
   `ci-ok`: the full run a pull request is judged by is the one on its head after it was marked
@@ -203,8 +210,9 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   before you merge: after `gh pr ready` the checks of the draft run are green until the new run
   starts. A pull request whose base changed needs a new run too. A run cancelled as a whole (a twin
   run of the same head, a run a new push replaced) gives no verdict (its check ends skipped or
-  cancelled, never failed): the verdict is the run that finished. Never an admin override. The merge releases by
-  itself; never tag or create releases by hand, never commit a version bump.
+  cancelled, never failed): the verdict is the run that finished. Never an admin override. Merges collect, and one
+  release a day carries them after a green nightly (the `release` skill); never tag or create
+  releases by hand, never commit a version bump.
 - **Merging on a selected run:** allowed, when the summary of the job `changes` shows the kit run,
   its units, its shards and its reason; without that it does not count as green. It proves the pages
   that load a changed file. It does not see a style of one component that changes another one with no
@@ -212,10 +220,9 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   merges asks for `ci:full` on a risky change (shared styles, anything a second family renders), and
   an `aurora:minor` pull request that changes a default others inherit gets it once, on its ready
   head.
-- **A red nightly stops the merges.** `kit-nightly.yml` runs the whole kit on `main` every night; when
+- **A red nightly stops the merges and the day's release.** `kit-nightly.yml` runs the whole kit on `main` every night; when
   it is red, nothing merges until the cause is fixed or reverted. Its summary and its issue list the
-  merges since the last green one. A job that ran out of time is red too (the advisory screenshots
-  aside); a night cancelled as a whole is no verdict. The summary of `changes` in a selected run says
+  merges since the last green one. A job that ran out of time is red too (the advisory screenshots aside); a night cancelled as a whole is no verdict. The summary of `changes` in a selected run says
   how old the last green night is, and warns after 48 hours.
 - **Public repo, forever:** every commit, commit message and pull request text is published, and
   history cannot be taken back. What never belongs here is listed under "What belongs here". English
@@ -256,9 +263,11 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
 
 ## Machine limits and cleanup
 
-- Run only the tests your change touches; the PR's CI runs the rest. Vitest uses at most two
-  workers; Playwright at most two workers. The build and test scripts queue for a share of the
-  machine (`scripts/slot.mjs`); do not start several suites side by side.
+- Run only the tests your change touches while you work, and `pnpm verify` once before a push: it
+  runs the whole unit lane, and some of its guards read every file of the repository.
+  The PR's CI runs the browser suites. Playwright uses at most two workers. The build and test
+  scripts queue for a share of the machine (`scripts/slot.mjs`); do not start several suites side
+  by side.
 - No mutation testing or fuzzing in parallel with other work.
 - Reuse a running dev server for the same checkout; stop the ones you start by port:
   `lsof -ti tcp:<port> -sTCP:LISTEN | xargs kill`. Never `pkill node`.

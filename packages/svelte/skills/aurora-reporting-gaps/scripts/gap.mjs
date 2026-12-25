@@ -7,8 +7,9 @@
  *   pnpm exec aurora-skills gap <command>      (run from the app's root)
  *
  * The library's repository is public and its history stays, so nothing goes
- * out without a person's yes for the one text they were shown. `gap file`
- * has two ways in. With `--approved '<their words>' --shown <hash>` the agent
+ * out without a person's yes for the one text they were shown, unless the
+ * app's person has settled it for all of them (below). `gap file` has two
+ * ways in. With `--approved '<their words>' --shown <hash>` the agent
  * they are talking to files after that yes: it names the text it showed, and
  * the words and the time stay with the record. Without them the person files
  * from their own terminal: the command prints the complete text and asks for
@@ -18,6 +19,12 @@
  * after the page was built again. What no local command can check is that
  * the words are the person's and that they saw that page: the record keeps
  * both claims, so they can be held against the conversation later.
+ *
+ * The one switch: `.aurora/settings.json` with `"filing": "reviewed"` (without
+ * it: "ask"). Then a third way is open, `--verified '<how it was seen on the
+ * newest release>' --reviewed '<what the second reader found>' --shown <hash>`:
+ * a text somebody other than its writer has read files without a yes of its
+ * own. The person sets it; every other gate stays.
  *
  * The record (`.aurora/gaps/<slug>/gap.json`) is described in
  * references/record.md, the page's data in assets/example/gap-data.js. Exit
@@ -49,6 +56,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const PAGE = join(HERE, "..", "assets", "presentation", "index.html");
 const PACKAGE = join("node_modules", "@aurora", "svelte");
 const TERMS = join(".aurora", "private-terms.txt");
+const SETTINGS = join(".aurora", "settings.json");
 const DEMO = "demo.html";
 const DEMO_BYTES = 20 * 1024;
 const MAX_MATCHES = 10;
@@ -99,12 +107,15 @@ const BUILD_MARKERS = [
 const USAGE = `Usage: aurora-skills gap <command>   (from the app's root)
 
   new <slug> --kind request|change|defect|refinement|skill [--lang <code>] [--repo <owner>/<name>]
-                        start a record in .aurora/gaps/<slug>/
+      [--from <file.json>]
+                        start a record in .aurora/gaps/<slug>/; --from fills it with the
+                        summary, private and public parts of a file and says what is missing
   terms [--seed] [--write]
                         count the private terms; propose some; add them to the file
   check <slug>          check the record and the draft, and write issue.md
   read <slug> "<sentence>"
-                        after reading issue.md as a stranger: what they could tell from it
+                        after reading issue.md as a stranger: what they could tell from it,
+                        in at most ${READ_LENGTH} characters
   present <slug> [--hosted] [--out <dir>]
                         build the page for the person; --hosted leaves the app's context out
                         and refuses while the privacy check finds anything
@@ -112,6 +123,10 @@ const USAGE = `Usage: aurora-skills gap <command>   (from the app's root)
                         after the person said yes to the text you showed them (the hash
                         under the draft): file the issue, or post the answer, and keep
                         their words and the time with the record
+  file <slug> --verified '<how, on which release>' --reviewed '<what the second reader found>'
+      --shown <hash>    only where the person set "filing": "reviewed" in .aurora/settings.json:
+                        file a text that a reader other than its writer has cleared; an
+                        answer (--reply) takes --reviewed and --shown
   file <slug> [--reply <file.md>]
                         the same from the person's own terminal: prints the text, asks to confirm
   filed <slug> <issue-url|number>
@@ -207,7 +222,7 @@ export const OPTIONS = {
   },
   reach: {
     preset: "A new preset or prop; the default stays",
-    default: "The default changes; the old look stays selectable",
+    default: "The default changes",
     token: "A token changes for every component that uses it",
     unsure: "Not sure",
   },
@@ -620,6 +635,7 @@ const recordShape = (/** @type {string} */ kind) =>
       screen: "string",
       asked: "string",
       files: list("string"),
+      learnings: list("string"),
       workaround: object({ what: "string", where: "string" }),
       shots: list(
         object({
@@ -638,6 +654,7 @@ const recordShape = (/** @type {string} */ kind) =>
     hash: "any",
     presented: "any",
     approval: "any",
+    review: "any",
     issue: "any",
     replies: "any",
   });
@@ -808,29 +825,62 @@ function headingProblems(/** @type {any} */ record) {
     });
 }
 
-/** The fields the page shows at a glance, held to references/record.md. */
+/** The fields the page shows at a glance and their most characters; also in
+ * references/record.md. */
+const LIMITS = {
+  "summary.title": 80,
+  "summary.oneLine": 220,
+  strangerRead: READ_LENGTH,
+  "public.title": 90,
+  "public.tried[].why": 240,
+  "public.states[].shows": 160,
+  "public.decisions[].options[].what": 120,
+};
+
+/** The limits a kind's record has to keep, in one line. */
+const limitsOf = (/** @type {string} */ kind) =>
+  Object.entries(LIMITS)
+    .filter(([name]) => {
+      const field = /^public\.(\w+)/.exec(name)?.[1];
+      return !field || Object.hasOwn(KINDS[kind].fields, field);
+    })
+    .map(([name, max]) => `${name} ${max}`)
+    .join(", ");
+
 function lengthProblems(/** @type {any} */ record) {
   const p = record.public;
-  /** @type {[string, string, number][]} */
+  /** @type {[string, string, keyof typeof LIMITS][]} */
   const limits = [
-    ["summary.title", record.summary.title, 80],
-    ["summary.oneLine", record.summary.oneLine, 220],
-    ["strangerRead", record.strangerRead, READ_LENGTH],
-    ["public.title", p.title, 90],
+    ["summary.title", record.summary.title, "summary.title"],
+    ["summary.oneLine", record.summary.oneLine, "summary.oneLine"],
+    ["strangerRead", record.strangerRead, "strangerRead"],
+    ["public.title", p.title, "public.title"],
   ];
   p.tried.forEach((/** @type {any} */ t, /** @type {number} */ i) =>
-    limits.push([`public.tried[${i}].why`, t.why, 240]),
+    limits.push([`public.tried[${i}].why`, t.why, "public.tried[].why"]),
   );
   (p.states ?? []).forEach((/** @type {any} */ s, /** @type {number} */ i) =>
-    limits.push([`public.states[${i}].shows`, s.shows, 160]),
+    limits.push([
+      `public.states[${i}].shows`,
+      s.shows,
+      "public.states[].shows",
+    ]),
   );
   (p.decisions ?? []).forEach((/** @type {any} */ d, /** @type {number} */ i) =>
     d.options.forEach((/** @type {any} */ o, /** @type {number} */ j) =>
-      limits.push([`public.decisions[${i}].options[${j}].what`, o.what, 120]),
+      limits.push([
+        `public.decisions[${i}].options[${j}].what`,
+        o.what,
+        "public.decisions[].options[].what",
+      ]),
     ),
   );
   return limits
-    .map(([name, value, max]) => ({ name, max, length: [...value].length }))
+    .map(([name, value, of]) => ({
+      name,
+      max: LIMITS[of],
+      length: [...value].length,
+    }))
     .filter((l) => l.length > l.max)
     .map((l) => `${l.name}: ${l.length} characters, at most ${l.max}`);
 }
@@ -1756,7 +1806,33 @@ function clearPage(/** @type {string} */ out) {
 
 /** @typedef {{ cwd: string, io: Io, args: string[], options: Record<string, any> }} Call */
 
-function newGap(/** @type {Call} */ { cwd, args, options }) {
+/** The parts of a record a file may bring along; the rest is the commands' own. */
+const GIVEN = ["summary", "private", "public"];
+
+/** What `gap new --from` puts into the record of that kind. */
+function readGiven(/** @type {string} */ file, /** @type {string} */ kind) {
+  if (!existsSync(file) || !statSync(file).isFile())
+    throw new Stop(`no file ${file}`);
+  /** @type {any} */
+  let given;
+  try {
+    given = JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    throw new Stop(`${file}: ${/** @type {Error} */ (e).message}`);
+  }
+  if (!given || typeof given !== "object" || Array.isArray(given))
+    throw new Stop(`${file} is not a JSON object`);
+  const own = Object.keys(given).filter((k) => !GIVEN.includes(k));
+  if (own.length)
+    throw new Stop(
+      `${file}: a file brings ${GIVEN.join(", ")}, and nothing else (${own.join(", ")})`,
+    );
+  const problems = shapeProblems(given, recordShape(kind));
+  if (problems.length) throw new Stop(`${file}: ${problems.join("; ")}`);
+  return given;
+}
+
+function newGap(/** @type {Call} */ { cwd, io, args, options }) {
   const slug = requireSlug(args[0]);
   const { kind = "", lang = "en" } = options;
   if (!Object.hasOwn(KINDS, kind))
@@ -1771,30 +1847,61 @@ function newGap(/** @type {Call} */ { cwd, args, options }) {
   if (!REPO.test(repo)) throw new Stop(`${repo} is not <owner>/<name>`);
   const dir = folderOf(cwd, slug);
   if (existsSync(dir)) throw new Stop(`${slug} exists already`);
+  if (options.from === "") throw new Stop("--from names no file");
+  const given = options.from ? readGiven(resolve(cwd, options.from), kind) : {};
   ensureHome(cwd);
   mkdirSync(dir, { recursive: true });
   const version = String(pkg?.version ?? "");
-  writeRecord(dir, emptyRecord(slug, kind, { lang, repo, version }));
+  const record = {
+    ...emptyRecord(slug, kind, { lang, repo, version }),
+    ...given,
+  };
+  writeRecord(dir, complete(record, recordShape(kind)));
+  if (options.from) {
+    const { problems, scrub: found } = evaluate(cwd, slug, io);
+    for (const p of [...problems, ...failures(found?.results ?? [])])
+      console.log(`${slug}: ${p}`);
+  }
   console.log(
     `Fill ${relative(cwd, join(dir, "gap.json"))}, then run gap check ${slug}`,
   );
+  console.log(
+    `Not to be left empty: ${KINDS[kind].required.map((f) => `public.${f}`).join(", ")}`,
+  );
+  console.log(`At most this many characters: ${limitsOf(kind)}`);
   return 0;
 }
 
 const SEED_NOTE =
   "# proposed by gap terms --seed: remove the ones that are ordinary words";
 
-/** Words that name this app: its package, repository, routes and title. */
+/** The words Aurora's own catalogue uses: ordinary ones, public already. */
+function catalogueWords(/** @type {string} */ cwd) {
+  const file = join(cwd, PACKAGE, "catalog.json");
+  const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+  return new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u));
+}
+
+/**
+ * Words that name this app: its package, repository, routes and title. A route
+ * called like a word of the catalogue (`settings`) names nobody as a rule: it
+ * is left out, and said, since only a person knows.
+ */
 function proposedTerms(/** @type {string} */ cwd, /** @type {Io} */ io) {
   const { name, bare, origin } = appNames(cwd, io);
+  // The library's own name stands in every draft.
+  const pkg = readJson(join(cwd, PACKAGE, "package.json"));
+  const library = repoOf(pkg?.repository?.url ?? pkg?.repository).toLowerCase();
   const html = join(cwd, "src", "app.html");
   const title = /<title>([^<]*)<\/title>/i.exec(
     existsSync(html) ? readFileSync(html, "utf8") : "",
   )?.[1];
-  const segments = appRoutes(cwd)
+  const ordinary = catalogueWords(cwd);
+  const routes = appRoutes(cwd)
     .flat()
     .filter((s) => !s.includes("[") && s.length >= 4)
     .sort();
+  const isOrdinary = (/** @type {string} */ s) => ordinary.has(s.toLowerCase());
   /** @type {Map<string, string>} */
   const out = new Map();
   for (const t of [
@@ -1803,10 +1910,20 @@ function proposedTerms(/** @type {string} */ cwd, /** @type {Io} */ io) {
     origin.split("/")[1] ?? "",
     origin,
     title && !title.includes("%") ? title.replace(/\s+/g, " ").trim() : "",
-    ...segments,
+    ...routes.filter((s) => !isOrdinary(s)),
   ])
     if (t && !out.has(t.toLowerCase())) out.set(t.toLowerCase(), t);
-  return [...out.values()];
+  const own = [library, library.split("/")[1] ?? ""];
+  for (const t of own) out.delete(t);
+  return {
+    terms: [...out.values()],
+    leftOut: [...new Set(routes)].filter(
+      (s) =>
+        isOrdinary(s) &&
+        !out.has(s.toLowerCase()) &&
+        !own.includes(s.toLowerCase()),
+    ),
+  };
 }
 
 function terms(/** @type {Call} */ { cwd, io, options }) {
@@ -1820,12 +1937,18 @@ function terms(/** @type {Call} */ { cwd, io, options }) {
     return 0;
   }
   const known = new Set(have.map((t) => t.toLowerCase()));
-  const fresh = proposedTerms(cwd, io).filter((t) => {
+  const proposed = proposedTerms(cwd, io);
+  const fresh = proposed.terms.filter((t) => {
     if ([...t].length >= 3) return !known.has(t.toLowerCase());
     console.log(`warning: "${t}" is shorter than 3 characters and is skipped`);
     return false;
   });
   for (const t of fresh) console.log(t);
+  const leftOut = proposed.leftOut.filter((t) => !known.has(t.toLowerCase()));
+  if (leftOut.length)
+    console.log(
+      `# left out, since Aurora's own catalogue uses the word: ${leftOut.join(", ")}. Add one to ${TERMS} if it names you`,
+    );
   if (!options.write) return 0;
   ensureHome(cwd);
   const file = join(cwd, TERMS);
@@ -2019,6 +2142,7 @@ function buildPage(
   // A yes that did not end in an issue was for the text it names, no other.
   if (record.approval && record.approval.hash !== found.hash)
     delete record.approval;
+  if (record.review && record.review.hash !== found.hash) delete record.review;
   writeRecord(dir, record);
   if (!found.scrub.ok)
     console.log(
@@ -2029,7 +2153,9 @@ function buildPage(
     `Text: ${found.hash.slice(0, HASH_SHOWN)} (the page shows it under the draft)`,
   );
   console.log(
-    "Nothing has been posted. Show this page to the person and ask: it is filed on their yes for this page, or by them.",
+    filingRule(cwd) === "reviewed"
+      ? "Nothing has been posted. A second reader reads this text next (references/filing-after-review.md in the skill)."
+      : "Nothing has been posted. Show this page to the person and ask: it is filed on their yes for this page, or by them.",
   );
   return 0;
 }
@@ -2055,20 +2181,20 @@ function shownPage(
 }
 
 /**
- * The person's yes as the agent quotes it, or undefined on the terminal's way
- * in: the sentence that says yes, in their words. No words, a sign alone or a
- * page of text is refused.
+ * What an option quotes, or undefined where it is not given: a sentence or
+ * two. No words, a sign alone or a page of text is refused.
  */
-function approvalWords(/** @type {unknown} */ given) {
+function quoted(
+  /** @type {string} */ option,
+  /** @type {unknown} */ given,
+  /** @type {string} */ what,
+) {
   if (given === undefined) return undefined;
   const words = String(given).replace(/\s+/g, " ").trim();
-  if (!/\p{L}/u.test(words))
-    throw new Stop(
-      "--approved takes the person's own words: quote what they wrote after they saw the page.",
-    );
+  if (!/\p{L}/u.test(words)) throw new Stop(`${option} takes ${what}`);
   if (words.length > APPROVAL_LENGTH)
     throw new Stop(
-      `--approved takes the sentence that says yes, at most ${APPROVAL_LENGTH} characters (${words.length}).`,
+      `${option} takes a sentence or two, at most ${APPROVAL_LENGTH} characters (${words.length}).`,
     );
   return words;
 }
@@ -2088,19 +2214,103 @@ function shownText(/** @type {unknown} */ given) {
 }
 
 /**
- * The agent's two claims on its way in, or undefined on the terminal's: what
- * the person wrote, and which text they had been shown. One without the
- * other is refused, and a refusal never prints the hash that would pass.
+ * Who says that a text may go out: "ask" (the person, for each one) or
+ * "reviewed" (a second reader, because the person settled it for this app).
+ * A file that says anything else stops the command: a typo must not decide.
  */
-function personsYes(/** @type {Record<string, any>} */ options) {
-  const words = approvalWords(options.approved);
+function filingRule(/** @type {string} */ cwd) {
+  const path = join(cwd, SETTINGS);
+  if (!existsSync(path)) return "ask";
+  const settings = readJson(path);
+  if (!settings || typeof settings !== "object")
+    throw new Stop(`${SETTINGS} is not readable JSON.`);
+  const rule = settings.filing ?? "ask";
+  if (rule !== "ask" && rule !== "reviewed")
+    throw new Stop(`${SETTINGS}: "filing" is "ask" or "reviewed".`);
+  return rule;
+}
+
+/**
+ * What the agent claims on its way in, or undefined on the terminal's: the
+ * person's yes, or the review that stands for it, and which text either was
+ * about. A part without the others is refused, and a refusal never prints the
+ * hash that would pass.
+ * @typedef {{ by: "yes" | "review", words: string, shown: string, verified?: string }} Claim
+ * @returns {Claim | undefined}
+ */
+function claimed(
+  /** @type {string} */ cwd,
+  /** @type {Record<string, any>} */ options,
+) {
+  const words = quoted(
+    "--approved",
+    options.approved,
+    "the person's own words: quote what they wrote after they saw the page.",
+  );
+  const reviewed = quoted(
+    "--reviewed",
+    options.reviewed,
+    "what the second reader found: who read it, and that it is right and private.",
+  );
+  const verified = quoted(
+    "--verified",
+    options.verified,
+    "how the gap was seen on the newest release: the version, and the story, test or measurement.",
+  );
   const shown = shownText(options.shown);
-  if (words === undefined && shown === undefined) return undefined;
+  if ([words, reviewed, verified, shown].every((v) => v === undefined))
+    return undefined;
+  if (reviewed !== undefined || verified !== undefined) {
+    if (words !== undefined)
+      throw new Stop(
+        "--approved is the person's yes, --reviewed stands for it: give one of them.",
+      );
+    if (filingRule(cwd) !== "reviewed")
+      throw new Stop(
+        `This app files on the person's yes. Only they change that, with "filing": "reviewed" in ${SETTINGS}: show the page and ask.`,
+      );
+    const answer = options.reply !== undefined;
+    if (answer && verified !== undefined)
+      throw new Stop("--verified is for a gap; an answer takes --reviewed.");
+    if (reviewed === undefined || shown === undefined)
+      throw new Stop(
+        "--reviewed and --shown go together: what the second reader found, and the hash of the text they read.",
+      );
+    if (!answer && verified === undefined)
+      throw new Stop(
+        "--verified is missing: how the gap was seen on the newest release.",
+      );
+    return { by: "review", words: reviewed, shown, verified };
+  }
   if (words === undefined || shown === undefined)
     throw new Stop(
       "--approved and --shown go together: the person's words, and the hash of the text you showed them (it stands under the draft on that page).",
     );
-  return { words, shown };
+  return { by: "yes", words, shown };
+}
+
+/** The line in the transcript: on whose word the text goes out. */
+const onWhoseWord = (/** @type {Claim} */ claim) =>
+  claim.by === "yes"
+    ? `On the person's yes: "${printable(claim.words)}"`
+    : `On a second reader's review, as ${SETTINGS} allows: "${printable(claim.words)}"${claim.verified ? `\nVerified: "${printable(claim.verified)}"` : ""}`;
+
+/** Why a claim about one text does not cover the text that stands here now. */
+function otherText(
+  /** @type {Claim} */ claim,
+  /** @type {string} */ hash,
+  /** @type {{ is: string, named: string, again: string }} */ say,
+) {
+  const read = claim.by === "yes" ? "The yes was for" : "The review was of";
+  const whose = claim.by === "yes" ? "The person's" : "The review's";
+  const again =
+    claim.by === "yes" ? say.again : "have it read again as it is now.";
+  if (!hash.startsWith(claim.shown))
+    return `${read} the text ${claim.shown.slice(0, HASH_SHOWN)}, and ${say.is}: ${again}`;
+  const named = otherTextNamed(claim.words, hash);
+  return named
+    ? `${whose} words name the text ${named}, which is not ${say.named}: ${again}`
+    : "";
 }
 
 /**
@@ -2126,16 +2336,18 @@ function otherTextNamed(
 }
 
 /**
- * Why a second try on one yes must not post: the first may have, and the
- * repository has an issue with this title or gh cannot say. "" when it has
- * none.
+ * Why this must not post: the repository has an issue with this title, or gh
+ * cannot say. Asked on a second try on one yes, since the first may have
+ * posted, and always where no person looked. "" when it has none.
  */
 function postedBefore(
   /** @type {Io} */ io,
   /** @type {string} */ repo,
   /** @type {string} */ title,
   /** @type {string} */ slug,
+  /** @type {boolean} */ tried,
 ) {
+  const may = tried ? "An earlier try may have posted: " : "";
   const seen = io.run("gh", [
     "issue",
     "list",
@@ -2157,10 +2369,10 @@ function postedBefore(
       (/** @type {any} */ i) => i.title === title,
     );
     return twin
-      ? `An earlier try on this yes may have posted: ${repo} has an issue with this title, ${twin.url}. If it is this gap, ${record}`
+      ? `${may}${repo} has an issue with this title, ${twin.url}. If it is this gap, ${record}`
       : "";
   } catch {
-    return `An earlier try on this yes may have posted, and gh could not list the issues of ${repo}. Look at https://github.com/${repo}/issues: if it is there, ${record}; if not, run this again when gh answers.`;
+    return `${tried ? "An earlier try may have posted, and gh" : "gh"} could not list the issues of ${repo}. Look at https://github.com/${repo}/issues: if it is there, ${record}; if not, run this again when gh answers.`;
   }
 }
 
@@ -2261,7 +2473,7 @@ function knownLabels(
 async function file(/** @type {Call} */ call) {
   const { cwd, io, args, options } = call;
   const slug = requireSlug(args[0]);
-  const yes = personsYes(options);
+  const yes = claimed(cwd, options);
   const approved = yes?.words;
   if (options.reply !== undefined) return reply(call, slug, yes);
   const found = evaluate(cwd, slug, io);
@@ -2274,7 +2486,9 @@ async function file(/** @type {Call} */ call) {
     approved,
   );
   const again =
-    "show the page as it is now and ask again. A yes for an earlier text files nothing.";
+    yes?.by === "review"
+      ? "have it read again as it is now."
+      : "show the page as it is now and ask again. A yes for an earlier text files nothing.";
   if (record.status !== "presented")
     refusals.push(
       `The record is ${record.status}, not presented${record.status === "filed" ? `: ${record.issue?.url ?? ""}` : "; run gap present first"}.`,
@@ -2283,14 +2497,14 @@ async function file(/** @type {Call} */ call) {
     refusals.push(
       `The draft changed after its page was built: run gap present, then ${again}`,
     );
-  else if (yes && !found.hash.startsWith(yes.shown))
-    refusals.push(
-      `The yes was for the text ${yes.shown.slice(0, HASH_SHOWN)}, and that is not the draft any more: ${again}`,
-    );
-  else if (yes && otherTextNamed(yes.words, found.hash))
-    refusals.push(
-      `The person's words name the text ${otherTextNamed(yes.words, found.hash)}, which is not this draft: ${again}`,
-    );
+  else if (yes) {
+    const other = otherText(yes, found.hash, {
+      is: "that is not the draft any more",
+      named: "this draft",
+      again,
+    });
+    if (other) refusals.push(other);
+  }
   if (found.problems.length || !found.scrub.ok)
     refusals.push(
       "The check fails; clear these, then run gap present again:",
@@ -2300,8 +2514,11 @@ async function file(/** @type {Call} */ call) {
   if (refusals.length) throw new Stop(refusals.join("\n"));
   // The yes is kept before the post, so finding it here means an earlier try
   // got that far: look before posting the same text twice.
-  if (yes && record.approval?.hash === found.hash) {
-    const twice = postedBefore(io, repo, issue.title, slug);
+  const tried = [record.approval, record.review].some(
+    (kept) => kept?.hash === found.hash,
+  );
+  if (yes && (tried || yes.by === "review")) {
+    const twice = postedBefore(io, repo, issue.title, slug, tried);
     if (twice) throw new Stop(twice);
   }
 
@@ -2318,20 +2535,22 @@ async function file(/** @type {Call} */ call) {
   console.log(
     `Hash: ${found.hash.slice(0, HASH_SHOWN)} (the page shows the same for the same text)`,
   );
-  if (approved === undefined) {
+  if (!yes) {
     const typed = await io.ask(
       `Type the slug to file this as a public issue in ${repo}: `,
     );
     if (typed.trim() !== slug) throw new Stop("Not filed.");
   } else {
-    // Kept before the post: an issue that exists always has its yes beside it.
-    record.approval = {
-      words: approved,
+    // Kept before the post: an issue that exists always has its yes, or the
+    // review that stood for it, beside it.
+    record[yes.by === "yes" ? "approval" : "review"] = {
+      words: yes.words,
+      ...(yes.verified && { verified: yes.verified }),
       at: io.now().toISOString(),
       hash: found.hash,
     };
     writeRecord(dir, record);
-    console.log(`On the person's yes: "${printable(approved)}"`);
+    console.log(onWhoseWord(yes));
   }
   const made = withBodyFile(issue.body, (path) =>
     io.run("gh", [
@@ -2359,10 +2578,30 @@ async function file(/** @type {Call} */ call) {
   return 0;
 }
 
+/** Why an answer that was tried before must not go out again, or "". */
+function answeredBefore(
+  /** @type {Io} */ io,
+  /** @type {string} */ url,
+  /** @type {string} */ body,
+) {
+  const seen = io.run("gh", ["issue", "view", url, "--json", "comments"]);
+  try {
+    if (seen.status !== 0) throw new Error("no answer");
+    const twin = JSON.parse(seen.stdout).comments.find(
+      (/** @type {any} */ c) => String(c.body).trim() === body.trim(),
+    );
+    return twin
+      ? `An earlier try has posted this text: ${twin.url ?? url}. Nothing to do.`
+      : "";
+  } catch {
+    return `An earlier try may have posted this text, and gh could not show the comments. Look at ${url} before trying again.`;
+  }
+}
+
 async function reply(
   /** @type {Call} */ call,
   /** @type {string} */ slug,
-  /** @type {{ words: string, shown: string } | undefined} */ yes,
+  /** @type {Claim | undefined} */ yes,
 ) {
   const { cwd, io, options } = call;
   const { dir, record } = soundRecord(cwd, slug);
@@ -2391,14 +2630,14 @@ async function reply(
   const again =
     "show the text as it is now and ask again. A yes for an earlier text posts nothing.";
   if (posted) refusals.push(`This text was posted already (${posted.at}).`);
-  else if (yes && !text.startsWith(yes.shown))
-    refusals.push(
-      `The yes was for the text ${yes.shown.slice(0, HASH_SHOWN)}, and ${options.reply} is another text now: ${again}`,
-    );
-  else if (yes && otherTextNamed(yes.words, text))
-    refusals.push(
-      `The person's words name the text ${otherTextNamed(yes.words, text)}, which is not this one: ${again}`,
-    );
+  else if (yes) {
+    const other = otherText(yes, text, {
+      is: `${options.reply} is another text now`,
+      named: "this one",
+      again,
+    });
+    if (other) refusals.push(other);
+  }
   const results = scrub(body, null, appFacts(cwd, io, repo));
   if (results.some((r) => !r.ok))
     refusals.push(
@@ -2406,6 +2645,10 @@ async function reply(
       ...failures(results).map((f) => `  ${f}`),
     );
   if (refusals.length || !at) throw new Stop(refusals.join("\n"));
+  if (yes?.by === "review" && replies.some((r) => r.text === text)) {
+    const twice = answeredBefore(io, at.url, body);
+    if (twice) throw new Stop(twice);
+  }
 
   console.log(`Issue: ${at.url} (public)`);
   printText(body);
@@ -2421,6 +2664,7 @@ async function reply(
     // Kept before the post, as for an issue: a comment that exists has its
     // yes beside it, and `posted` says whether gh confirmed it.
     kept = {
+      ...(yes.by === "review" && { by: "review" }),
       words: yes.words,
       at: io.now().toISOString(),
       text,
@@ -2428,7 +2672,7 @@ async function reply(
     };
     record.replies = [...replies.filter((r) => r.text !== text), kept];
     writeRecord(dir, record);
-    console.log(`On the person's yes: "${printable(yes.words)}"`);
+    console.log(onWhoseWord(yes));
   }
   const made = withBodyFile(body, (temp) =>
     io.run("gh", ["issue", "comment", at.url, "--body-file", temp]),
@@ -2458,7 +2702,7 @@ function recordIssue(
   record.issue = { ...at, filedAt: io.now().toISOString() };
   writeRecord(dir, record);
   console.log(
-    `aurora-workaround comments that name "gap ${record.slug}" should now name ${at.url}.`,
+    `Filed: ${at.url}\naurora-workaround comments that name "gap ${record.slug}" should now name it instead.`,
   );
 }
 
@@ -2529,6 +2773,7 @@ function keep(/** @type {Call} */ { cwd, args }) {
   record.status = "kept-private";
   // A yes to filing does not outlive the decision to keep it private.
   delete record.approval;
+  delete record.review;
   writeRecord(dir, record);
   console.log(`${slug} stays in the app. Nothing was posted.`);
   return 0;
@@ -2597,6 +2842,8 @@ function status(/** @type {Call} */ { cwd, io, options }) {
     console.log(JSON.stringify(rows, null, 2));
     return 0;
   }
+  const who =
+    filingRule(cwd) === "reviewed" ? "a second reader" : "the person's answer";
   for (const r of rows) {
     const issue = "issue" in r ? r.issue : undefined;
     console.log(
@@ -2607,8 +2854,8 @@ function status(/** @type {Call} */ { cwd, io, options }) {
     if ("text" in r)
       console.log(
         r.page
-          ? `  waits for the person's answer: ${r.page} shows the text ${r.text}`
-          : `  waits for the person's answer, and its page is not here or shows another text: build it again with gap present ${r.slug}`,
+          ? `  waits for ${who}: ${r.page} shows the text ${r.text}`
+          : `  waits for ${who}, and its page is not here or shows another text: build it again with gap present ${r.slug}`,
       );
     if ("foundAt" in r)
       console.log(
@@ -2647,7 +2894,7 @@ const COMMANDS = {
   new: {
     run: newGap,
     args: 1,
-    options: { kind: TEXT, lang: TEXT, repo: TEXT },
+    options: { kind: TEXT, lang: TEXT, repo: TEXT, from: TEXT },
   },
   terms: { run: terms, args: 0, options: { seed: FLAG, write: FLAG } },
   check: { run: check, args: 1 },
@@ -2656,7 +2903,13 @@ const COMMANDS = {
   file: {
     run: file,
     args: 1,
-    options: { reply: TEXT, approved: TEXT, shown: TEXT },
+    options: {
+      reply: TEXT,
+      approved: TEXT,
+      verified: TEXT,
+      reviewed: TEXT,
+      shown: TEXT,
+    },
   },
   filed: { run: filed, args: 2 },
   keep: { run: keep, args: 1 },
@@ -2708,4 +2961,6 @@ export async function main(argv, cwd = process.cwd(), io = {}) {
 
 const invoked = process.argv[1];
 if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
-  main(process.argv.slice(2)).then((code) => process.exit(code));
+  main(process.argv.slice(2)).then((code) => {
+    process.exitCode = code;
+  });

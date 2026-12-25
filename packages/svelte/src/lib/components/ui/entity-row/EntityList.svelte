@@ -24,6 +24,7 @@
 		/**
 		 * Where the rows put status and amount on a phone (below 30rem).
 		 * `compact`: the amount beside the name, the status on the meta's line.
+		 * `status-first`: the status before the first fact.
 		 * `regular`: on a line of their own. A row's own `phoneLayout` wins;
 		 * unset, the context's `entityRowPhoneLayout` applies, else `compact`.
 		 */
@@ -65,8 +66,9 @@
 	import { statusMessages } from '../skeleton/messages.js';
 	import { setListPhoneLayout } from './phone-layout.js';
 	import { useMessages } from '../_shared/aurora-context.js';
-	import { onMount } from 'svelte';
+	import { tick } from 'svelte';
 	import { stuck } from '../../../actions/stuck.js';
+	import { stickyLine } from '../_shared/sticky-line.js';
 	/**
 	 * EntityList — one list wrapper for every entity list.
 	 *
@@ -100,24 +102,46 @@
 	 * The column header is pinned chrome while it sticks: opaque fill, its
 	 * rule drops out (the 1px stays reserved, so no row moves) and the rows
 	 * fade into it instead. `data-stuck` comes from the stuck action, whose
-	 * edge is the header's own `top`: `--list-head-h`, which a sticky ListHead
-	 * publishes once it has measured its bar, and changes when the bar does.
+	 * edge is the line the header pins on: its own `top`, `--list-head-h`, which a
+	 * sticky ListHead publishes once it has measured its bar and which changes when
+	 * the bar does, plus the padding of the container it scrolls in.
 	 */
 	let headerEl = $state<HTMLElement>();
 	let headTop = $state<number>();
-	onMount(() => {
+	let ownBox = $state(false);
+	// An effect, not onMount: a list that mounts while loading gets its header later.
+	$effect(() => {
 		if (!headerEl) return;
 		const el = headerEl;
-		const read = () => (headTop = parseFloat(getComputedStyle(el).top) || 0);
+		const scope = el.closest('[data-testid="list-head-scope"]');
+		// A box between the ListHead and this list that scrolls by itself has
+		// nothing pinned over its top.
+		const inOwnBox = () => {
+			if (!scope) return false;
+			for (let p = el.parentElement; p && p !== scope; p = p.parentElement) {
+				if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowY)) return true;
+			}
+			return false;
+		};
+		// The box is asked again each time: one that scrolls only from md up
+		// comes and goes when a tablet turns. `top` is read once that is written.
+		const read = async () => {
+			ownBox = inOwnBox();
+			await tick();
+			headTop = stickyLine(el);
+		};
 		const frame = requestAnimationFrame(read);
 		window.addEventListener('resize', read);
 		// ListHead writes `--list-head-bar-h` (and the class that turns it into
 		// `--list-head-h`) on its scope: read again whenever those change, after
 		// the write, so the edge is never a step behind the bar.
-		const scope = el.closest('[data-testid="list-head-scope"]');
 		const mo =
 			scope && typeof MutationObserver !== 'undefined' ? new MutationObserver(read) : null;
-		if (scope) mo?.observe(scope, { attributes: true, attributeFilter: ['style', 'class'] });
+		if (scope) {
+			mo?.observe(scope, { attributes: true, attributeFilter: ['style', 'class'] });
+			// An app shell's measured bar is part of it and is written on the root element.
+			mo?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+		}
 		return () => {
 			cancelAnimationFrame(frame);
 			window.removeEventListener('resize', read);
@@ -148,6 +172,7 @@
 			<div
 				bind:this={headerEl}
 				use:stuck={{ offset: headTop }}
+				style:--list-head-h={ownBox ? '0px' : undefined}
 				data-slot="entity-list-header"
 				class="sticky top-(--list-head-h,0px) z-10 @container border-b border-hairline chrome-pinned pinned-fade-below px-(--card-pad) py-2 text-meta font-medium text-ink-500 data-stuck:border-transparent has-[>[data-row-head]]:px-0"
 			>

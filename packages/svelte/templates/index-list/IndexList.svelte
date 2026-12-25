@@ -52,6 +52,7 @@
 	} from "@aurora/svelte/list-query";
 	import { ListHead, PRIMARY_COMPACT, PRIMARY_LABEL, SortButton, type ToolbarAction } from "@aurora/svelte/list-toolbar";
 	import { formatMoney, Money } from "@aurora/svelte/money-display";
+	import { PageShell } from "@aurora/svelte/page-shell";
 	import { StatusPill } from "@aurora/svelte/status-pill";
 	import { toast } from "@aurora/svelte/toast";
 	import Download from "@lucide/svelte/icons/download";
@@ -120,7 +121,8 @@
 
 	let snap = $state.raw<ListQuerySnapshot<Claim>>(untrack(() => query.get()));
 	const rows = $derived(snap.result.rows);
-	const options = $derived({ claimant: people });
+	// Not known yet is not the same as nobody: until the people are there, their filter keeps its place.
+	const options = $derived({ claimant: status === "loading" && people.length === 0 ? undefined : people });
 	const tokens = $derived(tokenize(snap.live.q, ctx));
 
 	const loading = $derived(status === "loading");
@@ -156,39 +158,38 @@
 			untrack(() => {
 				snap = next;
 				// A claim that left the screen leaves the selection: a page link, a sort or a
-				// filter can do that, "show more" never does. Before the rows are in (a first
-				// load on its way, or one that failed) there is nothing to compare the picks with.
+				// filter can do that. Before the rows are in (a first load on its way, or one
+				// that failed) there is nothing to compare the picks with.
 				if (loading || failed || next.pending) return;
-				const kept = chosen.map((claim) => claim.id);
-				// A refusal's notice says the selection is still here: not once a pick is gone.
-				if (kept.length < ids.length) retract();
-				ids = kept;
+				ids = chosen.map((claim) => claim.id);
+				if (refused && !asked.every((id) => ids.includes(id))) {
+					// The bar holds other claims now, so it stops saying it.
+					refused = false;
+					notApproved(asked.length);
+				}
 			}),
 		),
 	);
 
 	function toggle(id: string, on: boolean) {
 		const now = chosen.map((claim) => claim.id);
+		refused = false;
 		ids = on ? [...now, id] : now.filter((other) => other !== id);
 	}
 	function toggleAll() {
 		if (busy) return;
+		refused = false;
 		ids = everyOne ? [] : pickable.map((claim) => claim.id);
 	}
-	/** The notice of a refused approval. It stays until closed, so the screen takes it back when it stops being true. */
-	let refusal: string | undefined;
-	function retract() {
-		if (refusal) toast.dismiss(refusal);
-		refusal = undefined;
-	}
+	/** The last approval was refused, and the claims it was about are still the ones picked: the bar says so beside its button. */
+	let refused = $state(false);
+	/** The claims the last approval was asked for. */
+	let asked: readonly string[] = [];
 	/** The screen was left; an approval may still be on its way and will say how it ended. */
 	let gone = false;
-	onDestroy(() => {
-		gone = true;
-		retract();
-	});
+	onDestroy(() => (gone = true));
 	function close() {
-		retract();
+		refused = false;
 		selecting = false;
 		ids = [];
 	}
@@ -196,28 +197,31 @@
 	function leave() {
 		if (!busy) close();
 	}
+	/** For a refusal the bar cannot say, because it is gone or no longer holds these claims. */
+	function notApproved(count: number) {
+		toast.critical(`${countNoun(count, snap.def.noun, format)} not approved. Try again from the list.`, { duration: "long" });
+	}
 	async function approve() {
 		if (busy || chosen.length === 0) return;
-		const claims = chosen;
-		retract();
+		asked = chosen.map((claim) => claim.id);
+		refused = false;
 		submitting = true;
 		let approved: boolean;
 		try {
-			approved = (await onapprove?.(claims.map((claim) => claim.id))) !== false;
+			approved = (await onapprove?.([...asked])) !== false;
 		} catch {
 			approved = false;
 		}
 		submitting = false;
 		if (approved) {
 			close();
-			toast.success(`${countNoun(claims.length, snap.def.noun, format)} approved`);
+			toast.success(`${countNoun(asked.length, snap.def.noun, format)} approved`);
 		} else {
-			// Not the person's doing and not to be missed: it stays until closed. A filter or a
-			// reload may have taken picks off the screen meanwhile, or the screen was left; then
-			// it does not say they are here.
+			// Said where the next try is. A filter or a reload may have taken picks off the screen meanwhile, or the
+			// screen was left: then the bar no longer speaks of these claims, and a toast says it once.
 			const here = new Set(chosen.map((claim) => claim.id));
-			const kept = !gone && claims.every((claim) => here.has(claim.id));
-			refusal = toast.critical(`${claims.length === 1 ? "The claim was" : "The claims were"} not approved.${kept ? " Your selection is still here." : ""}`);
+			if (!gone && asked.every((id) => here.has(id))) refused = true;
+			else notApproved(asked.length);
 		}
 	}
 
@@ -234,6 +238,7 @@
 					allOpenDisabled: pickable.length === 0 || busy,
 					onToggleAllOpen: toggleAll,
 					approving: busy,
+					refused,
 					onApprove: approve,
 					onExit: leave,
 				}
@@ -270,7 +275,7 @@
 {#snippet sort(placement: "row" | "bar")}
 	<SortButton
 		{placement}
-		look="pill"
+		look="box"
 		options={sorts}
 		value={snap.state.sort ?? snap.def.defaultSort?.key ?? ""}
 		dir={snap.state.sort ? snap.state.dir : snap.def.defaultSort?.dir}
@@ -280,7 +285,8 @@
 	/>
 {/snippet}
 
-<ListHead
+<PageShell>
+	<ListHead
 		title="Claims"
 		primary={bare || selection ? undefined : newClaim}
 		primaryPlacement="square"
@@ -321,7 +327,7 @@
 			<EmptyState
 				headingLevel={2}
 				title="No claims yet"
-				description="When someone pays for something on the organisation's behalf, their claim is listed here to be checked and paid back."
+				description="When someone pays for something on the organisation’s behalf, their claim is listed here to be checked and paid back."
 			>
 				{#snippet action()}{@render newClaim()}{/snippet}
 			</EmptyState>
@@ -365,7 +371,8 @@
 							<!-- Who and when lead: that is what people look a claim up by. -->
 							<span><Highlight text={claim.person} {tokens} /></span>
 							<span class="tabular-nums">{day(claim.submittedAt)}</span>
-							<IdChip value={claim.reference} />
+							<!-- On a phone the status ends this line, so the reference comes only when someone searches: it may be what they typed. The row's name says it to a screen reader at every width. -->
+							<IdChip value={claim.reference} class={tokens.length > 0 ? undefined : "max-[30rem]:hidden"} />
 						{/snippet}
 						{#snippet trailing()}
 							{@const state = CLAIM_STATUS[claim.status]}
@@ -385,8 +392,6 @@
 				page={snap.result.page}
 				from={snap.result.from}
 				hasMore={snap.result.hasMore}
-				onMore={() => query.more()}
-				appendMore
 				pageHref={(page) => query.hrefFor({ ...snap.state, page, from: undefined })}
 				onPage={(page) => query.setPage(page)}
 				pageSizes={pageSizesOf(snap.def)}
@@ -395,7 +400,7 @@
 				noun={snap.def.noun}
 			/>
 			{#if selection}
-				<!-- The last rows scroll clear of the docked bar, which publishes its height. -->
+				<!-- The last rows scroll clear of the docked bar, which publishes its height. On a phone ListHead reserves the foot's. -->
 				<div aria-hidden="true" class="h-(--au-selection-bar-dock-h,0px)"></div>
 			{/if}
 		{:else if snap.result.totalAll > 0}
@@ -412,3 +417,4 @@
 			/>
 		{/if}
 	</ListHead>
+</PageShell>

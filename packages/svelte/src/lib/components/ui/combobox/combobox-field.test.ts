@@ -1,7 +1,11 @@
 /** The Combobox inside a Field: the wiring every other field control gets. */
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { loadPopoverSurface } from "../popover/load-surface.svelte.js";
+
+// The list's surface loads once the page runs; here it is there from the start.
+beforeAll(() => loadPopoverSurface());
 
 vi.mock("../../../a11y/announce", () => ({ announce: () => {} }));
 import { smartSubmitGuard } from "../smart-field/submit-guard.js";

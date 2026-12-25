@@ -1,12 +1,14 @@
 /**
- * SortButton's pill look: the query row's sort shows its value and
+ * SortButton's box and pill looks: the query row's sort shows its value and
  * names it, while the default glyph stays a named icon tile.
  */
 import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
-import { describe, it, expect, afterEach, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, afterEach, beforeAll, afterAll, vi } from "vitest";
 import { flushSync } from "svelte";
 import SortButton from "./SortButton.svelte";
+import { TOOLBAR_BUTTON } from "./toolbar-class.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
+import { memoryRouter } from "../_shared/aurora-router.js";
 import { deFallback } from "../../../locales/de/index.js";
 
 // These tests pin the German copy of the reference configuration.
@@ -43,6 +45,18 @@ describe("SortButton", () => {
     const trigger = screen.getByTestId("s");
     expect(trigger.textContent?.trim()).toBe("Neueste zuerst");
     expect(trigger.getAttribute("aria-label")).toBe("Auslagen sortieren: Neueste zuerst");
+  });
+
+  it("box: shows and names the sort as the pill does, in a box like the row's actions", () => {
+    render(SortButton, {
+      props: { options, value: "submittedAt", dir: "desc", placement: "row", look: "box", testId: "s", "aria-label": "Auslagen sortieren" },
+    });
+    const trigger = screen.getByTestId("s");
+    expect(trigger.textContent?.replace(/\s+/g, " ").trim()).toBe("Sortiert: Eingereicht");
+    expect(trigger.getAttribute("aria-label")).toBe("Auslagen sortieren: Eingereicht, absteigend");
+    expect(trigger.dataset.look).toBe("box");
+    for (const c of TOOLBAR_BUTTON.split(" ")) expect(trigger.className.split(" ")).toContain(c);
+    expect(trigger.innerHTML).not.toContain("rounded-full");
   });
 
   it("bar: the phone glyph carries the current sort in its name, as the pill does", () => {
@@ -89,5 +103,28 @@ describe("SortButton", () => {
     flushSync();
     expect(history.length, "the open is a history entry").toBe(before + 1);
     expect(document.querySelector('[data-testid="sort-sheet"]')).not.toBeNull();
+  });
+
+  it.each(["an option", "Escape"])("bar: without an entry %s clears its own flag only, and never goes Back", async (way) => {
+    const router = memoryRouter();
+    // A dialog around the list has its key in the same state.
+    router.replaceState("", { edit: true });
+    setAuroraFallback({ ...deFallback, router });
+    const back = vi.spyOn(history, "back").mockImplementation(() => {});
+    const onValueChange = vi.fn();
+    render(SortButton, {
+      props: { options, value: "submittedAt", placement: "bar", testId: "s", "aria-label": "Auslagen sortieren", onValueChange },
+    });
+    await fireEvent.click(screen.getByTestId("list-head-sort"));
+    flushSync();
+    expect(router.state).toEqual({ edit: true, listHeadSort: true });
+    if (way === "Escape") await fireEvent.keyDown(document.body, { key: "Escape" });
+    else await fireEvent.click(await screen.findByTestId("sort-option-betragCents-sheet"));
+    await vi.waitFor(() => expect(router.state["listHeadSort"]).toBeUndefined());
+    expect(router.state["edit"]).toBe(true);
+    expect(back).not.toHaveBeenCalled();
+    if (way === "an option") await vi.waitFor(() => expect(onValueChange).toHaveBeenCalledWith("betragCents"));
+    back.mockRestore();
+    setAuroraFallback(deFallback);
   });
 });

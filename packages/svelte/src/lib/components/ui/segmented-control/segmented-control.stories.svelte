@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import SegmentedControl from "./segmented-control.svelte";
-	import Tabs, { tabId, tabPanelId } from "../tabs/Tabs.svelte";
+	import { Tabs, tabId, tabPanelId } from "../tabs/index.js";
 	import ListIcon from "@lucide/svelte/icons/list";
 	import LayoutGridIcon from "@lucide/svelte/icons/layout-grid";
 	import LockIcon from "@lucide/svelte/icons/lock";
@@ -55,11 +55,11 @@
 			{ n: 3, label: "Disabled segment — skipped by the arrows and by the tab stop", selector: "[disabled]" },
 		],
 		keymap: [
-			{ keys: "→ / ↓", effect: "Next selectable segment; skips disabled ones, wraps at the end.", provenBy: "Keyboard" },
+			{ keys: "→ / ↓", effect: "Next selectable segment; skips disabled ones, wraps at the end. A segment that is off with a reason takes the focus, not the selection.", provenBy: "Keyboard" },
 			{ keys: "← / ↑", effect: "Previous selectable segment, with the same wrap.", provenBy: "Keyboard" },
 			{ keys: "Home", effect: "First selectable segment — focuses even when it was already selected.", provenBy: "Keyboard" },
 			{ keys: "End", effect: "Last selectable segment.", provenBy: "Keyboard" },
-			{ keys: "Tab", effect: "ONE stop for the whole group (roving tabindex).", provenBy: "Keyboard" },
+			{ keys: "Tab", effect: "ONE stop for the whole group (roving tabindex), under the focus while it is inside.", provenBy: "Keyboard" },
 		],
 		canon: [
 			{ size: "md (default)", classes: "segment min-h-control-row + hit-area; the track grows round it (p-1)", guard: "tests/unit/control-height-canon.test.ts" },
@@ -74,7 +74,7 @@
 			"--segment-chip-edge",
 			"--card",
 			"--elev-1",
-			"--primary-text",
+			"--au-selected-text",
 			"--ring",
 			"--ink-500",
 			"--ink-900",
@@ -246,6 +246,49 @@ Stacked, the stretch track takes the card. -->
 	{/snippet}
 </Story>
 
+<!-- Stretched over a phone's form: equal shares, until a word needs more than its own.
+     The last one has no room left for two such words, so they are divided. -->
+<Story name="Long words" exportName="LongWords" tags={["!dev"]}>
+	{#snippet template()}
+		<div lang="de" class="flex w-full max-w-[22.375rem] flex-col gap-4" data-long-words>
+			<SegmentedControl stretch aria-label="Ansicht" options={ANSICHT} value="offen" />
+			<SegmentedControl
+				stretch
+				aria-label="Turnus"
+				options={[
+					{ value: "monat", label: "Monatlich" },
+					{ value: "quartal", label: "Vierteljährlich" },
+					{ value: "jahr", label: "Jährlich" },
+				]}
+				value="monat"
+			/>
+			<!-- In a row of controls the words are smaller and stand further from the edge. -->
+			<div data-control-scope="row" class="max-w-80">
+				<SegmentedControl
+					stretch
+					aria-label="Turnus in einer Leiste"
+					options={[
+						{ value: "monat", label: "Monatlich" },
+						{ value: "quartal", label: "Vierteljährlich" },
+						{ value: "jahr", label: "Jährlich" },
+					]}
+					value="monat"
+				/>
+			</div>
+			<SegmentedControl
+				stretch
+				aria-label="Beleg"
+				options={[
+					{ value: "zuwendung", label: "Zuwendungsbestätigung" },
+					{ value: "aufwand", label: "Aufwandsentschädigung" },
+					{ value: "keiner", label: "Keiner" },
+				]}
+				value="zuwendung"
+			/>
+		</div>
+	{/snippet}
+</Story>
+
 <!-- The deprecated spelling an app writes for a view switch above a list:
      full width on a phone, hugging from sm. Three words stay on one line. -->
 <Story name="View switch" exportName="ViewSwitch" tags={["!dev"]}>
@@ -307,7 +350,7 @@ Stacked, the stretch track takes the card. -->
 			ruleSource="segmented-control.svelte, focusIndex"
 		>
 			{#snippet specimen()}
-				<div class="flex flex-col gap-3">
+				<div lang="de" class="flex flex-col gap-3">
 					<SegmentedControl
 						aria-label="Beitragsjahr – 2024 ist festgeschrieben"
 						options={JAHRE.map((o) => (o.disabled ? { ...o, icon: lockGlyph } : o))}
@@ -321,6 +364,15 @@ Stacked, the stretch track takes the card. -->
 							{ value: "privat", label: "Privat verauslagt" },
 						]}
 						value="privat"
+					/>
+					<SegmentedControl
+						stretch
+						aria-label="Art der Bestätigung – Sammelbestätigung mit Grund gesperrt"
+						options={[
+							{ value: "einzel", label: "Einzelbestätigung" },
+							{ value: "sammel", label: "Sammelbestätigung", disabled: "Erst ab der zweiten Zuwendung im Jahr" },
+						]}
+						value="einzel"
 					/>
 				</div>
 			{/snippet}
@@ -360,9 +412,36 @@ Stacked, the stretch track takes the card. -->
 	if (document.activeElement !== y2026) {
 		throw new Error("End must land on the last selectable option");
 	}
+
+	// Off with a reason: within reach of the arrows, never chosen by them.
+	const monat = canvas.getByRole("radio", { name: "Monat" });
+	const quartal = canvas.getByRole("radio", { name: "Quartal" });
+	await userEvent.tab();
+	if (document.activeElement !== monat) {
+		throw new Error("Tab must leave the group and land on the next one's selected segment");
+	}
+	await userEvent.keyboard("{ArrowRight}");
+	if (document.activeElement !== quartal || monat.getAttribute("aria-checked") !== "true") {
+		throw new Error("ArrowRight must focus the segment that is off with a reason and leave the choice alone");
+	}
+	await userEvent.tab({ shift: true });
+	if (document.activeElement !== y2026) {
+		throw new Error("Shift+Tab must leave the group from a segment that is off with a reason");
+	}
 }}>
 	{#snippet template()}
-		<SegmentedControl aria-label="Beitragsjahr" options={JAHRE} value={tastaturWert} onValueChange={(v) => (tastaturWert = v)} />
+		<div class="flex flex-col items-start gap-3">
+			<SegmentedControl aria-label="Beitragsjahr" options={JAHRE} value={tastaturWert} onValueChange={(v) => (tastaturWert = v)} />
+			<SegmentedControl
+				aria-label="Zeitraum"
+				options={[
+					{ value: "monat", label: "Monat" },
+					{ value: "quartal", label: "Quartal", disabled: "Erst ab April" },
+					{ value: "jahr", label: "Jahr" },
+				]}
+				value="monat"
+			/>
+		</div>
 	{/snippet}
 </Story>
 
@@ -419,7 +498,7 @@ Stacked, the stretch track takes the card. -->
 			--segment-track-h: 2.5rem;
 		}
 	}
-	:global(.look-before :is([data-slot="tabs-track"], [data-slot="tabs"], [data-slot="segmented-control"][data-variant="field"])) {
+	:global(.look-before :is([data-slot="tabs"], [data-slot="segmented-control"][data-variant="field"])) {
 		--segment-track-h: 2.75rem;
 	}
 	:global(.look-before [data-slot="tabs"]) {

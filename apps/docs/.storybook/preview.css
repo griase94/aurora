@@ -2,8 +2,7 @@
  * (examples/vite), then the self-hosted Inter, then this site's Tailwind.
  * Aurora comes first, so its cascade-layer order stands before Tailwind
  * names a layer. No application stylesheet: the Handbook renders Aurora and
- * its own files only, so it builds from the kit alone (the Aurora
- * repository has no app).
+ * its own files only, so it builds from the kit alone.
  *
  * WHAT THE HANDBOOK SCANS. `@aurora/svelte/css` scans Aurora's package
  * itself and fences its stories, MDX and demos out of that scan (a consumer
@@ -12,8 +11,8 @@
  * beats any later inclusion, so the fenced files reach the CSS as an inline
  * source, which no path exclusion can veto: kit:gen writes every candidate
  * from them into the safelist below (apps/docs/scripts/kit-safelist.ts), and
- * main.ts writes an empty stub when kit:gen has not run. The `@source` lines
- * name the same files for a Tailwind that honours them. */
+ * main.ts writes an empty stub without kit:gen. Three `@source` lines name the
+ * same files; the last is the screen template Patterns/Detail page renders. */
 @import "@aurora/svelte/css";
 @import "@aurora/svelte/fonts.css";
 @import "tailwindcss";
@@ -21,6 +20,7 @@
 @source "../../../packages/**/*.stories.svelte";
 @source "../../../packages/**/*.mdx";
 @source "../../../packages/**/*.demo.svelte";
+@source "../../../packages/svelte/templates/record-detail/*.svelte";
 @import "../src/lib/kit/generated/kit-safelist.css";
 
 /* -- Forced states (a stylesheet, not a prop) ----------------------------------

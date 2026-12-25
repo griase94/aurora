@@ -25,6 +25,7 @@ const swapIn = (h, control, from) => {
 export default {
   id: "replace-hand-built-toggle",
   side: "app",
+  skills: ["aurora-building-screens"],
   title: "Replace a hand-built control with the library's part",
   prompt: `
 The settings page (src/routes/settings/+page.svelte) has a hand-built toggle. Replace it with the

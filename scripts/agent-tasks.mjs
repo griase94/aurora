@@ -57,6 +57,7 @@ const HANDED_OVER = "The state before the task";
  * @typedef {ReturnType<typeof helpers>} Helpers
  * @typedef {{
  *   id: string, side: "toolkit" | "app", title: string, prompt: string,
+ *   skills: string[],
  *   repository?: string,
  *   seed?: (h: Helpers) => void,
  *   solve: (h: Helpers) => void,
@@ -84,9 +85,9 @@ export function helpers(dir) {
     });
     return { code: r.status ?? 1, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
   };
-  /** The commit `prepare` made: an agent may have committed on top of it. */
+  /** The commit `prepare` made: an agent may have committed on top of it, or amended it. */
   const start = () =>
-    run("git", ["rev-list", "--max-parents=0", "HEAD"]).out.trim();
+    run("git", ["rev-parse", "refs/remotes/origin/main"]).out.trim();
   return {
     dir,
     repo: REPO,
@@ -99,15 +100,21 @@ export function helpers(dir) {
       readFileSync(join(TASKS, "solutions", name), "utf8"),
     remove: (/** @type {string} */ p) =>
       rmSync(at(p), { recursive: true, force: true }),
-    /** Replaces text that must be there exactly once. */
+    /** Replaces text, or what a pattern finds, that must be there exactly once. */
     swap(
       /** @type {string} */ p,
-      /** @type {string} */ from,
+      /** @type {string | RegExp} */ from,
       /** @type {string} */ to,
     ) {
       const text = read(p);
-      if (text.split(from).length !== 2)
-        throw new Error(`${p}: expected exactly one "${from.slice(0, 60)}"`);
+      const hits =
+        typeof from === "string"
+          ? text.split(from).length - 1
+          : [...text.matchAll(new RegExp(from, `${from.flags}g`))].length;
+      if (hits !== 1)
+        throw new Error(
+          `${p}: expected exactly one "${String(from).slice(0, 60)}"`,
+        );
       write(
         p,
         text.replace(from, () => to),
@@ -175,25 +182,75 @@ export const withoutTasks = (text) =>
       "",
     );
 
-/** @param {string} dir @param {string} ref */
-function copyToolkit(dir, ref) {
+/**
+ * A skill's text without the sentences about the agent tasks: the copy lacks
+ * the files they name, and its own test of the skills would fail on them. It
+ * works on running prose and refuses what would take a list, a table, a
+ * heading, a code block or the front matter with it.
+ * @param {string} text
+ */
+export function withoutTaskSentences(text) {
+  const about = /agent-tasks|skill-evals/;
+  if (!about.test(text)) return text;
+  const end = /(?<=(?<!\b(?:e\.g|i\.e))[.!?][)"`*_]*\s+|\n\n\s*)(?=\S)/;
+  const structure = /(?:^|\n)[ \t]*(?:[-*+] |\||#+ |\d+\. |```|---)/;
+  return text
+    .split(end)
+    .filter((sentence, i, all) => {
+      if (!about.test(sentence)) return true;
+      // a line that follows directly would move up to the sentence before
+      const next = /[^\n]\n[ \t]*$/.test(sentence) ? all[i + 1] : "";
+      if (structure.test(sentence) || structure.test(next?.slice(0, 5) ?? ""))
+        throw new Error(
+          `name the agent tasks in a sentence of running text, not in: ${sentence.slice(0, 80)}`,
+        );
+      return false;
+    })
+    .join("");
+}
+
+/** What a copy lacks: the tasks and the evals with their answers, and the tests that read them. */
+export const LEFT_OUT = [
+  "tests/agent-tasks",
+  "scripts/agent-tasks.mjs",
+  "scripts/agent-tasks.test.ts",
+  "tests/skill-evals",
+  "scripts/skill-evals.mjs",
+  "scripts/skill-evals.test.ts",
+  "scripts/lib/skill-cases.mjs",
+  "tests/unit/skill-evals-gap.test.ts",
+];
+
+/** The library at a commit, without the tasks. @param {string} dir @param {string} ref */
+export function copyToolkit(dir, ref) {
   const archive = join(mkdtempSync(join(tmpdir(), "agent-task-")), "repo.tar");
   execFileSync("git", ["archive", "-o", archive, ref], { cwd: REPO });
   tar("-xf", archive, "-C", dir);
   rmSync(dirname(archive), { recursive: true });
-  // the tasks and their answers are not part of the copy
-  for (const p of [
-    "tests/agent-tasks",
-    "scripts/agent-tasks.mjs",
-    "scripts/agent-tasks.test.ts",
-  ])
+  for (const p of LEFT_OUT)
     rmSync(join(dir, p), { recursive: true, force: true });
+  // nor are the skills' own cases: they spell out what a good answer holds
+  for (const set of [".claude/skills", "packages/svelte/skills"])
+    if (existsSync(join(dir, set)))
+      for (const skill of readdirSync(join(dir, set)))
+        rmSync(join(dir, set, skill, "evals"), {
+          recursive: true,
+          force: true,
+        });
   const notes = join(dir, "AGENTS.md");
   writeFileSync(notes, withoutTasks(readFileSync(notes, "utf8")));
+  const skills = join(dir, ".claude/skills");
+  if (!existsSync(skills)) return;
+  for (const f of readdirSync(skills, { recursive: true, encoding: "utf8" })) {
+    if (!f.endsWith(".md")) continue;
+    const text = readFileSync(join(skills, f), "utf8");
+    const left = withoutTaskSentences(text);
+    if (left !== text) writeFileSync(join(skills, f), left);
+  }
 }
 
 /** The version the next release would carry: what an app would install. */
-function nextVersion() {
+export function nextVersion() {
   const tags = execFileSync("git", ["tag", "--list", "v*"], {
     cwd: REPO,
     encoding: "utf8",
@@ -223,7 +280,7 @@ function tarball(pack, name) {
  * @param {string} pack @param {string} name @param {string} to @param {string} version
  * @param {string} [repository]
  */
-function stamp(pack, name, to, version, repository) {
+export function stamp(pack, name, to, version, repository) {
   const file = tarball(pack, name);
   const work = mkdtempSync(join(tmpdir(), "agent-task-"));
   tar("-xzf", join(pack, file), "-C", work);
@@ -309,7 +366,9 @@ export function isCopy(dir) {
   return (
     // its own .git, not the one of a repository around it
     existsSync(join(dir, ".git")) &&
-    git("log", "--format=%s", "--max-parents=0").trim() === HANDED_OVER &&
+    // the state it was handed over in: the agent may have amended that commit
+    git("log", "-1", "--format=%s", "refs/remotes/origin/main").trim() ===
+      HANDED_OVER &&
     git("remote", "get-url", "origin").trim() === NOWHERE
   );
 }
