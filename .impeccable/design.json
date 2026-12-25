@@ -557,7 +557,7 @@
       },
       {
         "name": "The Opaque Chrome Rule",
-        "body": "Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, with no hairline, shadow or blur on the edge; content dissolves into it over `--au-pinned-fade` (24px), and only while there is content beneath. Modals, toasts and side rails are not pinned chrome, and a floating card on an opaque ground keeps its ring and shadow.",
+        "body": "Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, with no shadow or blur on the edge. Content dissolves into it over `--au-pinned-fade` (24px), or a hairline parts the two where the app chose `data-aurora-pinned=\"line\"`: one of them, never both, and only while there is content beneath. Modals, toasts and side rails are not pinned chrome, and a floating card on an opaque ground keeps its ring and shadow.",
         "section": "elevation"
       },
       {

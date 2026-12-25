@@ -190,10 +190,19 @@
 /* ── chrome-pinned, pinned-fade-above, pinned-fade-below ────────────────
  * Chrome that stays put while content runs under it (a bottom action bar,
  * the selection dock, a stuck list head or column head). Nothing is ever
- * readable through it: the fill is opaque, with no blur, no hairline and no
- * shadow. Instead the content dissolves into the chrome's colour over its
+ * readable through it: the fill is opaque, with no blur and no shadow. The
+ * content dissolves into the chrome's colour over its
  * last stretch (`--au-pinned-fade`, 24px), on a ramp with eased stops so the
  * edge reads as a dissolve and not as a band.
+ *
+ * `data-aurora-pinned="line"` on any element around the bar, or on it, ends it
+ * with a hairline instead: the fade is 0 and the mask leaves the one row of
+ * the bar at its edge, where the line (`--au-pinned-edge`) is drawn. It is a
+ * border, 1px wide without a fade and 0 with one, so a fade never has a line. No
+ * shadow: that list is invalid as a whole when the fill is a gradient. The bar
+ * itself shows under it, with the step of a Dark overlay. A bar with a border of
+ * its own at that edge says how high it is (`--_pinned-border`), and the line
+ * stands on it, not above it.
  *
  * The ramp shows only while content is beneath: the pseudo element is
  * transparent until its host carries `data-scrolled` (scrollEdge) or
@@ -227,6 +236,19 @@
  * bar pins, for one that stands above or below another bar, and
  * `--au-pinned-offset-x` how far from its left edge the bar starts, for one
  * beside a rail. */
+
+/* A length wherever it is set: an app's bare 0 counts as 0px. And a share of
+ * the ink: what is no percentage is dropped, and takes no background with it. */
+@property --au-pinned-fade {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 24px;
+}
+@property --au-pinned-line {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
 @utility chrome-pinned {
   /* Sorted like a colour: an app's own `bg-*` class still wins. */
   --tw-sort: background-color;
@@ -259,7 +281,10 @@
     content: "";
     position: absolute;
     inset-inline: 0;
-    inset-block: calc(-1 * var(--au-pinned-fade, 24px)) 0;
+    inset-block: calc(
+        -1 * max(var(--au-pinned-fade, 24px), var(--_pinned-border, 0px))
+      )
+      0;
     z-index: -1;
     pointer-events: none;
     opacity: 0;
@@ -270,6 +295,9 @@
     background-position: calc(-1 * var(--au-pinned-offset-x, 0px))
       var(--_pinned-y, calc(-1 * var(--au-pinned-offset, 0px)));
     background-size: 100vw 100dvh;
+    border-block-start: max(0px, 1px - var(--au-pinned-fade, 24px) * 99) solid
+      var(--au-pinned-edge, transparent);
+    background-clip: padding-box;
     box-shadow:
       inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
       var(--au-pinned-lift, 0 0 transparent);
@@ -283,6 +311,9 @@
       )
       0 0 / 100% calc(var(--au-pinned-fade, 24px) + 1px) no-repeat;
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
+    @media (forced-colors: active) {
+      border-block-start-color: CanvasText;
+    }
     @media (width >= 48rem) {
       @supports not (-webkit-touch-callout: none) {
         background-attachment: fixed;
@@ -302,7 +333,8 @@
     content: "";
     position: absolute;
     inset-inline: 0;
-    inset-block: 0 calc(-1 * var(--au-pinned-fade, 24px));
+    inset-block: 0
+      calc(-1 * max(var(--au-pinned-fade, 24px), var(--_pinned-border, 0px)));
     z-index: -1;
     pointer-events: none;
     opacity: 0;
@@ -313,6 +345,9 @@
     background-position: calc(-1 * var(--au-pinned-offset-x, 0px))
       var(--_pinned-y, calc(-1 * var(--au-pinned-offset, 0px)));
     background-size: 100vw 100dvh;
+    border-block-end: max(0px, 1px - var(--au-pinned-fade, 24px) * 99) solid
+      var(--au-pinned-edge, transparent);
+    background-clip: padding-box;
     box-shadow:
       inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
       var(--au-pinned-lift, 0 0 transparent);
@@ -326,6 +361,9 @@
       )
       0 100% / 100% calc(var(--au-pinned-fade, 24px) + 1px) no-repeat;
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
+    @media (forced-colors: active) {
+      border-block-end-color: CanvasText;
+    }
     @media (width >= 48rem) {
       @supports not (-webkit-touch-callout: none) {
         background-attachment: fixed;

@@ -483,6 +483,53 @@
         }
       }
     },
+    "au-pinned-fade": {
+      "$description": "pinned: how far content dissolves before it reaches a pinned bar",
+      "$type": "dimension",
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "24px"
+          }
+        }
+      }
+    },
+    "au-pinned-line": {
+      "$description": "pinned: the share of the ink in the line on a pinned bar's edge; seen only without a fade",
+      "$type": "number",
+      "$value": 0,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "0%"
+          }
+        }
+      }
+    },
+    "au-pinned-edge": {
+      "$description": "the line on a pinned bar's edge, drawn while content runs under it",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0, 0, 0],
+        "alpha": 0,
+        "hex": "#000000"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in srgb, var(--au-ink-1) var(--au-pinned-line), transparent)"
+          }
+        }
+      }
+    },
     "au-gated-ground": {
       "$description": "gated: the share of the pale ground a filled button waits on",
       "$type": "number",
@@ -542,22 +589,6 @@
           },
           "deprecatedAliases": ["--blur-glass"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
-        }
-      }
-    },
-    "au-pinned-fade": {
-      "$description": "how far content fades into pinned chrome (the pinned-fade ramp)",
-      "$type": "dimension",
-      "$value": {
-        "value": 24,
-        "unit": "px"
-      },
-      "$extensions": {
-        "org.aurora": {
-          "owner": "core",
-          "css": {
-            "light": "24px"
-          }
         }
       }
     },

@@ -122,8 +122,8 @@
 	 * `--au-page-room-end`), so the last action ends where the page's content ends
 	 * at every width.
 	 *
-	 * It is pinned chrome (`chrome-pinned`): opaque `--card`, no blur, no line,
-	 * no shadow. On an AppShell's sheet it wears the sheet's colour and draws the
+	 * It is pinned chrome (`chrome-pinned`): opaque `--card`, no blur, no shadow,
+	 * and no line unless the app asks for one (`data-aurora-pinned`). On an AppShell's sheet it wears the sheet's colour and draws the
 	 * piece of the sheet's line it covers. While content continues under it, the content fades into the
 	 * bar over `--au-pinned-fade` (`pinned-fade-above`), and with the
 	 * software keyboard open it sits on the keyboard instead of behind it (the

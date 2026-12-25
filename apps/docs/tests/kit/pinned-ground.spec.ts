@@ -100,6 +100,26 @@ for (const theme of ["Light", "Dark"] as const) {
   }
 }
 
+for (const { name, story, selector } of SURFACES)
+  test(`Dark: the line of a pinned bar lies on the colour of ${name}`, async ({
+    page,
+  }) => {
+    const surface = await openSurface(page, story, selector, "Dark");
+    const at = await layBar(surface);
+    // The same ink a little further down in the bar, over its own colour.
+    await probe(page).evaluate((el) => {
+      document.documentElement.dataset.auroraPinned = "line";
+      const ink = document.createElement("div");
+      ink.style.cssText =
+        "position:absolute;inset-inline:0;top:8px;height:1px;background:var(--au-pinned-edge)";
+      el.append(ink);
+    });
+    const bar = await column(page, at.left + 8, at.top, 12);
+    const line = bar.findIndex((rgb) => apart([rgb], [bar[4]!]) > 4);
+    expect(line).toBeLessThanOrEqual(1);
+    expect(apart([bar[line]!], [bar[line + 8]!])).toBeLessThanOrEqual(1);
+  });
+
 test("Dark: a colour the bar names itself covers the surface's step", async ({
   page,
 }) => {

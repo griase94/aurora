@@ -331,6 +331,26 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "readonly: 1 draws the lock at the inline end of a read-only field, 0 leaves it out",
   ),
   knob(
+    "pinned",
+    "au-pinned-fade",
+    "dimension",
+    { fade: "24px", line: "0px" },
+    "pinned: how far content dissolves before it reaches a pinned bar",
+  ),
+  knob(
+    "pinned",
+    "au-pinned-line",
+    "percentage",
+    { fade: "0%", line: "12%" },
+    "pinned: the share of the ink in the line on a pinned bar's edge; seen only without a fade",
+  ),
+  core(
+    "Edges",
+    "au-pinned-edge",
+    "color-mix(in srgb, var(--au-ink-1) var(--au-pinned-line), transparent)",
+    "the line on a pinned bar's edge, drawn while content runs under it",
+  ),
+  knob(
     "gated",
     "au-gated-ground",
     "percentage",
@@ -354,13 +374,6 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     type: "dimension",
     aliases: ["blur-glass"],
   }),
-  core(
-    "Surfaces",
-    "au-pinned-fade",
-    "24px",
-    "how far content fades into pinned chrome (the pinned-fade ramp)",
-    { type: "dimension" },
-  ),
   core(
     "Surfaces",
     "au-pinned-shade",

@@ -1052,10 +1052,11 @@
 			position: absolute;
 			inset-inline: 0;
 			inset-block-start: 100%;
-			block-size: var(--au-pinned-fade, 24px);
+			/* `data-aurora-pinned="line"`: no fade, and the line is the one row that is left. */
+			block-size: max(1px, var(--au-pinned-fade, 24px));
 			pointer-events: none;
 			opacity: 0;
-			background: linear-gradient(
+			background: linear-gradient(var(--au-pinned-edge, transparent) 0 0) top / 100% max(0px, 1px - var(--au-pinned-fade, 24px) * 99) no-repeat, linear-gradient(
 				to bottom,
 				var(--au-table-ground) 0%,
 				color-mix(in oklab, var(--au-table-ground) 82%, transparent) 22%,
@@ -1157,6 +1158,11 @@
 
 	@layer aurora-states {
 		@media (forced-colors: active) {
+			/* No fade on system colours: the stuck head has an edge. */
+			.au-table[data-head-stuck] :global(thead tr:last-child > th::before) {
+				background: none;
+				border-block-start: 1px solid CanvasText;
+			}
 			.au-table :global([data-slot="table-row-action"]:focus-visible) {
 				outline: 2px solid CanvasText;
 				outline-offset: -2px;

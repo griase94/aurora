@@ -81,14 +81,18 @@
     );
 
     /* ── Edges ── */
+    /* the line on a pinned bar's edge, drawn while content runs under it */
+    --au-pinned-edge: color-mix(
+      in srgb,
+      var(--au-ink-1) var(--au-pinned-line),
+      transparent
+    );
     /* the rule above a total: the one divider firmer than the hairline */
     --au-edge-rule: color-mix(in srgb, var(--au-ink-1) 20%, transparent);
 
     /* ── Surfaces ── */
     /* blur behind a glass surface */
     --au-blur-glass: 14px;
-    /* how far content fades into pinned chrome (the pinned-fade ramp) */
-    --au-pinned-fade: 24px;
     /* shadow colour of a card that floats on pinned chrome's ground */
     --au-pinned-shade: light-dark(
       color-mix(in srgb, var(--au-ink-1) 12%, transparent),
@@ -1555,6 +1559,29 @@
     --au-readonly-lock: 1;
   }
 
+  /* Look axis pinned, outside every scope of it and on the outermost one: the
+     fade preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-pinned] *)),
+  :where([data-aurora-pinned]):where(:not([data-aurora-pinned] *)) {
+    /* pinned: how far content dissolves before it reaches a pinned bar */
+    --au-pinned-fade: 24px;
+    /* pinned: the share of the ink in the line on a pinned bar's edge; seen only without a fade */
+    --au-pinned-line: 0%;
+  }
+
+  /* Look axis pinned, fade: the values this scope restates. */
+  :where([data-aurora-pinned="fade"]) {
+    --au-pinned-fade: 24px;
+    --au-pinned-line: 0%;
+  }
+
+  /* Look axis pinned, line: the values this scope restates. */
+  :where([data-aurora-pinned="line"]) {
+    --au-pinned-fade: 0px;
+    --au-pinned-line: 12%;
+  }
+
   /* Look axis gated, outside every scope of it and on the outermost one: the
      tint preset. A custom scope sets what it wants on top; further in,
      the nearest scope's values inherit. */
@@ -1763,6 +1790,16 @@
     --au-field-readonly-ground: color-mix(
       in srgb,
       var(--au-surface-raised) calc(var(--au-readonly-box) * 100%),
+      transparent
+    );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-pinned]) {
+    --au-pinned-edge: color-mix(
+      in srgb,
+      var(--au-ink-1) var(--au-pinned-line),
       transparent
     );
   }
