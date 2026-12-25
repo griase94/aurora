@@ -4,7 +4,8 @@
   under that key, through the Aurora router: Back closes the drawer in every browser, the swipe of
   an iPhone included, where `navCloseOnBack` reaches Chromium only. Without it nothing changes.
 - A link in the drawer gives the entry back and then leads on, so one Back from the next page leads
-  to the page before, with the drawer closed. Forward and a reload do not open the drawer again.
+  to the page before, with the drawer closed. Forward and a reload do not open the drawer again; after
+  them one Back is used up by the entry.
 - Find: `grep -rnE "pushState|popstate" src` beside an `AppShell`, for an entry of your own that
   `navOpen` follows.
 - Do: nothing. To use it, set `navHistoryEntry`, drop such an entry of your own, and provide a router

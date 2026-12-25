@@ -697,6 +697,8 @@ describe("AppShell in the browser", () => {
       const link = panelOf().querySelector<HTMLAnchorElement>('a[href="/schedule"]')!;
       const own = vi.fn();
       link.addEventListener("click", own);
+      const around = vi.fn();
+      document.addEventListener("click", around);
       /** What a host's client router sees: the presses nothing has stopped. */
       const followed: { href: string; at: number }[] = [];
       const host = (e: Event) => {
@@ -715,7 +717,34 @@ describe("AppShell in the browser", () => {
       await vi.waitFor(() => expect(followed).toEqual([{ href: "/schedule", at: 0 }]));
       window.removeEventListener("click", host);
       expect(own).toHaveBeenCalledTimes(1);
+      // An app's listener around the shell counts one press, not two.
+      expect(around).toHaveBeenCalledTimes(1);
+      document.removeEventListener("click", around);
       expect(panelOf().querySelectorAll("a")).toHaveLength(links);
+    });
+
+    it("a link that left the page with the drawer is followed from the panel", async () => {
+      const { router, land } = historyRouterStandIn();
+      render(Host, { props: { items: ITEMS, url: at("/"), router, navHistoryEntry: "menu" } });
+      await tick();
+      open();
+      const box = document.createElement("div");
+      box.innerHTML = '<a href="/schedule">Own link</a>';
+      panelOf().append(box);
+      const link = box.querySelector("a")!;
+      const followed: boolean[] = [];
+      const host = (e: Event) => {
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        followed.push((e.target as Element).isConnected);
+      };
+      window.addEventListener("click", host);
+      link.click();
+      flushSync();
+      box.remove();
+      land();
+      await vi.waitFor(() => expect(followed).toEqual([true]));
+      window.removeEventListener("click", host);
     });
 
     it("Forward onto the entry leaves the drawer closed", async () => {

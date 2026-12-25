@@ -444,9 +444,12 @@
 		if (!drawerOpen || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		const link = (e.target as Element).closest?.<HTMLAnchorElement>("a[href]");
 		if (!link || !/^(_self)?$/i.test(link.getAttribute("target") ?? "")) return;
-		if (!navHistoryEntry || link.hasAttribute("download") || !back.dismiss("back")) return setNavOpen(false);
-		// The drawer's entry goes first, then the link leads on from the page's own.
+		if (!navHistoryEntry || !back.open || link.hasAttribute("download")) return setNavOpen(false);
+		// A binding that refuses has been told: the link leads on, the drawer stays.
+		if (!back.dismiss("back")) return;
+		// The drawer's entry goes first, then the link leads on from the page's own. What stands around it hears that press.
 		e.preventDefault();
+		e.stopPropagation();
 		back.afterBack(() => follow(link));
 	}
 	/** Follow a link once more through the host's router: by a copy, so that the app's own listeners on it run once. */
@@ -454,7 +457,8 @@
 		const copy = link.cloneNode() as HTMLAnchorElement;
 		copy.removeAttribute("id");
 		copy.hidden = true;
-		(link.parentElement ?? panel ?? document.body).append(copy);
+		// The link may have left the page with the drawer: a press outside the document would load the next page whole.
+		((link.isConnected && link.parentElement) || panel || document.body).append(copy);
 		copy.click();
 		copy.remove();
 	}
