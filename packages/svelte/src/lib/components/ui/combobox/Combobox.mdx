@@ -58,6 +58,7 @@ single and multiple share one shape) with `onValueChange`, and `open` with
 
 - May someone choose more than one? Then `multiple`; the list stays open between picks.
 - Must something be chosen before the form can be sent? Then `required`, with a `name` for the value.
+- How long are the labels? Then `width`: a country code needs less room than a member's name.
 - Can the search find nothing? Then `emptyText` says what to try, in the words of the list.
 
 **Also called**
@@ -82,13 +83,22 @@ Read-only), a lock in place of the chevron; the trigger stays focusable and does
 
 ## 06 Sizes & canon
 
+`size` and `width` are Input's: the least height from the size map (`md`, 44 px, by
+default) and the named widths, `full` by default. The chevron stays inside the
+trigger at every width. The open list is as wide as the trigger and at least 18rem.
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+
 <KitCanon />
 
 ## 07 Accessibility
 
-**Names** the trigger from `aria-label` plus the pick („Kategorie: Pacht
+**Names** the trigger from its label or `aria-label` plus the pick („Kategorie: Pacht
 Gartengrundstück“), so the field keeps its purpose after a selection; the
-search input and the listbox take the same name.
+search input and the listbox take the field's name too.
+
+**Says** the empty line when a search finds nothing: focus stays in the search input, so a
+screen reader would hear nothing change.
 
 **Drives** the list with `aria-activedescendant` from the search input, so focus
 stays where you type while the active option moves; the list scrolls with it.

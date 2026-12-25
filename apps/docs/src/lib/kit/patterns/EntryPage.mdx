@@ -54,13 +54,11 @@ does that), or for finding something (the List page pattern).
    phones so iOS never zooms. The element that stacks them takes the class
    `form-rows`, which sets the distance between them.
 4. The footer is `FormFooter` with `layout="inline"`: Abbrechen as `secondary`,
-   then the act, in that order at every width. Give it the names of the empty
-   required fields in `missing`; it writes the line and gates the act.
-5. Mark each gap `data-missing="true"` on the control itself: an `Input`, a
-   `Select` or a `Textarea`. The act is never disabled for a gap: a press puts
-   the focus on the first marked control. The amount and the date take no such
-   mark. Leave them out of `missing`: once nothing else is missing, the press
-   reaches them and an empty one says so itself.
+   then the act, in that order at every width. Give it the empty required fields
+   in `missing`, each as `{ label, target }` with the id of its control; it
+   writes the line and gates the act.
+5. The act is never disabled for a gap: a press puts the focus on the first
+   one, the amount and the date included, and each says what it needs.
 6. The act wears the type's fill (`--au-button-fill` with
    `--money-expense-fill`, `--positive` or `--cta-spende`), the colour of the
    head's mark and of the amount. `FormFooter` takes no fill of its own yet;

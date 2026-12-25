@@ -106,7 +106,7 @@
 					id="{uid}-what"
 					aria-describedby={describedBy}
 					placeholder="z. B. Getränke für das Sommerfest"
-					class="h-11 w-full rounded-control border border-(--field-edge) bg-card px-3 text-lead placeholder:text-(--placeholder) focus-visible:focus-ring"
+					class="h-11 w-full rounded-control border border-(--field-edge) bg-(--au-field-ground) px-3 text-lead placeholder:text-(--placeholder) focus-visible:focus-ring"
 				/>
 			{/snippet}
 		</FieldGroup>

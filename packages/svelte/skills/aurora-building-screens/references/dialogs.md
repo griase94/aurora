@@ -30,6 +30,11 @@
    the close button, and your own Cancel, which sets `open` itself. Copy the example below: the
    setter of `open` asks, with a `ConfirmDialog` or the app's discard guard. When a check names
    one dialog, look at every dialog of the app with a field in it.
+   A `ConfirmDialog` with a field in `content` (the reason of a deletion) does not ask a second
+   question: it shows the text again on the next opening. Keep the text in the page's state, one
+   per record, and empty it only when the act has worked, never on opening or closing. The check
+   cannot see that, so say it in the waiver:
+   `<!-- aurora-check-ignore dialog-unsaved: the reason is there again on the next opening -->`.
 5. **Open state is `bind:open` / `onOpenChange`.** A dialog or sheet that must close on Back
    in every browser owns a history entry: `historyEntry="<key>"` on `Dialog.Content`,
    `Sheet.Content` or `BottomSheet`, which needs `AuroraRoot`'s `router`. `BottomSheet`'s

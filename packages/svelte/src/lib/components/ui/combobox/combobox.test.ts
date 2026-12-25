@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { loadPopoverSurface } from "../popover/load-surface.svelte.js";
 import Combobox from "./combobox.svelte";
+import { fieldWidthKnob } from "../_shared/control-size.js";
 
 // The list's surface loads once the page runs; here it is there from the start.
 beforeAll(() => loadPopoverSurface());
@@ -206,5 +207,97 @@ describe("ui/combobox", () => {
     expect(active.className).toContain("data-[active=key]:focus-ring-inset");
     const content = document.querySelector("[data-slot=combobox-content]")!;
     expect(content.className).toContain("forced-colors:border-[CanvasText]");
+  });
+
+  it("the open list carries the field's name, not the placeholder's", async () => {
+    const label = document.body.appendChild(document.createElement("label"));
+    label.htmlFor = "category";
+    label.textContent = "Kategorie";
+    render(Combobox, { props: { options, value: [], id: "category" } });
+    await fireEvent.click(screen.getByRole("button"));
+    expect(screen.getByRole("combobox", { name: "Kategorie" })).toBeTruthy();
+    expect(screen.getByRole("listbox", { name: "Kategorie" })).toBeTruthy();
+    label.remove();
+  });
+
+  it("a search that finds nothing is said, once per time it happens", async () => {
+    const said = () =>
+      [...document.querySelectorAll('[aria-live="polite"]')]
+        .map((region) => region.textContent)
+        .join("");
+    render(Combobox, {
+      props: { options, value: [], emptyText: "Keine Kategorie gefunden" },
+    });
+    await fireEvent.click(screen.getByRole("button"));
+    const input = screen.getByRole("combobox");
+    await fireEvent.input(input, { target: { value: "be" } });
+    expect(said()).not.toContain("Keine Kategorie gefunden");
+    await fireEvent.input(input, { target: { value: "bez" } });
+    await waitFor(() => expect(said()).toContain("Keine Kategorie gefunden"));
+  });
+  it("a list opened again after such a search says nothing of it", async () => {
+    render(Combobox, {
+      props: { options, value: [], emptyText: "Nichts mit diesen Buchstaben" },
+    });
+    const regions = () =>
+      [...document.querySelectorAll('[aria-live="polite"]')];
+    const said = () => regions().map((region) => region.textContent).join("");
+    await fireEvent.click(screen.getByRole("button"));
+    await fireEvent.input(screen.getByRole("combobox"), { target: { value: "bez" } });
+    await waitFor(() => expect(said()).toContain("Nichts mit diesen Buchstaben"));
+    await fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
+    regions().forEach((region) => (region.textContent = ""));
+    await fireEvent.click(screen.getByRole("button"));
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(options.length));
+    await new Promise((r) => setTimeout(r, 200));
+    expect(said()).not.toContain("Nichts mit diesen Buchstaben");
+  });
+});
+
+describe("ui/combobox size and width", () => {
+  const trigger = (props: Record<string, unknown> = {}) => {
+    const { container } = render(Combobox, { props: { options, value: ["a"], ...props } });
+    return container.querySelector<HTMLButtonElement>('[data-slot="combobox-trigger"]')!;
+  };
+  const classes = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/);
+
+  it("is md without a size, as every field", () => {
+    const button = trigger();
+    expect(button.dataset["size"]).toBe("md");
+    expect(classes(button)).toContain("min-h-[calc(var(--au-control-h-md)*var(--field-box,1))]");
+    expect(classes(button.querySelector("svg")!)).toContain("size-[min(1rem,16px)]");
+    expect(button.style.getPropertyValue("--au-field-width")).toBe("");
+  });
+
+  it.each([
+    ["sm", "size-[min(1rem,16px)]"],
+    ["lg", "size-[min(1.25rem,20px)]"],
+    ["xl", "size-[min(1.5rem,24px)]"],
+  ] as const)("%s sets the least height and the chevron", (size, icon) => {
+    const button = trigger({ size });
+    expect(button.dataset["size"]).toBe(size);
+    expect(classes(button)).toContain(`min-h-[calc(var(--au-control-h-${size})*var(--field-box,1))]`);
+    // Neither the default's height nor its padding is left beside it.
+    expect(button.className).not.toMatch(/control-h-md|h-control-md|text-lead/);
+    expect(classes(button.querySelector("svg")!)).toContain(icon);
+  });
+
+  it.each([
+    ["sm", "min(2.125rem,34px)", "1rem", "ms-6"],
+    ["md", "min(2.25rem,36px)", "1rem", "ms-6"],
+    ["lg", "min(2.75rem,44px)", "1.25rem", "ms-7"],
+    ["xl", "min(3.25rem,52px)", "1.5rem", "ms-8"],
+  ] as const)("%s: the alert icon has the chevron's size and clears it and the text", (size, end, icon, room) => {
+    const button = trigger({ size, "aria-invalid": true });
+    expect(classes(button)).toContain(`aria-invalid:bg-position-[right_${end}_center]`);
+    expect(classes(button)).toContain(`aria-invalid:bg-size-[${icon}]`);
+    expect(button.className.match(/(^| )aria-invalid:bg-size-/g)).toHaveLength(1);
+    expect(classes(button.querySelector("svg")!)).toContain(room);
+  });
+
+  it("width sets --au-field-width on the trigger, which holds the chevron; full sets nothing", () => {
+    expect(trigger({ width: "sm" }).style.getPropertyValue("--au-field-width")).toBe(fieldWidthKnob("sm"));
+    expect(trigger({ width: "full" }).style.getPropertyValue("--au-field-width")).toBe("");
   });
 });

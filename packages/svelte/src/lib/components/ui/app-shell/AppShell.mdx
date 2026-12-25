@@ -256,8 +256,11 @@ link in the page. On a phone the title gives way first; where less than 6rem of
 it would be left beside the arrow, the title stands alone, because a press on it
 scrolls to the page's own link. Where that is too little as well, beside a
 `scope` for one, the arrow stands alone, as long as the scope keeps its whole
-name or 5rem of it; in a narrower bar there is no arrow. Without a title the arrow stands before
-the brand's mark, without its name. `navigation="top"` shows none. The default is `never`.
+name or 5rem of it; in a narrower bar there is no arrow. Without a title the
+arrow stands before the brand's mark, without its name. In a bar that is so full
+that it takes two lines, the arrow and the title come when the heading is under
+the first line's height, a little later than it is hidden. `navigation="top"`
+shows none. The default is `never`.
 
 <Canvas of={Stories.BackInBarCompared} sourceState="none" withToolbar={false} />
 

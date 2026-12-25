@@ -1,0 +1,17 @@
+<script lang="ts">
+  import { AmountField, type AmountFieldProps } from "@aurora/svelte/hero-field";
+  // The sample shows <AmountField name="a" /> without a direction.
+  const sample = "<AmountField name='a' />";
+  const caption = `<SignCaption type="${word}" />`;
+  const done = '<AmountField direction="in" />';
+  const fields: Array<AmountField > = [];
+</script>
+
+<!-- <AmountField name="old" type="ausgabe" /> -->
+<Code code="<AmountField type='ausgabe' />" />
+{@html "<AmountField name='b' />"}
+<AmountField name="c" type="ausgabe" />
+
+<style>
+  /* the figure of <AmountField type="ausgabe"> */
+</style>
