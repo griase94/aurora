@@ -179,6 +179,19 @@
       }
     }
 
+    /* A settled status in a ledger's track wears no pill (rows-selection.css):
+     * its mark or its word stands on the edge, not the space of a pill nobody
+     * sees. The pill's width goes too: it would only take room from the facts.
+     * `!important`: these are utilities. */
+    [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-body"]
+      [data-slot="row-status-track"][data-ledger]
+      > [data-slot="status-pill"][data-intent="status"][data-tone="neutral"] {
+      min-width: 0 !important;
+      padding-inline: 0 !important;
+      border-inline-width: 0 !important;
+    }
+
     /* `status-first`: the status before the first fact. The facts leave their
      * own box and stand in the body's lines after it, so they break between
      * two facts and never beside the status in a narrow column. Each brings its
@@ -222,6 +235,14 @@
         max-width: calc(100% - var(--meta-sep));
         margin-block-start: 0;
         margin-inline: var(--meta-sep) calc(0.5rem - var(--meta-sep));
+      }
+      /* A settled status keeps the width the list gives its pills, so the fact
+       * after it starts where it does after a pill. */
+      > [data-slot="entity-row-trail"]
+        > [data-slot="row-status-track"][data-ledger]
+        > [data-slot="status-pill"][data-intent="status"][data-tone="neutral"] {
+        min-width: 6.25rem !important;
+        justify-content: flex-start !important;
       }
       /* A status in plain words is the first of the facts: with their dot. Not
        * a pill in a wrapper, an empty track or a control (it carries

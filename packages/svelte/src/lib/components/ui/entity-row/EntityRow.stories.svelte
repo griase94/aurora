@@ -10,6 +10,7 @@
 	import RowActionsMenu from "./RowActionsMenu.svelte";
 	import { DropdownMenuItem } from "../dropdown-menu/index.js";
 	import { StatusPill } from "../status-pill/index.js";
+	import { LEDGER_PILL } from "../list-status-track.js";
 	import { IdChip } from "../id-chip/index.js";
 	import { Money } from "../money/index.js";
 	import { MEMBERS, OPEN_CLAIM_KIND } from "$kit/fixtures/verein.js";
@@ -113,6 +114,15 @@
 		{ title: "Office software", facts: ["18 October", "Software and licences", "Non-profit work", "Association"], status: "Paid", tone: "success", cents: 1_250 },
 		{ title: "Membership fee", facts: ["19 October", "Fees", "Commercial activity", "Cleo Marsh"], status: "Overdue by 171 days", tone: "critical", cents: 12_000 },
 		{ title: "Watercolour course", facts: ["P-2026-001", "All year", "20 bookings"], pair: "In €2,418 · Out €4,077", status: "Settled", tone: "neutral", cents: 165_900, plain: true },
+	];
+
+	/** A ledger: what is settled wears no pill, what waits for someone does. */
+	const LEDGER_ROWS: { title: string; facts: string[]; status: string; tone: "neutral" | "warn" | "critical"; mark?: "open" | "success"; cents: number }[] = [
+		{ title: "Paint and brushes", facts: ["12 October", "Purchase"], status: "Approved", tone: "neutral", mark: "open", cents: 4_860 },
+		{ title: "Hall hire", facts: ["14 October", "Rent", "Events", "Jordan Example"], status: "Needs review", tone: "warn", cents: 128_000 },
+		{ title: "Sound desk repair", facts: ["16 October", "Repair", "Events", "Ben Ito"], status: "Reimbursed", tone: "neutral", mark: "success", cents: 95_000 },
+		{ title: "Printing the programme for the summer party", facts: ["17 October", "Print"], status: "Rejected", tone: "critical", cents: 327_640 },
+		{ title: "Office software", facts: ["18 October", "Software"], status: "Imported", tone: "neutral", cents: 1_250 },
 	];
 
 	const { Story } = defineMeta({
@@ -404,6 +414,30 @@
 				<p class="mb-2 text-meta font-medium text-ink-500">phoneLayout="{layout}"</p>
 				<EntityList label="Expenses, {layout}" phoneLayout={layout} data-testid="status-{layout}">
 					{@render statusRows()}
+				</EntityList>
+			</div>
+		{/each}
+	</div>
+</Story>
+
+<!-- A ledger's status track: a settled status has no pill, so its mark or word
+     stands on the edge the pills end on, in every layout. -->
+<Story name="Phone, settled status" exportName="PhoneSettledStatus" asChild>
+	<div class="flex flex-wrap items-start gap-8">
+		{#each ["status-first", "compact", "regular"] as const as layout (layout)}
+			<div class="w-[358px] max-w-full">
+				<p class="mb-2 text-meta font-medium text-ink-500">phoneLayout="{layout}"</p>
+				<EntityList label="Ledger, {layout}" phoneLayout={layout} data-testid="settled-{layout}">
+					{#each LEDGER_ROWS as row (row.title)}
+						{#snippet rowMeta()}{#each row.facts as fact (fact)}<span>{fact}</span>{/each}{/snippet}
+						{#snippet rowTrail()}
+							<span data-slot="row-status-track" data-ledger class="flex @min-[30rem]:w-28 @min-[30rem]:justify-end">
+								<StatusPill tone={row.tone} markTone={row.mark} class={LEDGER_PILL}>{row.status}</StatusPill>
+							</span>
+							<Money valueInCents={row.cents} class="text-lead font-semibold" />
+						{/snippet}
+						<EntityRow role="listitem" title={row.title} href="/app/expenses" meta={rowMeta} trailing={rowTrail} />
+					{/each}
 				</EntityList>
 			</div>
 		{/each}
