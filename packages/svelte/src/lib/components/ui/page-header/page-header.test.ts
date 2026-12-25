@@ -39,6 +39,16 @@ describe("PageHeader on the server", () => {
     expect(html({ back: { href: "/a", label } })).toContain(`title="${label}"`);
   });
 
+  it("gives the back link the attributes of backProps, and keeps its own address and slot", () => {
+    const back = { href: "/jobs", label: "Jobs" };
+    const out = html({ title: "Job 1042", back, backProps: { "data-testid": "job-back", class: "mine", rel: "up" } as never });
+    const link = /<a [^>]*>/.exec(out)![0];
+    for (const part of ['data-testid="job-back"', 'rel="up"', 'href="/jobs"', 'data-slot="page-header-back"', 'aria-label="Back to Jobs"'])
+      expect(link).toContain(part);
+    expect(link).toMatch(/class="back mine/);
+    expect(html({ title: "Job 1042", backProps: { rel: "up" } })).not.toContain("<a ");
+  });
+
   it("stacks title, description and meta in this order", () => {
     const out = html({ title: "Job 1042", description: "What to bring.", meta: snip("<span>Due Friday</span>") });
     expect(out).toMatch(/page-header-title".*<p data-slot="page-header-description"[^>]*>What to bring\.<\/p>.*page-header-meta"/s);

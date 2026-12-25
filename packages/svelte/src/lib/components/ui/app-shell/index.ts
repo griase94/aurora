@@ -1,5 +1,6 @@
 export {
   default as AppShell,
+  type AppShellBackInBar,
   type AppShellTitleInBar,
   type AppShellFrame,
   type AppShellMode,

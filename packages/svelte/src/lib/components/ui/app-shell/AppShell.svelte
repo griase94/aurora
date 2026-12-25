@@ -17,6 +17,8 @@
 
 	/** When the top bar shows the page's title. */
 	export type AppShellTitleInBar = "scrolled" | "never" | "always" | "phone";
+	/** When the top bar shows the page's way back. */
+	export type AppShellBackInBar = "never" | "scrolled";
 
 	/** What every slot snippet of the shell receives, so each slot can adapt to the shell's form. */
 	export interface AppShellSlotState {
@@ -92,6 +94,8 @@
 		mainRef?: HTMLElement | null;
 		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell, `scrolled` from there. Beside a `scope` a `sidebar` shell below 30rem shows none. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
 		titleInBar?: AppShellTitleInBar;
+		/** An arrow back in the top bar, before the title or the brand: `never` (default), or `scrolled`, once the heading of the page's PageHeader has gone under the bar. It leads where the header's `back` leads, or the parent of a trail that is narrow enough to be one link; a page without either has none. Not with `navigation="top"`. */
+		backInBar?: AppShellBackInBar;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
 		/** Bands that must stay visible, above the top bar and part of the sticky stack (offline, a stage bar). */
@@ -123,6 +127,9 @@
 	/** The width the server assumes: the shell renders its desktop form until it can measure. */
 	const SSR_WIDTH = 1280;
 
+	/** Cut shorter than this beside the way back, a title gets the arrow's room: a press on it scrolls to the page's own link. */
+	const TITLE_MIN_REM = 6;
+
 	/** The href of the first item that has one, depth first. */
 	function firstHref(items: readonly NavItem[]): string | undefined {
 		for (const it of items) {
@@ -148,6 +155,7 @@
 	import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
 	import Menu from "@lucide/svelte/icons/menu";
 	import X from "@lucide/svelte/icons/x";
+	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import PanelLeftClose from "@lucide/svelte/icons/panel-left-close";
 	import PanelLeftOpen from "@lucide/svelte/icons/panel-left-open";
 	import { cn } from "../../../utils.js";
@@ -207,6 +215,7 @@
 		mainId: mainIdProp,
 		mainRef: mainEl = $bindable(null),
 		titleInBar = "scrolled",
+		backInBar = "never",
 		messages,
 		banner,
 		notice,
@@ -651,15 +660,51 @@
 	const titleShown = $derived(barTitled && pageTitle !== "" && (titleStays || headingUnder));
 	/** Derived for the same reason: the watch depends on the answer, not on every new prop. */
 	const titleWaits = $derived(barTitled && !titleStays);
+	const barBacked = $derived(backInBar === "scrolled" && navigation !== "top");
+	const underMatters = $derived(titleWaits || barBacked);
 	let watched: HTMLElement | null = null;
 	$effect(() => {
 		const el = headingEl;
 		if (el !== watched) headingUnder = false;
 		watched = el;
-		if (!el || !ref || !titleWaits) return;
+		if (!el || !ref || !underMatters) return;
 		// Main starts under the bar; a scrolling document runs beneath it.
 		return watchUnder(el, mainScrolls ? mainEl : scrollerOf(ref), mainScrolls ? 0 : insetTop, (under) => (headingUnder = under));
 	});
+
+	/* ── The page's way back in the top bar (backInBar) ── */
+	const way = $derived(barBacked ? heading?.back : undefined);
+	const wayEl = $derived(way?.el ?? null);
+	/** A wide trail has more than one way: its single link is in the page, not drawn. */
+	let wayDrawn = $state(false);
+	$effect(() => {
+		const el = wayEl;
+		wayDrawn = false;
+		if (!el || typeof ResizeObserver === "undefined") return;
+		const ro = new ResizeObserver(() => (wayDrawn = el.getClientRects().length > 0));
+		ro.observe(el);
+		return () => ro.disconnect();
+	});
+	const wayUp = $derived(way !== undefined && wayDrawn && headingUnder);
+	/** Beside the arrow the title was cut below TITLE_MIN_REM: at this shell width and under it the arrow stays away. */
+	let crampedAt = $state<{ width: number; title: string } | null>(null);
+	const backShown = $derived(wayUp && !(titleShown && crampedAt?.title === pageTitle && (width ?? 0) <= crampedAt.width));
+	let titleEl = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!backShown || !titleShown || !titleEl || width === null) return;
+		if (titleEl.scrollWidth > titleEl.clientWidth + 1 && titleEl.clientWidth < TITLE_MIN_REM * rootFont) crampedAt = { width, title: pageTitle };
+	});
+	/** A plain press is a press on the page's own link, with every handler on it and around it; the others use the address. */
+	function pressBack(e: MouseEvent) {
+		if (!wayEl || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		e.preventDefault();
+		wayEl.click();
+	}
+	/** The arrow is hidden from the keyboard, so a press leaves the focus where it is. */
+	function keepFocus(e: MouseEvent) {
+		if (e.button === 0) e.preventDefault();
+	}
+
 	/** The brand's link in the top bar holds focus: it must not turn inert under it. */
 	let homeHeld = $state(false);
 	/** When the window itself loses focus the link stays the active element, and gets its focus back later. */
@@ -877,15 +922,35 @@
 							<Menu aria-hidden="true" />
 						</button>
 					{/if}
-					{#if barTitled || scope}
+					{#if barTitled || barBacked || scope}
 						<!-- One place for the brand and the title: whichever shows, nothing beside it moves. A scope stands by its
 						     words, with a title in the bar or without. -->
-						<div data-slot="app-shell-lead" onfocusin={() => (homeHeld = true)} onfocusout={onLeadFocusOut}>
+						<div
+							data-slot="app-shell-lead"
+							data-back={backShown ? (mode === "drawer" ? "after-menu" : "first") : undefined}
+							onfocusin={() => (homeHeld = true)}
+							onfocusout={onLeadFocusOut}
+						>
+							<!-- A pointer's shortcut to the link of the page, which stays the one a keyboard and a screen reader meet. -->
+							{#if backShown && way}
+								<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
+								<a
+									data-slot="app-shell-back"
+									class="press-scale"
+									href={way.href}
+									aria-hidden="true"
+									tabindex="-1"
+									onmousedown={keepFocus}
+									onclick={pressBack}
+								><ChevronLeft /></a>
+								<!-- eslint-enable svelte/no-navigation-without-resolve -->
+							{/if}
 							{@render homeLink(topState, true, titleShown && !homeHeld)}
 							<!-- A picture of the heading, which stays the heading: hidden from a screen reader, its words drawn by
 							     the stylesheet so a search on the page finds them once. The press is a pointer's shortcut. -->
 							{#if barTitled}
 								<div
+									bind:this={titleEl}
 									data-slot="app-shell-title"
 									data-title={pageTitle}
 									data-shown={titleShown ? "" : undefined}

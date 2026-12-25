@@ -234,11 +234,30 @@ full light is for pages that leave their one act to the bar.
 The title in the bar comes from the `PageHeader` in the page; there is nothing
 to pass. It is one line, cut with an ellipsis, at the start of the bar: beside a
 sidebar in the free room, on a phone in the place of the brand, which steps
-back meanwhile. Nothing else in the bar moves. The heading stays the heading:
+back meanwhile. Nothing after it in the bar moves, unless a `scope` stands
+there, which follows the title. The heading stays the heading:
 the copy is hidden from screen readers and is no tab stop; pressing it scrolls
 to the top. `navigation="top"` shows no title, its links stand there.
 
 <Canvas of={Stories.BarTitleCompared} sourceState="none" withToolbar={false} />
+
+### The way back in the bar
+
+`backInBar="scrolled"` puts an arrow before the title once the page's heading has
+gone under the bar, for people who read a long record to its end and go back to
+the list. There is nothing to pass here either: it leads where the `PageHeader`'s
+`back` leads. A trail (`breadcrumbs`) has an arrow only where it is narrow enough
+to be one link. A page without a way back has none, and in a header without a
+title the arrow comes when the back link itself has gone under the bar.
+
+A press on it is a press on the link of the page, with every handler on that
+link; a middle click opens the address. Keyboard and screen reader meet the one
+link in the page. On a phone the title gives way first; where less than 6rem of
+it would be left, the arrow goes, because a press on the title scrolls to the
+page's own link. Without a title in the bar the brand gives way and the arrow
+stays. `navigation="top"` shows none. The default is `never`.
+
+<Canvas of={Stories.BackInBarCompared} sourceState="none" withToolbar={false} />
 
 ### The page in a very wide window
 

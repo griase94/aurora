@@ -2,25 +2,37 @@
  * How a page's title reaches the bar of the shell around it: the page's header
  * hands over its heading and its words, and the shell watches the heading leave
  * under its bar. Both happen in effects, so a server render says nothing.
+ * The header's way back travels with it (backInBar).
  */
 import { getContext, setContext } from "svelte";
 
-/** The page's heading and its words. */
+/** The page's one link back: its element, which a press in the bar presses, and its address. */
+export interface PageBack {
+  el: HTMLElement;
+  href: string;
+}
+
+/** The page's heading and its words. A header without a title hands over its back link as `el`, and no words. */
 export interface PageHeading {
   el: HTMLElement;
   title: string;
+  back?: PageBack;
 }
 
 /** What a page holds while its title is with the shell. */
 export interface PageTitleClaim {
-  /** New words for the same heading: the bar goes from one title to the next, never through none. */
-  rename: (title: string) => void;
+  /** New words, or another way back, for the same heading: the bar goes from one title to the next, never through none. */
+  rename: (title: string, back?: PageBack) => void;
   /** Takes the title back. */
   leave: () => void;
 }
 
 /** Hands a heading to the shell. */
-export type HandPageTitle = (el: HTMLElement, title: string) => PageTitleClaim;
+export type HandPageTitle = (
+  el: HTMLElement,
+  title: string,
+  back?: PageBack,
+) => PageTitleClaim;
 
 const KEY = Symbol("aurora-page-title");
 
@@ -34,14 +46,16 @@ export function providePageTitle(
 ): void {
   const claims: { heading: PageHeading }[] = [];
   const tell = () => set(claims.at(-1)?.heading ?? null);
-  const hand: HandPageTitle = (el, title) => {
-    const mine = { heading: { el, title } };
+  const hand: HandPageTitle = (el, title, back) => {
+    const mine: { heading: PageHeading } = { heading: { el, title, back } };
     claims.push(mine);
     tell();
     return {
-      rename(next) {
-        if (mine.heading.title === next) return;
-        mine.heading = { el, title: next };
+      rename(next, way) {
+        const { title: words, back: old } = mine.heading;
+        if (words === next && old?.el === way?.el && old?.href === way?.href)
+          return;
+        mine.heading = { el, title: next, back: way };
         tell();
       },
       leave() {

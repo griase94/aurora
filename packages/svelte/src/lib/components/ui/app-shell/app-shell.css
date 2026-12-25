@@ -436,8 +436,10 @@
      the one gives way to the other and nothing beside them moves. It takes the
      free room of the bar; the home link in it stays as wide as the brand. */
   [data-slot="app-shell-lead"] {
+    /* The column of the way back (backInBar): none until its arrow shows. */
+    --_back-w: 0px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: var(--_back-w) minmax(0, 1fr);
     align-items: center;
     flex: 1 1 min(6rem, var(--_brand-w));
     min-inline-size: min(6rem, var(--_brand-w));
@@ -451,7 +453,76 @@
   }
 
   [data-slot="app-shell-lead"] > * {
+    grid-area: 1 / 2;
+  }
+
+  /* ── The way back (backInBar): a 44 px target whose drawn line stands on the bar's text edge, or right after the
+     menu button; the words follow 4 px after it. ── */
+  [data-slot="app-shell-lead"][data-back] {
+    --_back-out: 1.1667rem;
+    --_back-w: calc(2.75rem - var(--_back-out) + 0.25rem);
+    /* No scope stands on the edge now: it follows the arrow. */
+    --_lead-end: 0px;
+  }
+
+  [data-slot="app-shell-lead"][data-back="after-menu"] {
+    --_back-out: 0px;
+  }
+
+  /* A phone's gutter is as wide as the target may stand out; the line itself does the rest of the way. */
+  @container app-shell (width < 40rem) {
+    [data-slot="app-shell-lead"][data-back="first"] {
+      --_back-out: 1rem;
+    }
+
+    [data-slot="app-shell-lead"][data-back="first"] > [data-slot="app-shell-back"] > svg {
+      margin-inline-start: -0.3333rem;
+    }
+  }
+
+  [data-slot="app-shell-back"] {
     grid-area: 1 / 1;
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    margin-inline-start: calc(-1 * var(--_back-out));
+    border-radius: var(--au-radius-control);
+    color: var(--_ink);
+    --press-scale: 0.96;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      scale var(--dur-fast) var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  [data-slot="app-shell-back"] > svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+
+  :where([dir="rtl"]) [data-slot="app-shell-back"] > svg {
+    scale: -1 1;
+  }
+
+  @media (hover: hover) {
+    [data-slot="app-shell-back"]:hover {
+      background: var(--_hover);
+    }
+  }
+
+  [data-slot="app-shell-back"]:active {
+    background: var(--_press);
+  }
+
+  /* The brand fades out where it stood, under the arrow. */
+  [data-slot="app-shell-lead"][data-back]:has(> [data-shown]) > [data-slot="app-shell-home"]:not(:focus-visible) {
+    grid-column: 1 / -1;
   }
 
   [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] {
@@ -531,9 +602,9 @@
      shell in front: the sidebar's own rule for the lead further down would leave the title no width. */
   [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] {
     --_lead-w: var(--_brand-w);
-    grid-template-columns: minmax(0, auto);
+    grid-template-columns: var(--_back-w) minmax(0, auto);
     flex: 1 1 0;
-    min-inline-size: 0;
+    min-inline-size: var(--_back-w);
     max-inline-size: var(--_lead-w);
     margin-inline-end: 0.25rem;
   }
@@ -589,14 +660,14 @@
   /* Nothing before it: the control's word stands on the column's edge, its padding outside. By the model and the
      width, not by the form the script reports: the server draws the desktop's form on a phone too. */
   [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown])) > [data-slot="app-shell-lead"] {
-    --_lead-w: 0px;
-    margin-inline-end: calc(-0.25rem - var(--au-app-shell-scope-inset, 0.75rem));
+    --_lead-w: var(--_back-w);
+    margin-inline-end: var(--_lead-end, calc(-0.25rem - var(--au-app-shell-scope-inset, 0.75rem)));
   }
 
   @container app-shell (min-width: 40rem) {
     [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown])) > [data-slot="app-shell-lead"] {
-      --_lead-w: 0px;
-      margin-inline-end: calc(-0.25rem - var(--au-app-shell-scope-inset, 0.75rem));
+      --_lead-w: var(--_back-w);
+      margin-inline-end: var(--_lead-end, calc(-0.25rem - var(--au-app-shell-scope-inset, 0.75rem)));
     }
   }
 
@@ -662,7 +733,7 @@
   @container app-shell (width < 40rem) {
     /* A mark's width at least, also around a narrower brand: a lead without it says there is no room. */
     [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]::after {
-      grid-area: 1 / 1;
+      grid-area: 1 / 2;
       inline-size: 1.75rem;
       block-size: 0;
       pointer-events: none;
@@ -670,7 +741,7 @@
     }
 
     [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has(> [data-slot="app-shell-home"]:focus-visible) {
-      min-inline-size: 1.75rem;
+      min-inline-size: calc(var(--_back-w) + 1.75rem);
     }
 
     [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] {
@@ -716,8 +787,8 @@
   /* Beside the slim rail of `sidebar` a phone's bar has no room for a title and a scope: the scope stays where it is. */
   @container app-shell (width < 30rem) {
     [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] {
-      max-inline-size: 0 !important;
-      margin-inline-end: calc(-0.25rem - var(--au-app-shell-scope-inset, 0.75rem));
+      max-inline-size: var(--_back-w) !important;
+      margin-inline-end: var(--_lead-end, calc(-0.25rem - var(--au-app-shell-scope-inset, 0.75rem)));
     }
   }
 
@@ -1274,7 +1345,7 @@
   /* The brand stands in the panel: the title has the bar's free start to itself. */
   [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-lead"] {
     flex-basis: 0;
-    min-inline-size: 0;
+    min-inline-size: var(--_back-w);
   }
 
   [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-skip-link"][data-target="nav"] {
@@ -1368,7 +1439,7 @@
 
     [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-lead"] {
       flex-basis: 0;
-      min-inline-size: 0;
+      min-inline-size: var(--_back-w);
     }
 
     [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-skip-link"][data-target="nav"] {

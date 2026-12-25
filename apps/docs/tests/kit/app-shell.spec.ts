@@ -2579,6 +2579,186 @@ for (const scroll of ["document", "main"] as const) {
   });
 }
 
+// ── The way back in the bar (backInBar) ──
+const BACK_IN_BAR = "components-page-frames-appshell--back-in-bar";
+
+/** Opens the record page and scrolls its heading under the bar, or leaves it at rest. */
+async function openRecord(
+  page: Page,
+  width: number,
+  args = "",
+  scrolled = true,
+) {
+  await page.setViewportSize({ width, height: 800 });
+  await page.goto(
+    `${storyUrl(BACK_IN_BAR)}&args=scrolled:!false${args ? `;${args}` : ""}`,
+    { waitUntil: "load" },
+  );
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  if (scrolled) await scrollRecord(page, 260);
+}
+
+/** Main or the document, whichever scrolls. */
+const scrollRecord = (page: Page, top: number) =>
+  page.evaluate((y) => {
+    const main = document.querySelector("main")!;
+    const own =
+      document
+        .querySelector('[data-slot="app-shell"]')!
+        .getAttribute("data-scroll") === "main";
+    (own ? main : document.scrollingElement!).scrollTo({ top: y });
+  }, top);
+
+const arrow = (page: Page) => slot(page, "app-shell-back");
+
+for (const scroll of ["document", "main"])
+  for (const width of [390, 1440])
+    test(`scroll="${scroll}", ${width} px: the arrow comes with the title, leads back and leaves with it`, async ({
+      page,
+    }) => {
+      await openRecord(page, width, `scroll:${scroll}`, false);
+      await expect(arrow(page)).toHaveCount(0);
+      await scrollRecord(page, 260);
+      await expect(arrow(page)).toBeVisible();
+      await expect(slot(page, "app-shell-title")).toHaveAttribute(
+        "data-shown",
+        "",
+      );
+      await expect(arrow(page)).toHaveAttribute("href", "/jobs/open");
+      const [box, title] = [
+        (await arrow(page).boundingBox())!,
+        (await slot(page, "app-shell-title").boundingBox())!,
+      ];
+      expect(box.width).toBeCloseTo(44, 0);
+      expect(box.height).toBeCloseTo(44, 0);
+      expect(title.x).toBeCloseTo(box.x + box.width + 4, 0);
+      await scrollRecord(page, 0);
+      await expect(arrow(page)).toHaveCount(0);
+      await scrollRecord(page, 260);
+      await arrow(page).click();
+      await expect(page.locator("main h1")).toHaveText("Open jobs");
+      await expect(arrow(page)).toHaveCount(0);
+      expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
+        "BODY",
+      );
+    });
+
+for (const width of [390, 1440])
+  test(`at ${width} px the arrow's line stands on the title's edge`, async ({
+    page,
+  }) => {
+    await openRecord(page, width);
+    await expect(arrow(page)).toBeVisible();
+    const off = await page.evaluate(() => {
+      const line = document
+        .querySelector('[data-slot="app-shell-back"] path')!
+        .getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector("main h1")!);
+      return line.left - range.getBoundingClientRect().left;
+    });
+    expect(Math.abs(off)).toBeLessThanOrEqual(1.5);
+  });
+
+test("a trail has an arrow only where it is one link", async ({ page }) => {
+  await openRecord(page, 390, "way:trail");
+  await expect(arrow(page)).toHaveAttribute("href", "/jobs/open");
+  await openRecord(page, 1440, "way:trail");
+  await expect(slot(page, "app-shell-title")).toHaveAttribute("data-shown", "");
+  await expect(arrow(page)).toHaveCount(0);
+});
+
+test("without a title in the bar the arrow stands before the brand", async ({
+  page,
+}) => {
+  for (const args of ["titleInBar:never", "way:untitled"]) {
+    await openRecord(page, 390, args);
+    await expect(arrow(page)).toBeVisible();
+    const box = (await arrow(page).boundingBox())!;
+    const mark = (await page
+      .locator('[data-slot="app-shell-topbar"] [data-slot="brand-mark"]')
+      .boundingBox())!;
+    expect(mark.x).toBeGreaterThanOrEqual(box.x + box.width);
+    expect(mark.width).toBeGreaterThan(20);
+  }
+});
+
+test("the keyboard does not reach the arrow, and the page has one back link", async ({
+  page,
+}) => {
+  await openRecord(page, 390);
+  await expect(arrow(page)).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Back to/ })).toHaveCount(1);
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Tab");
+    expect(
+      await page.evaluate(() =>
+        document.activeElement?.getAttribute("data-slot"),
+      ),
+    ).not.toBe("app-shell-back");
+  }
+});
+
+for (const more of [
+  "",
+  "titleInBar:never",
+  "way:untitled",
+  "scoped:!true",
+  "scoped:!true;titleInBar:never",
+])
+  test(`from 390 down to 320 px the bar with a menu button is one row: ${more || "title"}`, async ({
+    page,
+  }) => {
+    for (const width of [390, 360, 320]) {
+      await openRecord(page, width, `bottomBar:!false${more ? `;${more}` : ""}`);
+      await expect(slot(page, "app-shell-menu-button")).toBeVisible();
+      if (more !== "" && more !== "scoped:!true")
+        await expect(arrow(page)).toBeVisible();
+      else
+        await expect(slot(page, "app-shell-title")).toHaveAttribute(
+          "data-shown",
+          "",
+        );
+      const bar = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const row = document.querySelector(
+          '[data-slot="app-shell-topbar-row"]',
+        )!;
+        const at = (name: string) =>
+          document.querySelector(`[data-slot="app-shell-${name}"]`);
+        const parts = ["menu-button", "back", "scope", "command", "actions"]
+          .map(at)
+          .filter((el): el is Element => el !== null)
+          .map(box);
+        const title = at("title");
+        return {
+          height: box(row).height,
+          wide: row.scrollWidth - row.clientWidth,
+          back: at("back") ? box(at("back")!).width : null,
+          overlap: Math.max(
+            ...parts.slice(1).map((part, i) => parts[i]!.right - part.left),
+          ),
+          title: title && {
+            shown: title.hasAttribute("data-shown"),
+            width: title.clientWidth,
+            cut: title.scrollWidth > title.clientWidth + 1,
+          },
+        };
+      });
+      expect(bar.height, `${width} px`).toBeLessThanOrEqual(64);
+      expect(bar.wide, `${width} px`).toBeLessThanOrEqual(0);
+      expect(bar.overlap, `${width} px`).toBeLessThanOrEqual(1);
+      if (bar.back !== null) expect(bar.back).toBeCloseTo(44, 0);
+      if (bar.back !== null && bar.title?.shown && bar.title.cut)
+        expect(bar.title.width, `${width} px`).toBeGreaterThanOrEqual(96);
+    }
+  });
+
+test("beside links in the bar there is no arrow", async ({ page }) => {
+  await openRecord(page, 1440, "navigation:top");
+  await expect(arrow(page)).toHaveCount(0);
+});
+
 // ── What the pages are about (scope) ──
 const SCOPE = "components-page-frames-appshell--scope";
 
