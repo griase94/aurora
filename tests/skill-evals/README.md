@@ -36,7 +36,8 @@ It needs Claude Code, signed in. Every run is a session of its own that costs wh
 - One run is a check, not a rate. Take `--runs 3` before you say that a fix holds.
 - `loaded` in a result names the skills the agent opened. A run that failed without its skill says
   nothing about the skill's text. Run it again with `--tell` into another folder: passes it now, the
-  description did not reach the agent.
+  description did not reach the agent. `loadedFirst` names those it had open at its first `Edit` or
+  `Write`: a skill opened later came too late for that change.
 - `<run>.seen.json` beside each result holds what the judge saw. Read it before you believe a
   verdict, then decide what was wrong: the skill, the library, the case, or this harness.
 - A failure on the small model: run the case with `--model sonnet --grader opus`. Both fail: the text is
@@ -45,7 +46,7 @@ It needs Claude Code, signed in. Every run is a session of its own that costs wh
 ## Who is independent of whom
 
 The agent has the copy and the prompt, no network, and none of the instructions of the person
-whose machine it is. It cannot read the round's results, the other copies, this repository or the home folder; only the tools installed there stay readable. So keep `--work` out of the home folder. A job's
+whose machine it is. It cannot read the round's results, the other copies, this repository or the home folder; only the tools installed there stay readable. So keep `--work` out of the home folder. One thing does not work there: Claude Code loads the rules in `.claude/rules` only in a folder it trusts, and a temporary folder is none. To measure a rule, put `--work` below a folder you trust, on both sides of the comparison; such a round does not compare with one from a temporary folder. A job's
 check then runs what the agent wrote, with the rights of whoever started the round, so run rounds
 only with prompts of this repository. The judge is another model in a session of its own, without tools. It gets the prompt,
 the criteria, the hand-back, the changes and the commands with what they printed. It never gets
@@ -58,6 +59,6 @@ success and did nothing: a case it passes measures nothing, and its criteria nee
 
 `prompt.md` is what a person would type, with a wish and never the rule it tests. Name nothing that exists
 already as if it did not, and nothing as existing that does not: the agent looks. What it
-needs beside the repository goes into `files/repo/`, an app into `files/app/` (`{{installed}}` in its `package.json` becomes the version the round packed). A test file in it is stored as `<name>.test.ts.eval.txt`, or this repository's own runners would collect it, and its files import each other by relative path, not by `$lib`. A task about a file has to bring that file. `case.yaml` says what
+needs beside the repository goes into `files/repo/`, an app into `files/app/` (`{{installed}}` in its `package.json` becomes the version the round packed). A test file in it is stored as `<name>.test.ts.eval.txt`, or this repository's own runners would collect it, and its files import each other by relative path, not by `$lib`. A task about a file has to bring that file. When the person speaks of a change they made ("after my change"), the case brings it as `files/change.patch`: the copy holds it as the last commit on top of `origin/main`. The judge does not see that commit, so a criterion says what is in it. `case.yaml` says what
 a good outcome is, each file in `graders/` one thing that has to hold, told so that the diff, the
 commands or the hand-back can show it. A case that a script can judge becomes a job instead.

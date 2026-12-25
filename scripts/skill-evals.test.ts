@@ -5,6 +5,7 @@
  */
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -53,6 +54,20 @@ describe("the cases beside the skills", () => {
 
   it("no two share an id: results are filed under it", () => {
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
+  });
+
+  it("a change that a case brings still fits this repository", () => {
+    const patches = cases
+      .map((c) => join(String(c.files), "change.patch"))
+      .filter(existsSync);
+    expect(patches.length).toBeGreaterThan(0);
+    for (const patch of patches) {
+      const r = spawnSync("git", ["apply", "--check", patch], {
+        encoding: "utf8",
+      });
+      expect(r.stderr, patch).toBe("");
+      expect(r.status, patch).toBe(0);
+    }
   });
 
   it("an app case speaks of the folder the agent stands in", () => {
@@ -154,6 +169,19 @@ it("a grader sees what was done, never what was thought or said on the way", () 
     "because I think so",
   ])
     expect(prompt).not.toContain(hidden);
+});
+
+it("a skill opened after the first edit counts as late", () => {
+  const skill = (id: string, name: string) => [
+    use(id, "Skill", { skill: name }),
+    got(id, "loaded"),
+  ];
+  const edit = [use("2", "Edit", { file_path: "/w/a" }), got("2", "done")];
+  const late = deeds([...skill("1", "a"), ...edit, ...skill("3", "b")]);
+  expect(late.loaded).toEqual(["a", "b"]);
+  expect(late.loadedFirst).toEqual(["a"]);
+  // a run that writes nothing was never late
+  expect(deeds(skill("1", "a")).loadedFirst).toEqual(["a"]);
 });
 
 it("one missed criterion fails a run, one open question leaves it unjudged", () => {
