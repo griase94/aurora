@@ -22,11 +22,6 @@
       },
       "story": "components-data-display-listhead--in-shell",
       "design": ["lists", "navigation"]
-    },
-    {
-      "components": ["app-shell", "page-header"],
-      "look": "same",
-      "why": "Only a sentence on where the title comes from."
     }
   ]
 }
