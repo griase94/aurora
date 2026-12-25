@@ -2948,7 +2948,7 @@ test("the arrow alone pushes nothing out of a bar without a scope", async ({
 }) => {
   await openRecord(page, 760, "navigation:drawer;longTitle:!true");
   await slot(page, "app-shell-actions").evaluate(
-    (el) => (el.style.minInlineSize = "14rem"),
+    (el) => (el.style.minInlineSize = "24rem"),
   );
   let alone = 0;
   for (let width = 760; width >= 640; width -= 8) {
