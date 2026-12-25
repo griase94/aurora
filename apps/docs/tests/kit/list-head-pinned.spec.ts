@@ -56,7 +56,7 @@ const box = (page: Page, selector: string) =>
     });
 
 // At 700 the page is a sheet under a higher bar, and the head still pins.
-for (const width of [320, 390, 700]) {
+for (const width of [320, 390, 700, 744]) {
   test(`${IN_SHELL}: the head rests under the shell's bar at ${width}`, async ({
     page,
   }) => {
@@ -190,3 +190,19 @@ test("a scrolling box that resets --list-head-h keeps a row's focus room at 390"
     .evaluate((el) => parseFloat(getComputedStyle(el).scrollMarginTop));
   expect(margin).toBeGreaterThanOrEqual(8);
 });
+
+// The pinned head reaches out by the page's own gutter. By more than that it
+// made the page wider than a small tablet's window.
+for (const story of ["playground", "compose", "states", "all-variants"]) {
+  for (const width of [390, 744]) {
+    test(`ListHead ${story}: the page is no wider than a window of ${width}`, async ({
+      page,
+    }) => {
+      await open(page, `components-data-display-listhead--${story}`, width);
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth,
+      );
+      expect(wide).toBeLessThanOrEqual(width);
+    });
+  }
+}
