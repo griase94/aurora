@@ -1,6 +1,6 @@
 /**
- * The form family: the submit row's words (FormFooter) and a button's done
- * state. English defaults; packs come through AuroraContext.
+ * The form family: the submit row's words (FormFooter) and a button's busy and
+ * done states. English defaults; packs come through AuroraContext.
  */
 import { defineFamily } from "../../locales/types.js";
 
@@ -13,6 +13,8 @@ export interface FormMessages {
   missing: string;
   /** A button's label for a moment after it finished its job. */
   done: string;
+  /** Spoken when the work a pressed button started begins. */
+  pending: string;
 }
 
 export const formMessagesEn: FormMessages = {
@@ -20,6 +22,7 @@ export const formMessagesEn: FormMessages = {
   submitting: "Saving…",
   missing: "Still missing:",
   done: "Saved",
+  pending: "Working…",
 };
 
 /** The form family: its name and English defaults. */

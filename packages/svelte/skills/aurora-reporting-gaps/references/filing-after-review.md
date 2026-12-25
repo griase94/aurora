@@ -11,7 +11,7 @@ The hash is the record's: it covers repository, title, labels and body, so `gap 
 and no checksum of `issue.md` does. Who gets the text without the record gets the body's own
 `shasum -a 256` beside it.
 
-The setting covers a new issue and an answer on an issue you filed. It covers no other post, no
+The setting covers a new issue and an answer on an issue you filed. It covers no answer on an issue you joined, no other post, no
 label, no close, and no draft you are unsure of. Unsure is a reason to show the page and ask,
 as if the setting were not there.
 

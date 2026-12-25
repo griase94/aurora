@@ -54,7 +54,7 @@ export const TOOLBAR_CONTROL = `${TOOLBAR_GEOMETRY} bg-(--au-field-ground) [back
  * `Button size="md"` (h-11 md:h-10 rounded-control), which matches this scale
  * exactly. Never rebuild that geometry as a chain.
  */
-export const TOOLBAR_BUTTON = `inline-flex items-center gap-1.5 whitespace-nowrap font-medium bg-card hover:bg-secondary ${TOOLBAR_GEOMETRY} text-base sm:text-sm border-button-edge focus-visible:focus-ring`;
+export const TOOLBAR_BUTTON = `inline-flex items-center gap-1.5 whitespace-nowrap font-medium bg-(--au-button-secondary-ground) hover:bg-(--au-button-secondary-ground-hover) ${TOOLBAR_GEOMETRY} text-base sm:text-sm border-button-edge focus-visible:focus-ring`;
 
 /**
  * header-action: where a list's ONE primary action

@@ -43,10 +43,22 @@
     "--au-button-primary-shift": {
       "source": "core.css"
     },
+    "--au-button-secondary-edge-off": {
+      "source": "core.css"
+    },
     "--au-button-secondary-elev": {
       "source": "core.css"
     },
     "--au-button-secondary-face": {
+      "source": "core.css"
+    },
+    "--au-button-secondary-ground": {
+      "source": "core.css"
+    },
+    "--au-button-secondary-ground-hover": {
+      "source": "core.css"
+    },
+    "--au-button-secondary-ground-off": {
       "source": "core.css"
     },
     "--au-button-secondary-press": {
@@ -287,6 +299,12 @@
       "source": "brands/default.css"
     },
     "--au-form-row-gap": {
+      "source": "core.css"
+    },
+    "--au-gated-edge": {
+      "source": "core.css"
+    },
+    "--au-gated-ground": {
       "source": "core.css"
     },
     "--au-glow-brand": {

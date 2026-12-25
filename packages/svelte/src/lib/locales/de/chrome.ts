@@ -41,6 +41,7 @@ export const formMessagesDe: FormMessages = {
   submitting: "Wird gespeichert …",
   missing: "Fehlt noch:",
   done: "Gespeichert",
+  pending: "Wird ausgeführt …",
 };
 
 export const copyMessagesDe: CopyMessages = {

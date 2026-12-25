@@ -10,7 +10,6 @@
 		| "done"
 		| "doneLabel"
 		| "doneMs"
-		| "messages"
 		| "size"
 		| "loading"
 		| "charge"
@@ -40,8 +39,8 @@
 	 * wears the selector Button's own does, so the merge drops Button's: a shorter one loses to it.
 	 */
 	const SQUARE: Record<ButtonSize, string> = {
-		sm: "size-control-sm min-h-0 p-0 hit-area [&_svg:not([class*='size-'])]:size-4 [&_svg]:[stroke-width:2]",
-		md: "size-control-md min-h-0 p-0 [&_svg:not([class*='size-'])]:size-5 [&_svg]:[stroke-width:1.75]",
+		sm: "size-control-sm min-h-0 p-0 hit-area [--press-scale:var(--press-scale-icon)] [&_svg:not([class*='size-'])]:size-4 [&_svg]:[stroke-width:2]",
+		md: "size-control-md min-h-0 p-0 [--press-scale:var(--press-scale-icon)] [&_svg:not([class*='size-'])]:size-5 [&_svg]:[stroke-width:1.75]",
 		lg: "size-control-lg min-h-0 p-0 [&_svg:not([class*='size-'])]:size-6 [&_svg]:[stroke-width:1.75]",
 		xl: "size-control-xl min-h-0 p-0 [&_svg:not([class*='size-'])]:size-7 [&_svg]:[stroke-width:1.75]",
 	};

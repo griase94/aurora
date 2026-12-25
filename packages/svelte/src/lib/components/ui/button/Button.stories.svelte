@@ -13,12 +13,14 @@
 	import FileText from "@lucide/svelte/icons/file-text";
 	import { Input } from "../input/index.js";
 	import { IconButton } from "../icon-button/index.js";
+	import { CARD_SURFACE } from "../card-class.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
 	import DoneDemo from "./Button.done-demo.svelte";
+	import WaitingDemo from "./Button.waiting-demo.svelte";
 	import Plus from "@lucide/svelte/icons/plus";
 	import Check from "@lucide/svelte/icons/check";
 	import X from "@lucide/svelte/icons/x";
@@ -31,6 +33,17 @@
 		...Object.entries(BUTTON_VARIANT_ALIASES).map(([from, to]) => ({ kind: "variant", from, to })),
 		...Object.entries(BUTTON_SIZE_ALIASES).map(([from, to]) => ({ kind: "size", from, to })),
 	];
+
+	/** The three grounds of a page, and what `--au-button-secondary-ground` held before it was a layer. */
+	const SURFACES = [
+		{ name: "Page", class: "bg-background" },
+		{ name: "Card", class: `${CARD_SURFACE} bg-card` },
+		{ name: "Dialog", class: "bg-popover shadow-elev-3" },
+	] as const;
+	const CARD_GROUND = {
+		"--au-button-secondary-ground": "var(--card)",
+		"--au-button-secondary-ground-hover": "color-mix(in oklch, var(--card), var(--ink-900) 6%)",
+	} as const;
 
 	const IMPORT_LINE = 'import { Button } from "@aurora/svelte/button";';
 
@@ -81,6 +94,10 @@
 			"--c-elev",
 			"--c-elev-hi",
 			"--c-press",
+			"--au-button-secondary-ground",
+			"--au-button-secondary-ground-hover",
+			"--au-button-secondary-ground-off",
+			"--au-button-secondary-edge-off",
 			"--au-button-critical-elev",
 			"--au-button-critical-elev-hover",
 			"--au-button-critical-press",
@@ -153,7 +170,7 @@
 				date: "2026-09-14",
 				ruling:
 					"brand takes --gradient-brand-strong: white on the soft ramp fell below AA, on the strong one it measures 4.80:1 and up. (The `brand` variant itself was removed.)",
-				ref: "aurora.css:867-872",
+				ref: "aurora.css:857-862",
 			},
 			{
 				date: "2026-08-26",
@@ -198,7 +215,9 @@
 			},
 			disabled: { control: "boolean" },
 			gated: { control: "boolean" },
-			loading: { control: "boolean" },
+			pending: { control: "boolean" },
+			done: { control: "boolean" },
+			doneLabel: { control: "text" },
 			href: { control: "text" },
 		},
 		args: { variant: "primary", size: "md", disabled: false, gated: false },
@@ -237,8 +256,8 @@
 	{/snippet}
 </Story>
 
-<!-- Every state with words, not colour alone: disabled is the quiet slab,
-     gated fades the act (gated M) and names its reason, busy
+<!-- Every state with words, not colour alone: disabled is the quiet slab
+     (a secondary keeps a hairline), gated waits in a hint of its colour and names its reason, busy
      keeps its colour and width and shows the spinner, done says what happened. -->
 <Story name="States" exportName="States" tags={["visual"]}>
 	{#snippet template()}
@@ -288,6 +307,45 @@
 	{/snippet}
 </Story>
 
+<!-- Every look in every state, on one sheet: what a look does under a pointer,
+     the keyboard and a finger, and while it cannot act. The wrapper forces the
+     utilities' states; `data-pressed` forces the press layer. -->
+<Story name="States by emphasis" exportName="StatesByEmphasis">
+	{#snippet template()}
+		{@const looks = BUTTON_VARIANTS.flatMap((v) =>
+			BUTTON_TONES.filter((t) => resolveButtonLook(v, t).tone === t).map((t) => (t === "neutral" ? v : `${v} ${t}`)),
+		)}
+		{@const forced = { Hover: "hover", Focus: "focus-visible", "Pressed (touch)": "active" } as Record<string, string>}
+		<VariantMatrix variants={looks} sizes={["Rest", "Hover", "Focus", "Pressed (touch)", "Disabled", "Gated", "Busy"]}>
+			{#snippet cell(look, state)}
+				{@const [variant, tone] = look.split(" ")}
+				<div data-force-state={forced[state]}>
+					<Button
+						variant={variant as never}
+						tone={tone as never}
+						disabled={state === "Disabled"}
+						gated={state === "Gated"}
+						pending={state === "Busy"}
+						data-pressed={state === "Pressed (touch)" ? "" : undefined}>Buchen</Button
+					>
+				</div>
+			{/snippet}
+		</VariantMatrix>
+	{/snippet}
+</Story>
+
+<!-- A button that waits, in both looks, where it is met: fill the field and it
+     wakes up. Three acts and a fill of the caller's wait by one recipe. -->
+<Story name="Waiting" exportName="Waiting">
+	{#snippet template()}
+		<div class="grid max-w-4xl gap-6 md:grid-cols-2">
+			{#each ["tint", "outline"] as const as look (look)}
+				<WaitingDemo {look} />
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <!--
 	Owner question: what `size="lg"` means. `lgMeaning`: "step-52" (shipped: lg
 	is the 52px step, one height across Input and Button) or "alias-md" (lg
@@ -319,6 +377,49 @@
 	{/snippet}
 </Story>
 
+<!--
+	The neutral button on the three surfaces of a page, a field above it. `ground` puts the older
+	value in the token from the story only: "layer" is the shipped one, "card" the card's own colour
+	on every surface. In Light both are white.
+-->
+<Story
+	name="Grounds"
+	exportName="Grounds"
+	argTypes={{
+		ground: {
+			control: "inline-radio",
+			options: ["layer", "card"],
+			description: "What --au-button-secondary-ground holds. In Light both are white.",
+		},
+	} as never}
+	args={{ ground: "layer" } as never}
+	parameters={{ controls: { include: ["ground"] } }}
+>
+	{#snippet template(args, ctx)}
+		{@const before = (args as unknown as { ground?: string }).ground === "card"}
+		<div
+			class="grid items-start gap-5 lg:grid-cols-3"
+			data-testid="button-grounds"
+			style:--au-button-secondary-ground={before ? CARD_GROUND["--au-button-secondary-ground"] : undefined}
+			style:--au-button-secondary-ground-hover={before ? CARD_GROUND["--au-button-secondary-ground-hover"] : undefined}
+		>
+			{#each SURFACES as surface (surface.name)}
+				<section class={["flex flex-col gap-3 rounded-surface p-5", surface.class]} data-surface={surface.name} aria-label={surface.name}>
+					<h3 class="text-title-s font-semibold text-ink-900">{surface.name}</h3>
+					<Input value="Beitrag 2026" aria-label="Verwendungszweck, {surface.name}" id="{ctx.id}-{surface.name.toLowerCase()}" />
+					<Button variant="secondary" class="w-full">Entwurf behalten</Button>
+					<div class="flex flex-wrap gap-2">
+						<Button variant="secondary" size="sm">Exportieren</Button>
+						<IconButton variant="secondary" size="sm" icon={Download} aria-label="Herunterladen" />
+						<Button variant="secondary" size="sm" disabled>Drucken</Button>
+					</div>
+					<Button class="w-full">Beitrag buchen</Button>
+				</section>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <!-- The completion moment („Dawn bloom“): press „Buchen“
      and the label steps out, the check draws itself while the button swells
      2 % in its pink glow (420 ms), the label returns after 1.6 s.
@@ -327,7 +428,7 @@
 	{#snippet template()}
 		<div class="flex flex-col gap-4">
 			<DoneDemo label="Beitrag buchen" doneLabel="Gebucht" />
-			<DoneDemo label="Auslage freigeben" doneLabel="Freigegeben" variant="success" async />
+			<DoneDemo label="Auslage freigeben" doneLabel="Freigegeben" variant="secondary" async />
 			<DoneDemo label="Speichern" doneLabel="Gespeichert" variant="secondary" />
 		</div>
 	{/snippet}
@@ -366,7 +467,7 @@
 	{#snippet template()}
 		<div class="flex flex-wrap gap-3">
 			<Button>Beitrag buchen</Button>
-			<Button variant="success" gated>Als bezahlt markieren</Button>
+			<Button variant="secondary" gated>Als bezahlt markieren</Button>
 		</div>
 	{/snippet}
 </Story>
@@ -382,7 +483,7 @@
 			{#snippet specimen()}
 				<div class="flex flex-wrap items-end gap-3">
 					<Button size="cta">Beitrag buchen</Button>
-					<Button><Plus />Neue Ausgabe</Button>
+					<Button variant="secondary"><Plus />Neue Ausgabe</Button>
 					<Button variant="secondary">Exportieren</Button>
 				</div>
 			{/snippet}

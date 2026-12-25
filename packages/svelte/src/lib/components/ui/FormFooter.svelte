@@ -184,6 +184,7 @@
 		size="cta"
 		class={cls}
 		loading={submitting}
+		messages={{ pending: t.submitting }}
 		gated={missing.length > 0}
 		aria-describedby={missing.length > 0 ? missingId : undefined}
 		onpointerdown={holdReason}
