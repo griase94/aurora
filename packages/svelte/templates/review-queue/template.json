@@ -1,0 +1,301 @@
+{
+  "$schema": "../template.schema.json",
+  "id": "review-queue",
+  "title": "Review queue",
+  "purpose": "Decide on one record after the other: the evidence beside the facts, a decision, and the next record in the same place.",
+  "status": "beta",
+  "frame": "app",
+  "useWhen": [
+    "Somebody works through what waits in one sitting: claims, applications, corrections, reports.",
+    "Each decision needs a look at the evidence, and the next one should not cost a way back to the list."
+  ],
+  "keywords": [
+    "queue",
+    "inbox",
+    "review",
+    "approve",
+    "return",
+    "next",
+    "one by one",
+    "evidence",
+    "receipt",
+    "undo",
+    "triage"
+  ],
+  "adapt": [
+    {
+      "place": "QueueClaim in the module script",
+      "change": "The app's own record: what it is, its figure, who sent it and the evidence. Keep `reference`: the screen knows by it that the next record has come."
+    },
+    {
+      "place": "The three decisions in the action bar, SAID and `formActions`",
+      "change": "The app's own words and posts: one primary, one that needs words, and one to leave the record for later. A queue nobody can postpone in drops `later` and its count."
+    },
+    {
+      "place": "The route behind `formActions`",
+      "change": "Each post carries `reference`, a return also `reason`. The route decides on that record and answers with the page again: after approving, returning and leaving for later with the next record in `claim`, one more in `position`, the decision in `last` and counted in `tally`; after taking back with that record in front again and everything as it was. `total` stays what the round began with, so the route keeps the round (its records in order, what was left for later) and does not ask the list anew. A second post for the same record is refused, not counted twice."
+    },
+    {
+      "place": "The fact rows (`facts`)",
+      "change": "Only what the decision needs, about five rows. Everything else stays on the record's own page, one link away."
+    },
+    {
+      "place": "The evidence",
+      "change": "A picture of the file, whatever kind it is, shown whole and never cut; the link opens the file. Where it is missing the page says so and offers to ask for it: ASK_FOR_RECEIPT is the note that is filled in. A queue without evidence gives its place to the text somebody decides on."
+    },
+    {
+      "place": "PageShell around the page, and PAGE, CLAIM, DECISION, FACTS and NEXT in the script",
+      "change": "The side column appears at 60rem of page width, what comes next at 96rem: these classes, the others that start with `@[60rem]` and StickyActionBar's `staticFrom` name the same first width, so change them together (`@45rem` and `@64rem` are the other two the bar knows)."
+    }
+  ],
+  "notFor": [
+    {
+      "case": "One record is opened from a list and read in full, with its history.",
+      "instead": "record-detail"
+    },
+    {
+      "case": "Many records are decided in one go, without a look at each.",
+      "instead": "index-list"
+    }
+  ],
+  "files": [
+    { "path": "ReviewQueue.svelte", "role": "screen" },
+    { "path": "fixtures.ts", "role": "fixtures" }
+  ],
+  "entries": [
+    "@aurora/svelte/a11y",
+    "@aurora/svelte/button",
+    "@aurora/svelte/callout",
+    "@aurora/svelte/classes",
+    "@aurora/svelte/context",
+    "@aurora/svelte/date",
+    "@aurora/svelte/dialog",
+    "@aurora/svelte/drill-link",
+    "@aurora/svelte/empty-state",
+    "@aurora/svelte/entity-row",
+    "@aurora/svelte/facts-table",
+    "@aurora/svelte/field",
+    "@aurora/svelte/iban-field",
+    "@aurora/svelte/id-chip",
+    "@aurora/svelte/list-query",
+    "@aurora/svelte/money-display",
+    "@aurora/svelte/page-header",
+    "@aurora/svelte/page-shell",
+    "@aurora/svelte/skeleton",
+    "@aurora/svelte/sticky-action-bar",
+    "@aurora/svelte/textarea",
+    "@aurora/svelte/tooltip"
+  ],
+  "data": [
+    {
+      "prop": "claim",
+      "type": "QueueClaim | null",
+      "meaning": "The record in front. `null` once the queue is through, and when nothing waits: which of the two it is follows from `tally`."
+    },
+    {
+      "prop": "position",
+      "type": "number",
+      "meaning": "Where the record stands in this round, from 1."
+    },
+    {
+      "prop": "total",
+      "type": "number",
+      "meaning": "How many records the round began with. It stays that number until the round ends, whatever comes in or is decided meanwhile."
+    },
+    {
+      "prop": "next",
+      "type": "{ reference, what, amountCents, person }[]",
+      "meaning": "What comes after it, in order; the first few are enough. Shown on a very wide page only, to read and not to open: the queue is worked in its order."
+    },
+    {
+      "prop": "last",
+      "type": "LastDecision | null",
+      "meaning": "The decision before this one, with the way to take it back. `null` at the start of a round."
+    },
+    {
+      "prop": "tally",
+      "type": "Tally",
+      "meaning": "What the round came to so far; said when the queue is through."
+    },
+    {
+      "prop": "loading",
+      "type": "boolean",
+      "meaning": "The first record is on its way; the page shows its outline. Between two records leave it `false` and use `pending`: the record stays until the next one has come."
+    },
+    {
+      "prop": "problem",
+      "type": "{ title: string; description: string } | null",
+      "meaning": "The queue did not load; the screen says so in words and offers to try again. Give each failure an object of its own: by that the screen knows a second one from the first, and says it."
+    },
+    {
+      "prop": "form",
+      "type": "QueueRefusal | null",
+      "meaning": "A decision the server refused: which one, the record it was about (`reference`, `what`, `href`) and why in words; a refused return opens the dialog again, with its note from `reason`. Give each refusal an object of its own; one the reader has gone on from is no longer shown, even where the app still holds it. `stale: true` says somebody else decided meanwhile: only going on to the next record is left. A refusal about any other record than the one in front takes the place of the last decision over its name, and stops nothing; taking back can be tried again there."
+    },
+    {
+      "prop": "pending",
+      "type": "\"approve\" | \"return\" | \"later\" | \"undo\" | null",
+      "meaning": "The decision on its way. While one is, no other starts and its button says so. An app that takes the posts over sets it in `ondecide`, before anything is awaited, and keeps it until the answer stands on the page."
+    },
+    {
+      "prop": "returning",
+      "type": "boolean",
+      "meaning": "The page opens with the dialog that asks for the note: for a link that leads there. It is read once, when the first record stands on the page."
+    },
+    {
+      "prop": "listHref",
+      "type": "string",
+      "meaning": "The list the queue was made from: the way back, and the way out at the end."
+    },
+    {
+      "prop": "laterHref",
+      "type": "string",
+      "meaning": "A round of what was left for later. Needed when `tally.later` can be more than 0."
+    },
+    {
+      "prop": "formActions",
+      "type": "{ approve: string; return: string; later: string; undo: string }",
+      "meaning": "Where each decision posts, always with the `reference` it is about: the route decides on that record and no other. The answer is the page with the next record. Going on from a record somebody else decided posts to `later` too; the route sees that it has an answer and only moves on. All but returning are plain forms that post with or without JavaScript; returning asks for its reason in a dialog, which needs it. An action like `?/approve` replaces the address's own query: in a round that lives there, name it in each action too (`?round=later&/approve`)."
+    },
+    {
+      "prop": "onretry",
+      "type": "() => void",
+      "meaning": "Loads the queue again after it failed. Without it the page's address is fetched afresh, which never sends a decision a second time."
+    },
+    {
+      "prop": "ondecide",
+      "type": "(kind, event: SubmitEvent) => void",
+      "meaning": "Called before a decision posts; `event.preventDefault()` takes it over. This is where an app that enhances the posts hooks in. The screen moves the focus to the next record's name by itself, so nothing may move it afterwards: in SvelteKit load the page's data again (`invalidateAll`) after a decision that went through and stop there, because `applyAction`, which `use:enhance` calls by default, resets the focus as after a navigation."
+    }
+  ],
+  "states": [
+    {
+      "id": "default",
+      "title": "In the middle of a round",
+      "note": "The second of seventeen: the receipt beside the facts, the decision pinned on a phone. What was decided last is one line over the claim, with the way to take it back."
+    },
+    {
+      "id": "first",
+      "title": "The first one",
+      "note": "Nothing was decided yet, so there is no line about it."
+    },
+    {
+      "id": "no-receipt",
+      "title": "No receipt",
+      "note": "As loud as a receipt that does not add up: the page says that none came, and offers to ask for it with the note already written."
+    },
+    {
+      "id": "noticed",
+      "title": "Something to weigh",
+      "note": "What the app noticed stands above the evidence it is about."
+    },
+    {
+      "id": "returning",
+      "title": "Return dialog",
+      "note": "Docked on a phone, centred from 40rem."
+    },
+    {
+      "id": "refused",
+      "title": "Decided elsewhere",
+      "note": "Somebody else was faster: where the decision stood, only the way on is left. The claim before it was returned, which cannot be taken back, only looked at: the note is on its way."
+    },
+    {
+      "id": "overtaken",
+      "title": "The one before was refused",
+      "note": "The page is already on the next claim when the answer to the last decision is no: it says so over the claim in front, by the other one's name, and that claim can be decided as ever."
+    },
+    {
+      "id": "done",
+      "title": "Through",
+      "note": "The end of a round says what it came to, takes the focus, and the last decision can still be taken back."
+    },
+    {
+      "id": "done-later",
+      "title": "Through, some left",
+      "note": "What was left for later is the heading, and a round of its own is the way on."
+    },
+    {
+      "id": "empty",
+      "title": "Nothing waits",
+      "note": "No round to report on: one sentence and the way back."
+    },
+    {
+      "id": "loading",
+      "title": "Loading",
+      "note": "The first claim has not arrived: head, evidence and facts hold their room."
+    },
+    {
+      "id": "error",
+      "title": "Load failed",
+      "note": "The queue did not load: the reason in words, and one way to try again."
+    },
+    {
+      "id": "long",
+      "title": "Long content",
+      "note": "A purpose over several lines, a very large amount and two notices. The evidence is a file without a picture: its name in the same card, as the link that opens it."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "after",
+      "question": "What happens after a decision?",
+      "default": "The next record comes into the same place, read from its top, and the last decision stays in one line over its name, outside of it: a page says the state of what is in front, and that claim has none yet.",
+      "options": [
+        "On to the next record",
+        "Stay on the decided record until the person goes on"
+      ]
+    },
+    {
+      "id": "undo",
+      "question": "Can the last decision be taken back?",
+      "default": "Yes, an approval and a postponement; a return cannot, because its note is already with the person."
+    },
+    {
+      "id": "later",
+      "question": "Can a record be left for later?",
+      "default": "Yes: it leaves this round and is offered as a round of its own at the end.",
+      "options": ["Left for a second round", "Every record needs a decision"]
+    },
+    {
+      "id": "key",
+      "question": "Is there a key for the main decision?",
+      "default": "Yes: Command or Ctrl with Enter approves, and the button's tooltip says so. It leaves Enter alone on a link, on any other button and in a field.",
+      "options": ["The main decision only", "None"]
+    },
+    {
+      "id": "guard",
+      "question": "What keeps a hasty second press from deciding on the next record?",
+      "default": "Nothing can be decided while a decision is on its way, nor in the half second after the next record has come in its place.",
+      "options": [
+        "Half a second",
+        "A longer pause",
+        "A question before each decision"
+      ]
+    },
+    {
+      "id": "order",
+      "question": "In which order do the records come?",
+      "default": "The oldest first, whatever order the list has.",
+      "options": [
+        "Oldest first",
+        "The list's own order",
+        "The largest amount first"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "what": "Attachment preview: the library has no part that shows a file large enough to read, opens it in a viewer and offers a download.",
+      "standIn": "A picture inside a card surface that links to the file; a file without a picture is the same link with its name.",
+      "issue": "https://github.com/griase94/aurora/issues/85"
+    },
+    {
+      "what": "Progress through a round: no part shows how far along a queue is.",
+      "standIn": "\"3 of 17\" in the line of facts."
+    },
+    {
+      "what": "PageHeader does not hand out its heading: a page that moves the focus there after a change in place has to look it up inside the header and make it focusable.",
+      "standIn": "The screen finds the `h1` in the page it holds and gives it `tabindex=\"-1\"` when it needs it."
+    }
+  ]
+}

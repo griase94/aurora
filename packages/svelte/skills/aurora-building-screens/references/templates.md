@@ -16,8 +16,10 @@ every line of it has an answer in the app's code and nothing of the sample is le
 3. **Change first:** work through "Change first" in its order. It names the places that
    are certain to differ in this app: the fields or columns, the record's shape, the frame.
 4. **Decisions:** each one is a choice the template made for a generic case, with its
-   options. Answer every one for this app and say which you took in your hand-back; one
-   the task does not answer is a question for the person, in the decision's own words.
+   options. Answer every one for this app; one the task does not answer is a question for
+   the person, in the decision's own words. The hand-back lists every decision and what you
+   took (`pnpm exec aurora-templates show <id>` prints them again), first those the task did
+   not answer and nobody could be asked: the owner cannot know there was a choice.
 5. **States:** render each state "States" lists once with the app's data, as the check
    at the end of the skill asks for any screen. The fixtures show what each state's props
    look like.

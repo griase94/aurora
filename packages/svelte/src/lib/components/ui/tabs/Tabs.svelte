@@ -98,8 +98,8 @@
 		variant?: TabsVariant;
 		/**
 		 * `underline` only: the active rule's colour. `brand` (default) for a
-		 * strip that switches places; `selection` for one that selects data,
-		 * such as saved views of a list.
+		 * strip that switches places; `selection` for one that selects data
+		 * and should not look like a place.
 		 */
 		indicator?: 'brand' | 'selection';
 		/**
@@ -719,6 +719,7 @@
 		class={cn(frameClass(look, line, hug), className)}
 	>
 		<div
+			role="presentation"
 			class={laneClass(look, line)}
 			onpointerover={(e) => e.pointerType === 'mouse' && goTo(e.target)}
 			onpointerleave={(e) => e.pointerType === 'mouse' && goTo(null)}

@@ -551,6 +551,143 @@ test("on a tablet the overview keeps one large amount, and its button is as wide
   expect(button.width).toBeLessThan(240);
 });
 
+/** The review queue as the frame's own document. */
+async function openQueue(page: Page, state: string, width = 390) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`/frame.html#frame=/t/review-queue?state=${state}&lang=en`);
+  const queue = page.locator(`[data-template-state="${state}"]`);
+  await expect(queue).toBeVisible({ timeout: 15_000 });
+  await page.evaluate(() => document.fonts.ready);
+  return queue;
+}
+
+test("a decision in the review queue brings the next claim, read from its top", async ({
+  page,
+}) => {
+  await openQueue(page, "default");
+  // Decided at the end of the page: the foot is in reach there as well.
+  const approve = page.getByRole("button", { name: "Approve", exact: true });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(approve).toBeInViewport({ ratio: 1 });
+  await approve.click();
+  const next = page.getByRole("heading", {
+    level: 1,
+    name: "Sound desk repair",
+  });
+  await expect(next).toBeFocused();
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("The receipt adds up to less")).toBeVisible();
+});
+
+test("Control and Enter approves the claim in front, and leaves a link its own Enter", async ({
+  page,
+}) => {
+  const queue = await openQueue(page, "default", 1440);
+  const now = page.getByRole("heading", { level: 1 });
+  await queue.getByRole("link", { name: "History" }).focus();
+  await page.keyboard.press("Control+Enter");
+  await expect(now).toHaveText("Moss trays and potting soil");
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.keyboard.press("Control+Enter");
+  await expect(now).toHaveText("Sound desk repair");
+  await expect(now).toBeFocused();
+});
+
+test("the review queue's decision stands beside the receipt, and the next claims where a third column has room", async ({
+  page,
+}) => {
+  const place = async (width: number) => {
+    const queue = await openQueue(page, "default", width);
+    const approve = queue.getByRole("button", { name: "Approve", exact: true });
+    await expect(approve).toHaveCount(1);
+    await expect(approve).toBeInViewport({ ratio: 1 });
+    const receipt = queue.getByRole("img", { name: /^Receipt of/ });
+    await expect(receipt).toBeVisible();
+    return {
+      approve: (await approve.boundingBox())!,
+      receipt: (await receipt.boundingBox())!,
+      next: queue.getByRole("heading", { name: "Next in line" }),
+    };
+  };
+  const phone = await place(390);
+  expect(phone.approve.y).toBeGreaterThan(700);
+  await expect(phone.next).toBeHidden();
+  const desk = await place(1440);
+  expect(desk.approve.x).toBeGreaterThan(desk.receipt.x + desk.receipt.width);
+  expect(desk.approve.y).toBeLessThan(desk.receipt.y);
+  await expect(desk.next).toBeHidden();
+  const wide = await place(1920);
+  await expect(wide.next).toBeVisible();
+  const next = (await wide.next.boundingBox())!;
+  expect(next.x).toBeGreaterThan(wide.approve.x + wide.approve.width);
+});
+
+test("a return needs its reason, and then lands on the next claim's name", async ({
+  page,
+}) => {
+  const queue = await openQueue(page, "default");
+  await queue.getByRole("button", { name: "Return", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Return this claim?" });
+  await dialog.getByRole("button", { name: "Return and go on" }).click();
+  await expect(dialog.getByText("Say what needs to change.")).toBeVisible();
+  const reason = dialog.getByRole("textbox");
+  await expect(reason).toBeFocused();
+  await reason.fill("The total is cut off.");
+  await dialog.getByRole("button", { name: "Return and go on" }).click();
+  await expect(dialog).toHaveCount(0);
+  const next = page.getByRole("heading", {
+    level: 1,
+    name: "Sound desk repair",
+  });
+  await expect(next).toBeFocused();
+  await expect(next).toBeInViewport({ ratio: 1 });
+  // The line over it says what became of the last one, and a note on its way cannot be taken back.
+  await expect(
+    page.getByText("Just returned: Moss trays and potting soil"),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: /^Take back/ })).toHaveCount(0);
+});
+
+test("two quick presses approve one claim, not two", async ({ page }) => {
+  await openQueue(page, "first", 1440);
+  await page
+    .getByRole("button", { name: "Approve", exact: true })
+    .evaluate((approve: HTMLElement) => {
+      const { x, y, width, height } = approve.getBoundingClientRect();
+      approve.click();
+      // Whatever stands there once the next claim has come takes the second press.
+      return new Promise<void>((done) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            document
+              .elementFromPoint(x + width / 2, y + height / 2)
+              ?.closest("button")
+              ?.click();
+            done();
+          }),
+        ),
+      );
+    });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Moss trays and potting soil",
+  );
+});
+
+test("a decision refused after the fact is said above the next claim, which can be decided", async ({
+  page,
+}) => {
+  const queue = await openQueue(page, "overtaken");
+  await expect(
+    queue.getByText("Not approved: Postage for the spring newsletter"),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(queue.getByText("This claim already has an answer")).toHaveCount(
+    0,
+  );
+  await expect(
+    queue.getByRole("button", { name: "Approve", exact: true }),
+  ).toBeInViewport({ ratio: 1 });
+});
+
 /** The sectioned form as the frame's own document. */
 async function openForm(page: Page, state: string) {
   await page.goto(`/frame.html#frame=/t/form-sectioned?state=${state}&lang=en`);

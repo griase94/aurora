@@ -50,6 +50,10 @@
       "instead": "ledger"
     },
     {
+      "case": "Each record needs a look at its evidence before the decision, and the next one follows at once.",
+      "instead": "review-queue"
+    },
+    {
       "case": "Fewer than ten records that need no search, a section of a larger page.",
       "instead": "EntityList with EntityRow, without the query row"
     },

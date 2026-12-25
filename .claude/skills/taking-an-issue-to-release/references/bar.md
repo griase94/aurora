@@ -64,4 +64,4 @@ for the same job, the difference to each sibling is stated, with the number wher
 
 ## It pays its way
 
-A new entry has a size budget; growth has a reason in the pull request.
+An entry that grows by more than a tenth has its reason in the pull request.
