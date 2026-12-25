@@ -2,7 +2,8 @@
 
 - FilterChips, TogglePill and FacetTrigger: the pill one sees is 34px tall under a finger and 30px under
   a mouse, at every width. Before, a tablet got the mouse's 30px and a narrow window with a mouse the
-  finger's 34px. The 44px target around it stays as it was.
+  finger's 34px. The target around it stays as it was: 44px under a
+  finger, 40px under a mouse.
 - Find: `grep -rnE "<(FilterChips|TogglePill|FacetTrigger|FacetRail)" src`.
 - Do: nothing.
 - Check: a list's filters on a tablet.

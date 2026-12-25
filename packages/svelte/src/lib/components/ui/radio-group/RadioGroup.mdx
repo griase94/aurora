@@ -62,8 +62,10 @@ shows the reason as its description.
 `layout="list"` (the default) is a column of rows, or a wrapping line with
 `orientation="horizontal"`. `layout="cards"` is a grid of cards that fills the
 column: one column below 28rem of the group's width, two from there, three from
-48rem when there are more than four items (`columns` caps it). `getWide` makes an
-item span the whole row, such as a catch-all "Other".
+48rem when there are more than four items. From 64rem three or four cards stand in
+one row, three above a wide card at the end, and seven or more in rows of four (nine
+in three rows of three). `columns` sets a number of your own. `getWide` makes an item
+span the whole row, such as a catch-all "Other".
 
 <Canvas of={Stories.Layouts} sourceState="none" withToolbar={false} />
 

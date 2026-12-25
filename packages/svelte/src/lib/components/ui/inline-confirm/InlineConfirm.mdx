@@ -115,7 +115,7 @@ lose the surface they were on.
 and without focus neither moving on nor Esc would disarm it. This focus does not
 hold the `armedTimeout` window; keyboard focus does.
 
-**Hit area.** The drawn button is as tall as a small Button (`min-h-control-sm`), so the two line up in a dense row,
+**Hit area.** The drawn button is as tall as a small Button (`--au-control-h-sm`), so the two line up in a dense row,
 and 44 px under a coarse pointer like every small control; `hit-area` gives a
 short label the width too: the kit's touch floor (`apps/docs/tests/kit/target-size.spec.ts`).
 
@@ -152,6 +152,10 @@ message to the caller.
 <KitProps of={Stories.Playground} />
 
 ## 11 Tokens
+
+`--au-inline-confirm-h` (default: the height of a small Button) and
+`--au-inline-confirm-pad` (default `0.75rem`) set the height and the side padding
+for an app or one place.
 
 <KitTokens />
 

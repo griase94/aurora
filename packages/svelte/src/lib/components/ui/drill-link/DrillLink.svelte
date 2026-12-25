@@ -94,7 +94,7 @@
 			// never parts from the last word; pulled into it, the chevron adds no
 			// width, so no line breaks before it. The lift centres it on the text.
 			tail: '-ms-3.5 inline-flex align-[calc(0.365em-0.4375rem)]',
-			lead: 'inline-flex h-5 shrink-0 items-center self-start rotate-180',
+			lead: 'inline-flex h-(--action-leading,1.25rem) shrink-0 items-center self-start rotate-180',
 			// The merge with ChevronSlide's own list: under reduced motion the colour still fades.
 			chevron: 'size-3.5 transition-colors duration-(--dur-fast) motion-reduce:transition-colors'
 		},

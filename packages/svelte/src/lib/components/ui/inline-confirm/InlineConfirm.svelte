@@ -62,7 +62,9 @@
 	 * spoken from a region inside that sheet.
 	 *
 	 * Touch: the `hit-area` utility grows the tap target to `--hit-min`
-	 * (44px) each way on any coarse pointer; the drawn button stays 36px.
+	 * (44px) each way on any coarse pointer; the drawn button is as
+	 * tall as a small Button. `--au-inline-confirm-h` and `--au-inline-confirm-pad`
+	 * set its height and side padding.
 	 */
 	let {
 		label,
@@ -258,7 +260,7 @@
 		onpointerleave={() => (hovering = false)}
 		onkeydown={handleKeydown}
 		style:--confirm-window={timed ? `${armedTimeout}ms` : undefined}
-		class="hit-area text-action relative inline-flex min-h-control-sm items-center gap-1.5 rounded-control px-3 py-1.5 transition-[color,background-color,scale] duration-(--dur-fast) ease-out press-scale focus-visible:focus-ring disabled:cursor-default {armed
+		class="hit-area text-action relative inline-flex min-h-(--au-inline-confirm-h,var(--au-control-h-sm)) items-center gap-1.5 rounded-control px-(--au-inline-confirm-pad,0.75rem) py-1.5 transition-[color,background-color,scale] duration-(--dur-fast) ease-out press-scale focus-visible:focus-ring disabled:cursor-default {armed
 			? INLINE_CONFIRM_LOOK.armed
 			: ground === 'warn'
 				? INLINE_CONFIRM_LOOK.restOnWarn
