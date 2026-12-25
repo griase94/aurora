@@ -43,7 +43,7 @@ const blocked: Check[] = [
   {
     ok: false,
     label: "3 claims wait for a decision",
-    sub: "€508.70 that the figures do not have yet. The oldest came in on 22 August.",
+    sub: "€508.70 is not in the figures yet.",
     fixHref: "#claims?status=waiting&month=2026-08",
     fixLabel: "Decide on 3 claims",
   },

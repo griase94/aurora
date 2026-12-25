@@ -788,9 +788,12 @@ test("the month's figures stand under what keeps it open on a phone, and beside 
   const phone = await tops(390);
   expect(phone.figures.y).toBeGreaterThan(phone.answer.y);
   expect(phone.before.y).toBeGreaterThan(phone.figures.y);
-  const desk = await tops(1440);
-  expect(Math.abs(desk.figures.y - desk.answer.y)).toBeLessThan(2);
-  expect(desk.before.x).toBe(desk.answer.x);
+  for (const width of [1024, 1440]) {
+    const desk = await tops(width);
+    expect(Math.abs(desk.figures.y - desk.answer.y)).toBeLessThan(2);
+    expect(desk.figures.x).toBeGreaterThan(desk.answer.x);
+    expect(desk.before.x).toBe(desk.answer.x);
+  }
   const wide = await tops(3440);
   expect(Math.abs(wide.before.y - wide.answer.y)).toBeLessThan(2);
   expect(wide.before.x).toBeGreaterThan(wide.figures.x);

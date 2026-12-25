@@ -149,18 +149,20 @@
 	const aurora = useAurora();
 
 	/**
-	 * Two columns from 60rem of page width, three from 96rem. The figures are the second at both; the months before
+	 * Two columns from 52rem of page width, a large tablet's, three from 96rem. The figures are the second at both; the months before
 	 * follow under the work in two and are the last of three, so the columns read in the order of the document.
 	 */
 	const COLUMNS =
-		"grid gap-x-8 gap-y-section @[60rem]:grid-cols-[minmax(0,1fr)_26rem] @[60rem]:grid-rows-[auto_1fr] @[96rem]:grid-cols-[minmax(0,1fr)_28rem_minmax(0,1fr)] @[96rem]:grid-rows-none";
-	const FIGURES = "@[60rem]:col-start-2 @[60rem]:row-span-2 @[60rem]:row-start-1 @[96rem]:row-span-1";
-	const EARLIER = "@[60rem]:col-start-1 @[96rem]:col-start-3 @[96rem]:row-start-1";
+		"grid gap-x-8 gap-y-section @[52rem]:grid-cols-[minmax(0,1fr)_22rem] @[52rem]:grid-rows-[auto_1fr] @[60rem]:grid-cols-[minmax(0,1fr)_26rem] @[96rem]:grid-cols-[minmax(0,1fr)_28rem_minmax(0,1fr)] @[96rem]:grid-rows-none";
+	const FIGURES = "@[52rem]:col-start-2 @[52rem]:row-span-2 @[52rem]:row-start-1 @[96rem]:row-span-1";
+	const EARLIER = "@[52rem]:col-start-1 @[96rem]:col-start-3 @[96rem]:row-start-1";
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
 	const HEADING = "text-title-s font-semibold text-balance text-ink-900";
 	const CARD = `${CARD_SURFACE} flex flex-col gap-stack p-(--card-pad)`;
+	/** The figure and its bars are two groups. */
+	const FIGURES_CARD = `${CARD_SURFACE} flex flex-col gap-6 p-(--card-pad)`;
 	/** The card's button: as wide as a narrow card, as wide as its words where the card is wide. */
-	const ACT = "@[40rem]:self-end";
+	const ACT = "@[30rem]:self-end";
 
 	const day = (iso: string) => {
 		const thisYear = iso.slice(0, 4) === today.slice(0, 4);
@@ -200,7 +202,7 @@
 	const meaning = $derived.by(() => {
 		if (!month) return "";
 		if (month.closed && month.state === "closed") return `${month.closed.by} closed it on ${day(month.closed.on)}. Its figures are fixed.`;
-		if (month.state === "running") return `It can be closed from ${day(periodRange(shiftPeriod(period, 1)).start)}. What is settled now does not wait until then.`;
+		if (month.state === "running") return `It can be closed from ${day(periodRange(shiftPeriod(period, 1)).start)}. What is still open can be settled before then.`;
 		return missing.length === 0 ? "Everything is settled. Closing fixes the figures." : "Closing fixes the figures, so this has to be settled first.";
 	});
 
@@ -219,6 +221,8 @@
 	let closing = $state(false);
 	let reopening = $state(false);
 	let reason = $state("");
+	/** The month the typed reason is about. */
+	let reasonFor: string | undefined;
 	let reasonMissing = $state(false);
 	let closeForm = $state<HTMLFormElement>();
 	let closeButton = $state<HTMLElement | null>(null);
@@ -228,18 +232,22 @@
 	function ask(act: Act) {
 		past = refusal;
 		reasonMissing = false;
-		if (act === "close") closing = true;
-		else reopening = true;
+		if (act === "close") {
+			closing = true;
+			return;
+		}
+		// A reason belongs to one reopening: it outlives a dialog given up and a refusal, not the month.
+		if (reasonFor !== period) reason = "";
+		reasonFor = period;
+		reopening = true;
 	}
 	// The answer has come, or somebody else was faster: a dialog that has nothing left to ask goes.
 	$effect(() => {
 		if (!ready) closing = false;
-		if (!closed) reopening = false;
-	});
-	/** A reason belongs to one reopening. */
-	$effect(() => {
-		void [period, closed];
-		reason = "";
+		if (!closed) {
+			reopening = false;
+			reasonFor = undefined;
+		}
 	});
 	/** After an act the button that opened the dialog is gone: the heading says what came of it. */
 	function land() {
@@ -327,13 +335,13 @@
 						<div>
 							{#each [0, 1, 2, 3] as i (i)}<div class="py-2.5"><Skeleton lines={i < 2 ? 2 : 1} label={null} /></div>{/each}
 						</div>
-						<Skeleton shape="block" class="h-11 w-full {ACT} @[40rem]:w-44" label={null} />
+						<Skeleton shape="block" class="h-11 w-full {ACT} @[30rem]:w-44" label={null} />
 					</div>
 				{:else}
 					<div class="flex items-baseline justify-between gap-4">
 						<h2 bind:this={answer} id="{uid}-answer" class={HEADING}>{verdict}</h2>
 						{#if closed && mayAct}
-							<Button bind:ref={reopenButton} size="sm" variant="ghost" class="shrink-0" aria-label="Reopen {name}…" onclick={() => ask("reopen")}>Reopen…</Button>
+							<Button bind:ref={reopenButton} size="sm" variant="ghost" class="-my-2 -me-3 shrink-0" aria-label="Reopen {name}…" onclick={() => ask("reopen")}>Reopen…</Button>
 						{/if}
 					</div>
 					{#if refused}
@@ -367,7 +375,7 @@
 			<section class="{BLOCK} {FIGURES}" aria-labelledby={month ? `${uid}-figures` : undefined}>
 				{#if !month}
 					<Skeleton class="w-48" label={null} />
-					<div class={CARD}>
+					<div class={FIGURES_CARD}>
 						<div class="flex flex-col gap-1">
 							<Skeleton lineRole="meta" class="w-20" label={null} />
 							<Skeleton shape="block" class="h-10 w-44" label={null} />
@@ -378,9 +386,9 @@
 					{@const left = large(month.leftCents)}
 					<div class="flex items-baseline justify-between gap-4">
 						<h2 id="{uid}-figures" class={HEADING}>{month.state === "running" ? `${name} so far` : `What ${name} came to`}</h2>
-						<DrillLink href={month.ledgerHref}>All bookings</DrillLink>
+						<DrillLink class="shrink-0" href={month.ledgerHref}>All bookings</DrillLink>
 					</div>
-					<div class={CARD}>
+					<div class={FIGURES_CARD}>
 						<div class="flex flex-col gap-1">
 							<p class="text-meta font-medium text-ink-700">{month.leftCents < 0 ? "More went out than came in" : "Left over"}</p>
 							<p class="text-figure-s font-semibold whitespace-nowrap text-ink-900 tabular-nums @[26rem]:text-figure">{left.main}<span class="text-figure-cents">{left.rest}</span></p>
@@ -405,11 +413,8 @@
 						<EntityList label="The months before">
 							{#each earlier as at (at.period)}
 								<EntityRow role="listitem" title={nameOf(at.period)} href={at.href} ariaLabel="Open {nameOf(at.period)}">
-									{#snippet meta()}<span>{at.closedOn ? `Closed on ${day(at.closedOn)}` : "Not closed yet"}</span>{/snippet}
-									{#snippet trailing()}
-										{#if !at.closedOn}<StatusPill tone="warn">Open</StatusPill>{/if}
-										<Money valueInCents={at.leftCents} />
-									{/snippet}
+									{#snippet meta()}{#if at.closedOn}<span>Closed on {day(at.closedOn)}</span>{:else}<StatusPill tone="warn">Not closed yet</StatusPill>{/if}{/snippet}
+									{#snippet trailing()}<Money valueInCents={at.leftCents} />{/snippet}
 								</EntityRow>
 							{/each}
 						</EntityList>

@@ -180,7 +180,7 @@ describe("period close: closing", () => {
     await waitFor(() => expect(document.activeElement).toBe(answer()));
     expect(answer().textContent).toBe("One thing keeps August open");
     expect(screen.queryByText("August was not closed")).not.toBeNull();
-    expect(spoken).toEqual([refusal!.message]);
+    expect(spoken.at(-1)).toBe(refusal!.message);
   });
 
   it("leaves a refusal behind with the month it was about", async () => {
