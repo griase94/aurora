@@ -1,5 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen } from "@testing-library/svelte";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { FRESH_DELAY_MS, resetAnnouncer } from "../../../a11y/announce";
 import Harness from "./IconSwap.test.svelte";
 
@@ -101,15 +103,14 @@ describe("IconSwap", () => {
     expect(announcer()?.textContent ?? "").toBe("");
   });
 
-  it("takes the instant path under prefers-reduced-motion", () => {
+  it("keeps the fade under prefers-reduced-motion, without scale or blur", () => {
     stubReducedMotion(true);
     render(Harness);
-    expect(root().hasAttribute("data-instant")).toBe(true);
-  });
-
-  it("animates when motion is allowed", () => {
-    stubReducedMotion(false);
-    render(Harness);
     expect(root().hasAttribute("data-instant")).toBe(false);
+    const src = readFileSync(join(__dirname, "IconSwap.svelte"), "utf8");
+    const reduce = src.slice(src.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reduce).toMatch(/transition-property: opacity !important;/);
+    expect(reduce).toMatch(/scale: none !important;/);
+    expect(reduce).toMatch(/filter: none !important;/);
   });
 });
