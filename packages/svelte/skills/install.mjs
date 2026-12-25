@@ -332,6 +332,29 @@ export function install(
   return shipped;
 }
 
+/**
+ * The skills whose text another version of Aurora installed and this one
+ * replaces. An agent in the middle of an upgrade still has the old text open.
+ * @returns {{ from: string, names: string[] } | null}
+ */
+function changedSince(
+  /** @type {string} */ source,
+  /** @type {string} */ target,
+) {
+  const { name, version } = packageInfo(source);
+  const [, was] = ownEntry(readStamp(target), name);
+  if (!was || was.version === version) return null;
+  const names = shippedSkills(source).filter((n) => {
+    const old = join(target, n, "SKILL.md");
+    return (
+      was.skills.includes(n) &&
+      existsSync(old) &&
+      text(old) !== text(join(source, n, "SKILL.md"))
+    );
+  });
+  return names.length ? { from: was.version, names } : null;
+}
+
 /** @param {string[]} argv */
 export async function main(argv, cwd = process.cwd(), source = HERE) {
   const [command, ...rest] = argv;
@@ -406,6 +429,7 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
     );
     return 0;
   }
+  const changed = changedSince(source, target);
   let done;
   try {
     done = install(source, target, version);
@@ -416,6 +440,10 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
   console.log(
     `aurora-skills: installed ${done.join(", ")} (Aurora ${version}) into ${shown}${rules ? `, and ${shippedRules(source).join(", ")} into ${shownRules}` : ""}; commit ${rules ? "both and keep formatters off them" : "the folder and keep formatters off it"}`,
   );
+  if (changed)
+    console.log(
+      `aurora-skills: changed since Aurora ${changed.from}: ${changed.names.join(", ")}. Whoever has one of them open, in the middle of an upgrade for example, has the old text: read it again before the next step.`,
+    );
   return 0;
 }
 

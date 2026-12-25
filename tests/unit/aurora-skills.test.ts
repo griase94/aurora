@@ -290,6 +290,30 @@ describe("the aurora-skills bin", () => {
     expect(await installer.main(["--check"], root, SOURCE)).toBe(0);
   });
 
+  it("names the skills whose text another version installed, so they are read again", async () => {
+    quiet();
+    const root = app();
+    const log = vi.mocked(console.log);
+    const target = join(root, ".claude", "skills");
+    const said = async () => {
+      log.mockClear();
+      expect(await installer.main([], root, SOURCE)).toBe(0);
+      return log.mock.calls.flat().join("\n");
+    };
+    expect(await said()).not.toContain("read it again");
+    const stampFile = join(target, ".aurora-skills.json");
+    const older = JSON.parse(readFileSync(stampFile, "utf8"));
+    older[manifest.name].version = "0.1.0";
+    writeFileSync(stampFile, JSON.stringify(older));
+    writeFileSync(join(target, "aurora-upgrading", "SKILL.md"), "older\n");
+    const line = (await said()).split("\n").at(-1);
+    expect(line).toMatch(
+      /changed since Aurora 0\.1\.0: aurora-upgrading\. .*read it again/,
+    );
+    // the same version once more: nothing changed
+    expect(await said()).not.toContain("read it again");
+  });
+
   it("takes --dir, and refuses an unknown option with exit 2", async () => {
     quiet();
     const root = app();
