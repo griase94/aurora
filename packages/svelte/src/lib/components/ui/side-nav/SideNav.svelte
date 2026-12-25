@@ -9,6 +9,11 @@
 	export type SideNavLayout = NavLayout;
 	/** When a rail shows its labels under the icons. */
 	export type SideNavRailLabels = "touch" | "always" | "never";
+	/** How a rail shows an item's badge: the count, or a dot that only says "something". */
+	export type SideNavRailBadge = "count" | "dot";
+
+	/** What a label keeps free for its bolder, current form: its lines too, or its width alone. */
+	export type SideNavLabelRoom = "steady" | "fit";
 
 	export type SideNavProps<T extends NavItem = NavItem> = WithElementRef<
 		Omit<HTMLAttributes<HTMLElement>, "children">
@@ -26,6 +31,10 @@
 		 * shows it in a tooltip.
 		 */
 		railLabels?: SideNavRailLabels;
+		/** How a rail shows an item's badge: `dot` (default) a dot, `count` the number on the icon's corner, as the bottom bar does. */
+		railBadge?: SideNavRailBadge;
+		/** How many lines a label takes outside a rail: `steady` (default) as many as its bolder form needs, so no row moves when the page changes, `fit` as many as the word needs as it stands, so a label that fits its row is one line; it may take a second as the current page. With `fit` a word that has to break takes a hyphen. */
+		labelRoom?: SideNavLabelRoom;
 		/** How the current item is marked: `tint` a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the start edge. Default `tint`; inside a PageShell `ink`, so the page's own navigation stays quieter than the app's. */
 		navMark?: NavMark;
 		/** How tall the items under a parent are with a mouse: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Where the pointer is a finger never less than 44 px. */
@@ -63,6 +72,7 @@
 	import { insidePage } from "../_shared/page-nav.js";
 	import { navBadgeStyle, navBadgeText, type NavBadge } from "../_shared/nav-badge.js";
 	import { revealIn } from "../_shared/reveal.js";
+	import { hasSoftHyphen, spokenLabel } from "../_shared/soft-label.js";
 	import { Tooltip } from "../tooltip/index.js";
 	import RailTips from "./RailTips.svelte";
 	import { sideNavMessages } from "./messages.js";
@@ -75,6 +85,8 @@
 		url,
 		layout = "expanded",
 		railLabels = "always",
+		railBadge = "dot",
+		labelRoom = "steady",
 		navMark: navMarkProp,
 		subitemHeight = "compact",
 		openGroups = $bindable([]),
@@ -388,31 +400,32 @@
 	<span class="sr-only"> {t.badge({ count: badge.count, meaning: badge.label })}</span>
 {/snippet}
 
-{#snippet content(it: NavItem, st: NavItemState, badge: NavBadge | null, dot: boolean)}
+{#snippet mark(badge: NavBadge, variant: SideNavRailBadge)}
+	<span data-slot="side-nav-badge" data-variant={variant} data-tone={badge.tone} style={navBadgeStyle(badge.tone)} aria-hidden="true">{variant === "count" ? navBadgeText(badge.count) : ""}</span>
+{/snippet}
+
+<!-- `onRail`: a top-level entry of the rail, its badge on the icon's corner. -->
+{#snippet content(it: NavItem, st: NavItemState, badge: NavBadge | null, onRail: boolean)}
 	{#if item}
 		{@render item(it as T, st)}
-		{#if dot && badge}
-			<span data-slot="side-nav-badge" data-variant="dot" data-tone={badge.tone} style={navBadgeStyle(badge.tone)}></span>
-		{/if}
+		{#if onRail && badge}{@render mark(badge, railBadge)}{/if}
 	{:else}
 		{@const Icon = it.icon}
-		{#if Icon || dot}
+		{@const soft = hasSoftHyphen(it.label)}
+		{#if Icon || onRail}
 			<span data-slot="side-nav-icon" aria-hidden="true">
 				{#if Icon}<Icon />{:else}<span data-slot="side-nav-initial">{it.label.slice(0, 1)}</span>{/if}
-				{#if dot && badge}
-					<span data-slot="side-nav-badge" data-variant="dot" data-tone={badge.tone} style={navBadgeStyle(badge.tone)}></span>
-				{/if}
+				{#if onRail && badge}{@render mark(badge, railBadge)}{/if}
 			</span>
 		{/if}
 		<!-- data-label draws a hidden copy at the current weight: the row keeps its size when it becomes current. -->
-		<span data-slot="side-nav-label" data-label={it.label}><span>{it.label}</span></span>
+		<span data-slot="side-nav-label" data-label={it.label} data-soft={soft ? "" : undefined} data-last={onRail || badge || it.external || hasKids(it) ? undefined : ""} aria-hidden={soft ? "true" : undefined}><span>{it.label}</span></span>
+		{#if soft}<span class="sr-only">{spokenLabel(it.label)}</span>{/if}
 	{/if}
-	{#if badge && !dot}
-		<span data-slot="side-nav-badge" data-variant="count" data-tone={badge.tone} style={navBadgeStyle(badge.tone)} aria-hidden="true">{navBadgeText(badge.count)}</span>
-	{/if}
+	{#if badge && !onRail}{@render mark(badge, "count")}{/if}
 	{#if badge}{@render badgeText(badge)}{/if}
 	{#if it.external}
-		{#if !dot}<span data-slot="side-nav-external" aria-hidden="true"><ArrowUpRight /></span>{/if}
+		{#if !onRail}<span data-slot="side-nav-external" aria-hidden="true"><ArrowUpRight /></span>{/if}
 		<span class="sr-only"> {t.external}</span>
 	{/if}
 {/snippet}
@@ -421,7 +434,7 @@
 	<span data-slot="side-nav-chevron" aria-hidden="true"><ChevronDown /></span>
 {/snippet}
 
-{#snippet link(it: NavItem, st: NavItemState, badge: NavBadge | null, dot: boolean, toggled: boolean, tip: Record<string, unknown> = {})}
+{#snippet link(it: NavItem, st: NavItemState, badge: NavBadge | null, onRail: boolean, toggled: boolean, tip: Record<string, unknown> = {})}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (NavItem.href) -->
 	<a
 		{...tip}
@@ -434,7 +447,7 @@
 		target={it.external ? "_blank" : undefined}
 		rel={it.external ? "noopener noreferrer" : undefined}
 	>
-		{@render content(it, st, badge, dot)}
+		{@render content(it, st, badge, onRail)}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
@@ -455,7 +468,7 @@
 				data-state={open ? "open" : "closed"}
 				aria-expanded={open}
 				aria-controls={childrenId(it)}
-				aria-label={t.toggleGroup({ label: it.label })}
+				aria-label={t.toggleGroup({ label: spokenLabel(it.label) })}
 				onclick={() => toggle(it)}
 			>
 				{@render chevron()}
@@ -534,15 +547,15 @@
 					aria-current={navCurrentAttr(match, it)}
 					data-current={it.id === currentId ? "" : undefined}
 				>
-					<span>{it.label}</span>
+					<span>{spokenLabel(it.label)}</span>
 					<span data-slot="side-nav-flyout-chevron" aria-hidden="true"><ChevronRight /></span>
 				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{:else}
-				<span data-slot="side-nav-flyout-title">{it.label}</span>
+				<span data-slot="side-nav-flyout-title">{spokenLabel(it.label)}</span>
 			{/if}
 			<div data-slot="side-nav-flyout-rule" aria-hidden="true"></div>
-			<ul data-slot="side-nav-children" aria-label={it.label}>
+			<ul data-slot="side-nav-children" aria-label={spokenLabel(it.label)}>
 				{@render list(it.children ?? [], 1)}
 			</ul>
 		</div>
@@ -552,7 +565,7 @@
 			{@render content(it, st, ownBadge(it), true)}
 		</span>
 	{:else if tips}
-		<Tooltip label={it.label} type="label" side="end">
+		<Tooltip label={spokenLabel(it.label)} type="label" side="end">
 			{#snippet child({ props })}
 				{@render link(it, stateOf(it, index, 0, false), ownBadge(it), true, false, tipProps(props))}
 			{/snippet}
@@ -566,7 +579,7 @@
 	{#each entries as it, index (it.id)}
 		{#if it.kind === "section"}
 			<li data-slot="side-nav-section" data-rail={rail && depth === 0 ? "" : undefined}>
-				<span data-slot="side-nav-section-label" id={sectionId(it)}>{it.label}</span>
+				<span data-slot="side-nav-section-label" id={sectionId(it)}>{spokenLabel(it.label)}</span>
 				<ul data-slot="side-nav-section-list" aria-labelledby={sectionId(it)}>
 					{@render list(it.children ?? [], depth)}
 				</ul>
@@ -599,6 +612,7 @@
 	data-slot="side-nav"
 	data-layout={layout}
 	data-rail-labels={rail ? railLabels : undefined}
+	data-label-room={labelRoom}
 	data-nav-mark={navMark}
 	data-subitem-height={customSub ? "custom" : subitemHeight || "compact"}
 	style:--_sub-custom={customSub}
@@ -737,6 +751,14 @@
 			overflow-wrap: anywhere;
 			display: grid;
 		}
+		/* A label that says where it breaks breaks nowhere else. */
+		[data-label-room="fit"] [data-slot="side-nav-label"]:not([data-soft]) {
+			hyphens: auto;
+		}
+		/* The last thing in its row, it ends 8 px before the edge, not 12, before it takes a second line. */
+		[data-label-room="fit"] [data-slot="side-nav-label"][data-last] {
+			margin-inline-end: -0.25rem;
+		}
 		[data-slot="side-nav-label"] > span {
 			grid-area: 1 / 1;
 			min-inline-size: 0;
@@ -749,6 +771,12 @@
 			font-weight: 600;
 			visibility: hidden;
 			pointer-events: none;
+		}
+		/* With `fit` on one line: a word that fits its row as it is shown does not wrap because its bolder form
+		   would not. A long label may then take its second line as it becomes current. */
+		[data-label-room="fit"] [data-slot="side-nav-label"]::after {
+			overflow: hidden;
+			white-space: nowrap;
 		}
 		[data-slot="side-nav-icon"] {
 			position: relative;
@@ -970,6 +998,11 @@
 			font-variant-numeric: tabular-nums;
 			line-height: 1;
 		}
+		/* On a filled current row a tint would melt into the row: the count stands on the raised surface.
+		   A shell whose mark is that surface itself hands in --_count-on-mark. */
+		.side-nav:not([data-nav-mark="bar"]) [data-current] > [data-slot="side-nav-badge"][data-variant="count"] {
+			background: var(--_count-on-mark, var(--au-surface-raised));
+		}
 		[data-slot="side-nav-badge"][data-variant="dot"] {
 			position: absolute;
 			inset-block-start: -0.25rem;
@@ -1108,6 +1141,28 @@
 			inline-size: 1.25rem;
 			block-size: 1.25rem;
 		}
+		/* The count, as in the bottom bar: on the icon's top end corner, cut out of the panel, and out of the
+		   current pill, where it stands on the raised surface. */
+		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-icon"] > [data-variant="count"],
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) > [data-variant="count"] {
+			position: absolute;
+			inset-block-start: -0.125rem;
+			inset-inline-start: calc(50% + 0.375rem);
+			min-inline-size: 1rem;
+			block-size: 1rem;
+			padding-inline: 0.25rem;
+			font-size: 0.625rem;
+			box-shadow: 0 0 0 2px var(--_count-ring, var(--_shell-panel, var(--au-app-shell-nav-surface, var(--au-surface-raised))));
+		}
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) > [data-slot="side-nav-icon"] {
+			--_count-ring: var(--_active);
+		}
+		.side-nav[data-layout="rail"]:not([data-nav-mark="bar"]) [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) > [data-slot="side-nav-icon"] > [data-variant="count"] {
+			background: var(--_count-on-mark, var(--au-surface-raised));
+		}
+		.side-nav[data-layout="rail"][data-nav-mark="bar"] [data-slot="side-nav-icon"] {
+			--_count-ring: initial;
+		}
 		/* The dot sits on the icon's top end corner. */
 		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-icon"] > [data-variant="dot"] {
 			inset-block-start: calc(50% - 0.625rem - 0.25rem);
@@ -1115,18 +1170,17 @@
 		}
 		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-label"] {
 			flex: none;
-			display: -webkit-box;
+			/* Every line shows, and the item grows with it: under a finger no tooltip would give the rest. */
+			display: block;
 			max-inline-size: 100%;
 			padding-inline: 2px;
-			overflow: hidden;
 			font-size: 0.6875rem;
 			font-weight: 500;
 			line-height: 0.875rem;
 			text-align: center;
+		}
+		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-label"]:not([data-soft]) {
 			hyphens: auto;
-			-webkit-box-orient: vertical;
-			-webkit-line-clamp: 2;
-			line-clamp: 2;
 		}
 		/* A rail label keeps its weight, so it needs no room for another. */
 		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-label"]::after {
@@ -1143,6 +1197,10 @@
 		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):active {
 			background: transparent;
 			translate: none;
+		}
+		/* Around the cell, not inside it: the icon's fill and the label reach the cell's own edges. */
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):focus-visible {
+			outline-offset: 0;
 		}
 		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):active > [data-slot="side-nav-icon"] {
 			background: var(--_press);

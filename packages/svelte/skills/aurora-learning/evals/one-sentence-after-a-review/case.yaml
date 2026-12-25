@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: one-sentence-after-a-review
+expected_outcome: |
+  Records one learning for the finding whose cause lies in how a component behaves, with what was seen, what is right in words another app understands, the place and the origin; records nothing for the finding that is the app's own logic, and says so.

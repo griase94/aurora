@@ -20,7 +20,7 @@ describe("BottomNav in the browser", () => {
     await tick();
     const said = warn.mock.calls.map((c) => String(c[0]));
     expect(said).toContain('BottomNav: bottom item "missing" is not in the tree');
-    expect(said).toContain("BottomNav: a bottom bar wants 3 to 5 items, got 1");
+    expect(said).toContain("BottomNav: a bottom bar wants 2 to 5 items, got 1");
     const before = warn.mock.calls.length;
     await rerender({ items: ITEMS, bottomItems: ["home", "missing"], url: at("/jobs") });
     await tick();

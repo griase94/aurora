@@ -275,7 +275,7 @@
 {#snippet sort(placement: "row" | "bar")}
 	<SortButton
 		{placement}
-		look="pill"
+		look="box"
 		options={sorts}
 		value={snap.state.sort ?? snap.def.defaultSort?.key ?? ""}
 		dir={snap.state.sort ? snap.state.dir : snap.def.defaultSort?.dir}
