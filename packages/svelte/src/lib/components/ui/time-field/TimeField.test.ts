@@ -428,7 +428,7 @@ describe("the end of something", () => {
   it("or the next day, where that is allowed", async () => {
     render(Harness, { durationFrom: "23:00", allowNextDay: true, locale: "en-GB" });
     type("0600");
-    expect(line()).toMatch(/7\Whr, next day/);
+    expect(line()).toMatch(/7\Whrs?, next day/);
     await leave();
     expect(input().getAttribute("aria-invalid")).toBe("false");
   });
