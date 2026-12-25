@@ -236,8 +236,8 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
     "Fields",
     "au-field-disabled-ground",
     "var(--au-surface-sunken)",
-    "disabled field ground: the well in Light, recessed to the page ground in Dark",
-    { dark: "var(--au-surface)" },
+    "disabled field ground: the quiet fill in Light, none in Dark, where a field to type in has a ground of its own",
+    { dark: "transparent" },
   ),
   slot(
     "Fields",

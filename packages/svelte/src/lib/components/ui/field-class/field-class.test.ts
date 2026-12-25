@@ -59,8 +59,8 @@ describe("FIELD_CLASS", () => {
     expect(FIELD_CLASS).not.toMatch(/aria-invalid:ring-/);
   });
 
-  it("contains bg-card (a theme surface that inverts in dark, not bg-white)", () => {
-    expect(FIELD_CLASS).toContain("bg-card");
+  it("stands on the fields' ground (a role that follows the mode, not bg-white or the card's colour)", () => {
+    expect(FIELD_CLASS).toContain("bg-(--au-field-ground)");
     expect(FIELD_CLASS).not.toContain("bg-white");
   });
 
@@ -150,7 +150,7 @@ describe("FIELD_SHELL_CLASS", () => {
     expect(FIELD_SHELL_CLASS).toContain("rounded-control");
     expect(FIELD_SHELL_CLASS).toContain("border-field-edge");
     expect(FIELD_SHELL_CLASS).toMatch(/hover:\S*:border-field-edge-hover/);
-    expect(FIELD_SHELL_CLASS).toContain("bg-card");
+    expect(FIELD_SHELL_CLASS).toContain("bg-(--au-field-ground)");
     expect(FIELD_SHELL_CLASS).toContain("text-base pointer-fine:text-lead");
   });
 

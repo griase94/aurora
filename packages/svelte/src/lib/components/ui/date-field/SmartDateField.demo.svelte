@@ -187,7 +187,7 @@
 		<HeroPair>
 			<FieldGroup label="Betrag" for="sd-betrag">
 				{#snippet children({ describedBy })}
-					<AmountField id="sd-betrag" name="betrag" value="42,80" type="ausgabe" sign="minus" aria-describedby={describedBy} />
+					<AmountField id="sd-betrag" name="betrag" value="42,80" direction="out" sign="minus" aria-describedby={describedBy} />
 				{/snippet}
 			</FieldGroup>
 			<FieldGroup label="Wann?" for="sd-hero">

@@ -1,0 +1,10 @@
+<script lang="ts">
+  import { Checkbox } from "@aurora/svelte/checkbox";
+</script>
+
+<Checkbox onchange={() => v.replace(/'/g, "")} boxProps={{ class: "a" }} /><Foo x={() => v.replace(/'/g, "")} class="b" />
+<Checkbox onchange={() => v.replace(/[/"}]\/'/g, "")} boxProps={{ class: "a" }} />
+<Foo x={() => v.replace(/'/g, "")} class="b" />
+<Checkbox style="width: {w / 2}px" boxProps={{ class: "w-1/2" }} data-share={done / all} />
+{#if on}<Checkbox class="w-full" boxProps={{ class: "a" }} />{/if}
+<Checkbox labelProps={{ class: "flex" }} />

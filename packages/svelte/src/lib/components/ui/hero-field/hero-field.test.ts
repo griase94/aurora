@@ -10,12 +10,13 @@ import {
   waitFor,
 } from "@testing-library/svelte";
 import { typeInto } from "../smart-field/still.js";
-import AmountField from "./AmountField.svelte";
-import SignCaption from "./SignCaption.svelte";
+import AmountField, { type AmountFieldProps } from "./AmountField.svelte";
+import SignCaption, { type SignCaptionProps } from "./SignCaption.svelte";
 import { signCaptionText } from "./index.js";
 import DateField from "./DateField.svelte";
 import UnifiedDateField, { HERO_DATE_ANATOMY } from "../date-field/DateField.svelte";
-import { HERO_WRAP, HERO_WRAP_ERROR, HERO_INPUT } from "./hero-field-class.js";
+import { HERO_WRAP, HERO_WRAP_ERROR, HERO_INPUT, HERO_MASK } from "./hero-field-class.js";
+import { cn } from "../../../utils.js";
 import HeroPair, { HERO_PAIR_LAYOUT, HERO_PAIR_COLUMNS, HERO_PAIR_BETRAG_FIGURE } from "./HeroPair.svelte";
 import HeroPairHarness from "./HeroPair.test.svelte";
 import { posted, renderInForm } from "../../../test-support/posted.test.helpers";
@@ -48,7 +49,7 @@ describe("Hero-Field-Familie", () => {
   });
 
   it("the ground: the app's colour, else the card's well, else the ground of every field, in all three shells", () => {
-    const chain = "var(--au-field-hero-surface,var(--au-field-hero-ground,var(--au-surface-raised)))";
+    const chain = "var(--au-field-hero-surface,var(--au-field-hero-ground,var(--au-field-ground)))";
     expect(HERO_WRAP).toContain(`bg-[${chain}]`);
     const source = (path: string) =>
       readFileSync(join(process.cwd(), "packages/svelte/src/lib", path), "utf8").replace(/\s+/g, "");
@@ -56,15 +57,19 @@ describe("Hero-Field-Familie", () => {
       expect(source(`components/ui/${file}`), file).toContain(`:${chain};`);
   });
 
-  it("a card sets the well, a scope and a quiet fill take it back, in that order", () => {
+  it("a card sets the well, a scope and a quiet fill take it back, in that order, and a scope of data-aurora-fields in the card reads it again", () => {
     const css = readFileSync(
       join(process.cwd(), "packages/svelte/src/lib/styles/surfaces-chrome.css"),
       "utf8",
     ).replace(/\/\*[\s\S]*?\*\//g, "");
-    const rules = [...css.matchAll(/:where\(([^{}]*)\)\s*\{\s*--au-field-hero-ground:\s*([^;]+);/g)].map(
+    const again = css.indexOf(":where([data-aurora-fields])");
+    expect(css.slice(again).match(/--au-field-hero-ground:\s*([^;]+);/)?.[1]).toBe("var(--au-field-hero-well)");
+    expect(css.slice(css.indexOf("}", again)), "the last word on the hero ground").not.toContain("--au-field-hero-ground");
+    const plain = css.slice(0, css.lastIndexOf("}", again));
+    const rules = [...plain.matchAll(/:where\(([^{}]*)\)\s*\{\s*--au-field-hero-ground:\s*([^;]+);/g)].map(
       (m) => [m[1]!.replace(/\s+/g, " ").trim(), m[2]!] as const,
     );
-    expect(rules.map(([, value]) => value)).toEqual(["initial", "var(--au-surface-hero)", "initial"]);
+    expect(rules.map(([, value]) => value)).toEqual(["initial", "var(--au-field-hero-well)", "initial"]);
     const selectors = rules.map(([list]) => list.split(",").map((s) => s.trim()));
     expect(selectors).toEqual([
       ["[data-aurora-brand]", "[data-theme]"],
@@ -89,6 +94,21 @@ describe("Hero-Field-Familie", () => {
     // Below a 12rem shell the figure steps down a role instead of clipping.
     expect(HERO_INPUT).toContain("@max-[10.5rem]:text-lead");
     expect(HERO_INPUT).toContain("sm:@max-[12rem]:text-lead");
+  });
+
+  it("A date's mask is quieter than a figure: the same size, in the plain weight", () => {
+    const date = cn(HERO_INPUT, HERO_MASK).split(" ");
+    expect(date).toContain(
+      "placeholder:font-[weight:var(--au-date-mask-weight,400)]",
+    );
+    expect(date).not.toContain("placeholder:font-semibold");
+    // One size for the pair, empty too, unless an app scales the mask down.
+    expect(date.filter((c) => c.startsWith("placeholder:text-["))).toEqual([
+      "placeholder:text-[length:max(0.9375rem,clamp(0.9375rem,8cqi,1.5rem)_*_var(--au-date-mask-scale,1))]",
+    ]);
+    expect(date).toContain("placeholder:text-placeholder");
+    // „0,00" is a figure and keeps its weight.
+    expect(HERO_INPUT).toContain("placeholder:font-semibold");
   });
 
   it("forced colours: the shell's ring is the only one (the input opts out of the forced outline)", () => {
@@ -124,7 +144,7 @@ describe("Hero-Field-Familie", () => {
 
   it("the Betrag is MoneyField's hero, in its money accent", () => {
     render(AmountField, {
-      props: { name: "cents", type: "einnahme", sign: "plus" },
+      props: { name: "cents", direction: "in", sign: "plus" },
     });
     const field = document.querySelector(
       '[data-slot="money-field"]',
@@ -134,6 +154,59 @@ describe("Hero-Field-Familie", () => {
     expect(field.getAttribute("style")).toContain(
       "--money-accent: var(--einnahme-ink-aa)",
     );
+  });
+
+  const accentOf = (props: Partial<AmountFieldProps>) => {
+    cleanup();
+    render(AmountField, { props: { name: "cents", ...props } });
+    return document
+      .querySelector<HTMLElement>('[data-slot="money-field"]')!
+      .style.getPropertyValue("--money-accent");
+  };
+
+  it("an amount without a direction is neutral: ink, no sign, nothing said about one", () => {
+    expect(accentOf({})).toBe("var(--ink-900)");
+    const field = document.querySelector('[data-slot="money-field"]')!;
+    expect(field.hasAttribute("data-signed")).toBe(false);
+    expect(document.body.textContent).not.toContain("gebucht");
+  });
+
+  it("direction picks the accent, and the old words of `type` still do", () => {
+    const accents = {
+      out: "var(--type-ausgabe)",
+      in: "var(--einnahme-ink-aa)",
+      gift: "var(--type-spende)",
+      neutral: "var(--ink-900)",
+    } as const;
+    const words = { ausgabe: "out", einnahme: "in", spende: "gift", neutral: "neutral" } as const;
+    for (const type of ["ausgabe", "einnahme", "spende", "neutral"] as const) {
+      const direction = words[type];
+      expect(accentOf({ direction }), direction).toBe(accents[direction]);
+      expect(accentOf({ type }), type).toBe(accents[direction]);
+    }
+    expect(accentOf({ direction: "gift", type: "ausgabe" }), "direction wins").toBe(accents.gift);
+  });
+
+  it("the sign caption takes the same words, old and new", () => {
+    const caption = (props: SignCaptionProps) => {
+      cleanup();
+      const { container } = render(SignCaption, { props });
+      const el = container.querySelector<HTMLElement>('[data-slot="sign-caption"]')!;
+      return [el.dataset["direction"], el.dataset["type"], el.textContent?.trim()];
+    };
+    const out = ["out", "ausgabe", "Wird als Ausgabe mit Minus gebucht."];
+    expect(caption({ direction: "out" })).toEqual(out);
+    expect(caption({ type: "ausgabe" })).toEqual(out);
+    expect(caption({ direction: "gift" })[2]).toBe("Wird als Spende mit Plus gebucht.");
+    for (const [old, word] of [["ausgabe", "out"], ["einnahme", "in"], ["spende", "gift"]] as const)
+      expect(signCaptionText(old), old).toBe(signCaptionText(word));
+  });
+
+  it("a message pack that still reads `type` keeps its words", () => {
+    const { container } = render(SignCaption, {
+      props: { direction: "in", messages: { caption: ({ type }) => ["", type, ""] } },
+    });
+    expect(container.textContent?.trim()).toBe("einnahme");
   });
 
   it("a disabled Betrag drops its accent (sign, figure and € in the disabled ink)", () => {
@@ -330,28 +403,28 @@ describe("Hero-Field-Familie", () => {
 });
 
 describe("SignCaption", () => {
-  const caption = (props: { type: "ausgabe"; indicator?: "none" | "dot" }) =>
+  const caption = (props: { direction: "out"; indicator?: "none" | "dot" }) =>
     render(SignCaption, { props }).container.querySelector<HTMLElement>(
       '[data-slot="sign-caption"]',
     )!;
 
   it("is an ordinary sentence with nothing set: no dot, no bold word", () => {
-    const el = caption({ type: "ausgabe" });
+    const el = caption({ direction: "out" });
     expect(el.querySelector("b")).toBeNull();
     expect(el.querySelector('[aria-hidden="true"]')).toBeNull();
     expect(el.textContent?.trim()).toBe(
-      signCaptionText("ausgabe", signCaptionMessagesDe),
+      signCaptionText("out", signCaptionMessagesDe),
     );
   });
 
   it('indicator="dot" sets the kind in bold with the money dot before it', () => {
-    const el = caption({ type: "ausgabe", indicator: "dot" });
+    const el = caption({ direction: "out", indicator: "dot" });
     const bold = el.querySelector("b")!;
     expect(bold.querySelector('[aria-hidden="true"]')!.className).toContain(
       "bg-money-expense",
     );
     expect(el.textContent?.trim()).toBe(
-      signCaptionText("ausgabe", signCaptionMessagesDe),
+      signCaptionText("out", signCaptionMessagesDe),
     );
   });
 });
