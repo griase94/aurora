@@ -89,6 +89,28 @@ describe("the shipped screen rules", () => {
 });
 
 describe("the file a rule reads", () => {
+  it("knows the gaps recorded from its folder up to the repository's root", () => {
+    const root = app("", {});
+    const page = join(root, "apps/web/src/Page.svelte");
+    mkdirSync(join(root, "apps/web/.aurora/gaps/signature-pad"), {
+      recursive: true,
+    });
+    mkdirSync(join(root, ".aurora/gaps/row-count"), { recursive: true });
+    for (const gap of [
+      "apps/web/.aurora/gaps/signature-pad",
+      ".aurora/gaps/row-count",
+    ])
+      writeFileSync(join(root, gap, "gap.json"), "{}");
+    mkdirSync(join(root, ".aurora/gaps/empty"));
+    // no package.json above: no app, so nobody can say
+    expect(readScreen("", join(root, "Page.svelte")).gapRecords).toBe(null);
+    writeFileSync(join(root, "apps/web/package.json"), "{}");
+    expect([...(readScreen("", page).gapRecords ?? [])].sort()).toEqual([
+      "row-count",
+      "signature-pad",
+    ]);
+  });
+
   it("a style block has its own declarations, before and after a nested rule", () => {
     const css =
       "@layer a {\n  .bar { color: red; &:hover { top: 0 } left: 0 }\n}";
