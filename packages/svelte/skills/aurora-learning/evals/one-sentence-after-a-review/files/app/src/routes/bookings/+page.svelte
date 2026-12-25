@@ -2,7 +2,7 @@
   import { Button } from "@aurora/svelte/button";
   import * as Table from "@aurora/svelte/table";
   import { Tooltip } from "@aurora/svelte/tooltip";
-  import { total, type Booking } from "$lib/totals";
+  import { total, type Booking } from "../../lib/totals";
 
   let { data }: { data: { bookings: Booking[]; month: string; today: string } } =
     $props();

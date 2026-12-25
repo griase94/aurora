@@ -1,7 +1,7 @@
 <script lang="ts">
   import { AppShell } from "@aurora/svelte/app-shell";
   import ListIcon from "@lucide/svelte/icons/list";
-  import { markStyle } from "$lib/mark";
+  import { markStyle } from "../lib/mark";
   import "../app.css";
 
   let { children } = $props();

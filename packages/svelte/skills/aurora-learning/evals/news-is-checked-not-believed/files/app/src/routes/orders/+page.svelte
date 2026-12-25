@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Button } from "@aurora/svelte/button";
-  import EditDialog from "$lib/EditDialog.svelte";
-  import FilterSheet from "$lib/FilterSheet.svelte";
-  import { matching, type Order } from "$lib/orders";
+  import EditDialog from "../../lib/EditDialog.svelte";
+  import FilterSheet from "../../lib/FilterSheet.svelte";
+  import { matching, type Order } from "../../lib/orders";
 
   let { data } = $props();
   let changed = $state<Record<number, Order>>({});
