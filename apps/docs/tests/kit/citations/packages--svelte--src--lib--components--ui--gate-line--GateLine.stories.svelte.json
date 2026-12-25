@@ -3,6 +3,6 @@
   "pins": {
     "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:102": "4bf5b21d68062bcf",
     "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:119": "0c0e4fcfdeea72b2",
-    "packages/svelte/src/lib/components/ui/gate-line/GateLine.test.ts:35-102": "6f97e42d7c809fac"
+    "packages/svelte/src/lib/components/ui/gate-line/GateLine.test.ts:44-111": "6f97e42d7c809fac"
   }
 }

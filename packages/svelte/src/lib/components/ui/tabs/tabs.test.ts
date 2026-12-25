@@ -219,6 +219,27 @@ describe("Tabs", () => {
     }
   });
 
+  it("segmented tabs take the edge off their chosen tab as the switch does", () => {
+    const edge = (props: object) => {
+      render(Tabs, {
+        props: { tabs: BUTTON_TABS, value: "a", variant: "segmented", "aria-label": "Test-Tabs", ...props },
+      });
+      const track = document.querySelector('[data-slot="tabs"]')!;
+      const plain = track.className.split(/\s+/).includes("[--_segment-edge:transparent]");
+      cleanup();
+      return plain;
+    };
+    expect(edge({})).toBe(false);
+    expect(edge({ chip: "plain" })).toBe(true);
+    try {
+      setAuroraFallback({ segmentChip: "plain" });
+      expect(edge({})).toBe(true);
+      expect(edge({ chip: "edged" })).toBe(false);
+    } finally {
+      setAuroraFallback();
+    }
+  });
+
   it("segmented tabs reserve the 600 label width, so a scrolling tab never changes width", () => {
     render(TabsTest, {
       props: {

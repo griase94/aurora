@@ -29,6 +29,7 @@ import {
 import { historyRouter, type AuroraRouter } from "./aurora-router.js";
 import type { EmptyIllustration } from "./illustration.js";
 import type { EntityRowPhoneLayout } from "../entity-row/phone-layout.js";
+import type { SegmentChip } from "../segmented-control/segment-chip.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
 import type { TabsStripVariant } from "../tabs/variant.js";
 import type { DateQuickAt } from "../date-field/quick-picks.js";
@@ -118,6 +119,11 @@ export interface AuroraContext {
    * `marks`. Unset, a Switch draws its default (`check`).
    */
   readonly switchThumbGlyph: SwitchThumbGlyph | undefined;
+  /**
+   * The chosen segment of every SegmentedControl and segmented Tabs that names
+   * none: `edged` or `plain`. Unset, they draw `edged`.
+   */
+  readonly segmentChip: SegmentChip | undefined;
   /**
    * Where the phone rows of every EntityList and EntityRow that names none put
    * status and amount: `compact`, `status-first` or `regular`. Unset, they draw `compact`.
@@ -222,6 +228,12 @@ export interface AuroraContextInput {
    * track). Default: unset, so each Switch draws `check`.
    */
   switchThumbGlyph?: SwitchThumbGlyph;
+  /**
+   * The chosen segment of every SegmentedControl and segmented Tabs below that
+   * names no `chip`, `GateLine`'s too: `edged` (a firm edge) or `plain` (the
+   * faint one of its lift). Default: unset, so each draws `edged`.
+   */
+  segmentChip?: SegmentChip;
   /**
    * Where the phone rows (below 30rem) of every EntityList and EntityRow below
    * that names no `phoneLayout` put status and amount: `compact` (beside the
@@ -420,6 +432,7 @@ function resolve(
     hourCycle,
     durationStyle,
     switchThumbGlyph: input.switchThumbGlyph ?? base?.switchThumbGlyph,
+    segmentChip: input.segmentChip ?? base?.segmentChip,
     entityRowPhoneLayout:
       input.entityRowPhoneLayout ?? base?.entityRowPhoneLayout,
     tabsVariant: input.tabsVariant ?? base?.tabsVariant,
@@ -505,6 +518,9 @@ class AuroraContextState implements AuroraContext {
   }
   get switchThumbGlyph() {
     return this.#r.switchThumbGlyph;
+  }
+  get segmentChip() {
+    return this.#r.segmentChip;
   }
   get entityRowPhoneLayout() {
     return this.#r.entityRowPhoneLayout;

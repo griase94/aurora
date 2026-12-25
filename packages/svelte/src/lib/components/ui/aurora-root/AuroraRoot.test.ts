@@ -115,5 +115,6 @@ describe("AuroraRoot in the browser", () => {
     expect(seen?.hourCycle).toBe(24);
     expect(seen?.platform).toBe("apple");
     expect(seen?.tabsVariant).toBe("soft");
+    expect(seen?.segmentChip).toBe("plain");
   });
 });
