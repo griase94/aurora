@@ -118,7 +118,11 @@ describe("period close: the next step", () => {
       ).toBeNull();
       if (state !== "closed")
         expect(
-          screen.queryByText("Imani Rookwood can close it."),
+          screen.queryByText(
+            state === "ready"
+              ? "Imani Rookwood can close it."
+              : "Imani Rookwood can close it once that is settled.",
+          ),
         ).not.toBeNull();
       cleanup();
     }
@@ -180,7 +184,10 @@ describe("period close: closing", () => {
     await waitFor(() => expect(document.activeElement).toBe(answer()));
     expect(answer().textContent).toBe("One thing keeps August open");
     expect(screen.queryByText("August was not closed")).not.toBeNull();
-    expect(spoken.at(-1)).toBe(refusal!.message);
+    // The button says "Working…" by itself; the refusal is said once.
+    expect(spoken.filter((words) => words === refusal!.message)).toHaveLength(
+      1,
+    );
   });
 
   it("leaves a refusal behind with the month it was about", async () => {
@@ -220,7 +227,7 @@ describe("period close: reopening", () => {
   });
 
   it("keeps the reason through a refusal, and forgets it with the month", async () => {
-    const { rerender } = open("closed");
+    const { rerender, posts } = open("closed");
     await press(/^Reopen August/);
     const why = () => inDialog().getByRole<HTMLTextAreaElement>("textbox");
     await fireEvent.input(why(), { target: { value: "Booked twice." } });
@@ -237,6 +244,7 @@ describe("period close: reopening", () => {
         message: "The year is closed.",
       },
     });
+    expect(posts).toHaveLength(1);
     expect(inDialog().queryByText("The year is closed.")).not.toBeNull();
     expect(why().value).toBe("Booked twice.");
     const july = { ...sample().closed!.month!, period: "2026-07" };
@@ -245,6 +253,104 @@ describe("period close: reopening", () => {
     await rerender({ period: "2026-07", month: july, refusal: null });
     await press(/^Reopen July/);
     expect(why().value).toBe("");
+  });
+});
+
+/** Another month in the state of a sample. */
+const other = (state: string, period: string) => ({
+  period,
+  month: { ...sample()[state]!.month!, period },
+});
+const gone = () => waitFor(() => expect(dialog()).toBeNull());
+
+describe("period close: what a dialog is about", () => {
+  it.each([
+    ["ready", /^Close August/],
+    ["closed", /^Reopen August/],
+  ])(
+    "a question asked in one month does not reach the next: %s",
+    async (state, opener) => {
+      const { rerender, posts } = open(state);
+      await press(opener);
+      await rerender(other(state, "2026-07"));
+      await gone();
+      expect(posts).toEqual([]);
+    },
+  );
+
+  it("types nothing into the next month", async () => {
+    const { rerender } = open("closed");
+    await press(/^Reopen August/);
+    const why = () => inDialog().getByRole<HTMLTextAreaElement>("textbox");
+    await fireEvent.input(why(), { target: { value: "Booked twice." } });
+    await rerender(other("closed", "2026-07"));
+    await gone();
+    await press(/^Reopen July/);
+    expect(why().value).toBe("");
+  });
+
+  it("stays, with its reason, while the month is loaded again after a post", async () => {
+    const { rerender, props } = open("closed");
+    await press(/^Reopen August/);
+    const why = () => inDialog().getByRole<HTMLTextAreaElement>("textbox");
+    await fireEvent.input(why(), { target: { value: "Booked twice." } });
+    await rerender({ pending: "reopen", month: undefined });
+    await rerender({ pending: null, month: props.month });
+    expect(dialog()?.dataset.state).toBe("open");
+    expect(why().value).toBe("Booked twice.");
+  });
+
+  it("goes when the right to do it is gone", async () => {
+    for (const [state, opener] of [
+      ["ready", /^Close August/],
+      ["closed", /^Reopen August/],
+    ] as const) {
+      const { rerender } = open(state);
+      await press(opener);
+      await rerender({ closers: ["Imani Rookwood"] });
+      await gone();
+      cleanup();
+    }
+  });
+
+  it("shows no figures and offers no act while the month in the address is not the one that came", async () => {
+    const { rerender } = open("ready");
+    await rerender({ period: "2026-07" });
+    expect(screen.queryByRole("button", { name: /^Close/ })).toBeNull();
+    expect(screen.queryByText("Membership fees")).toBeNull();
+  });
+});
+
+describe("period close: a post that loads the page", () => {
+  it("comes back from a refused reopening with the dialog, the reason typed and why", () => {
+    open("closed", {
+      refusal: {
+        ok: false,
+        act: "reopen",
+        period: "2026-08",
+        message: "The year is closed.",
+        reason: "Booked twice.",
+      },
+    });
+    expect(inDialog().getByRole<HTMLTextAreaElement>("textbox").value).toBe(
+      "Booked twice.",
+    );
+    expect(inDialog().queryByText("The year is closed.")).not.toBeNull();
+  });
+
+  it("comes back from a refused closing at the heading, and says why", () => {
+    open("refused");
+    expect(document.activeElement).toBe(answer());
+    expect(spoken).toEqual([sample().refused!.refusal!.message]);
+  });
+
+  it("goes once, also when the button is pressed twice", async () => {
+    const { posts } = open("ready");
+    await press(/^Close August/);
+    const yes = inDialog().getByRole("button", { name: "Close August" });
+    await fireEvent.click(yes);
+    await fireEvent.click(yes);
+    expect(posts).toHaveLength(1);
   });
 });
 

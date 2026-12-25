@@ -37,8 +37,6 @@
 	export type Month = {
 		/** `YYYY-MM`. */
 		period: string;
-		/** `running`: the month is not over, so it cannot be closed yet. */
-		state: "running" | "open" | "closed";
 		/** What has to be true before it is closed. */
 		checks: Check[];
 		/** What came in, then what went out, each with the largest first; ten at most. Empty when nothing moved. */
@@ -49,11 +47,20 @@
 		before?: { cents: number; /** Fits after "vs" and "than": "July". */ period: string };
 		/** All bookings of the month. */
 		ledgerHref: string;
-		/** Who closed it, and the report that came of it. */
-		closed?: { /** ISO day. */ on: string; by: string; reportHref: string };
 		/** Set while a month that was closed is open again. */
 		reopened?: { /** ISO day. */ on: string; by: string; reason: string };
-	};
+	} & (
+		| {
+				/** `running`: the month is not over, so it cannot be closed yet. */
+				state: "running" | "open";
+				closed?: undefined;
+		  }
+		| {
+				state: "closed";
+				/** Who closed it, and the report that came of it. */
+				closed: { /** ISO day. */ on: string; by: string; reportHref: string };
+		  }
+	);
 
 	/** A month before this one. */
 	export type EarlierMonth = {
@@ -66,8 +73,8 @@
 
 	export type Act = "close" | "reopen";
 
-	/** A post the server refused; why, in a sentence. */
-	export type CloseRefusal = { ok: false; act: Act; period: string; message: string };
+	/** A post the server refused; why, in a sentence. `reason`: what was typed for a refused reopening, so nobody types it again. */
+	export type CloseRefusal = { ok: false; act: Act; period: string; message: string; reason?: string };
 </script>
 
 <script lang="ts">
@@ -99,7 +106,7 @@
 	let {
 		today,
 		period,
-		month,
+		month: loaded,
 		earlier = [],
 		closedMonths,
 		firstPeriod,
@@ -117,7 +124,7 @@
 		today: string;
 		/** The month in the address, `YYYY-MM`; known before the month itself has loaded. */
 		period: string;
-		/** The month; `undefined` while it loads. */
+		/** The month; `undefined` while it loads. One that is not the month in the address counts as still loading. */
 		month?: Month;
 		/** The months before it, the latest first; four or five are plenty. Empty for the first one. */
 		earlier?: EarlierMonth[];
@@ -167,13 +174,13 @@
 	const day = (iso: string) => {
 		const thisYear = iso.slice(0, 4) === today.slice(0, 4);
 		return thisYear
-			? new Intl.DateTimeFormat(aurora.locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00Z`))
+			? new Intl.DateTimeFormat(aurora.locale, { calendar: "gregory", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00Z`))
 			: formatInstant(iso, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle: "long", timeStyle: null });
 	};
 	/** A month of this year goes without the year. */
 	const nameOf = (at: string) =>
 		at.slice(0, 4) === today.slice(0, 4)
-			? new Intl.DateTimeFormat(aurora.locale, { month: "long", timeZone: "UTC" }).format(new Date(`${at}-01T00:00Z`))
+			? new Intl.DateTimeFormat(aurora.locale, { calendar: "gregory", month: "long", timeZone: "UTC" }).format(new Date(`${at}-01T00:00Z`))
 			: formatPeriod(at, aurora.locale);
 	const money = (cents: number) => formatMoney(cents, "auto", { locale: aurora.locale, currency: aurora.currency });
 	/** The one large amount in two runs, so its cents can stand a step quieter, as StatCard sets them. */
@@ -184,6 +191,7 @@
 		return { main: text.slice(0, cut), rest: text.slice(cut) };
 	};
 
+	const month = $derived(loaded?.period === period ? loaded : undefined);
 	const name = $derived(nameOf(period));
 	const missing = $derived(month?.checks.filter((check) => !check.ok) ?? []);
 	const mayAct = $derived(closers === undefined);
@@ -201,9 +209,18 @@
 	/** What that means, in one sentence. */
 	const meaning = $derived.by(() => {
 		if (!month) return "";
-		if (month.closed && month.state === "closed") return `${month.closed.by} closed it on ${day(month.closed.on)}. Its figures are fixed.`;
+		if (month.state === "closed") return `${month.closed.by} closed it on ${day(month.closed.on)}. Its figures are fixed.`;
 		if (month.state === "running") return `It can be closed from ${day(periodRange(shiftPeriod(period, 1)).start)}. What is still open can be settled before then.`;
 		return missing.length === 0 ? "Everything is settled. Closing fixes the figures." : "Closing fixes the figures, so this has to be settled first.";
+	});
+
+	/** For somebody who may not close it: who can, and from when. */
+	const whoCloses = $derived.by(() => {
+		if (!month || mayAct || month.state === "closed") return "";
+		if (!closers?.length) return "You can see how it stands, but not close it.";
+		const who = new Intl.ListFormat(aurora.locale, { type: "disjunction" }).format(closers);
+		if (month.state === "running") return `${who} can close it then.`;
+		return ready ? `${who} can close it.` : `${who} can close it once that is settled.`;
 	});
 
 	/** What is missing comes first; the first of it that can be put right is the block's button, the others keep their link. */
@@ -223,15 +240,20 @@
 	let reason = $state("");
 	/** The month the typed reason is about. */
 	let reasonFor: string | undefined;
+	/** The month the open dialog is about: it keeps it while it closes, whatever stands behind it by then. */
+	let asked = $state<string>();
+	const askedName = $derived(nameOf(asked ?? period));
 	let reasonMissing = $state(false);
 	let closeForm = $state<HTMLFormElement>();
 	let closeButton = $state<HTMLElement | null>(null);
 	let reopenButton = $state<HTMLElement | null>(null);
 	let answer = $state<HTMLElement>();
+	let shell = $state<HTMLElement | null>(null);
 
 	function ask(act: Act) {
 		past = refusal;
 		reasonMissing = false;
+		asked = period;
 		if (act === "close") {
 			closing = true;
 			return;
@@ -241,24 +263,48 @@
 		reasonFor = period;
 		reopening = true;
 	}
-	// The answer has come, or somebody else was faster: a dialog that has nothing left to ask goes.
+	/** The month has stood here once: only the first one can come with a refusal of a post that loaded the page. */
+	let met = false;
 	$effect(() => {
-		if (!ready) closing = false;
-		if (!closed) {
+		// Another month, or none that could be loaded: whatever was asked is not about what stands here now.
+		if (problem || period !== asked) {
+			closing = false;
 			reopening = false;
-			reasonFor = undefined;
 		}
+		// On its way: a post that waits for its answer keeps its dialog, and its reason.
+		if (!month) return;
+		// The answer has come, somebody else was faster, or the right to do it is gone: there is nothing left to ask.
+		if (!ready || !mayAct) closing = false;
+		if (!closed || !mayAct) reopening = false;
+		if (!closed) reasonFor = undefined;
+		if (met) return;
+		met = true;
+		const arrived = untrack(() => refused);
+		if (arrived?.act === "reopen" && mayAct) {
+			asked = period;
+			reasonFor = period;
+			reason = arrived.reason ?? "";
+			reopening = true;
+		} else if (arrived) untrack(land)?.focus();
 	});
 	/** After an act the button that opened the dialog is gone: the heading says what came of it. */
 	function land() {
-		if (!answer) return null;
-		answer.tabIndex = -1;
-		if (refused) announce(refused.message, { from: answer });
-		return answer;
+		const title = answer ?? shell?.querySelector<HTMLElement>("h1") ?? null;
+		if (!title) return null;
+		title.tabIndex = -1;
+		if (refused) announce(refused.message, { from: title });
+		return title;
 	}
 
+	/** No press counts before this moment: after a post without `pending`, a second one was meant for the first. */
+	let quietUntil = 0;
+	const AFTER_A_POST_MS = 2_000;
+	$effect(() => {
+		// From here on `pending` says when the next post may go.
+		if (pending !== null) quietUntil = 0;
+	});
 	const send = (act: Act) => (event: SubmitEvent) => {
-		if (pending !== null) {
+		if (pending !== null || performance.now() < quietUntil) {
 			event.preventDefault();
 			return;
 		}
@@ -270,9 +316,9 @@
 		}
 		past = refusal;
 		onact?.(act, event);
+		if (pending === null) quietUntil = performance.now() + AFTER_A_POST_MS;
 	};
 
-	let shell = $state<HTMLElement | null>(null);
 	/** The failure the reader has pressed "Try again" on; `undefined` while nobody has. */
 	let tried = $state.raw<object | null | undefined>();
 	$effect(() => {
@@ -353,12 +399,8 @@
 							<Callout tone="open" title="{month.reopened.by} reopened it on {day(month.reopened.on)}" subtitle={month.reopened.reason} />
 						{/if}
 						{#if !closed && checks.length > 0}<Checklist items={checks} />{/if}
-						{#if !mayAct && !closed}
-							<p class="text-meta text-pretty text-ink-500">
-								{closers?.length ? `${new Intl.ListFormat(aurora.locale, { type: "disjunction" }).format(closers)} can close it.` : "You can see how it stands, but not close it."}
-							</p>
-						{/if}
-						{#if closed && month.closed}
+						{#if whoCloses}<p class="text-meta text-pretty text-ink-500">{whoCloses}</p>{/if}
+						{#if month.state === "closed"}
 							<Button class={ACT} href={month.closed.reportHref}>Open the report</Button>
 						{:else if fix}
 							<Button class={ACT} href={fix.fixHref} aria-label={fix.fixLabel ? undefined : `Put it right: ${fix.label}`}>{fix.fixLabel ?? "Put it right"}</Button>
@@ -429,9 +471,9 @@
 	bind:open={closing}
 	severity="warn"
 	confirmVariant="primary"
-	title="Close {name}?"
-	consequence="Its figures are fixed and its report is written. A claim that comes in late counts for the month that is open then. You can reopen {name}, with a reason."
-	confirmLabel="Close {name}"
+	title="Close {askedName}?"
+	consequence="Its figures are fixed and its report is written. A claim that comes in late counts for the month that is open then. You can reopen {askedName}, with a reason."
+	confirmLabel="Close {askedName}"
 	closeOnConfirm={false}
 	pending={pending === "close"}
 	error={refused?.act === "close" ? refused.message : undefined}
@@ -443,14 +485,14 @@
 	<!-- aurora-check-ignore dialog-unsaved: a reason given up is there again the next time this opens -->
 	<Dialog.Content size="sm" pending={pending === "reopen"} dragToDismiss={false} returnFocus={() => reopenButton ?? land()}>
 		<Dialog.Header>
-			<Dialog.Title>Reopen {name}?</Dialog.Title>
+			<Dialog.Title>Reopen {askedName}?</Dialog.Title>
 			<Dialog.Description>Its figures can change again, and its report no longer counts until the month is closed once more.</Dialog.Description>
 		</Dialog.Header>
 		<Dialog.Body>
 			<div class="flex flex-col gap-stack">
-				{#if refused?.act === "reopen"}<Callout tone="critical" title="{name} was not reopened" subtitle={refused.message} />{/if}
+				{#if refused?.act === "reopen"}<Callout tone="critical" title="{askedName} was not reopened" subtitle={refused.message} />{/if}
 				<form id="{uid}-reopen" method="POST" action={formActions.reopen} novalidate onsubmit={send("reopen")}>
-					<input type="hidden" name="period" value={period} />
+					<input type="hidden" name="period" value={asked} />
 					<Field.Root for="{uid}-reason" name="reason" required description="Everyone who works on the month reads this." error={reasonMissing && !reason.trim() ? "Say why it has to be open again." : undefined}>
 						<Field.Label>Why does it have to be open again?</Field.Label>
 						<Textarea bind:value={reason} rows={3} />
@@ -462,7 +504,7 @@
 			<Dialog.Close data-dialog-cancel>
 				{#snippet child({ props })}<Button {...props} variant="ghost">Cancel</Button>{/snippet}
 			</Dialog.Close>
-			<Button type="submit" form="{uid}-reopen" pending={pending === "reopen"}>Reopen {name}</Button>
+			<Button type="submit" form="{uid}-reopen" pending={pending === "reopen"}>Reopen {askedName}</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>

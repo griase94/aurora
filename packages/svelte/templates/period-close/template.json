@@ -108,7 +108,7 @@
     {
       "prop": "month",
       "type": "Month",
-      "meaning": "How the month stands: its state, what has to be true, what came in and went out, who closed or reopened it. `undefined` while it loads."
+      "meaning": "How the month stands: its state, what has to be true, what came in and went out, who closed or reopened it. `undefined` while it loads; one whose `period` is not the one in the address counts as still loading, so no act can meet the wrong month."
     },
     {
       "prop": "earlier",
@@ -141,7 +141,7 @@
     {
       "prop": "closers",
       "type": "string[]",
-      "meaning": "Who may close a month, when the person signed in may not: the page then shows how it stands and offers nothing to press. Empty where nobody is to be named."
+      "meaning": "Who may close a month, when the person signed in may not: the page then shows how it stands and offers nothing that changes it. Empty where nobody is to be named."
     },
     {
       "prop": "problem",
@@ -151,7 +151,7 @@
     {
       "prop": "refusal",
       "type": "CloseRefusal | null",
-      "meaning": "The last post that was refused, with the reason in a sentence. Hand over the month as it stands now with it: what came in between is then in the checks."
+      "meaning": "The last post that was refused, with why in a sentence; for a reopening also the `reason` that was typed, which opens the dialog with it where the post loaded the page. Hand over the month as it stands now with it: what came in between is then in the checks."
     },
     {
       "prop": "pending",
@@ -208,7 +208,7 @@
     {
       "id": "read-only",
       "title": "Only to look at",
-      "note": "Somebody who may not close a month sees how it stands and who can close it, without anything to press."
+      "note": "Somebody who may not close a month sees how it stands and who can close it, without anything that changes it."
     },
     {
       "id": "empty",
