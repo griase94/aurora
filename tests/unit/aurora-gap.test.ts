@@ -2033,27 +2033,74 @@ describe("gap file", () => {
     expect(await run(root, ["keep", SLUG])).toBe(2);
   });
 
-  it("joins an issue somebody else filed from a draft, and answers there", async () => {
-    const root = app();
-    await draft(root);
-    expect(await run(root, ["filed", SLUG, URL_7])).toBe(2);
-    expect(read(root).status).toBe("draft");
-    const quiet = terminal("");
-    expect(await run(root, ["join", SLUG, URL_7], quiet.io)).toBe(0);
-    expect(said()).toContain(`Joined: ${URL_7}`);
-    expect(read(root)).toMatchObject({
-      status: "filed",
-      issue: { number: 7, url: URL_7, joined: true },
+  describe("join, for an issue somebody else filed", () => {
+    const view = (state: string): Answer => ({
+      status: 0,
+      stdout: JSON.stringify({ number: 7, title: "One", url: URL_7, state }),
     });
-    expect(quiet.calls).toEqual([]);
-    // nothing files the same gap a second time
-    expect(await run(root, ["present", SLUG])).toBe(2);
-    expect(await run(root, ["join", SLUG, URL_7])).toBe(2);
-    write(root, "answer.md", "It also happens at 320 px.");
-    const t = terminal("7");
-    const args = ["file", SLUG, "--reply", "answer.md"];
-    expect(await run(root, args, t.io)).toBe(0);
-    expect(t.calls[0]?.args.slice(0, 3)).toEqual(["issue", "comment", URL_7]);
+
+    it("takes an empty draft, posts nothing, and answers there on a yes", async () => {
+      const root = app();
+      await run(root, ["new", SLUG, "--kind", "change"]);
+      expect(await run(root, ["filed", SLUG, URL_7])).toBe(2);
+      const quiet = terminal("");
+      expect(await run(root, ["join", SLUG, URL_7], quiet.io)).toBe(0);
+      expect(quiet.calls).toEqual([]);
+      expect(read(root)).toMatchObject({
+        status: "filed",
+        issue: { number: 7, url: URL_7, joined: true },
+      });
+      await run(root, ["status"]);
+      expect(said()).toContain("nothing of this app is said there yet");
+      for (const again of [
+        ["present", SLUG],
+        ["file", SLUG],
+        ["keep", SLUG],
+      ])
+        expect(await run(root, again, terminal(SLUG).io)).toBe(2);
+
+      write(root, "answer.md", "It also happens at 320 px.");
+      const args = ["file", SLUG, "--reply", "answer.md"];
+      const t = terminal("7");
+      expect(await run(root, args, t.io)).toBe(0);
+      expect(t.calls[0]?.args.slice(0, 3)).toEqual(["issue", "comment", URL_7]);
+      // once something was said there, the record stays with that issue
+      expect(await run(root, ["join", SLUG, URL_7])).toBe(2);
+    });
+
+    it("never answers there on a review alone", async () => {
+      const root = await presented();
+      write(root, ".aurora/settings.json", '{ "filing": "reviewed" }');
+      expect(await run(root, ["join", SLUG, "7"])).toBe(0);
+      const text = "It also happens at 320 px.";
+      write(root, "answer.md", text);
+      const hash = createHash("sha256").update(text).digest("hex");
+      const t = terminal("7", { env: { CLAUDECODE: "1" } });
+      const by = (word: string) =>
+        run(
+          root,
+          [
+            ...["file", SLUG, "--reply", "answer.md", word],
+            ...["A second reader found it right and private.", "--shown", hash],
+          ],
+          t.io,
+        );
+      expect(await by("--reviewed")).toBe(2);
+      expect(said()).toContain("does not stand in for the person's yes");
+      expect(t.calls).toEqual([]);
+      expect(await by("--approved")).toBe(0);
+      expect(t.calls).toHaveLength(1);
+    });
+
+    it("refuses a closed issue, and to join without a look at it", async () => {
+      const root = app();
+      await run(root, ["new", SLUG, "--kind", "change"]);
+      const closed = terminal("", {}, { view: view("CLOSED") });
+      expect(await run(root, ["join", SLUG, URL_7], closed.io)).toBe(2);
+      const none = terminal("", { run: () => ({ status: null, stdout: "" }) });
+      expect(await run(root, ["join", SLUG, URL_7], none.io)).toBe(2);
+      expect(read(root).status).toBe("draft");
+    });
   });
 
   it("records an issue by its number", async () => {

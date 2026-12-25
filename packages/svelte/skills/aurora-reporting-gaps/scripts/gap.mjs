@@ -2623,6 +2623,11 @@ async function reply(
     `Answering needs the person's yes for this text (${short}). Show it to them and ask; on their yes: pnpm exec aurora-skills gap file ${slug} --reply ${options.reply} --approved '<their words>' --shown ${short}. Or they post it themselves: this command without the two options in their own terminal, or the text pasted at ${at?.url ?? `https://github.com/${repo}/issues`}.`,
     yes?.words,
   );
+  // the setting covers what this app filed, not a talk others began
+  if (yes?.by === "review" && record.issue?.joined)
+    refusals.push(
+      "This issue is somebody else's: a review does not stand in for the person's yes here. Show them the text and the issue, and ask.",
+    );
   if (record.status !== "filed" || !at)
     refusals.push(
       `The record is ${record.status}: there is no issue to answer.`,
@@ -2746,17 +2751,11 @@ function lookUp(
   console.log(
     `#${at.number} ${printable(String(issue.title ?? ""))} (${String(issue.state ?? "").toLowerCase()})\n${at.url}`,
   );
-  return at;
+  return { ...at, state: String(issue.state ?? "").toLowerCase() };
 }
 
-/** An issue somebody else filed says the same: nothing is filed twice, and an answer can go there. */
-const joinIssue = (/** @type {Call} */ call) => filed(call, true);
-
-function filed(/** @type {Call} */ { cwd, io, args }, joined = false) {
-  const slug = requireSlug(args[0]);
-  const { dir, record } = soundRecord(cwd, slug);
-  const { repo } = record.target;
-  const named = args[1] ?? "";
+/** The issue a call names by its address or number. */
+function namedIssue(/** @type {string} */ repo, named = "") {
   const at = issueAt(
     /^\d+$/.test(named) ? `https://github.com/${repo}/issues/${named}` : named,
     repo,
@@ -2765,14 +2764,52 @@ function filed(/** @type {Call} */ { cwd, io, args }, joined = false) {
     throw new Stop(
       `name an issue of ${repo}: https://github.com/${repo}/issues/<number>`,
     );
-  if (record.status !== "presented" && !(joined && record.status === "draft"))
+  return at;
+}
+
+/** Nothing said on the issue for this app yet. */
+const unsaid = (/** @type {any} */ record) =>
+  !!record.issue?.joined &&
+  !(record.replies ?? []).some((/** @type {any} */ r) => r.posted);
+
+/**
+ * Ties the record to an issue somebody else filed. Nothing is filed twice, and
+ * what this app adds goes there as an answer. A wrong number can be mended by
+ * joining again until something was said.
+ */
+function joinIssue(/** @type {Call} */ { cwd, io, args }) {
+  const slug = requireSlug(args[0]);
+  const { dir, record } = soundRecord(cwd, slug);
+  const at = namedIssue(record.target.repo, args[1]);
+  if (!["draft", "presented"].includes(record.status) && !unsaid(record))
+    throw new Stop(
+      `${slug} is ${record.status}: only a draft or a presented record joins an issue`,
+    );
+  if (io.run("gh", ["--version"]).status !== 0)
+    throw new Stop("gh is not on the PATH: join looks at the issue first");
+  const { state, ...seen } = lookUp(io, record.target.repo, at.number);
+  if (state === "closed")
+    throw new Stop(
+      "It is closed. If a release carries it, move the app to that release. A case it leaves out is a new gap that names this issue.",
+    );
+  recordIssue(dir, record, seen, io, true);
+  return 0;
+}
+
+function filed(/** @type {Call} */ { cwd, io, args }) {
+  const slug = requireSlug(args[0]);
+  const { dir, record } = soundRecord(cwd, slug);
+  const { repo } = record.target;
+  const at = namedIssue(repo, args[1]);
+  if (record.status !== "presented")
     throw new Stop(`${slug} is ${record.status}, not presented`);
-  if (io.run("gh", ["--version"]).status === 0)
-    recordIssue(dir, record, lookUp(io, repo, at.number), io, joined);
-  else {
+  if (io.run("gh", ["--version"]).status === 0) {
+    const { number, url } = lookUp(io, repo, at.number);
+    recordIssue(dir, record, { number, url }, io);
+  } else {
     // The form is the way without gh, so its issue must be recordable too.
     console.log(`warning: gh is not on the PATH; ${at.url} was not looked up`);
-    recordIssue(dir, record, at, io, joined);
+    recordIssue(dir, record, at, io);
   }
   return 0;
 }
@@ -2809,6 +2846,7 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       kind: record.kind,
       status: record.status,
       url: at?.url ?? "",
+      ...(record.issue?.joined && { joined: true, unsaid: unsaid(record) }),
       // a gap not yet filed, found on another version than the app has now;
       // a package read from a workspace says 0.0.0, which names no version
       ...(["draft", "presented"].includes(record.status) &&
@@ -2873,6 +2911,10 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       console.log(
         `  found on ${r.foundAt}, and the app has ${r.installed} now: see that it still holds there, then set aurora.version in its gap.json (and the version in the draft of a defect or a skill gap) and run gap check ${r.slug}${r.status === "presented" ? `, then gap present ${r.slug}, since its page names the old version` : ""}; if the newer version closed it, gap keep ${r.slug}`,
       );
+    if ("unsaid" in r && r.unsaid)
+      console.log(
+        `  joined, and nothing of this app is said there yet: write reply.md, then gap file ${r.slug} --reply reply.md`,
+      );
     // what the issue's state asks of the app; aurora-upgrading step 10 acts on it
     if (issue?.state === "open" && issue.labels.includes("state:needs-info"))
       console.log(
@@ -2880,7 +2922,7 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       );
     else if (issue?.state === "closed" && issue.reason === "completed")
       console.log(
-        "  closed as done: find the release with aurora-skills notes <from> <to>, move to it, remove the workaround",
+        `  closed as done: find the release with aurora-skills notes <from> <to>, move to it, ${"joined" in r ? "and see whether it covers this app's own case: then remove the workaround, else keep it and start a new gap that names this issue" : "remove the workaround"}`,
       );
     else if (
       issue?.state === "closed" &&
