@@ -14,7 +14,7 @@
     importFrom: "@aurora/svelte/banner",
     importName: "Banner",
     line: { en: "One thing that is true for the whole app, as part of the frame" },
-    keywords: ["banner", "offline", "test system", "maintenance", "read-only", "announcement bar"],
+    keywords: ["banner", "test system", "maintenance", "system bar", "announcement bar"],
     stage: { mode: "inline", width: "wide" },
     controls: {
       tone: { type: "select", options: [...TONES], default: "info", initial: "warn" },
