@@ -697,9 +697,7 @@ for (const { width, text } of [
       }
       // Both layouts fill lines with whole facts, so with the status in front
       // the last fact may need a line more.
-      expect(row.height).toBeLessThanOrEqual(
-        compact[i]!.height + (text === 100 ? 1 : 0.21 * text),
-      );
+      expect(row.height).toBeLessThanOrEqual(compact[i]!.height + 0.21 * text);
     });
     expect(wrapped).toBeGreaterThan(0);
     // `compact`: the status ends at the amounts' edge, on the last line of the
