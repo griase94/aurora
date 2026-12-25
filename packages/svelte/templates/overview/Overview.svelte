@@ -154,7 +154,7 @@
 	const PAIR = "grid items-start gap-x-8 gap-y-section @[60rem]:grid-cols-2";
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
 	/** The task that leads: its sum and its button at the two ends where there is room. */
-	const LEAD = `${CARD_SURFACE} flex flex-col gap-4 p-(--card-pad) @[40rem]:flex-row @[40rem]:items-end @[40rem]:justify-between @[40rem]:gap-8`;
+	const LEAD = `${CARD_SURFACE} flex flex-col gap-4 p-(--card-pad) @[34rem]:flex-row @[34rem]:items-end @[34rem]:justify-between @[34rem]:gap-8`;
 	/** The figures keep one size: in the wider cards of a tablet they would grow until they rival the one that leads. */
 	const FIGURES = "@[26rem]:@max-[60rem]:[--figure-fit-size:1.25rem]";
 	/** The payout's button: as wide as its card in a narrow one, as wide as its words, at the end, where the card is wide. */
@@ -285,7 +285,7 @@
 							<Skeleton lineRole="meta" class="w-52" label={null} />
 							<Skeleton shape="block" class="mt-2 h-8 w-40 @[40rem]:h-9" label={null} />
 						</div>
-						<Skeleton shape="block" class="h-11 w-full @[40rem]:w-44" label={null} />
+						<Skeleton shape="block" class="h-11 w-full @[34rem]:w-44" label={null} />
 					</div>
 					<EntityList label="Waiting for you" loading loadingRows={2} />
 				{:else if tasks === "failed"}
