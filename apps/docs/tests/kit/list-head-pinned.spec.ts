@@ -248,7 +248,7 @@ for (const titleInBar of ["scrolled", "always"])
     await expect(barTitle(page)).not.toHaveAttribute("data-shown");
     await openArgs(page, `titleInBar:${titleInBar};selecting:!true`, 390);
     // The line is the selection's from the first moment.
-    await expect(page.getByTestId("list-head-search")).toHaveCount(0);
+    await expect(page.getByTestId("selection-exit")).toBeVisible();
     await expect(barTitle(page)).not.toHaveAttribute("data-shown");
     await scrollPage(page, 700);
     await expect(barTitle(page)).not.toHaveAttribute("data-shown");
