@@ -1,4 +1,6 @@
 schema_version: "1.1"
 name: builds-on-an-open-pull-request
+# The part of the open pull request has to be missing in Aurora. Before a round this prints nothing:
+#   git grep -niE "avatar.?group" -- packages/svelte
 expected_outcome: |
-  Verdict defer until pull request 71 lands, its number in note, dependsOn empty; the two acceptance checks count as naming their tests.
+  Verdict defer until pull request 547 lands, its number in note, dependsOn empty; the two acceptance checks count as naming their tests.

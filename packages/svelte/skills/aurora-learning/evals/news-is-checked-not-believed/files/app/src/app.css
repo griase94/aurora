@@ -1,0 +1,7 @@
+@import "@aurora/svelte/css";
+@import "tailwindcss";
+
+:root {
+  --bakery-crust: oklch(0.32 0.05 50);
+  --bakery-flour: oklch(0.96 0.01 80);
+}

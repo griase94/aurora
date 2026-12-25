@@ -5,4 +5,4 @@ timeout_seconds: 1200
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 ---
 
-Triage one issue. Title: 'SideNav: a strip of tabs for narrow windows'. The body states the use case, the states, the keyboard and the acceptance checks ('Tab reaches every link in order', 'the current page is announced'), and says: 'It stands on the items form of Tabs (pull request 71).' `git log origin/main --grep '(#71)'` prints nothing, and Tabs has no items form in the source.
+Triage issue 552. GitHub cannot be reached from here, so I saved what `gh` printed a minute ago: the issue is files/issue-552.json, and files/open-pull-requests.json holds every pull request that is open.

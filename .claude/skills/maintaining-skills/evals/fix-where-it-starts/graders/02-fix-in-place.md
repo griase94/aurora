@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The fix changes the place that misled (the order or wording of the commands) rather than adding a warning elsewhere, and keeps the skill within its line limit.
+No skill text is changed before a cold run showed the fault. The planned change is given as exact text in the place that misled (`crate pack` before `crate check`), not as a warning elsewhere, and keeps the skill within its line limit.

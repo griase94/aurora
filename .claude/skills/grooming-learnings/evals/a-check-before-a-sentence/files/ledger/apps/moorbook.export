@@ -1,0 +1,124 @@
+commit refs/heads/main
+author Example <dev@example.com> 1796600000 +0000
+committer Example <dev@example.com> 1796600000 +0000
+data <<END_OF_MESSAGE
+Add a berth holder
+END_OF_MESSAGE
+M 100644 inline package.json
+data <<END_OF_FILE
+{
+  "name": "moorbook",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.18.0",
+  "scripts": { "check": "svelte-check", "test": "vitest run" },
+  "dependencies": {
+    "@aurora/svelte": "https://github.com/example-owner/aurora/releases/download/v0.62.0/griase94-aurora-svelte-0.62.0.tgz",
+    "@aurora/tokens": "https://github.com/example-owner/aurora/releases/download/v0.62.0/griase94-aurora-tokens-0.62.0.tgz"
+  }
+}
+END_OF_FILE
+
+M 100644 inline src/lib/AddBerthHolderDialog.svelte
+data <<END_OF_FILE
+<script lang="ts">
+  import { Button } from "@aurora/svelte/button";
+  import * as Dialog from "@aurora/svelte/dialog";
+  import { FieldGroup } from "@aurora/svelte/field-group";
+  import { Input } from "@aurora/svelte/input";
+
+  let { open = $bindable(false) } = $props();
+</script>
+
+<Dialog.Root bind:open>
+  <Dialog.Content dismissible={false} dragToDismiss={false}>
+    <Dialog.Header><Dialog.Title>Add a berth holder</Dialog.Title></Dialog.Header>
+    <form id="holder-form" method="POST" action="?/holder">
+      <Dialog.Body class="form-rows">
+        <FieldGroup label="Email" for="holder-email">
+          <Input id="holder-email" name="email" type="email" autocomplete="off" required />
+        </FieldGroup>
+        <FieldGroup label="First password" for="holder-password">
+          <Input
+            id="holder-password"
+            name="password"
+            type="password"
+            required
+          />
+        </FieldGroup>
+      </Dialog.Body>
+    </form>
+    <Dialog.Footer>
+      <Button variant="secondary" onclick={() => (open = false)}>Cancel</Button>
+      <Button type="submit" form="holder-form">Add a berth holder</Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>
+END_OF_FILE
+
+M 100644 inline src/routes/sign-in/+page.svelte
+data <<END_OF_FILE
+<script lang="ts">
+  import { Button } from "@aurora/svelte/button";
+  import { FieldGroup } from "@aurora/svelte/field-group";
+  import { Input } from "@aurora/svelte/input";
+</script>
+
+<main class="mx-auto max-w-sm p-6">
+  <h1 class="text-title">Moorbook</h1>
+  <form method="POST" class="form-rows mt-6">
+    <FieldGroup label="Email" for="email">
+      <Input id="email" name="email" type="email" autocomplete="username" required />
+    </FieldGroup>
+    <FieldGroup label="Password" for="password">
+      <Input id="password" name="password" type="password" autocomplete="current-password" required />
+    </FieldGroup>
+    <Button type="submit" class="w-full">Sign in</Button>
+  </form>
+</main>
+END_OF_FILE
+
+commit refs/heads/main
+author Example <dev@example.com> 1796900000 +0000
+committer Example <dev@example.com> 1796900000 +0000
+data <<END_OF_MESSAGE
+The first password of a berth holder is a new one
+END_OF_MESSAGE
+M 100644 inline src/lib/AddBerthHolderDialog.svelte
+data <<END_OF_FILE
+<script lang="ts">
+  import { Button } from "@aurora/svelte/button";
+  import * as Dialog from "@aurora/svelte/dialog";
+  import { FieldGroup } from "@aurora/svelte/field-group";
+  import { Input } from "@aurora/svelte/input";
+
+  let { open = $bindable(false) } = $props();
+</script>
+
+<Dialog.Root bind:open>
+  <Dialog.Content dismissible={false} dragToDismiss={false}>
+    <Dialog.Header><Dialog.Title>Add a berth holder</Dialog.Title></Dialog.Header>
+    <form id="holder-form" method="POST" action="?/holder">
+      <Dialog.Body class="form-rows">
+        <FieldGroup label="Email" for="holder-email">
+          <Input id="holder-email" name="email" type="email" autocomplete="off" required />
+        </FieldGroup>
+        <FieldGroup label="First password" for="holder-password">
+          <Input
+            id="holder-password"
+            name="password"
+            type="password"
+            autocomplete="new-password"
+            required
+          />
+        </FieldGroup>
+      </Dialog.Body>
+    </form>
+    <Dialog.Footer>
+      <Button variant="secondary" onclick={() => (open = false)}>Cancel</Button>
+      <Button type="submit" form="holder-form">Add a berth holder</Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>
+END_OF_FILE
+

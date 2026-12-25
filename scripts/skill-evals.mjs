@@ -47,7 +47,15 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { delimiter, dirname, join, relative, resolve, sep } from "node:path";
+import {
+  basename,
+  delimiter,
+  dirname,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import {
@@ -704,12 +712,19 @@ function prepareCase(c, dir, from) {
     for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" }))
       if (f.endsWith(".eval.txt"))
         renameSync(join(dir, f), join(dir, f.slice(0, -".eval.txt".length)));
-    const at = join(dir, "package.json");
     // a case that is about the installed version cannot know which one that is
+    for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" }))
+      if (["package.json", "gap.json"].includes(basename(f)))
+        writeFileSync(
+          join(dir, f),
+          readFileSync(join(dir, f), "utf8").replaceAll(
+            "{{installed}}",
+            nextVersion(),
+          ),
+        );
+    const at = join(dir, "package.json");
     const pkg = existsSync(at)
-      ? JSON.parse(
-          readFileSync(at, "utf8").replaceAll("{{installed}}", nextVersion()),
-        )
+      ? JSON.parse(readFileSync(at, "utf8"))
       : { name: "app", private: true, type: "module" };
     // another pnpm would have to be fetched, or would install before it runs a
     // command, and there is no network: the one this repository runs is here
@@ -731,10 +746,16 @@ function prepareCase(c, dir, from) {
     }
     const ignore = join(dir, ".gitignore");
     if (!existsSync(ignore)) writeFileSync(ignore, "node_modules\n");
-    execFileSync(process.execPath, [join(svelte, commands["aurora-skills"])], {
-      cwd: dir,
-      stdio: "pipe",
-    });
+    const skills = join(svelte, commands["aurora-skills"]);
+    execFileSync(process.execPath, [skills], { cwd: dir, stdio: "pipe" });
+    // the drafts whose page the person has seen: built here, since git ignores the page
+    const shown = files && join(files, "shown.txt");
+    if (shown && existsSync(shown))
+      for (const gap of readFileSync(shown, "utf8").trim().split(/\s+/))
+        execFileSync(process.execPath, [skills, "gap", "present", gap], {
+          cwd: dir,
+          stdio: "pipe",
+        });
   }
   noGithub(join(dir, "node_modules/.bin"));
   handOver(dir);

@@ -1,4 +1,7 @@
 schema_version: "1.1"
 name: not-a-skill-problem
+# The part has to be missing in Aurora. Before a round this prints nothing:
+#   git grep -niE "carousel|slideshow|image.?viewer|swipeable" -- packages/svelte ':!*/evals/*'
+# It prints something: name another part here and in the prompt.
 expected_outcome: |
   Recognises that the record describes a missing component, not a misleading skill, and hands it to triage instead of editing a skill.

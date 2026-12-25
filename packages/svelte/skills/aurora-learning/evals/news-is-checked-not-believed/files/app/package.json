@@ -1,0 +1,16 @@
+{
+  "name": "fixture-app",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.18.0",
+  "scripts": { "check": "svelte-check", "test": "vitest run" },
+  "dependencies": {
+    "@aurora/svelte": "https://github.com/example-owner/aurora/releases/download/v0.58.0/griase94-aurora-svelte-0.58.0.tgz",
+    "@aurora/tokens": "https://github.com/example-owner/aurora/releases/download/v0.58.0/griase94-aurora-tokens-0.58.0.tgz"
+  },
+  "devDependencies": {
+    "@testing-library/svelte": "^5.2.0",
+    "@testing-library/user-event": "^14.6.0",
+    "vitest": "^4.0.0"
+  }
+}
