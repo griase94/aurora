@@ -2750,7 +2750,7 @@ test.describe("with motion", () => {
     [744, "scoped:!true"],
     [390, ""],
   ] as const)
-    test(`the arrow comes beside the title at ${width} px ${args}`, async ({
+    test(`the arrow comes beside the title at ${width} px, ${args ? "with" : "without"} a scope`, async ({
       page,
     }) => {
       await openRecord(page, width, args);
