@@ -116,7 +116,8 @@ defines on field data at the 75th percentile). A new specimen changes no
 budget: Atlas's single file and CSS share are a baseline in `apps/docs/site-budgets.json`
 plus 10 % room (and 25 KB per specimen past the baseline's count), and
 `check-atlas-budgets.mjs` prints the room left. When your change uses the room up, find what
-grew, then record the entry CI's failing line prints, with a `why` that names its file or folder.
+grew: repair an accident; record wanted growth with the entry CI's failing line prints and a `why`
+that names its file or folder; growth you cannot name stays red (`shipping-the-docs-site`).
 
 ## Check your work
 
@@ -129,8 +130,8 @@ ATLAS_PORT=<free port> pnpm -C apps/docs test:atlas stage-frames --workers=2
 ```
 
 Green is every command exiting 0 (the budgets script fails on a missing build, so build both
-first). Then look yourself: the changed specimen at 390 and 1440 px, Light, Dark and Light |
-Dark, and the wall scrolled down and up; the readout matches what you see.
+first). Then look yourself: the changed specimen at 390 and 1440 px (one that changes with width at all five
+widths of AGENTS.md), Light, Dark and Light | Dark, and the wall scrolled down and up; the readout matches what you see.
 
 ## Sources
 

@@ -1,8 +1,8 @@
 /**
  * The docs site's size budgets: a recorded baseline plus fixed room, or a fixed limit.
  *
- * Atlas's single file and CSS share and the Handbook's preview entry and
- * largest page chunk grow with every page, story and specimen, and they
+ * Atlas's single file and CSS share and the Handbook's preview CSS, preview
+ * entry and largest page chunk grow with every page, story and specimen, and they
  * protect only the docs site (what an app loads is measured against main,
  * scripts/kit-entry-size.mjs). So each of them is its baseline in
  * apps/docs/site-budgets.json plus HEADROOM: a pull request that adds pages or

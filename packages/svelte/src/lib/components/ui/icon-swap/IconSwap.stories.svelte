@@ -38,7 +38,7 @@
 			swapped: { control: "boolean", description: "false shows `a`, true shows `b`." },
 			draw: { control: "boolean", description: "b's strokes draw in instead of cross-fading." },
 			size: { control: "select", options: ["inherit", "sm", "md", "lg"] },
-			instant: { control: "boolean", description: "Force the reduced-motion path (stills, tests)." },
+			instant: { control: "boolean", description: "Swap with no transition (stills, tests)." },
 			label: { control: "text", description: "Spoken politely each time b appears, through the shared region outside the host." },
 		},
 	});
@@ -153,7 +153,7 @@
 	{/snippet}
 </Story>
 
-<Story tags={["!dev"]} name="Reduced motion (instant)" exportName="ReducedMotion" args={{ swapped: false, instant: true, size: "lg" }}>
+<Story tags={["!dev"]} name="Instant" exportName="ReducedMotion" args={{ swapped: false, instant: true, size: "lg" }}>
 	{#snippet template(args)}
 		<p class="m-0 mb-3 text-sm text-ink-500">Toggle <code>swapped</code> in Controls: the glyph changes with no transition.</p>
 		<IconSwap {...args}>

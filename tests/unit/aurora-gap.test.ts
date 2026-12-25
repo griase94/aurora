@@ -8,12 +8,14 @@
  */
 import { createHash } from "node:crypto";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -1879,6 +1881,15 @@ describe("gap file", () => {
       expect(read(root).replies).toMatchObject([
         { by: "review", words: REVIEWED, text: shown, posted: true },
       ]);
+      // gh failed, and the person sends it: the reader's words are not theirs
+      edit(root, (r) => (r.replies[0].posted = false));
+      const own = terminal("7");
+      const again = ["file", SLUG, "--reply", "answer.md"];
+      expect(await run(root, again, own.io), said()).toBe(0);
+      expect(read(root).replies).toEqual([
+        expect.objectContaining({ by: "person", posted: true }),
+      ]);
+      expect(read(root).replies[0]).not.toHaveProperty("words");
     });
 
     it("an answer needs the setting, takes no --verified and is never posted twice", async () => {
@@ -2016,6 +2027,9 @@ describe("gap file", () => {
     expect(t.calls).toHaveLength(1);
     expect(t.calls[0]?.args.slice(0, 3)).toEqual(["issue", "comment", URL_7]);
     expect(t.calls[0]?.body).toBe("It also happens at 320 px.");
+    expect(read(root).replies).toEqual([
+      expect.objectContaining({ by: "person", posted: true }),
+    ]);
     write(root, "answer.md", "The Zebrafish page.");
     const again = terminal("7");
     expect(await run(root, args, again.io)).toBe(2);
@@ -2031,6 +2045,134 @@ describe("gap file", () => {
     expect(read(root).issue).toMatchObject({ number: 7, url: URL_7 });
     expect(said()).toContain(`#7 Open in place (open)\n${URL_7}`);
     expect(await run(root, ["keep", SLUG])).toBe(2);
+  });
+
+  it("takes no words out of a file for the person's yes", async () => {
+    const root = await presented();
+    const shown = read(root).presented.hash;
+    const yes = (
+      words: string,
+      t = terminal("", { env: { CLAUDECODE: "1" } }),
+    ) =>
+      run(
+        root,
+        ["file", SLUG, "--approved", words, "--shown", shown],
+        t.io,
+      ).then((code) => ({ code, calls: t.calls }));
+    write(
+      root,
+      "docs/TODO.md",
+      "- [ ] File the gap (**approved** in the\n  Monday meeting).\n- yes, file it\n",
+    );
+    expect(await yes("Approved in the Monday meeting")).toEqual({
+      code: 2,
+      calls: [],
+    });
+    expect(said()).toContain("These words stand in docs/TODO.md");
+    expect(read(root).status).toBe("presented");
+    // a letter written as two characters, and a link to a file elsewhere
+    const german = "Ja, bitte für alle Apps melden";
+    write(root, "docs/notes.txt", german.normalize("NFD"));
+    expect((await yes(german)).code).toBe(2);
+    write(root, "node_modules/x/plan.md", "Please do file this one");
+    symlinkSync(join(root, "node_modules/x/plan.md"), join(root, "plan.md"));
+    expect((await yes("Please do file this one")).code).toBe(2);
+    expect(said()).toContain("These words stand in plan.md");
+    // a short yes stands in many files by chance
+    expect((await yes("Yes, file it")).code).toBe(0);
+  });
+
+  it("takes a real yes beside records, checkouts and folders it cannot read", async () => {
+    const root = await presented();
+    const shown = read(root).presented.hash;
+    const words = "Yes, please file it as shown";
+    // an earlier yes in a package's records, and a checkout inside this one
+    write(
+      root,
+      "packages/a/.aurora/gaps/b/gap.json",
+      JSON.stringify({ words }),
+    );
+    write(root, ".claude/worktrees/c/.git", "gitdir: elsewhere");
+    write(root, ".claude/worktrees/c/notes.md", words);
+    write(root, "data/keep.md", "nothing");
+    chmodSync(join(root, "data"), 0o000);
+    try {
+      const t = terminal("", { env: { CLAUDECODE: "1" } });
+      const args = ["file", SLUG, "--approved", words, "--shown", shown];
+      expect(await run(root, args, t.io)).toBe(0);
+    } finally {
+      chmodSync(join(root, "data"), 0o755);
+    }
+  });
+
+  describe("join, for an issue somebody else filed", () => {
+    const view = (state: string): Answer => ({
+      status: 0,
+      stdout: JSON.stringify({ number: 7, title: "One", url: URL_7, state }),
+    });
+
+    it("takes an empty draft, posts nothing, and answers there on a yes", async () => {
+      const root = app();
+      await run(root, ["new", SLUG, "--kind", "change"]);
+      expect(await run(root, ["filed", SLUG, URL_7])).toBe(2);
+      const quiet = terminal("");
+      expect(await run(root, ["join", SLUG, URL_7], quiet.io)).toBe(0);
+      expect(quiet.calls).toEqual([]);
+      expect(read(root)).toMatchObject({
+        status: "filed",
+        issue: { number: 7, url: URL_7, joined: true },
+      });
+      await run(root, ["status"]);
+      expect(said()).toContain("nothing of this app is said there yet");
+      for (const again of [
+        ["present", SLUG],
+        ["file", SLUG],
+        ["keep", SLUG],
+      ])
+        expect(await run(root, again, terminal(SLUG).io)).toBe(2);
+
+      write(root, "answer.md", "It also happens at 320 px.");
+      const args = ["file", SLUG, "--reply", "answer.md"];
+      const t = terminal("7");
+      expect(await run(root, args, t.io)).toBe(0);
+      expect(t.calls[0]?.args.slice(0, 3)).toEqual(["issue", "comment", URL_7]);
+      // once something was said there, the record stays with that issue
+      expect(await run(root, ["join", SLUG, URL_7])).toBe(2);
+    });
+
+    it("never answers there on a review alone", async () => {
+      const root = await presented();
+      write(root, ".aurora/settings.json", '{ "filing": "reviewed" }');
+      expect(await run(root, ["join", SLUG, "7"])).toBe(0);
+      const text = "It also happens at 320 px.";
+      write(root, "answer.md", text);
+      const hash = createHash("sha256").update(text).digest("hex");
+      const t = terminal("7", { env: { CLAUDECODE: "1" } });
+      const by = (word: string) =>
+        run(
+          root,
+          [
+            ...["file", SLUG, "--reply", "answer.md", word],
+            ...["A second reader found it right and private.", "--shown", hash],
+          ],
+          t.io,
+        );
+      expect(await by("--reviewed")).toBe(2);
+      expect(said()).toContain("does not stand in for the person's yes");
+      expect(t.calls).toEqual([]);
+      expect(await by("--approved")).toBe(0);
+      expect(t.calls).toHaveLength(1);
+    });
+
+    it("refuses a closed issue, and to join without a look at it", async () => {
+      const root = app();
+      await run(root, ["new", SLUG, "--kind", "change"]);
+      const closed = terminal("", {}, { view: view("CLOSED") });
+      expect(await run(root, ["join", SLUG, URL_7], closed.io)).toBe(2);
+      const none = terminal("", { run: () => ({ status: null, stdout: "" }) });
+      expect(await run(root, ["join", SLUG, URL_7], none.io)).toBe(2);
+      expect(read(root).status).toBe("draft");
+    });
   });
 
   it("records an issue by its number", async () => {

@@ -128,15 +128,16 @@ pnpm verify --only <name>,<name>              # after a fix: the red ones again;
 ```
 
 `pnpm verify` finds the changed components' pages itself, goes on after a red check and says what
-is wrong with each; `--list` shows the commands behind it. Done is its last line `verify: all …
-green` from one whole run on the final commit, and your report names every check that was red. A token
+is wrong with each; `--list` shows the commands behind it. Done is a last line that starts with `verify: all …
+green` and has no `not run:`, from one whole run on the final commit; your report names what it gives as `red on the way`. A token
 or a shared file has no page of its own: name some it is about, `--page "Components/Actions/Button"`.
 Left to CI are the other components' pages that show yours (the run names them), the packed sizes
 (`pnpm aurora:pack`, yours to run when an entry is new) and the Atlas specs.
 
 The command sees no picture, so then open the Handbook page and the Atlas specimen at 390 and
-1440 px, a page-level part also at 3440 px, Light and Dark, and use the component with the keyboard
-only. A changed look then gets its critique:
+1440 px, a part that changes with width at 390, 744, 1024, 1440 and 3440 px, Light and Dark, and use the component with the keyboard
+only. A repair of something that depends on a length (a fade, a wrap, a cut) is tried over that whole
+length, a few pixels at a time, not at the reported width only. A changed look then gets its critique:
 `.claude/skills/taking-an-issue-to-release/references/design-critique.md`.
 
 ## Sources
