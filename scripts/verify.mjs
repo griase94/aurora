@@ -362,30 +362,54 @@ export function verdict(
     .join(" ");
 }
 
+/** Red checks are forgotten after this many days: a branch name comes back. */
+const REMEMBERED = 14;
+
 /**
  * Adds red checks to the ones this branch had before, and gives all of them.
- * Another branch in the same checkout starts afresh.
  * @param {string} file
- * @param {string} branch
+ * @param {string} branch its name, or the commit of a checkout without one
  * @param {string[]} [red] the names to add
+ * @param {number} [now]
  * @returns {string[]}
  */
-export function redSoFar(file, branch, red = []) {
-  /** @type {{ branch?: string, red?: string[] }} */
+export function redSoFar(file, branch, red = [], now = Date.now()) {
+  /** @type {Record<string, { at: number, red: string[] }>} */
   let kept = {};
   try {
     kept = JSON.parse(readFileSync(file, "utf8"));
   } catch {
     // no call before this one, or a file cut short: nothing is known
   }
+  const young = Object.entries(kept).filter(
+    ([, { at }]) => now - at < REMEMBERED * 86_400_000,
+  );
   const names = [
-    ...new Set([...(kept.branch === branch ? (kept.red ?? []) : []), ...red]),
+    ...new Set([...(Object.fromEntries(young)[branch]?.red ?? []), ...red]),
   ];
   if (red.length) {
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, JSON.stringify({ branch, red: names }));
+    writeFileSync(
+      file,
+      JSON.stringify({
+        ...Object.fromEntries(young),
+        [branch]: { at: now, red: names },
+      }),
+    );
   }
   return names;
+}
+
+/**
+ * The last line of a call, with what was red in the calls before it.
+ * @param {string} file where the red checks are kept
+ * @param {string} branch
+ * @param {Result[]} results
+ * @param {Parameters<typeof verdict>[1]} run
+ */
+export function lastLine(file, branch, results, run) {
+  const red = results.filter((r) => r.state === "red").map((r) => r.name);
+  return verdict(results, { ...run, wasRed: redSoFar(file, branch, red) });
 }
 
 /**
@@ -532,9 +556,11 @@ export function readChange(base, repo = REPO) {
     );
   }
   const untracked = git("ls-files", "-z", "--others", "--exclude-standard");
+  const name = git("rev-parse", "--abbrev-ref", "HEAD").join("").trim();
   const diff = ["diff", "-z", "--name-only", "--no-renames"];
   return {
-    branch: git("rev-parse", "--abbrev-ref", "HEAD").join("").trim(),
+    // without a branch every commit is a change of its own
+    branch: name === "HEAD" ? git("rev-parse", "HEAD").join("").trim() : name,
     changed: [...new Set([...git(...diff, start), ...untracked])].sort(),
     uncommitted: [...git(...diff, "HEAD"), ...untracked].filter((file) =>
       READ_BY_GUARDS.test(file),
@@ -640,14 +666,21 @@ async function main() {
       console.log(
         `${mark} ${name.padEnd(width)}  ${state === "blocked" ? "did not run" : `${took} s`}`,
       );
+      // at once: a run that is stopped has no last line
       if (state === "red") redSoFar(join(REPO, RED_FILE), branch, [name]);
       if (detail) console.log(detail.replace(/^/gm, "    "));
     },
   );
   const opened = checks.some((check) => check.browser);
   if (opened && look.beyond) console.log(`CI also opens ${look.beyond}`);
-  const wasRed = redSoFar(join(REPO, RED_FILE), branch);
-  console.log(verdict(results, { ...lastCall(values, all, checks), wasRed }));
+  console.log(
+    lastLine(
+      join(REPO, RED_FILE),
+      branch,
+      results,
+      lastCall(values, all, checks),
+    ),
+  );
   if (results.every((result) => result.state !== "red"))
     rmSync(logs, { recursive: true, force: true });
   if (results.some((result) => result.state !== "green")) process.exitCode = 1;
