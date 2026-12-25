@@ -8,7 +8,7 @@
 {
   "changes": [
     {
-      "components": ["entity-row"],
+      "components": ["entity-row", "styles"],
       "look": "changed",
       "was": "On a phone, facts on two lines sent the status to a third line of its own.",
       "now": "The status stands at the end of the facts' last line where it fits.",

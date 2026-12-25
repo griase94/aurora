@@ -8,7 +8,7 @@
 {
   "changes": [
     {
-      "components": ["entity-row"],
+      "components": ["entity-row", "styles"],
       "look": "changed",
       "was": "A settled status without a pill stood about 10 px inside the edge of a phone row.",
       "now": "It stands on the edge, as the pills and the amounts do.",
