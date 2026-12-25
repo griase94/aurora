@@ -26,7 +26,15 @@
     },
     playground,
     tile,
-    codeScript: (a) => (a["action"] ? `import { Button } from "@aurora/svelte/button";` : ""),
+    codeScript: (a) =>
+      [
+        a["action"] ? `import { Button } from "@aurora/svelte/button";` : "",
+        a["dismiss"]
+          ? `const remember = () => localStorage.setItem("offline-banner", "closed");`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
     code: (a) =>
       `<Banner${attr(a, "tone", "info")}${attr(a, "variant", "tint")}${attr(a, "align", "auto")} title="You are offline."${a["dismiss"] ? " onDismiss={remember}" : ""}>\n  Changes are kept and sent when the connection returns.\n${a["action"] ? `  {#snippet actions()}<Button variant="link">See what waits</Button>{/snippet}\n` : ""}</Banner>`,
     rules: [
