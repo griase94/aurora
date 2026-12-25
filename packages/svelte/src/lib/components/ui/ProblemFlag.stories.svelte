@@ -34,7 +34,7 @@
 				kind: "note",
 				date: "2026-09-15",
 				what: "No data-slot of its own: the flag is a StatusPill md (data-slot status-pill), wrapped in a link when it has an href, so the anatomy is described in prose. The testid is a prop default, not a literal attribute, so nothing in the source can be pinned.",
-				where: "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:47, 74, 89",
+				where: "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:49, 79, 95",
 			},
 		],
 		history: [

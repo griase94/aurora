@@ -96,7 +96,7 @@
 		actions?: Snippet;
 		/**
 		 * One line instead of three: title and subtitle run as one sentence, the
-		 * actions sit at the row's end. For a quiet status the person should
+		 * actions stand beside it. For a quiet status the person should
 		 * notice but not stop at (a restored draft) — never for warn/critical,
 		 * which have to stay loud.
 		 */
@@ -331,10 +331,14 @@
 		<!-- The sentence keeps 10rem, else the actions wrap under it and start on
 		     its edge, not on the glyph's: they carry the indent always, and the
 		     head gives it back at its own end, so beside the sentence it costs
-		     nothing (alone on its line the head is never wider than the box). -->
+		     nothing. The factor stands last: Tailwind keeps the underscore of a
+		     name only where `var(` begins the term, and makes it a space
+		     after `-1*`. The head is no wider than the box, nor than its glyph
+		     and the measure (in the sentence's own type size), so in a wide box
+		     the actions follow the words instead of the box's far end. -->
 		<div
 			data-slot="callout-head"
-			class="me-[calc(-1*var(--_callout-indent))] flex max-w-full min-w-[min(100%,10rem_+_var(--_callout-indent))] flex-1 basis-0 items-center gap-x-2.5"
+			class="me-[calc(var(--_callout-indent)*-1)] flex max-w-[min(100%,65ch_+_var(--_callout-indent))] text-body min-w-[min(100%,10rem_+_var(--_callout-indent))] flex-1 basis-0 items-center gap-x-2.5"
 		>
 			{#if hasIcon && tilePlace === 'lead'}
 				<!-- Centred on the sentence's first two lines, as in the default density. -->
@@ -351,14 +355,10 @@
 			</p>
 		</div>
 		{#if actions}
-			<!-- At the row's end while the box is no wider than the measure, the
-			     glyph and the actions need: 48rem with one action, 9rem more with
-			     each of two others. In a wider box they stay there, beside the
-			     sentence, and the sentence keeps its measure. -->
 			<div
 				data-slot="callout-actions"
 				data-action-style={actionStyle}
-				class={cn('ms-[calc(var(--_callout-indent)_-_var(--_callout-well,0px))] me-[max(0px,100%_-_var(--_callout-row))] flex max-w-[calc(100%_-_var(--_callout-indent)_+_var(--_callout-well,0px))] flex-none flex-wrap items-center gap-2 [--_callout-row:48rem] has-[>:nth-child(2)]:[--_callout-row:57rem] has-[>:nth-child(3)]:[--_callout-row:66rem]', fills && '*:grow', BUTTON_FIT_ANY_SIZE)}
+				class={cn('ms-[calc(var(--_callout-indent)_-_var(--_callout-well,0px))] flex max-w-[calc(100%_-_var(--_callout-indent)_+_var(--_callout-well,0px))] flex-none flex-wrap items-center gap-2', fills && '*:grow', BUTTON_FIT_ANY_SIZE)}
 			>
 				{@render actions()}
 			</div>

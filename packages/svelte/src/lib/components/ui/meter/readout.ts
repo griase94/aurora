@@ -4,10 +4,6 @@
  * with a marker in the figure's place, and the text is split there.
  */
 
-/** A long word divides where its language allows, never a few letters off. The prefixed limits are WebKit's. */
-export const LONG_WORDS =
-  "hyphens-auto [hyphenate-limit-chars:14_5_5] [-webkit-hyphenate-limit-before:5] [-webkit-hyphenate-limit-after:5]";
-
 export interface ReadoutParts {
   /** The words before the figure, with their space. */
   before: string;

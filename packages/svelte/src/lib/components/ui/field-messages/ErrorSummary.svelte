@@ -78,6 +78,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	// The critical tone's own glyph (toneIcon), as in a Callout or a flag.
 	import OctagonAlertIcon from '@lucide/svelte/icons/octagon-alert';
+	import { openDetailsAround } from '../_shared/open-details.js';
 	import { getFieldMessages } from './messages.js';
 	import { jumpScrollBehavior } from './jump.js';
 
@@ -166,6 +167,7 @@
 			? document.getElementById(item.target)
 			: document.querySelector<HTMLElement>(item.target);
 		if (!el) return;
+		openDetailsAround(el);
 		el.focus({ preventScroll: true });
 		el.scrollIntoView({ block: 'center', behavior: jumpScrollBehavior() });
 	}

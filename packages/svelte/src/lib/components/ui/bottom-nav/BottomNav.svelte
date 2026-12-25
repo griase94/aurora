@@ -7,18 +7,26 @@
 
 	/** How the centre action sits in the bar (`data-action-look`). */
 	export type BottomNavActionVariant = "raised" | "seated" | "tint";
+	/** What the centre action shows: its icon in a circle, or icon and word in a pill. */
+	export type BottomNavActionContent = "icon" | "label";
+	/** How the cells share the bar. */
+	export type BottomNavCells = "equal" | "fit";
 
 	export type BottomNavProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "children">> & {
 		/** The whole navigation tree; the bar shows the items named in `bottomItems`. */
 		items: NavItem[];
-		/** The ids of the items that get a cell, in order: 3 to 5, each with an href and an icon. */
+		/** The ids of the items that get a cell, in order: 2 to 5, each with an href and an icon. */
 		bottomItems: string[];
 		/** The page the bar marks as current. Default: the URL of the Aurora context's router. */
 		url?: URL;
 		/** How the current cell is marked: `tint` (default) a soft brand surface behind the icon, `ink` a neutral surface with a coloured icon, `bar` a short line on the bar's top edge. */
 		navMark?: NavMark;
-		/** How the centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. Beside a bar the page pins for its own action, every look wears the tint. */
+		/** How the centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. Beside a bar the page pins for its own action, every look wears the tint. With `actionContent="label"` the default is `seated`. */
 		actionLook?: BottomNavActionVariant;
+		/** What the centre action shows: `icon` (default) a circle with the icon alone, `label` a 44 px pill with icon and word, for an area with two places whose one task has to be read. Its word is the button's own text. `raised` has no such form and is drawn `seated`. Beside more than two cells the icon stands alone, and the word stays the button's name. */
+		actionContent?: BottomNavActionContent;
+		/** How the cells share the bar: `equal` (default) all equally wide, a long word is cut, `fit` equal until a word needs more and takes it from the shorter ones beside it. */
+		cells?: BottomNavCells;
 		/** Something outside the bar (a workspace switcher, footer content, an account) needs the More button. */
 		hasExtra?: boolean;
 		/** Called when the More button is pressed; inside an app shell it opens the drawer. */
@@ -49,7 +57,7 @@
 <script lang="ts">
 	/**
 	 * @component
-	 * BottomNav: an app's main navigation as a bar of 3 to 5 equal cells on a
+	 * BottomNav: an app's main navigation as a bar of 2 to 5 cells on a
 	 * phone, each an icon over a label, with an optional centre action and a
 	 * More button for everything else. A `nav` of links (it changes pages), not
 	 * a tablist. The bar is a normal block: the app shell decides whether it is
@@ -68,6 +76,7 @@
 	} from "../../../nav/index.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { navBadgeStyle, navBadgeText, type NavBadge } from "../_shared/nav-badge.js";
+	import { spokenLabel } from "../_shared/soft-label.js";
 	import { bottomNavMessages } from "./messages.js";
 
 	let {
@@ -77,7 +86,9 @@
 		bottomItems,
 		url,
 		navMark = "tint",
-		actionLook = "tint",
+		actionLook,
+		actionContent = "icon",
+		cells = "equal",
 		hasExtra = false,
 		onMore,
 		moreOpen = false,
@@ -98,17 +109,15 @@
 	const summary = $derived(moreSummary(split, match.current));
 	const label = $derived(rest["aria-label"] ?? (rest["aria-labelledby"] ? undefined : t.nav));
 	const moreName = $derived(
-		t.moreWith({ label: t.more, current: summary.currentLabel ?? undefined, count: summary.badgeCount }),
+		t.moreWith({ label: t.more, current: summary.currentLabel ? spokenLabel(summary.currentLabel) : undefined, count: summary.badgeCount }),
 	);
-	/** Cells per half: both halves hold equally many when there is an action. */
-	const half = $derived(split.start.length);
+	/** Both halves are equally wide, so the action stands on the bar's centre line whatever the words beside it need. */
 	const columns = $derived(
-		action
-			? half > 0
-				? `repeat(${half}, minmax(0, 1fr)) auto repeat(${split.end.length}, minmax(0, 1fr))`
-				: "auto"
-			: `repeat(${Math.max(split.start.length, 1)}, minmax(0, 1fr))`,
+		!action ? "minmax(0, 1fr)" : split.start.length > 0 ? "minmax(0, 1fr) auto minmax(0, 1fr)" : "auto",
 	);
+	/** The word needs the room of the cells beside it: more than one on a side leave none. */
+	const content = $derived(actionContent === "label" && split.start.length <= 1 && split.end.length <= 1 ? "label" : "icon");
+	const look = $derived(content === "icon" ? (actionLook ?? "tint") : actionLook === "tint" ? "tint" : "seated");
 	/** The id of the cell that looks current; `"more"` for the More button. */
 	const currentKey = $derived(split.moreCurrent && split.more ? "more" : split.currentCellId);
 
@@ -143,16 +152,70 @@
 		scrollTarget(ref)?.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 	}
 
+	// ── Room for the words ────────────────────────────────────────────────
+
+	let rowEl = $state<HTMLElement | null>(null);
+	/** What had to give way for the words: the action (`close`), or the words too (`cut`). */
+	let squeeze = $state<"close" | "cut">();
+
+	/** The cells of a half are wider than the half. */
+	function crowded(half: Element): boolean {
+		const last = half.lastElementChild;
+		if (!last) return false;
+		const own = getComputedStyle(last);
+		const box = half.getBoundingClientRect();
+		const at = last.getBoundingClientRect();
+		const over = own.direction === "rtl" ? box.left - at.left : at.right - box.right;
+		// Beside the action a cell may reach under its curve: that much is its margin.
+		return over + (parseFloat(own.marginInlineEnd) || 0) > 0.5;
+	}
+
+	/**
+	 * Where the words do not fit, first the action gives way, then the words are cut as well. Each step is written to
+	 * the row at once, because the next one is measured on it.
+	 */
+	function settle(row: HTMLElement) {
+		const halves = [...row.querySelectorAll('[data-slot="bottom-nav-cells"]')];
+		let step: typeof squeeze;
+		delete row.dataset.squeeze;
+		for (const next of ["close", "cut"] as const) {
+			if (!halves.some(crowded)) break;
+			row.dataset.squeeze = step = next;
+		}
+		squeeze = step;
+	}
+
+	/** Counts what moves the cells without a new prop: the bar's width, the text size, the font, a word of the action. */
+	let settled = $state(0);
+
+	$effect(() => {
+		const row = rowEl;
+		void [split, currentKey, look, content];
+		if (!row) return;
+		const fit = cells === "fit";
+		if (fit) settle(row);
+		else squeeze = undefined;
+		// Equal cells are the grid's; only the line of `bar` still asks where they stand, and a word in the action moves them.
+		if ((!fit && navMark !== "bar") || typeof ResizeObserver === "undefined") return;
+		const observer = new ResizeObserver(() => {
+			if (fit) settle(row);
+			settled++;
+		});
+		observer.observe(row);
+		const movers = fit ? '[data-slot="bottom-nav-action"], [data-slot="bottom-nav-label"]' : '[data-slot="bottom-nav-action"]';
+		for (const el of row.querySelectorAll(movers)) observer.observe(el);
+		return () => observer.disconnect();
+	});
+
 	// ── The sliding line of navMark="bar" ─────────────────────────────────
 
 	/** Where the line's centre sits, in px from the bar's inline start; null before it is measured, and for the marks without a line. */
 	let indicatorAt = $state<number | null>(null);
-	let barWidth = $state(0);
 
 	$effect(() => {
 		const nav = ref;
 		const key = currentKey;
-		void barWidth;
+		void settled;
 		void columns;
 		if (!nav || key === null || navMark !== "bar") {
 			indicatorAt = null;
@@ -169,19 +232,11 @@
 		const centre = at.left + at.width / 2;
 		indicatorAt = rtl ? box.right - centre : centre - box.left;
 	});
-
-	$effect(() => {
-		const nav = ref;
-		if (!nav || typeof ResizeObserver === "undefined") return;
-		const observer = new ResizeObserver(() => (barWidth = nav.clientWidth));
-		observer.observe(nav);
-		return () => observer.disconnect();
-	});
 </script>
 
-{#snippet icon(Icon: NavItem["icon"], badge: NavBadge | null, dot: boolean)}
+{#snippet icon(Icon: NavItem["icon"], badge: NavBadge | null, dot: boolean, label = "")}
 	<span data-slot="bottom-nav-icon" aria-hidden="true">
-		{#if Icon}<Icon />{/if}
+		{#if Icon}<Icon />{:else}<span data-slot="bottom-nav-initial">{label.slice(0, 1)}</span>{/if}
 		{#if badge && dot}
 			<span data-slot="bottom-nav-badge" data-variant="dot" data-tone={badge.tone} style={navBadgeStyle(badge.tone)}></span>
 		{:else if badge}
@@ -194,6 +249,7 @@
 	{#if c.kind === "item"}
 		{@const it = c.item}
 		{@const badge = badgeOf(it)}
+		{@const shown = spokenLabel(it.shortLabel || it.label)}
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (NavItem.href) -->
 		<a
 			data-slot="bottom-nav-cell"
@@ -203,10 +259,11 @@
 			data-current={currentKey === it.id ? "" : undefined}
 			onclick={(e) => onCellClick(it, e)}
 		>
-			{@render icon(it.icon, badge, false)}
-			<!-- The full label is the cell's name; the short one is for the eye alone. -->
-			<span data-slot="bottom-nav-label" aria-hidden={it.shortLabel ? "true" : undefined}>{it.shortLabel || it.label}</span>
-			{#if it.shortLabel}<span class="sr-only">{it.label}</span>{/if}
+			{@render icon(it.icon, badge, false, it.shortLabel || it.label)}
+			<!-- The full label is the cell's name; the short one is for the eye alone. data-label holds the room of the
+			     bolder word, so no cell moves as it becomes current. -->
+			<span data-slot="bottom-nav-label" data-label={shown} aria-hidden={it.shortLabel ? "true" : undefined}>{shown}</span>
+			{#if it.shortLabel}<span class="sr-only">{spokenLabel(it.label)}</span>{/if}
 			{#if badge}<span class="sr-only"> {t.badge({ count: badge.count, meaning: badge.label })}</span>{/if}
 		</a>
 	{:else}
@@ -224,8 +281,18 @@
 			onclick={() => onMore?.()}
 		>
 			{@render icon(Ellipsis, dot, true)}
-			<span data-slot="bottom-nav-label">{t.more}</span>
+			<span data-slot="bottom-nav-label" data-label={t.more}>{t.more}</span>
 		</button>
+	{/if}
+{/snippet}
+
+{#snippet half(list: BottomCell[])}
+	{#if list.length > 0}
+		<div data-slot="bottom-nav-cells">
+			{#each list as c (c.kind === "item" ? c.item.id : "more")}
+				{@render cell(c)}
+			{/each}
+		</div>
 	{/if}
 {/snippet}
 
@@ -234,22 +301,21 @@
 	data-slot="bottom-nav"
 	data-nav-mark={navMark}
 	data-has-action={action ? "" : undefined}
-	data-action-look={action ? actionLook : undefined}
+	data-action-look={action ? look : undefined}
+	data-action-content={action ? content : undefined}
+	data-action-word={action && actionContent !== content ? "hidden" : undefined}
+	data-cells={cells}
 	data-indicator={indicatorAt === null ? undefined : "live"}
 	aria-label={label}
 	class={cn("bottom-nav", className)}
 	{...rest}
 >
-	<div data-slot="bottom-nav-row" style="grid-template-columns: {columns}">
-		{#each split.start as c (c.kind === "item" ? c.item.id : "more")}
-			{@render cell(c)}
-		{/each}
+	<div bind:this={rowEl} data-slot="bottom-nav-row" data-squeeze={squeeze} style="grid-template-columns: {columns}">
+		{@render half(split.start)}
 		{#if action}
 			<div data-slot="bottom-nav-action">{@render action()}</div>
 		{/if}
-		{#each split.end as c (c.kind === "item" ? c.item.id : "more")}
-			{@render cell(c)}
-		{/each}
+		{@render half(split.end)}
 	</div>
 	{#if indicatorAt !== null}
 		<span data-slot="bottom-nav-indicator" aria-hidden="true" style="--_at: {indicatorAt}px"></span>
@@ -297,6 +363,7 @@
 		}
 		.bottom-nav[data-nav-mark="bar"] [data-slot="bottom-nav-badge"] {
 			--_badge-ground: var(--_surface);
+			--_badge-fill: initial;
 		}
 
 		[data-slot="bottom-nav-row"] {
@@ -310,7 +377,31 @@
 			background: linear-gradient(var(--_nav-line, var(--au-bottom-nav-edge, var(--au-edge-hairline))) 0 0) top / 100% 1px no-repeat;
 		}
 
-		/* ── A cell: icon over label, its width from the grid, never from the label ── */
+		/* Fitted, the words of the outer cells keep off the window's edge at 320 px. */
+		:where([data-cells="fit"]) [data-slot="bottom-nav-row"] {
+			padding-inline: 0.25rem;
+		}
+
+		/* ── The cells of the bar, or of one side of the action: equal, or with `fit` until a word needs more ── */
+		[data-slot="bottom-nav-cells"] {
+			display: grid;
+			grid-auto-flow: column;
+			grid-auto-columns: minmax(0, 1fr);
+			min-inline-size: 0;
+		}
+		[data-cells="fit"] [data-slot="bottom-nav-cells"] {
+			grid-auto-columns: minmax(auto, 1fr);
+		}
+		[data-cells="fit"] [data-slot="bottom-nav-row"] {
+			--_action-col: 3.75rem;
+		}
+		/* A short word keeps its room; what is missing is cut from the longest. */
+		[data-cells="fit"] [data-squeeze="cut"] > [data-slot="bottom-nav-cells"] {
+			grid-auto-columns: minmax(0, max-content);
+			justify-content: space-between;
+		}
+
+		/* ── A cell: icon over label ── */
 		[data-slot="bottom-nav-cell"] {
 			position: relative;
 			display: flex;
@@ -332,6 +423,15 @@
 			cursor: pointer;
 			-webkit-tap-highlight-color: transparent;
 		}
+		[data-cells="fit"] [data-slot="bottom-nav-cell"] {
+			min-inline-size: min-content;
+		}
+		[data-cells="fit"] [data-squeeze="cut"] [data-slot="bottom-nav-cell"] {
+			min-inline-size: 0;
+		}
+		[data-squeeze] [data-slot="bottom-nav-cell"] {
+			padding-inline: 0.0625rem;
+		}
 		[data-slot="bottom-nav-cell"]:focus-visible {
 			outline: 2px solid var(--_ring);
 			outline-offset: -2px;
@@ -349,11 +449,23 @@
 			border-radius: var(--_radius);
 			transition: background-color var(--dur-fast) var(--ease-out);
 		}
+		/* A short word's cell gives room to a long one, down to a finger's width. */
+		@container bottom-nav (inline-size >= 19rem) {
+			[data-cells="fit"] [data-slot="bottom-nav-icon"] {
+				min-inline-size: var(--au-hit-min);
+			}
+		}
 		[data-slot="bottom-nav-icon"] > :global(svg) {
 			inline-size: 1.375rem;
 			block-size: 1.375rem;
 			stroke-width: 1.75;
 			transition: scale var(--dur-fast) var(--ease-out);
+		}
+		/* An item without an icon, as in the rail: its first letter. */
+		[data-slot="bottom-nav-initial"] {
+			font-size: 1.0625rem;
+			font-weight: 600;
+			line-height: 1;
 		}
 		@media (hover: hover) {
 			[data-slot="bottom-nav-cell"]:hover > [data-slot="bottom-nav-icon"] {
@@ -379,6 +491,14 @@
 			text-overflow: ellipsis;
 			white-space: nowrap;
 		}
+		[data-cells="fit"] [data-slot="bottom-nav-label"]::after {
+			content: attr(data-label);
+			display: block;
+			block-size: 0;
+			overflow: hidden;
+			font-weight: 600;
+			visibility: hidden;
+		}
 
 		/* ── Current: the pill, a heavier icon and word. The cell's width is the
 		   grid's, so the heavier word moves nothing ── */
@@ -391,8 +511,10 @@
 		[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] {
 			background: var(--_active);
 			color: var(--_active-icon);
-			/* The badge is cut out of the pill, not out of the bar. */
+			/* The badge is cut out of the pill, not out of the bar, and stands on the raised surface: a tint would
+			   melt into the pill. */
 			--_badge-ground: var(--_active);
+			--_badge-fill: var(--au-surface-raised);
 		}
 		[data-slot="bottom-nav-cell"][data-current]:active > [data-slot="bottom-nav-icon"] {
 			background: linear-gradient(var(--_press), var(--_press)), var(--_active);
@@ -441,7 +563,7 @@
 			block-size: 1.125rem;
 			padding-inline: 0.25rem;
 			border-radius: 9999px;
-			background: var(--_badge-tint);
+			background: var(--_badge-fill, var(--_badge-tint));
 			color: var(--_badge-ink);
 			box-shadow: 0 0 0 2px var(--_badge-ground, var(--_surface));
 			font-size: 0.6875rem;
@@ -485,7 +607,7 @@
 			   row stays centred on it instead of growing the track from its top. */
 			grid-template-rows: minmax(0, 1fr);
 			place-items: center;
-			inline-size: max(4rem, calc(var(--_action-size) + 0.5rem));
+			inline-size: max(var(--_action-col, 4rem), calc(var(--_action-size) + 0.5rem));
 			block-size: max(var(--_height), 56px);
 			translate: 0 calc(-1 * var(--_action-lift));
 		}
@@ -518,7 +640,35 @@
 			--_action-light-press: var(--_action-light);
 		}
 
-		/* ── Narrow bar: every label leaves together, never half the bar labelled ── */
+		/* ── The words need more room than equal halves leave: the action gives way, and the word beside it reaches
+		   under its curve, no further than its ring ── */
+		[data-slot="bottom-nav-row"][data-squeeze] {
+			padding-inline: 0.125rem;
+		}
+		[data-action-content="icon"][data-action-look="tint"] [data-squeeze] > [data-slot="bottom-nav-action"],
+		[data-action-content="icon"][data-action-look="seated"] [data-squeeze] > [data-slot="bottom-nav-action"] {
+			--_action-size: var(--au-bottom-nav-action-size, var(--au-hit-min));
+			inline-size: calc(var(--_action-size) + 0.25rem);
+		}
+		/* As narrow as a finger the seated pill is a circle. */
+		[data-action-content="icon"][data-action-look="seated"] [data-squeeze] > [data-slot="bottom-nav-action"] {
+			--_action-block: var(--_action-size);
+		}
+		[data-action-content="icon"][data-action-look="tint"] > [data-squeeze] {
+			--_under: 0.375rem;
+		}
+		[data-action-look="raised"] > [data-squeeze] {
+			--_under: 1rem;
+		}
+		[data-squeeze]:has(> [data-slot="bottom-nav-action"]) > [data-slot="bottom-nav-cells"]:first-child > :last-child {
+			margin-inline-end: calc(-1 * var(--_under, 0px));
+		}
+		[data-squeeze]:has(> [data-slot="bottom-nav-action"]) > [data-slot="bottom-nav-cells"]:last-child > :first-child {
+			margin-inline-start: calc(-1 * var(--_under, 0px));
+		}
+
+		/* ── Narrow bar: every label leaves together, never half the bar labelled, and a count becomes a dot: "99+"
+		   would reach over the icon beside it ── */
 		@container bottom-nav (inline-size < 19rem) {
 			[data-slot="bottom-nav-label"] {
 				position: absolute;
@@ -533,6 +683,45 @@
 			}
 			[data-action-look="tint"] [data-slot="bottom-nav-action"] {
 				--_action-label: 0rem;
+			}
+			[data-slot="bottom-nav-badge"] {
+				inset-block-start: 0.1875rem;
+				inset-inline-start: calc(50% + 0.375rem);
+				min-inline-size: 0;
+				inline-size: 0.5rem;
+				block-size: 0.5rem;
+				padding: 0;
+				overflow: hidden;
+				background: var(--_badge-mark);
+				color: transparent;
+				font-size: 0;
+			}
+		}
+
+		/* ── A phone zoomed to 200 %: a cell is hardly wider than its icon. The centre action gives way to 44 px,
+		   so nothing covers its neighbour or runs out of the bar ── */
+		@container bottom-nav (inline-size < 15rem) {
+			[data-slot="bottom-nav-row"] {
+				padding-inline: 0;
+			}
+			/* The dot moves onto the icon's corner, so the last one is whole at the bar's end. */
+			[data-slot="bottom-nav-badge"] {
+				inset-inline-start: calc(50% + 0.1875rem);
+			}
+			/* The current pill is hardly wider than its icon: the dot stands inside it, and the ring around the dot,
+			   in the pill's own colour, ends at the pill's edge instead of standing out as a second shape. */
+			[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] {
+				overflow: clip;
+			}
+			[data-slot="bottom-nav-cell"][data-current] [data-slot="bottom-nav-badge"] {
+				inset-block-start: 0.25rem;
+				inset-inline-start: calc(50% + 0.125rem);
+			}
+			[data-slot="bottom-nav-action"] {
+				/* The ring ends with the action's own column, or it would cut the pill beside it. */
+				--_action-cut: 0 0 0 2px var(--_surface);
+				--_action-size: var(--au-bottom-nav-action-size, var(--au-hit-min)) !important;
+				inline-size: calc(var(--_action-size) + 0.25rem);
 			}
 		}
 
@@ -642,6 +831,46 @@
 			inline-size: var(--_action-icon) !important;
 			block-size: var(--_action-icon) !important;
 			stroke-width: var(--_action-stroke) !important;
+		}
+		/* ── The labelled action: icon and word in a pill as high as a finger, in the middle of the row ── */
+		[data-action-content="label"] [data-slot="bottom-nav-action"] {
+			--_action-block: var(--au-hit-min) !important;
+			--_action-label: 0rem !important;
+			--_action-above: calc((var(--_action-block) - max(var(--_height), 56px)) / 2) !important;
+			--_action-cut: 0 0 #0000;
+			--_action-icon: 1.25rem;
+			inline-size: auto;
+			max-inline-size: 45cqi;
+			padding-inline: 0.25rem;
+		}
+		[data-action-content="label"] [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.375rem;
+			inline-size: auto !important;
+			min-inline-size: var(--au-hit-min) !important;
+			max-inline-size: 100%;
+			padding-inline: 1rem 1.25rem !important;
+			overflow: hidden;
+			font-size: 0.875rem;
+			font-weight: 600;
+			white-space: nowrap;
+		}
+		[data-action-content="label"] [data-squeeze] > [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+			padding-inline: 0.75rem !important;
+		}
+		/* The word leaves with those of the cells, and stays the button's name. */
+		@container bottom-nav (inline-size < 19rem) {
+			[data-action-content="label"] [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+				gap: 0 !important;
+				padding-inline: 0 !important;
+				font-size: 0 !important;
+			}
+		}
+		[data-action-word="hidden"] [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+			gap: 0 !important;
+			font-size: 0 !important;
 		}
 		@media (prefers-reduced-motion: no-preference) {
 			/* What opens from the button is placed against it, so a popup's trigger holds still. */

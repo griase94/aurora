@@ -1,8 +1,8 @@
 {
   "page": "packages/svelte/src/lib/components/ui/ProblemFlag.stories.svelte",
   "pins": {
-    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:47": "c437f3a51cb8bfb8",
-    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:74": "bad0834159290299",
-    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:89": "05316842f5645606"
+    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:49": "c437f3a51cb8bfb8",
+    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:79": "bad0834159290299",
+    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:95": "9a26e95467972dd9"
   }
 }

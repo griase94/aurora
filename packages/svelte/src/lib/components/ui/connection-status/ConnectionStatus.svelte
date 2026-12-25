@@ -10,8 +10,10 @@
 	 * with a fade; under reduced motion it only fades.
 	 */
 	export const connectionPill = tv({
+		// The size as a property: the class merge took `text-body` for a colour and
+		// dropped it for the state's, and the pill stood at the page's 16px.
 		base:
-			"relative inline-flex h-7 max-w-full min-w-0 select-none items-center gap-1.5 rounded-full border px-2.5 text-body leading-none font-medium whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0 " +
+			"relative inline-flex h-7 max-w-full min-w-0 select-none items-center gap-1.5 rounded-full border px-2.5 [font-size:var(--text-body)] leading-none font-medium whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0 " +
 			"focus-visible:focus-ring " +
 			// hit-area: 44px each way on any coarse pointer; the drawn pill stays 28px.
 			"hit-area",
@@ -21,7 +23,7 @@
 				// offline is a warning, never the brand hue. Under a pointer the edge
 				// deepens: the text has no room for a deeper fill.
 				offline:
-					"cursor-pointer border-(--conn-offline-edge,var(--sev-warn-edge)) bg-(--conn-offline-bg,var(--sev-warn-tint)) text-(--conn-offline-fg,var(--sev-warn-on-tint)) transition-[background-color,border-color] duration-(--dur-fast) hover:border-(--conn-offline-mark,var(--sev-warn-accent)) hover:bg-(--conn-offline-hover,var(--conn-offline-bg,var(--sev-warn-tint))) [&_svg]:text-(--conn-offline-mark,var(--sev-warn-accent))",
+					"cursor-pointer border-(--conn-offline-edge,var(--sev-warn-edge)) bg-(--conn-offline-bg,var(--sev-warn-tint)) text-(--conn-offline-fg,var(--sev-warn-on-tint)) transition-[background-color,border-color] duration-(--dur-fast) hover:border-(--conn-offline-mark,var(--sev-warn-accent)) hover:bg-(--conn-offline-hover,var(--conn-offline-bg,var(--sev-warn-tint))) [&_svg]:text-(--conn-offline-mark,currentColor)",
 				// No animation on the pill itself: a finished one keeps its hold on
 				// `opacity`, and the fade away would never show.
 				back:
@@ -83,6 +85,7 @@
 	 * mismatch.
 	 */
 	import * as Popover from "../popover/index.js";
+	import { loadPopoverSurface } from "../popover/load-surface.svelte.js";
 	import { announce } from "../../../a11y/announce.js";
 	import { returnFocus } from "../overlay/focus.js";
 	import { cutTitle } from "../_shared/cut-title.js";
@@ -118,6 +121,9 @@
 	const reconnectMessage = $derived(reconnectMessageProp ?? t.backOnline);
 
 	const isOnline = $derived(online ?? connection.online);
+
+	// The details open when the connection is gone: their code comes before that.
+	$effect(() => void loadPopoverSurface());
 
 	// Server and hydration render "none"; the client decides in its first effect.
 	let shown = $state<"none" | ConnectionPillState>("none");
@@ -200,7 +206,7 @@
 				<WifiOff aria-hidden="true" />
 				<span class="min-w-0 truncate leading-normal" {@attach cutTitle(label)}>{label}</span>
 			</Popover.Trigger>
-			<!-- Two lines about the pill: they stay at it, and need no code that a dead connection cannot fetch. -->
+			<!-- Two lines about the pill: they stay at it, and the code of a sheet, which a dead connection could not fetch, is not needed. -->
 			<Popover.Content bind:ref={details} presentation="anchored" aria-label={label} class="w-(--conn-popover-width,18rem) text-body leading-relaxed text-ink-700 text-pretty" sideOffset={8} collisionPadding={12}>
 				{message}
 			</Popover.Content>

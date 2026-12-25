@@ -292,7 +292,9 @@ describe("kit story coverage", () => {
  * commit. The allowlist names the surfaces still missing frames, must be a
  * subset of what discovery finds, and can only shrink.
  */
-const LIST_TITLE = /(?:^List page|List|Strip)$/;
+// A BarList compares a few figures its card already has. It loads, but it
+// holds no records that could be missing, filtered away or fail on their own.
+const LIST_TITLE = /(?:^List page|(?<!^Bar)List|Strip)$/;
 
 function discoverListSurfaces(): string[] {
   const out: string[] = [];

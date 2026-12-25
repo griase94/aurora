@@ -52,7 +52,7 @@
         return `<FilterChips\n  mode="multiple"\n  ariaLabel="Sphäre"\n  bind:value={sphaeren}\n  options={[\n    { value: "ideeller", label: "Ideeller Bereich" },\n    { value: "zweck", label: "Zweckbetrieb" },\n  ]}\n/>`;
       if (m === "removable")
         return `<FilterChips\n  mode="removable"\n  ariaLabel="Aktive Filter"\n  items={aktiv}\n  onRemove={(key) => (aktiv = aktiv.filter((i) => i.key !== key))}\n  onReset={() => (aktiv = [])}\n/>`;
-      return `<FilterChips\n  paramName="status"\n  active={page.url.searchParams.get("status") ?? ""}\n  ariaLabel="Beitragsstatus"${a["bleed"] ? "\n  bleed" : ""}\n  options={[\n    { value: "", label: "Alle", count: 20 },\n    { value: "offen", label: "Offen", count: 3 },\n    { value: "bezahlt", label: "Bezahlt", count: 17 },\n  ]}\n/>`;
+      return `<FilterChips\n  paramName="status"\n  active={page.url.searchParams.get("status") ?? ""}\n  ariaLabel="Beitragsstatus"${a["bleed"] ? "\n  allowFive\n  bleed" : ""}\n  options={[\n    { value: "", label: "Alle", count: 20 },\n    { value: "offen", label: "Offen", count: 3 },\n    { value: "bezahlt", label: "Bezahlt", count: 17 },\n  ]}\n/>`;
     },
     codeScript: (a) =>
       a["mode"] === "multiple"
@@ -85,14 +85,14 @@
     a11y: {
       role: "single: radiogroup > radio · multiple: buttons with aria-pressed · removable: a list of 'remove' buttons",
       focus: { en: "The ring sits on the visible capsule, not on the 44 px hull.", de: "Der Ring sitzt auf der sichtbaren Kapsel, nicht auf der 44-px-Hülle." },
-      hit: { en: "A 44 px hull on phones, 40 px from md.", de: "Eine 44-px-Hülle am Handy, 40 px ab md." },
+      hit: { en: "A 44 px hull, 40 px under a mouse from md.", de: "Eine 44-px-Hülle, unter der Maus ab md 40 px." },
       provedBy: ["packages/svelte/src/lib/components/ui/FilterChips.test.ts"],
     },
   };
 </script>
 
 {#snippet single(bleed: boolean, prefix: string)}
-  <FilterChips paramName="status-{prefix}" active={page.url.searchParams.get("status-" + prefix) ?? ""} ariaLabel="Beitragsstatus" {bleed} options={STATUS} testIdPrefix="sc-{prefix}" />
+  <FilterChips paramName="status-{prefix}" active={page.url.searchParams.get("status-" + prefix) ?? ""} ariaLabel="Beitragsstatus" allowFive={bleed} {bleed} options={STATUS} testIdPrefix="sc-{prefix}" />
 {/snippet}
 {#snippet multiple()}
   <Stateful initial={["ideeller"]}>

@@ -16,6 +16,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { render, cleanup, screen } from "@testing-library/svelte";
 import { CountBadge } from "./count-badge/index.js";
 import { Callout } from "./callout/index.js";
+import { ProblemFlag } from "./problem-flag/index.js";
 import StatusKitHarness from "./status-kit.test.svelte";
 import { statusLeading } from "./status-pill/StatusPill.svelte";
 import { TONES, toneIcon, type Tone } from "./_shared/tone";
@@ -186,7 +187,7 @@ describe("one tone, one mark, in every wrapper", () => {
     expect(statusLeading("warn", "needs-someone")).toBe("icon");
   });
 
-  it("a bare StatusPill draws the tone's own glyph from toneIcon", () => {
+  it("a bare StatusPill draws the tone's own mark", () => {
     for (const tone of TONES.filter((t) => t !== "brand") as Tone[]) {
       render(StatusKitHarness, { props: { tone: tone as never } });
       const want = tone === "open" ? "ring" : tone === "neutral" ? "none" : `icon:${tone}`;
@@ -194,5 +195,42 @@ describe("one tone, one mark, in every wrapper", () => {
       cleanup();
     }
     expect(toneIcon.open).toBeDefined();
+  });
+
+  it("the mark is a StatusSign of the pill's tone; only the check and the cross have a bare form", () => {
+    const parts = (tone: Tone) => {
+      render(StatusKitHarness, { props: { tone: tone as never } });
+      const signs = [...screen.getByTestId("pill").querySelectorAll('svg[data-glyph="status-sign"]')];
+      const read = signs.map((svg) => [
+        svg.getAttribute("data-tone"),
+        ...[...svg.querySelectorAll("[data-part]")].map((p) => p.getAttribute("data-part")),
+      ]);
+      cleanup();
+      return read;
+    };
+    expect(parts("success")).toEqual([["success", "frame", "sign", "bare"]]);
+    expect(parts("critical")).toEqual([["critical", "frame", "sign", "bare"]]);
+    expect(parts("warn")).toEqual([["warn", "frame", "sign"]]);
+    expect(parts("info")).toEqual([["info", "frame", "sign"]]);
+    expect(parts("open")).toEqual([]);
+    expect(parts("neutral")).toEqual([]);
+  });
+
+  it("a ProblemFlag says that something is missing: it blocks with the octagon, never with the cross of a refusal", () => {
+    const parts = (tone?: "critical" | "warn" | "crit", href?: string) => {
+      render(ProblemFlag, { props: { tone, href } });
+      const svg = document.querySelector('[data-slot="status-pill-icon"] svg[data-glyph="status-sign"]')!;
+      const read = [
+        svg.getAttribute("data-tone"),
+        ...[...svg.querySelectorAll("[data-part]")].map((p) => p.getAttribute("data-part")),
+      ];
+      cleanup();
+      return read;
+    };
+    for (const tone of [undefined, "critical", "crit"] as const) {
+      expect(parts(tone), String(tone)).toEqual(["critical", "frame", "sign"]);
+      expect(parts(tone, "/fix"), String(tone)).toEqual(["critical", "frame", "sign"]);
+    }
+    expect(parts("warn")).toEqual(["warn", "frame", "sign"]);
   });
 });

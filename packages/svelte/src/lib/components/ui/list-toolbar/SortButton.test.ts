@@ -1,11 +1,12 @@
 /**
- * SortButton's pill look: the query row's sort shows its value and
+ * SortButton's box and pill looks: the query row's sort shows its value and
  * names it, while the default glyph stays a named icon tile.
  */
 import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
 import { describe, it, expect, afterEach, beforeAll, afterAll, vi } from "vitest";
 import { flushSync } from "svelte";
 import SortButton from "./SortButton.svelte";
+import { TOOLBAR_BUTTON } from "./toolbar-class.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { memoryRouter } from "../_shared/aurora-router.js";
 import { deFallback } from "../../../locales/de/index.js";
@@ -44,6 +45,18 @@ describe("SortButton", () => {
     const trigger = screen.getByTestId("s");
     expect(trigger.textContent?.trim()).toBe("Neueste zuerst");
     expect(trigger.getAttribute("aria-label")).toBe("Auslagen sortieren: Neueste zuerst");
+  });
+
+  it("box: shows and names the sort as the pill does, in a box like the row's actions", () => {
+    render(SortButton, {
+      props: { options, value: "submittedAt", dir: "desc", placement: "row", look: "box", testId: "s", "aria-label": "Auslagen sortieren" },
+    });
+    const trigger = screen.getByTestId("s");
+    expect(trigger.textContent?.replace(/\s+/g, " ").trim()).toBe("Sortiert: Eingereicht");
+    expect(trigger.getAttribute("aria-label")).toBe("Auslagen sortieren: Eingereicht, absteigend");
+    expect(trigger.dataset.look).toBe("box");
+    for (const c of TOOLBAR_BUTTON.split(" ")) expect(trigger.className.split(" ")).toContain(c);
+    expect(trigger.innerHTML).not.toContain("rounded-full");
   });
 
   it("bar: the phone glyph carries the current sort in its name, as the pill does", () => {
