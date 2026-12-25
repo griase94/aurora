@@ -162,6 +162,14 @@ describe("nodeGraph", () => {
       ]);
     }));
 
+  it("takes an import in a comment, a string or a template for text", () => {
+    expect(
+      importSpecifiers(
+        'const a = 1; // import "./gone.js"\nconst b = \'import("./gone.js")\';\nconst c = `${a}\nimport x from "./gone.js";\n`;\nimport "./real.js?v=1";\n',
+      ),
+    ).toEqual(["./real.js?v=1"]);
+  });
+
   it("reads static, re-export and dynamic specifiers", () => {
     expect(
       importSpecifiers(

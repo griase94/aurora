@@ -49,6 +49,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 import { checkStyles } from "./consumer-styles.mjs";
 import { pin, pnpmProblem } from "./consumer/aurora-pin.mjs";
 import { packageManager, parseName, topLevel } from "./lib/packages.mjs";
@@ -135,19 +136,12 @@ export function expandEntry(key, target, dir) {
   return out.sort();
 }
 
-/** The specifiers a JavaScript module imports or re-exports. */
-export function importSpecifiers(/** @type {string} */ code) {
-  const text = code
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "");
-  /** @type {string[]} */
-  const out = [];
-  const re =
-    /(?:^|[;\s}])(?:import|export)\s*(?:[\w*${}\s,]+?\s*from\s*)?["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/gm;
-  for (const m of text.matchAll(re))
-    out.push(/** @type {string} */ (m[1] ?? m[2]));
-  return out;
-}
+/**
+ * The specifiers a JavaScript module imports or re-exports, read by
+ * TypeScript's scanner: one in a comment, a string or a template is text.
+ */
+export const importSpecifiers = (/** @type {string} */ code) =>
+  ts.preProcessFile(code, true).importedFiles.map((f) => f.fileName);
 
 /**
  * An entry's graph of relative imports, walked to its end.
@@ -178,7 +172,8 @@ export function nodeGraph(file) {
     for (const spec of importSpecifiers(readFileSync(from, "utf8"))) {
       if (spec.startsWith("$")) loadable = false;
       if (!spec.startsWith("./") && !spec.startsWith("../")) continue;
-      const target = resolve(dirname(from), spec);
+      // Node loads `./x.js?v=1` from x.js.
+      const target = resolve(dirname(from), spec.replace(/[?#].*$/, ""));
       if (!statSync(target, { throwIfNoEntry: false })?.isFile()) {
         loadable = false;
         missing.push({ from, spec });
