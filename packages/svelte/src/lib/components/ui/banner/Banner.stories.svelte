@@ -174,7 +174,7 @@
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
-				<div class="w-full">
+				<div class="w-[min(40rem,calc(100vw-4rem))]">
 					<Banner title="March is closed.">
 						Corrections go into April.
 						{#snippet actions()}<Button variant="link">Go to April</Button>{/snippet}

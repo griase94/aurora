@@ -231,6 +231,8 @@
 			/* Outside a shell it is the first band of the page. */
 			--_notch: var(--au-banner-safe-top, env(safe-area-inset-top, 0px));
 			container: banner / inline-size;
+			/* In a parent that takes its width from its content. */
+			contain-intrinsic-inline-size: 20rem;
 			box-sizing: border-box;
 			inline-size: 100%;
 			padding-block-start: var(--_notch);
