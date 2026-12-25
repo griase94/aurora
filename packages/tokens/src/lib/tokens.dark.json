@@ -483,6 +483,32 @@
         }
       }
     },
+    "au-gated-ground": {
+      "$description": "gated: the share of the pale ground a filled button waits on",
+      "$type": "number",
+      "$value": 1,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "100%"
+          }
+        }
+      }
+    },
+    "au-gated-edge": {
+      "$description": "gated: the share of the dashed edge a filled button waits with",
+      "$type": "number",
+      "$value": 0,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "0%"
+          }
+        }
+      }
+    },
     "au-edge-rule": {
       "$description": "the rule above a total: the one divider firmer than the hairline",
       "$type": "color",
@@ -2644,6 +2670,75 @@
           "owner": "core",
           "css": {
             "light": "color-mix(in srgb, var(--au-field-edge-strong) var(--au-edges-action), transparent)"
+          }
+        }
+      }
+    },
+    "au-button-secondary-ground": {
+      "$description": "ground of a neutral button (the secondary Button, a toolbar button): the card's white in Light, in Dark a layer one step above any surface",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 0.09,
+        "hex": "#ffffff"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-surface-raised)",
+            "dark": "color-mix(in srgb, var(--au-ref-white) 9%, transparent)"
+          }
+        }
+      }
+    },
+    "au-button-secondary-ground-hover": {
+      "$description": "the same button under a pointer; a Button with its menu open wears it too",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 0.12,
+        "hex": "#ffffff"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%)",
+            "dark": "color-mix(in srgb, var(--au-ref-white) 12%, transparent)"
+          }
+        }
+      }
+    },
+    "au-button-secondary-ground-off": {
+      "$description": "ground of a secondary button that is disabled, a toned one too: none, so it does not read as one under a pointer",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0, 0, 0],
+        "alpha": 0,
+        "hex": "#000000"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "transparent"
+          }
+        }
+      }
+    },
+    "au-button-secondary-edge-off": {
+      "$description": "edge of a secondary button that is disabled: the hairline of a divider",
+      "$type": "color",
+      "$value": "{sys.au-edge}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-edge)"
           }
         }
       }

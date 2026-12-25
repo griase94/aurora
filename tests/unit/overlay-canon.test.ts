@@ -229,9 +229,9 @@ describe("one close affordance, 44px", () => {
       ),
       "utf-8",
     );
-    expect(src).toContain('size="icon-sm"');
+    expect(src).toContain('size="sm"');
     const { buttonVariants } = await import("@aurora/svelte/button");
-    expect(buttonVariants({ size: "icon-sm" })).toContain("hit-area");
+    expect(buttonVariants({ size: "sm" })).toContain("hit-area");
   }, 30_000);
 });
 
