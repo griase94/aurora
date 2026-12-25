@@ -243,7 +243,7 @@ is the draft's, and writes `approval` before it posts: the person's words as quo
 time, and the hash of the text they covered. An answer goes the same way, tied to the hash
 of the answer's own text, and adds an entry to `replies` (`posted` says whether GitHub took
 it; `"by": "person"` stands for an answer the person sent from their own terminal). The words of a
-yes are refused when a note in the app holds them: they have to come from the conversation. Where `.aurora/settings.json` says `"filing": "reviewed"`,
+yes are refused when a note in the app holds them (from four words on): they have to come from the conversation. Where `.aurora/settings.json` says `"filing": "reviewed"`,
 `gap file --verified '<how>' --reviewed '<what>' --shown <hash>` writes `review` in place of
 `approval`: both sentences, the time and the hash. `gap keep` removes either. All of this stays in the app: no page and no issue
 carries it.

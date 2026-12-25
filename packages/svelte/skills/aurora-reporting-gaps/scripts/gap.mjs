@@ -2761,7 +2761,8 @@ async function reply(
   // Kept before the post, as for an issue: a comment that exists has its yes
   // beside it, and `posted` says whether gh confirmed it. Without a claim the
   // person confirmed it in their own terminal; words they said before stay.
-  const words = yes?.words ?? replies.find((r) => r.text === text)?.words;
+  const before = replies.find((r) => r.text === text && r.by !== "review");
+  const words = yes?.words ?? before?.words;
   const by = yes ? yes.by : "person";
   /** @type {any} */
   const kept = {

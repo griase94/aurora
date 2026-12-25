@@ -1881,6 +1881,15 @@ describe("gap file", () => {
       expect(read(root).replies).toMatchObject([
         { by: "review", words: REVIEWED, text: shown, posted: true },
       ]);
+      // gh failed, and the person sends it: the reader's words are not theirs
+      edit(root, (r) => (r.replies[0].posted = false));
+      const own = terminal("7");
+      const again = ["file", SLUG, "--reply", "answer.md"];
+      expect(await run(root, again, own.io), said()).toBe(0);
+      expect(read(root).replies).toEqual([
+        expect.objectContaining({ by: "person", posted: true }),
+      ]);
+      expect(read(root).replies[0]).not.toHaveProperty("words");
     });
 
     it("an answer needs the setting, takes no --verified and is never posted twice", async () => {
