@@ -114,8 +114,9 @@ contrast no longer gets it there.
   from `@aurora/tokens` do that. Under `prefers-contrast: more` a look axis that has a preset
   for it takes that preset by itself, over a custom one too: leave that alone.
 
-Record an app-wide setting with its reason where the app keeps its design decisions; in an
-app without such a place, a one-line comment beside the attribute is the record.
+Record an app-wide setting with its reason where the app keeps its design decisions, else in a
+comment beside it. Has the person not chosen yet, and it only stands in? Then the comment is
+`aurora-open: <question>; other value: <value>`, and your hand-back asks it: left in, it is no answer.
 
 ## 4. Check
 
