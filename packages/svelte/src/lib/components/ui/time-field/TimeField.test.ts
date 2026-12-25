@@ -236,6 +236,8 @@ describe("events and forms", () => {
     render(Harness, { start: "08:00" });
     key("ArrowUp");
     expect(value()).toBe("08:15");
+    // The key's own `input` event is out before anybody can press reset.
+    await task();
     screen.getByText("reset").click();
     await task();
     flushSync();

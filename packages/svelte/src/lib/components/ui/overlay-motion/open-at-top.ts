@@ -7,6 +7,9 @@
  * above the fold. Once focus has landed, the surface and its
  * scroll regions go back to the top; the focused control keeps focus and
  * scrolls back into view as soon as the person types or tabs.
+ *
+ * A region whose content opens elsewhere keeps its place: a list that starts
+ * at the chosen option marks itself `data-opens-at-choice`.
  */
 const REGIONS = '[data-scroll-region], [class*="overflow-y-auto"], [class*="overflow-auto"]';
 
@@ -14,7 +17,7 @@ export function openAtTop(surface: HTMLElement | null | undefined): void {
   if (!surface || typeof requestAnimationFrame === "undefined") return;
   const reset = () => {
     for (const el of [surface, ...surface.querySelectorAll<HTMLElement>(REGIONS)]) {
-      if (el.scrollTop) el.scrollTop = 0;
+      if (el.scrollTop && (el === surface || !el.querySelector("[data-opens-at-choice]"))) el.scrollTop = 0;
     }
   };
   // The focus call runs right after the open handler, then layout settles.

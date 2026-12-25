@@ -7,7 +7,7 @@ import {
   plainTimeToMinutes,
   type PlainTime,
 } from "../../../engines/date/time.js";
-import { DAY, minutesAfter, plainTimeOf, ruleProblem, type TimeRules } from "./time-reading.js";
+import { DAY, minutesAfter, plainTimeOf, ruleProblem, type TimeLimits as Limits } from "./time-reading.js";
 
 /**
  * The list of times: a named distance, a distance in minutes, the times
@@ -22,8 +22,6 @@ export interface TimeOption {
   /** Minutes after the start; `null` without one. */
   minutes: number | null;
 }
-
-type Limits = Pick<TimeRules, "step" | "min" | "max" | "start" | "allowNextDay">;
 
 const NAMED: Record<string, number> = { "quarter-hour": 15, "half-hour": 30, hour: 60 };
 
@@ -50,7 +48,7 @@ export function timeOptions(choices: TimeFieldChoices | undefined, limits: Limit
     for (let m = round ? from % gap : 0; m < DAY; m += gap) times.push(minutesToPlainTime(m).time);
   }
   const out = times
-    .filter((time) => ruleProblem(time, limits as TimeRules) === null)
+    .filter((time) => ruleProblem(time, limits) === null)
     .map((time) => ({ time, nextDay: start !== "" && time <= start, minutes: minutesAfter(time, start) }));
   const { place } = lineOf(limits);
   // The start's own time a day later is no end anybody means to pick.
@@ -100,7 +98,7 @@ export function stepTime(
   const free = !start && !min && !max;
   const line = lineOf(o);
   const timeAt = (p: number) => minutesToPlainTime(line.from + p).time;
-  const allowed = (p: number) => ruleProblem(timeAt(p), o as TimeRules) === null;
+  const allowed = (p: number) => ruleProblem(timeAt(p), o) === null;
   const onMark = (p: number) => plainTimeToMinutes(timeAt(p)) % unit === 0 && allowed(p);
   /** The first mark from `p` on, inside the line. */
   const scan = (p: number, by: 1 | -1, until = by > 0 ? line.last : line.first): number | null => {

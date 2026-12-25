@@ -541,6 +541,7 @@
 		problemLook = PROBLEM_LOOK,
 		invalidOnLeave = false,
 		input = $bindable(),
+		// eslint-disable-next-line no-useless-assignment -- read by the caller, through the binding
 		ref = $bindable(null),
 		inputProps,
 		class: className,

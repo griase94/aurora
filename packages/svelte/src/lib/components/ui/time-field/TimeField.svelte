@@ -611,7 +611,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		numeric
 		fit={false}
 		describedBy={described}
-		{...{ inputProps: own as SmartFieldProps["inputProps"] }}
+		inputProps={own as SmartFieldProps["inputProps"]}
 		ghost={focused ? (reading?.ghost ?? "") : ""}
 		onghostaccept={takeGhost}
 		suggestion={offers.length ? offerRow : undefined}
@@ -675,6 +675,11 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	}
 
 	@layer utilities {
+		/* A finger's 44 px reach over the text, never past the frame. */
+		.time-field :global(.time-shell .time-trigger)::after {
+			inset-inline: auto 0;
+			translate: 0 -50%;
+		}
 		/* Two times in a narrow phone's row: insets, clock and check give way before "10:30 PM" does. */
 		@container (max-width: 11rem) {
 			.time-field :global(.time-shell) {

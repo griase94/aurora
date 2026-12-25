@@ -1,0 +1,9 @@
+Start 09:30 ? Start Ziffern reichen: 930 ist 9:30 Uhr. Start 09:00 ? Start Ziffern reichen: 930 ist 9:30 Uhr. End 10:30 ? End Ziffern reichen: 930 ist 9:30 Uhr. 1 Std. 30 Min. Night shift from 22:00 ? Night shift from Ziffern reichen: 930 ist 9:30 Uhr. Until 06:00 ? Until Ziffern reichen: 930 ist 9:30 Uhr. am nächsten Tag, 8 Std. Start 09:00 ? Start Ziffern reichen: 930 ist 9:30 Uhr. End 10:30 ? End Ziffern reichen: 930 ist 9:30 Uhr. 1 Std. 30 Min.
+--
+aria-label=Uhrzeit wählen
+aria-label=Uhrzeit wählen
+aria-label=Uhrzeit wählen
+aria-label=Uhrzeit wählen
+aria-label=Uhrzeit wählen
+aria-label=Uhrzeit wählen
+aria-label=Uhrzeit wählen

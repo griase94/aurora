@@ -132,6 +132,7 @@
 			aria-label={label}
 			aria-activedescendant={options[active] ? `${uid}-${active}` : undefined}
 			data-slot="time-field-list"
+			data-opens-at-choice=""
 			class="outline-none"
 			{onkeydown}
 		>

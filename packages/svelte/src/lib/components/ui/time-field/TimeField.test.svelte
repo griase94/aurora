@@ -24,7 +24,6 @@
 
 	// svelte-ignore state_referenced_locally
 	let value = $state<string>(start);
-	// svelte-ignore state_referenced_locally
 	provideAurora(() => ({ locale, timeZone: "UTC", now: () => new Date("2026-03-15T14:20:00Z") }));
 	export function set(next: string) {
 		value = next;

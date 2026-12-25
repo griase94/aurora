@@ -38,6 +38,9 @@ export interface TimeRules {
   allowNextDay?: boolean;
 }
 
+/** The rules a time can break, without how it is written. */
+export type TimeLimits = Pick<TimeRules, "step" | "min" | "max" | "start" | "allowNextDay">;
+
 export type TimeProblem = "impossible" | "unknown" | "min" | "max" | "start" | "step";
 
 export interface TimeReading {
@@ -84,7 +87,7 @@ export function displayTime(time: PlainTime | "", rules: Pick<TimeRules, "locale
 }
 
 /** Whether `time` lies in the bounds. A `min` after `max` is a night: from 22:00 to 06:00. */
-function boundProblem(time: PlainTime, rules: TimeRules): "min" | "max" | null {
+function boundProblem(time: PlainTime, rules: Pick<TimeRules, "min" | "max">): "min" | "max" | null {
   const min = plainTimeOf(rules.min);
   const max = plainTimeOf(rules.max);
   if (min && max && min > max) return time >= min || time <= max ? null : "min";
@@ -94,7 +97,7 @@ function boundProblem(time: PlainTime, rules: TimeRules): "min" | "max" | null {
 }
 
 /** The first rule a time breaks. */
-export function ruleProblem(time: PlainTime, rules: TimeRules): "min" | "max" | "start" | "step" | null {
+export function ruleProblem(time: PlainTime, rules: TimeLimits): "min" | "max" | "start" | "step" | null {
   const bound = boundProblem(time, rules);
   if (bound) return bound;
   const start = plainTimeOf(rules.start);

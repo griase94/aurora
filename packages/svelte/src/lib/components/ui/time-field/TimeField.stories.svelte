@@ -80,7 +80,7 @@
 {/snippet}
 
 {#snippet dateAndTime(id: string, words: { day: string; time: string })}
-	<div class="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] items-start gap-3">
+	<div class="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] items-start gap-3">
 		<FieldGroup label={words.day} for="{id}-day">
 			{#snippet children({ describedBy })}
 				<DateField id="{id}-day" value="2026-03-16" quick={[]} aria-describedby={describedBy} />
@@ -138,6 +138,8 @@
 		<div class="grid max-w-2xl gap-6 sm:grid-cols-2">
 			{@render labelled(`${ctx.id}-half`, "Every half hour", { value: "09:30" })}
 			{@render labelled(`${ctx.id}-quarter`, "Every quarter", { value: "09:15", choices: "quarter-hour" })}
+			{@render labelled(`${ctx.id}-hour`, "Every full hour", { value: "09:00", choices: "hour" })}
+			{@render labelled(`${ctx.id}-ten`, "Every ten minutes", { value: "09:10", choices: 10 })}
 			{@render labelled(`${ctx.id}-named`, "Three times only", { value: "12:30", choices: ["08:00", "12:30", "18:00"] })}
 			{@render labelled(`${ctx.id}-none`, "Typed only", { value: "09:07", choices: "none" })}
 		</div>
@@ -156,7 +158,7 @@
 <Story name="Bounds and steps" exportName="Bounds" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<div class="grid max-w-2xl gap-6 sm:grid-cols-2">
-			{@render labelled(`${ctx.id}-open`, "Pick-up", { min: "08:00", max: "18:00", openAt: "08:00" }, "Between 8 and 18")}
+			{@render labelled(`${ctx.id}-open`, "Pick-up", { min: "08:00", max: "18:00", openAt: "08:00" }, "From 8 in the morning to 6 in the evening")}
 			{@render labelled(`${ctx.id}-grid`, "Slot", { value: "09:15", step: 15 }, "Every quarter of an hour")}
 		</div>
 	{/snippet}
@@ -253,7 +255,7 @@
 		>
 			{#snippet good()}<Meeting id="{ctx.id}-good" />{/snippet}
 			{#snippet bad()}
-				<div class="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] items-start gap-3">
+				<div class="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] items-start gap-3">
 					{@render labelled(`${ctx.id}-bad-from`, "Start", { value: "09:00" })}
 					{@render labelled(`${ctx.id}-bad-to`, "End", { value: "08:30" })}
 				</div>
