@@ -17,7 +17,7 @@
 {
   "changes": [
     {
-      "components": ["app-shell"],
+      "components": ["app-shell", "overlay"],
       "look": "same",
       "why": "A history entry is behaviour, and only where the app names one; no style changes."
     }

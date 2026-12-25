@@ -140,7 +140,12 @@ for (const scroll of ["document", "main"])
       scroll,
     );
     await expect.poll(place).toBe(400);
-    await open(page);
+    // Pressed where it stands: `click()` brings a button out from under the scroll padding first, a finger does not.
+    const box = (await page
+      .locator('[data-slot="app-shell-menu-button"]')
+      .boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(shell(page)).toHaveAttribute("data-drawer", "open");
     await back(page);
     await closed(page);
     await page.waitForTimeout(400);
