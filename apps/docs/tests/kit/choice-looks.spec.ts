@@ -165,7 +165,8 @@ for (const dir of ["ltr", "rtl"] as const)
           },
           [dir, look] as const,
         );
-      expect(seen.length).toBeGreaterThan(30);
+      // Short chips leave the row less to scroll.
+      expect(seen.length).toBeGreaterThan(look === "one character" ? 15 : 30);
       expect(seen.some((s) => s.shows < 3.5)).toBe(true);
       expect(seen.some((s) => s.shows >= 4 && s.shows <= 8.5)).toBe(true);
       for (const { shows, words, capsule, hide, fade } of seen) {

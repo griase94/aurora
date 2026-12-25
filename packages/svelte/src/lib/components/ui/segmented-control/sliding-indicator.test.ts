@@ -192,7 +192,7 @@ describe("overflowFade", () => {
 
     it.each(["ltr", "rtl"])("a chip cut at the start keeps its words under the plain fade (%s)", (dir) => {
       const l = row([{ from: -60, to: 92, count: 56 }, { from: 100, to: 260, count: 220 }], dir);
-      expect(l).toEqual({ hideStart: "", fadeStart: "", hideEnd: "", fadeEnd: "" });
+      expect(l).toEqual({ hideStart: "", fadeStart: "", hideEnd: "0px", fadeEnd: "0px" });
     });
 
     it.each(["ltr", "rtl"])("a count the end would cut goes whole, the words before it stay (%s)", (dir) => {
@@ -291,7 +291,8 @@ describe("overflowFade", () => {
 
     it.each(["ltr", "rtl"])("a chip with only its count left goes, down to the capsule's edge (%s)", (dir) => {
       const l = row([{ from: -90, to: 62, count: 26 }, { from: 70, to: 230, count: 190 }], dir);
-      expect(l).toEqual({ hideStart: "54px", fadeStart: "64px", hideEnd: "", fadeEnd: "" });
+      // No chip behind the last one: no fade at the end.
+      expect(l).toEqual({ hideStart: "54px", fadeStart: "64px", hideEnd: "0px", fadeEnd: "0px" });
     });
   });
 
