@@ -17,7 +17,7 @@
     source: "packages/svelte/src/lib/components/ui/bottom-nav/BottomNav.svelte",
     importFrom: "@aurora/svelte/bottom-nav",
     importName: "BottomNav",
-    line: { en: "A phone's tab bar: three to five equal cells, a centre action, More for the rest" },
+    line: { en: "A phone's tab bar: two to five cells, a centre action, More for the rest" },
     keywords: ["navigation", "tab bar", "bottom bar", "phone", "nav", "more"],
     controls: {
       action: { type: "boolean", default: true },

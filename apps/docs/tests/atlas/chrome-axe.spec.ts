@@ -27,6 +27,7 @@ const ROUTES = [
   "#/t/record-detail",
   "#/t/form-sectioned",
   "#/t/overview",
+  "#/t/review-queue",
 ];
 const VIEWPORTS = [
   { width: 1440, height: 900 },

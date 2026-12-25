@@ -5,7 +5,7 @@
  * under dir=rtl), one `aria-current`, and a SideNav without `layout` that
  * stays expanded beside a rail.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
 const RAIL_STORY = "components-page-frames-sidenav--rail";
@@ -13,6 +13,7 @@ const PLAYGROUND = "components-page-frames-sidenav--playground";
 const RAIL_NESTED = "components-page-frames-sidenav--rail-nested";
 const RTL = "components-page-frames-sidenav--rtl";
 const LOCAL_NAV = "components-page-frames-sidenav--local-nav";
+const MARKS = "components-page-frames-sidenav--nav-marks";
 
 const EXPANDED = '[data-slot="side-nav"][data-layout="expanded"]';
 const RAIL = '[data-slot="side-nav"][data-layout="rail"]';
@@ -28,6 +29,36 @@ async function railTrigger(page: Page, scope = RAIL) {
   );
   return { trigger, flyout };
 }
+
+test("the count on the current row stands off the row's fill", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(MARKS), { waitUntil: "load" });
+  const fills = (mark: string) =>
+    page
+      .locator(
+        `[data-nav-mark="${mark}"][data-layout="expanded"] [data-current]:has(> [data-variant="count"])`,
+      )
+      .first()
+      .evaluate((row) => {
+        const count = row.querySelector('[data-variant="count"]')!;
+        const raised = document.createElement("i");
+        raised.style.background = "var(--au-surface-raised)";
+        row.append(raised);
+        const of = (el: Element) => getComputedStyle(el).backgroundColor;
+        const seen = { count: of(count), row: of(row), raised: of(raised) };
+        raised.remove();
+        return seen;
+      });
+  for (const mark of ["tint", "ink"]) {
+    const { count, row, raised } = await fills(mark);
+    expect(count, mark).toBe(raised);
+    expect(count, mark).not.toBe(row);
+  }
+  // `bar` has no fill to melt into: the count keeps its tint.
+  const { count, raised } = await fills("bar");
+  expect(count).not.toBe(raised);
+});
 
 test("Tab walks the links and the group toggles in reading order", async ({
   page,
@@ -365,3 +396,198 @@ for (const mark of ["tint", "ink", "bar"]) {
     await expect.poll(boxes).toEqual(before);
   });
 }
+
+const LONG = "components-page-frames-sidenav--long-labels";
+
+test("a label that fits its row stands on one line, current or not", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  for (const start of ["/subscriptions/rates", "/subscriptions/contracts"]) {
+    const row = page
+      .locator(`[data-panel="${start}"]`)
+      .locator('[href="/subscriptions/contracts"]');
+    const lines = await row
+      .locator('[data-slot="side-nav-label"]')
+      .evaluate(
+        (el) =>
+          el.getBoundingClientRect().height /
+          parseFloat(getComputedStyle(el).lineHeight),
+      );
+    expect(lines, start).toBeCloseTo(1, 1);
+    // The word does not run out of its row either.
+    const inside = await row.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(
+        el.querySelector('[data-slot="side-nav-label"] > span')!,
+      );
+      return (
+        el.getBoundingClientRect().right - range.getBoundingClientRect().right
+      );
+    });
+    expect(inside, start).toBeGreaterThanOrEqual(7);
+  }
+});
+
+/** Makes a panel so narrow that its long row has room between the two widths of its word, medium and bold. */
+const narrowBetween = (panel: Locator) =>
+  panel.evaluate((el) => {
+    const label = el.querySelector<HTMLElement>(
+      '[href="/subscriptions/contracts"] [data-slot="side-nav-label"]',
+    )!;
+    const need = (weight: number) => {
+      const probe = document.createElement("span");
+      probe.textContent = label.textContent;
+      probe.style.cssText = `position:absolute;white-space:nowrap;font-weight:${weight}`;
+      label.append(probe);
+      const width = probe.getBoundingClientRect().width;
+      probe.remove();
+      return width;
+    };
+    const room = (need(500) + need(600)) / 2;
+    const now = label.getBoundingClientRect().width;
+    (el as HTMLElement).style.inlineSize =
+      `${el.getBoundingClientRect().width + room - now}px`;
+  });
+
+test("a word that fits at rest and not in its bolder form is one line tall, and whole as the current page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  const panel = page.locator('[data-panel="/subscriptions/rates"]');
+  const row = panel.locator('[href="/subscriptions/contracts"]');
+  const label = row.locator('[data-slot="side-nav-label"]');
+  await narrowBetween(panel);
+  const lines = () =>
+    label.evaluate(
+      (el) =>
+        el.getBoundingClientRect().height /
+        parseFloat(getComputedStyle(el).lineHeight),
+    );
+  expect(await lines()).toBeCloseTo(1, 1);
+  const neighbour = panel.locator('[href="/subscriptions/rates"]');
+  expect((await row.boundingBox())!.height).toBeCloseTo(
+    (await neighbour.boundingBox())!.height,
+    0,
+  );
+  await row.click();
+  await expect(row).toHaveAttribute("aria-current", "page");
+  // Bolder now, it may take its second line; no letter is cut.
+  const over = await label.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el.querySelector("span")!);
+    const words = range.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return Math.max(words.right - box.right, words.bottom - box.bottom);
+  });
+  expect(over).toBeLessThanOrEqual(1);
+});
+
+test("labelRoom steady, the default: no row moves as a long label becomes the current page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  const panel = page.locator('[data-panel="steady"]');
+  await narrowBetween(panel);
+  const tops = () =>
+    panel
+      .locator('[data-slot="side-nav-link"]')
+      .evaluateAll((rows) =>
+        rows.map((el) => Math.round(el.getBoundingClientRect().top)),
+      );
+  const before = await tops();
+  const long = panel.locator('[href="/subscriptions/contracts"]');
+  await long.click();
+  await expect(long).toHaveAttribute("aria-current", "page");
+  await expect.poll(tops).toEqual(before);
+});
+
+test("the rail writes the count on the icon's corner, whole and inside the rail, or a dot", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  const rail = page.locator('[data-rail-badge="count"]');
+  const count = rail.locator(
+    '[href="/checks"] [data-slot="side-nav-badge"][data-variant="count"]',
+  );
+  await expect(count).toHaveText("3");
+  const at = await count.evaluate((el) => {
+    const icon = el
+      .closest('[data-slot="side-nav-icon"]')!
+      .querySelector("svg")!
+      .getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    const panel = el.closest("nav")!.getBoundingClientRect();
+    return {
+      over: icon.right - box.left,
+      above: box.top - icon.top,
+      height: box.height,
+      room: panel.right - box.right,
+    };
+  });
+  expect(at.height).toBeCloseTo(16, 0);
+  expect(at.over).toBeGreaterThan(1);
+  expect(at.over).toBeLessThan(10);
+  expect(at.above).toBeLessThan(0);
+  expect(at.room).toBeGreaterThan(0);
+  await expect(
+    page.locator(
+      '[data-rail-badge="dot"] [href="/checks"] [data-variant="dot"]',
+    ),
+  ).toBeVisible();
+});
+
+test("a rail label shows every line it needs, and the next item starts below it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  const rail = page.locator('[data-rail-badge="count"]');
+  const label = rail.locator('[href="/checks"] [data-slot="side-nav-label"]');
+  const at = await label.evaluate((el) => ({
+    lines:
+      el.getBoundingClientRect().height /
+      parseFloat(getComputedStyle(el).lineHeight),
+    hidden: el.scrollHeight - el.clientHeight,
+    bottom: el.getBoundingClientRect().bottom,
+  }));
+  expect(at.lines).toBeGreaterThan(2.5);
+  expect(at.hidden).toBeLessThanOrEqual(1);
+  const next = await rail.locator('[href="/communications"]').boundingBox();
+  expect(next!.y).toBeGreaterThanOrEqual(at.bottom);
+  // The taller item keeps the list's gap on both sides.
+  const gaps = await rail
+    .locator('[data-rail]:has(> [href="/checks"])')
+    .evaluate((el) => {
+      const own = el.getBoundingClientRect();
+      return {
+        above:
+          own.top - el.previousElementSibling!.getBoundingClientRect().bottom,
+        below: el.nextElementSibling!.getBoundingClientRect().top - own.bottom,
+      };
+    });
+  expect(gaps.below).toBeCloseTo(gaps.above, 0);
+});
+
+test("a soft hyphen is where a rail label breaks, and the link is named without it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  const link = page.locator(
+    '[data-rail-badge="count"] [href="/communications"]',
+  );
+  await expect(link).toHaveAccessibleName("Communications");
+  expect(
+    await link
+      .locator('[data-slot="side-nav-label"]')
+      .evaluate((el) => getComputedStyle(el).hyphens),
+  ).toBe("manual");
+});

@@ -1,0 +1,11 @@
+[
+  {
+    "story": "components-page-frames-stickyactionbar--in-app-shell",
+    "rule": "glyph-centre",
+    "part": "side-nav-item > side-nav-toggle · button",
+    "max": 3,
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target.",
+    "widths": [1440, 3440]
+  }
+]

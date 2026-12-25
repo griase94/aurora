@@ -95,7 +95,7 @@
 		/**
 		 * Where the quick picks stand: `auto` (`inside` on a screen from 48rem,
 		 * `line` on a smaller one), `line` (the row under the frame), `inside`
-		 * (in the frame while it is empty), `label` (the end of the label's row)
+		 * (in the frame, gone while the person types), `label` (the end of the label's row)
 		 * or `calendar` (only in the calendar, at its head). `inside` and `label`
 		 * fall back to `line` when the picks do not fit. Default: the app's
 		 * `dateQuickAt` (`provideAurora`), else `auto`.

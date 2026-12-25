@@ -8,7 +8,7 @@
     "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:275": "e75aa0c91c1cf5de",
     "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:593": "e5e2a260395021f7",
     "packages/svelte/src/lib/components/ui/list-toolbar/SearchMode.svelte:80-85": "c7016d33015b7375",
-    "packages/svelte/src/lib/components/ui/list-toolbar/SortButton.svelte:205": "a83aabfdba5ded62",
+    "packages/svelte/src/lib/components/ui/list-toolbar/SortButton.svelte:212": "a83aabfdba5ded62",
     "packages/svelte/src/lib/components/ui/list-toolbar/toolbar-class.ts:77": "dc7520cf918b1831",
     "packages/svelte/src/lib/components/ui/list-toolbar/ToolbarOverflow.svelte:79": "de122418778b2372",
     "packages/tokens/src/lib/tailwind.css:141": "c8f4b1ef321cb89a"

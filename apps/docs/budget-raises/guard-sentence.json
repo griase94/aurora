@@ -1,8 +1,0 @@
-{
-  "why": "Field, CheckboxRow and RadioGroup say why they stopped a form.",
-  "entries": {
-    "checkbox": 460,
-    "field": 512,
-    "radio-group": 294
-  }
-}

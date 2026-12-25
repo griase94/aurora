@@ -569,16 +569,19 @@
 			}
 			/* As wide as the list column it stands in, up to a maximum, centred
 			   on that column. Before the first measurement: the window less
-			   its gutters. */
+			   its gutters. A list pane at the page's edge moves the card in to the gutter. */
 			.selection-dock > .selection-bar {
 				--_selection-dock-w: min(
-					var(--_selection-dock-size, calc(100% - 3rem)),
+					var(--_selection-dock-size, 100%),
+					calc(100% - 3rem),
 					var(--au-selection-bar-dock-max, 48rem)
 				);
 				inline-size: var(--_selection-dock-w);
-				margin-inline-start: calc(
+				margin-inline-start: clamp(
+					1.5rem,
 					var(--_selection-dock-start, 1.5rem) +
-						(var(--_selection-dock-size, calc(100% - 3rem)) - var(--_selection-dock-w)) / 2
+						(var(--_selection-dock-size, calc(100% - 3rem)) - var(--_selection-dock-w)) / 2,
+					100% - var(--_selection-dock-w) - 1.5rem
 				);
 				padding: 0.5rem 0.75rem;
 				border-radius: var(--radius-surface, 1rem);

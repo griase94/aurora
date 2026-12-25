@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
 	import { OVERLAY_ANCHORED } from "../overlay-motion/index.js";
+	import { createFocusOnce } from "../overlay/focus-once.js";
 	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
 	import type { ComponentProps } from "svelte";
+	import { getMenuContext } from "./context.js";
 
 	const uid = $props.id();
 	let {
@@ -13,10 +15,15 @@
 		align = "start",
 		portalProps,
 		class: className,
+		onOpenAutoFocus,
+		onCloseAutoFocus,
 		...restProps
 	}: DropdownMenuPrimitive.ContentProps & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DropdownMenuPortal>>;
 	} = $props();
+
+	const menu = getMenuContext();
+	const once = createFocusOnce(() => !!menu?.open, () => ref);
 
 	/**
 	 * bits-ui (2.18) looks its menu up by `id` and does not render that id: a
@@ -34,6 +41,9 @@
 		data-slot="dropdown-menu-content"
 		{sideOffset}
 		{align}
+		dir={menu?.dir}
+		onOpenAutoFocus={(e) => void (once.hadIt(e) || onOpenAutoFocus?.(e))}
+		onCloseAutoFocus={(e) => void (once.stays(e) || onCloseAutoFocus?.(e))}
 		class={cn(
 			// Fades and scales out of its trigger on --elev-3. Items take the
 			// nested radius: the surface corner minus this 4px inset.

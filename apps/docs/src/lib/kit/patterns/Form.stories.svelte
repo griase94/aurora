@@ -38,6 +38,10 @@
 		guards: ["packages/svelte/src/lib/components/ui/FormFooter.gaps.test.ts", "tests/unit/control-height-canon.test.ts"],
 		history: [
 			{
+				date: "2026-12-24",
+				ruling: "Every control in a stacked form takes the full width, and only a pair shares a row.",
+			},
+			{
 				date: "2026-09-15",
 				ruling:
 					"A gap never disables the submit: a disabled button cannot explain itself, so it waits in the tab order and a press with a gap open focuses the gap.",

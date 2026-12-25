@@ -4,6 +4,10 @@
 	import type { KitParameters } from "../kit-parameters";
 	import Stage from "../handbuch/Stage.svelte";
 	import DoDont from "../handbuch/DoDont.svelte";
+	import LookCompare from "../handbuch/LookCompare.svelte";
+	import type { KitTheme } from "../handbuch/frame";
+	import FrameDemo from "../stand-ins/FrameDemo.svelte";
+	import { FIELD_BRAND, FIELD_NAV } from "../../../../../../packages/svelte/src/lib/components/ui/side-nav/demo-field-service-nav.js";
 	import { PageShell } from "@aurora/svelte/page-shell";
 	import QueryScreen from "../list-query/QueryScreen.svelte";
 	import { ListHead, type ListHeadState } from "@aurora/svelte/list-toolbar";
@@ -60,6 +64,14 @@
 	}));
 	const PAGE_SIZE = 7;
 
+	/** What a list page can do with the room of a very wide window. */
+	const ROOMS = [
+		{ value: "figures", note: "The key figures stand beside the rows; the rest stays free." },
+		{ value: "record", note: "A row opens its record beside the list, where the figures stood; the rows keep their place." },
+		{ value: "columns", note: "The rows become a table that shows every column." },
+	] as const;
+	const ULTRAWIDE = { label: "Ultra-wide, 3440 px, drawn from edge to edge", width: 3440, height: 1440, whole: true };
+
 	const IMPORT_LINE = 'The parts: PageShell · ListHead · FilterChips · EntityRow · Pagination';
 
 	const kit: KitParameters = {
@@ -109,6 +121,8 @@
 	const { Story } = defineMeta({
 		title: "Patterns/List page",
 		tags: ["status:unverified"],
+		// German words throughout: the kit's own words follow them.
+		globals: { locale: "de" },
 		parameters: {
 			auroraRouter: {
 				page: pageAt("/app/mitglieder"),
@@ -334,13 +348,13 @@
 	<p class="mb-2 px-4 text-meta text-ink-500">{caption}</p>
 {/snippet}
 
-{#snippet stateHead(body: Snippet, opts: { meta?: Snippet; lens?: Snippet; state?: ListHeadState | null; selection?: BulkBarProps | null; testId: string })}
+{#snippet stateHead(body: Snippet, opts: { meta?: Snippet; lens?: Snippet; state?: ListHeadState | null; selection?: BulkBarProps | null; noPrimary?: boolean; testId: string })}
 	<article class="bg-wash">
 		<PageShell width="list">
 			<ListHead
 				title="Mitglieder"
 				meta={opts.meta ?? metaLine}
-				{primary}
+				primary={opts.noPrimary ? undefined : primary}
 				lens={opts.lens}
 				search={{
 					value: "",
@@ -440,8 +454,8 @@
 			{@render stateHead(loadingBody, { lens: lensAll, testId: "member-search-loading" })}
 		</div>
 		<div>
-			{@render frame("Legacy head, retires in the next major version · Empty: no counts in the head, the body says what to do")}
-			{@render stateHead(emptyBody, { meta: metaEmpty, testId: "member-search-empty" })}
+			{@render frame("Legacy head, retires in the next major version · Empty: no counts and no button in the head, the body says what to do and offers it once")}
+			{@render stateHead(emptyBody, { meta: metaEmpty, noPrimary: true, testId: "member-search-empty" })}
 		</div>
 		<div>
 			{@render frame("Legacy head, retires in the next major version · No results: the search found nobody; the band's one reset is a press away")}
@@ -510,6 +524,41 @@
 			<PageShell width="list"><QueryScreen kind="inbox" search="?kategorie=Bewirtung" cap={4} rail searchLabel="Auslagen durchsuchen (mit Leiste)" /></PageShell>
 		</div>
 	</div>
+</Story>
+
+<!-- The values part only from a 140rem window, the record from 160rem: open this one at 3440 px. -->
+<Story
+	name="Wide window"
+	exportName="WideWindow"
+	parameters={{ layout: "fullscreen" }}
+	argTypes={{ room: { control: "inline-radio", options: ROOMS.map((o) => o.value) }, opened: { control: "boolean", if: { arg: "room", eq: "record" } }, long: { control: "boolean" } } as never}
+	args={{ room: "record", opened: true, long: false } as never}
+>
+	{#snippet template(args, ctx)}
+		{@const a = args as unknown as { room: (typeof ROOMS)[number]["value"]; opened: boolean; long: boolean }}
+		<FrameDemo
+			items={FIELD_NAV}
+			logo={FIELD_BRAND}
+			theme={String(ctx.globals.theme)}
+			keyFigures
+			room={a.room}
+			long={a.long}
+			page={a.room === "record" && a.opened ? "record" : "list"}
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Wide window compared" exportName="WideWindowCompared" tags={["!dev"]} parameters={{ layout: "padded" }}>
+	{#snippet template(_args, ctx)}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="room"
+			options={ROOMS}
+			screens={[ULTRAWIDE]}
+			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
+		/>
+	{/snippet}
 </Story>
 
 <Story name="Overview" exportName="Overview" tags={["!dev"]}>

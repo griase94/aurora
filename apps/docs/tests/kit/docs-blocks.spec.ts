@@ -388,19 +388,26 @@ test.describe("Handbuch doc blocks", () => {
   test("an inline Stage contains a position:fixed specimen at 390", async ({
     page,
   }) => {
-    const id = "components-page-frames-stickyactionbar--docs";
+    // Its decision is a fixed foot on a phone.
+    const id = "patterns-detail-page--docs";
     test.skip(!has(id), `${id} is not in this build`);
     await page.setViewportSize({ width: 390, height: 844 });
     await openDocsPage(page, id, "Light");
     await expect(page.locator("[data-kit-stage-inline]").first()).toBeVisible();
-    const strays = await page.evaluate(() => {
+    await page
+      .locator('[data-kit-stage-inline] [data-slot="sticky-action-bar"]')
+      .first()
+      .waitFor();
+    const { fixed, strays } = await page.evaluate(() => {
       const out: string[] = [];
+      let fixed = 0;
       for (const root of document.querySelectorAll<HTMLElement>(
         "[data-kit-stage-inline]",
       )) {
         const box = root.getBoundingClientRect();
         for (const el of root.querySelectorAll<HTMLElement>("*")) {
           if (getComputedStyle(el).position !== "fixed") continue;
+          fixed += 1;
           const r = el.getBoundingClientRect();
           if (
             r.left < box.left - 1 ||
@@ -413,8 +420,9 @@ test.describe("Handbuch doc blocks", () => {
             );
         }
       }
-      return out;
+      return { fixed, strays: out };
     });
+    expect(fixed, "the Stage shows no fixed specimen").toBeGreaterThan(0);
     expect(strays, "a fixed specimen escaped the Stage").toEqual([]);
   });
 
