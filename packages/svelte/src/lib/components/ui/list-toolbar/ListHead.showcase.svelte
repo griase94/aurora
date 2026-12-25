@@ -111,7 +111,7 @@
   </EntityList>
 {/snippet}
 {#snippet playground(a: Args)}
-  <div class="min-h-dvh w-screen px-4 py-4 sm:px-6">
+  <div class="min-h-dvh w-screen px-4 py-4 sm:px-6 sm:[--au-page-pad:1.5rem]">
     {#if a.titled === false}
       <h1 class="mb-4 text-display font-semibold text-ink-900">Mitglieder</h1>
     {/if}

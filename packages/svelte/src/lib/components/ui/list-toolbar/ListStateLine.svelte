@@ -158,7 +158,7 @@
 	<button
 		type="button"
 		data-testid="toolbar-state-reset"
-		class="ms-auto flex h-11 shrink-0 items-center rounded-control px-2 text-sm font-medium text-primary-text focus-visible:focus-ring md:-me-2 md:h-8 md:px-2 md:hover:underline"
+		class="hit-area ms-auto flex h-11 shrink-0 items-center rounded-control px-2 text-sm font-medium text-primary-text focus-visible:focus-ring md:-me-2 md:h-8 md:px-2 md:hover:underline"
 		onclick={onReset}>{t.reset}</button
 	>
 </div>

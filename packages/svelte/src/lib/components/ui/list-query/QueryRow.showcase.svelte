@@ -187,7 +187,7 @@
      offsets are zero here. Each list and state is its own screen: the
      harness builds its controller once, so a change remounts it. -->
 {#snippet screen(kind: ScreenKind, state: State, cap: number)}
-  <div class="mx-auto w-full max-w-[75rem] px-4 py-6 sm:px-6 md:px-8" style="--tabbar-h: 0px; --fab-overhang: 0px">
+  <div class="mx-auto w-full max-w-[75rem] px-4 py-6 sm:px-6 sm:[--au-page-pad:1.5rem] md:px-8 md:[--au-page-pad:2rem]" style="--tabbar-h: 0px; --fab-overhang: 0px">
     {#key `${kind}|${state}`}
       <QueryScreen {kind} search={SEARCH[state][kind]} selecting={state === "selecting" ? "all" : undefined} {cap} />
     {/key}

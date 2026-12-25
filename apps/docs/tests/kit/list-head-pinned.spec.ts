@@ -52,11 +52,11 @@ const box = (page: Page, selector: string) =>
     .first()
     .evaluate((el) => {
       const r = el.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom };
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
     });
 
 // At 700 the page is a sheet under a higher bar, and the head still pins.
-for (const width of [320, 390, 700]) {
+for (const width of [320, 390, 700, 744]) {
   test(`${IN_SHELL}: the head rests under the shell's bar at ${width}`, async ({
     page,
   }) => {
@@ -73,6 +73,15 @@ for (const width of [320, 390, 700]) {
       expect(Math.abs(head.top - shell.bottom)).toBeLessThanOrEqual(1);
       expect(title.top).toBeGreaterThanOrEqual(shell.bottom - 0.5);
       expect(await rowTextIn(page, 0, head.bottom)).toEqual([]);
+      // Its ground reaches both edges of the page's box, whatever the gutter.
+      const column = await page
+        .locator('[data-slot="list-head-bar"]')
+        .evaluate((el) => {
+          const r = el.closest(".px-4")!.getBoundingClientRect();
+          return { left: r.left, right: r.right };
+        });
+      expect(Math.abs(head.left - column.left)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(head.right - column.right)).toBeLessThanOrEqual(0.5);
       const fill = await page
         .locator('[data-slot="list-head-bar"]')
         .evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -190,3 +199,19 @@ test("a scrolling box that resets --list-head-h keeps a row's focus room at 390"
     .evaluate((el) => parseFloat(getComputedStyle(el).scrollMarginTop));
   expect(margin).toBeGreaterThanOrEqual(8);
 });
+
+// The pinned head reaches out by the page's own gutter. By more than that it
+// made the page wider than a small tablet's window.
+for (const story of ["playground", "compose", "states", "all-variants"]) {
+  for (const width of [390, 744]) {
+    test(`ListHead ${story}: the page is no wider than a window of ${width}`, async ({
+      page,
+    }) => {
+      await open(page, `components-data-display-listhead--${story}`, width);
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth,
+      );
+      expect(wide).toBeLessThanOrEqual(width);
+    });
+  }
+}

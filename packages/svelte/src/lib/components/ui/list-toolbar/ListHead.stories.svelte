@@ -172,7 +172,7 @@
 				guard: "apps/docs/tests/kit/lists-chrome-geometry.spec.ts",
 			},
 		],
-		tokens: ["--hairline", "--ink-900", "--ink-500", "--card", "--au-list-max-width", "--au-list-center"],
+		tokens: ["--hairline", "--ink-900", "--ink-500", "--card", "--au-list-max-width", "--au-list-center", "--au-page-pad"],
 		related: ["FilterChips", "SelectionBar", "StatCardStrip", "EntityRow", "PageHeader"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
@@ -680,7 +680,7 @@
 >
 	{#snippet template(args)}
 		<article
-			class="min-h-dvh bg-wash px-4 py-6 sm:px-6"
+			class="min-h-dvh bg-wash px-4 py-6 sm:px-6 sm:[--au-page-pad:1.5rem]"
 			style:--au-list-max-width={MEASURES[(args as { measure?: Measure }).measure ?? "wide"]}
 			style:--au-list-center={(args as { place?: Place }).place === "start" ? "0" : undefined}
 		>
@@ -702,7 +702,7 @@
 <!-- The page scrolls under the shell's bar: on a phone the head pins below that bar, never behind it. -->
 <Story name="In a shell" exportName="InShell" parameters={{ layout: "fullscreen" }} asChild>
 	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL}>
-		<div class="px-4 py-6 sm:px-6">
+		<div class="px-4 py-6 sm:px-6 sm:[--au-page-pad:1.5rem]">
 			<ListHead title="Mitglieder" meta={metaLine} primary={primaryAction} search={SEARCH} lens={lensChips} children={longBody} />
 		</div>
 	</AppShell>

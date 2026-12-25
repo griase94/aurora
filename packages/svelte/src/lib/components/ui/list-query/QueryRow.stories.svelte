@@ -86,7 +86,7 @@
      are zero here, so the selection's phone foot sits on the viewport's
      bottom edge, as it sits on the tab bar in the app. -->
 {#snippet screen(children: import("svelte").Snippet, wide = false)}
-	<div class={["mx-auto w-full px-4 py-6 sm:px-6 md:px-8", wide ? "max-w-[100rem]" : "max-w-[75rem]"]} style="--tabbar-h: 0px; --fab-overhang: 0px; --au-list-max-width: none">{@render children()}</div>
+	<div class={["mx-auto w-full px-4 py-6 sm:px-6 sm:[--au-page-pad:1.5rem] md:px-8 md:[--au-page-pad:2rem]", wide ? "max-w-[100rem]" : "max-w-[75rem]"]} style="--tabbar-h: 0px; --fab-overhang: 0px; --au-list-max-width: none">{@render children()}</div>
 {/snippet}
 
 <Story name="Playground" exportName="Playground">
@@ -98,12 +98,12 @@
 
 <Story name="Overview" exportName="Overview" tags={["!dev"]} parameters={{ layout: "padded" }}>
 	{#snippet template(_args, c)}
-		<Stage storyId={c.id} kit={c.parameters.kit}>{#snippet specimen()}<div class="px-4 sm:px-6 md:px-0"><QueryScreen kind="inbox" search="?kategorie=Bewirtung" cap={4} /></div>{/snippet}</Stage>
+		<Stage storyId={c.id} kit={c.parameters.kit}>{#snippet specimen()}<div class="px-4 sm:px-6 sm:[--au-page-pad:1.5rem] md:px-0 md:[--au-page-pad:0rem]"><QueryScreen kind="inbox" search="?kategorie=Bewirtung" cap={4} /></div>{/snippet}</Stage>
 	{/snippet}
 </Story>
 <Story name="Anatomy" exportName="Anatomy" tags={["!dev"]} parameters={{ layout: "padded" }}>
 	{#snippet template(_args, c)}
-		<Anatomy parts={c.parameters.kit.anatomy ?? []}>{#snippet specimen()}<div class="px-4 sm:px-6 md:px-0"><QueryScreen kind="members" search="?beitrag=offen" cap={3} /></div>{/snippet}</Anatomy>
+		<Anatomy parts={c.parameters.kit.anatomy ?? []}>{#snippet specimen()}<div class="px-4 sm:px-6 sm:[--au-page-pad:1.5rem] md:px-0 md:[--au-page-pad:0rem]"><QueryScreen kind="members" search="?beitrag=offen" cap={3} /></div>{/snippet}</Anatomy>
 	{/snippet}
 </Story>
 
@@ -240,7 +240,7 @@
 			goodWhy="Each active facet is its own trigger, showing its value where it is changed; one click opens it, one × removes it."
 			badWhy="A query language in the field („status:offen betrag>50“): rare board users would have to learn a syntax to do what one trigger does."
 		>
-			{#snippet good()}<div class="px-4 sm:px-6 md:px-0"><QueryScreen kind="inbox" search="?kategorie=Bewirtung" cap={2} /></div>{/snippet}
+			{#snippet good()}<div class="px-4 sm:px-6 sm:[--au-page-pad:1.5rem] md:px-0 md:[--au-page-pad:0rem]"><QueryScreen kind="inbox" search="?kategorie=Bewirtung" cap={2} /></div>{/snippet}
 			{#snippet bad()}<p class="rounded-control bg-secondary px-3 py-2.5 font-mono text-body text-ink-700">status:offen betrag&gt;50 kategorie:"Bewirtung"</p>{/snippet}
 		</DoDont>
 	{/snippet}
