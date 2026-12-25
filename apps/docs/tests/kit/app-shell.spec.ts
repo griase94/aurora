@@ -2763,6 +2763,33 @@ test.describe("with motion", () => {
     });
 });
 
+test("the arrow comes to rest at every width beside a scope and a slim rail", async ({
+  page,
+}) => {
+  await openRecord(page, 479, "navigation:sidebar;scoped:!true");
+  const restless: number[] = [];
+  for (let width = 479; width >= 320; width -= 3) {
+    await page.setViewportSize({ width, height: 700 });
+    // Twelve frames to settle, then twelve in which it may not change any more.
+    const changes = await page.evaluate(async () => {
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      const drawn = () =>
+        document.querySelector('[data-slot="app-shell-back"]') !== null;
+      for (let i = 0; i < 12; i++) await frame();
+      let last = drawn();
+      let changes = 0;
+      for (let i = 0; i < 12; i++) {
+        await frame();
+        if (drawn() !== last) changes++;
+        last = drawn();
+      }
+      return changes;
+    });
+    if (changes > 0) restless.push(width);
+  }
+  expect(restless).toEqual([]);
+});
+
 for (const more of [
   "",
   "longTitle:!true",
