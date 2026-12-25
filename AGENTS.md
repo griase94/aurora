@@ -181,8 +181,9 @@ Shared tooling: a change adds a file of its own, never a framework.
   `Size: popover, dialog: <what grew, with a file this pull request changes, and why it has to>`.
   The job prints which files grew; a reason that names no changed source file counts as none.
   Then re-run the failed job; no push is needed. A new entry has no limit; the job prints its size.
-  The room finds accidents (a whole library pulled in for one function). It is no reason to take
-  anything away from a good change: that one says what grew and passes. The yardstick is a
+  The room finds accidents (a whole library pulled in for one function, code for an open overlay
+  that now loads at once). Find what grew first: an accident is repaired, growth you cannot name stays
+  red, and a good change says what grew and passes with nothing taken away. The yardstick is a
   reasonably good phone on a reasonably good connection, not the last kilobyte.
 - **Docs site budgets** (Atlas's and the Handbook's, `apps/docs/scripts/check-atlas-budgets.mjs`
   and `check-handbook-budgets.mjs`): the ones that grow with every page and specimen are a
@@ -264,9 +265,11 @@ Shared tooling: a change adds a file of its own, never a framework.
   baselines.
 - **Five widths**, for pictures and for judging a look: 390 (phone), 744 (small tablet, 744 × 1133), 1024
   (large tablet, 1024 × 1366), 1440 (laptop) and 3440 px (very wide, 3440 × 1440), Light and Dark. They
-  are for what changes with width: app frame, page shell, template, list, table, form, an overlay that
-  becomes a sheet. A part that looks the same at every width needs 390 and 1440. No sixth
-  width. A break at 744 or 1024 that `main` already has is a finding of its own, no blocker for the
+  are for what changes with width: something moves, wraps, hides, gains columns or becomes another part
+  between 390 and 3440 (app frame, page shell and header, template, list and detail page, table, form,
+  an overlay that becomes a sheet). A part that only gets wider needs 390 and 1440. No sixth width:
+  320 px is a check for sideways scroll, and pictures around the edge where something stops fitting are
+  extra, for that one question. A break at 744 or 1024 that `main` already has is a finding of its own, no blocker for the
   pull request that met it.
 - **Never run prettier on `.svelte`**; keep each file's indentation.
 - **A guard per fix:** a test that fails before the fix and passes after, where practical.

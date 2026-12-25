@@ -68,9 +68,9 @@ Majors:
    `none` stands only for a defect, a removed part or accessibility.
 8. **Sizes.** The summary of CI's job `size` says what each entry weighs against main. A
    `Size:` line in the text has to name the real cause: read what the growth is made of, and
-   ask whether an accident is in it. Growth a good change needs is no finding, and "make it smaller"
-   is no fix to ask for. A new entry has no limit there, so its
-   size is yours to judge. A docs site budget (Atlas, Handbook) needs nothing while it is
+   ask whether an accident is in it (a part needed only on opening that now loads at once). Growth a
+   good change needs is no finding, and "make it smaller" is no fix to ask for. A new entry has no
+   limit there, so its size is yours to judge. A docs site budget (Atlas, Handbook) needs nothing while it is
    within its room; the pull request that uses the room up edits `apps/docs/site-budgets.json`
    to CI's measure and says what grew and why.
 9. **Deprecations** read `@deprecated Use <replacement>.` with no version in them

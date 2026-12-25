@@ -16,8 +16,8 @@ without one, take the steps by hand. The order matters more than the tool.
    one, with its reason, in the same place; a choice that is the maintainer's is a decision. A look
    that was already chosen for this part is built as chosen; a better idea stands beside it as an
    option.
-4. **Arrange it** at 320, 390 and 1440 px, a page-level part also at 744, 1024 and 3440 px, by the
-   width of its container.
+4. **Arrange it** at 390 and 1440 px, a part that changes with width also at 744, 1024 and 3440 px, by
+   the width of its container; at 320 px nothing scrolls sideways.
 5. **Its words** come from outside; the defaults say what happened and what to do next.
 6. **Its states:** each one a story, then 200 % text, right to left, forced colours, reduced motion
    and the keyboard.

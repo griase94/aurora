@@ -21,8 +21,8 @@ whose pictures are equal. None after each small fix either: collect the fixes, t
 
 - One sentence: what a person does here, and where they are while doing it (a phone in one hand,
   a desk).
-- Pictures at 390 and 1440 px, Light and Dark; a page-level part, or anything whose layout answers
-  to width, at 390, 744, 1024, 1440 and 3440 px. A part that looks the same at every width needs no five. The same story before and after when something existed before. Content
+- Pictures at 390 and 1440 px, Light and Dark; what changes with width
+  (the rule "Five widths" in `AGENTS.md`) at 390, 744, 1024, 1440 and 3440 px. The same story before and after when something existed before. Content
   as it really comes: the longest label, the empty state, the error.
 - After a change to something other parts draw with (a helper, a token, a part inside parts): not
   only the page the fault was reported on. The line `CI also opens …` of `pnpm verify --browser`
@@ -59,6 +59,9 @@ the person, the cause as `file:line` and a fix in one sentence. At the end: what
 - **Major:** a person hesitates, misreads or has to try twice; or it is plainly unfinished at one of
   the widths.
 - **Minor:** better with the fix, fine without it.
+
+A break at 744 or 1024 that `main` has too is listed apart, for an issue of its own: it has no
+severity here and does not keep the critique open.
 
 Taste that costs nobody anything is no finding. It is a question, with the options side by side.
 

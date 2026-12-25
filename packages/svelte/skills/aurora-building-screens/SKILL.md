@@ -6,14 +6,14 @@ description: >-
   search, dialog, sheet, toast, empty or no-results message, sticky or see-through bar, page
   layout. Starts whole screens from a shipped template (`aurora-templates`), picks parts from the
   shipped catalogue (`aurora-skills choose`) instead of drawing them by hand, keeps the state of
-  lists in the URL, and ends with the check at phone and desktop widths. A review of a finished
+  lists in the URL, and ends with the check from phone to very wide. A review of a finished
   screen is the skill aurora-reviewing-screens.
 ---
 
 # Building screens with Aurora
 
 A screen is done when it is made of Aurora parts used the way the library means them, and it
-holds at 320 px, at 1440 px and in a very wide window. This skill gives the screen rules; the
+holds from a phone over tablets to a very wide window. This skill gives the screen rules; the
 component APIs are in the package: look them up, never guess a prop.
 
 ## Before you write markup
@@ -134,7 +134,7 @@ Then look at the screen, in a browser, at **390, 744, 1024, 1440 and 3440 px** (
 large tablet, laptop, very wide), Light and Dark, and once at 320 px. No browser in reach: not
 done, hand back the list below as "not verified", never as passed.
 
-- on a tablet a layout of its own, not a stretched phone; no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
+- on a tablet the room is used, or a narrow form well placed in it, not a stretched phone; no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
 - in the very wide window the extra room does what the screen decided (a content width, columns,
   a pane beside the content): no line of text across the window, nothing stranded in a corner;
 - scroll every pinned bar and sticky head to the end and back: opaque, flush, nothing visible

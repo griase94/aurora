@@ -89,8 +89,8 @@ every state once). A review adds what a checklist cannot:
   second loud element competes with it.
 - **Calm.** No border inside a border, even spacing between like things, nothing cut off or
   floating in an empty field.
-- **The phone is its own layout**, not the desktop squeezed: the main action in reach, nothing
-  that works by hover only.
+- **The phone is its own layout**, not the desktop squeezed: main action in reach, nothing by hover
+  only. **The tablet uses its room**: no phone blown up, no desktop with its columns crushed.
 - **The very wide window is decided**, not the desktop stretched: the extra room is a
   content width, columns or a pane. Text that runs across the window or content stranded in
   a corner is a finding like a break on the phone.

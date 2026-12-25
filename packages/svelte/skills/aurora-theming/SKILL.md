@@ -45,7 +45,7 @@ Then work down this ladder and stop at the first rung that does it. Each rung fu
 costs the app more to keep, and takes more away from people who pick their own settings.
 
 A setting is for an app that wants another look than the default. A default is the value
-that works untouched, on a phone, a desktop and a very wide window. An app that has to set
+that works untouched, on a phone, a tablet, a desktop and a very wide window. An app that has to set
 something only to look right has found a default that does not: set it, mark it as a
 workaround, and report it (the skill `aurora-reporting-gaps`), so the default can move.
 
