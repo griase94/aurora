@@ -72,6 +72,18 @@ phone. `EntityList.test.ts` pins the ledger default, the card surface
 (`rounded-surface`, `shadow-elev-1`, `overflow-clip`), the cards spacing and the
 `role="list"` + `aria-label` pair.
 
+The list never grows with the window, or a name and its amount would drift apart:
+it stops at the wide page's width (105rem) and stands in the middle. An app sets
+another width with `--au-list-max-width` on `:root`, the list page's 75rem for one, and
+`--au-list-center: 0` keeps the list to the start edge; one list sets it in its `class`
+or on the box around it, and `none` leaves the width to the page. Inside a
+`PageShell`, an app's own frame with `data-page-shell` or a `ListHead` the cap is
+lifted, and the list fills them
+(<a href="?path=/story/components-data-display-listhead--wide-window">Wide window</a>).
+
+Only `ListHead`, `EntityList` and `StatCardStrip` are capped. What stands beside them,
+a page header or a table, belongs in a `PageShell` or in the head's children.
+
 ## 07 Accessibility
 
 **Sets** — `role="list"` with `aria-label`. With it a screen reader says

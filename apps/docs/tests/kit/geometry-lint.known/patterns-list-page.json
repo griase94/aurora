@@ -18,5 +18,23 @@
     "reason": "The page size is chosen with segments of 30 px.",
     "owner": "data",
     "widths": [320, 390, 744, 1024]
+  },
+  {
+    "story": "patterns-list-page--wide-window",
+    "rule": "glyph-centre",
+    "part": "side-nav-item > side-nav-toggle · button",
+    "max": 3,
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target.",
+    "widths": [1440, 3440]
+  },
+  {
+    "story": "patterns-list-page--wide-window",
+    "rule": "spill",
+    "part": "bottom-nav-action > button · button",
+    "max": 21,
+    "kind": "allow",
+    "reason": "The raised action rises out of the bar by design (20 px).",
+    "widths": [320, 390]
   }
 ]
