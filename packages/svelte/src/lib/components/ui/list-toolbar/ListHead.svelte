@@ -132,6 +132,7 @@
 		messages?: Partial<ListMessages>;
 		/**
 		 * The page's h1, on the title line that sticks while the list scrolls.
+		 * Inside an AppShell the top bar shows it once the heading has gone under the bar.
 		 * Omit it when the page already has its own header and h1: the head then
 		 * renders no heading at all (the page owns its h1) and the rest of the
 		 * head lays out as before.
@@ -331,6 +332,7 @@
 	import { overflowClass } from './tiers.js';
 	import { readPageAnchor } from '../_shared/page-anchor.js';
 	import { stickyLine } from '../_shared/sticky-line.js';
+	import { handPageTitle, type PageTitleClaim } from '../_shared/page-title.js';
 	import { acceptSuggestion, deadFacets, offersChoice, rowFacets } from '../list-query/row-model.js';
 	import { atLeast } from '../list-query/tier.js';
 	import { handOffFocus } from '../_shared/hand-off-focus.js';
@@ -737,6 +739,38 @@
 		return () => io.disconnect();
 	});
 
+	/*
+	 * The shell's bar names the list once this heading has gone under it, as it
+	 * does for PageHeader's. Below md this head names it itself while its line is
+	 * pinned, and in search and selection the line is about something else: then
+	 * the bar has no title, not even with `titleInBar="always"`.
+	 */
+	const handTitle = handPageTitle();
+	let heading = $state<HTMLElement | null>(null);
+	let belowMd = $state(false);
+	$effect(() => {
+		if (!handTitle || typeof window.matchMedia !== 'function') return;
+		const mq = window.matchMedia('(max-width: 47.99rem)');
+		const read = () => (belowMd = mq.matches);
+		read();
+		mq.addEventListener('change', read);
+		return () => mq.removeEventListener('change', read);
+	});
+	const namesItself = $derived(belowMd && ((stickNow && stuck) || searchOpen || !!selection));
+	let claim: PageTitleClaim | undefined;
+	$effect(() => {
+		if (!handTitle || !heading || namesItself) return;
+		claim = handTitle(heading, untrack(() => title ?? ''));
+		return () => {
+			claim?.leave();
+			claim = undefined;
+		};
+	});
+	$effect(() => {
+		const words = title ?? '';
+		claim?.rename(words);
+	});
+
 	const hasTools = $derived(
 		!!search || querySearch || !!filter || !!sort || overflowClass(actions) !== null
 	);
@@ -1014,6 +1048,7 @@
 					     name in the accessible tree twice („Ausgaben Ausgaben"). -->
 					{#if title}
 						<h1
+							bind:this={heading}
 							class="text-display font-semibold text-balance text-ink-900 hyphens-auto [hyphenate-limit-chars:12_6_4] [overflow-wrap:break-word] max-[22.5rem]:text-title-s"
 						>
 							{title}

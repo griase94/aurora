@@ -90,7 +90,7 @@
 		mainId?: string;
 		/** The main landmark, for code that scrolls or measures; with `scroll="main"` it is the page's scroller. Bindable, read only. */
 		mainRef?: HTMLElement | null;
-		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell, `scrolled` from there. Beside a `scope` a `sidebar` shell below 30rem shows none. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
+		/** When the top bar shows the title of the page's PageHeader or ListHead: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell, `scrolled` from there. Beside a `scope` a `sidebar` shell below 30rem shows none. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
 		titleInBar?: AppShellTitleInBar;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;

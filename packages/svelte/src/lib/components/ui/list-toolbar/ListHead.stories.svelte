@@ -16,7 +16,8 @@
 	import { StatCard, StatCardStrip } from "../stat-card/index.js";
 	import { EntityList, EntityRow } from "../entity-row/index.js";
 	import { AppShell } from "../app-shell/index.js";
-	import { FIELD_NAV } from "../side-nav/demo-field-service-nav.js";
+	import { FIELD_BRAND, FIELD_NAV } from "../side-nav/demo-field-service-nav.js";
+	import { AuroraRoot } from "@aurora/svelte/aurora-root";
 	import { StatusPill } from "../status-pill/index.js";
 	import { MultiselectChip } from "../multiselect-chip/index.js";
 	import FilterChips from "../FilterChips.svelte";
@@ -170,19 +171,19 @@
 				date: "2026-09-15",
 				ruling:
 					"ListHead replaces PageHeader + ListToolbar on every list; the order hero → KPI → tools → list belongs to the Kit, not the page.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:275",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:276",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1090",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1125",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1444",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1479",
 			},
 			{
 				date: "2026-09-28",
@@ -221,7 +222,7 @@
 				control: "inline-radio",
 				options: ["row", "own"],
 				description:
-					"Row 1 or a line of its own — measured, not chosen: from 1280 up the row cannot hold five counted chips beside the search: at 1440 it stands at its 1136 cap and they still spill (ListHead.svelte:201-212).",
+					"Row 1 or a line of its own — measured, not chosen: from 1280 up the row cannot hold five counted chips beside the search: at 1440 it stands at its 1136 cap and they still spill (ListHead.svelte:202-213).",
 			},
 			rail: { control: "boolean" },
 			sticky: { control: "boolean" },
@@ -256,6 +257,21 @@
 
 	/** The page the shell's navigation marks as current. */
 	const SHELL_URL = new URL("https://example.com/jobs/open");
+	const SHELL_SELECTION = {
+		count: 3,
+		allOpenLabel: `Alle offenen (${YEAR})`,
+		allOpenChecked: false,
+		onToggleAllOpen: fn(),
+		gezahltAm: "2026-09-15",
+		onPickDate: fn(),
+		remindCount: 2,
+		onRemind: fn(),
+		onExempt: fn(),
+		commitLabel: "3 als bezahlt markieren",
+		onCommit: fn(),
+		onExit: fn(),
+		gateText: "Nichts ausgewählt",
+	};
 </script>
 
 <!-- The building blocks every story composes from. Snippets rather than wrapper
@@ -317,7 +333,7 @@
 
 <!-- The filter surface is rendered TWICE with different placements, and the
      caller renders exactly one carrier per placement — the contract `ListHead`
-     states for `filter` (ListHead.svelte:222-228). -->
+     states for `filter` (ListHead.svelte:223-229). -->
 {#snippet filterTrigger(placement: "row" | "bar")}
 	{#if placement === "row"}
 		<button type="button" class="max-md:hidden {TOOLBAR_BUTTON}" onclick={fn()}>
@@ -540,7 +556,7 @@
 <!--
 	The spill is a measurement, not a taste: at 1280 the chips run over by 169 px,
 	and at 1440 the row stands at its 1136 cap and they still run over by 9
-	(ListHead.svelte:201-212). Three fixed frames, so the reason for `lensFrom="own"`
+	(ListHead.svelte:202-213). Three fixed frames, so the reason for `lensFrom="own"`
 	is visible rather than asserted.
 -->
 <Story name="Lens spill" exportName="LensSpill" asChild>
@@ -645,16 +661,38 @@
 </Story>
 
 <!-- The page scrolls under the shell's bar: on a phone the head pins below that bar, never behind it. -->
-<Story name="In a shell" exportName="InShell" parameters={{ layout: "fullscreen" }} asChild>
-	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL}>
-		<div class="px-4 py-6 sm:px-6">
-			<ListHead title="Mitglieder" meta={metaLine} primary={primaryAction} search={SEARCH} lens={lensChips} children={longBody} />
-		</div>
-	</AppShell>
+<Story
+	name="In a shell"
+	exportName="InShell"
+	parameters={{ layout: "fullscreen" }}
+	argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, selection: { control: "boolean" }, sticky: { control: "boolean" } } as never}
+	args={{ scroll: "document", titleInBar: "scrolled", selection: false, sticky: true } as never}
+>
+	{#snippet template(args)}
+		{@const a = args as unknown as { scroll: "document" | "main"; titleInBar: "scrolled"; selection: boolean; sticky: boolean }}
+		<AuroraRoot brand={FIELD_BRAND}>
+			<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL} scroll={a.scroll} titleInBar={a.titleInBar}>
+				<div class="px-4 py-6 sm:px-6">
+					<ListHead
+						title="Mitglieder"
+						meta={metaLine}
+						primary={primaryAction}
+						search={SEARCH}
+						lens={lensChips}
+						sticky={a.sticky}
+						selectionBar={BulkBar}
+						selection={a.selection ? SHELL_SELECTION : null}
+						children={longBody}
+					/>
+				</div>
+			</AppShell>
+		</AuroraRoot>
+	{/snippet}
 </Story>
 
 <!-- The same head in a box that scrolls by itself: the shell's bar is not over that box, so the head pins at its top. -->
 <Story name="Scrolling box" exportName="InScrollingBox" parameters={{ layout: "fullscreen" }} asChild>
+	<AuroraRoot brand={FIELD_BRAND}>
 	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL}>
 		<div class="px-4 py-6">
 			<div data-testid="scrolling-box" class="relative h-96 overflow-y-auto rounded-surface bg-wash px-4">
@@ -662,12 +700,13 @@
 			</div>
 		</div>
 	</AppShell>
+	</AuroraRoot>
 </Story>
 
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:593) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:595) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>

@@ -190,3 +190,67 @@ test("a scrolling box that resets --list-head-h keeps a row's focus room at 390"
     .evaluate((el) => parseFloat(getComputedStyle(el).scrollMarginTop));
   expect(margin).toBeGreaterThanOrEqual(8);
 });
+
+// Only one of the two lines names a scrolled list: the head's own while it is
+// pinned, else the shell's bar.
+const barTitle = (page: Page) => page.locator('[data-slot="app-shell-title"]');
+
+async function openArgs(page: Page, args: string, width: number) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(`${storyUrl(IN_SHELL)}&args=${args}`, { waitUntil: "load" });
+  await page.locator('[data-slot="list-head-bar"]').first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+const scrollPage = (page: Page, top: number) =>
+  page.evaluate((y) => {
+    const main = document.querySelector<HTMLElement>("main");
+    if (main && main.scrollHeight > main.clientHeight + 1) main.scrollTop = y;
+    window.scrollTo(0, y);
+  }, top);
+
+for (const scroll of ["document", "main"])
+  test(`${IN_SHELL}: at 1440 the bar names a scrolled list, scroll=${scroll}`, async ({
+    page,
+  }) => {
+    await openArgs(page, `scroll:${scroll}`, 1440);
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    await scrollPage(page, 700);
+    await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+    await expect(barTitle(page)).toHaveAttribute("data-title", "Mitglieder");
+    // The page keeps one heading, and it is the list's.
+    await expect(page.locator("h1")).toHaveCount(1);
+    await scrollPage(page, 0);
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+  });
+
+for (const titleInBar of ["scrolled", "always"])
+  test(`${IN_SHELL}: at 390 the bar has no title beside the head's own line, titleInBar=${titleInBar}`, async ({
+    page,
+  }) => {
+    await openArgs(page, `titleInBar:${titleInBar}`, 390);
+    if (titleInBar === "always")
+      await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+    await scrollPage(page, 700);
+    await expect(
+      page.locator('[data-slot="list-head-bar"][data-stuck]'),
+    ).toHaveCount(1);
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    // Search mode: the line holds the field, and the bar still says nothing.
+    await page.getByTestId("list-head-search").click();
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    await openArgs(page, `titleInBar:${titleInBar};selection:!true`, 390);
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    await scrollPage(page, 700);
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+  });
+
+test(`${IN_SHELL}: at 390 a head that does not pin hands its title to the bar`, async ({
+  page,
+}) => {
+  await openArgs(page, "sticky:!false", 390);
+  await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+  await scrollPage(page, 700);
+  await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+});
