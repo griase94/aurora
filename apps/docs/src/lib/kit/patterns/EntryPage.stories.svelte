@@ -87,12 +87,6 @@
 				where: "packages/svelte/src/lib/components/ui/FormFooter.svelte",
 				kind: "note",
 			},
-			{
-				date: "2026-12-24",
-				what: "FormFooter leads a press to the control marked data-missing, and only Input, Select and Textarea take that mark: a gap in the amount or the date stays out of `missing`, and the field answers the press itself.",
-				where: "packages/svelte/src/lib/components/ui/FormFooter.svelte",
-				kind: "note",
-			},
 		],
 	};
 
@@ -160,7 +154,6 @@
 							required
 							value={complete ? "Bahnticket Workshop" : ""}
 							placeholder="Wofür war das Geld?"
-							data-missing={complete ? undefined : "true"}
 							aria-describedby={describedBy}
 							aria-invalid={invalid}
 						/>
@@ -168,7 +161,7 @@
 				</FieldGroup>
 			</div>
 			<div class="border-t border-hairline px-(--card-pad) pb-(--card-pad) {EXPENSE_FILL}">
-				<FormFooter missing={complete ? [] : ["Bezeichnung"]} secondary={cancel} layout="inline" submitLabel="Ausgabe anlegen" />
+				<FormFooter missing={complete ? [] : [{ label: "Bezeichnung", target: `${id}-bezeichnung` }]} secondary={cancel} layout="inline" submitLabel="Ausgabe anlegen" />
 			</div>
 		</form>
 	</div>
@@ -211,10 +204,10 @@
 	<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
 		<FieldGroup label="Bezeichnung" for="dd-bezeichnung" required>
 			{#snippet children({ describedBy, invalid })}
-				<Input id="dd-bezeichnung" name="bezeichnung" required data-missing="true" aria-describedby={describedBy} aria-invalid={invalid} />
+				<Input id="dd-bezeichnung" name="bezeichnung" required aria-describedby={describedBy} aria-invalid={invalid} />
 			{/snippet}
 		</FieldGroup>
-		<FormFooter missing={["Bezeichnung"]} submitLabel="Ausgabe anlegen" />
+		<FormFooter missing={[{ label: "Bezeichnung", target: "dd-bezeichnung" }]} submitLabel="Ausgabe anlegen" />
 	</form>
 {/snippet}
 

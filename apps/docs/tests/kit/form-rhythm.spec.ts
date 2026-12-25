@@ -327,6 +327,19 @@ test("a Field.Root beside a FieldGroup stands on its line, label and frame", asy
   await page.goto(storyUrl("patterns-form--long-form"), { waitUntil: "load" });
   await page.locator(GROUP).first().waitFor();
   await page.evaluate(() => document.fonts.ready);
+  // The long form stacks the two; here they share a row, as an app may lay them.
+  await page.evaluate(() => {
+    const row = document.createElement("div");
+    row.className = "form-rows grid gap-x-4 sm:grid-cols-2";
+    const [mail, phone] = ["E-Mail", "Telefon"].map(
+      (name) =>
+        [...document.querySelectorAll("label")]
+          .find((l) => l.textContent!.trim().startsWith(name))!
+          .closest('[data-slot="field-group"], [data-slot="field"]')!,
+    );
+    mail!.before(row);
+    row.append(mail!, phone!);
+  });
   const [mail, phone] = await page.evaluate(() =>
     ["E-Mail", "Telefon"].map((name) => {
       const label = [...document.querySelectorAll("label")].find((l) =>

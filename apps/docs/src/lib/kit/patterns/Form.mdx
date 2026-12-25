@@ -62,17 +62,22 @@ import {
 4. The field for each value: an amount is a `MoneyField` (whole cents, no typed sign; without JavaScript it
    posts the typed text, which the server reads with `parseMoneyText`), a date a `DateField`, an IBAN an
    `IbanField`. `Field.Root` holds the controls that join by themselves (`Input`, `Select`, `Textarea`,
-   `RadioGroup`), `FieldGroup` the others.
-5. Every control has its `name`, and `required` where its field says so.
+   `RadioGroup`), `FieldGroup` the others: it hands `describedBy` and `invalid` to its snippet, and the
+   control has to take both, or a screen reader reads the field and never the reason it was refused.
+5. Every control has its `name`, and `required` where its field says so. A `SegmentedControl` posts nothing
+   by itself: a hidden input carries its value.
 6. `FormFooter` with `missing`: each gap is a label and the id of its field. It leads to every field the
-   library has, not only to a plain input.
+   library has, not only to a plain input. With `layout="inline"` the way out stands before the submit at
+   every width, on a phone too. `submitting` shows a running submit on the button, and a second press does
+   nothing.
 
 ### Widths
 
 Every control fills the lane: no cap for a date, a phone number or an amount. Only two fields that belong
 together share a row, such as first and last name, each half as wide; on a phone they stack. That row is
 `form-rows grid gap-x-4 sm:grid-cols-2`, which keeps the pitch where it stacks. Postcode and town are one
-part, `PostcodeCity`, the one pair with unequal halves: a postcode is known to be short.
+part, `PostcodeCity`, with unequal halves: a postcode is known to be short. In a row that can stack, a
+field's hint and error stay in the field's own column, never under the row.
 
 ### What is missing
 
@@ -123,7 +128,7 @@ Labels are nouns: „Bezeichnung“, „Betrag“, „Kategorie“. Optional is 
 asterisks, and the few optional fields carry the word beside their label. A screen reader hears `required`
 from the control itself.
 
-The footer names what is missing, in the words of the labels. The submit is a verb that says what happens:
+The footer names what is missing, in the words of the labels or, for a sentence beside a checkbox, in two or three of its own. The submit is a verb that says what happens:
 „Speichern“, „Mitglied anlegen“, not „OK“.
 
 <KitKnownGaps />

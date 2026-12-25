@@ -129,6 +129,6 @@
 				<Textarea rows={3} bind:value={note} placeholder="Barkauf am Pflanzenmarkt" />
 			</Field.Root>
 		{/if}
-		<FormFooter {missing} {sticky} submitLabel="Speichern" secondary={cancel} />
+		<FormFooter {missing} {sticky} layout="inline" submitLabel="Speichern" secondary={cancel} />
 	</form>
 </PageShell>
