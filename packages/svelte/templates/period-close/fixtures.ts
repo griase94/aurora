@@ -25,6 +25,17 @@ const flows: Flow[] = [
   { id: "rooms", label: "Rooms", cents: -72_800 },
   { id: "food", label: "Food and drink", cents: -36_800 },
 ];
+/** With the three claims approved: two of them were for travel, one for a hall. */
+const complete: Flow[] = [
+  { id: "members", label: "Membership fees", cents: 324_000 },
+  { id: "workshops", label: "Workshop fees", cents: 289_500 },
+  { id: "donations", label: "Donations", cents: 136_000 },
+  { id: "materials", label: "Materials", cents: -218_430 },
+  { id: "travel", label: "Travel and transport", cents: -149_340 },
+  { id: "equipment", label: "Equipment", cents: -147_690 },
+  { id: "rooms", label: "Rooms", cents: -94_670 },
+  { id: "food", label: "Food and drink", cents: -36_800 },
+];
 const sum = (list: Flow[]) =>
   list.reduce((total, flow) => total + flow.cents, 0);
 
@@ -145,7 +156,12 @@ export function states(demo: {
     },
     onretry: () => demo.go("default"),
   };
-  const ready: Month = { ...august, checks: cleared };
+  const ready: Month = {
+    ...august,
+    checks: cleared,
+    flows: complete,
+    leftCents: sum(complete),
+  };
   const closed: Month = {
     ...ready,
     state: "closed",
@@ -168,7 +184,7 @@ export function states(demo: {
     refused: {
       ...base,
       month: {
-        ...august,
+        ...ready,
         checks: [
           ...cleared.filter(
             (check) => check.label !== "Every claim is decided",
@@ -268,7 +284,9 @@ export function states(demo: {
             fixHref: "#ledger?account=restricted",
             fixLabel: "Compare the bookings",
           },
-          ...settled,
+          ...settled.filter(
+            (check) => check.label !== "The books match the bank",
+          ),
         ],
         flows: [
           {
@@ -286,7 +304,6 @@ export function states(demo: {
           { id: "food", label: "Food and drink", cents: -450 },
         ],
         leftCents: -62_143_955,
-        before: { cents: 1_031_470, period: "July" },
         reopened: {
           on: "2026-09-12",
           by: "Maximiliane Ottilie Hohenfels-Wintersteiger",

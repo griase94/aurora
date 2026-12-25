@@ -781,7 +781,7 @@ test("the month's figures stand under what keeps it open on a phone, and beside 
     expect(await sideways(page)).toBe(0);
     return {
       answer: await top("2 things keep August open"),
-      figures: await top("What August came to"),
+      figures: await top("August so far"),
       before: await top("The months before"),
     };
   };

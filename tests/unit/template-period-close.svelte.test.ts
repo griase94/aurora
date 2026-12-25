@@ -57,7 +57,7 @@ describe("period close: the answer", () => {
     ["refused", "One thing keeps August open"],
     ["ready", "August can be closed"],
     ["closed", "August is closed"],
-    ["reopened", "August can be closed"],
+    ["reopened", "August is open again"],
     ["running", "September is still running"],
     // Another year says so.
     ["empty", "January 2024 can be closed"],
@@ -133,6 +133,50 @@ describe("period close: the next step", () => {
     cleanup();
     open("running", { month: { ...props.month!, checks: [] } });
     expect(screen.queryByRole("button", { name: /^Close/ })).toBeNull();
+  });
+});
+
+describe("period close: what the page may claim", () => {
+  const figures = () =>
+    screen.getAllByRole("heading", { level: 2 })[1]!.textContent;
+  const compared = () => screen.queryByText(/vs July/) !== null;
+
+  it.each([
+    ["default", "August so far", false],
+    ["refused", "August so far", false],
+    ["reopened", "August so far", false],
+    ["ready", "What August came to", true],
+    ["closed", "What August came to", true],
+  ])(
+    "calls the figure final, and compares it, only once nothing is missing: %s",
+    (state, words, compares) => {
+      open(state);
+      expect(figures()).toBe(words);
+      expect(compared()).toBe(compares);
+    },
+  );
+
+  it("adds up what came in and what went out", () => {
+    const { props } = open("default");
+    const [came, went] = screen
+      .getAllByRole("definition")
+      .map((dd) => dd.textContent);
+    expect(came).toBe("€7,495.00");
+    expect(went).toMatch(/^[-−]€5,960\.60$/);
+    expect(props.month!.leftCents).toBe(749_500 - 596_060);
+  });
+
+  it("leads from a reopened month to its bookings, with closing it as the second choice", () => {
+    open("reopened");
+    const go = screen.getByRole("link", { name: "Go to the bookings" });
+    expect(go.dataset.variant).toBe("primary");
+    expect(button(/^Close August/).dataset.variant).toBe("secondary");
+  });
+
+  it("reopens only the last closed month, and says which one that is", () => {
+    open("closed", { closedMonths: ["2026-08", "2026-09"] });
+    expect(screen.queryByRole("button", { name: /^Reopen/ })).toBeNull();
+    expect(screen.queryByText(/September comes first/)).not.toBeNull();
   });
 });
 
@@ -250,7 +294,12 @@ describe("period close: reopening", () => {
     const july = { ...sample().closed!.month!, period: "2026-07" };
     await fireEvent.click(inDialog().getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(dialog()).toBeNull());
-    await rerender({ period: "2026-07", month: july, refusal: null });
+    await rerender({
+      period: "2026-07",
+      month: july,
+      closedMonths: ["2026-07"],
+      refusal: null,
+    });
     await press(/^Reopen July/);
     expect(why().value).toBe("");
   });
@@ -259,6 +308,7 @@ describe("period close: reopening", () => {
 /** Another month in the state of a sample. */
 const other = (state: string, period: string) => ({
   period,
+  closedMonths: [period],
   month: { ...sample()[state]!.month!, period },
 });
 const gone = () => waitFor(() => expect(dialog()).toBeNull());

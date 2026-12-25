@@ -43,7 +43,7 @@
 		flows: Flow[];
 		/** What the flows come to. */
 		leftCents: number;
-		/** The same figure for a month before; not for a month that is still running. */
+		/** The same figure for a month before; it shows once this one is complete. */
 		before?: { cents: number; /** Fits after "vs" and "than": "July". */ period: string };
 		/** All bookings of the month. */
 		ledgerHref: string;
@@ -101,6 +101,7 @@
 	import { Skeleton } from "@aurora/svelte/skeleton";
 	import { StatusPill } from "@aurora/svelte/status-pill";
 	import { Textarea } from "@aurora/svelte/textarea";
+	import CircleCheckBig from "@lucide/svelte/icons/circle-check-big";
 	import Lock from "@lucide/svelte/icons/lock";
 
 	let {
@@ -168,8 +169,8 @@
 	const CARD = `${CARD_SURFACE} flex flex-col gap-stack p-(--card-pad)`;
 	/** The figure and its bars are two groups. */
 	const FIGURES_CARD = `${CARD_SURFACE} flex flex-col gap-6 p-(--card-pad)`;
-	/** The card's button: as wide as a narrow card, as wide as its words where the card is wide. */
-	const ACT = "@[30rem]:self-end";
+	/** The card's acts, the next step last: as wide as a narrow card, as wide as their words where the card is wide. */
+	const FOOT = "flex flex-col gap-3 @[30rem]:flex-row @[30rem]:justify-end";
 
 	const day = (iso: string) => {
 		const thisYear = iso.slice(0, 4) === today.slice(0, 4);
@@ -197,12 +198,21 @@
 	const mayAct = $derived(closers === undefined);
 	const ready = $derived(month?.state === "open" && missing.length === 0);
 	const closed = $derived(month?.state === "closed");
+	/** Everything the list asks for is true again, but whether the reason is dealt with only the reader knows. */
+	const reviewing = $derived(ready && month?.reopened !== undefined);
+	/** The figures are what the month came to; until then they are only what is booked so far, and nothing to compare. */
+	const final = $derived(closed || (ready && !reviewing));
+	/** Months close in their order, so only the last closed one can be opened again: `undefined` when that is this one. */
+	const laterClosed = $derived(closed ? closedMonths.filter((at) => at > period).sort().at(-1) : undefined);
+	const cameIn = $derived((month?.flows ?? []).reduce((sum, flow) => sum + Math.max(0, flow.cents), 0));
+	const wentOut = $derived((month?.flows ?? []).reduce((sum, flow) => sum + Math.min(0, flow.cents), 0));
 
 	/** The answer the page is opened for, as the heading of its first block. */
 	const verdict = $derived.by(() => {
 		if (!month) return "";
 		if (month.state === "closed") return `${name} is closed`;
 		if (month.state === "running") return `${name} is still running`;
+		if (reviewing) return `${name} is open again`;
 		if (missing.length === 0) return `${name} can be closed`;
 		return missing.length === 1 ? `One thing keeps ${name} open` : `${missing.length.toLocaleString(aurora.locale)} things keep ${name} open`;
 	});
@@ -211,6 +221,7 @@
 		if (!month) return "";
 		if (month.state === "closed") return `${month.closed.by} closed it on ${day(month.closed.on)}. Its figures are fixed.`;
 		if (month.state === "running") return `It can be closed from ${day(periodRange(shiftPeriod(period, 1)).start)}. What is still open can be settled before then.`;
+		if (reviewing) return "Close it again once this is put right.";
 		return missing.length === 0 ? "Everything is settled. Closing fixes the figures." : "Closing fixes the figures, so this has to be settled first.";
 	});
 
@@ -380,35 +391,49 @@
 					<div class={CARD}>
 						<Skeleton class="w-3/4" label={null} />
 						<div>
-							{#each [0, 1, 2, 3] as i (i)}<div class="py-2.5"><Skeleton lines={i < 2 ? 2 : 1} label={null} /></div>{/each}
+							{#each [2, 2, 1, 2, 1] as lines, i (i)}<div class="py-2.5"><Skeleton {lines} label={null} /></div>{/each}
 						</div>
-						<Skeleton shape="block" class="h-11 w-full {ACT} @[30rem]:w-44" label={null} />
+						<Skeleton shape="block" class="h-11 w-full @[30rem]:w-44 @[30rem]:self-end" label={null} />
 					</div>
 				{:else}
-					<div class="flex items-baseline justify-between gap-4">
-						<h2 bind:this={answer} id="{uid}-answer" class={HEADING}>{verdict}</h2>
-						{#if closed && mayAct}
-							<Button bind:ref={reopenButton} size="sm" variant="ghost" class="-my-2 -me-3 shrink-0" aria-label="Reopen {name}…" onclick={() => ask("reopen")}>Reopen…</Button>
-						{/if}
-					</div>
+					<!-- It only gets the focus from the script, to be read: nothing to press, so no ring. -->
+					<h2 bind:this={answer} id="{uid}-answer" class="{HEADING} outline-none">{verdict}</h2>
 					{#if refused}
 						<Callout tone="critical" title={refused.act === "close" ? `${name} was not closed` : `${name} was not reopened`} subtitle={refused.message} />
 					{/if}
 					<div class={CARD}>
-						<p class="text-body text-pretty text-ink-700">{meaning}</p>
+						<div class="flex gap-2">
+							{#if closed}
+								<Lock class="mt-0.5 size-4 shrink-0 text-ink-500" aria-hidden="true" />
+							{:else if final}
+								<CircleCheckBig class="mt-0.5 size-4 shrink-0 text-severity-success-text" aria-hidden="true" />
+							{/if}
+							<p class="min-w-0 text-body text-pretty text-ink-700">{meaning}</p>
+						</div>
 						{#if month.reopened && !closed}
 							<Callout tone="open" title="{month.reopened.by} reopened it on {day(month.reopened.on)}" subtitle={month.reopened.reason} />
 						{/if}
 						{#if !closed && checks.length > 0}<Checklist items={checks} />{/if}
 						{#if whoCloses}<p class="text-meta text-pretty text-ink-500">{whoCloses}</p>{/if}
+						{#if laterClosed && mayAct}
+							<p class="text-meta text-pretty text-ink-500">Months are reopened from the last one back: {nameOf(laterClosed)} comes first.</p>
+						{/if}
 						{#if month.state === "closed"}
-							<Button class={ACT} href={month.closed.reportHref}>Open the report</Button>
+							<div class={FOOT}>
+								{#if mayAct && !laterClosed}
+									<Button bind:ref={reopenButton} variant="secondary" aria-label="Reopen {name}…" onclick={() => ask("reopen")}>Reopen…</Button>
+								{/if}
+								<Button href={month.closed.reportHref}>Open the report</Button>
+							</div>
 						{:else if fix}
-							<Button class={ACT} href={fix.fixHref} aria-label={fix.fixLabel ? undefined : `Put it right: ${fix.label}`}>{fix.fixLabel ?? "Put it right"}</Button>
+							<div class={FOOT}>
+								<Button href={fix.fixHref} aria-label={fix.fixLabel ? undefined : `Put it right: ${fix.label}`}>{fix.fixLabel ?? "Put it right"}</Button>
+							</div>
 						{:else if ready && mayAct}
-							<form bind:this={closeForm} method="POST" action={formActions.close} onsubmit={send("close")} class="grid {ACT}">
+							<form bind:this={closeForm} method="POST" action={formActions.close} onsubmit={send("close")} class={FOOT}>
 								<input type="hidden" name="period" value={month.period} />
-								<Button bind:ref={closeButton} onclick={() => ask("close")}>Close {name}…</Button>
+								<Button bind:ref={closeButton} variant={reviewing ? "secondary" : "primary"} onclick={() => ask("close")}>Close {name}…</Button>
+								{#if reviewing}<Button href={month.ledgerHref}>Go to the bookings</Button>{/if}
 							</form>
 						{/if}
 					</div>
@@ -423,19 +448,25 @@
 							<Skeleton lineRole="meta" class="w-20" label={null} />
 							<Skeleton shape="block" class="h-10 w-44" label={null} />
 						</div>
-						<BarList loading aria-label="What came in and went out" items={[1, 2, 3, 4, 5, 6]} getKey={String} getLabel={String} getValue={Number} />
+						<BarList loading aria-label="What came in and went out" items={[1, 2, 3, 4, 5, 6, 7, 8]} getKey={String} getLabel={String} getValue={Number} />
 					</div>
 				{:else}
 					{@const left = large(month.leftCents)}
 					<div class="flex items-baseline justify-between gap-4">
-						<h2 id="{uid}-figures" class={HEADING}>{month.state === "running" ? `${name} so far` : `What ${name} came to`}</h2>
+						<h2 id="{uid}-figures" class={HEADING}>{final ? `What ${name} came to` : `${name} so far`}</h2>
 						<DrillLink class="shrink-0" href={month.ledgerHref}>All bookings</DrillLink>
 					</div>
 					<div class={FIGURES_CARD}>
 						<div class="flex flex-col gap-1">
 							<p class="text-meta font-medium text-ink-700">{month.leftCents < 0 ? "More went out than came in" : "Left over"}</p>
 							<p class="text-figure-s font-semibold whitespace-nowrap text-ink-900 tabular-nums @[26rem]:text-figure">{left.main}<span class="text-figure-cents">{left.rest}</span></p>
-							{#if month.before}<Delta value={month.leftCents} previous={month.before.cents} period={month.before.period} measure="amount" format={money} size="sm" />{/if}
+							{#if final && month.before}<Delta value={month.leftCents} previous={month.before.cents} period={month.before.period} measure="amount" format={money} size="sm" />{/if}
+							{#if month.flows.length > 0}
+								<dl class="flex flex-wrap gap-x-6 gap-y-1 pt-1 text-meta tabular-nums">
+									<div class="flex gap-1.5"><dt class="text-ink-500">Came in</dt><dd class="font-medium text-ink-700">{money(cameIn)}</dd></div>
+									<div class="flex gap-1.5"><dt class="text-ink-500">Went out</dt><dd class="font-medium text-ink-700">{money(wentOut)}</dd></div>
+								</dl>
+							{/if}
 						</div>
 						{#if month.flows.length > 0}
 							<BarList aria-label="What came in and went out" items={month.flows} getKey={(flow) => flow.id} getLabel={(flow) => flow.label} getValue={(flow) => flow.cents} format={money} />

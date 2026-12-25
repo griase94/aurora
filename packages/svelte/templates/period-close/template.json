@@ -178,7 +178,7 @@
     {
       "id": "default",
       "title": "Something keeps it open",
-      "note": "The heading counts what is missing, which comes first in the list. The first of it is the page's one main button; the figures stand beside it."
+      "note": "The heading counts what is missing, which comes first in the list. The first of it is the page's one main button; the figures stand beside it, called \"so far\" and not compared until nothing is missing."
     },
     {
       "id": "ready",
@@ -188,12 +188,12 @@
     {
       "id": "closed",
       "title": "Closed",
-      "note": "Who closed it and when, the report that came of it, and a quiet way to reopen it with a reason."
+      "note": "Who closed it and when, the report that came of it, and beside it the way to reopen it with a reason. Only the last closed month has that; the others say which one comes first."
     },
     {
       "id": "reopened",
       "title": "Reopened",
-      "note": "Who reopened the month, when and why, for everyone who works on it, until it is closed again."
+      "note": "Who reopened the month, when and why. The main button leads to the bookings, since only the reader knows whether the reason is dealt with; closing it again stands beside it."
     },
     {
       "id": "refused",
@@ -249,9 +249,10 @@
     {
       "id": "reopen",
       "question": "Can a closed month be opened again?",
-      "default": "Yes, with a reason that everyone who works on it can read.",
+      "default": "Yes, the last closed one, with a reason that everyone who works on it can read. The ones before it follow from there, so the order holds.",
       "options": [
-        "Yes, with a reason",
+        "The last closed one, with a reason",
+        "Any of them, with a reason: take `laterClosed` out, and say in the dialog what becomes of the later ones",
         "No: what comes late is corrected in the month that is open"
       ]
     },
