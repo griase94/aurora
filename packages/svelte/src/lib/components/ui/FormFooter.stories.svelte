@@ -109,40 +109,30 @@
 		     server errors show a form that really is complete. -->
 		<FieldGroup label="Betrag" for={id}>
 			{#snippet children({ describedBy })}
-				<!-- Both fields fill a narrow form, by the form's own width, so a 390px
-				     frame on a wide page shows what a phone shows. -->
-				<div class="@container">
-					<Input
-						{id}
-						class="w-full tabular-nums @min-[40.0625rem]:w-40"
-						inputmode="decimal"
-						value={missing.includes("Betrag") ? "" : "12,50 €"}
-						aria-describedby={describedBy}
-						data-missing={missing.includes("Betrag") ? "true" : undefined}
-					/>
-				</div>
+				<Input
+					{id}
+					class="tabular-nums"
+					inputmode="decimal"
+					value={missing.includes("Betrag") ? "" : "12,50 €"}
+					aria-describedby={describedBy}
+					data-missing={missing.includes("Betrag") ? "true" : undefined}
+				/>
 			{/snippet}
 		</FieldGroup>
 		<!-- The second named gap is a real field too, so every name in
 		     „Fehlt noch“ points at something on screen. -->
 		<FieldGroup label="Kategorie" for="{id}-kategorie">
 			{#snippet children({ describedBy })}
-				<!-- The width goes on a wrapper: Select's class reaches the inner
-				     <select>, while its chevron sits in Select's own full-width box. -->
-				<div class="@container">
-					<div class="w-full @min-[40.0625rem]:w-64">
-						<Select
-							id="{id}-kategorie"
-							value={missing.includes("Kategorie") ? "" : "buero"}
-							aria-describedby={describedBy}
-							data-missing={missing.includes("Kategorie") ? "true" : undefined}
-						>
-							<option value="" disabled>Kategorie wählen</option>
-							<option value="buero">Bürobedarf</option>
-							<option value="reise">Reisekosten</option>
-						</Select>
-					</div>
-				</div>
+				<Select
+					id="{id}-kategorie"
+					value={missing.includes("Kategorie") ? "" : "buero"}
+					aria-describedby={describedBy}
+					data-missing={missing.includes("Kategorie") ? "true" : undefined}
+				>
+					<option value="" disabled>Kategorie wählen</option>
+					<option value="buero">Bürobedarf</option>
+					<option value="reise">Reisekosten</option>
+				</Select>
 			{/snippet}
 		</FieldGroup>
 		{#if layout}

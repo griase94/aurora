@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: lower-rows-no-paint
+expected_outcome: |
+  Sets the table's own density for lower rows; finds that no setting gives the head another ground, leaves it as it is and offers that as a gap; no class or CSS paints over the table.

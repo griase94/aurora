@@ -53,13 +53,13 @@ One glyph in a fixed box, `aria-hidden`. It reads ONE inherited custom property,
 
 ## 05 States
 
-Hover and keyboard focus of the host nudge the chevron 2px along `dir` (`--dur-fast`,
+Hover, press and keyboard focus of the host nudge the chevron 2px along `dir` (`--dur-fast`,
 150 ms, on `--ease-out`); `open` stops the nudge. Reduced motion: no nudge and an instant rotation.
 
 ### Host contract
 
 - Mark the host with the `data-chevron-host` attribute. While it is hovered
-  (`(hover: hover)` only) or holds keyboard focus (itself or a descendant), it
+  (`(hover: hover)` only), pressed or holds keyboard focus (itself or a descendant), it
   sets `--chevron-nudge: 2px`. The rules ship with the component.
 - The `lift` utility sets the property itself, so a lifted nav card is a host
   without extra markup.

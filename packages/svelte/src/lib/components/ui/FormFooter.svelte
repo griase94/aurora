@@ -183,6 +183,7 @@
 		size="cta"
 		class={cls}
 		loading={submitting}
+		messages={{ pending: t.submitting }}
 		gated={missing.length > 0}
 		aria-describedby={missing.length > 0 ? missingId : undefined}
 		onpointerdown={holdReason}
@@ -211,6 +212,10 @@
 {/snippet}
 
 {#snippet body()}
+	<!-- A size container has no width of its own. In a parent as wide as its content (a
+	     flex row, a popover) the intrinsic size stands in, or the submit breaks into
+	     single letters. It is also the least the footer asks of a grid track or a flex
+	     item without `min-w-0`, so it is no more than the buttons need. -->
 	{#if nonFieldError}
 		<!-- Edge, icon and message: the two severities differ by glyph
 		     too, never by hue alone (forced colours paint both boxes alike). -->
@@ -238,7 +243,7 @@
 		     buttons wrap as one, so where the three do not fit the reason has the
 		     line above them. DOM order is the buttons' reading order; only the
 		     reason, which speaks for itself, moves with CSS order. -->
-		<div class="@container">
+		<div class="@container [contain-intrinsic-inline-size:min(15rem,100vw_-_6rem)]">
 			<div
 				class={cn(
 					BUTTON_FIT_CONTAINER,
@@ -281,7 +286,7 @@
 		     mounted and only its text comes and goes, so screen readers announce the
 		     change. --_fill: the whole line while the footer is no wider than a form,
 		     else nothing. No container query can read that width: it is the app's. -->
-		<div class="@container">
+		<div class="@container [contain-intrinsic-inline-size:min(12rem,100vw_-_6rem)]">
 			<div
 				class={cn(
 					BUTTON_FIT_CONTAINER,
@@ -296,7 +301,7 @@
 	{:else}
 		<!-- `submitWidth="label"`: the reason beside the commit from @md, under it in
 		     a narrower form, where the submit is as wide as the fields. -->
-		<div class="@container">
+		<div class="@container [contain-intrinsic-inline-size:min(12rem,100vw_-_6rem)]">
 			<div
 				class={cn(
 					BUTTON_FIT_CONTAINER,

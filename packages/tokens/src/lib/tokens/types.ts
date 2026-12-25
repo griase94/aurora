@@ -150,6 +150,7 @@ export interface LookAxis {
  *            lock, or the value alone.
  * `fields`   which way a field leaves the surface it stands on in Dark: up or
  *            down.
+ * `gated`    how a filled button looks while it still waits for something.
  */
 export const LOOK_AXES = {
   edges: {
@@ -239,6 +240,24 @@ export const LOOK_AXES = {
       },
     },
     default: "raised",
+  },
+  gated: {
+    attribute: "data-aurora-gated",
+    does: "How a filled button looks while it still waits for something: a hint of its colour, or a dashed edge.",
+    presets: ["outline", "tint"],
+    about: {
+      outline: {
+        for: "A step where the waiting button is a place still to be filled: a dashed edge and a label in the act's colour, no ground.",
+        promises:
+          "The label keeps 4.5:1 on the surface under it. A dashed edge also marks a drop zone: not beside one.",
+      },
+      tint: {
+        for: "The default: a pale ground and a label in the act's own colour, for primary, critical, success and a fill of the caller's.",
+        promises:
+          "The label keeps 4.5:1 in Light and Dark; the solid button of a view is the one that can be pressed.",
+      },
+    },
+    default: "tint",
   },
 } as const satisfies Readonly<Record<string, LookAxis>>;
 

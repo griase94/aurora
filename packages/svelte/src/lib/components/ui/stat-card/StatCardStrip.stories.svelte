@@ -36,7 +36,7 @@
 			{ size: "summary", classes: "h-11 — 44 px", guard: "44 px hit area — no test pins it (see Known gaps)" },
 			{ size: "cell (compact, < md)", classes: "56 px budget, label 11 px mixed case", guard: "stat-card-strip-compact.test.ts — every override is max-md:" },
 		],
-		tokens: ["--card", "--hairline", "--ink-700", "--ink-500", "--ring"],
+		tokens: ["--card", "--hairline", "--ink-700", "--ink-500", "--ring", "--au-list-max-width"],
 		related: ["StatCard", "ListHead", "PageShell"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/stat-card/stat-card-strip-compact.test.ts",
