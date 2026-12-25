@@ -360,6 +360,16 @@ test("an email address in a narrow card breaks before its domain, never inside i
     await expect.poll(lines, { message: `at ${width}` }).toBe(1);
     expect(await over(), `at ${width}`).toBe(0);
   }
+  // In a right-to-left page the name still stands before the domain.
+  const order = await value.evaluate((el) => {
+    el.closest("dl")!.dir = "rtl";
+    const text = el.querySelector("span")!;
+    return {
+      name: text.getBoundingClientRect().left,
+      domain: text.querySelector("span")!.getBoundingClientRect().left,
+    };
+  });
+  expect(order.domain).toBeGreaterThan(order.name + 20);
   // One that is wider than the line still breaks, and stays inside.
   await openRecord(page, "long", 320);
   expect(await over()).toBe(0);

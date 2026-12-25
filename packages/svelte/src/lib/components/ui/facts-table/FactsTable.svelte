@@ -246,9 +246,11 @@
 						<!-- An address breaks at its seams, after the „@" and before a
 						     „.", never inside a word („…@dev.loca / l" at 200 % text).
 						     The domain is a box of its own, so it goes to the next line
-						     whole; only one that is wider than the line breaks itself. -->
+						     whole; only one that is wider than the line breaks itself. An
+						     address reads from left to right also in a right-to-left page,
+						     where the box would else stand before the „@". -->
 						{@const { before, domain } = emailRuns(String(row.value))}
-						<span class="[overflow-wrap:anywhere]"
+						<span dir="ltr" class="[overflow-wrap:anywhere]"
 							>{@render runs(before)}{#if domain.length > 0}<wbr /><span class="inline-block max-w-full">{@render runs(domain)}</span
 								>{/if}</span
 						>
