@@ -3,7 +3,7 @@
 - Before, a status pill drew a hairline in its tone round its tint. Now it is a soft fill with nothing
   round it, so a column of pills stays quieter than the names and amounts beside it. Its size, its ink
   and its tint do not change. A ProblemFlag is such a pill and loses its hairline too. Classification
-  chips, counts and filter pills never had one in their tone, and a Callout keeps its edge.
+  chips, counts and filter pills never had one in their tone, and a Callout looks as before.
 - `data-aurora-status="edged"` on the root (`<html>` or `<body>`, so that dialogs get it too) or on a
   part of a page draws the edge. `custom` takes a share: `--au-status-edge: 50%`.
 - Whoever asks the system for more contrast (`prefers-contrast: more`) gets the edge in every setting.
