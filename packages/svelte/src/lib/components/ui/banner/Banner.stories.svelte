@@ -107,7 +107,14 @@
 	<Banner tone="warn">You are offline. Changes are kept and sent when the connection returns.</Banner>
 {/snippet}
 
-{#snippet shell()}
+{#snippet closed()}
+	<Banner title="March is closed." onDismiss={act}>
+		Corrections go into April.
+		{#snippet actions()}<Button variant="link">Go to April</Button>{/snippet}
+	</Banner>
+{/snippet}
+
+{#snippet shell(band: import("svelte").Snippet)}
 	<AuroraRoot brand={FIELD_BRAND}>
 		<!-- The sample's links stay on the page. -->
 		<AppShell
@@ -116,7 +123,7 @@
 			url={fieldUrl("/jobs/open")}
 			onclick={(e) => (e.target as Element).closest("a[href]") && e.preventDefault()}
 		>
-			{#snippet banner()}{@render offline()}{/snippet}
+			{#snippet banner()}{@render band()}{/snippet}
 			<div class="flex flex-col gap-3 p-4 sm:p-6">
 				{#each [1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050] as job (job)}
 					<div class="rounded-surface bg-card p-4 text-body text-ink-700 shadow-elev-1">Job {job}, boiler service</div>
@@ -127,12 +134,12 @@
 {/snippet}
 
 <!-- A box of its own: a bar that is fixed to the window stays inside a transformed one. -->
-{#snippet device(width: number)}
+{#snippet device(band: import("svelte").Snippet, width?: number)}
 	<div
 		class="overflow-auto rounded-xl outline outline-1 outline-(--au-edge-hairline)"
-		style="inline-size: {width}px; max-inline-size: 100%; block-size: 32rem; transform: translateZ(0)"
+		style="inline-size: {width ? `${width}px` : '100%'}; max-inline-size: 100%; block-size: 32rem; transform: translateZ(0)"
 	>
-		{@render shell()}
+		{@render shell(band)}
 	</div>
 {/snippet}
 
@@ -140,7 +147,7 @@
 	<div class="flex flex-col gap-6">
 		{#each VARIANTS as variant (variant)}
 			<div class="flex flex-col gap-2">
-				<p class="m-0 text-meta text-ink-500">{variant}</p>
+				<p class="m-0 px-4 text-meta text-ink-500">{variant}</p>
 				{#each TONES as { tone, title, text } (tone)}
 					<!-- Many on one page here, so each landmark gets a name of its own. An app shows one. -->
 					<Banner {tone} {variant} {title} aria-label="{title} {variant}">{text}</Banner>
@@ -207,6 +214,10 @@
 					<Banner {align} tone="neutral" title="Test system." aria-label="Two lines, {align}" onDismiss={act}>
 						Nothing here is real, and nothing is sent. The sample data is made up and comes back every night, whatever was
 						changed or deleted during the day.
+					</Banner>
+					<Banner {align} tone="warn" title="You are offline." aria-label="Two lines with a glyph, {align}" onDismiss={act}>
+						Changes are kept on this device and sent when the connection returns. Jobs that somebody else changes in the
+						meantime are shown again as soon as it does.
 					</Banner>
 				</div>
 			{/each}
@@ -287,11 +298,11 @@
 </Story>
 
 <Story name="In the app frame" exportName="InAppFrame" tags={["!dev"]}>
-	{#snippet template()}{@render device(1280)}{/snippet}
+	{#snippet template()}{@render device(closed)}{/snippet}
 </Story>
 
 <Story name="In the app frame, phone" exportName="InAppFramePhone" tags={["!dev"]}>
-	{#snippet template()}{@render device(390)}{/snippet}
+	{#snippet template()}{@render device(offline, 390)}{/snippet}
 </Story>
 
 <Story name="Outside a shell" exportName="OutsideShell" tags={["!dev"]}>

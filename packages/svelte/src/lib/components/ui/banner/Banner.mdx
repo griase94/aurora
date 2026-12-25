@@ -97,8 +97,8 @@ nobody can go on until the state is over.
 <Canvas of={Stories.Align} sourceState="none" withToolbar={false} />
 
 With `auto` one line stands in the middle of the band from 40rem on. Below that, and as soon
-as it needs a second line, it begins at the start edge. In a band wider than 90 characters the
-lines keep that measure, begin on one edge and stay in the middle. `start` suits a page whose
+as it needs a second line, it begins at the start edge. In a very wide band the lines keep a
+readable measure, begin on one edge and stay in the middle. `start` suits a page whose
 content is all on the start edge; `center` also centres two lines.
 
 ### Action
@@ -110,8 +110,8 @@ as a text act here, whatever its variant; `variant="link"` says so in the code. 
 
 <Canvas of={Stories.ActStates} sourceState="none" withToolbar={false} />
 
-A busy act keeps its ink and gets the spinner. One that is disabled or gated loses the tone and
-the underline.
+A busy act keeps its ink and gets the spinner. A disabled one loses the tone and
+the underline. A gated one can say why it waits, so it keeps a dotted line.
 
 ### Glyph
 

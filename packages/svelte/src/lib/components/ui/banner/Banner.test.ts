@@ -107,8 +107,13 @@ describe("Banner: the filled variant", () => {
     it.each(TONES)(`%s holds 4.5:1 in ${name}`, (tone) => {
       render(Banner, { tone, variant: "solid", children });
       const style = slot("banner")!.getAttribute("style")!;
-      const token = (part: string) =>
-        new RegExp(`--_${part}: var\\((--[\\w-]+)\\)`).exec(style)![1]!;
+      const token = (part: string) => {
+        const tokens = new RegExp(`--_${part}: ([^;]+)`)
+          .exec(style)![1]!
+          .match(/--[\w-]+/g)!;
+        // `light-dark(…)` names one for each mode.
+        return tokens[mode === MODES[0]![1] ? 0 : tokens.length - 1]!;
+      };
       expect(
         wcag(px(token("on-solid"), mode), px(token("solid"), mode)),
       ).toBeGreaterThanOrEqual(4.5);

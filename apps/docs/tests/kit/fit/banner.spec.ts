@@ -148,22 +148,24 @@ test("busy, disabled and gated acts read as text acts, on the tint and on the fi
       await expect(act).toHaveCSS("border-top-width", "0px");
       await expect(act).toHaveCSS(
         "text-decoration-line",
-        state === "ready" ? "underline" : "none",
+        state === "ready" || state === "gated" ? "underline" : "none",
       );
       // The ink of the fill, of the tone, or the quieter ink of the page.
       const ink = await root.evaluate(
         (el, token) => {
           const probe = el.appendChild(document.createElement("i"));
-          if (token) probe.style.color = `var(${token})`;
+          if (token) probe.style.color = token;
           const { color } = getComputedStyle(probe);
           probe.remove();
           return color;
         },
         variant === "solid"
-          ? ""
+          ? state.startsWith("disabled")
+            ? "color-mix(in oklab, var(--_on-solid) 75%, var(--_solid))"
+            : ""
           : state === "ready" || state === "busy"
-            ? "--tone-on-tint"
-            : "--au-ink-2",
+            ? "var(--tone-on-tint)"
+            : "var(--au-ink-2)",
       );
       await expect(act).toHaveCSS("color", ink);
     }

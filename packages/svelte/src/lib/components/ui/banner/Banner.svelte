@@ -41,15 +41,15 @@
 		messages?: Partial<BannerMessages>;
 	};
 
-	/** The filled ground and the ink on it. Neutral and open have no fill of their own: they are ink. */
+	/** The filled ground and the ink on it. Neutral and open have no fill of their own: they are ink, in Dark a middle one, so a test system is not louder than a warning. */
 	const SOLID: Record<Tone, readonly [ground: string, ink: string]> = {
-		neutral: ["--au-ink-1", "--au-surface"],
-		open: ["--au-ink-2", "--au-surface"],
-		info: ["--au-info-fill", "--au-info-on-fill"],
-		success: ["--au-success-fill", "--au-success-on-fill"],
-		warn: ["--au-warn-fill", "--au-warn-on-fill"],
-		critical: ["--au-critical-fill", "--au-critical-on-fill"],
-		brand: ["--au-primary-fill", "--au-primary-on"],
+		neutral: ["light-dark(var(--au-ink-1), var(--au-ink-3))", "var(--au-surface)"],
+		open: ["light-dark(var(--au-ink-2), var(--au-ink-3))", "var(--au-surface)"],
+		info: ["var(--au-info-fill)", "var(--au-info-on-fill)"],
+		success: ["var(--au-success-fill)", "var(--au-success-on-fill)"],
+		warn: ["var(--au-warn-fill)", "var(--au-warn-on-fill)"],
+		critical: ["var(--au-critical-fill)", "var(--au-critical-on-fill)"],
+		brand: ["var(--au-primary-fill)", "var(--au-primary-on)"],
 	};
 </script>
 
@@ -103,7 +103,7 @@
 	const dismissible = $derived(!!onDismiss || !!onOpenChange);
 	const paint = $derived(
 		variant === "solid"
-			? `--_solid: var(${SOLID[tone][0]}); --_on-solid: var(${SOLID[tone][1]})`
+			? `--_solid: ${SOLID[tone][0]}; --_on-solid: ${SOLID[tone][1]}`
 			: toneStyle(tone),
 	);
 
@@ -226,8 +226,9 @@
 			--_fill: var(--tone-tint);
 			--_ink: var(--au-ink-1);
 			--_accent: var(--tone-on-tint);
-			/* An act that is off or waits: no tone and no underline, still easy to read. */
+			/* An act that is off: no tone and no underline. One that waits can say why, so it keeps a dotted line. */
 			--_off: var(--au-ink-2);
+			--_waits: var(--au-ink-2);
 			/* Outside a shell it is the first band of the page. */
 			--_notch: var(--au-banner-safe-top, env(safe-area-inset-top, 0px));
 			container: banner / inline-size;
@@ -255,7 +256,8 @@
 			--_fill: var(--_solid);
 			--_ink: var(--_on-solid);
 			--_accent: var(--_on-solid);
-			--_off: var(--_on-solid);
+			--_off: color-mix(in oklab, var(--_on-solid) 75%, var(--_solid));
+			--_waits: var(--_on-solid);
 		}
 
 		.banner-row {
@@ -311,7 +313,7 @@
 			.banner-actions {
 				align-items: center;
 				min-block-size: var(--au-hit-min, 2.75rem);
-				margin-block: 0 calc(-1 * var(--_pad));
+				margin-block: -0.375rem calc(-1 * var(--_pad));
 			}
 		}
 		/* The cross on the first line, its glyph on the gutter: 2.25rem of the row. */
@@ -403,6 +405,7 @@
 			/* On every variant: the fill is gone as well. */
 			.banner[data-variant] {
 				--_off: GrayText;
+				--_waits: GrayText;
 			}
 		}
 		@media print {
@@ -420,7 +423,7 @@
 			/* A gated act gets its ground and ink from these, in a layer above this one. */
 			--gate-ground: transparent;
 			--gate-edge: transparent;
-			--gate-ink: var(--_off);
+			--gate-ink: var(--_waits);
 			/* A press tints a Button's ground, and a text act has none. */
 			--button-press-mix: 0%;
 			position: relative;
@@ -446,6 +449,11 @@
 		.banner .banner-actions :global(:is(a, button):not(:disabled, [aria-disabled="true"])) {
 			text-decoration: underline;
 			text-decoration-color: color-mix(in oklab, currentColor 50%, transparent);
+			text-underline-offset: 0.2em;
+		}
+		.banner .banner-actions :global([data-gate][aria-disabled="true"]) {
+			text-decoration: underline dotted;
+			text-decoration-color: color-mix(in oklab, currentColor 70%, transparent);
 			text-underline-offset: 0.2em;
 		}
 		.banner .banner-actions :global(:is(a, button):not(:disabled, [aria-disabled="true"]):hover) {
