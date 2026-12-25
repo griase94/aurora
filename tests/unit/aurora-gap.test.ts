@@ -8,12 +8,14 @@
  */
 import { createHash } from "node:crypto";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -2016,6 +2018,9 @@ describe("gap file", () => {
     expect(t.calls).toHaveLength(1);
     expect(t.calls[0]?.args.slice(0, 3)).toEqual(["issue", "comment", URL_7]);
     expect(t.calls[0]?.body).toBe("It also happens at 320 px.");
+    expect(read(root).replies).toEqual([
+      expect.objectContaining({ by: "person", posted: true }),
+    ]);
     write(root, "answer.md", "The Zebrafish page.");
     const again = terminal("7");
     expect(await run(root, args, again.io)).toBe(2);
@@ -2056,8 +2061,39 @@ describe("gap file", () => {
     });
     expect(said()).toContain("These words stand in docs/TODO.md");
     expect(read(root).status).toBe("presented");
+    // a letter written as two characters, and a link to a file elsewhere
+    const german = "Ja, bitte für alle Apps melden";
+    write(root, "docs/notes.txt", german.normalize("NFD"));
+    expect((await yes(german)).code).toBe(2);
+    write(root, "node_modules/x/plan.md", "Please do file this one");
+    symlinkSync(join(root, "node_modules/x/plan.md"), join(root, "plan.md"));
+    expect((await yes("Please do file this one")).code).toBe(2);
+    expect(said()).toContain("These words stand in plan.md");
     // a short yes stands in many files by chance
     expect((await yes("Yes, file it")).code).toBe(0);
+  });
+
+  it("takes a real yes beside records, checkouts and folders it cannot read", async () => {
+    const root = await presented();
+    const shown = read(root).presented.hash;
+    const words = "Yes, please file it as shown";
+    // an earlier yes in a package's records, and a checkout inside this one
+    write(
+      root,
+      "packages/a/.aurora/gaps/b/gap.json",
+      JSON.stringify({ words }),
+    );
+    write(root, ".claude/worktrees/c/.git", "gitdir: elsewhere");
+    write(root, ".claude/worktrees/c/notes.md", words);
+    write(root, "data/keep.md", "nothing");
+    chmodSync(join(root, "data"), 0o000);
+    try {
+      const t = terminal("", { env: { CLAUDECODE: "1" } });
+      const args = ["file", SLUG, "--approved", words, "--shown", shown];
+      expect(await run(root, args, t.io)).toBe(0);
+    } finally {
+      chmodSync(join(root, "data"), 0o755);
+    }
   });
 
   describe("join, for an issue somebody else filed", () => {
