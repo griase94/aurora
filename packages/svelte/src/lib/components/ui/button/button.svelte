@@ -8,13 +8,18 @@
 	import "./button.css";
 
 	// The neutral surface every filled variant locks to when it is `disabled`
-	// (never a faded fill: a 50 % pink or green fails its own label). Ghost and
-	// link have no fill to lock; they drop to the lowest readable ink instead.
+	// (never a faded fill: a 50 % pink or green fails its own label). A secondary,
+	// a toned one too, gives its ground back and keeps a hairline: on the slab it looked
+	// like one under a pointer. Ghost and link have no fill to lock; they drop to the
+	// lowest readable ink instead.
 	// Its edge is the 1px border, like every bordered variant's, so a disabled
 	// act paints the same 44px box as the act beside it.
 	const OFF =
 		"disabled:not-aria-busy:bg-none disabled:not-aria-busy:bg-(--c-off) disabled:not-aria-busy:text-ink-500 " +
 		"disabled:not-aria-busy:shadow-none disabled:not-aria-busy:border-(--c-off-edge)";
+	const OFF_SECONDARY =
+		"disabled:not-aria-busy:bg-none disabled:not-aria-busy:bg-(--au-button-secondary-ground-off) disabled:not-aria-busy:text-ink-500 " +
+		"disabled:not-aria-busy:shadow-none disabled:not-aria-busy:border-(--au-button-secondary-edge-off)";
 
 	/**
 	 * The looks: emphasis (`variant`) × `tone`. Each valid pair has one class set; the
@@ -30,9 +35,10 @@
 		"active:[background-position:var(--c-duo-shift)_0] active:shadow-(--c-press) " +
 		"focus-visible:shadow-none aria-busy:[background-position:0%_0] " +
 		OFF;
-	const TONED_LAYER =
-		"hover:bg-[color-mix(in_oklch,currentColor_var(--au-state-hover-mix,8%),transparent)] " +
-		"active:bg-[color-mix(in_oklch,currentColor_var(--au-state-press-mix,14%),transparent)] ";
+	// A hover fill in the label's own hue. The press is button.css's, for every look but the primary;
+	// TONED_PRESS is for `buttonVariants` on an element of one's own, which that rule does not reach.
+	const TONED_HOVER = "hover:bg-[color-mix(in_oklch,currentColor_var(--au-state-hover-mix),transparent)] ";
+	const TONED_PRESS = "not-data-[button-size]:active:bg-[color-mix(in_oklch,currentColor_var(--au-state-press-mix),transparent)] ";
 	// The depth of the secondary, critical and success looks comes from their own roles, as strong
 	// as `data-aurora-depth` says; the primary is not on that axis. One shadow utility reads
 	// `--button-depth` and the states move that property, so a caller's own `shadow-…` replaces
@@ -43,18 +49,18 @@
 	const LOOK = {
 		primary: PRIMARY,
 		secondary:
-			"bg-card text-ink-900 border-button-edge hover:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
-			"aria-expanded:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
+			"bg-(--au-button-secondary-ground) text-ink-900 border-button-edge hover:bg-(--au-button-secondary-ground-hover) " +
+			"aria-expanded:bg-(--au-button-secondary-ground-hover) " +
 			"bg-(image:--button-face) [--button-face:var(--au-button-secondary-face)] " +
 			"aria-disabled:not-aria-busy:[--button-face:none] forced-colors:[--button-face:none] " +
 			"shadow-(--button-depth) [--button-depth:var(--au-button-secondary-elev)] " +
 			"active:[--button-depth:var(--au-button-secondary-press)] " +
 			"focus-visible:[--button-depth:0_0_#0000] aria-disabled:not-aria-busy:[--button-depth:0_0_#0000] " +
-			OFF,
+			OFF_SECONDARY,
 		ghost:
 			"text-ink-700 hover:bg-muted hover:text-ink-900 aria-expanded:bg-muted aria-expanded:text-ink-900 " +
 			"disabled:not-aria-busy:text-ink-500",
-		link: "text-primary-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
+		link: "text-primary-text underline-offset-4 hover:underline active:underline data-pressed:underline disabled:not-aria-busy:text-ink-500",
 		critical:
 			"bg-severity-critical text-severity-critical-foreground hover:bg-severity-critical-hover " +
 			"shadow-(--button-depth) [--button-depth:var(--au-button-critical-elev)] " +
@@ -64,20 +70,23 @@
 		"critical-subtle":
 			"bg-severity-critical-tint text-severity-critical-on-tint border-severity-critical-edge " +
 			"hover:bg-destructive-tint-hover " +
-			OFF,
+			OFF_SECONDARY,
 		"warn-subtle":
 			"bg-severity-warn-tint text-severity-warn-on-tint border-severity-warn-edge " +
 			"hover:border-severity-warn-accent hover:ring-1 hover:ring-inset hover:ring-severity-warn-accent " +
-			OFF,
+			// The press is the hover look: any tint costs this label its contrast (button.css).
+			"active:border-severity-warn-accent active:ring-1 active:ring-inset active:ring-severity-warn-accent " +
+			"data-pressed:border-severity-warn-accent data-pressed:ring-1 data-pressed:ring-inset data-pressed:ring-severity-warn-accent " +
+			OFF_SECONDARY,
 		success:
 			"bg-cta-success text-(--positive-foreground) hover:bg-cta-success-hover " +
 			"shadow-(--button-depth) [--button-depth:var(--au-button-success-elev)] " +
 			"hover:[--button-depth:var(--au-button-success-elev-hover)] active:[--button-depth:var(--au-button-success-press)] " +
 			"focus-visible:[--button-depth:0_0_#0000] aria-disabled:not-aria-busy:[--button-depth:0_0_#0000] " +
 			OFF,
-		"ghost-critical": "text-severity-critical-text " + TONED_LAYER + "disabled:not-aria-busy:text-ink-500",
+		"ghost-critical": "text-severity-critical-text " + TONED_HOVER + TONED_PRESS + "disabled:not-aria-busy:text-ink-500",
 		"link-critical":
-			"text-severity-critical-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
+			"text-severity-critical-text underline-offset-4 hover:underline active:underline data-pressed:underline disabled:not-aria-busy:text-ink-500",
 	} as const;
 	// The deprecated `fill` variant is a primary with the old `--button-fill` knob as its fill:
 	// the Button and buttonVariants both add the `btn-fill` class (button.css).
@@ -154,8 +163,8 @@
 		// grown to 44 under a coarse pointer by the token and the hit area.
 		sm: "[font-size:var(--text-body)] [line-height:var(--text-body--line-height)] h-control-sm gap-1.5 px-3 hit-area has-data-[icon=inline-start]:ps-2.5 has-data-[icon=inline-end]:pe-2.5",
 		md: "h-auto min-h-control-md gap-2 px-(--au-button-pad-inline,1rem) py-(--au-button-pad-block,0.5rem) font-semibold " + WRAP,
-		lg: "h-auto min-h-control-lg gap-2 px-5 py-2 text-[1.0625rem] font-semibold rounded-xl [&_svg:not([class*='size-'])]:size-5 " + WRAP,
-		xl: "h-auto min-h-control-xl gap-2.5 px-7 py-2 text-xl font-semibold rounded-[0.875rem] [&_svg:not([class*='size-'])]:size-6 " + WRAP,
+		lg: "h-auto min-h-control-lg gap-2 px-5 py-2 text-[1.0625rem] font-semibold rounded-surface [&_svg:not([class*='size-'])]:size-5 " + WRAP,
+		xl: "h-auto min-h-control-xl gap-2.5 px-7 py-2 text-xl font-semibold rounded-surface [&_svg:not([class*='size-'])]:size-6 " + WRAP,
 		// Deprecated, kept at their old look: `cta` is 44 at every width with 20px padding;
 		// the squares (IconButton draws them now) take the row step, 40 on a fine pointer.
 		cta: "h-auto min-h-11 gap-2 px-5 py-2 font-semibold " + WRAP,
@@ -351,7 +360,11 @@
 			 * neutral|critical (`ButtonLook`); any other pair renders neutral.
 			 */
 			tone?: ButtonTone;
-			/** Submit in flight: spinner, keeps focus and width, refuses a second press; `aria-busy` on the button. */
+			/**
+			 * Submit in flight: spinner, keeps focus and width, refuses a second press; `aria-busy` on
+			 * the button. When it starts on a focused or just pressed button, the form family's
+			 * `pending` word is spoken.
+			 */
 			pending?: boolean;
 			/**
 			 * The old name of `pending`.
@@ -490,6 +503,10 @@
 	// Only the form family's `done` word, not the whole messages machinery.
 	const doneWord = messageKey("form", "done", "Saved");
 	const doneLabel = $derived(doneLabelProp ?? ownMessages?.done ?? doneWord());
+	// The hidden layer holds the button's width. A usual word of it may; one longer
+	// than this breaks instead of pushing the page wide while nobody sees it.
+	const doneBreaks = $derived(/\S{16,}/.test(doneLabel));
+	const pendingWord = messageKey("form", "pending", "Working…");
 	// `loading` is the old name of `pending`.
 	const pending = $derived(pendingProp ?? loading);
 	const look = $derived(resolveButtonLook(variant, tone));
@@ -513,8 +530,8 @@
 	const showDone = $derived(done === true && !pending);
 
 	// Busy never gets narrower than rest: measured once as loading starts,
-	// released as it ends. A minimum, not a lock: a longer busy label (or the
-	// spinner of an icon-less button) may widen it, but it never shrinks under
+	// released as it ends. A minimum, not a lock: a longer busy label may
+	// widen it (the spinner does not, button.css), but it never shrinks under
 	// the pointer. The layout width, not getBoundingClientRect: a button still
 	// easing back from its press scale would lock 2 % narrow.
 	let restWidth = $state<number | null>(null);
@@ -526,17 +543,38 @@
 			} else if (!b) restWidth = null;
 		});
 	});
+	// A window of another width lets the minimum go: a phone turned while a
+	// full-width button works would leave it standing past its column. Not
+	// `min(…, 100%)`: a percentage counts as nothing where the parent takes its
+	// width from the button, and the button would shrink there after all.
+	$effect(() => {
+		if (restWidth === null) return;
+		const from = innerWidth;
+		const release = () => {
+			if (innerWidth !== from) restWidth = null;
+		};
+		addEventListener("resize", release);
+		return () => removeEventListener("resize", release);
+	});
 
-	// Busy refuses everything: a second submit never leaves. Gated refuses
+	// Set by a press that went through: Safari does not focus a button on click,
+	// so focus alone cannot say that this button started the work.
+	// A time, not a flag: a `pending` that starts long after a press is not that press's.
+	const PRESS_HOLDS_MS = 2000;
+	let pressedAt = -Infinity;
+	// Busy refuses everything: a second submit never leaves. So does a link that is
+	// off, which has no native `disabled` to do it. Gated refuses
 	// the default action (submit, navigation) but lets the caller's handler
 	// run, so it can point at the reason.
 	function handleClick(e: MouseEvent) {
-		if (busy) {
+		if (busy || isDisabled) {
 			e.preventDefault();
 			return;
 		}
 		if (gated) e.preventDefault();
 		(onclick as ((e: MouseEvent) => void) | null | undefined)?.(e);
+		// After the handler: a native confirm() in it holds the page for as long as a person reads.
+		if (!gated) pressedAt = Date.now();
 	}
 
 	// A link without href (gated or busy) fires no click on Enter, so the
@@ -786,6 +824,22 @@
 		return watchWrap(el, check);
 	});
 
+	// A focused control whose attributes change is not read again, so the start of
+	// the work is spoken. A button made pending from elsewhere stays silent. The end
+	// has no word of its own: `done` speaks, and a refusal is the caller's message.
+	let wasBusy = untrack(() => busy);
+	$effect(() => {
+		const now = busy;
+		untrack(() => {
+			if (now && !wasBusy) {
+				if (ref && (Date.now() - pressedAt < PRESS_HOLDS_MS || document.activeElement === ref))
+					announce(ownMessages?.pending ?? pendingWord(), { from: ref });
+				pressedAt = -Infinity;
+			}
+			wasBusy = now;
+		});
+	});
+
 	// The done state is a moment, not a mode: it returns on its own. The timer
 	// keys on `showDone`, so a `done` that was set while `loading` was still
 	// true starts its window the moment loading ends, never earlier.
@@ -839,7 +893,7 @@
 			     the swap timing is the completion moment in button.css. -->
 			<span
 				data-slot="button-done"
-				class="inline-flex items-center justify-center gap-1.5"
+				class={cn("inline-flex items-center justify-center gap-1.5", doneBreaks && "[overflow-wrap:anywhere]")}
 				aria-hidden={showDone ? undefined : "true"}
 			>
 				<IconSwap swapped={showDone} draw>
@@ -870,6 +924,7 @@
 		href={isDisabled || gated || busy ? undefined : href}
 		aria-disabled={isDisabled || gated || busy ? "true" : undefined}
 		aria-busy={busy ? "true" : undefined}
+		data-disabled={isDisabled ? "" : undefined}
 		data-gate={gated ? "" : undefined}
 		data-done={showDone ? "" : undefined}
 		data-charge={hasCharge ? (shownCharged ? "full" : "charging") : undefined}
