@@ -82,8 +82,8 @@ the wrapper sets `text-ink-500`, so a `currentColor` stroke gets it.
 
 **Instead**
 
-- An error → `ui/callout` with `tone="critical"`, or the app's own error page
-  (a pattern, not an Aurora component).
+- An error in one part of a page → `ui/callout` with `tone="critical"`.
+- A whole page that has failed → `Result`.
 - Loading → `ui/skeleton`.
 - The end of a task, such as a form that is sent → `Result`.
 - A blocking gap with a jump target → `ui/ProblemFlag`.
