@@ -97,12 +97,20 @@ looks right even when the value is set from outside.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+<Canvas of={Stories.LongWords} sourceState="none" withToolbar={false} />
+
+Right to left, the pairs start at the right and a sub line stays under its label.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
 A card is at least 56 px high, 44 with `variant="ring"`, at every width: it stands
 among form fields and does not step down on a wide screen. A label that wraps to
-two lines grows it. The options stand in one column up to `sm`, then in two. The
-card itself is RadioGroup's: one stylesheet draws both.
+two lines grows it. The options stand in two columns once the grid itself is
+22.5rem wide, in one below that, whatever the window. A word too long for its
+option breaks inside it (Long words, above). The card itself is RadioGroup's:
+one stylesheet draws both.
 
 <KitCanon />
 
@@ -123,6 +131,9 @@ measures 3.3:1 and 4.4:1.
 The `onselect` callback fires **only** on a real user pick, never on a
 programmatic change of `value`. That is the separation that keeps a form reset
 from looking like input.
+
+A form reset brings back the `value` the grid had at mount, as it does for a
+RadioGroup and a Switch. A `value` you write in your own `onreset` stays.
 
 <KitKeymap />
 
@@ -146,7 +157,7 @@ from looking like input.
 
 The props are `options`, `value`, `name`, `legend`, `legendClass`, `columns`,
 `variant`, `branch`, `testid` and `onselect`. `columns={2}` puts two options side by side
-from `sm`, where an option with `full` takes the whole row; `branch` renders a
+once the grid is 22.5rem wide, where an option with `full` takes the whole row; `branch` renders a
 follow-up under the chosen option.
 `value` is bindable; set `name` as soon as the grid is submitted with a form.
 

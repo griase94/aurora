@@ -4,6 +4,7 @@
   it have a grey ground of their own, so in a brand with a grey or a very quiet primary the chosen one was the paler of
   the two. Now its ground is twice as deep as theirs, in the brand's ink, and its word is semibold. Every pick keeps the
   room of its bolder word, so nothing moves.
+- The entry in the foot of a `PeriodPicker` that means every period and is on ("All periods") has the same look.
 - `quickAt="label"` looks as it did: words with a line under them.
 - Check: a date field with `quick` and today's date, in Light and Dark.
 
@@ -23,6 +24,17 @@
         ]
       },
       "design": ["fields", "colour"]
+    },
+    {
+      "components": ["period-picker", "_shared"],
+      "look": "changed",
+      "was": "The entry for every period, when it is on, had the brand's tint.",
+      "now": "Its ground is a step deeper than its neighbour's, in the brand's ink, and its word is semibold.",
+      "keep": {
+        "css": [
+          "[data-slot^=\"period-picker-\"].rounded-full[aria-current=\"true\"] { background: var(--au-selected-tint); color: var(--au-selected-text); font-weight: 500; }"
+        ]
+      }
     }
   ]
 }

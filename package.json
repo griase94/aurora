@@ -15,6 +15,7 @@
     "check": "tsc -p tsconfig.json && pnpm -r --if-present check",
     "test:fast": "vitest run",
     "test:watch": "vitest",
+    "verify": "node scripts/verify.mjs",
     "aurora:pack": "node scripts/pack.mjs",
     "scope:check": "vitest run scripts/check-scope.test.ts",
     "scope:set": "node scripts/set-scope.mjs",
@@ -47,10 +48,9 @@
     "test:atlas:unit": "ATLAS_JOB=1 node scripts/slot.mjs run --class vitest-fast -- vitest run --config vitest.config.ts tests/unit/kit-showcase-snippets.test.ts tests/unit/kit-showcase-truth.test.ts",
     "aurora:exports": "node scripts/aurora-package.mjs",
     "aurora:links": "node scripts/check-aurora-links.mjs",
-    "kit:entry-size": "node scripts/kit-entry-size.mjs",
+    "kit:entry-size": "node scripts/slot.mjs run --class build -- node scripts/kit-entry-size.mjs",
     "kit:pack": "node scripts/slot.mjs run --class build -- node scripts/aurora-pack.mjs",
-    "slot": "node scripts/slot.mjs",
-    "train:budgets": "node scripts/slot.mjs run --class build -- node scripts/train-budgets.mjs"
+    "slot": "node scripts/slot.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",

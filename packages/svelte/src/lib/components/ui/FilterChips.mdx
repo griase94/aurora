@@ -68,17 +68,17 @@ the production code an attribute for the sake of this page.
 The frozen contract. This table is the place where a rebuild
 is meant to fail:
 
-| When                               | Then                                                                                                 | Evidence                     |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------- |
-| chip with the empty value („Alle“) | deletes the parameter, does **not** set it to empty                                                  | `FilterChips.svelte:305`     |
-| any chip changes                   | also deletes `?page=` — the result set changes                                                       | `FilterChips.svelte:307-308` |
-| navigation                         | `router.goto(…, { keepFocus: true, noScroll: true })`                                                | `FilterChips.svelte:305`     |
-| testid                             | `${testIdPrefix}-${value \|\| "alle"}`                                                               | `FilterChips.svelte:578`     |
-| group                              | `role="radiogroup"`, chips `role="radio"`                                                            | `FilterChips.svelte:623-631` |
-| tab stop                           | exactly one — roving `tabindex`                                                                      | `FilterChips.svelte:632`     |
-| `active` matches no option         | the first one gets the tab stop                                                                      | `FilterChips.svelte:292-297` |
-| `allowFive` and a chip out of view | writes the row's `scrollLeft`, never `scrollIntoView`, and rests the row on whole chips at its start | `FilterChips.svelte:417-453` |
-| `onSelect` is passed (single)      | hands the value to its owner, no navigation                                                          | `FilterChips.svelte:300-303` |
+| When                               | Then                                                                                                | Evidence                     |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------- |
+| chip with the empty value („Alle“) | deletes the parameter, does **not** set it to empty                                                 | `FilterChips.svelte:307`     |
+| any chip changes                   | also deletes `?page=` — the result set changes                                                      | `FilterChips.svelte:309-310` |
+| navigation                         | `router.goto(…, { keepFocus: true, noScroll: true })`                                               | `FilterChips.svelte:307`     |
+| testid                             | `${testIdPrefix}-${value \|\| "alle"}`                                                              | `FilterChips.svelte:589`     |
+| group                              | `role="radiogroup"`, chips `role="radio"`                                                           | `FilterChips.svelte:634-642` |
+| tab stop                           | exactly one — roving `tabindex`                                                                     | `FilterChips.svelte:645`     |
+| `active` matches no option         | the first one gets the tab stop                                                                     | `FilterChips.svelte:294-299` |
+| `allowFive` and a chip out of view | writes the row's `scrollLeft`, never `scrollIntoView`, and never rests on a count without its words | `FilterChips.svelte:421-462` |
+| `onSelect` is passed (single)      | hands the value to its owner, no navigation                                                         | `FilterChips.svelte:302-305` |
 
 <Canvas of={Stories.Overflow} sourceState="none" withToolbar={false} />
 
@@ -99,7 +99,8 @@ once, from `aria-disabled`.
 
 `mode="removable"` is the absorbed MultiselectChip: one „Label · Wert ×“ chip
 per active filter. Delete or Backspace on a chip's × removes it, and focus moves
-to the chip that takes its place, never to the page. „Alle zurücksetzen“ shows
+to the chip that takes its place, never to the page. A held key removes one chip,
+not the row. „Alle zurücksetzen“ shows
 from two chips on (with one, its own × already clears everything) and needs an
 `onReset`. Focus waits until the row has really shrunk, so a parent that
 removes later (a `goto`) still hands it on. Once the last chip is gone, focus
@@ -109,14 +110,34 @@ aktiv“).
 
 <Canvas of={Stories.Removable} sourceState="none" withToolbar={false} />
 
+### Long labels
+
+A chip never grows past the row it stands in. In every mode the label ends in
+„…“ where the space runs out, the counter and the × stay whole, and a tooltip
+holds the full words of a label that is cut. On a removable chip the value gives
+way first, so a short label stays whole.
+
+<Canvas of={Stories.LongLabels} sourceState="none" withToolbar={false} />
+
+Right to left, the chips, their counts and the × run from the right.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+### Wrapped lines
+
+Where chips wrap, their lines stand 10px apart to the eye and their touch targets
+meet. `--au-filter-chips-row-gap` adds room between the lines.
+
+<Canvas of={Stories.WrappedLines} sourceState="none" withToolbar={false} />
+
 ## 05 States
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
-The hull is `min-h-11 md:min-h-10` (`PILL_HULL`, `pill-class.ts:50-51`) — 44 px
-on a phone, 40 from `md` up, like every other row control. The Stage above
+The hull is `min-h-11`, `pointer-fine:min-h-10` (`PILL_HULL`, `pill-class.ts:52-53`) — 44 px
+under a finger at any width, 40 under a mouse from `md` up, like every other row control. The Stage above
 measures it: 44 in the 390 frame, 40 in the free one.
 
 ## 07 Accessibility
@@ -125,7 +146,7 @@ The group is **one** tab stop. Five chips as five tab stops would mean pressing
 Tab five times to get past the list — hence the roving `tabindex`, and hence the
 keyboard handler sits on the radios rather than on the group: a group that
 listens for keys itself would need its own tabindex and would take the row back
-to two tab stops (`FilterChips.svelte:320-324`).
+to two tab stops (`FilterChips.svelte:322-326`).
 
 Selection follows focus. That is the norm for a radio group, and it means every
 arrow key press really filters.
@@ -182,6 +203,10 @@ None of these tokens stands in `FilterChips.svelte`. They stand in
 `pill-class.ts` and `chip-row-class.ts`, and that is exactly why the look lives
 there: a pill and a TogglePill look the same because they carry the same
 constant, not because two class strings happen to match.
+
+`--au-filter-chips-row-gap` (default `0px`) adds a gap between wrapped lines, in
+the modes single and multiple. Without it the hit areas of two lines touch and
+the capsules stand 10 px apart.
 
 <KitTokens />
 

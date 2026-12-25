@@ -10,6 +10,10 @@ A rule that lives only in prose is a wish. In Aurora a rule is real when it has 
 and agents (in this repository and in every app) find it through the skills. Build all five,
 or say in the pull request which part is left and why.
 
+Never mend violations in the rule's own pull request: first the rule with its check and the
+number of places that break it today, then the repairs, if there are any. A prop, a default or a
+`data-*` mark the check needs is a component change of its own ("Order and pull requests").
+
 ## The five parts
 
 | Part              | Where                                                                                                                                                                                                                                                                                                                                                               | Done when                                                                                                                                                                                                     |
@@ -81,7 +85,7 @@ With 4 the wish is not kept, only made more likely: say so to whoever asked, bef
 - **Word it in the library's own terms.** No app names, people, dates of decisions or quotes:
   the repository is public, and the rule must stand without its history.
 - **A check fails the same on a laptop as in CI**, and its message holds the command that puts it
-  right (model: `tests/unit/kit-entry-budgets.test.ts`). It finds the commit it compares with
+  right (model: `scripts/ci/look-check.mjs`). It finds the commit it compares with
   (`citationsBase` in `apps/docs/scripts/kit-citations.ts`) and fresh generated data (`ensureKitGen`
   in `tests/unit/helpers/ensure-kit-gen.ts`) by itself. One that needs a variable to bite, or writes
   the missing file and passes, is green for the person who caused the fault and red for the next.

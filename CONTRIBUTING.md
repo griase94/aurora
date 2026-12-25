@@ -39,13 +39,14 @@ pnpm install
 pnpm lint            # eslint . and prettier --check .
 pnpm check           # type check of the scripts and every package
 pnpm test:fast       # unit tests: no network, no database, no browser
+pnpm verify          # all of these and the repository's own checks, one line each
 pnpm aurora:pack     # build, pack, publint and attw for every package
 ```
 
 To install the packed packages in a throwaway project the way an app does, keep the tarballs:
 `pnpm aurora:pack --out .pack && node scripts/consumer-smoke.mjs .pack` (`*.tgz` is ignored by git).
 
-Run what your change touches while you work; run `pnpm lint` before every push. Prettier never
+Run what your change touches while you work; run `pnpm verify` before every push. Prettier never
 formats `.svelte` files: keep their indentation (tabs) as it is.
 
 ## Pull requests
@@ -77,14 +78,16 @@ formats `.svelte` files: keep their indentation (tabs) as it is.
   `packages/svelte/upgrade-notes/<slug>.md`; the release it lands in is read from the tags.
   A change that can alter a look ends its note with an `aurora-entry` block
   (`node scripts/ci/look-check.mjs` says for which components).
-  An entry's size budget is raised with a file of its own, `apps/docs/budget-raises/<slug>.json`,
-  never by editing a base budget. Both folders' READMEs give the format. The docs site's growing
-  budgets have room over a baseline (`apps/docs/site-budgets.json`): a pull request within the
-  room changes nothing, and the one that uses it up records CI's measure there with its reason.
+  An entry that grows by more than a tenth (the frame every page loads: 2 %) needs its reason in the pull request's text, one line
+  that starts with `Size:` and names the changed file that grew; CI's job `size` measures against
+  `main` and prints the line to fill in. The docs site's growing budgets have room over a baseline (`apps/docs/site-budgets.json`):
+  a pull request within the room changes nothing, and the one that uses it up records CI's
+  measure there with its reason.
 
 ## Language and public safety
 
-- Code, comments, docs, commit messages and pull request text are in English. Default copy inside
+- Code, comments, docs, commit messages and pull request text are in English, and so is every name:
+  a value, a token, a story, the keys of sample data (R-NAMES-2 in the charter). Default copy inside
   components is English and comes from message packs.
 - This repository is public, and its history is forever. Never commit or write in a pull request:
   secrets or tokens, names of private apps, organisations or people, private issue or pull request

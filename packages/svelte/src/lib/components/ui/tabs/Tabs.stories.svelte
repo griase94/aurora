@@ -95,7 +95,7 @@
 		],
 		canon: [
 			{ size: "underline", classes: "min-h-control-md (44 px; 40 in a row scope), px-2, 2px rule as wide as the label", guard: "tabs.test.ts" },
-			{ size: "soft", classes: "min-h-control-md, px-3.5; the shape is inset 4px on every side", guard: "tabs.test.ts" },
+			{ size: "soft", classes: "min-h-control-md, px-4; the shape is inset 4px on every side, so the label keeps 12px to its ends (10px after a count)", guard: "tabs.test.ts" },
 			{ size: "segmented", classes: "track min-h-control-md; chip + hit-area (44 under a coarse pointer)", guard: "tabs.test.ts" },
 		],
 		tokens: ["--au-selected-tint", "--au-selected-text", "--au-edge-hairline", "--segment-track", "--segment-track-edge", "--card", "--secondary", "--selection", "--foreground", "--primary", "--ink-500", "--ink-900", "--ring"],

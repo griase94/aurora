@@ -46,8 +46,8 @@
 			{ keys: "Tab", effect: "ONE stop for the whole group — the browser sets the roving tab stop.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "dot", classes: "card min-height 56 at every width, grid-cols-1 sm:grid-cols-2", guard: "apps/docs/tests/kit/choice-card.spec.ts" },
-			{ size: "ring", classes: "card min-height 44 at every width, grid-cols-1 sm:grid-cols-2", guard: "apps/docs/tests/kit/choice-card.spec.ts" },
+			{ size: "dot", classes: "card min-height 56 at every width, two columns from 22.5rem of its own width", guard: "apps/docs/tests/kit/choice-card.spec.ts" },
+			{ size: "ring", classes: "card min-height 44 at every width, two columns from 22.5rem of its own width", guard: "apps/docs/tests/kit/choice-card.spec.ts" },
 		],
 		tokens: ["--au-selected", "--au-selected-edge", "--au-selected-tint", "--au-control-edge", "--au-field-edge", "--card", "--ink-700", "--au-focus-ring"],
 		related: ["Components/Choice/RadioGroup", "Components/Fields/Select", "Components/Choice/Checkbox", "Components/Choice/FilterChips"],
@@ -123,8 +123,8 @@
 				<!-- The theme is part of the name: the matrix renders Light and Dark,
 				     and two grids with one name are ONE radio group (the Light panel lost its selection to the Dark one). -->
 				<!-- The legend is the real question; the matrix's row label already
-				     names the variant (round 2 printed „paired" twice). Below sm the
-				     grid is one column by design, as in the app. -->
+				     names the variant (round 2 printed „paired" twice). Narrower than
+				     22.5rem the grid is one column by design, as in the app. -->
 				<div style:width="min(24rem, 100vw - 12.5rem)">
 					{#if v === "with sub, one column"}
 						<!-- The payer choice of the manual import, a sub line
@@ -202,6 +202,30 @@
 	{/snippet}
 </Story>
 
+<Story name="Long words" exportName="LongWords" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- One grid in three widths of its own, in one window: the pair needs
+		     22.5rem, and a word longer than its option breaks inside it. -->
+		<div class="grid gap-6" lang="de">
+			{#each ["28rem", "20rem", "13rem"] as width (width)}
+				<div style:width="min(100%, {width})">
+					<OptionGrid
+						legend="Grund der Ablehnung"
+						name="lange-woerter-{width}"
+						value="b"
+						options={[
+							{ value: "a", label: "Mitgliedschaftsbestätigung fehlt" },
+							{ value: "b", label: "Aufwandsentschädigungsantrag" },
+							{ value: "c", label: "Rechnungsempfängeranschrift", sub: "Straßenverkehrsordnungswidrigkeiten zählen nicht dazu" },
+							{ value: "z", label: "Sonstiges", full: true },
+						]}
+					/>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Keyboard" exportName="Keyboard" play={async ({ canvas, userEvent }) => {
 	const erstes = canvas.getByRole("radio", { name: "Beleg fehlt" });
 	const zweites = canvas.getByRole("radio", { name: "Doppelt eingereicht" });
@@ -243,5 +267,22 @@
 				</div>
 			{/snippet}
 		</DoDont>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div dir="rtl" lang="ar" class="w-full max-w-md">
+			<OptionGrid
+				legend="سبب الرفض"
+				options={[
+					{ value: "receipt", label: "الإيصال مفقود" },
+					{ value: "private", label: "مصروف خاص", sub: "لا يُسترد من الصندوق" },
+				]}
+				value="private"
+				name="{ctx.id}-rtl"
+				testid="option-grid-rtl"
+			/>
+		</div>
 	{/snippet}
 </Story>

@@ -1,0 +1,253 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Disclosure.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The closed row already says enough: a title, a count, a sum, a state. Opening
+it shows what it is made of, and the figures inside end under the sum in the
+row.
+
+| You want to …                     | Use                               |
+| --------------------------------- | --------------------------------- |
+| explain something inside a page   | `<Disclosure title="…">`          |
+| show several sums and their lines | `<DisclosureGroup>` around them   |
+| keep one open at a time           | `<DisclosureGroup type="single">` |
+| let one stand alone on the page   | `variant="card"`                  |
+| add a menu or a link to the row   | the `actions` snippet             |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Say in the row what is inside and how much it is. "More details" is no title.
+- Keep the parts quieter than the sum they add up to: text size, regular weight, ink 2.
+- Put a control of the row into `actions`, never into `trailing` or the title.
+- Show what everybody needs. A closed row hides it from those who only look.
+- Inside a card use `row` or `plain`.
+
+```svelte
+<DisclosureGroup type="single">
+  <Disclosure title="Rooms" description="3 receipts">
+    {#snippet trailing()}<Money valueInCents={102250} />{/snippet}
+    Heating <Money class="font-normal text-ink-700" valueInCents={6250} />
+  </Disclosure>
+</DisclosureGroup>
+```
+
+## 02 Anatomy
+
+A native `<details>` with its `<summary>`, so a row opens before the script has
+loaded. The root is a box around it, because the actions stand beside the
+pressable part and not inside it.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For the lines behind a sum.
+- For an explanation some people look for.
+- For optional fields of a form.
+
+**No**
+
+- For content everybody needs: show it.
+- For the sections of a page.
+- For a list of actions.
+
+**Instead**
+
+- Several views of one page → Tabs.
+- One sentence about a term or a figure → Toggletip.
+- The actions of a row → DropdownMenu.
+- Labelled values that are always shown → FactsTable.
+
+**Ask first**
+
+- Does the closed row answer the question most people come with? If not, change the row before you hide the rest.
+
+**Also called**
+
+- accordion, collapsible, expander, details, FAQ
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+<Canvas of={Stories.Variants} sourceState="none" withToolbar={false} />
+
+| `variant`                      | Look                                    | For                      |
+| ------------------------------ | --------------------------------------- | ------------------------ |
+| `plain` (default)              | text with the chevron after it, no line | help inside a page       |
+| `row` (default inside a group) | full width, a hairline between two rows | several under each other |
+| `card`                         | a surface with the card's inset         | one that stands alone    |
+
+### Group
+
+<Canvas of={Stories.Group} sourceState="none" withToolbar={false} />
+
+With `type="single"` opening a row closes the other one. The row just pressed
+stays where it is on the screen while the one above it closes; only at the very
+start or end of the page there is no room left to hold it.
+
+A row you open from outside closes the other one too. Of several rows that are
+open from the start, the first stays open.
+
+Every row holds its own `open`. To hold the state in one place, give each row a
+`key` and the group `openKeys`: an array of the open rows' keys, in no particular
+order, with at most one in a single group. Start with an array, even an empty one; a row's own `open`
+then has no effect.
+
+```svelte
+<DisclosureGroup type="single" bind:openKeys>
+  <Disclosure key="rooms" title="Rooms">…</Disclosure>
+</DisclosureGroup>
+```
+
+A Disclosure inside another one's content belongs to no group but its own.
+
+### Actions
+
+<Canvas of={Stories.WithActions} sourceState="none" withToolbar={false} />
+
+### Before and after the title
+
+<Canvas of={Stories.LeadingTrailing} sourceState="none" withToolbar={false} />
+
+`icon` takes an icon, `leading` anything else. The content starts under the
+title. A `leading` part stands in a column of 2rem; set
+`--au-disclosure-leading-size` for a wider one.
+
+### Chevron at the start
+
+<Canvas of={Stories.ChevronStart} sourceState="none" withToolbar={false} />
+
+For trees and dense lists. Everywhere else it stands at the end, where the
+titles keep one edge.
+
+### In a form
+
+<Canvas of={Stories.InForm} sourceState="none" withToolbar={false} />
+
+A link of the ErrorSummary opens the closed row around its field. So does the
+browser's own check on submit. Fields fill the row with
+`--au-disclosure-content-end: 0px`. Do not use `lazy` here: a field that is not
+there is neither checked nor sent.
+
+Both also open a `disabled` row, because a person has to see what holds the form
+back. The row then stays open until you close it.
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+- `disabled` with a `reason`: the row can be read and focused, does not open on a press, and says why. A lock stands in the chevron's place.
+- `pending`: an operation on the row is running. The row still opens and closes.
+- `loading`: the content is on its way. Three lines stand in for it, or your `skeleton`.
+- `lazy`: the content is mounted on the first opening. Until then find-in-page cannot reach it.
+
+`open` is bindable. With a function binding you can refuse a change, and the row
+does not open for a moment first.
+
+<Canvas of={Stories.StandingStill} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Containers} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongGerman} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+Minimum width: 288px, the content width of a 320px screen. The trailing
+part stays on the title's first line, and a long title wraps beside it. It goes
+under the title only where the title would keep less than 11rem. In `plain`, whose
+row is as wide as its words, it goes there once the two do not fit on one line. Trailing part,
+chevron and actions are centred on the title's first line, whatever follows it.
+
+Directly in a card with `CARD_PAD`, the first and the last row keep the card's
+inset: their own room above and below the words reaches into it.
+
+In a right-to-left page an amount ends at its currency sign. Give the amounts of
+a group one width and align them right (`text-right rtl:min-w-20`), and their
+digits stand under each other.
+
+The ground under the pointer reaches 8px past the text on both sides. Give a row
+that much room.
+
+### Print
+
+<Canvas of={Stories.Print} sourceState="none" withToolbar={false} />
+
+A closed row prints its content; `forceOpenInPrint={false}` keeps it closed on
+paper too. Chevrons and actions are not printed. `lazy` content is mounted for
+print, but not a `lazy` row inside another `lazy` one that was never opened.
+
+## 07 Accessibility
+
+**Sets**: the native role and state of `<summary>`. Its name is everything the
+row shows: title, description, trailing part. `aria-disabled` on a row that
+does not open, `aria-busy` while something runs. A group takes the role `group`
+once it has a name.
+
+**Expects**: `headingLevel` where the titles structure the page, so they are
+found among its headings.
+
+<KitKeymap />
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+When a row closes with focus inside, focus goes to the row. With reduced motion
+the content appears at once and only fades. A browser that cannot animate a
+height to its content opens it at once too.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Name the thing, not the act: "Travel", not "Show travel".
+- Put the count into `description` and the sum into `trailing`.
+- A `reason` says what has to happen first: "Opens once every receipt has been checked."
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+The props of `Disclosure`. `DisclosureGroup` takes `type` (`multiple` or
+`single`), `openKeys` with `onOpenKeysChange`, and `variant` and `chevron` for
+its rows.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+`--au-disclosure-leading-size` and `--au-disclosure-content-end` are the
+component's own knobs.
+
+<KitTokens />
+
+<KitMaintainer />

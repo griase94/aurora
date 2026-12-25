@@ -514,7 +514,13 @@ describe("CHARTER.md and the checker agree", () => {
   it("numbers each family of review rules from 1", () => {
     const review = sections.filter((s) => s.id.startsWith("R-"));
     expect(review.length).toBeGreaterThan(5);
-    for (const s of review) expect(s.id, s.id).toMatch(/-1$/);
+    const families = new Map<string, number[]>();
+    for (const { id } of review) {
+      const [, family, number] = /^(R-[A-Z]+)-(\d+)$/.exec(id)!;
+      families.set(family!, [...(families.get(family!) ?? []), Number(number)]);
+    }
+    for (const [family, numbers] of families)
+      expect(numbers, family).toEqual(numbers.map((_, i) => i + 1));
   });
 
   it("is in the package's files, so it ships in the tarball", () => {
@@ -643,7 +649,6 @@ describe("C-DENSITY-1: control heights come from the size tokens", () => {
     // Only delete lines: a component that moves onto the tokens leaves the
     // list here and in kit-api.ts; never add one.
     expect([...DENSITY_PENDING].sort()).toEqual([
-      "dropdown-menu/dropdown-menu-radio-item.svelte",
       "field-messages/ErrorSummary.svelte",
       "list-query/FacetMenu.svelte",
       "list-query/FilterSheet.svelte",

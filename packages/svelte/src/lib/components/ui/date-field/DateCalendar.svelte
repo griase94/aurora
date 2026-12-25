@@ -27,6 +27,7 @@
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { cn } from '../../../utils.js';
+	import { QUICK_PILL } from '../_shared/quick-pill.js';
 	import type { BoundMessage } from '../../../engines/date/input.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	import { quickTestKey, resolveQuicks, type DateQuick } from './quick-picks.js';
@@ -282,11 +283,7 @@
 			data-label={pick.label}
 			class={cn(
 				controlH,
-				// The chosen one as in DateQuickPicks: deeper than its neighbours, its bolder
-				// word's room kept by a hidden twin.
-				'flex flex-col items-center justify-center rounded-full bg-secondary px-3.5 text-body font-medium text-ink-700 transition-colors hover:text-ink-900 duration-(--dur-fast) focus-visible:focus-ring press-scale forced-colors:border',
-				"after:pointer-events-none after:invisible after:h-0 after:overflow-hidden after:font-semibold after:select-none after:content-[attr(data-label)_/_'']",
-				'[--_on:color-mix(in_oklab,var(--au-selected-text)_80%,var(--ink-900))] aria-pressed:bg-[color-mix(in_oklab,var(--_on)_16%,transparent)] aria-pressed:font-semibold aria-pressed:text-(--_on)'
+				QUICK_PILL
 			)}
 		>
 			{pick.label}

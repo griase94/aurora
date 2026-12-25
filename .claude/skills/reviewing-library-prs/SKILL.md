@@ -1,7 +1,7 @@
 ---
 name: reviewing-library-prs
 description: >-
-  Reviews an Aurora pull request before merge, against the charter and the repository's rules: charter ids for every component change, the five parts of any new rule, public-repository hygiene, the release label, Changelog lines that the release notes can parse, size budgets with a byte account, deprecation form, the local gates that CI would otherwise find, and skills updated with the convention they state. Use when asked to review, approve or "check before merge" an Aurora pull request or branch, or before marking your own Aurora pull request ready.
+  Reviews an Aurora pull request before merge, against the charter and the repository's rules: charter ids for every component change, the five parts of any new rule, public-repository hygiene, the release label, Changelog lines that the release notes can parse, entry sizes with a reason for growth, deprecation form, the local gates that CI would otherwise find, and skills updated with the convention they state. Use when asked to review, approve or "check before merge" an Aurora pull request or branch, or before marking your own Aurora pull request ready.
 ---
 
 # Reviewing a library pull request
@@ -66,12 +66,12 @@ Majors:
    `node scripts/ci/look-check.mjs` passes, and each entry is true: `was` is what the last
    release shows, the `keep` recipe brings it back, a `same` look has no visible difference, and
    `none` stands only for a defect, a removed part or accessibility.
-8. **Budgets.** An entry budget (what an app loads) is raised by this pull request's own file
-   `apps/docs/budget-raises/<slug>.json` with its `why`, not an edit of a base budget; the body
-   lists old bytes, new bytes and the reason, and the growth is this pull request's own. A docs
-   site budget (Atlas, Handbook) needs nothing while it is within its room; the pull request
-   that uses the room up edits `apps/docs/site-budgets.json` to CI's measure and says what grew
-   and why. A new `atlas` part in a raise file is a finding: it is no longer counted.
+8. **Sizes.** The summary of CI's job `size` says what each entry weighs against main. A
+   `Size:` line in the text has to name the real cause: read what the growth is made of, and
+   ask whether the code could load on opening instead. A new entry has no limit there, so its
+   size is yours to judge. A docs site budget (Atlas, Handbook) needs nothing while it is
+   within its room; the pull request that uses the room up edits `apps/docs/site-budgets.json`
+   to CI's measure and says what grew and why.
 9. **Deprecations** read `@deprecated Use <replacement>.` with no version in them
    (C-DEPRECATED-1), keep the old name working, and say so in the Changelog. A pull request
    that removes a deprecated name is a cleanup release (R-SEMVER-1), never a side effect.
@@ -102,22 +102,24 @@ Majors:
     "Skill feedback" form's sections and the labels `kind:skill` and `area:skills`, and put the draft in your
     review for the maintainer to file. The line is evidence that a skill misled someone;
     dropped, the next agent is misled the same way.
+16. **Names are English** (R-NAMES-2). Read every added name: value, variant, token, attribute, slot,
+    id, story, file, sample data. `tests/unit/names-in-english.test.ts` knows a few German words and
+    proves nothing about the rest. In what ships it is a major (apps copy it, and a rename takes a
+    codemod), in a test or a story a minor.
 
 Minors: names (R-NAMES-1), docs wording, test names, comments that restate code.
 
 ## The gates CI would otherwise find
 
-Before approving, the author ran (or you run), one suite at a time:
+Before approving, the author ran (or you run):
 
 ```sh
-pnpm test:fast                     # the whole fast lane: budgets, coverage lists, source guards
-pnpm -C apps/docs kit:api
-pnpm check && pnpm lint
-pnpm test:fast tests/unit/svelte-codemods.test.ts   # when the pull request adds or changes a codemod rule
+pnpm verify --browser   # unit lane with its guards, charter, pages, types, lint, look rule, and the
+                        # changed pages in a browser; without `--browser` when no page changed
 ```
 
-A pull request that adds or renames an entry also runs `pnpm aurora:pack`, the Atlas specs of
-the pages it touches and the fit specs of its family. Guards on `main` apply to files the
+A pull request that adds or renames an entry also runs `pnpm aurora:pack` and the Atlas specs of
+the pages it touches. Guards on `main` apply to files the
 pull request adds even where nothing overlaps: merge `main` in before the last run.
 
 ## Verdict

@@ -1,9 +1,0 @@
-{
-  "why": "The amount field asks about a cut group and a pasted amount, and choice cards have one look with two values.",
-  "entries": {
-    "form-footer": 876,
-    "hero-field": 8838,
-    "money-field": 5538,
-    "radio-group": 211
-  }
-}

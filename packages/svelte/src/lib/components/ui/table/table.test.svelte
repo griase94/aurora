@@ -6,7 +6,16 @@
 	import * as Table from "./index.js";
 	import type { Density } from "../density/index.js";
 	import type { TableRowHeaderProps } from "./index.js";
-	import type { TableBodyState, TableFooterScope, TableSort } from "./types.js";
+	import type {
+		TableBodyState,
+		TableFooterScope,
+		TableJustify,
+		TableRowHover,
+		TableRowTone,
+		TableSort,
+		TableVariant,
+		TableWrap,
+	} from "./types.js";
 
 	type Key = "name" | "hours";
 
@@ -31,7 +40,19 @@
 		cellAlign,
 		opensRow,
 		customHead = false,
+		variant,
+		justify,
+		rowHover,
+		tone,
+		onRowClick,
+		nameWrap,
 	}: {
+		variant?: TableVariant;
+		justify?: TableJustify;
+		rowHover?: TableRowHover;
+		tone?: TableRowTone;
+		onRowClick?: () => void;
+		nameWrap?: TableWrap;
 		sort?: TableSort<Key>;
 		onSortChange?: (sort: TableSort<Key>) => void;
 		refuse?: boolean;
@@ -69,8 +90,8 @@
 	</Table.Header>
 	<Table.Body {state}>
 		{#each rows as row (row.id)}
-			<Table.Row {disabled} data-testid="row-{row.id}">
-				<Table.RowHeader column="name" {href} {linkProps} {onAction}>{row.name}</Table.RowHeader>
+			<Table.Row {disabled} {tone} onclick={onRowClick} data-testid="row-{row.id}">
+				<Table.RowHeader column="name" wrap={nameWrap} {href} {linkProps} {onAction}>{row.name}</Table.RowHeader>
 				{#if row.hours !== null}
 					<Table.Cell column="hours" align={cellAlign} data-testid="hours-{row.id}"
 						>{row.hours}</Table.Cell
@@ -101,6 +122,9 @@
 		bind:sort={() => sort, () => {}}
 		{onSortChange}
 		{density}
+		{variant}
+		{justify}
+		{rowHover}
 		{pending}
 		{error}
 		{onRetry}
@@ -112,6 +136,9 @@
 		bind:sort
 		{onSortChange}
 		{density}
+		{variant}
+		{justify}
+		{rowHover}
 		{pending}
 		{error}
 		{onRetry}

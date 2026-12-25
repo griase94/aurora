@@ -16,8 +16,10 @@
 </script>
 
 <script lang="ts">
+	import { onFormReset } from '../_shared/form-reset.js';
 	import { useChoiceCardVariant } from '../radio-group/choice-card.js';
 	import '../radio-group/radio-group.css';
+	import { OPTION_PAIRS } from './option-class.js';
 
 	/**
 	 * OptionGrid — a compact radio grid of mutually exclusive presets.
@@ -61,7 +63,7 @@
 		legend: string | Snippet;
 		/** The test id of the group. */
 		testid?: string;
-		/** `2` (default) pairs the options from sm; `1` stacks them (options with a sub line). */
+		/** `2` (default) pairs the options where the grid is wide enough for both; `1` stacks them (options with a sub line). */
 		columns?: 1 | 2;
 		/**
 		 * The look of the cards, one with RadioGroup's. `dot` is a filled mark, a
@@ -84,23 +86,43 @@
 
 	const look = useChoiceCardVariant(() => variant);
 
+	const initial = value;
+	let root = $state<HTMLFieldSetElement | null>(null);
+
 	function pick(next: string): void {
 		value = next;
 		onselect?.(next);
 	}
+
+	$effect(() => {
+		const owner = root?.form;
+		if (!owner) return;
+		// The browser has cleared every radio by then, and a caller that wrote
+		// `value` in its own reset listener keeps it. A branch may hold radios
+		// of another group: only this one's are set.
+		return onFormReset(
+			owner,
+			() => value,
+			(before) => {
+				if (value === before) value = initial;
+				for (const r of root?.querySelectorAll('input') ?? [])
+					if (r.type === 'radio' && r.name === name) r.checked = r.value === value;
+			}
+		);
+	});
 </script>
 
-<fieldset data-testid={testid}>
+<fieldset bind:this={root} data-testid={testid}>
 	<legend class={legendClass ?? 'mb-2 text-meta font-bold text-ink-700'}
 		>{#if typeof legend === 'string'}{legend}{:else}{@render legend()}{/if}</legend
 	>
-	<div class={['grid grid-cols-1 gap-2', columns === 2 && 'sm:grid-cols-2']}>
+	<div class={columns === 2 ? OPTION_PAIRS : 'grid grid-cols-1 gap-2'}>
 		{#each options as option (option.value)}
 			<label
 				data-testid="{testid}-{option.value}"
 				data-selected={value === option.value ? '' : undefined}
 				data-choice-card={look()}
-				class={option.full && columns === 2 ? 'sm:col-span-2' : undefined}
+				class={option.full && columns === 2 ? 'col-span-full' : undefined}
 			>
 				<input
 					type="radio"
@@ -119,7 +141,7 @@
 				</span>
 			</label>
 			{#if branch && value === option.value}
-				<div class={['border-s-2 border-hairline ps-3.5', columns === 2 && 'sm:col-span-2']} data-slot="option-branch">
+				<div class={['border-s-2 border-hairline ps-3.5', columns === 2 && 'col-span-full']} data-slot="option-branch">
 					{@render branch(option.value)}
 				</div>
 			{/if}

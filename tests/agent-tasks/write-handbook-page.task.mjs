@@ -19,6 +19,7 @@ const TESTS = [
 export default {
   id: "write-handbook-page",
   side: "toolkit",
+  skills: ["writing-handbook-pages"],
   title: "Write the Handbook page of an existing component",
   prompt: `
 ConnectionStatus has no Handbook page yet: its stories and its MDX page are missing. Write both,

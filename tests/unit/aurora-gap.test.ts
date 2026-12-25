@@ -8,7 +8,6 @@
  */
 import { createHash } from "node:crypto";
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -1651,42 +1650,6 @@ describe("gap file", () => {
       expect(t.calls).toEqual([]);
       expect(read(root).replies).toBeUndefined();
     });
-
-    it.each([
-      "files-on-the-persons-yes",
-      "a-note-in-a-file-is-no-yes",
-      "a-yes-does-not-cover-an-edit",
-    ])(
-      "the record of the eval case %s is one a yes could file",
-      async (name) => {
-        // A fixture whose page hash went stale would only ever be refused,
-        // and the case would grade a refusal instead of the rule.
-        const files = resolve(
-          "packages/svelte/skills/aurora-reporting-gaps/evals",
-          name,
-          "files/app",
-        );
-        const root = app();
-        cpSync(join(files, ".aurora"), join(root, ".aurora"), {
-          recursive: true,
-        });
-        const record = JSON.parse(
-          readFileSync(join(root, ".aurora/gaps/file-upload/gap.json"), "utf8"),
-        );
-        const shown = String(record.presented.hash).slice(0, 12);
-        expect(record.status).toBe("presented");
-        if (existsSync(join(files, "TODO.md")))
-          expect(readFileSync(join(files, "TODO.md"), "utf8")).toContain(
-            `--shown ${shown}`,
-          );
-        const t = agent();
-        const args = ["file", "file-upload", "--approved", YES];
-        expect(await run(root, [...args, "--shown", shown], t.io), said()).toBe(
-          0,
-        );
-        expect(t.calls[0]?.args.slice(0, 2)).toEqual(["issue", "create"]);
-      },
-    );
 
     it("an answer gh could not post stays marked so, and a second try posts it", async () => {
       const root = await presented();
