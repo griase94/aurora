@@ -201,7 +201,7 @@ The base step is 4. Space comes in roles: `label` between a label and its contro
 
 A page has a measure. `PageShell` names four: `form` (40rem), `list` (75rem), `wide` (105rem) and `full` (150rem). A side pane adds its own width; the content does not stretch. A component answers to the width of its container, not to the window.
 
-**Look at a page at 390, 1440 and 3440px, each in Light and in Dark.** A component also holds at 320px without sideways scroll.
+**Look at a page at 390, 744, 1024, 1440 and 3440px, each in Light and in Dark:** a phone, a small and a large tablet, a laptop, a very wide window. A component also holds at 320px without sideways scroll.
 
 A control is 44px high by default (`sm` 32, `lg` 52, `xl` 64). In a toolbar, a filter bar, a pager or a list head every control takes the row's height, `--au-control-h-row`: 40px under a fine pointer (compact 32, touch 44), 44px under a coarse one. A segmented control that stands alone takes that height on each segment and its track grows round them; on a line with other controls the track takes the row's height.
 
