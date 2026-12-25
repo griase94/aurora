@@ -247,16 +247,11 @@
         display: flex;
         flex: 1 1 auto;
         align-self: center;
-        margin-inline-start: 0;
+        margin: 0;
+        margin-inline-end: 0.75rem;
       }
       > [data-slot="entity-row-meta"]::after {
         content: none;
-      }
-      > [data-slot="entity-row-trail"]
-        > :not(
-          :last-child:not([data-slot="status-pill"], [data-slot="badge"])
-        ) {
-        margin-inline-start: 0.75rem;
       }
     }
 
@@ -275,8 +270,8 @@
       }
       /* A settled status keeps the width the list gives its pills, so the fact
        * after it starts where it does after a pill. */
-      > [data-slot="entity-row-trail"]
-        > [data-slot="row-status-track"][data-ledger]:not(:only-child)
+      > [data-slot="entity-row-trail"][data-after-facts]
+        > [data-slot="row-status-track"][data-ledger]
         > [data-slot="status-pill"][data-intent="status"][data-tone="neutral"] {
         min-width: 6.25rem !important;
         justify-content: flex-start !important;

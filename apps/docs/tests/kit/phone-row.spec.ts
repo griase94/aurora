@@ -961,11 +961,20 @@ test("compact: a hidden last fact, a pill beside a name, and two pills keep thei
         edge: Math.abs(b!.right - amount!.right),
       });
     }
-    return { gaps, beside, pills };
+    // The facts stand as far under the name as in a row with one pill.
+    const under = [3, 4].map((i) => {
+      const facts = part(i, "meta").firstElementChild!;
+      return (
+        facts.getBoundingClientRect().top -
+        part(i, "title").getBoundingClientRect().bottom
+      );
+    });
+    return { gaps, beside, pills, under };
   });
   expect(read.gaps.length).toBeGreaterThan(3);
   expect(Math.min(...read.gaps)).toBeGreaterThanOrEqual(11);
   expect(read.beside.length).toBeGreaterThan(3);
+  expect(Math.abs(read.under[0]! - read.under[1]!)).toBeLessThan(3);
   expect(Math.min(...read.beside)).toBeGreaterThanOrEqual(11);
   for (const p of read.pills) {
     if (p.stacked < 0) expect(p.apart).toBeCloseTo(12, 0);
