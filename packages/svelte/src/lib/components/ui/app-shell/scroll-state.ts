@@ -95,6 +95,10 @@ export function scrollMemory() {
    */
   let stood = 0;
   return {
+    /** The shell begins to watch a scroller that may have been scrolled before. */
+    begin(top: number): void {
+      stood = top;
+    },
     /** Back or forward was pressed. `stays`: only the entry changes, not the page (a closed sheet), so no page change follows. */
     pop(stays: boolean, top: number): void {
       popped = !stays;
@@ -170,9 +174,14 @@ export function restoreScroll(
     live = false;
     clearTimeout(timer);
     unwatch();
-    for (const type of TAKES_OVER) window.removeEventListener(type, release, true);
+    for (const type of TAKES_OVER) window.removeEventListener(type, onTakeOver, true);
     scroller.removeEventListener("pointerdown", onBar);
     holding(false);
+  };
+  /** A key or a finger in a dialog over the page, or in the bars, does not scroll it: only what reaches the scroller, or nothing in particular. */
+  const onTakeOver = (e: Event) => {
+    const at = e.target;
+    if (!(at instanceof Element) || at.contains(scroller) || scroller.contains(at)) release();
   };
   /** A press on the scroller itself is one on its scrollbar, or beside the content. */
   const onBar = (e: Event) => {
@@ -180,7 +189,7 @@ export function restoreScroll(
   };
   holding(true);
   const timer = setTimeout(release, RESTORE_HOLD_MS);
-  for (const type of TAKES_OVER) window.addEventListener(type, release, { capture: true, passive: true });
+  for (const type of TAKES_OVER) window.addEventListener(type, onTakeOver, { capture: true, passive: true });
   scroller.addEventListener("pointerdown", onBar);
   let unwatch = () => {};
   unwatch = watchEdges(scroller, () => {

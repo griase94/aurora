@@ -330,6 +330,11 @@ top. It can say "another page" for a changed query as well: the next page of
 results then starts at its top.
 
 ```svelte
+<script lang="ts">
+  /** "/jobs/new" and "/jobs" are one area. */
+  const area = (url: URL) => url.pathname.split("/")[1];
+</script>
+
 <AppShell
   {items}
   scroll="main"

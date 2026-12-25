@@ -31,6 +31,7 @@ describe("scrollMemory", () => {
       cut(top: number) {
         main.top = top;
       },
+      begin: () => memory.begin(main.top),
       push: (key: string) => at(key, "push"),
       back(key: string, stays = false) {
         at(key, "traverse");
@@ -80,6 +81,15 @@ describe("scrollMemory", () => {
     expect(b.turn(false, false)).toBe(0);
     b.back("list");
     expect(b.turn(false, false)).toBe(1800);
+  });
+
+  it("a page scrolled before the shell watched it keeps its place too", () => {
+    const b = browser();
+    b.main.top = 800;
+    b.begin();
+    b.push("form");
+    b.cut(0);
+    expect(b.turn(false, true)).toBe(800);
   });
 
   it("a query the app calls another page starts at the top", () => {
@@ -212,6 +222,18 @@ describe("restoreScroll", () => {
     expect(holding).toHaveBeenLastCalledWith(false);
     grow(4000);
     expect(el.scrollTop).toBe(300);
+  });
+
+  it("keeps the place while someone types in a dialog over the page", () => {
+    const el = main();
+    const field = document.body.appendChild(document.createElement("div")).appendChild(document.createElement("input"));
+    const holding = vi.fn();
+    restoreScroll(el, 1800, holding);
+    field.dispatchEvent(new Event("keydown", { bubbles: true }));
+    expect(holding).toHaveBeenLastCalledWith(true);
+    // A key that reaches nothing in particular scrolls the page.
+    document.body.dispatchEvent(new Event("keydown", { bubbles: true }));
+    expect(holding).toHaveBeenLastCalledWith(false);
   });
 
   it("lets go on a press on the scrollbar, not on one inside the page, and after its time", () => {

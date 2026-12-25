@@ -60,7 +60,7 @@
 		pending?: boolean;
 		/** `document` (default) scrolls the page; `main` makes main the scroll container, with the bottom bar in flow under it. */
 		scroll?: "document" | "main";
-		/** With `scroll="main"`: whether two addresses show the same page to the eye, such as a list and the route of a dialog over it; main then keeps its place between them. Default: the paths are equal. Back and Forward return to the place of their entry whatever it says. */
+		/** With `scroll="main"`: whether two addresses show the same page to the eye, such as a list and the route of a dialog over it; main then keeps its place from one path to the other. Default: the paths are equal. Back and Forward return to the place of their entry whatever it says. */
 		samePage?: (from: URL, to: URL) => boolean;
 		/** Where the page column stands on a very wide main area: `rail` (default) near the navigation, and lists dock their key figures, `anchored` near it without them, or `centred`, the default with `navigation="top"`, where nothing stands at the start. The top bar follows. */
 		pageAnchor?: PageAnchor;
@@ -548,6 +548,7 @@
 		const el = mainEl;
 		if (!mainScrolls || !el) return;
 		const mine = (memory ??= scrollMemory());
+		mine.begin(el.scrollTop);
 		const onScroll = () => {
 			if (!holding) mine.save(el.scrollTop);
 		};
