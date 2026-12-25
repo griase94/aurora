@@ -2743,12 +2743,15 @@ async function reply(
     throw new Stop(
       `gh could not post it. ${(made.stderr ?? "").trim()}\nLook at ${at.url} before trying again.`,
     );
-  if (kept) {
-    kept.posted = true;
-    const url = made.stdout.split(/\s+/).find((w) => w.startsWith(at.url));
-    if (url) kept.url = url;
-    writeRecord(dir, record);
+  if (!kept) {
+    // the person confirmed it in their own terminal: said is said
+    kept = { by: "person", at: io.now().toISOString(), text };
+    record.replies = [...replies.filter((r) => r.text !== text), kept];
   }
+  kept.posted = true;
+  const url = made.stdout.split(/\s+/).find((w) => w.startsWith(at.url));
+  if (url) kept.url = url;
+  writeRecord(dir, record);
   console.log(made.stdout.trim() || `Posted on ${at.url}`);
   return 0;
 }
