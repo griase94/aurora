@@ -1,0 +1,23 @@
+# On a phone, a settled status in a ledger stands on the edge
+
+- A neutral `StatusPill` in a ledger's track (`data-slot="row-status-track"` with `data-ledger`) has no ground and no border. In a row narrower than 30rem it kept the padding and the least width of a pill, so its mark or word stood about 10 px inside the edge that the pills and the amounts share. Now it stands on that edge: at the end of the line with `phoneLayout="compact"` and `"regular"`, under the name with `"status-first"`.
+- With `"status-first"` it keeps the width of `LEDGER_PILL`, so the fact after the status starts at one place in every row. Pills with a ground and rows from 30rem on are as before.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["entity-row"],
+      "look": "changed",
+      "was": "A settled status without a pill stood about 10 px inside the edge of a phone row.",
+      "now": "It stands on the edge, as the pills and the amounts do.",
+      "keep": {
+        "none": "defect",
+        "why": "The gap was the padding of a pill that is not drawn."
+      },
+      "story": "components-data-display-entityrow--phone-settled-status",
+      "design": ["lists"]
+    }
+  ]
+}
+```
