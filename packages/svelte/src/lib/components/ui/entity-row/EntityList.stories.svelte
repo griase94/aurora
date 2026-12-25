@@ -33,7 +33,7 @@
 			{ size: "ledger (default)", classes: "CARD_SURFACE (rounded-surface, shadow-elev-1) + overflow-clip; rows draw the hairline from their text column", guard: "packages/svelte/src/lib/components/ui/entity-row/EntityList.test.ts" },
 			{ size: "cards", classes: "flex flex-col gap-2 — fewer than five heterogeneous items", guard: "packages/svelte/src/lib/components/ui/entity-row/EntityList.test.ts" },
 		],
-		tokens: ["--card", "--hairline", "--elev-1"],
+		tokens: ["--card", "--hairline", "--elev-1", "--au-list-max-width"],
 		related: ["EntityRow", "ListHead", "EmptyState"],
 		guards: ["packages/svelte/src/lib/components/ui/entity-row/EntityList.test.ts", "tests/unit/karten-kanon.test.ts"],
 		history: [
