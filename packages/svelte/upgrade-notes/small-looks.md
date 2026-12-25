@@ -20,7 +20,9 @@
       "was": "InlineConfirm was 36px tall, between a small and a medium Button.",
       "now": "It is 32px tall with 12px of padding, like a small Button.",
       "keep": {
-        "css": ["button:has(> [data-slot=\"inline-confirm-label-stack\"]) { min-height: 2.25rem; padding-inline: 0.625rem; }"]
+        "css": [
+          "button:has(> [data-slot=\"inline-confirm-label-stack\"]) { min-height: 2.25rem; padding-inline: 0.625rem; }"
+        ]
       },
       "story": "components-actions-inlineconfirm--states"
     },
