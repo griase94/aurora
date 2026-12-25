@@ -269,7 +269,9 @@
 		const onLeave = (e: BeforeUnloadEvent) => {
 			// After every other listener has had its say, and after the dialog.
 			setTimeout(() => {
-				if (e.defaultPrevented) requested = null;
+				// The older way to ask: a text in `returnValue`.
+				const asks = e.defaultPrevented || (typeof e.returnValue === "string" && e.returnValue !== "");
+				if (asks) requested = null;
 			});
 		};
 		window.addEventListener("beforeunload", onLeave);
