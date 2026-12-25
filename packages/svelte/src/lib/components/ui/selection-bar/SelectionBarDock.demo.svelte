@@ -71,7 +71,7 @@
 	data-testid="dock-demo"
 	class="min-h-dvh bg-background text-ink-900 [--fab-overhang:0px] [--tabbar-h:0px]"
 >
-	<main class="mx-auto flex max-w-4xl flex-col gap-4 px-4 pt-4 pb-6 sm:px-6 md:px-8 md:pt-8">
+	<main class="mx-auto flex max-w-4xl flex-col gap-4 px-4 pt-4 pb-6 sm:px-6 sm:[--au-page-pad:1.5rem] md:px-8 md:[--au-page-pad:2rem] md:pt-8">
 		<ListHead title="Staff">
 			<EntityList label="Staff">
 				{#each STAFF as [name, role, hours], i (name)}

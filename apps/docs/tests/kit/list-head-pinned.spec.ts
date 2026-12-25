@@ -52,7 +52,7 @@ const box = (page: Page, selector: string) =>
     .first()
     .evaluate((el) => {
       const r = el.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom };
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
     });
 
 // At 700 the page is a sheet under a higher bar, and the head still pins.
@@ -73,6 +73,9 @@ for (const width of [320, 390, 700, 744]) {
       expect(Math.abs(head.top - shell.bottom)).toBeLessThanOrEqual(1);
       expect(title.top).toBeGreaterThanOrEqual(shell.bottom - 0.5);
       expect(await rowTextIn(page, 0, head.bottom)).toEqual([]);
+      // Its ground reaches both edges of the window, whatever the gutter.
+      expect(Math.abs(head.left)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(head.right - width)).toBeLessThanOrEqual(0.5);
       const fill = await page
         .locator('[data-slot="list-head-bar"]')
         .evaluate((el) => getComputedStyle(el).backgroundColor);
