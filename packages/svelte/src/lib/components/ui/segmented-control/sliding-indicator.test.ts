@@ -195,17 +195,33 @@ describe("overflowFade", () => {
     });
 
     it("a count whose last digit falls into the faint half of the fade goes too", () => {
-      // Its end is 20px before the edge: past the hidden 12px, inside the ramp.
-      const l = row([{ from: 0, to: 160, count: 120 }, { from: 168, to: 286, count: 250 }]);
-      expect(l).toMatchObject({ hideEnd: "50px", fadeEnd: "78px" });
+      // Only the padding of its chip is cut: the count itself ends 4px before the edge.
+      const l = row([{ from: 0, to: 160, count: 120 }, { from: 168, to: 302, count: 266 }]);
+      expect(l).toMatchObject({ hideEnd: "34px", fadeEnd: "62px" });
+    });
+
+    it.each(["ltr", "rtl"])("a whole chip near the edge keeps its count: the fade begins on the next one (%s)", (dir) => {
+      // 16px before the edge: 8px of gap, and a bare 8px sliver of the next capsule.
+      const sliver = row([{ from: 0, to: 160, count: 120 }, { from: 168, to: 284, count: 250 }, { from: 292, to: 420, count: 380 }], dir);
+      expect(sliver).toMatchObject({ hideEnd: "0px", fadeEnd: "0px" });
+      // 34px before it: 26px of the next capsule, more than the hidden 12px.
+      const part = row([{ from: 0, to: 160, count: 120 }, { from: 168, to: 266, count: 232 }, { from: 274, to: 420, count: 380 }], dir);
+      expect(part).toMatchObject({ hideEnd: "12px", fadeEnd: "26px" });
+      // The next chip lies out of sight.
+      const flush = row([{ from: 0, to: 160, count: 120 }, { from: 168, to: 298, count: 264 }, { from: 306, to: 420, count: 380 }], dir);
+      expect(flush).toMatchObject({ hideEnd: "0px", fadeEnd: "0px" });
+    });
+
+    it("a whole chip without a count is not faded either", () => {
+      const l = row([{ from: 0, to: 160 }, { from: 168, to: 284 }, { from: 292, to: 420 }]);
+      expect(l).toMatchObject({ hideEnd: "0px", fadeEnd: "0px" });
     });
 
     it("the lengths grow with the root's font size, as the mask does", () => {
       document.documentElement.style.fontSize = "32px";
       try {
-        // 30px before the edge: hidden by the 24px mask's ramp, whole at 16px.
-        const l = row([{ from: 0, to: 160, count: 120 }, { from: 168, to: 276, count: 240 }]);
-        expect(l).toMatchObject({ hideEnd: "60px", fadeEnd: "116px" });
+        const l = row([{ from: 0, to: 160, count: 120 }, { from: 168, to: 326, count: 270 }]);
+        expect(l).toMatchObject({ hideEnd: "30px", fadeEnd: "86px" });
       } finally {
         document.documentElement.style.fontSize = "";
       }

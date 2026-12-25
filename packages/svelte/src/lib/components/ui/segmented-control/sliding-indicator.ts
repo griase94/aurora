@@ -139,8 +139,10 @@ export function slidingIndicator(
  * fade then takes the whole item down to the edge of its capsule. At the END
  * an item keeps its first words, and the plain fade shows them running out:
  * the cue that there is more. Only a tail that the edge would cut goes whole
- * there („1.2" of „1.204"). The lengths are written per check, from the items'
- * own boxes.
+ * there („1.2" of „1.204"). An item that ends inside the track is never faded
+ * at the end: the fade begins behind it, on the next one, and where only a
+ * sliver of that one's capsule fits, the bare sliver is the cue. The lengths
+ * are written per check, from the items' own boxes.
  */
 export interface OverflowFadeOptions {
   /** Selector of the part of an item that needs the rest of it. */
@@ -175,20 +177,31 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
       if (px === undefined) track.style.removeProperty(name);
       else track.style.setProperty(name, `${Math.round(px)}px`);
   };
-  /** The fade at the end: plain, or from the tail on where it would cut one. */
+  /** The fade at the end: none over a whole item; over a cut one plain, or from its tail on where it would cut that. */
   function endEdge(tail: string) {
     const rtl = isRtl(track);
-    const end = inlineEdges(track.getBoundingClientRect(), rtl).end;
-    for (const el of track.querySelectorAll(tail)) {
-      const box = el.getBoundingClientRect();
-      if (!box.width) continue;
-      const r = inlineEdges(box, rtl);
+    const edge = (el: Element) => inlineEdges(el.getBoundingClientRect(), rtl);
+    const end = edge(track).end;
+    const items = Array.from(track.children).filter((el) => el.getBoundingClientRect().width);
+    const cut = items.find((el) => edge(el).end > end + 0.5);
+    const whole = items.filter((el) => edge(el).end <= end + 0.5).at(-1);
+    let hide = HIDE_PX * rem();
+    const rest = cut?.querySelector(tail);
+    if (rest?.getBoundingClientRect().width) {
+      const r = edge(rest);
       // In the lower half of the ramp a last digit is too faint to be read.
-      if (r.start >= end || r.end <= end - (HIDE_PX + FADE_RAMP_PX / 2) * rem()) continue;
-      const hide = Math.max(HIDE_PX * rem(), end - r.start);
-      return setEdge("end", hide, hide + FADE_RAMP_PX * rem());
+      if (r.start < end && r.end > end - (HIDE_PX + FADE_RAMP_PX / 2) * rem()) hide = Math.max(hide, end - r.start);
     }
-    setEdge("end");
+    const fade = hide + FADE_RAMP_PX * rem();
+    if (whole && edge(whole).end > end - fade) {
+      // Too little room behind it for the whole fade: only the cut item's part
+      // takes it, and the first pixels of that capsule stay.
+      const room = cut ? Math.max(0, end - edge(cut).start) : 0;
+      hide = Math.max(0, Math.min(hide, room - PEEK_PX * rem()));
+      return setEdge("end", hide, hide && room);
+    }
+    if (hide > HIDE_PX * rem()) setEdge("end", hide, fade);
+    else setEdge("end");
   }
   /** The fade at the start: none over a whole item, plain over words, all of an item that has only its tail left. */
   function startEdge(tail: string) {
