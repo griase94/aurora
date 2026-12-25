@@ -427,7 +427,7 @@
 			     `max-content`: columns as wide as their content and one even gutter */
 			/*   --au-table-control-h: the height of a row's controls
 			     (`--au-control-h-sm`, the small step; `--au-control-h-row` for the full one);
-			     on the table or further out, never on a cell */
+			     on `.au-table`, one or all, never on a cell */
 			/*   --au-table-control-gap: the air above and below a row's control
 			     (0.25rem); a length, so zero is `0rem` */
 			/*   --au-table-inset: the edge to the first and last column's content; read from

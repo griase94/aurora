@@ -15,8 +15,8 @@
  *
  * Inside a toolbar, bulk bar, filter bar, list head, pager or row-action
  * cell, stamp `CONTROL_ROW_SCOPE`: `md` there is the row height
- * (`--au-control-h-row`, 2.5rem, 2.75rem under a coarse pointer). It replaces
- * the old `size="row"`.
+ * (`--au-control-h-row`, 2.5rem, 2.75rem under a coarse pointer; a `Table`'s
+ * rows take the small step). It replaces the old `size="row"`.
  */
 
 /** The size of a control. `md` is the default. */

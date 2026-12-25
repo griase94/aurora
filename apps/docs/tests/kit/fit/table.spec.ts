@@ -400,11 +400,39 @@ for (const [pointer, use, height, inline] of [
       const [h, pad] = await box();
       expect(h).toBeCloseTo(height, 0);
       expect(pad).toBeCloseTo(inline, 0);
-      await button.evaluate((el) => (el.style.paddingInline = "0"));
+      await button.evaluate((el) => el.classList.add("table-test-pad"));
+      // An app's own rule in no layer, weaker than an inline style.
+      await page.addStyleTag({
+        content: ".table-test-pad { padding-inline: 0 }",
+      });
       expect((await box())[1]).toBe(0);
     });
   });
 }
+
+// The way back of the upgrade note, on a table that sets the row token itself.
+test("the kept control height follows each table's own row token", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl(`${TITLE}--row-controls`), { waitUntil: "load" });
+  const table = page.locator(".au-table").first();
+  await table.locator("tbody button").first().waitFor();
+  await page.addStyleTag({
+    content:
+      "@layer app { .au-table { --au-table-control-h: var(--au-control-h-row); } }",
+  });
+  const height = () =>
+    table
+      .locator("tbody button")
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().height);
+  expect(await height()).toBeCloseTo(40, 0);
+  await table.evaluate((el) =>
+    el.style.setProperty("--au-control-h-row", "var(--au-control-h-sm)"),
+  );
+  expect(await height()).toBeCloseTo(32, 0);
+});
 
 // Which rows a control raises.
 test.describe("table rows with a control, scope", () => {

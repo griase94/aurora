@@ -148,8 +148,8 @@ skeleton rows of a loading table already have the height.
 
 <Canvas of={Stories.Densities} sourceState="none" withToolbar={false} />
 
-`--au-table-control-h` is the height of a row's controls, on `:root` or on one
-table: `var(--au-control-h-row)` gives them the 40 px of a toolbar, in rows of
+`--au-table-control-h` is the height of a row's controls, set on `.au-table`
+for every table or for one: `var(--au-control-h-row)` gives them the 40 px of a toolbar, in rows of
 48 px. `--au-table-control-gap` (default `0.25rem`) is the air above and below
 one; write zero as `0rem`. A row whose actions matter more than its density
 takes the full height; most tables read better with the small one.
