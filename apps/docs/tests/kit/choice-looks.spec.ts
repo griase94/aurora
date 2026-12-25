@@ -93,70 +93,102 @@ for (const width of [320, 390]) {
   }
 }
 
-for (const dir of ["ltr", "rtl"] as const) {
-  test(`Components/Choice/FilterChips · a chip that ends inside the row keeps its words and the row its cue, ${dir}`, async ({
-    page,
-  }) => {
-    await open(page, "components-choice-filterchips--overflow", 390);
-    for (const place of [1, 4, 8, 16]) {
+for (const dir of ["ltr", "rtl"] as const)
+  for (const look of ["counts", "labels", "one character"] as const) {
+    test(`Components/Choice/FilterChips · the end of a scrolling row runs out softly and leaves whole words alone, ${look}, ${dir}`, async ({
+      page,
+    }) => {
+      await open(page, "components-choice-filterchips--overflow", 390);
       const seen = await page
         .locator('#storybook-root [role="radiogroup"]')
         .evaluate(
-          async (row, [d, at]) => {
-            row.parentElement!.dir = d;
+          async (row, [d, look]) => {
             const rtl = d === "rtl";
             const el = row as HTMLElement;
+            row.parentElement!.dir = d;
             // The row snaps to a chip's start: a finger still on it does not.
             el.style.scrollSnapType = "none";
-            const gapAfter = (part: Element) => {
+            if (look !== "counts")
+              for (const count of row.querySelectorAll<HTMLElement>(
+                '[data-slot="chip-count"]',
+              )) {
+                count.parentElement!.style.paddingInlineEnd = "13px";
+                count.remove();
+              }
+            if (look === "one character")
+              for (const chip of [...row.children].slice(2))
+                chip.querySelector("span > span")!.textContent = "3";
+            const settled = () =>
+              new Promise((r) =>
+                requestAnimationFrame(() => requestAnimationFrame(r)),
+              );
+            await settled();
+            /** How far a part's start and end lie inside the row's end. */
+            const inside = (part: Element) => {
               const [r, box] = [
                 part.getBoundingClientRect(),
                 row.getBoundingClientRect(),
               ];
-              return rtl ? r.left - box.left : box.right - r.right;
+              return rtl
+                ? { start: r.right - box.left, end: r.left - box.left }
+                : { start: box.right - r.left, end: box.right - r.right };
             };
             const max = row.scrollWidth - row.clientWidth;
-            // Every chip with a neighbour behind it that the row can bring there.
+            const chips = [...row.children];
             const out = [];
-            for (const chip of [...row.children].slice(0, -1)) {
-              row.scrollLeft = 0;
-              const by = at - gapAfter(chip);
-              if (by < 2 || by > max - 2) continue;
-              row.scrollLeft = rtl ? -by : by;
-              await new Promise((r) =>
-                requestAnimationFrame(() => requestAnimationFrame(r)),
-              );
-              out.push({
-                gap: gapAfter(chip),
-                words: gapAfter(
-                  [...chip.querySelectorAll("span > span")].at(-1)!,
-                ),
-                fade: parseFloat(el.style.getPropertyValue("--fade-end")),
-                hide: parseFloat(el.style.getPropertyValue("--hide-end")),
-              });
-            }
+            // From 8px of the next capsule hidden to 44px of it in the row.
+            for (const [i, next] of chips.slice(1).entries())
+              for (let shows = -8; shows <= 44; shows++) {
+                row.scrollLeft = 0;
+                const cap = next.firstElementChild!;
+                const by = shows - inside(cap).start;
+                if (by < 2 || by > max - 2) continue;
+                row.scrollLeft = rtl ? -by : by;
+                await settled();
+                const whole = chips[i];
+                if (inside(whole).end < 0 || inside(next).end > -0.5) continue;
+                const px = (name: string, plain: number) => {
+                  const own = el.style.getPropertyValue(name);
+                  return own ? parseFloat(own) : plain;
+                };
+                out.push({
+                  shows: inside(cap).start,
+                  words: inside(
+                    [...whole.querySelectorAll("span > span")].at(-1)!,
+                  ).end,
+                  capsule: inside(whole.firstElementChild!).end,
+                  hide: px("--hide-end", 12),
+                  fade: px("--fade-end", 40),
+                });
+              }
             return out;
           },
-          [dir, place] as const,
+          [dir, look] as const,
         );
-      expect(seen.length, `at ${place}`).toBeGreaterThan(0);
-      for (const { gap, words, fade, hide } of seen) {
-        const where = `${place}px before the edge`;
-        expect(Math.abs(gap - place), where).toBeLessThan(1);
-        // The mask begins behind the count or, without one, the label.
-        expect(fade, where).toBeLessThanOrEqual(words);
-        if (place === 16) {
-          // The chip is whole, and the edge of the next capsule stands there.
-          expect(fade, where).toBeLessThan(gap);
-          expect(hide, where).toBeLessThanOrEqual(1);
-        } else {
-          // Nothing of the next one shows: the end of this capsule is open.
-          expect(hide, where).toBeGreaterThan(gap + 1);
+      // Short chips leave the row less to scroll.
+      expect(seen.length).toBeGreaterThan(look === "one character" ? 15 : 30);
+      expect(seen.some((s) => s.shows < 3.5)).toBe(true);
+      expect(seen.some((s) => s.shows >= 4 && s.shows <= 8.5)).toBe(true);
+      for (const { shows, words, capsule, hide, fade } of seen) {
+        const where = `${shows}px of the next capsule`;
+        // The last whole chip keeps its words, and its count with its ground.
+        expect(fade, where).toBeLessThanOrEqual(words + 0.01);
+        // Never bare, never a flat cut.
+        expect(fade - hide, where).toBeGreaterThanOrEqual(3.5);
+        if (shows >= 4.01) {
+          // The next capsule's edge stands at full strength and runs out.
+          expect(fade, where).toBeLessThanOrEqual(shows);
+          expect(hide, where).toBeLessThanOrEqual(Math.max(0.5, shows - 11.5));
+        } else if (shows < 3.99) {
+          // Nothing of it to see: the whole chip's own end runs out.
+          expect(fade, where).toBeGreaterThan(capsule + 3);
+          expect(Math.abs(hide - Math.max(0, capsule - 1)), where).toBeLessThan(
+            1,
+          );
         }
       }
-    }
-  });
-}
+    });
+  }
 
 test("Components/Choice/FilterChips · wrapped lines stand 10px apart, and an app may widen them", async ({
   page,
