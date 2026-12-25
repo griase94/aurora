@@ -719,6 +719,7 @@
 		class={cn(frameClass(look, line, hug), className)}
 	>
 		<div
+			role="presentation"
 			class={laneClass(look, line)}
 			onpointerover={(e) => e.pointerType === 'mouse' && goTo(e.target)}
 			onpointerleave={(e) => e.pointerType === 'mouse' && goTo(null)}
