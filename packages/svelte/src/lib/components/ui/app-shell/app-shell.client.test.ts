@@ -276,6 +276,27 @@ describe("AppShell in the browser", () => {
       expect(live().length).toBe(1);
     });
 
+    it("shows no title while the page holds it, and looks again when it lets go", async () => {
+      const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Members", held: false } });
+      await tick();
+      say(20);
+      expect(title()!.hasAttribute("data-shown")).toBe(true);
+      await rerender({ held: true });
+      flushSync();
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
+      // The words stay for the way out.
+      expect(title()!.dataset.title).toBe("Members");
+      expect(live()).toHaveLength(0);
+      await rerender({ held: false });
+      flushSync();
+      expect(live()).toHaveLength(1);
+      say(20);
+      expect(title()!.hasAttribute("data-shown")).toBe(true);
+      await rerender({ held: true, titleInBar: "always" });
+      flushSync();
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
+    });
+
     it("watches main where main scrolls, and nothing for always and never", async () => {
       const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Open jobs", scroll: "main" } });
       await tick();

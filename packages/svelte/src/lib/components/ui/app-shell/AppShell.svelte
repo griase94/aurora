@@ -644,19 +644,21 @@
 	const pageTitle = $derived(heading?.title ?? "");
 	/** Derived, so new words for the same heading do not start the watch again. */
 	const headingEl = $derived(heading?.el ?? null);
+	/** The page names itself in sight. The watch starts anew after it: a heading drawn again out of sight reports nothing. */
+	const headingHeld = $derived(!!heading?.held);
 	/** The heading has gone under the bar. */
 	let headingUnder = $state(false);
 	/** The title stands in the bar at rest too. */
 	const titleStays = $derived(titleInBar === "always" || (titleInBar === "phone" && phone));
-	const titleShown = $derived(barTitled && pageTitle !== "" && !heading?.held && (titleStays || headingUnder));
+	const titleShown = $derived(barTitled && pageTitle !== "" && !headingHeld && (titleStays || headingUnder));
 	/** Derived for the same reason: the watch depends on the answer, not on every new prop. */
 	const titleWaits = $derived(barTitled && !titleStays);
 	let watched: HTMLElement | null = null;
 	$effect(() => {
 		const el = headingEl;
-		if (el !== watched) headingUnder = false;
+		if (el !== watched || headingHeld) headingUnder = false;
 		watched = el;
-		if (!el || !ref || !titleWaits) return;
+		if (!el || !ref || !titleWaits || headingHeld) return;
 		// Main starts under the bar; a scrolling document runs beneath it.
 		return watchUnder(el, mainScrolls ? mainEl : scrollerOf(ref), mainScrolls ? 0 : insetTop, (under) => (headingUnder = under));
 	});
