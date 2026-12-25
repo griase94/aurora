@@ -18,6 +18,9 @@
  *   pnpm verify --base <ref>    the branch the change goes into (default:
  *                               origin/main); the compare starts at the merge base
  *
+ * The end of a green whole run also names the checks that were red earlier on
+ * this branch, so that a report says what the work took.
+ *
  * Exit 0: every check ran and is green. Exit 1: one is red or could not run.
  *
  * Left to CI: the pages of other components that show the changed one (a
@@ -72,6 +75,8 @@ const SPEC = /^apps\/docs\/tests\/kit\/.+\.spec\.ts$/;
 const PAGES_HERE = 12;
 /** The pages and specs of the browser checks, for the kit's `--select`. */
 const UNITS_FILE = "test-results/verify-units.txt";
+/** The checks that were red on this branch, kept from one call to the next. */
+const RED_FILE = "test-results/verify-red.json";
 /** The lines of a red check's output that are shown; the file holds all of it. */
 const TAIL = 40;
 /** scripts/slot.mjs: the job never started, the machine had no room for it. */
@@ -315,14 +320,21 @@ export async function runAll(checks, run, say = () => {}) {
  * The last line: what is left to do. Only a whole run says "all … green": after
  * a run of named checks nobody knows whether the fix broke another one.
  * @param {Result[]} results
- * @param {{ call?: string, whole?: string, only?: boolean, notRun?: string }} [run]
+ * @param {{ call?: string, whole?: string, only?: boolean, notRun?: string,
+ *   wasRed?: string[] }} [run]
  *   `call`: how this run was started, without `--only`; `whole`: the run that
  *   ends the work; `only`: this run was of named checks; `notRun`: what a green
- *   whole run left out
+ *   whole run left out; `wasRed`: the checks that were red in an earlier call
  */
 export function verdict(
   results,
-  { call = "pnpm verify", whole = call, only = false, notRun } = {},
+  {
+    call = "pnpm verify",
+    whole = call,
+    only = false,
+    notRun,
+    wasRed = [],
+  } = {},
 ) {
   const of = (/** @type {string} */ state) =>
     results.filter((r) => r.state === state).map((r) => r.name);
@@ -332,7 +344,14 @@ export function verdict(
   if (!red.length && !blocked.length && only)
     return `verify: ${of("green").join(", ")} green, and nothing else ran. To finish, on the final commit: ${whole}`;
   if (!red.length && !blocked.length)
-    return `verify: all ${results.length} green${notRun ? `; not run: ${notRun}` : ""}`;
+    return [
+      `verify: all ${results.length} green`,
+      wasRed.length && `; red on the way: ${wasRed.join(", ")}`,
+      notRun &&
+        `; not run: ${notRun}. To finish, on the final commit: ${whole}`,
+    ]
+      .filter(Boolean)
+      .join("");
   return [
     "verify:",
     red.length && `red: ${red.join(", ")}.`,
@@ -341,6 +360,32 @@ export function verdict(
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+/**
+ * Adds red checks to the ones this branch had before, and gives all of them.
+ * Another branch in the same checkout starts afresh.
+ * @param {string} file
+ * @param {string} branch
+ * @param {string[]} [red] the names to add
+ * @returns {string[]}
+ */
+export function redSoFar(file, branch, red = []) {
+  /** @type {{ branch?: string, red?: string[] }} */
+  let kept = {};
+  try {
+    kept = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    // no call before this one, or a file cut short: nothing is known
+  }
+  const names = [
+    ...new Set([...(kept.branch === branch ? (kept.red ?? []) : []), ...red]),
+  ];
+  if (red.length) {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify({ branch, red: names }));
+  }
+  return names;
 }
 
 /**
@@ -366,7 +411,7 @@ export function lastCall(values, all, checks) {
     call: opened ? call + page : call,
     whole: pages ? `${call}${page} --browser` : call,
     only: !!values.only,
-    ...(!opened && pages && { notRun: "the browser checks (--browser)" }),
+    ...(!opened && pages && { notRun: "the browser checks" }),
   };
 }
 
@@ -489,6 +534,7 @@ export function readChange(base, repo = REPO) {
   const untracked = git("ls-files", "-z", "--others", "--exclude-standard");
   const diff = ["diff", "-z", "--name-only", "--no-renames"];
   return {
+    branch: git("rev-parse", "--abbrev-ref", "HEAD").join("").trim(),
     changed: [...new Set([...git(...diff, start), ...untracked])].sort(),
     uncommitted: [...git(...diff, "HEAD"), ...untracked].filter((file) =>
       READ_BY_GUARDS.test(file),
@@ -510,7 +556,7 @@ async function main() {
       page: { type: "string", multiple: true, default: [] },
     },
   });
-  const { changed, files, ...edits } = readChange(values.base);
+  const { branch, changed, files, ...edits } = readChange(values.base);
   /** @type {Tree} */
   const tree = {
     files,
@@ -594,12 +640,14 @@ async function main() {
       console.log(
         `${mark} ${name.padEnd(width)}  ${state === "blocked" ? "did not run" : `${took} s`}`,
       );
+      if (state === "red") redSoFar(join(REPO, RED_FILE), branch, [name]);
       if (detail) console.log(detail.replace(/^/gm, "    "));
     },
   );
   const opened = checks.some((check) => check.browser);
   if (opened && look.beyond) console.log(`CI also opens ${look.beyond}`);
-  console.log(verdict(results, lastCall(values, all, checks)));
+  const wasRed = redSoFar(join(REPO, RED_FILE), branch);
+  console.log(verdict(results, { ...lastCall(values, all, checks), wasRed }));
   if (results.every((result) => result.state !== "red"))
     rmSync(logs, { recursive: true, force: true });
   if (results.some((result) => result.state !== "green")) process.exitCode = 1;

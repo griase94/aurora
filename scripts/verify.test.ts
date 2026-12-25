@@ -16,6 +16,7 @@ import {
   lastCall,
   pick,
   readChange,
+  redSoFar,
   runAll,
   runCommand,
   stopTree,
@@ -281,9 +282,31 @@ describe("a run", () => {
       Promise.resolve({ ok: true }),
     );
     expect(verdict(green)).toBe("verify: all 1 green");
-    expect(verdict(green, { notRun: "the browser checks" })).toBe(
-      "verify: all 1 green; not run: the browser checks",
+    expect(
+      verdict(green, {
+        notRun: "the browser checks",
+        whole: "pnpm verify --browser",
+      }),
+    ).toBe(
+      "verify: all 1 green; not run: the browser checks. To finish, on the final commit: pnpm verify --browser",
     );
+    expect(verdict(green, { wasRed: ["pages", "units"] })).toBe(
+      "verify: all 1 green; red on the way: pages, units",
+    );
+  });
+
+  it("remembers the red checks of this branch from call to call", () => {
+    const file = join(TMP, "new-folder/red.json");
+    expect(redSoFar(file, "one")).toEqual([]);
+    redSoFar(file, "one", ["pages"]);
+    redSoFar(file, "one", ["units"]);
+    redSoFar(file, "one", ["pages"]);
+    expect(redSoFar(file, "one")).toEqual(["pages", "units"]);
+    expect(redSoFar(file, "two")).toEqual([]);
+    redSoFar(file, "two", ["lint"]);
+    expect(redSoFar(file, "two")).toEqual(["lint"]);
+    writeFileSync(file, "{");
+    expect(redSoFar(file, "two")).toEqual([]);
   });
 
   it("ends with the call that finishes the work", () => {
@@ -302,7 +325,7 @@ describe("a run", () => {
     expect(lastCall({ ...values, only: "api" }, pages, quiet)).toMatchObject({
       whole: "pnpm verify --browser",
       only: true,
-      notRun: "the browser checks (--browser)",
+      notRun: "the browser checks",
     });
     expect(
       lastCall({ ...values, base: "origin/next", page: ["A/B"] }, pages, pages),
@@ -427,6 +450,7 @@ describe("the change of a checkout", () => {
     write("notes.txt", "mine\n");
 
     const change = readChange("main", root);
+    expect(change.branch).toBe("change");
     expect(change.changed).toEqual([
       "notes.txt",
       "packages/deleted.ts",
