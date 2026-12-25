@@ -526,6 +526,11 @@
     min-inline-size: 0;
   }
 
+  /* The mark alone: "‹ Name" would read as the way back to the start page. BrandMark draws it where it is narrow. */
+  [data-slot="app-shell-lead"][data-back]:not(:has(> [data-shown])) > [data-slot="app-shell-home"]:has([data-slot="brand-mark"]) {
+    inline-size: min(100%, 4rem);
+  }
+
   /* The brand fades out where it stood, under the arrow. */
   [data-slot="app-shell-lead"][data-back]:has(> [data-shown]) > [data-slot="app-shell-home"]:not(:focus-visible) {
     grid-column: 1 / -1;

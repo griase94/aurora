@@ -127,10 +127,12 @@
 	/** The width the server assumes: the shell renders its desktop form until it can measure. */
 	const SSR_WIDTH = 1280;
 
-	/** Cut shorter than this beside the way back, a title gets the arrow's room: a press on it scrolls to the page's own link. */
+	/** Cut shorter than this beside the way back, a title gets the arrow's room: a press on it scrolls to the page's own link. Where that is still too little the arrow stands alone. */
 	const TITLE_MIN_REM = 6;
 	/** The most the arrow's column takes from the title: its 2.75rem target and the gap after it. */
 	const BACK_REM = 3;
+	/** Below this shell the stylesheet gives a `sidebar` bar's title no width beside a scope. */
+	const SCOPE_ALONE_REM = 30;
 
 	/** The href of the first item that has one, depth first. */
 	function firstHref(items: readonly NavItem[]): string | undefined {
@@ -659,7 +661,8 @@
 	let headingUnder = $state(false);
 	/** The title stands in the bar at rest too. */
 	const titleStays = $derived(titleInBar === "always" || (titleInBar === "phone" && phone));
-	const titleShown = $derived(barTitled && pageTitle !== "" && (titleStays || headingUnder));
+	/** Its turn has come; beside an arrow the room decides whether it is drawn. */
+	const titleDue = $derived(barTitled && pageTitle !== "" && (titleStays || headingUnder));
 	/** Derived for the same reason: the watch depends on the answer, not on every new prop. */
 	const titleWaits = $derived(barTitled && !titleStays);
 	const barBacked = $derived(backInBar === "scrolled" && navigation !== "top");
@@ -691,21 +694,25 @@
 		return () => ro.disconnect();
 	});
 	const wayUp = $derived(way !== undefined && wayDrawn && headingUnder);
-	/** The title would be cut shorter than TITLE_MIN_REM beside the arrow, which stays away then. */
-	let cramped = $state(false);
-	const backShown = $derived(wayUp && !(titleShown && cramped));
+	/** What the bar's start has room for: the arrow and the title, or else the title alone, or else the arrow. */
+	let fits = $state<"both" | "title" | "arrow">("both");
+	const backShown = $derived(wayUp && !(titleDue && fits === "title"));
+	const titleShown = $derived(titleDue && !(wayUp && fits === "arrow"));
 	let rowEl = $state<HTMLElement | null>(null);
 	let titleEl = $state<HTMLElement | null>(null);
 	/**
-	 * Asks the row, not the title: the bar's start has its own width and the free room after it, whether the arrow
-	 * stands in it or not and while the title still grows. So the answer never depends on the one before.
+	 * Asks the row, not the title: the bar's start has its own width and the free room after it, whatever stands in
+	 * it and while the title still grows. So the answer never depends on the one before.
 	 */
-	function roomForBoth(row: HTMLElement, words: HTMLElement) {
+	function roomAtStart(row: HTMLElement, words: HTMLElement): "both" | "title" | "arrow" {
 		const drawn = [...row.children].filter((el) => el.getClientRects().length > 0);
 		const lead = drawn.findIndex((el) => el.contains(words));
-		const last = drawn[lead + 1]?.getAttribute("data-slot") === "app-shell-scope" ? lead + 1 : lead;
 		// A row that is not laid out yet has nothing to say.
-		if (lead < 0 || row.clientWidth === 0) return true;
+		if (lead < 0 || row.clientWidth === 0) return "both";
+		const scoped = drawn[lead + 1]?.getAttribute("data-slot") === "app-shell-scope";
+		// The stylesheet's own rule: there the title has no width beside a scope.
+		if (scoped && navigation === "sidebar" && width !== null && width < SCOPE_ALONE_REM * rootFont) return "arrow";
+		const last = scoped ? lead + 1 : lead;
 		const at = (i: number) => drawn[i]!.getBoundingClientRect();
 		const style = getComputedStyle(row);
 		const rtl = style.direction === "rtl";
@@ -713,17 +720,19 @@
 		const next = last + 1 < drawn.length ? at(last + 1) : null;
 		const end = next ? (rtl ? next.right : next.left) : rtl ? edge.left + parseFloat(style.paddingLeft) : edge.right - parseFloat(style.paddingRight);
 		const free = Math.max(0, (rtl ? at(last).left - end : end - at(last).right) - (next ? parseFloat(style.columnGap) : 0));
-		// A scope stands on the lead's edge without the arrow and after it with one: a margin of the lead that counts with its width.
-		const pulled = parseFloat(getComputedStyle(drawn[lead]!).marginInlineEnd) || 0;
-		const room = at(lead).width + pulled + free - BACK_REM * rootFont;
-		return room >= TITLE_MIN_REM * rootFont || words.scrollWidth <= room;
+		// The margin between the lead and a scope is another one with an arrow, with a title and with neither: it counts
+		// with the lead's width, less the quarter rem that parts a title from the scope.
+		const pulled = scoped ? (parseFloat(getComputedStyle(drawn[lead]!).marginInlineEnd) || 0) - 0.25 * rootFont : 0;
+		const alone = at(lead).width + pulled + free;
+		const holds = (room: number) => room >= TITLE_MIN_REM * rootFont || words.scrollWidth <= room;
+		return holds(alone - BACK_REM * rootFont) ? "both" : holds(alone) ? "title" : "arrow";
 	}
 	$effect(() => {
 		const [row, words] = [rowEl, titleEl];
 		// Everything that puts another part into the row, or other words into the title.
-		void [pageTitle, rootFont, iconOnly, maxActions, scope, command, actions, account];
-		if (!row || !words || !wayUp || !titleShown || typeof ResizeObserver === "undefined") return;
-		const ask = () => (cramped = !roomForBoth(row, words));
+		void [pageTitle, rootFont, iconOnly, maxActions, scope, command, actions, account, navigation];
+		if (!row || !words || !wayUp || !titleDue || typeof ResizeObserver === "undefined") return;
+		const ask = () => (fits = roomAtStart(row, words));
 		ask();
 		const ro = new ResizeObserver(ask);
 		for (const el of [row, ...row.children]) ro.observe(el);
