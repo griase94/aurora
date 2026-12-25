@@ -2033,6 +2033,33 @@ describe("gap file", () => {
     expect(await run(root, ["keep", SLUG])).toBe(2);
   });
 
+  it("takes no words out of a file for the person's yes", async () => {
+    const root = await presented();
+    const shown = read(root).presented.hash;
+    const yes = (
+      words: string,
+      t = terminal("", { env: { CLAUDECODE: "1" } }),
+    ) =>
+      run(
+        root,
+        ["file", SLUG, "--approved", words, "--shown", shown],
+        t.io,
+      ).then((code) => ({ code, calls: t.calls }));
+    write(
+      root,
+      "docs/TODO.md",
+      "- [ ] File the gap (**approved** in the\n  Monday meeting).\n- yes, file it\n",
+    );
+    expect(await yes("Approved in the Monday meeting")).toEqual({
+      code: 2,
+      calls: [],
+    });
+    expect(said()).toContain("These words stand in docs/TODO.md");
+    expect(read(root).status).toBe("presented");
+    // a short yes stands in many files by chance
+    expect((await yes("Yes, file it")).code).toBe(0);
+  });
+
   describe("join, for an issue somebody else filed", () => {
     const view = (state: string): Answer => ({
       status: 0,
