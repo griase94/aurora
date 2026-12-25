@@ -233,6 +233,87 @@ describe("the aurora-skills bin", () => {
     expect(await installer.main(["component"], root, SOURCE)).toBe(2);
   });
 
+  it("writes the rule that leads to the skills, keeps it up to date and refuses one of the app's own", async () => {
+    quiet();
+    const root = app();
+    const names = installer.shippedRules(SOURCE);
+    expect(names).toEqual(["aurora-screens.md"]);
+    const file = join(root, ".claude", "rules", "aurora-screens.md");
+    mkdirSync(join(root, ".claude", "rules"), { recursive: true });
+    writeFileSync(file, "the app's own\n");
+    expect(await installer.main([], root, SOURCE)).toBe(2);
+    expect(readFileSync(file, "utf8")).toBe("the app's own\n");
+    expect(existsSync(join(root, ".claude", "skills", "aurora-theming"))).toBe(
+      false,
+    );
+    rmSync(file);
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    const shipped = readFileSync(file, "utf8");
+    expect(shipped).toMatch(/^---\npaths:\n {2}- "\*\*\/\*\.svelte"\n---\n/);
+    for (const [, name] of shipped.matchAll(/`(aurora-[a-z]+(?:-[a-z]+)+)`/g))
+      expect(installer.shippedSkills(SOURCE)).toContain(name);
+    writeFileSync(file, "edited\n");
+    expect(installer.differences(SOURCE, join(root, ".claude/skills"))).toEqual(
+      ["../rules/aurora-screens.md: differs"],
+    );
+    const log = vi.mocked(console.log);
+    log.mockClear();
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(1);
+    expect(log.mock.calls.flat().join("\n")).toContain(
+      ".claude/rules/aurora-screens.md: differs",
+    );
+    // the stamp is lost with the skills folder, or written by an older version
+    // that knew no rules: the file is still ours
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    rmSync(join(root, ".claude", "skills"), { recursive: true });
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    const stampFile = join(root, ".claude", "skills", ".aurora-skills.json");
+    const older = JSON.parse(readFileSync(stampFile, "utf8"));
+    delete older[manifest.name].rules;
+    writeFileSync(stampFile, JSON.stringify(older));
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(0);
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    // an earlier version's rule goes, a rule of the app's own stays
+    const stamp = JSON.parse(readFileSync(stampFile, "utf8"));
+    stamp[manifest.name].rules.push("aurora-old.md", "../../outside.md");
+    writeFileSync(stampFile, JSON.stringify(stamp));
+    for (const at of [".claude/rules/aurora-old.md", ".claude/rules/own.md"])
+      writeFileSync(join(root, at), "x\n");
+    writeFileSync(join(root, "outside.md"), "x\n");
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    expect(readFileSync(file, "utf8")).toBe(shipped);
+    expect(readdirSync(join(root, ".claude", "rules")).sort()).toEqual([
+      "aurora-screens.md",
+      "own.md",
+    ]);
+    expect(existsSync(join(root, "outside.md"))).toBe(true);
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(0);
+  });
+
+  it("names the skills whose text another version installed, so they are read again", async () => {
+    quiet();
+    const root = app();
+    const log = vi.mocked(console.log);
+    const target = join(root, ".claude", "skills");
+    const said = async () => {
+      log.mockClear();
+      expect(await installer.main([], root, SOURCE)).toBe(0);
+      return log.mock.calls.flat().join("\n");
+    };
+    expect(await said()).not.toContain("read it again");
+    const stampFile = join(target, ".aurora-skills.json");
+    const older = JSON.parse(readFileSync(stampFile, "utf8"));
+    older[manifest.name].version = "0.1.0";
+    writeFileSync(stampFile, JSON.stringify(older));
+    writeFileSync(join(target, "aurora-upgrading", "SKILL.md"), "older\n");
+    const line = (await said()).split("\n").at(-1);
+    expect(line).toMatch(
+      /changed since Aurora 0\.1\.0: aurora-upgrading\. .*read it again/,
+    );
+    // the same version once more: nothing changed
+    expect(await said()).not.toContain("read it again");
+  });
+
   it("takes --dir, and refuses an unknown option with exit 2", async () => {
     quiet();
     const root = app();
@@ -244,6 +325,11 @@ describe("the aurora-skills bin", () => {
         join(root, "agents", "skills", "aurora-upgrading", "SKILL.md"),
       ),
     ).toBe(true);
+    // a rule is Claude Code's: it goes beside .claude/skills only
+    expect(existsSync(join(root, "agents", "rules"))).toBe(false);
+    expect(
+      await installer.main(["--check", "--dir", "agents/skills"], root, SOURCE),
+    ).toBe(0);
     expect(await installer.main(["--force"], root, SOURCE)).toBe(2);
     expect(await installer.main(["--dir"], root, SOURCE)).toBe(2);
     expect(await installer.main(["lits"], root, SOURCE)).toBe(2);
@@ -395,9 +481,7 @@ describe("check-screen", () => {
       ),
     ).toEqual(["error pin-translucent"]);
     expect(
-      ids(
-        '<table class="sticky top-0 bg-background [&_tr]:hover:bg-muted/50">',
-      ),
+      ids('<div class="sticky top-0 bg-background [&_tr]:hover:bg-muted/50">'),
     ).toEqual([]);
     expect(ids('<div class="fixed inset-0 bg-black/50">')).toEqual([]);
     expect(
