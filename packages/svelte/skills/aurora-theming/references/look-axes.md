@@ -157,9 +157,8 @@ look when it opens moves everything below.
 | `--au-readonly-box`  | `1` keeps the box: edge, ground, insets and control height; `0` leaves the line of text |
 | `--au-readonly-lock` | `1` draws the lock; `0` leaves it out                                                   |
 
-- Every field kind follows it: the plain fields, the smart fields, dates and large amounts.
-  Select has no read-only state, and a checkbox, a radio or a switch keeps its dashed mark in
-  every preset.
+- Every field kind follows it: the plain fields, the smart fields, dates, large amounts and a
+  locked `Select`. A checkbox, a radio or a switch keeps its dashed mark in every preset.
 - An invalid field shows its box, the red edge and the alert in every preset.
 - The axis names no preset for `prefers-contrast: more`: `edges` already gives the box its
   full line there. Forced colours (Windows High Contrast) always show the box and the lock.

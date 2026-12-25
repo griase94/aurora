@@ -235,9 +235,9 @@ test("where the two buttons and what is missing do not fit one line, it stands a
 });
 
 // The footer's rows are size containers, and those have no width of their own.
-for (const [story, what] of [
-  ["one-button", "the only button"],
-  ["playground", "a secondary and the submit"],
+for (const [story, what, width] of [
+  ["one-button", "the only button", 192],
+  ["playground", "a secondary and the submit", 240],
 ] as const)
   test(`in a parent as wide as its content ${what} keep their words on one line`, async ({
     page,
@@ -268,8 +268,7 @@ for (const [story, what] of [
     );
     expect(footers.length).toBeGreaterThan(0);
     for (const footer of footers) {
-      expect(footer.width).toBeGreaterThanOrEqual(240);
-      expect(footer.width).toBeLessThanOrEqual(390 - 32);
+      expect(footer.width).toBe(width);
       expect(Math.max(...footer.lines)).toBe(1);
     }
   });

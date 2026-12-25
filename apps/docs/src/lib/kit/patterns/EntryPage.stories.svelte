@@ -15,11 +15,10 @@
 	import { YEAR } from "../fixtures/verein.js";
 
 	// The act wears the booking type's fill. FormFooter draws the submit and takes no fill of its own yet, so the box
-	// around it sets on the button what Button sets itself where the fill is its own: the colour, the quieter ground
-	// while something is missing, and no brand glow around a colour that is not the brand's.
+	// around it sets on the button what Button sets itself where the fill is its own: the colour, and no
+	// brand glow around a colour that is not the brand's. The look while something is missing follows the colour.
 	const EXPENSE_FILL = [
 		"[&_[type=submit]]:[--au-button-fill:var(--money-expense-fill)]",
-		"[&_[type=submit]]:[--gate-ground:color-mix(in_oklab,var(--money-expense-fill)_70%,transparent)]",
 		"[&_[type=submit]]:[--c-elev:0_0_#0000] [&_[type=submit]]:[--c-elev-hi:0_0_#0000] [&_[type=submit]]:[--c-press:0_0_#0000]",
 	].join(" ");
 

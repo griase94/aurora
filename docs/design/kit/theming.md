@@ -513,8 +513,8 @@ the figure starts where the label starts; a browser without
 does not touch the axis.
 
 **Not on the axis.** A checkbox, a radio and a switch keep their dashed edge.
-CopyField is no read-only field. A native `<select>` has no read-only state and
-stays as it is.
+CopyField is no read-only field. A bare native `<select>` has no read-only state
+and stays as it is; the `Select` component has one and follows the axis.
 
 A brand that still pins `--au-field-edge-readonly` (see `edges`) keeps that edge
 colour on its own element in `plain` too; it does not show, because the edge has

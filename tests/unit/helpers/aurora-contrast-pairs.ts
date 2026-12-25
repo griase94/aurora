@@ -78,7 +78,7 @@ const dialog = (m: Tokens): string =>
   );
 
 /** A ground that may be a layer, or nothing, over the surface it lies on. */
-function layered(name: string, surface: string, m: Tokens): string {
+function fieldGround(name: string, surface: string, m: Tokens): string {
   const value = authored(name, m);
   if (value === "transparent") return surface;
   const layer = value.match(
@@ -97,7 +97,7 @@ function layered(name: string, surface: string, m: Tokens): string {
 
 /** The ground of a hero-size field on a card. */
 const heroWell = (m: Tokens): string =>
-  layered("--au-field-hero-well", px("--au-surface-raised", m), m);
+  fieldGround("--au-field-hero-well", px("--au-surface-raised", m), m);
 
 // The APCA pins of the four Sphären live in ./sphere-gates (SPHERE_LC), so the
 // a palette specimen reads the same numbers the ratchet holds.
@@ -1046,7 +1046,7 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     // disabled value (1.4.3); on the page and on a card it holds 4.5.
     name: "disabled field value on the disabled field ground (Dark: on a dialog)",
     fg: px("--au-ink-3", m),
-    bg: layered("--au-field-disabled-ground", dialog(m), m),
+    bg: fieldGround("--au-field-disabled-ground", dialog(m), m),
     role: "body",
     lcPin: [70, 41],
     wcagFloor: [4.5, 4.3],
@@ -1056,21 +1056,21 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
   (m) => ({
     name: "field value on the field ground, on a dialog",
     fg: px("--foreground", m),
-    bg: layered("--au-field-ground", dialog(m), m),
+    bg: fieldGround("--au-field-ground", dialog(m), m),
     role: "body",
     lcPin: [105, 92],
   }),
   (m) => ({
     name: "placeholder on the field ground, on a dialog",
     fg: px("--placeholder", m),
-    bg: layered("--au-field-ground", dialog(m), m),
+    bg: fieldGround("--au-field-ground", dialog(m), m),
     role: "body",
     lcPin: [77, 46],
   }),
   (m) => ({
     name: "invalid mark on the field ground, on a dialog",
     fg: px("--sev-critical-accent", m),
-    bg: layered("--au-field-ground", dialog(m), m),
+    bg: fieldGround("--au-field-ground", dialog(m), m),
     role: "ui",
     lcPin: [72, 44],
   }),
