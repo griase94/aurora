@@ -1001,6 +1001,11 @@
 					<Dialog.Title>Draft invoice</Dialog.Title>
 					<Dialog.Description>Saving the draft raises a toast with Undo. Pressing it does not close this dialog.</Dialog.Description>
 				</Dialog.Header>
+				<FieldGroup label="Customer" for="dialog-toast-customer">
+					{#snippet children({ describedBy })}
+						<Input id="dialog-toast-customer" class="w-full" value="Wiesengrund nursery" aria-describedby={describedBy} />
+					{/snippet}
+				</FieldGroup>
 				<p class="text-body m-0 text-ink-700" data-undone={undone}>Undone {undone} {undone === 1 ? "time" : "times"}</p>
 				<Dialog.Footer>
 					<Button

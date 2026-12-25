@@ -58,3 +58,13 @@ describe("ChevronSlide", () => {
     expect(style).not.toMatch(/\.lift\b/);
   });
 });
+
+describe("ChevronSlide under a press", () => {
+  it("nudges while its host is pressed, outside the hover query, and not on an off host", () => {
+    const src = readFileSync(join(__dirname, "ChevronSlide.svelte"), "utf8");
+    const rule = src.match(/:global\(:is\(\[data-chevron-host\], \.cs-host\):is\(:active, \[data-pressed\]\):not\(.*\{\s*--chevron-nudge: 2px;/);
+    expect(rule?.[0]).toContain('[aria-disabled="true"]');
+    const hover = src.slice(src.indexOf("@media (hover: hover)"), src.indexOf(":focus-visible, :has"));
+    expect(hover).not.toContain(":active");
+  });
+});

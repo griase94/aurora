@@ -3,15 +3,26 @@
  * never disabled by the submit's busy state or the gate, and no change at all
  * without it.
  */
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen } from "@testing-library/svelte";
 import Harness from "./FormFooter.secondary.test.svelte";
+import * as announcer from "../../a11y/announce.js";
 
 afterEach(() => cleanup());
 
 const actions = () => screen.getByTestId("form-footer-actions");
 
 describe("FormFooter secondary", () => {
+  it("speaks the word it shows when the submit starts", async () => {
+    const announce = vi.spyOn(announcer, "announce").mockImplementation(() => {});
+    const { rerender } = render(Harness, { props: { submitting: false } });
+    const submit = screen.getByRole("button", { name: "Speichern" });
+    submit.focus();
+    await rerender({ submitting: true });
+    expect(announce.mock.calls.map((c) => c[0])).toEqual([submit.textContent!.trim()]);
+    announce.mockRestore();
+  });
+
   it("renders the secondary before the submit in DOM (and so Tab) order", () => {
     render(Harness);
     const cancel = screen.getByRole("button", { name: "Abbrechen" });
