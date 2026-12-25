@@ -22,7 +22,7 @@ describe("PageHeader on the server", () => {
 
   it("renders the back link with the parent's name, or Back when the label is empty", () => {
     let out = html({ title: "Job 1042", back: { href: "/jobs", label: "Jobs" } });
-    expect(out).toMatch(/<a data-slot="page-header-back"[^>]*href="\/jobs"/);
+    expect(out).toMatch(/<a [^>]*data-slot="page-header-back"[^>]*href="\/jobs"/);
     expect(out).toContain(">Jobs</span>");
     out = html({ title: "Job 1042", back: { href: "/jobs", label: "" } });
     expect(out).toContain(">Back</span>");
@@ -32,7 +32,7 @@ describe("PageHeader on the server", () => {
 
   it("names the back link by where it leads, and keeps the label as its text", () => {
     const out = html({ title: "Job 1042", back: { href: "/jobs", label: "Jobs" } });
-    expect(out).toMatch(/<a data-slot="page-header-back"[^>]*aria-label="Back to Jobs"/);
+    expect(out).toMatch(/<a [^>]*aria-label="Back to Jobs"[^>]*data-slot="page-header-back"/);
     expect(out).not.toContain("title=");
     expect(html({ title: "Job 1042", back: { href: "/jobs", label: "" } })).not.toContain("aria-label");
     const label = "Quarterly maintenance agreements";

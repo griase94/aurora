@@ -2848,7 +2848,7 @@ test("where the title would be shorter than 6rem the arrow leaves, and comes bac
   // The same width, but the scope has left the bar.
   await page
     .locator('[data-slot="app-shell-scope"] > *')
-    .evaluate((el) => ((el as HTMLElement).style.display = "none"));
+    .evaluate((el) => el.remove());
   await expect(arrow(page)).toBeVisible();
 });
 

@@ -704,7 +704,8 @@
 		const drawn = [...row.children].filter((el) => el.getClientRects().length > 0);
 		const lead = drawn.findIndex((el) => el.contains(words));
 		const last = drawn[lead + 1]?.getAttribute("data-slot") === "app-shell-scope" ? lead + 1 : lead;
-		if (lead < 0) return true;
+		// A row that is not laid out yet has nothing to say.
+		if (lead < 0 || row.clientWidth === 0) return true;
 		const at = (i: number) => drawn[i]!.getBoundingClientRect();
 		const style = getComputedStyle(row);
 		const rtl = style.direction === "rtl";
