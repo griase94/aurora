@@ -2818,7 +2818,9 @@ for (const more of [
         `bottomBar:!false${more ? `;${more}` : ""}`,
       );
       await expect(slot(page, "app-shell-menu-button")).toBeVisible();
-      if (/never|untitled|scoped/.test(more))
+      // Beside a scope the room decides: its own test below.
+      if (/scoped/.test(more)) await page.waitForTimeout(300);
+      else if (/never|untitled/.test(more))
         await expect(arrow(page)).toBeVisible();
       else
         await expect(slot(page, "app-shell-title")).toHaveAttribute(
@@ -2891,8 +2893,9 @@ for (const args of [
   "scoped:!true;longTitle:!true",
   "navigation:sidebar;scoped:!true",
   "navigation:drawer;scoped:!true",
+  "bottomBar:!false;scoped:!true;titleInBar:never",
 ])
-  test(`beside a scope there is always a way back or a title one can read: ${args}`, async ({
+  test(`beside a scope there is a way back or a title one can read, and the scope can be read too: ${args}`, async ({
     page,
   }) => {
     await openRecord(page, 320, args);
@@ -2908,25 +2911,26 @@ for (const args of [
           document.querySelector<HTMLElement>(
             `[data-slot="app-shell-topbar"] [data-slot="app-shell-${name}"]`,
           );
-        const title = at("title")!;
-        const shown = title.hasAttribute("data-shown");
+        const title = at("title");
+        const shown = title?.hasAttribute("data-shown") ?? false;
+        const name = at("scope")!.querySelector(".truncate")!;
         return {
           arrow: at("back")?.getBoundingClientRect().width ?? 0,
           shown,
-          title: Math.round(title.clientWidth),
-          cut: title.scrollWidth > title.clientWidth + 1,
+          title: Math.round(title?.clientWidth ?? 0),
+          cut: title !== null && title.scrollWidth > title.clientWidth + 1,
+          scopeCut: name.scrollWidth > name.clientWidth + 1,
           scope: Math.round(
             at("scope")!.firstElementChild!.getBoundingClientRect().width,
           ),
         };
       });
       const reads = seen.shown && (!seen.cut || seen.title >= 95);
-      // A title of the bar's that is shown can be read; without one there is the arrow.
-      if (
-        (seen.shown && !reads) ||
-        (!reads && seen.arrow < 43) ||
-        seen.scope < 43
-      )
+      const arrow = seen.arrow > 43;
+      const scopeReads = !seen.scopeCut || seen.scope >= 79;
+      // No arrow and no title: only where the arrow, 44 px and 4, would have left the scope less than 5rem.
+      const tooNarrow = seen.scopeCut && seen.scope < 80 + 48;
+      if (arrow ? !scopeReads : !reads && !tooNarrow)
         bad.push(`${width}: ${JSON.stringify(seen)}`);
     }
     expect(bad).toEqual([]);
