@@ -12,4 +12,5 @@ export {
   type TabsProps,
   type TabsVariant,
 };
+export { type SegmentChip } from "../segmented-control/segment-chip.js";
 export { TABS_VARIANT, type TabsStripVariant } from "./variant.js";

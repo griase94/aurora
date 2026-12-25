@@ -70,12 +70,12 @@ itself, which is why the margin sits in its own markup (`GateLine.svelte:125`).
 
 The segments are 40 px under a mouse and 44 px under a finger, the track grows
 round them to 50 and 54 px, and each segment carries
-`hit-area` (`segment-class.ts:199`): a two-way decision gets the touch floor.
+`hit-area` (`segment-class.ts:201`): a two-way decision gets the touch floor.
 
 ## 07 Accessibility
 
 **Sets** — the track is a `role="radiogroup"` with a roving `tabindex`, arrow
-keys, Home/End and wrapping at both ends; `GateLine.test.ts:26-102` pins each of
+keys, Home/End and wrapping at both ends; `GateLine.test.ts:35-111` pins each of
 these rows. The readout is `role="status"` with `aria-live="polite"`, so the
 change is announced without moving focus.
 

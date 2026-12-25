@@ -263,7 +263,7 @@
 
 <!--
 	The keyboard is the primitive's, not this component's, and that is the point of
-	the ruling (2026-09-08). `GateLine.test.ts:35-102` pins the same rows in a unit
+	the ruling (2026-09-08). `GateLine.test.ts:44-111` pins the same rows in a unit
 	test; this story's play() walks every keymap row, and it is where a reader can
 	press the keys themselves.
 -->

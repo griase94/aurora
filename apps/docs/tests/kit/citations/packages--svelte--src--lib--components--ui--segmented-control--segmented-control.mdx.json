@@ -1,9 +1,9 @@
 {
   "page": "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.mdx",
   "pins": {
-    "packages/svelte/src/lib/components/ui/segmented-control/segment-class.ts:198-204": "6a43a26d83a033a7",
-    "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:187-192": "4f121734b937321c",
-    "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:256": "77f5c41ce5958534",
-    "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:257": "4caec466a2266561"
+    "packages/svelte/src/lib/components/ui/segmented-control/segment-class.ts:200-206": "6a43a26d83a033a7",
+    "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:202-207": "4f121734b937321c",
+    "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:271": "77f5c41ce5958534",
+    "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:272": "4caec466a2266561"
   }
 }
