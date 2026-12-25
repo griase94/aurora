@@ -35,10 +35,10 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
   cause; then the next green night releases, or the button below. Where the red was no fault of
   `main` (a runner, a flake with an issue), re-run the night's failed jobs: once green, that
   night's commit is released.
-- **Now, not tonight:** `gh workflow run release.yml` releases `main`'s tip with everything merged
-  since the last release. Two reasons count: a fix of a fault that is in a release already, and an
-  app that waits for a change. All of `main` goes with it, so look first that nothing on it is
-  half done or red. The night after carries what came later.
+- **Now, not tonight:** two reasons count: a fix of a fault that is in a release already, and an app
+  that waits. First `gh workflow run kit-nightly.yml` on `main`'s tip (a pull request's run covers
+  only what its change reaches); green, `gh workflow run release.yml` releases that tip with all
+  merged since the last release, half-done work too. Without that green run it refuses.
 - **Merged is not released.** `gh release view` shows the latest tag; its notes list your pull
   request, or it is still to come. An attestation names the commit the release run started on,
   main's tip at that moment, which can be later than the tag; the documented

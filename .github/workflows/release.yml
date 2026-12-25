@@ -10,8 +10,11 @@
 # starts again and releases that night's commit; or the next night carries it.
 #
 # "Now", for a fix of a fault that is released already or an app that waits:
-# Actions > Release > Run workflow, or `gh workflow run release.yml`. It
-# releases main's tip with everything merged since the last release.
+# first the whole nightly on main's tip (`gh workflow run kit-nightly.yml`),
+# since a pull request's own run covers only what its change reaches; once it is
+# green, Actions > Release > Run workflow, or `gh workflow run release.yml`. It
+# releases main's tip with everything merged since the last release, and
+# refuses a commit without that green run (job `proved`).
 #
 # Two halves:
 #  - `build` (release-build.yml) plans, installs, builds, packs and runs the
@@ -69,8 +72,40 @@ concurrency:
   queue: max
 
 jobs:
+  # What a person starts skips the night, not its tests: the commit needs a green
+  # whole run of kit-nightly.yml, by schedule or by hand. A run by hand can be
+  # started for some of its jobs only, so the kit's shards are looked at too.
+  proved:
+    name: a full run on this commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # the nightly's runs and their jobs
+    steps:
+      - name: Look for a green nightly on the commit
+        if: github.event_name == 'workflow_dispatch' && inputs.npm_tag == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          runs="$(gh run list --workflow kit-nightly.yml --branch main --commit "$SHA" --status success \
+            --json databaseId --jq '.[].databaseId')"
+          for id in $runs; do
+            whole="$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" \
+              --jq '[.jobs[] | select(.name | startswith("kit (")) | .conclusion] | length > 0 and all(. == "success")')"
+            if [ "$whole" = true ]; then
+              echo "Nightly run $id was green on ${SHA:0:9}." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error title=release::no green full run on ${SHA:0:9}: a pull request's run covers only what its change reaches. Start one with 'gh workflow run kit-nightly.yml', wait until it is green, then start this again (if main has moved on by then, the new tip needs its own)."
+          exit 1
+
   build:
     name: build
+    needs: proved
     # Only main releases: "Use workflow from" in the Actions UI accepts any
     # branch or tag, and a run from one must not tag or attest anything.
     # Of the nightlies only a scheduled green one is a verdict on main.
