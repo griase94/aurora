@@ -777,20 +777,18 @@ for (const kind of ["long", "described", "portrait"])
     page,
   }) => {
     await page.goto(storyUrl(LEADING), { waitUntil: "load" });
-    const off = await page
-      .getByTestId(`first-line-${kind}`)
-      .evaluate((el) => {
-        const mark = el
-          .querySelector('[data-slot="page-header-leading"] > *')!
-          .getBoundingClientRect();
-        const title = el.querySelector('[data-slot="page-header-title"]')!;
-        const line = parseFloat(getComputedStyle(title).lineHeight);
-        return (
-          mark.top +
-          mark.height / 2 -
-          (title.getBoundingClientRect().top + line / 2)
-        );
-      });
+    const off = await page.getByTestId(`first-line-${kind}`).evaluate((el) => {
+      const mark = el
+        .querySelector('[data-slot="page-header-leading"] > *')!
+        .getBoundingClientRect();
+      const title = el.querySelector('[data-slot="page-header-title"]')!;
+      const line = parseFloat(getComputedStyle(title).lineHeight);
+      return (
+        mark.top +
+        mark.height / 2 -
+        (title.getBoundingClientRect().top + line / 2)
+      );
+    });
     expect(Math.abs(off)).toBeLessThanOrEqual(1);
   });
 
