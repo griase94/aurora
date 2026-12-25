@@ -2810,7 +2810,8 @@ for (const more of [
         `bottomBar:!false${more ? `;${more}` : ""}`,
       );
       await expect(slot(page, "app-shell-menu-button")).toBeVisible();
-      if (/never|untitled/.test(more)) await expect(arrow(page)).toBeVisible();
+      if (/never|untitled|scoped/.test(more))
+        await expect(arrow(page)).toBeVisible();
       else
         await expect(slot(page, "app-shell-title")).toHaveAttribute(
           "data-shown",
@@ -2866,17 +2867,76 @@ for (const more of [
     }
   });
 
-test("where the title would be shorter than 6rem the arrow leaves, and comes back with the room", async ({
+test("beside a long title at 320 px the title stands alone, and the arrow comes with the room", async ({
   page,
 }) => {
-  await openRecord(page, 390, "bottomBar:!false;scoped:!true;longTitle:!true");
+  await openRecord(page, 320, "bottomBar:!false;longTitle:!true");
   await expect(slot(page, "app-shell-title")).toHaveAttribute("data-shown", "");
   await expect(arrow(page)).toHaveCount(0);
-  // The same width, but the scope has left the bar.
-  await page
-    .locator('[data-slot="app-shell-scope"] > *')
-    .evaluate((el) => el.remove());
+  await page.setViewportSize({ width: 390, height: 800 });
   await expect(arrow(page)).toBeVisible();
+  await expect(slot(page, "app-shell-title")).toHaveAttribute("data-shown", "");
+});
+
+for (const args of [
+  "scoped:!true",
+  "scoped:!true;longTitle:!true",
+  "navigation:sidebar;scoped:!true",
+  "navigation:drawer;scoped:!true",
+])
+  test(`beside a scope there is always a way back or a title one can read: ${args}`, async ({
+    page,
+  }) => {
+    await openRecord(page, 320, args);
+    const bad: string[] = [];
+    for (const width of [
+      320, 360, 390, 412, 430, 460, 480, 560, 600, 640, 744,
+    ]) {
+      await page.setViewportSize({ width, height: 640 });
+      await scrollRecord(page, 260);
+      await page.waitForTimeout(350);
+      const seen = await page.evaluate(() => {
+        const at = (name: string) =>
+          document.querySelector<HTMLElement>(
+            `[data-slot="app-shell-topbar"] [data-slot="app-shell-${name}"]`,
+          );
+        const title = at("title")!;
+        const shown = title.hasAttribute("data-shown");
+        return {
+          arrow: at("back")?.getBoundingClientRect().width ?? 0,
+          shown,
+          title: Math.round(title.clientWidth),
+          cut: title.scrollWidth > title.clientWidth + 1,
+          scope: Math.round(
+            at("scope")!.firstElementChild!.getBoundingClientRect().width,
+          ),
+        };
+      });
+      const reads = seen.shown && (!seen.cut || seen.title >= 95);
+      // A title of the bar's that is shown can be read; without one there is the arrow.
+      if (
+        (seen.shown && !reads) ||
+        (!reads && seen.arrow < 43) ||
+        seen.scope < 43
+      )
+        bad.push(`${width}: ${JSON.stringify(seen)}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+test("without a title in the bar the arrow stands before the mark, without the brand's name", async ({
+  page,
+}) => {
+  await openRecord(page, 390, "way:untitled");
+  await expect(arrow(page)).toBeVisible();
+  const topbar = page.locator('[data-slot="app-shell-topbar"]');
+  const name = await topbar
+    .locator('[data-slot="brand-mark-name"]')
+    .boundingBox();
+  expect(name!.width).toBeLessThanOrEqual(1);
+  await expect(
+    topbar.locator('[data-slot="brand-mark-monogram"]'),
+  ).toBeVisible();
 });
 
 test("beside links in the bar there is no arrow", async ({ page }) => {

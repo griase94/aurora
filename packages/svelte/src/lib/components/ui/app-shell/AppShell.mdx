@@ -253,9 +253,10 @@ title the arrow comes when the back link itself has gone under the bar.
 A press on it is a press on the link of the page, with every handler on that
 link; a middle click opens the address. Keyboard and screen reader meet the one
 link in the page. On a phone the title gives way first; where less than 6rem of
-it would be left, the arrow goes, because a press on the title scrolls to the
-page's own link. Without a title in the bar the brand gives way and the arrow
-stays. `navigation="top"` shows none. The default is `never`.
+it would be left beside the arrow, the title stands alone, because a press on it
+scrolls to the page's own link. Where that is too little as well, beside a
+`scope` for one, the arrow stands alone. Without a title the arrow stands before
+the brand's mark, without its name. `navigation="top"` shows none. The default is `never`.
 
 <Canvas of={Stories.BackInBarCompared} sourceState="none" withToolbar={false} />
 
