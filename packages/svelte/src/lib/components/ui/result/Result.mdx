@@ -100,14 +100,15 @@ with a round of its own where it would float.
 <Canvas of={Stories.OwnIcon} sourceState="none" withToolbar={false} />
 
 `icon` takes an icon component, for a result that is about a thing: an inbox, a date. The
-tone still gives the colour, so the title has to say how it ended.
+tone still gives the colour, so the title has to say how it ended. Give a `neutral` result that
+is about a thing its icon: a dash says that something was withdrawn, and nothing about a link.
 
 ### Details
 
 <Canvas of={Stories.Details} sourceState="none" withToolbar={false} />
 
-What the person keeps or checks. It has the width of the actions and reads from the start,
-also under a centred title. Three or four facts at most; the rest belongs to the page the
+What the person keeps or checks. It reads from the start, also under a centred title, and
+the actions take its width. Three or four facts at most; the rest belongs to the page the
 primary button leads to.
 
 ### Where it stands
@@ -154,6 +155,8 @@ Under reduced motion the check is simply there and only the light comes and goes
 
 <Canvas of={Stories.Waiting} sourceState="none" withToolbar={false} />
 
+Nothing is due, so nothing is lit: the way on is a `secondary` Button.
+
 ### Dark
 
 <Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
@@ -174,7 +177,8 @@ space stay with `size`, so take the nearest one.
 
 It takes the width of its container up to 28rem. Under 26rem of its own width the actions
 stand under each other and fill it, the first one on top; from there on they stand side by
-side at their own size. Minimum width: 12rem. In a parent that is only as wide as its content it
+side at their own size, under `details` as two equal halves. With `align="start"` that begins at
+24rem. Minimum width: 12rem. In a parent that is only as wide as its content it
 takes 256 px; give such a parent a width.
 
 ## 07 Accessibility
@@ -204,8 +208,8 @@ In forced colours the mark keeps a line round it, and the sign keeps its shape.
 
 - The title is the outcome, in the past or as it stands: "Expense submitted", "Waiting for
   approval", "This link has expired". No exclamation mark.
-- The words say what happens now and when: "We check it this week and write to you."
-- After a refusal say why, or where the reason is: "Its reason is in the mail to you."
+- The words say what happens now and when: "We’ll check it this week and write to you."
+- After a refusal say why, or where the reason is: "The reason is in the email we sent you."
 - The primary button names where it leads: "Back to expenses", not "OK".
 
 <Canvas of={Stories.German} sourceState="none" withToolbar={false} />

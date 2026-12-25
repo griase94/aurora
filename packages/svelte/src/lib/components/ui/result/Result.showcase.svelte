@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import Unlink from "@lucide/svelte/icons/unlink";
   import { Result } from "./index.js";
   import { Button } from "../button/index.js";
   import { CARD_SURFACE } from "../card-class";
@@ -6,12 +7,12 @@
 
   /** What each tone says here, and the step after it. */
   const ENDS: Record<string, [title: string, words: string, next: string]> = {
-    success: ["Expense submitted", "We check it this week and write to you.", "Back to expenses"],
-    open: ["Waiting for approval", "Two people look at it. Nothing to do until then.", "See the request"],
+    success: ["Expense submitted", "We’ll check it this week and write to you.", "Back to expenses"],
+    open: ["Waiting for approval", "Two people are looking at it. There is nothing for you to do.", "See the request"],
     info: ["Already submitted", "This receipt came in last week.", "See the expense"],
     warn: ["Sent without a receipt", "Add the receipt, then it can be paid.", "Add the receipt"],
-    critical: ["Request declined", "The board has decided. Its reason is in the mail to you.", "Back to requests"],
-    neutral: ["This link has expired", "We send you a new one.", "Send a new link"],
+    critical: ["Request declined", "The board has decided. The reason is in the email we sent you.", "Back to requests"],
+    neutral: ["This link has expired", "We can send you a new one.", "Send a new link"],
     brand: ["Your account is ready", "Start with the first project.", "Create a project"],
   };
   const end = (a: Args) => ENDS[String(a["tone"] ?? "success")] ?? ENDS["success"]!;
@@ -38,9 +39,15 @@
     tile,
     code: (a) => {
       const [title, words, next] = end(a);
-      return `<Result title="${title}" headingLevel={2}${attr(a, "tone", "success")}${attr(a, "mark", "tint")}${attr(a, "size", "md")}${attr(a, "align", "center")}>\n  ${words}${a["actions"] === false ? "" : `\n  {#snippet actions()}<Button>${next}</Button>{/snippet}`}\n</Result>`;
+      return `<Result title="${title}" headingLevel={2}${attr(a, "tone", "success")}${attr(a, "mark", "tint")}${attr(a, "size", "md")}${attr(a, "align", "center")}${a["tone"] === "neutral" ? " icon={Unlink}" : ""}>\n  ${words}${a["actions"] === false ? "" : `\n  {#snippet actions()}<Button${a["tone"] === "open" ? ' variant="secondary"' : ""}>${next}</Button>{/snippet}`}\n</Result>`;
     },
-    codeScript: (a) => (a["actions"] === false ? "" : `import { Button } from "@aurora/svelte/button";`),
+    codeScript: (a) =>
+      [
+        a["actions"] === false ? "" : `import { Button } from "@aurora/svelte/button";`,
+        a["tone"] === "neutral" ? `import Unlink from "@lucide/svelte/icons/unlink";` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
     demos: [
       {
         id: "in-a-card",
@@ -69,22 +76,22 @@
   <div class="w-full {CARD_SURFACE} p-(--card-pad)">
     <!-- Another tone is another result: a success plays its moment again. -->
     {#key a.tone}
-      <Result {title} headingLevel={3} tone={a.tone as never} mark={a.mark as never} size={a.size as never} align={a.align as never}>
+      <Result {title} headingLevel={3} tone={a.tone as never} mark={a.mark as never} size={a.size as never} align={a.align as never} icon={a.tone === "neutral" ? Unlink : undefined}>
         {words}
-        {#snippet actions()}{#if a.actions !== false}<Button>{next}</Button>{/if}{/snippet}
+        {#snippet actions()}{#if a.actions !== false}<Button variant={a.tone === "open" ? "secondary" : "primary"}>{next}</Button>{/if}{/snippet}
       </Result>
     {/key}
   </div>
 {/snippet}
 {#snippet tile()}
   <div class="w-64 {CARD_SURFACE} p-(--card-pad)">
-    <Result title="Expense submitted" headingLevel={3} moment="none">We check it and write to you.</Result>
+    <Result title="Expense submitted" headingLevel={3} moment="none">We’ll check it and write to you.</Result>
   </div>
 {/snippet}
 {#snippet inCard()}
   <div class="w-full max-w-md {CARD_SURFACE} p-(--card-pad)">
     <Result title="Statement imported" headingLevel={3} size="sm" align="start">
-      All payments have found their invoice.
+      Every payment is matched to an invoice.
       {#snippet actions()}
         <Button>Go to payments</Button>
         <Button variant="ghost">Import another</Button>
@@ -94,7 +101,7 @@
 {/snippet}
 {#snippet ruleDo()}
   <Result title="Expense submitted" headingLevel={3} size="sm" moment="none">
-    We check it this week.
+    We’ll check it this week.
     {#snippet actions()}
       <Button>Back to expenses</Button>
       <Button variant="ghost">Submit another</Button>

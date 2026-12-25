@@ -112,6 +112,9 @@
 		lg: "text-display",
 	};
 
+	/** Strokes without an outline of their own: at one share they look smaller than a clock or a triangle. */
+	const BARE = new Set<Tone>(["success", "info", "critical", "neutral"]);
+	const bare = $derived(!icon && mark !== "plain" && BARE.has(tone));
 	const Sign = $derived((mark === "plain" ? LONE : toneGlyph)[tone]);
 	const ground = $derived(mark === "solid" ? SOLID[tone][0] : toneVar(tone, "tint"));
 	const ink = $derived(mark === "solid" ? SOLID[tone][1] : toneVar(tone, "dot"));
@@ -181,6 +184,7 @@
 		id={markId}
 		data-slot="result-mark"
 		data-moment={playing && moment !== "none" ? (icon ? "bloom" : "draw") : undefined}
+		data-sign={bare ? "bare" : undefined}
 		class="result-mark"
 		style:--_ground={ground}
 		style:--_ink={ink}
@@ -305,6 +309,17 @@
 			block-size: calc(var(--_size) * var(--_share));
 			stroke-width: var(--_stroke);
 		}
+		/* A bare check or cross fills less of its box: drawn larger, with the line as strong as before. */
+		.result-mark[data-sign="bare"] {
+			--_share: 0.5;
+			--_stroke: 1.8;
+		}
+		.result[data-size="sm"] > .result-mark[data-sign="bare"] {
+			--_stroke: 2;
+		}
+		.result[data-size="lg"] > .result-mark[data-sign="bare"] {
+			--_stroke: 1.65;
+		}
 		/* The line stands a hair outside the ground and inside the mark's own box, so the start edge holds. */
 		.result[data-mark="edged"] > .result-mark {
 			border: 1px solid var(--_edge);
@@ -357,7 +372,20 @@
 				align-items: center;
 				justify-content: center;
 			}
+			/* Under a table of details they take its width, so the column has one edge. */
+			.result:not([data-align="start"]) > .result-details + .result-actions {
+				display: grid;
+				grid-template-columns: none;
+				grid-auto-flow: column;
+				grid-auto-columns: minmax(0, 1fr);
+			}
+		}
+		/* From the start edge a full-width button would be the only thing that is centred, so they part earlier: in a card of 28rem. */
+		@container result (inline-size >= 24rem) {
 			.result[data-align="start"] > .result-actions {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
 				justify-content: flex-start;
 			}
 		}

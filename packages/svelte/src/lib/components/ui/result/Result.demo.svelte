@@ -34,7 +34,7 @@
 <div class="{CARD_SURFACE} {CARD_PAD} mx-auto w-full max-w-md">
 	{#if sent}
 		<Result title="Expense submitted" headingLevel={3} focusTitle class="py-6">
-			We check it this week and write to you.
+			We’ll check it this week and write to you.
 			{#snippet actions()}
 				<Button>Back to expenses</Button>
 				<Button variant="ghost" onclick={another}>Submit another</Button>

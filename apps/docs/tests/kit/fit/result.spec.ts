@@ -46,7 +46,7 @@ test("the sign is in the middle of its mark, at every named size", async ({
   // The story: sm, md, lg, and 6rem of its own.
   expect(marks.map((m) => Math.round(m.size))).toEqual([40, 56, 72, 96]);
   expect(marks.slice(0, 3).map((m) => Math.round(m.sign))).toEqual([
-    18, 24, 32,
+    20, 28, 36,
   ]);
   for (const m of marks) {
     expect(Math.abs(m.x)).toBeLessThan(0.25);
@@ -82,6 +82,41 @@ test("the actions fill a narrow result and stand side by side in a wide one", as
   expect(rows[2]!.first).toBeLessThan(rows[2]!.width / 2);
 });
 
+test("under details the actions are two halves of their width, and a reference stands on its label's line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openStory(page, `${RESULT}--details`);
+  const seen = await page.locator('[data-slot="result"]').evaluate((el) => {
+    const rect = (node: Element) => node.getBoundingClientRect();
+    const [first, second] = [
+      ...el.querySelectorAll('[data-slot="result-actions"] > *'),
+    ].map(rect);
+    const table = rect(el.querySelector('[data-slot="result-details"]')!);
+    /** Where the text of an element stands: the foot of an empty inline box. */
+    const baseline = (text: string) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        if (walker.currentNode.textContent?.trim() !== text) continue;
+        const mark = document.createElement("span");
+        mark.style.display = "inline-block";
+        walker.currentNode.parentElement!.append(mark);
+        const { bottom } = rect(mark);
+        mark.remove();
+        return bottom;
+      }
+      return Number.NaN;
+    };
+    return {
+      start: first!.left - table.left,
+      end: table.right - second!.right,
+      halves: first!.width - second!.width,
+      line: baseline("Reference") - baseline("EX-2041-77"),
+    };
+  });
+  for (const off of Object.values(seen)) expect(Math.abs(off)).toBeLessThan(1);
+});
+
 test("from the start edge, mark, title and first action share the edge", async ({
   page,
 }) => {
@@ -100,6 +135,13 @@ test("from the start edge, mark, title and first action share the edge", async (
       }, side);
   await openStory(page, `${RESULT}--in-card`);
   for (const off of await edges("left")) expect(off).toBeLessThan(0.5);
+  // In a card of 28rem the two ways on stand beside each other.
+  const ways = page.locator('[data-slot="result-actions"] > *');
+  const [first, second] = [
+    await ways.nth(0).boundingBox(),
+    await ways.nth(1).boundingBox(),
+  ];
+  expect(first!.x + first!.width).toBeLessThanOrEqual(second!.x);
   await openStory(page, `${RESULT}--rtl`);
   for (const off of await edges("right")) expect(off).toBeLessThan(0.5);
 });

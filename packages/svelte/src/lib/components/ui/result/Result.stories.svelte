@@ -10,6 +10,7 @@
 	import CalendarCheck from "@lucide/svelte/icons/calendar-check";
 	import Inbox from "@lucide/svelte/icons/inbox";
 	import MailCheck from "@lucide/svelte/icons/mail-check";
+	import Unlink from "@lucide/svelte/icons/unlink";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -23,11 +24,11 @@
 	const MOMENTS = ["auto", "play", "none"] as const;
 	/** Every way a task ends, in words of its own. */
 	const ENDS = [
-		{ tone: "success", title: "Expense submitted", words: "We check it this week and write to you." },
-		{ tone: "open", title: "Waiting for approval", words: "Two people look at it. Nothing to do until then." },
+		{ tone: "success", title: "Expense submitted", words: "We’ll check it this week and write to you." },
+		{ tone: "open", title: "Waiting for approval", words: "Two people are looking at it. There is nothing for you to do." },
 		{ tone: "info", title: "Already submitted", words: "This receipt came in last week, so nothing changed." },
 		{ tone: "warn", title: "Sent without a receipt", words: "Add the receipt, then it can be paid." },
-		{ tone: "critical", title: "Request declined", words: "The board has decided. Its reason is in the mail to you." },
+		{ tone: "critical", title: "Request declined", words: "The board has decided. The reason is in the email we sent you." },
 		{ tone: "neutral", title: "Request withdrawn", words: "Nobody works on it any more." },
 		{ tone: "brand", title: "Your account is ready", words: "Start with the first project." },
 	] as const;
@@ -106,7 +107,7 @@
 
 {#snippet submitted(size: (typeof SIZES)[number] = "md")}
 	<Result title="Expense submitted" headingLevel={3} {size} actions={expenseWays}>
-		We check it this week and write to you.
+		We’ll check it this week and write to you.
 	</Result>
 {/snippet}
 
@@ -114,10 +115,10 @@
 	<FactsTable>
 		<FactsRow label="Reference">
 			<!-- The button stands before the value, so the value keeps the table's edge. -->
-			<span class="inline-flex items-center">
+			<span class="whitespace-nowrap">
 				<CopyField
 					display="icon"
-					class="-my-3"
+					class="-my-3 align-middle"
 					label="Reference"
 					field="reference"
 					value="EX-2041-77"
@@ -145,7 +146,7 @@
 				moment={args.moment}
 				actions={expenseWays}
 			>
-				We check it this week and write to you.
+				We’ll check it this week and write to you.
 			</Result>
 		{/key}
 	{/snippet}
@@ -165,7 +166,7 @@
 			{#snippet specimen()}
 				<div class="w-96 max-w-full">
 					<Result title="Expense submitted" headingLevel={3} moment="none" details={facts} actions={expenseWays}>
-						We check it this week and write to you.
+						We’ll check it this week and write to you.
 					</Result>
 				</div>
 			{/snippet}
@@ -224,7 +225,7 @@
 				</figure>
 			{/each}
 			<figure class="m-0 flex flex-col gap-4">
-				<Result title="Expense submitted" headingLevel={3} size="lg" style="--au-result-mark: 6rem">We check it this week and write to you.</Result>
+				<Result title="Expense submitted" headingLevel={3} size="lg" style="--au-result-mark: 6rem">We’ll check it this week and write to you.</Result>
 				<figcaption class="text-center text-meta text-ink-500"><code>--au-result-mark: 6rem</code></figcaption>
 			</figure>
 		</div>
@@ -235,7 +236,7 @@
 	{#snippet template()}
 		<CopyAnnouncer bind:this={announcer} />
 		<Result title="Expense submitted" headingLevel={3} details={facts} actions={expenseWays}>
-			We check it this week and write to you.
+			We’ll check it this week and write to you.
 		</Result>
 	{/snippet}
 </Story>
@@ -251,7 +252,7 @@
 						<Result title="Invitation sent" headingLevel={3} class="pt-4">
 							Imani Rookwood gets a link that works for a week.
 							{#snippet actions()}
-								<Button>Done</Button>
+								<Button>Back to members</Button>
 								<Button variant="ghost">Invite another person</Button>
 							{/snippet}
 						</Result>
@@ -266,7 +267,7 @@
 	{#snippet template()}
 		<section class="{CARD_SURFACE} {CARD_PAD} max-w-md">
 			<Result title="Statement imported" headingLevel={3} size="sm" align="start">
-				All payments have found their invoice.
+				Every payment is matched to an invoice.
 				{#snippet actions()}
 					<Button>Go to payments</Button>
 					<Button variant="ghost">Import another</Button>
@@ -280,8 +281,8 @@
 	{#snippet template()}
 		<!-- As a page of its own the title is its h1; here the docs page has one. -->
 		<div class="grid min-h-[32rem] place-items-center px-4">
-			<Result title="This link has expired" headingLevel={2} size="lg" tone="neutral">
-				A sign-in link works for one hour. We send you a new one.
+			<Result title="This link has expired" headingLevel={2} size="lg" tone="neutral" icon={Unlink}>
+				A sign-in link works for one hour. We can send you a new one.
 				{#snippet actions()}<Button>Send a new link</Button>{/snippet}
 			</Result>
 		</div>
@@ -291,7 +292,7 @@
 <Story name="Waiting" exportName="Waiting" tags={["!dev"]}>
 	{#snippet template()}
 		<Result title="Waiting for approval" headingLevel={3} tone="open">
-			Two people look at it. You get a mail once it is decided.
+			Two people are looking at it. We’ll write to you once it is decided.
 			{#snippet actions()}<Button variant="secondary">See the request</Button>{/snippet}
 		</Result>
 	{/snippet}
@@ -304,7 +305,7 @@
 			badWhy="Success of what? And with two lit buttons nobody knows which one is next."
 		>
 			{#snippet good()}
-				<Result title="Expense submitted" headingLevel={3} size="sm" moment="none" actions={expenseWays}>We check it this week and write to you.</Result>
+				<Result title="Expense submitted" headingLevel={3} size="sm" moment="none" actions={expenseWays}>We’ll check it this week and write to you.</Result>
 			{/snippet}
 			{#snippet bad()}
 				<Result title="Success!" headingLevel={3} size="sm" moment="none">
@@ -329,8 +330,8 @@
 					<Button variant="ghost">Weitere einreichen</Button>
 				{/snippet}
 			</Result>
-			<Result title="Der Link ist abgelaufen" headingLevel={3} tone="neutral">
-				Ein Anmeldelink gilt eine Stunde. Wir schicken dir einen neuen.
+			<Result title="Der Link ist abgelaufen" headingLevel={3} tone="neutral" icon={Unlink}>
+				Ein Anmeldelink gilt eine Stunde. Wir können dir einen neuen schicken.
 				{#snippet actions()}<Button>Neuen Link anfordern</Button>{/snippet}
 			</Result>
 		</div>
@@ -358,7 +359,7 @@
 			{#each ["15rem", "22rem", "30rem"] as width (width)}
 				<div class="max-w-full min-w-0" style:width>
 					<Result title="Expense submitted" headingLevel={3} details={facts} actions={expenseWays}>
-						We check it this week and write to you.
+						We’ll check it this week and write to you.
 					</Result>
 				</div>
 			{/each}
