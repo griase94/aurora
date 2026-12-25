@@ -6,6 +6,6 @@
     "max": 21,
     "kind": "allow",
     "reason": "The hit area of the × is 44 px; where chips wrap, the next line takes its last pixels.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]

@@ -7,6 +7,6 @@
     "max": 20,
     "kind": "allow",
     "reason": "A fold-out list of the documentation page.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]

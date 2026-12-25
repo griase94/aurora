@@ -25,7 +25,7 @@
     "kind": "known",
     "reason": "The home link is empty: the story gives the shell no brand.",
     "owner": "data",
-    "widths": [768]
+    "widths": [744, 1024]
   },
   {
     "story": "components-data-display-listhead--in-scrolling-box",
@@ -43,6 +43,6 @@
     "kind": "known",
     "reason": "The home link is empty: the story gives the shell no brand.",
     "owner": "data",
-    "widths": [768]
+    "widths": [744, 1024]
   }
 ]

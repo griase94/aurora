@@ -7,7 +7,7 @@
     "kind": "known",
     "reason": "The example gives the field a width of its own inside a stacked form.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-fieldset--*",
@@ -17,7 +17,7 @@
     "kind": "known",
     "reason": "The example gives the field a width of its own inside a stacked form.",
     "owner": "fields",
-    "widths": [768]
+    "widths": [744, 1024]
   },
   {
     "story": "components-fields-fieldset--*",

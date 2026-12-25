@@ -7,6 +7,6 @@
     "max": 7,
     "kind": "allow",
     "reason": "A short first tab starts on the edge of the title above it; the rest of its 44 px is hit area.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]

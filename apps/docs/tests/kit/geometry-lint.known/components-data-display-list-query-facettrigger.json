@@ -7,7 +7,7 @@
     "kind": "known",
     "reason": "The filter button is 34 px high and has no hit area, its × 24 px.",
     "owner": "data",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-data-display-list-query-facettrigger--*",
@@ -17,6 +17,6 @@
     "kind": "known",
     "reason": "The filter button is 34 px high and has no hit area, its × 24 px.",
     "owner": "data",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]

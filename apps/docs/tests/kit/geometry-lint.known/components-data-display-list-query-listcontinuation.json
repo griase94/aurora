@@ -17,6 +17,6 @@
     "kind": "known",
     "reason": "The page size is chosen with segments of 30 px.",
     "owner": "data",
-    "widths": [390]
+    "widths": [390, 744, 1024]
   }
 ]

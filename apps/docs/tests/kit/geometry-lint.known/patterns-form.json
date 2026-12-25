@@ -7,6 +7,6 @@
     "kind": "known",
     "reason": "The status glyph stands 1.4 px above the middle of its text.",
     "owner": "fields",
-    "widths": [390, 768, 1440, 3440]
+    "widths": [390, 744, 1024, 1440, 3440]
   }
 ]

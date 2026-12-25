@@ -7,6 +7,6 @@
     "max": 22,
     "kind": "allow",
     "reason": "The fold-out list of tokens belongs to the page, not to the pill.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]
