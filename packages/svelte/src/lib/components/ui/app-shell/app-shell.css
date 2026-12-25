@@ -664,8 +664,55 @@
     overflow: clip;
   }
 
-  /* The arrow, the mark and the scope: right after each other, at every width. */
-  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-back]:not(:has(> [data-shown])):has([data-slot="brand-mark"]) {
+  /* From a tablet's width on too the scope gives way before the arrow alone, and the row stays one line; the search
+     keeps its width, so the room does not change with the arrow. Under the keyboard the mark stands in the arrow's
+     place. */
+  @container app-shell (min-width: 40rem) {
+    [data-slot="app-shell"]:not([data-model="top"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-lead"][data-alone]) {
+      flex-wrap: nowrap;
+    }
+
+    [data-slot="app-shell"]:not([data-model="top"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-lead"][data-alone]) > [data-slot="app-shell-command"] {
+      flex-shrink: 0;
+    }
+
+    [data-slot="app-shell"]:not([data-model="top"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-lead"][data-alone]) > [data-slot="app-shell-scope"] {
+      flex-shrink: 1;
+      min-inline-size: var(--au-hit-min);
+    }
+
+    [data-slot="app-shell"]:not([data-model="top"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-lead"][data-alone]) > [data-slot="app-shell-scope"] > * {
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+
+    [data-slot="app-shell"]:not([data-model="top"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-lead"][data-alone]) > [data-slot="app-shell-scope"] > :is(button, a) {
+      overflow-x: clip;
+    }
+
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-alone] {
+      max-inline-size: var(--_back-w) !important;
+      margin-inline-end: -0.5rem;
+    }
+
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-alone] > [data-slot="app-shell-home"]:focus-visible {
+      grid-column: 1 / -1;
+      min-inline-size: 0;
+    }
+
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-alone]:has(> [data-slot="app-shell-home"]:focus-visible) > [data-slot="app-shell-back"] {
+      visibility: hidden;
+    }
+  }
+
+  /* A brand of the app's own beside the arrow ends where its link ends, never over the scope. */
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-back]:not(:has([data-slot="brand-mark"])) > [data-slot="app-shell-home"] {
+    min-inline-size: 0;
+    overflow-x: clip;
+  }
+
+  /* The arrow, the mark and the scope: right after each other, at every width. In `sidebar` the brand is in the panel. */
+  [data-slot="app-shell"]:not([data-model="sidebar"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-back]:not(:has(> [data-shown])):has([data-slot="brand-mark"]) {
     --_lead-w: max-content !important;
   }
 

@@ -730,7 +730,12 @@
 		const gap = parseFloat(style.columnGap) || 0;
 		const edge = row.getBoundingClientRect();
 		const start = drawn[lead]!.getBoundingClientRect();
-		const after = drawn.slice(lead + (scopeEl ? 2 : 1)).reduce((sum, el) => sum + el.getBoundingClientRect().width + gap, 0);
+		// The first of them holds the free room before it as its margin: that one is not counted.
+		const after = drawn.slice(lead + (scopeEl ? 2 : 1)).reduce((sum, el, i) => {
+			const own = getComputedStyle(el);
+			const margins = (i > 0 ? parseFloat(own.marginInlineStart) || 0 : 0) + (parseFloat(own.marginInlineEnd) || 0);
+			return sum + el.getBoundingClientRect().width + margins + gap;
+		}, 0);
 		const whole = rtl ? start.right - edge.left - parseFloat(style.paddingLeft) : edge.right - parseFloat(style.paddingRight) - start.left;
 		const stretch = whole - after;
 		// The arrow's column in the stylesheet (--_back-w): after a menu button its target stands whole inside the bar.
@@ -746,9 +751,10 @@
 			if (holds(room)) return "title";
 		} else if (room - arrow >= MARK_REM * rootFont) return "both";
 		if (!scopeEl) return "arrow";
-		// Its target and the arrow's meet: an arrow that left the scope a letter would cost more than it gives. In a row
-		// that wraps the scope does not get narrower: there it needs its whole width.
-		const least = style.flexWrap === "nowrap" ? Math.min(named, SCOPE_MIN_REM * rootFont) : named;
+		// Its target and the arrow's meet: an arrow that left the scope a letter would cost more than it gives. Where
+		// the scope does not get narrower (`top`, and text so large that a phone's row wraps) it needs its whole width.
+		const gives = width !== null && width >= 40 * rootFont ? navigation !== "top" : style.flexWrap === "nowrap";
+		const least = gives ? Math.min(named, SCOPE_MIN_REM * rootFont) : named;
 		return stretch - arrow + quarter >= least ? "arrow" : "rest";
 	}
 	$effect(() => {

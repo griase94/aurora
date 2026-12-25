@@ -2780,6 +2780,14 @@ for (const { args, from, to, out, name } of [
     out: ["account"],
     name: "Northern Harbour Holdings",
   })),
+  // With the account in the row: its margins count too.
+  {
+    args: "navigation:drawer;scoped:!true;longTitle:!true;titleInBar:never",
+    from: 1000,
+    to: 640,
+    out: [],
+    name: "Northern Harbour Holdings",
+  },
 ])
   test(`the arrow comes to rest at every width beside a scope: ${args}`, async ({
     page,
@@ -2798,6 +2806,9 @@ for (const { args, from, to, out, name } of [
     const bad: string[] = [];
     for (let width = from; width >= to; width -= from > 640 ? 6 : 3) {
       await page.setViewportSize({ width, height: 640 });
+      await scrollRecord(page, 0);
+      await expect(arrow(page)).toHaveCount(0);
+      const plain = (await slot(page, "app-shell-topbar-row").boundingBox())!;
       await scrollRecord(page, 260);
       // Five frames to settle, then six in which nothing may change any more.
       const seen = await page.evaluate(async () => {
@@ -2824,11 +2835,63 @@ for (const { args, from, to, out, name } of [
             : 0;
         return { changes, over: Math.round(over) };
       });
-      if (seen.changes > 0 || seen.over > 1)
-        bad.push(`${width}: ${JSON.stringify(seen)}`);
+      // And the arrow never costs a second line.
+      const row = (await slot(page, "app-shell-topbar-row").boundingBox())!;
+      const taller = Math.round(row.height - plain.height);
+      if (seen.changes > 0 || seen.over > 1 || taller > 1)
+        bad.push(`${width}: ${JSON.stringify({ ...seen, taller })}`);
     }
     expect(bad).toEqual([]);
   });
+
+test("the brand's link under the keyboard stands in the arrow's place, on one line", async ({
+  page,
+}) => {
+  await openRecord(
+    page,
+    1000,
+    "navigation:drawer;scoped:!true;titleInBar:never",
+  );
+  const lead = page.locator(
+    '[data-slot="app-shell-topbar"] [data-slot="app-shell-lead"]',
+  );
+  // Down to the first width with the arrow alone.
+  let width = 1000;
+  while (width > 640 && (await lead.getAttribute("data-alone")) === null) {
+    width -= 4;
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(50);
+  }
+  await expect(lead).toHaveAttribute("data-alone", "");
+  const row = slot(page, "app-shell-topbar-row");
+  const before = (await row.boundingBox())!.height;
+  await slot(page, "app-shell-menu-button").focus();
+  await page.keyboard.press("Tab");
+  const home = lead.locator('[data-slot="app-shell-home"]');
+  await expect(home).toBeFocused();
+  await expect(arrow(page)).toBeHidden();
+  const mark = (await home.locator('[data-form="mark"]').boundingBox())!;
+  const scope = (await slot(page, "app-shell-scope").boundingBox())!;
+  expect(mark.width).toBeGreaterThan(20);
+  expect(mark.x + mark.width).toBeLessThanOrEqual(scope.x + 1);
+  expect((await row.boundingBox())!.height).toBeCloseTo(before, 0);
+});
+
+test("beside a slim rail the scope follows the arrow without a hole", async ({
+  page,
+}) => {
+  for (const width of [500, 620]) {
+    await openRecord(
+      page,
+      width,
+      "navigation:sidebar;scoped:!true;titleInBar:never",
+    );
+    await expect(arrow(page)).toBeVisible();
+    const back = (await arrow(page).boundingBox())!;
+    const scope = (await slot(page, "app-shell-scope").boundingBox())!;
+    expect(Math.abs(scope.x - back.x - back.width)).toBeLessThanOrEqual(6);
+  }
+});
 
 for (const more of [
   "",
