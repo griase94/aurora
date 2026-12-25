@@ -116,7 +116,18 @@ function usesOf(text: string): string[] {
     const z = LEGACY_SIZE.exec(s);
     if (z) hits.add(`size="${z[1]}"`);
   };
-  for (const m of text.matchAll(/<Button(?=[\s/>])[\s\S]*?>/g)) {
+  // A Button imported under another name is still a Button.
+  const names = [
+    "Button",
+    ...[
+      ...text.matchAll(/import\s*\{[^}]*?\bButton\s+as\s+(\w+)[^}]*\}/g),
+      ...text.matchAll(
+        /import\s+(\w+)\s+from\s+["'][^"']*\/button\.svelte["']/g,
+      ),
+    ].map((m) => m[1]!),
+  ];
+  const tags = new RegExp(`<(?:${names.join("|")})(?=[\\s/>])[\\s\\S]*?>`, "g");
+  for (const m of text.matchAll(tags)) {
     scan(m[0]);
     if (/\s(loading[=\s/>]|\{loading\})/.test(m[0])) hits.add("loading");
   }
@@ -163,6 +174,16 @@ describe("deprecated Button names and FIELD_HEIGHT inside the package", () => {
     expect(usesOf('<Button size="lg">Go</Button>')).toEqual([]);
     expect(usesOf('buttonVariants({ size: "lg" })')).toEqual([]);
     expect(usesOf('<Button size="cta">Go</Button>')).toEqual(['size="cta"']);
+  });
+
+  it("follows a Button imported under another name", () => {
+    const named = 'import { Button as Press } from "../button/index.js";';
+    const byFile = 'import Press from "../button/button.svelte";';
+    for (const line of [named, byFile])
+      expect(
+        usesOf(`${line}\n<Press size="icon-sm" loading={busy}>x</Press>`),
+      ).toEqual(["loading", 'size="icon-sm"']);
+    expect(usesOf('<Press size="icon-sm">x</Press>')).toEqual([]);
   });
 
   it("every listed use still exists (delete an entry once its owner migrated)", () => {
