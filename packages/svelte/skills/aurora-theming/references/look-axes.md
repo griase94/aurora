@@ -163,7 +163,7 @@ weeks nobody can tell it from a decision, so it says so itself, in a comment bes
 not written down as a decision anywhere:
 
 ```html
-<!-- aurora-open: quieter field outlines everywhere? other value: regular -->
+<!-- aurora-open: quieter field outlines everywhere?; other value: regular -->
 <html data-aurora-brand="aurora" data-aurora-edges="quiet"></html>
 ```
 
