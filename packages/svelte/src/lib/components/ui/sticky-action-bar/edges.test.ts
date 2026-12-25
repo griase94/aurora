@@ -3,13 +3,7 @@
  * is mocked: happy-dom has no software keyboard and no pinch-zoom.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
-import {
-  aboveKeyboard,
-  coveredBottom,
-  restOverhang,
-  scrollEdge,
-  stickyFooter,
-} from "./edges";
+import { aboveKeyboard, coveredBottom, restPlaceOf, scrollEdge, stickyFooter } from "./edges";
 
 type Listener = () => void;
 
@@ -182,6 +176,25 @@ describe("footer clearance (WCAG 2.4.11)", () => {
   it("a surface standing mid-screen is capped at half the visible height", () => {
     vi.stubGlobal("innerHeight", 800);
     expect(coveredBottom(pinned("fixed", 100, 60), null)).toBe(400);
+  });
+
+  it("over the keyboard the half is of what the keyboard leaves", () => {
+    vi.stubGlobal("innerHeight", 844);
+    const vv = mockViewport({ height: 844 });
+    const node = pinned("fixed", 760, 84);
+    const kb = aboveKeyboard(node) as { destroy?: () => void };
+    const edge = scrollEdge(node);
+    expect(document.documentElement.style.scrollPaddingBottom).toBe("92px");
+    // The keyboard opens: the surface stands on it, without a scroll and in a window as tall as before.
+    node.getBoundingClientRect = () =>
+      ({ top: 400, height: 84, bottom: 484, left: 0, right: 390, width: 390, x: 0, y: 400 }) as DOMRect;
+    vv.height = 844 - 360;
+    vv.fire();
+    expect(coveredBottom(node, null)).toBe(444);
+    expect(document.documentElement.style.scrollPaddingBottom).toBe("452px");
+    edge.destroy?.();
+    kb.destroy?.();
+    expect(document.documentElement.style.scrollPaddingBottom).toBe("");
   });
 
   it("a sticky footer resting in the flow covers nothing and lies flat", () => {
@@ -398,9 +411,34 @@ describe("footer clearance (WCAG 2.4.11)", () => {
   });
 });
 
-describe("restOverhang (the strip between a sticky footer and the tab bar)", () => {
+describe("restPlaceOf (the strip between a sticky footer and the tab bar)", () => {
   afterEach(() => {
+    vi.unstubAllGlobals();
     document.body.innerHTML = "";
+    // `shell` puts it on the document, which has none of its own here.
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("finds no bar where the document cannot be asked what is at a point", () => {
+    const { main, footer } = shell("0px", 787);
+    Reflect.deleteProperty(document, "elementsFromPoint");
+    expect("elementsFromPoint" in document).toBe(false);
+    expect(restPlaceOf(footer, main)).toEqual({ offset: 0, bar: false, lift: 0 });
+  });
+
+  it("names the scroller's own edge, from which the keyboard is counted, bar or no bar", () => {
+    for (const [pad, bar, edge] of [
+      ["80px", 787, "-80px"],
+      ["24px", null, "-24px"],
+      ["0px", null, "0px"],
+    ] as const) {
+      const { footer } = shell(pad, bar);
+      const action = stickyFooter(footer);
+      expect(footer.style.getPropertyValue("--sticky-edge")).toBe(edge);
+      action.destroy();
+      expect(footer.style.getPropertyValue("--sticky-edge")).toBe("");
+      document.body.innerHTML = "";
+    }
   });
 
   function shell(padBottom: string, tabbarTop: number | null) {
@@ -430,32 +468,125 @@ describe("restOverhang (the strip between a sticky footer and the tab bar)", () 
     return { main, footer };
   }
 
-  it("bridges the shell padding the tab bar does not cover", () => {
+  it("comes down over the shell padding the tab bar does not cover", () => {
     const { main, footer } = shell("80px", 787);
-    expect(restOverhang(footer, main)).toEqual({ overhang: 23, offset: 0 });
+    expect(restPlaceOf(footer, main)).toEqual({ offset: -23, bar: true, lift: 0 });
   });
 
-  it("is 0 without padding, or for a footer outside its scroller", () => {
-    const { main, footer } = shell("0px", 787);
-    expect(restOverhang(footer, main)).toEqual({ overhang: 0, offset: 0 });
+  it("is 0 with neither padding nor a bar, or for a footer outside its scroller", () => {
+    const { main, footer } = shell("0px", null);
+    expect(restPlaceOf(footer, main)).toEqual({ offset: 0, bar: false, lift: 0 });
     const outside = document.createElement("div");
     document.body.append(outside);
-    expect(restOverhang(outside, main)).toEqual({ overhang: 0, offset: 0 });
+    expect(restPlaceOf(outside, main)).toEqual({ offset: 0, bar: false, lift: 0 });
   });
 
-  it("with no fixed bar below, drops the footer onto the scroller's edge without growing it", () => {
+  it("with no fixed bar below, drops the footer onto the scroller's edge", () => {
     const { main, footer } = shell("24px", null);
-    expect(restOverhang(footer, main)).toEqual({ overhang: 0, offset: -24 });
+    expect(restPlaceOf(footer, main)).toEqual({ offset: -24, bar: false, lift: 0 });
   });
 
-  it("a bar covering all of the padding leaves nothing to bridge", () => {
-    const { main, footer } = shell("24px", 800);
-    expect(restOverhang(footer, main)).toEqual({ overhang: 0, offset: 0 });
+  it("a bar taller than the padding lifts the footer onto it", () => {
+    // 57 px of bar and 34 of home indicator, and a shell that pads by the 57.
+    const { main, footer } = shell("57px", 753);
+    expect(restPlaceOf(footer, main)).toEqual({ offset: 34, bar: true, lift: 0 });
+    const bare = shell("0px", 787);
+    expect(restPlaceOf(bare.footer, bare.main)).toEqual({ offset: 57, bar: true, lift: 0 });
   });
 
-  it("a bar covering part of the padding leaves the rest as overhang", () => {
-    const { main, footer } = shell("80px", 800);
-    expect(restOverhang(footer, main)).toEqual({ overhang: 36, offset: 0 });
+  it("the window's own bar is not the bar of a box that scrolls past it", () => {
+    const { main, footer } = shell("24px", 787);
+    // The box ends 8 px above the window's edge, behind the page's bar.
+    main.getBoundingClientRect = () =>
+      ({ top: -8, height: 844, bottom: 836, left: 0, right: 390, width: 390, x: 0, y: -8 }) as DOMRect;
+    expect(restPlaceOf(footer, main)).toEqual({ offset: -24, bar: false, lift: 0 });
+  });
+
+  it("keeps clear of an action that stands out of the bar", () => {
+    const { main, footer } = shell("80px", 787);
+    const bar = document.querySelector("nav")!;
+    const action = document.createElement("button");
+    action.getBoundingClientRect = () => ({ top: 767, height: 56, bottom: 823 }) as DOMRect;
+    bar.append(action);
+    const hits = document.elementsFromPoint;
+    document.elementsFromPoint = (x, y) => (y === 785 ? (x === 195 ? [action, main] : [main]) : hits(x, y));
+    expect(restPlaceOf(footer, main)).toEqual({ offset: -23, bar: true, lift: 20 });
+  });
+
+  it("in a page that scrolls as a whole AppShell's own tokens decide, and in its main they do in part", () => {
+    const names = ["--sticky-bottom", "--sticky-safe", "--sticky-lift"];
+    const read = (el: HTMLElement) => names.map((n) => el.style.getPropertyValue(n));
+    const loose = document.createElement("div");
+    document.body.append(loose);
+    const page = stickyFooter(loose);
+    expect(read(loose)).toEqual(["", "", ""]);
+    page.destroy();
+    // Over a bar of its own the page says how high that is, on the footer itself.
+    loose.style.setProperty("--sticky-bottom", "56px");
+    const own = stickyFooter(loose);
+    window.dispatchEvent(new Event("resize"));
+    expect(read(loose)).toEqual(["56px", "", ""]);
+    own.destroy();
+    expect(read(loose)).toEqual(["56px", "", ""]);
+    const { main, footer } = shell("0px", null);
+    main.setAttribute("data-slot", "app-shell-main");
+    const inMain = stickyFooter(footer);
+    expect(read(footer)).toEqual([
+      "0px",
+      "calc(env(safe-area-inset-bottom, 0px) - var(--tabbar-h, 0px))",
+      "var(--fab-overhang, 0px)",
+    ]);
+    inMain.destroy();
+    expect(read(footer)).toEqual(["", "", ""]);
+  });
+
+  it("on a bar the home indicator is the bar's to clear; without one it is the footer's", () => {
+    const over = shell("80px", 787);
+    const edge = stickyFooter(over.footer);
+    expect(over.footer.style.getPropertyValue("--sticky-bottom")).toBe("-23px");
+    expect(over.footer.style.getPropertyValue("--sticky-safe")).toBe("0px");
+    edge.destroy();
+    expect(over.footer.style.getPropertyValue("--sticky-bottom")).toBe("");
+    expect(over.footer.style.getPropertyValue("--sticky-safe")).toBe("");
+    document.body.innerHTML = "";
+    const alone = shell("24px", null);
+    const flat = stickyFooter(alone.footer);
+    expect(alone.footer.style.getPropertyValue("--sticky-bottom")).toBe("-24px");
+    expect(alone.footer.style.getPropertyValue("--sticky-safe")).toBe("env(safe-area-inset-bottom, 0px)");
+    flat.destroy();
+  });
+
+  it("looks for the bar again when the scroller's end comes into the window", () => {
+    let seen: IntersectionObserverCallback = () => {};
+    const watched: Element[] = [];
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          seen = callback;
+        }
+        observe = (el: Element) => watched.push(el);
+        unobserve = () => {};
+        disconnect = disconnect;
+      },
+    );
+    const { main, footer } = shell("80px", 787);
+    // Below the window nothing answers a hit test.
+    const inWindow = document.elementsFromPoint;
+    document.elementsFromPoint = () => [];
+    const edge = stickyFooter(footer);
+    expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("-80px");
+    expect(watched).toContain(main);
+    document.elementsFromPoint = inWindow;
+    const entry = (isIntersecting: boolean) =>
+      seen([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
+    entry(false);
+    expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("-80px");
+    entry(true);
+    expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("-23px");
+    edge.destroy();
+    expect(disconnect).toHaveBeenCalled();
   });
 });
 

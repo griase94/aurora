@@ -92,7 +92,9 @@ the field invalid. A `step` is a grid: with 0.25, a typed 1.3 becomes 1.25.
 Leave `step` out where any fraction is allowed; the buttons then add one.
 
 Either way the reason is spoken, and the FieldGroup or Field around it shows it in the
-line under the field.
+line under the field until the next edit, a new value or a reset. A button of your own
+that clears a field whose value is `null` already changes nothing the field could see:
+give it `type="reset"`, or a new `{#key}`.
 
 ### In a form that validates itself
 
@@ -182,8 +184,10 @@ with the same number looks like no change: wrap the field in `{#key id}`.
 
 ## 06 Sizes & canon
 
-As wide as its number, its unit and its buttons need, and never wider than the
-column. `width` caps it like any other field.
+In a `Field` or a `FieldGroup` it fills the column, so it ends with the fields
+around it. `width` caps it like any other field. One that stands alone, in a
+table or beside a button, is as wide as its number, its unit and its buttons
+need, and so is one with a width class of yours (`class="w-24"`).
 
 <Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />

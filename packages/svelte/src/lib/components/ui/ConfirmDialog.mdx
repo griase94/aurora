@@ -133,6 +133,37 @@ A promise that never settles leaves no way out, so give the request a time limit
 />
 ```
 
+**A reason to type.** Put the field in `content` and keep its text in the page's
+state. Esc and Cancel close at once, so the text has to be there again on the
+next opening: empty it when the act has worked, not when the dialog opens or
+closes. Only the word of `requireTyped` is asked for anew each time.
+
+```svelte
+<script lang="ts">
+  // One reason per file, kept while the page is open.
+  let reasons = $state<Record<string, string>>({});
+</script>
+
+<!-- aurora-check-ignore dialog-unsaved: the reason is there again on the next opening -->
+<ConfirmDialog
+  bind:open
+  title="Delete the file?"
+  consequence="The file is gone for good; the reason stays in the history."
+  confirmLabel="Delete file"
+  onConfirm={async () => {
+    const failed = await remove(file.id, reasons[file.id]);
+    if (failed) return { error: failed };
+    delete reasons[file.id];
+  }}
+>
+  {#snippet content()}
+    <FieldGroup label="Reason" for="reason">
+      <Textarea id="reason" bind:value={reasons[file.id]} />
+    </FieldGroup>
+  {/snippet}
+</ConfirmDialog>
+```
+
 An act the dialog cannot see end, such as a form post, sets the same states from
 outside: `pending` while it runs, `error` when it failed, and
 `closeOnConfirm={false}` so that the caller closes the dialog.

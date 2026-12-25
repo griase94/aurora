@@ -23,6 +23,7 @@ closes it and moves on. Loaded on demand by Popover.Content
 	import { createEarlyTap, pressInside } from "../overlay/early-tap.js";
 	import { framedOverlays } from "../overlay/framed.js";
 	import { ignoreToasterPress, refusePress } from "../overlay/hide-outside.js";
+	import { trackKeys } from "../overlay/key-run.js";
 	import { useOverlayPortal } from "../overlay/portal.js";
 	import { overlayPresentation } from "../overlay/presentation.svelte.js";
 	import { getScopeBox } from "../overlay/scope.svelte.js";
@@ -363,6 +364,8 @@ closes it and moves on. Loaded on demand by Popover.Content
 		return () => document.removeEventListener("pointerdown", pressed, true);
 	});
 	// A press beside it closes it also while the page is busy.
+	// The key that closes the surface comes later than this.
+	trackKeys();
 	const earlyTap = createEarlyTap((e) => {
 		if (inOrigin(e.target) || !interactOutsideBehavior.endsWith("close")) return;
 		pressOutside(e);

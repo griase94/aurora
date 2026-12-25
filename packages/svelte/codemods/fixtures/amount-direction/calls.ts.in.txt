@@ -1,0 +1,8 @@
+import { signCaptionText } from "@aurora/svelte/hero-field";
+
+export const hint = (words) => signCaptionText("ausgabe", words);
+export const thanks = signCaptionText(
+  'spende',
+);
+export const row = { type: "ausgabe" };
+export const own = (type) => signCaptionText(type);

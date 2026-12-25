@@ -10,9 +10,10 @@
  * - The name has the whole line up to the amount and wraps between words. A
  *   word that does not fit there sends the amount to the next line; only a
  *   word longer than the row breaks inside itself.
- * - The facts take the width they need before they wrap; a status that does
- *   not fit beside them takes a line of its own, at the edge under the amount.
- *   It never wraps inside its pill to make room, so it costs the name nothing.
+ * - The facts wrap between two facts, and the status stands at the end of
+ *   their last line, under the amount; where it does not fit there it takes a
+ *   line of its own. It never wraps inside its pill to make room, so it costs
+ *   the name nothing.
  * - `data-phone-layout="status-first"` keeps the amount there and puts the
  *   status before the first fact (its block below).
  * - Once a row of a list has an action, every row keeps its column free, so
@@ -59,36 +60,24 @@
         flex-wrap: wrap;
         align-items: baseline;
         align-content: flex-start;
-        /* Name and facts grow, so this only moves what stands on a line
-         * without them: parts that wrapped stay together at the edge. */
-        justify-content: flex-end;
         /* Never a size container: the unnamed queries of the parts inside
          * would ask it instead of the row. */
-        column-gap: 0.75rem;
+        row-gap: 0.125rem;
       }
       /* The line break between the name and the facts. */
       > [data-slot="entity-row-body"]::before {
         content: "";
-        order: 3;
+        order: -2;
         flex: 0 0 100%;
       }
       [data-slot="entity-row-title"] {
-        order: 1;
+        order: -4;
         align-self: baseline;
         flex: 1 1 min-content;
       }
       /* A name on one line gives way to the amount, not the other way round. */
       [data-slot="entity-row-title"]:has(> .truncate) {
         flex-basis: 7rem;
-      }
-      [data-slot="entity-row-meta"] {
-        order: 4;
-        /* On one middle with a status beside it. */
-        align-self: center;
-        flex: 1 1 auto;
-        min-width: 0;
-        /* A size container has no width of its own to give the line. */
-        container: none;
       }
       /* So its own width cannot be asked: outside a measuring list the
        * Sphäre takes its short name, as on any meta under 19rem. */
@@ -112,7 +101,7 @@
        * name as one part. `overflow-hidden` hides nothing. */
       [data-slot="entity-row-trail"] {
         display: contents;
-        order: 2;
+        order: -3;
       }
       [data-slot="entity-row-trail"]:not(
         [class~="hidden"],
@@ -160,12 +149,10 @@
        * as columns from 30rem. Here it would only take room from the facts.
        * `!important`: the widths are utilities. */
       > [data-slot="entity-row-body"] [data-slot="entity-row-trail"] > * {
-        order: 5;
+        order: 1;
         flex: none;
         max-width: 100%;
         min-width: 0 !important;
-        /* The meta's own distance to the name above it. */
-        margin-block-start: 0.25rem;
       }
       /* The amount: the trail's last child by convention. A standing is no
        * sum of the row and stays on the facts' line, and so does a pill or a
@@ -174,25 +161,24 @@
         > [data-slot="entity-row-body"]
         [data-slot="entity-row-trail"]
         > :last-child:not([data-slot="status-pill"], [data-slot="badge"]) {
-        order: 2;
-        margin-block-start: 0;
+        order: -3;
       }
     }
 
-    /* `status-first`: the status before the first fact. The facts leave their
-     * own box and stand in the body's lines after it, so they break between
-     * two facts and never beside the status in a narrow column. Each brings its
-     * dot at its start (rows-selection.css): the body starts one dot further
-     * out and clips that strip, as the meta does, so no line opens with a dot.
+    /* The facts leave their own box and stand in the body's lines, so they break
+     * between two facts and share a line with the status: it follows the last
+     * fact at the end edge in `compact`, and leads the first in `status-first`.
+     * Each brings its dot at its start (rows-selection.css): the body starts one
+     * dot further out and clips that strip, as the meta does, so no line opens
+     * with a dot. The parts around the facts carry the orders, so bare text in
+     * a meta keeps its place too.
      * No `:has()`: the attribute counts twice instead, to win over the rules above. */
-    [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="status-first"]:not(
-        [data-row-head]
-      )
+    [data-slot="entity-row-grid"][data-phone-layout]:is(
+        [data-phone-layout="compact"],
+        [data-phone-layout="status-first"]
+      ):not([data-row-head])
       > [data-slot="entity-row-body"] {
       --meta-sep: 0.875rem;
-      column-gap: 0;
-      row-gap: 0.125rem;
-      justify-content: flex-start;
       margin-inline-start: calc(-1 * var(--meta-sep));
       /* The start edge only: the hairline between two rows reaches over the
        * body's other edges. */
@@ -202,26 +188,93 @@
       [dir="rtl"] & {
         clip-path: inset(-100vh calc(var(--meta-sep) - 4px) -100vh -100vw);
       }
+      /* The gap to what stands beside the name is the name's: a pill or a
+       * button there has a padding of its own. */
       > [data-slot="entity-row-title"] {
-        margin-inline-start: var(--meta-sep);
+        margin-inline: var(--meta-sep) 0.75rem;
       }
       > [data-slot="entity-row-meta"] {
         display: contents;
+        /* Without a box it answers no size query: the parts ask the row. */
+        container: none;
+        /* Bare text wraps in the row; it has no element to say so itself. */
+        white-space: normal;
+      }
+      [data-meta-sphere] {
+        white-space: nowrap;
       }
       > [data-slot="entity-row-meta"] > * {
-        order: 6;
         align-self: center;
       }
+      /* A line of its own (an activity line) keeps the distance it has above 30rem. */
+      > [data-slot="entity-row-meta"] > .w-full {
+        margin-block-start: 0.125rem;
+      }
+      > [data-slot="entity-row-trail"] > * {
+        align-self: center;
+        max-width: calc(100% - var(--meta-sep));
+        margin-inline: auto 0;
+      }
+    }
+    [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="compact"]:not(
+        [data-row-head]
+      )
+      > [data-slot="entity-row-body"] {
+      /* The least space between the last fact and the status after it, whatever
+       * the last fact is. */
+      > [data-slot="entity-row-meta"]::after {
+        content: "";
+        flex: 0 0 0.75rem;
+      }
+      /* The second pill beside the first (more on two pills below). */
+      > [data-slot="entity-row-trail"] > :not(:first-child) {
+        margin-inline-start: 0.75rem;
+      }
+    }
+
+    /* Two pills before the amount stay at the edge, side by side or one above the
+     * other. Beside single facts the second would wrap alone to the start.
+     * So here the facts keep their box, and the pills stand beside or under it. */
+    [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="compact"]:not(
+        [data-row-head]
+      ):has(> [data-slot="entity-row-body"]):has(
+        [data-slot="entity-row-trail"] > :nth-child(3)
+      )
+      > [data-slot="entity-row-body"] {
+      justify-content: flex-end;
+
+      > [data-slot="entity-row-meta"] {
+        display: flex;
+        flex: 1 1 auto;
+        align-self: center;
+        margin: 0;
+        margin-inline-end: 0.75rem;
+      }
+      > [data-slot="entity-row-meta"]::after {
+        content: none;
+      }
+    }
+
+    /* `status-first`: the status before the first fact. */
+    [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="status-first"]:not(
+        [data-row-head]
+      )
+      > [data-slot="entity-row-body"] {
       /* At the start of a line it is clipped; after a pill the 8px part them. */
       > [data-slot="entity-row-meta"] > :first-child::before {
         color: transparent;
       }
       > [data-slot="entity-row-trail"] > * {
-        order: 5;
-        align-self: center;
-        max-width: calc(100% - var(--meta-sep));
-        margin-block-start: 0;
+        order: -1;
         margin-inline: var(--meta-sep) calc(0.5rem - var(--meta-sep));
+      }
+      /* A settled status keeps the width the list gives its pills, so the fact
+       * after it starts where it does after a pill. */
+      > [data-slot="entity-row-trail"][data-after-facts]
+        > [data-slot="row-status-track"][data-ledger]
+        > [data-slot="status-pill"][data-intent="status"][data-tone="neutral"] {
+        min-width: 6.25rem !important;
+        justify-content: flex-start !important;
       }
       /* A status in plain words is the first of the facts: with their dot. Not
        * a pill in a wrapper, an empty track or a control (it carries
@@ -246,23 +299,22 @@
       }
     }
     /* The amount: at the end edge, on the name's line or on one of its own.
-     * So does a status that stands alone in a row without facts, as in
-     * `compact`: there is one line only. */
-    [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="status-first"]:not(
-        [data-row-head],
-        [data-trailing-kind="standing"]
-      )
+     * So does a status that stands alone in a row without facts: there is one
+     * line only. */
+    [data-slot="entity-row-grid"][data-phone-layout]:is(
+        [data-phone-layout="compact"],
+        [data-phone-layout="status-first"]
+      ):not([data-row-head], [data-trailing-kind="standing"])
       > [data-slot="entity-row-body"] {
       /* The slot counts twice: an amount alone is the trail's first child too,
        * and must win over the dot of a status in plain words. */
       > [data-slot="entity-row-trail"][data-slot]
         > :last-child:not([data-slot="status-pill"], [data-slot="badge"]),
       > [data-slot="entity-row-trail"]:not([data-after-facts]) > :only-child {
-        order: 2;
+        order: -3;
         align-self: auto;
         max-width: 100%;
         margin-inline: auto 0;
-        padding-inline-start: 0.75rem;
 
         &::after {
           content: none;
@@ -294,6 +346,22 @@
         align-self: center;
         translate: none;
       }
+    }
+  }
+
+  /* Every phone row, whatever its layout and however narrow. */
+  @container (width < 30rem) {
+    /* A settled status in a ledger's track wears no pill (rows-selection.css):
+     * its mark or its word stands on the edge, not the space of a pill nobody
+     * sees. The pill's width goes too: it would only take room from the facts.
+     * `!important`: these are utilities. */
+    [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-body"]
+      [data-slot="row-status-track"][data-ledger]
+      > [data-slot="status-pill"][data-intent="status"][data-tone="neutral"] {
+      min-width: 0 !important;
+      padding-inline: 0 !important;
+      border-inline-width: 0 !important;
     }
   }
 

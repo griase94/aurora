@@ -36,7 +36,7 @@
  *   --au-field-hero-ground
  *                       the ground of the hero-size fields (AmountField, the
  *                       hero MoneyField and DateField; fallback
- *                       --au-surface-raised, every field's ground). Set below
+ *                       --au-field-ground, every field's ground). Set below
  *                       by the surfaces that are a card.
  *
  * Nothing here names a product concept.
@@ -65,22 +65,34 @@
 
 /* ── Who stands on a card ────────────────────────────────────────────────
  * A hero-size field wears the ground of every other field, except on a card,
- * where it is the brand's shallow well (--au-surface-hero, made for a white
- * card; on a tinted page it sits a hair from the wash and reads as disabled).
+ * where it is --au-field-hero-well: in Light the brand's shallow well
+ * (--au-surface-hero, made for a white card; on a tinted page it sits a hair
+ * from the wash and reads as disabled), in Dark every field's ground.
  * The one list of surfaces that are a card: everything on the elevation ladder
  * by class, and the overlays, whose stylesheets draw their elevation
  * themselves. The value inherits, so the nearest surface decides. Another box
  * says it is a card with
- *   --au-field-hero-ground: var(--au-surface-hero);
+ *   --au-field-hero-ground: var(--au-field-hero-well);
  * and a tinted part of a card gives it back with `initial`, as the quiet fills
  * do here: the well on a well would vanish. A brand scope starts over too, or
  * a Light card would hand its Light well to a Dark island inside it. Order
  * decides on one element: a scope that is itself a card is a card.
  * --au-field-hero-surface, the app's own colour, beats all of it and is
- * declared nowhere, so a field can tell that an app set it. */
+ * declared nowhere, so a field can tell that an app set it.
+ * --_field-on is the surface itself, for what has to close under a field's
+ * ground where that is a layer (the plate of a smart field's status mark). An
+ * overlay's includes the film its elevation lays over it in Dark
+ * (--au-elev-3-surface, --au-elev-4-surface).
+ * --_field-plate is the ground of a small button in a field, under the pointer
+ * or pressed: a layer in Dark, so it is lighter than the field on any surface. */
 @layer aurora.tokens {
   :where([data-aurora-brand], [data-theme]) {
     --au-field-hero-ground: initial;
+    --_field-on: var(--au-surface);
+    --_field-plate: light-dark(
+      var(--secondary),
+      color-mix(in srgb, var(--au-ref-white) 10%, transparent)
+    );
   }
   :where(
     .shadow-elev-1,
@@ -91,10 +103,57 @@
     [data-slot="sheet-content"],
     [data-slot="popover-content"]
   ) {
-    --au-field-hero-ground: var(--au-surface-hero);
+    --au-field-hero-ground: var(--au-field-hero-well);
+    --_field-on: var(--au-surface-raised);
+  }
+  :where(.shadow-elev-3, [data-slot="popover-content"]) {
+    --_field-on: light-dark(
+      var(--au-surface-overlay),
+      color-mix(in srgb, #fff 6%, var(--au-surface-overlay))
+    );
+  }
+  :where(
+    .shadow-elev-4,
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"]
+  ) {
+    --_field-on: light-dark(
+      var(--au-surface-overlay),
+      color-mix(in srgb, #fff 6%, var(--au-surface-overlay))
+    );
   }
   :where(.bg-muted, .bg-accent, .bg-secondary, .bg-wash) {
     --au-field-hero-ground: initial;
+    --_field-on: var(--au-surface-sunken);
+  }
+  /* A scope of `data-aurora-fields` in a card restates the well, and with it
+     the hero ground, which came down from the card with the card's value. Not
+     on a quiet fill in that card, where a hero field has the plain ground. */
+  :where(
+      .shadow-elev-1,
+      .shadow-elev-2,
+      .shadow-elev-3,
+      .shadow-elev-4,
+      [data-slot="dialog-content"],
+      [data-slot="sheet-content"],
+      [data-slot="popover-content"]
+    )
+    :where([data-aurora-fields]):where(
+      :not(
+        :where(
+            .shadow-elev-1,
+            .shadow-elev-2,
+            .shadow-elev-3,
+            .shadow-elev-4,
+            [data-slot="dialog-content"],
+            [data-slot="sheet-content"],
+            [data-slot="popover-content"]
+          )
+          :where(.bg-muted, .bg-accent, .bg-secondary, .bg-wash)
+          *
+      )
+    ) {
+    --au-field-hero-ground: var(--au-field-hero-well);
   }
 }
 

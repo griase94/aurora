@@ -25,7 +25,7 @@
  *
  * TOOLBAR_CONTROL is the row's TYPED control (the Topbar search, the list
  * search, SearchMode, the FilterBar fields), so it wears the field edge
- * exactly like FIELD_CLASS: `border-field-edge` (as firm as
+ * and ground exactly like FIELD_CLASS: `border-field-edge` (as firm as
  * data-aurora-edges says; >= 3:1 at rest, WCAG 1.4.11, only at `strong`), one
  * step darker under a pointer unless the field is disabled or invalid, and the
  * `focus-ring` outline. TOOLBAR_BUTTON wears the button edge,
@@ -45,7 +45,7 @@ const TOOLBAR_GEOMETRY =
  * A field you type into keeps 16px under a coarse pointer at every width:
  * iOS zooms the page into a focused field smaller than that (the list search was 14px on an iPad). A mouse gets the row's 14px from sm.
  */
-export const TOOLBAR_CONTROL = `${TOOLBAR_GEOMETRY} bg-card text-base sm:pointer-fine:text-sm border-field-edge enabled:hover:not-aria-invalid:border-field-edge-hover focus-visible:focus-ring`;
+export const TOOLBAR_CONTROL = `${TOOLBAR_GEOMETRY} bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] text-base sm:pointer-fine:text-sm border-field-edge enabled:hover:not-aria-invalid:border-field-edge-hover focus-visible:focus-ring`;
 
 /**
  * TOOLBAR_CONTROL for things you click rather than type into.

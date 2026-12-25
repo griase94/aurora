@@ -203,3 +203,166 @@ test("HeroPair at a 17.5rem row (the 320 sheet) stacks and a 1.234.567,89 fits",
   expect(clip.input).toBeLessThanOrEqual(1);
   expect(clip.overlay).toBeLessThanOrEqual(1);
 });
+
+test("a field beside a taller one keeps its control under its label", async ({
+  page,
+}) => {
+  await open(page, "components-fields-field--states", 1440);
+  const rows = await page
+    .locator('[data-slot="field"]:has(> [data-slot="field-label"])')
+    .evaluateAll((fields) =>
+      fields.map((field) => {
+        const [label, control] = [...field.children].map((el) =>
+          el.getBoundingClientRect(),
+        );
+        const select = field.querySelector("select")?.getBoundingClientRect();
+        const chevron = field
+          .querySelector("select ~ svg")
+          ?.getBoundingClientRect();
+        const middle = (r: DOMRect) => r.top + r.height / 2;
+        return {
+          free:
+            field.getBoundingClientRect().bottom -
+            field.lastElementChild!.getBoundingClientRect().bottom,
+          gap: control!.top - label!.bottom,
+          chevron: select && chevron ? middle(chevron) - middle(select) : 0,
+        };
+      }),
+    );
+  // The story has such rows, or this test says nothing.
+  expect(Math.max(...rows.map((row) => row.free))).toBeGreaterThan(10);
+  for (const { gap, chevron } of rows) {
+    expect(gap).toBeCloseTo(6, 0);
+    expect(Math.abs(chevron)).toBeLessThan(1);
+  }
+});
+
+test("beside its control a label stands on the first line of text", async ({
+  page,
+}) => {
+  await open(page, "components-fields-field--orientation", 1440);
+  const off = await page
+    .locator('[data-slot="field"]:not([data-orientation="vertical"])')
+    .evaluateAll((els) =>
+      els.flatMap((field) => {
+        const words = field.querySelector('[data-slot="field-label"] > span')!;
+        const control = field.querySelector<HTMLElement>(
+          '[data-slot="input"]',
+        )!;
+        const middle = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return (r.top + r.bottom) / 2;
+        };
+        // Still above it: too narrow for two columns.
+        if (
+          words.getBoundingClientRect().right >
+          control.getBoundingClientRect().left
+        )
+          return [];
+        const line = middle(words) - middle(control);
+        // A control of many lines: the label stays where the text begins.
+        const top = words.getBoundingClientRect().top;
+        control.style.blockSize = "120px";
+        return [line, words.getBoundingClientRect().top - top];
+      }),
+    );
+  // The story has such rows, or this test says nothing.
+  expect(off.length).toBeGreaterThan(4);
+  for (const px of off) expect(Math.abs(px), off.join(", ")).toBeLessThan(1);
+});
+
+// A size container has no width of its content: each names the one it needs.
+for (const [story, part, least] of [
+  [
+    "components-fields-ibanfield--hero",
+    '[data-slot="smart-shell"].iban-shell',
+    240,
+  ],
+  [
+    "components-fields-field--orientation",
+    '[data-slot="field"][data-orientation="horizontal"]',
+    200,
+  ],
+] as const) {
+  test(`${story}: in a parent as wide as its content the field keeps a width`, async ({
+    page,
+  }) => {
+    await open(page, story, 1440);
+    const width = await page
+      .locator(part)
+      .first()
+      .evaluate((el) => {
+        const box = document.createElement("div");
+        box.style.cssText = "display: inline-flex";
+        document.querySelector("#storybook-root")!.append(box);
+        box.append(el);
+        return el.getBoundingClientRect().width;
+      });
+    expect(width).toBeGreaterThan(least);
+  });
+}
+
+test("in an auto grid on the narrowest phone that width never widens the page", async ({
+  page,
+}) => {
+  for (const [story, part] of [
+    [
+      "components-fields-ibanfield--hero",
+      '[data-slot="field-group"]:has(.iban-shell)',
+    ],
+    [
+      "components-fields-field--orientation",
+      '[data-slot="field"][data-orientation="horizontal"]',
+    ],
+  ] as const) {
+    await open(page, story, 320);
+    // 200 % text: a width in rem doubles, the phone does not.
+    for (const text of ["100%", "200%"]) {
+      const over = await page
+        .locator(part)
+        .first()
+        .evaluate((el, size) => {
+          document.documentElement.style.fontSize = size;
+          const card = document.createElement("div");
+          card.style.cssText = "padding: 0 16px; width: 100vw";
+          const grid = document.createElement("div");
+          grid.style.display = "grid";
+          // Once as the grid's own item, once with an element around it.
+          const wrap = document.createElement("div");
+          document.body.append(card);
+          card.append(grid);
+          grid.append(el);
+          const alone = grid.scrollWidth - grid.clientWidth;
+          grid.append(wrap);
+          wrap.append(el);
+          const wrapped = grid.scrollWidth - grid.clientWidth;
+          document.querySelector("#storybook-root")!.prepend(el);
+          card.remove();
+          return Math.max(alone, wrapped);
+        }, text);
+      expect(over, `${story} at ${text}`).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
+test("a long name of a gap wraps on a phone, one that fits stays whole", async ({
+  page,
+}) => {
+  await open(page, "components-feedback-formgateline--gaps-that-jump", 320);
+  const line = page
+    .locator('[data-slot="form-gate-line"][data-mode="count"]:has(button)')
+    .first();
+  const [before, after, room] = await line.evaluate((el) => {
+    const gap = el.querySelector<HTMLElement>('[data-slot="form-gate-gap"]')!;
+    const short = gap.getClientRects().length && gap.offsetHeight;
+    gap.textContent =
+      "Umsatzsteueridentifikationsnummer des Rechnungsempfängers";
+    return [
+      short,
+      gap.offsetHeight,
+      el.getBoundingClientRect().right - gap.getBoundingClientRect().right,
+    ];
+  });
+  expect(after).toBeGreaterThan(before * 1.5);
+  expect(room).toBeGreaterThanOrEqual(-1);
+});

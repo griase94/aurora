@@ -248,3 +248,74 @@ test("a popover pressed before its code is there opens when it arrives, focus in
   await expect(surface).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
+
+for (const { surface, story, trigger, close } of [
+  {
+    surface: "dialog",
+    story: "components-overlays-dialog--playground",
+    trigger: "Create customer",
+    close: "Create customer",
+  },
+  {
+    surface: "popover",
+    story: "components-overlays-popover--playground",
+    trigger: "",
+    close: "",
+  },
+]) {
+  test(`an Enter that closes a ${surface} and is still held does not open it again`, async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(story), { waitUntil: "load" });
+    const opener = trigger
+      ? page.getByRole("button", { name: trigger }).first()
+      : page.locator('[data-slot="popover-trigger"]').first();
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    const open = page.locator(
+      `[data-slot="${surface}-content"][data-state="open"]`,
+    );
+    await expect(open).toBeVisible();
+    const act = close
+      ? open.getByRole("button", { name: close })
+      : open.getByRole("button", { name: "Save rate" });
+    await act.focus();
+    // Down again without an up is what a held key sends: `repeat` is true.
+    await page.keyboard.down("Enter");
+    await expect(opener).toBeFocused();
+    for (let i = 0; i < 3; i++) await page.keyboard.down("Enter");
+    await page.waitForTimeout(100);
+    await expect(open).toHaveCount(0);
+    await page.keyboard.up("Enter");
+    // A press of its own opens it as ever.
+    await page.waitForTimeout(600);
+    await page.keyboard.press("Enter");
+    await expect(open).toBeVisible();
+  });
+}
+
+test("a field that closes its dialog on Enter's way down does not open it again", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-overlays-dialog--playground"), {
+    waitUntil: "load",
+  });
+  const opener = page.getByRole("button", { name: "Create customer" }).first();
+  await opener.click();
+  const open = page.locator('[data-slot="dialog-content"][data-state="open"]');
+  const field = open.getByRole("textbox").first();
+  await field.focus();
+  // What an app's own handler does: it closes and lets the key go on.
+  await field.evaluate((el) =>
+    el.addEventListener("keydown", (e) => {
+      if ((e as KeyboardEvent).key === "Enter")
+        document
+          .querySelector<HTMLElement>('[data-overlay-close="dialog"]')!
+          .click();
+    }),
+  );
+  await page.keyboard.press("Enter");
+  await expect(opener).toBeFocused();
+  await page.waitForTimeout(300);
+  await expect(open).toHaveCount(0);
+});

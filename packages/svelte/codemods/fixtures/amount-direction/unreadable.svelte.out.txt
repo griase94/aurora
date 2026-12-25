@@ -1,0 +1,7 @@
+<script lang="ts">
+  import { AmountField } from "@aurora/svelte/hero-field";
+</script>
+
+<AmountField name="a" direction="out" />
+<AmountField name="b" onchange={() => { go(); } />
+<AmountField name="c" direction="out" />

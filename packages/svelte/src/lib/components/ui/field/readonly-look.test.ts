@@ -75,16 +75,21 @@ describe.each(KINDS)("read-only %s", (kind) => {
   });
 });
 
-describe("read-only Combobox", () => {
-  it("drops the classes of an editable trigger, whose order in the sheet would decide", async () => {
-    const root = await show("combobox");
-    const own = [
-      ...root.querySelector('[data-slot="combobox-trigger"]')!.classList,
-    ];
-    for (const gone of ["border-field-edge", "bg-card"])
+/** The controls without a native `readonly` draw the look themselves. */
+describe.each([
+  [
+    "combobox" as const,
+    '[data-slot="combobox-trigger"]',
+    ["data-[state=open]:not-aria-invalid:border-field-edge-hover"],
+  ],
+  ["select" as const, '[data-slot="select"]', []],
+])("read-only %s", (kind, slot, hovers) => {
+  it("drops the classes of an editable one, whose order in the sheet would decide", async () => {
+    const own = [...(await show(kind)).querySelector(slot)!.classList];
+    for (const gone of ["border-field-edge", "bg-(--au-field-ground)"])
       expect(own).not.toContain(gone);
-    expect(own.filter((c) => c.endsWith("border-field-edge-hover"))).toEqual([
-      "data-[state=open]:not-aria-invalid:border-field-edge-hover",
-    ]);
+    expect(own.filter((c) => c.endsWith("border-field-edge-hover"))).toEqual(
+      hovers,
+    );
   });
 });
