@@ -16,7 +16,7 @@ axis works in every brand, in Light and Dark.
   everything below inherits them. A knob it leaves out keeps the value of the scope around
   it, or the default preset's where there is none. Write a plain number, never a `var()`.
 - **More contrast overrides.** Where an axis names a preset for `prefers-contrast: more`
-  (`edges` does), every scope of it takes that preset then, a custom scope too, and over
+  (`edges` and `status` do), every scope of it takes that preset then, a custom scope too, and over
   inline knobs. The person asked their system for it; an app does not undo it.
 - **A brand that sets a role pins it.** A hand-written brand that sets `--au-field-edge`
   itself keeps that exact edge on its own element, whatever the axis says there. A brand
@@ -149,7 +149,7 @@ by the outline alone sets `strong` on its root.
 | ------------------ | ------------------------------------------------ |
 | `--au-status-edge` | the share of its tone's edge a status pill draws |
 
-- The pill has the same size in both. A Callout keeps its edge in every setting, and so does a filter pill, whose edge is its shape at rest.
+- The pill has the same size in both. The axis does not reach a Callout, whose container and tone decide about its edge, nor a filter pill, whose edge is its shape at rest.
 
 ## `gated`: how a filled button looks while it still waits
 
