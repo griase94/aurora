@@ -116,8 +116,8 @@ and the Changelog reads as an instruction without the diff beside it.
 Fill the template; `Closes #<number>`; exactly one `aurora:*` label. A push publishes: before it,
 read the diff, the commit messages and the body for names, paths and quotes that must stay private.
 
-**Proof:** `pnpm verify --browser` ends with `all … green` and names nothing it did not run; CI
-green on the head commit.
+**Proof:** the last line of `pnpm verify --browser` starts with `verify: all … green` and has no
+`not run:` (`red on the way` goes into the body); CI green on the head commit.
 
 ## 9. Reviews and merge
 
