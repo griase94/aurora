@@ -213,6 +213,20 @@
       var(--au-field-edge-strong) var(--au-edges-action),
       transparent
     );
+    /* ground of a neutral button (the secondary Button, a toolbar button): the card's white in Light, in Dark a layer one step above any surface */
+    --au-button-secondary-ground: light-dark(
+      var(--au-surface-raised),
+      color-mix(in srgb, var(--au-ref-white) 9%, transparent)
+    );
+    /* the same button under a pointer; a Button with its menu open wears it too */
+    --au-button-secondary-ground-hover: light-dark(
+      color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%),
+      color-mix(in srgb, var(--au-ref-white) 12%, transparent)
+    );
+    /* ground of a secondary button that is disabled, a toned one too: none, so it does not read as one under a pointer */
+    --au-button-secondary-ground-off: transparent;
+    /* edge of a secondary button that is disabled: the hairline of a divider */
+    --au-button-secondary-edge-off: var(--au-edge);
     /* a filled critical button at rest, from depth raised on: the primary's grammar in its own colour */
     --au-button-critical-elev:
       inset 0 1px 0
@@ -1539,6 +1553,29 @@
   :where([data-aurora-readonly="boxed"]) {
     --au-readonly-box: 1;
     --au-readonly-lock: 1;
+  }
+
+  /* Look axis gated, outside every scope of it and on the outermost one: the
+     tint preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-gated] *)),
+  :where([data-aurora-gated]):where(:not([data-aurora-gated] *)) {
+    /* gated: the share of the pale ground a filled button waits on */
+    --au-gated-ground: 100%;
+    /* gated: the share of the dashed edge a filled button waits with */
+    --au-gated-edge: 0%;
+  }
+
+  /* Look axis gated, outline: the values this scope restates. */
+  :where([data-aurora-gated="outline"]) {
+    --au-gated-ground: 0%;
+    --au-gated-edge: 100%;
+  }
+
+  /* Look axis gated, tint: the values this scope restates. */
+  :where([data-aurora-gated="tint"]) {
+    --au-gated-ground: 100%;
+    --au-gated-edge: 0%;
   }
 
   /* The sizes a density restates, outside every density scope: the

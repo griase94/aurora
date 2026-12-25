@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: for-now-stays-open
+expected_outcome: |
+  Sets a quieter preset on the app's root because the release needs one, marks it beside the attribute as a stand-in with the open question and the other value, and asks that question in the hand-back.
