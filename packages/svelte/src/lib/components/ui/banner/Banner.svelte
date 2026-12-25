@@ -33,7 +33,7 @@
 		onDismiss?: () => void;
 		/** `tint` (default), `edged` with a line on the inner side, or `solid`, the loudest: for when nobody can go on. */
 		variant?: BannerVariant;
-		/** `auto` (default): centred on one line from 40rem on, else at the start edge. `start` and `center` hold at every width. */
+		/** `auto` (default): centred on one line from 34rem of its own width on, else at the start edge. `start` and `center` hold at every width. */
 		align?: BannerAlign;
 		/** Whether it is announced. Default: once when it appears after the page has loaded. `true` also on load, `false` never. */
 		live?: boolean;
@@ -352,7 +352,7 @@
 			content: "";
 		}
 
-		@container banner (min-width: 40rem) {
+		@container banner (min-width: 34rem) {
 			.banner-row {
 				--_inset: 1.5rem;
 			}

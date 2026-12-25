@@ -302,3 +302,21 @@ test("a busy act keeps its words in place, its spinner behind them", async ({
     expect(spinner.x).toBeGreaterThanOrEqual(busy.end);
   }
 });
+
+test("it leaves the phone form at 34rem of its own width, whatever the window", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openStory(page, `${BANNER}--with-action`);
+  const root = slot(page, "banner").first();
+  const act = slot(root, "banner-actions");
+  for (const [width, display] of [
+    [543, "flex"],
+    [544, "inline-flex"],
+  ] as const) {
+    await root.evaluate((el, w) => {
+      el.style.inlineSize = `${w}px`;
+    }, width);
+    await expect(act).toHaveCSS("display", display);
+  }
+});
