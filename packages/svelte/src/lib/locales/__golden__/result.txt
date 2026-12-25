@@ -1,0 +1,3 @@
+Expense submitted We check it this week and write to you. Back to expenses Statement imported All payments have found their invoice. Go to payments Import another Expense submitted We check it this week. Back to expenses Submit another Success! Your action was completed. Back to expenses Submit another Expense submitted We check it and write to you.
+--
+

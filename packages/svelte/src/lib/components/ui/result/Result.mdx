@@ -1,0 +1,223 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Result.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A task is over. A glance says how it ended, and the next step is the one lit button.
+
+| You want to …                             | Use                                            |
+| ----------------------------------------- | ---------------------------------------------- |
+| say that something is sent or saved       | `<Result title="Expense submitted" headingLevel />` |
+| say that it ended another way             | `tone`: `critical`, `warn`, `open`, `neutral`  |
+| offer the next step                       | `actions`: one primary Button, one quiet one   |
+| give a reference number or a few facts    | `details`                                      |
+| replace a form with its result            | `focusTitle`                                   |
+| put it in a card                          | `size="sm"` with `align="start"`               |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Say in the title what happened to which thing: "Expense submitted", not "Success".
+- One primary Button, the step most people take next. The other one is quiet.
+- It has no ground of its own. Put it on the page, in a Card or in a Dialog.
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+Only the mark and the title are always there.
+
+## 03 When to use
+
+**Yes**
+
+- At the end of a task that took the whole place: a form is sent, an import is through, a link was opened too late.
+- While somebody else is next: an approval, a check.
+
+**No**
+
+- For something small that worked while the person goes on.
+- For a page that can still be repaired.
+
+**Instead**
+
+- A short word that leaves by itself → `Toaster`.
+- How many of a batch were done and how many were skipped → `ResultBalance`.
+- How many rows a search found → `ResultLine`.
+- A list without entries → `EmptyState`.
+- A notice at the top of a page that goes on → `Callout`.
+- How one row stands → `StatusPill`.
+
+**Ask first**
+
+- What does the person do next? That is the primary button. Without an answer, lead back to where they came from.
+- Does it replace what they just used? Then set `focusTitle`.
+
+**Also called**
+
+- success page, confirmation page, thank-you page, error page, end of a flow
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Tone
+
+<Canvas of={Stories.Tones} sourceState="none" withToolbar={false} />
+
+`success` is settled, `critical` was refused or failed, `warn` still needs something,
+`open` waits for somebody else, `info` is a fact without a consequence and `neutral` is an
+end that is neither good nor bad, such as an expired link. The sign has a shape of its own
+in every tone.
+
+### Mark
+
+<Canvas of={Stories.Marks} sourceState="none" withToolbar={false} />
+
+`tint` is the default and the calm one. `edged` adds a fine line round it, `solid` fills it
+for a page seen from a distance, and `plain` leaves the round out and draws the sign larger,
+with a round of its own where it would float.
+
+### An icon of its own
+
+<Canvas of={Stories.OwnIcon} sourceState="none" withToolbar={false} />
+
+`icon` takes an icon component, for a result that is about a thing: an inbox, a date. The
+tone still gives the colour, so the title has to say how it ended.
+
+### Details
+
+<Canvas of={Stories.Details} sourceState="none" withToolbar={false} />
+
+What the person keeps or checks. It has the width of the actions and reads from the start,
+also under a centred title. Three or four facts at most; the rest belongs to the page the
+primary button leads to.
+
+### Where it stands
+
+<Canvas of={Stories.InCard} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.InDialog} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.ErrorPage} sourceState="none" withToolbar={false} />
+
+A dialog keeps its `Dialog.Title` for its name. Hide it with `sr-only` when the result's
+title says the same. As a page of its own it is a column of 28rem; the page decides where
+that column stands.
+
+## 05 States
+
+### After a form
+
+Send the form: it gives way to its result.
+
+<Canvas of={Stories.AfterForm} sourceState="none" withToolbar={false} />
+
+### The completion moment
+
+A success draws its check once, while the mark swells by 2 % and blooms in its own green.
+It takes 420 ms and moves nothing around it. `moment` decides when:
+
+- `auto`, the default: when the result appears in a page that is already running, or when
+  what was open turns into a success. Never on a page load, where nobody has just finished
+  anything, and never with an `icon`.
+- `play`: once per mount, also on a page load. With an `icon` only the bloom.
+- `none`: never.
+
+It is the moment of a Button's `done`, with the same settings (`--done-moment`). Give the
+moment to one of the two. Under reduced motion the check is simply there and only the light
+comes and goes.
+
+### Waiting
+
+<Canvas of={Stories.Waiting} sourceState="none" withToolbar={false} />
+
+### Dark
+
+<Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+<KitCanon />
+
+`--au-result-mark` sets another mark, as any CSS length. The sign grows with it; title and
+space stay with `size`, so take the nearest one.
+
+### Layout
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+It takes the width of its container up to 28rem. Under 26rem of its own width the actions
+stand under each other and fill it, the first one on top; from there on they stand side by
+side at their own size. Minimum width: 12rem.
+
+## 07 Accessibility
+
+**Sets**: a heading of the level you give. The mark is hidden from assistive technology:
+the title says how it ended, in words.
+
+**Expects**: `headingLevel`. 1 when the result is the page, 2 under the title of a page, 3
+in a card or a dialog that has a title above it.
+
+**When it replaces what was just used**, the pressed button is gone and with it the focus:
+the next Tab starts at the top of the page, and nothing is read out. `focusTitle` puts the
+focus on the title, once; a screen reader then reads the title and the words, and the next
+Tab reaches the first action. The title draws no focus outline, because it is no control.
+After a move to a new page leave it off: the page's own handling of the focus is enough.
+
+**When the focus should stay where it is**, `live` speaks the title and the words through
+the shared polite region instead. Neither does anything for a result that came with the
+page.
+
+In forced colours the mark keeps a line round it, and the sign keeps its shape.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The title is the outcome, in the past or as it stands: "Expense submitted", "Waiting for
+  approval", "This link has expired". No exclamation mark.
+- The words say what happens now and when: "We check it this week and write to you."
+- After a failure say what is kept: "Your entries are still here."
+- The primary button names where it leads: "Back to expenses", not "OK".
+
+<Canvas of={Stories.German} sourceState="none" withToolbar={false} />
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+`--au-result-mark` is the size of the mark and `--au-result-width` the widest the column
+gets. The colours are the status tones and have no knob. `--done-moment`,
+`--done-moment-mark` and `--done-moment-dur` are an app's choice for every completion
+moment, here and in the Button.
+
+<KitTokens />
+
+<KitMaintainer />
