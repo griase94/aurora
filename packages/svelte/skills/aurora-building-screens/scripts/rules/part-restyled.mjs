@@ -4,9 +4,6 @@
  * then differs from every other, and nobody finds out why. What a setting does
  * not reach belongs in the library, where every app gets it.
  */
-import { existsSync, globSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-
 /** Classes that say how a part looks. Where it stands (margin, width, grid, order) is the screen's. */
 const LOOK =
   /^(?:bg-|from-|to-|via-|border(?:-|$)|rounded(?:-|$)|shadow(?:-|$)|ring(?:-|$)|outline(?:-|$)|(?:min-|max-)?h-(?!full|screen|dvh|svh|auto|fit)|size-|p[xytbse]?-|font-|leading-|tracking-|text-(?!left|right|center|start|end|justify|wrap|nowrap|balance|pretty))/;
@@ -30,34 +27,6 @@ const LOOK_CSS =
 /** A name in a selector: `[data-slot="table-row"]`. */
 const SLOT = /\[data-slot[~|^$*]?=\s*["']?([\w-]+)["']?\]/g;
 const SETS_SLOT = /[\s"']data-slot["']?\s*[=:]\s*\{?\s*["'`]([\w-]+)["'`]/g;
-
-/** @type {Map<string, Set<string> | null>} */
-const known = new Map();
-/**
- * The slots of the installed package, from the folder of `path` upwards; null
- * when none is installed there.
- * @param {string} path
- * @returns {Set<string> | null}
- */
-function librarySlots(path) {
-  for (let dir = dirname(resolve(path)); ; dir = dirname(dir)) {
-    const cwd = join(dir, "node_modules/@aurora/svelte/dist");
-    const seen = known.get(cwd);
-    if (seen) return seen;
-    if (existsSync(cwd)) {
-      const slots = new Set(
-        globSync("**/*.{svelte,js}", { cwd }).flatMap((file) =>
-          [...readFileSync(join(cwd, file), "utf8").matchAll(SETS_SLOT)].map(
-            (m) => m[1] ?? "",
-          ),
-        ),
-      );
-      known.set(cwd, slots);
-      return slots;
-    }
-    if (dirname(dir) === dir) return null;
-  }
-}
 
 /** The names a file imports from Aurora's component entries: `Dialog` stands for `Dialog.Content`. */
 const partsOf = (/** @type {string} */ code) =>
@@ -123,8 +92,7 @@ export default {
     const inside = (/** @type {string} */ text, /** @type {number} */ at) =>
       [...text.matchAll(SLOT)].flatMap((m) => {
         const slot = m[1] ?? "";
-        if (own.has(slot) || librarySlots(file.path)?.has(slot) === false)
-          return [];
+        if (own.has(slot) || file.librarySlots?.has(slot) === false) return [];
         return [
           {
             index: at + m.index,
