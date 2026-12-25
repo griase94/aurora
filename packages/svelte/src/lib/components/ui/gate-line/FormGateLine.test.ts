@@ -277,6 +277,8 @@ describe("FormGateLine — wrapped hit areas", () => {
     for (const b of gapButtons()) expect(b.className).toBe(GATE_GAP_CLASS);
     expect(GATE_GAP_CLASS).toContain("after:-z-2");
     expect(GATE_GAP_CLASS).toContain("after:-inset-y-3.5");
+    // A short name („IBAN“) still offers a finger 44 px across.
+    expect(GATE_GAP_CLASS).toContain("after:w-[max(100%_+_0.5rem,2.75rem)]");
     expect(GATE_GAP_CLASS).toContain("before:-z-1");
     // ::before reaches exactly half the row gap below: rows split at the middle.
     expect(GATE_GAP_CLASS).toContain("before:-bottom-[calc(var(--gate-row-gap)/2)]");

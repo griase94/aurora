@@ -234,6 +234,46 @@ test("where the two buttons and what is missing do not fit one line, it stands a
   expect(Math.abs(wide.start)).toBeLessThan(0.5);
 });
 
+// The footer's rows are size containers, and those have no width of their own.
+for (const [story, what] of [
+  ["one-button", "the only button"],
+  ["playground", "a secondary and the submit"],
+] as const)
+  test(`in a parent as wide as its content ${what} keep their words on one line`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(storyUrl(`components-page-frames-formfooter--${story}`), {
+      waitUntil: "load",
+    });
+    await page.locator('[data-slot="form-footer"]').first().waitFor();
+    const footers = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll<HTMLElement>('[data-slot="form-footer"]'),
+      ].map((footer) => {
+        footer.style.width = "max-content";
+        return {
+          width: footer.offsetWidth,
+          lines: [...footer.querySelectorAll("button")].map((button) => {
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            return new Set(
+              [...range.getClientRects()]
+                .filter((r) => r.width > 0)
+                .map((r) => Math.round(r.bottom)),
+            ).size;
+          }),
+        };
+      }),
+    );
+    expect(footers.length).toBeGreaterThan(0);
+    for (const footer of footers) {
+      expect(footer.width).toBeGreaterThanOrEqual(240);
+      expect(footer.width).toBeLessThanOrEqual(390 - 32);
+      expect(Math.max(...footer.lines)).toBe(1);
+    }
+  });
+
 test("what is missing is no wider than a form, and its lines start on one edge", async ({
   page,
 }) => {
