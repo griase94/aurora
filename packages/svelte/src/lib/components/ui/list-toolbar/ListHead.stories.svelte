@@ -20,6 +20,9 @@
 	import { AuroraRoot } from "@aurora/svelte/aurora-root";
 	import { StatusPill } from "../status-pill/index.js";
 	import { MultiselectChip } from "../multiselect-chip/index.js";
+	import { SelectionBar } from "../selection-bar/index.js";
+	import { Checkbox } from "../checkbox/index.js";
+	import MonthGroup from "$kit/stand-ins/MonthGroup.svelte";
 	import FilterChips from "../FilterChips.svelte";
 	import { formatMoney } from "../money/money.svelte";
 	import { statefulPushState, pageAt } from "$kit/fixtures/router.svelte.js";
@@ -171,19 +174,19 @@
 				date: "2026-09-15",
 				ruling:
 					"ListHead replaces PageHeader + ListToolbar on every list; the order hero → KPI → tools → list belongs to the Kit, not the page.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:277",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:285",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1122",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1203",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1476",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1567",
 			},
 			{
 				date: "2026-09-28",
@@ -272,6 +275,36 @@
 		onExit: fn(),
 		gateText: "Nichts ausgewählt",
 	};
+
+	// "In the bar's place": the invoices of the made-up field-service app, by month.
+	const INVOICES_URL = new URL("https://example.com/invoices");
+	const INVOICES = ["December 2026", "November 2026", "October 2026"].map((month, m) => ({
+		month,
+		rows: Array.from({ length: 12 }, (_, i) => ({
+			id: 2090 - m * 12 - i,
+			job: ["Boiler service", "Tap repair", "Heat pump check", "Radiator swap"][(m + i) % 4]!,
+			due: `Due ${28 - i * 2} ${month}`,
+			cents: 8_400 + ((i * 7 + m * 3) % 9) * 2_150,
+		})),
+	}));
+	const INVOICE_SORT = [
+		{ value: "newest", label: "Newest first" },
+		{ value: "amount", label: "Amount" },
+	];
+	type BarPlaceArgs = { pinAt: "under-bar" | "bar"; scroll: "document" | "main"; heads: "months" | "columns"; selection: boolean; sticky: boolean; title: string; navigation: "auto" | "top" };
+</script>
+
+<script lang="ts">
+	/** The story "In the bar's place" is live: its search, its sort and its selection. */
+	let invoiceTerm = $state("");
+	let invoiceSort = $state("newest");
+	let picking = $state(false);
+	let picked = $state<number[]>([2090, 2089]);
+	const allInvoices = INVOICES.flatMap((m) => m.rows.map((r) => r.id));
+	const startPicking: ToolbarAction[] = [
+		{ id: "invoices-select", label: "Select", icon: CheckCheck, inlineFrom: "never", onclick: () => (picking = true) },
+	];
+	const stopPicking = () => (picking = false);
 </script>
 
 <!-- The building blocks every story composes from. Snippets rather than wrapper
@@ -690,6 +723,117 @@
 	{/snippet}
 </Story>
 
+{#snippet invoiceMeta()}
+	<span data-meta-fact>36 invoices</span>
+	<span data-meta-fact>4 of them open</span>
+{/snippet}
+
+{#snippet invoiceSorter(placement: "row" | "bar")}
+	<SortButton
+		options={INVOICE_SORT}
+		value={invoiceSort}
+		onValueChange={(v) => (invoiceSort = v)}
+		aria-label="Sort invoices"
+		testId="invoice-sort"
+		{placement}
+	/>
+{/snippet}
+
+{#snippet invoiceColumns()}
+	<div data-slot="entity-row-grid" data-row-head>
+		<span data-slot="entity-row-title">Job</span>
+		<span data-slot="entity-row-trail"><span>Amount</span></span>
+	</div>
+{/snippet}
+
+{#snippet invoiceRows(rows: (typeof INVOICES)[number]["rows"], selecting: boolean)}
+	{#each rows as row (row.id)}
+		{#snippet rowBox()}
+			<Checkbox
+				label="Select invoice {row.id}"
+				checked={picked.includes(row.id)}
+				onchange={() => (picked = picked.includes(row.id) ? picked.filter((id) => id !== row.id) : [...picked, row.id])}
+			/>
+		{/snippet}
+		{#snippet rowFacts()}<span>Invoice {row.id}</span><span>{row.due}</span>{/snippet}
+		{#snippet rowAmount()}<Money valueInCents={row.cents} class="text-lead font-semibold" />{/snippet}
+		<EntityRow
+			role="listitem"
+			title={row.job}
+			href={selecting ? undefined : `/invoices/${row.id}`}
+			leading={selecting ? rowBox : undefined}
+			meta={rowFacts}
+			trailing={rowAmount}
+		/>
+	{/each}
+{/snippet}
+
+<!--
+	pinAt="bar": on a phone the list's title and tools slide over the shell's bar and pin in its place.
+	`heads` is a story arg: what pins right under the line, month rows or the list's column heads.
+-->
+<Story
+	name="In the bar's place"
+	exportName="InBarPlace"
+	parameters={{ layout: "fullscreen" }}
+	argTypes={{ pinAt: { control: "inline-radio", options: ["under-bar", "bar"] }, scroll: { control: "inline-radio", options: ["document", "main"] }, heads: { control: "inline-radio", options: ["months", "columns"] }, navigation: { control: "inline-radio", options: ["auto", "top"] }, selection: { control: "boolean" } } as never}
+	args={{ title: "Invoices", pinAt: "bar", scroll: "document", heads: "months", navigation: "auto", selection: false, sticky: true } as never}
+>
+	{#snippet template(args)}
+		{@const a = args as unknown as BarPlaceArgs}
+		{@const selecting = picking || a.selection}
+		{@const words = invoiceTerm.trim().toLowerCase()}
+		{@const months = INVOICES.map((m) => ({ ...m, rows: m.rows.filter((r) => `${r.job} ${r.id}`.toLowerCase().includes(words)) })).filter((m) => m.rows.length > 0)}
+		<AuroraRoot brand={FIELD_BRAND}>
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={a.navigation === "top" ? undefined : ["dashboard", "jobs", "schedule"]}
+				navigation={a.navigation === "top" ? "top" : undefined}
+				url={INVOICES_URL}
+				scroll={a.scroll}
+			>
+				<div class="px-4 py-6 sm:px-6">
+					<ListHead
+						title={a.title}
+						pinAt={a.pinAt}
+						sticky={a.sticky}
+						meta={invoiceMeta}
+						search={{ value: invoiceTerm, placeholder: "Job or number", "aria-label": "Search invoices", testId: "invoice-search", onValueChange: (v) => (invoiceTerm = v) }}
+						sort={invoiceSorter}
+						actions={startPicking}
+						selection={selecting
+							? {
+									count: picked.length,
+									allOpenLabel: "All invoices",
+									allOpenChecked: picked.length === allInvoices.length,
+									onToggleAllOpen: () => (picked = picked.length === allInvoices.length ? [] : allInvoices),
+									onExit: stopPicking,
+								}
+							: null}
+					>
+						{#if a.heads === "columns"}
+							<EntityList label="Invoices" header={invoiceColumns}>
+								{@render invoiceRows(months.flatMap((m) => m.rows), selecting)}
+							</EntityList>
+						{:else}
+							<div class="flex flex-col gap-4">
+								{#each months as m (m.month)}
+									<MonthGroup label={m.month} subtotalCents={m.rows.reduce((sum, r) => sum + r.cents, 0)}>
+										<EntityList label={m.month}>{@render invoiceRows(m.rows, selecting)}</EntityList>
+									</MonthGroup>
+								{/each}
+							</div>
+						{/if}
+						{#if selecting}
+							<SelectionBar placement="dock" count={picked.length} commitLabel="Send reminders" oncommit={stopPicking} onexit={stopPicking} />
+						{/if}
+					</ListHead>
+				</div>
+			</AppShell>
+		</AuroraRoot>
+	{/snippet}
+</Story>
+
 <!-- The same head in a box that scrolls by itself: the shell's bar is not over that box, so the head pins at its top. -->
 <Story name="Scrolling box" exportName="InScrollingBox" parameters={{ layout: "fullscreen" }} asChild>
 	<AuroraRoot brand={FIELD_BRAND}>
@@ -706,7 +850,7 @@
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:596) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:608) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>
