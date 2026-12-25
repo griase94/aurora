@@ -62,6 +62,13 @@ describe("PageHeader on the server", () => {
     expect(out).toMatch(/<i>L<\/i><\/div>\s*<div class="title-group[^"]*">\s*<h1[^>]*>Job 1042<\/h1>\s*<div data-slot="page-header-trailing"/);
   });
 
+  it("names where the leading part stands, only when there is one", () => {
+    const leading = snip("<i>L</i>");
+    expect(html({ title: "Job 1042", leading })).toContain('data-leading-align="center"');
+    expect(html({ title: "Job 1042", leading, leadingAlign: "first-line" })).toContain('data-leading-align="first-line"');
+    expect(html({ title: "Job 1042", leadingAlign: "first-line" })).not.toContain("data-leading-align");
+  });
+
   it("puts the figure on the title line, after the group of title and trailing part", () => {
     const out = html({ title: "Invoice 2031", trailing: snip("<b>T</b>"), figure: snip("<i>12</i>") });
     expect(out).toMatch(/<b>T<\/b><\/div>\s*<\/div>\s*<div data-slot="page-header-figure"[^>]*><i>12<\/i>/);

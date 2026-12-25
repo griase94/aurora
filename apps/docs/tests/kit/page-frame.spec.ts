@@ -770,6 +770,46 @@ test("a pill moves under a long title; the leading part stays beside both", asyn
   expect(leading.x + leading.width).toBeLessThan(title.x);
 });
 
+const LEADING = "components-page-frames-pageheader--leading-part";
+
+for (const kind of ["long", "described", "portrait"])
+  test(`leadingAlign="first-line" stands on the title's first line: ${kind}`, async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(LEADING), { waitUntil: "load" });
+    const off = await page
+      .getByTestId(`first-line-${kind}`)
+      .evaluate((el) => {
+        const mark = el
+          .querySelector('[data-slot="page-header-leading"] > *')!
+          .getBoundingClientRect();
+        const title = el.querySelector('[data-slot="page-header-title"]')!;
+        const line = parseFloat(getComputedStyle(title).lineHeight);
+        return (
+          mark.top +
+          mark.height / 2 -
+          (title.getBoundingClientRect().top + line / 2)
+        );
+      });
+    expect(Math.abs(off)).toBeLessThanOrEqual(1);
+  });
+
+test("the gap over a pill under the title is 4 px, or the app's own", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(LEADING), { waitUntil: "load" });
+  const gap = (id: string) =>
+    page.getByTestId(id).evaluate((el) => {
+      const rect = (part: string) =>
+        el
+          .querySelector(`[data-slot="page-header-${part}"]`)!
+          .getBoundingClientRect();
+      return rect("trailing").top - rect("title").bottom;
+    });
+  expect(await gap("center-long")).toBeCloseTo(4, 0);
+  expect(await gap("first-line-room-long")).toBeCloseTo(8, 0);
+});
+
 test("a long name on the local navigation's button is whole, on a line more", async ({
   page,
 }) => {
