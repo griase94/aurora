@@ -39,7 +39,7 @@
 			{ keys: "Shift+↑ Shift+↓ PageUp PageDown", effect: "One hour.", provenBy: "Keyboard" },
 			{ keys: "→ End", effect: "Takes the completion drawn after the text.", provenBy: "Keyboard" },
 			{ keys: "Alt+↓", effect: "Opens the list; Enter picks, Esc closes.", provenBy: "Keyboard" },
-			{ keys: "A P", effect: "On the 12-hour clock, switches the half of a whole time.", provenBy: "Keyboard" },
+			{ keys: "A–Z", effect: "On the 12-hour clock, A or P switches the half of a whole time.", provenBy: "Keyboard" },
 		],
 		canon: [],
 		tokens: [],

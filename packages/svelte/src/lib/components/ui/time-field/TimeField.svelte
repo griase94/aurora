@@ -162,7 +162,8 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	/** The time this field last wrote or was handed; another one came from outside. */
 	let known: string = untrack(() => plainTimeOf(value));
 	const initial = untrack(() => value ?? "");
-	const seed = known;
+	/** The input's text. Bound, so that a change of the rest props never puts the first text back. */
+	let text = $state(untrack(() => known));
 	/** The person changed the text and the entry is not finished yet. */
 	let edited = false;
 	/** The value the last `change` event stood for. */
@@ -590,13 +591,14 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	data-tick-play={ticks % 2}
 >
 	<SmartField
+		{...{ inputProps: own as SmartFieldProps["inputProps"] }}
 		bind:this={field}
 		bind:ref
 		{id}
 		{name}
 		{mask}
 		{validate}
-		value={seed}
+		bind:value={text}
 		{required}
 		{disabled}
 		{readonly}
@@ -611,7 +613,6 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		numeric
 		fit={false}
 		describedBy={described}
-		inputProps={own as SmartFieldProps["inputProps"]}
 		ghost={focused ? (reading?.ghost ?? "") : ""}
 		onghostaccept={takeGhost}
 		suggestion={offers.length ? offerRow : undefined}
