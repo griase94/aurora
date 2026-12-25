@@ -48,7 +48,7 @@
       "was": "The words ran as wide as the box, in one line across a wide screen, and a compact callout's actions stood at the far edge.",
       "now": "The words are at most 65 characters wide and the actions stay with them; the box is as wide as before.",
       "keep": {
-        "manual": "In your own stylesheet, outside a layer: `[data-slot=\"callout\"] > p, [data-slot=\"callout-head\"] > :last-child { max-width: none; }` and `[data-compact] > [data-slot=\"callout-actions\"] { margin-inline-end: 0; }`."
+        "manual": "In your own stylesheet, outside a layer: `[data-slot=\"callout\"] > p, [data-slot=\"callout-head\"] > :last-child { max-width: none; }` and `[data-compact] > [data-slot=\"callout-head\"] { max-width: 100%; }`."
       },
       "story": "components-feedback-callout--full-width"
     },
@@ -67,7 +67,7 @@
       "components": ["callout"],
       "look": "changed",
       "was": "A link action's label of two lines stood centred, a slim or compact callout broke a long word without a hyphen, and the actions of a compact callout left its sentence 8rem at least and, wrapped, stood at the far end, 4px apart. Two actions on two lines had two widths in every density.",
-      "now": "The label starts on the text's edge, all three densities hyphenate words of 14 letters and more, and a compact callout keeps 10rem for its sentence; its actions stand 8px apart and, wrapped, start on the sentence's edge. Tinted or outlined actions that do not fit on one line fill their lines in every density.",
+      "now": "The label starts on the text's edge, all three densities hyphenate words of 14 letters and more, and a compact callout keeps 10rem for its sentence; its actions stand 8px apart, 10px behind a sentence they share a line with, and, wrapped, start on the sentence's edge. Tinted or outlined actions that do not fit on one line fill their lines in every density.",
       "keep": {
         "none": "defect",
         "why": "The default density hyphenated already, a centred label and wrapped actions stood on no edge, and two targets for a finger need room between them."

@@ -185,9 +185,8 @@
 
 <Story name="RTL" exportName="Rtl" tags={["!dev"]}>
 	{#snippet template()}
-		<div dir="rtl">
-			<AuroraRoot brand={FIELD_BRAND_PLAIN}><BrandMark /></AuroraRoot>
-		</div>
+		<!-- The direction comes from the locale: a `dir` around the root is overruled. -->
+		<AuroraRoot brand={FIELD_BRAND_PLAIN} locale="ar"><BrandMark /></AuroraRoot>
 	{/snippet}
 </Story>
 

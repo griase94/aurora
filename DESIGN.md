@@ -134,7 +134,7 @@ Aurora is a library, so its look has three owners. The library fixes the grammar
 ### Who decides what
 
 - **The library fixes** what each status tone means, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
-- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), how a filled button waits (`data-aurora-gated`: `tint`, `outline` or `custom`), how lively the status tones are (`data-aurora-tones`: `classic`, `pop` or `custom`), how a chosen filter pill is marked (`data-aurora-chosen`: `tint`, `solid` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
+- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), how a filled button waits (`data-aurora-gated`: `tint`, `outline` or `custom`), how lively the status tones are (`data-aurora-tones`: `classic`, `pop` or `custom`), how a chosen filter pill is marked (`data-aurora-chosen`: `tint`, `solid` or `custom`), how a status pill draws its sign (`data-aurora-marks`: `plain`, `outline`, `solid` or `custom`), whether it has an edge (`data-aurora-status`: `plain`, `edged` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`auto`, `tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
 - **The brand contributes** the identity and primary colours, one or two of them in the button's fill, the surfaces and their tint, the inks, the full strength of edges, the corner radii, the typeface, the page ground, and the hue of drops and glows. None of it is a defect in itself; hold it against the contrast contract, not against a taste.
 
 The frontmatter holds the Light values of `aurora`, the brand that applies when an app names none. Every other brand has values of its own, such as the grey `neutral`, which shows the system in nobody's colour. Judge a screen by the brand it wears. Values: [default.css](packages/tokens/src/lib/brands/default.css), [neutral.css](packages/tokens/src/lib/brands/neutral.css), [core.css](packages/tokens/src/lib/core.css). How the owners fit together: [theming.md](docs/design/kit/theming.md).
@@ -248,7 +248,7 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 
 Corners are roles, and a brand may choose sharper or rounder ones, so nothing may rely on a number.
 
-- **Inner** (6px): things inside a control or a row, such as a menu item, a segment in a row, a tooltip; classification chips and badges.
+- **Inner** (6px): things inside a control or a row, such as a segment in a row, a tooltip; classification chips and badges.
 - **Control** (10px): buttons, fields, option cards, a segment that stands alone. A large button takes the surface corner.
 - **Surface** (14px): cards, callouts, menus, popovers, toasts, dialogs, sheets.
 - **Stage** (24px): the one stage card of a public page.
@@ -262,7 +262,7 @@ Lines are few. Space separates siblings and groups; a hairline separates rows of
 
 ## Components
 
-The parts below show the grammar. Every component's page in the Handbook has its own rules, states and measures, and [the charter](packages/svelte/CHARTER.md) has the API.
+The parts below show the grammar. Each component has its own rules, states and measures (its page in the Handbook; in an app `pnpm exec aurora-skills component <Name>`), and [the charter](packages/svelte/CHARTER.md) has the API.
 
 ### Buttons
 
@@ -297,7 +297,7 @@ The current place wears the quiet tint of a chosen thing with its ink (`--au-sel
 
 ### Status
 
-A pill, a callout or a toast reads one tone and ships its mark: an icon, a ring for open, nothing on a neutral or brand pill. A callout is flat: a tint without an edge, its icon on a 32px tile one step deeper in the same tone, with no coloured stripe at the side. A toast that needs an answer stays until it is closed.
+A pill, a callout or a toast reads one tone and ships its mark: an icon, a ring for open, nothing on a neutral or brand pill. A status pill is a soft fill without an edge; its check and its cross stand alone, the pill is their frame. A callout is flat: a tint without an edge, its icon on a 32px tile one step deeper in the same tone, with no coloured stripe at the side. A toast that needs an answer stays until it is closed.
 
 ### Focus, press and motion
 
@@ -318,7 +318,7 @@ More: [States](apps/docs/src/lib/kit/foundations/States.mdx), [Motion](apps/docs
 - **Do** separate siblings with space and rows of data with a hairline.
 - **Do** keep a waiting form's button pressable and say what is missing.
 - **Do** give every touch target at least 44px, even where the visible part is smaller.
-- **Do** say on the component's page, with the reason, when a rule here does not fit it.
+- **Do** say so, with the reason, where a rule here does not fit: on the component's page in Aurora, in the app's own design document in an app.
 
 ### Don't:
 

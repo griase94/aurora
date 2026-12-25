@@ -1,8 +1,0 @@
-{
-  "why": "A segment that is off draws a lock where its word leaves the room, a control with nothing to choose gives its ground back, and an icon stands beside words that wrap; GateLine wears the same segments; the list query draws such segments too.",
-  "entries": {
-    "gate-line": 720,
-    "list-query": 10770,
-    "segmented-control": 699
-  }
-}

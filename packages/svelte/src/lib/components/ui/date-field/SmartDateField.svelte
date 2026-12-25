@@ -607,12 +607,17 @@
 		// ambiguous word is explained by its choices.
 		const offered = !!r.offer && offerDismissedFor !== raw;
 		const chosen = (r.verdict === 'partial' || r.verdict === 'malformed') && !!r.choices;
-		// Picks that stand in the line keep it for a date nobody typed (stored,
-		// picked): the field shows it whole, and its echo would push the picks
-		// out just when the person comes to change the day. Typed text is
-		// echoed; beside a hint the picks have a row of their own.
+		// A date nobody typed (stored, picked) stands whole beside its picks, and
+		// has no echo there: in the line it would push the picks out just when the
+		// person comes to change the day, under a frame that holds them it would
+		// open a row, and every pick would move the form. Typed text is echoed;
+		// beside a hint the picks have a row of their own.
 		const quiet =
-			quickOn && quickAt === 'line' && !(host ? host.hinted : hint) && raw !== '' && raw === ownText;
+			quickOn &&
+			(quickAt === 'line' || quickAt === 'inside') &&
+			!(host ? host.hinted : hint) &&
+			raw !== '' &&
+			raw === ownText;
 		// Echo B and C (and a quiet date) show no sentence: a screen reader hears
 		// the day instead of the bare „Passt." when the value becomes right.
 		const spoken =
@@ -854,6 +859,7 @@
 	let pickedRaw: string | null = null;
 	function onLeave() {
 		focused = false;
+		leftText = field?.getRaw() ?? null;
 		clearTimeout(echoTimer);
 		// A date the field wrote (a word, an inferred year)
 		// keeps its echo for 2 s after leave; one typed in full needs no repeat.
@@ -917,10 +923,17 @@
 		void tick().then(() => !active?.isConnected && triggerEl?.focus());
 	});
 	const quickOn = $derived(picks.length > 0 && !readonly);
-	const quickInside = $derived(quickOn && quickAt === 'inside' && blank);
 	/** The date the field wrote itself (stored, picked, set from outside); null once the person types. */
 	// svelte-ignore state_referenced_locally
 	let ownText = $state<string | null>(isoToDisplay(normalisedProp, order));
+	/** The text the person left standing; null from its first change on. */
+	let leftText = $state<string | null>(null);
+	/** Nothing half typed in the frame: it is empty, or holds a stored or picked date, or a text that was left. */
+	const nobodyTypes = $derived(
+		blank || ownText !== null || (leftText !== null && reading?.raw === leftText)
+	);
+	/** Beside such a text the picks stay: another day is still one press away. */
+	const quickInside = $derived(quickOn && quickAt === 'inside' && nobodyTypes);
 	/** A day chosen from the calendar or a quick pick. */
 	function takeDay(iso: string) {
 		ownText = isoToDisplay(iso, order);
@@ -952,13 +965,13 @@
 	}
 	/** Room between the picks and what stands beside them, px. */
 	const QUICK_GAP = 12;
-	/** The list `picksWidth` was measured for. */
+	/** The list `picksWidth` was measured for in the label's row. */
 	let measuredPicks: typeof picks | null = null;
 	$effect(() => {
 		void metricsTick;
-		// Cleared: the picks are drawn again, the first chance to measure them in
-		// a field that started with a date.
-		void blank;
+		// Cleared, or a day put in: the picks are drawn again, and the text beside them is another.
+		void nobodyTypes;
+		void ownText;
 		const list = picks;
 		const at = askedQuickAt;
 		const shell = input?.closest<HTMLElement>('[data-slot="smart-shell"]');
@@ -968,14 +981,18 @@
 		const box = at === 'inside' ? shell : labelEl?.parentElement;
 		if (!box) return;
 		const read = () => {
-			const row = (at === 'inside' ? shell : box).querySelector<HTMLElement>(
-				'[data-slot="date-field-quick"]'
-			);
-			if (row?.firstElementChild && row.lastElementChild) {
-				const a = row.firstElementChild.getBoundingClientRect();
-				const b = row.lastElementChild.getBoundingClientRect();
-				picksWidth = Math.max(a.right, b.right) - Math.min(a.left, b.left);
-			}
+			// The chips are as wide under the frame as in it, so they are measured where
+			// they stand; in the label's row they are words, and only that row will do.
+			const own = `[data-slot="date-field-quick"][data-quick-for="${CSS.escape(fieldId)}"]`;
+			const row =
+				box.querySelector<HTMLElement>(own) ??
+				(at === 'inside' ? document.querySelector<HTMLElement>(own) : null);
+			const chips = row ? [...row.children].map((el) => el.getBoundingClientRect().width) : [];
+			// One by one: under the frame a row may wrap. A row that is not laid out says nothing.
+			if (row && chips.every(Boolean))
+				picksWidth =
+					chips.reduce((sum, w) => sum + w, 0) +
+					(chips.length - 1) * (parseFloat(getComputedStyle(row).columnGap) || 0);
 			// Not laid out yet (hidden, or no layout at all): unknown, not narrow.
 			if (!picksWidth || !box.clientWidth) return;
 			let taken: number;
@@ -985,28 +1002,39 @@
 				taken =
 					parseFloat(getComputedStyle(shell).paddingInlineStart) +
 					QUICK_GAP +
-					measureText(node, node.placeholder, '::placeholder');
+					// A half-typed text is not measured: the picks are away, and would only move the form.
+					// The format counts beside a date too, though the input drops it then, and a
+					// whole date before there is one: a pick must find the room it was offered in.
+					Math.max(
+						measureText(node, placeholder ?? datePlaceholder(m, order), '::placeholder'),
+						measureText(node, '00.00.0000'),
+						nobodyTypes ? measureText(node, node.value) : 0
+					);
 				// The keys that share the frame: the calendar's, and the letters' where it has one.
 				const letters = shell.querySelector('[data-slot="date-field-letters"]');
 				for (const key of [triggerEl, letters]) taken += key?.getBoundingClientRect().width ?? 0;
-				// A status shown beside an empty field (the server's error).
-				const status = shell.querySelector('[data-slot="smart-status"]:not([data-s="none"])');
-				if (status) taken += status.getBoundingClientRect().width + 8;
+				// The mark of a check or an alert, shown or not: its room is there from the
+				// start, so the check of a pick never sends the picks under the frame. A
+				// badge stands on the calendar's glyph and needs none.
+				if (shell.dataset.statusAt !== 'badge') {
+					const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+					taken += (variant === 'hero' ? 1.375 : 1.125) * rem + 8;
+				}
 			}
 			quickFits = box.clientWidth - taken - QUICK_GAP >= picksWidth;
 		};
 		let live = true;
-		if (list !== measuredPicks && at === 'inside' && !blank) {
-			// Another list in a field that holds a date: nothing stands in the frame
-			// to measure, so the answer stays until the field is empty again.
-		} else if (list !== measuredPicks) {
+		if (list !== measuredPicks && at === 'label') {
 			// Another list (or language): its width is unknown until it stood in
 			// the place that was asked for.
 			measuredPicks = list;
 			picksWidth = 0;
 			quickFits = true;
 			void tick().then(() => live && read());
-		} else read();
+		} else {
+			if (at === 'inside') measuredPicks = null;
+			read();
+		}
 		const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
 		ro?.observe(box);
 		// The text's own box: it narrows when a status comes to stand beside it.
@@ -1058,6 +1086,7 @@
 		const parsed = s.parsed;
 		reading = parsed;
 		if (ownText !== null && parsed && parsed.raw !== ownText) ownText = null;
+		if (parsed && parsed.raw !== leftText) leftText = s.focused ? null : parsed.raw;
 		if (parsed && parsed.raw !== pickedRaw) {
 			pickedRaw = null;
 			if (s.focused) typedRaw = parsed.raw;

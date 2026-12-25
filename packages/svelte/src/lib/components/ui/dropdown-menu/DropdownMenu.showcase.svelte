@@ -3,6 +3,9 @@
   import { Button } from "../button/index.js";
   import OverlayFrame from "../dialog/OverlayFrame.svelte";
   import { FRAMED } from "../overlay-motion/framed";
+  import Pencil from "@lucide/svelte/icons/pencil";
+  import FileText from "@lucide/svelte/icons/file-text";
+  import Undo2 from "@lucide/svelte/icons/undo-2";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import Stateful from "$atlas/demo/Stateful.svelte";
   import type { Args, ShowcaseEntry } from "$atlas/contract";
@@ -39,6 +42,12 @@
         note: { en: "A separator keeps 'Stornieren' away from the everyday verbs.", de: "Ein Trenner hält „Stornieren“ von den Alltagsverben fern." },
         render: actions,
       },
+      {
+        id: "switches",
+        title: { en: "Several switches in one go", de: "Mehrere Schalter in einem Zug" },
+        note: { en: "A checkbox row leaves the menu open; the Label names its group.", de: "Eine Checkbox-Zeile lässt das Menü offen; das Label benennt ihre Gruppe." },
+        render: switches,
+      },
     ],
     rules: [
       {
@@ -49,7 +58,7 @@
       },
     ],
     a11y: {
-      role: "button + menu (menuitem, menuitemradio)",
+      role: "button + menu (menuitem, menuitemcheckbox, menuitemradio)",
       focus: { en: "Roving focus inside; back to the trigger on close.", de: "Wandernder Fokus darin; beim Schließen zurück zum Auslöser." },
       hit: { en: "Items are 36 px with a pointer, 44 px under a finger.", de: "Einträge sind 36 px mit Maus, 44 px unter dem Finger." },
     },
@@ -98,10 +107,25 @@
     <DropdownMenu.Root>
       <DropdownMenu.Trigger>{#snippet child({ props })}<Button variant="secondary" {...props}>Aktionen<ChevronDown /></Button>{/snippet}</DropdownMenu.Trigger>
       <DropdownMenu.Content class="w-56">
-        <DropdownMenu.Item>Bearbeiten</DropdownMenu.Item>
-        <DropdownMenu.Item>Beleg ansehen</DropdownMenu.Item>
+        <DropdownMenu.Item icon={Pencil} shortcut={["mod", "E"]}>Bearbeiten</DropdownMenu.Item>
+        <DropdownMenu.Item icon={FileText}>Beleg ansehen</DropdownMenu.Item>
         <DropdownMenu.Separator />
-        <DropdownMenu.Item variant="destructive">Stornieren…</DropdownMenu.Item>
+        <DropdownMenu.Item icon={Undo2} tone="critical">Stornieren…</DropdownMenu.Item>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
+  </div>
+{/snippet}
+{#snippet switches()}
+  <div class="min-h-[13rem]">
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger>{#snippet child({ props })}<Button variant="secondary" {...props}>Spalten<ChevronDown /></Button>{/snippet}</DropdownMenu.Trigger>
+      <DropdownMenu.Content class="w-56">
+        <DropdownMenu.Group>
+          <DropdownMenu.Label>Spalten</DropdownMenu.Label>
+          <DropdownMenu.CheckboxItem checked>Betrag</DropdownMenu.CheckboxItem>
+          <DropdownMenu.CheckboxItem checked>Datum</DropdownMenu.CheckboxItem>
+          <DropdownMenu.CheckboxItem>Projekt</DropdownMenu.CheckboxItem>
+        </DropdownMenu.Group>
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   </div>
@@ -117,7 +141,7 @@
               <DropdownMenu.Item>Bearbeiten</DropdownMenu.Item>
               <DropdownMenu.Item>Beleg ansehen</DropdownMenu.Item>
               <DropdownMenu.Separator />
-              <DropdownMenu.Item variant="destructive">Stornieren…</DropdownMenu.Item>
+              <DropdownMenu.Item tone="critical">Stornieren…</DropdownMenu.Item>
             {:else}
               <DropdownMenu.Item>Stornieren…</DropdownMenu.Item>
               <DropdownMenu.Item>Bearbeiten</DropdownMenu.Item>

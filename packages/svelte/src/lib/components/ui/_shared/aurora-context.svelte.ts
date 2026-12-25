@@ -120,7 +120,7 @@ export interface AuroraContext {
   readonly switchThumbGlyph: SwitchThumbGlyph | undefined;
   /**
    * Where the phone rows of every EntityList and EntityRow that names none put
-   * status and amount: `compact` or `regular`. Unset, they draw `compact`.
+   * status and amount: `compact`, `status-first` or `regular`. Unset, they draw `compact`.
    */
   readonly entityRowPhoneLayout: EntityRowPhoneLayout | undefined;
   /**
@@ -225,7 +225,8 @@ export interface AuroraContextInput {
   /**
    * Where the phone rows (below 30rem) of every EntityList and EntityRow below
    * that names no `phoneLayout` put status and amount: `compact` (beside the
-   * name and the meta) or `regular` (on a line of their own under the meta).
+   * name and the meta), `status-first` (the status before the first fact) or
+   * `regular` (on a line of their own under the meta).
    * Default: unset, so each draws `compact`.
    */
   entityRowPhoneLayout?: EntityRowPhoneLayout;
@@ -237,7 +238,7 @@ export interface AuroraContextInput {
   /**
    * Where the quick picks of every DateField below that names no `quickAt`
    * stand: `auto` (`inside` from 48rem, `line` on a smaller screen), `line`
-   * (the row under the frame), `inside` (in the frame while it is empty),
+   * (the row under the frame), `inside` (in the frame, gone while the person types),
    * `label` (the end of the label's row) or `calendar` (only in the
    * calendar). Default: unset, so each DateField uses `auto`.
    */

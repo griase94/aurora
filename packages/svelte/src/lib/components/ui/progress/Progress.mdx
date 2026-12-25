@@ -1,0 +1,225 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Progress.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The words say how far the job is; the bar shows it. It never claims more than it knows.
+
+| You want to …                            | Use                                                |
+| ---------------------------------------- | -------------------------------------------------- |
+| show how far a job is                    | `<Progress label="Uploading receipt.pdf" value />` |
+| start before the share is known          | `value={null}`                                   |
+| say that it is over                      | `state="done"` or `state="failed"`               |
+| offer another try                        | `onRetry`, with `state="failed"`                 |
+| count things and not a share             | `max` with `readout="of"`                        |
+| put a bar beside words of your own       | `layout="bare"` with `aria-labelledby`           |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Pass the share you measure. No timer that pretends, no last stretch that waits at 99%.
+- Set `state="done"` when the job says so, not when everything is counted.
+- Say in the label what runs, with the name of the file or the thing.
+- Render it from the moment the job starts. It shows itself only if the job takes a moment.
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For a job that runs now and whose share is known: an upload, an import, a batch of messages.
+
+**No**
+
+- For a job that is over within a moment. The button that started it says enough.
+- For a share that nobody measures.
+
+**Instead**
+
+- How much of a whole is reached, used up or left → `Meter`.
+- Steps that a person takes one after the other → `Stepper`.
+- Content that is on its way → `Skeleton`.
+- A press that waits for its answer → `Button` with `pending`.
+- A wait without a known share → a line that says what is running.
+
+**Ask first**
+
+- Can the job say how much is done? Without a share there is nothing to draw.
+- Can it be tried again? Then pass `onRetry`, so that a failure is not a dead end.
+
+**Also called**
+
+- progress bar, loading bar, upload bar, percent bar
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Layout
+
+<Canvas of={Stories.Bare} sourceState="none" withToolbar={false} />
+
+`line` is the default: label, words and bar. `bare` is the bar alone, for a row that has
+its own words. It shows neither a failure nor the end by itself, so those words do.
+
+### Readout
+
+<Canvas of={Stories.Readouts} sourceState="none" withToolbar={false} />
+
+A percentage rounds down, so nearly done never reads as done. A function gets the numbers
+and returns the words. It is asked for a known share below the whole: of a job that runs,
+and of one that failed on the way, whose stop a reader hears. The other stages keep their
+own words, which `messages` can replace.
+
+### In a card
+
+<Canvas of={Stories.InCard} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+`data-state` on the root names the stage: `running`, `finishing`, `failed` or `done`.
+
+<Canvas of={Stories.Stages} sourceState="none" withToolbar={false} />
+
+### A whole run
+
+Press to start an upload that runs by itself. The second one stops once on the way.
+
+<Canvas of={Stories.Live} sourceState="none" withToolbar={false} />
+
+### Share not known yet
+
+<Canvas of={Stories.Unknown} sourceState="none" withToolbar={false} />
+
+`value={null}` is for the stretch before the share is there, such as an upload whose size
+is still to come. The words say that the job runs and a segment travels through the bar.
+Under reduced motion the bar stands still in stripes. A `value` that is no number, and a
+`max` of 0, read the same.
+
+### Finishing
+
+<Canvas of={Stories.Finishing} sourceState="none" withToolbar={false} />
+
+A full bar without `state="done"` says "Finishing": everything is counted, but the job
+still works. A value over the maximum is a full bar too.
+
+### Failed and done
+
+<Canvas of={Stories.Failed} sourceState="none" withToolbar={false} />
+
+After a failure the bar rests where it stopped. Say the cause in a few words with
+`messages={{ jobFailed: "File too large" }}`. Done is a check and a word, never a green bar.
+
+### A short job
+
+The first frame below is a job that has not shown yet: its place is kept.
+
+<Canvas of={Stories.OneHeight} sourceState="none" withToolbar={false} />
+
+`delay` keeps a quick job from flashing. `short` (the default) waits 300 ms, the time every
+busy mark of the library waits; `none` shows at once; a number is milliseconds. The
+place is kept from the start, and every stage is equally high while its words fit on one
+line. On a phone a German failure with a retry usually takes a second one. A failure shows at once. A job that is done before the wait is over appears as done,
+if it is still there by then.
+
+The wait is for the first job of an instance: a line that shows stays, also for a retry.
+Where one place shows one job after the other, give each its own instance with
+`{#key job.id}`. Leave the line where it is when the job ends, or nobody sees or hears
+"Done".
+
+A smaller `value` is shown as it is. The bar jumps there and does not travel back.
+
+### Dark
+
+<Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LargeText} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+It takes the width of its container up to 40rem and stands at its start.
+`--au-progress-width` sets another cap, `none` takes it away. Where label and words do not
+fit side by side, the words go under the label. Minimum width: 10rem with words, 4rem for
+a bare bar.
+
+## 07 Accessibility
+
+**Sets**: `role="progressbar"` on the bar, named by the label. `aria-valuetext` is what the
+words say: "40%", "3 of 12", "Running", "Finishing", "Done". After a failure it adds where the
+job stopped: "Failed, 40%". `aria-valuenow` is left out while the share is not known.
+
+**Says**, through the shared polite region, the label and the words:
+
+- the start, once it shows: "Uploading receipt.pdf, 0%";
+- half: "Uploading receipt.pdf, 50%", with the share it has by then;
+- the end: "Uploading receipt.pdf, Done";
+- a failure: "Uploading receipt.pdf, Failed".
+
+Nothing in between, and nothing at all for a job that is done before it shows. A result that
+was there from the start is not announced. The region holds one message: where several jobs
+start together the last one is heard, so show a batch as one job.
+
+**Expects**: a name. `label` gives it; `layout="bare"` needs `aria-label` or
+`aria-labelledby`.
+
+The retry is a `Button`, described by the label. When it leaves after the press, the focus
+goes to the bar, so nobody is sent back to the top of the page; if the job fails again, it
+goes back to the retry. A failure and the end
+have a sign and a word beside their colour. In forced colours the bar has an outline and the
+fill is `Highlight`.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- A label says what runs: "Uploading receipt.pdf", "Sending reminders".
+- No figure and no "please wait" in the label.
+
+<Canvas of={Stories.German} sourceState="none" withToolbar={false} />
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+`--au-progress-fill` is the fill, `--au-progress-track` the track and `--au-progress-width` the
+largest width. The colours of a failure and of the end are the status tones and have no knob.
+
+<KitTokens />
+
+<KitMaintainer />
