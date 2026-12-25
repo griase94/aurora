@@ -29,19 +29,19 @@ above each file it reads, no further up than the repository, and it runs what is
 rule file as you review code. The file's name is the id:
 
 ```js
-// .aurora/screen-rules/plain-table.mjs
+// .aurora/screen-rules/bare-date.mjs
 export default {
-  id: "plain-table",
+  id: "bare-date",
   level: "review", // or "error", when it is wrong every time
   files: "svelte", // svelte, css, script or any
-  finds: "a plain `<table>` on a page",
-  todo: "use the app's `BookingList`, which folds into cards on a phone",
+  finds: "a `<time>` written by hand",
+  todo: "use the app's `BookingDay`, which adds the weekday",
   from: "the review of the bookings page",
   examples: {
-    bad: ['<table class="w-full"></table>'],
-    good: ["<BookingList {rows} />"],
+    bad: ["<time datetime={day}>{day}</time>"],
+    good: ["<BookingDay {day} />"],
   },
-  check: (file) => file.tags("table").map(({ index }) => ({ index })),
+  check: (file) => file.tags("time").map(({ index }) => ({ index })),
 };
 ```
 

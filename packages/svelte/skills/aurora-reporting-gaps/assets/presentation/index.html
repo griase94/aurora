@@ -1545,7 +1545,7 @@
         const shots = list(P?.shots);
         const hasDemo = !!G.demo;
         const shownTools = hasDemo
-          ? `<span class="seg" role="group" aria-label="${esc(t.width)}">${[390, 768, 0].map((w) => `<button type="button" data-w="${w}" aria-pressed="${w === 390}">${w || esc(t.full)}</button>`).join("")}</span>`
+          ? `<span class="seg" role="group" aria-label="${esc(t.width)}">${[390, 744, 0].map((w) => `<button type="button" data-w="${w}" aria-pressed="${w === 390}">${w || esc(t.full)}</button>`).join("")}</span>`
           : "";
         const shown = hasDemo
           ? panel(

@@ -400,6 +400,7 @@
 {#snippet takeBack(from: LastDecision, variant: "link" | "secondary")}
 	<form method="POST" action={formActions.undo} onsubmit={send("undo", from.reference)} class="shrink-0">
 		{@render about(from.reference)}
+		<!-- aurora-check-ignore part-restyled: a link at the edge of its line, and the link look has no flush setting -->
 		<Button type="submit" size="sm" {variant} class={variant === "link" ? "px-0" : undefined} pending={pending === "undo"} aria-label="Take back: {from.what}">Take back</Button>
 	</form>
 {/snippet}
@@ -426,6 +427,7 @@
 			<p class="min-w-0 truncate first-letter:uppercase"><span class="@max-[21rem]:sr-only">Just&nbsp;</span>{SAID[last.kind].toLowerCase()}: {last.what}</p>
 			{#if last.kind === "returned"}
 				<!-- The note is on its way to the claimant: there is nothing to take back, only to look at. -->
+				<!-- aurora-check-ignore part-restyled: a link at the edge of its line, and the link look has no flush setting -->
 				<Button size="sm" variant="link" class="shrink-0 px-0" href={last.href} aria-label="Open {last.what}">Open</Button>
 			{:else}
 				{@render takeBack(last, "link")}

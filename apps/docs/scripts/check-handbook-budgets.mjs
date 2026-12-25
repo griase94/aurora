@@ -41,8 +41,8 @@
 //   caching           check-site.ts holds the headers; not repeated here.
 //
 // Budgets are raw bytes of the built files (what the browser parses). The
-// preview entry and the largest page chunk grow with every story and page and
-// protect only the docs site: each is its baseline in apps/docs/site-budgets.json
+// preview CSS, the preview entry and the largest page chunk grow with every
+// component, story and page and protect only the docs site: each is its baseline in apps/docs/site-budgets.json
 // plus a fixed room (site-budgets.mjs holds the rule), and a change that uses
 // the room up records a new baseline at CI's measure (CI's failing line prints
 // the entry). The other budgets are fixed limits in the same file, with more

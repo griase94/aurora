@@ -27,7 +27,7 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
   `patch`) and releases that version of every package (one lockstep version). Nothing under
   `packages/` changed since the tag: no release. Packages changed but no merged pull request
   carries a release label: the run fails loudly. Fix the label, then re-run the workflow, or
-  run it by hand from `main` with a `level`. Labels and texts are read when the release runs, so
+  run it by hand ("Now" below) with a `level`. Labels and texts are read when the release runs, so
   a wrong label or Changelog can still be corrected on a merged pull request until then.
 - **Never tag, bump `package.json` versions or create a release by hand.** The release job
   creates the tag with the release.
@@ -35,10 +35,10 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
   cause; then the next green night releases, or the button below. Where the red was no fault of
   `main` (a runner, a flake with an issue), re-run the night's failed jobs: once green, that
   night's commit is released.
-- **Now, not tonight:** `gh workflow run release.yml` releases `main`'s tip with everything merged
-  since the last release. Two reasons count: a fix of a fault that is in a release already, and an
-  app that waits for a change. All of `main` goes with it, so look first that nothing on it is
-  half done or red. The night after carries what came later.
+- **Now, not tonight:** two reasons count: a fix of a fault that is in a release already, and an app
+  that waits. First `gh workflow run kit-nightly.yml` on `main`'s tip (a pull request's run covers
+  only what its change reaches); green, `gh workflow run release.yml` releases that tip with all
+  merged since the last release, half-done work too. Without that green run it refuses.
 - **Merged is not released.** `gh release view` shows the latest tag; its notes list your pull
   request, or it is still to come. An attestation names the commit the release run started on,
   main's tip at that moment, which can be later than the tag; the documented
@@ -47,8 +47,8 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
   together on a branch from `main`, in a pull request that is not a draft, with a green `ci-ok`
   on that head, then squash-merged in the same order while `main` stands still. Each of them also
   passed the merge gate on its own head. Otherwise merge them one by one.
-- **Release notes are the pull requests' own text.** "At a glance" comes first: what was wrong and
-  is fixed, what differs on purpose (their titles), and what no app sees. Then
+- **Release notes are the pull requests' own text.** "At a glance" comes first: new parts (read from
+  the exports and templates), what was wrong and is fixed, what differs on purpose, what no app sees. Then
   `scripts/release.mjs notes` quotes each
   merged pull request's `## Changelog` section and its `Visible in apps: fix | improvement |
 none` line. CI refuses a text the notes could not quote (`scripts/ci/release-lines.mjs`): they

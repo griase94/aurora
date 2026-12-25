@@ -9,7 +9,8 @@ pnpm exec aurora-skills            # copy them in (commit the folder)
 pnpm exec aurora-skills --check    # CI: exit 1 when they are not this version's
 ```
 
-`install.mjs` is that command. Every skill folder here is named `aurora-<name>`, and its
+`install.mjs` is that command. It also copies `aurora-screens.rule.md` into the app's `.claude/rules/`: Claude Code
+reads such a file when an agent opens a `.svelte` file, and it names the skill to open. Every skill folder here is named `aurora-<name>`, and its
 `evals/` folder (test prompts with graders, fixture apps under `files/`) is not shipped.
 
 | Skill                                                         | Load it when you                                                                                 |

@@ -10,27 +10,23 @@
 /* ── Gated ───────────────────────────────────────────────────
    A commit that waits for something: focusable and announced
    (aria-disabled, data-gate), its reason beside it (GateReason, the gate
-   line). The chosen look keeps each act recognisable while it
-   waits, as it did before the gate grammar:
-     primary   --primary-strong at 70 % behind the white label
-     success   the secondary fill, an ink-500 label, a hairline ring
-     critical  the red at 50 % behind the white label (the typed confirm)
-   Critical fades its ground, never the whole button: opacity would fade the
-   focus ring with it (2.4:1 in Light, under the 3:1 a focus indicator
-   needs), and Light renders the same pixels either way.
-   Light labels on the faded fills: 3.43:1 (primary), 3.00 to 3.28:1
-   (the reference app's booking fills on `fill`), 2.29:1 (critical); Dark:
-   past 7.8:1, critical 9.6:1.
-   That holds only because a gated button is an inactive control
-   (aria-disabled), which WCAG 1.4.3 exempts; the reason beside it carries
-   the words at full contrast, so never drop the GateReason or
-   aria-describedby. The variants the list above names no look for
-   take "Own colour, quieter": a `fill` act
-   fades its own fill to 70 % like the primary, a bordered or ghost button
-   keeps its ground and its label drops to ink-500 like success's.
-   Every variant waits the same way: no glow, no hover, no press, the
-   default cursor, full opacity. Each look is three tokens on the variant
-   (--gate-ground, --gate-ink, --gate-edge), so the pick is this block.
+   line). Every filled look waits in a hint of its own colour, one recipe for
+   all of them: a pale ground and a label in that colour, which keeps
+   4.5:1 for every brand of `createBrand`. So the label can be read while it
+   waits, and the one solid button of a view is the one that can be pressed.
+   `--_act` is that colour, the caller's own on a `fill` act: a fill that
+   carries white text keeps 4.5:1 too, a lighter one sets `--gate-ink`.
+   `data-aurora-gated="outline"` takes the ground away and draws a dashed edge
+   instead: its two knobs are the shares of ground and edge.
+   A bordered button waits on half the neutral ground with the neutral edge. One
+   that has a tone keeps a hint of it in the quiet label: its tint behind its
+   edge read as an error notice and not as a button. A ghost has
+   nothing but its label, which drops to ink-500.
+   Every look waits the same way: no glow, no hover, no press, the default
+   cursor, full opacity (fading the button would fade its focus ring). Each is
+   four tokens on the look (--gate-ground, --gate-ink, --gate-edge and the
+   edge's style, --gate-line), so another look is this block.
+   A gated button never goes without its GateReason or aria-describedby.
    `.btn-gated` is the same look for the deprecated BLOCKED_CTA class
    (blocked-cta-class.ts). */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
@@ -49,6 +45,7 @@
     background-color: var(--gate-ground);
     color: var(--gate-ink);
     border-color: var(--gate-edge);
+    border-style: var(--gate-line, solid);
     opacity: 1;
     box-shadow: none;
     filter: none;
@@ -58,22 +55,60 @@
   [data-button-size]:is([data-gate], .btn-gated):is(:hover, :active) {
     scale: none;
   }
+  /* A link that is off. It has no `disabled` for the utilities to match, so it
+     wore its look at full strength and looked live. The surface of a disabled
+     button, and as deaf to a pointer; a gated one keeps its own, a charging one
+     its fill. */
+  a[data-button-size][data-disabled]:not([data-gate], .btn-gated) {
+    text-decoration: none;
+    pointer-events: none;
+    &:not([data-charge]) {
+      color: var(--ink-500);
+      background-image: none;
+      box-shadow: none;
+      filter: none;
+    }
+    &:not([data-charge], [data-variant="ghost"], [data-variant="link"]) {
+      background-color: var(--c-off);
+      border-color: var(--c-off-edge);
+    }
+    &[data-variant="secondary"]:not([data-charge]) {
+      background-color: var(--au-button-secondary-ground-off);
+      border-color: var(--au-button-secondary-edge-off);
+    }
+    @media (forced-colors: active) {
+      color: GrayText;
+    }
+  }
 }
 @layer aurora.components {
   [data-button-size][data-look="primary"] {
-    --gate-ground: color-mix(in oklab, var(--primary-strong) 70%, transparent);
-    --gate-ink: var(--primary-foreground);
-    --gate-edge: transparent;
+    --_act: var(--au-button-fill, var(--primary-strong));
   }
   [data-button-size][data-look="success"] {
-    --gate-ground: var(--secondary);
-    --gate-ink: var(--ink-500);
-    --gate-edge: var(--border);
+    --_act: var(--cta-success);
   }
   [data-button-size][data-look="critical"] {
-    --gate-ground: color-mix(in oklab, var(--sev-critical) 50%, transparent);
-    --gate-ink: var(--sev-critical-foreground);
-    --gate-edge: transparent;
+    --_act: var(--sev-critical);
+  }
+  [data-button-size]:is([data-look="primary"], [data-look="success"], [data-look="critical"]) {
+    --gate-ink: light-dark(
+      color-mix(in oklab, var(--_act) 70%, var(--ink-900)),
+      color-mix(in oklab, var(--_act) 45%, var(--ink-900))
+    );
+  }
+  [data-button-size]:is([data-look="primary"], [data-look="success"], [data-look="critical"]) {
+    --_gate-tint: light-dark(
+      color-mix(in oklab, var(--_act) 14%, var(--card)),
+      color-mix(in oklab, var(--_act) 26%, var(--card))
+    );
+    --_gate-dash: light-dark(
+      color-mix(in oklab, var(--_act) 45%, var(--card)),
+      color-mix(in oklab, var(--_act) 60%, var(--card))
+    );
+    --gate-ground: color-mix(in srgb, var(--_gate-tint) var(--au-gated-ground, 100%), transparent);
+    --gate-edge: color-mix(in srgb, var(--_gate-dash) var(--au-gated-edge, 0%), transparent);
+    --gate-line: dashed;
   }
   /* buttonVariants({ variant: "fill" }): the old knob, else the strong pink. */
   .btn-fill {
@@ -97,25 +132,11 @@
       filter: brightness(0.95);
     }
   }
-  /* Own colour, quieter: a primary with its own `--au-button-fill` (the old
-     `fill`, BookingButton) fades that fill like the primary fades its own. */
-  [data-button-size][data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill) {
-    --gate-ground: color-mix(in oklab, var(--au-button-fill, var(--primary-strong)) 70%, transparent);
-    --gate-ink: var(--primary-foreground);
-    --gate-edge: transparent;
-  }
-  /* ... and a bordered or ghost button keeps its ground, with ink-500. */
-  [data-button-size][data-look="secondary"] {
-    --gate-ground: var(--card);
+  /* Every bordered button waits as the neutral one does: half its ground, so in
+     Dark it lies lower than one to press, and its tone a hint in the quiet label: at full strength on this ground it reads as one to press. */
+  [data-button-size]:is([data-look="secondary"], [data-look="critical-subtle"], [data-look="warn-subtle"]) {
+    --gate-ground: color-mix(in srgb, var(--au-button-secondary-ground) 50%, transparent);
     --gate-edge: var(--au-button-edge);
-  }
-  [data-button-size][data-look="critical-subtle"] {
-    --gate-ground: var(--sev-critical-tint);
-    --gate-edge: var(--sev-critical-edge);
-  }
-  [data-button-size][data-look="warn-subtle"] {
-    --gate-ground: var(--sev-warn-tint);
-    --gate-edge: var(--sev-warn-edge);
   }
   [data-button-size]:is([data-look="ghost"], [data-look="link"], [data-look="ghost-critical"], [data-look="link-critical"]) {
     --gate-ground: transparent;
@@ -123,14 +144,78 @@
   }
   [data-button-size]:is(
     [data-look="secondary"],
-    [data-look="critical-subtle"],
-    [data-look="warn-subtle"],
     [data-look="ghost"],
     [data-look="link"],
     [data-look="ghost-critical"],
     [data-look="link-critical"]
   ) {
     --gate-ink: var(--ink-500);
+  }
+  [data-button-size][data-look="critical-subtle"] {
+    --gate-ink: color-mix(in oklab, var(--au-critical-text) 40%, var(--ink-500));
+  }
+  [data-button-size][data-look="warn-subtle"] {
+    --gate-ink: color-mix(in oklab, var(--au-warn-text) 40%, var(--ink-500));
+  }
+}
+
+/* ── Press ──────────────────────────────────────────────────────────────
+   A held button lays one step of its label's colour over its ground, at every
+   pointer: a hover never reaches a touch screen. The primary has a press of
+   its own. Warn and the links press as they hover: any step costs warn its
+   contrast, and a link has no ground to tint. A pseudo-element under the label, so the
+   ground, a face, a gradient and a shadow of a caller's stay as they are.
+   A press never costs contrast: critical and success step towards black, and
+   a look whose label is its tone takes the step its label still reads on at
+   4.5:1, from rest and from hover; aurora-contrast-pairs.ts holds the numbers.
+   An app sets `--button-press-mix` for another step. A host that restyles its
+   buttons and brings a press of its own sets it to 0% (Callout).
+   A popup trigger tints too: it must not move, and colour moves nothing.
+   What is inactive never tints, nor does a running done or charge moment,
+   which owns the ::before. `data-pressed` forces it for stills.
+   The 1px inset reaches over the border. */
+@layer aurora.components {
+  [data-button-size] {
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-button-size]:is([data-look="critical"], [data-look="success"]) {
+    --_press-ink: black;
+  }
+  [data-button-size][data-look="critical-subtle"] {
+    --_press-mix: 6%;
+  }
+  [data-button-size][data-look="ghost-critical"] {
+    --_press-mix: 8%;
+  }
+  [data-button-size]:not(
+      [data-look="primary"],
+      [data-look="warn-subtle"],
+      [data-look="link"],
+      [data-look="link-critical"]
+    ):is(:active, [data-pressed]):not(
+      :disabled,
+      [aria-disabled="true"],
+      [data-gate],
+      .btn-gated,
+      [data-done],
+      [data-charge-pop]
+    ) {
+    position: relative;
+    isolation: isolate;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      background-color: color-mix(
+        in oklch,
+        var(--_press-ink, currentColor)
+          var(--button-press-mix, var(--_press-mix, var(--au-state-press-mix))),
+        transparent
+      );
+    }
   }
 }
 
@@ -169,9 +254,12 @@
 /* ── Busy ────────────────────────────────────────────────────────────────
    The spinner has no box at rest, so passing `loading` never changes a
    button's geometry. While busy it takes the first icon's place when the
-   caller's icon follows it directly (same 16px, so the width is exact);
-   otherwise it steps in before the label. The label always stays visible:
-   busy reads as "läuft" with its own text, never as a bare spinner. */
+   caller's icon follows it directly (the same size, so the width is exact);
+   otherwise it steps in before the label and takes its room from the
+   button's own padding, half of it on each side: the width is the rest width
+   and what stands beside the button does not move. Below xl, where that
+   padding is narrow, the mark is a step smaller than an icon. The label always stays
+   visible: busy reads as "läuft" with its own text, never as a bare spinner. */
 @layer aurora.components {
   [data-button-size] [data-slot="button-spinner"] {
     display: none;
@@ -183,6 +271,51 @@
   }
   [data-button-size][aria-busy="true"] [data-slot="button-spinner"] + svg {
     display: none;
+  }
+  /* Over a wrapped label the mark stands in the line flow, as the icon does. */
+  [data-button-size][aria-busy="true"][data-wrapped]
+    [data-slot="button-spinner"] {
+    margin-inline-end: 0.5rem;
+    vertical-align: -0.1875em;
+  }
+  [data-button-size][aria-busy="true"] {
+    --_mark: 0.875rem;
+    --_mark-gap: 0.375rem;
+    /* The row's own gap, per size (button.svelte). */
+    --_gap: 0.5rem;
+    --_mark-room: calc((var(--_mark) + var(--_mark-gap)) / 2);
+  }
+  [data-button-size="sm"][aria-busy="true"] {
+    --_mark: 0.75rem;
+    --_mark-gap: 0.25rem;
+    --_gap: 0.375rem;
+  }
+  [data-button-size="lg"][aria-busy="true"] {
+    --_mark: 1.125rem;
+    --_mark-gap: 0.5rem;
+  }
+  [data-button-size="xl"][aria-busy="true"] {
+    --_mark: 1.5rem;
+    --_mark-gap: 0.625rem;
+    --_gap: 0.625rem;
+  }
+  [data-button-size][aria-busy="true"]:not([data-wrapped])
+    [data-slot="button-label"]:not(:has(> [data-slot="button-spinner"] + svg))
+    > [data-slot="button-spinner"] {
+    margin-inline: calc(-1 * var(--_mark-room))
+      calc(var(--_mark-gap) - var(--_gap));
+  }
+  [data-button-size][aria-busy="true"]:not([data-wrapped])
+    [data-slot="button-label"]:not(:has(> [data-slot="button-spinner"] + svg))
+    > [data-slot="button-spinner"]
+    > svg {
+    inline-size: var(--_mark);
+    block-size: var(--_mark);
+  }
+  [data-button-size][aria-busy="true"]:not([data-wrapped])
+    [data-slot="button-label"]:not(:has(> [data-slot="button-spinner"] + svg))::after {
+    content: "";
+    margin-inline-start: calc(-1 * (var(--_mark-room) + var(--_gap)));
   }
 }
 

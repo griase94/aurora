@@ -1,8 +1,0 @@
-{
-  "why": "A menu row draws its icon, second line, shortcut and checkbox itself, with the Kbd the library already has, and the menu takes the focus once per opening; the entries that carry the menu grow with it.",
-  "entries": {
-    "breadcrumbs": 4877,
-    "dropdown-menu": 9164,
-    "page-header": 4631
-  }
-}

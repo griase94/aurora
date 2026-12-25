@@ -94,8 +94,8 @@ exist. Pages cite source lines, and an edit to a component moves them: `pnpm kit
 names what moved or went (`--fix` writes moved ranges, `--pin <page:line>` drops the entry of
 a citation you removed).
 
-**Proof:** the page and the specimen open at 390 and 1440 px, a page-level part also at
-3440 px, Light and Dark; the catalogue test is green.
+**Proof:** the page and the specimen open at 390 and 1440 px, a part that changes with
+width at all five widths of AGENTS.md, Light and Dark; the catalogue test is green.
 
 ## 7. The note for apps
 
@@ -116,8 +116,8 @@ and the Changelog reads as an instruction without the diff beside it.
 Fill the template; `Closes #<number>`; exactly one `aurora:*` label. A push publishes: before it,
 read the diff, the commit messages and the body for names, paths and quotes that must stay private.
 
-**Proof:** `pnpm verify --browser` ends with `all … green` and names nothing it did not run; CI
-green on the head commit.
+**Proof:** the last line of `pnpm verify --browser` starts with `verify: all … green` and has no
+`not run:` (`red on the way` goes into the body); CI green on the head commit.
 
 ## 9. Reviews and merge
 

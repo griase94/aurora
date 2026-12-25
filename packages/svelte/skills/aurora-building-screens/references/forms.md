@@ -24,15 +24,15 @@
 2. **Specialised fields for specialised values.** Never a plain input with a hand-written
    parser for one of these:
 
-   | The value                                            | The field                                                                            |
-   | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
-   | A date                                               | `DateField`: an ISO `YYYY-MM-DD` string, empty for none                              |
-   | An amount of money                                   | `MoneyField`: integer minor units in `cents`                                         |
-   | A quantity, a rate, a percentage, days or hours      | `NumberField`: `number \| null`, with `unit`, `min`, `max` and `step`                |
-   | An IBAN                                              | `IbanField`                                                                          |
-   | An email address                                     | `EmailField`                                                                         |
-   | A postcode with its town                             | `PostcodeCity`: one row that labels both halves itself, so no wrapper goes around it |
-   | A structured value of the app's own (a code, a mask) | `SmartField`, the shell the library's smart fields are built on                      |
+   | The value                                            | The field                                                                              |
+   | ---------------------------------------------------- | -------------------------------------------------------------------------------------- |
+   | A date                                               | `DateField`: an ISO `YYYY-MM-DD` string, empty for none                                |
+   | An amount of money                                   | `MoneyField`: integer minor units in `cents` (`AmountField` only as a form's headline) |
+   | A quantity, a rate, a percentage, days or hours      | `NumberField`: `number \| null`, with `unit`, `min`, `max` and `step`                  |
+   | An IBAN                                              | `IbanField`                                                                            |
+   | An email address                                     | `EmailField`                                                                           |
+   | A postcode with its town                             | `PostcodeCity`: one row that labels both halves itself, so no wrapper goes around it   |
+   | A structured value of the app's own (a code, a mask) | `SmartField`, the shell the library's smart fields are built on                        |
 
    A number is not an `Input` with `type="number"` or `inputmode="decimal"`: `NumberField`
    reads it as the reader's language writes it and posts the plain number. Two things about
@@ -60,7 +60,9 @@
    leave the rhythm out there. All of these keep little room, and a sentence under a field,
    a hint or an error, moves the rows below it. At `regular` and `roomy` that line fits
    inside the pitch, so nothing moves when it appears. An app that wants another pitch than
-   the default names it at the root: `formRhythm` on `AuroraRoot`. An app that calls
+   the default names it at the root: `formRhythm` on `AuroraRoot`. When a person says the default
+   itself looks wrong, that is a gap although it works as designed (`refinement`, the skill
+   `aurora-reporting-gaps`), and the value at the root is its workaround. An app that calls
    `provideAurora` instead gives `formRhythm` there and also spreads
    `{...formRhythmAttrs(name)}` on its root element. Set both: the provider's value reaches
    the dialogs, the sheets and every `Fieldset`, the attribute the `form-rows` stacks on the
