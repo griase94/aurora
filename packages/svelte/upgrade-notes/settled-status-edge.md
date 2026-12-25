@@ -1,7 +1,7 @@
 # On a phone, a settled status in a ledger stands on the edge
 
-- A neutral `StatusPill` in a ledger's track (`data-slot="row-status-track"` with `data-ledger`) has no ground and no border. In a row narrower than 30rem it kept the padding and the least width of a pill, so its mark or word stood about 10 px inside the edge that the pills and the amounts share. Now it stands on that edge: at the end of the line with `phoneLayout="compact"` and `"regular"`, under the name with `"status-first"`.
-- With `"status-first"` it keeps the width of `LEDGER_PILL`, so the fact after the status starts at one place in every row. Pills with a ground and rows from 30rem on are as before.
+- A neutral `StatusPill` in a ledger's track (`data-slot="row-status-track"` with `data-ledger`) has no ground and no border. In a row narrower than 30rem it kept the padding and the least width of a pill, so its mark or word stood about 10 px inside the edge that the pills and the amounts share. Now nothing of the pill is left there: with `phoneLayout="compact"` it ends on that edge, with `"regular"` it stands the row's own gap before the amount, and with `"status-first"` it starts under the name.
+- With `"status-first"` it is 6.25rem wide, as a pill with `LEDGER_PILL`, so the fact after the status starts at one place in every row. Pills with a ground and rows from 30rem on are as before.
 - `ListHead`'s line under a filter (`state`) keeps at least 7rem for "3 of 20 …" on a phone. With large text, where the reset left it less, the reset stands on a line of its own.
 
 ```json aurora-entry

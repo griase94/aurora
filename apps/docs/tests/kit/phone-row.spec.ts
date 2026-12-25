@@ -901,3 +901,72 @@ for (const { width, dir } of [
       }
     }
   });
+
+test("compact: a hidden last fact, a pill beside a name, and two pills keep their gaps", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-status-first"),
+    { waitUntil: "load" },
+  );
+  const list = page.getByTestId("status-compact");
+  await list.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const read = await list.evaluate((el) => {
+    const rows = [...el.querySelectorAll('[data-slot="entity-row-grid"]')];
+    const part = (i: number, slot: string) =>
+      rows[i]!.querySelector(`[data-slot="entity-row-${slot}"]`)!;
+    const text = (node: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].at(-1)!;
+    };
+    // The last fact is hidden on a phone, and the one before it fills the line.
+    const facts = part(0, "meta").children;
+    facts[3]!.setAttribute("style", "display: none");
+    const gaps: number[] = [];
+    for (let n = 1; n <= 24; n++) {
+      facts[2]!.textContent = "m".repeat(n);
+      const pill = part(0, "trail").firstElementChild!.getBoundingClientRect();
+      const fact = text(facts[2]!);
+      if (pill.top < fact.bottom && pill.bottom > fact.top)
+        gaps.push(pill.left - fact.right);
+    }
+    // As EntityRow writes a row without `meta`, with a status alone.
+    part(1, "meta").remove();
+    part(1, "trail").removeAttribute("data-after-facts");
+    part(1, "trail").lastElementChild!.remove();
+    const name = part(1, "title").firstElementChild!;
+    const beside: number[] = [];
+    for (let n = 1; n <= 24; n++) {
+      name.textContent = "Hall hire ".repeat(3) + "m".repeat(n);
+      const pill = part(1, "trail").firstElementChild!.getBoundingClientRect();
+      beside.push(pill.left - name.getBoundingClientRect().right);
+    }
+    // Two pills: whatever room the facts leave, they stay side by side.
+    const trail = part(3, "trail");
+    trail.prepend(trail.firstElementChild!.cloneNode(true));
+    const pills: { apart: number; level: number; edge: number }[] = [];
+    for (let n = 1; n <= 24; n++) {
+      part(3, "meta").children[3]!.textContent = "m".repeat(n);
+      const [a, b, amount] = [...trail.children].map((c) =>
+        c.getBoundingClientRect(),
+      );
+      pills.push({
+        apart: b!.left - a!.right,
+        level: Math.abs(a!.top - b!.top),
+        edge: Math.abs(b!.right - amount!.right),
+      });
+    }
+    return { gaps, beside, pills };
+  });
+  expect(read.gaps.length).toBeGreaterThan(3);
+  expect(Math.min(...read.gaps)).toBeGreaterThanOrEqual(11);
+  expect(Math.min(...read.beside)).toBeGreaterThanOrEqual(11);
+  for (const p of read.pills) {
+    expect(p.apart).toBeCloseTo(12, 0);
+    expect(p.level).toBeLessThan(1);
+    expect(p.edge).toBeLessThan(1);
+  }
+});

@@ -1,7 +1,7 @@
 # On a phone, the status stands on the last line of the facts
 
-- In a row narrower than 30rem with `phoneLayout="compact"` (the default) the status shares the last line of the facts, at the edge under the amount. Facts on two lines used to send it to a third line of its own, so such a row is about 20 px shorter now. Where it does not fit beside the last fact it takes its own line, as before.
-- A row's own `meta` markup needs no change. The facts are laid out as single parts, as with `"status-first"`: two that belong together go into one element.
+- In a row between 20 and 30rem wide with `phoneLayout="compact"` (the default) the status shares the last line of the facts, at the edge under the amount. Facts on two lines used to send it to a third line of its own, so such a row is about 20 px shorter now. Where it does not fit beside the last fact it takes its own line, as before.
+- The facts are laid out as single parts, as with `"status-first"`: bare text between elements of one `meta` breaks at the elements. Put what belongs together into one element. A row with two pills before the amount keeps the facts in one box.
 - A row whose markup is your own (`data-slot="entity-row-grid"` with `data-phone-layout="compact"`) gets the same.
 
 ```json aurora-entry

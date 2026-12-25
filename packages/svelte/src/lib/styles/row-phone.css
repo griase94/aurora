@@ -165,19 +165,6 @@
       }
     }
 
-    /* A settled status in a ledger's track wears no pill (rows-selection.css):
-     * its mark or its word stands on the edge, not the space of a pill nobody
-     * sees. The pill's width goes too: it would only take room from the facts.
-     * `!important`: these are utilities. */
-    [data-slot="entity-row-grid"]:not([data-row-head])
-      > [data-slot="entity-row-body"]
-      [data-slot="row-status-track"][data-ledger]
-      > [data-slot="status-pill"][data-intent="status"][data-tone="neutral"] {
-      min-width: 0 !important;
-      padding-inline: 0 !important;
-      border-inline-width: 0 !important;
-    }
-
     /* The facts leave their own box and stand in the body's lines, so they break
      * between two facts and share a line with the status: it follows the last
      * fact at the end edge in `compact`, and leads the first in `status-first`.
@@ -201,11 +188,20 @@
       [dir="rtl"] & {
         clip-path: inset(-100vh calc(var(--meta-sep) - 4px) -100vh -100vw);
       }
+      /* The gap to what stands beside the name is the name's: a pill or a
+       * button there has a padding of its own. */
       > [data-slot="entity-row-title"] {
-        margin-inline-start: var(--meta-sep);
+        margin-inline: var(--meta-sep) 0.75rem;
       }
       > [data-slot="entity-row-meta"] {
         display: contents;
+        /* Without a box it answers no size query: the parts ask the row. */
+        container: none;
+        /* Bare text wraps in the row; it has no element to say so itself. */
+        white-space: normal;
+      }
+      [data-meta-sphere] {
+        white-space: nowrap;
       }
       > [data-slot="entity-row-meta"] > * {
         align-self: center;
@@ -224,12 +220,42 @@
         [data-row-head]
       )
       > [data-slot="entity-row-body"] {
-      /* The least space between the last fact and the status after it. */
-      > [data-slot="entity-row-meta"] > :last-child {
-        margin-inline-end: 0.75rem;
+      /* The least space between the last fact and the status after it, whatever
+       * the last fact is. */
+      > [data-slot="entity-row-meta"]::after {
+        content: "";
+        flex: 0 0 0.75rem;
       }
-      /* Two pills stay together at the edge. */
+      /* The second pill beside the first (more on two pills below). */
       > [data-slot="entity-row-trail"] > :not(:first-child) {
+        margin-inline-start: 0.75rem;
+      }
+    }
+
+    /* Two pills before the amount stay together at the edge. Flex lines cannot
+     * promise that beside single facts: the second would wrap alone to the start.
+     * So here the facts keep their box, and the pills stand beside or under it. */
+    [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="compact"]:not(
+        [data-row-head]
+      ):has(> [data-slot="entity-row-body"]):has(
+        [data-slot="entity-row-trail"] > :nth-child(3)
+      )
+      > [data-slot="entity-row-body"] {
+      justify-content: flex-end;
+
+      > [data-slot="entity-row-meta"] {
+        display: flex;
+        flex: 1 1 auto;
+        align-self: center;
+        margin-inline-start: 0;
+      }
+      > [data-slot="entity-row-meta"]::after {
+        content: none;
+      }
+      > [data-slot="entity-row-trail"]
+        > :not(
+          :last-child:not([data-slot="status-pill"], [data-slot="badge"])
+        ) {
         margin-inline-start: 0.75rem;
       }
     }
@@ -250,7 +276,7 @@
       /* A settled status keeps the width the list gives its pills, so the fact
        * after it starts where it does after a pill. */
       > [data-slot="entity-row-trail"]
-        > [data-slot="row-status-track"][data-ledger]
+        > [data-slot="row-status-track"][data-ledger]:not(:only-child)
         > [data-slot="status-pill"][data-intent="status"][data-tone="neutral"] {
         min-width: 6.25rem !important;
         justify-content: flex-start !important;
@@ -294,7 +320,6 @@
         align-self: auto;
         max-width: 100%;
         margin-inline: auto 0;
-        padding-inline-start: 0.75rem;
 
         &::after {
           content: none;
@@ -326,6 +351,22 @@
         align-self: center;
         translate: none;
       }
+    }
+  }
+
+  /* Every phone row, whatever its layout and however narrow. */
+  @container (width < 30rem) {
+    /* A settled status in a ledger's track wears no pill (rows-selection.css):
+     * its mark or its word stands on the edge, not the space of a pill nobody
+     * sees. The pill's width goes too: it would only take room from the facts.
+     * `!important`: these are utilities. */
+    [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-body"]
+      [data-slot="row-status-track"][data-ledger]
+      > [data-slot="status-pill"][data-intent="status"][data-tone="neutral"] {
+      min-width: 0 !important;
+      padding-inline: 0 !important;
+      border-inline-width: 0 !important;
     }
   }
 
