@@ -6,3 +6,15 @@
 - Decide: keep the text in the page's state, one per record, and empty it only when the act has worked. Then waive the finding with that reason.
 - A test that closes with Enter and opens again with Enter at once has to wait half a second between the two, or open with a click.
 - Check: type a reason, press Esc, open the dialog again: the reason is there.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["overlay", "popover", "bottom-sheet"],
+      "look": "same",
+      "why": "Only which key presses count after a surface has closed, and how BottomSheet reads its deprecated isOpen; nothing is drawn differently."
+    }
+  ]
+}
+```
