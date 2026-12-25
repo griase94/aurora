@@ -28,13 +28,16 @@ import { textareaMessagesDe } from "./textarea.js";
 import { dateChromeMessagesDe, dateMessagesDe } from "./date.js";
 import { deltaMessagesDe } from "./delta.js";
 import { emailMessagesDe } from "./email.js";
+import { disclosureMessagesDe } from "./disclosure.js";
 import { fieldMessagesDe } from "./field-messages.js";
 import { ibanMessagesDe } from "./iban.js";
 import { kbdMessagesDe } from "./kbd.js";
 import { listMessagesDe } from "./list.js";
 import { meterMessagesDe } from "./meter.js";
+import { progressMessagesDe } from "./progress.js";
 import { moneyMessagesDe } from "./money.js";
 import { numberMessagesDe } from "./number.js";
+import { periodPickerMessagesDe } from "./period-picker.js";
 import { postcodeMessagesDe } from "./postcode.js";
 import { selectionBarMessagesDe } from "./selection-bar.js";
 import { appShellMessagesDe } from "./app-shell.js";
@@ -65,14 +68,17 @@ export { dateEngineMessagesDe } from "./date-engine.js";
 export { DATE_PHRASES_DE } from "./date-phrases.js";
 export { deltaMessagesDe } from "./delta.js";
 export { emailMessagesDe } from "./email.js";
+export { disclosureMessagesDe } from "./disclosure.js";
 export { fieldMessagesDe } from "./field-messages.js";
 export { GATE_WORDS_DE } from "./gate.js";
 export { ibanMessagesDe } from "./iban.js";
 export { kbdMessagesDe } from "./kbd.js";
 export { listMessagesDe } from "./list.js";
 export { meterMessagesDe } from "./meter.js";
+export { progressMessagesDe } from "./progress.js";
 export { moneyMessagesDe } from "./money.js";
 export { numberMessagesDe } from "./number.js";
+export { periodPickerMessagesDe } from "./period-picker.js";
 export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
 export { appShellMessagesDe } from "./app-shell.js";
@@ -107,6 +113,7 @@ export const de: CompletePack = {
   dateChrome: dateChromeMessagesDe,
   delta: deltaMessagesDe,
   email: emailMessagesDe,
+  disclosure: disclosureMessagesDe,
   entityRow: entityRowMessagesDe,
   field: fieldMessagesDe,
   form: formMessagesDe,
@@ -114,12 +121,14 @@ export const de: CompletePack = {
   kbd: kbdMessagesDe,
   list: listMessagesDe,
   meter: meterMessagesDe,
+  progress: progressMessagesDe,
   money: moneyMessagesDe,
   number: numberMessagesDe,
   overlay: overlayMessagesDe,
   pageHeader: pageHeaderMessagesDe,
   pageShell: pageShellMessagesDe,
   pagination: paginationMessagesDe,
+  periodPicker: periodPickerMessagesDe,
   picker: pickerMessagesDe,
   postcode: postcodeMessagesDe,
   radioGroup: radioGroupMessagesDe,

@@ -1,9 +1,0 @@
-{
-  "why": "Dialog and Sheet ignore the rest of the press that opened them, and a finger's tap while they still travel.",
-  "entries": {
-    "bottom-sheet": 1452,
-    "confirm-dialog": 2225,
-    "dialog": 1864,
-    "overlay": 402
-  }
-}

@@ -19,21 +19,28 @@ import {
 
 ## 02 The parts
 
-| Part                         | Role                                                                    |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| `PageShell`                  | the lane                                                                |
-| `PageHeader` without `title` | the back link only; the hero below holds the page's one h1              |
-| The hero card                | `CARD_SURFACE` + `CARD_PAD`: kind and identifier, name, figure, status  |
-| The actions                  | the one primary first, the rest secondary, under a hairline in the hero |
-| `FactsTable` + `FactsRow`    | the facts, one label column and one ruler; a `FactsRow` holds markup    |
+This page is the screen template `record-detail`. `pnpm exec aurora-templates add record-detail`
+copies it into an app, and the Atlas shows it in every state.
+
+| Part              | Role                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| `PageShell`       | the lane, with the page's gutter and width                                                    |
+| `PageHeader`      | the way back, the name as the page's one h1, the figure beside it, one line of facts under it |
+| `StatusPill`      | how the record stands; it opens the line of facts                                             |
+| `IdChip`          | the record's reference in that line, ready to copy                                            |
+| `FactsTable`      | the facts of a section: one label column, one edge for the values, in a card                  |
+| The receipt       | one link in a card: the picture of it, and under it the file it opens                         |
+| `Timeline`        | what happened, who did it and when                                                            |
+| `StickyActionBar` | the decision: pinned to the foot of a phone, beside the record on a wide page                 |
 
 ## 03 When to use
 
-**Yes** — for every record you open from a list: an invoice, a customer, a
-project, a member, a booking.
+**Yes** — for every record you open from a list: a claim, an invoice, an
+order, a request, a member.
 
-**No** — for a document preview (the invoice's A4 sheet is paper, with its
-own type) or for a form (see the Entry page pattern).
+**No** — for a record that is edited field by field (the
+[Form](?path=/docs/patterns-form--docs) pattern), or for many records decided
+in one go (the [List page](?path=/docs/patterns-list-page--docs) pattern).
 
 **Also called**
 
@@ -43,22 +50,30 @@ own type) or for a form (see the Entry page pattern).
 
 ## 04 How to build it
 
-1. `PageShell` around everything, `PageHeader backHref backLabel` with no
-   `title`: two h1s with the same text is what a titled header produced.
-2. ONE hero card. The kind and its number on the meta line (`text-meta`, the
-   number in `text-id`), the name as `h1` in `text-display`, the figure with
-   `text-figure-label` above it. No tinted band, no gradient rule, no
-   uppercase kicker.
-3. The actions inside the hero, under `border-t border-hairline`.
-4. Facts as `FactsTable` rows. A value that is a link, a pill or two lines is
-   a `FactsRow` child on the same grid, never a hand-rolled `dl`.
-5. Card heads in sentence case: `text-lead font-semibold`, no icon.
+1. Copy the template, then hand it your record. It fetches nothing: the record,
+   a failed load and a refused decision all come in as props.
+2. Give `PageHeader` the record's name as `title`, its one number as `figure`
+   and the way back as `back`. A record without a number leaves `figure` out.
+3. Put the status first in `meta`, then the reference, then who and when. Leave
+   the head on the page's ground: no card, no tinted band, no uppercase line
+   above the name.
+4. Group the facts in sections. Each has an h2 in `text-title-s` and a card with
+   a `FactsTable`. Set `block: true` on a long free text, so it takes the full
+   width under its label.
+5. Offer one primary decision and at most one secondary. A record nobody
+   decides on has no action bar.
+6. Say in one notice under the head what a settled record means, and offer the
+   way back while there is one.
 
 ## 05 Accessibility & voice
 
-One h1 per page, the record's own name. Card heads are h2. The identifier is
-text, so it is read and copied like the rest; it never sits in a box that
-looks like a button.
+The page has one h1, the record's own name. Each section is named by its h2. A
+status is a word with its colour, never the colour alone. After a decision
+changes the page in place, the focus moves to the h1, where the new status
+stands. The second decision asks for its reason in a dialog, and a refusal is
+said there while the dialog is open.
+
+A button names what it does: "Approve", "Return claim".
 
 <KitKnownGaps />
 

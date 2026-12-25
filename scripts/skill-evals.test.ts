@@ -4,11 +4,17 @@
  * Whether a skill works is what a round measures, not this test.
  */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadTasks } from "./agent-tasks.mjs";
+import { LEFT_OUT, loadTasks } from "./agent-tasks.mjs";
 import { loadCases, loadSkills, skillsOf } from "./lib/skill-cases.mjs";
 import {
   asAppRoot,
@@ -61,6 +67,26 @@ describe("the cases beside the skills", () => {
       for (const s of t.skills) expect(names, t.id).toContain(s);
     }
   });
+});
+
+it("a test that reads the cases stands where a copy for a run leaves it out with them", () => {
+  // Elsewhere it would be red in every copy, and the agent would look for its cause.
+  const reads = ["scripts", "tests", "packages", "apps"]
+    .flatMap((root) =>
+      readdirSync(root, { recursive: true, encoding: "utf8" })
+        .filter(
+          (f) =>
+            /\.(?:test|spec)\.[jt]s$/.test(f) && !/node_modules|dist\//.test(f),
+        )
+        .map((f) => join(root, f)),
+    )
+    .filter((f) =>
+      /skills\/[a-z][\w-]*\/evals\b|lib\/skill-cases/.test(
+        readFileSync(f, "utf8"),
+      ),
+    );
+  expect(reads).toContain("tests/unit/skill-evals-gap.test.ts");
+  expect(reads.filter((f) => !LEFT_OUT.includes(f))).toEqual([]);
 });
 
 it("a changed file selects its skill, and nothing else does", () => {

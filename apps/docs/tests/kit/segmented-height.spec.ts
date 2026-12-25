@@ -10,6 +10,7 @@ import { storyUrl } from "./_helpers/story-url";
 const SIZES = "components-choice-segmentedcontrol--sizes";
 const VIEW_SWITCH = "components-choice-segmentedcontrol--view-switch";
 const GATE = "components-fields-gateline--all-variants";
+const LONG_WORDS = "components-choice-segmentedcontrol--long-words";
 
 async function open(page: Page, story: string) {
   await page.goto(storyUrl(story), { waitUntil: "load" });
@@ -146,5 +147,126 @@ test.describe("under a finger at 390", () => {
       .locator('[data-slot="segment-label"]');
     // One line of 14px text is 20px high, two are 40.
     expect(await height(label)).toBeLessThan(24);
+  });
+
+  test("a long word takes the room its neighbours leave over", async ({
+    page,
+  }) => {
+    await open(page, LONG_WORDS);
+    const widths = (name: string) =>
+      page
+        .getByRole("radiogroup", { name, exact: true })
+        .getByRole("radio")
+        .evaluateAll((all) =>
+          all.map((el) => Math.round(el.getBoundingClientRect().width)),
+        );
+    // Words that fit an equal share keep it.
+    expect(new Set(await widths("Ansicht")).size).toBe(1);
+    for (const track of ["Turnus", "Turnus in einer Leiste"]) {
+      const [month, quarter, year] = await widths(track);
+      expect(quarter, track).toBeGreaterThan(month!);
+      expect(month, track).toBeGreaterThanOrEqual(year!);
+      for (const name of ["Monatlich", "Vierteljährlich", "Jährlich"])
+        expect(
+          await height(
+            page
+              .getByRole("radiogroup", { name: track, exact: true })
+              .getByRole("radio", { name, exact: true })
+              .locator('[data-slot="segment-label"]'),
+          ),
+          `${track}: ${name}`,
+        ).toBeLessThan(24);
+    }
+    // Two words of twenty letters have no such room: divided into two lines
+    // each, and still inside. The short one beside them stays whole.
+    const track = page.getByRole("radiogroup", { name: "Beleg" });
+    const label = (name: string) =>
+      track.getByRole("radio", { name }).locator('[data-slot="segment-label"]');
+    expect(await height(label("Keiner"))).toBeLessThan(24);
+    for (const name of ["Zuwendungsbestätigung", "Aufwandsentschädigung"])
+      expect(await height(label(name)), name).toBeLessThan(44);
+    expect(
+      await track.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    const outside = await track.getByRole("radio").evaluateAll(
+      (all) =>
+        all.filter((el) => {
+          const label = el.querySelector('[data-slot="segment-label"]')!;
+          const [a, b] = [el, label].map((e) => e.getBoundingClientRect());
+          return b!.left < a!.left - 0.5 || b!.right > a!.right + 0.5;
+        }).length,
+    );
+    expect(outside).toBe(0);
+  });
+
+  test("a word that no language rule divides stays whole on the narrowest phone", async ({
+    page,
+  }) => {
+    // A browser without a German dictionary breaks a word anywhere, whatever the rule says.
+    await open(page, LONG_WORDS);
+    const hyphenates = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.lang = "de";
+      probe.textContent = "Zuwendungsbestätigung";
+      probe.style.cssText =
+        "position:absolute;width:12ch;overflow-wrap:normal;hyphens:auto";
+      document.body.append(probe);
+      const auto = probe.offsetHeight;
+      probe.style.hyphens = "manual";
+      const whole = probe.offsetHeight;
+      probe.remove();
+      return auto > whole;
+    });
+    if (!hyphenates)
+      test.info().annotations.push({
+        type: "not checked",
+        description:
+          "no German dictionary in this browser: where a long word is divided",
+      });
+    // 288 is a track inside a card at 320; the one in a row of controls has more room beside its labels and no card.
+    for (const [width, tracks] of [
+      [320, '[role="radiogroup"]'],
+      [288, '[role="radiogroup"][aria-label="Turnus"]'],
+    ] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      await open(page, LONG_WORDS);
+      const [short, tall] = await page
+        .locator(`${tracks} [data-slot="segment-label"]`)
+        .evaluateAll((all) => {
+          const short = all.filter((el) => el.textContent!.trim().length < 14);
+          const tall = short.filter(
+            (el) => el.getBoundingClientRect().height > 24,
+          );
+          return [short.length, tall.map((el) => el.textContent!.trim())];
+        });
+      expect(short).toBeGreaterThan(1);
+      expect(tall, `at ${width}`).toEqual([]);
+      // A long word is divided by the language's rules: each line has four
+      // letters or more, never "entschädigu", "ng".
+      if (!hyphenates) continue;
+      const lines = await page
+        .locator(`${tracks} [data-slot="segment-label"]`)
+        .evaluateAll((all) =>
+          all
+            .filter((el) => /^\p{L}{14,}$/u.test(el.textContent!.trim()))
+            .map((el) => {
+              const text = el.firstChild as Text;
+              const count = new Map<number, number>();
+              for (let i = 0; i < text.length; i++) {
+                const letter = document.createRange();
+                letter.setStart(text, i);
+                letter.setEnd(text, i + 1);
+                // The first letter of a line has a second, empty box at the end of the line before.
+                const top = Math.round(
+                  [...letter.getClientRects()].at(-1)!.top,
+                );
+                count.set(top, (count.get(top) ?? 0) + 1);
+              }
+              return Math.min(...count.values());
+            }),
+        );
+      expect(lines.length).toBeGreaterThan(0);
+      expect(Math.min(...lines), `at ${width}`).toBeGreaterThanOrEqual(4);
+    }
   });
 });
