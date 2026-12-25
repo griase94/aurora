@@ -1960,7 +1960,7 @@
     }
 
     /* What the page pins to the window's lower edge stands on the sheet's. The form footer reads
-       this name; its own action sets it only for a scroller with a padding. */
+       this name; its own action sets it in a scroller of its own, never where the page scrolls. */
     [data-slot="app-shell"][data-frame="sheet"][data-scroll="document"] [data-slot="app-shell-main"] [data-sticky-footer] {
       --sticky-bottom: var(--_sheet-gap);
     }

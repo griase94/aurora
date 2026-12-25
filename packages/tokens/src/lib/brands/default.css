@@ -92,10 +92,10 @@
       rgb(36 24 48 / 0.72),
       rgb(255 255 255 / 0.55)
     );
-    /* disabled field ground: the well in Light, recessed to the page ground in Dark */
+    /* disabled field ground: the quiet fill in Light, none in Dark, where a field to type in has a ground of its own */
     --au-field-disabled-ground: light-dark(
       var(--au-surface-sunken),
-      var(--au-surface)
+      transparent
     );
     /* the read-only field edge at full strength: quieter than the field, firmer than the hairline */
     --au-field-edge-readonly-strong: light-dark(

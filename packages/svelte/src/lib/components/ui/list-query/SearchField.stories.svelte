@@ -292,7 +292,7 @@
 			{#snippet good()}<div class="w-72"><SearchField def={KIT_MEMBERS_DEF} value="" onValueChange={() => {}} shortcut={false} /></div>{/snippet}
 			{#snippet bad()}
 				<div class="w-72">
-					<input class="h-11 w-full rounded-control border border-field-edge bg-card px-3 text-lead" placeholder="Mitglied, Beleg, Betrag …" aria-label="Suchen" />
+					<input class="h-11 w-full rounded-control border border-field-edge bg-(--au-field-ground) px-3 text-lead" placeholder="Mitglied, Beleg, Betrag …" aria-label="Suchen" />
 				</div>
 			{/snippet}
 		</DoDont>

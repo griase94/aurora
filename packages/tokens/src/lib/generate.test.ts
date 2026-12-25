@@ -889,14 +889,16 @@ describe("look axes", () => {
   );
 
   it.each(AXES)(
-    "%s: a knob is a plain number in every preset, the default's as its own value",
+    "%s: a knob is a plain number or a keyword in every preset, the default's as its own value",
     (name, axis) => {
       const knobs = knobsOf(name);
       expect(knobs.length).toBeGreaterThan(0);
       for (const knob of knobs) {
         expect(Object.keys(knob.presets), knob.name).toEqual([...axis.presets]);
         for (const value of Object.values(knob.presets))
-          expect(value, knob.name).toMatch(/^\d*\.?\d+(?:%|px|rem)?$/);
+          expect(value, knob.name).toMatch(
+            /^(?:\d*\.?\d+(?:%|px|rem)?|(?:border|padding)-box)$/,
+          );
         expect(knob.light, knob.name).toBe(knob.presets[axis.default]);
       }
     },
@@ -1267,7 +1269,7 @@ describe("the read-only look", () => {
     const map = {
       ...brandTokenMaps()[mode],
       ...Object.fromEntries(
-        TOKENS.filter((t) => t.look).map((t) => [
+        TOKENS.filter((t) => t.look && t.look.axis in picked).map((t) => [
           `--${t.name}`,
           (t.look!.presets as Readonly<Record<string, string>>)[
             picked[t.look!.axis]!
@@ -1297,7 +1299,7 @@ describe("the read-only look", () => {
   );
 
   it.each(CASES)(
-    "boxed has the card, and the edge at the share the edges preset picks (%s, edges %s)",
+    "boxed has the ground of a field, and the edge at the share the edges preset picks (%s, edges %s)",
     (mode, edges) => {
       const map = brandTokenMaps()[mode];
       const share =
@@ -1317,13 +1319,14 @@ describe("the read-only look", () => {
         (full.alpha ?? 1) * share,
         5,
       );
-      expect(toHex(at(ROLES[1]!, "boxed", edges, mode))).toBe(
-        toHex(resolveColor("var(--au-surface-raised)", map, mode)),
-      );
+      const ground = at(ROLES[1]!, "boxed", edges, mode);
+      const rest = resolveColor("var(--au-field-ground)", map, mode);
+      expect(toHex(ground)).toBe(toHex(rest));
+      expect(ground.alpha ?? 1).toBeCloseTo(rest.alpha ?? 1, 5);
     },
   );
 
-  it("the edge follows both axes, the ground this one alone", () => {
+  it("the edge follows the edges too, the ground which way a field leaves its surface", () => {
     const axes = (name: string) =>
       axisRoles(TOKENS)
         .filter((r) => r.token.name === name)
@@ -1333,7 +1336,10 @@ describe("the read-only look", () => {
       "data-aurora-edges",
       "data-aurora-readonly",
     ]);
-    expect(axes(ROLES[1]!)).toEqual(["data-aurora-readonly"]);
+    expect(axes(ROLES[1]!)).toEqual([
+      "data-aurora-fields",
+      "data-aurora-readonly",
+    ]);
   });
 });
 
@@ -1426,5 +1432,57 @@ describe("slots with an earlier name", () => {
         "au-field-edge-strong": { light: "#666666" },
       }).light["--au-field-edge-strong"],
     ).toBe("#666666");
+  });
+});
+
+describe("which way a field leaves its surface", () => {
+  type Mode = "light" | "dark";
+  const { presets } = LOOK_AXES.fields;
+  const at = (role: string, preset: string, mode: Mode) =>
+    resolveColor(
+      `var(--${role})`,
+      {
+        ...brandTokenMaps()[mode],
+        ...Object.fromEntries(
+          TOKENS.filter((t) => t.look?.axis === "fields").map((t) => [
+            `--${t.name}`,
+            (t.look!.presets as Readonly<Record<string, string>>)[preset]!,
+          ]),
+        ),
+      },
+      mode,
+    );
+  const card = (mode: Mode) =>
+    toHex(
+      resolveColor("var(--au-surface-raised)", brandTokenMaps()[mode], mode),
+    );
+
+  it("is up by default, and no contrast setting changes it", () => {
+    expect(presets).toEqual(["recessed", "raised"]);
+    expect(LOOK_AXES.fields.default).toBe("raised");
+    expect((LOOK_AXES.fields as LookAxis).moreContrast).toBeUndefined();
+  });
+
+  it.each(presets)("Light: the card's white (%s)", (preset) => {
+    expect(toHex(at("au-field-ground", preset, "light"))).toBe(card("light"));
+  });
+
+  it.each([
+    ["raised", "#ffffff", 0.05],
+    ["recessed", "#000000", 0.44],
+  ])(
+    "Dark: %s is a layer of %s, and a hero field on a card has it too",
+    (preset, colour, share) => {
+      for (const role of ["au-field-ground", "au-field-hero-well"]) {
+        const layer = at(role, preset, "dark");
+        expect(toHex(layer).slice(0, 7), role).toBe(colour);
+        expect(layer.alpha, role).toBeCloseTo(share, 3);
+      }
+    },
+  );
+
+  it("a disabled field has no layer in Dark, so the one to type in stands out", () => {
+    for (const preset of presets)
+      expect(at("au-field-disabled-ground", preset, "dark").alpha).toBe(0);
   });
 });

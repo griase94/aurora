@@ -22,11 +22,13 @@
 	import { flushSync, untrack } from 'svelte';
 	import { cn } from '../../../utils.js';
 	import { FIELD_CLASS } from '../field-class/index.js';
+	import { fieldWidthKnob, type FieldWidth } from '../_shared/control-size.js';
 	import {
 		HERO_WRAP,
 		HERO_WRAP_ERROR,
 		HERO_PREFIX,
 		HERO_INPUT,
+		HERO_MASK,
 		HERO_INVALID_ICON,
 		READONLY_FIGURE,
 		READONLY_GLYPH
@@ -52,6 +54,7 @@
 	import { dateChromeMessages, datePlaceholder } from './date-chrome.js';
 	import { dateOrderOf } from '../../../engines/date/order.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { onFormReset } from '../_shared/form-reset.js';
 
 	export interface DateFieldCoreProps {
 		/** Overrides of this instance's words (the dateChrome family). */
@@ -68,6 +71,8 @@
 		 */
 		value?: string;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		/**
 		 * Shows the date as a value to read and copy: the text stays selectable,
@@ -106,6 +111,13 @@
 		 * with a Betrag (compact only).
 		 */
 		size?: 'field' | 'row' | 'pair';
+		/**
+		 * Caps the field's width by its content type; default `full` (the column's
+		 * width). The quick picks under the frame keep the column. With
+		 * `size="hero"` it caps the frame too, except the figure of the `mask`
+		 * engine, which fills its column.
+		 */
+		width?: FieldWidth;
 		'aria-invalid'?: boolean;
 		'aria-describedby'?: string;
 		/** For callers with no visible <label> (bulk bars, sheets). */
@@ -134,6 +146,7 @@
 		name,
 		value = $bindable(''),
 		required = false,
+		requiredMessage,
 		disabled = false,
 		readonly = false,
 		id,
@@ -145,6 +158,7 @@
 		years,
 		label,
 		size = 'field',
+		width,
 		'aria-invalid': ariaInvalidProp,
 		'aria-describedby': ariaDescribedBy,
 		'aria-label': ariaLabel,
@@ -357,6 +371,26 @@
 		}
 	});
 
+	// A form reset empties the typed text and leaves the hidden mirror as it was.
+	const initial = value;
+	$effect(() => {
+		const el = inputEl;
+		const form = el?.form;
+		if (!el || !form) return;
+		return onFormReset(
+			form,
+			() => value,
+			(before) => {
+				if (value === before) value = initial;
+				lastSynced = iso = normalisedProp;
+				display = isoToDisplay(iso, order);
+				el.value = display;
+				errorMessage = null;
+				revalidate();
+			}
+		);
+	});
+
 	const ariaInvalid = $derived(errorMessage !== null || ariaInvalidProp === true);
 
 	// While the field shows its own error, that error replaces the caller's
@@ -437,7 +471,7 @@
 	const locked = $derived(readonly && !ariaInvalid && !disabled);
 
 	const heroInput = $derived(
-		cn(HERO_INPUT, 'text-[color:var(--ink-900)]', ariaInvalid ? 'pr-2' : 'pr-2.5 sm:pr-4', locked && READONLY_FIGURE)
+		cn(HERO_INPUT, HERO_MASK, 'text-[color:var(--ink-900)]', ariaInvalid ? 'pr-2' : 'pr-2.5 sm:pr-4', locked && READONLY_FIGURE)
 	);
 
 	// The hero's calendar trigger: the 24px prefix box is its visible target,
@@ -516,6 +550,7 @@
 				onblur={onBlur}
 				onkeydown={onKeydown}
 				{required}
+				data-required-message={requiredMessage || undefined}
 				{disabled}
 				{readonly}
 				aria-invalid={ariaInvalid ? 'true' : undefined}
@@ -532,7 +567,7 @@
 					data-slot="hero-invalid-icon"
 				/>
 			{/if}
-			<input type="hidden" {name} value={iso} />
+			<input type="hidden" {name} value={iso} {disabled} />
 		</div>
 	{:else}
 		<!-- The pair's wrapper is the container its steps answer to. Inline-size
@@ -544,6 +579,7 @@
 				'relative max-w-[var(--au-field-width,none)]',
 				size === 'pair' && '@container [contain-intrinsic-inline-size:8.625rem]'
 			]}
+			style:--au-field-width={fieldWidthKnob(width)}
 			data-slot="date-field"
 			data-testid={wrapperTestId}
 		>
@@ -560,6 +596,7 @@
 				onblur={onBlur}
 				onkeydown={onKeydown}
 				{required}
+				data-required-message={requiredMessage || undefined}
 				{disabled}
 				{readonly}
 				aria-invalid={ariaInvalid ? 'true' : undefined}
@@ -569,7 +606,7 @@
 				data-component="date-field"
 				class={compactInput}
 			/>
-			<input type="hidden" {name} value={iso} />
+			<input type="hidden" {name} value={iso} {disabled} />
 			{#if !readonly}
 				<DatePicker
 					bind:triggerEl

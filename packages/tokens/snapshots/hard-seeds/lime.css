@@ -88,7 +88,7 @@
   --au-edge-hairline: rgb(255 255 255 / 0.07);
   --au-field-edge-strong: rgb(255 255 255 / 0.38);
   --au-field-edge-hover-strong: rgb(255 255 255 / 0.55);
-  --au-field-disabled-ground: var(--au-surface);
+  --au-field-disabled-ground: transparent;
   --au-field-edge-readonly-strong: rgb(255 255 255 / 0.17);
   --au-control-edge: rgb(255 255 255 / 0.45);
   --au-primary-fill: #a3e635;
@@ -142,7 +142,7 @@
     --au-edge-hairline: rgb(255 255 255 / 0.07);
     --au-field-edge-strong: rgb(255 255 255 / 0.38);
     --au-field-edge-hover-strong: rgb(255 255 255 / 0.55);
-    --au-field-disabled-ground: var(--au-surface);
+    --au-field-disabled-ground: transparent;
     --au-field-edge-readonly-strong: rgb(255 255 255 / 0.17);
     --au-control-edge: rgb(255 255 255 / 0.45);
     --au-primary-fill: #a3e635;

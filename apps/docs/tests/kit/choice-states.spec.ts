@@ -42,6 +42,28 @@ test("a read-only switch and a read-only, unanswered radio show the focus ring",
   expect(await style(mark, "border-top-style")).toBe("dashed");
 });
 
+test("a word longer than its column breaks inside the checkbox's label", async ({
+  page,
+}) => {
+  await open(page, "components-choice-checkbox--long-content");
+  const row = page.locator('[data-slot="checkbox-row"]');
+  const past = await row.evaluate((el) => {
+    const words = document.createRange();
+    words.selectNodeContents(
+      el.querySelector('[data-slot="checkbox-row-label"]')!,
+    );
+    const lines = [...words.getClientRects()];
+    return {
+      right:
+        Math.max(...lines.map((l) => l.right)) -
+        el.getBoundingClientRect().right,
+      lines: new Set(lines.map((l) => Math.round(l.top))).size,
+    };
+  });
+  expect(past.right).toBeLessThanOrEqual(0.5);
+  expect(past.lines).toBeGreaterThan(1);
+});
+
 test("a click on Reset brings back the answers the form started with", async ({
   page,
 }) => {
@@ -265,4 +287,50 @@ test.describe("forced colours", () => {
       .first();
     expect(await style(card, "border-top-style")).toBe("solid");
   });
+});
+
+test("a card of one line is centred, and cards side by side start on one height", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, "components-choice-radiogroup--sizes");
+  const groups = await page
+    .locator('[data-layout="cards"]')
+    .evaluateAll((all) =>
+      all.map((group) =>
+        [...group.querySelectorAll('[data-slot="radio-group-item"]')].map(
+          (card) => {
+            const middle = (el: Element) => {
+              const box = el.getBoundingClientRect();
+              return (box.top + box.bottom) / 2;
+            };
+            const label = card.querySelector(
+              '[data-slot="radio-group-label"]',
+            )!;
+            const mark = card.querySelector(
+              '[data-slot="radio-group-indicator"]',
+            )!;
+            return {
+              top: Math.round(card.getBoundingClientRect().top),
+              plain: label.matches(":only-child"),
+              card: middle(card),
+              label: middle(label),
+              mark: middle(mark),
+            };
+          },
+        ),
+      ),
+    );
+  expect(groups.length).toBe(4);
+  for (const cards of groups) {
+    for (const card of cards) {
+      expect(Math.abs(card.mark - card.label)).toBeLessThan(1);
+      const row = cards.filter((other) => other.top === card.top);
+      for (const other of row)
+        expect(Math.abs(other.label - card.label)).toBeLessThan(1);
+      if (row.every((other) => other.plain))
+        expect(Math.abs(card.card - card.label)).toBeLessThan(1);
+    }
+    expect(cards.some((card) => card.plain)).toBe(true);
+  }
 });
