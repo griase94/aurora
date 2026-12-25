@@ -327,6 +327,33 @@ async function openRecord(page: Page, state: string, width = 390) {
   return page;
 }
 
+test("an email address in a narrow card breaks before its domain, never inside it", async ({
+  page,
+}) => {
+  /** The lines the domain stands on, and whether its row runs out of the table. */
+  const address = async (state: string, width: number) => {
+    const record = await openRecord(page, state, width);
+    return record
+      .locator('[data-variant="email"]')
+      .first()
+      .evaluate((value) => {
+        const domain = value.querySelector(".inline-block")!;
+        const line = parseFloat(getComputedStyle(domain).lineHeight);
+        return {
+          lines: Math.round(domain.getBoundingClientRect().height / line),
+          over: value.scrollWidth - value.clientWidth,
+        };
+      });
+  };
+  for (const width of [390, 744, 1024, 1440])
+    expect(await address("default", width), `at ${width}`).toEqual({
+      lines: 1,
+      over: 0,
+    });
+  // One that is wider than the line still breaks, and stays inside.
+  expect((await address("long", 320)).over).toBe(0);
+});
+
 test("a return needs its reason, and the dialog goes once the claim is returned", async ({
   page,
 }) => {

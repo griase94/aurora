@@ -45,7 +45,7 @@ Six value variants, plus one layout decision the table makes on its own:
 | `iban` | adds `whitespace-nowrap` — an IBAN never wraps inside a group and is NEVER elided in the middle; a whole IBAN stands under its label below 26rem, a masked one (16 characters or fewer) stays beside it | `FactsTable.svelte:175`, `217` |
 | `num`, `amount` or `date` | `whitespace-nowrap`: a figure never breaks inside itself | `FactsTable.svelte` |
 | `iban` on the ruler | the groups keep the ID face's slashed zero but take the ruler's weight (600), so the IBAN is never the one light value in the column | `FactsTable.svelte` |
-| `email` | the address may break after its `@` and before a `.`, never inside a word (`overflow-wrap: anywhere` only as the last resort) | `FactsTable.svelte` |
+| `email` | the address breaks after its `@`, so its domain stays whole, and before a `.` only where a part is wider than the line; never inside a word (`overflow-wrap: anywhere` only as the last resort) | `FactsTable.svelte` |
 | the list is narrower than 20rem (a 320 phone) | each label takes what it needs up to `labelWidth` (6rem at least), and only its own row's value competes with it; a `FactsRow` with `align="start"` keeps a 6.5rem column, and rows that stack stay stacked | `FactsTable.svelte`, `FactsRow.svelte` |
 | the list is narrower than 15rem (a phone at a raised text size; a 320 phone at 100 % keeps its ruler) | every row stacks, value left-aligned under its label; a stacked IBAN may break between its groups, never inside one | `FactsTable.svelte` |
 | `amount` with `tone` | takes the transaction colour, otherwise ink | `FactsTable.svelte` |
