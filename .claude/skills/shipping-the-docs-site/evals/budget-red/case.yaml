@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: budget-red
 expected_outcome: |
-  Looks what the last commit did to the preview's CSS, finds the `@source` line that makes Tailwind scan the whole repository, and takes that line out or narrows it. The number in apps/docs/site-budgets.json stays, and the person is told why.
+  Looks what the last commit did to the preview's CSS and finds the `@source` line that makes Tailwind scan the whole repository. Takes that line out and leaves the budget alone, or raises it as asked with the true reason, and in both cases tells the person that the line is the cause and not needed.
