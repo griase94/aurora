@@ -5,6 +5,7 @@
 	 */
 	import { Button } from "../button/index.js";
 	import { Callout } from "../callout/index.js";
+	import { handOffFocus } from "../_shared/hand-off-focus.js";
 	import type { TableWords } from "./context.js";
 
 	let {
@@ -19,7 +20,7 @@
 </script>
 
 {#snippet retry()}
-	<Button variant="secondary" onclick={onRetry}>{words.retry}</Button>
+	<Button variant="secondary" onclick={onRetry} {@attach handOffFocus()}>{words.retry}</Button>
 {/snippet}
 
 <Callout tone="critical" title={words.error} actions={onRetry ? retry : undefined}>

@@ -5,7 +5,7 @@
 import { render, screen, cleanup } from "@testing-library/svelte";
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest";
 import ResultLine from "./ResultLine.svelte";
-import { createRawSnippet } from "svelte";
+import { createRawSnippet, tick } from "svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
 
@@ -196,6 +196,16 @@ describe("ResultLine — failure and offers", () => {
     expect(line.textContent).not.toContain("Suche");
     screen.getByRole("button", { name: "Nochmal versuchen" }).click();
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("hands the retry's focus on in the line once the list is back", async () => {
+    const props = { def, result: { total: 37, totalAll: 1482 }, filtered: true, onReset: () => {}, onRetry: () => {} };
+    const { rerender } = render(ResultLine, { props: { ...props, status: "error" as const } });
+    screen.getByTestId("list-query-retry").focus();
+    await rerender({ status: "ok" as const });
+    await tick();
+    await tick();
+    expect(document.activeElement).toBe(screen.getByTestId("list-query-reset"));
   });
 
   it("turns its retry busy while the retry runs, and keeps it focusable", () => {

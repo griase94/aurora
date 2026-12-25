@@ -6,6 +6,7 @@ import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest
 import MoneyRangeFacet from "./MoneyRangeFacet.svelte";
 import EnumFacet from "./EnumFacet.svelte";
 import FlagFacet from "./FlagFacet.svelte";
+import FacetMenu from "./FacetMenu.svelte";
 import EntityFacet from "./EntityFacet.svelte";
 import type { FacetDef } from "../../../engines/query/types.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
@@ -119,6 +120,23 @@ describe("EnumFacet", () => {
       props: { facet, counts: { sommerfest: 1 }, value: undefined, onChange: () => {}, idPrefix: "e" },
     });
     expect(optionOrder(container)).toEqual(["Benefiz", "Camp", "Merch", "Wanderung", "Sommerfest"]);
+  });
+});
+
+describe("drilling into a facet", () => {
+  it("moves focus to „back“, and back to the row", async () => {
+    render(FacetMenu, {
+      props: { facets: [money], values: {}, onChange: () => {}, open: true },
+    });
+    const row = await screen.findByTestId("list-query-menu-betrag");
+    row.focus();
+    await fireEvent.click(row);
+    const back = screen.getByRole("button", { name: "Zurück zur Filterliste" });
+    await vi.waitFor(() => expect(document.activeElement).toBe(back));
+    await fireEvent.click(back);
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId("list-query-menu-betrag")),
+    );
   });
 });
 
