@@ -103,3 +103,34 @@ test("the steps stand at the ends, and the chevron 6px after the name and its st
     expect(Math.abs(picker.offCentre)).toBeLessThanOrEqual(1);
   }
 });
+
+for (const way of ["a step", "a choice in the list"])
+  test(`${way} that is a link keeps the old period when the person stays on the page`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 844 });
+    await openStory(page, `${PAGE}--links`);
+    const label = page.locator('[data-slot="period-picker-trigger"]').first();
+    await expect(label).toHaveAttribute("aria-label", /^March 2026/);
+    await page.evaluate(() => {
+      // The story's router never sees the click, so the browser follows the link.
+      document.body.addEventListener("click", (e) => e.stopPropagation());
+      window.addEventListener("beforeunload", (e) => e.preventDefault());
+    });
+    const asked = page.waitForEvent("dialog");
+    // The click waits for the dialog, and the dialog for its answer.
+    const click =
+      way === "a step"
+        ? page.locator('[data-slot="period-picker-next"]').first().click()
+        : label
+            .click()
+            .then(() => page.locator('[data-period="2026-04"]').click());
+    const dialog = await asked;
+    expect(dialog.type()).toBe("beforeunload");
+    await dialog.dismiss();
+    await click;
+    await expect(label).toHaveAttribute("aria-label", /^March 2026/);
+    // It stays so: nothing sets the asked one again.
+    await page.waitForTimeout(300);
+    await expect(label).toHaveAttribute("aria-label", /^March 2026/);
+  });

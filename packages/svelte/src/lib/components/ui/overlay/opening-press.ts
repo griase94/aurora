@@ -38,6 +38,7 @@
  */
 
 import { motionOffset } from "./drag-dismiss.js";
+import { trackKeys } from "./key-run.js";
 
 /** Two touches closer than this, start to start, are one double tap (ms). */
 const DOUBLE_TAP_MS = 700;
@@ -144,6 +145,7 @@ export interface OpeningPress {
 /** One per modal Content. Call during component initialisation. */
 export function createOpeningPress(): OpeningPress {
   track();
+  trackKeys();
   let opened = -Infinity;
   /** The press that came down before the surface stood. */
   let early: typeof press | undefined;

@@ -339,6 +339,25 @@ describe("links and a router", () => {
     expect(said).toEqual([]);
   });
 
+  it("go back when the page asks before it is left", async () => {
+    const getHref = (p: string | null) => `?period=${p ?? ""}`;
+    render(Host, { props: { value: "2026-03", getHref } });
+    const leave = async (ask?: (e: Event) => void) => {
+      await fireEvent.click(slot("next")!);
+      const e = new Event("beforeunload", { cancelable: true });
+      ask?.(e);
+      window.dispatchEvent(e);
+      await settle();
+    };
+    await leave();
+    expect(label()).toBe("April 2026");
+    await leave((e) => e.preventDefault());
+    expect(label()).toBe("March 2026");
+    // The older way to ask, which sets no `defaultPrevented`.
+    await leave((e) => Object.defineProperty(e, "returnValue", { value: "Unsaved" }));
+    expect(label()).toBe("March 2026");
+  });
+
   it("go back when the page keeps the person here", async () => {
     render(Route, { props: { guard: true } });
     await go(slot("next")!);
