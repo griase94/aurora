@@ -130,9 +130,9 @@ person's judgement: answer each one in the code (fix it, or leave a one-line com
 says why it is right). [checks.md](references/checks.md) has the waiver's form, and how the app
 adds a rule of its own when a mistake comes back.
 
-Then look at the screen, in a browser, at **390, 744, 1024, 1440 and 3440 px** (phone, small and
-large tablet, laptop, very wide), Light and Dark, and once at 320 px. No browser in reach: not
-done, hand back the list below as "not verified", never as passed.
+Then look at the screen, in a browser, at **390, 744, 1024, 1440 and 3440 px** (phone, tablets
+of 744 × 1133 and 1024 × 1366 used with a finger, laptop, 3440 × 1440), Light and Dark, and once at
+320 px. No browser in reach: not done, hand back the list below as "not verified", never as passed.
 
 - on a tablet the room is used, or a narrow form well placed in it, not a stretched phone; no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
 - in the very wide window the extra room does what the screen decided (a content width, columns,

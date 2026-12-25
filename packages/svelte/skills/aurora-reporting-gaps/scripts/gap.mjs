@@ -1357,7 +1357,11 @@ export function scrub(source, demo, facts) {
       "The app's routes",
       find(local, routePatterns(facts.routes)),
     ),
-    result("paths", "File paths and $lib imports", find(local, PATHS)),
+    result(
+      "paths",
+      "File paths and $lib imports (a file of Aurora's own is written with its package: @aurora/svelte/upgrade/reach.mjs)",
+      find(local, PATHS),
+    ),
     result("mail", "E-mail addresses", find(all, MAIL)),
     result(
       "links",
@@ -3012,7 +3016,7 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       );
     else if (issue?.state === "closed" && issue.reason === "completed")
       console.log(
-        `  closed as done: find the release with aurora-skills notes <from> <to>, move to it, ${"joined" in r ? "and see whether it covers this app's own case: then remove the workaround, else keep it and start a new gap that names this issue" : "remove the workaround"}`,
+        `  closed as done: find the release with aurora-skills notes <from> <to>, move to it, ${"joined" in r ? `and see whether it covers this app's own case: then remove the workaround and the folder .aurora/gaps/${r.slug}, else keep it and start a new gap that names this issue` : `remove the workaround and the folder .aurora/gaps/${r.slug}`}`,
       );
     else if (
       issue?.state === "closed" &&

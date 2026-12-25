@@ -275,7 +275,7 @@ export async function main(argv, cwd = process.cwd()) {
   );
   if (unread)
     console.log(
-      `check-screen: old token names not checked, ${OLD_NAMES} is missing or unreadable`,
+      `check-screen: old token names not checked: no readable list in ${OLD_NAMES}, nor beside the installed @aurora/svelte`,
     );
   return end(errors ? 1 : 0);
 }

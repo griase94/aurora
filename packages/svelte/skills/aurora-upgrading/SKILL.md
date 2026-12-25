@@ -36,16 +36,16 @@ the screens it touches, and the pull request says all of it.
    version; the list of traps for every version ships in the newest release's tarball
    (`<latest>` from step 1), so read it from there even when your target is older:
    `gh release download v<latest> --repo <owner>/aurora --pattern '*-aurora-svelte-<latest>.tgz' -O - | tar -xzOf - package/skills/aurora-upgrading/references/known-changes.md`.
-4. **Pin and re-install the skills.** First keep the old side for step 11: pictures of
-   every screen now, or a second checkout of the commit you start from. Pinned already?
-   The old side is a checkout of the parent of the commit that pinned it (`git log -- package.json`).
-   `node scripts/aurora-pin.mjs <to>` checks the
-   checksums, rewrites the pins and installs (no `scripts/aurora-pin.mjs` in the app yet:
-   copy it from the release notes' Install section first). Then `pnpm exec aurora-skills`
-   copies the new version's skills into `.claude/skills/` (a target older than the skills
-   has no such command: keep the installed skills and say so). Commit `package.json`, the
-   lockfile, `.claude/skills/` and `.claude/rules/` together.
-   **Now open this skill again** and go on from its step 5: it is the new version's text.
+4. **Pin and re-install the skills.** First keep the old side for step 11: pictures of every screen
+   now, or a second checkout of the commit you start from (the checkout when you come from below
+   0.60: the scan can shoot it only after the pin). Pinned already? The old side is a checkout of the
+   parent of the commit that pinned it (`git log -- package.json`). `node scripts/aurora-pin.mjs <to>`
+   checks the checksums, rewrites the pins and installs (no `scripts/aurora-pin.mjs` in the app yet:
+   copy it from the release notes' Install section first). Then `pnpm exec aurora-skills` copies the
+   new version's skills into `.claude/skills/` (a target older than the skills has no such command: keep
+   the installed ones and say so). Commit `package.json`, the lockfile and what the command wrote together.
+   **It replaced the text you are reading:** read `.claude/skills/aurora-upgrading/SKILL.md` from the disk
+   now, and go on with the step after its pin.
 5. **Run the codemods** each release in the range names, oldest first:
    ```sh
    pnpm exec aurora-codemods --list
@@ -96,7 +96,7 @@ the screens it touches, and the pull request says all of it.
    filed: on the person's yes for that text, or as the filing setting they made allows.
 10. **Close what the range closed.** List the open ends:
     `grep -rnE "aurora-(workaround|open):" src` (`aurora-open` is a setting nobody has chosen
-    yet: put its question to the person) and `pnpm exec aurora-skills gap status`, which says
+    yet: ask the person; the answer is a commit of its own, as `aurora-theming` says) and `pnpm exec aurora-skills gap status`, which says
     for each filed gap what its issue asks of the app. "The gap's folder goes" means all of it,
     also `presentation/`, which git ignores and `git rm` leaves behind:
     - _closed as done_, or a workaround whose change the notes from step 2 name (a note
