@@ -1,7 +1,7 @@
 ---
 paths:
-  - "apps/docs/scripts/kit-*.ts"
-  - "apps/docs/scripts/llm-readiness.ts"
+  - "apps/docs/scripts/kit-{gen,index,package,examples,catalog}.ts"
+  - "apps/docs/scripts/{agent-files.mjs,llm-readiness*,check-llm-readiness.ts}"
   - "apps/docs/examples/**"
   - "packages/*/AGENTS.md"
 ---

@@ -7,5 +7,5 @@ paths:
   - "apps/docs/.storybook/**"
 ---
 
-This is a Handbook page. Open the skill `writing-handbook-pages` now, before you write or judge it: it says
+This is the Handbook: a page, a block or its setup. Open the skill `writing-handbook-pages` now, before you write or judge it: it says
 what each block is for, where text for maintainers goes, and which checks read the page.

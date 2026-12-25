@@ -1,7 +1,11 @@
 ---
 paths:
   - "apps/docs/site-budgets.json"
-  - "apps/docs/scripts/check-*.mjs"
+  - "apps/docs/scripts/check-atlas-*.mjs"
+  - "apps/docs/scripts/check-handbook-*"
+  - "apps/docs/scripts/check-site.ts"
+  - "apps/docs/scripts/{site-*,dataset-chunks.ts}"
+  - "apps/docs/.storybook/{main.ts,manager.ts,preview.css}"
   - "apps/docs/vercel.json"
   - "apps/docs/package.json"
 ---
