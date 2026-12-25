@@ -4,8 +4,11 @@ paths:
   - "apps/docs/scripts/check-atlas-*.mjs"
   - "apps/docs/scripts/check-handbook-*"
   - "apps/docs/scripts/check-site.ts"
-  - "apps/docs/scripts/{site-*,dataset-chunks.ts}"
-  - "apps/docs/.storybook/{main.ts,manager.ts,preview.css}"
+  - "apps/docs/scripts/site-*"
+  - "apps/docs/scripts/dataset-chunks.ts"
+  - "apps/docs/.storybook/main.ts"
+  - "apps/docs/.storybook/manager.ts"
+  - "apps/docs/.storybook/preview.css"
   - "apps/docs/vercel.json"
   - "apps/docs/package.json"
 ---
