@@ -24,9 +24,11 @@ whose pictures are equal. None after each small fix either: collect the fixes, t
 - Pictures at 390 and 1440 px, Light and Dark; a page-level part, or anything whose layout answers
   to width, also at 3440 px. The same story before and after when something existed before. Content
   as it really comes: the longest label, the empty state, the error.
-- After a change to something other parts draw with (a helper, a token, a part inside parts): every
-  part that shows it, found with `git grep`, not only the page the fault was reported on. A fix that
-  is right there can be rough in its neighbour, and it reaches both in the same release.
+- After a change to something other parts draw with (a helper, a token, a part inside parts): not
+  only the page the fault was reported on. The line `CI also opens …` of `pnpm verify --browser`
+  names pages that show it; take one of each family, before and after, and give the judge the
+  pairs that differ. A fix that is right in one place can be rough in the next, and it reaches
+  both in the same release.
 - Where the look depends on what fits (a fade, a wrap, a cut, an overflow mark): the widths around
   the edge, one picture each: the last item fits whole, it only just fits, the next one shows a few
   pixels, it shows half. The usual widths hit these by chance.
@@ -44,8 +46,8 @@ whose pictures are equal. None after each small fix either: collect the fixes, t
    Do edges that belong together line up? Does every state say what it is without its colour? Can
    someone who has never seen the product understand each word? Does the wide picture use its
    room, or stretch?
-3. Tries to break it: the longest text, no data, a value below zero, 320 px, 200 % text, and every
-   width between two pictures at which something changes its place or is cut.
+3. Tries to break it: the longest text, no data, a value below zero, 320 px, 200 % text. Asks for
+   a picture at a width between two given ones where something would move or be cut.
 4. Reads the code only to name the cause of each finding.
 
 ## What comes back
