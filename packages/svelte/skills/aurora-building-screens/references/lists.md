@@ -52,7 +52,11 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
    rows that are shown: a filter that hides a selected row drops it from the selection. A
    `Checkbox` in each row's `leading` (with the row's name as its label), `SelectionBar`
    docked by `ListHead` (or `placement="dock"`), and a bulk action that submits a native
-   form with one hidden `id` input per selected row to a form action. Report the outcome
+   form with one hidden `id` input per selected row to a form action: `SelectionBar` only calls
+   `oncommit`, so call the form's `requestSubmit()` there, never a `fetch` of your own. In the
+   `index-list` template the app's place is the prop `onapprove(ids)`: submit the form there and
+   return a promise that settles with the form action's result (`false` when it was refused);
+   the screen's own `approve` stays as it is. Report the outcome
    with a toast, and keep the rows the action skipped visible with the reason.
 
 ## Parts

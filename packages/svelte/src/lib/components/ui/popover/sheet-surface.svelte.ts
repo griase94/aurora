@@ -18,15 +18,14 @@ export const popoverSheet = {
 
 /** Load it once; false when it could not be loaded (the popover then stays anchored). */
 export function loadPopoverSheet(): Promise<boolean> {
-  loading ??= import("./popover-sheet.svelte").then(
-    (m) => {
+  loading ??= import("./popover-sheet.svelte").then((m) => {
       surface = m.default;
       return true;
-    },
-    () => {
+    })
+    // Also where an app has caught Vite's error and there is no module.
+    .catch(() => {
       loading = undefined;
       return false;
-    },
-  );
+    });
   return loading;
 }

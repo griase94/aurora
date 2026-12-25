@@ -10,12 +10,39 @@
     "widths": [320]
   },
   {
-    "story": "components-data-display-listhead--view-switch",
+    "story": "components-data-display-listhead--in-shell",
+    "rule": "glyph-centre",
+    "part": "side-nav-item > side-nav-toggle · button",
+    "max": 3,
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target.",
+    "widths": [1440, 3440]
+  },
+  {
+    "story": "components-data-display-listhead--in-shell",
     "rule": "empty-control",
-    "part": "toolbar-row > segmented-control · button[role=radio]",
+    "part": "app-shell-nav-head > app-shell-home · a",
     "kind": "known",
-    "reason": "The view switch shows no glyphs: its data has none.",
+    "reason": "The home link is empty: the story gives the shell no brand.",
     "owner": "data",
-    "widths": [768, 1440, 3440]
+    "widths": [768]
+  },
+  {
+    "story": "components-data-display-listhead--in-scrolling-box",
+    "rule": "glyph-centre",
+    "part": "side-nav-item > side-nav-toggle · button",
+    "max": 3,
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target.",
+    "widths": [1440, 3440]
+  },
+  {
+    "story": "components-data-display-listhead--in-scrolling-box",
+    "rule": "empty-control",
+    "part": "app-shell-nav-head > app-shell-home · a",
+    "kind": "known",
+    "reason": "The home link is empty: the story gives the shell no brand.",
+    "owner": "data",
+    "widths": [768]
   }
 ]

@@ -209,22 +209,25 @@ export function withoutTaskSentences(text) {
     .join("");
 }
 
+/** What a copy lacks: the tasks and the evals with their answers, and the tests that read them. */
+export const LEFT_OUT = [
+  "tests/agent-tasks",
+  "scripts/agent-tasks.mjs",
+  "scripts/agent-tasks.test.ts",
+  "tests/skill-evals",
+  "scripts/skill-evals.mjs",
+  "scripts/skill-evals.test.ts",
+  "scripts/lib/skill-cases.mjs",
+  "tests/unit/skill-evals-gap.test.ts",
+];
+
 /** The library at a commit, without the tasks. @param {string} dir @param {string} ref */
 export function copyToolkit(dir, ref) {
   const archive = join(mkdtempSync(join(tmpdir(), "agent-task-")), "repo.tar");
   execFileSync("git", ["archive", "-o", archive, ref], { cwd: REPO });
   tar("-xf", archive, "-C", dir);
   rmSync(dirname(archive), { recursive: true });
-  // the tasks and their answers are not part of the copy
-  for (const p of [
-    "tests/agent-tasks",
-    "scripts/agent-tasks.mjs",
-    "scripts/agent-tasks.test.ts",
-    "tests/skill-evals",
-    "scripts/skill-evals.mjs",
-    "scripts/skill-evals.test.ts",
-    "scripts/lib/skill-cases.mjs",
-  ])
+  for (const p of LEFT_OUT)
     rmSync(join(dir, p), { recursive: true, force: true });
   // nor are the skills' own cases: they spell out what a good answer holds
   for (const set of [".claude/skills", "packages/svelte/skills"])

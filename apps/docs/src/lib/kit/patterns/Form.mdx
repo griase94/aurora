@@ -59,17 +59,20 @@ import {
 2. `PageHeader` with a `back` that keeps the query of the list you came from.
 3. The fields in a `<form class="form-rows flex flex-col">`, or in a `Fieldset` per section. Both set the
    pitch; a `gap-*` of your own does not.
-4. The field for each value: an amount is a `MoneyField` (whole cents, no typed sign), a date a
-   `DateField`, an IBAN an `IbanField`. `Field.Root` holds the controls that join by themselves (`Input`,
-   `Select`, `Textarea`, `RadioGroup`), `FieldGroup` the others.
-5. `FormFooter` with `missing`: each gap is a label and the id of its field.
+4. The field for each value: an amount is a `MoneyField` (whole cents, no typed sign; without JavaScript it
+   posts the typed text, which the server reads with `parseMoneyText`), a date a `DateField`, an IBAN an
+   `IbanField`. `Field.Root` holds the controls that join by themselves (`Input`, `Select`, `Textarea`,
+   `RadioGroup`), `FieldGroup` the others.
+5. Every control has its `name`, and `required` where its field says so.
+6. `FormFooter` with `missing`: each gap is a label and the id of its field. It leads to every field the
+   library has, not only to a plain input.
 
 ### Widths
 
-Every control fills its row. Two short fields share a row on purpose, both half as wide, and a short
-field alone takes the half too: so a form has two right edges and no third. On a phone everything is one
-column and one edge. A row of fields is `form-rows grid gap-x-4 sm:grid-cols-2`, which keeps the pitch
-where it stacks. The town is the one pair with unequal halves: a postcode is known to be short.
+Every control fills the lane: no cap for a date, a phone number or an amount. Only two fields that belong
+together share a row, such as first and last name, each half as wide; on a phone they stack. That row is
+`form-rows grid gap-x-4 sm:grid-cols-2`, which keeps the pitch where it stacks. Postcode and town are one
+part, `PostcodeCity`, the one pair with unequal halves: a postcode is known to be short.
 
 ### What is missing
 
