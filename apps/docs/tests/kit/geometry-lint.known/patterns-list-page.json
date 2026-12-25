@@ -36,5 +36,15 @@
     "kind": "allow",
     "reason": "The raised action rises out of the bar by design (20 px).",
     "widths": [320, 390]
+  },
+  {
+    "story": "patterns-list-page--overview",
+    "rule": "touch-target",
+    "part": "page-shell-content > list-state · button",
+    "max": 12,
+    "kind": "known",
+    "reason": "At 320 px the button that opens the filters is squeezed to 33 px of width.",
+    "owner": "data",
+    "widths": [320]
   }
 ]

@@ -1,0 +1,12 @@
+[
+  {
+    "story": "components-data-display-table--row-hover",
+    "rule": "touch-target",
+    "part": "table-row > table-cell · input",
+    "max": 7,
+    "kind": "known",
+    "reason": "The field in a table row is 38 px high on a phone.",
+    "owner": "data",
+    "widths": [320, 390]
+  }
+]
