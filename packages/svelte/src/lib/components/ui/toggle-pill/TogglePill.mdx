@@ -26,14 +26,14 @@ is the invisible 44/40 hit area (40 only under a fine pointer, so a
 tablet's finger keeps 44), `PILL_CAP` the visible 34/30 capsule inside it
 (`ui/pill-class.ts:52-81`, `PILL_HULL` and `PILL_CAP`).
 
-The reason is written in `ui/pill-class.ts:22-26`: the row stands next to 40 px
+The reason is written in `ui/pill-class.ts:23-27`: the row stands next to 40 px
 toolbar controls, and a pill that matched them edge to edge would read as a
 **fourth control** instead of as a filter. The hull still keeps the hit area at
 44.
 
 And the edge is a `box-shadow`, never a `border`: a border vanishes in the
 active branch and takes 2 px of box width with it, which made the row visibly
-shift on selection (`ui/pill-class.ts:42-44`).
+shift on selection (`ui/pill-class.ts:43-45`).
 
 There is no anatomy overlay. The component emits no `data-slot`, and the Handbuch
 never adds an attribute to a component for its own benefit; the anatomy belongs
@@ -109,13 +109,13 @@ gets there never learns why nothing happens.
 
 **The focus ring hangs on the capsule, not on the hull** — through
 `group-focus-visible/chip`. A ring around the invisible 44 px hull would float
-as a second, ghostly pill around the first (`ui/pill-class.ts:47-51`).
+as a second, ghostly pill around the first (`ui/pill-class.ts:48-52`).
 
 Contrast: the label identifies (`--ink-700` on `--card`, 12.2:1), the active
 state is the brand fill. The hairline is therefore ornament — but not free to
 disappear, because it is the only boundary the inactive pill has on the wash;
 `--pill-edge` is pinned twice, as token text and as a rendered pixel
-(`ui/pill-class.ts:28-40`). It is the edge of a neutral button and follows
+(`ui/pill-class.ts:29-41`). It is the edge of a neutral button and follows
 `data-aurora-edges`: the floor holds at the default; under `quiet` the line is
 a hairline and the label carries the pill.
 
