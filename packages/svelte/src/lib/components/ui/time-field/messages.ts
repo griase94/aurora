@@ -26,6 +26,8 @@ export interface TimeFieldMessages {
   afterStart: (start: string) => string;
   /** The times allowed, `step` being a duration: "In steps of 15 min". */
   inSteps: (step: string) => string;
+  /** In the list's place where the rules leave no time to offer. */
+  noTimes: string;
   /** Before the times offered in place of one that does not exist. */
   meant: string;
   /** The offers in one sentence, for a screen reader. */
@@ -60,6 +62,7 @@ export const timeFieldMessagesEn: TimeFieldMessages = {
   notAfter: (time) => `Not after ${time}.`,
   afterStart: (start) => `Has to be after ${start}.`,
   inSteps: (step) => `In steps of ${step}`,
+  noTimes: "No times to offer. Type one instead.",
   meant: "Did you mean",
   offers: ({ lead, times }) => `${lead}: ${times.join(" or ")}?`,
   noSuchTime: "There is no such time.",

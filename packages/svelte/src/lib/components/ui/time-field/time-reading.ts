@@ -184,13 +184,21 @@ export function readTime(raw: string, rules: TimeRules): TimeReading {
   }
   if (read.kind !== "time") return out;
 
-  const time = read.value;
-  out.time = time;
+  let time = read.value;
   if (rules.hourCycle === 12) {
     const am = loose(`${text}${ghost} am`);
     const pm = loose(`${text}${ghost} pm`);
-    out.open = am.kind === "time" && pm.kind === "time" && am.value !== pm.value;
+    if (am.kind === "time" && pm.kind === "time" && am.value !== pm.value) {
+      out.open = true;
+      // Between 13:00 and 18:00 a "2" is the afternoon's. A start has chosen already.
+      if (!start) {
+        const morning = boundProblem(am.value, rules) === null;
+        const afternoon = boundProblem(pm.value, rules) === null;
+        if (morning !== afternoon) time = morning ? am.value : pm.value;
+      }
+    }
   }
+  out.time = time;
   out.minutes = minutesAfter(time, start);
   out.nextDay = start !== "" && time <= start;
   out.problem = ruleProblem(time, rules);
@@ -214,6 +222,22 @@ export function readTime(raw: string, rules: TimeRules): TimeReading {
 export function halfOf(time: PlainTime, rules: Pick<TimeRules, "locale">): string {
   const halves = dayPeriodsOf(rules.locale);
   return tidy(time < "12:00" ? halves.am : halves.pm);
+}
+
+/**
+ * The halves of the day a word could begin, typed letter by letter: "p" and
+ * "p.m" the second, a letter both begin with ("오") the two of them.
+ */
+export function halvesBegunBy(typed: string, rules: Pick<TimeRules, "locale" | "words">): { am: boolean; pm: boolean } {
+  const text = fold(typed);
+  // The short forms every language takes, whatever else begins with that letter.
+  if (text === "a" || text === "p") return { am: text === "a", pm: text === "p" };
+  const halves = dayPeriodsOf(rules.locale);
+  const begins = (words: string[]) => text !== "" && words.some((w) => fold(w).startsWith(text));
+  return {
+    am: begins([halves.am, "am", ...rules.words.am]),
+    pm: begins([halves.pm, "pm", ...rules.words.pm]),
+  };
 }
 
 /** The same time in the other half of the day. */

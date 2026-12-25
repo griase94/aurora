@@ -18,6 +18,7 @@
 		label,
 		title,
 		nextDay,
+		empty,
 		show,
 		length,
 		onpick,
@@ -34,6 +35,8 @@
 		title: string;
 		/** The words for the day after the start. */
 		nextDay: string;
+		/** The sentence where there is no time to offer. */
+		empty: string;
 		show: (time: string) => string;
 		/** The time after the start in words, or "". */
 		length: (option: TimeOption) => string;
@@ -116,58 +119,65 @@
 	<Popover.Header><Popover.Title>{title}</Popover.Title></Popover.Header>
 {/if}
 <Popover.Body class={docked ? undefined : "max-h-[calc(var(--au-option-h)*7.5)] p-1.5"}>
-	<ul
-		bind:this={ref}
-		role="listbox"
-		tabindex="0"
-		aria-label={label}
-		aria-activedescendant={options[active] ? `${uid}-${active}` : undefined}
-		data-slot="time-field-list"
-		class="outline-none"
-		{onkeydown}
-	>
-		{#each options as option, i (option.time)}
-			{@const chosen = option.time === value}
-			{@const long = length(option)}
-			{#if option.nextDay && !options[i - 1]?.nextDay}
-				<li
-					role="presentation"
-					aria-hidden="true"
-					data-slot="time-field-next-day"
-					class="px-2.5 pt-3 pb-1 text-meta font-medium text-ink-500 first:pt-1"
-				>
-					{nextDay}
-				</li>
-			{/if}
-			<!-- The listbox holds the focus and the keys; an option takes the pointer. -->
-			<!-- svelte-ignore a11y_click_events_have_key_events -->
-			<li
-				id="{uid}-{i}"
-				role="option"
-				aria-selected={chosen}
-				aria-label={[show(option.time), option.nextDay ? nextDay : "", long].filter(Boolean).join(", ")}
-				data-index={i}
-				data-active={i === active ? (byKey ? "key" : "pointer") : undefined}
-				data-slot="time-field-option"
-				class={cn(
-					"time-option flex min-h-option cursor-default items-center justify-between gap-4 rounded-inner px-2.5 text-body tabular-nums select-none",
-					chosen ? "font-semibold" : "text-ink-900 data-active:bg-muted",
-					"data-[active=key]:focus-ring-inset",
-					"forced-colors:data-active:bg-[Highlight] forced-colors:data-active:text-[HighlightText] forced-colors:data-active:forced-color-adjust-none"
-				)}
-				onclick={() => onpick(option.time)}
-				onpointermove={() => {
-					byKey = false;
-					active = i;
-				}}
-			>
-				<span dir="ltr">{show(option.time)}</span>
-				{#if long}
-					<span class={cn("text-meta font-normal", !chosen && "text-ink-500")}>{long}</span>
+	{#if !options.length}
+		<!-- The focus lands on the sentence, so it is read and Esc closes from here. -->
+		<p bind:this={ref} tabindex="-1" data-slot="time-field-empty" class="px-2.5 py-2 text-body text-ink-700 outline-none">
+			{empty}
+		</p>
+	{:else}
+		<ul
+			bind:this={ref}
+			role="listbox"
+			tabindex="0"
+			aria-label={label}
+			aria-activedescendant={options[active] ? `${uid}-${active}` : undefined}
+			data-slot="time-field-list"
+			class="outline-none"
+			{onkeydown}
+		>
+			{#each options as option, i (option.time)}
+				{@const chosen = option.time === value}
+				{@const long = length(option)}
+				{#if option.nextDay && !options[i - 1]?.nextDay}
+					<li
+						role="presentation"
+						aria-hidden="true"
+						data-slot="time-field-next-day"
+						class="px-2.5 pt-3 pb-1 text-meta font-medium text-ink-500 first:pt-1"
+					>
+						{nextDay}
+					</li>
 				{/if}
-			</li>
-		{/each}
-	</ul>
+				<!-- The listbox holds the focus and the keys; an option takes the pointer. -->
+				<!-- svelte-ignore a11y_click_events_have_key_events -->
+				<li
+					id="{uid}-{i}"
+					role="option"
+					aria-selected={chosen}
+					aria-label={[show(option.time), option.nextDay ? nextDay : "", long].filter(Boolean).join(", ")}
+					data-index={i}
+					data-active={i === active ? (byKey ? "key" : "pointer") : undefined}
+					data-slot="time-field-option"
+					class={cn(
+						"time-option flex min-h-option cursor-default items-center justify-between gap-4 rounded-inner px-2.5 text-body tabular-nums select-none",
+						chosen ? "font-semibold" : "text-ink-900 data-active:bg-muted",
+						"data-[active=key]:focus-ring-inset",
+						"forced-colors:data-active:bg-[Highlight] forced-colors:data-active:text-[HighlightText] forced-colors:data-active:forced-color-adjust-none"
+					)}
+					onclick={() => onpick(option.time)}
+					onpointermove={() => {
+						byKey = false;
+						active = i;
+					}}
+				>
+					<span dir="ltr">{show(option.time)}</span>
+					{#if long}
+						<span class={cn("text-meta font-normal", !chosen && "text-ink-500")}>{long}</span>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	{/if}
 </Popover.Body>
 
 <style>
@@ -177,6 +187,13 @@
 		.time-option[aria-selected="true"] {
 			background: var(--au-time-field-selected-surface, var(--au-selected-tint));
 			color: var(--au-time-field-selected-ink, var(--au-selected-text));
+		}
+		/* The tint is gone there: a frame in the system's own colour marks the chosen time. */
+		@media (forced-colors: active) {
+			.time-option[aria-selected="true"] {
+				outline: 2px solid Highlight;
+				outline-offset: -2px;
+			}
 		}
 	}
 </style>

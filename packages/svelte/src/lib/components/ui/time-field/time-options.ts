@@ -31,7 +31,7 @@ const NAMED: Record<string, number> = { "quarter-hour": 15, "half-hour": 30, hou
 const onSteps = (wanted: number, step: number | undefined) =>
   step && step > 0 ? Math.ceil(wanted / step) * step : wanted;
 
-/** Every time on offer, in the order of the day; after a start, from the first one after it. */
+/** Every time on offer, in the order they come: through the day, after a start, or through a night from its `min`. */
 export function timeOptions(choices: TimeFieldChoices | undefined, limits: Limits): TimeOption[] {
   if (choices === "none") return [];
   const start = plainTimeOf(limits.start);
@@ -52,99 +52,115 @@ export function timeOptions(choices: TimeFieldChoices | undefined, limits: Limit
   const out = times
     .filter((time) => ruleProblem(time, limits as TimeRules) === null)
     .map((time) => ({ time, nextDay: start !== "" && time <= start, minutes: minutesAfter(time, start) }));
+  const { place } = lineOf(limits);
   // The start's own time a day later is no end anybody means to pick.
-  return start
-    ? out.filter((o) => o.minutes !== DAY).sort((a, b) => a.minutes! - b.minutes!)
-    : out;
+  return out.filter((o) => o.minutes !== DAY).sort((a, b) => place(a.time) - place(b.time));
 }
 
 /** The option the list opens at: the value or the last one before it, else `openAt`, else the first after a start, else now. */
 export function openingIndex(
   options: readonly TimeOption[],
-  at: { value: string; openAt?: string; now: PlainTime; start?: string },
+  at: Limits & { value: string; openAt?: string; now: PlainTime },
 ): number {
   if (!options.length) return -1;
-  const rank = (time: string) => minutesAfter(time, at.start) ?? plainTimeToMinutes(time);
+  const { place, from } = lineOf(at);
   const before = (time: string) =>
-    Math.max(0, options.findLastIndex((o) => rank(o.time) <= rank(time)));
+    Math.max(0, options.findLastIndex((o) => place(o.time) <= place(time)));
   const value = plainTimeOf(at.value);
   if (value) return before(value);
   const wanted = plainTimeOf(at.openAt);
   if (wanted) return before(wanted);
-  return plainTimeOf(at.start) ? 0 : before(at.now);
+  if (plainTimeOf(at.start)) return 0;
+  // By day a night's list opens at its first time, not at its last.
+  return from && place(at.now) > place(options.at(-1)!.time) ? 0 : before(at.now);
 }
 
 export interface TimeStep {
   time: PlainTime;
-  /** The step met the first or last time allowed and stayed. */
-  wall: "min" | "max" | "start" | null;
+  /** Nothing further on that side: the step stayed, and this is the rule that ends it. */
+  wall: { rule: "min" | "max" | "start"; time: PlainTime } | null;
 }
 
 /**
- * Where an arrow key goes: the next quarter of an hour (or `step`), with
- * `big` a whole hour. Through midnight only where nothing bounds the day.
+ * Where an arrow key goes: the next allowed quarter of an hour (or step), with
+ * `big` an hour. It lands on such a mark or, by the hour, on the same minute;
+ * never on a bound that is neither. Through midnight only where nothing bounds
+ * the day. `null` while an empty field has no time to begin with.
  */
 export function stepTime(
   from: PlainTime | null,
   dir: 1 | -1,
   big: boolean,
   o: Limits & { openAt?: string; now: PlainTime },
-): TimeStep {
-  const step = o.step && o.step > 0 ? o.step : undefined;
-  const unit = big ? onSteps(60, step) : (step ?? 15);
+): TimeStep | null {
+  const unit = o.step && o.step > 0 ? o.step : 15;
   const start = plainTimeOf(o.start);
   const min = plainTimeOf(o.min);
   const max = plainTimeOf(o.max);
-  // A night, from 22:00 to 06:00, goes through midnight as well.
-  const night = !!min && !!max && min > max;
-  const free = !start && (night || (!min && !max));
-  const down = (m: number, by: number) => Math.floor(m / by) * by;
-  const up = (m: number, by: number) => Math.ceil(m / by) * by;
-
-  // Minutes on one line: an end on the next day goes on past 1440.
-  let lo = 0;
-  let hi = DAY - 1;
-  let floor: TimeStep["wall"] = "min";
-  if (start) {
-    lo = plainTimeToMinutes(start) + 1;
-    floor = "start";
-    if (o.allowNextDay) hi = plainTimeToMinutes(start) + DAY;
-  }
-  if (!o.allowNextDay && !night) {
-    if (min && plainTimeToMinutes(min) >= lo) {
-      lo = plainTimeToMinutes(min);
-      floor = "min";
-    }
-    if (max) hi = Math.min(hi, plainTimeToMinutes(max));
-  }
-  if (step) {
-    lo = up(lo, step);
-    hi = down(hi, step);
-  }
-  const place = (time: PlainTime) => {
-    const m = plainTimeToMinutes(time);
-    return start && o.allowNextDay && time <= start ? m + DAY : m;
+  const free = !start && !min && !max;
+  const line = lineOf(o);
+  const timeAt = (p: number) => minutesToPlainTime(line.from + p).time;
+  const allowed = (p: number) => ruleProblem(timeAt(p), o as TimeRules) === null;
+  const onMark = (p: number) => plainTimeToMinutes(timeAt(p)) % unit === 0 && allowed(p);
+  /** The first mark from `p` on, inside the line. */
+  const scan = (p: number, by: 1 | -1, until = by > 0 ? line.last : line.first): number | null => {
+    for (let at = p; by > 0 ? at <= until : at >= until; at += by) if (onMark(at)) return at;
+    return null;
   };
-  const clamp = (m: number) => Math.max(lo, Math.min(hi, m));
-  const timeOf = (m: number) => minutesToPlainTime(m).time;
 
   if (from === null) {
-    const asked = plainTimeOf(o.openAt);
-    const first = asked ? place(asked) : start ? up(lo, step ?? 15) : up(plainTimeToMinutes(o.now), step ?? 15);
-    return { time: timeOf(hi < lo ? first : clamp(first)), wall: null };
+    // The next time from there on; past the last one, the first of the line.
+    const wanted = plainTimeOf(o.openAt) || start || o.now;
+    const first = scan(Math.max(line.first, line.place(wanted)), 1) ?? scan(line.first, 1);
+    return first === null ? null : { time: timeAt(first), wall: null };
   }
-  const at = place(from);
-  let next: number;
+
+  const at = line.place(from);
+  if (free) {
+    const goal = at + dir * 60;
+    if (big && allowed(goal)) return { time: timeAt(goal), wall: null };
+    const next = scan(big ? goal : at + dir, big ? (-dir as 1 | -1) : dir, big ? at + dir : at + dir * DAY);
+    return { time: timeAt(next ?? scan(at + dir, dir, at + dir * DAY) ?? at), wall: null };
+  }
+  let next: number | null = null;
   if (big) {
-    next = at + dir * unit;
-    if (step) next = dir > 0 ? down(next, step) : up(next, step);
-  } else {
-    next = dir > 0 ? down(at, unit) + unit : up(at, unit) - unit;
+    const goal = at + dir * 60;
+    if (goal >= line.first && goal <= line.last && allowed(goal)) next = goal;
+    // The last mark on the way there; steps longer than an hour have theirs behind it.
+    else next = scan(Math.max(line.first, Math.min(line.last, goal)), -dir as 1 | -1, at + dir);
   }
-  if (free) return { time: timeOf(next), wall: null };
-  if (hi < lo) return { time: from, wall: floor };
-  const held = clamp(next);
-  return { time: timeOf(held), wall: held === at ? (dir > 0 ? "max" : floor) : null };
+  next ??= scan(dir > 0 ? Math.max(at + 1, line.first) : Math.min(at - 1, line.last), dir);
+  // A refused time goes back among the allowed ones, whichever key is pressed.
+  if (next === null && !allowed(at)) next = scan(at, -dir as 1 | -1);
+  if (next !== null) return { time: timeAt(next), wall: null };
+  if (dir < 0) {
+    if (start && (!min || min <= start || o.allowNextDay)) return { time: from, wall: { rule: "start", time: start } };
+    return { time: from, wall: min ? { rule: "min", time: min } : null };
+  }
+  const last = max || (start && !o.allowNextDay ? "23:59" : "");
+  return { time: from, wall: last ? { rule: "max", time: last } : null };
+}
+
+/**
+ * The allowed day as one line: from a start, through a night from its `min`,
+ * else from midnight. `place` is a time's minute on it.
+ */
+function lineOf(o: Limits): { from: number; first: number; last: number; place: (time: PlainTime) => number } {
+  const start = plainTimeOf(o.start);
+  const min = plainTimeOf(o.min);
+  const max = plainTimeOf(o.max);
+  const minutes = plainTimeToMinutes;
+  if (start) {
+    const from = minutes(start);
+    return {
+      from,
+      first: 1,
+      last: DAY - 1 - (o.allowNextDay ? 0 : from),
+      place: (time) => (o.allowNextDay ? minutesAfter(time, start)! : minutes(time) - from),
+    };
+  }
+  const from = min && max && min > max ? minutes(min) : 0;
+  return { from, first: 0, last: DAY - 1, place: (time) => (minutes(time) - from + DAY) % DAY };
 }
 
 /** "1 hr 30 min": a length in the locale's words, without the comma a list would have. */

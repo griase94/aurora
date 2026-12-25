@@ -3,10 +3,10 @@
  * display: nothing is drawn into it while somebody types, and leaving writes
  * the whole time. Only what no time holds is refused, with its reason.
  */
-import { defineMask, type Mask } from "../smart-field/edit-model.js";
+import { defineMask, type Acceptance, type Mask } from "../smart-field/edit-model.js";
 import { baseNormalize, collapseSpaces } from "../smart-field/normalize-text.js";
 import type { TimeFieldMessages } from "./messages.js";
-import { displayTime, otherHalf, plainTimeOf, readTime, type TimeRules } from "./time-reading.js";
+import { displayTime, halvesBegunBy, otherHalf, plainTimeOf, readTime, type TimeRules } from "./time-reading.js";
 
 const NO_TIME_HAS = /[^\p{L}\p{M}\p{Nd}\s:.,'’-]/u;
 const DATE_BEFORE = /^(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./-]\d{1,2}[./-](?:\d{4}|\d{2})?)(?:T|,?\s+)(?=\D*\d)/i;
@@ -15,6 +15,41 @@ const ZONE_AFTER = /\s*(?:Z|[+-]\d{2}:?\d{2})$/;
 
 export function createTimeMask(rules: TimeRules, t: TimeFieldMessages): Mask {
   const read = (raw: string) => readTime(raw, rules);
+  /** A half of the day being typed over a whole time: the letters so far, and the text they left. */
+  let word: { typed: string; text: string } | null = null;
+
+  /**
+   * On a whole 12-hour time the other half's word changes the half: its first
+   * letter that tells the two apart switches, the rest of it goes nowhere.
+   */
+  function typeHalf(raw: string, chars: string): Acceptance | null {
+    if (rules.hourCycle !== 12 || !/\p{Nd}/u.test(raw) || !/\p{L}/u.test(raw)) return null;
+    const now = read(raw);
+    if (!now.time || now.open || now.partial) return null;
+    const before = word?.text === raw ? word.typed : "";
+    if (!before) {
+      const joined = read(raw + chars);
+      // Still the word that stands there: "9 a" and "m", "vorm" and "ittags".
+      if (joined.time !== null || (joined.partial && /\p{L}\.?$/u.test(raw))) return null;
+    }
+    let typed = before + chars;
+    let begun = halvesBegunBy(typed, rules);
+    if (!begun.am && !begun.pm) {
+      typed = chars;
+      begun = halvesBegunBy(typed, rules);
+    }
+    if (!begun.am && !begun.pm) {
+      // Any other letter would only make the time unreadable.
+      if (!/^\p{L}$/u.test(chars)) return null;
+      return { insert: "", refused: { key: "whole", text: t.alreadyWhole, glyph: chars, at: raw.length } };
+    }
+    const isAm = now.time < "12:00";
+    const time = begun.am === begun.pm || begun.am === isAm ? now.time : otherHalf(now.time);
+    const text = displayTime(time, rules);
+    word = { typed, text };
+    return { insert: "", refused: null, replace: { raw: text, caret: text.length } };
+  }
+
   return defineMask({
     mode: "structural",
     normalize(text) {
@@ -41,18 +76,12 @@ export function createTimeMask(rules: TimeRules, t: TimeFieldMessages): Mask {
         };
       }
       const joined = raw.slice(0, at) + chars + raw.slice(at);
+      if (at === raw.length && raw) {
+        const half = typeHalf(raw, chars);
+        if (half) return half;
+      }
       if (kind === "type" && at === raw.length && raw) {
         const now = read(raw);
-        // On a whole 12-hour time the first letter of the other half changes it.
-        if (now.time && !now.open && !now.partial && rules.hourCycle === 12 && /\p{L}/u.test(raw)) {
-          const letter = chars.toLowerCase();
-          const wanted = letter === "a" ? "am" : letter === "p" ? "pm" : null;
-          if (wanted) {
-            const time = (now.time < "12:00") === (wanted === "am") ? now.time : otherHalf(now.time);
-            const text = displayTime(time, rules);
-            return { insert: "", refused: null, replace: { raw: text, caret: text.length } };
-          }
-        }
         if (/^\p{Nd}$/u.test(chars) && now.time && !now.partial && !now.growing && read(joined).time === null) {
           return { insert: "", refused: { key: "whole", text: t.alreadyWhole, glyph: chars, at } };
         }

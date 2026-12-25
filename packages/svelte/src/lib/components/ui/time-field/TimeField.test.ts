@@ -169,14 +169,64 @@ describe("events and forms", () => {
     expect(onchange).toHaveBeenCalledOnce();
   });
 
-  it("posts HH:mm whatever stands in the field", async () => {
+  it("sends one input, then change, however the time is finished", async () => {
+    const seen: string[] = [];
+    const spy = { oninput: () => seen.push("input"), onchange: () => seen.push("change") };
+    const start = (props = {}) => {
+      cleanup();
+      render(Harness, { ...spy, ...props });
+    };
+    const settled = async () => {
+      await task();
+      return seen.splice(0);
+    };
+
+    start();
+    type("9");
+    expect(await settled()).toEqual(["input"]);
+    await leave();
+    expect(await settled(), "9 and Tab").toEqual(["input", "change"]);
+
+    start();
+    type("9");
+    await settled();
+    key("End");
+    expect(await settled(), "End").toEqual(["input", "change"]);
+
+    start({ step: 15 });
+    type("0907");
+    await leave();
+    await settled();
+    document.querySelector<HTMLElement>("[data-slot=time-field-offers] button")!.click();
+    expect(await settled(), "an offer").toEqual(["input", "change"]);
+
+    start({ start: "09:30" });
+    key("ArrowDown", { altKey: true });
+    const list = await screen.findByRole("listbox");
+    key("ArrowDown", {}, list);
+    key("Enter", {}, list);
+    expect(await settled(), "the list").toEqual(["input", "change"]);
+  });
+
+  it("adds no second input to the browser's own", async () => {
+    const oninput = vi.fn();
+    render(Harness, { oninput });
+    input().focus();
+    input().value = "09:30";
+    input().dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertReplacementText" }));
+    await task();
+    expect(value()).toBe("09:30");
+    expect(oninput).toHaveBeenCalledOnce();
+  });
+
+  it("posts HH:mm once a time is read", async () => {
     render(Harness, { locale: "en-US" });
     type("9:30p");
     expect(posted()).toEqual(["21:30"]);
     cleanup();
     render(Harness, { max: "18:00" });
     type("1900");
-    expect(posted(), "a refused time is still a time").toEqual(["19:00"]);
+    expect(posted(), "a refused entry goes as it stands, as a date's does").toEqual(["1900"]);
     cleanup();
     render(Harness);
     expect(posted()).toEqual([""]);
@@ -218,7 +268,8 @@ describe("rules", () => {
     render(Harness, { step: 15 });
     type("0907");
     await leave();
-    expect(value(), "never rounded by itself").toBe("09:07");
+    expect(input().value, "never rounded by itself").toBe("09:07");
+    expect(value()).toBe("");
     expect(input().getAttribute("aria-invalid")).toBe("true");
     const offers = document.querySelector("[data-slot=time-field-offers]")!;
     const chips = [...offers.querySelectorAll("button")];
@@ -226,6 +277,21 @@ describe("rules", () => {
     chips[1]!.click();
     flushSync();
     expect(value()).toBe("09:15");
+  });
+
+  it("names the field by its aria-label in what it says", async () => {
+    render(Harness, { wrap: "none", min: "08:00" });
+    type("730");
+    await leave();
+    await waitFor(() => expect(spoken).toContain(`Beginn: ${timeFieldMessagesEn.notBefore("08:00")}`));
+  });
+
+  it("a stored time stays when a bound moves past it", async () => {
+    const { rerender } = render(Harness, { start: "08:00" });
+    await rerender({ min: "09:00" });
+    flushSync();
+    expect(value()).toBe("08:00");
+    expect(posted()).toEqual(["08:00"]);
   });
 
   it("names the bound", async () => {
@@ -301,6 +367,14 @@ describe("the list", () => {
     expect(active(list)?.textContent?.trim()).toBe("16:30");
   });
 
+  it("says so where there is no time to offer", async () => {
+    render(Harness, { durationFrom: "23:30" });
+    key("ArrowDown", { altKey: true });
+    const empty = await screen.findByText(timeFieldMessagesEn.noTimes);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(empty));
+  });
+
   it("is gone with choices none", () => {
     render(Harness, { choices: "none" });
     expect(screen.queryByRole("button", { name: timeFieldMessagesEn.chooseTime })).toBeNull();
@@ -323,7 +397,30 @@ describe("the end of something", () => {
     type("0800");
     await leave();
     expect(line()).toContain(timeFieldMessagesEn.afterStart("09:00"));
+    expect(value()).toBe("");
+    expect(input().value).toBe("08:00");
+  });
+
+  it("a refused end is taken once the start moves out of its way", async () => {
+    const onValueChange = vi.fn();
+    const { rerender } = render(Harness, { durationFrom: "09:00", onValueChange });
+    type("0800");
+    await leave();
+    await rerender({ durationFrom: "07:00" });
+    flushSync();
     expect(value()).toBe("08:00");
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("08:00");
+    expect(posted()).toEqual(["08:00"]);
+  });
+
+  it("a stored end stays when the start moves past it", async () => {
+    const onValueChange = vi.fn();
+    const { rerender } = render(Harness, { start: "10:00", durationFrom: "09:00", onValueChange });
+    await rerender({ durationFrom: "11:00" });
+    flushSync();
+    expect(value()).toBe("10:00");
+    expect(posted()).toEqual(["10:00"]);
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 
   it("or the next day, where that is allowed", async () => {

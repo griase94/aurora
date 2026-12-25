@@ -14,8 +14,8 @@
 	export type TimeFieldProps = WithElementRef<Native, HTMLInputElement> & {
 		/**
 		 * The time as `"HH:mm"`, `""` while there is none. Bindable. It follows the typing as soon as the
-		 * text can mean one time only, else when the entry is finished (leaving, Enter, a submit). A time
-		 * outside `min`, `max`, `step` or the start stays in it, with the field marked invalid.
+		 * text can mean one time only, else when the entry is finished (leaving, Enter, a submit). An entry
+		 * the rules refuse leaves it `""` and stays in the field; a stored time a rule starts to refuse stays.
 		 */
 		value?: string;
 		/** Fires after the person changed `value`. */
@@ -81,7 +81,6 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	import {
 		SmartField,
 		SmartSuggestion,
-		attachFormData,
 		keepFocus,
 		type SmartFieldApi,
 		type SmartFieldProps,
@@ -168,10 +167,12 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	let edited = false;
 	/** The value the last `change` event stood for. */
 	let settledValue = known;
+	/** The person's last entry named a time that is refused for its start alone. */
+	let waitsForStart = false;
 
 	/** Text the field wrote itself: no edit, no undo step. */
 	function put(time: string, keep = false) {
-		edited = false;
+		edited = waitsForStart = false;
 		field?.reseed(show(time), { keep });
 	}
 
@@ -201,7 +202,22 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		});
 	});
 
-	const tell = (type: "input" | "change") => ref?.dispatchEvent(new Event(type, { bubbles: true }));
+	/** The event on its way is this field's own. */
+	let telling = false;
+	function tell(type: "input" | "change") {
+		telling = true;
+		ref?.dispatchEvent(new Event(type, { bubbles: true }));
+		telling = false;
+	}
+	/** An edit whose `input` event is still to be sent. */
+	let unsent = false;
+	/** The browser's own `input` event is on its way up: the edit needs no second one. */
+	let native = false;
+	function tellInput() {
+		if (!unsent) return;
+		unsent = false;
+		tell("input");
+	}
 
 	function write(next: string) {
 		if (next === known) return;
@@ -211,14 +227,34 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		const after = value ?? "";
 		known = plainTimeOf(after);
 		if (after !== before) onValueChange?.(after);
-		if (known !== next) queueMicrotask(() => put(known));
+		// A refused "" leaves the text for the person to mend.
+		if (known !== next && next !== "") queueMicrotask(() => put(known));
 	}
 
 	function take(r: TimeReading, finished: boolean) {
-		if (r.raw.trim() === "") write("");
-		else if (r.time && (finished || !(r.growing || r.open))) write(r.time);
-		else if (finished) write("");
+		waitsForStart = r.problem === "start";
+		const fits = r.time !== null && r.problem === null;
+		// What the next key may still change waits; the rest is a time that fits, or none.
+		if (r.raw.trim() !== "" && !finished && (r.growing || (fits && r.open))) return;
+		write(fits ? r.time! : "");
 	}
+
+	// The start moved and the end that was refused for it fits now. Nobody will come back to
+	// this field, which shows a good time, so its value cannot wait for another edit.
+	$effect(() => {
+		const next = rules;
+		untrack(() => {
+			if (!waitsForStart || !field) return;
+			const r = readTime(field.getRaw(), next);
+			if (r.time === null || r.problem !== null) return;
+			write(r.time);
+			if (known !== r.time) return;
+			put(known, true);
+			settledValue = known;
+			tell("input");
+			tell("change");
+		});
+	});
 
 	/** The entry is over: what it means is the value now. */
 	function finish() {
@@ -226,6 +262,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 			edited = false;
 			take(readTime(field.getRaw(), rules), true);
 		}
+		tellInput();
 		if (known === settledValue) return;
 		settledValue = known;
 		tell("change");
@@ -235,8 +272,10 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		if (!v.parsed) return;
 		edited = true;
 		take(v.parsed, false);
+		if (native) return;
 		// The mask types for the browser, which then sends no event of its own.
-		queueMicrotask(() => tell("input"));
+		unsent = true;
+		queueMicrotask(tellInput);
 	}
 
 	onMount(() => {
@@ -246,17 +285,19 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 			finish();
 			if (known) put(known, true);
 		}
-		const form = el?.form;
-		if (!el || !form) return;
+		if (!el) return;
+		// Dictation, autofill, a cut: at the input, capture runs before the mask reads the text.
+		const heard = () => {
+			if (telling) return;
+			native = true;
+			setTimeout(() => (native = false));
+		};
+		el.addEventListener("input", heard, true);
+		const offHeard = () => el.removeEventListener("input", heard, true);
+		const form = el.form;
+		if (!form) return offHeard;
 		// Before any submit handler reads the value; the guard finishes the text itself.
 		form.addEventListener("submit", finish, true);
-		// After SmartField's own entry: a time a rule refuses is still posted as a time.
-		const offData = attachFormData(el, () => {
-			const post = name;
-			if (!post || !field) return null;
-			const raw = field.getRaw();
-			return { name: post, payload: readTime(raw, rules).time ?? raw.trim() };
-		});
 		const offReset = onFormReset(
 			form,
 			() => value,
@@ -268,7 +309,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		);
 		return () => {
 			form.removeEventListener("submit", finish, true);
-			offData();
+			offHeard();
 			offReset();
 		};
 	});
@@ -379,6 +420,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 			openAt,
 			now: now(),
 		});
+		if (!next) return;
 		if (next.time !== from || show(next.time) !== raw) {
 			// A step is no decision yet: more of them may follow.
 			choose(next.time, false);
@@ -391,12 +433,9 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 				if (r?.time) field?.say([show(r.time), lasts(r)].filter(Boolean).join(", "));
 			}, 250);
 		}
-		if (next.wall && next.time === from) {
-			const at = show(next.time);
-			field.refuseNow(
-				"",
-				next.wall === "start" ? t.afterStart(show(start ?? "")) : next.wall === "min" ? t.notBefore(at) : t.notAfter(at)
-			);
+		if (next.wall) {
+			const at = show(next.wall.time);
+			field.refuseNow("", { start: t.afterStart, min: t.notBefore, max: t.notAfter }[next.wall.rule](at));
 		}
 	}
 
@@ -438,7 +477,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	function prepare() {
 		readName();
 		options = timeOptions(choices, { step, min, max, start, allowNextDay });
-		opensAt = openingIndex(options, { value: reading?.time ?? known, openAt, now: now(), start });
+		opensAt = openingIndex(options, { value: reading?.time ?? known, openAt, now: now(), start, min, max });
 	}
 	function openList(from: "input" | "trigger") {
 		backTo = from;
@@ -530,6 +569,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 					label={fieldName || t.chooseTime}
 					title={fieldName || t.chooseTime}
 					nextDay={t.nextDay}
+					empty={t.noTimes}
 					{show}
 					length={(o) => (o.minutes === null ? "" : lengthText(o.minutes, aurora.locale))}
 					onpick={pick}
@@ -562,6 +602,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		{readonly}
 		{error}
 		{hint}
+		label={own["aria-label"] || (own["aria-labelledby"] && fieldName) || undefined}
 		invalid={wrong}
 		placeholder={placeholder ?? t.placeholder}
 		inputmode={own.inputmode ?? "numeric"}
