@@ -134,7 +134,7 @@ Aurora is a library, so its look has three owners. The library fixes the grammar
 ### Who decides what
 
 - **The library fixes** the status tones, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
-- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`auto`, `tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
+- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), how a filled button waits (`data-aurora-gated`: `tint`, `outline` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`auto`, `tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
 - **The brand contributes** the identity and primary colours, one or two of them in the button's fill, the surfaces and their tint, the inks, the full strength of edges, the corner radii, the typeface, the page ground, and the hue of drops and glows. None of it is a defect in itself; hold it against the contrast contract, not against a taste.
 
 The frontmatter holds the Light values of `aurora`, the brand that applies when an app names none. Every other brand has values of its own, such as the grey `neutral`, which shows the system in nobody's colour. Judge a screen by the brand it wears. Values: [default.css](packages/tokens/src/lib/brands/default.css), [neutral.css](packages/tokens/src/lib/brands/neutral.css), [core.css](packages/tokens/src/lib/core.css). How the owners fit together: [theming.md](docs/design/kit/theming.md).
@@ -235,6 +235,8 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 
 **The One Lit Action Rule.** A view has one primary button, and its depth is the system's signature, the same in every depth an app can choose. What stands beside it has the app's depth (`data-aurora-depth`), by default a contact shadow under the neutral button and nothing under critical and success. A dialog is a view of its own.
 
+**The One Step Up Rule.** In Dark a page, a card and a dialog are three steps of one hue. A neutral button is a light layer one step above whichever it stands on (`--au-button-secondary-ground`), never the colour of one of them. In Light it is white and its edge carries it.
+
 **The Ring Inside The Shadow Rule.** A surface on the page is edged by the ring in its elevation, never by a border. The edge costs no box pixel, so a lift moves nothing.
 
 **The No Frame In A Frame Rule.** A surface inside a framed surface is a well: a step down in tone, never a second ring, border or card.
@@ -268,7 +270,7 @@ Pressable, and only one of them lit.
 - **Primary:** the brand's fill, two-coloured where the brand gives a second colour, with a top light and a drop in its own hue. On hover the fill shifts and the drop deepens.
 - **Secondary:** the card's ground with an edge as firm as the field beside it, and by default a contact shadow under it. **Ghost** and **link** have no ground.
 - **Critical, success:** a fill in the tone, flat unless the app chose `raised` or `plastic`. **Warn** and the quiet critical look are a tint with an edge.
-- **Unavailable, three ways:** _disabled_ locks to a neutral fill; _gated_ stays focusable and names the reason beside it (primary and critical keep their colour, faded, success takes the grey secondary fill, the rest keep their ground with quiet ink); _busy_ keeps colour and width and shows a spinner.
+- **Unavailable, three ways:** _disabled_ locks a filled act to a neutral fill and leaves a bordered one its hairline; _gated_ stays focusable and names the reason beside it (a filled act waits on a hint of its own colour with its label in that colour, a bordered one on the neutral ground with a quiet label, in which critical and warn keep a hint of their colour, a ghost with the quiet label alone); _busy_ keeps colour and width and shows a spinner.
 - **Done:** a finished action draws its check and blooms once in its own hue.
 
 ### Chips and pills
@@ -298,7 +300,7 @@ A pill, a callout or a toast reads one tone and ships its mark: an icon, a ring 
 
 **The One Focus Rule.** Focus is a 2px outline in `--au-focus-ring` with a 2px gap (`focus-ring`), inset on tabs, segments, menu items and rows, and where a scroller would clip it. Never a change of border colour alone, never a box-shadow ring.
 
-**The Press Grammar Rule.** A labelled button shrinks to 0.98 (`press-scale`), an icon alone to 0.96. A filter pill and a navigation row sink 1px; `press-sink` is the utility for a pressable row or card. A control that opens a popup does not move. Never both on one element.
+**The Press Grammar Rule.** A labelled button shrinks to 0.98 (`press-scale`), an icon alone to 0.96. A filter pill and a navigation row sink 1px; `press-sink` is the utility for a pressable row or card. A button that is not primary also takes one step of its label's colour over its ground, at every pointer; critical and success take a darker step, and warn and the links press as they hover. A control that opens a popup does not move, it tints. Never both on one element.
 
 **The Ladder Rule.** Durations are `--dur-instant` (90ms), `--dur-fast` (150ms), `--dur-base` (240ms), `--dur-slow` (320ms) and `--dur-overlay` (380ms); curves are `--ease-out`, `--ease-out-expo`, `--ease-exit` and one spring that settles without a bounce. Beside the ladder stand `--au-dur-loop` (1400ms, the one loop), `--au-dur-ambient` (4000ms) and the 420ms completion moment. Leaving is faster than arriving. Reduced motion keeps fades and state feedback and drops travel and scale.
 

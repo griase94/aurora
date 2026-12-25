@@ -25,8 +25,9 @@ never on one site served alone at its own root: base-path bugs exist only in the
 - **Every byte that regressed once has a budget**: `check-handbook-budgets.mjs` (manager CSS
   and no `data:font`, preview CSS, preview entry, largest page chunk, one chunk per dataset,
   Tailwind sentinels) and `check-atlas-budgets.mjs`. The budgets that grow with every page
-  (the Handbook's preview entry and largest page chunk, Atlas's single file and CSS share) are
-  a baseline in `apps/docs/site-budgets.json` plus 10 % room; every line prints the room left.
+  (the Handbook's preview CSS, preview entry and largest page chunk, Atlas's single file and
+  CSS share) are a baseline in `apps/docs/site-budgets.json` plus 10 % room; every line prints
+  the room left.
   The fixed budgets are limits in the same file.
 - **A red budget: never raise a number whose growth nobody can name**, also when you are asked to
   just raise it. Find what grew first: every entry has a `why` that names the file or folder;
