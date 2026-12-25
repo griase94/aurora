@@ -59,6 +59,17 @@ Four framed cards cost a 375 px phone 168 px before the first list row. The same
 four figures cost 56 as compact cells. A KPI strip that pushes the work below
 the fold is one nobody scrolls back up to.
 
+The strip never grows with the window: it stops at the wide page's width (105rem) and
+stands in the middle, or at the start edge with `--au-list-center: 0`, so it lines up with the list under it. An app sets another
+width with `--au-list-max-width` on `:root`; one strip sets it in its `class` or on the
+box around it, and `none` leaves the width to the page. Inside a `PageShell`, an
+app's own frame with `data-page-shell` or a `ListHead` the cap is lifted, and the strip
+fills them
+(<a href="?path=/story/components-data-display-listhead--wide-window">Wide window</a>).
+
+Only `ListHead`, `EntityList` and `StatCardStrip` are capped. What stands beside them,
+a page header or a table, belongs in a `PageShell` or in the head's children.
+
 ## 07 Accessibility
 
 **Sets** — the summary button carries `aria-expanded` and `aria-controls` onto

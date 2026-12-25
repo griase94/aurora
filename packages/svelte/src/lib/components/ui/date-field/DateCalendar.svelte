@@ -336,7 +336,7 @@
 							aria-label={messages.prevMonth}
 							class={cn(
 								controlH,
-								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-card text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-secondary focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-(--au-button-secondary-ground) text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-(--au-button-secondary-ground-hover) focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
 							)}
 						>
 							<ChevronLeftIcon class="size-4 rtl:-scale-x-100" />
@@ -408,7 +408,7 @@
 							aria-label={messages.nextMonth}
 							class={cn(
 								controlH,
-								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-card text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-secondary focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-(--au-button-secondary-ground) text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-(--au-button-secondary-ground-hover) focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
 							)}
 						>
 							<ChevronRightIcon class="size-4 rtl:-scale-x-100" />
@@ -536,7 +536,7 @@
 				data-testid="date-calendar-clear"
 				class={cn(
 					controlH,
-					'flex items-center rounded-full border border-button-edge bg-background px-3.5 text-body font-semibold text-ink-700 transition-colors duration-(--dur-fast) hover:bg-secondary hover:text-ink-900 focus-visible:focus-ring'
+					'flex items-center rounded-full border border-button-edge bg-(--au-button-secondary-ground) px-3.5 text-body font-semibold text-ink-700 transition-colors duration-(--dur-fast) hover:bg-(--au-button-secondary-ground-hover) hover:text-ink-900 focus-visible:focus-ring'
 				)}
 			>
 				{messages.clearDate}
