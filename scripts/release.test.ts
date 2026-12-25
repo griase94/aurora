@@ -359,8 +359,12 @@ describe("the notes of a whole day", () => {
     expect(glance).toContain(
       "- Stepper: steps (#8): `stepper`, `templates/import`; changes something that was there, too\n",
     );
-    expect(glance).toContain("**Nothing to see in an app:** #3, #5\n");
+    expect(glance).toContain("**Nothing to see in an app:** #3, #4, #5\n");
     expect(glance.match(/#8/g)).toHaveLength(1);
+    const silent = { ...pr(9, ["aurora:minor"]), newParts: ["dial"] };
+    expect(atAGlance([...day, silent]).join("\n")).toContain(
+      "(#9): `dial`; does not say what else changes, read its entry\n",
+    );
   });
 
   it("know a new part from the entries and the templates", () => {

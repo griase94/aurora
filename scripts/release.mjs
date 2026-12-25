@@ -310,9 +310,13 @@ export function atAGlance(prs) {
       "",
       ...fresh.map((pr) => {
         const parts = pr.newParts?.map((p) => `\`${p}\``).join(", ");
-        const also = ["fix", "improvement"].includes(visibleAnswer(pr) ?? "")
-          ? "; changes something that was there, too"
-          : "";
+        const answer = visibleAnswer(pr);
+        const also =
+          answer === "none"
+            ? ""
+            : answer
+              ? "; changes something that was there, too"
+              : "; does not say what else changes, read its entry";
         return `- ${pr.title.trim()} (#${pr.number}): ${parts}${also}`;
       }),
       "",
@@ -665,8 +669,13 @@ function bringsNewParts(/** @type {string} */ sha) {
   });
   try {
     return partsAdded(at(`${sha}^`), at(sha));
-  } catch {
-    return []; // the first commit, or one from before a package or its templates
+  } catch (e) {
+    // The first commit, or a folder that moved: the release goes on, and says
+    // that a new part may stand in another group.
+    console.error(
+      `::warning title=release::no look for new parts in ${sha.slice(0, 9)}: ${/** @type {Error} */ (e).message.split("\n")[0]}`,
+    );
+    return [];
   }
 }
 
