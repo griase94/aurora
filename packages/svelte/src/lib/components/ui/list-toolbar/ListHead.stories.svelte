@@ -698,11 +698,11 @@
 	name="In a shell"
 	exportName="InShell"
 	parameters={{ layout: "fullscreen" }}
-	argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, selection: { control: "boolean" }, sticky: { control: "boolean" } } as never}
-	args={{ scroll: "document", titleInBar: "scrolled", selection: false, sticky: true } as never}
+	argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, selecting: { control: "boolean" }, sticky: { control: "boolean" } } as never}
+	args={{ scroll: "document", titleInBar: "scrolled", selecting: false, sticky: true } as never}
 >
 	{#snippet template(args)}
-		{@const a = args as unknown as { scroll: "document" | "main"; titleInBar: "scrolled"; selection: boolean; sticky: boolean }}
+		{@const a = args as unknown as { scroll: "document" | "main"; titleInBar: "scrolled"; selecting: boolean; sticky: boolean }}
 		<AuroraRoot brand={FIELD_BRAND}>
 			<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL} scroll={a.scroll} titleInBar={a.titleInBar}>
 				<div class="px-4 py-6 sm:px-6">
@@ -714,7 +714,7 @@
 						lens={lensChips}
 						sticky={a.sticky}
 						selectionBar={BulkBar}
-						selection={a.selection ? SHELL_SELECTION : null}
+						selection={a.selecting ? SHELL_SELECTION : null}
 						children={longBody}
 					/>
 				</div>

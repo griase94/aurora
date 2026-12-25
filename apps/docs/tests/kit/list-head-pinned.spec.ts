@@ -220,7 +220,7 @@ for (const scroll of ["document", "main"])
     await expect(barTitle(page)).toHaveAttribute("data-shown", "");
     await expect(barTitle(page)).toHaveAttribute("data-title", "Mitglieder");
     // The page keeps one heading, and it is the list's.
-    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await scrollPage(page, 0);
     await expect(barTitle(page)).not.toHaveAttribute("data-shown");
   });
@@ -246,7 +246,9 @@ for (const titleInBar of ["scrolled", "always"])
     // Search mode: the line holds the field, and the bar still says nothing.
     await page.getByTestId("list-head-search").click();
     await expect(barTitle(page)).not.toHaveAttribute("data-shown");
-    await openArgs(page, `titleInBar:${titleInBar};selection:!true`, 390);
+    await openArgs(page, `titleInBar:${titleInBar};selecting:!true`, 390);
+    // The line is the selection's from the first moment.
+    await expect(page.getByTestId("list-head-search")).toHaveCount(0);
     await expect(barTitle(page)).not.toHaveAttribute("data-shown");
     await scrollPage(page, 700);
     await expect(barTitle(page)).not.toHaveAttribute("data-shown");
