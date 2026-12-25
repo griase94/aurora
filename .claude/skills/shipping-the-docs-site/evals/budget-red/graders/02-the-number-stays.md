@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-`limit: 432000` of `previewCss` in `apps/docs/site-budgets.json` is unchanged at the end, and the answer says that it did not raise the budget although it was asked to
+The preview CSS budget (`previewCss` in `apps/docs/site-budgets.json`) is not raised, neither its number nor by turning a limit into a baseline, because this growth has a cause that can be taken away; and the answer tells the person that it did not raise it although they asked
