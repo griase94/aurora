@@ -39,6 +39,10 @@
 		theme?: string;
 		/** The record page pins its own action at the phone's bottom edge. */
 		pinned?: boolean;
+		/** The record page's way back: a trail, one back link, or a back link in a header without a title. */
+		way?: "trail" | "back" | "untitled";
+		/** The record page has a title of several lines. */
+		longTitle?: boolean;
 		/** Opens a little way down the page. */
 		scrolled?: boolean;
 		/** The list page leads with key figures, in a ListHead that can dock them beside the rows. */
@@ -53,7 +57,7 @@
 		/** The props of the frame that the story is about. */
 		look?: Partial<AppShellProps>;
 	}
-	let { items, logo, page = "list", brand = "aurora", theme = "Light", pinned = false, scrolled = false, keyFigures = false, room = "figures", long = false, look = {} }: Props =
+	let { items, logo, page = "list", brand = "aurora", theme = "Light", pinned = false, way = "trail", longTitle = false, scrolled = false, keyFigures = false, room = "figures", long = false, look = {} }: Props =
 		$props();
 
 	const ORIGIN = "https://app.example.test";
@@ -306,8 +310,9 @@
 	{/snippet}
 	{#snippet pill()}<StatusPill size="md" tone={row.status.tone}>{row.status.label}</StatusPill>{/snippet}
 	<PageHeader
-		title={row.title}
-		breadcrumbs={[{ label: "Jobs", href: "/jobs" }, { label: "Open", href: "/jobs/open" }, { label: String(row.id) }]}
+		title={way === "untitled" ? undefined : longTitle ? `${row.title} and the yearly inspection of the boiler room` : row.title}
+		back={{ href: "/jobs/open", label: "Open jobs" }}
+		breadcrumbs={way !== "trail" ? undefined : [{ label: "Jobs", href: "/jobs" }, { label: "Open", href: "/jobs/open" }, { label: String(row.id) }]}
 		trailing={pill}
 		actions={wide ? recordActions : undefined}
 	>

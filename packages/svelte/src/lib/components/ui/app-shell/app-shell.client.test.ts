@@ -291,6 +291,104 @@ describe("AppShell in the browser", () => {
       expect(home().hasAttribute("inert")).toBe(false);
     });
 
+    describe("with the way back", () => {
+      const BACK = { href: "/jobs", label: "Jobs" };
+      const arrow = () => document.querySelector<HTMLAnchorElement>('[data-slot="app-shell-back"]');
+      let rects: ReturnType<typeof vi.spyOn>;
+      beforeEach(() => {
+        rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+      });
+      afterEach(() => rects.mockRestore());
+
+      it("shows no arrow unless asked to, and then only once the heading is under the bar", async () => {
+        const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Job 1042", back: BACK } });
+        await tick();
+        say(20);
+        expect(arrow()).toBeNull();
+        await rerender({ backInBar: "scrolled" });
+        await tick();
+        flushSync();
+        observers.forEach((fn) => fn());
+        flushSync();
+        expect(arrow()!.getAttribute("href")).toBe("/jobs");
+        expect(arrow()!.getAttribute("aria-hidden")).toBe("true");
+        expect(arrow()!.tabIndex).toBe(-1);
+        say(200);
+        expect(arrow()).toBeNull();
+      });
+
+      it("shows it without a title in the bar, and follows a new address", async () => {
+        const { rerender } = render(Host, {
+          props: { items: ITEMS, url: at("/"), title: "Job 1042", back: BACK, backInBar: "scrolled", titleInBar: "never" },
+        });
+        await tick();
+        observers.forEach((fn) => fn());
+        say(20);
+        expect(title()).toBeNull();
+        expect(arrow()).not.toBeNull();
+        await rerender({ back: { href: "/jobs/open", label: "Open jobs" } });
+        flushSync();
+        expect(arrow()!.getAttribute("href")).toBe("/jobs/open");
+      });
+
+      it("watches the back link where the header has no title", async () => {
+        render(Host, { props: { items: ITEMS, url: at("/"), back: BACK, backInBar: "scrolled" } });
+        await tick();
+        observers.forEach((fn) => fn());
+        flushSync();
+        expect(arrow()).toBeNull();
+        say(20);
+        expect(arrow()).not.toBeNull();
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+      });
+
+      it("leaves the bar its title when a header without one comes later", async () => {
+        const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), nextTitle: "Settings", backInBar: "scrolled" } });
+        await tick();
+        say(20);
+        expect(title()!.dataset.title).toBe("Settings");
+        await rerender({ back: BACK });
+        await tick();
+        flushSync();
+        expect(title()!.dataset.title).toBe("Settings");
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+      });
+
+      it("passes a plain press to the page's link, and leaves one with a modifier to the browser", async () => {
+        const onBack = vi.fn((e: MouseEvent) => e.preventDefault());
+        render(Host, { props: { items: ITEMS, url: at("/"), title: "Job 1042", back: BACK, onBack, backInBar: "scrolled" } });
+        await tick();
+        observers.forEach((fn) => fn());
+        say(20);
+        const press = (init: MouseEventInit) => {
+          const e = new MouseEvent("click", { bubbles: true, cancelable: true, ...init });
+          arrow()!.dispatchEvent(e);
+          return e.defaultPrevented;
+        };
+        expect(press({})).toBe(true);
+        expect(onBack).toHaveBeenCalledTimes(1);
+        // Kept from navigating by the test, not by the shell.
+        document.addEventListener("click", (e) => e.preventDefault(), { once: true });
+        press({ metaKey: true });
+        expect(onBack).toHaveBeenCalledTimes(1);
+      });
+
+      it("has none beside the links of the top model, or on a page without a way back", async () => {
+        const { unmount } = render(Host, {
+          props: { items: ITEMS, url: at("/"), title: "Job 1042", back: BACK, backInBar: "scrolled", navigation: "top" },
+        });
+        await tick();
+        expect(live()).toHaveLength(0);
+        unmount();
+        watches.length = 0;
+        render(Host, { props: { items: ITEMS, url: at("/"), title: "Jobs", backInBar: "scrolled" } });
+        await tick();
+        observers.forEach((fn) => fn());
+        say(20);
+        expect(arrow()).toBeNull();
+      });
+    });
+
     it("stays away from the links of the top model", async () => {
       render(Host, { props: { items: ITEMS, url: at("/"), title: "Open jobs", navigation: "top", titleInBar: "always" } });
       await tick();

@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	import type { Snippet } from "svelte";
-	import type { HTMLAttributes } from "svelte/elements";
+	import type { HTMLAnchorAttributes, HTMLAttributes } from "svelte/elements";
 	import type { HeadingLevel, WithElementRef } from "../../../utils.js";
 	import type { BreadcrumbItem } from "../../../nav/index.js";
 	import type { PageHeaderMessages } from "./messages.js";
@@ -20,6 +20,8 @@
 		description?: string;
 		/** The way back: `href` of the parent page and `label`, its name ("Jobs"), spoken as "Back to Jobs". An empty label reads "Back". */
 		back?: { href: string; label: string };
+		/** Attributes and handlers for the back link of `back`: an `onclick` that returns to the list as it was, a test id. */
+		backProps?: Omit<HTMLAnchorAttributes, "href" | "children">;
 		/** The trail from the root to this page; shown from a 40rem header, below it as a back link to the parent. Wins over `back`. */
 		breadcrumbs?: BreadcrumbItem[];
 		/** Before the title: an avatar or an icon tile. The description and the facts start under the title, beside it. */
@@ -60,8 +62,8 @@
 	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import { cn } from "../../../utils.js";
 	import { useMessages } from "../_shared/aurora-context.js";
-	import { handPageTitle, type PageTitleClaim } from "../_shared/page-title.js";
-	import Breadcrumbs from "../breadcrumbs/Breadcrumbs.svelte";
+	import { handPageTitle, type PageBack, type PageTitleClaim } from "../_shared/page-title.js";
+	import Breadcrumbs, { trailParent } from "../breadcrumbs/Breadcrumbs.svelte";
 	import { pageHeaderMessages } from "./messages.js";
 
 	let {
@@ -71,6 +73,7 @@
 		headingLevel = 1,
 		description,
 		back,
+		backProps,
 		breadcrumbs,
 		leading,
 		leadingAlign = "center",
@@ -89,13 +92,23 @@
 	const hasTitleLine = $derived(title !== undefined || !!leading || !!trailing || !!figure);
 	const hasText = $derived(hasTitleLine || !!description || !!meta);
 
-	/* The page's own title, not a pane's, goes to the bar of the app shell around it. */
+	/* The page's own title, not a pane's, goes to the bar of the app shell around it, and its way back with it. */
 	const handTitle = handPageTitle();
 	let heading = $state<HTMLElement | null>(null);
+	let backLink = $state<HTMLElement | null>(null);
+	let trail = $state<HTMLElement | null>(null);
+	/** A trail has one way back only while it is narrow: its link is in the page all the time, and drawn then. */
+	const wayBack = $derived.by((): PageBack | undefined => {
+		const href = hasCrumbs ? trailParent(breadcrumbs!)?.href : back?.href;
+		const el = hasCrumbs ? trail?.querySelector<HTMLElement>('[data-slot="breadcrumbs-back"]') : backLink;
+		return el && href !== undefined ? { el, href } : undefined;
+	});
+	/** What the shell watches: the heading, or without one the link back. */
+	const watched = $derived(heading ?? wayBack?.el ?? null);
 	let claim: PageTitleClaim | undefined;
 	$effect(() => {
-		if (!handTitle || !heading || headingLevel !== 1) return;
-		claim = handTitle(heading, untrack(() => title ?? ""));
+		if (!handTitle || !watched || headingLevel !== 1) return;
+		claim = handTitle(watched, ...untrack(() => [title ?? "", wayBack] as const));
 		return () => {
 			claim?.leave();
 			claim = undefined;
@@ -103,7 +116,8 @@
 	});
 	$effect(() => {
 		const words = title ?? "";
-		claim?.rename(words);
+		const way = wayBack;
+		claim?.rename(words, way);
 	});
 </script>
 
@@ -126,15 +140,17 @@
 	{...rest}
 >
 	{#if hasCrumbs}
-		<Breadcrumbs items={breadcrumbs!} class="page-header-trail" />
+		<Breadcrumbs bind:ref={trail} items={breadcrumbs!} class="page-header-trail" />
 	{:else if back}
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
 		<a
-			data-slot="page-header-back"
-			class="back"
-			href={back.href}
+			bind:this={backLink}
 			aria-label={back.label ? t.backTo({ label: back.label }) : undefined}
 			title={back.label.length >= LONG_LABEL ? back.label : undefined}
+			{...backProps}
+			data-slot="page-header-back"
+			class={cn("back", backProps?.class)}
+			href={back.href}
 		>
 			<ChevronLeft aria-hidden="true" class="back-chevron" />
 			<span class="back-label">{back.label || t.back}</span>

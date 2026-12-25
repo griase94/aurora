@@ -141,6 +141,19 @@
 		{ value: "never", note: "The bar keeps the brand; the page has its heading." },
 		{ value: "always", note: "Also at rest, where it stands above the heading." },
 	] as const;
+	const BACK_IN_BAR = [
+		{ value: "never", note: "The way back stays in the page, above its title." },
+		{ value: "scrolled", note: "An arrow before the title, once the heading has gone under the bar." },
+	] as const;
+	const BACK_KNOBS = {
+		backInBar: { control: "inline-radio", options: ["never", "scrolled"] },
+		way: { control: "inline-radio", options: ["back", "trail", "untitled"] },
+		bottomBar: { control: "boolean" },
+		scoped: { control: "boolean" },
+		longTitle: { control: "boolean" },
+		navigation: { control: "inline-radio", options: ["auto", "sidebar", "drawer", "top"] },
+		scroll: { control: "inline-radio", options: ["document", "main"] },
+	};
 	const PAGE_ANCHORS = [
 		{ value: "rail", note: "Near the navigation, and a list docks its key figures beside its rows." },
 		{ value: "anchored", note: "Near the navigation; the free room gathers at the end." },
@@ -357,6 +370,8 @@
 		theme={String(theme)}
 		scrolled={a.scrolled === true}
 		pinned={a.pinned === true}
+		way={a.way as "trail" | "back" | "untitled" | undefined}
+		longTitle={a.longTitle === true}
 		{look}
 	/>
 {/snippet}
@@ -486,6 +501,40 @@
 			options={BAR_TITLES}
 			screens={[PHONE_SCROLLED, { ...PHONE, label: "Phone, 390 px, at rest" }, DESKTOP_SCROLLED]}
 			args={{ page: String(a.page), brand: String(a.brand), scrolled: false }}
+			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
+		/>
+	{/snippet}
+</Story>
+
+<Story
+	name="Back in bar"
+	exportName="BackInBar"
+	argTypes={{ brand: PAGE_KNOBS.brand, ...SCROLLED_KNOB, ...BAR_TITLE_KNOB, ...BACK_KNOBS } as never}
+	args={{ page: "record", brand: "aurora", scrolled: true, titleInBar: "scrolled", backInBar: "scrolled", way: "back", bottomBar: true, scoped: false, longTitle: false, navigation: "auto", scroll: "document" } as never}
+>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{@render demo(a, ctx.globals.theme, {
+			titleInBar: a.titleInBar as never,
+			backInBar: a.backInBar as never,
+			navigation: a.navigation as never,
+			scroll: a.scroll as never,
+			scope: a.scoped === true ? client : undefined,
+			...(a.bottomBar === false ? { bottomItems: undefined } : {}),
+		})}
+	{/snippet}
+</Story>
+
+<Story name="Back in bar compared" exportName="BackInBarCompared" tags={["!dev"]} argTypes={{ brand: PAGE_KNOBS.brand } as never} args={{ brand: "aurora" } as never} parameters={{ layout: "padded" }}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="backInBar"
+			options={BACK_IN_BAR}
+			screens={[PHONE_SCROLLED, DESKTOP_SCROLLED]}
+			args={{ brand: String(a.brand), scrolled: false }}
 			theme={ctx.globals.theme as KitTheme}
 			ask={ctx.viewMode === "docs"}
 		/>
