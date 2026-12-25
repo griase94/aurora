@@ -2818,13 +2818,16 @@ for (const { args, from, to, out, name } of [
             `[data-slot="app-shell-topbar"] [data-slot="app-shell-${part}"]`,
           );
         for (let i = 0; i < 5; i++) await frame();
-        let last = at("back") !== null;
+        // Every change counts: an arrow that comes and goes within one frame looks at rest from frame to frame.
         let changes = 0;
-        for (let i = 0; i < 6; i++) {
-          await frame();
-          if ((at("back") !== null) !== last) changes++;
-          last = at("back") !== null;
-        }
+        const watch = new MutationObserver((all) => (changes += all.length));
+        watch.observe(at("lead")!, {
+          attributes: true,
+          attributeFilter: ["data-back"],
+        });
+        for (let i = 0; i < 6; i++) await frame();
+        watch.disconnect();
+        const last = at("back") !== null;
         // The brand's mark, where it is drawn beside the arrow, ends before the scope.
         const mark = at("home")?.querySelector('[data-form="mark"]');
         const cut = at("home")!.getBoundingClientRect().width < 1;
@@ -2875,6 +2878,138 @@ test("the brand's link under the keyboard stands in the arrow's place, on one li
   expect(mark.width).toBeGreaterThan(20);
   expect(mark.x + mark.width).toBeLessThanOrEqual(scope.x + 1);
   expect((await row.boundingBox())!.height).toBeCloseTo(before, 0);
+});
+
+test("a row the arrow puts on one line does not let the heading out again", async ({
+  page,
+}) => {
+  await openRecord(
+    page,
+    1000,
+    "navigation:drawer;scoped:!true;titleInBar:never",
+  );
+  const seen = await page.evaluate(async () => {
+    const shell = document.querySelector<HTMLElement>(
+      '[data-slot="app-shell"]',
+    )!;
+    const at = (part: string) =>
+      shell.querySelector<HTMLElement>(
+        `[data-slot="app-shell-topbar"] [data-slot="app-shell-${part}"]`,
+      );
+    const row = at("topbar-row")!;
+    const lead = at("lead")!;
+    at("scope")!.querySelector(".truncate")!.textContent =
+      "Northern Harbour Holdings and Partners";
+    const frames = async (count: number) => {
+      for (let i = 0; i < count; i++)
+        await new Promise((done) => requestAnimationFrame(done));
+    };
+    const root = document.scrollingElement!;
+    const lines = () => Math.round(row.getBoundingClientRect().height);
+    const least = Math.round(parseFloat(getComputedStyle(row).minBlockSize));
+    // A width where the row has two lines at rest, and one beside the arrow alone.
+    let width = 1000;
+    for (; width > 640; width -= 8) {
+      shell.style.inlineSize = `${width}px`;
+      root.scrollTop = 0;
+      await frames(6);
+      if (lines() <= least + 1) continue;
+      root.scrollTop = 400;
+      await frames(6);
+      if (lead.hasAttribute("data-alone") && lines() <= least + 1) break;
+    }
+    let toggles = 0;
+    new MutationObserver((all) => (toggles += all.length)).observe(lead, {
+      attributes: true,
+      attributeFilter: ["data-back"],
+    });
+    const restless: string[] = [];
+    let shown = 0;
+    let steps = 0;
+    for (let top = 0; top <= 240; top += 6) {
+      root.scrollTop = top;
+      await frames(6);
+      toggles = 0;
+      await frames(10);
+      if (toggles > 0) restless.push(`${top}: ${toggles}`);
+      if (lead.hasAttribute("data-back")) shown++;
+      steps++;
+    }
+    return { width, restless, shown, steps };
+  });
+  expect(seen.width).toBeGreaterThan(640);
+  expect(seen.shown).toBeGreaterThan(0);
+  expect(seen.shown).toBeLessThan(seen.steps);
+  expect(seen.restless).toEqual([]);
+});
+
+test("the arrow alone pushes nothing out of a bar without a scope", async ({
+  page,
+}) => {
+  await openRecord(page, 760, "navigation:drawer;longTitle:!true");
+  await slot(page, "app-shell-actions").evaluate(
+    (el) => (el.style.minInlineSize = "14rem"),
+  );
+  let alone = 0;
+  for (let width = 760; width >= 640; width -= 8) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(80);
+    const seen = await page.evaluate(() => {
+      const row = document.querySelector('[data-slot="app-shell-topbar-row"]')!;
+      const box = row.getBoundingClientRect();
+      const ends = [...row.children].map(
+        (el) => el.getBoundingClientRect().right,
+      );
+      return {
+        out: Math.round(Math.max(...ends) - box.right),
+        alone: row.querySelector("[data-alone]") !== null,
+      };
+    });
+    if (seen.alone) alone++;
+    expect(seen.out, `at ${width}`).toBeLessThanOrEqual(0);
+  }
+  expect(alone).toBeGreaterThan(0);
+});
+
+test("a logo of the app's own beside the arrow ends before the scope", async ({
+  page,
+}) => {
+  await openRecord(
+    page,
+    1000,
+    "navigation:drawer;scoped:!true;titleInBar:never",
+  );
+  await page.evaluate(() => {
+    const logo = document.createElement("span");
+    logo.dataset.testid = "own-logo";
+    logo.style.cssText = "flex:none;inline-size:120px;block-size:24px";
+    document
+      .querySelector('[data-slot="app-shell-topbar"] [data-slot="brand-mark"]')!
+      .replaceWith(logo);
+  });
+  let both = 0;
+  for (let width = 1000; width >= 640; width -= 12) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(80);
+    const seen = await page.evaluate(() => {
+      const at = (part: string) =>
+        document.querySelector(
+          `[data-slot="app-shell-topbar"] [data-slot="app-shell-${part}"]`,
+        );
+      const lead = at("lead")!;
+      return {
+        both:
+          lead.hasAttribute("data-back") && !lead.hasAttribute("data-alone"),
+        over:
+          at("brand")!.getBoundingClientRect().right -
+          at("scope")!.getBoundingClientRect().left,
+      };
+    });
+    if (!seen.both) continue;
+    both++;
+    expect(seen.over, `at ${width}`).toBeLessThanOrEqual(1);
+  }
+  expect(both).toBeGreaterThan(0);
 });
 
 test("beside a slim rail the scope follows the arrow without a hole", async ({

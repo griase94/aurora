@@ -270,6 +270,8 @@
 	let rootFont = $state(16);
 	let bannerH = $state(0);
 	let topH = $state(0);
+	/** What the top bar's row takes beyond one line. */
+	let wrapH = $state(0);
 	let barH = $state(0);
 	let tabbarH = $state(0);
 	let liftH = $state(0);
@@ -601,6 +603,7 @@
 			width = root.getBoundingClientRect().width;
 			bannerH = bannerEl?.getBoundingClientRect().height ?? 0;
 			topH = topEl?.getBoundingClientRect().height ?? 0;
+			wrapH = rowEl ? Math.max(0, rowEl.getBoundingClientRect().height - (parseFloat(getComputedStyle(rowEl).minBlockSize) || 0)) : 0;
 			// The raised centre action stands above the bar: the bottom inset
 			// clears its top edge too, so the page's last line is not under it.
 			const bar = barEl?.getBoundingClientRect();
@@ -669,6 +672,12 @@
 	const titleWaits = $derived(barTitled && !titleStays);
 	const barBacked = $derived(backInBar === "scrolled" && navigation !== "top");
 	const underMatters = $derived(titleWaits || barBacked);
+	/**
+	 * How far down the heading counts as under the bar. Main starts under the bar; a scrolling document runs beneath
+	 * it. With a way back it is the bar at one line: the arrow can spare the row its second line, and a line that moved
+	 * with it would let the heading out again.
+	 */
+	const underFrom = $derived(mainScrolls ? 0 : insetTop - (barBacked && !short ? wrapH : 0));
 	/** The page's way back, for the arrow in the bar. */
 	const way = $derived(barBacked ? heading?.back : undefined);
 	const wayEl = $derived(way?.el ?? null);
@@ -682,8 +691,7 @@
 		if (!el || !ref || !underMatters) return;
 		// A link that is drawn only now has gone under the bar unseen: the watch asks anew.
 		if (el === wayEl) void wayDrawn;
-		// Main starts under the bar; a scrolling document runs beneath it.
-		return watchUnder(el, mainScrolls ? mainEl : scrollerOf(ref), mainScrolls ? 0 : insetTop, (under) => (headingUnder = under));
+		return watchUnder(el, mainScrolls ? mainEl : scrollerOf(ref), underFrom, (under) => (headingUnder = under));
 	});
 
 	/* ── The page's way back in the top bar (backInBar) ── */
@@ -703,6 +711,9 @@
 	let fits = $state<"both" | "title" | "arrow" | "rest">("both");
 	const backShown = $derived(wayUp && (fits === "both" || fits === "arrow"));
 	const titleShown = $derived(titleDue && !(wayUp && fits === "arrow"));
+	/** The arrow alone beside a scope that can get narrower. `top` keeps its links and wraps. */
+	let besideScope = $state(false);
+	const tight = $derived(backShown && fits === "arrow" && besideScope && navigation !== "top");
 	let rowEl = $state<HTMLElement | null>(null);
 	let titleEl = $state<HTMLElement | null>(null);
 	/** The width a scope takes when nothing presses on it: asked in one go, so nothing is drawn in between. */
@@ -763,7 +774,10 @@
 		// Everything that puts another part into the row, or other words into the title.
 		void [pageTitle, rootFont, iconOnly, maxActions, scope, command, actions, account, navigation, mode];
 		if (!row || !wayUp || typeof ResizeObserver === "undefined") return;
-		const ask = () => (fits = roomAtStart(row, words));
+		const ask = () => {
+			besideScope = (row.querySelector(':scope > [data-slot="app-shell-scope"]')?.getClientRects().length ?? 0) > 0;
+			fits = roomAtStart(row, words);
+		};
 		ask();
 		const ro = new ResizeObserver(ask);
 		for (const el of [row, ...row.children]) ro.observe(el);
@@ -982,7 +996,7 @@
 
 		<div data-slot="app-shell-column" inert={drawerOpen} style:--au-page-width-custom={pageWidth}>
 			<header data-slot="app-shell-topbar" class="pinned-fade-below" data-scrolled={pageEdges.before ? "" : undefined} bind:this={topEl}>
-				<div bind:this={rowEl} data-slot="app-shell-topbar-row">
+				<div bind:this={rowEl} data-slot="app-shell-topbar-row" data-tight={tight ? "" : undefined}>
 					{#if navigation !== "top"}
 						<button
 							type="button"
