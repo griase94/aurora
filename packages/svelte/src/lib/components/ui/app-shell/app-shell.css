@@ -461,8 +461,8 @@
   [data-slot="app-shell-lead"][data-back] {
     --_back-out: 1.1667rem;
     --_back-w: calc(2.75rem - var(--_back-out) + 0.25rem);
-    /* No scope stands on the edge now: it follows the arrow. */
-    --_lead-end: 0px;
+    /* No scope stands on the edge now: it follows the arrow, target to target. */
+    --_lead-end: -0.5rem;
   }
 
   [data-slot="app-shell-lead"][data-back="after-menu"] {
@@ -650,6 +650,12 @@
     min-inline-size: 0;
     max-inline-size: 0;
     overflow: clip;
+  }
+
+  /* The arrow alone before a scope: every pixel is the scope's. The brand's link is still the keyboard's. */
+  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-alone]:not(:has(> [data-slot="app-shell-home"]:focus-visible)) {
+    max-inline-size: var(--_back-w) !important;
+    margin-inline-end: -0.5rem;
   }
 
   /* A phone's bar has no room for the wordmark beside a scope: the mark alone, and the scope right after it. */
