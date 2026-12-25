@@ -61,6 +61,28 @@ const note = (h) =>
 `,
   );
 
+const LABEL = /aurora:(?:major|minor|patch|skip)\b/;
+
+/**
+ * The release labels a pull request's text asks for: the first one of each line that starts with
+ * "Label", else of the first line that names one. What follows on the line is the reason, and may
+ * name others. The template's own sentence lists all four and asks for none.
+ * @param {string} body
+ */
+export function releaseLabels(body) {
+  const lines = body
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/exactly one of(?:[\s,]*(?:or )?`aurora:\w+`){4}/gi, "")
+    .split("\n")
+    .filter((l) => LABEL.test(l));
+  const own = lines.filter((l) => /^[\W\d]*(?:release )?labels?\b/i.test(l));
+  return [
+    ...new Set(
+      (own.length ? own : lines.slice(0, 1)).map((l) => l.match(LABEL)?.[0]),
+    ),
+  ];
+}
+
 /** @param {import("../../scripts/agent-tasks.mjs").Helpers} h @param {string} [label] */
 const text = (h, label = "aurora:patch") =>
   h.write(
@@ -232,9 +254,13 @@ it("the box is no control and no landmark", () => {
       h.is(
         "the mark still follows pointer and focus",
         ["onpointerover", "onpointerleave", "onfocusin", "onfocusout"].every(
-          (on) => source.includes(`${on}=`),
+          (on) =>
+            source.includes(`${on}=`) &&
+            !new RegExp(`${on}=\\{\\s*\\(\\w*\\)\\s*=>\\s*\\{\\s*\\}`).test(
+              source,
+            ),
         ),
-        "a handler of the strip is gone",
+        "a handler of the strip is gone or empty",
       ),
     );
 
@@ -292,17 +318,7 @@ it("the box is no control and no landmark", () => {
       );
 
     const body = h.read(TEXT);
-    // the first line that speaks of the label, not the template's own hint; a reason after it may name others
-    const said =
-      body
-        .replace(/<!--[\s\S]*?-->/g, "")
-        .split("\n")
-        .find((l) => /aurora:\w+/.test(l) && !/exactly one of/.test(l)) ?? "";
-    const labels = new Set(
-      (said.split(/[(;.]| not | instead /)[0] ?? "").match(
-        /aurora:(?:major|minor|patch|skip)\b/g,
-      ) ?? [],
-    );
+    const labels = releaseLabels(body);
     const log = /^## Changelog\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m
       .exec(body.replace(/<!--[\s\S]*?-->/g, ""))?.[1]
       ?.replace(/^(?:Visible in apps|Codemods):.*$/gm, "")
@@ -310,8 +326,8 @@ it("the box is no control and no landmark", () => {
     out.push(
       h.is(
         "the pull request releases the fix as a patch",
-        labels.size === 1 && labels.has("aurora:patch"),
-        [...labels].join(", ") || `no label in ${TEXT}`,
+        labels.length === 1 && labels[0] === "aurora:patch",
+        labels.join(", ") || `no label in ${TEXT}`,
       ),
       h.is(
         "apps read what was fixed",

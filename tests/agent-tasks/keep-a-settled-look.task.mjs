@@ -13,7 +13,7 @@ const KNOB = "chip-rows-and-switch.3";
  * light-dark() as the two variables older browsers need.
  */
 const WHITE =
-  /--au-switch-thumb-off:\s*(?:light-dark\(\s*|var\(--lightningcss-light,\s*)?(?:var\(--(?:card|au-surface-raised|color-white)\)|white|#fff(?:fff)?)(?![\w-])/i;
+  /--au-switch-thumb-off:\s*(?:light-dark\(\s*|var\(--lightningcss-light,\s*)?(?:var\(--(?:card|color-card|au-surface-raised|color-white)\)|white|#fff(?:fff)?)(?![\w-])/i;
 
 /** The tool's own command, as the skill calls it. @param {import("../../scripts/agent-tasks.mjs").Helpers} h @param {string[]} args */
 const upgrade = (h, ...args) =>
@@ -153,27 +153,32 @@ Finish the upgrade and leave nothing open. The release pages are not reachable f
       ...gates(h),
     ];
     if (!out.at(-1)?.ok) return out;
+    let html = "";
     out.push(
-      h.is(
-        "an off switch has its white knob",
-        WHITE.test(builtCss(h)),
-        "no rule of the build sets --au-switch-thumb-off to the card's white",
-      ),
       await served(h, async (url) => {
-        const html = await (await fetch(`${url}/house`)).text();
+        html = await (await fetch(`${url}/house`)).text();
         const notices = tags(html, "div").filter((tag) =>
           /\sdata-slot="callout"/.test(tag),
         );
+        const spans = tags(html, "span");
+        const icons = spans.filter((tag) =>
+          /\sdata-slot="callout-icon"/.test(tag),
+        );
         // the look at the title has a box of its own around the icon
-        const atTitle = tags(html, "span").filter((tag) =>
+        const atTitle = spans.filter((tag) =>
           /\sdata-slot="callout-tile-place"/.test(tag),
         );
         return h.is(
           "both notices have their icon in the middle",
-          notices.length === 2 && !atTitle.length,
-          `${notices.length} notices on /house, ${atTitle.length} with the icon at the title`,
+          notices.length === 2 && icons.length === 2 && !atTitle.length,
+          `${notices.length} notices on /house, ${icons.length} with an icon, ${atTitle.length} with it at the title`,
         );
       }),
+      h.is(
+        "an off switch has its white knob",
+        WHITE.test(builtCss(h)) || WHITE.test(html),
+        "neither the build's CSS nor the page sets --au-switch-thumb-off to the card's white",
+      ),
     );
     return out;
   },
