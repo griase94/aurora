@@ -24,5 +24,5 @@
 
 {#if header}<PageHeader title={header} />{/if}
 <ListHead {title} {sticky} {selection}>
-	{#snippet children()}<p>Rows</p>{/snippet}
+	<p>Rows</p>
 </ListHead>
