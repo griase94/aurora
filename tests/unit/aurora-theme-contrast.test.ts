@@ -43,6 +43,7 @@ import {
   hexToOklch,
   hexToRgb,
   lc,
+  mixOklab,
   mixOklch,
   mixSrgb,
   overSurface,
@@ -50,9 +51,11 @@ import {
   wcag,
 } from "./helpers/color";
 import { brandTokenMaps } from "../../packages/tokens/src/lib/brand/contract.js";
+import { createBrand } from "../../packages/tokens/src/lib/brand/create.js";
 import {
   flatten,
   resolveColor,
+  toHex,
 } from "../../packages/tokens/src/lib/brand/resolve.js";
 import {
   auroraCssRaw,
@@ -70,7 +73,12 @@ import {
 // The pair table itself lives in helpers/aurora-contrast-pairs.ts, because
 // Foundations/Color in the Kit-Handbuch shows the same pairs to a human and
 // must not re-type a guarded number. This file still owns the GATES.
-import { build, WCAG_MIN } from "./helpers/aurora-contrast-pairs";
+import {
+  build,
+  PRESS_MIX,
+  WAITING,
+  WCAG_MIN,
+} from "./helpers/aurora-contrast-pairs";
 
 // ── Gates ─────────────────────────────────────────────────────────────────
 
@@ -112,6 +120,103 @@ describe.each(MODES)(
     }
   },
 );
+
+it("the pressed pairs measure the steps button.css paints", () => {
+  const css = readStripped(
+    join(REPO, "packages/svelte/src/lib/components/ui/button/button.css"),
+  );
+  const painted: Record<string, number> = {};
+  const looks = (selector: string) =>
+    [...selector.matchAll(/data-look="([\w-]+)"/g)].map(([, look]) => look!);
+  for (const [, selector, mix] of css.matchAll(
+    /([^{}]+)\{\s*--_press-mix:\s*(\d+)%;\s*\}/g,
+  ))
+    for (const look of looks(selector!)) painted[look] = Number(mix);
+  // The looks the layer leaves out press as they hover; the primary has a press of its own.
+  const layer =
+    /\[data-button-size\]:not\(([^)]*)\):is\(:active, \[data-pressed\]\)/.exec(
+      css,
+    );
+  const out = looks(layer![1]!);
+  expect(out).toContain("primary");
+  for (const look of out) if (look !== "primary") painted[look] = 0;
+  expect(painted).toEqual(PRESS_MIX);
+
+  const inked = [...css.matchAll(/([^{}]+)\{\s*--_press-ink:\s*black;\s*\}/g)];
+  expect(inked.flatMap(([, selector]) => looks(selector!)).sort()).toEqual([
+    "critical",
+    "success",
+  ]);
+});
+
+it("the waiting looks the pairs measure are the ones button.css draws", () => {
+  const css = readStripped(
+    join(REPO, "packages/svelte/src/lib/components/ui/button/button.css"),
+  );
+  const drawn = (name: string, into: string) => {
+    const mix = String.raw`color-mix\(in oklab, var\(--_act\) (\d+)%, var\(--${into}\)\)`;
+    const m = new RegExp(
+      String.raw`${name}: light-dark\(\s*${mix},\s*${mix}\s*\);`,
+    ).exec(css);
+    return m && [Number(m[1]), Number(m[2])];
+  };
+  expect(drawn("--_gate-tint", "card")).toEqual([...WAITING.ground]);
+  expect(drawn("--gate-ink", "ink-900")).toEqual([...WAITING.ink]);
+});
+
+// A brand's own fill can be light (yellow, lime, cyan carry a dark label), so
+// the share of it in the waiting label is what keeps the label readable.
+it("a waiting button keeps 4.5:1 for every hue createBrand takes", () => {
+  const hex = (h: number, l: number, s: number) => {
+    const a = s * Math.min(l, 1 - l);
+    const f = (n: number) => {
+      const k = (n + h / 30) % 12;
+      const v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+      return Math.round(v * 255)
+        .toString(16)
+        .padStart(2, "0");
+    };
+    return `#${f(0)}${f(8)}${f(4)}`;
+  };
+  const seeds = ["#808080", "#ffffff", "#000000"];
+  for (let h = 0; h < 360; h += 30)
+    for (const l of [0.35, 0.5, 0.7]) seeds.push(hex(h, l, 0.9));
+  const weak: string[] = [];
+  for (const primary of seeds) {
+    const maps = brandTokenMaps(createBrand({ id: "sweep", primary }).values);
+    for (const [i, mode] of (["light", "dark"] as const).entries()) {
+      const role = (name: string) =>
+        toHex(resolveColor(`var(--${name})`, maps[mode], mode));
+      const act = role("au-primary-fill");
+      const label = mixOklab(act, WAITING.ink[i]!, role("au-ink-1"));
+      const tint = mixOklab(act, WAITING.ground[i]!, role("au-surface-raised"));
+      for (const [name, ground] of [
+        ["its tint", tint],
+        ["the card", role("au-surface-raised")],
+        ["the muted ground", role("au-surface-sunken")],
+      ] as const)
+        if (wcag(label, ground) < 4.5)
+          weak.push(
+            `${primary} ${mode} on ${name}: ${wcag(label, ground).toFixed(2)}`,
+          );
+      // The quiet ink moves with the brand, and a bordered act waits in it. In
+      // Dark its ground is half the neutral button's layer of white.
+      for (const tone of ["critical", "warn"])
+        for (const surface of ["raised", "overlay"]) {
+          const under = role(`au-surface-${surface}`);
+          const ratio = wcag(
+            mixOklab(role(`au-${tone}-text`), WAITING.hint, role("au-ink-3")),
+            i ? mixSrgb("#ffffff", 4.5, under) : under,
+          );
+          if (ratio < 4.5)
+            weak.push(
+              `${primary} ${mode} ${tone} on ${surface}: ${ratio.toFixed(2)}`,
+            );
+        }
+    }
+  }
+  expect(weak).toEqual([]);
+});
 
 describe("Flächen-Leiter", () => {
   // The Nacht card moved down to L 0.21 and the wash with it (L 0.14).

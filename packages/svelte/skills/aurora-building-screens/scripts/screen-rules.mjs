@@ -13,7 +13,7 @@ import { readScreen } from "./screen-file.mjs";
 /** @typedef {import("./screen-file.mjs").OldNames} OldNames */
 /** @typedef {{ line: number, level: "error" | "review", id: string, message: string }} Finding */
 /** @typedef {{ index: number, message?: string }} Hit `message` says it in place of `finds` */
-/** @typedef {string | { text: string, path?: string, oldNames?: OldNames }} Example */
+/** @typedef {string | { text: string, path?: string, oldNames?: OldNames, gapRecords?: string[] }} Example */
 /** @typedef {{ waived: (index: number) => boolean, lineOf: (index: number) => number }} Help */
 
 /**
@@ -191,9 +191,11 @@ export function prove(rule) {
     /** @type {string} */ source,
     /** @type {string} */ path,
     /** @type {OldNames | undefined} */ oldNames,
+    /** @type {string[] | undefined} */ gapRecords,
   ) => {
     try {
-      return findings(readScreen(source, path, oldNames), [rule]).length > 0;
+      const file = readScreen(source, path, oldNames, gapRecords);
+      return findings(file, [rule]).length > 0;
     } catch (e) {
       failed.push(`fails with "${said(e)}"`);
       return null;
@@ -205,10 +207,11 @@ export function prove(rule) {
         text: source,
         path = PATHS[rule.files],
         oldNames,
-      } = typeof example === "string"
-        ? { text: example, path: undefined, oldNames: undefined }
-        : example;
-      const hit = finds(source, path, oldNames);
+        gapRecords,
+      } = /** @type {Exclude<Example, string>} */ (
+        typeof example === "string" ? { text: example } : example
+      );
+      const hit = finds(source, path, oldNames, gapRecords);
       if (kind === "bad" && hit === false)
         failed.push(`does not find its bad example: ${source}`);
       if (kind === "good" && hit)
@@ -219,7 +222,7 @@ export function prove(rule) {
       if (
         kind === "bad" &&
         !source.includes(close.trim()) &&
-        finds(open + source + close, path, oldNames)
+        finds(open + source + close, path, oldNames, gapRecords)
       )
         failed.push(`finds its bad example inside a comment: ${source}`);
     }
