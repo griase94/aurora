@@ -40,6 +40,7 @@
 	 * `tone` is how loud it is AT REST, and the three tones differ at rest (a
 	 * difference that exists only on hover is invisible on touch). Hover and
 	 * keyboard focus have ONE cue, the chevron's nudge (colour or nudge, never both): the label keeps its colour, the chevron slides.
+	 * A press, at every pointer, adds one ink step to the label: a tap never hovers.
 	 *   accent  the brand's link colour
 	 *   ink     ink-700 (the calm default in dense lists)
 	 *   quiet   ink-500 (a back link, a tertiary "more")
@@ -71,7 +72,7 @@
 				// Baseline-aligned on the label, so a back link (chevron first)
 				// sits on its line exactly like a forward one; the label wraps at
 				// 200 % text instead of running out of its row (WCAG 1.4.10).
-				'cs-host group/dl relative inline-flex items-baseline gap-1 rounded-md no-underline',
+				'cs-host group/dl relative inline-flex items-baseline gap-1 rounded-inner no-underline',
 				// Air for the focus ring, cancelled by the negative margin so the
 				// label keeps its place on the line.
 				'-mx-1 -my-0.5 px-1 py-0.5',
@@ -79,7 +80,10 @@
 				// breaks inside the label. `break-word`, not `anywhere`: the link
 				// keeps its longest word as its least width in a table or a row.
 				'max-w-[calc(100%+0.5rem)]',
-				'transition-colors duration-(--dur-fast) ease-out motion-reduce:transition-none',
+				// Colours are not motion: they fade under reduced motion too.
+				'transition-colors duration-(--dur-fast) ease-out',
+				// The press below answers a tap, so the platform's grey flash is off.
+				'[-webkit-tap-highlight-color:transparent]',
 				'focus-visible:focus-ring'
 			],
 			// The label and, on a forward link, its chevron run in one line of text,
@@ -91,21 +95,29 @@
 			// width, so no line breaks before it. The lift centres it on the text.
 			tail: '-ms-3.5 inline-flex align-[calc(0.365em-0.4375rem)]',
 			lead: 'inline-flex h-5 shrink-0 items-center self-start rotate-180',
-			chevron: 'size-3.5 transition-colors duration-(--dur-fast) motion-reduce:transition-none'
+			// The merge with ChevronSlide's own list: under reduced motion the colour still fades.
+			chevron: 'size-3.5 transition-colors duration-(--dur-fast) motion-reduce:transition-colors'
 		},
 		variants: {
 			tone: {
 				accent: {
-					root: 'text-[var(--link-accent,var(--primary-text))]'
+					root: [
+						'text-[var(--link-accent,var(--primary-text))]',
+						'active:text-[color-mix(in_oklch,var(--link-accent,var(--primary-text))_75%,var(--ink-900))]'
+					]
 				},
 				ink: {
-					root: ['text-[var(--link-ink,var(--ink-700))]', HOST_ACTIVE_ROOT],
+					root: ['text-[var(--link-ink,var(--ink-700))]', 'active:text-ink-900', HOST_ACTIVE_ROOT],
 					// The chevron is a descendant of the root, which is itself a host,
 					// so this one hook covers the root's own hover/focus AND a host row's.
 					chevron: ['text-ink-500', HOST_ACTIVE_CHEVRON]
 				},
 				quiet: {
-					root: ['text-[var(--link-quiet,var(--ink-500))]', HOST_ACTIVE_ROOT]
+					root: [
+						'text-[var(--link-quiet,var(--ink-500))]',
+						'active:text-[var(--link-ink,var(--ink-700))]',
+						HOST_ACTIVE_ROOT
+					]
 				}
 			},
 			/**
@@ -113,7 +125,12 @@
 			 * the chevron stands alone. Needs an ancestor with `@container`.
 			 */
 			fold: {
-				true: { label: '@max-[520px]:sr-only', tail: '@max-[520px]:ms-0' },
+				// The chevron alone still makes a target 24 by 24px (WCAG 2.5.8).
+				true: {
+					root: '@max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
+					label: '@max-[520px]:sr-only',
+					tail: '@max-[520px]:ms-0'
+				},
 				false: {}
 			},
 			/**

@@ -237,10 +237,10 @@
   }
   /* A very wide group (a wide window, no form measure round it): three or four
      cards stand in one row, and more than six take four columns, so no card
-     is a strip with its words at one end. A wide card keeps the pairs above it. */
+     is a strip with its words at one end. Three stand above a wide card. */
   @container radio-group (min-width: 64rem) {
     [data-layout="cards"][data-columns="auto"]
-      [data-slot="radio-group-items"]:has(> :nth-child(3):last-child):not(:has(> [data-wide])) {
+      [data-slot="radio-group-items"]:is(:has(> :nth-child(3):last-child:not([data-wide])), :has(> :nth-child(4)):has(> [data-wide])) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     [data-layout="cards"][data-columns="auto"]

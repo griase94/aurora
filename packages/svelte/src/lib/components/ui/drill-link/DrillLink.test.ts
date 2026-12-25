@@ -145,8 +145,37 @@ describe("ui/drill-link — element, anatomy, access", () => {
     expect(css).toMatch(/@utility text-action\s*\{[^}]*font-size:\s*var\(--action-size, 0\.8125rem\)/);
   });
 
-  it("colours transition only without reduced motion", () => {
+  it("colours fade under reduced motion too", () => {
+    const { container } = render(Harness, { props: {} });
+    expect(root(container).className).not.toContain("motion-reduce:transition-none");
+    const glyph = chevronWrap(container).firstElementChild!;
+    expect(glyph.getAttribute("class")).toContain("motion-reduce:transition-colors");
+  });
+
+  it("answers a press with one ink step, in every tone", () => {
+    for (const [tone, step] of [
+      ["accent", "var(--ink-900))]"],
+      ["ink", "active:text-ink-900"],
+      ["quiet", "active:text-[var(--link-ink,var(--ink-700))]"],
+    ] as const) {
+      const a = root(render(Harness, { props: { tone } }).container);
+      const pressed = a.className.split(/\s+/).filter((c) => c.startsWith("active:"));
+      expect(pressed.join(" "), tone).toContain(step);
+      expect(a.className).not.toMatch(/active:scale|press-scale/);
+      cleanup();
+    }
+  });
+
+  it("takes the inner radius", () => {
     const a = root(render(Harness, { props: {} }).container);
-    expect(a.className).toContain("motion-reduce:transition-none");
+    expect(a.className.split(/\s+/).filter((c) => /^rounded-/.test(c))).toEqual(["rounded-inner"]);
+  });
+
+  it("stays 24px wide and high when the label folds away", () => {
+    const folded = root(render(Harness, { props: { fold: true } }).container);
+    expect(folded.className).toContain("@max-[520px]:min-w-6");
+    expect(folded.className).toContain("@max-[520px]:min-h-6");
+    cleanup();
+    expect(root(render(Harness, { props: {} }).container).className).not.toMatch(/min-[wh]-6/);
   });
 });

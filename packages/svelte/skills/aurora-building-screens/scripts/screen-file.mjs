@@ -5,6 +5,9 @@
  * the runner turns it into a line.
  */
 
+import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+
 /** @typedef {{ index: number, name: string, tag: string, body: string, classes: string[] }} Tag */
 /** @typedef {{ index: number, body: string }} Block */
 /** @typedef {Record<string, string | null>} OldNames null: removed without a successor */
@@ -19,7 +22,56 @@
  * @property {(...names: string[]) => Tag[]} tags the tags of these names, or every tag
  * @property {Block[]} styles the rule blocks of a stylesheet or of `<style>`, each with its own declarations: a block inside it is blanked
  * @property {OldNames | null} oldNames the old token names of the installed package, if it has the list
+ * @property {Set<string> | null} librarySlots the names in `data-slot` that the installed Aurora sets itself; null when none is installed above the file
+ * @property {Set<string> | null} gapRecords the slugs of the gaps the app has recorded; null when no app stands around the file
  */
+
+const SETS_SLOT = /[\s"']data-slot["']?\s*[=:]\s*\{?\s*["'`]([\w-]+)["'`]/g;
+/** @type {Map<string, Set<string>>} */
+const slotsOf = new Map();
+/** From the file's own place upwards: in a monorepo the app has the package, not the root. */
+function librarySlots(/** @type {string} */ path) {
+  for (let dir = dirname(resolve(path)); ; dir = dirname(dir)) {
+    const cwd = join(dir, "node_modules/@aurora/svelte/dist");
+    const seen = slotsOf.get(cwd);
+    if (seen) return seen;
+    if (existsSync(cwd)) {
+      const slots = new Set(
+        globSync("**/*.{svelte,js}", { cwd }).flatMap((file) =>
+          [...readFileSync(join(cwd, file), "utf8").matchAll(SETS_SLOT)].map(
+            (m) => m[1] ?? "",
+          ),
+        ),
+      );
+      slotsOf.set(cwd, slots);
+      return slots;
+    }
+    if (dirname(dir) === dir) return null;
+  }
+}
+
+/** @type {Map<string, Set<string> | null>} */
+const gapsOf = new Map();
+/** Every `.aurora/gaps` from the file's place up to the repository's root. */
+function gapRecords(/** @type {string} */ path) {
+  const from = dirname(resolve(path));
+  const seen = gapsOf.get(from);
+  if (seen !== undefined) return seen;
+  let app = false;
+  /** @type {Set<string>} */
+  const slugs = new Set();
+  for (let dir = from; ; dir = dirname(dir)) {
+    app ||= existsSync(join(dir, "package.json"));
+    const gaps = join(dir, ".aurora", "gaps");
+    if (existsSync(gaps))
+      for (const slug of readdirSync(gaps))
+        if (existsSync(join(gaps, slug, "gap.json"))) slugs.add(slug);
+    if (existsSync(join(dir, ".git")) || dirname(dir) === dir) break;
+  }
+  const found = app ? slugs : null;
+  gapsOf.set(from, found);
+  return found;
+}
 
 /** The same length in spaces, newlines kept: positions and line numbers hold. */
 const blank = (/** @type {string} */ c) => c.replace(/[^\n]/g, " ");
@@ -200,9 +252,10 @@ function cssBlocks(/** @type {string} */ css, offset = 0) {
  * @param {string} text
  * @param {string} path
  * @param {OldNames | null} [oldNames]
+ * @param {readonly string[]} [recorded] the gaps, for an example that stands in no app
  * @returns {ScreenFile}
  */
-export function readScreen(text, path, oldNames = null) {
+export function readScreen(text, path, oldNames = null, recorded = undefined) {
   const kind = path.endsWith(".css")
     ? "css"
     : /\.[cm]?[jt]s$/.test(path)
@@ -236,6 +289,12 @@ export function readScreen(text, path, oldNames = null) {
     text,
     markup,
     oldNames,
+    get librarySlots() {
+      return librarySlots(path);
+    },
+    get gapRecords() {
+      return recorded ? new Set(recorded) : gapRecords(path);
+    },
     get code() {
       return (code ??= noLineComments(markup));
     },
