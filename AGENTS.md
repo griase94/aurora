@@ -28,8 +28,8 @@ reads well and is wrong. Two fit? Open both. None fits? Say so and go on.
   `triaging-issues`
 - one issue (request, change, defect, refinement) on its way to a release, and whether it is done:
   `taking-an-issue-to-release`
-- a skill misled an agent, an issue labelled `area:skills`, a `Skill notes:` line:
-  `maintaining-skills`
+- an agent or a person followed what we wrote here and still did or left out the wrong thing, whatever the
+  subject; an issue labelled `area:skills`, a `Skill notes:` line: `maintaining-skills`
 - carrying what the apps learned into the library and back to every app (the ledger, `learn`):
   `grooming-learnings`
 
