@@ -41,7 +41,7 @@ function build(extra: Record<string, string> = {}, entryExtra = "") {
   writeFileSync(join(root, "index.html"), "<html></html>");
   writeFileSync(
     join(assets, "iframe-AAAAAAAA.css"),
-    ".md\\:pt-8{} .me-auto{} .\\@2xl\\:flex-row{} .bg-sphere-ideeller-tint{}",
+    ".md\\:pt-8{} .me-auto{} .object-contain{} .bg-sphere-ideeller-tint{}",
   );
   writeFileSync(join(assets, "iframe-AAAAAAAA.js"), `var x=1;${entryExtra}`);
   for (const [name, body] of Object.entries(DATA))

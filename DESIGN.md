@@ -245,7 +245,7 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 
 Corners are roles, and a brand may choose sharper or rounder ones, so nothing may rely on a number.
 
-- **Inner** (6px): things inside a control or a row, such as a menu item, a segment in a row, a tooltip; classification chips and badges.
+- **Inner** (6px): things inside a control or a row, such as a segment in a row, a tooltip; classification chips and badges.
 - **Control** (10px): buttons, fields, option cards, a segment that stands alone. A large button takes the surface corner.
 - **Surface** (14px): cards, callouts, menus, popovers, toasts, dialogs, sheets.
 - **Stage** (24px): the one stage card of a public page.
@@ -259,7 +259,7 @@ Lines are few. Space separates siblings and groups; a hairline separates rows of
 
 ## Components
 
-The parts below show the grammar. Every component's page in the Handbook has its own rules, states and measures, and [the charter](packages/svelte/CHARTER.md) has the API.
+The parts below show the grammar. Each component has its own rules, states and measures (its page in the Handbook; in an app `pnpm exec aurora-skills component <Name>`), and [the charter](packages/svelte/CHARTER.md) has the API.
 
 ### Buttons
 
@@ -313,7 +313,7 @@ More: [States](apps/docs/src/lib/kit/foundations/States.mdx), [Motion](apps/docs
 - **Do** separate siblings with space and rows of data with a hairline.
 - **Do** keep a waiting form's button pressable and say what is missing.
 - **Do** give every touch target at least 44px, even where the visible part is smaller.
-- **Do** say on the component's page, with the reason, when a rule here does not fit it.
+- **Do** say so, with the reason, where a rule here does not fit: on the component's page in Aurora, in the app's own design document in an app.
 
 ### Don't:
 

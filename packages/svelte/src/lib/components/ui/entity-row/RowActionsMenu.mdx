@@ -39,9 +39,9 @@ it is the row itself.
 | When | then | Source |
 | --- | --- | --- |
 | an action does not exist for this row | it is NOT rendered — no greyed-out entry, no inline reason | `RowActionsMenu.svelte:66-72` |
-| an action exists but is locked (Festschreibung) | it stays visible, `disabled`, and says so in LockChip language | `RowActionsMenu.svelte:70-72` |
+| an action exists but is locked (Festschreibung) | it stays visible, `disabled`, and its `description` says why in LockChip language | `RowActionsMenu.svelte:70-72` |
 | an entry acts without navigating | it gets `close` from the `items` snippet and closes the menu itself | `RowActionsMenu.svelte:33-34`, `85-87` |
-| the menu opens | focus trap, arrow keys, Escape and focus return belong to bits-ui, not to this component | `RowActionsMenu.svelte:146-158` |
+| the menu opens | focus trap, arrow keys, Escape and focus return belong to bits-ui, not to this component | `RowActionsMenu.svelte:148-160` |
 | it stands in a row | the trigger is the only element above the stretched link (`z-20`) | `EntityRow.svelte:286-290` |
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />

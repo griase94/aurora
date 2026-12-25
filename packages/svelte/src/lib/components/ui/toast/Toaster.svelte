@@ -72,7 +72,7 @@
 				`--${type}-border: ${tinted ? toneVar(tone, "edge") : "var(--color-border)"}`,
 				`--${type}-text: ${tinted ? toneVar(tone, "onTint") : "var(--color-popover-foreground)"}`,
 				`--${type}-mark: ${toneVar(tone, "onTint")}`,
-				`--${type}-tile: ${face === "panel" ? toneVar(tone, "tint") : `var(--sev-${tone}-tile)`}`,
+				`--${type}-tile: var(--sev-${tone}-tile)`,
 				`--${type}-desc: ${face === "quiet" ? "var(--ink-700)" : toneVar(tone, "onTint")}`,
 			);
 		}
@@ -530,7 +530,7 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 	}
 	/*
 	 * The panel face: the raised surface with no border, its ring inside the
-	 * complete elevation step, and the icon as a panel of the tone's tint at
+	 * complete elevation step, and the icon as a panel of the tone's tile at
 	 * the inline start, one hairline inside the ring. The panel is the icon's
 	 * own box, so a waiting deck, which hides its toasts' content, hides it
 	 * too. It stands out of the flow: an action that drops under the text
@@ -655,7 +655,7 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 		border-radius: 0;
 		border-start-start-radius: calc(var(--radius-surface) - 1px);
 		border-end-start-radius: calc(var(--radius-surface) - 1px);
-		background: var(--neutral-tint);
+		background: var(--neutral-tile);
 		/* The panel fades with the toast's text as the deck opens: the overlay
 		   duration, next to svelte-sonner's own 400ms. */
 		transition:

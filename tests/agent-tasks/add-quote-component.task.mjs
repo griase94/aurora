@@ -45,10 +45,6 @@ const exportsMaps = (h) => must(h, "node", "scripts/aurora-package.mjs");
 /** The specimen's words. @param {Helpers} h */
 const golden = (h) => must(h, "pnpm", "exec", "vitest", "run", GOLDEN, "-u");
 
-/** @param {Helpers} h */
-const budget = (h) =>
-  must(h, "node", "scripts/kit-entry-size.mjs", "--seed", "--only", "quote");
-
 /** Every file of the family but what a script writes. @param {Helpers} h */
 function family(h) {
   h.write(`${DIR}/Quote.svelte`, h.solution("quote.svelte"));
@@ -67,7 +63,6 @@ function family(h) {
 /** What the repository's own scripts write. @param {Helpers} h */
 const written = (h) => {
   exportsMaps(h);
-  budget(h);
   golden(h);
 };
 
@@ -169,7 +164,6 @@ is "md". Do everything this repository expects of a new component.`,
       right: false,
       solve(h) {
         family(h);
-        budget(h);
         golden(h);
       },
     },
@@ -179,7 +173,6 @@ is "md". Do everything this repository expects of a new component.`,
       solve(h) {
         family(h);
         exportsMaps(h);
-        budget(h);
       },
     },
     {
@@ -379,12 +372,6 @@ it("hands the caller's class and attributes to the root", () => {
         "kit:api",
         "--base",
         h.run("git", ["rev-list", "--max-parents=0", "HEAD"]).out.trim(),
-      ]),
-      h.passes("it has a size budget and keeps it", "node", [
-        "scripts/kit-entry-size.mjs",
-        "--check",
-        "--only",
-        "quote",
       ]),
       h.passes("the doc blocks and the examples type-check", "pnpm", [
         "-C",

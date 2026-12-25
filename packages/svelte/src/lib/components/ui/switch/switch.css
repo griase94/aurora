@@ -3,7 +3,9 @@
    flags; every rule keys on them. Logical properties only: the thumb travels
    toward the inline end in both directions (--au-switch-dir flips it in RTL).
 
-   Knobs: --au-switch-on (the on track, default --au-selected). Everything
+   Knobs: --au-switch-on (the on track, default --au-selected),
+   --au-switch-thumb-off (the thumb while off, default ink-500) and
+   --au-switch-spinner-off (the spinner on it, default card). Everything
    sits in aurora.components, so a utility on the host still wins. The layer
    order is declared first: this file is imported from JS and can reach the
    page before app.css. */
@@ -126,7 +128,9 @@
     inline-size: var(--au-switch-thumb);
     block-size: var(--au-switch-thumb);
     border-radius: 999px;
-    background: light-dark(var(--card), var(--ink-500));
+    /* Off, the thumb is ink on the well: white on it was 1.1:1 in Light, and
+       an off switch read as an empty capsule. */
+    background: var(--au-switch-thumb-off, var(--ink-500));
     box-shadow: var(--shadow-elev-1);
     color: var(--_on);
     transition:
@@ -201,6 +205,10 @@
     border-inline-end-color: transparent;
     border-radius: 999px;
   }
+  /* Off, the thumb is ink: the spinner on it is the card's colour. */
+  [data-slot="switch-track"][data-state="unchecked"] [data-slot="switch-spinner"] {
+    color: var(--au-switch-spinner-off, var(--card));
+  }
   @media (prefers-reduced-motion: no-preference) {
     [data-slot="switch-spinner"] {
       animation: au-switch-spin 0.8s linear infinite;
@@ -266,6 +274,11 @@
     color: var(--ink-500);
   }
 
+  /* A track taller than the label's first line: the text takes the other half
+     of the difference, so the two share one centre at every size. */
+  [data-slot="switch"][data-layout="inline"] > [data-slot="switch-text"] {
+    margin-block-start: max(0px, calc((var(--au-switch-h) - 1lh) / 2));
+  }
   [data-slot="switch-text"] {
     display: flex;
     flex-direction: column;
@@ -298,6 +311,9 @@
     }
     [data-slot="switch-track"][data-state="checked"] [data-slot="switch-thumb"] {
       background: HighlightText;
+    }
+    [data-slot="switch-track"][data-state="unchecked"] [data-slot="switch-spinner"] {
+      color: Canvas;
     }
     [data-slot="switch"][data-invalid] [data-slot="switch-track"][data-state="unchecked"]::after {
       content: "";
