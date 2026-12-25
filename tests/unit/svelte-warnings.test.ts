@@ -26,7 +26,11 @@ const LEAVING = [
   "packages/svelte/src/lib/components/ui/bottom-sheet/BottomSheet.svelte state_referenced_locally",
 ];
 
-const UNSHIPPED = /\.(test|spec|stories|showcase|demo)\.|-demo\.|\/demo-/;
+/** What package.json's `files` leave out, in the source and in the templates. */
+const UNSHIPPED = (file: string) =>
+  file.startsWith("packages/svelte/templates/")
+    ? /\.test\./.test(file)
+    : /\.(test|spec|stories|showcase|demo)\.|-demo\.|\/demo-/.test(file);
 
 /** The warnings of one file's text, as "line code". */
 function warningsOf(text: string, filename: string): string[] {
@@ -51,7 +55,7 @@ describe("what ships compiles without a warning", () => {
       cwd: REPO,
     },
   )
-    .filter((f) => !UNSHIPPED.test(f))
+    .filter((f) => !UNSHIPPED(f))
     .sort();
 
   it("finds the components, their modules and the templates", () => {
@@ -68,14 +72,16 @@ describe("what ships compiles without a warning", () => {
         "export function f(): number { let n: number = $state(1); const m = n; return m; }",
         "probe.svelte.ts",
       ),
-    ).toEqual(["2 state_referenced_locally"]);
+    ).toEqual(["1 state_referenced_locally"]);
   });
 
   it("no component, module or template warns", { timeout: 60_000 }, () => {
     const found = files.flatMap((f) =>
       warningsOf(readFileSync(resolve(REPO, f), "utf8"), f).map((w) => {
         const [line, code] = w.split(" ");
-        return { key: `${f} ${code}`, told: `${f}:${line} ${code}` };
+        // A module's line is the one in its text without types.
+        const at = f.endsWith(".ts") ? f : `${f}:${line}`;
+        return { key: `${f} ${code}`, told: `${at} ${code}` };
       }),
     );
     expect(
