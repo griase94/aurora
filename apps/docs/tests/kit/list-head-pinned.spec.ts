@@ -260,3 +260,239 @@ test(`${IN_SHELL}: at 390 a head that does not pin hands its title to the bar`, 
   await scrollPage(page, 700);
   await expect(barTitle(page)).toHaveAttribute("data-shown", "");
 });
+
+// ── pinAt="bar": on a phone the head's line takes the place of the shell's bar ──
+const IN_BAR = "components-data-display-listhead--in-bar-place";
+const LINE = '[data-slot="list-head-bar"]';
+const BAR = '[data-slot="app-shell-topbar"]';
+
+async function openBar(page: Page, args: string, width: number) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(`${storyUrl(IN_BAR)}${args && `&args=${args}`}`, {
+    waitUntil: "load",
+  });
+  await page.locator(LINE).first().waitFor();
+  await expect(page.locator('[data-slot="app-shell"]')).toHaveAttribute(
+    "data-measured",
+    "",
+  );
+  await page.evaluate(() => document.fonts.ready);
+}
+
+const lineTop = async (page: Page) => (await box(page, LINE)).top;
+
+/** Words of the bar that show: what a tap on them would hit is the bar. */
+const barWords = (page: Page) =>
+  page.evaluate((selector) => {
+    const bar = document.querySelector(selector)!;
+    const walker = document.createTreeWalker(bar, NodeFilter.SHOW_TEXT);
+    const seen: string[] = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.textContent!.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) {
+        const hit = document.elementFromPoint(
+          r.left + r.width / 2,
+          r.top + r.height / 2,
+        );
+        if (hit && bar.contains(hit)) seen.push(n.textContent!.trim());
+      }
+    }
+    return seen;
+  }, BAR);
+
+/** Upper edges of the heads pinned in the list, month rows and column heads. */
+const pinnedHeads = (page: Page) =>
+  page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        ':is([data-month-group] > header, [data-slot="entity-list-header"])[data-stuck]',
+      ),
+    ]
+      .map((el) => el.getBoundingClientRect().top)
+      .filter((top) => top >= 0),
+  );
+
+for (const scroll of ["document", "main"]) {
+  for (const width of [320, 390])
+    test(`${IN_BAR}: at ${width} the line pins where the bar was, scroll=${scroll}`, async ({
+      page,
+    }) => {
+      await openBar(page, `scroll:${scroll}`, width);
+      const bar = await box(page, BAR);
+      // At rest the bar is there, and the head below it.
+      expect(await barWords(page)).not.toEqual([]);
+      await expect(page.locator(LINE)).toHaveAttribute("data-takes-bar", "");
+      expect((await box(page, `${LINE} h1`)).top).toBeGreaterThanOrEqual(
+        bar.bottom,
+      );
+      await scrollPage(page, 600);
+      await expect.poll(() => lineTop(page)).toBeCloseTo(bar.top, 0);
+      await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+      const line = await box(page, LINE);
+      expect(line.bottom).toBeGreaterThanOrEqual(bar.bottom - 0.5);
+      expect(line.bottom).toBeLessThanOrEqual(bar.bottom + 1);
+      expect(await barWords(page)).toEqual([]);
+      await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+      // Title and tools on the middle of the line; the meta is not in it.
+      const middle = (line.top + line.bottom) / 2;
+      for (const part of ["h1", '[data-slot="list-head-tools"]']) {
+        const at = await box(page, `${LINE} ${part}`);
+        expect(Math.abs((at.top + at.bottom) / 2 - middle)).toBeLessThan(1);
+      }
+      await expect(
+        page.locator(`${LINE} [data-slot="list-head-meta"]`),
+      ).toHaveCount(0);
+      await expect(page.locator('[data-slot="list-head-meta"]')).toHaveCount(1);
+      await expect(page.locator("h1")).toHaveCount(1);
+    });
+
+  for (const heads of ["months", "columns"])
+    test(`${IN_BAR}: at 390 the ${heads} pin right under the line, scroll=${scroll}`, async ({
+      page,
+    }) => {
+      await openBar(page, `scroll:${scroll};heads:${heads}`, 390);
+      await scrollPage(page, 500);
+      await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+      const { bottom } = await box(page, LINE);
+      await expect
+        .poll(async () => (await pinnedHeads(page)).length)
+        .toBeGreaterThan(0);
+      for (const top of await pinnedHeads(page))
+        expect(Math.abs(top - bottom)).toBeLessThanOrEqual(1);
+    });
+
+  test(`${IN_BAR}: at 390 a long title is cut before the tools wrap, and the page does not jump, scroll=${scroll}`, async ({
+    page,
+  }) => {
+    await openBar(
+      page,
+      `scroll:${scroll};title:Open+invoices+of+the+northern+region`,
+      390,
+    );
+    /** Where a row stands on the page, whatever the scroll. */
+    const rowAt = () =>
+      page.evaluate(() => {
+        const main = document.querySelector("main")!;
+        const row = document.querySelectorAll('[data-slot="entity-row"]')[8]!;
+        return row.getBoundingClientRect().top + main.scrollTop + scrollY;
+      });
+    const bar = await box(page, BAR);
+    const rest = await box(page, LINE);
+    const before = await rowAt();
+    expect(rest.bottom - rest.top).toBeGreaterThan(bar.bottom - bar.top + 1);
+    await scrollPage(page, 300);
+    await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+    await expect
+      .poll(async () => {
+        const at = await box(page, LINE);
+        return at.bottom - at.top;
+      })
+      .toBeCloseTo(bar.bottom - bar.top, 0);
+    expect(Math.abs((await rowAt()) - before)).toBeLessThanOrEqual(1);
+    const [cut, sameLine] = await page.locator(LINE).evaluate((el) => {
+      const h1 = el.querySelector("h1")!;
+      const tools = el.querySelector('[data-slot="list-head-tools"]')!;
+      const a = h1.getBoundingClientRect();
+      const b = tools.getBoundingClientRect();
+      return [h1.scrollWidth > h1.clientWidth, a.right <= b.left + 1];
+    });
+    expect(cut).toBe(true);
+    expect(sameLine).toBe(true);
+    await scrollPage(page, 0);
+    await expect(page.locator(LINE)).not.toHaveAttribute("data-stuck");
+    expect(Math.abs((await rowAt()) - before)).toBeLessThanOrEqual(1);
+  });
+}
+
+test(`${IN_BAR}: at 390 search and selection leave the line where it is`, async ({
+  page,
+}) => {
+  await openBar(page, "", 390);
+  await scrollPage(page, 600);
+  await expect.poll(() => lineTop(page)).toBeCloseTo(0, 0);
+  const { bottom } = await box(page, LINE);
+  const stays = async () => {
+    await expect(page.locator(LINE)).toHaveAttribute("data-takes-bar", "");
+    await expect.poll(() => lineTop(page)).toBeCloseTo(0, 0);
+    expect((await box(page, LINE)).bottom).toBeCloseTo(bottom, 0);
+    expect(await barWords(page)).toEqual([]);
+  };
+  await page.getByTestId("list-head-search").click();
+  await expect(page.getByTestId("list-head-search-input")).toBeVisible();
+  await stays();
+  await page.getByTestId("list-head-search-cancel").click();
+  await stays();
+  await page.getByTestId("list-head-overflow").click();
+  await page.getByTestId("invoices-select-menu").click();
+  await expect(page.getByTestId("selection-count")).toBeVisible();
+  await expect(page.getByTestId("overflow-sheet")).toHaveCount(0);
+  await stays();
+});
+
+test(`${IN_BAR}: at 700 the line rests under the bar, with its meta`, async ({
+  page,
+}) => {
+  await openBar(page, "", 700);
+  await scrollPage(page, 600);
+  await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+  await expect(page.locator(LINE)).not.toHaveAttribute("data-takes-bar");
+  const bar = await box(page, BAR);
+  expect(Math.abs((await lineTop(page)) - bar.bottom)).toBeLessThanOrEqual(1);
+  await expect(
+    page.locator(`${LINE} [data-slot="list-head-meta"]`),
+  ).toHaveCount(1);
+});
+
+test(`${IN_BAR}: at 390 a line too tall to pin scrolls away, and the bar stays`, async ({
+  page,
+}) => {
+  await openBar(page, "", 390);
+  await page.locator(LINE).evaluate((el) => {
+    const tall = document.createElement("div");
+    tall.style.cssText = "flex:none;block-size:330px";
+    el.append(tall);
+  });
+  await expect(page.locator(LINE)).not.toHaveAttribute("data-takes-bar");
+  await scrollPage(page, 900);
+  const bar = await box(page, BAR);
+  expect(bar.top).toBeCloseTo(0, 0);
+  expect(await barWords(page)).not.toEqual([]);
+  expect((await box(page, LINE)).bottom).toBeLessThan(bar.bottom);
+  await expect
+    .poll(async () => (await pinnedHeads(page)).length)
+    .toBeGreaterThan(0);
+  for (const top of await pinnedHeads(page))
+    expect(Math.abs(top - bar.bottom)).toBeLessThanOrEqual(1);
+});
+
+for (const [args, why] of [
+  ["sticky:!false", "sticky is off"],
+  ["navigation:top", "the links stand in a strip under the bar"],
+  ["pinAt:under-bar", "the head pins under the bar"],
+] as const)
+  test(`${IN_BAR}: at 390 the bar keeps its place while ${why}`, async ({
+    page,
+  }) => {
+    await openBar(page, args, 390);
+    await scrollPage(page, 600);
+    await expect(page.locator("[data-takes-bar]")).toHaveCount(0);
+    expect(await barWords(page)).not.toEqual([]);
+  });
+
+test(`${IN_BAR}: at 390 keyboard focus in the bar lifts it over the line`, async ({
+  page,
+}) => {
+  await openBar(page, "", 390);
+  await scrollPage(page, 600);
+  await expect.poll(() => barWords(page)).toEqual([]);
+  // A key first, so the focus below counts as the keyboard's.
+  await page.keyboard.press("Shift");
+  await page
+    .locator(`${BAR} :is(a[href], button)`)
+    .first()
+    .evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
+  await expect.poll(() => barWords(page)).not.toEqual([]);
+});
