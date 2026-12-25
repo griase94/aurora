@@ -1,9 +1,0 @@
-{
-  "why": "FileField: a file input with its drop zone, its list of what was chosen and what is stored.",
-  "entries": {
-    "file-field": 1521,
-    "form-footer": 873,
-    "locales--de": 1063,
-    "locales--en": 851
-  }
-}
