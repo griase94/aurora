@@ -38,8 +38,9 @@ follow the code and try to break it:
 Blockers:
 
 1. **Public hygiene.** No added line, commit message or sentence of the body names an app, a
-   customer, a person, a private repository or path, a dated decision or a quote; no
-   secrets; English only. Everything pushed is published at once and history cannot be
+   customer, a person, a private repository or path, a dated decision or a quote (an
+   entry of `parameters.kit.history` has a date by its form: fine with the rule and its reason, without a
+   person or a decision's code); no secrets; English only. Everything pushed is published at once and history cannot be
    taken back. A removed line that held such a name is the repair, not the finding, and
    invented people in sample data are fine.
 2. **Label.** Exactly one of `aurora:{major,minor,patch,skip}`; `skip` only without changes

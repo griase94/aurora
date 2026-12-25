@@ -108,9 +108,9 @@ what must be true then ("Tab reaches every link in order"); "works well" names n
   or waived with a reason, size and benefit are set, and every judgement line holds or `note`
   says why the issue is ready without it.
 - **`needs-info`**: something only the reporter knows is absent (the use case, what happens,
-  which state). Ask for exactly that. What the repository can answer (the current API, the
-  component's page, the ARIA pattern) you establish yourself, write into `note`, and waive the
-  section: asking a reporter to restate what is already on record costs a round trip.
+  which state). Ask for exactly that. What the repository can answer (the current API, the component's
+  page, the ARIA pattern) you establish yourself, write into `note`, and waive the section. The source
+  does it already and they still see it: ask for their version alone, it decides between `shipped` and a defect.
 - **`duplicate`**: the same need, even when the proposed solution differs. The issue with the
   better use case stays; carry over in `note` what the folded one adds. Two issues that ask
   for different things and share a part (the same page text, the same story) both stay:
