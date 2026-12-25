@@ -67,7 +67,7 @@
 			href: {
 				control: "text",
 				description:
-					"Set ⇒ the shell becomes an <a> with the focus ring and an underline on hover.",
+					"Set ⇒ the shell becomes an <a> with an underline and the focus ring.",
 			},
 		},
 		args: { variant: "neutral" },
@@ -124,7 +124,7 @@
 		-->
 		<StatesRow
 			states={["ruhe", "hover", "fokus"]}
-			rule="Only a badge with href is focusable and hoverable: the ink darkens and underlines, the focus ring is the kit's outline"
+			rule="Only a badge with href is focusable and hoverable: underlined at rest, the ink darkens on hover, the focus ring is the kit's outline"
 			ruleSource="badge.svelte"
 		>
 			{#snippet specimen(state)}

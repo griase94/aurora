@@ -37,6 +37,7 @@ import { meterMessagesDe } from "./meter.js";
 import { progressMessagesDe } from "./progress.js";
 import { moneyMessagesDe } from "./money.js";
 import { numberMessagesDe } from "./number.js";
+import { periodPickerMessagesDe } from "./period-picker.js";
 import { postcodeMessagesDe } from "./postcode.js";
 import { selectionBarMessagesDe } from "./selection-bar.js";
 import { appShellMessagesDe } from "./app-shell.js";
@@ -77,6 +78,7 @@ export { meterMessagesDe } from "./meter.js";
 export { progressMessagesDe } from "./progress.js";
 export { moneyMessagesDe } from "./money.js";
 export { numberMessagesDe } from "./number.js";
+export { periodPickerMessagesDe } from "./period-picker.js";
 export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
 export { appShellMessagesDe } from "./app-shell.js";
@@ -126,6 +128,7 @@ export const de: CompletePack = {
   pageHeader: pageHeaderMessagesDe,
   pageShell: pageShellMessagesDe,
   pagination: paginationMessagesDe,
+  periodPicker: periodPickerMessagesDe,
   picker: pickerMessagesDe,
   postcode: postcodeMessagesDe,
   radioGroup: radioGroupMessagesDe,

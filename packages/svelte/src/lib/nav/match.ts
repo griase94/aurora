@@ -3,6 +3,7 @@ import {
   asURL,
   type ReadonlyURL,
 } from "../components/ui/_shared/readonly-url.js";
+import { spokenLabel } from "../components/ui/_shared/soft-label.js";
 import type {
   BreadcrumbItem,
   NavBadgeTone,
@@ -189,11 +190,12 @@ export function navTrailToBreadcrumbs(
 ): BreadcrumbItem[] {
   const last = result.trail.length - 1;
   const isPage = result.via === "exact" || result.via === "function";
-  return result.trail.map((item, index) =>
-    (index === last && isPage) || item.href === undefined
-      ? { label: item.label }
-      : { label: item.label, href: item.href },
-  );
+  return result.trail.map((item, index) => {
+    const label = spokenLabel(item.label);
+    return (index === last && isPage) || item.href === undefined
+      ? { label }
+      : { label, href: item.href };
+  });
 }
 
 /**

@@ -1,4 +1,7 @@
 /** Tabs: roles, the roving tab stop, the keyboard, the value API and the scrolling strip. */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { compile } from "svelte/compiler";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
 import TabsTest from "./tabs.test.svelte";
@@ -30,6 +33,19 @@ describe("Tabs", () => {
     render(TabsTest, { props: { tabs: BUTTON_TABS, active: "a" } });
     expect(screen.getByRole("tablist", { name: "Test-Tabs" })).toBeTruthy();
     expect(screen.getAllByRole("tab")).toHaveLength(3);
+  });
+
+  it("the lane that follows the pointer is presentational and stands outside the tablist", () => {
+    render(TabsTest, { props: { tabs: BUTTON_TABS, active: "a" } });
+    const list = screen.getByRole("tablist");
+    expect(list.parentElement!.getAttribute("role")).toBe("presentation");
+    for (const tab of screen.getAllByRole("tab")) expect(tab.parentElement).toBe(list);
+  });
+
+  it("compiles without a warning, so an app may fail its check on one", () => {
+    const file = resolve(import.meta.dirname, "Tabs.svelte");
+    const { warnings } = compile(readFileSync(file, "utf8"), { filename: file, generate: false });
+    expect(warnings.map((w) => w.code)).toEqual([]);
   });
 
   it("marks exactly one tab selected", () => {

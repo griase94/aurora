@@ -18,7 +18,7 @@ import * as Stories from "./BottomNav.stories.svelte";
 
 ## 01 Overview
 
-An app's main navigation on a phone: a bar of three to five equal cells,
+An app's main navigation on a phone: a bar of two to five cells,
 each an icon over a label, with an optional centre action and a More button
 for everything that has no cell. It reads the tree of the navigation model
 (`NavItem` from `@aurora/svelte/nav`); `bottomItems` names the items that
@@ -37,19 +37,42 @@ get a cell, and `splitBottomNav` decides the rest.
 
 ### Rules
 
-- Give the bar three to five items, each with an href and an icon. Outside
-  that range the bar warns in development (`console.warn`, once per problem).
+- Give the bar two to five items, each with an href and an icon. Outside
+  that range, and for an item without an icon, the bar warns in development
+  (`console.warn`, once per problem); such an item shows its first letter.
 - Everything else is reached through More: other items, footer items, a
   workspace switcher or an account (`hasExtra`).
 - **Positioning is yours.** The BottomNav is a normal block, not fixed. An
   app shell fixes it to the bottom of the screen or places it in the flow; it
   pads its own bottom edge by the safe area (`env(safe-area-inset-bottom)`).
 
+### Room for the words
+
+The cells are equally wide, and a word that needs more is cut; give such an item
+a `shortLabel`. With `cells="fit"` its cell takes the room from the shorter ones on
+its side instead, and the action stays in the middle. Where a side is still too
+narrow, the action gives way to 44 px and the word beside it reaches under its
+curve. Only after that a word is cut.
+
+<Canvas of={Stories.LongWords} sourceState="none" withToolbar={false} />
+
+### The action with its word
+
+For an area with two places and one task, used a few times a year, write the word
+beside the plus: `actionContent="label"`, and a Button with its text in the `action`
+snippet. It is a pill 44 px high, at most 45 % of the bar. It wears
+the primary button's light (`actionLook="seated"`) unless you name another look;
+`navMark="ink"` leaves it as the one filled thing. Under 19rem the word leaves
+with those of the cells, and beside more than two cells the icon stands alone;
+the word stays the button's name.
+
+<Canvas of={Stories.LabelledAction} sourceState="none" withToolbar={false} />
+
 ### The centre action
 
 Pass a `Button` (icon size, with an `aria-label`) or a link in the `action`
-snippet. The action gets its own grid column between two halves of equal
-cells, so its centre is the bar's centre at every width. With an action the
+snippet. The action gets its own grid column between two equally wide
+halves, so its centre is the bar's centre at every width. With an action the
 row holds two or four cells, More counted: three items and More, or four
 items when nothing else needs More. The cell dresses its direct child button
 or link (`> :is(button, a)`) itself, whatever variant the Button has;
@@ -93,7 +116,7 @@ the page's last line is never under the button.
 
 ## 02 Anatomy
 
-A `nav` with one row of equal cells, each an icon over a label, the optional
+A `nav` with one row of cells, each an icon over a label, the optional
 centre action in a column of its own, and More as the last cell when places are
 left over. The bar pads itself by the bottom safe area.
 
@@ -101,7 +124,7 @@ left over. The bar pads itself by the bottom safe area.
 
 **Yes**
 
-- For the three to five places people open most on a phone, inside an app shell (AppShell renders it from `bottomItems`).
+- For the two to five places people open most on a phone, inside an app shell (AppShell renders it from `bottomItems`).
 
 **No**
 
@@ -137,6 +160,7 @@ the SideNav page.
 <Canvas of={Stories.NavMarks} sourceState="none" withToolbar={false} />
 
 <Canvas of={Stories.NoAction} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.TwoPlaces} sourceState="none" withToolbar={false} />
 
 ## 05 States
 
@@ -152,10 +176,12 @@ up its children's; More shows a dot when an item behind it has a badge.
 ## 06 Sizes & canon
 
 The bar is `--au-bottom-nav-height` (3.5rem) tall plus the safe area. Cells
-share the width equally, never by label length, and are at least 48 px wide
-and 56 px tall. Below 19rem (`NAV_WIDTHS.barLabels`) every label becomes
+share the width equally, or with `cells="fit"` until a word needs more, and are
+56 px tall; from 19rem up a fitted cell is at least 44 px wide. Below 19rem (`NAV_WIDTHS.barLabels`) every label becomes
 screen-reader-only at once, by a container query on the bar; the bar is never
-half labelled. Minimum width: 280 px.
+half labelled, and a count becomes a dot, so it covers no icon. Screen readers
+still hear the count. Below 15rem, a phone zoomed to 200 %, the centre action
+is 44 px wide. Minimum width: 160 px.
 
 <KitCanon />
 
