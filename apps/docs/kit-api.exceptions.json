@@ -147,7 +147,7 @@
       "C-COLL-2": 1,
       "C-DOC-1": 10,
       "C-FORM-1": 1,
-      "C-RESP-1": 19,
+      "C-RESP-1": 17,
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
@@ -254,9 +254,6 @@
     "dropdown-menu/dropdown-menu-item.svelte": {
       "C-DEP-1": 1
     },
-    "dropdown-menu/dropdown-menu-label.svelte": {
-      "C-RTL-1": 1
-    },
     "dropdown-menu/dropdown-menu-portal.svelte": {
       "C-DEP-1": 1
     },
@@ -265,8 +262,7 @@
       "C-VALUE-2": 1
     },
     "dropdown-menu/dropdown-menu-radio-item.svelte": {
-      "C-DEP-1": 1,
-      "C-RTL-1": 4
+      "C-DEP-1": 1
     },
     "dropdown-menu/dropdown-menu-separator.svelte": {
       "C-DEP-1": 1

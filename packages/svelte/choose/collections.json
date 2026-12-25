@@ -11,6 +11,7 @@
     "card",
     "panel",
     "history",
+    "progress",
     "quota",
     "breakdown",
     "details",
@@ -22,10 +23,10 @@
     "change",
     "growth",
     "figures",
+    "comparison",
     "kpi",
     "feed",
     "steps",
-    "progress",
     "wizard"
   ],
   "questions": [
@@ -38,7 +39,9 @@
         "more": "detail behind a row that already says enough",
         "facts": "labelled values about one record",
         "share": "how much of one whole is reached, used up or left",
+        "job": "how far one job is that is running now, such as an upload",
         "split": "how one whole divides into a few parts",
+        "compared": "a few amounts beside each other on one ruler, above or below zero",
         "history": "what happened, in order of time",
         "course": "where one thing stands in steps that are known from the start",
         "needed": "what is still needed before an act, each with a place to fix it",
@@ -93,10 +96,22 @@
       "why": "The words say how much of what; the bar makes the proportion quick to see."
     },
     {
+      "when": { "shows": "job" },
+      "use": "Progress",
+      "note": "`value={null}` until the share is known; `state=\"done\"` once the job says so.",
+      "why": "It shows only a job that takes a moment, and never says done before it is."
+    },
+    {
       "when": { "shows": "split" },
       "use": "StackedMeter",
       "note": "`legend=\"list\"` where the parts carry a card alone.",
       "why": "One bar shows the parts as one sum, and the legend names each with its value."
+    },
+    {
+      "when": { "shows": "compared" },
+      "use": "BarList",
+      "note": "`result` where they lead to a difference; the same `min` and `max` on two lists side by side.",
+      "why": "Equal lengths mean equal amounts, and the words beside them stay exact."
     },
     {
       "when": { "shows": "history" },

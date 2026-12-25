@@ -1,7 +1,0 @@
-{
-  "why": "The phone layout of list rows: one context field, and the hook that rows, placeholder rows and an app's own rows read it with.",
-  "entries": {
-    "money-display": 333,
-    "skeleton": 438
-  }
-}
