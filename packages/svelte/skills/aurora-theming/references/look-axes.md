@@ -151,6 +151,27 @@ by the outline alone sets `strong` on its root.
 
 - The pill has the same size in both. A Callout keeps its edge in every setting, and so does a filter pill, whose edge is its shape at rest.
 
+## `gated`: how a filled button looks while it still waits
+
+`data-aurora-gated`
+
+| Preset    | What it is for                                                                          | What it promises                                                                                   |
+| --------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `tint`    | the default: a pale ground and a label in the act's own colour                          | the label keeps 4.5:1 in Light and Dark; the solid button of a view is the one that can be pressed |
+| `outline` | a step where the waiting button is a place still to be filled: a dashed edge, no ground | the label keeps 4.5:1 on the card, the muted ground and an overlay                                 |
+| `custom`  | a look no preset reaches                                                                | nothing: the element sets the knobs itself                                                         |
+
+| Knob                | What it is                                              |
+| ------------------- | ------------------------------------------------------- |
+| `--au-gated-ground` | the share of the pale ground a filled button waits on   |
+| `--au-gated-edge`   | the share of the dashed edge a filled button waits with |
+
+- It is the look of `<Button gated>` with a fill: primary, critical, success and a fill of
+  the app's own. A bordered button waits on the neutral ground and its label turns quiet;
+  critical and warn keep a hint of their tone in it. A ghost waits with the quiet label alone.
+- A dashed edge is also the sign of a drop zone: in a form with an upload field keep `tint`.
+- Neither look replaces the reason. A waiting button always has a `GateReason` beside it.
+
 ## `readonly`: what a field that cannot be changed keeps of the editable one
 
 `data-aurora-readonly`

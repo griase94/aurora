@@ -205,7 +205,7 @@
 		tags: ["status:stable"],
 		parameters: {
 			// The two phone surfaces of this head — the sort sheet and the ⋯ sheet —
-			// open by writing the router's state (SortButton.svelte:212,
+			// open by writing the router's state (SortButton.svelte:214,
 			// ToolbarOverflow.svelte:79), which in the Handbuch is the story router
 			// (apps/docs/src/lib/kit/fixtures/router.svelte.ts). Its own `pushState`
 			// only logs the call, so without this they could be pressed and nothing

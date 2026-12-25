@@ -1,0 +1,11 @@
+{
+  "why": "A pressed DrillLink (DrillLink.svelte) takes one ink step and stays 24px wide when its label folds; QuietAction is that link. A pressed host nudges its ChevronSlide. An icon button and a close button hold the Button (button.svelte), which says that it is busy, reads its ground from tokens of its own and gives it back when disabled. The Callout (Callout.svelte) sets the Button's pressed layer back for its own actions.",
+  "entries": {
+    "callout": 385,
+    "chevron-slide": 111,
+    "close-button": 719,
+    "drill-link": 188,
+    "icon-button": 482,
+    "quiet-action": 182
+  }
+}

@@ -307,6 +307,20 @@ chapter 04.
 is what `prefers-contrast: more` takes; `custom` sets the share itself in
 `--au-status-edge`. Both side by side: StatusPill, chapter 04.
 
+### Waiting buttons
+
+`data-aurora-gated` sets how a filled button looks while it still waits for
+something. `tint`, the default, is a pale ground with a label in the act's own
+colour; `outline` is a dashed edge without a ground; `custom` sets
+`--au-gated-ground` and `--au-gated-edge` (0% to 100%) itself. Both looks side
+by side: Components/Actions/Button, chapter 05.
+
+```html
+<html data-aurora-brand="aurora" data-aurora-gated="outline">
+  …
+</html>
+```
+
 ## Make a brand
 
 A brand is custom properties only, under `[data-aurora-brand="<id>"]`. The

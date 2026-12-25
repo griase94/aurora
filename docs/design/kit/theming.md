@@ -482,6 +482,29 @@ moves nothing. A ProblemFlag is a status pill and follows. A Callout is not on
 this axis: it is a block of the page and keeps its edge. Nor is a filter pill:
 its edge is all that makes it a shape at rest.
 
+### `gated`: how a filled button waits
+
+| `data-aurora-gated` | What it is for |
+| --- | --- |
+| `tint` | the default: a pale ground and a label in the act's own colour, the same recipe for primary, critical, success and a fill of the caller's |
+| `outline` | a dashed edge and a label in the act's colour, no ground: the button is a place still to be filled |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | tint | outline | What it is |
+| --- | --- | --- | --- |
+| `--au-gated-ground` | 100% | 0% | the share of the pale ground |
+| `--au-gated-edge` | 0% | 100% | the share of the dashed edge |
+
+The recipe is in `button.css`, not in a role, because the act's colour can be
+the caller's (`--au-button-fill`): 14 % of it in the card in Light, 26 % in
+Dark, and a label of 70 % and 45 % of it in the ink. The label keeps 4.5:1 in
+both looks on the card, the muted ground and an overlay. A bordered button is
+not on the axis: it waits on half the neutral ground with the neutral edge, and one
+with a tone keeps 40 % of it in its quiet label. A ghost waits with a quiet label.
+
+A dashed edge is also the sign of a drop zone. In a form with an upload field
+keep `tint`.
+
 ### `readonly`: what a read-only field keeps of the editable one
 
 | `data-aurora-readonly` | What it is for |
