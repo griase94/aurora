@@ -6,16 +6,15 @@ description: >-
   search, dialog, sheet, toast, empty or no-results message, sticky or see-through bar, page
   layout. Starts whole screens from a shipped template (`aurora-templates`), picks parts from the
   shipped catalogue (`aurora-skills choose`) instead of drawing them by hand, keeps the state of
-  lists in the URL, and ends with the check at phone and desktop widths. A review of a finished
+  lists in the URL, and ends with the check from phone to very wide. A review of a finished
   screen is the skill aurora-reviewing-screens.
 ---
 
 # Building screens with Aurora
 
-Aurora is the app's design system. A screen is done when it is made of Aurora parts used the
-way the library means them, and it holds at 320 px, at 1440 px and in a very wide window. This
-skill gives the screen rules; the component APIs are in the package. Look them up, never guess
-a prop.
+A screen is done when it is made of Aurora parts used the way the library means them, and it
+holds from a phone over tablets to a very wide window. This skill gives the screen rules; the
+component APIs are in the package: look them up, never guess a prop.
 
 ## Before you write markup
 
@@ -42,10 +41,8 @@ in which order, the one act, its states. A rework of a whole screen starts with 
    when, not for, instead, what to ask first, every prop with the values it takes, and an
    example. Read it before you write the tag, for each component you use. The exact types are
    in `node_modules/@aurora/svelte/dist/**/*.d.ts`.
-4. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
-   `.svelte` file. When no part does the job, "When the library falls short" comes before
-   you build one from tokens and Aurora's utilities: a control of your own is either the
-   app's alone, and you can say why, or it is a gap with its note and its comment.
+4. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a `.svelte` file.
+   No part does the job? "When the library falls short" comes before you build anything.
 5. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
    from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal
@@ -70,8 +67,12 @@ for every rule your screen touches.
 | Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                                                                      | [lists.md](references/lists.md)                   |
 | Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                                                              | [toasts.md](references/toasts.md)                 |
 
-Four rules hold everywhere:
+Five rules hold everywhere:
 
+- **Basic parts are the library's:** the app's frame and navigation, the page's frame, lists,
+  tables, fields, buttons, overlays, feedback, status, cards, meters, pickers. The app draws none of
+  them. A part of its own puts Aurora's parts together for the app's subject (an invoice row, a shift
+  card), and the first comment of its file says in one line why it is the app's.
 - **Tokens, not values.** Colours, radii, spacing, durations and control heights come from
   Aurora's tokens and size props (`size="sm|md|lg"`), never a hex value, a pixel height or a
   hand-written duration: tokens follow the app's brand, density and dark mode; values do not.
@@ -90,18 +91,19 @@ Four rules hold everywhere:
 
 ## When the library falls short
 
-A missing variant, a wrong default or a library bug is fixed in Aurora, not patched around in
-many places. Load the skill `aurora-reporting-gaps` before you write the workaround:
+Before you work around a missing part, a wrong default or a bug, load `aurora-reporting-gaps`: most
+"gaps" are a component used against its card. For a real one take the first of these that does the
+job, in ONE place (a named constant, helper or wrapper) under that skill's `aurora-workaround: …`:
 
-1. It decides first whether this is a gap at all. Most are a component used against its
-   card, and a composition only this app needs is the app's own component.
-2. A real gap gets the smallest workaround in ONE place: a named constant, helper or wrapper
-   (`NO_DRAG_DISMISS`), never copies at every call site, under the comment that skill gives
-   (`aurora-workaround: …`); `aurora-upgrading` greps for it on every bump. A stand-in a person
-   operates works with the keyboard alone and has a label, and one that holds a value posts under
-   a native `name`. What it cannot do yet stands in the gap and in your hand-back.
-3. It keeps the app's context in the app, drafts the issue in general words, shows it to the
-   person and says how it is filed. Nothing about the app is ever posted.
+1. a setting of the library: a prop, a size, a density, a look axis;
+2. another part, or several put together;
+3. for a kind of control Aurora does not have at all (a signature, a seat plan, a file upload), one of
+   the app's own: it works with the keyboard alone, has a label, posts under a native `name`;
+4. for a `defect` that hides or breaks something, one CSS rule. A look you miss is no defect;
+5. nothing: the screen goes without that piece and the hand-back says so. A screen that is no use
+   without it is the person's decision, with the gap's page beside it.
+
+A copy of a part's markup and a basic part of the app's own "until then" are never on the list.
 
 ## If this skill misled you
 
@@ -118,23 +120,21 @@ pnpm exec aurora-skills check-screen <files>
 pnpm exec aurora-codemods --rule logical-direction --check <files>
 ```
 
-A finding in a file the task did not touch is older than the task: list it in the hand-back
-as found, and leave the fix to its own change, so one screen never drags a rewrite of the
-whole app along. Run both on `src` once to see that list.
+A finding in a file the task did not touch is older than the task: list it in the hand-back and
+leave the fix to a change of its own. Run both on `src` once to see that list.
 
-plus the app's own type check (its `check` script, `svelte-check` or `tsc`) and build. If
-the app has no type check, say so in your hand-back: the screen's types are then unchecked.
-(Without the bin link, the script is `scripts/check-screen.mjs` in this skill's folder.)
+plus the app's own type check (its `check` script, `svelte-check` or `tsc`; none: say so in your
+hand-back) and build. (Without the bin link: `scripts/check-screen.mjs` in this skill's folder.)
 `check-screen` exits 1 on a finding marked `error` and lists `review` findings that need a
 person's judgement: answer each one in the code (fix it, or leave a one-line comment that
 says why it is right). [checks.md](references/checks.md) has the waiver's form, and how the app
 adds a rule of its own when a mistake comes back.
 
-Then look at the screen, in a browser, at **320, 390, 768, 1024 and 1440 px** and once in a
-very wide window (3440 px), Light and Dark. Without a browser in reach, the screen is not
-done: hand back the list below as "not verified", never as passed.
+Then look at the screen, in a browser, at **390, 744, 1024, 1440 and 3440 px** (phone, small and
+large tablet, laptop, very wide), Light and Dark, and once at 320 px. No browser in reach: not
+done, hand back the list below as "not verified", never as passed.
 
-- no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
+- on a tablet the room is used, or a narrow form well placed in it, not a stretched phone; no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
 - in the very wide window the extra room does what the screen decided (a content width, columns,
   a pane beside the content): no line of text across the window, nothing stranded in a corner;
 - scroll every pinned bar and sticky head to the end and back: opaque, flush, nothing visible
@@ -145,7 +145,7 @@ done: hand back the list below as "not verified", never as passed.
   content, a pending save, a refused save.
 
 Before the screen or the change is handed over, someone who did not build it looks at the pictures
-(390, 1440 and 3440 px, Light and Dark) with the skill `aurora-reviewing-screens`: a fresh agent that
+(the five widths, Light and Dark) with the skill `aurora-reviewing-screens`: a fresh agent that
 gets them, the list of changed files and one sentence on what a person does here, not your reasons.
 Once per change that alters a picture. No agent to start and nobody there: the hand-back says that
 nobody else looked. Built from a template: it also lists its decisions ([templates.md](references/templates.md), step 4).
