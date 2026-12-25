@@ -493,3 +493,58 @@ test("a list inside another one has its own trail", async ({ page }) => {
   expect(inner.own).toBe("flex");
   expect(Math.abs(inner.status - 6 * inner.rem)).toBeLessThan(0.5);
 });
+
+// Facts too long for the band keep the rows stacked. To measure the column head
+// the list shows its band for a moment, which is shorter: a page at its end
+// would be moved up by that and stay there.
+test("a list scrolled to its end stays there while it is measured", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entitylist--column-header"),
+    { waitUntil: "load" },
+  );
+  await page.evaluate(() => document.fonts.ready);
+  const scroller = page.getByTestId("entity-list-header-scroller");
+  const list = scroller.locator('[data-slot="entity-list"]').first();
+  await expect(list).toHaveAttribute("data-row-band", "on");
+  await list.evaluate((el) => {
+    for (const fact of el.querySelectorAll<HTMLElement>(
+      '[data-slot="entity-row"] [data-slot="entity-row-meta"] > .truncate',
+    )) {
+      fact.classList.remove("truncate");
+      fact.textContent = "Garden, tools and everything around them ".repeat(5);
+    }
+  });
+  await expect(list).toHaveAttribute("data-row-band", "off");
+
+  const [before, after] = await scroller.evaluate(async (box) => {
+    const el = box.querySelector<HTMLElement>('[data-row-band="off"]')!;
+    box.scrollTop = box.scrollHeight;
+    const from = box.scrollTop;
+    // The head is measured once the band's attribute has been off and on.
+    const measured = new Promise<void>((done) => {
+      new MutationObserver((_, watch) => {
+        watch.disconnect();
+        done();
+      }).observe(el, { attributeFilter: ["data-row-band"] });
+    });
+    const word = document.createTreeWalker(
+      el.querySelector('[data-slot="entity-row"]')!,
+      NodeFilter.SHOW_TEXT,
+      (n) =>
+        n.textContent!.startsWith("Garden")
+          ? NodeFilter.FILTER_ACCEPT
+          : NodeFilter.FILTER_SKIP,
+    );
+    word.nextNode()!.textContent =
+      "Tools, garden and everything around them ".repeat(5);
+    await measured;
+    return [from, box.scrollTop];
+  });
+  expect(before, "the story scrolls").toBeGreaterThan(100);
+  expect(Math.abs(after! - before!)).toBeLessThanOrEqual(1);
+  await expect(list).toHaveAttribute("data-row-band", "off");
+  expect(await list.evaluate((el) => el.style.minHeight)).toBe("");
+});
