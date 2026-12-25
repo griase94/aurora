@@ -24,6 +24,7 @@
     max-inline-size: 100%;
     vertical-align: middle;
     color: var(--ink-900);
+    text-wrap: pretty;
     cursor: pointer;
   }
   [dir="rtl"] [data-slot="switch"],

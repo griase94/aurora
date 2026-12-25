@@ -81,7 +81,9 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
 
 - `EmptyState` (`@aurora/svelte/empty-state`) and `NoResults` (`@aurora/svelte/list-query`)
   need `headingLevel`: the next level under the page's heading structure (usually 2).
-- `live` on an empty state only when the person's own search or filter produced it, so a
-  screen reader hears "no results"; a list that is empty on arrival is not announced.
+- Zero hits are announced once. A `QueryRow` or a `ResultLine` does it already: under it stands
+  `NoResults` (below a `QueryRow` with `underQueryRow`), which stays silent. `live` is for an
+  `EmptyState` with neither above it, after the person's own search or filter. A list that is empty
+  on arrival is not announced.
 - An empty list says what the list is for and offers the action that fills it; a filtered
   empty list offers to clear the filters.

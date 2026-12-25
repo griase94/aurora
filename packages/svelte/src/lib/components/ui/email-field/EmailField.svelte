@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { ProblemLook } from '../smart-field/problem-look.js';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type { Snippet } from 'svelte';
 	import type { FullAutoFill } from 'svelte/elements';
 	import type {
@@ -67,12 +68,16 @@
 		 */
 		value?: string;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		readonly?: boolean;
 		/** Server error: shown at once, gone on the next edit. */
 		error?: string;
 		/** `default` is a regular form field; `hero` makes it taller for a form whose first field is the address. */
 		size?: 'default' | 'hero';
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
 		/** An example, never a label. */
 		placeholder?: string;
 		/** From FieldGroup's snippet. */
@@ -278,10 +283,12 @@
 		name,
 		value = $bindable(''),
 		required = false,
+		requiredMessage,
 		disabled = false,
 		readonly = false,
 		error,
 		size = 'default',
+		width,
 		placeholder,
 		describedBy,
 		invalid = false,
@@ -923,16 +930,22 @@
 		const shell = el.closest<HTMLElement>('[data-slot="smart-shell"]') ?? el;
 		const readScale = () =>
 			(textScale = (parseFloat(getComputedStyle(el.ownerDocument.documentElement).fontSize) || 16) / 16);
-		const ro =
-			typeof ResizeObserver !== 'undefined'
-				? new ResizeObserver(() => {
-						readScale();
-						lineWidth = shell.clientWidth;
-					})
-				: null;
+		// The chip stands in the line, which keeps the column where `width` narrows
+		// the frame. Until the line is there, the frame stands in for it.
+		let line: HTMLElement | null = null;
+		const readWidth = (): void => {
+			readScale();
+			if (!line?.isConnected) {
+				if (line) ro?.unobserve(line);
+				line = document.querySelector<HTMLElement>(`[data-smart-for="${CSS.escape(id)}"][data-smart-line]`);
+				if (line) ro?.observe(line);
+			}
+			lineWidth = line?.clientWidth || shell.clientWidth;
+		};
+		const ro: ResizeObserver | null =
+			typeof ResizeObserver !== 'undefined' ? new ResizeObserver(readWidth) : null;
 		ro?.observe(shell);
-		readScale();
-		lineWidth = shell.clientWidth;
+		readWidth();
 		const form = el.form;
 		const g = form ? smartSubmitGuard(form, () => sm) : null;
 		// „Übernommen · Rückgängig" lasts until submit.
@@ -1020,10 +1033,12 @@
 	{mask}
 	{validate}
 	{required}
+	{requiredMessage}
 	{disabled}
 	{readonly}
 	{error}
 	{size}
+	{width}
 	placeholder={placeholder ?? m.emailPlaceholder}
 	{describedBy}
 	{invalid}
@@ -1071,7 +1086,7 @@
 			text-overflow: ellipsis;
 		}
 		.email-at {
-			color: var(--ink-500);
+			color: var(--smart-ghost);
 			transition: color var(--dur-fast) var(--ease-out);
 		}
 		.email-at[data-on] {

@@ -41,6 +41,18 @@ export function getDialogContext(): DialogContext | undefined {
   return hasContext(KEY) ? getContext<DialogContext>(KEY) : undefined;
 }
 
+const CONTENT = Symbol.for("aurora.dialog.content");
+
+/** Mark what a Content renders (a Dialog's or a Sheet's): its title stands above it. */
+export function setInDialogContent(): void {
+  setContext(CONTENT, true);
+}
+
+/** Inside a Content. A page part that shares the Root with it (the Trigger's side) is not. */
+export function inDialogContent(): boolean {
+  return hasContext(CONTENT);
+}
+
 const warned = new Set<string>();
 
 /** Warn once per message (dev only; the caller checks `DEV`). */

@@ -40,6 +40,26 @@
     --icon-stroke: 1.75;
   }
 
+  /* On a phone a named field width gives way (fieldWidthKnob): fields under each
+     other start and end on one line. */
+  @media (width < 48rem) {
+    :root {
+      --_field-fill: 100%;
+    }
+  }
+
+  /* The width a NumberField takes from its digits gives way wherever it is a
+     field of its own, on every screen, for the same reason: it is as wide as an
+     Input in its place, so a width the field or the form names holds too. A
+     number outside a field, or beside a button in one, stays as wide as it
+     needs. The two classes say the width is still the number's own: a width
+     class of the caller replaces one of them (`cn`), and then it wins here as
+     well. */
+  :is([data-slot="field"], [data-slot="field-group"])
+    > [data-slot="number-field"][class~="w-(--_own)"][class~="max-w-full"] {
+    --_number-fill: min(100%, var(--au-field-width, 100%));
+  }
+
   @media (min-width: 40rem) {
     :root {
       --inset-card: 1.5rem;

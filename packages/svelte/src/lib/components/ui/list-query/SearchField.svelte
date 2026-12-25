@@ -407,7 +407,7 @@
 			// 44 on touch, 40 with a fine pointer: the row's one box
 			// height, the same as its switch, sort and tools.
 			tokenMode ? 'flex-wrap py-1' : 'h-11 pointer-fine:h-10',
-			disabled && 'cursor-not-allowed border-hairline bg-secondary'
+			disabled && 'cursor-not-allowed border-hairline bg-(--au-field-disabled-ground)'
 		)}
 		onpointerdown={onBoxPointerDown}
 	>
@@ -483,12 +483,12 @@
 			     100 % text, so at normal text the count stays in the box on
 			     every phone, and from about 125 % on a 390 one it steps out
 			     (22rem moved it on 360 and 375 at 100 %). -->
-			<span class="shrink-0 px-1 text-meta font-medium text-ink-500 tabular-nums @max-[18rem]/sf:hidden" data-testid="list-query-field-count">{trailingCount}</span>
+			<span class="shrink-0 px-1 text-meta font-medium text-placeholder tabular-nums @max-[18rem]/sf:hidden" data-testid="list-query-field-count">{trailingCount}</span>
 		{/if}
 		{#if value}
 			<button
 				type="button"
-				class="{tokenMode ? 'size-8.5 pointer-fine:size-7.5' : 'size-9'} hit-area grid shrink-0 place-items-center rounded-control text-ink-500 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring"
+				class="{tokenMode ? 'size-8.5 pointer-fine:size-7.5' : 'size-9'} hit-area grid shrink-0 place-items-center rounded-control text-ink-500 hover:bg-(--_field-plate) hover:text-ink-900 focus-visible:focus-ring"
 				aria-label={m.clearSearch}
 				data-testid={clearTestId}
 				data-slot="search-clear"

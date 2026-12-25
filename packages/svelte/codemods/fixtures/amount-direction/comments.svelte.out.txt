@@ -1,0 +1,21 @@
+<script lang="ts">
+  import { AmountField } from "@aurora/svelte/hero-field";
+</script>
+
+<AmountField direction="out" name="a" onchange={() => { /* don't } */ go(); }} />
+<AmountField
+  name="b"
+  direction="in"
+  onchange={() => {
+    // it's one {
+    go(`${open ? `}` : "{"} \``, /["'{]/.test(value));
+  }}
+/>
+<AmountField direction="out" // type="ausgabe"
+  id="c" />
+<AmountField
+  /* direction="in" */
+  id="d"
+  direction="gift" // direction="gift"
+/>
+<AmountField class="w-full {wide ? "a > b" : ""}" direction="out" />

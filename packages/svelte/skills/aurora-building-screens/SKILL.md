@@ -64,7 +64,7 @@ for every rule your screen touches.
 | Toasts                 | the tone follows what happened; a toast the person must act on stays, feedback closes itself; input errors belong on the field, not in a toast                                                                                    | [toasts.md](references/toasts.md)                 |
 | Dialogs                | a dialog that holds typed input switches its drag off (`ConfirmDialog` and `alert` never drag); `pending` while a request runs; `alert` for destructive confirms                                                                  | [dialogs.md](references/dialogs.md)               |
 | Lists and tables       | search, filters, sort, page and view live in the URL through the list query; never write those parameters by hand                                                                                                                 | [lists.md](references/lists.md)                   |
-| Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                                                                      | [lists.md](references/lists.md)                   |
+| Empty states           | `headingLevel` always; `live` only for one the person's own search produced with no result line above it                                                                                                                          | [lists.md](references/lists.md)                   |
 | Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                                                              | [toasts.md](references/toasts.md)                 |
 
 Five rules hold everywhere:
@@ -92,8 +92,8 @@ Five rules hold everywhere:
 ## When the library falls short
 
 Before you work around a missing part, a wrong default or a bug, load `aurora-reporting-gaps`: most
-"gaps" are a component used against its card. For a real one take the first of these that does the
-job, in ONE place (a named constant, helper or wrapper) under that skill's `aurora-workaround: …`:
+"gaps" are a component used against its card. For a real one write its record first (`gap new`), then
+take the first of these that does the job, in ONE place (a named constant, helper or wrapper) under that skill's `aurora-workaround: …`:
 
 1. a setting of the library: a prop, a size, a density, a look axis;
 2. another part, or several put together;
@@ -124,7 +124,7 @@ A finding in a file the task did not touch is older than the task: list it in th
 leave the fix to a change of its own. Run both on `src` once to see that list.
 
 plus the app's own type check (its `check` script, `svelte-check` or `tsc`; none: say so in your
-hand-back) and build. (Without the bin link: `scripts/check-screen.mjs` in this skill's folder.)
+hand-back) and build. (No bin link, or nothing installed: `scripts/check-screen.mjs` in this skill's folder, plain Node.)
 `check-screen` exits 1 on a finding marked `error` and lists `review` findings that need a
 person's judgement: answer each one in the code (fix it, or leave a one-line comment that
 says why it is right). [checks.md](references/checks.md) has the waiver's form, and how the app

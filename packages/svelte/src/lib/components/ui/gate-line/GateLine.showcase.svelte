@@ -89,7 +89,7 @@
     label="Nachweis"
     pending="Pflicht"
     value={v}
-    onChange={(nv) => set(nv)}
+    onValueChange={(nv) => set(nv)}
     options={OPTIONS}
     body={filled ? given : empty}
     status={filled ? { ok: true, text: "Nachweis liegt vor." } : { ok: false, text: "Fehlt noch: Beleg oder Begründung." }}
@@ -116,7 +116,7 @@
       label="Kategorie"
       pending="Pflicht"
       value="kategorie"
-      onChange={() => {}}
+      onValueChange={() => {}}
       options={[{ value: "kategorie", label: "Kategorie wählen" }]}
       body={ruleField}
       status={{ ok: false, text: "Fehlt noch: Kategorie." }}
