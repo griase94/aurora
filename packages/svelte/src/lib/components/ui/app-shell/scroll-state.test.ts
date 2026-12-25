@@ -27,14 +27,19 @@ describe("scrollMemory", () => {
         main.top = top;
         memory.save(top);
       },
+      /** The browser cuts the place of a page that is short now; its scroll event comes a frame later. */
+      cut(top: number) {
+        main.top = top;
+      },
+      begin: () => memory.begin(main.top),
       push: (key: string) => at(key, "push"),
       back(key: string, stays = false) {
         at(key, "traverse");
         memory.pop(stays, main.top);
       },
       /** The router has drawn the page of the current address. */
-      turn(samePath: boolean) {
-        const top = memory.turn(samePath, main.top);
+      turn(samePath: boolean, samePage?: boolean) {
+        const top = memory.turn(samePath, main.top, samePage);
         if (top !== null) main.top = top;
         return top;
       },
@@ -60,6 +65,38 @@ describe("scrollMemory", () => {
     expect(b.turn(false)).toBe(0);
     b.back("filtered");
     expect(b.turn(false)).toBe(800);
+  });
+
+  it("another path of the same page keeps the place, also where the page was drawn anew", () => {
+    const b = browser();
+    b.scroll(1800);
+    b.push("form");
+    // The new content is still short: the browser has cut the place, and has not said so yet.
+    b.cut(200);
+    expect(b.turn(false, true)).toBe(1800);
+    b.push("list");
+    b.cut(0);
+    expect(b.turn(false, true)).toBe(1800);
+    b.push("record");
+    expect(b.turn(false, false)).toBe(0);
+    b.back("list");
+    expect(b.turn(false, false)).toBe(1800);
+  });
+
+  it("a page scrolled before the shell watched it keeps its place too", () => {
+    const b = browser();
+    b.main.top = 800;
+    b.begin();
+    b.push("form");
+    b.cut(0);
+    expect(b.turn(false, true)).toBe(800);
+  });
+
+  it("a query the app calls another page starts at the top", () => {
+    const b = browser();
+    b.scroll(800);
+    b.push("page-2");
+    expect(b.turn(true, false)).toBe(0);
   });
 
   it("a hash link's jump belongs to the new entry, though the router turned before the browser made it", () => {
@@ -185,6 +222,18 @@ describe("restoreScroll", () => {
     expect(holding).toHaveBeenLastCalledWith(false);
     grow(4000);
     expect(el.scrollTop).toBe(300);
+  });
+
+  it("keeps the place while someone types in a dialog over the page", () => {
+    const el = main();
+    const field = document.body.appendChild(document.createElement("div")).appendChild(document.createElement("input"));
+    const holding = vi.fn();
+    restoreScroll(el, 1800, holding);
+    field.dispatchEvent(new Event("keydown", { bubbles: true }));
+    expect(holding).toHaveBeenLastCalledWith(true);
+    // A key that reaches nothing in particular scrolls the page.
+    document.body.dispatchEvent(new Event("keydown", { bubbles: true }));
+    expect(holding).toHaveBeenLastCalledWith(false);
   });
 
   it("lets go on a press on the scrollbar, not on one inside the page, and after its time", () => {

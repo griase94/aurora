@@ -11,6 +11,7 @@
 	import { stuck } from "@aurora/svelte/actions";
 	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Button } from "@aurora/svelte/button";
+	import * as Dialog from "@aurora/svelte/dialog";
 	import { Input } from "@aurora/svelte/input";
 	import { PageHeader } from "@aurora/svelte/page-header";
 	import { PageShell } from "@aurora/svelte/page-shell";
@@ -192,6 +193,8 @@
 		e.preventDefault();
 		pages[key] = fieldUrl(href);
 	};
+	/** The area an address belongs to: a list and the form over it share it. */
+	const area = (url: URL) => url.pathname.split("/").slice(0, 3).join("/");
 	let searchOpen = $state(false);
 	let saved = $state(false);
 </script>
@@ -648,6 +651,45 @@
 					</div>
 				</StickyActionBar>
 			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 390, body)}
+	{/snippet}
+</Story>
+
+<!-- Two routes, each with the list of its own: "New job" has an address and opens over the list. -->
+<Story name="Same page" exportName="SamePage" tags={["!dev"]} argTypes={{ joined: { control: "boolean" } } as never} args={{ joined: true } as never}>
+	{#snippet template(args, ctx)}
+		{@const url = pageOf("same-page", "/jobs/open")}
+		{@const close = () => (pages["same-page"] = fieldUrl("/jobs/open"))}
+		{#snippet openForm()}
+			<Button size="icon" href="/jobs/open/new" aria-label="New job"><Plus /></Button>
+		{/snippet}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={BOTTOM}
+				{url}
+				scroll="main"
+				samePage={(args as { joined?: boolean }).joined === false ? undefined : (from, to) => area(from) === area(to)}
+				onclick={follow("same-page")}
+				actions={openForm}
+				account={me}
+			>
+				{#key url.pathname}{@render standIn("Open jobs", false)}{/key}
+			</AppShell>
+			<Dialog.Root bind:open={() => url.pathname.endsWith("/new"), (open) => { if (!open) close(); }}>
+				<Dialog.Content>
+					<Dialog.Header>
+						<Dialog.Title>New job</Dialog.Title>
+						<Dialog.Description>The list behind it stands where it stood.</Dialog.Description>
+					</Dialog.Header>
+					<label class="flex flex-col gap-1 text-sm text-(--au-ink-2)">Unit<Input name="unit" autocomplete="off" /></label>
+					<Dialog.Footer>
+						<Button variant="outline" onclick={close}>Cancel</Button>
+						<Button onclick={close}>Save job</Button>
+					</Dialog.Footer>
+				</Dialog.Content>
+			</Dialog.Root>
 		{/snippet}
 		{@render box(ctx.viewMode, 390, body)}
 	{/snippet}

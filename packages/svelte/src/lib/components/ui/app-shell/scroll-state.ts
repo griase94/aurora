@@ -89,7 +89,16 @@ export function scrollMemory() {
   let key = entryKey();
   /** Back or forward was pressed and its page has not come yet: the scroller still shows the page before. */
   let popped = false;
+  /**
+   * Where the scroller was last seen or put. A page drawn anew is short for a
+   * moment, and the browser has cut the scroller's own place by then.
+   */
+  let stood = 0;
   return {
+    /** The shell begins to watch a scroller that may have been scrolled before. */
+    begin(top: number): void {
+      stood = top;
+    },
     /** Back or forward was pressed. `stays`: only the entry changes, not the page (a closed sheet), so no page change follows. */
     pop(stays: boolean, top: number): void {
       popped = !stays;
@@ -107,16 +116,23 @@ export function scrollMemory() {
     /** Remember where the current entry stands. */
     save(top: number): void {
       if (!popped) key = entryKey();
+      stood = top;
       saved.set(key, top);
     },
-    /** The page's address has changed: where the scroller belongs now, or null to leave it alone. */
-    turn(samePath: boolean, top: number): number | null {
+    /**
+     * The page's address has changed: where the scroller belongs now, or null
+     * to leave it alone. `samePage`: the app says it is the page before, though
+     * its path may be another and its content drawn anew.
+     */
+    turn(samePath: boolean, top: number, samePage = samePath): number | null {
       key = entryKey();
       const place = popped ? saved.get(key) : undefined;
       popped = false;
-      if (place !== undefined) return place;
-      saved.set(key, samePath ? top : 0);
-      return samePath ? null : 0;
+      if (place !== undefined) return (stood = place);
+      const still = samePage && samePath;
+      stood = still ? top : samePage ? stood : 0;
+      saved.set(key, stood);
+      return still ? null : stood;
     },
   };
 }
@@ -158,9 +174,14 @@ export function restoreScroll(
     live = false;
     clearTimeout(timer);
     unwatch();
-    for (const type of TAKES_OVER) window.removeEventListener(type, release, true);
+    for (const type of TAKES_OVER) window.removeEventListener(type, onTakeOver, true);
     scroller.removeEventListener("pointerdown", onBar);
     holding(false);
+  };
+  /** A key or a finger in a dialog over the page, or in the bars, does not scroll it: only what reaches the scroller, or nothing in particular. */
+  const onTakeOver = (e: Event) => {
+    const at = e.target;
+    if (!(at instanceof Element) || at.contains(scroller) || scroller.contains(at)) release();
   };
   /** A press on the scroller itself is one on its scrollbar, or beside the content. */
   const onBar = (e: Event) => {
@@ -168,7 +189,7 @@ export function restoreScroll(
   };
   holding(true);
   const timer = setTimeout(release, RESTORE_HOLD_MS);
-  for (const type of TAKES_OVER) window.addEventListener(type, release, { capture: true, passive: true });
+  for (const type of TAKES_OVER) window.addEventListener(type, onTakeOver, { capture: true, passive: true });
   scroller.addEventListener("pointerdown", onBar);
   let unwatch = () => {};
   unwatch = watchEdges(scroller, () => {
