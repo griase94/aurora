@@ -27,6 +27,7 @@
     importName: "Result",
     line: { en: "The end of a task, and the next step" },
     keywords: ["result", "outcome", "success page", "confirmation page", "thank you", "error page", "expired", "submitted"],
+    tileShape: "tall",
     stage: { mode: "inline", width: "narrow", maxZoom: 1 },
     controls: {
       tone: { type: "select", options: Object.keys(ENDS), default: "success" },
