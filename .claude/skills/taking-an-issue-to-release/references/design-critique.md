@@ -21,9 +21,17 @@ whose pictures are equal. None after each small fix either: collect the fixes, t
 
 - One sentence: what a person does here, and where they are while doing it (a phone in one hand,
   a desk).
-- Pictures at 390 and 1440 px, Light and Dark; a page-level part, or anything whose layout answers
-  to width, also at 3440 px. The same story before and after when something existed before. Content
+- Pictures at 390 and 1440 px, Light and Dark; what changes with width
+  (the rule "Five widths" in `AGENTS.md`) at 390, 744, 1024, 1440 and 3440 px. The same story before and after when something existed before. Content
   as it really comes: the longest label, the empty state, the error.
+- After a change to something other parts draw with (a helper, a token, a part inside parts): not
+  only the page the fault was reported on. The line `CI also opens …` of `pnpm verify --browser`
+  names pages that show it; take one of each family, before and after, and give the judge the
+  pairs that differ. A fix that is right in one place can be rough in the next, and it reaches
+  both in the same release.
+- Where the look depends on what fits (a fade, a wrap, a cut, an overflow mark): the widths around
+  the edge, one picture each: the last item fits whole, it only just fits, the next one shows a few
+  pixels, it shows half. The usual widths hit these by chance.
 - The diff or the branch, to find causes. Not the author's account of why it looks this way.
 - What was decided: the component's page with its named looks, `PRODUCT.md` (for whom), `DESIGN.md`
   (the rules of the look, and whether the library, an app or a brand decides a thing) and
@@ -37,8 +45,9 @@ whose pictures are equal. None after each small fix either: collect the fixes, t
 2. Goes through [bar.md](bar.md), then asks: is there one main action, and is it the loudest thing?
    Do edges that belong together line up? Does every state say what it is without its colour? Can
    someone who has never seen the product understand each word? Does the wide picture use its
-   room, or stretch?
-3. Tries to break it: the longest text, no data, a value below zero, 320 px, 200 % text.
+   room, or stretch? Does the tablet use its room (a narrow form may stand well placed in it), or is it a phone blown up?
+3. Tries to break it: the longest text, no data, a value below zero, 320 px, 200 % text. Asks for
+   a picture at a width between two given ones where something would move or be cut.
 4. Reads the code only to name the cause of each finding.
 
 ## What comes back
@@ -50,6 +59,9 @@ the person, the cause as `file:line` and a fix in one sentence. At the end: what
 - **Major:** a person hesitates, misreads or has to try twice; or it is plainly unfinished at one of
   the widths.
 - **Minor:** better with the fix, fine without it.
+
+A break at 744 or 1024 that `main` has too is listed apart, for an issue of its own: it has no
+severity here and does not keep the critique open.
 
 Taste that costs nobody anything is no finding. It is a question, with the options side by side.
 

@@ -293,6 +293,20 @@ the default, lets the content dissolve; `line` cuts it with a hairline; `custom`
 sets `--au-pinned-fade` and `--au-pinned-line` itself. Both side by side:
 Foundations/Pinned regions.
 
+### Waiting buttons
+
+`data-aurora-gated` sets how a filled button looks while it still waits for
+something. `tint`, the default, is a pale ground with a label in the act's own
+colour; `outline` is a dashed edge without a ground; `custom` sets
+`--au-gated-ground` and `--au-gated-edge` (0% to 100%) itself. Both looks side
+by side: Components/Actions/Button, chapter 05.
+
+```html
+<html data-aurora-brand="aurora" data-aurora-gated="outline">
+  …
+</html>
+```
+
 ## Make a brand
 
 A brand is custom properties only, under `[data-aurora-brand="<id>"]`. The

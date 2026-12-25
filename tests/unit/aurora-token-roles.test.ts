@@ -102,7 +102,9 @@ describe.each(MODES)(
           /^--au-[\w-]+-edge$/.test(k) &&
           !/^--au-(neutral|field|button|pill|pinned|disabled|control)-edge$/.test(
             k,
-          ),
+          ) &&
+          // A look axis's knob is a share of an edge, not a colour.
+          !/^\d+%$/.test(tokens[k]!),
       );
       expect(declared.sort()).toEqual(EDGES.map(([e]) => e).sort());
     });

@@ -116,6 +116,27 @@ by the outline alone sets `strong` on its root.
 - `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
 - On the root it goes on `<html>` or `<body>`, so that dialogs and menus get it too.
 
+## `gated`: how a filled button looks while it still waits
+
+`data-aurora-gated`
+
+| Preset    | What it is for                                                                          | What it promises                                                                                   |
+| --------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `tint`    | the default: a pale ground and a label in the act's own colour                          | the label keeps 4.5:1 in Light and Dark; the solid button of a view is the one that can be pressed |
+| `outline` | a step where the waiting button is a place still to be filled: a dashed edge, no ground | the label keeps 4.5:1 on the card, the muted ground and an overlay                                 |
+| `custom`  | a look no preset reaches                                                                | nothing: the element sets the knobs itself                                                         |
+
+| Knob                | What it is                                              |
+| ------------------- | ------------------------------------------------------- |
+| `--au-gated-ground` | the share of the pale ground a filled button waits on   |
+| `--au-gated-edge`   | the share of the dashed edge a filled button waits with |
+
+- It is the look of `<Button gated>` with a fill: primary, critical, success and a fill of
+  the app's own. A bordered button waits on the neutral ground and its label turns quiet;
+  critical and warn keep a hint of their tone in it. A ghost waits with the quiet label alone.
+- A dashed edge is also the sign of a drop zone: in a form with an upload field keep `tint`.
+- Neither look replaces the reason. A waiting button always has a `GateReason` beside it.
+
 ## `readonly`: what a field that cannot be changed keeps of the editable one
 
 `data-aurora-readonly`
@@ -178,6 +199,23 @@ look when it opens moves everything below.
 - Two fades are no bar's and stay: where a sheet (`frame="sheet"`) ends at its round lower
   corners, and over a page's line on its way into the top bar's place.
 - A line of your own on such a bar (`border-b`) is there at rest too. Remove it and take `line`.
+
+## A setting nobody has chosen yet
+
+It is in the app so that work can go on, and the person's answer is still to come. After a few
+weeks nobody can tell it from a decision, so it says so itself, in a comment beside it, and is
+not written down as a decision anywhere:
+
+```html
+<!-- aurora-open: quieter field outlines everywhere?; other value: regular -->
+<html data-aurora-brand="aurora" data-aurora-edges="quiet"></html>
+```
+
+- One line, beginning `aurora-open: <question>; other value: <value>` in any file, so that
+  `grep -rn "aurora-open:" src` lists what is open. No names of people: visitors can read the
+  comments in `src/app.html`.
+- Your hand-back asks the question. Once it is answered, set the chosen value and replace the
+  comment with the reason.
 
 ## A part in another mode
 

@@ -350,6 +350,20 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "color-mix(in srgb, var(--au-ink-1) var(--au-pinned-line), transparent)",
     "the line on a pinned bar's edge, drawn while content runs under it",
   ),
+  knob(
+    "gated",
+    "au-gated-ground",
+    "percentage",
+    { outline: "0%", tint: "100%" },
+    "gated: the share of the pale ground a filled button waits on",
+  ),
+  knob(
+    "gated",
+    "au-gated-edge",
+    "percentage",
+    { outline: "100%", tint: "0%" },
+    "gated: the share of the dashed edge a filled button waits with",
+  ),
   core(
     "Edges",
     "au-edge-rule",
@@ -647,6 +661,36 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "au-button-edge",
     share("au-field-edge-strong", "au-edges-action"),
     "edge of a neutral outline button (the secondary Button, a toolbar button): as firm as the field beside it, with a knob of its own",
+    { tier: "comp" },
+  ),
+  // In Dark a page, a card and a dialog are three steps, so a button is a layer
+  // that lies one step above whichever it stands on, not a colour of its own.
+  core(
+    "Button",
+    "au-button-secondary-ground",
+    "var(--au-surface-raised)",
+    "ground of a neutral button (the secondary Button, a toolbar button): the card's white in Light, in Dark a layer one step above any surface",
+    { tier: "comp", dark: white(9) },
+  ),
+  core(
+    "Button",
+    "au-button-secondary-ground-hover",
+    "color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%)",
+    "the same button under a pointer; a Button with its menu open wears it too",
+    { tier: "comp", dark: white(12) },
+  ),
+  core(
+    "Button",
+    "au-button-secondary-ground-off",
+    "transparent",
+    "ground of a secondary button that is disabled, a toned one too: none, so it does not read as one under a pointer",
+    { tier: "comp" },
+  ),
+  core(
+    "Button",
+    "au-button-secondary-edge-off",
+    "var(--au-edge)",
+    "edge of a secondary button that is disabled: the hairline of a divider",
     { tier: "comp" },
   ),
   // The depth of the other buttons (data-aurora-depth). The primary is not on
