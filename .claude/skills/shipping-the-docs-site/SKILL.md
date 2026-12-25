@@ -33,8 +33,8 @@ never on one site served alone at its own root: base-path bugs exist only in the
   compare the built file with main's (for CSS, a widened `@source` is the usual cause). You cannot
   find it: leave the number, say what you looked at and hand the question back; the red check is
   right. You can name it and it is wanted: trim nothing to fit. Record the entry the failing line in
-  CI prints; for a fixed `limit`, write the measured size plus about 10 %. Your reason goes into
-  its `why`: the check fails on a number changed without it.
+  CI prints: `bytes` is the size as measured (the check adds the 10 % itself), also for a budget that
+  was a `limit`. Your reason goes into its `why`: the check fails on a number changed without it.
 - **Numbers come from the same method before and after**, written into the pull request.
 - **Upgrade the Storybook major in its own pull request, from a stable release, never a
   beta.** The checklist is in [references/storybook-major.md](references/storybook-major.md).

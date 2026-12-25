@@ -45,7 +45,7 @@ whose pictures are equal. None after each small fix either: collect the fixes, t
 2. Goes through [bar.md](bar.md), then asks: is there one main action, and is it the loudest thing?
    Do edges that belong together line up? Does every state say what it is without its colour? Can
    someone who has never seen the product understand each word? Does the wide picture use its
-   room, or stretch? Is the tablet a layout of its own, or a phone blown up?
+   room, or stretch? Does the tablet use its room (a narrow form may stand well placed in it), or is it a phone blown up?
 3. Tries to break it: the longest text, no data, a value below zero, 320 px, 200 % text. Asks for
    a picture at a width between two given ones where something would move or be cut.
 4. Reads the code only to name the cause of each finding.
