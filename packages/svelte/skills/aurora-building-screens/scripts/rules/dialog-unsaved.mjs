@@ -4,6 +4,11 @@
  * body, or by the whole file when it renders a snippet, which may stand
  * elsewhere. Any sign of a guard in the file counts for all of them. A dialog
  * whose fields apply at once (a filter) has no form to lose and stays silent.
+ *
+ * A ConfirmDialog is the question that guards such a form, unless it holds a
+ * typed field itself (the reason of a deletion). Then it guards nothing, and
+ * Esc or Cancel throws the reason away. The word of `requireTyped` is a lock,
+ * no input: it is asked for again on purpose.
  */
 const OVERLAY = [
   "Dialog.Content",
@@ -17,7 +22,7 @@ const TYPED =
 const SUBMITS = /<form\b|\btype\s*=\s*["']submit["']/;
 /** A question before closing, by the names apps and the library give it. */
 const GUARD =
-  /<ConfirmDialog\b|<\w*(?:Discard|Unsaved|LeaveGuard)\w*|\b\w*(?:[dD]iscard|[uU]nsaved|[iI]sDirty|\bdirty)\w*\s*[(=:?&|)]/;
+  /<\w*(?:Discard|Unsaved|LeaveGuard)\w*|\b\w*(?:[dD]iscard|[uU]nsaved|[iI]sDirty|\bdirty)\w*\s*[(=:?&|)]/;
 const MAY_NOT_CLOSE = /\bdismissible\s*=\s*\{\s*false\s*\}/;
 
 export default {
@@ -27,7 +32,7 @@ export default {
   finds:
     "a dialog with a form closes on Esc, a press outside or Back without asking",
   todo: "ask before it closes with something typed in it (references/dialogs.md, rule 4); a dialog that shows it again on the next opening gets a waiver that says so",
-  from: "People lost a half-filled form to one press of Esc; the drag was guarded, the other ways of closing were not.",
+  from: "People lost a half-filled form to one press of Esc; the drag was guarded, the other ways of closing were not. A reason typed into a ConfirmDialog was gone the same way.",
   examples: {
     bad: [
       `<Dialog bind:open>
@@ -45,6 +50,17 @@ export default {
 </Sheet.Root>`,
       `{#snippet fields()}<form method="post"><Input name="note" /></form>{/snippet}
 <Dialog.Root bind:open><Dialog.Content>{@render fields()}</Dialog.Content></Dialog.Root>`,
+      // the question holds the field itself
+      `<ConfirmDialog bind:open title="Delete the file?" {onConfirm}>
+  {#snippet content()}<Textarea bind:value={reason} />{/snippet}
+</ConfirmDialog>`,
+      // and so guards no other form
+      `<Dialog.Root bind:open>
+  <Dialog.Content><form method="post"><Input name="note" /></form></Dialog.Content>
+</Dialog.Root>
+<ConfirmDialog bind:open={deleting} title="Delete the file?" {onConfirm}>
+  {#snippet content()}<Textarea bind:value={reason} />{/snippet}
+</ConfirmDialog>`,
     ],
     good: [
       // asks itself
@@ -52,6 +68,8 @@ export default {
   <Dialog.Content><form method="post"><Input name="note" /></form></Dialog.Content>
 </Dialog.Root>
 <ConfirmDialog bind:open={asking} title="Discard the entry?" />`,
+      // the word that unlocks an act is no input
+      `<ConfirmDialog bind:open title="Erase the member?" requireTyped={member.email} {onConfirm} />`,
       // the guard sits in a wrapper component
       `<DiscardGuard bind:open {changed}>
   <Dialog.Content><form method="post"><Input name="note" /></form></Dialog.Content>
@@ -79,15 +97,21 @@ export default {
   },
   /** @param {{ markup: string, tags: (...names: string[]) => { index: number, tag: string, body: string }[] }} file */
   check(file) {
-    if (GUARD.test(file.markup)) return [];
     const loses = (/** @type {string} */ part) =>
       SUBMITS.test(part) && TYPED.test(part);
-    return file
-      .tags(...OVERLAY)
-      .filter(({ tag }) => !MAY_NOT_CLOSE.test(tag))
-      .filter(({ body }) =>
-        loses(/\{@render\b/.test(body) ? file.markup : body),
-      )
-      .map(({ index }) => ({ index }));
+    const questions = file.tags("ConfirmDialog");
+    const asksForText = questions.filter(({ body }) => TYPED.test(body));
+    const found = asksForText.map(({ index }) => ({ index }));
+    if (GUARD.test(file.markup) || questions.length > asksForText.length)
+      return found;
+    return found.concat(
+      file
+        .tags(...OVERLAY)
+        .filter(({ tag }) => !MAY_NOT_CLOSE.test(tag))
+        .filter(({ body }) =>
+          loses(/\{@render\b/.test(body) ? file.markup : body),
+        )
+        .map(({ index }) => ({ index })),
+    );
   },
 };
