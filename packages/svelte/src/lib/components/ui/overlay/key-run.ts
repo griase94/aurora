@@ -34,10 +34,13 @@ let wired = false;
 
 const presses = (key: string) => key === "Enter" || key === " ";
 
+/** Inputs that a key presses instead of writing into them. */
+const PRESSED = ["button", "checkbox", "color", "file", "image", "radio", "range", "reset", "submit"];
+
 /** Whether `key` writes into `el` instead of pressing it. */
 function writes(el: Element, key: string): boolean {
-  if (el.matches("textarea, [contenteditable]:not([contenteditable='false'])")) return true;
-  return key === " " && el.matches("input:not([type='checkbox'], [type='radio'], [type='button'], [type='submit'])");
+  if (el instanceof HTMLTextAreaElement || (el as HTMLElement).isContentEditable) return true;
+  return key === " " && el instanceof HTMLInputElement && !PRESSED.includes(el.type);
 }
 
 /** Listen for keys. Call while a surface is set up: its closing press comes later. */
