@@ -45,7 +45,7 @@ Then work down this ladder and stop at the first rung that does it. Each rung fu
 costs the app more to keep, and takes more away from people who pick their own settings.
 
 A setting is for an app that wants another look than the default. A default is the value
-that works untouched, on a phone, a desktop and a very wide window. An app that has to set
+that works untouched, on a phone, a tablet, a desktop and a very wide window. An app that has to set
 something only to look right has found a default that does not: set it, mark it as a
 workaround, and report it (the skill `aurora-reporting-gaps`), so the default can move.
 
@@ -114,15 +114,15 @@ contrast no longer gets it there.
   from `@aurora/tokens` do that. Under `prefers-contrast: more` a look axis that has a preset
   for it takes that preset by itself, over a custom one too: leave that alone.
 
-Record an app-wide setting with its reason where the app keeps its design decisions; in an
-app without such a place, a one-line comment beside the attribute is the record.
+Record an app-wide setting with its reason where the app keeps its design decisions, else in a
+one-line comment beside it. The person has not chosen yet? Then it is no decision: mark it as
+[look-axes.md](references/look-axes.md) says at its end, and ask in your hand-back.
 
 ## 4. Check
 
-Each line has to hold before the change is done; hand back any you could not look at as
-"not verified".
+Each line has to hold; hand back any you could not look at as "not verified".
 
-- **Both modes.** The changed screens in Light and Dark, at 390, 1440 and 3440 px. Dark is
+- **Both modes.** The changed screens in Light and Dark, at 390, 744, 1024, 1440 and 3440 px. Dark is
   new in the app? `pnpm exec aurora-skills check-screen src` names, under `fixed-colour`,
   places that will stay light: hand the list over, and look for the rest on the screens.
 - **More contrast.** With the system's "increase contrast" on, or emulated in the browser,

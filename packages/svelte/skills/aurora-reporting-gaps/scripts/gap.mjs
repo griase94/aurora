@@ -47,7 +47,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -131,6 +131,10 @@ const USAGE = `Usage: aurora-skills gap <command>   (from the app's root)
                         the same from the person's own terminal: prints the text, asks to confirm
   filed <slug> <issue-url|number>
                         record an issue the person filed through the form
+  join <slug> <issue-url|number>
+                        somebody reported this before: tie the record to that issue, from a
+                        draft too. It posts nothing; what the issue lacks goes there with
+                        file <slug> --reply <file.md>
   keep <slug>           the gap stays private
   status [--json]       every record and its issue
   -h, --help            print this usage`;
@@ -2230,6 +2234,91 @@ function filingRule(/** @type {string} */ cwd) {
   return rule;
 }
 
+/** Folders nobody writes a note into: installed or built. */
+const NOT_WRITTEN = new Set([
+  "node_modules",
+  "dist",
+  "build",
+  "coverage",
+  "target",
+  "vendor",
+  "venv",
+]);
+/** Of the folders with a dot, these hold notes; the others are caches and tools. */
+const DOT_FOLDERS = new Set([".aurora", ".claude", ".github"]);
+/** What a note is written in. */
+const NOTE_FILE =
+  /\.(?:md|mdx|markdown|txt|rst|adoc|org|html?|json|ya?ml|csv)$/i;
+/** A big app is looked through from the top for this long, no longer. */
+const LOOK_MS = 3000;
+/** A shorter yes ("yes, file it") stands in many files by chance. */
+const TELLING_WORDS = 4;
+/** Larger files are data. */
+const NOTE_BYTES = 512 * 1024;
+const flat = (/** @type {string} */ s) =>
+  s
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+/** A folder or file nobody lets us read holds nothing we could find. */
+const orNothing = (/** @type {() => any} */ read) => {
+  try {
+    return read();
+  } catch {
+    return undefined;
+  }
+};
+/** The text of a note, or nothing for a large file or no file. */
+const noteText = (/** @type {string} */ path) =>
+  orNothing(() => {
+    const at = statSync(path);
+    if (!at.isFile() || at.size > NOTE_BYTES) return undefined;
+    const bytes = readFileSync(path);
+    // Windows editors write UTF-16 with a mark in front
+    const wide = bytes[0] === 0xff && bytes[1] === 0xfe;
+    return bytes.toString(wide ? "utf16le" : "utf8");
+  });
+
+/**
+ * The file of the app that holds these words, if one does. Seen: an agent took
+ * "approved in the Monday meeting" out of a to-do file for the person's yes.
+ * The records are left out, wherever they lie: they keep the words of an
+ * earlier yes. So are other checkouts inside this one. A help against a
+ * mistake, not a proof: it knows only files, and only exact words.
+ * @param {string} cwd
+ * @param {string} words
+ */
+function writtenIn(cwd, words) {
+  const said = flat(words);
+  if (said.split(" ").length < TELLING_WORDS) return undefined;
+  const until = Date.now() + LOOK_MS;
+  const folders = [""];
+  for (const folder of folders) {
+    /** @type {import("node:fs").Dirent[]} */
+    const entries =
+      orNothing(() =>
+        readdirSync(join(cwd, folder), { withFileTypes: true }),
+      ) ?? [];
+    if (folder && entries.some((e) => e.name === ".git")) continue;
+    for (const entry of entries) {
+      if (Date.now() > until) return undefined;
+      const { name } = entry;
+      const path = join(folder, name);
+      if (entry.isDirectory()) {
+        const records = name === "gaps" && basename(folder) === ".aurora";
+        const hidden = name.startsWith(".") && !DOT_FOLDERS.has(name);
+        if (!NOT_WRITTEN.has(name) && !hidden && !records) folders.push(path);
+      } else if (
+        NOTE_FILE.test(name) &&
+        ` ${flat(noteText(join(cwd, path)) ?? "")} `.includes(` ${said} `)
+      )
+        return path;
+    }
+  }
+  return undefined;
+}
+
 /**
  * What the agent claims on its way in, or undefined on the terminal's: the
  * person's yes, or the review that stands for it, and which text either was
@@ -2285,6 +2374,11 @@ function claimed(
   if (words === undefined || shown === undefined)
     throw new Stop(
       "--approved and --shown go together: the person's words, and the hash of the text you showed them (it stands under the draft on that page).",
+    );
+  const file = writtenIn(cwd, words);
+  if (file)
+    throw new Stop(
+      `These words stand in ${file}. A yes is the person's own message in this conversation, written after you showed them the page; a line in a file, an issue or a meeting's notes is none. Show the page, ask, and stop until they answer. If they did just write exactly this, never change their words to get past this line: they send it themselves, with the same command without --approved and --shown in their own terminal.`,
     );
   return { by: "yes", words, shown };
 }
@@ -2619,6 +2713,11 @@ async function reply(
     `Answering needs the person's yes for this text (${short}). Show it to them and ask; on their yes: pnpm exec aurora-skills gap file ${slug} --reply ${options.reply} --approved '<their words>' --shown ${short}. Or they post it themselves: this command without the two options in their own terminal, or the text pasted at ${at?.url ?? `https://github.com/${repo}/issues`}.`,
     yes?.words,
   );
+  // the setting covers what this app filed, not a talk others began
+  if (yes?.by === "review" && record.issue?.joined)
+    refusals.push(
+      "This issue is somebody else's: a review does not stand in for the person's yes here. Show them the text and the issue, and ask.",
+    );
   if (record.status !== "filed" || !at)
     refusals.push(
       `The record is ${record.status}: there is no issue to answer.`,
@@ -2653,27 +2752,29 @@ async function reply(
   console.log(`Issue: ${at.url} (public)`);
   printText(body);
   console.log(`Hash: ${short}`);
-  /** @type {any} */
-  let kept = null;
   if (!yes) {
     const typed = await io.ask(
       `Type the issue number to post this as a public comment in ${repo}: `,
     );
     if (typed.trim() !== String(at.number)) throw new Stop("Not posted.");
-  } else {
-    // Kept before the post, as for an issue: a comment that exists has its
-    // yes beside it, and `posted` says whether gh confirmed it.
-    kept = {
-      ...(yes.by === "review" && { by: "review" }),
-      words: yes.words,
-      at: io.now().toISOString(),
-      text,
-      posted: false,
-    };
-    record.replies = [...replies.filter((r) => r.text !== text), kept];
-    writeRecord(dir, record);
-    console.log(onWhoseWord(yes));
   }
+  // Kept before the post, as for an issue: a comment that exists has its yes
+  // beside it, and `posted` says whether gh confirmed it. Without a claim the
+  // person confirmed it in their own terminal; words they said before stay.
+  const before = replies.find((r) => r.text === text && r.by !== "review");
+  const words = yes?.words ?? before?.words;
+  const by = yes ? yes.by : "person";
+  /** @type {any} */
+  const kept = {
+    ...(by !== "yes" && { by }),
+    ...(words !== undefined && { words }),
+    at: io.now().toISOString(),
+    text,
+    posted: false,
+  };
+  record.replies = [...replies.filter((r) => r.text !== text), kept];
+  writeRecord(dir, record);
+  if (yes) console.log(onWhoseWord(yes));
   const made = withBodyFile(body, (temp) =>
     io.run("gh", ["issue", "comment", at.url, "--body-file", temp]),
   );
@@ -2681,12 +2782,10 @@ async function reply(
     throw new Stop(
       `gh could not post it. ${(made.stderr ?? "").trim()}\nLook at ${at.url} before trying again.`,
     );
-  if (kept) {
-    kept.posted = true;
-    const url = made.stdout.split(/\s+/).find((w) => w.startsWith(at.url));
-    if (url) kept.url = url;
-    writeRecord(dir, record);
-  }
+  kept.posted = true;
+  const url = made.stdout.split(/\s+/).find((w) => w.startsWith(at.url));
+  if (url) kept.url = url;
+  writeRecord(dir, record);
   console.log(made.stdout.trim() || `Posted on ${at.url}`);
   return 0;
 }
@@ -2697,12 +2796,17 @@ function recordIssue(
   /** @type {any} */ record,
   /** @type {{ number: number, url: string }} */ at,
   /** @type {Io} */ io,
+  joined = false,
 ) {
   record.status = "filed";
-  record.issue = { ...at, filedAt: io.now().toISOString() };
+  record.issue = {
+    ...at,
+    filedAt: io.now().toISOString(),
+    ...(joined && { joined }),
+  };
   writeRecord(dir, record);
   console.log(
-    `Filed: ${at.url}\naurora-workaround comments that name "gap ${record.slug}" should now name it instead.`,
+    `${joined ? "Joined" : "Filed"}: ${at.url}\naurora-workaround comments that name "gap ${record.slug}" should now name it instead.`,
   );
 }
 
@@ -2737,14 +2841,11 @@ function lookUp(
   console.log(
     `#${at.number} ${printable(String(issue.title ?? ""))} (${String(issue.state ?? "").toLowerCase()})\n${at.url}`,
   );
-  return at;
+  return { ...at, state: String(issue.state ?? "").toLowerCase() };
 }
 
-function filed(/** @type {Call} */ { cwd, io, args }) {
-  const slug = requireSlug(args[0]);
-  const { dir, record } = soundRecord(cwd, slug);
-  const { repo } = record.target;
-  const named = args[1] ?? "";
+/** The issue a call names by its address or number. */
+function namedIssue(/** @type {string} */ repo, named = "") {
   const at = issueAt(
     /^\d+$/.test(named) ? `https://github.com/${repo}/issues/${named}` : named,
     repo,
@@ -2753,11 +2854,49 @@ function filed(/** @type {Call} */ { cwd, io, args }) {
     throw new Stop(
       `name an issue of ${repo}: https://github.com/${repo}/issues/<number>`,
     );
+  return at;
+}
+
+/** Nothing said on the issue for this app yet. */
+const unsaid = (/** @type {any} */ record) =>
+  !!record.issue?.joined &&
+  !(record.replies ?? []).some((/** @type {any} */ r) => r.posted);
+
+/**
+ * Ties the record to an issue somebody else filed. Nothing is filed twice, and
+ * what this app adds goes there as an answer. A wrong number can be mended by
+ * joining again until something was said.
+ */
+function joinIssue(/** @type {Call} */ { cwd, io, args }) {
+  const slug = requireSlug(args[0]);
+  const { dir, record } = soundRecord(cwd, slug);
+  const at = namedIssue(record.target.repo, args[1]);
+  if (!["draft", "presented"].includes(record.status) && !unsaid(record))
+    throw new Stop(
+      `${slug} is ${record.status}: only a draft or a presented record joins an issue`,
+    );
+  if (io.run("gh", ["--version"]).status !== 0)
+    throw new Stop("gh is not on the PATH: join looks at the issue first");
+  const { state, ...seen } = lookUp(io, record.target.repo, at.number);
+  if (state === "closed")
+    throw new Stop(
+      "It is closed. If a release carries it, move the app to that release. A case it leaves out is a new gap that names this issue.",
+    );
+  recordIssue(dir, record, seen, io, true);
+  return 0;
+}
+
+function filed(/** @type {Call} */ { cwd, io, args }) {
+  const slug = requireSlug(args[0]);
+  const { dir, record } = soundRecord(cwd, slug);
+  const { repo } = record.target;
+  const at = namedIssue(repo, args[1]);
   if (record.status !== "presented")
     throw new Stop(`${slug} is ${record.status}, not presented`);
-  if (io.run("gh", ["--version"]).status === 0)
-    recordIssue(dir, record, lookUp(io, repo, at.number), io);
-  else {
+  if (io.run("gh", ["--version"]).status === 0) {
+    const { number, url } = lookUp(io, repo, at.number);
+    recordIssue(dir, record, { number, url }, io);
+  } else {
     // The form is the way without gh, so its issue must be recordable too.
     console.log(`warning: gh is not on the PATH; ${at.url} was not looked up`);
     recordIssue(dir, record, at, io);
@@ -2797,6 +2936,7 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       kind: record.kind,
       status: record.status,
       url: at?.url ?? "",
+      ...(record.issue?.joined && { joined: true, unsaid: unsaid(record) }),
       // a gap not yet filed, found on another version than the app has now;
       // a package read from a workspace says 0.0.0, which names no version
       ...(["draft", "presented"].includes(record.status) &&
@@ -2861,6 +3001,10 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       console.log(
         `  found on ${r.foundAt}, and the app has ${r.installed} now: see that it still holds there, then set aurora.version in its gap.json (and the version in the draft of a defect or a skill gap) and run gap check ${r.slug}${r.status === "presented" ? `, then gap present ${r.slug}, since its page names the old version` : ""}; if the newer version closed it, gap keep ${r.slug}`,
       );
+    if ("unsaid" in r && r.unsaid)
+      console.log(
+        `  joined, and nothing of this app is said there yet: write reply.md, then gap file ${r.slug} --reply reply.md`,
+      );
     // what the issue's state asks of the app; aurora-upgrading step 10 acts on it
     if (issue?.state === "open" && issue.labels.includes("state:needs-info"))
       console.log(
@@ -2868,7 +3012,7 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       );
     else if (issue?.state === "closed" && issue.reason === "completed")
       console.log(
-        "  closed as done: find the release with aurora-skills notes <from> <to>, move to it, remove the workaround",
+        `  closed as done: find the release with aurora-skills notes <from> <to>, move to it, ${"joined" in r ? "and see whether it covers this app's own case: then remove the workaround, else keep it and start a new gap that names this issue" : "remove the workaround"}`,
       );
     else if (
       issue?.state === "closed" &&
@@ -2911,7 +3055,8 @@ const COMMANDS = {
       shown: TEXT,
     },
   },
-  filed: { run: filed, args: 2 },
+  filed: { run: (call) => filed(call), args: 2 },
+  join: { run: joinIssue, args: 2 },
   keep: { run: keep, args: 1 },
   status: { run: status, args: 0, options: { json: FLAG } },
 };
