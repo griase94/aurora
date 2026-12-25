@@ -105,6 +105,7 @@ jobs:
           runs="$(gh run list --workflow kit-nightly.yml --branch main --commit "$SHA" --status success \
             --json databaseId --jq '.[].databaseId')"
           for id in $runs; do
+            # shellcheck disable=SC2016 # the $ names are jq's
             whole="$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" --jq '
               .jobs as $jobs | ["static and unit", "kit (", "atlas (", "sveltekit "]
               | all(. as $job | [$jobs[] | select(.name | startswith($job)) | .conclusion]
