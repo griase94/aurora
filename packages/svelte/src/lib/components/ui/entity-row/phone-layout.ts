@@ -4,9 +4,9 @@ import { useAurora } from "../_shared/aurora-context.js";
 /**
  * Where a phone row (below 30rem) puts its status and amount.
  *
- *  - `compact`: the amount beside the name, the status at the end of the
- *    meta's last line, or under it where it does not fit. In a row under 20rem (a small phone,
- *    large text) as `regular`.
+ *  - `compact`: the amount beside the name, the status at the end of the meta's
+ *    last line, or under it where it does not fit. In a row under 20rem (a
+ *    small phone, large text) as `regular`.
  *  - `status-first`: the amount as in `compact`; the status leads the facts'
  *    line, at the start edge under the name, and the facts follow it and wrap
  *    between two facts. It has one place in every row.

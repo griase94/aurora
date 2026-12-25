@@ -105,9 +105,7 @@
 	data-slot="list-state"
 	class="flex w-full flex-wrap items-center gap-x-2 max-md:min-h-11 max-md:rounded-t-2xl max-md:bg-secondary max-md:ps-2 max-md:pe-1 md:min-h-7 md:gap-y-2"
 >
-	<!-- < md: the whole reading, tappable when there is a filter surface. Under
-	     7rem it would be its first sign alone (large text, a narrow frame):
-	     then the reset takes a line of its own. -->
+	<!-- < md: the whole reading, tappable when there is a filter surface. Under 7rem it says nothing: the reset goes under it. -->
 	{#if onEdit}
 		<button
 			type="button"
