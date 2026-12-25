@@ -53,13 +53,19 @@ jq -r "$4" "${dir}/$id.json"
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 /** Runs the step with the given green runs, each with its kit shards' results. */
-function proved(runs: Record<string, string[]>, env: { FAILS?: string } = {}) {
+function proved(
+  runs: Record<string, string[]>,
+  { without, ...env }: { FAILS?: string; without?: string } = {},
+) {
   for (const [id, shards] of Object.entries(runs))
     writeFileSync(
       join(dir, `${id}.json`),
       JSON.stringify({
         jobs: [
           { name: "nightly verdict", conclusion: "success" },
+          ...["static and unit", "atlas (1/2)", "atlas (2/2)", "sveltekit 3"]
+            .filter((name) => name !== without)
+            .map((name) => ({ name, conclusion: "success" })),
           ...shards.map((conclusion, i) => ({
             name: `kit (${i + 1}/${shards.length})`,
             conclusion,
@@ -103,18 +109,20 @@ describe("a release by hand", () => {
     expect(proved({ "7": ["skipped", "skipped"] }).code).toBe(1);
     expect(proved({ "7": [] }).code).toBe(1);
     expect(proved({ "7": ["skipped"], "8": ["success"] }).code).toBe(0);
+    for (const without of ["static and unit", "sveltekit 3"])
+      expect(proved({ "7": ["success"] }, { without }).code).toBe(1);
   });
 
   it("is refused when the runs cannot be read", () => {
     expect(proved({ "7": ["success"] }, { FAILS: "1" }).code).not.toBe(0);
   });
 
-  it("waits for the answer, and the night's own release and npm are not asked", () => {
+  it("comes before the build, which has no condition of its own", () => {
+    // A skipped `proved` skips the build: a run that may not release ends as
+    // skipped, not as a green release that released nothing.
     expect(jobs["build"]!.needs).toBe("proved");
-    // No condition on the job: a skipped one would skip the night's release.
-    expect(jobs["proved"]!.if).toBeUndefined();
-    expect(step.if).toBe(
-      "github.event_name == 'workflow_dispatch' && inputs.npm_tag == ''",
-    );
+    expect(jobs["build"]!.if).toBeUndefined();
+    // The scheduled night is a full run itself.
+    expect(step.if).toBe("github.event_name == 'workflow_dispatch'");
   });
 });

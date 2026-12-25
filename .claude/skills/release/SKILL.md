@@ -27,7 +27,7 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
   `patch`) and releases that version of every package (one lockstep version). Nothing under
   `packages/` changed since the tag: no release. Packages changed but no merged pull request
   carries a release label: the run fails loudly. Fix the label, then re-run the workflow, or
-  run it by hand from `main` with a `level`. Labels and texts are read when the release runs, so
+  run it by hand ("Now" below) with a `level`. Labels and texts are read when the release runs, so
   a wrong label or Changelog can still be corrected on a merged pull request until then.
 - **Never tag, bump `package.json` versions or create a release by hand.** The release job
   creates the tag with the release.
