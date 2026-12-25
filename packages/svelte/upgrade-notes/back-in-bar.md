@@ -13,7 +13,7 @@
 {
   "changes": [
     {
-      "components": ["app-shell", "page-header"],
+      "components": ["_shared", "app-shell", "page-header"],
       "look": "same",
       "why": "New choices only: the arrow is off by default, and the back link looks as it did."
     }
