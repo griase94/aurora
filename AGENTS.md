@@ -108,6 +108,11 @@ that matches your task before you start:
 - carrying what the apps learned into the library and back to every app (the ledger, `learn`):
   `grooming-learnings`
 
+`.claude/rules/` names the skill again at the moment it is needed: a rule there loads by itself when an
+agent opens a file its `paths` match, also through a shell command. Claude Code does that only in a folder
+it trusts. A rule holds the pointer and the few lines most often missed, the skill holds the rest;
+`scripts/rules.test.ts` checks that every rule still matches files and names a skill that exists.
+
 The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
 names against this repository, and this list to exactly the skills that exist. A pull request that
 changes a convention updates its skill in the same pull request. When any skill here sent you
