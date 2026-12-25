@@ -455,31 +455,31 @@ test("a dialog closed while it rises leaves on the exit's timing", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  // Every animation runs at a tenth of its speed, so a busy machine that
+  // skips frames still meets the dialog on its way in and on its way out.
+  // The durations read below stay the ones the stylesheet gives.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 });
   await open(page, storyUrl(PLAYGROUND), 1440, 900);
-  const trigger = page.getByRole("button", { name: "Create customer" });
-  await trigger.waitFor();
-  const durations = await trigger.evaluate(async (button, selector) => {
-    const frames = async (n: number) => {
-      for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame);
-    };
-    const running = () =>
-      (document.querySelector(selector)?.getAnimations() ?? []).map((a) => ({
-        property: (a as CSSTransition).transitionProperty,
-        ms: Number(a.effect?.getTiming().duration),
-      }));
-    (button as HTMLElement).click();
-    for (let i = 0; i < 60 && running().length === 0; i++) await frames(1);
-    await frames(2);
-    const arriving = running();
-    document.activeElement?.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  const surface = page.locator(SURFACE);
+  const running = () =>
+    surface.evaluateAll((found) =>
+      found.flatMap((el) =>
+        el.getAnimations().map((a) => ({
+          property: (a as CSSTransition).transitionProperty,
+          ms: Number(a.effect?.getTiming().duration),
+        })),
+      ),
     );
-    await frames(2);
-    return { arriving, leaving: running() };
-  }, SURFACE);
-  expect(durations.arriving.map((a) => a.property)).toContain("translate");
-  expect(durations.leaving.length).toBeGreaterThan(0);
-  for (const { property, ms } of durations.leaving)
+  await page.getByRole("button", { name: "Create customer" }).click();
+  await expect
+    .poll(async () => (await running()).map((a) => a.property))
+    .toContain("translate");
+  await page.keyboard.press("Escape");
+  await expect(surface).toHaveAttribute("data-state", "closed");
+  await expect.poll(async () => (await running()).length).toBeGreaterThan(0);
+  for (const { property, ms } of await running())
     expect(ms, property).toBeLessThanOrEqual(150);
 });
 

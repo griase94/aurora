@@ -1,8 +1,0 @@
-{
-  "why": "A sheet's footer is pinned on the keyboard and keeps the room of its last field; the form footer carries both. A menu keeps clear of the window's edge and fades where its rows go on.",
-  "entries": {
-    "dropdown-menu": 562,
-    "form-footer": 820,
-    "hero-field": 400
-  }
-}
