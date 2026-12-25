@@ -645,6 +645,13 @@ describe("a brand is data", () => {
     expect([...defaults].filter((h) => css.includes(h))).toEqual([]);
   });
 
+  it("a pale button without a colour casts a shadow in Dark, a yellow one its glow", () => {
+    const cast = (primary: string) =>
+      createBrand({ id: "t", primary }).values["au-button-primary-elev"]!.dark;
+    expect(cast("#262626")).toContain("-6px rgb(0 0 0 / 0.44)");
+    expect(cast("#eab308")).not.toContain("-6px rgb(0 0 0 / 0.44)");
+  });
+
   it("the neutral demo brand paints no hue outside the status tones", () => {
     const neutral = createBrand(NEUTRAL_BRAND_INPUT);
     const maps = brandTokenMaps(neutral.values);

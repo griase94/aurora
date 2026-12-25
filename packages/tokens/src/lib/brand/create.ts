@@ -927,6 +927,12 @@ export function createBrand(input: BrandInput): Brand {
     const D = palette.dark;
     const edgeL = L.ink1;
     const white: Lch = { l: 1, c: 0, h: 0 };
+    // In Dark the button casts its own colour. A pale fill without one (a
+    // grey or near-black seed) would cast white smoke, so it casts a shadow.
+    const darkCast: Lch =
+      D.fill.l > LIGHT_FILL_FROM && D.fill.c < 0.03
+        ? { l: 0, c: 0, h: 0 }
+        : D.fill;
     const chosenRole = (p: Palette) =>
       chosenInk(p) === "ink1" ? "var(--au-ink-1)" : "var(--au-primary-text)";
     const pair = (pick: (p: Palette) => Lch): BrandValue =>
@@ -1080,11 +1086,11 @@ export function createBrand(input: BrandInput): Brand {
       },
       "au-button-primary-elev": {
         light: `var(--au-button-primary-lip), 0 1px 2px ${withAlpha(L.fill, 0.28)}, 0 6px 16px -6px ${withAlpha(L.partner, 0.34)}`,
-        dark: `var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 20px -6px ${withAlpha(D.fill, 0.44)}`,
+        dark: `var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 20px -6px ${withAlpha(darkCast, 0.44)}`,
       },
       "au-button-primary-elev-hover": {
         light: `var(--au-button-primary-lip), 0 2px 4px ${withAlpha(L.fill, 0.32)}, 0 12px 26px -8px ${withAlpha(L.partner, 0.46)}`,
-        dark: `var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55), 0 14px 30px -8px ${withAlpha(D.fill, 0.58)}`,
+        dark: `var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55), 0 14px 30px -8px ${withAlpha(darkCast, 0.58)}`,
       },
       "au-button-primary-press": {
         light: `0 1px 1px ${withAlpha(L.fill, 0.34)}, inset 0 2px 5px -1px ${withAlpha(deep(L, 0.22), 0.34)}`,
