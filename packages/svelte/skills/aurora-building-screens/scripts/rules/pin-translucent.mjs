@@ -27,7 +27,7 @@ export default {
   files: "any",
   finds:
     "a sticky or fixed element that is translucent or blurred: `backdrop-blur`, an alpha colour (`bg-…/80`), `bg-transparent`, or the same in CSS",
-  todo: "paint a surface token (`bg-background`, `bg-card`): text that shows through makes the bar and the rows unreadable. Say that to a person who asked for glass; if they still want it, mark the line `aurora-check-ignore pin-translucent: <what they decided>`",
+  todo: "paint a surface token (`bg-background`, `bg-card`): text that shows through makes the bar and the rows unreadable. Say that to a person who asked for glass; if they still want it, put `aurora-check-ignore pin-translucent: <what they decided>` in a comment on the line before",
   from: "references/pinned-regions.md",
   examples: {
     bad: [

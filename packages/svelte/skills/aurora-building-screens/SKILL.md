@@ -53,13 +53,13 @@ in which order, the one act, its states. A rework of a whole screen starts with 
 
 ## The screen rules
 
-Each rule has a reference with the why, the parts and a worked example. Read the reference
-for every rule your screen touches.
+Read the reference (why, parts, worked example) for every rule your screen touches. A person who wants
+it otherwise hears the reason, then decides; a comment on the line before says what they decided.
 
 | Rule                   | In short                                                                                                                                                                                                                          | Reference                                         |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Layout                 | one main column; container queries, not viewport breakpoints; logical start and end                                                                                                                                               | [layout.md](references/layout.md)                 |
-| Pinned regions         | a sticky head or a pinned bar is opaque (text that shows through a bar makes both unreadable) and flush with its scroller's edge; nothing readable under, over or beside it; it never moves at the scroll end                     | [pinned-regions.md](references/pinned-regions.md) |
+| Pinned regions         | a sticky head or a pinned bar is opaque, since text that shows through makes bar and rows unreadable, and flush with its scroller's edge; nothing readable under, over or beside it; it never moves at the scroll end             | [pinned-regions.md](references/pinned-regions.md) |
 | Forms                  | every control labelled and wired by `Field.Root` or `FieldGroup`; errors on the field; the room between fields is the form rhythm; `FormFooter` says what is missing instead of a disabled submit; native `name` on every control | [forms.md](references/forms.md)                   |
 | Toasts                 | the tone follows what happened; a toast the person must act on stays, feedback closes itself; an input error stands on the field and gets no toast beside it                                                                      | [toasts.md](references/toasts.md)                 |
 | Dialogs                | a dialog that holds typed input switches its drag off (`ConfirmDialog` and `alert` never drag); `pending` while a request runs; `alert` for destructive confirms                                                                  | [dialogs.md](references/dialogs.md)               |

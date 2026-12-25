@@ -13,7 +13,8 @@ The rule is `R-PINNED-1` in the package's `CHARTER.md`; this is what it means fo
    alpha (`bg-background/80`), no `backdrop-blur`, no glass: text scrolling underneath a
    translucent bar is unreadable and looks broken. A person who asks for glass hears that reason first.
    They still want it: build it, and put `aurora-check-ignore pin-translucent: <what they decided>` on the
-   line before, so the check knows it for a decision.
+   line before: the check skips the line, and a reviewer reads who decided what. No answer yet: build it
+   opaque and say so in the hand-back.
 2. **A clean edge and a fade.** No hairline and no shadow on the edge content runs under; a
    floating card on an opaque ground may keep its own ring and shadow, since nothing runs
    under it. The content's last stretch fades into the region's colour while content is
