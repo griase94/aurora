@@ -364,7 +364,7 @@ export function deeds(rows) {
   const commands = [];
   const read = new Set();
   const loaded = new Set();
-  /** @type {string[] | undefined} the skills open when it first wrote a file */
+  /** @type {string[] | undefined} the skills open at its first Edit or Write; a file written by a shell command is not seen */
   let first;
   const turns = new Set();
   for (const r of rows) {

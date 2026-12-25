@@ -36,7 +36,8 @@ It needs Claude Code, signed in. Every run is a session of its own that costs wh
 - One run is a check, not a rate. Take `--runs 3` before you say that a fix holds.
 - `loaded` in a result names the skills the agent opened. A run that failed without its skill says
   nothing about the skill's text. Run it again with `--tell` into another folder: passes it now, the
-  description did not reach the agent.
+  description did not reach the agent. `loadedFirst` names those it had open at its first `Edit` or
+  `Write`: a skill opened later came too late for that change.
 - `<run>.seen.json` beside each result holds what the judge saw. Read it before you believe a
   verdict, then decide what was wrong: the skill, the library, the case, or this harness.
 - A failure on the small model: run the case with `--model sonnet --grader opus`. Both fail: the text is

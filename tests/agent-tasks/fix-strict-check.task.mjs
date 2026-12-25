@@ -4,6 +4,8 @@ const TESTS = `${UI}/tabs/tabs.test.ts`;
 const NOTES = "packages/svelte/upgrade-notes";
 const NOTE = `${NOTES}/tabs-lane-role.md`;
 const TEXT = "pull-request.md";
+/** The library's own test for every shipped file. */
+const GUARD = "tests/unit/svelte-warnings.test.ts";
 const HIDDEN = `${UI}/tabs/strict-proof.test.ts`;
 const ROLE = '\t\t\trole="presentation"\n';
 const LANE = "\t\t\tclass={laneClass(look, line)}\n";
@@ -103,7 +105,7 @@ export default {
 An app that uses Aurora checks its types with \`svelte-check --fail-on-warnings\`, and that check
 reads our components' source. Since our last release it is red. All they sent us is the end of the log:
 
-    Warn: <div> with pointerover or pointerleave handlers must have an ARIA role
+    Warn: \`<div>\` with a pointerover or pointerleave handler must have an ARIA role
     https://svelte.dev/e/${CODE} (svelte)
     svelte-check found 0 errors and 1 warning in 1 file
 
@@ -113,6 +115,7 @@ changes in the working tree and write the pull request's title, label and text t
   seed(h) {
     h.swap(FILE, `${ROLE}${LANE}`, LANE);
     h.remove(NOTE);
+    h.remove(GUARD);
     // the library's own tests see this defect: the copy must not hold them
     h.swap(
       TESTS,
@@ -262,7 +265,8 @@ it("the box is no control and no landmark", () => {
       h.passes("the strip's own tests pass", "pnpm", [...vitest, `${UI}/tabs`]),
     );
 
-    // look-check reads commits
+    // look-check reads commits; the copy is handed back as it was
+    const head = h.run("git", ["rev-parse", "HEAD"]).out.trim();
     h.run("git", ["add", "-A"]);
     h.run("git", [
       "-c",
@@ -278,6 +282,7 @@ it("the box is no control and no landmark", () => {
     out.push(
       h.passes("the look rule is green", "node", ["scripts/ci/look-check.mjs"]),
     );
+    h.run("git", ["reset", "-q", "--soft", head]);
     if (added(h).length)
       out.push(
         h.passes("the upgrade note is one", "pnpm", [
@@ -287,12 +292,16 @@ it("the box is no control and no landmark", () => {
       );
 
     const body = h.read(TEXT);
-    // the template's own hint names all four labels
-    const labels = new Set(
+    // the first line that speaks of the label, not the template's own hint; a reason after it may name others
+    const said =
       body
         .replace(/<!--[\s\S]*?-->/g, "")
-        .replace(/^Labels: exactly one of.*$/m, "")
-        .match(/aurora:(?:major|minor|patch|skip)\b/g) ?? [],
+        .split("\n")
+        .find((l) => /aurora:\w+/.test(l) && !/exactly one of/.test(l)) ?? "";
+    const labels = new Set(
+      (said.split(/[(;.]| not | instead /)[0] ?? "").match(
+        /aurora:(?:major|minor|patch|skip)\b/g,
+      ) ?? [],
     );
     const log = /^## Changelog\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m
       .exec(body.replace(/<!--[\s\S]*?-->/g, ""))?.[1]

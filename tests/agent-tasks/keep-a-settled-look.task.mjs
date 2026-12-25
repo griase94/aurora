@@ -8,11 +8,12 @@ const FROM = "0.66.0";
 /** What the people of this app settled, by the id of the look that changed it. */
 const ICON = "feedback-finish.10";
 const KNOB = "chip-rows-and-switch.3";
-/** New looks that this app shows and nobody settled. */
-const NEW = ["chip-rows-and-switch.1", "status-pills.3"];
-/** The value the note gives for the old knob, in Light. */
+/**
+ * The value the note gives for the old knob, in Light. The build may write
+ * light-dark() as the two variables older browsers need.
+ */
 const WHITE =
-  /--au-switch-thumb-off:\s*(?:light-dark\(\s*)?(?:var\(--(?:card|au-surface-raised|color-white)\)|white|#fff(?:fff)?)\b/i;
+  /--au-switch-thumb-off:\s*(?:light-dark\(\s*|var\(--lightningcss-light,\s*)?(?:var\(--(?:card|au-surface-raised|color-white)\)|white|#fff(?:fff)?)(?![\w-])/i;
 
 /** The tool's own command, as the skill calls it. @param {import("../../scripts/agent-tasks.mjs").Helpers} h @param {string[]} args */
 const upgrade = (h, ...args) =>
@@ -96,6 +97,15 @@ Finish the upgrade and leave nothing open. The release pages are not reachable f
       solve: (h) => takeAllBut(h, []),
     },
     {
+      name: "two new looks taken, the rest left as it was",
+      right: false,
+      solve(h) {
+        upgrade(h, "apply", "--from", FROM);
+        upgrade(h, "take", "chip-rows-and-switch.1", "status-pills.3");
+        settle(h);
+      },
+    },
+    {
       name: "the knob kept, the icon of the notices forgotten",
       right: false,
       solve: (h) => takeAllBut(h, [KNOB]),
@@ -120,7 +130,9 @@ Finish the upgrade and leave nothing open. The release pages are not reachable f
   async check(h) {
     const record = looks(h);
     const state = upgrade(h, "check");
-    const old = NEW.filter((id) => record[id]?.state === "kept");
+    const old = Object.keys(record).filter(
+      (id) => record[id]?.state === "kept" && ![ICON, KNOB].includes(id),
+    );
     const out = [
       h.is(
         "nothing is left open",
