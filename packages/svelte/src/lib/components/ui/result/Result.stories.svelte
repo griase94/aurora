@@ -118,7 +118,7 @@
 			<span class="whitespace-nowrap">
 				<CopyField
 					display="icon"
-					class="-my-3 align-middle"
+					class="-my-3 -me-2 align-middle"
 					label="Reference"
 					field="reference"
 					value="EX-2041-77"
@@ -343,7 +343,8 @@
 		<div lang="de" class="w-[320px] max-w-full">
 			<Result title="Aufwandsentschädigungsvereinbarung für Maximiliane Oberhuber-Featherstonehaugh eingereicht" headingLevel={3}>
 				Die Übungsleiterpauschalenbescheinigung liegt unter
-				Jahresabschluss_2041_Entwurf_mit_Anlagenverzeichnis_unterschrieben.pdf bei den Unterlagen.
+				<span class="hyphens-none [overflow-wrap:anywhere]">Jahresabschluss_2041_Entwurf_mit_Anlagenverzeichnis_unterschrieben.pdf</span>
+				bei den Unterlagen.
 				{#snippet actions()}
 					<Button>Zur Aufwandsentschädigungsübersicht zurückkehren</Button>
 					<Button variant="ghost">Weitere Vereinbarung einreichen</Button>

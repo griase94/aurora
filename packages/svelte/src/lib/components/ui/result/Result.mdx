@@ -175,6 +175,9 @@ space stay with `size`, so take the nearest one.
 <Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
+Words are hyphenated in their language. A file name or a number would read as if the hyphen
+were part of it: wrap it in `<span class="hyphens-none [overflow-wrap:anywhere]">`.
+
 It takes the width of its container up to 28rem. Under 26rem of its own width the actions
 stand under each other and fill it, the first one on top; from there on they stand side by
 side at their own size, under `details` as two equal halves. With `align="start"` that begins at

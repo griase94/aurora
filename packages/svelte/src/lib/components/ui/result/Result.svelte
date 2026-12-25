@@ -27,7 +27,7 @@
 		children?: Snippet;
 		/** What the person keeps or checks, between the words and the actions: a reference number, a few facts. It reads from the start, also when the result is centred. */
 		details?: Snippet;
-		/** The way on: one primary Button, then at most one quiet one. Narrow, they fill the width under each other. */
+		/** The way on: one primary Button, then at most one quiet one. They stand side by side from 26rem of its own width, from 24rem at the start edge, and as two equal halves under `details`; narrower they fill the width under each other. */
 		actions?: Snippet;
 		/** The scale: `sm` (40 px mark) in a card or a dialog, `md` (56, default), `lg` (72) for a page of its own. `--au-result-mark` sets another mark. */
 		size?: ResultSize;
@@ -116,7 +116,12 @@
 	const BARE = new Set<Tone>(["success", "info", "critical", "neutral"]);
 	const bare = $derived(!icon && mark !== "plain" && BARE.has(tone));
 	const Sign = $derived((mark === "plain" ? LONE : toneGlyph)[tone]);
-	const ground = $derived(mark === "solid" ? SOLID[tone][0] : toneVar(tone, "tint"));
+	/** In Dark the tint lies over what is below it: an opaque one is darker than a dialog and reads as a hole. */
+	const ground = $derived(
+		mark === "solid"
+			? SOLID[tone][0]
+			: `light-dark(${toneVar(tone, "tint")}, color-mix(in oklab, var(--_hue) 22%, transparent))`,
+	);
 	const ink = $derived(mark === "solid" ? SOLID[tone][1] : toneVar(tone, "dot"));
 
 	const came = cameWithPage(markId);
