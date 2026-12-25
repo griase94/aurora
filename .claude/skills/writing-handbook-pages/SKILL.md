@@ -134,7 +134,7 @@ pnpm lint
 
 Green is every command exiting 0. A filter that matches nothing fails with "No tests found";
 `-g` is a regular expression, so escape `( ) . +` in a title. Then open the page at 390 and
-1440 px (a page-level part also at 3440 px), Light and Dark: no console error, no horizontal
+1440 px (a part that changes with width also at 744, 1024 and 3440 px), Light and Dark: no console error, no horizontal
 scroll, one props table with the component's own props first. A changed specimen gets its
 critique: `.claude/skills/taking-an-issue-to-release/references/design-critique.md`.
 

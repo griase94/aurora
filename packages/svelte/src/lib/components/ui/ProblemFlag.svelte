@@ -65,7 +65,7 @@
 	 * `rounded-surface`: a brand may change that one, and a chip stays a chip.
 	 */
 	const CORNER = 'rounded-[0.875rem]';
-	const PILL = `${CORNER} py-1 ${HYPHENATE}`;
+	const PILL = `${CORNER} ${HYPHENATE}`;
 </script>
 
 {#snippet octagon()}<StatusSign tone="critical" framed />{/snippet}

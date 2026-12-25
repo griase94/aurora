@@ -5,13 +5,15 @@
  *   title track on every row (a 0px gutter fused long titles with the date).
  * - Phone selection mode never cuts its own count („2 ausgewä…").
  * - A pill beside a row's name sits where its list says.
+ * - Without a page frame the head, the figures and the list stop at the list
+ *   measure; a page frame lifts it.
  * - A facts label stays whole in a narrow card, and its value is not cut.
  *
  * The application's own components (its tab bar, sidebar, ledger rows and
  * bulk bar) are measured by the application's own tests, against the
  * stories it serves.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
 for (const id of ["patterns-list-page--compose"]) {
@@ -191,6 +193,188 @@ for (const width of [320, 360, 390, 768]) {
     }
   });
 }
+
+/** The edges of a story's list parts and the content box they stand in, at 3440. */
+async function measureAt3440(page: Page, url: string, box: string) {
+  await page.setViewportSize({ width: 3440, height: 1440 });
+  await page.goto(url, { waitUntil: "load" });
+  await page.locator('[data-slot="entity-list"]').first().waitFor();
+  return listEdges(page, box);
+}
+
+function listEdges(page: Page, box: string) {
+  return page.evaluate((selector) => {
+    const edges = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return { start: r.left, end: r.right, width: r.width };
+    };
+    const at = (sel: string) => {
+      const el = document.querySelector(sel);
+      return el ? edges(el) : null;
+    };
+    const host = document.querySelector(selector)!;
+    const cs = getComputedStyle(host);
+    const r = edges(host);
+    const start = r.start + parseFloat(cs.paddingLeft);
+    const end = r.end - parseFloat(cs.paddingRight);
+    return {
+      box: { start, end, width: end - start },
+      head: at('[data-testid="list-head-scope"]')!,
+      list: at('[data-slot="entity-list"]')!,
+      strip: at('[data-slot="stat-card-strip"]'),
+    };
+  }, box);
+}
+
+const WIDE_WINDOW = "components-data-display-listhead--wide-window";
+
+for (const [measure, width] of [
+  ["wide", 1680],
+  ["list", 1200],
+  ["none", null],
+] as const) {
+  test(`${WIDE_WINDOW}: head, figures and list share both edges at 3440, measure ${measure}`, async ({
+    page,
+  }) => {
+    // The default runs without the arg: it is what an app gets with nothing set.
+    const arg = measure === "wide" ? "" : `&args=measure:${measure}`;
+    const m = await measureAt3440(
+      page,
+      `${storyUrl(WIDE_WINDOW)}${arg}`,
+      "article:has([data-testid=list-head-scope])",
+    );
+    expect(m.head.width).toBeCloseTo(width ?? m.box.width, 0);
+    if (width === null) expect(m.box.width).toBeGreaterThan(3000);
+    // In the middle: as much room before it as after it.
+    expect(m.head.start - m.box.start).toBeCloseTo(m.box.end - m.head.end, 0);
+    for (const part of [m.list, m.strip!]) {
+      expect(part.start).toBeCloseTo(m.head.start, 0);
+      expect(part.end).toBeCloseTo(m.head.end, 0);
+    }
+  });
+}
+
+test(`${WIDE_WINDOW}: --au-list-center 0 keeps head, figures and list at the start edge at 3440`, async ({
+  page,
+}) => {
+  const box = "article:has([data-testid=list-head-scope])";
+  const url = (args: string) => `${storyUrl(WIDE_WINDOW)}&args=${args}`;
+  const m = await measureAt3440(page, url("place:start"), box);
+  expect(m.head.width).toBeCloseTo(1680, 0);
+  expect(m.head.start).toBeCloseTo(m.box.start, 0);
+  for (const part of [m.list, m.strip!]) {
+    expect(part.start).toBeCloseTo(m.head.start, 0);
+    expect(part.end).toBeCloseTo(m.head.end, 0);
+  }
+  // Without a cap there is nothing to centre.
+  const all = await measureAt3440(page, url("measure:none"), box);
+  expect(all.head.start).toBeCloseTo(all.box.start, 0);
+  expect(all.head.width).toBeCloseTo(all.box.width, 0);
+});
+
+for (const [id, slot] of [
+  ["components-data-display-entitylist--playground", "entity-list"],
+  ["components-data-display-statcardstrip--playground", "stat-card-strip"],
+] as const) {
+  test(`${id}: on its own it stops at the list measure at 3440`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 3440, height: 1440 });
+    await page.goto(storyUrl(id), { waitUntil: "load" });
+    const part = page.locator(`[data-slot="${slot}"]`).first();
+    await part.waitFor();
+    const width = await part.evaluate((el) => el.getBoundingClientRect().width);
+    expect(width).toBeCloseTo(1680, 0);
+  });
+}
+
+test("components-data-display-entitylist--playground: a width of the caller's own keeps its place at 3440", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 3440, height: 1440 });
+  await page.goto(storyUrl("components-data-display-entitylist--playground"), {
+    waitUntil: "load",
+  });
+  const list = page.locator('[data-slot="entity-list"]').first();
+  await list.waitFor();
+  const start = () => list.evaluate((el) => el.getBoundingClientRect().left);
+  const centred = await start();
+  // The class as an app writes it; its declaration, should no page use it.
+  await list.evaluate((el) => {
+    el.classList.add("max-w-3xl");
+    el.style.maxInlineSize = "48rem";
+  });
+  const own = await list.evaluate((el) => {
+    const parent = el.parentElement!;
+    return (
+      el.getBoundingClientRect().left -
+      parent.getBoundingClientRect().left -
+      parseFloat(getComputedStyle(parent).paddingInlineStart)
+    );
+  });
+  expect(own).toBeCloseTo(0, 0);
+  expect(await start()).toBeLessThan(centred - 500);
+});
+
+test("components-data-display-listhead--rail: the head has one cap with its rail docked and without", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 2560, height: 1000 });
+  await page.goto(storyUrl("components-data-display-listhead--rail"), {
+    waitUntil: "load",
+  });
+  const head = page.getByTestId("list-head-scope");
+  await head.waitFor();
+  const width = () => head.evaluate((el) => el.getBoundingClientRect().width);
+  expect(await width()).toBeCloseTo(1680, 0);
+  await page.setViewportSize({ width: 2239, height: 1000 });
+  expect(await width()).toBeCloseTo(1680, 0);
+});
+
+test("patterns-list-page--playground: a page column keeps deciding the list's width at 3440", async ({
+  page,
+}) => {
+  const column = '[data-slot="page-shell-column"]';
+  const m = await measureAt3440(
+    page,
+    storyUrl("patterns-list-page--playground"),
+    column,
+  );
+  // The list page's 1200px column less its 32px gutters.
+  expect(m.box.width).toBeCloseTo(1136, 0);
+  expect(m.list.width).toBeCloseTo(m.box.width, 0);
+  expect(m.head.width).toBeCloseTo(m.box.width, 0);
+  // A column wider than the list measure still fills.
+  await page
+    .locator('[data-slot="page-shell"]')
+    .evaluate((el) => el.setAttribute("data-width", "full"));
+  const full = await listEdges(page, column);
+  expect(full.box.width).toBeCloseTo(2336, 0);
+  expect(full.list.width).toBeCloseTo(full.box.width, 0);
+  // A value on the PageShell itself reaches the parts.
+  await page
+    .locator('[data-slot="page-shell"]')
+    .evaluate((el) => el.style.setProperty("--au-list-max-width", "50rem"));
+  const own = await listEdges(page, column);
+  expect(own.head.width).toBeCloseTo(800, 0);
+  expect(own.list.width).toBeCloseTo(800, 0);
+});
+
+test(`${WIDE_WINDOW}: an app's own data-page-shell frame lifts the measure`, async ({
+  page,
+}) => {
+  const frame = "article:has([data-testid=list-head-scope])";
+  await measureAt3440(page, storyUrl(WIDE_WINDOW), frame);
+  await page.locator(frame).evaluate((el) => {
+    el.setAttribute("data-page-shell", "");
+    el.style.width = "105rem";
+  });
+  const m = await listEdges(page, frame);
+  // The frame less the story's 24px padding on each side.
+  expect(m.box.width).toBeCloseTo(1632, 0);
+  for (const part of [m.head, m.list, m.strip!])
+    expect(part.width).toBeCloseTo(m.box.width, 0);
+});
 
 for (const rem of [16, 18, 22]) {
   test(`components-data-display-factstable--all-variants: a long label stays on one line in a ${rem}rem box`, async ({
