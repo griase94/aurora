@@ -176,20 +176,20 @@ describe("the room of a stretched segment", () => {
   });
 
   it("a lock asks for its place, and takes none from a word", () => {
-    const locked = turnus.map((t, i) => ({ ...t, lock: i === 1 }));
+    const locked = intervals.map((t, i) => ({ ...t, lock: i === 1 }));
     // What form-fields.css needs beside the word before it draws the lock.
     const shows = (width: number, drawing: Drawn) =>
       width - 2 * drawing.pad - wordRoom("Vierteljährlich") * 14 > 20;
     for (const pad of [8, 10, 12]) {
       const tight = { inner: 278 + 6 * pad, pad };
-      const [, plain] = resolve(segmentRooms(turnus), tight);
+      const [, plain] = resolve(segmentRooms(intervals), tight);
       const [, middle] = resolve(segmentRooms(locked), tight);
       expect(shows(plain!, tight), `${pad}`).toBe(false);
       expect(shows(middle!, tight), `${pad}`).toBe(true);
     }
     const narrow = { inner: 294, pad: 8 };
     const widths = resolve(segmentRooms(locked), narrow);
-    TURNUS_EM.forEach((em, i) => expect(widths[i]).toBeGreaterThanOrEqual(em * 14 + 16));
+    INTERVALS_EM.forEach((em, i) => expect(widths[i]).toBeGreaterThanOrEqual(em * 14 + 16));
     expect(total(widths)).toBeLessThanOrEqual(286 + 0.01);
   });
 
