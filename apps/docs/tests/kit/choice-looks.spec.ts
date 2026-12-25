@@ -10,7 +10,7 @@ async function open(page: Page, id: string, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(storyUrl(id));
   await page
-    .locator("#storybook-root [data-slot], #storybook-root [role=radio]")
+    .locator("#storybook-root :is([data-slot], [role=radio], button)")
     .first()
     .waitFor();
   await page.evaluate(() => document.fonts.ready.then(() => {}));
@@ -260,7 +260,7 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-test("Components/Choice/RadioGroup · cards in a very wide group fill their rows, wherever a wide card stands", async ({
+test("Components/Choice/RadioGroup · cards take three or four columns in a very wide group, unless a wide card stands before the end", async ({
   page,
 }) => {
   await open(page, "components-choice-radiogroup--layouts", 3440);
@@ -301,7 +301,7 @@ test("Components/Choice/RadioGroup · cards in a very wide group fill their rows
     [3, [3], [2, 1]],
     [4, [4], [3, 1]],
     [7, [7], [3, 3, 1]],
-    // A wide card elsewhere, or two of them: pairs, never a hole beside them.
+    // A wide card elsewhere, or two of them: the columns of a narrower group.
     [3, [1], [1, 2]],
     [4, [1, 4], [1, 2, 1]],
   ];
