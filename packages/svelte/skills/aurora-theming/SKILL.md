@@ -19,13 +19,13 @@ reach it and it holds in Light and Dark; a component is never restyled to get th
 
 ## 1. Read what the installed version offers
 
-Presets are added by releases, so take their names from the package, never from memory:
+Run this before you choose, also when a reference named a preset: an unknown name sets nothing, silently.
 
 ```sh
 grep -o -h -E 'data-aurora-[a-z-]+="[a-z0-9-]+"' node_modules/@aurora/tokens/dist/aurora.css | sort -u
 ```
 
-prints them all; every look axis also takes `custom`. What each preset is for, what it
+prints every name you may use; every look axis also takes `custom`. What each preset is for, what it
 promises and its knobs are in [look-axes.md](references/look-axes.md). An axis that file does
 not describe is newer than this skill: read its knobs from the stylesheet as the file shows.
 

@@ -75,14 +75,14 @@ the screens it touches, and the pull request says all of it.
    name is something the app has built itself. For the versions up to 0.30.1 in your range
    read [known-changes.md](references/known-changes.md); later ones are in the file.
    - Take the notes one after the other, then your list from step 2. For each, find the app's
-     call sites (`grep -n`), decide per site, and fix. Type checks find renamed props; they do not
-     find a toast that now stays forever or a dialog that now closes on a drag.
+     call sites (copy file and line from `grep -rn`, never from memory), decide per site, and fix. Type
+     checks miss a toast that now stays forever or a dialog that now closes on a drag.
    - Look for what the app built itself that the range now ships: for each new entry in the
      notes (`@aurora/svelte/<entry>`), search the app for a stand-in or a component of that
      name (`check-screen src` lists native ones as `hand-made-control`). Swap it where the look
      stays the same; a swap people would see goes into the pull request as a decision for
      whoever owns the app's look, with the file and the entry named.
-   - Done when the pull request has a line for each note that touches the app ("`<file:line>`,
+   - Done when the pull request (or your answer) has a line for each note that touches the app ("`<file:line>`,
      did …"), one for the notes without a hit and what you searched for, one for those left
      unread as about other parts, and one for what the app built itself.
 8. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated
