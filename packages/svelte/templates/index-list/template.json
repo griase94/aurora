@@ -50,6 +50,10 @@
       "instead": "ledger"
     },
     {
+      "case": "Each record needs a look at its evidence before the decision, and the next one follows at once.",
+      "instead": "review-queue"
+    },
+    {
       "case": "Fewer than ten records that need no search, a section of a larger page.",
       "instead": "EntityList with EntityRow, without the query row"
     },
@@ -285,10 +289,6 @@
     }
   ],
   "gaps": [
-    {
-      "what": "On a phone ListHead pins its title bar to the window's edge. Under an app shell with a top bar of its own it slides behind that bar, and its last line shows through below it. It also counts as stuck where it is not pinned, so the app bar's fade over the rows is off once the title has scrolled away.",
-      "standIn": "The title bar scrolls away with the page (`sticky={false}`). An app without a bar on top leaves `sticky` out."
-    },
     {
       "what": "ListHead reserves a phone's foot only for StickyActionBar and stands its bar in the query row's place, so a docked SelectionBar leaves that place empty from medium widths and the list's end uncovered.",
       "standIn": "A sentence saying what can be picked stands in the empty line, and a spacer of --au-selection-bar-dock-h closes the list."

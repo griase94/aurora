@@ -19,7 +19,8 @@ describe("toast faces speak the core Tone", () => {
     for (const [type, tone] of Object.entries(TOAST_TYPE_TONE)) {
       expect(shipped[`--${type}-bg`], type).toBe("var(--color-popover)");
       expect(shipped[`--${type}-text`], type).toBe("var(--color-popover-foreground)");
-      expect(shipped[`--${type}-tile`], type).toBe(toneVar(tone, "tint"));
+      // The tile, one step above the ground: the tint is darker than the raised surface in Dark and reads as a hole.
+      expect(shipped[`--${type}-tile`], type).toBe(`var(--sev-${tone}-tile)`);
       expect(shipped[`--${type}-mark`], type).toBe(toneVar(tone, "onTint"));
       expect(shipped[`--${type}-desc`], type).toBe(toneVar(tone, "onTint"));
     }

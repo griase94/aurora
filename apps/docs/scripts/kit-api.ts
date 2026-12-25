@@ -209,7 +209,6 @@ const FIXED_HEIGHT = /^(?:h-(?:8|9|10|11)|min-h-11|size-11)$/;
  * the rule from its first commit.
  */
 export const DENSITY_PENDING: ReadonlySet<string> = new Set<string>([
-  "dropdown-menu/dropdown-menu-radio-item.svelte",
   "field-messages/ErrorSummary.svelte",
   "list-query/FacetMenu.svelte",
   "list-query/FilterSheet.svelte",

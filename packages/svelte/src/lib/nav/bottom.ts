@@ -8,8 +8,8 @@ export type BottomCell = { kind: "item"; item: NavItem } | { kind: "more" };
 /** How a navigation tree divides over a bottom bar. */
 export interface BottomNavSplit {
   /**
-   * The items that get a cell: those named in `bottomItems` with both an href
-   * and an icon, less any moved behind More to centre the action.
+   * The items that get a cell: those named in `bottomItems` with an href, less
+   * any moved behind More to centre the action.
    */
   cells: NavItem[];
   /** True when something reachable is not reached through a cell, so the bar needs a More button. */
@@ -59,7 +59,7 @@ function pathTo(items: readonly NavItem[], id: string): NavItem[] | null {
  * Divides a navigation tree over a bottom bar.
  *
  * The cells are the items named in `bottomItems`, in that order, that have an
- * href and an icon. A More button is added when anything else is reachable: a
+ * href; one without an icon shows its initial and is reported in `problems`. A More button is added when anything else is reachable: a
  * main or footer item that is not a cell, a link below such an item, or
  * `hasExtra`. Children of a cell are reached through it and do not call for
  * More. A cell is current when any item of the current trail is that cell.
@@ -93,14 +93,19 @@ export function splitBottomNav(
     if (item.placement === "footer") {
       problems.push(`bottom item "${item.id}" is a footer item`);
     }
-    if (!item.href || !item.icon) {
-      problems.push(`bottom item "${item.id}" needs an href and an icon`);
+    if (!item.href) {
+      problems.push(`bottom item "${item.id}" needs an href`);
       continue;
+    }
+    if (!item.icon) {
+      problems.push(
+        `bottom item "${item.id}" has no icon and shows its initial`,
+      );
     }
     cells.push(item);
   }
-  if (cells.length < 3 || cells.length > 5) {
-    problems.push(`a bottom bar wants 3 to 5 items, got ${cells.length}`);
+  if (cells.length < 2 || cells.length > 5) {
+    problems.push(`a bottom bar wants 2 to 5 items, got ${cells.length}`);
   }
 
   let forceMore = hasExtra;

@@ -334,10 +334,10 @@
 				<span
 					data-slot="confirm-dialog-badge"
 					class="grid size-8 flex-none place-items-center rounded-full {badge === 'success'
-						? 'bg-severity-success-tint text-severity-success-on-tint'
+						? 'bg-severity-success-tile text-severity-success-on-tint'
 						: badge === 'warn-subtle'
-							? 'bg-severity-warn-tint text-severity-warn-on-tint'
-							: 'bg-severity-critical-tint text-severity-critical-on-tint'}"
+							? 'bg-severity-warn-tile text-severity-warn-on-tint'
+							: 'bg-severity-critical-tile text-severity-critical-on-tint'}"
 					aria-hidden="true"
 				>
 					{#if badge === 'success'}

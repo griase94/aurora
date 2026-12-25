@@ -948,6 +948,53 @@ describe("SmartDateField: where the quick picks stand", () => {
     expect(row(container)).toBeNull();
   });
 
+  it("inside: beside a date that was there from the start, and back after a typed one", async () => {
+    const { container } = show({ quickAt: "inside", value: "2026-09-29" });
+    await settle();
+    expect(row(container)!.closest("[data-slot=smart-shell]")).not.toBeNull();
+    expect(screen.getByRole("button", { pressed: true }).textContent?.trim()).toBe("Gestern");
+    input().focus();
+    input().select();
+    type("12.09.2026");
+    flushSync();
+    await settle();
+    expect(row(container), "away while the person types").toBeNull();
+    await leave();
+    await settle();
+    expect(row(container)!.closest("[data-slot=smart-shell]")).not.toBeNull();
+    expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
+    // Back in the field nobody types yet; the first change clears them again.
+    input().focus();
+    flushSync();
+    await settle();
+    expect(row(container), "focused, nothing changed").not.toBeNull();
+    type("12.09.202");
+    flushSync();
+    await settle();
+    expect(row(container)).toBeNull();
+  });
+
+  it("inside: a text left standing that is no date has the picks beside it, as the way out", async () => {
+    const { container } = show({ quickAt: "inside" });
+    input().focus();
+    type("blub");
+    flushSync();
+    await settle();
+    expect(row(container)).toBeNull();
+    await leave();
+    expect(input().value).toBe("blub");
+    expect(row(container)!.closest("[data-slot=smart-shell]")).not.toBeNull();
+  });
+
+  it("inside: a pick taken there stays there, marked", async () => {
+    const { container } = show({ quickAt: "inside" });
+    screen.getByRole("button", { name: "Heute" }).click();
+    flushSync();
+    await settle();
+    expect(row(container)!.closest("[data-slot=smart-shell]")).not.toBeNull();
+    expect(screen.getByRole("button", { pressed: true }).textContent?.trim()).toBe("Heute");
+  });
+
   it("inside: the calendar's button stays the same element while the picks come and go", async () => {
     const { container } = show({ quickAt: "inside" });
     const trigger = () => container.querySelector("[data-slot=smart-trail] > button");
@@ -1053,6 +1100,37 @@ describe("SmartDateField: where the quick picks stand", () => {
     await settle();
     expect(container.querySelector("[data-smart-line]")?.textContent).toContain("Montag, 14. September 2026");
     expect(row(container)).toBeNull();
+  });
+
+  it("a pick in the frame opens no row under it: the date and the marked pick say the day", async () => {
+    const { container } = render(Harness, {
+      props: { hint: "", field: { quick: ["today", "yesterday"], quickAt: "inside" } },
+    });
+    await settle();
+    const line = () => container.querySelector("[data-smart-line]")?.textContent?.trim();
+    screen.getByRole("button", { name: "Heute" }).click();
+    flushSync();
+    await settle();
+    expect(input().value).not.toBe("");
+    expect(line()).toBe("");
+    expect(row(container)?.dataset.look).toBe("inside");
+    expect(spoken.join(" ")).toContain("Mittwoch, 30. September 2026");
+    input().select();
+    type("14.09.2026");
+    flushSync();
+    await settle();
+    expect(line()).toContain("Montag, 14. September 2026");
+  });
+
+  it("a pick in the frame that is unusual still asks its question", async () => {
+    const { container } = render(Harness, {
+      props: { hint: "", field: { quick: [{ key: "o", label: "Damals", date: "2024-03-12" }], quickAt: "inside" } },
+    });
+    await settle();
+    screen.getByRole("button", { name: "Damals" }).click();
+    flushSync();
+    await settle();
+    await vi.waitFor(() => expect(container.querySelector("[data-smart-line]")?.textContent?.trim()).not.toBe(""), { timeout: 4000 });
   });
 
   it("takes a pick of the app's own", async () => {

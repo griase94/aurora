@@ -2,15 +2,15 @@
   "page": "packages/svelte/src/lib/components/ui/FilterChips.mdx",
   "pins": {
     "packages/svelte/src/lib/components/ui/FilterChips.svelte:28-40": "95e2adb3c97af464",
-    "packages/svelte/src/lib/components/ui/FilterChips.svelte:292-297": "d120ff02ef601551",
-    "packages/svelte/src/lib/components/ui/FilterChips.svelte:300-303": "48706664229279a2",
-    "packages/svelte/src/lib/components/ui/FilterChips.svelte:305": "31c634c99c2196c3",
-    "packages/svelte/src/lib/components/ui/FilterChips.svelte:307-308": "c99b2b86ae5a43ea",
-    "packages/svelte/src/lib/components/ui/FilterChips.svelte:320-324": "12165fb68847d43d",
-    "packages/svelte/src/lib/components/ui/FilterChips.svelte:417-453": "ffbd4323d7ef0e94",
-    "packages/svelte/src/lib/components/ui/FilterChips.svelte:578": "6499c1d156ec13b1",
-    "packages/svelte/src/lib/components/ui/FilterChips.svelte:623-631": "910ead61703441b2",
-    "packages/svelte/src/lib/components/ui/FilterChips.svelte:632": "0d809a0f22d4a723",
-    "packages/svelte/src/lib/components/ui/pill-class.ts:50-51": "3d0ef7901941af5c"
+    "packages/svelte/src/lib/components/ui/FilterChips.svelte:294-299": "d120ff02ef601551",
+    "packages/svelte/src/lib/components/ui/FilterChips.svelte:302-305": "48706664229279a2",
+    "packages/svelte/src/lib/components/ui/FilterChips.svelte:307": "31c634c99c2196c3",
+    "packages/svelte/src/lib/components/ui/FilterChips.svelte:309-310": "c99b2b86ae5a43ea",
+    "packages/svelte/src/lib/components/ui/FilterChips.svelte:322-326": "12165fb68847d43d",
+    "packages/svelte/src/lib/components/ui/FilterChips.svelte:421-462": "88425e39085c4dbd",
+    "packages/svelte/src/lib/components/ui/FilterChips.svelte:589": "6499c1d156ec13b1",
+    "packages/svelte/src/lib/components/ui/FilterChips.svelte:634-642": "aaa1ee937fb1d028",
+    "packages/svelte/src/lib/components/ui/FilterChips.svelte:645": "0d809a0f22d4a723",
+    "packages/svelte/src/lib/components/ui/pill-class.ts:52-53": "3d0ef7901941af5c"
   }
 }

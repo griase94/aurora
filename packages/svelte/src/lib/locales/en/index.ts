@@ -14,17 +14,22 @@ import { copyMessagesEn } from "../../components/ui/copy-field/messages.js";
 import { textareaMessagesEn } from "../../components/ui/textarea/messages.js";
 import { dateChromeMessagesEn } from "../../components/ui/date-field/date-chrome.js";
 import { dateMessagesEn } from "../../components/ui/date-field/smart-date.js";
+import { deltaMessagesEn } from "../../components/ui/delta/messages.js";
 import { emailMessagesEn } from "../../components/ui/email-field/email-messages.js";
+import { disclosureMessagesEn } from "../../components/ui/disclosure/messages.js";
 import { entityRowMessagesEn } from "../../components/ui/entity-row/messages.js";
 import { fieldMessagesEn } from "../../components/ui/field-messages/messages.js";
 import { formMessagesEn } from "../../components/ui/form-messages.js";
 import { ibanMessagesEn } from "../../components/ui/iban-field/iban-messages.js";
 import { kbdMessagesEn } from "../../components/ui/kbd/messages.js";
 import { listMessagesEn } from "../../components/ui/list-query/messages.js";
+import { meterMessagesEn } from "../../components/ui/meter/messages.js";
+import { progressMessagesEn } from "../../components/ui/progress/messages.js";
 import { moneyMessagesEn } from "../../components/ui/money-field/money-messages.js";
 import { numberMessagesEn } from "../../components/ui/number-field/messages.js";
 import { overlayMessagesEn } from "../../components/ui/close-button/messages.js";
 import { paginationMessagesEn } from "../../components/ui/pagination/messages.js";
+import { periodPickerMessagesEn } from "../../components/ui/period-picker/messages.js";
 import { pickerMessagesEn } from "../../components/ui/combobox/messages.js";
 import { postcodeMessagesEn } from "../../components/ui/postcode-city/messages.js";
 import { selectionBarMessagesEn } from "../../components/ui/selection-bar/messages.js";
@@ -36,6 +41,7 @@ import { pageHeaderMessagesEn } from "../../components/ui/page-header/messages.j
 import { pageShellMessagesEn } from "../../components/ui/page-shell/messages.js";
 import { signCaptionMessagesEn } from "../../components/ui/hero-field/messages.js";
 import { smartFieldMessagesEn } from "../../components/ui/smart-field/messages.js";
+import { sparklineMessagesEn } from "../../components/ui/sparkline/messages.js";
 import { statusMessagesEn } from "../../components/ui/skeleton/messages.js";
 import { stepperMessagesEn } from "../../components/ui/stepper/messages.js";
 import { tableMessagesEn } from "../../components/ui/table/messages.js";
@@ -55,19 +61,24 @@ export const en: CompletePack = {
   copy: copyMessagesEn,
   date: dateMessagesEn,
   dateChrome: dateChromeMessagesEn,
+  delta: deltaMessagesEn,
   email: emailMessagesEn,
+  disclosure: disclosureMessagesEn,
   entityRow: entityRowMessagesEn,
   field: fieldMessagesEn,
   form: formMessagesEn,
   iban: ibanMessagesEn,
   kbd: kbdMessagesEn,
   list: listMessagesEn,
+  meter: meterMessagesEn,
+  progress: progressMessagesEn,
   money: moneyMessagesEn,
   number: numberMessagesEn,
   overlay: overlayMessagesEn,
   pageHeader: pageHeaderMessagesEn,
   pageShell: pageShellMessagesEn,
   pagination: paginationMessagesEn,
+  periodPicker: periodPickerMessagesEn,
   picker: pickerMessagesEn,
   postcode: postcodeMessagesEn,
   radioGroup: radioGroupMessagesEn,
@@ -75,6 +86,7 @@ export const en: CompletePack = {
   sideNav: sideNavMessagesEn,
   signCaption: signCaptionMessagesEn,
   smartField: smartFieldMessagesEn,
+  sparkline: sparklineMessagesEn,
   status: statusMessagesEn,
   stepper: stepperMessagesEn,
   switch: switchMessagesEn,

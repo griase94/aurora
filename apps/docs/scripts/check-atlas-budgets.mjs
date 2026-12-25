@@ -14,13 +14,11 @@
 // The two shares grow with every specimen and page, and they protect only
 // the docs site: each is its baseline in apps/docs/site-budgets.json plus a
 // fixed room (site-budgets.mjs holds the rule), so a pull request that adds
-// pages or specimens needs no raise file. Every line prints the room left. A
+// pages or specimens changes nothing here. Every line prints the room left. A
 // change that uses the room up records a new baseline at CI's measure (CI's
-// failing line prints the value), with its reason in the pull request. The
-// fixed budgets have more room than that and print theirs too; one that fails
-// gets a baseline the same way, and its failing line says so. Raise files' `atlas` parts
-// (apps/docs/budget-raises/) are not counted any more; the check lists any
-// that remain.
+// failing line prints the entry). The fixed budgets are limits in the same file,
+// have more room and print theirs too; one that fails gets a baseline the same
+// way. Every number there carries the reason for it, or this check fails.
 //
 // What the shares measure. The CSS share is Atlas's own: the sheet it
 // carries whole (the kit's, compiled as an app compiles it) is taken out, so a
@@ -58,11 +56,9 @@ import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { atlasRaises } from "../../../scripts/budget-raises.mjs";
 import { countSpecimens } from "./atlas-specimens.mjs";
 import {
-  BASELINE_PATH,
-  grown,
+  budgetOf,
   baselinesOrExit,
   rebaselineHint,
   roomNote,
@@ -78,26 +74,20 @@ const SINGLE = join(
   "apps/docs/storybook-static/showcase-single/index.html",
 );
 const KB = 1000;
-const FRAME = { js: 70 * KB, files: 16, css: 68 * KB };
-const PER_SPECIMEN = 25 * KB;
 const SPEC_SINGLE = 3000 * KB;
 const SITE = baselinesOrExit(REPO).atlas;
-
+const PER_SPECIMEN = budgetOf(SITE.perSpecimen);
 // The kit's specimens, beside its components in packages/ (app#659), build
 // output left out (atlas-specimens.mjs says why).
 const count = countSpecimens(join(REPO, "packages"));
 const newSpecimens = Math.max(0, count - SITE.singleShare.specimens);
-const BUDGET = {
-  js: 250 * KB,
-  cssShare: grown(SITE.cssShare.bytes),
-  single: grown(SITE.singleShare.bytes) + newSpecimens * PER_SPECIMEN,
-};
-/** How a budget with a baseline is made up, as printed after its number. */
-const fromBaseline = (bytes, specimens = 0) =>
+/**
+ * How a budget with a baseline is made up, as printed after its number.
+ * @param {number} bytes the baseline
+ * @param {number} specimens those past the baseline's count
+ */
+const fromBaseline = (bytes, specimens) =>
   ` = baseline ${(bytes / KB).toFixed(1)} KB + 10 %${specimens ? ` + ${specimens} specimen${specimens === 1 ? "" : "s"} × ${PER_SPECIMEN / KB} KB` : ""}`;
-// Raise files' `atlas` parts are not counted any more: listed, so the last
-// ones can be removed once the pull requests that carry them have landed.
-const IGNORED = atlasRaises(join(REPO, "apps/docs/budget-raises"));
 
 const fail = [];
 const index = join(MULTI, "index.html");
@@ -181,81 +171,66 @@ const historyBytes = history.reduce((n, m) => n + Buffer.byteLength(m[0]), 0);
 const singleTotal = statSync(SINGLE).size;
 const singleBytes = singleTotal - fontBytes - historyBytes;
 
+/** Name, budget in apps/docs/site-budgets.json, bytes, files. */
 const rows = [
-  ["initial JS (gzip)", jsBytes, BUDGET.js, js.length],
+  ["initial JS (gzip)", "initialJs", jsBytes, js.length],
   [
     `CSS, Atlas's share (gzip; total ${(cssBytes / KB).toFixed(1)} KB, the kit's ${(kitCss / KB).toFixed(1)} KB)`,
+    "cssShare",
     cssShare,
-    BUDGET.cssShare,
     css.length,
-    {
-      key: "atlas.cssShare",
-      baseline: SITE.cssShare.bytes,
-      detail: fromBaseline(SITE.cssShare.bytes),
-      measure: { bytes: cssShare },
-    },
   ],
   ...(frame
     ? [
         [
           "frame entry JS (gzip)",
+          "frameJs",
           frame.js.reduce((n, f) => n + gz(f), 0),
-          FRAME.js,
           frame.js.length,
         ],
         [
           "frame entry CSS (gzip)",
+          "frameCss",
           frame.css.reduce((n, f) => n + gz(f), 0),
-          FRAME.css,
           frame.css.length,
         ],
       ]
     : []),
   [
     `single file, Atlas's share (${count} specimens; without ${history.length} history entries, ${(historyBytes / KB).toFixed(1)} KB)`,
+    "singleShare",
     singleBytes,
-    BUDGET.single,
     1,
-    {
-      key: "atlas.singleShare",
-      baseline: SITE.singleShare.bytes,
-      detail: fromBaseline(SITE.singleShare.bytes, newSpecimens),
-      measure: { bytes: singleBytes, specimens: count },
-    },
   ],
 ];
 if (!frame)
   fail.push(
     `no ${join(MULTI, "frame.html")}: a stage frame has no entry of its own`,
   );
-else if (frame.js.length > FRAME.files)
+else if (frame.js.length > budgetOf(SITE.frameFiles))
   fail.push(
-    `frame entry preloads ${frame.js.length} files, more than ${FRAME.files}`,
+    `frame entry preloads ${frame.js.length} files, more than ${budgetOf(SITE.frameFiles)}; ${rebaselineHint("atlas.frameFiles", { limit: frame.js.length })}`,
   );
 if (!js.length)
   fail.push(
     "index.html links no module script: the parser no longer matches the build",
   );
-for (const [name, bytes, budget, files, base] of rows) {
+for (const [name, key, bytes, files] of rows) {
+  const { bytes: baseline } = SITE[key];
+  const extra = key === "singleShare" ? newSpecimens : 0;
+  const budget = budgetOf(SITE[key]) + extra * PER_SPECIMEN;
+  const detail = baseline ? fromBaseline(baseline, extra) : "";
   // A budget prints as written: 22.5 KB, not "23 KB"; 3680 KB, not "3680.0".
   const of = Number((budget / KB).toFixed(1));
-  const room = roomNote(bytes, budget, base?.baseline);
-  const line = `${name}: ${(bytes / KB).toFixed(1)} KB of ${of} KB${base?.detail ?? ""} (${files} file${files === 1 ? "" : "s"}); ${room}`;
+  const line = `${name}: ${(bytes / KB).toFixed(1)} KB of ${of} KB${detail} (${files} file${files === 1 ? "" : "s"}); ${roomNote(bytes, budget, baseline)}`;
   if (bytes <= budget) console.log(`✓ ${line}`);
-  else if (base)
-    fail.push(`${line}; ${rebaselineHint(base.key, base.measure)}`);
   else
     fail.push(
-      `${line}; a fixed budget: give it a baseline at CI's measure (${BASELINE_PATH} and the SHAPE in site-budgets.mjs), and say why in the pull request`,
+      `${line}; ${rebaselineHint(`atlas.${key}`, key === "singleShare" ? { bytes, specimens: count } : { bytes })}`,
     );
 }
 console.log(
   `· single file total: ${(singleTotal / KB).toFixed(1)} KB (fonts ${(fontBytes / KB).toFixed(1)} KB); the budget is ${(SPEC_SINGLE / KB).toFixed(0)} KB`,
 );
-const ignored = Object.entries(IGNORED).filter(([, r]) => r.bytes);
-if (ignored.length)
-  console.log(
-    `· not counted any more (room over the baseline replaces them), raise files' atlas parts: ${ignored.map(([k, r]) => `${k} ${(r.bytes / KB).toFixed(1)} KB (${r.slugs.join(", ")})`).join("; ")}`,
-  );
 for (const f of fail) console.error(`✗ over budget: ${f}`);
 process.exit(fail.length ? 1 : 0);

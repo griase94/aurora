@@ -121,7 +121,8 @@
 
 	let snap = $state.raw<ListQuerySnapshot<Claim>>(untrack(() => query.get()));
 	const rows = $derived(snap.result.rows);
-	const options = $derived({ claimant: people });
+	// Not known yet is not the same as nobody: until the people are there, their filter keeps its place.
+	const options = $derived({ claimant: status === "loading" && people.length === 0 ? undefined : people });
 	const tokens = $derived(tokenize(snap.live.q, ctx));
 
 	const loading = $derived(status === "loading");
@@ -274,7 +275,7 @@
 {#snippet sort(placement: "row" | "bar")}
 	<SortButton
 		{placement}
-		look="pill"
+		look="box"
 		options={sorts}
 		value={snap.state.sort ?? snap.def.defaultSort?.key ?? ""}
 		dir={snap.state.sort ? snap.state.dir : snap.def.defaultSort?.dir}
@@ -287,7 +288,6 @@
 <PageShell>
 	<ListHead
 		title="Claims"
-		sticky={false}
 		primary={bare || selection ? undefined : newClaim}
 		primaryPlacement="square"
 		query={bare

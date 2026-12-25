@@ -1,7 +1,13 @@
 ---
 name: aurora-building-screens
 description: >-
-  Builds app screens with the Aurora design system (@aurora/svelte): starting a whole screen from a shipped template (`aurora-templates`), choosing parts with the shipped catalogue (`aurora-skills choose`) instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building or changing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte. A review of a finished screen is the skill aurora-reviewing-screens.
+  Use when you build or change anything people see in an app on the Aurora design system
+  (@aurora/svelte), one message or one bar as much as a whole page: a list, table, form, filter,
+  search, dialog, sheet, toast, empty or no-results message, sticky or see-through bar, page
+  layout. Starts whole screens from a shipped template (`aurora-templates`), picks parts from the
+  shipped catalogue (`aurora-skills choose`) instead of drawing them by hand, keeps the state of
+  lists in the URL, and ends with the check at phone and desktop widths. A review of a finished
+  screen is the skill aurora-reviewing-screens.
 ---
 
 # Building screens with Aurora
@@ -64,7 +70,7 @@ for every rule your screen touches.
 | Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                                                                      | [lists.md](references/lists.md)                   |
 | Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                                                              | [toasts.md](references/toasts.md)                 |
 
-Three rules hold everywhere:
+Four rules hold everywhere:
 
 - **Tokens, not values.** Colours, radii, spacing, durations and control heights come from
   Aurora's tokens and size props (`size="sm|md|lg"`), never a hex value, a pixel height or a
@@ -76,10 +82,11 @@ Three rules hold everywhere:
 - **Words come from the app.** Visible text, labels and `aria-label`s are the app's copy, in
   the app's language and voice (look at its existing screens); Aurora's own words come from
   its message pack, set at the root, so a screen never mixes two languages.
+- **Names are English,** as Aurora's are, whatever language the screen speaks: ids, keys, parameters,
+  variants, files, tests. The names the app already has stay, and its own notes on naming win.
 - **Logical direction.** `ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`text-start`, never
   `ml-`/`mr-`/`left-`/`right-`/`text-left`. Right-to-left languages mirror the layout only this
-  way. Direction-specific CSS uses a `[dir="rtl"]`
-  ancestor selector, never `:dir()`.
+  way. Direction-specific CSS uses a `[dir="rtl"]` ancestor selector, never `:dir()`.
 
 ## When the library falls short
 
@@ -89,11 +96,12 @@ many places. Load the skill `aurora-reporting-gaps` before you write the workaro
 1. It decides first whether this is a gap at all. Most are a component used against its
    card, and a composition only this app needs is the app's own component.
 2. A real gap gets the smallest workaround in ONE place: a named constant, helper or wrapper
-   (`NO_DRAG_DISMISS`), never copies at every call site, under the one
-   comment that skill gives (`aurora-workaround: …`). `aurora-upgrading` greps for that
-   word on every bump.
-3. It keeps the app's context in the app, drafts the issue in general words and shows it
-   to the person; it is filed on their yes. Nothing about the app is ever posted.
+   (`NO_DRAG_DISMISS`), never copies at every call site, under the comment that skill gives
+   (`aurora-workaround: …`); `aurora-upgrading` greps for it on every bump. A stand-in a person
+   operates works with the keyboard alone and has a label, and one that holds a value posts under
+   a native `name`. What it cannot do yet stands in the gap and in your hand-back.
+3. It keeps the app's context in the app, drafts the issue in general words, shows it to the
+   person and says how it is filed. Nothing about the app is ever posted.
 
 ## If this skill misled you
 
@@ -127,9 +135,8 @@ very wide window (3440 px), Light and Dark. Without a browser in reach, the scre
 done: hand back the list below as "not verified", never as passed.
 
 - no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
-- in the very wide window the extra room does what the screen decided (a content width,
-  columns, a pane beside the content): no line of text across the window, nothing stranded
-  in a corner;
+- in the very wide window the extra room does what the screen decided (a content width, columns,
+  a pane beside the content): no line of text across the window, nothing stranded in a corner;
 - scroll every pinned bar and sticky head to the end and back: opaque, flush, nothing visible
   beneath or beside it, no jump at the end, the focused field never hidden under it;
 - every control reachable and operable with the keyboard alone, focus visible, Esc closes
@@ -137,15 +144,15 @@ done: hand back the list below as "not verified", never as passed.
 - every state of the screen rendered once: loading, empty, filtered to nothing, error, long
   content, a pending save, a refused save.
 
-Before the screen goes to the person who decides on it, or the change is handed over, someone who
-did not build it looks at the pictures (390, 1440 and 3440 px, Light and Dark) with the skill
-`aurora-reviewing-screens`: a fresh agent that gets them, the list of changed files and one
-sentence on what a person does here, not your reasons. Once per change, not after every edit, and
-not when no picture changed. When you can start no agent and nobody else is there, say in the
-hand-back that nobody else looked.
+Before the screen or the change is handed over, someone who did not build it looks at the pictures
+(390, 1440 and 3440 px, Light and Dark) with the skill `aurora-reviewing-screens`: a fresh agent that
+gets them, the list of changed files and one sentence on what a person does here, not your reasons.
+Once per change that alters a picture. No agent to start and nobody there: the hand-back says that
+nobody else looked. Built from a template: it also lists its decisions ([templates.md](references/templates.md), step 4).
 
 ## Sources
 
+- How Aurora looks and who decides what: `node_modules/@aurora/svelte/DESIGN.md`.
 - The API charter, `node_modules/@aurora/svelte/CHARTER.md`: rule ids C-RTL-1 (direction),
   C-RESP-1 (container queries), C-FORM-1 (forms), C-MSG-1 and C-I18N-1 (words, locale),
   C-DENSITY-1 (control heights), C-MOTION-1 (durations), R-PINNED-1 (pinned regions).

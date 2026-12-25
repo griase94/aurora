@@ -18,9 +18,10 @@ A `tablist` with tabs, a frame around it, and the panel of the active tab right
 below. In `underline` and `soft` the frame is as
 wide as the column. It carries the continuous hairline: always in `underline`,
 in `soft` only with `line`. The tabs start outside
-the frame by one tab's padding (8 px, 14 px in `soft`), so the **first label**
-stands on the edge of the title above it. Give the strip a parent with at least
-that much padding, or one that does not clip.
+the frame, so what you see first stands on the edge of the title above it: the
+**first label** in `underline` (8 px outside), the **first tinted area** in
+`soft` (4 px outside). Give the strip a parent with at least that much padding,
+or one that does not clip.
 
 The active tab's mark is a rule as wide as its label (`underline`; at least
 28 px under a finger, where a short label has a wider target), a shape
@@ -85,7 +86,7 @@ that flips `dir` without changing any size needs a re-mount or a resize.
 
 **Also called**
 
-- tab bar, tab strip, segmented view, sections
+- tab strip, segmented view, sections
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
@@ -113,8 +114,8 @@ and fades the edge it hides tabs behind, so a cut label always has a cue; the ac
 chevron's tab glides in the same way.
 
 `indicator="selection"` draws the underline in the selection hue instead of
-the brand's: ViewTabs uses it, so a saved view never spends the
-brand colour.
+the brand's. ViewTabs draws the brand's like every other strip and takes the
+same prop.
 
 For which selector a job needs, see the "Choosing a selector" table on the
 SegmentedControl page.

@@ -66,6 +66,10 @@
       "instead": "index-list"
     },
     {
+      "case": "Somebody works through what waits, one record after the other.",
+      "instead": "review-queue"
+    },
+    {
       "case": "The decision is a checklist of several checks with a result each.",
       "instead": "A review with a result per check; no template for it yet."
     }
@@ -120,7 +124,7 @@
     {
       "prop": "form",
       "type": "DecisionRefusal | null",
-      "meaning": "A decision the server refused, with its reason in words, and the note typed so far for a refused return. `stale: true` says the record changed since the page loaded it: the decision is no longer offered and the notice offers to load the record again. A stale refusal is shown until another `claim` object arrives, also where the app keeps `form` after its load ran again."
+      "meaning": "A decision the server refused, with its reason in words, and the note typed so far for a refused return. `stale: true` says the record changed since the page loaded it: the decision is no longer offered and the notice offers to load the record again. A stale refusal is shown until another `claim` object arrives, any other until the claim has another status or is another claim, also where the app keeps `form` after its load ran again."
     },
     {
       "prop": "pending",
@@ -140,7 +144,7 @@
     {
       "prop": "formActions",
       "type": "{ approve: string; return: string; reopen: string }",
-      "meaning": "Where each decision posts. Approving and taking an approval back are plain forms that post with or without JavaScript. Returning asks for its reason in a dialog, which is not in the server's HTML and needs JavaScript. `onapprove`, `onreturn` and `onreopen` are where an app that enhances the posts hooks in. After a decision that changed the page in place the screen moves the focus to its heading; a router that resets the focus itself after an enhanced post (SvelteKit's `use:enhance` does, as after a navigation) then has the last word, and the reader starts at the top of the page."
+      "meaning": "Where each decision posts. Approving and taking an approval back are plain forms that post with or without JavaScript. Returning asks for its reason in a dialog, which is not in the server's HTML and needs JavaScript. `onapprove`, `onreturn` and `onreopen` are where an app that enhances the posts hooks in. After a decision that changed the page in place the screen moves the focus to its heading, so nothing may move it afterwards: in SvelteKit load the page's data again (`invalidateAll`) after a decision that went through and stop there, because `applyAction`, which `use:enhance` calls by default, then resets the focus as after a navigation. A refused decision does go through `applyAction`: it fills `form` and leaves the focus alone."
     },
     {
       "prop": "onretry",

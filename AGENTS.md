@@ -11,13 +11,15 @@ pnpm install --frozen-lockfile
 pnpm lint                 # eslint . && prettier --check .  (before every push)
 pnpm check                # tsc for scripts, `check` in every package
 pnpm test:fast [files]    # vitest unit lane; pass files while iterating
+pnpm verify               # every check that needs no browser, one line each; --browser adds the
+                          # browser specs of the changed pages, --only <names> repeats some
 pnpm aurora:pack          # build + pack + publint + attw per package; tarballs removed
 pnpm aurora:pack --out .pack && node scripts/consumer-smoke.mjs .pack
                           # keep the tarballs and install them in a throwaway project
 pnpm scope:check          # every @<scope>/aurora-<name> agrees with package.json
 pnpm scope:set <scope>    # move all packages to another npm scope
 node scripts/release.mjs  # release logic (CI runs it once a day; you never release by hand)
-pnpm train:budgets <ref>… # size budgets of origin/main plus these heads (--atlas for Atlas's)
+pnpm kit:entry-size       # what each entry weighs against main (--only popover, --base v0.60.0)
 ```
 
 The kit (Handbook, Atlas, examples):
@@ -103,6 +105,8 @@ that matches your task before you start:
   `taking-an-issue-to-release`
 - a skill misled an agent, an issue labelled `area:skills`, a `Skill notes:` line:
   `maintaining-skills`
+- carrying what the apps learned into the library and back to every app (the ledger, `learn`):
+  `grooming-learnings`
 
 The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
 names against this repository, and this list to exactly the skills that exist. A pull request that
@@ -113,7 +117,8 @@ issue; without the line the next agent is misled the same way.
 
 Before and after you change what agents read (a skill, this file, `packages/*/AGENTS.md`, a command or
 its error message) to fix how they work, run the task it is about with `scripts/agent-tasks.mjs` and
-put both pass rates in the pull request.
+put both pass rates in the pull request. For a skill, `scripts/skill-evals.mjs` runs its cases and tasks
+in one round (`tests/skill-evals/README.md`).
 
 ## What belongs here
 
@@ -153,7 +158,7 @@ checked against: change them in a pull request of their own, not beside a compon
 
 ## Codemods, fit specs and size budgets
 
-Four pieces of shared tooling; a change adds a file to each, never a framework.
+Shared tooling: a change adds a file of its own, never a framework.
 
 - **Codemod rule** (a change an app must follow): add `packages/svelte/codemods/rules/<name>.mjs`
   exporting `{ id, description, files, apply(text, path) -> { text, manual } }` as the default,
@@ -168,20 +173,20 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   (`pickFitStories` finds them by title). Name parts that must not overlap with
   `data-fit-part`. A spec renders at most 300 times, on two workers, in four minutes; run it with
   `pnpm kit:test fit/<family>.spec.ts --workers=2`.
-- **Size budget** (a new public entry): add `apps/docs/kit-entry-budgets/<entry>.json`, one file per
-  entry, as `{ "bytes": n }`; `node scripts/kit-entry-size.mjs --seed` writes the missing ones at
-  today's size plus 5 %. `tests/unit/kit-entry-budgets.test.ts` fails an entry over its budget or
-  without a file. A pull request that grows past a budget never edits the base file: it adds
-  `apps/docs/budget-raises/<slug>.json` (`{ "why", "entries"?, "atlas"? }`, format in that
-  folder's README); `node scripts/kit-entry-size.mjs --raise <slug> --why "<reason>"` writes
-  the entries part. The reason also goes in the pull request. These budgets protect what an app
-  loads and stay tight.
+- **Entry sizes** (what an app loads): no budget is stored. CI's job `size` measures every public
+  entry in the pull request and on the main it merges into. An entry may grow by 10 % (at least
+  200 bytes) without a word, what it loads at once and what it loads only on opening counted
+  apart; the frame, which every page of an app loads, by 2 %. More than that is red until the
+  pull request's text says why, one line for all entries that share the reason:
+  `Size: popover, dialog: <what grew, with a file this pull request changes, and why it has to>`.
+  The job prints which files grew; a reason that names no changed source file counts as none.
+  Then re-run the failed job; no push is needed. A new entry has no limit; the job prints its size.
 - **Docs site budgets** (Atlas's and the Handbook's, `apps/docs/scripts/check-atlas-budgets.mjs`
   and `check-handbook-budgets.mjs`): the ones that grow with every page and specimen are a
   baseline in `apps/docs/site-budgets.json` plus 10 % room, so a pull request that adds pages
-  needs no raise file. Every line prints the room left. A change that uses the room up records
-  a new baseline (the value CI's failing line prints) and says why in the pull request. A raise
-  file's `atlas` part is not counted any more; do not add one.
+  changes nothing there. Every line prints the room left. A change that uses the room up records
+  a new baseline (the entry CI's failing line prints) with a `why` that names the file or folder
+  that grew; the check fails on a number changed without it. Find what grew first.
 - **Upgrade note** (a change an app must act on that no type check catches): add
   `packages/svelte/upgrade-notes/<slug>.md` (format in that folder's README), never a version
   heading. The pack writes the notes into the upgrading skill's `known-changes.md` under the
@@ -259,8 +264,8 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
 
 ## Machine limits and cleanup
 
-- Run only the tests your change touches while you work, and the whole unit lane
-  (`pnpm test:fast`) once before a push: some of its guards read every file of the repository.
+- Run only the tests your change touches while you work, and `pnpm verify` once before a push: it
+  runs the whole unit lane, and some of its guards read every file of the repository.
   The PR's CI runs the browser suites. Playwright uses at most two workers. The build and test
   scripts queue for a share of the machine (`scripts/slot.mjs`); do not start several suites side
   by side.

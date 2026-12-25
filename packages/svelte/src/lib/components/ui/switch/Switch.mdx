@@ -82,9 +82,18 @@ activation. Invalid marks the edge of an off switch.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+Off, the thumb is ink grey, so it stands out from its track. An app that wants a
+white one sets `--au-switch-thumb-off` and `--au-switch-spinner-off` together.
+
+<Canvas of={Stories.ThumbWhileOff} sourceState="none" withToolbar={false} />
+
 <Canvas of={Stories.InField} sourceState="none" withToolbar={false} />
 
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+Right to left, the switch and its thumb mirror.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
@@ -101,6 +110,8 @@ readers, which already say the state.
 
 **Expects** a name: children, `aria-label`, or `aria-labelledby` (in a table
 cell, the row and column headers). Inside a Field the Field's label names it.
+With one of these the `description` stays out of the name: a screen reader says it
+once, after the name. A `<label for>` elsewhere on the page is not a name for it.
 
 <KitKeymap />
 
@@ -130,7 +141,7 @@ the person turned the switch, never when the caller sets `checked`. With
 
 ## 11 Tokens
 
-`--au-switch-on` sets the on track and the check (default `--au-selected`); the
+`--au-switch-on` sets the on track and the check (default `--au-selected`), `--au-switch-thumb-off` the thumb while off (default `--ink-500`) and `--au-switch-spinner-off` the spinner on it (default `--card`): set both together, a white thumb hides a white spinner; the
 thumb on an on track is `--au-on-selected`; the off edge is `--control-border`.
 
 <KitTokens />
