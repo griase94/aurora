@@ -202,9 +202,10 @@ describe("the day's release", () => {
       },
       inputs: { npm_tag: by.npmTag ?? "" },
     };
-    const build = release.jobs.build;
+    const { proved, build } = release.jobs;
     return {
-      releases: evaluate(build.if, contexts) as boolean,
+      // `build` waits for `proved` and is skipped with it.
+      releases: evaluate(proved.if, contexts) as boolean,
       sha: evaluate(build.with.sha, contexts) as string,
       group: evaluate(release.concurrency.group, contexts) as string,
     };

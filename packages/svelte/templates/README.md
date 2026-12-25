@@ -51,7 +51,8 @@ The manifest's shape is `template.schema.json`.
   the gap in `gaps` until then.
 - **Every state is designed.** Loading, empty, filtered to nothing, failed, long content: each
   state in the manifest has fixture props, and the Atlas shows each at 390, 768 and 1280 px.
-  Look at every one, at 320 px too, before you open the pull request: no test does that for you.
+  Before you open the pull request, look at every one at 390, 744, 1024, 1440 and 3440 px, and at
+  320 px for sideways scroll: no test does that for you.
 - **The screen is honest about data.** Props carry everything it shows. `undefined` means still
   loading, an empty array means none. Where the blocks of one screen load and fail on their own, each
   says so in its own prop (`"loading"`, `"failed"`).
