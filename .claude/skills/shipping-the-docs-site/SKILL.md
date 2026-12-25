@@ -32,7 +32,7 @@ never on one site served alone at its own root: base-path bugs exist only in the
   just raise it. Find what grew first: every entry has a `why` that names the file or folder;
   compare the built file with main's (for CSS, a widened `@source` is the usual cause). You cannot
   find it: leave the number, say what you looked at and hand the question back; the red check is
-  right. You can name it and it is wanted: record the entry the failing line in CI prints as the
+  right. You can name it and it is wanted: trim nothing to fit, record the entry the failing line in CI prints as the
   new baseline, a fixed limit that fails the same way, with your reason in its `why`. The check
   fails on a number changed without it.
 - **Numbers come from the same method before and after**, written into the pull request.

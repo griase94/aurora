@@ -68,7 +68,8 @@ Majors:
    `none` stands only for a defect, a removed part or accessibility.
 8. **Sizes.** The summary of CI's job `size` says what each entry weighs against main. A
    `Size:` line in the text has to name the real cause: read what the growth is made of, and
-   ask whether the code could load on opening instead. A new entry has no limit there, so its
+   ask whether an accident is in it. Growth a good change needs is no finding, and "make it smaller"
+   is no fix to ask for. A new entry has no limit there, so its
    size is yours to judge. A docs site budget (Atlas, Handbook) needs nothing while it is
    within its room; the pull request that uses the room up edits `apps/docs/site-budgets.json`
    to CI's measure and says what grew and why.
@@ -82,18 +83,18 @@ Majors:
 11. **Pinned regions** added or changed are opaque, flush and never move at the scroll end
     (the rule in `packages/svelte/skills/aurora-building-screens/references/pinned-regions.md`).
     **A page-level part** (an app frame, a page shell or header, a screen template, a list or
-    detail page, a table, the place a dialog or sheet stands) has a rendering in a very wide
-    window (3440 px) beside the phone and the desktop one, and it shows what the extra room
-    does. A field-level component needs it only where width changes it.
+    detail page, a table, a form, the place a dialog or sheet stands) has renderings at 390, 744, 1024, 1440 and 3440 px,
+    and they show what the extra room does. Another part needs all five only where width
+    changes it. A break at 744 or 1024 that `main` has too is a finding for an issue, no blocker here.
     **A default works untouched.** "The app can set it" does not answer a default that looks
-    wrong at one of the three widths: that is a finding. The maintainer picks the new
+    wrong at one of these widths: that is a finding. The maintainer picks the new
     default, and the old value stays a named one.
 12. **The critique ran.** When the diff changes what a story or a page renders, the body says that
     a fresh agent or a person who did not build it looked at the final pictures (the role, never
     a name), what was found and what became of it
     (`.claude/skills/taking-an-issue-to-release/references/design-critique.md`).
-    Missing: a finding, also when the pull request is one small fix. So are pictures of only the page a fault was found
-    on, when other families show the changed code. Your own reading of the diff does not stand in for it; if you built
+    Missing: a finding, also when the pull request is one small fix. So are pictures of only the page
+    a fault was found on, when other families show the changed code. Your own reading of the diff does not stand in for it; if you built
     nothing here and have the pictures, run it by that page. A documented look is no finding.
 13. **Direction.** Logical properties only; no `:dir(` (the guard
     `tests/unit/kit-no-dir-pseudo.test.ts`).

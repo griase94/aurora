@@ -130,11 +130,11 @@ person's judgement: answer each one in the code (fix it, or leave a one-line com
 says why it is right). [checks.md](references/checks.md) has the waiver's form, and how the app
 adds a rule of its own when a mistake comes back.
 
-Then look at the screen, in a browser, at **320, 390, 768, 1024 and 1440 px** and once in a
-very wide window (3440 px), Light and Dark. Without a browser in reach, the screen is not
-done: hand back the list below as "not verified", never as passed.
+Then look at the screen, in a browser, at **390, 744, 1024, 1440 and 3440 px** (phone, small and
+large tablet, laptop, very wide), Light and Dark, and once at 320 px. No browser in reach: not
+done, hand back the list below as "not verified", never as passed.
 
-- no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
+- on a tablet a layout of its own, not a stretched phone; no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
 - in the very wide window the extra room does what the screen decided (a content width, columns,
   a pane beside the content): no line of text across the window, nothing stranded in a corner;
 - scroll every pinned bar and sticky head to the end and back: opaque, flush, nothing visible
@@ -145,7 +145,7 @@ done: hand back the list below as "not verified", never as passed.
   content, a pending save, a refused save.
 
 Before the screen or the change is handed over, someone who did not build it looks at the pictures
-(390, 1440 and 3440 px, Light and Dark) with the skill `aurora-reviewing-screens`: a fresh agent that
+(the five widths, Light and Dark) with the skill `aurora-reviewing-screens`: a fresh agent that
 gets them, the list of changed files and one sentence on what a person does here, not your reasons.
 Once per change that alters a picture. No agent to start and nobody there: the hand-back says that
 nobody else looked. Built from a template: it also lists its decisions ([templates.md](references/templates.md), step 4).

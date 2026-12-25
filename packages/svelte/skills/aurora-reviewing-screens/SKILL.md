@@ -80,8 +80,8 @@ the person did not see is a blocker.
 
 ## 4. Rendered
 
-Open the screen in a browser at 320, 390, 768, 1024 and 1440 px and in a very wide window
-(3440 px), Light and Dark, and go through the list under "Check your work" in
+Open the screen in a browser at 390, 744, 1024, 1440 and 3440 px, Light and Dark, and once at
+320 px, and go through the list under "Check your work" in
 `aurora-building-screens` (sideways scroll, pinned bars to the end and back, keyboard only,
 every state once). A review adds what a checklist cannot:
 

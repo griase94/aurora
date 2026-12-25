@@ -135,7 +135,7 @@ Left to CI are the other components' pages that show yours (the run names them),
 (`pnpm aurora:pack`, yours to run when an entry is new) and the Atlas specs.
 
 The command sees no picture, so then open the Handbook page and the Atlas specimen at 390 and
-1440 px, a page-level part also at 3440 px, Light and Dark, and use the component with the keyboard
+1440 px, a part that changes with width at 390, 744, 1024, 1440 and 3440 px, Light and Dark, and use the component with the keyboard
 only. A repair of something that depends on a length (a fade, a wrap, a cut) is tried over that whole
 length, a few pixels at a time, not at the reported width only. A changed look then gets its critique:
 `.claude/skills/taking-an-issue-to-release/references/design-critique.md`.

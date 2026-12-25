@@ -181,12 +181,16 @@ Shared tooling: a change adds a file of its own, never a framework.
   `Size: popover, dialog: <what grew, with a file this pull request changes, and why it has to>`.
   The job prints which files grew; a reason that names no changed source file counts as none.
   Then re-run the failed job; no push is needed. A new entry has no limit; the job prints its size.
+  The room finds accidents (a whole library pulled in for one function). It is no reason to take
+  anything away from a good change: that one says what grew and passes. The yardstick is a
+  reasonably good phone on a reasonably good connection, not the last kilobyte.
 - **Docs site budgets** (Atlas's and the Handbook's, `apps/docs/scripts/check-atlas-budgets.mjs`
   and `check-handbook-budgets.mjs`): the ones that grow with every page and specimen are a
   baseline in `apps/docs/site-budgets.json` plus 10 % room, so a pull request that adds pages
   changes nothing there. Every line prints the room left. A change that uses the room up records
   a new baseline (the entry CI's failing line prints) with a `why` that names the file or folder
-  that grew; the check fails on a number changed without it. Find what grew first.
+  that grew; the check fails on a number changed without it. Find what grew first: an accident is
+  repaired, wanted growth is recorded, and nothing good is trimmed to fit.
 - **Upgrade note** (a change an app must act on that no type check catches): add
   `packages/svelte/upgrade-notes/<slug>.md` (format in that folder's README), never a version
   heading. The pack writes the notes into the upgrading skill's `known-changes.md` under the
@@ -258,6 +262,12 @@ Shared tooling: a change adds a file of its own, never a framework.
   supported major) runs when the diff reaches the adapter, `examples/sveltekit`, the lane or the
   dependencies, and every night; `baselines.yml`, started by hand on a branch, rewrites the kit's visual
   baselines.
+- **Five widths**, for pictures and for judging a look: 390 (phone), 744 (small tablet, 744 × 1133), 1024
+  (large tablet, 1024 × 1366), 1440 (laptop) and 3440 px (very wide, 3440 × 1440), Light and Dark. They
+  are for what changes with width: app frame, page shell, template, list, table, form, an overlay that
+  becomes a sheet. A part that looks the same at every width needs 390 and 1440. No sixth
+  width. A break at 744 or 1024 that `main` already has is a finding of its own, no blocker for the
+  pull request that met it.
 - **Never run prettier on `.svelte`**; keep each file's indentation.
 - **A guard per fix:** a test that fails before the fix and passes after, where practical.
 

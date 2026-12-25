@@ -122,7 +122,7 @@ one-line comment beside it. The person has not chosen yet? Then it is no decisio
 
 Each line has to hold; hand back any you could not look at as "not verified".
 
-- **Both modes.** The changed screens in Light and Dark, at 390, 1440 and 3440 px. Dark is
+- **Both modes.** The changed screens in Light and Dark, at 390, 744, 1024, 1440 and 3440 px. Dark is
   new in the app? `pnpm exec aurora-skills check-screen src` names, under `fixed-colour`,
   places that will stay light: hand the list over, and look for the rest on the screens.
 - **More contrast.** With the system's "increase contrast" on, or emulated in the browser,

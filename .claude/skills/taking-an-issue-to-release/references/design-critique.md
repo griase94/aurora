@@ -22,7 +22,7 @@ whose pictures are equal. None after each small fix either: collect the fixes, t
 - One sentence: what a person does here, and where they are while doing it (a phone in one hand,
   a desk).
 - Pictures at 390 and 1440 px, Light and Dark; a page-level part, or anything whose layout answers
-  to width, also at 3440 px. The same story before and after when something existed before. Content
+  to width, at 390, 744, 1024, 1440 and 3440 px. A part that looks the same at every width needs no five. The same story before and after when something existed before. Content
   as it really comes: the longest label, the empty state, the error.
 - After a change to something other parts draw with (a helper, a token, a part inside parts): not
   only the page the fault was reported on. The line `CI also opens …` of `pnpm verify --browser`
@@ -45,7 +45,7 @@ whose pictures are equal. None after each small fix either: collect the fixes, t
 2. Goes through [bar.md](bar.md), then asks: is there one main action, and is it the loudest thing?
    Do edges that belong together line up? Does every state say what it is without its colour? Can
    someone who has never seen the product understand each word? Does the wide picture use its
-   room, or stretch?
+   room, or stretch? Is the tablet a layout of its own, or a phone blown up?
 3. Tries to break it: the longest text, no data, a value below zero, 320 px, 200 % text. Asks for
    a picture at a width between two given ones where something would move or be cut.
 4. Reads the code only to name the cause of each finding.

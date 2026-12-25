@@ -129,8 +129,8 @@ ATLAS_PORT=<free port> pnpm -C apps/docs test:atlas stage-frames --workers=2
 ```
 
 Green is every command exiting 0 (the budgets script fails on a missing build, so build both
-first). Then look yourself: the changed specimen at 390 and 1440 px, Light, Dark and Light |
-Dark, and the wall scrolled down and up; the readout matches what you see.
+first). Then look yourself: the changed specimen at 390 and 1440 px (one that changes with width at all five
+widths of AGENTS.md), Light, Dark and Light | Dark, and the wall scrolled down and up; the readout matches what you see.
 
 ## Sources
 

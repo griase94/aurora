@@ -94,7 +94,7 @@ person's language>`. The slug is in general words (`row-count-badge`, not the sc
    your first draft read [neutral.md](references/neutral.md): it shows the rewrites.
 4. **A gap people can see comes with a picture**, a `refinement` always: `demo.html` in the record's
    folder, HTML and CSS only, made-up data, states side by side. Screenshots of the app (390, 1440
-   px, 3440 where width matters) go into `shots/` and stay private.
+   px; 744, 1024, 3440 where width matters) go into `shots/` and stay private.
 5. **Fill the private terms once per app.** `pnpm exec aurora-skills gap terms --seed
 --write`, then ask the person to prune the ordinary words and add what only they know
    (the organisation's name, customer and product names, people). The check fails on an
