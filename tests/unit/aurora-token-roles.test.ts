@@ -100,7 +100,9 @@ describe.each(MODES)(
       const declared = Object.keys(tokens).filter(
         (k) =>
           /^--au-[\w-]+-edge$/.test(k) &&
-          !/^--au-(neutral|field|button|pill|disabled|control)-edge$/.test(k),
+          !/^--au-(neutral|field|button|pill|disabled|control)-edge$/.test(k) &&
+          // A look axis's knob is a share of an edge, not a colour.
+          !/^\d+%$/.test(tokens[k]!),
       );
       expect(declared.sort()).toEqual(EDGES.map(([e]) => e).sort());
     });
