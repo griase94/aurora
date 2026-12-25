@@ -369,7 +369,7 @@ describe("EmailField", () => {
     screen.getByRole("button", { name: /Rückgängig/ }).click();
     await flush();
     expect(field().value).toBe("max@gmial.com");
-    expect(chips(container)).toHaveLength(0);
+    await vi.waitFor(() => expect(chips(container)).toHaveLength(0));
     // The undo answered the question: settled at once, the check, no „?".
     expect(container.querySelector("[data-slot=smart-status]")?.getAttribute("data-s")).toBe("check");
     await leave();
@@ -490,7 +490,7 @@ describe("EmailField", () => {
     chips(container)[1]!.click();
     await flush();
     expect(field().value).toBe("max@gmial.com");
-    expect(chips(container)).toHaveLength(0);
+    await vi.waitFor(() => expect(chips(container)).toHaveLength(0));
     expect(out("verdict")).toBe("valid");
     expect(out("charge")).toBe("1");
     // The „?" goes with its question.
@@ -631,7 +631,7 @@ describe("EmailField", () => {
     screen.getByTestId("restore").click();
     await flush();
     expect(field().value).toBe("max@gmial.com");
-    expect(chips(container)).toHaveLength(0);
+    await vi.waitFor(() => expect(chips(container)).toHaveLength(0));
     expect(out("held")).toBe("true,false");
     expect(screen.getByTestId("go").textContent).toContain("Link senden");
   });
