@@ -2999,7 +2999,7 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       );
     if ("foundAt" in r)
       console.log(
-        `  found on ${r.foundAt}, and the app has ${r.installed} now: see that it still holds there, then set aurora.version in its gap.json (and the version in the draft of a defect or a skill gap) and run gap check ${r.slug}${r.status === "presented" ? `, then gap present ${r.slug}, since its page names the old version` : ""}; if the newer version closed it, gap keep ${r.slug}`,
+        `  found on ${r.foundAt}, and the app has ${r.installed} now: see that it still holds there, then set aurora.version in its gap.json (and the version in the draft of a defect or a skill gap) and run gap check ${r.slug}${r.status === "presented" ? `, then gap present ${r.slug}, since its page names the old version` : ""}; if the newer version closed it, remove the workaround and the folder .aurora/gaps/${r.slug}`,
       );
     if ("unsaid" in r && r.unsaid)
       console.log(

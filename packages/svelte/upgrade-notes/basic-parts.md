@@ -5,3 +5,7 @@
 - Find: `pnpm exec aurora-skills check-screen src`.
 - Decide/Do: run `pnpm exec aurora-skills` after the bump and commit the installed skills. For each finding take the component, or the prop, density or look axis that gives the look, in a change of its own where people see the difference. When Aurora has none, that is a gap to report. Where the screen is right as it stands, say so on the line before: `<!-- aurora-check-ignore part-restyled: <reason> -->`.
 - Check: the same command names no place you have not looked at. It does not see everything: a selector that reaches a part by its element (`.page button`) is found by eye.
+
+```json aurora-entry
+{ "skills": true }
+```

@@ -5,3 +5,7 @@
 - Find: `grep -rn "aurora-workaround" src`, those whose issue the app did not file itself.
 - Decide/Do: run `pnpm exec aurora-skills` after the bump and commit the installed skills. Where your app has a use or a case that such an issue does not name: `gap new <slug> --kind <kind>`, then `gap join`. An answer there always needs the person's yes; `"filing": "reviewed"` does not cover it.
 - Check: `pnpm exec aurora-skills gap status` lists the issue with its state.
+
+```json aurora-entry
+{ "skills": true }
+```

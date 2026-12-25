@@ -6,3 +6,7 @@
 - Find: `ls .claude/rules/aurora-screens.md`. A file of your own by that name stops the install: rename it first.
 - Decide/Do: run `pnpm exec aurora-skills` after the bump and commit `.claude/skills` and `.claude/rules`. Keep the app's formatter off the new file as well.
 - Check: `pnpm exec aurora-skills --check` exits 0.
+
+```json aurora-entry
+{ "skills": true }
+```
