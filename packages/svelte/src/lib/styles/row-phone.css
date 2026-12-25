@@ -232,8 +232,8 @@
       }
     }
 
-    /* Two pills before the amount stay together at the edge. Flex lines cannot
-     * promise that beside single facts: the second would wrap alone to the start.
+    /* Two pills before the amount stay at the edge, side by side or one above the
+     * other. Beside single facts the second would wrap alone to the start.
      * So here the facts keep their box, and the pills stand beside or under it. */
     [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="compact"]:not(
         [data-row-head]

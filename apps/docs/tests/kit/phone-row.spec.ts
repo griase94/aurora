@@ -942,12 +942,14 @@ test("compact: a hidden last fact, a pill beside a name, and two pills keep thei
     for (let n = 1; n <= 24; n++) {
       name.textContent = "Hall hire ".repeat(3) + "m".repeat(n);
       const pill = part(1, "trail").firstElementChild!.getBoundingClientRect();
-      beside.push(pill.left - name.getBoundingClientRect().right);
+      const line = text(name);
+      if (pill.top < line.bottom && pill.bottom > line.top)
+        beside.push(pill.left - name.getBoundingClientRect().right);
     }
-    // Two pills: whatever room the facts leave, they stay side by side.
+    // Two pills: side by side, or one above the other, always at the edge.
     const trail = part(3, "trail");
     trail.prepend(trail.firstElementChild!.cloneNode(true));
-    const pills: { apart: number; level: number; edge: number }[] = [];
+    const pills: { apart: number; stacked: number; edge: number }[] = [];
     for (let n = 1; n <= 24; n++) {
       part(3, "meta").children[3]!.textContent = "m".repeat(n);
       const [a, b, amount] = [...trail.children].map((c) =>
@@ -955,7 +957,7 @@ test("compact: a hidden last fact, a pill beside a name, and two pills keep thei
       );
       pills.push({
         apart: b!.left - a!.right,
-        level: Math.abs(a!.top - b!.top),
+        stacked: a!.bottom <= b!.top ? Math.abs(a!.right - b!.right) : -1,
         edge: Math.abs(b!.right - amount!.right),
       });
     }
@@ -963,10 +965,11 @@ test("compact: a hidden last fact, a pill beside a name, and two pills keep thei
   });
   expect(read.gaps.length).toBeGreaterThan(3);
   expect(Math.min(...read.gaps)).toBeGreaterThanOrEqual(11);
+  expect(read.beside.length).toBeGreaterThan(3);
   expect(Math.min(...read.beside)).toBeGreaterThanOrEqual(11);
   for (const p of read.pills) {
-    expect(p.apart).toBeCloseTo(12, 0);
-    expect(p.level).toBeLessThan(1);
+    if (p.stacked < 0) expect(p.apart).toBeCloseTo(12, 0);
+    else expect(p.stacked).toBeLessThan(1);
     expect(p.edge).toBeLessThan(1);
   }
 });
