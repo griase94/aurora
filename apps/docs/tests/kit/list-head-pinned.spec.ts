@@ -230,8 +230,14 @@ for (const titleInBar of ["scrolled", "always"])
     page,
   }) => {
     await openArgs(page, `titleInBar:${titleInBar}`, 390);
-    if (titleInBar === "always")
+    if (titleInBar === "always") {
       await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+      // At rest, nothing pinned: the search mode alone sends it away.
+      await page.getByTestId("list-head-search").click();
+      await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+      await page.keyboard.press("Escape");
+      await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+    }
     await scrollPage(page, 700);
     await expect(
       page.locator('[data-slot="list-head-bar"][data-stuck]'),

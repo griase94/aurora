@@ -132,7 +132,8 @@
 		messages?: Partial<ListMessages>;
 		/**
 		 * The page's h1, on the title line that sticks while the list scrolls.
-		 * Inside an AppShell the top bar shows it once the heading has gone under the bar.
+		 * Inside an AppShell the top bar shows it once the heading has gone under the bar, but on a
+		 * phone not while this head's own line is pinned. Leave it out in a dialog or a second list.
 		 * Omit it when the page already has its own header and h1: the head then
 		 * renders no heading at all (the page owns its h1) and the rest of the
 		 * head lays out as before.
@@ -747,19 +748,10 @@
 	 */
 	const handTitle = handPageTitle();
 	let heading = $state<HTMLElement | null>(null);
-	let belowMd = $state(false);
-	$effect(() => {
-		if (!handTitle || typeof window.matchMedia !== 'function') return;
-		const mq = window.matchMedia('(max-width: 47.99rem)');
-		const read = () => (belowMd = mq.matches);
-		read();
-		mq.addEventListener('change', read);
-		return () => mq.removeEventListener('change', read);
-	});
-	const namesItself = $derived(belowMd && ((stickNow && stuck) || searchOpen || !!selection));
+	const namesItself = $derived(phone.current && ((stickNow && stuck) || searchOpen || !!selection));
 	let claim: PageTitleClaim | undefined;
 	$effect(() => {
-		if (!handTitle || !heading || namesItself) return;
+		if (!handTitle || !heading) return;
 		claim = handTitle(heading, untrack(() => title ?? ''));
 		return () => {
 			claim?.leave();
@@ -769,6 +761,11 @@
 	$effect(() => {
 		const words = title ?? '';
 		claim?.rename(words);
+	});
+	$effect(() => {
+		void heading; // a new heading is a new claim
+		const held = namesItself;
+		claim?.hold(held);
 	});
 
 	const hasTools = $derived(

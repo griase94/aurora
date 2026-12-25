@@ -13,7 +13,7 @@ const width = (belowMd: boolean) =>
     "matchMedia",
     vi.fn((media: string) => ({
       media,
-      matches: belowMd && media.includes("max-width"),
+      matches: belowMd && media.includes("48rem"),
       addEventListener() {},
       removeEventListener() {},
     })),

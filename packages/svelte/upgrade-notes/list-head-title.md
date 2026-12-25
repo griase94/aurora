@@ -1,8 +1,8 @@
 # The top bar names a scrolled list
 
-- Inside an `AppShell` a `ListHead` with a `title` hands its heading to the top bar, as `PageHeader` does: once the heading has gone under the bar, the bar shows it. The shell's `titleInBar` decides when, for lists too.
+- Inside an `AppShell` a `ListHead` with a `title` hands its heading to the top bar, as `PageHeader` does: once the heading has gone under the bar, the bar shows it. The shell's `titleInBar` decides when, for lists too: with `"always"` or `"phone"` the list's title now stands in the bar before any scrolling, on a phone in the brand's place.
 - Below a 48rem window the list's own pinned line names it, so the bar shows no title while that line is pinned, and none in search or selection mode, with `titleInBar="always"` too. A head that does not pin (`sticky={false}`, large text) hands its title over as from 48rem.
-- A `ListHead` without `title` hands over nothing. A list in a box that scrolls by itself is not followed.
+- A `ListHead` without `title` hands over nothing. For a list in a box that scrolls by itself the title in the bar is not promised. In a dialog, or for a second list on a page, leave `title` out.
 - To keep the bar without titles set `titleInBar="never"` on the shell. That holds for every page.
 
 ```json aurora-entry

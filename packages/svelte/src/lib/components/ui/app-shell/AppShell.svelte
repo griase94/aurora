@@ -648,7 +648,7 @@
 	let headingUnder = $state(false);
 	/** The title stands in the bar at rest too. */
 	const titleStays = $derived(titleInBar === "always" || (titleInBar === "phone" && phone));
-	const titleShown = $derived(barTitled && pageTitle !== "" && (titleStays || headingUnder));
+	const titleShown = $derived(barTitled && pageTitle !== "" && !heading?.held && (titleStays || headingUnder));
 	/** Derived for the same reason: the watch depends on the answer, not on every new prop. */
 	const titleWaits = $derived(barTitled && !titleStays);
 	let watched: HTMLElement | null = null;

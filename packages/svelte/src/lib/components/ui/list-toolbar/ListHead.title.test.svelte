@@ -19,7 +19,7 @@
 		selection?: BarProps | null;
 		onTitle: (title: string | null) => void;
 	} = $props();
-	providePageTitle((heading) => onTitle(heading?.title ?? null));
+	providePageTitle((heading) => onTitle(heading && !heading.held ? heading.title : null));
 </script>
 
 {#if header}<PageHeader title={header} />{/if}

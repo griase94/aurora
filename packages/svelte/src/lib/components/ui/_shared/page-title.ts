@@ -9,12 +9,16 @@ import { getContext, setContext } from "svelte";
 export interface PageHeading {
   el: HTMLElement;
   title: string;
+  /** The page names itself in sight right now (a list's pinned line): the bar shows no title. */
+  held?: boolean;
 }
 
 /** What a page holds while its title is with the shell. */
 export interface PageTitleClaim {
   /** New words for the same heading: the bar goes from one title to the next, never through none. */
   rename: (title: string) => void;
+  /** Holds the title out of the bar, or lets it back; its words and its place stay. */
+  hold: (held: boolean) => void;
   /** Takes the title back. */
   leave: () => void;
 }
@@ -35,13 +39,18 @@ export function providePageTitle(
   const claims: { heading: PageHeading }[] = [];
   const tell = () => set(claims.at(-1)?.heading ?? null);
   const hand: HandPageTitle = (el, title) => {
-    const mine = { heading: { el, title } };
+    const mine: { heading: PageHeading } = { heading: { el, title } };
     claims.push(mine);
     tell();
     return {
       rename(next) {
         if (mine.heading.title === next) return;
-        mine.heading = { el, title: next };
+        mine.heading = { ...mine.heading, title: next };
+        tell();
+      },
+      hold(held) {
+        if (!!mine.heading.held === held) return;
+        mine.heading = { ...mine.heading, held };
         tell();
       },
       leave() {
