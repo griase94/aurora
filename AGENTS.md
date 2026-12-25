@@ -19,7 +19,8 @@ reads well and is wrong. Two fit? Open both. None fits? Say so and go on.
 - Atlas: specimens, stage, frames, wall, how fast it draws: `building-atlas-specimens`
 - the docs site's build, caching, size budgets and measured speed, Storybook upgrades:
   `shipping-the-docs-site`
-- labels, changelog text, whether something can merge, release runs, rollbacks, deprecations, cleanup releases:
+- labels, changelog text, whether something can merge, release runs, rollbacks, deprecations, renames and
+  removals, cleanup releases:
   `release`
 - anything meant to hold for every component or every app: a rule, a convention, a guard, a codemod,
   a migration note: `changing-a-rule`
@@ -28,8 +29,8 @@ reads well and is wrong. Two fit? Open both. None fits? Say so and go on.
   `triaging-issues`
 - one issue (request, change, defect, refinement) on its way to a release, and whether it is done:
   `taking-an-issue-to-release`
-- an agent or a person followed what we wrote here and still did or left out the wrong thing, whatever the
-  subject; an issue labelled `area:skills`, a `Skill notes:` line: `maintaining-skills`
+- an agent or a person followed our instructions (a skill, a rule, this file) and still did or left out the
+  wrong thing, whatever the subject; an issue labelled `area:skills`, a `Skill notes:` line: `maintaining-skills`
 - carrying what the apps learned into the library and back to every app (the ledger, `learn`):
   `grooming-learnings`
 
@@ -121,7 +122,8 @@ it trusts. A rule holds the pointer and the few lines most often missed, the ski
 `scripts/rules.test.ts` checks that every rule still matches files and names a skill that exists.
 
 The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
-names against this repository, and this list to exactly the skills that exist. A pull request that
+names against this repository, and the list under "Skills" to exactly the skills that exist (the index with
+their format is `.claude/skills/README.md`). A pull request that
 changes a convention updates its skill in the same pull request. When any skill here sent you
 wrong or left out what you needed, say so in one line of your pull request, outside the Changelog:
 `Skill notes: <skill>: <what it said or missed> → <what was right>`. The review turns it into an

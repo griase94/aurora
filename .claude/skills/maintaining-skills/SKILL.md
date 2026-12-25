@@ -49,8 +49,9 @@ Take the records the maintainer picked, or all of them when asked to maintain th
    the command wrong: the command is fixed, and the skill gets no warning that hides it.
 3. **Find where the mistake starts**, cheapest place first:
    - the skill did not load. For work that opens a file, a rule in `.claude/rules/` names the skill (`paths:`,
-     tested by `scripts/rules.test.ts`); it did far more in runs than another wording of the `description`;
-     for work in words, the list at the head of `AGENTS.md`;
+     tested by `scripts/rules.test.ts`); in measured runs it did more than another wording of the `description`;
+     for work in words, the list at the head of `AGENTS.md`. In apps the two are
+     `packages/svelte/skills/aurora-screens.rule.md` and "Skills" in `packages/svelte/AGENTS.md`;
    - it loaded for a task that is not its own: the `description`;
    - a rule that is wrong, or reads two ways;
    - a case the skill does not cover, so the agent improvised;
