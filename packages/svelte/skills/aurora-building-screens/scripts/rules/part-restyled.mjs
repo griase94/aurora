@@ -17,6 +17,9 @@ const A_WORD = "Money";
 const TYPE = /^(?:font-|leading-|tracking-|text-)/;
 /** `!h-10`, `h-10!`: written to win against the part. */
 const FORCED = /^!|!$/;
+/** The same in a stylesheet: the declarations that say how a part looks. */
+const LOOK_CSS =
+  /(?:^|[;{\s])(?:background|color|border|outline|box-shadow|padding|(?:min-|max-)?(?:height|block-size)|font|line-height|letter-spacing)(?:-(?!collapse|spacing)[a-z-]+)?\s*:/;
 /** A name in a selector: `[data-slot="table-row"]`. */
 const SLOT = /\[data-slot[~|^$*]?=\s*["']?([\w-]+)["']?\]/g;
 const SETS_SLOT = /[\s"']data-slot["']?\s*[=:]\s*\{?\s*["'`]([\w-]+)["'`]/g;
@@ -80,6 +83,7 @@ export default {
       `<script>import { Button } from "@aurora/svelte/button";</script><Button class="w-20!">Pay</Button>`,
       `<script>import * as Dialog from "@aurora/svelte/dialog";</script><Dialog.Content class={cn("p-0", extra)} />`,
       `<div class="[&_[data-slot=table-row]]:border-0">{@render children()}</div>`,
+      `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root class="loans" /><style>main :global(.loans thead th) { background: navy; }</style>`,
       `<style>.year :global([data-slot='table-head']) { background: none; }</style>`,
       {
         path: "app.css",
@@ -91,6 +95,7 @@ export default {
       `<script>import { Skeleton } from "@aurora/svelte/skeleton";</script><Skeleton class="h-11 rounded-md" />`,
       `<script>import { Money } from "@aurora/svelte/money-display";</script><Money valueInCents={6000} class="text-body font-semibold" />`,
       `<script>import { Total } from "$lib/Total.svelte";</script><Total class="rounded-md p-4" />`,
+      `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root class="loans" /><style>:global(.loans) { margin-top: 1rem; }</style>`,
       // where a part stands, or whether it is there, is the screen's to ask
       `<div class="has-[[data-slot=table-row]]:mt-4"></div>`,
       `<button onclick={() => root.querySelector('[data-slot="field"] input')?.focus()}>Fix it</button>`,
@@ -117,6 +122,15 @@ export default {
       });
     const parts = partsOf(file.code);
     const tags = file.kind === "css" ? [] : file.tags();
+    /** The app's own class names on parts of Aurora's: a stylesheet can reach in by them. */
+    const handles = new Set(
+      tags
+        .filter(
+          ({ name }) =>
+            name !== SIZED_BY_CLASS && parts.has(name.split(".")[0] ?? ""),
+        )
+        .flatMap(({ classes }) => classes),
+    );
     return [
       ...tags.flatMap(({ index, name, classes }) => {
         const look =
@@ -142,12 +156,23 @@ export default {
         ),
       ),
       // a selector stands in front of its block, behind the end of what came before
-      ...file.styles.flatMap(({ index }) => {
+      ...file.styles.flatMap(({ index, body }) => {
         const before = file.markup.slice(0, index);
         const from =
           Math.max(...["{", "}", ";", ">"].map((c) => before.lastIndexOf(c))) +
           1;
-        return inside(before.slice(from), from);
+        const selector = before.slice(from);
+        const by = [...selector.matchAll(/\.([A-Za-z_][\w-]*)/g)].find((m) =>
+          handles.has(m[1] ?? ""),
+        );
+        return by && LOOK_CSS.test(body)
+          ? [
+              {
+                index: from + by.index,
+                message: `a part gets another look from the stylesheet, by its class ${by[1]}`,
+              },
+            ]
+          : inside(selector, from);
       }),
     ];
   },
