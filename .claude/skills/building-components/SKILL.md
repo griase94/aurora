@@ -128,8 +128,8 @@ pnpm verify --only <name>,<name>              # after a fix: the red ones again;
 ```
 
 `pnpm verify` finds the changed components' pages itself, goes on after a red check and says what
-is wrong with each; `--list` shows the commands behind it. Done is its last line `verify: all …
-green` from one whole run on the final commit, and your report names every check that was red. A token
+is wrong with each; `--list` shows the commands behind it. Done is a last line that starts with `verify: all …
+green` and has no `not run:`, from one whole run on the final commit; your report names what it gives as `red on the way`. A token
 or a shared file has no page of its own: name some it is about, `--page "Components/Actions/Button"`.
 Left to CI are the other components' pages that show yours (the run names them), the packed sizes
 (`pnpm aurora:pack`, yours to run when an entry is new) and the Atlas specs.
