@@ -2747,7 +2747,7 @@ test.describe("with motion", () => {
   test.use({ contextOptions: { reducedMotion: "no-preference" } });
   for (const [width, args] of [
     [1440, "scoped:!true"],
-    [390, "scoped:!true"],
+    [744, "scoped:!true"],
     [390, ""],
   ] as const)
     test(`the arrow comes beside the title at ${width} px ${args}`, async ({
@@ -2842,7 +2842,7 @@ for (const more of [
 test("where the title would be shorter than 6rem the arrow leaves, and comes back with the room", async ({
   page,
 }) => {
-  await openRecord(page, 320, "bottomBar:!false;scoped:!true;longTitle:!true");
+  await openRecord(page, 390, "bottomBar:!false;scoped:!true;longTitle:!true");
   await expect(slot(page, "app-shell-title")).toHaveAttribute("data-shown", "");
   await expect(arrow(page)).toHaveCount(0);
   // The same width, but the scope has left the bar.
