@@ -62,6 +62,10 @@ test("the list opens at the chosen time, on the screen", async ({ page }) => {
   await expect(list).toBeFocused();
   const chosen = page.getByRole("option", { selected: true });
   await expect(chosen).toBeInViewport({ ratio: 1 });
+  // A mouse opened it: no ring until a key is pressed.
+  await expect(chosen).toHaveAttribute("data-active", "pointer");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator('[data-active="key"]')).toHaveCount(1);
   // Beside it, not a list as long as the day.
   const region = page.locator("[data-scroll-region]", { has: list });
   expect((await region.boundingBox())!.height).toBeLessThan(420);

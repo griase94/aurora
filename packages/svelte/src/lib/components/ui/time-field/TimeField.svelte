@@ -544,10 +544,10 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 				aria-label={t.chooseTime}
 				aria-describedby={fieldName ? triggerHintId : undefined}
 				data-slot="time-field-trigger"
-				class="time-trigger hit-area grid h-full w-[min(2.75rem,44px)] place-items-center rounded-inner bg-transparent text-ink-500 transition-colors duration-(--dur-fast) enabled:hover:text-ink-900 focus-visible:focus-ring focus-visible:outline-offset-[-2px]! disabled:text-ink-300 pointer-coarse:text-ink-700"
+				class="time-trigger grid h-full w-[min(2.75rem,44px)] place-items-center rounded-inner bg-transparent text-ink-500 transition-colors duration-(--dur-fast) enabled:hover:text-ink-900 focus-visible:focus-ring focus-visible:outline-offset-[-2px]! disabled:text-ink-300 pointer-coarse:text-ink-700"
 				onclick={() => (backTo = "trigger")}
 			>
-				<Clock class="size-4.5" aria-hidden="true" />
+				<Clock class="size-[min(1.125rem,18px)]" aria-hidden="true" />
 			</Popover.Trigger>
 			<Popover.Content
 				align="end"
@@ -675,19 +675,16 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	}
 
 	@layer utilities {
-		/* A finger's 44 px reach over the text, never past the frame. */
-		.time-field :global(.time-shell .time-trigger)::after {
-			inset-inline: auto 0;
-			translate: 0 -50%;
-		}
-		/* Two times in a narrow phone's row: insets, clock and check give way before "10:30 PM" does. */
+		/* Two times in a narrow phone's row: insets, clock and check give way before "10:30 PM" does.
+		   The key keeps its 44 px: what it gives up it takes back over the end of the text. */
 		@container (max-width: 11rem) {
 			.time-field :global(.time-shell) {
 				--smart-pad-x: 0.625rem;
 				--smart-gap: 0.375rem;
 			}
 			.time-field :global(.time-shell .time-trigger) {
-				width: min(2.25rem, 36px);
+				margin-inline-start: calc(-1 * min(0.5rem, 8px));
+				padding-inline-start: min(0.5rem, 8px);
 			}
 		}
 		@container (max-width: 9.5rem) {
@@ -695,7 +692,8 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 				--smart-pad-x: 0.5rem;
 			}
 			.time-field :global(.time-shell .time-trigger) {
-				width: min(2rem, 32px);
+				margin-inline-start: calc(-1 * min(0.75rem, 12px));
+				padding-inline-start: min(0.75rem, 12px);
 			}
 			.time-field :global(.time-shell .smart-status:is([data-s="check"], [data-s="ring"])) {
 				display: none;

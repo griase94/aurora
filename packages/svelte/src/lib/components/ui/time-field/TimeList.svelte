@@ -48,8 +48,8 @@
 	const docked = !!getPopoverSheetParts();
 	// svelte-ignore state_referenced_locally
 	let active = $state(at);
-	/** The ring belongs to the keyboard; a pointer has its own place. */
-	let byKey = $state(true);
+	/** The ring belongs to the keyboard, also right after opening; a pointer has its own place. */
+	let byKey = $state(false);
 
 	const optionEl = (i: number) => ref?.querySelector<HTMLElement>(`[data-index="${i}"]`) ?? null;
 
@@ -134,6 +134,7 @@
 			data-slot="time-field-list"
 			data-opens-at-choice=""
 			class="outline-none"
+			onfocus={(e) => (byKey = e.currentTarget.matches(":focus-visible"))}
 			{onkeydown}
 		>
 			{#each options as option, i (option.time)}
