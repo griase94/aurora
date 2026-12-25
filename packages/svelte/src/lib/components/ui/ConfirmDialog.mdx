@@ -139,13 +139,20 @@ next opening: empty it when the act has worked, not when the dialog opens or
 closes. Only the word of `requireTyped` is asked for anew each time.
 
 ```svelte
+<script lang="ts">
+  // One reason per file, kept while the page is open.
+  let reasons = $state<Record<string, string>>({});
+</script>
+
+<!-- aurora-check-ignore dialog-unsaved: the reason is there again on the next opening -->
 <ConfirmDialog
   bind:open
   title="Delete the file?"
   consequence="The file is gone for good; the reason stays in the history."
   confirmLabel="Delete file"
   onConfirm={async () => {
-    await remove(file.id, reasons[file.id]);
+    const failed = await remove(file.id, reasons[file.id]);
+    if (failed) return { error: failed };
     delete reasons[file.id];
   }}
 >

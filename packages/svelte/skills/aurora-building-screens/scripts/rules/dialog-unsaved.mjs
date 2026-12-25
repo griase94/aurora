@@ -25,13 +25,23 @@ const GUARD =
   /<\w*(?:Discard|Unsaved|LeaveGuard)\w*|\b\w*(?:[dD]iscard|[uU]nsaved|[iI]sDirty|\bdirty)\w*\s*[(=:?&|)]/;
 const MAY_NOT_CLOSE = /\bdismissible\s*=\s*\{\s*false\s*\}/;
 
+/** The snippet a ConfirmDialog takes by name: `{content}` or `content={reason}`. */
+function named(/** @type {string} */ tag, /** @type {string} */ markup) {
+  const name = /\{content\}/.test(tag)
+    ? "content"
+    : tag.match(/\bcontent\s*=\s*\{\s*(\w+)\s*\}/)?.[1];
+  if (!name) return "";
+  const from = markup.search(new RegExp(`\\{#snippet\\s+${name}\\b`));
+  return from < 0 ? "" : markup.slice(from, markup.indexOf("{/snippet}", from));
+}
+
 export default {
   id: "dialog-unsaved",
   level: "review",
   files: "svelte",
   finds:
-    "a dialog with a form closes on Esc, a press outside or Back without asking",
-  todo: "ask before it closes with something typed in it (references/dialogs.md, rule 4); a dialog that shows it again on the next opening gets a waiver that says so",
+    "what is typed in this dialog is gone after Esc, Cancel, a press outside or Back",
+  todo: "ask before it closes with something typed in it, or, in a ConfirmDialog, show the text again on the next opening (references/dialogs.md, rule 4); one that shows it again gets a waiver that says so",
   from: "People lost a half-filled form to one press of Esc; the drag was guarded, the other ways of closing were not. A reason typed into a ConfirmDialog was gone the same way.",
   examples: {
     bad: [
@@ -54,6 +64,9 @@ export default {
       `<ConfirmDialog bind:open title="Delete the file?" {onConfirm}>
   {#snippet content()}<Textarea bind:value={reason} />{/snippet}
 </ConfirmDialog>`,
+      // also where the field stands in a snippet beside it
+      `{#snippet reason()}<Textarea bind:value={text} />{/snippet}
+<ConfirmDialog bind:open title="Delete the file?" content={reason} {onConfirm} />`,
       // and so guards no other form
       `<Dialog.Root bind:open>
   <Dialog.Content><form method="post"><Input name="note" /></form></Dialog.Content>
@@ -100,7 +113,9 @@ export default {
     const loses = (/** @type {string} */ part) =>
       SUBMITS.test(part) && TYPED.test(part);
     const questions = file.tags("ConfirmDialog");
-    const asksForText = questions.filter(({ body }) => TYPED.test(body));
+    const asksForText = questions.filter(({ tag, body }) =>
+      TYPED.test(body + named(tag, file.markup)),
+    );
     const found = asksForText.map(({ index }) => ({ index }));
     if (GUARD.test(file.markup) || questions.length > asksForText.length)
       return found;

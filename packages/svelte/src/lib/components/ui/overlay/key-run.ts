@@ -1,31 +1,44 @@
 /**
- * The rest of a key press that closed a surface does not press the control
- * that gets the focus back.
+ * The key press that closes a surface ends there: what gets the focus back
+ * does not hear the rest of it.
  *
  * Enter twice in a field saves with the first press; the dialog closes, focus
  * returns to the button that opened it, and the second Enter opened a new,
- * empty dialog. A held Enter does the same.
+ * empty dialog. A held Enter does the same. So does a single one where the
+ * field closes the dialog on `keydown`: focus is home before the browser gets
+ * to that key's `keypress`, which is what presses a button.
  *
  * What counts is the press, as for the press that opens a surface: the same
  * key goes on while it is held, or when it comes down again at once. Another
- * key, a pointer and the same key after a pause always work.
+ * key, another control, a pointer and the same key after a pause always work;
+ * the pause counts from the press that closed, so an impatient row of presses
+ * gets through. What a person types into a text field is never taken: only an
+ * Enter that would send its form.
  * Internal.
  */
 
 /** Two presses of one key closer than this, start to start, are one (ms). */
 const RUN_MS = 500;
 
-let last = { key: "", at: -Infinity };
-/** What got the focus back, until another press is heard. */
+const NONE = { key: "", at: -Infinity };
+/** The latest press that counted. */
+let last = NONE;
+/** The key that is down. */
+let held = "";
+/** What got the focus back, until a press of its own is heard, and the press that closed. */
 let home: Element | null = null;
-/** The key whose way up counts no more either: Firefox clicks on Space's. */
-let down = "";
+let closing = NONE;
+/** The key whose `keypress` and way up count no more: Firefox clicks on Space's. */
+let spent = "";
 let wired = false;
 
-const swallow = (e: Event) => {
-  e.preventDefault();
-  e.stopPropagation();
-};
+const presses = (key: string) => key === "Enter" || key === " ";
+
+/** Whether `key` writes into `el` instead of pressing it. */
+function writes(el: Element, key: string): boolean {
+  if (el.matches("textarea, [contenteditable]:not([contenteditable='false'])")) return true;
+  return key === " " && el.matches("input:not([type='checkbox'], [type='radio'], [type='button'], [type='submit'])");
+}
 
 /** Listen for keys. Call while a surface is set up: its closing press comes later. */
 export function trackKeys(): void {
@@ -34,23 +47,35 @@ export function trackKeys(): void {
   document.addEventListener(
     "keydown",
     (e) => {
-      const { key } = e;
+      const { key, repeat } = e;
       const at = e.isTrusted ? e.timeStamp : performance.now();
-      const goesOn = key === last.key && (e.repeat || at - last.at < RUN_MS);
-      last = { key, at };
-      if (!goesOn || (key !== "Enter" && key !== " ")) home = null;
-      if (!home || e.target !== home) return;
-      down = key;
-      swallow(e);
+      const goesOn =
+        e.target === home &&
+        key === closing.key &&
+        (repeat || (at - closing.at < RUN_MS && !writes(home as Element, key)));
+      held = key;
+      if (!goesOn) {
+        home = null;
+        spent = "";
+        last = { key, at };
+        return;
+      }
+      spent = key;
+      e.preventDefault();
+      e.stopPropagation();
     },
     true,
   );
+  // Only the browser's own press is held back here: a listener may count keys.
+  const rest = (e: KeyboardEvent) => {
+    if (e.key === spent && e.target === home) e.preventDefault();
+  };
+  document.addEventListener("keypress", rest, true);
   document.addEventListener(
     "keyup",
     (e) => {
-      if (e.key !== down) return;
-      down = "";
-      swallow(e);
+      rest(e);
+      held = spent = "";
     },
     true,
   );
@@ -58,5 +83,8 @@ export function trackKeys(): void {
 
 /** `target` has the focus back from a surface that closed. */
 export function focusCameHome(target: Element): void {
+  if (!presses(last.key)) return;
   home = target;
+  closing = last;
+  if (held === last.key) spent = held;
 }

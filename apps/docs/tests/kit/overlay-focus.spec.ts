@@ -293,3 +293,29 @@ for (const { surface, story, trigger, close } of [
     await expect(open).toBeVisible();
   });
 }
+
+test("a field that closes its dialog on Enter's way down does not open it again", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-overlays-dialog--playground"), {
+    waitUntil: "load",
+  });
+  const opener = page.getByRole("button", { name: "Create customer" }).first();
+  await opener.click();
+  const open = page.locator('[data-slot="dialog-content"][data-state="open"]');
+  const field = open.getByRole("textbox").first();
+  await field.focus();
+  // What an app's own handler does: it closes and lets the key go on.
+  await field.evaluate((el) =>
+    el.addEventListener("keydown", (e) => {
+      if ((e as KeyboardEvent).key === "Enter")
+        document
+          .querySelector<HTMLElement>('[data-overlay-close="dialog"]')!
+          .click();
+    }),
+  );
+  await page.keyboard.press("Enter");
+  await expect(opener).toBeFocused();
+  await page.waitForTimeout(300);
+  await expect(open).toHaveCount(0);
+});
