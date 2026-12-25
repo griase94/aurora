@@ -29,7 +29,7 @@ bar, a filter bar, a list head, a pager and a row-action cell are one dense
 line beside a list: there, stamp `CONTROL_ROW_SCOPE` (a class and the
 attribute `data-control-scope="row"`). The token CSS points the default
 size at `--au-control-h-row` inside it: 2.5rem (40 px) under a fine pointer,
-2.75rem under a coarse one. It replaces the old `size="row"`.
+2.75rem under a coarse one; the rows of a `Table` take the small step, 2rem (2.75rem at the `touch` density). It replaces the old `size="row"`.
 
 <Canvas of={Stories.RowScope} sourceState="none" withToolbar={false} />
 

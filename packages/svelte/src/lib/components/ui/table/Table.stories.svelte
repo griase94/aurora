@@ -38,8 +38,8 @@
 			{ keys: "← → ↑ ↓ in the scroll region", effect: "Scroll the table sideways and, with a height of its own, up and down.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; 2.75rem rows under a coarse pointer; 0.5rem more than the control in rows that hold one (3rem at this density)", guard: "table.test.ts" },
-			{ size: "compact", classes: "rows 2rem, 2.5rem while the rows hold a control (a default button stands 1px clear)", guard: "table.test.ts" },
+			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; 2.75rem rows under a coarse pointer; 0.5rem more than the control in rows that hold one (2rem with a mouse, so the row stays as high; 3.25rem under a coarse pointer)", guard: "table.test.ts" },
+			{ size: "compact", classes: "rows 2rem, 2.5rem while the rows hold a control (2rem, 4px clear)", guard: "table.test.ts" },
 			{ size: "touch", classes: "rows 3rem, 3.25rem while the rows hold a control", guard: "table.test.ts" },
 			{ size: "kiosk", classes: "rows 4rem, body text 1.25rem", guard: "table.test.ts" },
 		],
@@ -52,6 +52,7 @@
 			"--au-table-sticky-bottom",
 			"--au-table-max-height",
 			"--au-table-max-width",
+			"--au-table-control-h",
 			"--au-table-control-gap",
 			"--au-table-inset",
 			"--au-table-pad",
@@ -90,7 +91,6 @@
 		stickyHead?: boolean;
 		rowHover?: TableRowHover;
 		actions?: boolean;
-		actionSize?: "sm";
 		pin?: boolean;
 		current?: string;
 		disabled?: string;
@@ -149,7 +149,7 @@
 					<Table.Cell column="minutes">{clock(row.minutes)}</Table.Cell>
 					{#if o.actions}
 						<Table.Cell class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}>
-							<Button variant="secondary" size={o.actionSize}>Edit</Button>
+							<Button variant="secondary">Edit</Button>
 						</Table.Cell>
 					{/if}
 				</Table.Row>
@@ -235,15 +235,13 @@
 	{/snippet}
 </Story>
 
-<!-- The room a row gives its control, as three looks. `small` also takes the
-     dense button: the default size keeps its padding and stays taller than 32 px.
-     Its row height follows the small control: under a coarse pointer the control
-     is 44 px and the row 52. -->
+<!-- The room a row gives its control, as three looks. Under a coarse pointer
+     every control is 44 px and the row 52, `flush` 44. -->
 <Story
 	name="Row controls"
 	exportName="RowControls"
-	argTypes={{ controls: { control: "inline-radio", options: ["clear", "small", "flush"], description: "`clear` (default): 40 px controls in 48 px rows. `small`: 32 px controls in 40 px rows. `flush`: 40 px controls in 40 px rows." }, loading: { control: "boolean", description: "Skeleton rows, at the height the marked head reserves." } } as never}
-	args={{ controls: "clear", loading: false } as never}
+	argTypes={{ controls: { control: "inline-radio", options: ["small", "clear", "flush"], description: "`small` (default): 32 px controls in 40 px rows. `clear`: 40 px controls in 48 px rows. `flush`: 40 px controls in 40 px rows." }, loading: { control: "boolean", description: "Skeleton rows, at the height the marked head reserves." } } as never}
+	args={{ controls: "small", loading: false } as never}
 >
 	{#snippet template(args)}
 		{@const knobs = args as unknown as { controls?: string; loading?: boolean }}
@@ -256,8 +254,7 @@
 				pending: args.pending,
 				state: knobs.loading ? "loading" : undefined,
 				actions: true,
-				actionSize: look === "small" ? "sm" : undefined,
-				style: look === "small" ? "--au-control-h-row: var(--au-control-h-sm)" : look === "flush" ? "--au-table-control-gap: 0rem" : undefined,
+				style: look === "clear" ? "--au-table-control-h: var(--au-control-h-row)" : look === "flush" ? "--au-table-control-h: var(--au-control-h-row); --au-table-control-gap: 0rem" : undefined,
 			})}
 		</div>
 	{/snippet}
@@ -606,7 +603,7 @@
 				<Table.Body>
 					<Table.Row><Table.RowHeader>Ada Brook</Table.RowHeader><Table.Cell>Manager</Table.Cell></Table.Row>
 					<Table.Row data-testid="form-row">
-						<Table.Cell colspan={2}><label class="flex items-center gap-2">Role <input class="min-w-0 flex-1 rounded-control border border-hairline px-3 py-2" value="Cook" /></label></Table.Cell>
+						<Table.Cell colspan={2}><label class="flex items-center gap-2">Role <input class="min-w-0 flex-1 rounded-control border border-hairline px-3 min-h-11" value="Cook" /></label></Table.Cell>
 					</Table.Row>
 				</Table.Body>
 			</Table.Root>

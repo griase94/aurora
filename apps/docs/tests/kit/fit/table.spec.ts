@@ -290,8 +290,6 @@ test.describe("table linked rows", () => {
 });
 
 // The controls of neighbouring rows never touch, at any density and pointer.
-// A compact row stays 40 px, so its default button (about 38 px, by its own
-// padding) only has to stand clear.
 for (const [pointer, use] of [
   ["fine", {}],
   ["coarse", { hasTouch: true, isMobile: true }],
@@ -307,7 +305,7 @@ for (const [pointer, use] of [
         .waitFor();
       for (const [density, least] of [
         ["comfortable", 3.5],
-        ["compact", 0.5],
+        ["compact", 3.5],
       ] as const) {
         const gaps = await root.evaluate((table, value) => {
           table.setAttribute("data-aurora-density", value);
@@ -329,17 +327,18 @@ for (const [pointer, use] of [
   });
 }
 
-// The other looks of the "Row controls" story: the row stays 40 px.
-for (const [look, height, gap] of [
-  ["small", 32, 4],
-  ["flush", 40, 0],
+// The looks of the "Row controls" story; the first is the default.
+for (const [look, rowHeight, height, gap] of [
+  ["small", 40, 32, 4],
+  ["clear", 48, 40, 4],
+  ["flush", 40, 40, 0],
 ] as const) {
-  test(`row controls ${look}: ${height} px controls in 40 px rows`, async ({
+  test(`row controls ${look}: ${height} px controls in ${rowHeight} px rows`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(
-      `${storyUrl(`${TITLE}--row-controls`)}&args=controls:${look}`,
+      `${storyUrl(`${TITLE}--row-controls`)}${look === "small" ? "" : `&args=controls:${look}`}`,
       { waitUntil: "load" },
     );
     const buttons = page.locator('tbody [data-control-scope="row"] button');
@@ -353,13 +352,13 @@ for (const [look, height, gap] of [
     );
     expect(boxes.length).toBeGreaterThan(2);
     for (const [row, control, above, below] of boxes) {
-      expect(row).toBeCloseTo(40, 0);
+      expect(row).toBeCloseTo(rowHeight, 0);
       expect(control).toBeCloseTo(height, 0);
       expect(above).toBeCloseTo(gap, 0);
       expect(below).toBeCloseTo(gap, 0);
     }
     if (look !== "small") return;
-    // The `sm` button keeps the same air in a compact table.
+    // The button keeps the same air in a compact table.
     const compact = await page
       .locator('[data-slot="table"]')
       .first()
@@ -375,6 +374,65 @@ for (const [look, height, gap] of [
     for (const air of compact) expect(air).toBeGreaterThanOrEqual(3.5);
   });
 }
+
+// A caller's own padding wins over the row's, and a finger's controls keep theirs.
+for (const [pointer, use, height, inline] of [
+  ["fine", {}, 32, 12],
+  ["coarse", { hasTouch: true, isMobile: true }, 44, 16],
+] as const) {
+  test.describe(`a row's default button, ${pointer} pointer`, () => {
+    test.use({ viewport: { width: 1440, height: 900 }, ...use });
+    test(`is ${height} px high with ${inline} px of padding, ${pointer} pointer`, async ({
+      page,
+    }) => {
+      await page.goto(storyUrl(`${TITLE}--row-controls`), {
+        waitUntil: "load",
+      });
+      const button = page
+        .locator('tbody [data-control-scope="row"] button')
+        .first();
+      await button.waitFor();
+      const box = () =>
+        button.evaluate((el) => [
+          el.getBoundingClientRect().height,
+          parseFloat(getComputedStyle(el).paddingInlineStart),
+        ]);
+      const [h, pad] = await box();
+      expect(h).toBeCloseTo(height, 0);
+      expect(pad).toBeCloseTo(inline, 0);
+      await button.evaluate((el) => el.classList.add("table-test-pad"));
+      // An app's own rule in no layer, weaker than an inline style.
+      await page.addStyleTag({
+        content: ".table-test-pad { padding-inline: 0 }",
+      });
+      expect((await box())[1]).toBe(0);
+    });
+  });
+}
+
+// The way back of the upgrade note, on a table that sets the row token itself.
+test("the kept control height follows each table's own row token", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl(`${TITLE}--row-controls`), { waitUntil: "load" });
+  const table = page.locator(".au-table").first();
+  await table.locator("tbody button").first().waitFor();
+  await page.addStyleTag({
+    content:
+      "@layer app { .au-table { --au-table-control-h: var(--au-control-h-row); } }",
+  });
+  const height = () =>
+    table
+      .locator("tbody button")
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().height);
+  expect(await height()).toBeCloseTo(40, 0);
+  await table.evaluate((el) =>
+    el.style.setProperty("--au-control-h-row", "var(--au-control-h-sm)"),
+  );
+  expect(await height()).toBeCloseTo(32, 0);
+});
 
 // Which rows a control raises.
 test.describe("table rows with a control, scope", () => {
@@ -392,9 +450,11 @@ test.describe("table rows with a control, scope", () => {
       expect(height).toBeCloseTo(64, 0);
   });
 
-  test("loading rows are 48 px under a marked head", async ({ page }) => {
+  test("loading rows have the height of rows with a control under a marked head", async ({
+    page,
+  }) => {
     await page.goto(
-      `${storyUrl(`${TITLE}--row-controls`)}&args=loading:!true`,
+      `${storyUrl(`${TITLE}--row-controls`)}&args=loading:!true;controls:clear`,
       { waitUntil: "load" },
     );
     const rows = page.locator('[data-slot="table-skeleton-row"]');
