@@ -27,7 +27,7 @@
 		title="Chainsaws only with a certificate"
 		subtitle="Ask for the certificate each time, also from members you know. Without it the insurance of the house does not pay, neither for the borrower nor for us, and that has happened once."
 	/>
-	<FilterChips mode="multiple" aria-label="Opening days" options={days} bind:value={open} />
+	<FilterChips mode="multiple" ariaLabel="Opening days" options={days} bind:value={open} />
 	<p class="text-body">Workshop <StatusPill tone="success">Open today</StatusPill></p>
 	<Switch bind:checked={quiet} layout="row">Quiet hours in the workshop</Switch>
 </main>
