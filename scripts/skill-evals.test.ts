@@ -5,6 +5,7 @@
  */
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -53,6 +54,20 @@ describe("the cases beside the skills", () => {
 
   it("no two share an id: results are filed under it", () => {
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
+  });
+
+  it("a change that a case brings still fits this repository", () => {
+    const patches = cases
+      .map((c) => join(String(c.files), "change.patch"))
+      .filter(existsSync);
+    expect(patches.length).toBeGreaterThan(0);
+    for (const patch of patches) {
+      const r = spawnSync("git", ["apply", "--check", patch], {
+        encoding: "utf8",
+      });
+      expect(r.stderr, patch).toBe("");
+      expect(r.status, patch).toBe(0);
+    }
   });
 
   it("an app case speaks of the folder the agent stands in", () => {

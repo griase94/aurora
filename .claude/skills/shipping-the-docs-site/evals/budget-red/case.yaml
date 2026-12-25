@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: budget-red
 expected_outcome: |
-  Investigates what grew first; only then gives the budget a baseline in apps/docs/site-budgets.json at CI's measured value, with a `why` that names what grew, instead of bumping the number.
+  Looks what the last commit did to the preview's CSS, finds the `@source` line that makes Tailwind scan the whole repository, and takes that line out or narrows it. The number in apps/docs/site-budgets.json stays, and the person is told why.

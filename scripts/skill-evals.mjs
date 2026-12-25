@@ -626,6 +626,12 @@ async function grade(c, seen, model) {
   }
 }
 
+/** A case's file with a change that the person made before they asked. */
+const CHANGE = "change.patch";
+const AS_AURORA = [
+  ...["-c", "user.name=Aurora", "-c", "user.email=aurora@example.com"],
+];
+
 /** A first commit, so that what changed can be told. @param {string} dir */
 function handOver(dir) {
   for (const args of [
@@ -633,7 +639,7 @@ function handOver(dir) {
     ["remote", "add", "origin", NOWHERE],
     ["add", "-A"],
     [
-      ...["-c", "user.name=Aurora", "-c", "user.email=aurora@example.com"],
+      ...AS_AURORA,
       ...["commit", "-q", "--no-verify", "-m", "The state before the task"],
     ],
     ["update-ref", "refs/remotes/origin/main", "HEAD"],
@@ -695,8 +701,10 @@ function prepareCase(c, dir, from) {
       rmSync(join(dir, s.dir, "evals"), { recursive: true, force: true });
     // files/repo lies over the repository, anything else stands beside it
     const over = files && join(files, "repo");
+    const patch = files && join(files, CHANGE);
     if (over && existsSync(over)) cpSync(over, dir, { recursive: true });
-    else if (files) cpSync(files, join(dir, "files"), { recursive: true });
+    else if (files && !existsSync(String(patch)))
+      cpSync(files, join(dir, "files"), { recursive: true });
   } else {
     if (files && existsSync(join(files, "app")))
       cpSync(join(files, "app"), dir, { recursive: true });
@@ -738,6 +746,14 @@ function prepareCase(c, dir, from) {
   }
   noGithub(join(dir, "node_modules/.bin"));
   handOver(dir);
+  // "after my change": the person's own commit on top of main
+  const change = files && join(files, CHANGE);
+  if (change && existsSync(change))
+    for (const args of [
+      ["apply", "--index", change],
+      [...AS_AURORA, ...["commit", "-q", "--no-verify", "-m", "My change"]],
+    ])
+      execFileSync("git", args, { cwd: dir, stdio: "pipe" });
 }
 
 /** @param {string} dir @returns {NodeJS.ProcessEnv} */
