@@ -265,7 +265,13 @@ Shared tooling: a change adds a file of its own, never a framework.
 
 - Run only the tests your change touches while you work, and `pnpm verify` once before a push: it
   runs the whole unit lane, and some of its guards read every file of the repository.
-  The PR's CI runs the browser suites. Playwright uses at most two workers. The build and test
+  A change that shows on a page (a component, its stories, a token) needs the browser checks too:
+  run `pnpm verify --browser` at once instead. A last line with `not run: the browser checks`
+  means that they are still due: run the call it ends with, on the final commit. CI runs them as
+  well, but to confirm: a fault it finds first costs another whole run. Where this machine cannot
+  run them, write in the hand-over that they were left to CI. Name there, too, the checks the last
+  line gives as `red on the way`.
+  Playwright uses at most two workers. The build and test
   scripts queue for a share of the machine (`scripts/slot.mjs`); do not start several suites side
   by side.
 - No mutation testing or fuzzing in parallel with other work.
