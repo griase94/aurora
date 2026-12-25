@@ -71,71 +71,73 @@ test("Components/Status & identity/StatusPill · a status that wraps stands in a
   for (const p of boxes) expect(p.radius).toBeLessThan(p.height / 2);
 });
 
-test("Components/Status & identity/StatusPill · a squeezed column keeps its words whole, and a word too long for its box still breaks", async ({
-  page,
-}) => {
-  await open(page, "statuspill--states");
-  const seen = await page.evaluate(() => {
-    const pills = [
-      ...document.querySelectorAll<HTMLElement>(
-        '[data-slot="status-pill"][data-intent="status"]',
-      ),
-    ];
-    const lines = (label: Element) =>
-      Math.round(
-        label.getBoundingClientRect().height /
-          (1.25 * parseFloat(getComputedStyle(label).fontSize)),
-      );
-    const root = document.querySelector("#storybook-root")!;
-    const host = root.appendChild(document.createElement("div"));
-    const out = [];
-    for (const size of ["sm", "md"]) {
-      const pill = pills.find((p) => p.dataset.size === size);
-      if (!pill) continue;
-      // An auto-layout table with no room to spare: a column takes the least
-      // width its content allows.
-      host.innerHTML =
-        '<table style="width:1px"><tr><td></td><td>Name</td></tr></table>';
-      const copy = pill.cloneNode(true) as HTMLElement;
-      const label = copy.querySelector('[data-slot="status-pill-label"]')!;
-      label.textContent = "Onboarding";
-      host.querySelector("td")!.append(copy);
-      const one = { height: copy.offsetHeight, lines: lines(label) };
-      label.textContent = "In Prüfung";
-      const two = lines(label);
-      // A word longer than its box.
-      host.innerHTML = '<div style="width:72px"></div>';
-      label.textContent = "Vorstandsbeschlussvorlage";
-      host.firstElementChild!.append(copy);
-      const [box, words] = [copy, label].map((el) =>
-        el.getBoundingClientRect(),
-      );
-      out.push({
-        size,
-        one,
-        two,
-        long: {
-          width: box!.width,
-          lines: lines(label),
-          out: words!.right - box!.right,
-          clipped: label.scrollWidth - label.clientWidth,
-        },
-      });
+for (const width of [390, 1440])
+  test(`Components/Status & identity/StatusPill · a squeezed column keeps its words whole, and a word too long for its box still breaks, ${width}`, async ({
+    page,
+  }) => {
+    await open(page, "statuspill--states");
+    await page.setViewportSize({ width, height: 900 });
+    const seen = await page.evaluate(() => {
+      const pills = [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-slot="status-pill"][data-intent="status"]',
+        ),
+      ];
+      const lines = (label: Element) =>
+        Math.round(
+          label.getBoundingClientRect().height /
+            (1.25 * parseFloat(getComputedStyle(label).fontSize)),
+        );
+      const root = document.querySelector("#storybook-root")!;
+      const host = root.appendChild(document.createElement("div"));
+      const out = [];
+      for (const size of ["sm", "md"]) {
+        const pill = pills.find((p) => p.dataset.size === size);
+        if (!pill) continue;
+        // An auto-layout table with no room to spare: a column takes the least
+        // width its content allows.
+        host.innerHTML =
+          '<table style="width:1px"><tr><td></td><td>Name</td></tr></table>';
+        const copy = pill.cloneNode(true) as HTMLElement;
+        const label = copy.querySelector('[data-slot="status-pill-label"]')!;
+        label.textContent = "Onboarding";
+        host.querySelector("td")!.append(copy);
+        const one = { height: copy.offsetHeight, lines: lines(label) };
+        label.textContent = "In Prüfung";
+        const two = lines(label);
+        // A word longer than its box.
+        host.innerHTML = '<div style="width:72px"></div>';
+        label.textContent = "Vorstandsbeschlussvorlage";
+        host.firstElementChild!.append(copy);
+        const [box, words] = [copy, label].map((el) =>
+          el.getBoundingClientRect(),
+        );
+        out.push({
+          size,
+          one,
+          two,
+          long: {
+            width: box!.width,
+            lines: lines(label),
+            out: words!.right - box!.right,
+            clipped: label.scrollWidth - label.clientWidth,
+          },
+        });
+      }
+      host.remove();
+      return out;
+    });
+    expect(seen.map((s) => s.size)).toContain("sm");
+    for (const { size, one, two, long } of seen) {
+      expect(one.lines, size).toBe(1);
+      expect(one.height, size).toBe(size === "sm" ? 22 : 28);
+      expect(two, size).toBeLessThanOrEqual(2);
+      expect(long.width, size).toBeLessThanOrEqual(72);
+      expect(long.lines, size).toBeGreaterThan(1);
+      expect(long.out, size).toBeLessThan(0);
+      expect(long.clipped, size).toBeLessThanOrEqual(0);
     }
-    host.remove();
-    return out;
   });
-  expect(seen.map((s) => s.size)).toContain("sm");
-  for (const { size, one, two, long } of seen) {
-    expect(one.lines, size).toBe(1);
-    expect(one.height, size).toBe(size === "sm" ? 22 : 28);
-    expect(two, size).toBeLessThanOrEqual(2);
-    expect(long.width, size).toBeLessThanOrEqual(72);
-    expect(long.lines, size).toBeGreaterThan(1);
-    expect(long.out, size).toBeLessThan(0);
-    expect(long.clipped, size).toBeLessThanOrEqual(0);
-  }
-});
 
 test("Components/Status & identity/StatusPill · the mark stands in the middle of the first line", async ({
   page,
