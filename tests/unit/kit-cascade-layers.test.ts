@@ -100,6 +100,8 @@ const UTILITY_FILES: Record<string, string> = {
     "composition: the hero figure's ground and insets over the shell's own bg-card and px, the calendar trigger's width and margins over its own utilities",
   "packages/svelte/src/lib/components/ui/iban-field/IbanField.svelte":
     "the wrapped IBAN's two-row height over the shell's own h-11; the ABC key's 44 px box over hit-area's own ::after",
+  "packages/svelte/src/lib/components/ui/time-field/TimeField.svelte":
+    "in a narrow row the shell's insets give way and the clock's key reaches over the text, over their own utilities",
   "packages/svelte/src/lib/components/ui/hero-field/HeroPair.svelte":
     "composition: the date figure and both placeholders take the Betrag's size over the fields' own sizes",
 };

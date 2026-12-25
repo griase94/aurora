@@ -53,6 +53,7 @@ import type { SparklineMessages } from "../components/ui/sparkline/messages.js";
 import type { StatusMessages } from "../components/ui/skeleton/messages.js";
 import type { StepperMessages } from "../components/ui/stepper/messages.js";
 import type { TableMessages } from "../components/ui/table/messages.js";
+import type { TimeFieldMessages } from "../components/ui/time-field/messages.js";
 import type { ToastMessages } from "../components/ui/toast/messages.js";
 import type { RadioGroupMessages } from "../components/ui/radio-group/messages.js";
 import type { SwitchMessages } from "../components/ui/switch/messages.js";
@@ -100,6 +101,7 @@ export interface AuroraMessages {
   switch: SwitchMessages;
   table: TableMessages;
   textarea: TextareaMessages;
+  timeField: TimeFieldMessages;
   toast: ToastMessages;
   toggletip: ToggletipMessages;
 }

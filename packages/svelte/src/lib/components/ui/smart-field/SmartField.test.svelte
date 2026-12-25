@@ -4,7 +4,7 @@
 	// charging submit button fed by the field's progress.
 	import { Button } from '../button/index.js';
 	import { FieldGroup } from '../field-group/index.js';
-	import SmartField, { type SmartFieldApi, type SmartFieldState, type SmartMark } from './SmartField.svelte';
+	import SmartField, { type SmartFieldApi, type SmartFieldProps, type SmartFieldState, type SmartMark } from './SmartField.svelte';
 	import SmartSuggestion from './SmartSuggestion.svelte';
 	import { defineMask, groupedDisplay } from './edit-model.js';
 
@@ -37,6 +37,9 @@
 		softStop = false,
 		quick = false,
 		problemLook,
+		inputProps,
+		onkeydown,
+		onref,
 		onsubmit
 	}: {
 		standalone?: boolean;
@@ -60,7 +63,7 @@
 		/** Valid values: spoken instead of the confirmation. */
 		announce?: string;
 		/** Valid values: the confirmation's tone. */
-		confirmationTone?: 'success' | 'nudge' | 'warn';
+		confirmationTone?: 'success' | 'idle' | 'nudge' | 'warn';
 		/** Seven digits are valid, eight are an unusual value at progress .75 (an email's „gmial.co" → „gmial.con"). */
 		validOnTheWay?: boolean;
 		/** Sees every onstate. */
@@ -86,6 +89,12 @@
 		onsubmit?: () => void;
 		/** How a shown problem looks; default `PROBLEM_LOOK`. */
 		problemLook?: import('./problem-look.js').ProblemLook;
+		/** Standalone: more attributes for the input. */
+		inputProps?: SmartFieldProps['inputProps'];
+		/** Standalone: the composing field's own key handler. */
+		onkeydown?: (e: KeyboardEvent) => void;
+		/** Standalone: hears what `bind:ref` holds. */
+		onref?: (el: HTMLInputElement | null) => void;
 	} = $props();
 
 	const mask = defineMask({
@@ -147,6 +156,8 @@
 	$effect(() => {
 		if (api) onready?.(api);
 	});
+	let ref = $state<HTMLInputElement | null>(null);
+	$effect(() => onref?.(ref));
 	const charge = $derived(fieldState ? (fieldState.verdict === 'valid' ? 1 : Number.isNaN(fieldState.progress) ? 0 : fieldState.progress) : 0);
 	$effect(() => {
 		// A parent that trims and echoes must never reset the field.
@@ -189,6 +200,9 @@
 			fieldCharge={oddRule ? 'ring' : undefined}
 			check={oddRule ? false : check}
 			afterLine={quick ? quickRow : undefined}
+			bind:ref
+			{inputProps}
+			{onkeydown}
 			onstate={(s) => (fieldState = s)}
 		/>
 	{:else}
