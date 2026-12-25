@@ -10,9 +10,10 @@
  * - The name has the whole line up to the amount and wraps between words. A
  *   word that does not fit there sends the amount to the next line; only a
  *   word longer than the row breaks inside itself.
- * - The facts take the width they need before they wrap; a status that does
- *   not fit beside them takes a line of its own, at the edge under the amount.
- *   It never wraps inside its pill to make room, so it costs the name nothing.
+ * - The facts wrap between two facts, and the status stands at the end of
+ *   their last line, under the amount; where it does not fit there it takes a
+ *   line of its own. It never wraps inside its pill to make room, so it costs
+ *   the name nothing.
  * - `data-phone-layout="status-first"` keeps the amount there and puts the
  *   status before the first fact (its block below).
  * - Once a row of a list has an action, every row keeps its column free, so
@@ -59,36 +60,24 @@
         flex-wrap: wrap;
         align-items: baseline;
         align-content: flex-start;
-        /* Name and facts grow, so this only moves what stands on a line
-         * without them: parts that wrapped stay together at the edge. */
-        justify-content: flex-end;
         /* Never a size container: the unnamed queries of the parts inside
          * would ask it instead of the row. */
-        column-gap: 0.75rem;
+        row-gap: 0.125rem;
       }
       /* The line break between the name and the facts. */
       > [data-slot="entity-row-body"]::before {
         content: "";
-        order: 3;
+        order: -2;
         flex: 0 0 100%;
       }
       [data-slot="entity-row-title"] {
-        order: 1;
+        order: -4;
         align-self: baseline;
         flex: 1 1 min-content;
       }
       /* A name on one line gives way to the amount, not the other way round. */
       [data-slot="entity-row-title"]:has(> .truncate) {
         flex-basis: 7rem;
-      }
-      [data-slot="entity-row-meta"] {
-        order: 4;
-        /* On one middle with a status beside it. */
-        align-self: center;
-        flex: 1 1 auto;
-        min-width: 0;
-        /* A size container has no width of its own to give the line. */
-        container: none;
       }
       /* So its own width cannot be asked: outside a measuring list the
        * Sphäre takes its short name, as on any meta under 19rem. */
@@ -112,7 +101,7 @@
        * name as one part. `overflow-hidden` hides nothing. */
       [data-slot="entity-row-trail"] {
         display: contents;
-        order: 2;
+        order: -3;
       }
       [data-slot="entity-row-trail"]:not(
         [class~="hidden"],
@@ -160,12 +149,10 @@
        * as columns from 30rem. Here it would only take room from the facts.
        * `!important`: the widths are utilities. */
       > [data-slot="entity-row-body"] [data-slot="entity-row-trail"] > * {
-        order: 5;
+        order: 1;
         flex: none;
         max-width: 100%;
         min-width: 0 !important;
-        /* The meta's own distance to the name above it. */
-        margin-block-start: 0.25rem;
       }
       /* The amount: the trail's last child by convention. A standing is no
        * sum of the row and stays on the facts' line, and so does a pill or a
@@ -174,8 +161,7 @@
         > [data-slot="entity-row-body"]
         [data-slot="entity-row-trail"]
         > :last-child:not([data-slot="status-pill"], [data-slot="badge"]) {
-        order: 2;
-        margin-block-start: 0;
+        order: -3;
       }
     }
 
@@ -192,20 +178,20 @@
       border-inline-width: 0 !important;
     }
 
-    /* `status-first`: the status before the first fact. The facts leave their
-     * own box and stand in the body's lines after it, so they break between
-     * two facts and never beside the status in a narrow column. Each brings its
-     * dot at its start (rows-selection.css): the body starts one dot further
-     * out and clips that strip, as the meta does, so no line opens with a dot.
+    /* The facts leave their own box and stand in the body's lines, so they break
+     * between two facts and share a line with the status: it follows the last
+     * fact at the end edge in `compact`, and leads the first in `status-first`.
+     * Each brings its dot at its start (rows-selection.css): the body starts one
+     * dot further out and clips that strip, as the meta does, so no line opens
+     * with a dot. The parts around the facts carry the orders, so bare text in
+     * a meta keeps its place too.
      * No `:has()`: the attribute counts twice instead, to win over the rules above. */
-    [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="status-first"]:not(
-        [data-row-head]
-      )
+    [data-slot="entity-row-grid"][data-phone-layout]:is(
+        [data-phone-layout="compact"],
+        [data-phone-layout="status-first"]
+      ):not([data-row-head])
       > [data-slot="entity-row-body"] {
       --meta-sep: 0.875rem;
-      column-gap: 0;
-      row-gap: 0.125rem;
-      justify-content: flex-start;
       margin-inline-start: calc(-1 * var(--meta-sep));
       /* The start edge only: the hairline between two rows reaches over the
        * body's other edges. */
@@ -222,18 +208,43 @@
         display: contents;
       }
       > [data-slot="entity-row-meta"] > * {
-        order: 6;
         align-self: center;
       }
+      /* A line of its own (an activity line) keeps the distance it has above 30rem. */
+      > [data-slot="entity-row-meta"] > .w-full {
+        margin-block-start: 0.125rem;
+      }
+      > [data-slot="entity-row-trail"] > * {
+        align-self: center;
+        max-width: calc(100% - var(--meta-sep));
+        margin-inline: auto 0;
+      }
+    }
+    [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="compact"]:not(
+        [data-row-head]
+      )
+      > [data-slot="entity-row-body"] {
+      /* The least space between the last fact and the status after it. */
+      > [data-slot="entity-row-meta"] > :last-child {
+        margin-inline-end: 0.75rem;
+      }
+      /* Two pills stay together at the edge. */
+      > [data-slot="entity-row-trail"] > :not(:first-child) {
+        margin-inline-start: 0.75rem;
+      }
+    }
+
+    /* `status-first`: the status before the first fact. */
+    [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="status-first"]:not(
+        [data-row-head]
+      )
+      > [data-slot="entity-row-body"] {
       /* At the start of a line it is clipped; after a pill the 8px part them. */
       > [data-slot="entity-row-meta"] > :first-child::before {
         color: transparent;
       }
       > [data-slot="entity-row-trail"] > * {
-        order: 5;
-        align-self: center;
-        max-width: calc(100% - var(--meta-sep));
-        margin-block-start: 0;
+        order: -1;
         margin-inline: var(--meta-sep) calc(0.5rem - var(--meta-sep));
       }
       /* A settled status keeps the width the list gives its pills, so the fact
@@ -267,19 +278,19 @@
       }
     }
     /* The amount: at the end edge, on the name's line or on one of its own.
-     * So does a status that stands alone in a row without facts, as in
-     * `compact`: there is one line only. */
-    [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="status-first"]:not(
-        [data-row-head],
-        [data-trailing-kind="standing"]
-      )
+     * So does a status that stands alone in a row without facts: there is one
+     * line only. */
+    [data-slot="entity-row-grid"][data-phone-layout]:is(
+        [data-phone-layout="compact"],
+        [data-phone-layout="status-first"]
+      ):not([data-row-head], [data-trailing-kind="standing"])
       > [data-slot="entity-row-body"] {
       /* The slot counts twice: an amount alone is the trail's first child too,
        * and must win over the dot of a status in plain words. */
       > [data-slot="entity-row-trail"][data-slot]
         > :last-child:not([data-slot="status-pill"], [data-slot="badge"]),
       > [data-slot="entity-row-trail"]:not([data-after-facts]) > :only-child {
-        order: 2;
+        order: -3;
         align-self: auto;
         max-width: 100%;
         margin-inline: auto 0;

@@ -695,11 +695,18 @@ for (const { width, text } of [
       expect(row.height).toBeLessThanOrEqual(compact[i]!.height + 1);
     });
     expect(wrapped).toBeGreaterThan(0);
-    // Three facts and a short status share a line more often than before.
-    if (width === 390 && text === 100)
-      expect(first.some((r, i) => r.height < compact[i]!.height - 10)).toBe(
-        true,
-      );
+    // `compact`: the status ends at the amounts' edge, on the last line of the
+    // facts where it fits there, clear of the last fact.
+    let shared = 0;
+    for (const row of compact) {
+      expect(row.status.right).toBeCloseTo(row.amount.right, 0);
+      const last = row.facts.at(-1)!;
+      if (row.status.top >= last.bottom - 1) continue;
+      expect(row.status.left - last.right).toBeGreaterThanOrEqual(11);
+      expect(row.facts[0]!.left + 0.14 * text).toBeCloseTo(row.title.left, 0);
+      if (last.top >= row.facts[0]!.bottom - 1) shared++;
+    }
+    if (width === 390 && text === 100) expect(shared).toBeGreaterThan(2);
   });
 }
 

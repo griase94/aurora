@@ -81,8 +81,8 @@
 		trailingKind?: 'amount' | 'standing';
 		/**
 		 * Where status and amount stand on a phone row (below 30rem). `compact`:
-		 * the amount beside the name, the status on the meta's line or under it
-		 * (as `regular` in a row under 20rem). `status-first`: the amount the same,
+		 * the amount beside the name, the status at the end of the meta's last
+		 * line, or under it (as `regular` in a row under 20rem). `status-first`: the amount the same,
 		 * the status before the first fact, in one place in every row.
 		 * `regular`: on a line of their own under the meta. Unset, the list's
 		 * `phoneLayout` applies, then the context's `entityRowPhoneLayout`,

@@ -59,7 +59,7 @@
 			{
 				date: "2026-12-23",
 				ruling:
-					"On a phone, the amount stands beside the name and the status on the meta's line (phoneLayout compact, the default); a line of their own under the meta is the named alternative (regular).",
+					"On a phone, the amount stands beside the name and the status at the end of the meta's last line (phoneLayout compact, the default); a line of their own under the meta is the named alternative (regular).",
 				ref: "packages/svelte/src/lib/styles/row-phone.css",
 			},
 			{
