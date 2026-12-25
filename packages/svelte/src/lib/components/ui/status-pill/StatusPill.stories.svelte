@@ -6,6 +6,10 @@
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
 	import StatusPill from "./StatusPill.svelte";
+	import { EntityList, EntityRow } from "../entity-row/index.js";
+	import { IdChip } from "../id-chip/index.js";
+	import { Money } from "../money/index.js";
+	import { CARD_SURFACE } from "../card-class.js";
 	import { OpenRing, TONES as CORE_TONES, toneVar, type Tone } from "../_shared/tone";
 	import { STRINGS } from "$kit/handbuch/strings";
 	import Ban from "@lucide/svelte/icons/ban";
@@ -339,6 +343,80 @@
 		<span class="inline-flex w-28"><StatusPill tone="open">In Prüfung beim Vorstand</StatusPill></span>
 		<span class="inline-flex w-28"><StatusPill tone="open" overflow="truncate" title="In Prüfung beim Vorstand">In Prüfung beim Vorstand</StatusPill></span>
 	</div>
+</Story>
+
+<!-- The three ways to draw the marks, in both sizes, and once more without
+     colour: a state is told by its outline and its word, not by its hue. -->
+<Story name="Marks" exportName="Marks">
+	{#snippet template()}
+		{@const states = [["success", "Paid"], ["critical", "Declined"], ["warn", "Overdue"], ["info", "Correction"], ["open", "In review"], ["neutral", "Draft"]] as const}
+		<div class="grid gap-4 md:grid-cols-3">
+			{#each ["plain", "outline", "solid"] as marks (marks)}
+				<section data-aurora-marks={marks} class="grid content-start gap-4 bg-card p-4 {CARD_SURFACE}">
+					<h3 class="m-0 text-body font-semibold"><code>{marks}</code></h3>
+					{#each ["", "grayscale"] as look (look)}
+						<div class={["grid grid-cols-[max-content_max-content] items-center gap-x-6 gap-y-2", look]}>
+							{#each states as [tone, word] (tone)}
+								<StatusPill {tone}>{word}</StatusPill>
+								<StatusPill {tone} size="md">{word}</StatusPill>
+							{/each}
+						</div>
+					{/each}
+				</section>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- With and without the tone's edge, on the grounds a pill meets: the card, a row
+     under the pointer, a chosen row of a list, and the stronger ground of a
+     chosen card, which is what `edged` is for. -->
+<Story name="Edge" exportName="Edge">
+	{#snippet template()}
+		{@const states = [["success", "Paid"], ["critical", "Declined"], ["warn", "Overdue"], ["info", "Correction"], ["open", "In review"], ["neutral", "Draft"]] as const}
+		{@const grounds = [
+			{ name: "On the card", look: "" },
+			{ name: "Row under the pointer", look: "bg-muted" },
+			{ name: "Chosen row", look: "row-interactive", chosen: true },
+			{ name: "Coloured ground", look: "bg-(--au-selected-tint)" },
+		]}
+		<div class="grid gap-4 md:grid-cols-2">
+			{#each ["plain", "edged"] as edge (edge)}
+				<section data-aurora-status={edge} class="grid content-start gap-3 bg-card p-4 {CARD_SURFACE}">
+					<h3 class="m-0 text-body font-semibold"><code>{edge}</code></h3>
+					{#each grounds as ground (ground.name)}
+						<div>
+							<p class="mb-1 text-meta text-ink-500">{ground.name}</p>
+							<div data-selected={ground.chosen ? "" : undefined} class={["-mx-2 flex flex-wrap items-center gap-2 rounded-inner px-3 py-2", ground.look]}>
+								{#each states as [tone, word] (tone)}<StatusPill {tone}>{word}</StatusPill>{/each}
+							</div>
+						</div>
+					{/each}
+				</section>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Where the pill lives: a list with every state in it, one row chosen. -->
+<Story name="In a list" exportName="InAList">
+	{#snippet template()}
+		{@const rows = [
+			{ name: "Riverside Community Arts Centre", id: "I-2026-018", fact: "Bristol", tone: "warn", word: "8 days overdue", cents: 1_248_000 },
+			{ name: "Porter & Co", id: "I-2026-019", fact: "York", tone: "success", word: "Paid", cents: 48_000 },
+			{ name: "Northern Association for Neighbourhood Culture", id: "I-2026-020", fact: "Leeds", tone: "critical", word: "Declined", cents: 128_000, chosen: true },
+			{ name: "City Youth Ring", id: "I-2026-021", fact: "York", tone: "open", word: "Waiting for approval", cents: 95_000 },
+			{ name: "Highland Workshops", id: "I-2026-022", fact: "Fort William", tone: "info", word: "Correction", cents: 327_640 },
+			{ name: "Morning Café", id: "I-2026-023", fact: "Leeds", tone: "neutral", word: "Draft", cents: 14_860 },
+		] as const}
+		<EntityList label="Invoices" class="max-w-3xl">
+			{#each rows as row (row.id)}
+				{#snippet meta()}<IdChip value={row.id} /><span>{row.fact}</span>{/snippet}
+				{#snippet trailing()}<StatusPill tone={row.tone}>{row.word}</StatusPill><Money valueInCents={row.cents} class="text-lead font-semibold" />{/snippet}
+				<EntityRow role="listitem" title={row.name} {meta} {trailing} class="row-interactive" data-selected={"chosen" in row ? "" : undefined} />
+			{/each}
+		</EntityList>
+	{/snippet}
 </Story>
 
 <Story name="Sizes in context" exportName="SizeSpecimens" asChild>

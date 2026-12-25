@@ -16,7 +16,7 @@ axis works in every brand, in Light and Dark.
   everything below inherits them. A knob it leaves out keeps the value of the scope around
   it, or the default preset's where there is none. Write a plain number, never a `var()`.
 - **More contrast overrides.** Where an axis names a preset for `prefers-contrast: more`
-  (`edges` does), every scope of it takes that preset then, a custom scope too, and over
+  (`edges` and `status` do), every scope of it takes that preset then, a custom scope too, and over
   inline knobs. The person asked their system for it; an app does not undo it.
 - **A brand that sets a role pins it.** A hand-written brand that sets `--au-field-edge`
   itself keeps that exact edge on its own element, whatever the axis says there. A brand
@@ -115,6 +115,41 @@ by the outline alone sets `strong` on its root.
   surfaces are not on the axis: a card keeps its own shadow, under `flat` too.
 - `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
 - On the root it goes on `<html>` or `<body>`, so that dialogs and menus get it too.
+
+## `marks`: how a status pill draws its sign
+
+`data-aurora-marks`
+
+| Preset    | What it is for                                                          | What it promises                                                                 |
+| --------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `plain`   | the default: the check and the cross stand alone, the pill is the frame | every tone has an outline of its own at 12px: told apart without colour          |
+| `outline` | pills that should wear the circled glyphs of a Callout                  | the check, the i and the octagon are close to one ring at 12px; the word tells   |
+| `solid`   | few pills on a page, a state found from across the room                 | filled shapes with the sign cut out, at the contrast of the text; loud in a list |
+| `custom`  | a look no preset reaches                                                | nothing: the element sets the knobs itself                                       |
+
+| Knob               | What it is                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `--au-marks-frame` | `1` frames the check and the cross, `0` leaves them alone; a filled mark always has its shape |
+| `--au-marks-fill`  | `1` fills the shape and cuts the sign out, `0` draws lines                                    |
+
+- It reaches the StatusPill and what is built on it. A Callout, a toast and a medallion keep
+  their glyphs, and so does a pill with an `icon` of its own.
+
+## `status`: whether a status pill has an edge
+
+`data-aurora-status`
+
+| Preset   | What it is for                                                 | What it promises                                                                                                  |
+| -------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `plain`  | the default: a soft fill and nothing round it, quiet in a list | the word keeps 4.5:1 on its tint and every tone its mark; on a strongly coloured ground they alone tell the state |
+| `edged`  | pills on a card or a row with a colour of its own              | a hairline in the tone round every status pill; what `prefers-contrast: more` takes                               |
+| `custom` | a look no preset reaches                                       | nothing: the element sets the knob itself                                                                         |
+
+| Knob               | What it is                                       |
+| ------------------ | ------------------------------------------------ |
+| `--au-status-edge` | the share of its tone's edge a status pill draws |
+
+- The pill has the same size in both. The axis does not reach a Callout, whose container and tone decide about its edge, nor a filter pill, whose edge is its shape at rest.
 
 ## `gated`: how a filled button looks while it still waits
 

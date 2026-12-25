@@ -352,6 +352,12 @@
     "--au-ink-4": {
       "source": "brands/default.css"
     },
+    "--au-marks-fill": {
+      "source": "core.css"
+    },
+    "--au-marks-frame": {
+      "source": "core.css"
+    },
     "--au-neutral-edge": {
       "source": "core.css"
     },
@@ -563,6 +569,9 @@
       "source": "core.css"
     },
     "--au-state-press-mix": {
+      "source": "core.css"
+    },
+    "--au-status-edge": {
       "source": "core.css"
     },
     "--au-success-edge": {

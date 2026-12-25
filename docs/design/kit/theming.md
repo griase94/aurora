@@ -445,6 +445,43 @@ before the axis.
 axis scope cannot tell which mode it is in. A shadow layer that differs by mode
 writes the difference inside the value, as `light-dark()`.
 
+### `marks`: how a status pill draws its sign
+
+| `data-aurora-marks` | What it is for |
+| --- | --- |
+| `plain` | the default: the check and the cross stand alone, the pill is their frame; the i keeps its ring, the warning its triangle |
+| `outline` | the circled glyphs a Callout draws |
+| `solid` | filled shapes with the sign cut out: found from across the room, loud in a long list |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | plain | outline | solid | What it is |
+| --- | --- | --- | --- | --- |
+| `--au-marks-frame` | 0 | 1 | 1 | 1 frames the check and the cross; a filled mark always has its shape |
+| `--au-marks-fill` | 0 | 0 | 1 | 1 fills the shape and cuts the sign out |
+
+At 12px a circle and the sign in it are two pixels apart, so the circled check,
+the i and the octagon look like one ring with a speck. Under `plain` every tone
+has an outline of its own. The axis reaches the StatusPill and what is built on
+it; a Callout, a toast and a medallion are larger and keep their glyphs, and a
+pill with an `icon` of its own keeps that.
+
+### `status`: whether a status pill has an edge
+
+| `data-aurora-status` | What it is for |
+| --- | --- |
+| `plain` | the default: a soft fill and nothing round it, quieter than the names and amounts beside it |
+| `edged` | a hairline in the tone, for pills on a card or a row with a colour of its own; also what `prefers-contrast: more` takes |
+| `custom` | nothing is set: the element sets the knob itself |
+
+| Knob | plain | edged | What it is |
+| --- | --- | --- | --- |
+| `--au-status-edge` | 0% | 100% | the share of its tone's edge a status pill draws |
+
+The edge is drawn in the pill's border, which is there in both, so the choice
+moves nothing. A ProblemFlag is a status pill and follows. A Callout is not on
+this axis: it is a block of the page, and its `container` and tone say whether it
+has an edge. Nor is a filter pill: its edge is all that makes it a shape at rest.
+
 ### `gated`: how a filled button waits
 
 | `data-aurora-gated` | What it is for |

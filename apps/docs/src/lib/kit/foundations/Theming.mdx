@@ -286,6 +286,27 @@ Components/Fields/Field, chapter 05.
 <main data-aurora-readonly="plain">…</main>
 ```
 
+### Marks of a status
+
+`data-aurora-marks` sets how the small mark of a status pill is drawn. `plain`,
+the default, lets the check and the cross stand alone; `outline` circles them;
+`solid` fills the shape and cuts the sign out; `custom` sets `--au-marks-frame`
+and `--au-marks-fill` (0 or 1) itself. All three side by side: StatusPill,
+chapter 04.
+
+```html
+<html data-aurora-brand="aurora" data-aurora-marks="solid">
+  …
+</html>
+```
+
+### The edge of a status
+
+`data-aurora-status` sets whether a status pill draws an edge round its tint.
+`plain`, the default, draws none; `edged` draws a hairline in the tone, and it
+is what `prefers-contrast: more` takes; `custom` sets the share itself in
+`--au-status-edge`. Both side by side: StatusPill, chapter 04.
+
 ### Waiting buttons
 
 `data-aurora-gated` sets how a filled button looks while it still waits for
