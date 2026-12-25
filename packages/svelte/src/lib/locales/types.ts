@@ -32,10 +32,12 @@ import type { IbanMessages } from "../components/ui/iban-field/iban-messages.js"
 import type { KbdMessages } from "../components/ui/kbd/messages.js";
 import type { ListMessages } from "../components/ui/list-query/messages.js";
 import type { MeterMessages } from "../components/ui/meter/messages.js";
+import type { ProgressMessages } from "../components/ui/progress/messages.js";
 import type { MoneyMessages } from "../components/ui/money-field/money-messages.js";
 import type { NumberMessages } from "../components/ui/number-field/messages.js";
 import type { OverlayMessages } from "../components/ui/close-button/messages.js";
 import type { PaginationMessages } from "../components/ui/pagination/messages.js";
+import type { PeriodPickerMessages } from "../components/ui/period-picker/messages.js";
 import type { PickerMessages } from "../components/ui/combobox/messages.js";
 import type { PostcodeMessages } from "../components/ui/postcode-city/messages.js";
 import type { SelectionBarMessages } from "../components/ui/selection-bar/messages.js";
@@ -77,12 +79,14 @@ export interface AuroraMessages {
   kbd: KbdMessages;
   list: ListMessages;
   meter: MeterMessages;
+  progress: ProgressMessages;
   money: MoneyMessages;
   number: NumberMessages;
   overlay: OverlayMessages;
   pageHeader: PageHeaderMessages;
   pageShell: PageShellMessages;
   pagination: PaginationMessages;
+  periodPicker: PeriodPickerMessages;
   picker: PickerMessages;
   postcode: PostcodeMessages;
   radioGroup: RadioGroupMessages;

@@ -192,6 +192,9 @@ export function checksFor({
       name: "units",
       says: "the whole unit lane, with the guards over the repository",
       command: ["pnpm", "test:fast"],
+      ...(untracked.length && {
+        blocked: `its guards see no file git does not know, run: git add -N ${untracked.join(" ")}`,
+      }),
     },
     { name: "lint", says: "ESLint and Prettier", command: ["pnpm", "lint"] },
     {
@@ -309,25 +312,62 @@ export async function runAll(checks, run, say = () => {}) {
 }
 
 /**
- * The last line: what is left to do.
+ * The last line: what is left to do. Only a whole run says "all … green": after
+ * a run of named checks nobody knows whether the fix broke another one.
  * @param {Result[]} results
- * @param {{ call?: string, notRun?: string }} [run] `call`: how this run was
- *   started, without `--only`; `notRun`: what a green run left out
+ * @param {{ call?: string, whole?: string, only?: boolean, notRun?: string }} [run]
+ *   `call`: how this run was started, without `--only`; `whole`: the run that
+ *   ends the work; `only`: this run was of named checks; `notRun`: what a green
+ *   whole run left out
  */
-export function verdict(results, { call = "pnpm verify", notRun } = {}) {
+export function verdict(
+  results,
+  { call = "pnpm verify", whole = call, only = false, notRun } = {},
+) {
   const of = (/** @type {string} */ state) =>
     results.filter((r) => r.state === state).map((r) => r.name);
   const [red, blocked] = [of("red"), of("blocked")];
+  if (only && !results.length)
+    return `verify: nothing ran. To finish, on the final commit: ${whole}`;
+  if (!red.length && !blocked.length && only)
+    return `verify: ${of("green").join(", ")} green, and nothing else ran. To finish, on the final commit: ${whole}`;
   if (!red.length && !blocked.length)
     return `verify: all ${results.length} green${notRun ? `; not run: ${notRun}` : ""}`;
   return [
     "verify:",
     red.length && `red: ${red.join(", ")}.`,
     blocked.length && `did not run: ${blocked.join(", ")}.`,
-    `After the fix: ${call} --only ${[...red, ...blocked].join(",")}`,
+    `After the fix: ${call} --only ${[...red, ...blocked].join(",")}. To finish, on the final commit: ${whole}`,
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+/**
+ * What the last line has to know about this call, for `verdict`. Where no page
+ * could be chosen, the person names one, so the calls show the place for it.
+ * @param {{ base: string, page: string[], browser: boolean, only?: string }} values
+ * @param {Check[]} all every check of this change
+ * @param {Check[]} checks the ones of this run
+ */
+export function lastCall(values, all, checks) {
+  const pages = all.some((check) => check.browser);
+  const opened = checks.some((check) => check.browser);
+  const unnamed = all.some(
+    (check) => check.name === "stories" && check.blocked,
+  );
+  const call = [
+    "pnpm verify",
+    ...(values.base === "origin/main" ? [] : [`--base ${values.base}`]),
+    ...values.page.map((title) => `--page "${title}"`),
+  ].join(" ");
+  const page = unnamed ? ' --page "<a page it is about>"' : "";
+  return {
+    call: opened ? call + page : call,
+    whole: pages ? `${call}${page} --browser` : call,
+    only: !!values.only,
+    ...(!opened && pages && { notRun: "the browser checks (--browser)" }),
+  };
 }
 
 /**
@@ -559,21 +599,7 @@ async function main() {
   );
   const opened = checks.some((check) => check.browser);
   if (opened && look.beyond) console.log(`CI also opens ${look.beyond}`);
-  console.log(
-    verdict(results, {
-      call: [
-        "pnpm verify",
-        ...(values.base === "origin/main" ? [] : [`--base ${values.base}`]),
-        ...values.page.map((title) => `--page "${title}"`),
-      ].join(" "),
-      ...(values.only
-        ? { notRun: "the checks you did not name" }
-        : !opened &&
-          all.some((check) => check.browser) && {
-            notRun: "the browser checks (--browser)",
-          }),
-    }),
-  );
+  console.log(verdict(results, lastCall(values, all, checks)));
   if (results.every((result) => result.state !== "red"))
     rmSync(logs, { recursive: true, force: true });
   if (results.some((result) => result.state !== "green")) process.exitCode = 1;

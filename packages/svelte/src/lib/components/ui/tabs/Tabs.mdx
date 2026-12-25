@@ -86,7 +86,7 @@ that flips `dir` without changing any size needs a re-mount or a resize.
 
 **Also called**
 
-- tab bar, tab strip, segmented view, sections
+- tab strip, segmented view, sections
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
@@ -114,8 +114,8 @@ and fades the edge it hides tabs behind, so a cut label always has a cue; the ac
 chevron's tab glides in the same way.
 
 `indicator="selection"` draws the underline in the selection hue instead of
-the brand's: ViewTabs uses it, so a saved view never spends the
-brand colour.
+the brand's. ViewTabs draws the brand's like every other strip and takes the
+same prop.
 
 For which selector a job needs, see the "Choosing a selector" table on the
 SegmentedControl page.

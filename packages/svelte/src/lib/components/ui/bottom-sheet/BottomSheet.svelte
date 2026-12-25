@@ -172,7 +172,7 @@ use `Sheet side="bottom"`.
 	}
 
 	/** The old getter contract: the caller owns the open state and its history entry. */
-	const legacy = isOpen !== undefined;
+	const legacy = $derived(isOpen !== undefined);
 	setSheetPreset('bottom-sheet');
 	const shown = $derived(isOpen ? isOpen() : open);
 	const closeMode = $derived<BottomSheetCloseButton>(

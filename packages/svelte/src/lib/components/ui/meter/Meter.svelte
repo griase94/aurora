@@ -89,6 +89,7 @@
 	import { cn } from "../../../utils.js";
 	import { commonMessages } from "../_shared/common-messages.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { HYPHENATE } from "../_shared/hyphenate.js";
 	import { toneGlyph, toneIcon, toneVar } from "../_shared/tone.js";
 	import { Skeleton } from "../skeleton/index.js";
 	import { statusMessages } from "../skeleton/messages.js";
@@ -96,7 +97,7 @@
 	import MeterHead from "./MeterHead.svelte";
 	import { METER_FILL } from "./meter-looks.js";
 	import { drawable, measure, percentOf, snap, warnShare } from "./meter-math.js";
-	import { allFigure, around, decimalOf, LONG_WORDS, textOf, type ReadoutParts } from "./readout.js";
+	import { allFigure, around, decimalOf, textOf, type ReadoutParts } from "./readout.js";
 
 	let {
 		ref = $bindable(null),
@@ -311,7 +312,7 @@
 			</div>
 		{/if}
 		{#if description}
-			<p data-slot="meter-description" class="{LONG_WORDS} m-0 text-meta [overflow-wrap:anywhere] text-ink-500">{description}</p>
+			<p data-slot="meter-description" class="{HYPHENATE} m-0 text-meta [overflow-wrap:anywhere] text-ink-500">{description}</p>
 		{/if}
 	{/if}
 </div>

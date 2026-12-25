@@ -22,7 +22,7 @@ import {
 
 | Part                       | Role                                                              |
 | -------------------------- | ----------------------------------------------------------------- |
-| `PageShell width="list"`   | the lane — 1200 px, and no width in between                       |
+| `PageShell width="list"`   | the lane — 1200 px; a very wide window may show more, see 05      |
 | `ListHead`                 | hero, key figures, toolbar row and state band in ONE anatomy      |
 | `FilterChips`              | the lens — exactly one group, the identity of the list            |
 | `EntityList` + `EntityRow` | the body: the whole row is a link, the kebab is the one exception |
@@ -73,12 +73,44 @@ route — that is the reason this component exists (`ListHead.svelte:294-297`).
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+An empty list offers its first act once: the button stands in the empty state,
+and the head shows no second one.
+
 **Search and filter.** A list with more than ten rows asks through ListHead's `query` prop: the row,
 its facets, the result line and the continuation come from `list-query`, laid
 out by the tier rule (Components/Data display/List query/Overview). The frames
 run on the kit's 2,000-member Verein.
 
 <Canvas of={Stories.SearchAndFilter} sourceState="none" withToolbar={false} />
+
+**In a very wide window.** A list does not stretch: its rows end where the eye
+still finds the way from a name to its amount. What the room beyond them shows
+is the page's choice, from a 140rem window on; narrower, the three are the same
+list.
+
+- **Figures**: the key figures stand beside the rows. ListHead does it by
+  itself inside an `AppShell`. For a list that is read, or left again at once.
+- **Record**: a row opens its record beside the list, through PageShell's
+  `aside`, from a 160rem window on, where both fit without moving the rows. For
+  a list that is worked through, one record after the other. The rows keep their
+  width and their place, the open row wears the wash of a selected one, closing
+  hands focus back to it, and the address is the record's own, so a narrower
+  window or a shared link shows the record's page. While a record is open:
+  `PageShell` with `width="83.75rem"` and `--au-page-aside-width: 42rem`,
+  `ListHead` without `kpi`, and `aria-current` on the row. The press moves focus
+  to the record's title, so it is read out, and the next record starts at its
+  top (`{#key}` on its id); Escape closes it. The page's own act
+  is an `outline` Button for as long, so the record's is the one that stands out.
+- **Columns**: the rows become a `Table` with every column, in a page as wide as a
+  `full` one that still starts where the others do:
+  `width="min(150rem, 100vw - 32rem)"`. For a list that is compared, column by
+  column.
+
+<Canvas
+  of={Stories.WideWindowCompared}
+  sourceState="none"
+  withToolbar={false}
+/>
 
 ## 06 Composition
 
