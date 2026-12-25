@@ -136,7 +136,7 @@
 				<div class="flex min-h-24 items-end justify-center pb-2">
 					<Tooltip label="At least 12 characters, one digit" type="description" bind:open={() => true, () => {}}>
 						{#snippet child({ props })}
-							<input {...props} aria-label="Password" type="password" class="h-10 rounded-control border border-field-edge bg-card px-3 text-body" />
+							<input {...props} aria-label="Password" type="password" class="h-10 rounded-control border border-field-edge bg-(--au-field-ground) px-3 text-body" />
 						{/snippet}
 					</Tooltip>
 				</div>

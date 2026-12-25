@@ -20,12 +20,18 @@
     tileShape: "tall",
     controls: {
       variant: { type: "select", options: ["group", "section"], default: "group" },
+      heading: {
+        type: "select",
+        options: ["title", "caps", "lead"],
+        default: "title",
+        only: { key: "variant", is: "section", why: { en: "only a section has a heading" } },
+      },
       error: { type: "boolean", default: false, label: { en: "group error" } },
     },
     playground,
     tile,
     code: (a) =>
-      `<Fieldset.Root variant="${a["variant"] ?? "group"}"${a["error"] ? ' error="The postcode does not match the city."' : ""}>\n  <Fieldset.Legend>Home address</Fieldset.Legend>\n  <Field.Root name="postcode" width="xs">\n    <Field.Label>Postcode</Field.Label>\n    <Input />\n  </Field.Root>\n  <Field.Root name="city">\n    <Field.Label>City</Field.Label>\n    <Input />\n  </Field.Root>\n</Fieldset.Root>`,
+      `<Fieldset.Root variant="${a["variant"] ?? "group"}"${a["variant"] === "section" && (a["heading"] ?? "title") !== "title" ? ` heading="${a["heading"]}"` : ""}${a["error"] ? ' error="The postcode does not match the city."' : ""}>\n  <Fieldset.Legend>Home address</Fieldset.Legend>\n  <Field.Root name="postcode" width="xs">\n    <Field.Label>Postcode</Field.Label>\n    <Input />\n  </Field.Root>\n  <Field.Root name="city">\n    <Field.Label>City</Field.Label>\n    <Input />\n  </Field.Root>\n</Fieldset.Root>`,
     codeScript: () => `import * as Field from "@aurora/svelte/field";\nimport { Input } from "@aurora/svelte/input";`,
     a11y: {
       role: "group (fieldset), named by its legend; a section's legend holds a heading",
@@ -38,6 +44,7 @@
   <div class="w-full {CARD_SURFACE} p-4">
     <Fieldset.Root
       variant={(a.variant as never) ?? "group"}
+      heading={a.heading as never}
       error={a.error ? "The postcode does not match the city." : undefined}
     >
       <Fieldset.Legend>Home address</Fieldset.Legend>

@@ -144,6 +144,11 @@ date beside it) is AmountField's, bold and right-aligned on the hero ground, bec
 is read as a number in a row of numbers; every other hero (a member number, an IBAN, an
 address) keeps the field's own regular type and only grows, because it is read as text.
 
+`width` caps the frame by how much belongs in it: `xs` 6rem, `sm` 10rem, `md` 20rem, `lg` 28rem,
+`full` the column (the default). `--au-field-width` on the field or on an ancestor sets any other
+width. A preset gives way on a phone, and to a column less than a quarter wider: the frame fills it. Label, hint
+and messages keep the column.
+
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
 ### Decided defaults
@@ -262,7 +267,11 @@ incomplete value, focuses the first field with a problem and lets aria-described
 ## 08 Content & voice
 
 The shell's own strings (`messages.ts`: required, the generic „not yet“, the check's
-utterance) are German du-form with an English pack; each field brings its own sentences. Every
+utterance) are German du-form with an English pack; each field brings its own sentences. What an
+empty press says is the form's to word: `requiredMessage`, on `FieldGroup`,
+`Field.Root` and every smart field with one value (“How much was it?” instead of the shared
+sentence under each of five fields). `PostcodeCity` asks for two and takes its words in
+`fieldMessages`. Every
 sentence says its meaning first and fits one line in the narrowest field it ships in (a pair
 half at 390px is the hardest case), because a clamped line must never lose the negation or the
 action. A sentence that cannot fit everywhere brings a `short` form: the line shows it when the

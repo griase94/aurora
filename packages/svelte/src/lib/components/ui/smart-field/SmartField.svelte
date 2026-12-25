@@ -2,6 +2,7 @@
 	import { BROWSER, DEV } from 'esm-env';
 	import type { Snippet } from 'svelte';
 	import type { FullAutoFill, HTMLInputAttributes } from 'svelte/elements';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type { Mask, Note } from './edit-model.js';
 	import type { TimingOptions, Verdict, StatusMark, LineVoice } from './timing.js';
 	import type { SmartFieldMessages } from './messages.js';
@@ -214,6 +215,8 @@
 		 */
 		onValueChange?: (value: string, validation: Validation<V>) => void;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		readonly?: boolean;
 		/** Server / form error: shown at once (critical), gone on the next edit. */
@@ -226,6 +229,8 @@
 		 * an amount). `hero`: the hero figure (a right-aligned amount).
 		 */
 		size?: 'default' | 'pair' | 'hero';
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
 		/**
 		 * `hero` only: the value shows whole. When it is wider than the field (a
 		 * phone, 200 % text) the hero's type steps down with its lead, never
@@ -406,6 +411,7 @@
 
 <script lang="ts" generics="V = unknown">
 	import { useMessages } from '../_shared/aurora-context.js';
+	import { onFormReset } from '../_shared/form-reset.js';
 	/**
 	 * SmartField — the shell every smart input is built from. A field (email, IBAN, amount, date, postcode) brings a `Mask`
 	 * (what the value IS) and a `validate` (what it says about a value); this
@@ -435,6 +441,7 @@
 	import { announce } from '../../../a11y/announce.js';
 	import { refuse as refuseAction, createRefusalMemory } from '../../../motion/refuse.js';
 	import { FIELD_SHELL_CLASS } from '../field-class/index.js';
+	import { fieldWidthKnob } from '../_shared/control-size.js';
 	import { registerChargeSource } from '../button/charge-source.js';
 	import FieldLine from '../field-group/FieldLine.svelte';
 	import { getFieldLineHost, restContent, restPlace, type FieldLineContent } from '../field-group/field-line.js';
@@ -477,11 +484,13 @@
 		value = $bindable(''),
 		onValueChange,
 		required = false,
+		requiredMessage,
 		disabled = false,
 		readonly = false,
 		error,
 		errorKey,
 		size = 'default',
+		width,
 		fit = true,
 		placeholder,
 		inputmode = 'text',
@@ -555,6 +564,7 @@
 	const mask = $derived(withRefuse(maskProp ?? plainMask, refuse, { paste: refusePaste }));
 	// `value` is canonical (cents, ISO); the mask turns it back into text.
 	const textOf = (v: string | undefined) => (v ? (mask.fromCanonical?.(v) ?? v) : '');
+	const initial = value;
 	// svelte-ignore state_referenced_locally
 	const seed = applyWhole(mask, '', textOf(value));
 	let raw = $state(seed.raw);
@@ -571,16 +581,17 @@
 
 	// svelte-ignore state_referenced_locally
 	const seedResult = validate(seed.raw);
-	let tstate = $state<TimingState>(
-		seed.raw
+	/** How a field starts with this text: a value is a prefill, an empty field waits. */
+	const startTiming = (r: string, v: Validation<V>): TimingState =>
+		r
 			? reduceTiming(initialTiming(timingInit), {
 					type: 'edit',
-					snap: snapOf(seed.raw, seedResult),
+					snap: snapOf(r, v),
 					source: 'prefill',
 					now: 0
 				})
-			: initialTiming(timingInit, snapOf('', seedResult))
-	);
+			: initialTiming(timingInit, snapOf('', v));
+	let tstate = $state<TimingState>(startTiming(seed.raw, seedResult));
 	let progress = $state(seedResult.progress ?? NaN);
 	let clock = $state(0);
 
@@ -1079,8 +1090,12 @@
 
 	// ── the line ───────────────────────────────────────────────────────────
 	const serverShown = $derived(!!error && error !== errorCleared);
+	// The field's own words go first, then those of the group around it.
+	const emptyText = $derived(
+		requiredMessage || messages?.required || host?.requiredMessage || m.required
+	);
 	const ownProblem = $derived(
-		result.problem || (result.verdict === 'empty' && required ? m.required : '')
+		result.problem || (result.verdict === 'empty' && required ? emptyText : '')
 	);
 	// Never refused silently: a problem the person asked for (leave, submit)
 	// with no sentence and no chip of its own says the generic floor.
@@ -1483,7 +1498,7 @@
 	// Native validity mirrors the verdict (`:invalid`, checkValidity()); the
 	// guard makes the form novalidate, so the browser bubble never shows.
 	$effect(() => {
-		input?.setCustomValidity(view.blocking ? problemText || m.required : '');
+		input?.setCustomValidity(view.blocking ? problemText || emptyText : '');
 	});
 
 	$effect(() => {
@@ -1689,6 +1704,7 @@
 	onMount(() => {
 		if (!input) return;
 		const el = input;
+		let resetting = false;
 		binding = attachMask(el, {
 			mask: () => mask,
 			raw: () => raw,
@@ -1702,7 +1718,8 @@
 				if (!still?.focused) onLeave();
 			},
 			isOwn,
-			external: (dir) => onhistory?.(dir) ?? false
+			external: (dir) => onhistory?.(dir) ?? false,
+			resetting: () => resetting
 		});
 		// Someone may have typed before hydration; otherwise write the seed.
 		if (el.value && el.value !== disp.text) binding.resync(raw ? 'prefill' : 'type');
@@ -1716,6 +1733,25 @@
 			return { name, payload: result.verdict === 'empty' ? '' : (value ?? raw) };
 		});
 		const form = el.form;
+		const offReset = form
+			? onFormReset(
+					form,
+					() => {
+						resetting = true;
+						return value;
+					},
+					(before) => {
+						// A caller that wrote the value in its own reset listener keeps it; the browser has
+						// emptied the input by then either way.
+						if (value !== before) return void binding?.write(raw);
+						transient = null;
+						reseed(textOf(initial));
+						// As at load: what was said about the old value is gone with it.
+						tstate = { ...startTiming(raw, validate(raw)), focused: tstate.focused };
+					},
+					() => (resetting = false)
+				)
+			: () => {};
 		guardApi = form ? smartSubmitGuard(form, () => m) : null;
 		// The server's word re-arms on every submit that reaches the server: an
 		// action that fails again with the same sentence shows it again.
@@ -1776,6 +1812,7 @@
 			mo?.disconnect();
 			ro?.disconnect();
 			offFormData();
+			offReset();
 			offGuard();
 			form?.removeEventListener('submit', rearm);
 			binding?.destroy();
@@ -1888,6 +1925,9 @@
 	// Server-render the value attribute only; the client never writes it
 	// (the AusIdField rule: a hydrating browser would reset what was typed).
 	const ssrValue = BROWSER ? {} : { value: seed.display };
+	// A completion is an offer, so a read-only field has none; the unit after a
+	// value belongs to it and stays („12,50 €").
+	const ghostShown = $derived(!!ghost && !composing && (!readonly || (ghostInFit && raw !== '')));
 	const ringC = 2 * Math.PI * 7.5;
 	// What the ring and the edge show: the honest progress, else the field's own
 	// `chargeOf` (a field with no countable progress, e.g. an amount, still
@@ -1988,6 +2028,7 @@
 	data-disabled={disabled || undefined}
 	data-fitted={fitPx === null ? undefined : ''}
 	style:font-size={fitPx === null ? undefined : `${fitPx}px`}
+	style:--au-field-width={fieldWidthKnob(width)}
 	onpointerdown={handleShellPointer}
 >
 	{#if lead}
@@ -2039,7 +2080,7 @@
 		/>
 		{#if mounted}
 			<span class="smart-overlay" aria-hidden="true" bind:this={overlay}
-				><span class="smart-sizer">{disp.text}</span>{#if ghost && !composing && !readonly}<span
+				><span class="smart-sizer">{disp.text}</span>{#if ghostShown}<span
 						class="smart-ghost"
 						data-slot="smart-ghost"
 						data-kind={ghostKind}>{ghost}</span

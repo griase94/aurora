@@ -12,7 +12,7 @@
 <HeroPair {style}>
 	<FieldGroup label="Betrag" for="t-betrag">
 		{#snippet children({ describedBy })}
-			<AmountField id="t-betrag" name="betrag_cents" type="ausgabe" sign="minus" value="42,80" aria-describedby={describedBy} />
+			<AmountField id="t-betrag" name="betrag_cents" direction="out" sign="minus" value="42,80" aria-describedby={describedBy} />
 		{/snippet}
 	</FieldGroup>
 	<FieldGroup label="Rechnungsdatum" for="t-datum">

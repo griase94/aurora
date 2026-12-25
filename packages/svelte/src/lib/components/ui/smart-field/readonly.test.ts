@@ -18,6 +18,7 @@ import { flushSync, tick } from "svelte";
 vi.mock("../../../a11y/announce", () => ({ announce: () => {} }));
 
 import Harness from "./readonly.test.svelte";
+import MoneyField from "../money-field/MoneyField.svelte";
 
 if (typeof Element !== "undefined") {
   Object.defineProperty(Element.prototype, "animate", {
@@ -160,4 +161,30 @@ describe("read-only smart fields", { timeout: 20_000 }, () => {
       });
     });
   }
+});
+
+describe("a read-only amount", () => {
+  // the space before the currency is held by a word joiner, which has no width
+  const drawn = (c: HTMLElement) =>
+    c
+      .querySelector(".smart-overlay")!
+      .textContent!.replace(/\u2060/gu, "")
+      .replace(/\s/g, " ")
+      .trim();
+  const show = (props: object) =>
+    render(MoneyField, {
+      props: { id: "m", locale: "de-DE", currency: "EUR", readonly: true, ...props },
+    }).container;
+
+  it("keeps its currency after the figure, where an editable one has it", async () => {
+    const c = show({ cents: 1250 });
+    await flush();
+    expect(drawn(c)).toBe("12,50 €");
+  });
+
+  it("draws no example of an amount while it is empty", async () => {
+    const c = show({ cents: null });
+    await flush();
+    expect(drawn(c)).toBe("");
+  });
 });

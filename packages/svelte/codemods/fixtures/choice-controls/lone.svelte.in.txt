@@ -1,0 +1,10 @@
+<script lang="ts">
+  import { cn } from "$lib/utils";
+  import {
+    Checkbox, // the kit's own
+  } from "@griase94/aurora-svelte/checkbox";
+</script>
+
+<Checkbox labelClass="w-full">The whole control</Checkbox>
+<Checkbox class="size-6" label="The drawn box" />
+<Checkbox checked label="Neither" />

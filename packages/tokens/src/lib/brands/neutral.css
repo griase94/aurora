@@ -50,7 +50,7 @@
     );
     --au-field-disabled-ground: light-dark(
       var(--au-surface-sunken),
-      var(--au-surface)
+      transparent
     );
     --au-field-edge-readonly-strong: light-dark(
       rgb(24 24 24 / 0.2),

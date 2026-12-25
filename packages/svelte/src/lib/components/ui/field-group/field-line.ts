@@ -102,6 +102,8 @@ export interface FieldLineHost {
   readonly forId: string;
   readonly hintId: string;
   readonly errorId: string;
+  /** What an empty press says, where the field has no words of its own. Optional for hosts. */
+  readonly requiredMessage?: string | undefined;
   /** Take over the line; returns the release function. */
   claim(): () => void;
   set(content: FieldLineContent | null): void;

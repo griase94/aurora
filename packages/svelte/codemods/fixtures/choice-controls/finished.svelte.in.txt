@@ -1,0 +1,10 @@
+<script lang="ts">
+  import { Checkbox } from "@aurora/svelte/checkbox";
+</script>
+
+<Checkbox class="w-full" boxProps={{ class: "size-6" }}>All</Checkbox>
+<Checkbox class="w-full" labelProps={{ class: "flex" }}>All</Checkbox>
+<Checkbox class="w-full" description="By email.">All</Checkbox>
+<Checkbox class="w-full" {invalid}>All</Checkbox>
+<Checkbox class="w-full" size="xl" {...rest}>All</Checkbox>
+<Checkbox labelClass="w-full" size="lg">All</Checkbox>

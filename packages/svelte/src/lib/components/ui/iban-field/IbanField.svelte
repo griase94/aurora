@@ -19,6 +19,7 @@
 	 */
 	export const IBAN_HERO_REST_FIT = true;
 	import type { ProblemLook } from '../smart-field/problem-look.js';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type { Snippet } from 'svelte';
 	import type { FullAutoFill, HTMLInputAttributes } from 'svelte/elements';
 	import type {
@@ -46,12 +47,20 @@
 		/** `$bindable`: the raw IBAN (`DE89370400440532013000`); while not valid, the raw text so far. */
 		value?: string;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		readonly?: boolean;
 		/** Server / form error: shown at once, gone on the next edit. */
 		error?: string;
 		/** `default` is a regular form field; `hero` makes it taller, in line with a hero amount beside it. */
 		size?: 'default' | 'hero';
+		/**
+		 * Caps the field's width by its content type; default `full` (the column's
+		 * width). Never narrower than a 22-character IBAN in its groups, unless the
+		 * column is.
+		 */
+		width?: FieldWidth;
 		/**
 		 * A long IBAN at rest: `fit` steps down to show whole, `fade` fades its tail, `wrap` steps down then takes two rows (default `IBAN_REST_FIT`).
 		 * @studio
@@ -241,10 +250,12 @@
 		name = 'iban',
 		value = $bindable(''),
 		required = false,
+		requiredMessage,
 		disabled = false,
 		readonly = false,
 		error,
 		size = 'default',
+		width,
 		restFit = IBAN_REST_FIT,
 		heroRestFit = IBAN_HERO_REST_FIT,
 		placeholder,
@@ -374,12 +385,23 @@
 		return applyWhole(strict, '', v).raw !== applyWhole(ibanPendingMask(), '', v).raw;
 	}
 	let mounted = false;
+	const seed = value ?? '';
+	/** The text on its way into the field, as it was before any mask read it. */
+	let incoming = '';
 	const base = $derived(!real || keepSeed ? ibanPendingMask() : real);
 	const mask: Mask = $derived({
 		...base,
+		normalize(text) {
+			incoming = text;
+			return base.normalize(text);
+		},
 		accept(r, at, chars, kind) {
-			// The first edit after mount judges by the registry again.
-			if (keepSeed && mounted) keepSeed = false;
+			// The stored value put in whole again (the form was reset, the page took an
+			// edit back) stays as it was at mount; any other edit judges by the registry.
+			if (real && kind === 'replace' && r === '' && seed && incoming === seed && seedChanges(seed)) {
+				keepSeed = true;
+				chars = ibanPendingMask().normalize(seed).raw;
+			} else if (keepSeed && mounted) keepSeed = false;
 			// Any further edit clears the reading; the mask sets it again if this one reads too.
 			const kept = { readValue, readNote, readAt };
 			readValue = null;
@@ -396,7 +418,9 @@
 				urgentTimer = setTimeout(() => (urgent = r), REFUSAL_LINE_MS);
 			}
 			return a;
-		}
+		},
+		// Asked after `accept`: a stored value put in whole again is not cut to its country's length.
+		limit: (r) => (keepSeed ? null : (base.limit?.(r) ?? null))
 	});
 
 	// Values seen while a supplied country stood in front, so undo/redo of the
@@ -554,6 +578,8 @@
 			? ghostCountry
 			: ''
 	);
+	/** The shell's own width rule (FIELD_SHELL_CLASS) with a floor: `--iban-floor`, below. */
+	const KNOB_WIDTH = 'w-[min(100%,max(var(--au-field-width,100%),var(--iban-floor)))]';
 	const slotGlyphs = (t: string) => t.replace(/[NAX]/g, '\u00B7');
 	// The whole structure, always: where it does not fit (a phone with the ABC
 	// key at rest, 320 px) SmartField clips it under its edge fade
@@ -1114,10 +1140,12 @@
 	{mask}
 	{validate}
 	{required}
+	{requiredMessage}
 	{disabled}
 	{readonly}
 	{error}
 	{size}
+	{width}
 	fit={false}
 	{placeholder}
 	{inputmode}
@@ -1145,7 +1173,7 @@
 	{timing}
 	messages={fieldMessages}
 	numeric
-	class={['iban-shell', tightGroups && 'iban-tight', dotsMode && 'iban-dots', className].filter(Boolean).join(' ')}
+	class={['iban-shell', KNOB_WIDTH, tightGroups && 'iban-tight', dotsMode && 'iban-dots', className].filter(Boolean).join(' ')}
 	data-testid={testId}
 	onfocus={handleFocus}
 	onnotes={handleNotes}
@@ -1178,6 +1206,29 @@
 		   16 px (a phone zooms into a smaller focused input). */
 		:global(.smart-shell.iban-shell) {
 			container-type: inline-size;
+			/* What a DE IBAN needs with its status, for a parent as wide as its content;
+			   never so much that a narrow page or enlarged text scrolls sideways. */
+			contain-intrinsic-inline-size: min(18rem, 100vw - 6rem);
+			/* The least width `--au-field-width` can give the frame: a 22-character
+			   IBAN whole at the field's own type. 27ch is its 22 characters and the
+			   five spaces between the groups (a space is under half a figure, and
+			   the letters are a little wider than one), with 2ch to spare for a
+			   system that draws every figure on whole pixels. 3.75rem is what stands beside
+			   it: the padding (2 × 0.75rem), the edge, the status (1.125rem) and the
+			   two gaps before it (0.5rem each). */
+			--iban-min: calc(27ch + 3.75rem + var(--_iban-lead, 0rem));
+			/* As every named width, it fills a column hardly wider (fieldWidthKnob). */
+			--iban-floor: max(var(--iban-min), (1.25 * var(--iban-min) - 100%) * 9999);
+		}
+		/* An icon before the number, and the gap after it. */
+		:global(.smart-shell.iban-shell:has(> .smart-lead)) {
+			--_iban-lead: 1.75rem;
+		}
+		/* The hero steps its figure down to 1rem before anything is cut, so its
+		   floor is the same IBAN at 1rem (15.75rem) beside the hero's larger
+		   status and gap (4.25rem). */
+		:global(.smart-shell.iban-shell[data-size='hero']) {
+			--iban-min: calc(15.75rem + 4.25rem + var(--_iban-lead, 0rem));
 		}
 		:global(.smart-shell.iban-shell[data-size='hero'] .smart-slot) {
 			font-size: clamp(1rem, calc((100cqi - 4.25rem) / 15.2), var(--text-title));

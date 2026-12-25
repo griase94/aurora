@@ -28,11 +28,12 @@ could land on whatever was underneath. An unchecked box whose input carries
 
 The box stands on the **first line** of its label, whatever the label's length:
 centred, it slid between the lines of a label that wraps. It reads the label's
-own line height, so type set on `labelClass` moves the box with it.
+own line height, so type set on `class` moves the box with it.
 
 This page has **no numbered overlay**: the layers lie on top of each other, so
-the page names them in prose. The label is `data-slot="checkbox"`, the drawn box
-`data-slot="checkbox-box"`.
+the page names them in prose. The label is `data-slot="checkbox"`, the input
+`checkbox-input`, the drawn box `checkbox-box`, the words `checkbox-label` and the
+line under them `checkbox-description`.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -43,7 +44,7 @@ the page names them in prose. The label is `data-slot="checkbox"`, the drawn box
 - Row and bulk selection: the box in a row or on a card, and the select-all box
   in a list head (`ListHead`).
 - A single yes/no setting with a visible label.
-- With `contentClass` as soon as the label is more than one word.
+- With a class in `labelProps` as soon as the label is more than one word.
 
 **No**
 
@@ -51,7 +52,7 @@ the page names them in prose. The label is `data-slot="checkbox"`, the drawn box
   are a radio problem.
 - For a filter that takes effect at once. A pill does that job, because it shows
   its state as a surface.
-- Row classes on `labelClass`. That is the wrapper around the box **and** the
+- Row classes on `class`. That is the wrapper around the box **and** the
   body.
 
 **Instead**
@@ -76,7 +77,7 @@ the page names them in prose. The label is `data-slot="checkbox"`, the drawn box
   reader.
 - Does it stand for several others, of which only some are ticked? Then `indeterminate` until
   all agree.
-- Is the label a row of its own, such as a name and a detail? Then `contentClass` lays it out.
+- Is the label a row of its own, such as a name and a detail? Then `labelProps` lays it out.
 
 **Also called**
 
@@ -86,9 +87,10 @@ the page names them in prose. The label is `data-slot="checkbox"`, the drawn box
 
 ## 04 Variants
 
-No variants, two sizes, and two ways to get a name: visible `children` text,
+No variants, four sizes, and two ways to get a name: visible `children` text,
 or `label` when nothing stands next to the box. The matrix shows both axes,
 because choosing between them is an accessibility decision, not a visual one.
+It holds the two dense sizes; chapter 06 shows all four.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
@@ -107,6 +109,14 @@ one mixed) and at 320, 390, 768 and 1280 px wide. `id`, `form`, `aria-*`,
 
 <Canvas of={Stories.RowWidths} />
 
+### Description
+
+`description` puts a second line under the label's words, in their column. It
+describes the box, and the words alone stay its name. In a Field the Field's
+own description and error follow it.
+
+<Canvas of={Stories.Description} />
+
 ## 05 States
 
 Checked and unchecked, each at rest, under the pointer, focused, read-only or
@@ -114,8 +124,8 @@ disabled. **Read-only** (`readonly`, or a Field that is) dashes the edge, keeps
 the tick at full strength, stays a tab stop and is submitted; a press does
 nothing. Browsers ignore the native attribute on a checkbox, so the component
 refuses the toggle and says `aria-readonly`. Invalid applies to
-the unchecked box only: with `aria-invalid` on the input (a required consent
-after a refused submit) it takes the field family's critical edge,
+the unchecked box only: with `invalid` (a required consent after a refused
+submit) it takes the field family's critical edge,
 `border-severity-critical-accent`, and with focus the ring sits outside it, as
 on every field. A checked box has answered the question and keeps the
 checked look. The message goes under the label, aligned with its text.
@@ -124,12 +134,26 @@ The unchecked box is the interesting case; see chapter 07.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+Inside a Field, the error stands under the box.
+
+<Canvas of={Stories.Error} sourceState="none" withToolbar={false} />
+
+A long word in a narrow column.
+
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+
+Right to left, the box leads the row from the right.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
-`size="sm"` draws a `size-4` box with a `size-3` tick, `md` a `size-5` box with
-a `size-3.5` tick (`Checkbox.svelte`). No test pins these sizes:
-`Checkbox.test.ts` covers behaviour (toggle, disabled, forwarding, naming), not
-geometry, so the guard column says so.
+The box takes the steps of RadioGroup's circle: `sm` 16 px, `md` 20 px, `lg` 24 px
+and `xl` 32 px. `sm` and `md` take the type around them; `lg` and `xl` set the type
+Switch sets, and `class` changes it. The box stands on the label's first line at
+every size, and the hit area is 44 px under a coarse pointer.
+
+<Canvas of={Stories.Sizes} />
 
 The edge is 1.5 px wide, the radio's too, and 2 px under
 `data-aurora-edges="strong"` or when the person asks for more contrast. Its
@@ -190,9 +214,11 @@ yes/no settings still render a raw `<input type="checkbox">` with the UA box
 `onchange`, which is forwarded to the `<input>` together with `data-testid`
 (`Checkbox.svelte`, via `...rest`).
 
-Three class props, and their differences are why each exists on its own:
-`class` sits on the drawn box, `labelClass` on the wrapper around everything,
-`contentClass` on the label **body** (`Checkbox.svelte`).
+`class` styles the whole control, the wrapper around everything. The two parts take
+their attributes, a `class` among them: `boxProps` the drawn box, `labelProps` the
+element around the words. `labelClass` and `contentClass` are the old names of
+`class` and of the class in `labelProps`; they still work. `class` was the drawn box
+before: the codemod `choice-controls` moves all three.
 
 <KitProps of={Stories.Playground} />
 

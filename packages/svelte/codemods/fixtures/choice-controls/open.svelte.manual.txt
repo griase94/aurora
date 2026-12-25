@@ -1,0 +1,2 @@
+line 5: labelClass stays: finish the Checkbox on line 6 first, then run this rule again
+line 6: a spread on Checkbox may carry class (the drawn box before, the whole control now), labelClass or contentClass: move them to boxProps, class and labelProps by hand; when nothing in the file is left to move, put the comment aurora-codemods choice-controls/checkbox above the import

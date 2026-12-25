@@ -168,6 +168,8 @@
 			if (given.length) {
 				console.warn(`DateField: ${given.join(', ')} only take effect with engine="smart"; the mask engine ignores them.`);
 			}
+			if (size === 'hero' && heroAnatomy === 'figure' && props.width && props.width !== 'full')
+				console.warn('DateField: the mask engine\'s hero figure fills its column; `width` has no effect there.');
 		});
 	}
 
@@ -195,6 +197,7 @@
 		name={props.name}
 		bind:value
 		required={props.required}
+		requiredMessage={props.requiredMessage}
 		disabled={props.disabled}
 		readonly={props.readonly}
 		id={props.id}
@@ -214,6 +217,7 @@
 		quickTestIdPrefix={props.quickTestIdPrefix ?? 'date-field-quick'}
 		quickTestIdKeys={QUICK_TESTID_KEYS}
 		size={smartSize}
+		width={props.width}
 		{variant}
 		{inputTestId}
 		{wrapperTestId}
