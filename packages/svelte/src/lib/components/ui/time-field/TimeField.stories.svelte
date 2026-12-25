@@ -232,6 +232,7 @@
 					{@render labelled(`${ctx.id}-${id}-24`, "Start", { value: "09:30", hourCycle: 24 })}
 					{@render labelled(`${ctx.id}-${id}-12`, "End", { value: "22:30", hourCycle: 12, durationFrom: "09:00" })}
 					{@render labelled(`${ctx.id}-${id}-empty`, "Doors", {})}
+					{@render labelled(`${ctx.id}-${id}-wrong`, "Last entry", { value: "22:30", hourCycle: 12, invalid: true })}
 				</div>
 			{/each}
 		</div>

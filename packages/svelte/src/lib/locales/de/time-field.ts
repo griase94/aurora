@@ -12,7 +12,7 @@ export const timeFieldMessagesDe: TimeFieldMessages = {
     pm: ["nachm.", "nachmittags", "abends"],
     hourSuffix: ["Uhr", "h"],
   },
-  placeholder: "hh:mm",
+  placeholder: "z. B. 930",
   typingHint: "Ziffern reichen: 930 ist 9:30 Uhr.",
   chooseTime: "Uhrzeit wählen",
   switchPeriod: ({ now, next }) => `${now}, zu ${next} wechseln`,

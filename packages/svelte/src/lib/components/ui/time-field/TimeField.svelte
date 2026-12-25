@@ -322,7 +322,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	const focused = $derived(engine?.focused ?? false);
 
 	const lasts = (o: { minutes: number | null; nextDay: boolean }) =>
-		o.minutes === null ? "" : [o.nextDay ? t.nextDay : "", lengthText(o.minutes, aurora.locale)].filter(Boolean).join(", ");
+		o.minutes === null ? "" : [lengthText(o.minutes, aurora.locale), o.nextDay ? t.nextDay : ""].filter(Boolean).join(", ");
 
 	function problemOf(r: TimeReading): string | undefined {
 		switch (r.problem) {
@@ -675,27 +675,21 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	}
 
 	@layer utilities {
-		/* Two times in a narrow phone's row: insets, clock and check give way before "10:30 PM" does.
+		/* In half a phone's row it keeps the insets of the date beside it. Narrower, insets, clock
+		   and mark give way before "10:30 PM" does; the edge and the line still tell a problem.
 		   The key keeps its 44 px: what it gives up it takes back over the end of the text. */
-		@container (max-width: 11rem) {
-			.time-field :global(.time-shell) {
-				--smart-pad-x: 0.625rem;
-				--smart-gap: 0.375rem;
-			}
-			.time-field :global(.time-shell .time-trigger) {
-				margin-inline-start: calc(-1 * min(0.5rem, 8px));
-				padding-inline-start: min(0.5rem, 8px);
-			}
-		}
 		@container (max-width: 9.5rem) {
 			.time-field :global(.time-shell) {
 				--smart-pad-x: 0.5rem;
+				--smart-gap: 0.375rem;
 			}
 			.time-field :global(.time-shell .time-trigger) {
 				margin-inline-start: calc(-1 * min(0.75rem, 12px));
 				padding-inline-start: min(0.75rem, 12px);
 			}
-			.time-field :global(.time-shell .smart-status:is([data-s="check"], [data-s="ring"])) {
+		}
+		@container (max-width: 10.25rem) {
+			.time-field :global(.time-shell .smart-status:not([data-s="lock"])) {
 				display: none;
 			}
 		}

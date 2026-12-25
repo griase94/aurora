@@ -118,7 +118,7 @@
 {#if docked}
 	<Popover.Header><Popover.Title>{title}</Popover.Title></Popover.Header>
 {/if}
-<Popover.Body class={docked ? undefined : "max-h-[calc(var(--au-option-h)*7.5)] p-1.5"}>
+<Popover.Body class={docked ? undefined : "max-h-[calc(var(--au-option-h)*7.5+0.375rem)] p-1.5"}>
 	{#if !options.length}
 		<!-- The focus lands on the sentence, so it is read and Esc closes from here. -->
 		<p bind:this={ref} tabindex="-1" data-slot="time-field-empty" class="px-2.5 py-2 text-body text-ink-700 outline-none">
@@ -145,7 +145,7 @@
 						role="presentation"
 						aria-hidden="true"
 						data-slot="time-field-next-day"
-						class="px-2.5 pt-3 pb-1 text-meta font-medium text-ink-500 first:pt-1"
+						class="px-2.5 pt-3 pb-1 text-meta font-medium text-ink-500 first-letter:uppercase first:pt-1"
 					>
 						{nextDay}
 					</li>

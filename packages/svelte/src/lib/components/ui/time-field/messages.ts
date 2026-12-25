@@ -10,7 +10,7 @@ import { defineFamily } from "../../../locales/types.js";
 export interface TimeFieldMessages {
   /** The words the field reads, beside digits and the locale's own AM and PM. */
   words: TimeWords;
-  /** The empty field's format. */
+  /** In the empty field: how a time is typed. */
   placeholder: string;
   /** For a screen reader: how little has to be typed. */
   typingHint: string;
@@ -54,7 +54,7 @@ export const timeFieldMessagesEn: TimeFieldMessages = {
     pm: ["p.m."],
     hourSuffix: ["o'clock", "h", "hrs"],
   },
-  placeholder: "hh:mm",
+  placeholder: "e.g. 930",
   typingHint: "Digits are enough: 930 is 9:30.",
   chooseTime: "Choose a time",
   switchPeriod: ({ now, next }) => `${now}, switch to ${next}`,
