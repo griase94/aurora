@@ -192,7 +192,7 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
   const blank = (el: Element, side: "paddingInlineStart" | "paddingInlineEnd") =>
     el.children.length ? 0 : parseFloat(getComputedStyle(el)[side]) || 0;
   /** An item's capsule, which can be narrower than its touch target. */
-  const capsule = (el: Element) => (el.children.length === 1 ? el.children[0] : el);
+  const capsule = (el: Element) => (el.children.length === 1 ? (el.firstElementChild ?? el) : el);
   const visibleStart = (el: Element, edge: Edge) => edge(capsule(el)).start + blank(el, "paddingInlineStart");
   const wordsEnd = (el: Element, edge: Edge) => edge(lastPart(el)).end - blank(el, "paddingInlineEnd");
   /** The fade at the end: over what lies behind the last whole item's words; over a cut item plain, or from its tail on where it would cut that. */
