@@ -94,8 +94,8 @@ exist. Pages cite source lines, and an edit to a component moves them: `pnpm kit
 names what moved or went (`--fix` writes moved ranges, `--pin <page:line>` drops the entry of
 a citation you removed).
 
-**Proof:** the page and the specimen open at 390 and 1440 px, a page-level part also at
-3440 px, Light and Dark; the catalogue test is green.
+**Proof:** the page and the specimen open at 390 and 1440 px, a part that changes with
+width at all five widths of AGENTS.md, Light and Dark; the catalogue test is green.
 
 ## 7. The note for apps
 
