@@ -1,6 +1,0 @@
-{
-  "why": "NumberField holds the first submit after it dropped an entry, for all fields of a form at once, and tells a form its state while typing.",
-  "entries": {
-    "number-field": 1856
-  }
-}

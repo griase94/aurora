@@ -79,14 +79,14 @@ for the step of that level (`var(--elev-4-surface)`).
   import { stuck } from "@aurora/svelte/actions";
 </script>
 
-<!-- the scroller pads 1.5rem; the head cancels it so it sits on the true edge. The offset
-     is where the head stands then, measured from that edge (0), not its negative top. -->
+<!-- the scroller pads 1.5rem; the head cancels it so it sits on the true edge. `use:stuck`
+     counts the padding itself; an `offset` of your own is measured from the scroller's edge. -->
 <main class="overflow-y-auto p-6 [scroll-padding-top:4rem]">
   <!-- chrome-pinned paints the head opaque, here in the page's own colour; the rows fade
        into it (pinned-fade-below) while the head is stuck. No line, no shadow. -->
   <header
     class="chrome-pinned pinned-fade-below sticky -top-6 z-10 -mx-6 px-6 py-3 [--au-pinned-fill:var(--background)]"
-    use:stuck={{ offset: 0 }}
+    use:stuck
   >
     <h1>Entries</h1>
   </header>
