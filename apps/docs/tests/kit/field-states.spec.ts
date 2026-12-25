@@ -129,6 +129,74 @@ test("an empty ErrorSummary takes no room in a form", async ({ page }) => {
   }
 });
 
+test("an ErrorSummary's rows are 44px targets that read as one list", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await open(page, "components-feedback-errorsummary--all-variants");
+  const rows = await page
+    .locator('[data-slot="error-summary-link"]')
+    .evaluateAll((links) =>
+      links.map((link) => {
+        const box = link.getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(link);
+        const lines = text.getBoundingClientRect();
+        const line = parseFloat(getComputedStyle(link).lineHeight);
+        // The glyphs' box is lower than the line: half the difference each side.
+        const rest = (line - (text.getClientRects()[0]?.height ?? line)) / 2;
+        return {
+          wraps: lines.height > line * 1.5,
+          height: box.height,
+          above: lines.top - rest - box.top,
+          below: box.bottom - lines.bottom - rest,
+        };
+      }),
+    );
+  expect(rows.some((row) => row.wraps)).toBe(true);
+  expect(rows.some((row) => !row.wraps)).toBe(true);
+  for (const row of rows) {
+    expect(row.height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(row.above - row.below)).toBeLessThanOrEqual(1);
+  }
+  await context.close();
+});
+
+test("the error mark of a smart field is the plain field's: 16 px, 12 px from the edge", async ({
+  page,
+}) => {
+  await page.goto(
+    `${storyUrl("components-fields-fieldgroup--form-rhythm")}&args=says:errors`,
+    { waitUntil: "load" },
+  );
+  const mark = page.locator('.smart-status[data-s="alert"] .smart-alert svg');
+  await mark.first().waitFor();
+  // The mask's own calendar keeps the edge of a date: the mark is a badge there.
+  const marks = await page.evaluate(() =>
+    [...document.querySelectorAll('.smart-status[data-s="alert"]')]
+      .filter((status) => !status.closest(".smart-trail, [data-status-at]"))
+      .map((status) => {
+        const svg = status
+          .querySelector(".smart-alert svg")!
+          .getBoundingClientRect();
+        const shell = status
+          .closest('[data-slot="smart-shell"]')!
+          .getBoundingClientRect();
+        return { size: svg.width, inset: shell.right - 1 - svg.right };
+      }),
+  );
+  expect(marks.length).toBeGreaterThan(0);
+  for (const { size, inset } of marks) {
+    expect(size).toBeCloseTo(16, 0);
+    expect(inset).toBeCloseTo(12, 0);
+  }
+});
+
 test("a pinned form footer has no line and no shadow; the form fades into it", async ({
   page,
 }) => {
@@ -170,7 +238,7 @@ async function grounds(page: Page) {
     };
     const probe = document.createElement("div");
     document.querySelector('[data-ground="card"]')!.append(probe);
-    probe.style.background = "var(--au-surface-hero)";
+    probe.style.background = "var(--au-field-hero-well)";
     const well = ground(probe);
     probe.remove();
     return {
@@ -192,7 +260,9 @@ for (const theme of ["Light", "Dark"] as const) {
     });
     await page.locator('[data-ground="tinted"] .smart-shell').first().waitFor();
     const g = await grounds(page);
-    expect(g.well).not.toBe(g.page.plain);
+    // In Dark every field is a step off its surface, so the well is that ground.
+    if (theme === "Light") expect(g.well).not.toBe(g.page.plain);
+    else expect(g.well).toBe(g.page.plain);
     for (const at of [g.page, g.tinted, g.dark]) {
       expect(at.amount).toBe(at.plain);
       expect(at.date).toBe(at.plain);
@@ -203,6 +273,25 @@ for (const theme of ["Light", "Dark"] as const) {
     if (theme === "Light") expect(g.dark.plain).not.toBe(g.card.plain);
   });
 }
+
+test("data-aurora-fields in a card turns a hero field with the plain ones, Dark", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-fields-amountfield--grounds", "Dark"), {
+    waitUntil: "load",
+  });
+  await page.locator('[data-ground="card"] .smart-shell').first().waitFor();
+  const before = await grounds(page);
+  await page.evaluate(() => {
+    for (const field of document.querySelectorAll('[data-ground="card"] > *'))
+      field.setAttribute("data-aurora-fields", "recessed");
+  });
+  const after = await grounds(page);
+  expect(after.card.plain).not.toBe(before.card.plain);
+  expect(after.card.amount).toBe(after.card.plain);
+  expect(after.card.date).toBe(after.card.plain);
+  expect(after.page.amount).toBe(before.page.amount);
+});
 
 test("--au-field-hero-surface is the hero fields' colour on the page and on a card", async ({
   page,

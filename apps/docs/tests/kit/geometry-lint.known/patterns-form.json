@@ -8,5 +8,24 @@
     "reason": "The status glyph stands 1.4 px above the middle of its text.",
     "owner": "fields",
     "widths": [390, 768, 1440, 3440]
+  },
+  {
+    "story": "patterns-form--long-form",
+    "rule": "row-line",
+    "part": "field-group > smart-shell · div",
+    "name": "80337 ?",
+    "max": 3,
+    "kind": "allow",
+    "reason": "The pinned footer happens to stand beside the postcode where the page is measured.",
+    "widths": [390]
+  },
+  {
+    "story": "patterns-form--overview",
+    "rule": "touch-target",
+    "part": "smart-lead > popover-trigger · button",
+    "max": 20,
+    "kind": "allow",
+    "reason": "In a half column the calendar's 44 px area ends at the field's own edge.",
+    "widths": [320]
   }
 ]

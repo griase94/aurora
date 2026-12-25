@@ -58,7 +58,9 @@
 	 * lists, where `Checkbox` alone leaves rows as tall as their text.
 	 */
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import { getContext } from 'svelte';
 	import { cn } from '../../../utils.js';
+	import type { FieldContext } from '../field/context.svelte.js';
 	import { guardProblem } from '../_shared/guard-problem.svelte.js';
 	import Checkbox from './Checkbox.svelte';
 
@@ -91,9 +93,12 @@
 	/** A row that no Field stands around says itself why the form did not go. */
 	const guard = guardProblem(() => ref, { alone: true });
 
-	// The row's own ids first, then whatever the consumer points at.
+	// The Field's label names the row too; the Checkbox inside joins the Field.
+	const field = getContext<FieldContext | undefined>(Symbol.for('aurora.field'));
+
+	// The row's own ids first (after the Field's label), then whatever the consumer points at.
 	const join = (...ids: (string | undefined | null | false)[]) => ids.filter(Boolean).join(' ') || undefined;
-	const labelledby = $derived(join(labelId, ariaLabelledby));
+	const labelledby = $derived(join(field?.renderedLabelId, labelId, ariaLabelledby));
 	const describedby = $derived(join(description && descriptionId, guard.message !== null && errorId, ariaDescribedby));
 </script>
 
@@ -117,11 +122,11 @@
 		aria-invalid={invalid || guard.message !== null || (rest['aria-invalid'] !== undefined && rest['aria-invalid'] !== false && rest['aria-invalid'] !== 'false') ? 'true' : undefined}
 		aria-labelledby={labelledby}
 		aria-describedby={describedby}
-		labelClass={cn(
+		class={cn(
 			'grid w-full gap-3 py-2 text-lead',
 			touchHeight === 'always' ? 'min-h-control-md' : 'pointer-coarse:min-h-control-md'
 		)}
-		contentClass="flex min-w-0 flex-col"
+		labelProps={{ class: 'flex min-w-0 flex-col' }}
 	>
 		<span id={labelId} data-slot="checkbox-row-label" class="text-ink-900 group-data-disabled/checkbox:text-ink-500">
 			{#if children}{@render children()}{:else}{label}{/if}

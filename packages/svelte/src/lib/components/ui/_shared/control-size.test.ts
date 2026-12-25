@@ -3,6 +3,7 @@ import {
   CONTROL_ROW_SCOPE,
   CONTROL_SIZES,
   FIELD_WIDTHS,
+  fieldWidthKnob,
   controlHeightVar,
   resolveControlSize,
   type ControlSize,
@@ -48,6 +49,14 @@ describe("the size vocabulary", () => {
       lg: "28rem",
       full: "100%",
     });
+  });
+
+  it("a named width gives way on a phone and to a column hardly wider than itself; full sets nothing", () => {
+    expect(fieldWidthKnob("md")).toBe(
+      "max(20rem, (1.25 * 20rem - 100%) * 9999, var(--_field-fill, 0px))",
+    );
+    expect(fieldWidthKnob("full")).toBeUndefined();
+    expect(fieldWidthKnob(undefined)).toBeUndefined();
   });
 });
 
