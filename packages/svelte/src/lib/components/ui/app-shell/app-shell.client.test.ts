@@ -289,6 +289,8 @@ describe("AppShell in the browser", () => {
       expect(live()).toHaveLength(0);
       await rerender({ held: false });
       flushSync();
+      // What the last watch said no longer counts.
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
       expect(live()).toHaveLength(1);
       say(20);
       expect(title()!.hasAttribute("data-shown")).toBe(true);
