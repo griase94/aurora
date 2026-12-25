@@ -17,7 +17,8 @@
 @layer aurora.components {
   /* ── anchored ───────────────────────────────────────────────────────── */
   [data-popover-content][data-presentation="anchored"] {
-    --popover-pad: 1rem;
+    /* 1px of it is the surface's own edge, the hairline in its shadow. */
+    --popover-pad: calc(1rem + 1px);
     --_popover-size: 18rem;
     box-sizing: border-box;
     inline-size: var(--au-popover-width, var(--_popover-size));
@@ -111,9 +112,15 @@
     > :not([data-slot^="sheet-"]:not([data-slot="sheet-title"]), .contents) {
     margin-inline: var(--sheet-pad);
   }
-  /* A small button of the anchored footer is a full target under a thumb. */
+  /* A small button of the anchored footer is a full target under a thumb, and
+     its label the one a Dialog's footer has (the Button's md). */
   [data-popover-content][data-slot="sheet-content"] [data-slot="sheet-footer"] > [data-button-size] {
     min-block-size: var(--au-hit-min, 44px) !important;
+  }
+  [data-popover-content][data-slot="sheet-content"] [data-slot="sheet-footer"] > [data-button-size="sm"] {
+    font-size: var(--text-sm) !important;
+    line-height: var(--text-sm--line-height) !important;
+    font-weight: 600 !important;
   }
 
   /* ── a flip while open: the other surface stands at once ────────────── */

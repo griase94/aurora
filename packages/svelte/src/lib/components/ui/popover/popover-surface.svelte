@@ -48,7 +48,7 @@ closes it and moves on. Loaded on demand by Popover.Content
 		presentation = "auto",
 		side = "bottom",
 		align = "start",
-		sideOffset,
+		sideOffset = 4,
 		size = "md",
 		matchTriggerWidth = false,
 		anchor = null,
@@ -503,7 +503,7 @@ closes it and moves on. Loaded on demand by Popover.Content
 			{role}
 			side={physicalSide}
 			{align}
-			sideOffset={sideOffset ?? (parts.title > 0 ? 8 : 4)}
+			{sideOffset}
 			{alignOffset}
 			{arrowPadding}
 			{avoidCollisions}
@@ -536,12 +536,15 @@ closes it and moves on. Loaded on demand by Popover.Content
 			class={cn(
 				// Fades and scales out of its trigger (--elev-3, the menu level); the
 				// nested radius role reads this surface's corner and padding.
-				// The transparent border is the edge forced colours paints (the
-				// shadow is dropped there); the nested inset counts it. Width,
-				// padding and the pinned parts live in popover.css.
+				// The transparent outline is the edge forced colours paints (the
+				// shadow is dropped there). Not a border: the shadow's hairline
+				// lies inside one, and the ground beyond it reads as a second
+				// rim. Width, padding and the pinned parts live in popover.css.
 				OVERLAY_ANCHORED,
-				"origin-(--bits-popover-content-transform-origin) bg-popover text-popover-foreground rounded-surface border border-transparent shadow-elev-3 [--nest-outer:var(--radius-surface)] [--nest-pad:calc(var(--popover-pad)+1px)]",
-				scrollStop ? "focus-visible:focus-ring-inset" : "focus-visible:outline-hidden",
+				"origin-(--bits-popover-content-transform-origin) bg-popover text-popover-foreground rounded-surface shadow-elev-3 [--nest-outer:var(--radius-surface)] [--nest-pad:var(--popover-pad)]",
+				scrollStop
+					? "outline outline-transparent outline-offset-0 focus-visible:focus-ring-inset"
+					: "outline! outline-transparent! outline-offset-0!",
 				className
 			)}
 			{...restProps as AnchoredRest}

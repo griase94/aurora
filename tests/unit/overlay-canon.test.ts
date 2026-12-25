@@ -146,7 +146,9 @@ describe("a dialog is never widened by its own content", () => {
       join(KIT, "lib/components/ui/dialog/dialog.css"),
       "utf-8",
     );
-    expect(css).toContain("flex-wrap: wrap-reverse;");
+    expect(css).toMatch(
+      /\[data-slot="dialog-content"\] \[data-slot="dialog-footer"\] \{[^}]*flex-wrap: wrap;/,
+    );
   });
 });
 

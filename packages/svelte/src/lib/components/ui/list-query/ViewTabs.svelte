@@ -391,7 +391,7 @@
 					role="dialog"
 					aria-label={t.viewChangedDialog(activeLabel)}
 					align="end"
-					class={cn('max-w-none', menuPane === 'save' ? 'w-[min(22rem,calc(100vw-2rem))]' : 'w-60 p-1')}
+					class={cn('max-w-none', menuPane === 'save' ? 'w-[min(22rem,calc(100vw-2rem))]' : 'w-60 p-[calc(0.25rem+1px)]')}
 				>
 					{#if menuPane === 'save'}
 						{@render saveForm()}
@@ -473,7 +473,7 @@
 					</button>
 				{/snippet}
 			</Popover.Trigger>
-			<Popover.Content presentation="anchored" class="w-64 p-1" aria-label={t.viewsLabel}>
+			<Popover.Content presentation="anchored" class="w-64 p-[calc(0.25rem+1px)]" aria-label={t.viewsLabel}>
 				<ul class="flex flex-col">
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- a view's href is the page's own query URL (hrefFor) -->
 					{#each all as v (v.id)}

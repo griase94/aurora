@@ -90,7 +90,7 @@ describe("ui/sheet — logical sides", () => {
   it("places start and end with logical insets, and RTL flips only the travel", () => {
     expect(css).toContain('[data-slot="sheet-content"][data-side="start"] { inset-inline-start: 0;');
     expect(css).toContain('[data-slot="sheet-content"][data-side="end"] { inset-inline-end: 0;');
-    expect(css).toContain('[dir="rtl"] [data-slot="sheet-content"], [data-slot="sheet-content"][dir="rtl"] { --_sheet-dir: -1; }');
+    expect(css).toContain('[dir="rtl"] [data-slot="sheet-content"]:not([dir="ltr"]), [data-slot="sheet-content"][dir="rtl"] { --_sheet-dir: -1; }');
     expect(css).toContain('[data-side="end"] { --_ov-from-translate: calc(100% * var(--_sheet-dir)) 0; }');
     expect(css).toContain('[data-side="start"] { --_ov-from-translate: calc(-100% * var(--_sheet-dir)) 0; }');
     // Never a physical property for a side.

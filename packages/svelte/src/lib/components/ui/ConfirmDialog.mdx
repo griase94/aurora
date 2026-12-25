@@ -168,6 +168,12 @@ An act the dialog cannot see end, such as a form post, sets the same states from
 outside: `pending` while it runs, `error` when it failed, and
 `closeOnConfirm={false}` so that the caller closes the dialog.
 
+<Canvas
+  of={Stories.PendingAndLongWords}
+  sourceState="none"
+  withToolbar={false}
+/>
+
 <Canvas of={Stories.Failure} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
@@ -193,10 +199,24 @@ the trigger. On a phone the act sits last, nearest the thumb; a double tap on th
 button that opened the dialog does not answer it, even where the act lands under
 the finger.
 
-The dialog opens with focus on the way back, so a second Enter never confirms;
-with `requireTyped` it opens in the field. Leave it there: neither needs a focus
-call of your own. To name the way back, pass `messages={{ cancel: "Keep the
-invoice" }}`.
+Leave the first focus there: on the way back a second Enter never confirms, and
+neither case needs a focus call of your own. Where a screen has a reason for
+another one, `contentProps={{ initialFocus: () => node }}` names it (Dialog's own
+prop); never the act.
+
+The way back says „Abbrechen" or „Cancel". Name it where the dialog asks about
+leaving something, so the person reads what stays:
+
+```svelte
+<ConfirmDialog
+  bind:open
+  title="Discard the draft?"
+  consequence="What you typed is deleted."
+  confirmLabel="Discard draft"
+  messages={{ cancel: "Keep editing" }}
+  onConfirm={discard}
+/>
+```
 
 <KitKeymap />
 

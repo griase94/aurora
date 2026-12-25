@@ -127,6 +127,8 @@
 </Story>
 
 <Story name="States" exportName="States" asChild>
+	<!-- As wide as a list: on an ultrawide window the menus stay near their names. -->
+	<div class="max-w-5xl">
 	<EntityList label="Mitgliederliste">
 		{#each MEMBERS.slice(0, 3) as member (member.id)}
 			<!-- Each kebab names its own row, as 07 demands of every caller. -->
@@ -142,6 +144,7 @@
 			/>
 		{/each}
 	</EntityList>
+	</div>
 </Story>
 
 <!-- The dots on a phone in three sizes: `large` is the default, the others set

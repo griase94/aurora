@@ -7,7 +7,7 @@
 	import Pencil from "@lucide/svelte/icons/pencil";
 	import Copy from "@lucide/svelte/icons/copy";
 	import Undo2 from "@lucide/svelte/icons/undo-2";
-	import Check from "@lucide/svelte/icons/check";
+	import Banknote from "@lucide/svelte/icons/banknote";
 	import Mail from "@lucide/svelte/icons/mail";
 	import Trash2 from "@lucide/svelte/icons/trash-2";
 	import OverlayFrame from "../dialog/OverlayFrame.svelte";
@@ -132,7 +132,7 @@
 				<DropdownMenu.Label>Rechnung RE-2026-031</DropdownMenu.Label>
 				<DropdownMenu.Item icon={Pencil}>Bearbeiten</DropdownMenu.Item>
 				<DropdownMenu.Item icon={Copy}>Duplizieren</DropdownMenu.Item>
-				<DropdownMenu.Item icon={Check} disabled description="Erst wenn sie verschickt ist">Als bezahlt markieren</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Banknote} disabled description="Erst wenn sie verschickt ist">Als bezahlt markieren</DropdownMenu.Item>
 				<DropdownMenu.Separator />
 				<DropdownMenu.Item icon={Undo2} tone="critical">Rechnung stornieren</DropdownMenu.Item>
 			</DropdownMenu.Content>
@@ -297,7 +297,7 @@
 			<DropdownMenu.Content>
 				<DropdownMenu.Item icon={Pencil}>Bearbeiten</DropdownMenu.Item>
 				<DropdownMenu.Item icon={Copy}>Duplizieren</DropdownMenu.Item>
-				<DropdownMenu.Item icon={Check} disabled description="Erst wenn sie verschickt ist">Als bezahlt markieren</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Banknote} disabled description="Erst wenn sie verschickt ist">Als bezahlt markieren</DropdownMenu.Item>
 				<DropdownMenu.CheckboxItem bind:checked={pinned}>Angeheftet</DropdownMenu.CheckboxItem>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>

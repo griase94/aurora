@@ -8,12 +8,14 @@
 <!--
 @component
 The actions in reading order: Cancel first, the act last. Anchored they
-stand in one row at the inline end; in the sheet they stack full width, 44px
-tall, the act nearest the thumb.
+stand in one row at the inline end; where they do not fit, the act wraps
+under the rest and they fill their lines. In the sheet they stack full width, 44px tall, the act
+nearest the thumb.
 -->
 <script lang="ts">
 	import { cn } from "../../../utils.js";
 	import { BUTTON_FIT_ANY_SIZE } from "../button/fit-any-size.js";
+	import { stackedActions } from "../overlay/stacked-actions.js";
 	import { countPart } from "./parts.svelte.js";
 	import { getPopoverSheetParts } from "./context.js";
 
@@ -29,7 +31,8 @@ tall, the act nearest the thumb.
 	<div
 		bind:this={ref}
 		data-slot="popover-footer"
-		class={cn("flex flex-wrap-reverse items-center justify-end gap-2", BUTTON_FIT_ANY_SIZE, className)}
+		class={cn("flex flex-wrap items-center justify-end gap-2", BUTTON_FIT_ANY_SIZE, className)}
+		{@attach stackedActions}
 		{...restProps}
 	>
 		{@render children?.()}

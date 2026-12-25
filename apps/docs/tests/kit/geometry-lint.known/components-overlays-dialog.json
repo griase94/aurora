@@ -1,0 +1,12 @@
+[
+  {
+    "story": "components-overlays-dialog--open-states",
+    "rule": "touch-target",
+    "part": "dialog-close-anchor > close-button · button",
+    "name": "Close",
+    "max": 13,
+    "kind": "allow",
+    "reason": "The lower dialog of a nested pair: the upper one's overlay covers its hit area, and it is not for pressing.",
+    "widths": [320, 390]
+  }
+]
