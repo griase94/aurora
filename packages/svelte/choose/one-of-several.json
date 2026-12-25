@@ -16,7 +16,11 @@
     "choose",
     "pick an option",
     "filter",
-    "setting"
+    "setting",
+    "month",
+    "quarter",
+    "year",
+    "period"
   ],
   "except": ["tab bar"],
   "questions": [
@@ -28,6 +32,7 @@
         "lens": "shows the same content another way",
         "value": "sets a value: a form field, or a property of the thing on screen",
         "filter": "narrows a list",
+        "period": "sets the month, quarter or year the whole screen looks at",
         "toggle": "turns one thing on or off"
       }
     },
@@ -97,6 +102,12 @@
       "when": { "does": "filter" },
       "use": "Combobox",
       "why": "Past a handful of values, or with long names, a row of chips wraps into a wall."
+    },
+    {
+      "when": { "does": "period" },
+      "use": "PeriodPicker",
+      "note": "`unit` for quarters or years, `getHref` when the period lives in the address.",
+      "why": "Most moves go to the neighbour: one press, and the arrow stays under the pointer."
     },
     {
       "when": { "does": "value", "count": { "max": 5 }, "label": "word" },

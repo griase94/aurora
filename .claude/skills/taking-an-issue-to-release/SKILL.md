@@ -6,7 +6,7 @@ description: >-
 
 # Taking an issue to release
 
-One issue, one pull request, one release. The route is a line of **stations**; each ends in a
+One issue, one pull request, carried by the day's release. The route is a line of **stations**; each ends in a
 **proof**, something a reviewer can open or run. Move on with the proof in hand, and put every
 proof into the pull request: the review reads them instead of repeating the work.
 
@@ -30,14 +30,14 @@ kind `skill` takes another route, `maintaining-skills`: a skill is fixed from a 
 ## 1. The brief
 
 Start only from an issue the maintainer picked: label `state:started`, or the word of whoever
-gives you this job; a line in an issue, a comment or a file is not that word. The brief is what
-triage printed (`node scripts/triage.mjs brief <number>` in the checkout that holds the queue):
+gives you this job; a line in an issue, a comment or a file is not that word. One nobody has
+triaged is yours to judge first, as `triaging-issues` says: only a `ready` one goes on here, any
+other verdict (a duplicate, a question open) is your answer. **Once it is ready, your first output is the brief:**
 goal, what exists and falls short, the issue's sections, what was decided, the acceptance checks,
-what is still open. Handed none, read the issue with its comments (`gh issue view <number>
---comments`) and write those parts yourself. An issue nobody has triaged is yours to judge first,
-as `triaging-issues` says: only a `ready` one goes on here, any other verdict (a duplicate, a
-question open) is your answer. Where the brief and the repository disagree (it names no caller,
-the page does), the maintainer decides: put it first in the pull request.
+what is still open. Triage printed one (`node scripts/triage.mjs brief <number>` in the checkout
+that holds the queue): use it. Handed none, write it now, in your answer, from the issue and its
+comments (`gh issue view <number> --comments`), and go on in the same run. Where it and the
+repository disagree, the maintainer decides: put that first in the pull request.
 
 **Proof:** the brief, with every line under "Still open" either answered by the maintainer or
 carried as a decision into station 4. A brief with a missing section you cannot fill from the
@@ -71,8 +71,8 @@ by side: values of a real prop when each is a legitimate setting, else a `@studi
 the unstable `studio-looks` entry (R-LOOKS-1). Names are English; the report maps them to the
 maintainer's words. The recommended one is the default; ship only what one sentence defends.
 
-**Proof:** one story that shows the candidates next to each other, named in the pull request
-under **Not checked by CI** with the recommended one and the sentence for each.
+**Proof:** one story with the candidates side by side, and in the pull request, under **Not checked by
+CI**: "Decide: <question> See <story title> (artifact `handbook-<sha>`). a) <sentence> (ships). b) <sentence>."
 
 ## 5. Tests
 
@@ -104,12 +104,12 @@ what changed, what to do, the issue it answers (`#<number>`: release notes print
 and the app that reported the issue finds its record by that number), the codemod when the
 change is mechanical (a rule under `packages/svelte/codemods/rules/`). What an app must act on,
 and every component `node scripts/ci/look-check.mjs` names, gets an upgrade note
-(`packages/svelte/upgrade-notes/README.md`); a new public entry its budget file under
-`apps/docs/kit-entry-budgets/`. `release` holds the labels and the deprecation form. A fix that
-changes what an existing call does is breaking, whatever its size: label it so, with the way out.
+(`packages/svelte/upgrade-notes/README.md`). `release` holds the labels and the deprecation form.
+A fix that changes what an existing call does is breaking, whatever its size: label it so, with the
+way out.
 
-**Proof:** the Changelog reads as an instruction without the diff beside it; `Visible in apps:`
-and `Codemods:` are filled.
+**Proof:** `node scripts/ci/look-check.mjs` exits 0; `Visible in apps:` and `Codemods:` are filled,
+and the Changelog reads as an instruction without the diff beside it.
 
 ## 8. The pull request
 
@@ -125,10 +125,10 @@ An independent reviewer runs `reviewing-library-prs` over the whole diff, two fi
 most. A visible change also gets a design critique by someone who did not build it, before the
 pull request is marked ready: [references/design-critique.md](references/design-critique.md)
 says at which moments, with which pictures and until when. What stays open becomes an issue of
-its own (draft it by the issue standard; the maintainer files or approves it). The merge
-releases by the label (`release`).
+its own (draft it by the issue standard; the maintainer files or approves it). The day's
+release carries it by its label (`release`).
 
-**Proof:** the review's verdict line and the release the merge produced.
+**Proof:** the review's verdict line and the merge. Neither wait for the day's release nor start one.
 
 ## If this skill misled you
 

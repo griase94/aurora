@@ -37,6 +37,7 @@ import type { MoneyMessages } from "../components/ui/money-field/money-messages.
 import type { NumberMessages } from "../components/ui/number-field/messages.js";
 import type { OverlayMessages } from "../components/ui/close-button/messages.js";
 import type { PaginationMessages } from "../components/ui/pagination/messages.js";
+import type { PeriodPickerMessages } from "../components/ui/period-picker/messages.js";
 import type { PickerMessages } from "../components/ui/combobox/messages.js";
 import type { PostcodeMessages } from "../components/ui/postcode-city/messages.js";
 import type { SelectionBarMessages } from "../components/ui/selection-bar/messages.js";
@@ -85,6 +86,7 @@ export interface AuroraMessages {
   pageHeader: PageHeaderMessages;
   pageShell: PageShellMessages;
   pagination: PaginationMessages;
+  periodPicker: PeriodPickerMessages;
   picker: PickerMessages;
   postcode: PostcodeMessages;
   radioGroup: RadioGroupMessages;

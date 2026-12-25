@@ -1,14 +1,13 @@
 /**
  * The docs site's size budgets: a recorded baseline plus fixed room, or a fixed limit.
  *
- * Atlas's single file and CSS share and the Handbook's preview CSS, preview entry
- * and largest page chunk grow with every page, story and specimen, and they
- * protect only the docs site (what an app loads has its own budgets, one file
- * per entry in apps/docs/kit-entry-budgets/). So each of them is its baseline
- * in apps/docs/site-budgets.json plus HEADROOM: a pull request that adds pages
- * or specimens passes without a raise file, and only growth past the room
- * fails. Both checks print the room left on every line, and say when it is
- * nearly used up.
+ * Atlas's single file and CSS share and the Handbook's preview CSS, preview
+ * entry and largest page chunk grow with every page, story and specimen, and they
+ * protect only the docs site (what an app loads is measured against main,
+ * scripts/kit-entry-size.mjs). So each of them is its baseline in
+ * apps/docs/site-budgets.json plus HEADROOM: a pull request that adds pages or
+ * specimens passes as it is, and only growth past the room fails. Both checks
+ * print the room left on every line, and say when it is nearly used up.
  *
  * When a change uses the room up, that change records a new baseline: the
  * failing line prints the entry to write (CI's measure). One re-baselining

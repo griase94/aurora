@@ -137,6 +137,9 @@ in the skill `aurora-building-screens` (its reference `templates.md`).
 - `kit.json`: what `component` reads the import, the props and the example from. Large:
   ask the command, not the file.
 - `llms.txt`: how to install and set up, and every component in one line with its import.
+- `DESIGN.md`: how Aurora looks and why: colours, type, space, depth, the named rules, and
+  who decides what (the library, the app, the brand). An app's own `DESIGN.md` says only what
+  the app chose and points here, so it never describes an older Aurora.
 
-All three are generated from the sources by the Handbook's `kit:gen`; pages that
+The first three are generated from the sources by the Handbook's `kit:gen`; pages that
 `kit.json` and `catalog.json` name are on the docs site, not in this package.

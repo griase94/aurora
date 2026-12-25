@@ -170,19 +170,19 @@
 				date: "2026-09-15",
 				ruling:
 					"ListHead replaces PageHeader + ListToolbar on every list; the order hero → KPI → tools → list belongs to the Kit, not the page.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:272",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:275",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1024",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1091",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1356",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1445",
 			},
 			{
 				date: "2026-09-28",
@@ -205,7 +205,7 @@
 		tags: ["status:stable"],
 		parameters: {
 			// The two phone surfaces of this head — the sort sheet and the ⋯ sheet —
-			// open by writing the router's state (SortButton.svelte:207,
+			// open by writing the router's state (SortButton.svelte:214,
 			// ToolbarOverflow.svelte:79), which in the Handbuch is the story router
 			// (apps/docs/src/lib/kit/fixtures/router.svelte.ts). Its own `pushState`
 			// only logs the call, so without this they could be pressed and nothing
@@ -317,7 +317,7 @@
 
 <!-- The filter surface is rendered TWICE with different placements, and the
      caller renders exactly one carrier per placement — the contract `ListHead`
-     states for `filter` (ListHead.svelte:219-225). -->
+     states for `filter` (ListHead.svelte:222-228). -->
 {#snippet filterTrigger(placement: "row" | "bar")}
 	{#if placement === "row"}
 		<button type="button" class="max-md:hidden {TOOLBAR_BUTTON}" onclick={fn()}>
@@ -667,7 +667,7 @@
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:574) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:594) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>
