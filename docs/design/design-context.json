@@ -127,7 +127,7 @@
       "parts": {
         "--au-*-fill": "58eb68a1",
         "--au-tint-*": "9e3f5ea4",
-        "--au-ink-*": "46607f72",
+        "--au-ink-*": "eca82352",
         "--au-surface*": "3c3398ba",
         "--au-button-edge": "f900db4e",
         "--au-field-edge": "a42a118b"
@@ -171,7 +171,7 @@
         "--au-button-*-elev": "6ecf30b7",
         "--au-button-*-press": "e11fa723",
         "--au-depth-*": "c464195c",
-        "--au-pinned-*": "897f0946"
+        "--au-pinned-*": "5cf9a0bd"
       }
     },
     "Shapes": {
