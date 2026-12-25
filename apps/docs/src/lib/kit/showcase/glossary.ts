@@ -206,7 +206,7 @@ export const JOB_WORDS: Record<string, string[]> = {
   toast: ["toaster"],
   notification: ["toaster", "callout"],
   alert: ["callout", "confirm-dialog"],
-  banner: ["callout"],
+  banner: ["banner", "callout"],
   modal: ["dialog", "confirm-dialog"],
   drawer: ["sheet", "bottom-sheet"],
   panel: ["sheet", "bottom-sheet"],

@@ -27,7 +27,7 @@
       "ask": "What is the message about?",
       "answers": {
         "done": "an action that just ran and worked",
-        "notice": "something about this page or surface that stays true for a while",
+        "notice": "something that stays true for a while",
         "missing": "something is missing and holds the person up",
         "form": "a form that cannot be sent, or was refused",
         "empty": "a list with nothing to show",
@@ -42,6 +42,14 @@
       "answers": {
         "line": "one line",
         "numbers": "several lines with counts: so many done, so many skipped"
+      }
+    },
+    {
+      "id": "reach",
+      "ask": "How far does it reach?",
+      "answers": {
+        "app": "the whole page or app: a test system, a locked period, a read-only view",
+        "surface": "one surface: a card, a form, a section"
       }
     },
     {
@@ -81,6 +89,12 @@
       "use": "Toaster",
       "note": "`undoToast` when the act closed its surface and can be taken back.",
       "why": "A short confirmation that leaves by itself; never for something the person has to fix."
+    },
+    {
+      "when": { "about": "notice", "reach": "app" },
+      "use": "Banner",
+      "note": "One at a time, the most serious first; `variant=\"solid\"` only where all work stops.",
+      "why": "It is part of the frame, so it reads as true for everything under it."
     },
     {
       "when": { "about": "notice" },
@@ -145,6 +159,7 @@
     {
       "when": { "about": "offline" },
       "use": "ConnectionStatus",
+      "note": "For a short drop. Where work waits for the connection, use a `Banner` instead of it, never both.",
       "why": "Said once, without alarm, in the header."
     }
   ]

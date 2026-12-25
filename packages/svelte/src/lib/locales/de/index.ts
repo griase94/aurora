@@ -41,6 +41,7 @@ import { periodPickerMessagesDe } from "./period-picker.js";
 import { postcodeMessagesDe } from "./postcode.js";
 import { selectionBarMessagesDe } from "./selection-bar.js";
 import { appShellMessagesDe } from "./app-shell.js";
+import { bannerMessagesDe } from "./banner.js";
 import { bottomNavMessagesDe } from "./bottom-nav.js";
 import { sideNavMessagesDe } from "./side-nav.js";
 import { breadcrumbsMessagesDe } from "./breadcrumbs.js";
@@ -82,6 +83,7 @@ export { periodPickerMessagesDe } from "./period-picker.js";
 export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
 export { appShellMessagesDe } from "./app-shell.js";
+export { bannerMessagesDe } from "./banner.js";
 export { bottomNavMessagesDe } from "./bottom-nav.js";
 export { radioGroupMessagesDe } from "./radio-group.js";
 export { sideNavMessagesDe } from "./side-nav.js";
@@ -103,6 +105,7 @@ export { toggletipMessagesDe } from "./toggletip.js";
 /** Every family in German. */
 export const de: CompletePack = {
   appShell: appShellMessagesDe,
+  banner: bannerMessagesDe,
   bottomNav: bottomNavMessagesDe,
   breadcrumbs: breadcrumbsMessagesDe,
   checklist: checklistMessagesDe,
