@@ -363,9 +363,9 @@ closes it and moves on. Loaded on demand by Popover.Content
 		document.addEventListener("pointerdown", pressed, true);
 		return () => document.removeEventListener("pointerdown", pressed, true);
 	});
-	// A press beside it closes it also while the page is busy.
 	// The key that closes the surface comes later than this.
 	trackKeys();
+	// A press beside it closes it also while the page is busy.
 	const earlyTap = createEarlyTap((e) => {
 		if (inOrigin(e.target) || !interactOutsideBehavior.endsWith("close")) return;
 		pressOutside(e);
