@@ -81,13 +81,14 @@
 	 */
 	import { cn } from "../../../utils.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { HYPHENATE } from "../_shared/hyphenate.js";
 	import { toneVar } from "../_shared/tone.js";
 	import { Skeleton } from "../skeleton/index.js";
 	import { statusMessages } from "../skeleton/messages.js";
 	import { meterMessages } from "./messages.js";
 	import MeterHead from "./MeterHead.svelte";
 	import { drawable, inkStep, roundShares, snap } from "./meter-math.js";
-	import { allFigure, around, decimalOf, LONG_WORDS } from "./readout.js";
+	import { allFigure, around, decimalOf } from "./readout.js";
 
 	let {
 		ref = $bindable(null),
@@ -247,7 +248,7 @@
 						{:else}
 							<!-- The figures wrap inside the words, so they never stand under the swatch. -->
 							<span data-slot="stacked-meter-swatch" class="swatch" aria-hidden="true"></span><span class="words"
-								><span class="{LONG_WORDS} name [overflow-wrap:anywhere]">{p.label}</span>
+								><span class="{HYPHENATE} name [overflow-wrap:anywhere]">{p.label}</span>
 								<span class="figures"
 									><bdi data-slot="stacked-meter-value" class="value">{p.value}</bdi>
 									{#if legend === "list"}

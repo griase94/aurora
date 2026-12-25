@@ -113,6 +113,24 @@ describe("FilterChips", () => {
     expect(visual).toContain("text-ink-900");
   });
 
+  it("the counter of a quiet „Alle“ is ink too, and its zero can be seen", () => {
+    for (const count of [118, 0]) {
+      const { container } = render(FilterChips, {
+        props: {
+          options: [{ value: "", label: "Alle", count, selectedLook: "quiet" }, ...OPTIONS.filter((o) => o.value !== "")],
+          active: "",
+          onSelect: () => {},
+        },
+      });
+      const badge = container.querySelector('[data-testid$="-alle"] > span > span:last-child')!;
+      expect(badge.textContent).toBe(String(count));
+      expect(badge.className).toContain(count ? "text-ink-900" : "text-ink-700");
+      expect(badge.className).not.toContain("primary-foreground");
+      expect(badge.className).not.toContain("--pill-count-on");
+      cleanup();
+    }
+  });
+
   it("active chip: brand fill, white label, aria-checked", () => {
     render(FilterChips, {
       props: { options: OPTIONS, active: "ausgaben", paramName: "typ" },
@@ -167,17 +185,19 @@ describe("FilterChips", () => {
     expect(hinted.className).not.toContain("max-sm:flex-wrap");
   });
 
-  it("bleed is opt-in and runs the row to the pane's TRAILING edge", () => {
-    const { container } = render(FilterChips, {
-      props: { options: OPTIONS, active: "", paramName: "typ", bleed: true },
-    });
-    const row = container.querySelector('[role="radiogroup"]')!;
-    expect(row.className).toContain("-mr-4");
-    // Trailing edge only: a leading bleed would pull the first chip under
-    // whatever precedes the row (on Mitgliedern, the view toggle).
-    expect(row.className).not.toContain("-ml-4");
-    expect(row.className).not.toContain("-mx-4");
-    expect(row.className).toContain("snap-x");
+  it("bleed runs a scrolling row to the pane's END edge, and leaves a wrapping one in its column", () => {
+    const row = (allowFive: boolean) =>
+      render(FilterChips, {
+        props: { options: OPTIONS, active: "", paramName: "typ", bleed: true, allowFive },
+      }).container.querySelector('[role="radiogroup"]')!.className;
+    const scrolls = row(true);
+    expect(scrolls).toContain("max-sm:-me-4");
+    expect(scrolls).toContain("snap-x");
+    // The end edge only: a leading bleed would pull the first chip under
+    // whatever precedes the row.
+    expect(scrolls).not.toMatch(/-m[lsx]-4/);
+    // A wrapped row starts on the line of what stands above it.
+    expect(row(false)).not.toMatch(/max-sm:(-?m[lrsex]|p[lrsex])-/);
   });
 
   it('countsFrom="md" hides the badge AND the padding it occupies', () => {
