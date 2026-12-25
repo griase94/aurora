@@ -10,24 +10,25 @@
  *
  * What counts is the press, as for the press that opens a surface: the same
  * key goes on while it is held, or when it comes down again at once. Another
- * key, another control, a pointer and the same key after a pause always work;
- * the pause counts from the press that closed, so an impatient row of presses
- * gets through. What a person types into a text field is never taken: only an
+ * key, another control, a pointer and the same key after a pause always work.
+ * The pause counts from the moment the focus is back: a save may take two
+ * seconds, and an Enter just after it still means the dialog. A press that is
+ * refused does not start it again, so an impatient row of presses gets through. What a person types into a text field is never taken: only an
  * Enter that would send its form.
  * Internal.
  */
 
-/** Two presses of one key closer than this, start to start, are one (ms). */
+/** A press of the closing key this soon after the focus came back belongs to it (ms). */
 const RUN_MS = 500;
 
-const NONE = { key: "", at: -Infinity };
-/** The latest press that counted. */
-let last = NONE;
+/** The key of the latest press that counted; none once a pointer has pressed. */
+let last = "";
 /** The key that is down. */
 let held = "";
-/** What got the focus back, until a press of its own is heard, and the press that closed. */
+/** What got the focus back and when, until a press of its own is heard, and the key that closed. */
 let home: Element | null = null;
-let closing = NONE;
+let closing = "";
+let since = -Infinity;
 /** The key whose `keypress` and way up count no more: Firefox clicks on Space's. */
 let spent = "";
 let wired = false;
@@ -54,13 +55,13 @@ export function trackKeys(): void {
       const at = e.isTrusted ? e.timeStamp : performance.now();
       const goesOn =
         e.target === home &&
-        key === closing.key &&
-        (repeat || (at - closing.at < RUN_MS && !writes(home as Element, key)));
+        key === closing &&
+        (repeat || (at - since < RUN_MS && !writes(home as Element, key)));
       held = key;
       if (!goesOn) {
         home = null;
         spent = "";
-        last = { key, at };
+        last = key;
         return;
       }
       spent = key;
@@ -69,6 +70,7 @@ export function trackKeys(): void {
     },
     true,
   );
+  document.addEventListener("pointerdown", () => (last = ""), { capture: true, passive: true });
   // Only the browser's own press is held back here: a listener may count keys.
   const rest = (e: KeyboardEvent) => {
     if (e.key === spent && e.target === home) e.preventDefault();
@@ -86,8 +88,9 @@ export function trackKeys(): void {
 
 /** `target` has the focus back from a surface that closed. */
 export function focusCameHome(target: Element): void {
-  if (!presses(last.key)) return;
+  if (!presses(last)) return;
   home = target;
   closing = last;
-  if (held === last.key) spent = held;
+  since = performance.now();
+  if (held === last) spent = held;
 }

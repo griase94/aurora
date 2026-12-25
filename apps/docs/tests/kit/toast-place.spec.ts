@@ -279,3 +279,51 @@ for (const [bar, slot] of [
       })
       .toBe(16);
   });
+
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const width of [320, 390, 744]) {
+    test(`the action's edge is the action's and not the X's at ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(storyUrl("components-feedback-toast--with-action"), {
+        waitUntil: "load",
+      });
+      await page.getByRole("button", { name: "With action" }).tap();
+      const toast = page.locator("[data-sonner-toast]");
+      await expect(toast).toBeVisible();
+      // Past the way in: the places below are the ones at rest.
+      await page.waitForTimeout(600);
+      const hits = await toast.evaluate((el) => {
+        const action = el.querySelector('[data-slot="toast-action"]')!;
+        const close = el.querySelector("[data-close-button]")!;
+        const a = action.getBoundingClientRect();
+        const x = close.getBoundingClientRect();
+        const at = (px: number, py: number) => {
+          const hit = document.elementFromPoint(px, py);
+          return close.contains(hit)
+            ? "close"
+            : action.contains(hit)
+              ? "action"
+              : "none";
+        };
+        const [ay, xy] = [a.top + a.height / 2, x.top + x.height / 2];
+        // How far the X hears a finger to each side, in steps of a pixel.
+        const reach = (step: number) => {
+          let n = 0;
+          while (n < 60 && at(x.left + 12 + step * (n + 1), xy) === "close")
+            n++;
+          return n;
+        };
+        return {
+          edge: at(a.right - 1, ay),
+          wide: reach(1) + reach(-1) + 1,
+        };
+      });
+      expect(hits.edge).toBe("action");
+      expect(hits.wide).toBeGreaterThanOrEqual(43);
+    });
+  }
+});

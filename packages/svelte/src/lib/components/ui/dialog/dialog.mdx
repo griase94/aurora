@@ -214,7 +214,7 @@ at once. Sheet and BottomSheet do the same.
 **The press that closes it ends there too.** After Enter twice in a field the
 first press saves and the dialog closes; the second does not press the button
 that has the focus back, so no new dialog opens. A held Enter or Space neither.
-Another key works at once, the same one half a second after the press that closed. Sheet,
+Another key works at once, the same one half a second after the dialog has closed. Sheet,
 BottomSheet and Popover do the same.
 
 `onDismiss` fires once per open cycle, before `onOpenChange(false)`, with the

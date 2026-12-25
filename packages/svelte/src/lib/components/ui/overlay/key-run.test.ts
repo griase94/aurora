@@ -86,7 +86,7 @@ describe("the key press that closed a surface", () => {
     ).toBe(true);
   });
 
-  it("lets a row of quick presses through once the pause since the first is over", () => {
+  it("lets a row of quick presses through once the pause since the close is over", () => {
     press(field, "Enter");
     returnFocus(trigger);
     vi.advanceTimersByTime(400);
@@ -111,6 +111,21 @@ describe("the key press that closed a surface", () => {
     press(trigger, "Enter");
     returnFocus(field);
     expect(press(field, "Enter")).toBe(false);
+  });
+
+  it("counts from the close: a save of two seconds, then Enter once more", () => {
+    press(field, "Enter");
+    vi.advanceTimersByTime(2000);
+    returnFocus(trigger);
+    vi.advanceTimersByTime(100);
+    expect(press(trigger, "Enter")).toBe(false);
+  });
+
+  it("leaves the first Enter alone after a pointer has closed", () => {
+    press(field, "Enter");
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    returnFocus(trigger);
+    expect(press(trigger, "Enter")).toBe(true);
   });
 
   it("is over after a pause", () => {
