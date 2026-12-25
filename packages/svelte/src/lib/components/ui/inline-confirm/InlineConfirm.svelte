@@ -258,7 +258,7 @@
 		onpointerleave={() => (hovering = false)}
 		onkeydown={handleKeydown}
 		style:--confirm-window={timed ? `${armedTimeout}ms` : undefined}
-		class="hit-area text-action relative inline-flex min-h-9 items-center gap-1.5 rounded-control px-2.5 transition-[color,background-color,scale] duration-(--dur-fast) ease-out press-scale focus-visible:focus-ring disabled:cursor-default {armed
+		class="hit-area text-action relative inline-flex min-h-control-sm items-center gap-1.5 rounded-control px-3 transition-[color,background-color,scale] duration-(--dur-fast) ease-out press-scale focus-visible:focus-ring disabled:cursor-default {armed
 			? INLINE_CONFIRM_LOOK.armed
 			: ground === 'warn'
 				? INLINE_CONFIRM_LOOK.restOnWarn

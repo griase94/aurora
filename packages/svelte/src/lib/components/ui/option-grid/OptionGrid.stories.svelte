@@ -108,14 +108,14 @@
 	{#snippet template()}
 		<!-- No variants. What exists is `full` PER OPTION: a trailing catch-all is
 		     not a peer of the paired options, and half a row would claim it is. -->
-		<VariantMatrix variants={["paired", "with catch-all", "with sub, one column"]} sizes={[]}>
+		<VariantMatrix variants={["paired", "with catch-all", "with sub, one column"]} sizes={[]} stackOnPhone>
 			{#snippet cell(v, _size, theme)}
 				<!-- The theme is part of the name: the matrix renders Light and Dark,
 				     and two grids with one name are ONE radio group (the Light panel lost its selection to the Dark one). -->
 				<!-- The legend is the real question; the matrix's row label already
 				     names the variant (round 2 printed „paired" twice). Narrower than
 				     22.5rem the grid is one column by design, as in the app. -->
-				<div style:width="min(24rem, 100vw - 12.5rem)">
+				<div class="w-96 max-w-full max-sm:w-full">
 					{#if v === "with sub, one column"}
 						<!-- The payer choice of the manual import, a sub line
 						     per option, one per row, and the chosen one's follow-up

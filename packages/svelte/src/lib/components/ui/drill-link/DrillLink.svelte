@@ -82,7 +82,15 @@
 				'transition-colors duration-(--dur-fast) ease-out motion-reduce:transition-none',
 				'focus-visible:focus-ring'
 			],
-			label: 'text-action min-w-0 text-balance [overflow-wrap:break-word] underline-offset-3 decoration-1',
+			// The label and, on a forward link, its chevron run in one line of text,
+			// so the chevron follows the last word of a label that wraps.
+			body: 'text-action min-w-0 text-balance [overflow-wrap:break-word]',
+			label: 'underline-offset-3 decoration-1',
+			// The label's end padding is its place (4px and its own 14px), and padding
+			// never parts from the last word; pulled into it, the chevron adds no
+			// width, so no line breaks before it. The lift centres it on the text.
+			tail: '-ms-3.5 inline-flex align-[calc(0.365em-0.4375rem)]',
+			lead: 'inline-flex h-5 shrink-0 items-center self-start rotate-180',
 			chevron: 'size-3.5 transition-colors duration-(--dur-fast) motion-reduce:transition-none'
 		},
 		variants: {
@@ -105,7 +113,7 @@
 			 * the chevron stands alone. Needs an ancestor with `@container`.
 			 */
 			fold: {
-				true: { label: '@max-[520px]:sr-only' },
+				true: { label: '@max-[520px]:sr-only', tail: '@max-[520px]:ms-0' },
 				false: {}
 			},
 			/**
@@ -191,10 +199,9 @@
 
 {#snippet chevron()}
 	<!-- `back` turns the WRAPPER round, so ChevronSlide's nudge (and its RTL
-	     mirror) turns with it and a back link slides towards where it goes. -->
-	<span class={['inline-flex self-center', back && 'rotate-180']} data-slot="drill-link-chevron">
-		<ChevronSlide open={!back && (open ?? false)} class={s.chevron()} />
-	</span>
+	     mirror) turns with it and a back link slides towards where it goes. It
+	     stands on the first line of a label that wraps. -->
+	<span class={back ? s.lead() : s.tail()} data-slot="drill-link-chevron"><ChevronSlide open={!back && (open ?? false)} class={s.chevron()} /></span>
 {/snippet}
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied href: the caller resolves its route, a primitive cannot -->
@@ -212,7 +219,6 @@
 	{...rest}
 >
 	{#if back}{@render chevron()}{/if}
-	<span class={s.label()} data-slot="drill-link-label">{@render children()}</span>
-	{#if !back}{@render chevron()}{/if}
+	<span class={s.body()}><span class={s.label({ class: back ? undefined : 'pe-4.5' })} data-slot="drill-link-label">{@render children()}</span>{#if !back}{@render chevron()}{/if}</span>
 </svelte:element>
 <!-- eslint-enable svelte/no-navigation-without-resolve -->

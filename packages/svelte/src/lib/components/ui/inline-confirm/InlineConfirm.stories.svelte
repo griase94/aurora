@@ -27,7 +27,7 @@
 		canon: [
 			{
 				size: "only",
-				classes: "min-h-9 rounded-control px-2.5 text-action; hit-area grows the target to 44 px under a coarse pointer",
+				classes: "min-h-control-sm rounded-control px-3 text-action; hit-area grows the target to 44 px under a coarse pointer",
 				guard: "InlineConfirm.test.ts, apps/docs/tests/kit/target-size.spec.ts",
 			},
 		],

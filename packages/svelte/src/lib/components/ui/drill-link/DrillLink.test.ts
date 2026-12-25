@@ -85,7 +85,8 @@ describe("ui/drill-link — element, anatomy, access", () => {
     const { container } = render(Harness, { props: {} });
     const link = screen.getByRole("link", { name: "Alle Ausgaben" });
     expect(link.getAttribute("href")).toBe("/app/ausgaben");
-    const kids = Array.from(link.children).map((k) => k.getAttribute("data-slot"));
+    // One line of text: a label that wraps keeps the chevron at its last word.
+    const kids = Array.from(link.firstElementChild!.childNodes, (k) => (k as Element).getAttribute?.("data-slot")).filter(Boolean);
     expect(kids).toEqual(["drill-link-label", "drill-link-chevron"]);
     const glyph = chevronWrap(container).querySelector(".chevron-slide")!;
     expect(glyph.getAttribute("aria-hidden")).toBe("true");
@@ -138,7 +139,7 @@ describe("ui/drill-link — element, anatomy, access", () => {
   it("sets its size through the text-action role, not a pixel class", () => {
     const { container } = render(Harness, { props: {} });
     const label = container.querySelector('[data-slot="drill-link-label"]')!;
-    expect(label.className).toContain("text-action");
+    expect(label.parentElement!.className).toContain("text-action");
     expect(root(container).className).not.toMatch(/text-\[\d+px\]/);
     const css = readFileSync(resolve(process.cwd(), "packages/svelte/src/lib/styles/surfaces-chrome.css"), "utf8");
     expect(css).toMatch(/@utility text-action\s*\{[^}]*font-size:\s*var\(--action-size, 0\.8125rem\)/);
