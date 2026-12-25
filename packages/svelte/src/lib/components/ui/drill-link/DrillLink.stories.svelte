@@ -177,7 +177,8 @@
 		<section class="{CARD_SURFACE} {CARD_PAD}">
 			<header class="flex min-h-11 items-center justify-between gap-4">
 				<h2 class="text-title-s font-semibold text-ink-900">Ausgaben im September</h2>
-				<DrillLink href="#ausgaben">Alle Ausgaben</DrillLink>
+				<!-- A short link keeps its line; the title takes the wrap. -->
+				<DrillLink href="#ausgaben" class="shrink-0">Alle Ausgaben</DrillLink>
 			</header>
 			<p class="text-sm text-ink-500">Sieben Belege, zwei davon warten noch auf die Freigabe.</p>
 		</section>

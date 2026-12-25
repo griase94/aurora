@@ -64,6 +64,8 @@
 		groupByMonth?: boolean;
 		/** `/` focuses the search (opt-in). */
 		slashShortcut?: boolean;
+		/** A crowded row: a view switch before the search, two actions after the sort. */
+		tools?: boolean;
 		/**
 		 * The shipped head over the same rows (today's list): ListHead
 		 * without `query`, as the routes ship it before adoption: a title,
@@ -83,6 +85,11 @@
 	 * so every option is seen on the same real screen.
 	 */
 	import { onMount } from 'svelte';
+	import Send from '@lucide/svelte/icons/send';
+	import Download from '@lucide/svelte/icons/download';
+	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import List from '@lucide/svelte/icons/list';
+	import type { ToolbarAction } from '../../../../../../packages/svelte/src/lib/components/ui/list-toolbar/tiers.js';
 	import ListHead from '../../../../../../packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte';
 	// The demo's bulk bar is the Mitglieder one, as on the page it mirrors.
 	import BulkBar from '../stand-ins/BulkBar.svelte';
@@ -104,6 +111,22 @@
 	import { LIST_QUERY_PARTS } from '../../../../../../packages/svelte/src/lib/components/ui/list-query/parts.js';
 	import FilterChips from '../../../../../../packages/svelte/src/lib/components/ui/FilterChips.svelte';
 	import { formatMoney } from '../../../../../../packages/svelte/src/lib/components/ui/money/index.js';
+
+	const ACTIONS: ToolbarAction[] = [
+		{ id: 'demo-remind', label: 'Remind', icon: Send, count: 3, inlineFrom: 'lg', onclick: () => {} },
+		{ id: 'demo-export', label: 'CSV', icon: Download, inlineFrom: 'never', onclick: () => {} }
+	];
+	const VIEW = {
+		options: [
+			{ value: 'list', label: 'List' },
+			{ value: 'matrix', label: 'Matrix' }
+		],
+		value: 'list',
+		onChange: () => {},
+		ariaLabel: 'View',
+		glyphs: { list: List, matrix: LayoutGrid },
+		switchLabels: { list: 'Switch to the list', matrix: 'Switch to the matrix' }
+	};
 
 	let {
 		kind,
@@ -135,6 +158,7 @@
 		searchLabel,
 		groupByMonth = false,
 		slashShortcut = false,
+		tools = false,
 		legacy = false
 	}: QueryScreenProps = $props();
 	const lf = useListFormat();
@@ -269,6 +293,8 @@
 		{:else}
 		<ListHead
 			title={setup.title}
+			view={tools ? VIEW : undefined}
+			actions={tools ? ACTIONS : []}
 			query={{
 				query: q,
 				parts: LIST_QUERY_PARTS,
@@ -345,7 +371,7 @@
 				{#if sortOptions.length}
 					<SortButton
 						{placement}
-						look="pill"
+						look="box"
 						dir={snap.state.sort ? snap.state.dir : def.defaultSort?.dir}
 						options={sortOptions}
 						value={snap.state.sort ?? def.defaultSort?.key ?? sortOptions[0]!.value}

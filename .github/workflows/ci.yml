@@ -71,6 +71,7 @@ jobs:
       workflows: ${{ steps.diff.outputs.workflows }}
       release: ${{ steps.diff.outputs.release }}
       sveltekit: ${{ steps.diff.outputs.sveltekit }}
+      size: ${{ steps.diff.outputs.size }}
       lane: ${{ steps.kit.outputs.lane }}
       kit: ${{ steps.kit.outputs.kit }}
       kit_reason: ${{ steps.kit.outputs.kit_reason }}
@@ -103,6 +104,7 @@ jobs:
             echo "workflows=$(touches '^\.github/(workflows|actions)/')"
             echo "release=$(touches '^(\.github/workflows/release(-build)?\.yml|scripts/(release|pack|upgrade-notes|upgrade-entries|consumer-smoke|consumer-styles)\.mjs|scripts/(lib|consumer)/|\.github/workflows/ci\.yml|\.github/actions/)')"
             echo "sveltekit=$(touches '^(packages/svelte/src/lib/(sveltekit\.ts|components/ui/(_shared/aurora-(router|context)(\.svelte)?\.ts|context/))|packages/svelte/package\.json|examples/sveltekit/|scripts/(sveltekit-consumer\.mjs|aurora-entries\.mjs|(aurora-)?pack\.mjs|slot\.mjs|lib/)|tests/(sveltekit/|_helpers/slot-guard\.ts)|\.github/workflows/kit-nightly\.yml|playwright\.sveltekit\.config\.ts|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|\.github/workflows/ci\.yml|\.github/actions/)')"
+            echo "size=$(touches '^(packages/|scripts/(kit-entry-size|aurora-entries|ci/size-check)\.mjs|\.github/workflows/ci\.yml)')"
           } | tee -a "$GITHUB_OUTPUT"
       # The selection reads two TypeScript helpers of the kit as they are: the
       # repository's Node strips the types, the runner's own may be older.
@@ -223,6 +225,42 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:fast
+
+  # What the package's entries weigh against the main this merges into, both
+  # measured here. A job of its own that nothing waits for: a growth without a
+  # reason is answered in the pull request's text, and re-running this one job
+  # reads the text anew.
+  size:
+    name: size
+    needs: changes
+    if: needs.changes.outputs.size == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit and its first parent, the base of the comparison.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Size of every entry, here and on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: node scripts/ci/size-check.mjs --base HEAD^1
 
   pack:
     name: pack
@@ -581,6 +619,7 @@ jobs:
         changes,
         static,
         unit,
+        size,
         pack,
         sveltekit,
         release-dry-run,
@@ -604,6 +643,7 @@ jobs:
           TOOLING: ${{ needs.changes.outputs.tooling }}
           RELEASE: ${{ needs.changes.outputs.release }}
           SVELTEKIT: ${{ needs.changes.outputs.sveltekit }}
+          SIZE: ${{ needs.changes.outputs.size }}
           LANE: ${{ needs.changes.outputs.lane }}
           KIT: ${{ needs.changes.outputs.kit }}
           KIT_REASON: ${{ needs.changes.outputs.kit_reason }}
@@ -616,7 +656,7 @@ jobs:
           fail=0
           err() { echo "::error title=ci-ok::$1"; fail=1; }
           for pair in "packages=$PACKAGES" "examples=$EXAMPLES" "foundations=$FOUNDATIONS" \
-            "tooling=$TOOLING" "release=$RELEASE" "sveltekit=$SVELTEKIT" "atlas=$ATLAS" "site=$SITE"; do
+            "tooling=$TOOLING" "release=$RELEASE" "sveltekit=$SVELTEKIT" "size=$SIZE" "atlas=$ATLAS" "site=$SITE"; do
             case "${pair#*=}" in
               true | false) ;;
               *) err "the changes output ${pair%%=*} is '${pair#*=}', not true or false" ;;
@@ -668,6 +708,7 @@ jobs:
           expect changes true
           expect static true
           expect unit true
+          expect size "$SIZE"
           expect pack "$pack"
           expect sveltekit "$SVELTEKIT"
           expect release-dry-run "$RELEASE"
