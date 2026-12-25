@@ -119,7 +119,7 @@
 	/** A ledger: what is settled wears no pill, what waits for someone does. */
 	const LEDGER_ROWS: { title: string; facts: string[]; status: string; tone: "neutral" | "warn" | "critical"; mark?: "open" | "success"; cents: number }[] = [
 		{ title: "Paint and brushes", facts: ["12 October", "Purchase"], status: "Approved", tone: "neutral", mark: "open", cents: 4_860 },
-		{ title: "Hall hire", facts: ["14 October", "Rent", "Events", "Jordan Example"], status: "Needs review", tone: "warn", cents: 128_000 },
+		{ title: "Hall hire", facts: ["14 October", "Rent", "Events", "Jordan Example"], status: "To review", tone: "warn", cents: 128_000 },
 		{ title: "Sound desk repair", facts: ["16 October", "Repair", "Events", "Ben Ito"], status: "Reimbursed", tone: "neutral", mark: "success", cents: 95_000 },
 		{ title: "Printing the programme for the summer party", facts: ["17 October", "Print"], status: "Rejected", tone: "critical", cents: 327_640 },
 		{ title: "Office software", facts: ["18 October", "Software"], status: "Imported", tone: "neutral", cents: 1_250 },

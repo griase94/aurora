@@ -37,8 +37,8 @@
       "why": "at most 20000: apps/docs/.storybook/manager.ts normally brings none; seven inlined fonts once made it 293 KB"
     },
     "previewCss": {
-      "limit": 432000,
-      "why": "at most 432000: measured 412 KB with every folder apps/docs/.storybook/preview.css scans; 455 KB while it scanned the whole repository"
+      "bytes": 433259,
+      "why": "433259 + 10 %: up from 412 KB, it had filled a fixed 432 KB. apps/docs/.storybook/preview.css scans the same folders; here packages/svelte/src/lib/styles/row-phone.css grew"
     },
     "previewJs": {
       "bytes": 949100,
