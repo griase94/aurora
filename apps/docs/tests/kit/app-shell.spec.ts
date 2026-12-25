@@ -2763,40 +2763,72 @@ test.describe("with motion", () => {
     });
 });
 
-test("the arrow comes to rest at every width beside a scope and a slim rail", async ({
-  page,
-}) => {
-  await openRecord(page, 479, "navigation:sidebar;scoped:!true");
-  // A short scope and the account alone: the widths where there is just room for an arrow lie in this sweep.
-  await page.evaluate(() => {
-    document.querySelector(
-      '[data-slot="app-shell-scope"] .truncate',
-    )!.textContent = "North";
-    for (const name of ["command", "actions"])
-      document.querySelector(`[data-slot="app-shell-${name}"]`)?.remove();
+/** Each with the parts taken out of the row, so that the widths where an arrow just fits lie in the sweep. */
+for (const { args, from, to, out, name } of [
+  {
+    args: "navigation:sidebar;scoped:!true",
+    from: 479,
+    to: 320,
+    out: ["command", "actions"],
+    name: "North",
+  },
+  // From 40rem the row wraps, and the search keeps its width.
+  ...["auto", "drawer", "sidebar"].map((navigation) => ({
+    args: `navigation:${navigation};scoped:!true;longTitle:!true`,
+    from: 1100,
+    to: 640,
+    out: ["account"],
+    name: "Northern Harbour Holdings",
+  })),
+])
+  test(`the arrow comes to rest at every width beside a scope: ${args}`, async ({
+    page,
+  }) => {
+    await openRecord(page, from, args);
+    await page.evaluate(
+      ([parts, words]) => {
+        for (const part of parts)
+          document.querySelector(`[data-slot="app-shell-${part}"]`)?.remove();
+        document.querySelector(
+          '[data-slot="app-shell-scope"] .truncate',
+        )!.textContent = words;
+      },
+      [out, name] as const,
+    );
+    const bad: string[] = [];
+    for (let width = from; width >= to; width -= from > 640 ? 6 : 3) {
+      await page.setViewportSize({ width, height: 640 });
+      await scrollRecord(page, 260);
+      // Five frames to settle, then six in which nothing may change any more.
+      const seen = await page.evaluate(async () => {
+        const frame = () => new Promise((done) => requestAnimationFrame(done));
+        const at = (part: string) =>
+          document.querySelector(
+            `[data-slot="app-shell-topbar"] [data-slot="app-shell-${part}"]`,
+          );
+        for (let i = 0; i < 5; i++) await frame();
+        let last = at("back") !== null;
+        let changes = 0;
+        for (let i = 0; i < 6; i++) {
+          await frame();
+          if ((at("back") !== null) !== last) changes++;
+          last = at("back") !== null;
+        }
+        // The brand's mark, where it is drawn beside the arrow, ends before the scope.
+        const mark = at("home")?.querySelector('[data-form="mark"]');
+        const cut = at("home")!.getBoundingClientRect().width < 1;
+        const over =
+          last && mark && !cut && !at("title")?.hasAttribute("data-shown")
+            ? mark.getBoundingClientRect().right -
+              at("scope")!.getBoundingClientRect().left
+            : 0;
+        return { changes, over: Math.round(over) };
+      });
+      if (seen.changes > 0 || seen.over > 1)
+        bad.push(`${width}: ${JSON.stringify(seen)}`);
+    }
+    expect(bad).toEqual([]);
   });
-  const restless: number[] = [];
-  for (let width = 479; width >= 320; width -= 3) {
-    await page.setViewportSize({ width, height: 700 });
-    // Five frames to settle, then six in which it may not change any more.
-    const changes = await page.evaluate(async () => {
-      const frame = () => new Promise((done) => requestAnimationFrame(done));
-      const drawn = () =>
-        document.querySelector('[data-slot="app-shell-back"]') !== null;
-      for (let i = 0; i < 5; i++) await frame();
-      let last = drawn();
-      let changes = 0;
-      for (let i = 0; i < 6; i++) {
-        await frame();
-        if (drawn() !== last) changes++;
-        last = drawn();
-      }
-      return changes;
-    });
-    if (changes > 0) restless.push(width);
-  }
-  expect(restless).toEqual([]);
-});
 
 for (const more of [
   "",

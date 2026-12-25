@@ -714,8 +714,10 @@
 		return width;
 	}
 	/**
-	 * Asks the stretch from the lead's start to the controls at the end, which is the same whatever stands in it. So
-	 * the answer never depends on the one before, nor on a title that still grows.
+	 * Asks the stretch from the lead's start to the controls at the end: the row less what those take, not where they
+	 * stand, because from a tablet's width on they go to a second line when the start asks for too much. So the
+	 * stretch is the same whatever stands in it, and the answer never depends on the one before, nor on a title that
+	 * still grows.
 	 */
 	function roomAtStart(row: HTMLElement, words: HTMLElement | null): typeof fits {
 		const drawn = [...row.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.getClientRects().length > 0);
@@ -728,15 +730,14 @@
 		const gap = parseFloat(style.columnGap) || 0;
 		const edge = row.getBoundingClientRect();
 		const start = drawn[lead]!.getBoundingClientRect();
-		const next = drawn[lead + (scopeEl ? 2 : 1)]?.getBoundingClientRect();
-		const stretch = rtl
-			? start.right - (next ? next.right + gap : edge.left + parseFloat(style.paddingLeft))
-			: (next ? next.left - gap : edge.right - parseFloat(style.paddingRight)) - start.left;
+		const after = drawn.slice(lead + (scopeEl ? 2 : 1)).reduce((sum, el) => sum + el.getBoundingClientRect().width + gap, 0);
+		const whole = rtl ? start.right - edge.left - parseFloat(style.paddingLeft) : edge.right - parseFloat(style.paddingRight) - start.left;
+		const stretch = whole - after;
 		// The arrow's column in the stylesheet (--_back-w): after a menu button its target stands whole inside the bar.
 		const arrow = (mode === "drawer" ? 3 : 2) * rootFont;
 		const quarter = 0.25 * rootFont;
-		const whole = scopeEl ? wholeWidth(scopeEl) : 0;
-		const room = stretch - (scopeEl ? whole + gap + quarter : 0);
+		const named = scopeEl ? wholeWidth(scopeEl) : 0;
+		const room = stretch - (scopeEl ? named + gap + quarter : 0);
 		// The stylesheet's own rule: there the title has no width beside a scope.
 		const title = scopeEl && navigation === "sidebar" && width !== null && width < SCOPE_ALONE_REM * rootFont ? null : words;
 		if (title) {
@@ -745,8 +746,10 @@
 			if (holds(room)) return "title";
 		} else if (room - arrow >= MARK_REM * rootFont) return "both";
 		if (!scopeEl) return "arrow";
-		// Its target and the arrow's meet: an arrow that left the scope a letter would cost more than it gives.
-		return stretch - arrow + quarter >= Math.min(whole, SCOPE_MIN_REM * rootFont) ? "arrow" : "rest";
+		// Its target and the arrow's meet: an arrow that left the scope a letter would cost more than it gives. In a row
+		// that wraps the scope does not get narrower: there it needs its whole width.
+		const least = style.flexWrap === "nowrap" ? Math.min(named, SCOPE_MIN_REM * rootFont) : named;
+		return stretch - arrow + quarter >= least ? "arrow" : "rest";
 	}
 	$effect(() => {
 		const row = rowEl;

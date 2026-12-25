@@ -658,6 +658,21 @@
     margin-inline-end: -0.5rem;
   }
 
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-alone] > [data-slot="app-shell-home"]:not(:focus-visible) {
+    min-inline-size: 0;
+    max-inline-size: 0;
+    overflow: clip;
+  }
+
+  /* The arrow, the mark and the scope: right after each other, at every width. */
+  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-back]:not(:has(> [data-shown])):has([data-slot="brand-mark"]) {
+    --_lead-w: max-content !important;
+  }
+
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-back]:not(:has(> [data-shown])) > [data-slot="app-shell-home"]:has([data-slot="brand-mark"]) {
+    inline-size: min-content;
+  }
+
   /* A phone's bar has no room for the wordmark beside a scope: the mark alone, and the scope right after it. */
   @container app-shell (width < 30rem) {
     [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has([data-slot="brand-mark"]) {
