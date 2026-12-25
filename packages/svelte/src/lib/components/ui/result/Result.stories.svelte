@@ -27,7 +27,7 @@
 		{ tone: "open", title: "Waiting for approval", words: "Two people look at it. Nothing to do until then." },
 		{ tone: "info", title: "Already submitted", words: "This receipt came in last week, so nothing changed." },
 		{ tone: "warn", title: "Sent without a receipt", words: "Add the receipt, then it can be paid." },
-		{ tone: "critical", title: "Not submitted", words: "The connection was lost. Your entries are still here." },
+		{ tone: "critical", title: "Request declined", words: "The board has decided. Its reason is in the mail to you." },
 		{ tone: "neutral", title: "Request withdrawn", words: "Nobody works on it any more." },
 		{ tone: "brand", title: "Your account is ready", words: "Start with the first project." },
 	] as const;
@@ -35,7 +35,7 @@
 	const kit: KitParameters = {
 		importLine: 'import { Result } from "@aurora/svelte/result";',
 		status: "unverified",
-		purpose: "End a task where it took place: a glance says how it ended, and the next step is the one lit button.",
+		purpose: "Close a finished task in its own place: say how it ended, and lead on with one primary button.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/result/Result.svelte",
 		anatomy: [

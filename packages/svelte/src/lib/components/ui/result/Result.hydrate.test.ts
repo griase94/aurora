@@ -6,6 +6,7 @@ import { flushSync, hydrate, mount, unmount } from "svelte";
 import { join } from "node:path";
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
@@ -13,6 +14,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { FRESH_DELAY_MS, resetAnnouncer } from "../../../a11y/announce.js";
 import {
   buildServer,
   type ServerBuild,
@@ -24,14 +26,17 @@ beforeAll(async () => {
   server = await buildServer(join(import.meta.dirname, "Result.test.svelte"));
 }, 60_000);
 afterAll(() => server?.dispose());
-// Hydration often runs after the load event: the state of the page alone does not tell.
-beforeEach(
-  () =>
-    void Object.defineProperty(document, "readyState", {
-      configurable: true,
-      value: "complete",
-    }),
-);
+// The hardest case: hydration after the load event, on a page somebody has already pressed.
+beforeEach(() => {
+  Object.defineProperty(document, "readyState", {
+    configurable: true,
+    value: "complete",
+  });
+  Object.defineProperty(navigator, "userActivation", {
+    configurable: true,
+    value: { hasBeenActive: true },
+  });
+});
 
 const bare = (html: string) => html.replace(/<!--.*?-->/g, "");
 const markIn = (el: HTMLElement) =>
@@ -49,6 +54,10 @@ function hydrated(props: Record<string, unknown>) {
     target,
     drawn,
     mark,
+    change: (next: Record<string, unknown>) => {
+      app.change(next);
+      flushSync();
+    },
     done: () => {
       void unmount(app);
       target.remove();
@@ -90,5 +99,36 @@ describe("a result that came with the page", () => {
     void unmount(app);
     target.remove();
     first.done();
+  });
+});
+
+describe("what is said about a result that came with the page", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    resetAnnouncer();
+    vi.useRealTimers();
+  });
+  const said = () => {
+    vi.advanceTimersByTime(FRESH_DELAY_MS);
+    return document.querySelector("[data-aurora-live-region]")?.textContent;
+  };
+
+  it("live alone says nothing on the load, and every new title after it", () => {
+    const result = hydrated({ live: true });
+    expect(said()).toBeFalsy();
+    result.change({ title: "Expense approved", words: "It is paid today." });
+    expect(said()).toBe("Expense approved. It is paid today.");
+    result.done();
+  });
+
+  it("an open result that becomes a success plays and speaks, also with focusTitle", () => {
+    const result = hydrated({ tone: "open", focusTitle: true, live: true });
+    expect(said()).toBeFalsy();
+    expect(result.mark.dataset["moment"]).toBeUndefined();
+    result.change({ tone: "success", title: "Expense approved", words: "" });
+    expect(result.mark.dataset["moment"]).toBe("draw");
+    expect(said()).toBe("Expense approved");
+    expect(document.activeElement).toBe(document.body);
+    result.done();
   });
 });

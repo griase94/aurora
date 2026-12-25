@@ -10,7 +10,7 @@
 	export type ResultMark = "tint" | "edged" | "solid" | "plain";
 	/** `center`: a page or a dialog of its own. `start`: in a card, or under a bar. */
 	export type ResultAlign = "center" | "start";
-	/** `auto`: once, when a success appears in a page that is already running. `play`: once per mount, also on a page load. `none`: never. */
+	/** `auto`: once, when a success follows something the person did. `play`: once per mount, also on a page load. `none`: never. */
 	export type ResultMoment = "auto" | "play" | "none";
 
 	export type ResultProps = WithElementRef<
@@ -37,11 +37,11 @@
 		icon?: Component;
 		/** `center` (default), or `start`: everything begins at the start edge. */
 		align?: ResultAlign;
-		/** The completion moment of a success: the check draws itself, the mark swells and blooms once. `auto` (default) plays it when the result appears in a page that is running, never on a page load and never with an `icon`; `play` always, once per mount; `none` never. */
+		/** The completion moment of a success: the check draws itself, the mark swells and blooms once. It plays once per mount: `auto` (default) when the success follows something the person did, or when another tone turns into one, never on a page load and never with an `icon`; `play` always; `none` never. */
 		moment?: ResultMoment;
 		/** Puts the focus on the title when the result appears, once. For a result that replaces what the person just used: its focus is gone with it. Not on a page load. Default `false`. */
 		focusTitle?: boolean;
-		/** Speaks title and words through the shared polite region when the result appears or its title changes, without moving the focus. `focusTitle` is read out by itself and wins. Not on a page load. Default `false`. */
+		/** Speaks title and words through the shared polite region when the result appears or its title changes, without moving the focus. Where `focusTitle` takes the focus, that reads the result out and only later titles are spoken. Nothing on a page load. Default `false`. */
 		live?: boolean;
 	};
 </script>
@@ -60,6 +60,7 @@
 	import { onMount, untrack } from "svelte";
 	import { announce } from "../../../a11y/announce.js";
 	import { cn } from "../../../utils.js";
+	import { cameWithPage, followsAnAct } from "../_shared/arrival.js";
 	import { HYPHENATE } from "../_shared/hyphenate.js";
 	import { toneGlyph, toneIcon, toneVar, type ToneGlyph } from "../_shared/tone.js";
 	import { BUTTON_FIT_ANY_SIZE } from "../button/fit-any-size.js";
@@ -115,39 +116,53 @@
 	const ground = $derived(mark === "solid" ? SOLID[tone][0] : toneVar(tone, "tint"));
 	const ink = $derived(mark === "solid" ? SOLID[tone][1] : toneVar(tone, "dot"));
 
-	/**
-	 * Was it here when the page came? Then nobody has just finished anything.
-	 * `$props.id()` is the server's id while hydrating and a new one in a
-	 * client mount, so an element with this id before the first render can only
-	 * be the server's. A page that is still loading is starting too.
-	 */
-	const arrived =
-		typeof document !== "undefined"
-			? document.readyState !== "complete" || document.getElementById(markId) !== null
-			: true;
-	/** A success that comes later, for example after a wait, still gets its moment. */
-	const rested = arrived ? untrack(() => tone) : undefined;
-	const plays = $derived(
-		tone === "success" && (moment === "play" || (moment === "auto" && !icon && rested !== tone)),
-	);
+	const came = cameWithPage(markId);
+	const answers = followsAnAct(markId);
 
+	let sign = $state<HTMLElement | null>(null);
 	let heading = $state<HTMLElement | null>(null);
 	let words = $state<HTMLElement | null>(null);
 
-	onMount(() => {
-		if (focusTitle && !arrived) heading?.focus();
+	/** The moment runs now. It plays once per mount, and the attribute goes with it: CSS would start it again each time the mark is hidden and shown. */
+	let playing = $state(
+		untrack(() => tone === "success" && (moment === "play" || (moment === "auto" && !icon && answers))),
+	);
+	let played = untrack(() => playing);
+	let before = untrack(() => tone);
+	$effect.pre(() => {
+		const now = tone;
+		if (now === before) return;
+		before = now;
+		// What becomes a success in front of the person is news, however it arrived.
+		playing = now === "success" && !played && untrack(() => moment === "play" || (moment === "auto" && !icon));
+		played ||= untrack(() => playing);
+	});
+	$effect(() => {
+		if (!playing || !sign) return;
+		let mine = true;
+		const running = sign.getAnimations?.({ subtree: true }) ?? [];
+		// Ended or cancelled by hiding: over either way, and at once where nothing moves.
+		void Promise.allSettled(running.map((animation) => animation.finished)).then(() => {
+			if (mine) playing = false;
+		});
+		return () => (mine = false);
 	});
 
-	let quiet = arrived;
+	const takesFocus = untrack(() => focusTitle) && answers;
+	onMount(() => {
+		if (takesFocus) heading?.focus();
+	});
+
+	/** Nothing to say about the mount: it came with the page, or the focus reads it out. */
+	let silent = came || takesFocus;
 	$effect(() => {
 		const name = title;
-		const asked = live && !focusTitle;
-		if (asked && !quiet)
+		if (live && !silent)
 			untrack(() => {
 				const more = words?.textContent?.replace(/\s+/g, " ").trim();
 				announce(more ? `${name}. ${more}` : name, { from: ref });
 			});
-		quiet = false;
+		silent = false;
 	});
 </script>
 
@@ -162,9 +177,10 @@
 	{...rest}
 >
 	<div
+		bind:this={sign}
 		id={markId}
 		data-slot="result-mark"
-		data-moment={plays ? (icon ? "bloom" : "draw") : undefined}
+		data-moment={playing && moment !== "none" ? (icon ? "bloom" : "draw") : undefined}
 		class="result-mark"
 		style:--_ground={ground}
 		style:--_ink={ink}
@@ -231,6 +247,9 @@
 			--_below-title: var(--space-stack-tight);
 			--_apart: var(--space-stack-loose);
 			container: result / inline-size;
+			/* A container asks for no width by its content, so a parent as wide as its content would
+			   close on it. Pixels: large text must not make this wider than a phone. */
+			contain-intrinsic-inline-size: 256px;
 			display: flex;
 			flex-direction: column;
 			align-items: center;
@@ -303,11 +322,6 @@
 		.result[data-mark="plain"] > .result-mark > :global(svg) {
 			inline-size: 100%;
 			block-size: 100%;
-		}
-		/* A triangle is heavy at its foot and looks low in a round. Drawn one unit of its own
-		   24 higher, at every size alike; the icon's box stays in the middle. */
-		.result[data-tone="warn"]:not([data-mark="plain"]) > .result-mark > :global(.lucide-triangle-alert > *) {
-			transform: translateY(-1px);
 		}
 
 		.result-title {

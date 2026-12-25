@@ -116,12 +116,13 @@ const moving = (page: Page) =>
       .sort(),
   );
 
-async function send(page: Page) {
+async function send(page: Page, hold = true) {
   await openStory(page, `${RESULT}--after-form`);
-  await page.addStyleTag({
-    content:
-      '[data-slot="result-mark"], [data-slot="result-mark"]::before, [data-slot="result-mark"] * { animation-play-state: paused !important; }',
-  });
+  if (hold)
+    await page.addStyleTag({
+      content:
+        '[data-slot="result-mark"], [data-slot="result-mark"]::before, [data-slot="result-mark"] * { animation-play-state: paused !important; }',
+    });
   await page.getByRole("textbox").last().press("Enter");
   await expect(page.locator('[data-slot="result"]')).toBeVisible();
 }
@@ -167,4 +168,60 @@ test("under reduced motion there is light and no movement", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await send(page);
   expect(await moving(page)).toEqual(["::before"]);
+});
+
+test("the moment is over once: hidden and shown again, nothing plays", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const mark = page.locator('[data-slot="result-mark"]');
+  const hideAndShow = () =>
+    page.locator('[data-slot="result"]').evaluate((el: HTMLElement) => {
+      el.style.display = "none";
+      void el.offsetWidth;
+      // The wait that hands a cancelled animation back.
+      return new Promise<void>((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            el.style.display = "";
+            void el.offsetWidth;
+            resolve();
+          }),
+        ),
+      );
+    });
+
+  await send(page, false);
+  await expect(mark).not.toHaveAttribute("data-moment");
+  await hideAndShow();
+  expect(await moving(page)).toEqual([]);
+
+  // Hidden in the middle of it, the rest does not come later.
+  await send(page);
+  await expect(mark).toHaveAttribute("data-moment", "draw");
+  await hideAndShow();
+  await expect(mark).not.toHaveAttribute("data-moment");
+  expect(await moving(page)).toEqual([]);
+});
+
+test("in a parent as wide as its content it does not collapse, and still fits a phone", async ({
+  page,
+}) => {
+  const tight = (display: string) =>
+    page.locator('[data-slot="result"]').evaluate((el, value) => {
+      const box = document.createElement("div");
+      box.style.cssText = value;
+      el.replaceWith(box);
+      box.append(el);
+      const width = el.getBoundingClientRect().width;
+      box.replaceWith(el);
+      return width;
+    }, display);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openStory(page, `${RESULT}--waiting`);
+  for (const parent of ["width: fit-content", "display: inline-block"])
+    expect(await tight(parent)).toBeGreaterThanOrEqual(256);
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const parent of ["width: fit-content", "display: grid"])
+    expect(await tight(parent)).toBeLessThanOrEqual(320);
 });

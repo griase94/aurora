@@ -10,7 +10,7 @@
     open: ["Waiting for approval", "Two people look at it. Nothing to do until then.", "See the request"],
     info: ["Already submitted", "This receipt came in last week.", "See the expense"],
     warn: ["Sent without a receipt", "Add the receipt, then it can be paid.", "Add the receipt"],
-    critical: ["Not submitted", "The connection was lost. Your entries are still here.", "Try again"],
+    critical: ["Request declined", "The board has decided. Its reason is in the mail to you.", "Back to requests"],
     neutral: ["This link has expired", "We send you a new one.", "Send a new link"],
     brand: ["Your account is ready", "Start with the first project.", "Create a project"],
   };

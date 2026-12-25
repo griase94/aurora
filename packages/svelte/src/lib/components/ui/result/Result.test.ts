@@ -6,15 +6,39 @@ import { TONES } from "../_shared/tone.js";
 import Result from "./Result.svelte";
 import Whole from "./Result.test.svelte";
 
-/** The page is there, as it is once a person can press something. */
-const page = (state: DocumentReadyState) =>
+/** How far the page has loaded, and whether the person has done anything on it. */
+function page(state: DocumentReadyState, acted: boolean) {
   Object.defineProperty(document, "readyState", {
     configurable: true,
     value: state,
   });
+  Object.defineProperty(navigator, "userActivation", {
+    configurable: true,
+    value: { hasBeenActive: acted },
+  });
+}
 
-beforeEach(() => void page("complete"));
-afterEach(cleanup);
+/** The animations of a mark: they run until the test ends or cancels them. */
+let end: () => void;
+let cancel: () => void;
+beforeEach(() => {
+  page("complete", true);
+  Object.defineProperty(HTMLElement.prototype, "getAnimations", {
+    configurable: true,
+    value: () => [
+      {
+        finished: new Promise<void>((resolve, reject) => {
+          end = resolve;
+          cancel = () => reject(new Error("cancelled"));
+        }),
+      },
+    ],
+  });
+});
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(HTMLElement.prototype, "getAnimations");
+});
 
 const slot = (name: string) =>
   document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
@@ -81,15 +105,22 @@ describe("Result: parts", () => {
 });
 
 describe("Result: the completion moment", () => {
-  it("plays when a success appears in a running page", () => {
+  it("plays when a success follows an act, also while an image still loads", () => {
+    render(Result, base);
+    expect(moment()).toBe("draw");
+    cleanup();
+    page("interactive", true);
     render(Result, base);
     expect(moment()).toBe("draw");
   });
 
-  it("does not play while the page is still loading", () => {
-    page("interactive");
-    render(Result, base);
-    expect(moment()).toBeUndefined();
+  it("does not play before anybody has done anything, loading or loaded", () => {
+    for (const state of ["interactive", "complete"] as const) {
+      page(state, false);
+      render(Result, base);
+      expect(moment(), state).toBeUndefined();
+      cleanup();
+    }
   });
 
   it("belongs to a success", () => {
@@ -112,18 +143,49 @@ describe("Result: the completion moment", () => {
     render(Result, { ...base, moment: "none" });
     expect(moment()).toBeUndefined();
     cleanup();
-    page("loading");
+    page("loading", false);
     render(Result, { ...base, moment: "play" });
     expect(moment()).toBe("draw");
   });
 
-  it("plays when what waited turns into a success", async () => {
-    page("interactive");
-    const { rerender } = render(Result, { ...base, tone: "open" });
+  it("is over once: ended, cut off by hiding, or with nothing that moves", async () => {
+    render(Result, base);
+    end();
+    await vi.waitFor(() => expect(moment()).toBeUndefined());
+    cleanup();
+
+    render(Result, base);
+    cancel();
+    await vi.waitFor(() => expect(moment()).toBeUndefined());
+    cleanup();
+
+    Object.defineProperty(HTMLElement.prototype, "getAnimations", {
+      configurable: true,
+      value: () => [],
+    });
+    render(Result, base);
+    await vi.waitFor(() => expect(moment()).toBeUndefined());
+  });
+
+  it("does not play again after success, warn, success", async () => {
+    const { rerender } = render(Result, base);
+    expect(moment()).toBe("draw");
+    await rerender({ tone: "warn" });
     expect(moment()).toBeUndefined();
-    page("complete");
+    await rerender({ tone: "success" });
+    expect(moment()).toBeUndefined();
+  });
+
+  it("plays, once, when what came with the page turns into a success", async () => {
+    page("interactive", false);
+    const { rerender } = render(Result, base);
+    expect(moment()).toBeUndefined();
+    await rerender({ tone: "open" });
     await rerender({ tone: "success" });
     expect(moment()).toBe("draw");
+    await rerender({ tone: "open" });
+    await rerender({ tone: "success" });
+    expect(moment()).toBeUndefined();
   });
 });
 
@@ -146,8 +208,8 @@ describe("Result: focus and speech", () => {
     expect(said()).toBeFalsy();
   });
 
-  it("focusTitle puts the focus on the title, which the words describe", async () => {
-    render(Whole, { focusTitle: true, live: true });
+  it("focusTitle puts the focus on the title, which the words describe; live says the titles after it", async () => {
+    const { rerender } = render(Whole, { focusTitle: true, live: true });
     await tick();
     const title = slot("result-title")!;
     expect(document.activeElement).toBe(title);
@@ -157,13 +219,23 @@ describe("Result: focus and speech", () => {
     );
     // Read out by the focus: not a second time.
     expect(said()).toBeFalsy();
+    await rerender({ title: "Expense approved", words: "It is paid today." });
+    expect(said()).toBe("Expense approved. It is paid today.");
   });
 
-  it("focusTitle takes nothing on a page load", async () => {
-    page("interactive");
+  it("focusTitle takes the focus after an act while the page still loads, and nothing without an act", async () => {
+    page("interactive", true);
     render(Whole, { focusTitle: true });
     await tick();
-    expect(document.activeElement).toBe(document.body);
+    expect(document.activeElement).toBe(slot("result-title"));
+    cleanup();
+    for (const state of ["interactive", "complete"] as const) {
+      page(state, false);
+      render(Whole, { focusTitle: true });
+      await tick();
+      expect(document.activeElement, state).toBe(document.body);
+      cleanup();
+    }
   });
 
   it("live says the title and the words, and a new title", async () => {

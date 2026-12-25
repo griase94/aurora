@@ -17,7 +17,7 @@ import * as Stories from "./Result.stories.svelte";
 
 ## 01 Overview
 
-A task is over. A glance says how it ended, and the next step is the one lit button.
+The task is finished. Mark and title give the outcome, and the primary button leads on.
 
 | You want to …                             | Use                                            |
 | ----------------------------------------- | ---------------------------------------------- |
@@ -131,17 +131,24 @@ Send the form: it gives way to its result.
 ### The completion moment
 
 A success draws its check once, while the mark swells by 2 % and blooms in its own green.
-It takes 420 ms and moves nothing around it. `moment` decides when:
+It takes 420 ms, moves nothing around it and plays once per mount: hiding the result and
+showing it again does not repeat it. `moment` decides when:
 
-- `auto`, the default: when the result appears in a page that is already running, or when
-  what was open turns into a success. Never on a page load, where nobody has just finished
+- `auto`, the default: when the success follows something the person did on the page, or when
+  another tone turns into a success. Never on a page load, where nobody has just finished
   anything, and never with an `icon`.
-- `play`: once per mount, also on a page load. With an `icon` only the bloom.
+- `play`: also on a page load. With an `icon` only the bloom.
 - `none`: never.
 
-It is the moment of a Button's `done`, with the same settings (`--done-moment`). Give the
-moment to one of the two. Under reduced motion the check is simply there and only the light
-comes and goes.
+It is the moment of a Button's `done`, so give it to one of the two. Both follow the app's
+settings:
+
+- `--done-moment: none` takes the swell away, `--done-moment-mark: none` the light. The check
+  still draws itself; `moment="none"` stops that too.
+- `--done-moment-mark: done-puff` is made for the edge of a Button. A Result has nothing to
+  puff, so the check alone is its moment.
+
+Under reduced motion the check is simply there and only the light comes and goes.
 
 ### Waiting
 
@@ -167,7 +174,8 @@ space stay with `size`, so take the nearest one.
 
 It takes the width of its container up to 28rem. Under 26rem of its own width the actions
 stand under each other and fill it, the first one on top; from there on they stand side by
-side at their own size. Minimum width: 12rem.
+side at their own size. Minimum width: 12rem. In a parent that is only as wide as its content it
+takes 256 px; give such a parent a width.
 
 ## 07 Accessibility
 
@@ -184,8 +192,9 @@ Tab reaches the first action. The title draws no focus outline, because it is no
 After a move to a new page leave it off: the page's own handling of the focus is enough.
 
 **When the focus should stay where it is**, `live` speaks the title and the words through
-the shared polite region instead. Neither does anything for a result that came with the
-page.
+the shared polite region instead, and later every new title. With both, the focus reads out the
+start and `live` the titles after it. Neither does anything for a result that came with the page,
+until its title changes.
 
 In forced colours the mark keeps a line round it, and the sign keeps its shape.
 
@@ -196,7 +205,7 @@ In forced colours the mark keeps a line round it, and the sign keeps its shape.
 - The title is the outcome, in the past or as it stands: "Expense submitted", "Waiting for
   approval", "This link has expired". No exclamation mark.
 - The words say what happens now and when: "We check it this week and write to you."
-- After a failure say what is kept: "Your entries are still here."
+- After a refusal say why, or where the reason is: "Its reason is in the mail to you."
 - The primary button names where it leads: "Back to expenses", not "OK".
 
 <Canvas of={Stories.German} sourceState="none" withToolbar={false} />
