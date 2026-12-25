@@ -42,10 +42,20 @@ const bare = (html: string) => html.replace(/<!--.*?-->/g, "");
 const markIn = (el: HTMLElement) =>
   el.querySelector<HTMLElement>('[data-slot="result-mark"]')!;
 
+/** The server has no page: with this test's own, the part would think somebody had just pressed something. */
+function serverHtml(props: Record<string, unknown>): string {
+  vi.stubGlobal("document", undefined);
+  try {
+    return server.render(props);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}
+
 function hydrated(props: Record<string, unknown>) {
   const target = document.createElement("div");
   document.body.append(target);
-  target.innerHTML = server.render(props);
+  target.innerHTML = serverHtml(props);
   const drawn = bare(target.innerHTML);
   const mark = markIn(target);
   const app = hydrate(Result, { target, props });
