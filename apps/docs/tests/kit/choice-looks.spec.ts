@@ -94,52 +94,66 @@ for (const width of [320, 390]) {
 }
 
 for (const dir of ["ltr", "rtl"] as const) {
-  test(`Components/Choice/FilterChips · a chip that ends 16px before the row's edge is not faded, ${dir}`, async ({
+  test(`Components/Choice/FilterChips · a chip that ends inside the row keeps its words and the row its cue, ${dir}`, async ({
     page,
   }) => {
     await open(page, "components-choice-filterchips--overflow", 390);
-    const seen = await page
-      .locator('#storybook-root [role="radiogroup"]')
-      .evaluate(async (row, d) => {
-        row.parentElement!.dir = d;
-        const rtl = d === "rtl";
-        const el = row as HTMLElement;
-        // The row snaps to a chip's start: a finger still on it does not.
-        el.style.scrollSnapType = "none";
-        const gapAfter = (chip: Element) => {
-          const [r, box] = [
-            chip.getBoundingClientRect(),
-            row.getBoundingClientRect(),
-          ];
-          return rtl ? r.left - box.left : box.right - r.right;
-        };
-        const max = row.scrollWidth - row.clientWidth;
-        // Every chip with a neighbour behind it that the row can bring there.
-        const out: { room: number; fade: string; hide: string }[] = [];
-        for (const chip of [...row.children].slice(0, -1)) {
-          row.scrollLeft = 0;
-          const by = 16 - gapAfter(chip);
-          if (by < 2 || by > max - 2) continue;
-          row.scrollLeft = rtl ? -by : by;
-          await new Promise((r) =>
-            requestAnimationFrame(() => requestAnimationFrame(r)),
-          );
-          out.push({
-            room: gapAfter(chip),
-            fade: el.style.getPropertyValue("--fade-end"),
-            hide: el.style.getPropertyValue("--hide-end"),
-          });
+    for (const place of [1, 4, 8, 16]) {
+      const seen = await page
+        .locator('#storybook-root [role="radiogroup"]')
+        .evaluate(
+          async (row, [d, at]) => {
+            row.parentElement!.dir = d;
+            const rtl = d === "rtl";
+            const el = row as HTMLElement;
+            // The row snaps to a chip's start: a finger still on it does not.
+            el.style.scrollSnapType = "none";
+            const gapAfter = (part: Element) => {
+              const [r, box] = [
+                part.getBoundingClientRect(),
+                row.getBoundingClientRect(),
+              ];
+              return rtl ? r.left - box.left : box.right - r.right;
+            };
+            const max = row.scrollWidth - row.clientWidth;
+            // Every chip with a neighbour behind it that the row can bring there.
+            const out = [];
+            for (const chip of [...row.children].slice(0, -1)) {
+              row.scrollLeft = 0;
+              const by = at - gapAfter(chip);
+              if (by < 2 || by > max - 2) continue;
+              row.scrollLeft = rtl ? -by : by;
+              await new Promise((r) =>
+                requestAnimationFrame(() => requestAnimationFrame(r)),
+              );
+              out.push({
+                gap: gapAfter(chip),
+                words: gapAfter(
+                  [...chip.querySelectorAll("span > span")].at(-1)!,
+                ),
+                fade: parseFloat(el.style.getPropertyValue("--fade-end")),
+                hide: parseFloat(el.style.getPropertyValue("--hide-end")),
+              });
+            }
+            return out;
+          },
+          [dir, place] as const,
+        );
+      expect(seen.length, `at ${place}`).toBeGreaterThan(0);
+      for (const { gap, words, fade, hide } of seen) {
+        const where = `${place}px before the edge`;
+        expect(Math.abs(gap - place), where).toBeLessThan(1);
+        // The mask begins behind the count or, without one, the label.
+        expect(fade, where).toBeLessThanOrEqual(words);
+        if (place === 16) {
+          // The chip is whole, and the edge of the next capsule stands there.
+          expect(fade, where).toBeLessThan(gap);
+          expect(hide, where).toBeLessThanOrEqual(1);
+        } else {
+          // Nothing of the next one shows: the end of this capsule is open.
+          expect(hide, where).toBeGreaterThan(gap + 1);
         }
-        return out;
-      }, dir);
-    expect(seen.length).toBeGreaterThan(0);
-    for (const { room, fade, hide } of seen) {
-      expect(room).toBeGreaterThan(15);
-      expect(room).toBeLessThan(17);
-      // The mask begins behind the chip, and the next capsule's edge stays.
-      expect(fade).not.toBe("");
-      expect(parseFloat(fade)).toBeLessThan(room);
-      expect(parseFloat(hide)).toBeLessThanOrEqual(1);
+      }
     }
   });
 }

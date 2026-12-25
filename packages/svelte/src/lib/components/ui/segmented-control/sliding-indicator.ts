@@ -139,10 +139,12 @@ export function slidingIndicator(
  * fade then takes the whole item down to the edge of its capsule. At the END
  * an item keeps its first words, and the plain fade shows them running out:
  * the cue that there is more. Only a tail that the edge would cut goes whole
- * there („1.2" of „1.204"). An item that ends inside the track is never faded
- * at the end: the fade begins behind it, on the next one, and where only a
- * sliver of that one's capsule fits, the bare sliver is the cue. The lengths
- * are written per check, from the items' own boxes.
+ * there („1.2" of „1.204"). An item that ends inside the track keeps its words
+ * and its count opaque: the fade begins behind it. Of the next item, 4 to 8px
+ * stand bare; with more room the fade grows over them, up to the plain one. Is
+ * there less of it than 4px, the fade opens the end of the whole item's
+ * capsule instead, behind its last text, so the row never looks complete. The
+ * lengths are written per check, from the items' own boxes.
  */
 export interface OverflowFadeOptions {
   /** Selector of the part of an item that needs the rest of it. */
@@ -153,6 +155,8 @@ export interface OverflowFadeOptions {
 const rem = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
 /** How much of a cut item's capsule stays when its words are gone: its edge. */
 const PEEK_PX = 8;
+/** The least of a next capsule that is a cue by itself. */
+const SLIVER_PX = 4;
 /** The ramp from opaque to gone, ending at the peek. */
 const RAMP_PX = 10;
 /** The plain fade (OVERFLOW_FADE): its transparent part, and the ramp before it. */
@@ -177,7 +181,12 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
       if (px === undefined) track.style.removeProperty(name);
       else track.style.setProperty(name, `${Math.round(px)}px`);
   };
-  /** The fade at the end: none over a whole item; over a cut one plain, or from its tail on where it would cut that. */
+  /** The last part of an item that shows: its count, or its label where it has none. */
+  function lastPart(el: Element): Element {
+    const inner = Array.from(el.children).findLast((part) => part.getBoundingClientRect().width);
+    return inner ? lastPart(inner) : el;
+  }
+  /** The fade at the end: never over a whole item's words; over a cut one plain, or from its tail on where it would cut that. */
   function endEdge(tail: string) {
     const rtl = isRtl(track);
     const edge = (el: Element) => inlineEdges(el.getBoundingClientRect(), rtl);
@@ -193,12 +202,19 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
       if (r.start < end && r.end > end - (HIDE_PX + FADE_RAMP_PX / 2) * rem()) hide = Math.max(hide, end - r.start);
     }
     const fade = hide + FADE_RAMP_PX * rem();
-    if (whole && edge(whole).end > end - fade) {
-      // Too little room behind it for the whole fade: only the cut item's part
-      // takes it, and the first pixels of that capsule stay.
-      const room = cut ? Math.max(0, end - edge(cut).start) : 0;
+    const gap = whole ? Math.max(0, end - edge(whole).end) : fade;
+    if (whole && gap < fade) {
+      // Nothing follows: nothing to announce.
+      if (!cut) return setEdge("end", 0, 0);
+      const room = end - edge(cut).start;
+      if (room < SLIVER_PX * rem()) {
+        // The next capsule does not show: the end of the whole one opens, from behind its last text on.
+        const pad = Math.max(0, edge(whole).end - edge(lastPart(whole)).end);
+        return setEdge("end", gap + (pad * 2) / 3, Math.floor(gap + pad));
+      }
+      // The plain fade in small, behind the whole item: it grows with the room past the peek.
       hide = Math.max(0, Math.min(hide, room - PEEK_PX * rem()));
-      return setEdge("end", hide, hide && room);
+      return setEdge("end", hide, Math.min(gap, hide + Math.min(FADE_RAMP_PX * rem(), (hide * FADE_RAMP_PX) / HIDE_PX)));
     }
     if (hide > HIDE_PX * rem()) setEdge("end", hide, fade);
     else setEdge("end");
