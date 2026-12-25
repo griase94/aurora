@@ -87,7 +87,7 @@
 	import { CARD_SURFACE } from "@aurora/svelte/classes";
 	import { ConfirmDialog } from "@aurora/svelte/confirm-dialog";
 	import { useAurora } from "@aurora/svelte/context";
-	import { formatInstant, formatPeriod, periodRange, shiftPeriod } from "@aurora/svelte/date";
+	import { formatPeriod, periodRange, shiftPeriod } from "@aurora/svelte/date";
 	import { Delta } from "@aurora/svelte/delta";
 	import * as Dialog from "@aurora/svelte/dialog";
 	import { DrillLink } from "@aurora/svelte/drill-link";
@@ -129,7 +129,7 @@
 		month?: Month;
 		/** The months before it, the latest first; four or five are plenty. Empty for the first one. */
 		earlier?: EarlierMonth[];
-		/** Every closed month, for the lock in the picker. */
+		/** Every closed month, also those after this one: the picker locks them, and only the last one can be reopened. */
 		closedMonths: readonly string[];
 		/** The first month there are books for. */
 		firstPeriod: string;
@@ -172,12 +172,15 @@
 	/** The card's acts, the next step last: as wide as a narrow card, as wide as their words where the card is wide. */
 	const FOOT = "flex flex-col gap-3 @[30rem]:flex-row @[30rem]:justify-end";
 
-	const day = (iso: string) => {
-		const thisYear = iso.slice(0, 4) === today.slice(0, 4);
-		return thisYear
-			? new Intl.DateTimeFormat(aurora.locale, { calendar: "gregory", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00Z`))
-			: formatInstant(iso, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle: "long", timeStyle: null });
-	};
+	/** A day of this year goes without the year. */
+	const day = (iso: string) =>
+		new Intl.DateTimeFormat(aurora.locale, {
+			calendar: "gregory",
+			day: "numeric",
+			month: "long",
+			year: iso.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
+			timeZone: "UTC",
+		}).format(new Date(`${iso}T00:00Z`));
 	/** A month of this year goes without the year. */
 	const nameOf = (at: string) =>
 		at.slice(0, 4) === today.slice(0, 4)
@@ -204,6 +207,7 @@
 	const final = $derived(closed || (ready && !reviewing));
 	/** Months close in their order, so only the last closed one can be opened again: `undefined` when that is this one. */
 	const laterClosed = $derived(closed ? closedMonths.filter((at) => at > period).sort().at(-1) : undefined);
+	const reopenable = $derived(closed && mayAct && laterClosed === undefined);
 	const cameIn = $derived((month?.flows ?? []).reduce((sum, flow) => sum + Math.max(0, flow.cents), 0));
 	const wentOut = $derived((month?.flows ?? []).reduce((sum, flow) => sum + Math.min(0, flow.cents), 0));
 
@@ -221,7 +225,7 @@
 		if (!month) return "";
 		if (month.state === "closed") return `${month.closed.by} closed it on ${day(month.closed.on)}. Its figures are fixed.`;
 		if (month.state === "running") return `It can be closed from ${day(periodRange(shiftPeriod(period, 1)).start)}. What is still open can be settled before then.`;
-		if (reviewing) return "Close it again once this is put right.";
+		if (reviewing) return mayAct ? "Close it again once this is put right." : "It is closed again once this is put right.";
 		return missing.length === 0 ? "Everything is settled. Closing fixes the figures." : "Closing fixes the figures, so this has to be settled first.";
 	});
 
@@ -231,6 +235,7 @@
 		if (!closers?.length) return "You can see how it stands, but not close it.";
 		const who = new Intl.ListFormat(aurora.locale, { type: "disjunction" }).format(closers);
 		if (month.state === "running") return `${who} can close it then.`;
+		if (reviewing) return `${who} can close it then.`;
 		return ready ? `${who} can close it.` : `${who} can close it once that is settled.`;
 	});
 
@@ -286,12 +291,12 @@
 		if (!month) return;
 		// The answer has come, somebody else was faster, or the right to do it is gone: there is nothing left to ask.
 		if (!ready || !mayAct) closing = false;
-		if (!closed || !mayAct) reopening = false;
+		if (!reopenable) reopening = false;
 		if (!closed) reasonFor = undefined;
 		if (met) return;
 		met = true;
 		const arrived = untrack(() => refused);
-		if (arrived?.act === "reopen" && mayAct) {
+		if (arrived?.act === "reopen" && reopenable) {
 			asked = period;
 			reasonFor = period;
 			reason = arrived.reason ?? "";
@@ -309,7 +314,10 @@
 		return title;
 	}
 
-	/** No press counts before this moment: after a post without `pending`, a second one was meant for the first. */
+	/**
+	 * No press counts before this moment: a second one was meant for the first. A post that loads the page holds the next
+	 * one until the page has gone; one that an app takes over without `pending`, for a moment.
+	 */
 	let quietUntil = 0;
 	const AFTER_A_POST_MS = 2_000;
 	$effect(() => {
@@ -330,7 +338,7 @@
 		}
 		past = refusal;
 		onact?.(act, event);
-		if (pending === null) quietUntil = performance.now() + AFTER_A_POST_MS;
+		if (pending === null) quietUntil = event.defaultPrevented ? performance.now() + AFTER_A_POST_MS : Infinity;
 	};
 
 	/** The failure the reader has pressed "Try again" on; `undefined` while nobody has. */
@@ -361,6 +369,9 @@
 		location.assign(location.origin + location.pathname + (query ? `?${query}` : ""));
 	}
 </script>
+
+<!-- Back from the page the post led to, on a page the browser had kept. -->
+<svelte:window onpageshow={() => (quietUntil = 0)} />
 
 <PageShell width="wide" bind:ref={shell}>
 	<PageHeader title="Month end">
@@ -401,7 +412,8 @@
 					<!-- It only gets the focus from the script, to be read: nothing to press, so no ring but in forced colours. -->
 					<h2 bind:this={answer} id="{uid}-answer" class="{HEADING} outline-hidden">{verdict}</h2>
 					{#if refused}
-						<Callout tone="critical" title={refused.act === "close" ? `${name} was not closed` : `${name} was not reopened`} subtitle={refused.message} />
+						<!-- Quiet: a refusal is spoken with the heading that takes the focus, or in the dialog. -->
+						<Callout role="note" tone="critical" title={refused.act === "close" ? `${name} was not closed` : `${name} was not reopened`} subtitle={refused.message} />
 					{/if}
 					<div class={CARD}>
 						<div class="flex gap-2">
@@ -422,7 +434,7 @@
 						{/if}
 						{#if month.state === "closed"}
 							<div class={FOOT}>
-								{#if mayAct && !laterClosed}
+								{#if reopenable}
 									<Button bind:ref={reopenButton} variant="secondary" aria-label="Reopen {name}…" onclick={() => ask("reopen")}>Reopen…</Button>
 								{/if}
 								<Button href={month.closed.reportHref}>Open the report</Button>
@@ -511,7 +523,10 @@
 	closeOnConfirm={false}
 	pending={pending === "close"}
 	error={refused?.act === "close" ? refused.message : undefined}
-	onConfirm={() => closeForm?.requestSubmit()}
+	onConfirm={() => {
+		// On its way out it can still be pressed, over another month.
+		if (closing && asked === month?.period) closeForm?.requestSubmit();
+	}}
 	contentProps={{ returnFocus: () => closeButton ?? land() }}
 />
 

@@ -119,7 +119,7 @@
       "prop": "closedMonths",
       "type": "readonly string[]",
       "required": true,
-      "meaning": "Every closed month, as YYYY-MM: the picker shows a lock on them."
+      "meaning": "Every closed month, as YYYY-MM, of every year: the picker shows a lock on them, and only the last one can be reopened."
     },
     {
       "prop": "firstPeriod",
@@ -161,7 +161,7 @@
     {
       "prop": "formActions",
       "type": "Record<Act, string>",
-      "meaning": "Where the two posts go: `period` with both, and `reason` with reopening. The server checks again that nothing blocks the month and that the person may do it."
+      "meaning": "Where the two posts go: `period` with both, and `reason` with reopening. The server checks again that nothing blocks the month, that months close and reopen in their order and that the person may do it, and takes a repeated post as the first one."
     },
     {
       "prop": "onact",

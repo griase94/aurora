@@ -133,6 +133,19 @@ describe("period close: the next step", () => {
     }
   });
 
+  it("tells somebody who may not close a reopened month who does, not to do it", () => {
+    open("reopened", { closers: ["Imani Rookwood"] });
+    expect(
+      screen.queryByText("It is closed again once this is put right."),
+    ).not.toBeNull();
+    expect(
+      screen.queryByText("Imani Rookwood can close it then."),
+    ).not.toBeNull();
+    expect(
+      screen.queryByRole("link", { name: "Go to the bookings" }),
+    ).toBeNull();
+  });
+
   it("does not close a month that still runs, even with everything settled", () => {
     const { props } = open("running");
     cleanup();
@@ -234,7 +247,8 @@ describe("period close: closing", () => {
     await waitFor(() => expect(document.activeElement).toBe(answer()));
     expect(answer().textContent).toBe("One thing keeps August open");
     expect(screen.queryByText("August was not closed")).not.toBeNull();
-    // The button says "Working…" by itself; the refusal is said once.
+    // The button says "Working…" by itself. The notice on the page is quiet, so the refusal is said once.
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(spoken.filter((words) => words === refusal!.message)).toHaveLength(
       1,
     );
@@ -367,6 +381,34 @@ describe("period close: what a dialog is about", () => {
       await gone();
       cleanup();
     }
+  });
+
+  it("goes when a later month was closed meanwhile, and says why it was refused", async () => {
+    const { rerender } = open("closed");
+    await press(/^Reopen August/);
+    const refusal = {
+      ok: false,
+      act: "reopen",
+      period: "2026-08",
+      message: "September was closed a moment ago.",
+    } as const;
+    await rerender({ refusal, closedMonths: ["2026-08", "2026-09"] });
+    await gone();
+    expect(screen.queryByText(refusal.message)).not.toBeNull();
+    cleanup();
+    // The same after a post that loads the page: no dialog that could only be refused again.
+    open("closed", { refusal, closedMonths: ["2026-08", "2026-09"] });
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(answer());
+  });
+
+  it("does not close the next month with a press while the question leaves", async () => {
+    const { rerender, posts } = open("ready");
+    await press(/^Close August/);
+    const yes = inDialog().getByRole("button", { name: "Close August" });
+    await rerender(other("ready", "2026-07"));
+    await fireEvent.click(yes);
+    expect(posts).toEqual([]);
   });
 
   it("shows no figures and offers no act while the month in the address is not the one that came", async () => {
