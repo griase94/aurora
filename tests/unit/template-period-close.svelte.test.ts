@@ -352,6 +352,24 @@ describe("period close: a post that loads the page", () => {
     await fireEvent.click(yes);
     expect(posts).toHaveLength(1);
   });
+
+  it("does not hold up the next act once the answer is there", async () => {
+    const { posts, rerender } = open("ready");
+    await press(/^Close August/);
+    await fireEvent.click(
+      inDialog().getByRole("button", { name: "Close August" }),
+    );
+    await rerender({ month: sample().closed!.month });
+    await gone();
+    await press(/^Reopen August/);
+    await fireEvent.input(inDialog().getByRole("textbox"), {
+      target: { value: "Booked twice." },
+    });
+    await fireEvent.click(
+      inDialog().getByRole("button", { name: "Reopen August" }),
+    );
+    expect(posts).toHaveLength(2);
+  });
 });
 
 describe("period close: loading again", () => {

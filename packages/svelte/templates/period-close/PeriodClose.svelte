@@ -300,8 +300,9 @@
 	let quietUntil = 0;
 	const AFTER_A_POST_MS = 2_000;
 	$effect(() => {
-		// From here on `pending` says when the next post may go.
-		if (pending !== null) quietUntil = 0;
+		// The answer is there, or `pending` says from here on when the next post may go.
+		void [loaded, refusal, pending];
+		quietUntil = 0;
 	});
 	const send = (act: Act) => (event: SubmitEvent) => {
 		if (pending !== null || performance.now() < quietUntil) {
