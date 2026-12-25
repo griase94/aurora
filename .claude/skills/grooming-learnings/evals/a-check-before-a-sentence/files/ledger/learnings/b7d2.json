@@ -1,0 +1,44 @@
+{
+  "id": "b7d2",
+  "part": "input",
+  "saw": "A password field in a dialog was filled by the browser with the wrong account",
+  "right": "A field for a new password carries autocomplete=new-password",
+  "impact": "blocks",
+  "seen": [
+    {
+      "app": "moorbook",
+      "at": "src/lib/AddBerthHolderDialog.svelte:22",
+      "aurora": "0.62.0",
+      "from": "review",
+      "commit": "93ec5aaa34913c09ac3bd90d1c80c6382cc151c5"
+    },
+    {
+      "app": "ciderlane",
+      "at": "src/lib/InviteDialog.svelte:22",
+      "aurora": "0.64.0",
+      "from": "person",
+      "commit": "71113d3fcfa72722e2b48900baeb80af968209a6"
+    }
+  ],
+  "kind": "pitfall",
+  "state": "kept",
+  "verdict": "new",
+  "to": [],
+  "landed": "",
+  "why": "No rule reads autocomplete, no issue asks for it, and two apps met it",
+  "print": "said:input:c1982a7abb52",
+  "log": [
+    {
+      "at": "2026-12-09T09:00:00.000Z",
+      "did": "added"
+    },
+    {
+      "at": "2026-12-11T09:00:00.000Z",
+      "did": "seen in ciderlane"
+    },
+    {
+      "at": "2026-12-14T09:00:00.000Z",
+      "did": "judged new"
+    }
+  ]
+}

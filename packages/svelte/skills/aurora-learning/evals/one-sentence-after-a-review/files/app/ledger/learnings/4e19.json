@@ -1,0 +1,28 @@
+{
+  "id": "4e19",
+  "part": "empty-state",
+  "saw": "The page said there were no bookings for a second, then the list came",
+  "right": "An empty state waits until the list has loaded; until then a skeleton stands there",
+  "impact": "look",
+  "seen": [
+    {
+      "app": "desk",
+      "at": "src/routes/bookings/+page.svelte",
+      "aurora": "0.61.0",
+      "from": "person"
+    }
+  ],
+  "kind": "",
+  "state": "new",
+  "verdict": "",
+  "to": [],
+  "landed": "",
+  "why": "",
+  "print": "said:empty-state:fcc979c1ffdf",
+  "log": [
+    {
+      "at": "2026-12-08T10:00:00.000Z",
+      "did": "added"
+    }
+  ]
+}

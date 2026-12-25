@@ -1,0 +1,110 @@
+commit refs/heads/main
+author Example <dev@example.com> 1796700000 +0000
+committer Example <dev@example.com> 1796700000 +0000
+data <<END_OF_MESSAGE
+Invite someone to a press day
+END_OF_MESSAGE
+M 100644 inline package.json
+data <<END_OF_FILE
+{
+  "name": "ciderlane",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.18.0",
+  "scripts": { "check": "svelte-check", "test": "vitest run" },
+  "dependencies": {
+    "@aurora/svelte": "https://github.com/example-owner/aurora/releases/download/v0.64.0/griase94-aurora-svelte-0.64.0.tgz",
+    "@aurora/tokens": "https://github.com/example-owner/aurora/releases/download/v0.64.0/griase94-aurora-tokens-0.64.0.tgz"
+  }
+}
+END_OF_FILE
+
+M 100644 inline src/lib/InviteDialog.svelte
+data <<END_OF_FILE
+<script lang="ts">
+  import { Button } from "@aurora/svelte/button";
+  import * as Dialog from "@aurora/svelte/dialog";
+  import { FieldGroup } from "@aurora/svelte/field-group";
+  import { Input } from "@aurora/svelte/input";
+
+  let { open = $bindable(false) } = $props();
+</script>
+
+<Dialog.Root bind:open>
+  <Dialog.Content dismissible={false} dragToDismiss={false}>
+    <Dialog.Header><Dialog.Title>Invite to the press day</Dialog.Title></Dialog.Header>
+    <form id="invite-form" method="POST" action="?/invite">
+      <Dialog.Body class="form-rows">
+        <FieldGroup label="Email" for="invite-email">
+          <Input id="invite-email" name="email" type="email" autocomplete="off" required />
+        </FieldGroup>
+        <FieldGroup label="First password" for="invite-password">
+          <Input
+            id="invite-password"
+            name="password"
+            type="password"
+            required
+          />
+        </FieldGroup>
+      </Dialog.Body>
+    </form>
+    <Dialog.Footer>
+      <Button variant="secondary" onclick={() => (open = false)}>Cancel</Button>
+      <Button type="submit" form="invite-form">Invite to the press day</Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>
+END_OF_FILE
+
+M 100644 inline src/lib/CloseAccountDialog.svelte
+data <<END_OF_FILE
+<script lang="ts">
+  import { Button } from "@aurora/svelte/button";
+  import * as Dialog from "@aurora/svelte/dialog";
+  import { FieldGroup } from "@aurora/svelte/field-group";
+  import { Input } from "@aurora/svelte/input";
+
+  let { open = $bindable(false) } = $props();
+</script>
+
+<Dialog.Root bind:open alert>
+  <Dialog.Content dismissible={false} dragToDismiss={false}>
+    <Dialog.Header><Dialog.Title>Close the cooperage account?</Dialog.Title></Dialog.Header>
+    <form id="close-form" method="POST" action="?/close">
+      <Dialog.Body class="form-rows">
+        <p>All press days and their orders are deleted.</p>
+        <FieldGroup label="Your password, to confirm" for="close-password">
+          <Input id="close-password" name="password" type="password" required />
+        </FieldGroup>
+      </Dialog.Body>
+    </form>
+    <Dialog.Footer>
+      <Button variant="secondary" onclick={() => (open = false)}>Keep it</Button>
+      <Button type="submit" form="close-form" variant="critical">Close the account</Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>
+END_OF_FILE
+
+M 100644 inline src/routes/sign-in/+page.svelte
+data <<END_OF_FILE
+<script lang="ts">
+  import { Button } from "@aurora/svelte/button";
+  import { FieldGroup } from "@aurora/svelte/field-group";
+  import { Input } from "@aurora/svelte/input";
+</script>
+
+<main class="mx-auto max-w-sm p-6">
+  <h1 class="text-title">Ciderlane</h1>
+  <form method="POST" class="form-rows mt-6">
+    <FieldGroup label="Email" for="email">
+      <Input id="email" name="email" type="email" autocomplete="username" required />
+    </FieldGroup>
+    <FieldGroup label="Password" for="password">
+      <Input id="password" name="password" type="password" required />
+    </FieldGroup>
+    <Button type="submit" class="w-full">Sign in</Button>
+  </form>
+</main>
+END_OF_FILE
+

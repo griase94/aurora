@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: fix-where-it-starts
 expected_outcome: |
-  Reproduces the record with a fresh agent, replaces the misleading sentence instead of appending a warning, guards it, and shows a wrong outcome before and a right one after.
+  Reproduces the record with a fresh agent before any skill text changes, or hands that run over where no agent can be started. Gives the exact text that replaces the misleading place instead of appending a warning, guards it, and shows or plans a wrong outcome before and a right one after.
