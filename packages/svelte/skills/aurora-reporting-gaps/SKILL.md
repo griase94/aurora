@@ -84,17 +84,17 @@ person's language>`. The slug is in general words (`row-count-badge`, not the sc
    package is read from a workspace: write the version the app pins.
 2. **Keep the app working.** One workaround in one named place, marked
    `aurora-workaround: <what>; gap <slug>; remove when it ships`. Screens stay unblocked;
-   the gap is not a reason to stop building. A gap that needs none (the page was silent,
-   the component works) says so in the record's `workaround.what`.
+   the gap is no reason to stop building. What may stand in: `aurora-building-screens`, "When
+   the library falls short". A gap that needs none says so in the record's `workaround.what`.
 3. **Write the draft in neutral words** (`public`, English). The reader has never seen this
    app and must be able to build from the text alone: the task in general nouns, made-up
    data, each component you tried and why it falls short, the anatomy before the API, open
    questions of taste as decisions with options a good designer could defend and the one
    you recommend. Leave a section empty when you do not know; triage asks for it. Before
    your first draft read [neutral.md](references/neutral.md): it shows the rewrites.
-4. **Add a demo when a picture says it faster**: `demo.html` in the record's folder, HTML
-   and CSS only, made-up data, the states side by side. Screenshots of the app go into
-   `shots/` and stay private.
+4. **A gap people can see comes with a picture**, a `refinement` always: `demo.html` in the record's
+   folder, HTML and CSS only, made-up data, states side by side. Screenshots of the app (390, 1440
+   px, 3440 where width matters) go into `shots/` and stay private.
 5. **Fill the private terms once per app.** `pnpm exec aurora-skills gap terms --seed
 --write`, then ask the person to prune the ordinary words and add what only they know
    (the organisation's name, customer and product names, people). The check fails on an

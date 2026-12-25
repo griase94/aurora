@@ -12,10 +12,9 @@ description: >-
 
 # Building screens with Aurora
 
-Aurora is the app's design system. A screen is done when it is made of Aurora parts used the
-way the library means them, and it holds at 320 px, at 1440 px and in a very wide window. This
-skill gives the screen rules; the component APIs are in the package. Look them up, never guess
-a prop.
+A screen is done when it is made of Aurora parts used the way the library means them, and it
+holds at 320 px, at 1440 px and in a very wide window. This skill gives the screen rules; the
+component APIs are in the package: look them up, never guess a prop.
 
 ## Before you write markup
 
@@ -43,9 +42,8 @@ in which order, the one act, its states. A rework of a whole screen starts with 
    example. Read it before you write the tag, for each component you use. The exact types are
    in `node_modules/@aurora/svelte/dist/**/*.d.ts`.
 4. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
-   `.svelte` file. When no part does the job, "When the library falls short" comes before
-   you build one from tokens and Aurora's utilities: a control of your own is either the
-   app's alone, and you can say why, or it is a gap with its note and its comment.
+   `.svelte` file. When no part does the job, go to "When the library falls short" before you
+   build anything.
 5. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
    from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal
@@ -70,8 +68,12 @@ for every rule your screen touches.
 | Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                                                                      | [lists.md](references/lists.md)                   |
 | Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                                                              | [toasts.md](references/toasts.md)                 |
 
-Four rules hold everywhere:
+Five rules hold everywhere:
 
+- **Basic parts are the library's:** the app's frame and navigation, the page's frame, lists,
+  tables, fields, buttons, overlays, feedback, status, cards, meters, pickers. The app draws none of
+  them. A part of its own puts Aurora's parts together for the app's subject (an invoice row, a shift
+  card), and the first comment of its file says in one line why it is the app's.
 - **Tokens, not values.** Colours, radii, spacing, durations and control heights come from
   Aurora's tokens and size props (`size="sm|md|lg"`), never a hex value, a pixel height or a
   hand-written duration: tokens follow the app's brand, density and dark mode; values do not.
@@ -90,18 +92,18 @@ Four rules hold everywhere:
 
 ## When the library falls short
 
-A missing variant, a wrong default or a library bug is fixed in Aurora, not patched around in
-many places. Load the skill `aurora-reporting-gaps` before you write the workaround:
+Before you work around a missing part, a wrong default or a bug, load `aurora-reporting-gaps`:
 
-1. It decides first whether this is a gap at all. Most are a component used against its
-   card, and a composition only this app needs is the app's own component.
-2. A real gap gets the smallest workaround in ONE place: a named constant, helper or wrapper
-   (`NO_DRAG_DISMISS`), never copies at every call site, under the comment that skill gives
-   (`aurora-workaround: …`); `aurora-upgrading` greps for it on every bump. A stand-in a person
-   operates works with the keyboard alone and has a label, and one that holds a value posts under
-   a native `name`. What it cannot do yet stands in the gap and in your hand-back.
-3. It keeps the app's context in the app, drafts the issue in general words, shows it to the
-   person and says how it is filed. Nothing about the app is ever posted.
+1. It decides first whether this is a gap at all. Most are a component used against its card.
+2. A real gap gets the first of these that does the job, in ONE place (a named constant, helper or
+   wrapper such as `NO_DRAG_DISMISS`) under that skill's comment `aurora-workaround: …`:
+   a setting of the library (prop, size, density, look axis); another part, or several put together;
+   for a kind of control Aurora does not have at all (a signature, a seat plan), one of the app's
+   own that works with the keyboard alone, has a label and posts its value under a native `name`.
+   None fits: the screen goes without that piece and the hand-back says so; a screen that is no
+   use without it is the person's decision, with the gap's page beside it. Never: CSS over a part,
+   a copy of its markup, a basic part of the app's own "until then".
+3. It drafts the issue in general words and says how it is filed. Nothing about the app is ever posted.
 
 ## If this skill misled you
 
@@ -118,13 +120,11 @@ pnpm exec aurora-skills check-screen <files>
 pnpm exec aurora-codemods --rule logical-direction --check <files>
 ```
 
-A finding in a file the task did not touch is older than the task: list it in the hand-back
-as found, and leave the fix to its own change, so one screen never drags a rewrite of the
-whole app along. Run both on `src` once to see that list.
+A finding in a file the task did not touch is older than the task: list it in the hand-back and
+leave the fix to a change of its own. Run both on `src` once to see that list.
 
-plus the app's own type check (its `check` script, `svelte-check` or `tsc`) and build. If
-the app has no type check, say so in your hand-back: the screen's types are then unchecked.
-(Without the bin link, the script is `scripts/check-screen.mjs` in this skill's folder.)
+plus the app's own type check (its `check` script, `svelte-check` or `tsc`; none: say so in your
+hand-back) and build. (Without the bin link: `scripts/check-screen.mjs` in this skill's folder.)
 `check-screen` exits 1 on a finding marked `error` and lists `review` findings that need a
 person's judgement: answer each one in the code (fix it, or leave a one-line comment that
 says why it is right). [checks.md](references/checks.md) has the waiver's form, and how the app

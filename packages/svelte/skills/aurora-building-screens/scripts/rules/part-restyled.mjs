@@ -12,6 +12,9 @@ const LOOK =
   /^(?:bg-|from-|to-|via-|border(?:-|$)|rounded(?:-|$)|shadow(?:-|$)|ring(?:-|$)|outline(?:-|$)|(?:min-|max-)?h-(?!full|screen|dvh|svh|auto|fit)|size-|p[xytbse]?-|font-|leading-|tracking-|text-(?!left|right|center|start|end|justify|wrap|nowrap|balance|pretty))/;
 /** A placeholder has the size of what it stands for: only its class can say it. */
 const SIZED_BY_CLASS = "Skeleton";
+/** An amount is a word in a line: it takes the type of the place where it stands. */
+const A_WORD = "Money";
+const TYPE = /^(?:font-|leading-|tracking-|text-)/;
 /** `!h-10`, `h-10!`: written to win against the part. */
 const FORCED = /^!|!$/;
 /** A name in a selector: `[data-slot="table-row"]`. */
@@ -86,6 +89,7 @@ export default {
     good: [
       `<script>import { Button } from "@aurora/svelte/button";</script><Button size="lg" class="mt-4 w-full md:col-span-2">Pay</Button>`,
       `<script>import { Skeleton } from "@aurora/svelte/skeleton";</script><Skeleton class="h-11 rounded-md" />`,
+      `<script>import { Money } from "@aurora/svelte/money-display";</script><Money valueInCents={6000} class="text-body font-semibold" />`,
       `<script>import { Total } from "$lib/Total.svelte";</script><Total class="rounded-md p-4" />`,
       // where a part stands, or whether it is there, is the screen's to ask
       `<div class="has-[[data-slot=table-row]]:mt-4"></div>`,
@@ -117,7 +121,11 @@ export default {
       ...tags.flatMap(({ index, name, classes }) => {
         const look =
           name !== SIZED_BY_CLASS && parts.has(name.split(".")[0] ?? "")
-            ? classes.filter((c) => LOOK.test(c) || FORCED.test(c))
+            ? classes.filter(
+                (c) =>
+                  FORCED.test(c) ||
+                  (LOOK.test(c) && !(name === A_WORD && TYPE.test(c))),
+              )
             : [];
         return look.length
           ? [
