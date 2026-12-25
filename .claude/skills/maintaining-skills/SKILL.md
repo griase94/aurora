@@ -48,7 +48,10 @@ Take the records the maintainer picked, or all of them when asked to maintain th
    a command did needs no cold run: run the command as the record says. The skill was right and
    the command wrong: the command is fixed, and the skill gets no warning that hides it.
 3. **Find where the mistake starts**, cheapest place first:
-   - the `description`: the skill did not load, or loaded for a task that is not its own;
+   - the skill did not load. For work that opens a file, a rule in `.claude/rules/` names the skill (`paths:`,
+     tested by `scripts/rules.test.ts`); it did far more in runs than another wording of the `description`;
+     for work in words, the list at the head of `AGENTS.md`;
+   - it loaded for a task that is not its own: the `description`;
    - a rule that is wrong, or reads two ways;
    - a case the skill does not cover, so the agent improvised;
    - a step without a clear end, so the agent stopped early or never stopped;

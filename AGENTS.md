@@ -4,6 +4,35 @@ Aurora is a Svelte 5 design system (tokens, components, Atlas showcase, Handbook
 workspace. This file is for coding agents; humans read README.md and CONTRIBUTING.md. The package's
 own notes for agents that use Aurora in an app are `packages/svelte/AGENTS.md`.
 
+## Skills
+
+**The first step of every task is to open its skill** (`.claude/skills/<name>/SKILL.md`), before you answer,
+run a command or open another file. That holds just as much when nothing will be built: a question, a
+judgement, a text to write or to check, a list of what is left to do. There the skill matters most: it
+holds this repository's limits, formats and who decides, and an answer from general knowledge
+reads well and is wrong. Two fit? Open both. None fits? Say so and go on.
+
+- a component, its props, look or exports, from a small fix to a new part: `building-components`
+- the Handbook: stories, MDX pages, doc blocks, the words on a page: `writing-handbook-pages`
+- what agents read about the library, `llms.txt`, `kit.json`, per-component Markdown, example files:
+  `writing-agent-ready-docs`
+- Atlas: specimens, stage, frames, wall, how fast it draws: `building-atlas-specimens`
+- the docs site's build, caching, size budgets and measured speed, Storybook upgrades:
+  `shipping-the-docs-site`
+- labels, changelog text, whether something can merge, release runs, rollbacks, deprecations, cleanup releases:
+  `release`
+- anything meant to hold for every component or every app: a rule, a convention, a guard, a codemod,
+  a migration note: `changing-a-rule`
+- judging a pull request, its text or its review: `reviewing-library-prs`
+- the open issues: sorting, answering, building the maintainer's queue, starting one from it:
+  `triaging-issues`
+- one issue (request, change, defect, refinement) on its way to a release, and whether it is done:
+  `taking-an-issue-to-release`
+- a skill misled an agent, an issue labelled `area:skills`, a `Skill notes:` line:
+  `maintaining-skills`
+- carrying what the apps learned into the library and back to every app (the ledger, `learn`):
+  `grooming-learnings`
+
 ## Commands
 
 ```sh
@@ -84,29 +113,7 @@ helpers come through the `$atlas/*` alias, `atlasAliases` in `apps/docs/src/lib/
 top-level paths in passing. A reorganisation is its own pull request that moves every reference
 with it, and CI's full kit run (label `ci:full`) is its proof.
 
-## Skills
-
-Task procedures live in `.claude/skills/` (index: `.claude/skills/README.md`). Read the one
-that matches your task before you start:
-
-- adding or changing a component, its props or exports, `kit:api` output:
-  `building-components`
-- Handbook stories, MDX pages, doc blocks: `writing-handbook-pages`
-- `llms.txt`, `kit.json`, per-component Markdown, example files: `writing-agent-ready-docs`
-- Atlas specimens, stage, frames, wall: `building-atlas-specimens`
-- the docs site's build, caching, budgets, Storybook upgrades: `shipping-the-docs-site`
-- release labels, merging, release runs, rollbacks, deprecations, cleanup releases: `release`
-- adding or changing a rule or convention (charter, guard, codemod, migration note):
-  `changing-a-rule`
-- reviewing an Aurora pull request before merge: `reviewing-library-prs`
-- sorting the open issues, building the maintainer's queue, starting an issue from it:
-  `triaging-issues`
-- building an issue (request, change, defect, refinement) through to its release:
-  `taking-an-issue-to-release`
-- a skill misled an agent, an issue labelled `area:skills`, a `Skill notes:` line:
-  `maintaining-skills`
-- carrying what the apps learned into the library and back to every app (the ledger, `learn`):
-  `grooming-learnings`
+## How the skills stay right
 
 `.claude/rules/` names the skill again at the moment it is needed: a rule there loads by itself when an
 agent opens a file its `paths` match, also through a shell command. Claude Code does that only in a folder
