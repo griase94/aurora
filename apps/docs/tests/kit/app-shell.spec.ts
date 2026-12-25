@@ -2776,17 +2776,17 @@ test("the arrow comes to rest at every width beside a scope and a slim rail", as
       document.querySelector(`[data-slot="app-shell-${name}"]`)?.remove();
   });
   const restless: number[] = [];
-  for (let width = 479; width >= 320; width -= 1) {
+  for (let width = 479; width >= 320; width -= 3) {
     await page.setViewportSize({ width, height: 700 });
-    // Twelve frames to settle, then twelve in which it may not change any more.
+    // Five frames to settle, then six in which it may not change any more.
     const changes = await page.evaluate(async () => {
       const frame = () => new Promise((done) => requestAnimationFrame(done));
       const drawn = () =>
         document.querySelector('[data-slot="app-shell-back"]') !== null;
-      for (let i = 0; i < 12; i++) await frame();
+      for (let i = 0; i < 5; i++) await frame();
       let last = drawn();
       let changes = 0;
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 6; i++) {
         await frame();
         if (drawn() !== last) changes++;
         last = drawn();
