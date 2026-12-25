@@ -75,7 +75,7 @@ the screens it touches, and the pull request says all of it.
    name is something the app has built itself. For the versions up to 0.30.1 in your range
    read [known-changes.md](references/known-changes.md); later ones are in the file.
    - Take the notes one after the other, then your list from step 2. For each, find the app's
-     call sites (`grep`), decide per site, and fix. Type checks find renamed props; they do not
+     call sites (`grep -n`), decide per site, and fix. Type checks find renamed props; they do not
      find a toast that now stays forever or a dialog that now closes on a drag.
    - Look for what the app built itself that the range now ships: for each new entry in the
      notes (`@aurora/svelte/<entry>`), search the app for a stand-in or a component of that
