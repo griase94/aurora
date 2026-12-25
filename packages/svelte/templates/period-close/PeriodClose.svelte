@@ -1,0 +1,463 @@
+<!--
+	The end of a period: what still keeps it open, what it came to, and the act
+	that closes it for good, until somebody reopens it with a reason.
+
+	The heading of the first block is the answer: what keeps the month open,
+	that it can be closed, or that it is. Its card has the page's one lit
+	button, which is always the next step. The figures stand beside it, because
+	closing means to say that they are right.
+
+	The screen fetches nothing. The month is part of the address (`periodHref`);
+	closing and reopening are posts of their own, with the `period` they are
+	about, and their answer is the page with the month as it stands now, or
+	with `refusal`.
+-->
+<script lang="ts" module>
+	/** One thing that has to be true before the month can be closed. */
+	export type Check = {
+		ok: boolean;
+		/** Names what is settled or what is missing: "3 claims wait for a decision". */
+		label: string;
+		/** The value of what is settled, or what follows from what is missing. */
+		sub?: string;
+		/** Where it is put right. */
+		fixHref?: string;
+		/** The first one is a button of its own: words that stand alone, "Decide on 3 claims", not "Decide". */
+		fixLabel?: string;
+	};
+
+	/** What came in or went out under one name. */
+	export type Flow = {
+		id: string;
+		label: string;
+		/** Below zero for what went out. */
+		cents: number;
+	};
+
+	export type Month = {
+		/** `YYYY-MM`. */
+		period: string;
+		/** `running`: the month is not over, so it cannot be closed yet. */
+		state: "running" | "open" | "closed";
+		/** What has to be true before it is closed. */
+		checks: Check[];
+		/** What came in, then what went out, each with the largest first; ten at most. Empty when nothing moved. */
+		flows: Flow[];
+		/** What the flows come to. */
+		leftCents: number;
+		/** The same figure for a month before; not for a month that is still running. */
+		before?: { cents: number; /** Fits after "vs" and "than": "July". */ period: string };
+		/** All bookings of the month. */
+		ledgerHref: string;
+		/** Who closed it, and the report that came of it. */
+		closed?: { /** ISO day. */ on: string; by: string; reportHref: string };
+		/** Set while a month that was closed is open again. */
+		reopened?: { /** ISO day. */ on: string; by: string; reason: string };
+	};
+
+	/** A month before this one. */
+	export type EarlierMonth = {
+		period: string;
+		leftCents: number;
+		/** ISO day; missing while the month is still open. */
+		closedOn?: string;
+		href: string;
+	};
+
+	export type Act = "close" | "reopen";
+
+	/** A post the server refused; why, in a sentence. */
+	export type CloseRefusal = { ok: false; act: Act; period: string; message: string };
+</script>
+
+<script lang="ts">
+	import { untrack } from "svelte";
+	import { announce } from "@aurora/svelte/a11y";
+	import { BarList } from "@aurora/svelte/bar-list";
+	import { Button } from "@aurora/svelte/button";
+	import { Callout } from "@aurora/svelte/callout";
+	import { Checklist } from "@aurora/svelte/checklist";
+	import { CARD_SURFACE } from "@aurora/svelte/classes";
+	import { ConfirmDialog } from "@aurora/svelte/confirm-dialog";
+	import { useAurora } from "@aurora/svelte/context";
+	import { formatInstant, formatPeriod, periodRange, shiftPeriod } from "@aurora/svelte/date";
+	import { Delta } from "@aurora/svelte/delta";
+	import * as Dialog from "@aurora/svelte/dialog";
+	import { DrillLink } from "@aurora/svelte/drill-link";
+	import { EmptyState } from "@aurora/svelte/empty-state";
+	import { EntityList, EntityRow } from "@aurora/svelte/entity-row";
+	import * as Field from "@aurora/svelte/field";
+	import { formatMoney, joinMoneyParts, Money, moneyParts } from "@aurora/svelte/money-display";
+	import { PageHeader } from "@aurora/svelte/page-header";
+	import { PageShell } from "@aurora/svelte/page-shell";
+	import { PeriodPicker } from "@aurora/svelte/period-picker";
+	import { Skeleton } from "@aurora/svelte/skeleton";
+	import { StatusPill } from "@aurora/svelte/status-pill";
+	import { Textarea } from "@aurora/svelte/textarea";
+	import Lock from "@lucide/svelte/icons/lock";
+
+	let {
+		today,
+		period,
+		month,
+		earlier = [],
+		closedMonths,
+		firstPeriod,
+		periodHref,
+		switching = false,
+		closers,
+		problem = null,
+		refusal = null,
+		pending = null,
+		formActions = { close: "?/close", reopen: "?/reopen" },
+		onact,
+		onretry,
+	}: {
+		/** Today in the organisation's time zone, `YYYY-MM-DD`. */
+		today: string;
+		/** The month in the address, `YYYY-MM`; known before the month itself has loaded. */
+		period: string;
+		/** The month; `undefined` while it loads. */
+		month?: Month;
+		/** The months before it, the latest first; four or five are plenty. Empty for the first one. */
+		earlier?: EarlierMonth[];
+		/** Every closed month, for the lock in the picker. */
+		closedMonths: readonly string[];
+		/** The first month there are books for. */
+		firstPeriod: string;
+		/** The page's address for another month. */
+		periodHref: (period: string) => string;
+		/** The page for another month is on its way. */
+		switching?: boolean;
+		/** Who may close a month, when the person signed in may not: the page then only shows how it stands. Empty where nobody is to be named. */
+		closers?: string[];
+		/** The month could not be loaded. */
+		problem?: { title: string; description: string } | null;
+		/** The last post that was refused; `null` otherwise. */
+		refusal?: CloseRefusal | null;
+		/** The post on its way: set it in `onact`, and keep it until the answer stands on the page. */
+		pending?: Act | null;
+		/** Where the two posts go, each with its `period`; reopening also carries the `reason`. */
+		formActions?: Record<Act, string>;
+		/** A post is about to be sent; `event.preventDefault()` takes it over. */
+		onact?: (act: Act, event: SubmitEvent) => void;
+		/** Load the month again after it failed. Without it the page's address is fetched afresh. */
+		onretry?: () => void;
+	} = $props();
+
+	const uid = $props.id();
+	const aurora = useAurora();
+
+	/**
+	 * Two columns from 60rem of page width, three from 96rem. The figures are the second at both; the months before
+	 * follow under the work in two and are the last of three, so the columns read in the order of the document.
+	 */
+	const COLUMNS =
+		"grid gap-x-8 gap-y-section @[60rem]:grid-cols-[minmax(0,1fr)_26rem] @[60rem]:grid-rows-[auto_1fr] @[96rem]:grid-cols-[minmax(0,1fr)_28rem_minmax(0,1fr)] @[96rem]:grid-rows-none";
+	const FIGURES = "@[60rem]:col-start-2 @[60rem]:row-span-2 @[60rem]:row-start-1 @[96rem]:row-span-1";
+	const EARLIER = "@[60rem]:col-start-1 @[96rem]:col-start-3 @[96rem]:row-start-1";
+	const BLOCK = "flex min-w-0 flex-col gap-stack";
+	const HEADING = "text-title-s font-semibold text-balance text-ink-900";
+	const CARD = `${CARD_SURFACE} flex flex-col gap-stack p-(--card-pad)`;
+	/** The card's button: as wide as a narrow card, as wide as its words where the card is wide. */
+	const ACT = "@[40rem]:self-end";
+
+	const day = (iso: string) => {
+		const thisYear = iso.slice(0, 4) === today.slice(0, 4);
+		return thisYear
+			? new Intl.DateTimeFormat(aurora.locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00Z`))
+			: formatInstant(iso, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle: "long", timeStyle: null });
+	};
+	/** A month of this year goes without the year. */
+	const nameOf = (at: string) =>
+		at.slice(0, 4) === today.slice(0, 4)
+			? new Intl.DateTimeFormat(aurora.locale, { month: "long", timeZone: "UTC" }).format(new Date(`${at}-01T00:00Z`))
+			: formatPeriod(at, aurora.locale);
+	const money = (cents: number) => formatMoney(cents, "auto", { locale: aurora.locale, currency: aurora.currency });
+	/** The one large amount in two runs, so its cents can stand a step quieter, as StatCard sets them. */
+	const large = (cents: number) => {
+		const parts = moneyParts(cents, { locale: aurora.locale, currency: aurora.currency });
+		const text = joinMoneyParts(parts);
+		const cut = parts.fraction ? text.lastIndexOf(parts.decimal + parts.fraction) : text.length;
+		return { main: text.slice(0, cut), rest: text.slice(cut) };
+	};
+
+	const name = $derived(nameOf(period));
+	const missing = $derived(month?.checks.filter((check) => !check.ok) ?? []);
+	const mayAct = $derived(closers === undefined);
+	const ready = $derived(month?.state === "open" && missing.length === 0);
+	const closed = $derived(month?.state === "closed");
+
+	/** The answer the page is opened for, as the heading of its first block. */
+	const verdict = $derived.by(() => {
+		if (!month) return "";
+		if (month.state === "closed") return `${name} is closed`;
+		if (month.state === "running") return `${name} is still running`;
+		if (missing.length === 0) return `${name} can be closed`;
+		return missing.length === 1 ? `One thing keeps ${name} open` : `${missing.length.toLocaleString(aurora.locale)} things keep ${name} open`;
+	});
+	/** What that means, in one sentence. */
+	const meaning = $derived.by(() => {
+		if (!month) return "";
+		if (month.closed && month.state === "closed") return `${month.closed.by} closed it on ${day(month.closed.on)}. Its figures are fixed.`;
+		if (month.state === "running") return `It can be closed from ${day(periodRange(shiftPeriod(period, 1)).start)}. What is settled now does not wait until then.`;
+		return missing.length === 0 ? "Everything is settled. Closing fixes the figures." : "Closing fixes the figures, so this has to be settled first.";
+	});
+
+	/** What is missing comes first; the first of it that can be put right is the block's button, the others keep their link. */
+	const fix = $derived(mayAct ? missing.find((check) => check.fixHref) : undefined);
+	const checks = $derived(
+		[...missing, ...(month?.checks.filter((check) => check.ok) ?? [])].map((check) => (check === fix || !mayAct ? { ...check, fixHref: undefined } : check)),
+	);
+
+	/** The refusal the reader has answered with another try: over, although the app may still hold it. */
+	let past = $state.raw<CloseRefusal | null>(null);
+	const refused = $derived(
+		refusal && refusal !== past && pending === null && refusal.period === month?.period && (refusal.act === "reopen") === closed ? refusal : null,
+	);
+
+	let closing = $state(false);
+	let reopening = $state(false);
+	let reason = $state("");
+	let reasonMissing = $state(false);
+	let closeForm = $state<HTMLFormElement>();
+	let closeButton = $state<HTMLElement | null>(null);
+	let reopenButton = $state<HTMLElement | null>(null);
+	let answer = $state<HTMLElement>();
+
+	function ask(act: Act) {
+		past = refusal;
+		reasonMissing = false;
+		if (act === "close") closing = true;
+		else reopening = true;
+	}
+	// The answer has come, or somebody else was faster: a dialog that has nothing left to ask goes.
+	$effect(() => {
+		if (!ready) closing = false;
+		if (!closed) reopening = false;
+	});
+	/** A reason belongs to one reopening. */
+	$effect(() => {
+		void [period, closed];
+		reason = "";
+	});
+	/** After an act the button that opened the dialog is gone: the heading says what came of it. */
+	function land() {
+		if (!answer) return null;
+		answer.tabIndex = -1;
+		if (refused) announce(refused.message, { from: answer });
+		return answer;
+	}
+
+	const send = (act: Act) => (event: SubmitEvent) => {
+		if (pending !== null) {
+			event.preventDefault();
+			return;
+		}
+		if (act === "reopen" && !reason.trim()) {
+			event.preventDefault();
+			reasonMissing = true;
+			document.getElementById(`${uid}-reason`)?.focus();
+			return;
+		}
+		past = refusal;
+		onact?.(act, event);
+	};
+
+	let shell = $state<HTMLElement | null>(null);
+	/** The failure the reader has pressed "Try again" on; `undefined` while nobody has. */
+	let tried = $state.raw<object | null | undefined>();
+	$effect(() => {
+		if (tried === undefined) return;
+		// It loads: whatever comes then is news, the same failure once more included.
+		if (!month && !problem) tried = null;
+		if ((!month && !problem) || problem === tried) return;
+		tried = undefined;
+		// The button that was pressed is gone, so the page is read from its heading.
+		const title = untrack(() => shell)?.querySelector<HTMLElement>("h1") ?? null;
+		if (!title) return;
+		title.tabIndex = -1;
+		title.focus();
+		if (problem) announce(problem.description, { from: title });
+	});
+	function again() {
+		tried = problem;
+		if (onretry) {
+			onretry();
+			return;
+		}
+		// The page's own address, fetched afresh, without the mark a form action left in its query. Not a reload, which after
+		// a post would offer to send it again.
+		const kept = [...new URLSearchParams(location.search)].filter(([key]) => !key.startsWith("/"));
+		const query = new URLSearchParams(kept).toString();
+		location.assign(location.origin + location.pathname + (query ? `?${query}` : ""));
+	}
+</script>
+
+<PageShell width="wide" bind:ref={shell}>
+	<PageHeader title="Month end">
+		{#snippet actions()}
+			<PeriodPicker
+				aria-label="Month"
+				layout="fill"
+				class="w-full @[30rem]:w-80"
+				value={period}
+				min={firstPeriod}
+				max={today.slice(0, 7)}
+				getHref={(at) => periodHref(at ?? period)}
+				getStatus={(at) => (closedMonths.includes(at) ? { tone: "neutral", label: "closed", icon: Lock } : undefined)}
+				pending={switching}
+			/>
+		{/snippet}
+	</PageHeader>
+
+	{#if problem}
+		<div class={CARD_SURFACE}>
+			<EmptyState size="inline" character="words" headingLevel={2} title={problem.title} description={problem.description}>
+				{#snippet action()}<Button onclick={again}>Try again</Button>{/snippet}
+			</EmptyState>
+		</div>
+	{:else}
+		<div class={COLUMNS}>
+			<section class={BLOCK} aria-labelledby={month ? `${uid}-answer` : undefined}>
+				{#if !month}
+					<Skeleton class="w-56" label="Loading {name}" />
+					<div class={CARD}>
+						<Skeleton class="w-3/4" label={null} />
+						<div>
+							{#each [0, 1, 2, 3] as i (i)}<div class="py-2.5"><Skeleton lines={i < 2 ? 2 : 1} label={null} /></div>{/each}
+						</div>
+						<Skeleton shape="block" class="h-11 w-full {ACT} @[40rem]:w-44" label={null} />
+					</div>
+				{:else}
+					<div class="flex items-baseline justify-between gap-4">
+						<h2 bind:this={answer} id="{uid}-answer" class={HEADING}>{verdict}</h2>
+						{#if closed && mayAct}
+							<Button bind:ref={reopenButton} size="sm" variant="ghost" class="shrink-0" aria-label="Reopen {name}…" onclick={() => ask("reopen")}>Reopen…</Button>
+						{/if}
+					</div>
+					{#if refused}
+						<Callout tone="critical" title={refused.act === "close" ? `${name} was not closed` : `${name} was not reopened`} subtitle={refused.message} />
+					{/if}
+					<div class={CARD}>
+						<p class="text-body text-pretty text-ink-700">{meaning}</p>
+						{#if month.reopened && !closed}
+							<Callout tone="open" title="{month.reopened.by} reopened it on {day(month.reopened.on)}" subtitle={month.reopened.reason} />
+						{/if}
+						{#if !closed && checks.length > 0}<Checklist items={checks} />{/if}
+						{#if !mayAct && !closed}
+							<p class="text-meta text-pretty text-ink-500">
+								{closers?.length ? `${new Intl.ListFormat(aurora.locale, { type: "disjunction" }).format(closers)} can close it.` : "You can see how it stands, but not close it."}
+							</p>
+						{/if}
+						{#if closed && month.closed}
+							<Button class={ACT} href={month.closed.reportHref}>Open the report</Button>
+						{:else if fix}
+							<Button class={ACT} href={fix.fixHref} aria-label={fix.fixLabel ? undefined : `Put it right: ${fix.label}`}>{fix.fixLabel ?? "Put it right"}</Button>
+						{:else if ready && mayAct}
+							<form bind:this={closeForm} method="POST" action={formActions.close} onsubmit={send("close")} class="grid {ACT}">
+								<input type="hidden" name="period" value={month.period} />
+								<Button bind:ref={closeButton} onclick={() => ask("close")}>Close {name}…</Button>
+							</form>
+						{/if}
+					</div>
+				{/if}
+			</section>
+
+			<section class="{BLOCK} {FIGURES}" aria-labelledby={month ? `${uid}-figures` : undefined}>
+				{#if !month}
+					<Skeleton class="w-48" label={null} />
+					<div class={CARD}>
+						<div class="flex flex-col gap-1">
+							<Skeleton lineRole="meta" class="w-20" label={null} />
+							<Skeleton shape="block" class="h-10 w-44" label={null} />
+						</div>
+						<BarList loading aria-label="What came in and went out" items={[1, 2, 3, 4, 5, 6]} getKey={String} getLabel={String} getValue={Number} />
+					</div>
+				{:else}
+					{@const left = large(month.leftCents)}
+					<div class="flex items-baseline justify-between gap-4">
+						<h2 id="{uid}-figures" class={HEADING}>{month.state === "running" ? `${name} so far` : `What ${name} came to`}</h2>
+						<DrillLink href={month.ledgerHref}>All bookings</DrillLink>
+					</div>
+					<div class={CARD}>
+						<div class="flex flex-col gap-1">
+							<p class="text-meta font-medium text-ink-700">{month.leftCents < 0 ? "More went out than came in" : "Left over"}</p>
+							<p class="text-figure-s font-semibold whitespace-nowrap text-ink-900 tabular-nums @[26rem]:text-figure">{left.main}<span class="text-figure-cents">{left.rest}</span></p>
+							{#if month.before}<Delta value={month.leftCents} previous={month.before.cents} period={month.before.period} measure="amount" format={money} size="sm" />{/if}
+						</div>
+						{#if month.flows.length > 0}
+							<BarList aria-label="What came in and went out" items={month.flows} getKey={(flow) => flow.id} getLabel={(flow) => flow.label} getValue={(flow) => flow.cents} format={money} />
+						{:else}
+							<p class="text-body text-ink-500">No money came in or went out.</p>
+						{/if}
+					</div>
+				{/if}
+			</section>
+
+			{#if !month || earlier.length > 0}
+				<section class="{BLOCK} {EARLIER}" aria-labelledby={month ? `${uid}-earlier` : undefined}>
+					{#if !month}
+						<Skeleton class="w-40" label={null} />
+						<EntityList label="The months before" loading loadingRows={4} />
+					{:else}
+						<h2 id="{uid}-earlier" class={HEADING}>The months before</h2>
+						<EntityList label="The months before">
+							{#each earlier as at (at.period)}
+								<EntityRow role="listitem" title={nameOf(at.period)} href={at.href} ariaLabel="Open {nameOf(at.period)}">
+									{#snippet meta()}<span>{at.closedOn ? `Closed on ${day(at.closedOn)}` : "Not closed yet"}</span>{/snippet}
+									{#snippet trailing()}
+										{#if !at.closedOn}<StatusPill tone="warn">Open</StatusPill>{/if}
+										<Money valueInCents={at.leftCents} />
+									{/snippet}
+								</EntityRow>
+							{/each}
+						</EntityList>
+					{/if}
+				</section>
+			{/if}
+		</div>
+	{/if}
+</PageShell>
+
+<ConfirmDialog
+	bind:open={closing}
+	severity="warn"
+	confirmVariant="primary"
+	title="Close {name}?"
+	consequence="Its figures are fixed and its report is written. A claim that comes in late counts for the month that is open then. You can reopen {name}, with a reason."
+	confirmLabel="Close {name}"
+	closeOnConfirm={false}
+	pending={pending === "close"}
+	error={refused?.act === "close" ? refused.message : undefined}
+	onConfirm={() => closeForm?.requestSubmit()}
+	contentProps={{ returnFocus: () => closeButton ?? land() }}
+/>
+
+<Dialog.Root bind:open={reopening}>
+	<!-- aurora-check-ignore dialog-unsaved: a reason given up is there again the next time this opens -->
+	<Dialog.Content size="sm" pending={pending === "reopen"} dragToDismiss={false} returnFocus={() => reopenButton ?? land()}>
+		<Dialog.Header>
+			<Dialog.Title>Reopen {name}?</Dialog.Title>
+			<Dialog.Description>Its figures can change again, and its report no longer counts until the month is closed once more.</Dialog.Description>
+		</Dialog.Header>
+		<Dialog.Body>
+			<div class="flex flex-col gap-stack">
+				{#if refused?.act === "reopen"}<Callout tone="critical" title="{name} was not reopened" subtitle={refused.message} />{/if}
+				<form id="{uid}-reopen" method="POST" action={formActions.reopen} novalidate onsubmit={send("reopen")}>
+					<input type="hidden" name="period" value={period} />
+					<Field.Root for="{uid}-reason" name="reason" required description="Everyone who works on the month reads this." error={reasonMissing && !reason.trim() ? "Say why it has to be open again." : undefined}>
+						<Field.Label>Why does it have to be open again?</Field.Label>
+						<Textarea bind:value={reason} rows={3} />
+					</Field.Root>
+				</form>
+			</div>
+		</Dialog.Body>
+		<Dialog.Footer>
+			<Dialog.Close data-dialog-cancel>
+				{#snippet child({ props })}<Button {...props} variant="ghost">Cancel</Button>{/snippet}
+			</Dialog.Close>
+			<Button type="submit" form="{uid}-reopen" pending={pending === "reopen"}>Reopen {name}</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>

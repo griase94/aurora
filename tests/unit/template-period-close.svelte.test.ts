@@ -1,0 +1,261 @@
+/**
+ * The period close's rules: one main button that is always the next step, a
+ * month that is only closed after a question, a reason for every reopening,
+ * and a refusal that stands where the reader is. The Atlas swaps whole states
+ * and cannot show a sequence of props, so these tests rerender the mounted
+ * screen the way a route's load and form action do.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/svelte";
+import type { ComponentProps } from "svelte";
+import { posted } from "../../packages/svelte/src/lib/test-support/posted.test.helpers";
+import PeriodClose from "../../packages/svelte/templates/period-close/PeriodClose.svelte";
+import { states } from "../../packages/svelte/templates/period-close/fixtures";
+
+type Props = ComponentProps<typeof PeriodClose>;
+
+const spoken = vi.hoisted(() => [] as string[]);
+vi.mock("../../packages/svelte/src/lib/a11y/announce", async (original) => ({
+  ...(await original<object>()),
+  announce: (message: string) => spoken.push(message),
+}));
+
+const sample = (): Record<string, Props> => states({ go: () => {} });
+/** The screen in a state, with its posts taken over: what each one said. */
+function open(state: string, more: Partial<Props> = {}) {
+  const posts: object[] = [];
+  const onact: Props["onact"] = (act, event) => {
+    event.preventDefault();
+    const post = posted(event.currentTarget as HTMLFormElement);
+    posts.push({ act, ...Object.fromEntries(post) });
+  };
+  const props = { ...sample()[state]!, onact, ...more };
+  return { posts, props, ...render(PeriodClose, { props }) };
+}
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const press = (name: string | RegExp) => fireEvent.click(button(name));
+const answer = () => screen.getAllByRole("heading", { level: 2 })[0]!;
+const dialog = () =>
+  screen.queryByRole("alertdialog") ?? screen.queryByRole("dialog");
+const inDialog = () => within(dialog()!);
+
+afterEach(() => {
+  cleanup();
+  spoken.length = 0;
+});
+
+describe("period close: the answer", () => {
+  it.each([
+    ["default", "2 things keep August open"],
+    ["refused", "One thing keeps August open"],
+    ["ready", "August can be closed"],
+    ["closed", "August is closed"],
+    ["reopened", "August can be closed"],
+    ["running", "September is still running"],
+    // Another year says so.
+    ["empty", "January 2024 can be closed"],
+  ])("says how the month stands: %s", (state, words) => {
+    open(state);
+    expect(answer().textContent).toBe(words);
+  });
+
+  it("puts what is missing first, whatever the order it came in", () => {
+    const { container } = open("default");
+    const rows = [
+      ...container.querySelectorAll(
+        '[data-slot="checklist"] li, [data-testid="checklist"] li',
+      ),
+    ];
+    expect(rows[0]!.textContent).toContain("3 claims wait for a decision");
+    expect(rows[1]!.textContent).toContain("One payment came back");
+    expect(rows[2]!.textContent).toContain("July is closed");
+  });
+});
+
+describe("period close: the next step", () => {
+  it("is the first thing that is missing; the others keep a link of their own", () => {
+    open("default");
+    expect(
+      screen.getAllByRole("link", { name: /Decide on 3 claims/ }),
+    ).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: /Send it again/ })).toHaveLength(
+      1,
+    );
+    expect(screen.queryByRole("button", { name: /^Close/ })).toBeNull();
+  });
+
+  it("goes on to what can be put right when the first thing cannot", () => {
+    const { props } = open("default");
+    cleanup();
+    const [first, ...rest] = props.month!.checks.filter((c) => !c.ok);
+    open("default", {
+      month: {
+        ...props.month!,
+        checks: [{ ...first!, fixHref: undefined }, ...rest],
+      },
+    });
+    expect(screen.getAllByRole("link", { name: /Send it again/ })).toHaveLength(
+      1,
+    );
+    expect(screen.queryByRole("link", { name: /Decide/ })).toBeNull();
+  });
+
+  it("offers nothing to somebody who may not close, and names who can", () => {
+    for (const state of ["default", "ready", "closed"]) {
+      open(state, { closers: ["Imani Rookwood"] });
+      expect(
+        screen.queryByRole("button", { name: /^(Close|Reopen)/ }),
+      ).toBeNull();
+      expect(
+        screen.queryByRole("link", { name: /Decide|Send it again/ }),
+      ).toBeNull();
+      if (state !== "closed")
+        expect(
+          screen.queryByText("Imani Rookwood can close it."),
+        ).not.toBeNull();
+      cleanup();
+    }
+  });
+
+  it("does not close a month that still runs, even with everything settled", () => {
+    const { props } = open("running");
+    cleanup();
+    open("running", { month: { ...props.month!, checks: [] } });
+    expect(screen.queryByRole("button", { name: /^Close/ })).toBeNull();
+  });
+});
+
+describe("period close: closing", () => {
+  it("asks first, posts the month, and lands on the heading that says it is closed", async () => {
+    const { posts, props, rerender } = open("ready");
+    await press(/^Close August/);
+    expect(posts).toEqual([]);
+    await fireEvent.click(
+      inDialog().getByRole("button", { name: "Close August" }),
+    );
+    expect(posts).toEqual([{ act: "close", period: "2026-08" }]);
+    await rerender({ pending: "close" });
+    expect(dialog()?.dataset.state).toBe("open");
+    await rerender({ ...props, pending: null, month: sample().closed!.month });
+    await waitFor(() => expect(dialog()).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(answer()));
+    expect(answer().textContent).toBe("August is closed");
+  });
+
+  it("keeps the question open when it is refused and could be asked again", async () => {
+    const { posts, rerender } = open("ready");
+    await press(/^Close August/);
+    const yes = () => inDialog().getByRole("button", { name: "Close August" });
+    await fireEvent.click(yes());
+    await rerender({ pending: "close" });
+    const refusal = {
+      ok: false,
+      act: "close",
+      period: "2026-08",
+      message: "The books are being saved. Try again in a minute.",
+    } as const;
+    await rerender({ pending: null, refusal });
+    expect(inDialog().queryByText(refusal.message)).not.toBeNull();
+    await fireEvent.click(yes());
+    expect(posts).toHaveLength(2);
+  });
+
+  it("goes back to the page when something came in between, and says what", async () => {
+    const { rerender } = open("ready");
+    await press(/^Close August/);
+    await fireEvent.click(
+      inDialog().getByRole("button", { name: "Close August" }),
+    );
+    await rerender({ pending: "close" });
+    const { month, refusal } = sample().refused!;
+    await rerender({ pending: null, month, refusal });
+    await waitFor(() => expect(dialog()).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(answer()));
+    expect(answer().textContent).toBe("One thing keeps August open");
+    expect(screen.queryByText("August was not closed")).not.toBeNull();
+    expect(spoken).toEqual([refusal!.message]);
+  });
+
+  it("leaves a refusal behind with the month it was about", async () => {
+    const { rerender } = open("refused");
+    expect(screen.queryByText("August was not closed")).not.toBeNull();
+    const { period, month } = sample().running!;
+    await rerender({ period, month });
+    expect(screen.queryByText(/was not closed/)).toBeNull();
+  });
+});
+
+describe("period close: reopening", () => {
+  it("needs a reason, and posts it with the month", async () => {
+    const { posts, rerender, props } = open("closed");
+    await press(/^Reopen August/);
+    const go = () => inDialog().getByRole("button", { name: "Reopen August" });
+    const why = () => inDialog().getByRole<HTMLTextAreaElement>("textbox");
+    await fireEvent.click(go());
+    expect(posts).toEqual([]);
+    expect(
+      inDialog().queryByText("Say why it has to be open again."),
+    ).not.toBeNull();
+    expect(document.activeElement).toBe(why());
+    await fireEvent.input(why(), { target: { value: "Booked twice." } });
+    await fireEvent.click(go());
+    expect(posts).toEqual([
+      { act: "reopen", period: "2026-08", reason: "Booked twice." },
+    ]);
+    await rerender({ pending: "reopen" });
+    await rerender({
+      ...props,
+      pending: null,
+      month: sample().reopened!.month,
+    });
+    await waitFor(() => expect(dialog()).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(answer()));
+  });
+
+  it("keeps the reason through a refusal, and forgets it with the month", async () => {
+    const { rerender } = open("closed");
+    await press(/^Reopen August/);
+    const why = () => inDialog().getByRole<HTMLTextAreaElement>("textbox");
+    await fireEvent.input(why(), { target: { value: "Booked twice." } });
+    await fireEvent.click(
+      inDialog().getByRole("button", { name: "Reopen August" }),
+    );
+    await rerender({ pending: "reopen" });
+    await rerender({
+      pending: null,
+      refusal: {
+        ok: false,
+        act: "reopen",
+        period: "2026-08",
+        message: "The year is closed.",
+      },
+    });
+    expect(inDialog().queryByText("The year is closed.")).not.toBeNull();
+    expect(why().value).toBe("Booked twice.");
+    const july = { ...sample().closed!.month!, period: "2026-07" };
+    await fireEvent.click(inDialog().getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(dialog()).toBeNull());
+    await rerender({ period: "2026-07", month: july, refusal: null });
+    await press(/^Reopen July/);
+    expect(why().value).toBe("");
+  });
+});
+
+describe("period close: loading again", () => {
+  it("reads the page from its heading, and says a second failure", async () => {
+    const problem = sample().error!.problem!;
+    const { rerender } = open("error", { onretry: () => {} });
+    await press("Try again");
+    await rerender({ problem: null });
+    await rerender({ problem: { ...problem } });
+    expect(spoken).toEqual([problem.description]);
+    expect(document.activeElement?.tagName).toBe("H1");
+  });
+});

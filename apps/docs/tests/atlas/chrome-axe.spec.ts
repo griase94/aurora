@@ -27,6 +27,7 @@ const ROUTES = [
   "#/t/record-detail",
   "#/t/form-sectioned",
   "#/t/overview",
+  "#/t/period-close",
   "#/t/review-queue",
   "#/t/settings",
 ];
