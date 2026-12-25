@@ -50,7 +50,11 @@ export interface OverlayBackOptions extends OverlayBackProps {
    * cycle stays open and Back is re-armed.
    */
   onDismiss: (details: OverlayDismissDetails) => boolean | void;
-  /** The history entry came back while closed (Forward, a reload): reopen. */
+  /**
+   * The history entry came back while closed (Forward, a reload): reopen. Left
+   * out for a surface nobody goes back to (a navigation drawer): it stays
+   * closed, and Back from a page opened over it goes over its entry.
+   */
   onRestore?: () => void;
 }
 
@@ -69,6 +73,14 @@ export interface OverlayBack {
   rearm(): void;
   /** End the cycle without a dismissal (the caller closed it): disarm and pop. */
   end(): void;
+  /**
+   * Run `next` once the `history.back()` of a dismissal has landed; at once
+   * when none is under way. For a navigation that starts from the surface: it
+   * would race with that Back, and one that replaced the entry instead would
+   * leave SvelteKit with two pages it takes for one, so that Back from the new
+   * page changed the address alone.
+   */
+  afterBack(next: () => void): void;
   /** Whether the router's current entry carries this surface's key (restore on mount). */
   restored(): boolean;
   /** Stop listening for good. */
@@ -328,6 +340,10 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
         }
         if (open && !dismissed && pushed && !here) {
           pushed = false;
+          // Another page was opened on top of an entry nobody goes back to.
+          const at = router.historyIndex();
+          if (!options.onRestore && landed && pushedIndex !== null && at !== null && at > pushedIndex)
+            stale = pushedIndex;
           // An entry the host refused was never there to go Back from.
           if (landed) dismiss("back");
         } else if (!open && !skipStale(here) && here && !finishing) options.onRestore?.();
@@ -368,6 +384,19 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
       open = false;
       dismissed = false;
       leave();
+    },
+    afterBack(next) {
+      if (!popping || !landing() || left(popping.from)) return next();
+      // A task later, when the host's router has read the entry it landed on.
+      const arrived = () => void setTimeout(run);
+      // A host that cancelled the traversal sends no popstate.
+      const timer = setTimeout(run, TRAVERSAL_MS);
+      function run(): void {
+        clearTimeout(timer);
+        window.removeEventListener("popstate", arrived);
+        next();
+      }
+      window.addEventListener("popstate", arrived, { once: true });
     },
     restored: ours,
     destroy() {

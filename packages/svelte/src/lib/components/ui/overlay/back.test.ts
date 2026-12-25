@@ -648,3 +648,54 @@ describe("CloseWatchers Chromium groups", () => {
     child.destroy();
   });
 });
+
+describe("historyEntry: a navigation that starts from the surface", () => {
+  function setup(onRestore?: () => void) {
+    const h = historyLikeRouter();
+    const ctl = createOverlayBack({ router: h.router, historyEntry: "menu", onDismiss: () => {}, onRestore });
+    ctl.start();
+    flushSync();
+    return { ...h, ctl };
+  }
+
+  it("afterBack waits until the Back of the dismissal has landed", async () => {
+    const { ctl, land, index } = setup();
+    const at: number[] = [];
+    ctl.dismiss("back");
+    ctl.afterBack(() => at.push(index()));
+    expect(at).toEqual([]);
+    land();
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await vi.waitFor(() => expect(at).toEqual([0]));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await new Promise((r) => setTimeout(r));
+    expect(at).toEqual([0]);
+  });
+
+  it("afterBack runs at once without a Back under way, and in the end where a host cancelled it", async () => {
+    const { ctl, cancel } = setup();
+    const next = vi.fn();
+    ctl.afterBack(next);
+    expect(next).toHaveBeenCalledTimes(1);
+    ctl.dismiss("back");
+    cancel();
+    ctl.afterBack(next);
+    expect(next).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(next).toHaveBeenCalledTimes(2), { timeout: 2000 });
+  });
+
+  it.each([
+    ["with onRestore Back from a page opened from code finds the surface again", true, 1],
+    ["without it Back goes over the entry", false, 0],
+  ] as const)("%s", (_name, restores, at) => {
+    const onRestore = vi.fn();
+    const { router, ctl, goBack, land, index } = setup(restores ? onRestore : undefined);
+    router.pushState("/next", {});
+    flushSync();
+    ctl.end();
+    goBack();
+    land();
+    expect(onRestore).toHaveBeenCalledTimes(restores ? 1 : 0);
+    expect(index()).toBe(at);
+  });
+});

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/svelte";
 import { flushSync, tick } from "svelte";
 import { ITEMS } from "../bottom-nav/bottom-nav.test.fixtures.js";
+import { memoryRouter } from "../_shared/aurora-router.js";
 
 const trap = vi.hoisted(() => ({
   attach: vi.fn(),
@@ -629,6 +630,105 @@ describe("AppShell in the browser", () => {
     expect(shell().dataset.drawer).toBe("open");
     expect(live).toHaveLength(0);
     vi.unstubAllGlobals();
+  });
+
+  describe("navHistoryEntry", () => {
+    /** A router whose entries sit in browser history; `land()` is the browser's Back arriving. */
+    function historyRouterStandIn() {
+      const router = memoryRouter("https://app.example.test/");
+      const stack: Record<string, unknown>[] = [{}];
+      let index = 0;
+      const push = router.pushState;
+      router.pushState = (href, state) => {
+        push(href, state);
+        stack.splice(++index, Infinity, state);
+      };
+      router.historyIndex = () => index;
+      router.hasShallowEntry = () => Object.keys(router.state).length > 0;
+      const land = () => {
+        index--;
+        router.replaceState("", stack[index]!);
+        flushSync();
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      };
+      return { router, land, index: () => index };
+    }
+    const menu = () => document.querySelector<HTMLButtonElement>('[data-slot="app-shell-menu-button"]')!;
+    const open = () => {
+      menu().click();
+      flushSync();
+    };
+    let back: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      back = vi.spyOn(history, "back").mockImplementation(() => {});
+    });
+    afterEach(() => back.mockRestore());
+
+    it("the open drawer has an entry, and Back closes it and reports it once", async () => {
+      const { router, land } = historyRouterStandIn();
+      const onNavOpenChange = vi.fn();
+      render(Host, { props: { items: ITEMS, url: at("/"), router, navHistoryEntry: "menu", onNavOpenChange } });
+      await tick();
+      expect(router.state).toEqual({});
+      open();
+      expect(router.state).toEqual({ menu: true });
+      land();
+      expect(shell().dataset.drawer).toBe("closed");
+      expect(back).not.toHaveBeenCalled();
+      expect(onNavOpenChange.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it("Escape goes back over the entry once", async () => {
+      const { router } = historyRouterStandIn();
+      render(Host, { props: { items: ITEMS, url: at("/"), router, navHistoryEntry: "menu" } });
+      await tick();
+      open();
+      panelOf().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      flushSync();
+      expect(shell().dataset.drawer).toBe("closed");
+      expect(back).toHaveBeenCalledTimes(1);
+    });
+
+    it("a link gives the entry back first and is followed after that, its own listeners run once", async () => {
+      const { router, land, index } = historyRouterStandIn();
+      render(Host, { props: { items: ITEMS, url: at("/"), router, navHistoryEntry: "menu" } });
+      await tick();
+      open();
+      const link = panelOf().querySelector<HTMLAnchorElement>('a[href="/schedule"]')!;
+      const own = vi.fn();
+      link.addEventListener("click", own);
+      /** What a host's client router sees: the presses nothing has stopped. */
+      const followed: { href: string; at: number }[] = [];
+      const host = (e: Event) => {
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        followed.push({ href: (e.target as HTMLAnchorElement).pathname, at: index() });
+      };
+      window.addEventListener("click", host);
+      const links = panelOf().querySelectorAll("a").length;
+      link.click();
+      flushSync();
+      expect(shell().dataset.drawer).toBe("closed");
+      expect(back).toHaveBeenCalledTimes(1);
+      expect(followed).toEqual([]);
+      land();
+      await vi.waitFor(() => expect(followed).toEqual([{ href: "/schedule", at: 0 }]));
+      window.removeEventListener("click", host);
+      expect(own).toHaveBeenCalledTimes(1);
+      expect(panelOf().querySelectorAll("a")).toHaveLength(links);
+    });
+
+    it("Forward onto the entry leaves the drawer closed", async () => {
+      const { router, land } = historyRouterStandIn();
+      render(Host, { props: { items: ITEMS, url: at("/"), router, navHistoryEntry: "menu" } });
+      await tick();
+      open();
+      land();
+      router.pushState("", { menu: true });
+      flushSync();
+      expect(shell().dataset.drawer).toBe("closed");
+      expect(back).not.toHaveBeenCalled();
+    });
   });
 
   it("tells the app once which groups the person opened, and hands it the main element", async () => {

@@ -352,6 +352,14 @@ and Tab stays inside. A link opened in a new tab or window leaves it open.
 about it: Chromium, so Android. The swipe of an iPhone and the Back button of a
 browser's own bar still lead to the page before.
 
+For those too, name a history entry: `navHistoryEntry="menu"`. The open drawer
+owns an entry under that key through the Aurora router, and Back closes the
+drawer in every browser. Escape, the scrim and the close button take the entry
+away again. A link inside gives it back and then leads on, so one Back from the
+next page shows the page before, with the drawer closed. Forward and a reload do
+not open the drawer again. It needs a router that keeps its state in history, as
+`sveltekitRouter` does.
+
 `pending` shows a thin line under the top bar and sets `aria-busy` on main, both
 after the kit's busy delay.
 
