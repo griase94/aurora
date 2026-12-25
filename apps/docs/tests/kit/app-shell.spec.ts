@@ -2767,8 +2767,16 @@ test("the arrow comes to rest at every width beside a scope and a slim rail", as
   page,
 }) => {
   await openRecord(page, 479, "navigation:sidebar;scoped:!true");
+  // A short scope and the account alone: the widths where there is just room for an arrow lie in this sweep.
+  await page.evaluate(() => {
+    document.querySelector(
+      '[data-slot="app-shell-scope"] .truncate',
+    )!.textContent = "North";
+    for (const name of ["command", "actions"])
+      document.querySelector(`[data-slot="app-shell-${name}"]`)?.remove();
+  });
   const restless: number[] = [];
-  for (let width = 479; width >= 320; width -= 3) {
+  for (let width = 479; width >= 320; width -= 1) {
     await page.setViewportSize({ width, height: 700 });
     // Twelve frames to settle, then twelve in which it may not change any more.
     const changes = await page.evaluate(async () => {
@@ -2930,13 +2938,8 @@ test("without a title in the bar the arrow stands before the mark, without the b
   await openRecord(page, 390, "way:untitled");
   await expect(arrow(page)).toBeVisible();
   const topbar = page.locator('[data-slot="app-shell-topbar"]');
-  const name = await topbar
-    .locator('[data-slot="brand-mark-name"]')
-    .boundingBox();
-  expect(name!.width).toBeLessThanOrEqual(1);
-  await expect(
-    topbar.locator('[data-slot="brand-mark-monogram"]'),
-  ).toBeVisible();
+  await expect(topbar.locator('[data-form="mark"]').first()).toBeVisible();
+  await expect(topbar.locator('[data-form="full"]').first()).toBeHidden();
 });
 
 test("beside links in the bar there is no arrow", async ({ page }) => {
