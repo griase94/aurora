@@ -20,13 +20,13 @@ only that skill says who may let its text go out.
 ## Write one down
 
 ```sh
-pnpm exec aurora-skills learn add --app <id> --part date-field \
-  --saw "The date field and the submit stayed narrow between full-width fields" \
-  --right "Every control of a stacked form is as wide as its row" \
+pnpm exec aurora-skills learn add --app <id> --part card \
+  --saw "The amount in the corner of the card stands lower than the title beside it" \
+  --right "Title and amount of a card stand on one line of text" \
   --at "src/routes/pay/+page.svelte:366" --from review --impact look
 ```
 
-- `--part`: the component as the library names its folder (`date-field`), or the skill's name.
+- `--part`: the component as the library names its folder (`card`), or the skill's name.
 - `--saw`: what a person noticed, not your guess at the cause. `--right`: how it should be, in
   words that hold for another app too.
 - `--at`: a place where it can be seen in the committed code. Only when it is fixed already, add

@@ -385,10 +385,11 @@ keyed the way it is. Internal build only.
   search words, separated by commas. Leave out a lead with nothing to say.
   Prose and tables go under a `###` heading after the leads. `pnpm kit:gen`
   reads the chapter; `tests/unit/kit-catalog.test.ts` checks it.
-- **`file:line`, PR numbers, dates, owner names and decision codes appear only
-  inside `<KitMaintainer>`** (or `parameters.kit.history`), which the public
-  build hides; `tests/unit/kit-public-voice.test.ts` holds chapters 01 to 11
-  to that.
+- **`file:line`, PR numbers and dates appear only inside `<KitMaintainer>`** (or
+  `parameters.kit.history`), which the public build hides;
+  `tests/unit/kit-public-voice.test.ts` holds chapters 01 to 11 to that. People,
+  quotes and a decision's code appear nowhere: the source is public. Write what
+  was decided and why.
   Everywhere else, name a symbol (`buttonVariants.size.cta`,
   `FieldGroup`'s `describedBy`) instead of a line: symbols survive edits,
   line numbers rot. `apps/docs/scripts/kit-citations.ts` checks that every PascalCase
