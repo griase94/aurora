@@ -603,7 +603,7 @@
 				<Table.Body>
 					<Table.Row><Table.RowHeader>Ada Brook</Table.RowHeader><Table.Cell>Manager</Table.Cell></Table.Row>
 					<Table.Row data-testid="form-row">
-						<Table.Cell colspan={2}><label class="flex items-center gap-2">Role <input class="min-w-0 flex-1 rounded-control border border-hairline px-3 py-2" value="Cook" /></label></Table.Cell>
+						<Table.Cell colspan={2}><label class="flex items-center gap-2">Role <input class="min-w-0 flex-1 rounded-control border border-hairline px-3 min-h-11" value="Cook" /></label></Table.Cell>
 					</Table.Row>
 				</Table.Body>
 			</Table.Root>
