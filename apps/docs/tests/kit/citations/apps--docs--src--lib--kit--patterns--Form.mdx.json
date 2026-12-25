@@ -1,0 +1,8 @@
+{
+  "page": "apps/docs/src/lib/kit/patterns/Form.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:106-122": "9cd0fcc9f6351cbe",
+    "packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:259-265": "d4cba0b381a7e75b",
+    "packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:422": "2a62d711b1bc506e"
+  }
+}

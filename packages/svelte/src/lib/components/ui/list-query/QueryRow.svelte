@@ -22,7 +22,7 @@
 		messages?: Partial<ListMessages>;
 		/** The list's query controller (`createListQuery`): the URL state the row reads and writes. */
 		query: ListQueryController<T>;
-		/** The page's Buchungsjahr and today, for date presets and typed dates. */
+		/** The page's year and today, for date presets and typed dates. */
 		ctx?: import('../../../engines/query/types.js').ListQueryContext;
 		/** Runtime enum options and entity labels, by facet key. */
 		options?: Readonly<Record<string, readonly FacetOption[] | undefined>>;
@@ -32,7 +32,7 @@
 		countFor?: (draft: ListQueryState) => number | Promise<number>;
 		/** Exact business IDs open their record from the suggestions. */
 		resolveId?: (token: QueryToken) => { label: string; href: string } | null;
-		/** Where an „öffnen“ suggestion goes (the route's `goto`). */
+		/** Where an “open” suggestion goes (the route's `goto`). */
 		onOpen?: (href: string) => void;
 		/** The person's saved views; save and delete go through the two callbacks below. */
 		customViews?: readonly CustomView[];
@@ -44,7 +44,7 @@
 		lead?: Snippet;
 		/** After sort in the row: ListHead's tiered actions and its ⋯. */
 		tools?: Snippet;
-		/** The page's sort control, per placement („row“ from md, „bar“ on a phone). */
+		/** The page's sort control, per placement (“row” from md, “bar” on a phone). */
 		sort?: Snippet<[placement: 'row' | 'bar']>;
 		/** Server lists: the last load failed, or the device is offline. */
 		status?: ResultStatus;
@@ -54,7 +54,7 @@
 		retrying?: boolean;
 		/** The honesty hint under the result line. */
 		hint?: string;
-		/** A link to the same question in another Buchungsjahr. */
+		/** A link to the same question in another year. */
 		yearHref?: (year: number) => string;
 		/** The FacetRail is docked (PageShell `rail` at ≥ 2240): inline triggers hide there. */
 		rail?: boolean;
@@ -77,7 +77,7 @@
 		 */
 		anatomy?: FilterRowAnatomy;
 		/**
-		 * How the selected „Alle“ chip looks: `a`, `b` or `c`.
+		 * How the selected “All” chip looks: `a`, `b` or `c`.
 		 * @studio
 		 */
 		allChip?: AllChipLook;
@@ -106,10 +106,12 @@
 		 * @studio
 		 */
 		viewSharing?: ViewSharing;
+		/** The line under the active view, see ViewTabs' `indicator`. */
+		viewIndicator?: 'brand' | 'selection';
 		/** Everything visible but nothing operable yet (first load). */
 		disabled?: boolean;
 		/**
-		 * The list head's meta line already states the total („896 Auslagen“):
+		 * The list head's meta line already states the total (“896 claims”):
 		 * the unfiltered ResultLine keeps its height and stays silent.
 		 */
 		headCount?: boolean;
@@ -125,14 +127,14 @@
 		selectionBar?: Snippet;
 		/**
 		 * `/` focuses the search. Opt-in: a page turns it on together with the
-		 * Einstellungen switch that turns it off again (WCAG 2.1.4).
+		 * setting that turns it off again (WCAG 2.1.4).
 		 */
 		slashShortcut?: boolean;
 		/** The ResultLine's sum inset, so the sum ends on the list's amount column. */
 		sumInset?: string;
 		/**
-		 * Unfiltered, the ResultLine still shows the scope's sum („offen
-		 * 25.875,00 €“). ListHead turns it off where a KPI strip says it;
+		 * Unfiltered, the ResultLine still shows the scope's sum (“open
+		 * €25,875.00”). ListHead turns it off where a KPI strip says it;
 		 * `'md'` or `'lg'` keeps it below that width only.
 		 */
 		sumUnfiltered?: SumAtRest;
@@ -145,8 +147,8 @@
 		/**
 		 * The ResultLine keeps its count and drops its sum: ListHead sets it
 		 * while a selection holds every match, so the amount is said once, by
-		 * the SelectionBar beside the box that took it („375 ausgewählt ·
-		 * 25.875,00 €“), not again a line below. The bar's
+		 * the SelectionBar beside the box that took it (“375 selected ·
+		 * €25,875.00”), not again a line below. The bar's
 		 * sum stays, so the box under the pointer does not move on the press.
 		 */
 		sumHidden?: boolean;
@@ -250,6 +252,7 @@
 		resultForm = RESULT_LINE,
 		viewPlacement = VIEW_PLACEMENT,
 		viewSharing = VIEW_SHARING,
+		viewIndicator = 'brand',
 		disabled = false,
 		headCount = false,
 		selecting = false,
@@ -351,7 +354,8 @@
 	let toolsEl = $state<HTMLElement | null>(null);
 	/** Which inline triggers stand in the row (the rest fold into `+ Filter`). */
 	let shownFlags = $state<boolean[] | null>(null);
-	const GAP = 4;
+	/** Between two triggers, in px: the `gap-2` of their box and of the twins. */
+	const GAP = 8;
 
 	/**
 	 * The tools' widest width at this row width. A count in the tools („Er-
@@ -436,9 +440,10 @@
 	/**
 	 * The line break that makes two lines, from md up to the one-line width.
 	 * One width for every row, crowded or not: 60rem of row is a 1280
-	 * laptop with the sidebar open, where the switch, a 15rem field, two
-	 * triggers with `+ Filter`, the sort, Erinnern and the ⋯ fit one 44 px
-	 * line, and the measured fit folds whatever does not. A crowded row used
+	 * laptop with the sidebar open, where the switch, a 15rem field, one
+	 * or two triggers with `+ Filter`, the sort, Erinnern and the ⋯ fit one
+	 * line, and the measured fit folds the triggers that do not. Tools wider
+	 * than about 25rem take a line of their own there. A crowded row used
 	 * to wait for 72rem, so 1280 to 1500 got two lines (tf2 finish review).
 	 */
 	const twoLineBreak = 'md:block @[60rem]/qr:hidden';
@@ -730,6 +735,7 @@
 					{currentParams}
 					placement={viewPlacement}
 					sharing={viewSharing}
+					indicator={viewIndicator}
 				/>
 			</div>
 		{/if}
@@ -743,8 +749,8 @@
 			  the second, in tab order (at 768 two triggers truncated to „Mitglieds…“ and the sort stood alone on a line under them);
 			- from the one-line width: one line, the search at a width that
 			  depends on the row's width only, never on what the triggers say.
-			Every row goes to one line at 60rem, crowded (a lead or tools beside
-			the query) or not; the triggers' area may shrink to 12rem before it
+			A row goes to one line at 60rem, crowded (a lead, or tools of up to
+			about 25rem) or not; the triggers' area may shrink to 11rem before it
 			wraps, and the fit folds what it cannot hold into `+ Filter`. With
 			the FacetRail docked (≥ 2240) the triggers live in the rail and the
 			field takes 25rem.
@@ -756,11 +762,12 @@
 		<div
 			bind:this={rowEl}
 			class={cn(
-				'relative flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2',
+				// 16px between the search, the filters and the tools, 8px inside each.
+				'relative flex min-w-0 flex-wrap items-center gap-2 md:gap-x-4',
 				// C's token field grows to two lines: the controls beside it
-				// stay on its FIRST line (the 44px box's centre, 2px below a
-				// 40px hull from md), never between the lines.
-				anatomy === 'C' && 'items-start md:[&>*:not([data-slot=search-field])]:mt-0.5',
+				// stay on its FIRST line, never between the lines. One line of
+				// it is as high as they are, 40px with a mouse and 44 on touch.
+				anatomy === 'C' && 'items-start',
 				phoneRowEmpty && 'max-md:hidden',
 				// From md the SelectionBar takes this line; below md it is the
 				// foot, and the line's scope controls step aside with the rest.
@@ -811,9 +818,9 @@
 				<div
 					bind:this={triggerArea}
 					class={cn(
-						// 12rem holds one trigger and `+ Filter`: at 1280 a crowded
+						// 11rem holds `+ Filter` and a short trigger: at 1280 a crowded
 						// row with „Erinnern 2026“ still keeps one line.
-						'flex min-w-0 flex-1 basis-48 items-center gap-1 max-md:hidden',
+						'flex min-w-0 flex-1 basis-44 items-center gap-2 max-md:hidden',
 						rail && 'rail:hidden'
 					)}
 					data-testid="list-query-triggers"
@@ -851,7 +858,7 @@
 					bind:this={measureEl}
 					aria-hidden="true"
 					inert
-					class="pointer-events-none invisible absolute top-0 start-0 flex h-0 gap-1 overflow-hidden"
+					class="pointer-events-none invisible absolute top-0 start-0 flex h-0 gap-2 overflow-hidden"
 				>
 					{#each parts.inline as facet (facet.key)}
 						<FacetTrigger
@@ -875,11 +882,9 @@
 			{/if}
 
 			{#if (sort && facetsShown) || tools}
-				<!-- Two groups: the sort (a pill, it states how the list reads)
-				     and the page's actions (40px boxes, they do something). A
-				     wider gap between them says so, where one even gap made a pill
-				     and two boxes read as one mismatched cluster. -->
-				<div bind:this={toolsEl} class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2 md:gap-x-4">
+				<!-- One group of boxes of one height: the sort (`look="box"`) and
+				     the page's actions. A pill in this row is a filter. -->
+				<div bind:this={toolsEl} class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
 					{#if sort && facetsShown}
 						<div class="max-md:hidden">{@render sort('row')}</div>
 						<div class="md:hidden">{@render sort('bar')}</div>
@@ -891,9 +896,9 @@
 
 		<!-- Outside line 1's wrapper on purpose: below md the SelectionBar is
 		     position: fixed, and a hidden ancestor would take it along. -->
-		<!-- From md the bar stands in the query row's 44px line, so the rows
+		<!-- From md the bar stands in the query row's line (40px, 44 on touch), so the rows
 		     under it do not move when the mode opens (Δy 0). -->
-		{#if selecting && selectionBar}<div class="md:flex md:min-h-11 md:items-center md:self-start md:[grid-area:1/1] md:[&>*]:flex-1">{@render selectionBar()}</div>{/if}
+		{#if selecting && selectionBar}<div class="md:flex md:min-h-11 md:items-center md:self-start md:pointer-fine:min-h-10 md:[grid-area:1/1] md:[&>*]:flex-1">{@render selectionBar()}</div>{/if}
 		</div>
 
 		{#each parts.quick as facet, qi (facet.key)}{@render quickRow(facet, qi)}{/each}

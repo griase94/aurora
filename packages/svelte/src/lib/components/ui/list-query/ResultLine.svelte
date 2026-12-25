@@ -22,13 +22,13 @@
 		result: Pick<ListQueryResult<unknown>, 'total' | 'totalAll' | 'totalScope' | 'sumCents' | 'scopeElsewhere'>;
 		/**
 		 * Something narrows the list beyond its quick row (the search, a facet):
-		 * „1 von 65“, counted against the quick row's scope (`totalScope`), with
+		 * “1 of 65”, counted against the quick row's scope (`totalScope`), with
 		 * the reset.
 		 */
 		filtered: boolean;
 		/**
-		 * Only the quick row stands away from its home (the Inbox on „Alle“,
-		 * Mitglieder on „Offen“): the line names the count („79 Auslagen“) and
+		 * Only the quick row stands away from its home (an inbox on “All”,
+		 * a directory on “Open”): the line names the count (“79 claims”) and
 		 * the sum, and leaves the reset to the chips, which are the control.
 		 */
 		scoped?: boolean;
@@ -43,11 +43,11 @@
 		/** A query is on its way: the 2px line appears after 1 s. */
 		pending?: boolean;
 		/**
-		 * The honesty hint: what the filter leaves out and why („Beiträge haben
-		 * keinen Status, sie sind ausgeblendet“).
+		 * The honesty hint: what the filter leaves out and why (“Invoices have
+		 * no status, so they are hidden”).
 		 */
 		hint?: string;
-		/** A link to the same question in another Buchungsjahr. */
+		/** A link to the same question in another year. */
 		yearHref?: (year: number) => string;
 		/** How the count and the sum are worded; defaults to {@link RESULT_LINE}. */
 		form?: ResultLineForm;
@@ -61,7 +61,7 @@
 		/**
 		 * No rows are on screen while the status is an error: the page shows
 		 * the failure in the list's place (a body with its retry), so the
-		 * line carries only the announcement, never „the last state“ over
+		 * line carries only the announcement, never “the last state” over
 		 * nothing.
 		 */
 		errorInBody?: boolean;
@@ -76,35 +76,35 @@
 		/** The announcement waits this long after the last change. Default 500. */
 		announceDelayMs?: number;
 		/**
-		 * The list head already states the total („896 Auslagen“ in its meta
+		 * The list head already states the total (“896 claims” in its meta
 		 * line): unfiltered, the line keeps its height and says nothing, so the
 		 * same number never stands twice within one glance.
 		 */
 		headCount?: boolean;
 		/**
-		 * Below md: the active filters in one reading („Offen · Mitglied ·
-		 * 2026“) after the count. One block instead of a summary line plus a
-		 * count line, so a phone's head stays short; „Filter (n)“ right above
+		 * Below md: the active filters in one reading (“Open · Customer ·
+		 * 2026”) after the count. One block instead of a summary line plus a
+		 * count line, so a phone's head stays short; “Filter (n)” right above
 		 * opens the sheet, and from md the triggers say it.
 		 */
 		summary?: string;
 		/**
-		 * From md: the active facets the query row folded into „+ Filter“
-		 * („Projekt: Kinderferienprogramm“), after the count. A folded value
-		 * stands on no trigger, and „+ Filter 1“ alone does not say which.
+		 * From md: the active facets the query row folded into “Add filter”
+		 * (“Project: Website relaunch”), after the count. A folded value
+		 * stands on no trigger, and its number alone does not say which.
 		 */
 		foldedSummary?: string;
 		/**
 		 * Unfiltered, the line still states the scope's sum on the right
-		 * („offen 25.875,00 €“): the answer in the ledger's own numbers before
+		 * (“open €25,875.00”): the answer in the ledger's own numbers before
 		 * anything narrows. Off where a KPI strip already says it (ListHead
-		 * with `kpi`); `'md'` or `'lg'` keeps it below that width only (the
-		 * Inbox: from lg its cockpit says it). Default true.
+		 * with `kpi`); `'md'` or `'lg'` keeps it below that width only (an
+		 * inbox: from lg its cockpit says it). Default true.
 		 */
 		sumUnfiltered?: SumAtRest;
 		/**
 		 * What the line holds on its trailing side from md while it shows no
-		 * sum: the list's column heads („Beitrag 2026 · unbezahlt“). The
+		 * sum: the list's column heads (“Fee 2026 · unpaid”). The
 		 * heads then share the line's band instead of a row of their own, so
 		 * the band is there at rest and the first keystroke or chip moves no
 		 * row (CLS 0). Laid over the line's full width (aria-hidden, no
@@ -138,7 +138,7 @@
 	import { LQ_LINK, LQ_LINK_BOX } from './link-class.js';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
-	import { formatMoney } from '../money/index.js';
+	import { formatListAmount } from './labels.js';
 	import { cn } from '../../../utils.js';
 	import { RESULT_LINE } from './knobs.js';
 	import { countNoun as countNounIn, formatCount, hitsLabel } from './labels.js';
@@ -439,7 +439,7 @@
 								     for a reader when the def gives none. -->
 								<span class="whitespace-nowrap"
 									>{#if sumLabel}<span class="text-ink-500">{partOf}{sumLabel}</span>{:else}<span class="sr-only">{t.sumPrefix} </span>{/if}
-									<span class="font-semibold text-ink-900">{formatMoney(sum)}</span></span
+									<span class="font-semibold text-ink-900">{formatListAmount(sum, lf)}</span></span
 								>
 							{:else if sideLabels}
 								<!-- Two debts, each named, each shown only when it holds
@@ -448,26 +448,26 @@
 								{#if sum.plus !== 0}
 									<span class="whitespace-nowrap"
 										><span class="text-ink-500">{partOf}{sideLabels.plus}</span>
-										<span class="font-semibold text-ink-900">{formatMoney(Math.abs(sum.plus))}</span></span
+										<span class="font-semibold text-ink-900">{formatListAmount(Math.abs(sum.plus), lf)}</span></span
 									>
 								{/if}
 								{#if sum.plus !== 0 && sum.minus !== 0}<span class="text-ink-300" aria-hidden="true"> · </span>{/if}
 								{#if sum.minus !== 0}
 									<span class="whitespace-nowrap"
 										><span class="text-ink-500">{sum.plus !== 0 ? '' : partOf}{sideLabels.minus}</span>
-										<span class="font-semibold text-ink-900">{formatMoney(Math.abs(sum.minus))}</span></span
+										<span class="font-semibold text-ink-900">{formatListAmount(Math.abs(sum.minus), lf)}</span></span
 									>
 								{/if}
 							{:else}
 								<!-- A side that is zero says nothing: „0,00 € Einnahmen“ in green
 								     would read as income that is not there. -->
 								{#if sum.plus !== 0}
-									<span class="font-semibold text-(--einnahme-text)">{formatMoney(Math.abs(sum.plus), 'always')}</span>
+									<span class="font-semibold text-(--einnahme-text)">{formatListAmount(Math.abs(sum.plus), lf, 'always')}</span>
 									<span class="text-ink-500"> {t.income}</span>
 								{/if}
 								{#if sum.plus !== 0 && sum.minus !== 0}<span class="text-ink-300" aria-hidden="true"> · </span>{/if}
 								{#if sum.minus !== 0 || sum.plus === 0}
-									<span class="font-semibold text-money-expense-text">{formatMoney(-Math.abs(sum.minus))}</span>
+									<span class="font-semibold text-money-expense-text">{formatListAmount(-Math.abs(sum.minus), lf)}</span>
 									<span class="text-ink-500"> {t.expenses}</span>
 								{/if}
 							{/if}

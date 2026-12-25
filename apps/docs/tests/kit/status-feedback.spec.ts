@@ -66,28 +66,39 @@ test.describe("Toast: the undo action and the face", () => {
       page,
     }) => {
       await open(page, "components-feedback-toast--faces", `face:${face}`);
-      const toast = page.locator('[data-sonner-toast][data-type="success"]');
-      await expect(toast).toBeVisible();
+      const toasts = page.locator('[data-sonner-toast][data-type="success"]');
+      // Every one of them: a toast of two lines, and one whose text and action
+      // share a line. The glyph sits in the middle of its tile in both.
+      await expect(toasts.first()).toBeVisible();
+      await expect(
+        toasts.filter({ hasText: "Lia Bruun removed" }),
+      ).toBeVisible();
       await page.waitForTimeout(800);
-      const m = await toast.evaluate((el) => {
-        const t = el.getBoundingClientRect();
-        const box = el.querySelector("[data-icon]")!.getBoundingClientRect();
-        const glyph = el
-          .querySelector("[data-icon] svg")!
-          .getBoundingClientRect();
-        return {
-          dx: glyph.left + glyph.width / 2 - (box.left + box.width / 2),
-          dy: glyph.top + glyph.height / 2 - (box.top + box.height / 2),
-          glyph: glyph.width,
-          box: box.width,
-          insets: [box.left - t.left, box.top - t.top, t.bottom - box.bottom],
-        };
-      });
-      expect(Math.abs(m.dx), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
-      expect(Math.abs(m.dy), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
-      expect([m.box, m.glyph]).toEqual(face === "panel" ? [48, 24] : [28, 18]);
-      if (face === "panel")
-        for (const inset of m.insets) expect(inset).toBeCloseTo(1, 0);
+      const measured = await toasts.evaluateAll((els) =>
+        els.map((el) => {
+          const t = el.getBoundingClientRect();
+          const box = el.querySelector("[data-icon]")!.getBoundingClientRect();
+          const glyph = el
+            .querySelector("[data-icon] svg")!
+            .getBoundingClientRect();
+          return {
+            dx: glyph.left + glyph.width / 2 - (box.left + box.width / 2),
+            dy: glyph.top + glyph.height / 2 - (box.top + box.height / 2),
+            glyph: glyph.width,
+            box: box.width,
+            insets: [box.left - t.left, box.top - t.top, t.bottom - box.bottom],
+          };
+        }),
+      );
+      for (const m of measured) {
+        expect(Math.abs(m.dx), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(m.dy), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
+        expect([m.box, m.glyph]).toEqual(
+          face === "panel" ? [48, 24] : [28, 18],
+        );
+        if (face === "panel")
+          for (const inset of m.insets) expect(inset).toBeCloseTo(1, 0);
+      }
     });
 
   test("keyboard focus draws the 2px ring outline, not sonner's dark shadow", async ({
@@ -192,7 +203,7 @@ test.describe("Toast: the undo action and the face", () => {
     expect(m.closeSize).toBeGreaterThanOrEqual(24);
   });
 
-  test("a typed toast sits on the raised surface, its panel on its tone's tint (face panel)", async ({
+  test("a typed toast sits on the raised surface, its panel is its tone's tile (face panel)", async ({
     page,
   }) => {
     await open(page, "components-feedback-toast--faces");
@@ -206,7 +217,7 @@ test.describe("Toast: the undo action and the face", () => {
       );
     expect(await bg()).toBe(await tokenColour(page, "var(--color-popover)"));
     expect(await bg("[data-icon]")).toBe(
-      await tokenColour(page, "var(--sev-critical-tint)"),
+      await tokenColour(page, "var(--sev-critical-tile)"),
     );
   });
 
@@ -319,6 +330,44 @@ test.describe("Toast: keyboard focus holds the corner", () => {
   });
 });
 
+for (const face of ["panel", "tint", "quiet"])
+  test(`a toast of one line: text, action and close X share it, in the page's typeface (face ${face})`, async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-toast--faces", `face:${face}`);
+    const toast = page.locator("[data-toast-specimen] [data-sonner-toast]", {
+      hasText: "Lia Bruun removed",
+    });
+    await expect(toast).toBeVisible();
+    await page.waitForTimeout(800);
+    const m = await toast.evaluate((el) => {
+      const middle = (selector: string) => {
+        const r = el.querySelector(selector)!.getBoundingClientRect();
+        return r.top + r.height / 2;
+      };
+      const title = middle("[data-title]");
+      return {
+        close: middle("[data-close-button]") - title,
+        action: middle("[data-button]") - title,
+        icon: middle("[data-icon] svg") - title,
+        height: el.getBoundingClientRect().height,
+        // The line, 16px above and below it, and the edge of a face that has one.
+        line:
+          parseFloat(
+            getComputedStyle(el.querySelector("[data-title]")!).lineHeight,
+          ) +
+          32 +
+          2 * parseFloat(getComputedStyle(el).borderTopWidth),
+        font: getComputedStyle(el.querySelector("[data-title]")!).fontFamily,
+        page: getComputedStyle(document.body).fontFamily,
+      };
+    });
+    for (const off of [m.close, m.action, m.icon])
+      expect(Math.abs(off), JSON.stringify(m)).toBeLessThanOrEqual(1);
+    expect(Math.abs(m.height - m.line), JSON.stringify(m)).toBeLessThan(1);
+    expect(m.font).toBe(m.page);
+  });
+
 /** Both parts' inline start, seen from the toast, and whether the action dropped. */
 for (const [width, story] of [
   [320, "faces"],
@@ -355,31 +404,42 @@ for (const [width, story] of [
 test.describe("Toast at 320", () => {
   test.use({ viewport: { width: 320, height: 800 } });
 
-  test("the undo action wraps under its text, so the text keeps one line", async ({
+  test("a short text shares its line with the action, a longer one takes the width and the action drops under it", async ({
     page,
   }) => {
     await open(page, "components-feedback-toast--faces");
-    const undo = page.locator("[data-toast-specimen] [data-sonner-toast]", {
-      hasText: "Expense deleted",
-    });
-    await expect(undo).toHaveCount(1);
+    const measure = async (text: string) => {
+      const toast = page.locator("[data-toast-specimen] [data-sonner-toast]", {
+        hasText: text,
+      });
+      await expect(toast).toHaveCount(1);
+      return toast.evaluate((t) => {
+        const box = (part: string) =>
+          t.querySelector(part)!.getBoundingClientRect();
+        const [title, desc] = [box("[data-title]"), box("[data-description]")];
+        const [act, close] = [box("[data-button]"), box("[data-close-button]")];
+        const line = parseFloat(getComputedStyle(t).fontSize) * 1.6;
+        return {
+          oneLine: title.height <= line && desc.height <= line,
+          below: act.top >= desc.bottom,
+          beside: act.left >= Math.max(title.right, desc.right),
+          clear: act.right <= close.left || act.top >= close.bottom,
+        };
+      });
+    };
     await page.waitForTimeout(800);
-    const m = await undo.evaluate((t) => {
-      const title = t.querySelector("[data-title]")!.getBoundingClientRect();
-      const desc = t
-        .querySelector("[data-description]")!
-        .getBoundingClientRect();
-      const action = t.querySelector("[data-button]")!.getBoundingClientRect();
-      const line = parseFloat(getComputedStyle(t).fontSize) * 1.6;
-      return {
-        titleOneLine: title.height <= line,
-        descOneLine: desc.height <= line,
-        actionBelow: action.top >= desc.bottom,
-      };
+    expect(await measure("Expense deleted")).toEqual({
+      oneLine: true,
+      below: false,
+      beside: true,
+      clear: true,
     });
-    expect(m.titleOneLine, "the title on one line").toBe(true);
-    expect(m.descOneLine, "the description on one line").toBe(true);
-    expect(m.actionBelow, "the action on its own row").toBe(true);
+    expect(await measure("The IBAN is missing")).toEqual({
+      oneLine: false,
+      below: true,
+      beside: false,
+      clear: true,
+    });
   });
 });
 
@@ -435,7 +495,7 @@ test.describe("Toast: stack, lifetime and labels", () => {
     await open(page, "components-feedback-toast--faces");
     await expect(
       page.locator("[data-toast-specimen] [data-sonner-toast]"),
-    ).toHaveCount(6);
+    ).toHaveCount(7);
     await page.waitForTimeout(1500);
     const m = await page.evaluate(() => {
       const frame = document
@@ -477,7 +537,7 @@ test.describe("Toast: stack, lifetime and labels", () => {
     await open(page, "components-feedback-toast--faces");
     await expect(
       page.locator("[data-toast-specimen] [data-sonner-toast]"),
-    ).toHaveCount(6);
+    ).toHaveCount(7);
     await page.waitForTimeout(1500);
     const m = await page.evaluate(() => {
       const frame = document
@@ -642,3 +702,41 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+test("a callout's icon stands by its text's first two lines at 320px, however long the text, compact too", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await open(page, "components-feedback-callout--tall-notice");
+  const boxes = await page
+    .locator("#storybook-root [data-slot=callout-head]")
+    .evaluateAll((heads) =>
+      heads.map((head) => {
+        const icon = head
+          .querySelector("[data-slot=callout-icon]")!
+          .getBoundingClientRect();
+        const text = head.lastElementChild!;
+        const box = text.getBoundingClientRect();
+        const line = parseFloat(getComputedStyle(text).lineHeight);
+        const lines = Math.round(box.height / line);
+        return {
+          compact: !!head.closest("[data-compact]"),
+          lines,
+          // From the middle of the first two lines (or of the one there is).
+          off:
+            icon.top +
+            icon.height / 2 -
+            box.top -
+            (Math.min(lines, 2) * line) / 2,
+        };
+      }),
+    );
+  for (const compact of [false, true])
+    expect(
+      boxes.some((b) => b.compact === compact && b.lines > 3),
+      `a long ${compact ? "compact " : ""}notice among ${JSON.stringify(boxes)}`,
+    ).toBe(true);
+  // A pixel for the gap between a title and its text.
+  for (const b of boxes)
+    expect(Math.abs(b.off), JSON.stringify(b)).toBeLessThanOrEqual(1.5);
+});

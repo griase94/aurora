@@ -2,7 +2,7 @@
 	/**
 	 * Badge variants. Every one renders through StatusPill:
 	 *  - `neutral` (default): a classification chip, neutral ground, ink-700;
-	 *  - `outline`: the same chip as a hairline outline, for a second, quieter
+	 *  - `outline`: the same chip as an outline, for a second, quieter
 	 *    classification beside the first;
 	 *  - `count`: a number (StatusPill's count intent).
 	 * The pink `default` and the red `destructive` are gone: pink never marks
@@ -47,14 +47,18 @@
 
 {#if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied in-app href -->
+	<!-- Underlined at rest: a finger never hovers, and a linked badge looked
+	     like any other. -->
 	<!-- The anchor is the target: 24px tall on a fine pointer around the 22px
 	     pill (WCAG 2.5.8 without the spacing exception), 44px on a coarse one
-	     (hit-area). -->
+	     (hit-area). The focus ring follows the pill, which is what is seen.
+	     In forced colours the system outlines the anchor, and the pill's own
+	     ring goes: two would stand inside each other. -->
 	<a
 		bind:this={ref}
 		{href}
 		data-slot="badge"
-		class={cn("group/badge hit-area inline-flex min-h-6 items-center rounded-inner focus-visible:focus-ring", className)}
+		class={cn("group/badge hit-area inline-flex min-h-6 items-center rounded-inner focus-visible:outline-none", className)}
 		{...restProps}
 	>
 		<StatusPill
@@ -62,8 +66,8 @@
 			{size}
 			leading="none"
 			class={cn(
-				"transition-colors group-hover/badge:text-ink-900 group-hover/badge:underline",
-				outline && "border-hairline bg-transparent"
+				"transition-colors group-focus-visible/badge:focus-ring forced-colors:group-focus-visible/badge:outline-none! underline decoration-ink-300 underline-offset-2 group-hover/badge:text-ink-900 group-hover/badge:decoration-current",
+				outline && "border-(--tone-edge) bg-transparent"
 			)}>{@render label()}</StatusPill
 		>
 	</a>
@@ -77,7 +81,7 @@
 		{size}
 		leading="none"
 		data-slot="badge"
-		class={cn(outline && "border-hairline bg-transparent", className)}
+		class={cn(outline && "border-(--tone-edge) bg-transparent", className)}
 		{...restProps as HTMLAttributes<HTMLSpanElement>}>{@render label()}</StatusPill
 	>
 {/if}

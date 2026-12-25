@@ -76,7 +76,8 @@ cleanup release forces it.
 
 - Every dialog docked at the bottom (all dialogs on a narrow screen) shows a grabber and
   closes on a downward drag. A drag discards typed input.
-- Find: every `Dialog.Content` whose dialog holds typed input or asks for a confirmation.
+- Find: every `Dialog.Content` whose dialog holds typed input or asks for a confirmation
+  (going to 0.26.2 or later: typed input only, see there).
 - Do: `dragToDismiss={false}` on those, through one shared constant
   (`NO_DRAG_DISMISS = { dragToDismiss: false }`) so a later library default removes it in
   one place.
@@ -145,7 +146,8 @@ cleanup release forces it.
   FAB must paint above the dock. A shell with a sidebar sets
   `--au-selection-bar-dock-inset-start` to the sidebar's width from md.
 - Table: drop any app-drawn surface on the stuck head (`th::before`); use
-  `--au-table-ground` and `data-head-stuck`.
+  `--au-table-ground` and `data-head-stuck`. Find:
+  `grep -rnE 'slot="?(table|list-head|entity-list)|\b(th|thead|head)\b[^{]*::before' src --include="*.css" --include="*.svelte"`.
 - New: `chrome-pinned`, `pinned-fade-above`, `pinned-fade-below`, tokens `--au-pinned-fade`
   and `--au-pinned-shade`; build new pinned regions of the app's own with them.
 
@@ -192,6 +194,13 @@ cleanup release forces it.
 
 <!-- upgrade-notes:start -->
 <!-- upgrade-notes:end -->
+
+## A version that has no section here
+
+The list is whole up to the version of the package this file came in, also when its last
+section is an older one. A version without a section has no known trap: there is nothing to
+triage for it here, and the upgrade is not partial because of it. What changed in it stands
+in its release notes.
 
 ## SvelteKit 3
 

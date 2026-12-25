@@ -72,6 +72,19 @@ Every part is optional. With a `Popover.Body` the header and footer stay pinned 
 - A list of actions → DropdownMenu.
 - A decision that must be answered, or a longer form → Dialog.
 
+**Ask first**
+
+- Does it hold more than a hint: a filter, a short form, a preview? Then give it a
+  `Popover.Title`: on a phone it is a sheet, and the title is its heading and its name.
+- Must it stay beside its trigger on a phone too? Then `presentation="anchored"`, for content
+  that fits beside a thumb.
+- Does a choice apply at once? Then no footer. After a button? Then `Popover.Footer` with one
+  primary action.
+
+**Also called**
+
+- flyout, floating panel, dropdown panel, hover card, mini form
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Behaviour
@@ -89,9 +102,17 @@ Every part is optional. With a `Popover.Body` the header and footer stay pinned 
 
 <Canvas of={Stories.CellEditor} sourceState="none" withToolbar={false} />
 
+**Inside another surface.** Tab past the last control of a popover goes back to its trigger and on from there. In a dialog it goes round to the dialog's first control; an outer popover closes in turn.
+
+<Canvas of={Stories.Nested} sourceState="none" withToolbar={false} />
+
 **Refusing a close.** Bind `open` with a function that keeps it `true`: Esc, a press outside, Tab and the sheet's gestures all respect it. `onDismiss` says which one was tried.
 
 **Motion.** Anchored it fades and scales from .97 out of its trigger: 150 ms in, 90 ms out. The sheet moves like every Sheet.
+
+**Loading.** The surface's code loads once the page runs, so a page pays for it after its start. A press
+that comes first opens the popover when the code arrives; a press elsewhere, Tab or Esc before that takes
+it back. If the code does not arrive, the popover closes again and the next press asks once more. A test that opens a popover waits for it (`findByRole`).
 
 ## 05 States
 
@@ -99,7 +120,7 @@ Every part is optional. With a `Popover.Body` the header and footer stay pinned 
 
 ## 06 Sizes & layout
 
-`size` is the anchored width: `sm` 16rem, `md` 18rem (default), `lg` 24rem, never wider than the screen minus 2rem. For an exact width set `--au-popover-width`; `matchTriggerWidth` makes it at least as wide as its anchor. With parts it is never taller than the room beside its anchor. The sheet spans the screen up to 40rem and ignores both.
+`size` is the anchored width: `sm` 16rem, `md` 18rem (default), `lg` 24rem, never wider than the screen minus 2rem. For an exact width set `--au-popover-width`; `matchTriggerWidth` makes it at least as wide as its anchor. It is never taller than the room beside its anchor and scrolls instead; a `max-h-*` class of yours wins. The sheet spans the screen up to 40rem and ignores both.
 
 <Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
 

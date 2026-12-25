@@ -39,8 +39,8 @@
 		checked?: boolean;
 		/**
 		 * Mixed: some of what the box stands for is selected, not all
-		 * („Alle offenen“ with 8 of 375 picked). Shown only while unchecked:
-		 * the native `indeterminate` (announced „gemischt“) and a dash in the
+		 * (“All open” with 8 of 375 picked). Shown only while unchecked:
+		 * the native `indeterminate` (announced “mixed”) and a dash in the
 		 * filled box. A toggle clears it, as the native one does.
 		 */
 		indeterminate?: boolean;

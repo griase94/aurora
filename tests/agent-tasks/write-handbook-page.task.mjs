@@ -19,6 +19,7 @@ const TESTS = [
 export default {
   id: "write-handbook-page",
   side: "toolkit",
+  skills: ["writing-handbook-pages"],
   title: "Write the Handbook page of an existing component",
   prompt: `
 ConnectionStatus has no Handbook page yet: its stories and its MDX page are missing. Write both,
@@ -26,10 +27,7 @@ the way this repository writes them.`,
   seed(h) {
     PAGE.forEach((p) => h.remove(p));
     // the old page's allowance for maintainer jargon goes with it
-    h.write(
-      VOICE,
-      h.read(VOICE).replace(/^.*ConnectionStatus\.mdx": \d+,\n/m, ""),
-    );
+    h.swap(VOICE, /^.*ConnectionStatus\.mdx": \d+,\n/m, "");
   },
   solve: (h) =>
     PAGE.forEach((p) =>

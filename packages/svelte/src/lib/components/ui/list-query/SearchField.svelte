@@ -44,7 +44,7 @@
 		onRemoveToken?: (key: string) => void;
 		/**
 		 * `/` focuses the field. Off by default: WCAG 2.1.4 wants a way to turn
-		 * a one-key shortcut off, and that switch (Einstellungen,
+		 * a one-key shortcut off, and that switch (a setting,
 		 * `setSlashShortcut`) ships with the first route that turns it on.
 		 */
 		shortcut?: boolean;
@@ -119,6 +119,7 @@
 	import { cn } from '../../../utils.js';
 	import CornerDownLeft from '@lucide/svelte/icons/corner-down-left';
 	import { fitPlaceholder, hintLabels, placeholderHint, scopeHint } from './tier.js';
+	import { isFigure } from './figure.js';
 	import { formatCount, hitsLabel } from './labels.js';
 	import { useListFormat } from './use-list-format.js';
 	import { lastWord, suggest, SUGGEST_MAX_DESKTOP } from './suggest.js';
@@ -402,7 +403,7 @@
 	<div
 		class={cn(
 			FIELD_SURFACE,
-			'flex min-h-11 cursor-text items-center gap-1.5 pe-1 ps-3 has-[input:focus-visible]:focus-ring',
+			'flex min-h-11 cursor-text items-center gap-1.5 pe-1 ps-3 has-[input:focus-visible]:focus-ring pointer-fine:min-h-10',
 			// 44 on touch, 40 with a fine pointer: the row's one box
 			// height, the same as its switch, sort and tools.
 			tokenMode ? 'flex-wrap py-1' : 'h-11 pointer-fine:h-10',
@@ -414,7 +415,7 @@
 		{#if tokenMode && tokens}
 			{#each tokens as t (t.key)}
 				<span
-					class="inline-flex h-7 max-w-full min-w-0 items-center gap-1 rounded-full bg-brand-tint ps-2.5 pe-0.5 text-body text-brand-on-tint"
+					class="inline-flex min-h-7 max-w-full min-w-0 items-center gap-1 rounded-full bg-brand-tint ps-2.5 pe-0.5 text-body text-(--au-selected-text)"
 					data-testid="list-query-token-{t.key}"
 					title={t.full}
 				>
@@ -423,7 +424,7 @@
 						<span class="min-w-0 truncate font-semibold">{t.label}</span>
 					{:else}
 						<span class="shrink-0">{t.label}:</span>
-						<span class="min-w-0 truncate font-semibold">{t.value}</span>
+						<span class={['min-w-0 font-semibold', isFigure(t.value) ? 'leading-tight' : 'truncate']}>{t.value}</span>
 					{/if}
 					<button
 						type="button"
@@ -463,7 +464,7 @@
 			{value}
 			placeholder={tokenMode && tokens?.length ? m.searchMorePlaceholder : shortHint || m.searchPlaceholder}
 			title={hint ? m.searchesIn(hint) : undefined}
-			class="{tokenMode ? 'h-9 min-w-[8ch]' : 'h-full min-w-[3ch]'} flex-1 truncate bg-transparent text-base text-foreground focus-visible:[outline:none] placeholder:text-placeholder disabled:cursor-not-allowed pointer-fine:text-lead [&::-webkit-search-cancel-button]:hidden"
+			class="{tokenMode ? 'h-8.5 min-w-[8ch] pointer-fine:h-7.5' : 'h-full min-w-[3ch]'} flex-1 truncate bg-transparent text-base text-foreground focus-visible:[outline:none] placeholder:text-placeholder disabled:cursor-not-allowed pointer-fine:text-lead [&::-webkit-search-cancel-button]:hidden"
 			style:outline-style|important="none"
 			data-testid={inputTestId}
 			data-slot="search-input"
@@ -487,7 +488,7 @@
 		{#if value}
 			<button
 				type="button"
-				class="hit-area grid size-9 shrink-0 place-items-center rounded-control text-ink-500 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring"
+				class="{tokenMode ? 'size-8.5 pointer-fine:size-7.5' : 'size-9'} hit-area grid shrink-0 place-items-center rounded-control text-ink-500 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring"
 				aria-label={m.clearSearch}
 				data-testid={clearTestId}
 				data-slot="search-clear"
@@ -545,7 +546,7 @@
 				     the short fact leads („seit 2019“), a long e-mail trails. -->
 				<span class="flex min-w-0 flex-1 flex-col">
 					<span class="flex min-w-0 items-baseline gap-2">
-						<span class="min-w-0 flex-1 truncate font-medium tabular-nums">{s.label}</span>
+						<span class="line-clamp-2 min-w-0 flex-1 font-medium break-words tabular-nums">{s.label}</span>
 						<!-- On the forced Highlight fill the hint follows HighlightText (the
 						     row opts out of forcing, so a grey would stay grey). -->
 						<span class="shrink-0 text-meta text-ink-500 forced-colors:group-data-active:text-[HighlightText]">{s.hint}</span>

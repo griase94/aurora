@@ -1,0 +1,10 @@
+[
+  {
+    "story": "components-actions-iconbutton--sizes",
+    "rule": "row-height",
+    "part": "icon-button · button",
+    "max": 13,
+    "kind": "allow",
+    "reason": "The story sets the four sizes side by side on purpose."
+  }
+]

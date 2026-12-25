@@ -169,6 +169,14 @@ describe("the runner", () => {
     );
   });
 
+  it("leaves the stylesheet of kept looks alone", () => {
+    const root = app();
+    writeFileSync(join(root, "src", "aurora-keep.css"), "oldName {}\n");
+    const css = { ...fake, files: "**/*.css" };
+    const res = runRules({ rules: [css], paths: ["src"], cwd: root });
+    expect(res.changed.map((c) => c.path)).toEqual(["src/c.css"]);
+  });
+
   it("writes with write, and a second run changes nothing", () => {
     const root = app();
     runRules({ rules: [fake], paths: ["src"], write: true, cwd: root });
@@ -233,6 +241,8 @@ describe("the runner", () => {
       const root = app();
       const dry = cli(root, "src");
       expect(dry.stdout).toMatch(/dry run: nothing was written.*--write/);
+      // A check says by its exit code what is left; it asks for no rewrite.
+      expect(cli(root, "--check", "src").stdout).not.toContain("dry run");
       expect(cli(root, "--write", "src").stdout).not.toContain("dry run");
     });
 

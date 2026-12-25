@@ -28,7 +28,7 @@
 		format: StatCardFormat;
 		/**
 		 * Identity hue of the dot, as Tailwind background classes — a type token
-		 * (`bg-type-spende`) or, for a Sphäre, SPHERE_DOT_CLASSES. Omitted ⇒ no
+		 * (`bg-type-spende`) or, for a category, the class of its colour. Omitted ⇒ no
 		 * dot (a dot that encodes nothing is decoration). The dot stands
 		 * inside the card's inset, inline before the label. NEVER a status colour: status
 		 * lives in `meta`.
@@ -40,7 +40,7 @@
 		 * beside it can no longer state two identities for one row.
 		 */
 		accentClass?: string;
-		/** Context anchor under the value ("Buchungsjahr 2026"). */
+		/** Context anchor under the value (“Financial year 2026”). */
 		sub?: string;
 		/** Status/delta slot — StatusPill, DeltaChip, a lock chip. */
 		meta?: Snippet;
@@ -88,9 +88,9 @@
 	 * hue rides the dot, never the number — a green amount would read as a
 	 * status.
 	 *
-	 * Use this for a static figure. A metric that carries a trend, a mini-viz or
-	 * its own jump-off belongs in the dataviz `StatTile` instead (that family is
-	 * locked). There is no third option: a local KPI tile is a drift finding.
+	 * Use this for one figure; a Delta and a small Sparkline go into `meta`. A chart
+	 * people read values from, or a figure with its own jump-off, belongs in the
+	 * dataviz `StatTile` (that family is locked); a local KPI tile is a drift finding.
 	 *
 	 * DENSITY comes from the STRIP and only BELOW md: a card reads
 	 * `data-density` off its container and every override is `max-md:`. Four

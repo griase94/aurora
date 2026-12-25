@@ -22,6 +22,7 @@ preview, a docs frame that should stay usable, a phone mock.
 <script lang="ts">
 	import { cn } from "../../../utils.js";
 	import { setOverlayPortal } from "./portal.js";
+	import { frameCutsHeight } from "./framed.js";
 	import { ScopeBox, setScopeBox } from "./scope.svelte.js";
 	// Here and not in index.ts: a build drops what a module only imports for
 	// its effect when it takes nothing but re-exports from that module.
@@ -29,7 +30,7 @@ preview, a docs frame that should stay usable, a phone mock.
 
 	let { ref = $bindable(null), class: className, children, ...rest }: OverlayScopeProps = $props();
 
-	const box = new ScopeBox();
+	const box = new ScopeBox(frameCutsHeight());
 	setScopeBox(box);
 	setOverlayPortal(() => ref);
 

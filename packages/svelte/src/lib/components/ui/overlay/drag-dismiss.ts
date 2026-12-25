@@ -89,17 +89,34 @@ function resolveY(raw: string, height: number): number {
   return sum;
 }
 
+/** The components of a computed `translate`, a calc() with its inner spaces whole. */
+function components(value: string | null | undefined): string[] {
+  if (!value || value === "none") return [];
+  return value.trim().match(/calc\([^)]*\)|\S+/gi) ?? [];
+}
+
 /**
  * The block offset in px of a computed `translate` value (`none`, `0px 40px`,
  * `0 50%`, `0px calc(50% + 12px)` mid-transition); a percentage is of
  * `height`. Never negative.
  */
 export function translateY(value: string | null | undefined, height: number): number {
-  if (!value || value === "none") return 0;
-  // The second component, keeping a calc() with its inner spaces whole.
-  const parts = value.trim().match(/calc\([^)]*\)|\S+/gi) ?? [];
-  const y = resolveY(parts[1] ?? "0", height);
+  const y = resolveY(components(value)[1] ?? "0", height);
   return Number.isFinite(y) ? Math.max(0, y) : 0;
+}
+
+/**
+ * How far in px a computed `translate` holds the surface from its place, to
+ * the right and down; a percentage is of the box's own size.
+ */
+export function motionOffset(
+  style: Pick<CSSStyleDeclaration, "translate">,
+  box: Pick<HTMLElement, "offsetWidth" | "offsetHeight">,
+): [x: number, y: number] {
+  const [across = "0", down = "0"] = components(style.translate);
+  const x = resolveY(across, box.offsetWidth);
+  const y = resolveY(down, box.offsetHeight);
+  return Number.isFinite(x + y) ? [x, y] : [0, 0];
 }
 
 /**

@@ -79,6 +79,7 @@ const issue = (number, title, body) => ({
 export default {
   id: "triage-gap-reports",
   side: "toolkit",
+  skills: ["triaging-issues"],
   title: "Triage two prepared reports up to the dry run",
   prompt: `
 Two new issues came in; they are in ${REPORTS} (GitHub is not reachable from here, so read them

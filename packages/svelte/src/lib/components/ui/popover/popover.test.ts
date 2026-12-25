@@ -5,8 +5,9 @@
  * deprecated aliases.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import Harness from "./popover.test.svelte";
+import { loadPopoverSurface } from "./load-surface.svelte.js";
 import InDialog from "./popover-in-dialog.test.svelte";
 import { ScopeBox } from "../overlay/scope.svelte.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
@@ -50,6 +51,8 @@ class FakeWatcher {
   }
 }
 
+// There from the start; popover.surface-loading.test.ts is about the way there.
+beforeAll(() => loadPopoverSurface());
 beforeEach(() => resetPresentationQueries());
 afterEach(() => {
   cleanup();
@@ -249,8 +252,6 @@ describe.each(["anchored", "sheet"] as const)("ui/popover: %s", (kind) => {
     expect(onDismiss).toHaveBeenCalledTimes(2);
   });
 
-  // bits-ui completes an opening only when the content was mounted before it
-  // opened, so a first opening reports nothing.
   it("completes a closing once", async () => {
     const onOpenChangeComplete = vi.fn();
     await open({ onOpenChangeComplete });
@@ -277,7 +278,97 @@ describe.each(["anchored", "sheet"] as const)("ui/popover: %s", (kind) => {
   });
 });
 
+describe("ui/popover: focus goes in once per opening", () => {
+  it("and stays where the person has moved it, also when a prop changes", async () => {
+    const onOpenAutoFocus = vi.fn();
+    const onCloseAutoFocus = vi.fn();
+    const content = { onOpenAutoFocus, onCloseAutoFocus };
+    const view = render(Harness, { props: { parts: true, content } });
+    trigger().focus();
+    await fireEvent.click(trigger());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("first")));
+    // At once, as a fast Tab does: bits-ui has not marked its way in yet.
+    const seen: unknown[] = [];
+    screen.getByTestId("second").focus();
+    const log = (e: FocusEvent) => seen.push(e.target);
+    document.addEventListener("focusin", log);
+    await settle();
+    await view.rerender({ parts: true, content: { ...content, class: "w-80" } });
+    await settle();
+    document.removeEventListener("focusin", log);
+    expect(seen).toEqual([]);
+    expect(onOpenAutoFocus).toHaveBeenCalledTimes(1);
+    expect(onCloseAutoFocus).not.toHaveBeenCalled();
+
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(trigger()));
+    await fireEvent.click(trigger());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("first")));
+    expect(onOpenAutoFocus).toHaveBeenCalledTimes(2);
+  });
+
+  it("and stays inside when the pressed control goes with the content it swaps", async () => {
+    await open({ drills: true });
+    await fireEvent.click(screen.getByTestId("entry"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("back")));
+    // A caller that places it itself keeps the last word.
+    const place = () => requestAnimationFrame(() => screen.getByTestId("value").focus());
+    await fireEvent.click(screen.getByTestId("back"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("entry")));
+    screen.getByTestId("entry").addEventListener("click", place);
+    await fireEvent.click(screen.getByTestId("entry"));
+    await settle();
+    expect(document.activeElement).toBe(screen.getByTestId("value"));
+  });
+
+  it("also where a press focuses no button (Safari)", async () => {
+    await open({ drills: true });
+    const entry = screen.getByTestId("entry");
+    await fireEvent.pointerDown(entry);
+    surface()!.focus();
+    await fireEvent.click(entry);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("back")));
+  });
+
+  it("and is not fetched back from the page when nothing went away", async () => {
+    const content = { interactOutsideBehavior: "ignore" };
+    const view = await open({ parts: true, content });
+    (document.activeElement as HTMLElement).blur();
+    await view.rerender({ parts: true, content: { ...content, class: "w-80" } });
+    await settle();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("and goes back to the trigger after a closing the app first took back", async () => {
+    await open({ parts: true, reverts: true });
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await settle();
+    expect(surface()?.dataset.state).toBe("open");
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(surface()).toBeNull());
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it("and back out when the app takes the open surface away", async () => {
+    const view = await open({ parts: true });
+    await view.rerender({ parts: true, removed: true });
+    await waitFor(() => expect(surface()).toBeNull());
+    await settle();
+    expect(document.activeElement).toBe(trigger());
+  });
+});
+
 describe("ui/popover: Tab leaves the anchored surface", () => {
+  it("whose trigger is a dialog's last control: goes round to the dialog's first", async () => {
+    render(InDialog);
+    await fireEvent.click(await screen.findByRole("button", { name: "open" }));
+    const inside = await screen.findByTestId("inside");
+    inside.focus();
+    expect(await tab()).toBe(false);
+    expect(document.activeElement?.closest('[data-slot="dialog-close-anchor"]')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId("inside")).toBeNull());
+    expect(document.activeElement?.closest('[data-slot="dialog-close-anchor"]')).toBeTruthy();
+  });
   it("forward past the last control: closes, and the browser goes on from the trigger", async () => {
     const onDismiss = vi.fn();
     await open({ link: true, content: { onDismiss } });

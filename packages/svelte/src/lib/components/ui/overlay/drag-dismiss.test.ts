@@ -12,6 +12,7 @@ import {
   DRAG_FLICK_PX_PER_MS,
   dragCommits,
   dragDismiss,
+  motionOffset,
   motionOffsetY,
   releaseVelocity,
   translateY,
@@ -48,6 +49,17 @@ describe("translateY", () => {
     expect(translateY("0px calc(50% + 12px)", 400)).toBe(212);
     expect(translateY("0px calc(25% - 10px)", 400)).toBe(90);
     expect(translateY("0px calc(-8px + 10%)", 400)).toBe(32);
+  });
+});
+
+describe("motionOffset", () => {
+  it("measures both axes, in either direction, and 0 for what it cannot read", () => {
+    const box = { offsetWidth: 200, offsetHeight: 400 };
+    expect(motionOffset({ translate: "none" }, box)).toEqual([0, 0]);
+    expect(motionOffset({ translate: "-25%" }, box)).toEqual([-50, 0]);
+    expect(motionOffset({ translate: "0px calc(50% + 12px)" }, box)).toEqual([0, 212]);
+    expect(motionOffset({ translate: "30px -40px" }, box)).toEqual([30, -40]);
+    expect(motionOffset({ translate: "2em" }, box)).toEqual([0, 0]);
   });
 });
 

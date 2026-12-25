@@ -144,12 +144,16 @@ and returns focus to the trigger.
 	import { claimSurfacePortal } from "../overlay/portal.js";
 	import { framedOverlays } from "../overlay/framed.js";
 	import { getScopeBox, lockScopeScroll } from "../overlay/scope.svelte.js";
-	import { hideOutside, ignoreToasterPress } from "../overlay/hide-outside.js";
+	import { hideOutside, ignoreToasterPress, refusePress } from "../overlay/hide-outside.js";
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
 	import { createDismissal } from "../overlay/dismissal.svelte.js";
 	import { pushOpenModal } from "../overlay/modal-stack.js";
+	import { watchArrival } from "../overlay/arrival.svelte.js";
+	import { createEarlyTap, pressInside } from "../overlay/early-tap.js";
+	import { createOpeningPress } from "../overlay/opening-press.js";
 	import { useOverlayPolicy } from "../overlay/policy.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
+	import { surfaceScrolled } from "../overlay/surface-scrolled.js";
 	import { getDialogContext, warnOnce } from "../dialog/context.js";
 	import SheetOverlay from "./sheet-overlay.svelte";
 	import { getSheetPreset } from "./preset.js";
@@ -310,6 +314,39 @@ and returns focus to the trigger.
 		if (!isOpen || !node || framed) return;
 		return pushOpenModal(node);
 	});
+	// The second tap of a double tap, or an Enter still held, belongs to the
+	// opener: it neither answers nor closes what has just opened.
+	const openingPress = createOpeningPress();
+	$effect(() => {
+		const node = ref;
+		if (!isOpen || !node || framed) return;
+		return openingPress.hold(node);
+	});
+	// A press beside it closes it also while the page is busy.
+	const earlyTap = createEarlyTap((e) => {
+		pressOutside(e);
+		if (!e.defaultPrevented) ctx?.setOpen(false);
+	});
+	$effect(() => {
+		const node = ref;
+		if (!isOpen || !node || framed) return;
+		return earlyTap.hold(node);
+	});
+	function pressOutside(e: PointerEvent): void {
+		if (earlyTap.heard()) return refusePress(e);
+		if (ignoreToasterPress(e)) return;
+		if (pressInside(ref, e)) return refusePress(e);
+		if (openingPress.goesOn()) return refusePress(e);
+		onInteractOutside?.(e);
+		if (e.defaultPrevented) return;
+		if (framed || interactOutsideBehavior === "ignore") return refusePress(e);
+		if (scoped) {
+			const scope = ref?.closest("[data-overlay-scope]");
+			if (!(e.target instanceof Node && scope?.contains(e.target))) return refusePress(e);
+		}
+		if (!dismissal.attempt("outside")) refusePress(e);
+	}
+	watchArrival(() => ref, () => isOpen, () => ctx?.complete(true));
 	// Inside a scope: lock the scope's scroll, not the page's.
 	$effect(() => {
 		const scope = ref?.closest<HTMLElement>("[data-overlay-scope]");
@@ -391,17 +428,7 @@ and returns focus to the trigger.
 			if (scoped && !ref?.contains(document.activeElement)) return e.preventDefault();
 			if (!dismissal.attempt("escape")) e.preventDefault();
 		}}
-		onInteractOutside={(e) => {
-			if (ignoreToasterPress(e)) return;
-			onInteractOutside?.(e);
-			if (e.defaultPrevented) return;
-			if (framed || interactOutsideBehavior === "ignore") return e.preventDefault();
-			if (scoped) {
-				const scope = ref?.closest("[data-overlay-scope]");
-				if (!(e.target instanceof Node && scope?.contains(e.target))) return e.preventDefault();
-			}
-			if (!dismissal.attempt("outside")) e.preventDefault();
-		}}
+		onInteractOutside={pressOutside}
 		data-slot="sheet-content"
 		class={cn(
 			// The travel class names the left-to-right edge; sheet.css keys the
@@ -419,7 +446,8 @@ and returns focus to the trigger.
 		{#snippet child({ props })}
 			<div
 				{...props}
-				{@attach keyboardEdge}
+				{@attach framed ? undefined : keyboardEdge}
+				{@attach surfaceScrolled}
 				{@attach drag}
 				aria-modal={scoped || framed ? "false" : "true"}
 				data-slot="sheet-content"
@@ -429,6 +457,7 @@ and returns focus to the trigger.
 				data-side={resolvedSide}
 				data-size={size}
 				data-presentation={presentation}
+				data-short={pres.short ? "" : undefined}
 				data-has-close={hasClose ? "" : undefined}
 				data-pending={pending && dismissible ? "" : undefined}
 				data-refused={dismissal.refused ? "" : undefined}
@@ -444,11 +473,9 @@ and returns focus to the trigger.
 				{/if}
 				{#if hasClose}
 					<!-- First in the DOM (the X is the first tab stop), pinned to the
-					     inline-end corner on the title line. -->
-					<div
-						data-slot="sheet-close-anchor"
-						class="pointer-events-none absolute z-20 h-0"
-					>
+					     inline-end corner on the title line; sheet.css places it, and
+					     keeps it there where the surface itself scrolls. -->
+					<div data-slot="sheet-close-anchor" class="pointer-events-none z-20 h-0">
 						<DialogPrimitive.Close
 							onclick={(e: MouseEvent) => {
 								if (!dismissal.attempt("close-button")) e.preventDefault();

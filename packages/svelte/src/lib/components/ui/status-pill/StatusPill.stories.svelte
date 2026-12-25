@@ -17,7 +17,7 @@
 	const kit: KitParameters = {
 		importLine: IMPORT_LINE,
 		status: "stable",
-		purpose: "The one chip primitive: a status in a Tone, a classification, a Kennung or a count, two sizes, all from tokens.",
+		purpose: "The one chip primitive: a status in a Tone, a classification, a record's number or a count, two sizes, all from tokens.",
 		source: "packages/svelte/src/lib/components/ui/status-pill/StatusPill.svelte",
 		lineage: "kit-original",
 		anatomy: [
@@ -409,3 +409,14 @@
 		<StatusPill tone="critical">Ausgabe</StatusPill>
 	</div>
 {/snippet}
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex flex-wrap items-center gap-2">
+			<StatusPill tone="success">مدفوعة</StatusPill>
+			<StatusPill tone="warn">متأخرة منذ ثمانية أيام</StatusPill>
+			<StatusPill tone="open">قيد المراجعة</StatusPill>
+			<StatusPill tone="neutral">مسودة</StatusPill>
+		</div>
+	{/snippet}
+</Story>

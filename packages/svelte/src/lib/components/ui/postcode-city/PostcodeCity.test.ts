@@ -706,6 +706,24 @@ describe("PostcodeCity", () => {
     expect(liveCell("postcode")).not.toContain("Briefkasten");
   });
 
+  it("a hint of one half keeps its gap while the other half speaks", async () => {
+    const { container } = render(Harness, {
+      props: {
+        resolvePostcode: fixtureResolver,
+        hints: { postcode: "Wie auf dem Briefkasten." },
+      },
+    });
+    const kept = () =>
+      [...container.querySelectorAll("[data-smart-line]")].map((line) =>
+        line.hasAttribute("data-hint"),
+      );
+    expect(kept()).toEqual([true, true]);
+    typePlz("80331");
+    await settle();
+    expect(liveCell("postcode")).not.toContain("Briefkasten");
+    expect(kept()).toEqual([true, true]);
+  });
+
   it("an unknown PLZ beside a filled Ort asks only for a look at the code", async () => {
     render(Harness, { props: { resolvePostcode: fixtureResolver } });
     typeOrt("Neuhausen");

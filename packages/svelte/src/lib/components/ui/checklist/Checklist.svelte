@@ -55,13 +55,16 @@
 
 <!-- Long German compounds (Zuwendungsbestätigung) hyphenate at a syllable
      only where even the whole row is too narrow, never break mid-syllable.
-     The text and the fix link share a wrapping row: the text keeps at least
-     14rem, so where the link does not fit beside it (a phone, a narrow
-     card, a tile) the link drops under the text instead of squeezing the
-     label into a ~160px column ("Freistellungsbe-scheid"). Intrinsic, so no
-     query at all: `@container`'s inline-size containment collapsed the list
-     to zero width wherever it is sized by its content (a table cell, an auto
-     flex item), and a viewport query missed narrow cards on wide screens. -->
+     The text and the fix link share a wrapping row. In a row under 25rem (a
+     phone, a narrow card, a tile) the text's basis is more than the row, so
+     every link stands under its text, whatever its length. From 25rem the text
+     keeps at least 14rem and the link at most the rest (14.8rem is the text
+     and the gap), so every link stands beside its text and a long one wraps
+     there. Without this the rows of one list switched each by its own link.
+     Intrinsic, so no query at all: `@container`'s inline-size containment
+     collapsed the list to zero width wherever it is sized by its content (a
+     table cell, an auto flex item), and a viewport query missed narrow cards
+     on wide screens. -->
 <!-- `role="list"`: Safari drops the list semantics of a `<ul>` without
      markers. Keyed by place: two rows may carry one label. -->
 <ul role="list" class={cn("checklist flex flex-col", className)} data-testid={testId} data-slot="checklist">
@@ -89,7 +92,7 @@
         {/if}
       </span>
       <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div class="ck-body min-w-0 flex-[1_1_14rem]">
+        <div class="ck-body min-w-0 flex-[1_1_max(14rem,calc((25rem_-_100%)*999))]">
           <span
             id="{uid}-{i}"
             class={cn(
@@ -103,10 +106,10 @@
         {#if !row.ok && row.fixHref}
           <!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied fix href -->
           <a
-            class="ck-fix hit-area inline-flex min-h-6 shrink-0 items-center gap-0.5 rounded-inner text-meta font-semibold whitespace-nowrap text-primary-text underline-offset-2 hover:underline focus-visible:focus-ring"
+            class="ck-fix hit-area inline-flex min-h-6 max-w-[max(calc(100%_-_14.8rem),min(100%,calc((25rem_-_100%)*999)))] shrink-0 items-center gap-0.5 rounded-inner text-meta font-semibold [overflow-wrap:anywhere] text-primary-text underline-offset-2 hover:underline focus-visible:focus-ring"
             href={row.fixHref}
             aria-describedby="{uid}-{i}"
-            >{row.fixLabel ?? t.fix}<ChevronRight class="size-3.5 rtl:-scale-x-100" aria-hidden="true" /></a
+            >{row.fixLabel ?? t.fix}<ChevronRight class="size-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" /></a
           >
           <!-- eslint-enable svelte/no-navigation-without-resolve -->
         {/if}

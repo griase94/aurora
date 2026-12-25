@@ -1,7 +1,8 @@
 /* ── The overlay foundation: layers, scrim, nesting, refusal ─────────────
    Hooks a surface stamps (the overlay parts set them):
      [data-overlay-surface]  a modal or anchored surface (Content)
-     [data-overlay-scrim]    a modal's scrim (Overlay)
+     [data-overlay-scrim]    a modal's scrim (Overlay), or the backdrop of a
+                             full-screen surface an app draws itself
      [data-nested]           this surface (or its scrim) opened inside another
      [data-nested-open]      a surface opened inside this one is open
      [data-refused]          a dismissal was refused just now (pending)

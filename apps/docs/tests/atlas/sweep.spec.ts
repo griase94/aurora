@@ -30,6 +30,7 @@ import {
 import { excusedAbort, type FailedRequest } from "./_helpers/abort-excuse";
 import { GROUPS } from "../../src/lib/kit/showcase/groups";
 import { go, trackRequests } from "./_helpers/route";
+import { pageHeight, scrollStep } from "./_helpers/scroll";
 
 const VIEWPORTS = [
   { width: 320, height: 720 },
@@ -54,9 +55,7 @@ const ROUTE_GROUPS = [...COMPONENT_GROUPS, "pages"];
  * whose index lost a group's links would otherwise skip that group and pass
  * with nothing checked. The first test holds this list to the index.
  */
-// `charts`: the kit holds no chart yet; the charts the Atlas showed were the
-// app's own and left with the app's code.
-const EMPTY_GROUPS: readonly string[] = ["charts", "public"];
+const EMPTY_GROUPS: readonly string[] = ["public"];
 
 /** The text controls the dead-control check fills. */
 const TEXT_CONTROLS =
@@ -357,10 +356,8 @@ for (const vp of VIEWPORTS)
       // the first scroll is too short at phone widths, and the tiles past it
       // never come near the viewport (a walk over every route used to warm
       // the specimens first and hid this).
-      const height = () =>
-        page.evaluate(() => document.documentElement.scrollHeight);
-      for (let y = 0; y < (await height()); y += vp.height * 0.8) {
-        await page.evaluate((yy) => scrollTo(0, yy), y);
+      for (let y = 0; y < (await pageHeight(page)); y += vp.height * 0.8) {
+        await scrollStep(page, y);
         await page.waitForTimeout(80);
       }
       await page.waitForFunction(

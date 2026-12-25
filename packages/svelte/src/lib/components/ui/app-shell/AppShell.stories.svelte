@@ -2,6 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
 	import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
+	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import Plus from "@lucide/svelte/icons/plus";
 	import Search from "@lucide/svelte/icons/search";
 	import Bell from "@lucide/svelte/icons/bell";
@@ -11,6 +12,8 @@
 	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Button } from "@aurora/svelte/button";
 	import { Input } from "@aurora/svelte/input";
+	import { PageHeader } from "@aurora/svelte/page-header";
+	import { PageShell } from "@aurora/svelte/page-shell";
 	import { SelectionBar } from "@aurora/svelte/selection-bar";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
 	import type { NavItem } from "@aurora/svelte/nav";
@@ -45,7 +48,7 @@
 			{ keys: "Enter on Skip to navigation", effect: "Moves focus to the current link of the sidebar or rail.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "top bar", classes: "--au-app-shell-topbar-height (3.5rem), sticky, never hides on scroll", guard: "app-shell.spec.ts" },
+			{ size: "top bar", classes: "--au-app-shell-topbar-height (4.25rem over a sheet, else 3.5rem), sticky, never hides on scroll", guard: "app-shell.spec.ts" },
 			{ size: "rail", classes: "--au-app-shell-rail-width (4rem; 6rem with labels) from a 40rem shell", guard: "app-shell.spec.ts" },
 			{ size: "sidebar", classes: "--au-app-shell-sidebar-width (15rem) from a 75rem shell (sidebarFrom), pinned to the inline start", guard: "app-shell.spec.ts" },
 			{ size: "drawer", classes: "min(20rem, 100% - 3.5rem), from the inline end with a bottom bar, else from the inline start", guard: "app-shell.spec.ts" },
@@ -70,6 +73,9 @@
 			"--au-app-shell-ground",
 			"--au-app-shell-bar-surface",
 			"--au-app-shell-bar-min",
+			"--au-app-shell-sheet-gap",
+			"--au-app-shell-tone-corner",
+			"--au-app-shell-edge-fade",
 			"--au-app-shell-brand-width",
 			"--au-app-shell-command-width",
 			"--au-app-shell-safe-top",
@@ -100,12 +106,13 @@
 
 	/** Four top-level links without children, for navigation="top". */
 	const TOP_NAV: NavItem[] = [
-		{ id: "dashboard", label: "Dashboard", href: "/", match: "exact" },
+		{ id: "dashboard", label: "Dashboard", href: "/", match: "exact" as const },
 		{ id: "jobs", label: "Jobs", href: "/jobs" },
 		{ id: "schedule", label: "Schedule", href: "/schedule" },
 		{ id: "invoices", label: "Invoices", href: "/invoices" },
-		{ id: "help", label: "Help", href: "/help", placement: "footer" },
-	];
+		{ id: "help", label: "Help", href: "/help", placement: "footer" as const },
+		// The top bar shows words alone; the phone's bottom bar draws the icons.
+	].map((item) => ({ ...item, icon: FIELD_NAV.find((other) => other.id === item.id)?.icon }));
 
 	/** The knobs of the stories that ask how the frame looks: the page it holds and a second brand. */
 	const PAGE_KNOBS = {
@@ -120,14 +127,14 @@
 		{ value: "bar", note: "No surface: a short line at the edge." },
 	] as const;
 	const FRAMES = [
-		{ value: "blend", note: "The bars are the page's own edge; only the side panel is a surface." },
-		{ value: "tone", note: "Bars and panel are one frame, the page is a step off it." },
 		{ value: "sheet", note: "The page is a sheet on the app's ground. On a phone it is blend." },
+		{ value: "tone", note: "Bars and panel are one frame, the page is a step off it with a round corner." },
+		{ value: "blend", note: "The bars are the page's own edge; only the side panel is a surface." },
 	] as const;
 	const ACTION_LOOKS = [
+		{ value: "tint", note: "Present, but not the loudest thing on the page." },
 		{ value: "raised", note: "The primary button's own light, lifted out of the bar." },
 		{ value: "seated", note: "The same light, inside the bar." },
-		{ value: "tint", note: "Present, but not the loudest thing on the page." },
 	] as const;
 	const BAR_TITLES = [
 		{ value: "scrolled", note: "Once the heading has gone under the bar." },
@@ -135,9 +142,9 @@
 		{ value: "always", note: "Also at rest, where it stands above the heading." },
 	] as const;
 	const PAGE_ANCHORS = [
+		{ value: "rail", note: "Near the navigation, and a list docks its key figures beside its rows." },
+		{ value: "anchored", note: "Near the navigation; the free room gathers at the end." },
 		{ value: "centred", note: "The column stands in the middle of the free room." },
-		{ value: "anchored", note: "The column stays near the navigation; the free room gathers at the end." },
-		{ value: "rail", note: "Anchored, and a list docks its key figures beside its rows." },
 	] as const;
 	/** Only a very wide window has room to give away: the question is where the page stands in it. */
 	const ULTRAWIDE = { label: "Ultra-wide, 3440 px, drawn from edge to edge", width: 3440, height: 1440, whole: true };
@@ -148,8 +155,8 @@
 	const PHONE_SCROLLED = { ...PHONE, label: "Phone, 390 px, scrolled", args: { scrolled: true } };
 	const DESKTOP_SCROLLED = { ...DESKTOP, label: "Desktop, 1200 px, scrolled", args: { scrolled: true } };
 	const SCROLLED_KNOB = { scrolled: { control: "boolean" } };
-	const BAR_TITLE_KNOB = { titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always"] } };
-	const PAGE_ANCHOR_KNOB = { pageAnchor: { control: "inline-radio", options: ["centred", "anchored", "rail"] } };
+	const BAR_TITLE_KNOB = { titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] } };
+	const PAGE_ANCHOR_KNOB = { pageAnchor: { control: "inline-radio", options: ["rail", "anchored", "centred"] } };
 	/** The record page pins its own action on the bar: the centre action gives way. */
 	const PHONE_PINNED = { ...PHONE, label: "Phone, 390 px, the page pins its own action", args: { page: "record", pinned: true } };
 	const PINNED_KNOB = { pinned: { control: "boolean", if: { arg: "page", eq: "record" } } };
@@ -167,10 +174,10 @@
 			pending: { control: "boolean" },
 			navMark: { control: "inline-radio", options: ["tint", "ink", "bar"] },
 			subitemHeight: { control: "text", type: "string" },
-			frame: { control: "inline-radio", options: ["blend", "tone", "sheet"] },
-			actionLook: { control: "inline-radio", options: ["raised", "seated", "tint"] },
+			frame: { control: "inline-radio", options: ["sheet", "tone", "blend"] },
+			actionLook: { control: "inline-radio", options: ["tint", "raised", "seated"] },
 		} as never,
-		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false, navMark: "tint", subitemHeight: "compact", frame: "blend", actionLook: "raised" } as never,
+		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false, navMark: "tint", subitemHeight: "compact", frame: "sheet", actionLook: "tint" } as never,
 	});
 </script>
 
@@ -204,24 +211,28 @@
 	{/if}
 {/snippet}
 
-<!-- An app's own page frame: it reads the names the root lifts for it (styles/surfaces-chrome.css). -->
+{#snippet jobs(title: string, field: boolean)}
+	<h2 class="text-xl font-semibold text-(--au-ink-1)">{title}</h2>
+	{#if field}
+		<label class="flex flex-col gap-1 text-sm text-(--au-ink-2) sm:max-w-80">
+			Find a job
+			<Input data-stand-in-field type="search" name="job" autocomplete="off" />
+		</label>
+	{/if}
+	<div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-3">
+		{#each Array.from({ length: 30 }, (_, i) => i + 1) as n (n)}
+			<div class="rounded-xl bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">
+				<p class="font-medium text-(--au-ink-1)">Job {1040 + n}</p>
+				<p>Boiler service, unit {n}. A made-up job of the field-service sample.</p>
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+<!-- An app's own page frame: it reads the names the root lifts for it (styles/surfaces-chrome.css) and centres itself. -->
 {#snippet standIn(title: string, field = true)}
 	<div data-page-shell data-width="list" data-stand-in class="mx-auto flex max-w-(--page-max,1200px) flex-col gap-4 px-(--page-pad,1rem) py-6">
-		<h2 class="text-xl font-semibold text-(--au-ink-1)">{title}</h2>
-		{#if field}
-			<label class="flex flex-col gap-1 text-sm text-(--au-ink-2) sm:max-w-80">
-				Find a job
-				<Input data-stand-in-field type="search" name="job" autocomplete="off" />
-			</label>
-		{/if}
-		<div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
-			{#each Array.from({ length: 30 }, (_, i) => i + 1) as n (n)}
-				<div class="rounded-xl bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">
-					<p class="font-medium text-(--au-ink-1)">Job {1040 + n}</p>
-					<p>Boiler service, unit {n}. A made-up job of the field-service sample.</p>
-				</div>
-			{/each}
-		</div>
+		{@render jobs(title, field)}
 	</div>
 {/snippet}
 
@@ -250,11 +261,23 @@
 	</Button>
 {/snippet}
 
+{#snippet year()}
+	<Button variant="ghost" class="px-3 text-(--au-ink-2) tabular-nums" aria-label="Year 2026, change">2026<ChevronDown /></Button>
+{/snippet}
+
+<!-- A long name stands in an element of its own, which ends in dots where the bar is narrow. -->
+{#snippet client()}
+	<Button variant="ghost" class="px-3 text-(--au-ink-2)" aria-label="Client Northern Harbour Holdings, change"><span class="truncate">Northern Harbour Holdings</span><ChevronDown /></Button>
+{/snippet}
+
+<!-- A page without a year: the slot renders nothing and takes no room. -->
+{#snippet noScope()}{/snippet}
+
 {#snippet foot(s: AppShellSlotState)}
 	{#if s.layout === "rail"}
 		<Button size="icon" variant="ghost" aria-label="Preferences"><SlidersHorizontal /></Button>
 	{:else}
-		<Button variant="ghost" class="justify-start"><SlidersHorizontal />Preferences</Button>
+		<Button variant="ghost" data-nav-row><SlidersHorizontal />Preferences</Button>
 	{/if}
 {/snippet}
 
@@ -262,7 +285,7 @@
 	{#if s.layout !== "rail"}<p class="text-xs text-(--au-ink-3)">North depot</p>{/if}
 {/snippet}
 
-{#snippet app(key: string, start: string, opts: { scroll?: "document" | "main"; pending?: boolean; field?: boolean } = {})}
+{#snippet app(key: string, start: string, opts: { scroll?: "document" | "main"; pending?: boolean; field?: boolean; shell?: boolean } = {})}
 	<AppShell
 		items={FIELD_NAV}
 		bottomItems={BOTTOM}
@@ -277,17 +300,21 @@
 		navFoot={foot}
 		workspace={depot}
 	>
-		{@render standIn("Open jobs", opts.field ?? true)}
+		{#if opts.shell}
+			<PageShell><div class="flex flex-col gap-4">{@render jobs("Open jobs", opts.field ?? true)}</div></PageShell>
+		{:else}
+			{@render standIn("Open jobs", opts.field ?? true)}
+		{/if}
 	</AppShell>
 {/snippet}
 
-<Story name="Playground" exportName="Playground">
+<Story name="Playground" exportName="Playground" argTypes={{ bottomBar: { type: "boolean", table: { disable: true } }, bottomCells: { control: "inline-radio", options: ["equal", "fit"] } } as never} args={{ bottomBar: true, bottomCells: "equal" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		{#snippet body()}
 			<AppShell
 				items={FIELD_NAV}
-				bottomItems={BOTTOM}
+				bottomItems={a.bottomBar === false ? undefined : BOTTOM}
 				url={pageOf("playground", "/jobs/open")}
 				navigation={a.navigation as never}
 				sidebarFrom={a.sidebarFrom as string}
@@ -297,6 +324,7 @@
 				subitemHeight={a.subitemHeight as string}
 				frame={a.frame as never}
 				actionLook={a.actionLook as never}
+				bottomCells={a.bottomCells as never}
 				onclick={follow("playground")}
 				action={newJob}
 				command={search}
@@ -355,7 +383,20 @@
 	{/snippet}
 </Story>
 
-<!-- Main scrolls in all three, so the sheet stands still and the values differ in the frame alone. -->
+<!-- The pair of the change of the defaults: the frame as it comes, and the same app with the four values that bring the former look back. -->
+<Story name="As it comes" exportName="AsItComes" argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB } as never} args={{ ...PAGE_ARGS, scrolled: false } as never}>
+	{#snippet template(args, ctx)}
+		{@render demo(args as Record<string, unknown>, ctx.globals.theme, {})}
+	{/snippet}
+</Story>
+
+<Story name="Former look" exportName="FormerLook" argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB } as never} args={{ ...PAGE_ARGS, scrolled: false } as never}>
+	{#snippet template(args, ctx)}
+		{@render demo(args as Record<string, unknown>, ctx.globals.theme, { frame: "blend", actionLook: "raised", pageAnchor: "centred", topbarAlign: "column" })}
+	{/snippet}
+</Story>
+
+<!-- Main scrolls in all three, so the values differ in the frame alone. -->
 <Story name="Frame" exportName="Frame" argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB } as never} args={{ ...PAGE_ARGS, scrolled: false } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
@@ -401,6 +442,34 @@
 	{/snippet}
 </Story>
 
+<!-- One quiet control at the bar's start says what the pages are about; the title stands before it once the bar shows one. -->
+<Story name="Scope" exportName="Scope" argTypes={{ bottomBar: { type: "boolean" }, navigation: { control: "inline-radio", options: ["auto", "drawer", "sidebar", "top"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, about: { control: "inline-radio", options: ["year", "client"] } } as never} args={{ bottomBar: true, navigation: "auto", page: "jobs", titleInBar: "scrolled", about: "year" } as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={a.bottomBar === false ? undefined : BOTTOM}
+				url={pageOf("scope", "/jobs/open")}
+				navigation={a.navigation as never}
+				titleInBar={a.titleInBar as never}
+				onclick={follow("scope")}
+				action={newJob}
+				scope={a.page === "settings" ? noScope : a.about === "client" ? client : year}
+				command={search}
+				actions={bell}
+				account={me}
+			>
+				<PageShell width={a.page === "form" ? "form" : undefined}>
+					<PageHeader title={a.page === "settings" ? "Settings" : a.page === "long" ? "Jobs of every technician this week" : "Jobs"} />
+					<div class="flex flex-col gap-4">{@render jobs("Open", false)}</div>
+				</PageShell>
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
 <Story name="Bar title" exportName="BarTitle" argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB, ...BAR_TITLE_KNOB } as never} args={{ ...PAGE_ARGS, page: "record", scrolled: true, titleInBar: "scrolled" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
@@ -424,7 +493,7 @@
 </Story>
 
 <!-- The values part only where the window is much wider than the page: open this one at 3440 px. -->
-<Story name="Page anchor" exportName="PageAnchor" argTypes={{ brand: PAGE_KNOBS.brand, ...PAGE_ANCHOR_KNOB } as never} args={{ brand: "aurora", pageAnchor: "centred" } as never}>
+<Story name="Page anchor" exportName="PageAnchor" argTypes={{ brand: PAGE_KNOBS.brand, ...PAGE_ANCHOR_KNOB } as never} args={{ brand: "aurora", pageAnchor: "rail" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		<FrameDemo
@@ -551,7 +620,7 @@
 
 <Story name="Ultrawide" exportName="Ultrawide" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
-		{#snippet body()}{@render app("ultrawide", "/invoices")}{/snippet}
+		{#snippet body()}{@render app("ultrawide", "/jobs/open", { shell: true })}{/snippet}
 		{@render box(ctx.viewMode, 2560, body)}
 	{/snippet}
 </Story>
@@ -571,9 +640,12 @@
 				{@render standIn("Edit job 1041", false)}
 				<!-- Positioned text at the end of main: the scroller must hold it, or the document scrolls too. -->
 				<p class="sr-only" data-scroll-end>End of job 1041.</p>
-				<StickyActionBar>
-					<Button variant="outline" class="flex-1">Cancel</Button>
-					<Button class="flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
+				<!-- One pair of buttons: a phone's foot, and from md the end of the page. -->
+				<StickyActionBar desktop="static">
+					<div class="flex gap-2 md:mx-auto md:max-w-(--page-max,1200px) md:justify-end md:px-(--page-pad,1rem) md:pb-6">
+						<Button variant="outline" class="max-md:flex-1">Cancel</Button>
+						<Button class="max-md:flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
+					</div>
 				</StickyActionBar>
 			</AppShell>
 		{/snippet}

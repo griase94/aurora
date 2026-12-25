@@ -13,7 +13,8 @@
  *     its API charter, CHARTER.md, which is tracked in the package):
  *     kit.json, llms.txt and catalog.json (what `aurora-skills choose` reads)
  *     from kit:gen, always generated fresh in the public mode (KIT_PUBLIC=1)
- *     into a scratch folder;
+ *     into a scratch folder, llms.txt without the docs site's own links
+ *     (`packagedIndex`);
  *  3. `pnpm pack` writes the tarball: pnpm swaps in `publishConfig.exports`,
  *     so the tarball's `exports` name `dist` while the repo's name `src`
  *     (scripts/aurora-package.mjs);
@@ -33,13 +34,14 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const AGENT_INDEX = ["kit.json", "llms.txt", "catalog.json"];
+const AGENT_INDEX = ["kit.json", "llms.txt", "catalog.json", "DESIGN.md"];
 
 /** Files a consumer never needs: they stay in the repo. */
 const NOT_SHIPPED =
@@ -333,9 +335,56 @@ function attw(tgz, stylesheets) {
     );
 }
 
+const PACKAGE_INTRO =
+  '> Aurora is a design system for Svelte 5 (Tailwind CSS 4, bits-ui, Lucide). This is the index of the version installed here: every component with its status, its purpose and its import line. `pnpm exec aurora-skills choose "<what the person does>"` finds the right one, `pnpm exec aurora-skills component <Name>` prints its props, the values they take and an example, `pnpm exec aurora-templates list` the whole screens to start from. `CHARTER.md` beside this file holds the rules every component\'s API follows.';
+
 /**
- * The agent index a tarball carries (kit.json, llms.txt, catalog.json). Always
- * generated fresh in the public mode (KIT_PUBLIC=1: no maintainer rows, no private
+ * `llms.txt` as the package carries it. kit:gen writes the file for the docs
+ * site, where every line links to a page beside it; in `node_modules` those
+ * links lead nowhere. So the lines that are only a link to a page go (the
+ * patterns too: they are pages, with nothing to import), a component keeps its
+ * name without the link, and the first paragraph names the commands that print
+ * what the pages would.
+ * @param {string} text
+ */
+export const packagedIndex = (text) =>
+  text
+    .split("\n")
+    .filter((l) => !/^- \[[^\]]+\]\(\/(?:p\/|llms-full\.txt)/.test(l))
+    .filter((l) => !/^- \[[^\]]+\]\(\/c\//.test(l) || l.includes("`import "))
+    .map((l) =>
+      l.startsWith("> Aurora ")
+        ? PACKAGE_INTRO
+        : l
+            .replace(/ \[docs\]\(\/[^)]*\)/g, "")
+            .replace(/\[([^\]]+)\]\(\/[^)]*\)/g, "$1"),
+    )
+    .join("\n")
+    // A group whose lines are all gone keeps no heading.
+    .replace(/^## .+\n+(?=## |(?![\s\S]))/gm, "");
+
+/**
+ * The design document as the package carries it, so an app's own document can
+ * point at the version it has installed instead of describing Aurora again. A
+ * link to a file beside it in the package stays one; any other file of the
+ * repository is read there, as that version had it. It reads the inline links
+ * the document is written with; the unit test refuses any other kind. A change
+ * to the document alone cuts no release: it comes with the next one.
+ * @param {string} text DESIGN.md of the repository's root
+ * @param {string} tree `https://github.com/<owner>/<repo>/blob/<ref>`
+ * @param {readonly string[]} beside the files at the package's root
+ */
+export const packagedDesign = (text, tree, beside) =>
+  text.replace(/\]\((?![a-z]+:|#)([^)\s]+)\)/g, (_, path) => {
+    const own = path.replace(/^packages\/svelte\//, "");
+    return own !== path && beside.includes(own.replace(/#.*$/, ""))
+      ? `](${own})`
+      : `](${tree}/${path})`;
+  });
+
+/**
+ * The agent index a tarball carries (kit.json, llms.txt, catalog.json, and the
+ * design document). Always generated fresh in the public mode (KIT_PUBLIC=1: no maintainer rows, no private
  * prose) into a scratch folder, never read from a development run's output,
  * so a tarball cut before the split carries nothing the public build drops.
  * @param {string} scratch
@@ -351,7 +400,23 @@ function agentIndex(scratch) {
     KIT_GEN_OUT: scratch,
     KIT_APP_ROOT: "",
   });
-  return join(scratch, "public");
+  const dir = join(scratch, "public");
+  const llms = join(dir, "llms.txt");
+  writeFileSync(llms, packagedIndex(readFileSync(llms, "utf8")));
+  const svelte = JSON.parse(
+    readFileSync(join(REPO, "packages/svelte/package.json"), "utf8"),
+  );
+  const repository = svelte.repository.url.replace(/^git\+|\.git$/g, "");
+  const ref = svelte.version === "0.0.0" ? "main" : `v${svelte.version}`;
+  writeFileSync(
+    join(dir, "DESIGN.md"),
+    packagedDesign(
+      readFileSync(join(REPO, "DESIGN.md"), "utf8"),
+      `${repository}/blob/${ref}`,
+      svelte.files,
+    ),
+  );
+  return dir;
 }
 
 /**

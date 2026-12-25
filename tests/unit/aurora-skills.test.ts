@@ -30,6 +30,10 @@ const check = (text: string, path = "Page.svelte"): Finding[] =>
 const ids = (text: string, path?: string) =>
   check(text, path).map((f) => `${f.level} ${f.id}`);
 
+/** The rules of pinned regions alone: a value in the CSS has a rule of its own. */
+const pins = (text: string, path?: string) =>
+  ids(text, path).filter((f) => / pin-/.test(f));
+
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -216,9 +220,7 @@ describe("the aurora-skills bin", () => {
     expect(
       await installer.main(["notes", "0.1.0", "0.2.0"], root, SOURCE),
     ).toBe(2);
-    expect(err.mock.calls.flat().join(" ")).toContain(
-      "no GitHub release URL in package.json",
-    );
+    expect(err.mock.calls.flat().join(" ")).toContain("names the repository");
     // choose and component share one script, which is told the command
     const catalog = join(root, "node_modules", "@aurora", "svelte");
     mkdirSync(catalog, { recursive: true });
@@ -244,10 +246,128 @@ describe("the aurora-skills bin", () => {
     ).toBe(true);
     expect(await installer.main(["--force"], root, SOURCE)).toBe(2);
     expect(await installer.main(["--dir"], root, SOURCE)).toBe(2);
+    expect(await installer.main(["lits"], root, SOURCE)).toBe(2);
+    // What a hand types first: the word without its dashes.
+    expect(await installer.main(["list"], root, SOURCE)).toBe(0);
   });
 });
 
 describe("check-screen", () => {
+  it("names the token that replaced an old one, and leaves a property the file sets alone", () => {
+    const names = { "--muted-foreground": "--au-ink-3", "--ring": "--au-ring" };
+    const found = (text: string, path = "a.svelte") =>
+      screen.checkText(text, path, names) as { id: string; message: string }[];
+    for (const text of [
+      "<style>\n  p {\n    color: var(--muted-foreground);\n  }\n</style>",
+      '<p class="text-(--muted-foreground)">x</p>',
+      '<p class="text-[var( --muted-foreground, red )]">x</p>',
+      '<p class="text-(color:--muted-foreground)">x</p>',
+      "<style>\n  p {\n    color: var(\n      --muted-foreground\n    );\n  }\n</style>",
+      '<a href="https://a.test" class="text-(--muted-foreground)">x</a>',
+      '<script>\n  styles.getPropertyValue("--muted-foreground");\n</script>',
+      "<style>\n  /* --muted-foreground: red */\n  p {\n    color: var(--muted-foreground);\n  }\n</style>",
+    ]) {
+      const [one, ...more] = found(text);
+      expect(more).toEqual([]);
+      expect(one?.id).toBe("old-token");
+      expect(one?.message).toContain("--muted-foreground is --au-ink-3 now");
+    }
+    for (const text of [
+      "<style>\n  p {\n    color: var(--au-ink-3);\n  }\n</style>",
+      "<style>\n  p {\n    color: var(--muted-foreground-strong);\n  }\n</style>",
+      "<style>\n  p {\n    --ring: red;\n    color: var(--ring);\n  }\n</style>",
+      // Set by the file in another way than a declaration.
+      '<p style:--ring={tone} class="text-(--ring)">x</p>',
+      '<p style:--ring class="text-(--ring)">x</p>',
+      '<Box --ring="red" /><p class="text-(--ring)">x</p>',
+      '<script>\n  node.style.setProperty("--ring", tone);\n</script>\n<p class="text-(--ring)">x</p>',
+      "<style>\n  @property --ring {\n    inherits: true;\n  }\n  p {\n    color: var(--ring);\n  }\n</style>",
+      // Named in a comment only.
+      "<style>\n  p {\n    color: red; /* was var(--ring) */\n  }\n</style>",
+      "<style>\n  /* once\n     var(--ring)\n  */\n</style>",
+      '<!-- once\n  <p class="text-(--ring)">x</p>\n-->',
+      "<script>\n  const a = 1; // was var(--ring)\n</script>",
+    ])
+      expect(found(text), text).toEqual([]);
+    expect(found("a { color: red; /* var(--ring) */ }", "a.css")).toEqual([]);
+  });
+
+  it("says when an old name went without a successor", () => {
+    const [one] = screen.checkText(".a { color: var(--gone); }", "a.css", {
+      "--gone": null,
+    }) as { message: string }[];
+    expect(one?.message).toContain("--gone has no successor (line 1)");
+  });
+
+  it("gives a file one finding for all its old names, with the lines, less a waived one", () => {
+    const names = { "--card": "--au-surface-raised", "--ring": "--au-ring" };
+    const text = [
+      ".a { color: var(--ring); }",
+      ".b { background: var(--card); }",
+      "/* aurora-check-ignore old-token: set by the shell */",
+      ".c { color: var(--ring); }",
+      ".d { color: var(--ring); }",
+    ].join("\n");
+    expect(screen.checkText(text, "a.css", names)).toEqual([
+      {
+        line: 1,
+        level: "review",
+        id: "old-token",
+        message:
+          "old token names a later release removes (leave one the app sets itself): --ring is --au-ring now (line 1, 5); --card is --au-surface-raised now (line 2). Do: write the new name; keep the old one only where the app sets that property itself",
+      },
+    ]);
+  });
+
+  it("reads the old names of the tokens package the app has installed", () => {
+    const root = mkdtempSync(join(tmpdir(), "aurora-old-names-"));
+    const dist = join(root, "node_modules/@aurora/tokens/dist");
+    mkdirSync(dist, { recursive: true });
+    mkdirSync(join(root, "src/routes"), { recursive: true });
+    writeFileSync(
+      join(dist, "deprecated.json"),
+      readFileSync("packages/tokens/src/lib/deprecated.json", "utf8"),
+    );
+    expect(screen.oldTokenNames(join(root, "src/routes"))).toMatchObject({
+      "--muted-foreground": "--au-ink-3",
+    });
+    rmSync(join(root, "node_modules"), { recursive: true });
+    expect(screen.oldTokenNames(root)).toBeNull();
+    rmSync(root, { recursive: true });
+  });
+
+  it("finds that list from the checked file, and goes on without a readable one", async () => {
+    const said: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((l) => void said.push(l));
+    const root = mkdtempSync(join(tmpdir(), "aurora-old-names-"));
+    const dist = join(root, "apps/web/node_modules/@aurora/tokens/dist");
+    const page = join(root, "apps/web/src/Page.svelte");
+    mkdirSync(dist, { recursive: true });
+    mkdirSync(join(root, "apps/web/src"), { recursive: true });
+    writeFileSync(
+      page,
+      '<p class="text-(--ring)">x</p>\n<EmptyState title="None" />',
+    );
+    const list = join(dist, "deprecated.json");
+    writeFileSync(
+      list,
+      JSON.stringify({ names: { "--ring": { replacedBy: "--au-ring" } } }),
+    );
+    // Run from the root of a monorepo, which has no tokens package itself.
+    expect(await screen.main(["apps/web/src"], root)).toBe(1);
+    expect(said.join("\n")).toContain("--ring is --au-ring now");
+    expect(said.join("\n")).not.toContain("not checked");
+
+    for (const broken of ["{", "{}"]) {
+      said.length = 0;
+      writeFileSync(list, broken);
+      expect(await screen.main(["apps/web/src"], root)).toBe(1);
+      expect(said.join("\n")).toContain("empty-heading");
+      expect(said.at(-1)).toContain("old token names not checked");
+    }
+    rmSync(root, { recursive: true });
+  });
+
   it("fails a translucent or blurred sticky or fixed element, in markup and in CSS", () => {
     expect(
       ids('<div class="sticky top-0 bg-background/80 backdrop-blur">'),
@@ -261,7 +381,10 @@ describe("check-screen", () => {
       ),
     ).toEqual(["error pin-translucent"]);
     expect(
-      ids(".bar { position: fixed; background: rgba(0, 0, 0, 0.5); }", "a.css"),
+      pins(
+        ".bar { position: fixed; background: rgba(0, 0, 0, 0.5); }",
+        "a.css",
+      ),
     ).toEqual(["error pin-translucent"]);
   });
 
@@ -282,13 +405,13 @@ describe("check-screen", () => {
     ).toEqual([]);
     expect(ids('// was toast.error("x") before 0.17', "a.ts")).toEqual([]);
     expect(
-      ids(".bar { position: sticky; background: rgb(0 0 0 / 80%); }", "a.css"),
+      pins(".bar { position: sticky; background: rgb(0 0 0 / 80%); }", "a.css"),
     ).toEqual(["error pin-translucent"]);
   });
 
   it("passes opaque surfaces with a shadow colour, a transparent border or an opacity utility, and other attributes' words", () => {
     expect(
-      ids(
+      pins(
         ".bar { position: sticky; background: var(--background); box-shadow: 0 1px 2px rgba(0,0,0,.08); border-top: 1px solid transparent; }",
         "a.css",
       ),
@@ -347,7 +470,7 @@ describe("check-screen", () => {
 
   it("asks about a dialog with typed input that can still be dragged closed", () => {
     const dialog =
-      "<Dialog.Root>\n<Dialog.Content>\n<textarea></textarea>\n</Dialog.Content>\n</Dialog.Root>";
+      "<Dialog.Root>\n<Dialog.Content>\n<Textarea />\n</Dialog.Content>\n</Dialog.Root>";
     expect(check(dialog)).toEqual([
       expect.objectContaining({ line: 2, level: "review", id: "dialog-drag" }),
     ]);
@@ -394,7 +517,7 @@ describe("check-screen", () => {
     // every field a person types into counts, the number fields too
     for (const field of ["NumberField", "AmountField"])
       expect(
-        ids(dialog.replace("<textarea></textarea>", `<${field} />`)),
+        ids(dialog.replace("<Textarea />", `<${field} />`)),
         field,
       ).toEqual(["review dialog-drag"]);
   });
@@ -432,10 +555,21 @@ describe("check-screen", () => {
       join(root, "src", "node_modules", "x.ts"),
       'toast.error("x")',
     );
-    expect(screen.main(["src"], root)).toBe(0);
+    expect(await screen.main(["src"], root)).toBe(0);
     writeFileSync(join(root, "src", "bad.ts"), 'toast.error("x")');
-    expect(screen.main(["src"], root)).toBe(1);
-    expect(screen.main(["missing"], root)).toBe(2);
+    expect(await screen.main(["src"], root)).toBe(1);
+    expect(await screen.main(["missing"], root)).toBe(2);
+    // What aurora-upgrade writes is nobody's to correct, also when it is named.
+    for (const [name, files] of [
+      ["own.css", 1],
+      ["aurora-keep.css", 0],
+    ] as const) {
+      writeFileSync(join(root, "src", name), ".a { color: red; }");
+      await screen.main([`src/${name}`], root);
+      expect(console.log).toHaveBeenCalledWith(
+        expect.stringContaining(`, ${files} file(s) scanned`),
+      );
+    }
   });
 });
 

@@ -33,12 +33,20 @@ Take the records the maintainer picked, or all of them when asked to maintain th
    what the agent did, what would have been right. A record that cannot be restated lacks
    information: draft the question for the issue and go on with the next record. Hold the
    quote against the skill as it stands: when the skill already says what the record calls
-   right, say since when (`git log -S`), and expect step 2 to show no mistake.
+   right, say since when (`git log -S`), and expect step 2 to show no mistake. The sentence may
+   stand in another skill than the record names: search both sets for its words.
 2. **Reproduce it cold.** Take the nearest case in the skill's `evals/`, or write the case from
    the record first, with invented content: nothing of the reporter's project goes into a
-   case. Give a fresh agent the prompt and the skill as it is. Wrong outcome: reproduced. Right
+   case. Give a fresh agent the prompt and the skill as it is, and note its model and effort: step
+   6 uses the same, or a better reader passes for a better text. Where you cannot start an agent,
+   hand the run over instead: the prompt, the skill's commit, model and effort, and what counts as
+   right. The record stays open until somebody has run it, also when the skill already says it, and
+   no skill text changes before that.
+   Wrong outcome: reproduced. Right
    outcome twice: it does not reproduce; draft a comment for the issue with what the two
-   runs did and propose closing it. The maintainer posts it or tells you to.
+   runs did and propose closing it. The maintainer posts it or tells you to. A record about what
+   a command did needs no cold run: run the command as the record says. The skill was right and
+   the command wrong: the command is fixed, and the skill gets no warning that hides it.
 3. **Find where the mistake starts**, cheapest place first:
    - the `description`: the skill did not load, or loaded for a task that is not its own;
    - a rule that is wrong, or reads two ways;
@@ -53,9 +61,13 @@ Take the records the maintainer picked, or all of them when asked to maintain th
 5. **Guard it.** Sharpen or add the eval case so that the old text fails its graders and the
    new text passes. Where a script can decide (a path, a command, a format), write a test
    instead: it runs on every pull request, an eval only when someone runs it.
-6. **Run it cold again**, same prompt, fresh agent, fixed skill. Right outcome: done. Wrong
-   again: the cause is another one; go back to step 3, twice at most, then hand the record to
-   the maintainer with what both attempts showed.
+6. **Run it cold again**, same prompt, same model and effort, fresh agent, fixed skill. Where
+   a task of `scripts/agent-tasks.mjs` covers the record, use that one for both runs: a
+   script then says whether the outcome is right (`tests/agent-tasks/README.md`). Right
+   outcome: done. A small model that still trips where the one that does this work in practice
+   does not is no reason for another rewrite: ask that one first. Wrong again: the cause is
+   another one; go back to step 3, twice at most, then hand the record to the maintainer with
+   what both attempts showed.
 
 ## One pull request per run
 
@@ -67,7 +79,7 @@ Take the records the maintainer picked, or all of them when asked to maintain th
 - Label `aurora:skip` when only `.claude/skills/` changed; `aurora:patch` when anything under
   `packages/` changed, with a `## Changelog` line for app developers ("the skill
   `<name>` now says …").
-- A record that is really a missing component or a defect of the library is not fixed here:
+- A record that is really a missing component or a defect of the library or its tools is not fixed here:
   say which kind it is and hand it to `triaging-issues`. A record that asks for a new or
   changed rule goes through `changing-a-rule`.
 

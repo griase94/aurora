@@ -98,10 +98,10 @@
 		DateFieldCoreProps,
 		'variant' | 'inputTestId' | 'wrapperTestId' | 'size'
 	> & {
-		/** `field` (default, 44px), `row` (the row height of its scope: 40px, 44 under a finger) or `hero` (the date beside a Betrag). */
+		/** `field` (default, 44px), `row` (the row height of its scope: 40px, 44 under a finger) or `hero` (the date beside an amount). */
 		size?: 'field' | 'row' | 'hero';
 		/**
-		 * `size="hero"` only: `figure` (the Betrag's twin) or `field` (the
+		 * `size="hero"` only: `figure` (the amount's twin) or `field` (the
 		 * field grammar at 56px). Defaults to `HERO_DATE_ANATOMY`; set it only to
 		 * show both side by side in a specimen.
 		 */
@@ -190,7 +190,7 @@
 
 </script>
 
-{#snippet smartField(variant: 'compact' | 'hero', smartSize: 'field' | 'row' | 'pair', inputTestId: string, wrapperTestId?: string)}
+{#snippet smartField(variant: 'compact' | 'hero', smartSize: 'field' | 'row' | 'pair', inputTestId: string, wrapperTestId: string | undefined = undefined)}
 	<SmartDateField
 		name={props.name}
 		bind:value

@@ -51,8 +51,9 @@ export function isHandbookAddress(
   pathAndSearch: string,
   base = handbookBase(),
 ): boolean {
-  const agentIndex = /^(?:kit\.json|llms[\w-]*\.txt)$/;
-  const inFolder = /^(?:$|\?|kit\.json$|llms[\w-]*\.txt$|iframe\.html|c\/)/;
+  const agentIndex = /^(?:(?:kit|catalog)\.json|llms[\w-]*\.txt)$/;
+  const inFolder =
+    /^(?:$|\?|(?:kit|catalog)\.json$|llms[\w-]*\.txt$|iframe\.html|c\/)/;
   if (
     pathAndSearch.startsWith(base) &&
     inFolder.test(pathAndSearch.slice(base.length))

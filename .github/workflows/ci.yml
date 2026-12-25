@@ -20,6 +20,12 @@
 # this workflow with those the diff reaches (all of them with `ci:full`).
 # They are most of the shared runner pool's time, and a draft is still being
 # pushed to.
+#
+# For the same reason the jobs that drive a browser (`kit`, `atlas`,
+# `sveltekit`) start only once `static` and `unit` are green. When one of those
+# is red they are skipped and `ci-ok` is red; "re-run failed jobs" starts them
+# too once the cheap job passes. With `ci:full` they run after a red cheap job
+# as well, so one run shows every fault.
 name: CI
 
 on:
@@ -39,8 +45,8 @@ permissions:
   contents: read
 
 # One group per pull request, where a new push cancels the run it replaces.
-# This workflow runs on pull requests only: a push to main runs release.yml,
-# not this file. The per-commit fallback only matters if another trigger is
+# This workflow runs on pull requests only: main is tested every night
+# (kit-nightly.yml). The per-commit fallback only matters if another trigger is
 # ever added: such a run gets a group of its own commit and never cancels a
 # pull request's run.
 concurrency:
@@ -52,6 +58,10 @@ jobs:
     name: changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      # When the last nightly was green.
+      actions: read
     outputs:
       packages: ${{ steps.diff.outputs.packages }}
       examples: ${{ steps.diff.outputs.examples }}
@@ -61,6 +71,7 @@ jobs:
       workflows: ${{ steps.diff.outputs.workflows }}
       release: ${{ steps.diff.outputs.release }}
       sveltekit: ${{ steps.diff.outputs.sveltekit }}
+      size: ${{ steps.diff.outputs.size }}
       lane: ${{ steps.kit.outputs.lane }}
       kit: ${{ steps.kit.outputs.kit }}
       kit_reason: ${{ steps.kit.outputs.kit_reason }}
@@ -91,8 +102,9 @@ jobs:
             echo "foundations=$(touches '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc)$')"
             echo "tooling=$(touches '^(scripts/|\.github/)')"
             echo "workflows=$(touches '^\.github/(workflows|actions)/')"
-            echo "release=$(touches '^(\.github/workflows/release(-build)?\.yml|scripts/(release|pack|upgrade-notes|consumer-smoke|consumer-styles)\.mjs|scripts/(lib|consumer)/|\.github/workflows/ci\.yml|\.github/actions/)')"
+            echo "release=$(touches '^(\.github/workflows/release(-build)?\.yml|scripts/(release|pack|upgrade-notes|upgrade-entries|consumer-smoke|consumer-styles)\.mjs|scripts/(lib|consumer)/|\.github/workflows/ci\.yml|\.github/actions/)')"
             echo "sveltekit=$(touches '^(packages/svelte/src/lib/(sveltekit\.ts|components/ui/(_shared/aurora-(router|context)(\.svelte)?\.ts|context/))|packages/svelte/package\.json|examples/sveltekit/|scripts/(sveltekit-consumer\.mjs|aurora-entries\.mjs|(aurora-)?pack\.mjs|slot\.mjs|lib/)|tests/(sveltekit/|_helpers/slot-guard\.ts)|\.github/workflows/kit-nightly\.yml|playwright\.sveltekit\.config\.ts|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|\.github/workflows/ci\.yml|\.github/actions/)')"
+            echo "size=$(touches '^(packages/|scripts/(kit-entry-size|aurora-entries|ci/size-check)\.mjs|\.github/workflows/ci\.yml)')"
           } | tee -a "$GITHUB_OUTPUT"
       # The selection reads two TypeScript helpers of the kit as they are: the
       # repository's Node strips the types, the runner's own may be older.
@@ -117,12 +129,37 @@ jobs:
           selection="$(CHANGED_FILES="$changed" node scripts/ci/kit-select.mjs)"
           printf '%s\n' "$selection"
           printf '%s\n' "$selection" >>"$GITHUB_OUTPUT"
+      - name: The last green nightly
+        # A selected run leaves the rest of the kit to the nightly, so a night
+        # that did not run has to show here. It never makes a run red.
+        if: contains(fromJSON('["units", "specs"]'), steps.kit.outputs.kit)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          last="$(gh run list --workflow kit-nightly.yml --branch main --event schedule --status success \
+            --limit 1 --json createdAt --jq '.[0].createdAt // empty')" || last=""
+          if [ -z "$last" ]; then
+            echo "::warning title=kit nightly::no green nightly was found; this run covers only what its change reaches"
+            exit 0
+          fi
+          hours=$((($(date +%s) - $(date -d "$last" +%s)) / 3600))
+          echo "The last green kit nightly started $hours hours ago." | tee -a "$GITHUB_STEP_SUMMARY"
+          # A day, and the most GitHub has started it late so far (20 hours).
+          if [ "$hours" -gt 48 ]; then
+            echo "::warning title=kit nightly::the last green nightly is $hours hours old; this run covers only what its change reaches"
+          fi
 
   static:
     name: static
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      # The release lines are read from the pull request as it is now.
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -149,6 +186,24 @@ jobs:
           PACKAGES_CHANGED: ${{ needs.changes.outputs.packages }}
           ALLOW_1_0: ${{ vars.AURORA_ALLOW_1_0 }}
         run: node scripts/ci/label-rule.mjs
+      - name: Release lines
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PACKAGES_CHANGED: ${{ needs.changes.outputs.packages }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/release-lines.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
+      - name: Look rule
+        if: ${{ !cancelled() }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/look-check.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
 
   # Runs the whole fast lane, scripts/check-scope.test.ts (`pnpm scope:check`)
   # included.
@@ -170,6 +225,42 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:fast
+
+  # What the package's entries weigh against the main this merges into, both
+  # measured here. A job of its own that nothing waits for: a growth without a
+  # reason is answered in the pull request's text, and re-running this one job
+  # reads the text anew.
+  size:
+    name: size
+    needs: changes
+    if: needs.changes.outputs.size == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit and its first parent, the base of the comparison.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Size of every entry, here and on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: node scripts/ci/size-check.mjs --base HEAD^1
 
   pack:
     name: pack
@@ -213,8 +304,14 @@ jobs:
   # kit-nightly.yml runs it every night.
   sveltekit:
     name: sveltekit ${{ matrix.kit }}
-    needs: [changes, pack]
-    if: needs.changes.outputs.sveltekit == 'true'
+    needs: [changes, static, unit, pack]
+    # Waits like `kit` below, and needs `pack`'s tarballs in any case.
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.sveltekit == 'true' &&
+      needs.pack.result == 'success' &&
+      (contains(github.event.pull_request.labels.*.name, 'ci:full') ||
+       (needs.static.result == 'success' && needs.unit.result == 'success'))
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -270,8 +367,8 @@ jobs:
     with:
       dry_run: true
 
-  # The same workflow on the path of a push that plans no release (most merges
-  # of docs and tooling): the plan must say "no release" and the job must end
+  # The same workflow on the path that plans no release (a day whose merges
+  # were docs and tooling): the plan must say "no release" and the job must end
   # green with the install, build and pack skipped.
   release-dry-run-no-release:
     name: release dry run, no release
@@ -294,8 +391,15 @@ jobs:
   # on a two-core runner.
   kit:
     name: kit (${{ matrix.shard }}/${{ needs.changes.outputs.kit_shard_total }})
-    needs: changes
-    if: contains(fromJSON('["full", "units", "specs"]'), needs.changes.outputs.kit)
+    needs: [changes, static, unit]
+    # Not before the cheap jobs are green: this one is most of the shared
+    # runner pool's time, and a pull request with a red unit test needs another
+    # push anyway. `ci:full` runs it whatever they say.
+    if: >-
+      !cancelled() &&
+      contains(fromJSON('["full", "units", "specs"]'), needs.changes.outputs.kit) &&
+      (contains(github.event.pull_request.labels.*.name, 'ci:full') ||
+       (needs.static.result == 'success' && needs.unit.result == 'success'))
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -405,8 +509,13 @@ jobs:
   # Night, in two shards.
   atlas:
     name: atlas (${{ matrix.shard }}/2)
-    needs: changes
-    if: needs.changes.outputs.atlas == 'true'
+    needs: [changes, static, unit]
+    # Waits like `kit` above.
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.atlas == 'true' &&
+      (contains(github.event.pull_request.labels.*.name, 'ci:full') ||
+       (needs.static.result == 'success' && needs.unit.result == 'success'))
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -510,6 +619,7 @@ jobs:
         changes,
         static,
         unit,
+        size,
         pack,
         sveltekit,
         release-dry-run,
@@ -533,6 +643,7 @@ jobs:
           TOOLING: ${{ needs.changes.outputs.tooling }}
           RELEASE: ${{ needs.changes.outputs.release }}
           SVELTEKIT: ${{ needs.changes.outputs.sveltekit }}
+          SIZE: ${{ needs.changes.outputs.size }}
           LANE: ${{ needs.changes.outputs.lane }}
           KIT: ${{ needs.changes.outputs.kit }}
           KIT_REASON: ${{ needs.changes.outputs.kit_reason }}
@@ -545,7 +656,7 @@ jobs:
           fail=0
           err() { echo "::error title=ci-ok::$1"; fail=1; }
           for pair in "packages=$PACKAGES" "examples=$EXAMPLES" "foundations=$FOUNDATIONS" \
-            "tooling=$TOOLING" "release=$RELEASE" "sveltekit=$SVELTEKIT" "atlas=$ATLAS" "site=$SITE"; do
+            "tooling=$TOOLING" "release=$RELEASE" "sveltekit=$SVELTEKIT" "size=$SIZE" "atlas=$ATLAS" "site=$SITE"; do
             case "${pair#*=}" in
               true | false) ;;
               *) err "the changes output ${pair%%=*} is '${pair#*=}', not true or false" ;;
@@ -588,9 +699,16 @@ jobs:
           fi
           kit=true
           [ "$KIT" = none ] && kit=false
+          # Selected and skipped, beside a red cheap job: say why, once.
+          waited="$(jq -r --argjson selected "{\"kit\": $kit, \"atlas\": ${ATLAS:-false}, \"sveltekit\": ${SVELTEKIT:-false}}" \
+            'if .static.result == "success" and .unit.result == "success" then empty
+             else [to_entries[] | select($selected[.key] and .value.result == "skipped") | .key] | join(", ") end' <<<"$NEEDS")"
+          [ -z "$waited" ] ||
+            echo "::notice title=ci-ok::$waited did not run: these jobs start only after a green static and unit; the label ci:full runs them after a red one too"
           expect changes true
           expect static true
           expect unit true
+          expect size "$SIZE"
           expect pack "$pack"
           expect sveltekit "$SVELTEKIT"
           expect release-dry-run "$RELEASE"

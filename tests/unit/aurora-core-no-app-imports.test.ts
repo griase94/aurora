@@ -132,6 +132,15 @@ const READS_THE_APP_IT_RUNS_IN: Record<string, string[]> = {
     "src/routes (assembled)",
     "src/app.html (assembled)",
   ],
+  "packages/svelte/upgrade/cli.mjs": ["src/app.css", "src/app.html"],
+  "packages/svelte/upgrade/context.mjs": [
+    "src/lib",
+    "src/lib/index.ts",
+    "src/app.html",
+    "src/app.css",
+  ],
+  "packages/svelte/upgrade/reach.mjs": ["src/app.html"],
+  "packages/svelte/upgrade/sites.mjs": ["src/lib"],
 };
 
 /** The line `offendersOf` writes for a path a file names. */

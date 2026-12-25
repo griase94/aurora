@@ -543,6 +543,17 @@ const CASES: Record<string, [Fixture, Fixture][]> = {
       },
     ],
     [
+      // The step a course stands at is navigation; the day of a calendar is not.
+      {
+        props: `value = $bindable(""), onValueChange`,
+        markup: `<div bind:this={ref} data-slot="fixture" class={className} {...rest}><button aria-current={value ? "date" : undefined}>{value}</button></div>`,
+      },
+      {
+        props: `value = $bindable(""), onValueChange`,
+        markup: `<ol bind:this={ref} data-slot="fixture" class={className} {...rest}><li aria-current={value ? "step" : undefined}>{value}</li></ol>`,
+      },
+    ],
+    [
       // required needs a native input the browser validates, not type=hidden.
       {
         props: `value = $bindable(""), onValueChange, name, required`,

@@ -1,0 +1,281 @@
+/**
+ * Where a toast stands: right beside the page column on a window much wider
+ * than the page, in the window's corner otherwise, above a docked
+ * SelectionBar or a bar pinned at the foot, and clear of an open modal's act.
+ * Measured, because the unit tests have no layout.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+const STORY = "components-feedback-toast--beside-the-page";
+
+async function raise(page: Page, anchor: "page" | "window") {
+  await page.goto(`${storyUrl(STORY)}&args=anchor:${anchor}`, {
+    waitUntil: "load",
+  });
+  await page.getByRole("button", { name: "Remove Lia Bruun" }).click();
+  const toast = page.locator("[data-sonner-toast]");
+  await expect(toast).toBeVisible();
+  const column = (await page
+    .locator('[data-slot="page-shell-column"]')
+    .boundingBox())!;
+  return { toast, end: column.x + column.width };
+}
+
+test.describe("on a 3440px window", () => {
+  test.use({ viewport: { width: 3440, height: 1440 } });
+
+  test("the toast starts where the page column ends", async ({ page }) => {
+    const { toast, end } = await raise(page, "page");
+    await expect
+      .poll(async () => Math.abs((await toast.boundingBox())!.x - end))
+      .toBeLessThanOrEqual(1);
+    // It leaves from there, too: its place is read in the moment it goes.
+    const from = (await toast.boundingBox())!.x;
+    await toast.evaluate((el) => {
+      const seen = window as unknown as { leftAt?: number };
+      new MutationObserver((_, observer) => {
+        if (el.getAttribute("data-removed") !== "true") return;
+        observer.disconnect();
+        seen.leftAt = el.getBoundingClientRect().x;
+      }).observe(el, { attributes: true, attributeFilter: ["data-removed"] });
+    });
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as { leftAt?: number }).leftAt),
+      )
+      .toBeDefined();
+    const left = await page.evaluate(
+      () => (window as unknown as { leftAt: number }).leftAt,
+    );
+    expect(Math.abs(left - from)).toBeLessThanOrEqual(1);
+  });
+
+  test("the stack follows a column that moves without changing its width", async ({
+    page,
+  }) => {
+    const { toast, end } = await raise(page, "page");
+    await expect
+      .poll(async () => Math.abs((await toast.boundingBox())!.x - end))
+      .toBeLessThanOrEqual(1);
+    // What a sidebar does when it opens: the box around the page gives up room
+    // at its start, and the frame, which fills it, gets narrower.
+    await page.locator("[data-page-shell]").evaluate((el) => {
+      el.parentElement!.style.paddingInlineStart = "300px";
+    });
+    const column = page.locator('[data-slot="page-shell-column"]');
+    await expect
+      .poll(async () => {
+        const box = (await column.boundingBox())!;
+        const now = box.x + box.width;
+        const x = (await toast.boundingBox())!.x;
+        return now - end > 50 && Math.abs(x - now) <= 1;
+      })
+      .toBe(true);
+  });
+
+  test("anchor=window keeps the corner", async ({ page }) => {
+    const { toast } = await raise(page, "window");
+    const box = (await toast.boundingBox())!;
+    expect(3440 - (box.x + box.width)).toBeCloseTo(24, 0);
+  });
+
+  test("the stack follows the window while a toast shows", async ({ page }) => {
+    const { toast } = await raise(page, "page");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect
+      .poll(async () => {
+        const box = (await toast.boundingBox())!;
+        return Math.round(1440 - (box.x + box.width));
+      })
+      .toBe(24);
+  });
+});
+
+test("open toasts keep their gap when the window gets another width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 1000 });
+  await page.goto(storyUrl("components-feedback-toast--faces"), {
+    waitUntil: "load",
+  });
+  const toasts = page.locator("[data-sonner-toast]");
+  await expect(toasts.nth(3)).toBeVisible();
+  const gaps = () =>
+    toasts.evaluateAll((all) => {
+      const boxes = all
+        .map((el) => el.getBoundingClientRect())
+        .sort((a, b) => a.top - b.top);
+      return boxes
+        .slice(1)
+        .map((box, i) => Math.round(box.top - boxes[i]!.bottom));
+    });
+  // A toast's height has fractions, its place has not: a gap rounds either way.
+  const even = async () => {
+    const all = await gaps();
+    return Math.max(...all) - Math.min(...all) <= 1;
+  };
+  await expect.poll(even).toBe(true);
+  const gap = (await gaps())[0];
+  for (const width of [600, 320]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await expect.poll(even, `at ${width}: ${await gaps()}`).toBe(true);
+    expect(Math.abs((await gaps())[0]! - gap!)).toBeLessThanOrEqual(1);
+  }
+});
+
+test("at 320 a short text without an icon shares its line with the action", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(storyUrl("components-feedback-toast--playground"), {
+    waitUntil: "load",
+  });
+  await page.getByRole("button", { name: "With undo" }).click();
+  const raised = page.locator("[data-sonner-toast]");
+  await expect(raised).toBeVisible();
+  const [text, action] = await raised.evaluate((el) =>
+    ["[data-content]", '[data-slot="toast-action"]'].map((part) => {
+      const box = el.querySelector(part)!.getBoundingClientRect();
+      return { top: box.top, bottom: box.bottom, left: box.left };
+    }),
+  );
+  expect(action!.top).toBeLessThan(text!.bottom);
+  expect(action!.left).toBeGreaterThan(text!.left + 60);
+});
+
+test("the Toaster takes no room in the row it stands in", async ({ page }) => {
+  await page.goto(storyUrl("components-feedback-toast--playground"), {
+    waitUntil: "load",
+  });
+  const section = page.locator('[data-slot="toaster"] > section');
+  await expect(section).toHaveCSS("position", "absolute");
+});
+
+test("a docked selection bar lifts the stack by its height", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const { toast } = await raise(page, "page");
+  const bottom = async () => {
+    const box = (await toast.boundingBox())!;
+    return Math.round(800 - (box.y + box.height));
+  };
+  await expect.poll(bottom).toBe(16);
+  // What a docked SelectionBar publishes on the document root.
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty(
+      "--au-selection-bar-dock-h",
+      "72px",
+    ),
+  );
+  await expect.poll(bottom).toBe(88);
+});
+
+test.describe("while a modal is open", () => {
+  const OVER_MODAL = "components-feedback-toast--over-modal";
+
+  async function openWithToast(
+    page: Page,
+    surface: "dialog" | "sheet",
+    width: number,
+  ) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`${storyUrl(OVER_MODAL)}&args=surface:${surface}`, {
+      waitUntil: "load",
+    });
+    await page.getByRole("button", { name: "Edit member" }).click();
+    const toast = page.locator("[data-sonner-toast]");
+    await expect(toast).toBeVisible();
+    return { toast, modal: page.locator(`[data-slot="${surface}-content"]`) };
+  }
+  test("the toast stands on a docked dialog and drops back when it closes", async ({
+    page,
+  }) => {
+    const { toast, modal } = await openWithToast(page, "dialog", 390);
+    await expect
+      .poll(async () => {
+        const [t, m] = [
+          (await toast.boundingBox())!,
+          (await modal.boundingBox())!,
+        ];
+        return Math.round(m.y - (t.y + t.height));
+      })
+      .toBe(16);
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(modal).toHaveCount(0);
+    await expect
+      .poll(async () => {
+        const t = (await toast.boundingBox())!;
+        return Math.round(844 - (t.y + t.height));
+      })
+      .toBe(16);
+  });
+
+  test("on a phone the toast stands above a side sheet's footer", async ({
+    page,
+  }) => {
+    const { toast, modal } = await openWithToast(page, "sheet", 390);
+    const footer = modal.locator('[data-slot="sheet-footer"]');
+    await expect
+      .poll(async () => {
+        const [t, f] = [
+          (await toast.boundingBox())!,
+          (await footer.boundingBox())!,
+        ];
+        return Math.round(f.y - (t.y + t.height));
+      })
+      .toBe(16);
+  });
+
+  test("on a desktop the toast stands beside a side sheet", async ({
+    page,
+  }) => {
+    const { toast, modal } = await openWithToast(page, "sheet", 1440);
+    await expect
+      .poll(async () => {
+        const [t, m] = [
+          (await toast.boundingBox())!,
+          (await modal.boundingBox())!,
+        ];
+        return Math.round(m.x - (t.x + t.width));
+      })
+      .toBe(16);
+  });
+});
+
+for (const [bar, slot] of [
+  ["action bar", '[data-slot="sticky-action-bar"]'],
+  ["form footer", "[data-sticky-footer]"],
+] as const)
+  test(`at 390 the toast stands above a pinned ${bar}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(
+      `${storyUrl("components-feedback-toast--pinned-bar")}&args=bar:${bar.replace(" ", "+")}`,
+      { waitUntil: "load" },
+    );
+    const pinned = page.locator(slot);
+    await expect(pinned).toBeVisible();
+    await page.getByRole("button", { name: "Send the invoice" }).click();
+    const toast = page.locator("[data-sonner-toast]");
+    await expect(toast).toBeVisible();
+    const gap = async () => {
+      const [t, b] = [
+        (await toast.boundingBox())!,
+        (await pinned.boundingBox())!,
+      ];
+      return Math.round(b.y - (t.y + t.height));
+    };
+    await expect.poll(gap).toBe(16);
+    // The bar goes with its page: the stack drops to the window's edge.
+    await pinned.evaluate((el) => {
+      el.style.display = "none";
+    });
+    await expect
+      .poll(async () => {
+        const t = (await toast.boundingBox())!;
+        return Math.round(844 - (t.y + t.height));
+      })
+      .toBe(16);
+  });

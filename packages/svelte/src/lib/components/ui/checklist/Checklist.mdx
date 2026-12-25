@@ -15,9 +15,9 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 ## 02 Anatomy
 
 Two columns per row: the mark, then the body with an optional fix link (the
-`ck-item` row in `Checklist.svelte`). Where the link does not fit beside at
-least 14rem of text, it drops under the body, so the label and its reason keep
-the row's width. A satisfied row is a bare check in the
+`ck-item` row in `Checklist.svelte`). Where the row leaves less than 25rem for
+both, every link of the list stands under its body, so the label and its reason
+keep the row's width and all rows look alike. A satisfied row is a bare check in the
 success ink with its label in `ink-500`; a missing one is the critical tone's
 own glyph (the octagon, `toneIcon`) on its tint with the label in the critical
 text ink. Rows are
@@ -36,8 +36,8 @@ mark lines up with the card's content edge.
 
 **Yes**
 
-- Before issuing something that needs mandatory details. The first user is the
-  Zuwendungsbestätigung (the donation receipt).
+- Before issuing something that needs mandatory details: an invoice, a
+  certificate, a contract.
 - When every gap has a place where it is closed: then the row carries a
   `fixHref`.
 
@@ -50,7 +50,7 @@ mark lines up with the card's content edge.
 **Instead**
 
 - A single gap with a jump target → `ui/ProblemFlag`.
-- Missing required fields in a form → `ui/FormFooter`, whose „Fehlt noch“ line
+- Missing required fields in a form → `ui/FormFooter`, whose “Still missing” line
   jumps to the first gap on click.
 - Selectable boxes → `ui/checkbox`.
 

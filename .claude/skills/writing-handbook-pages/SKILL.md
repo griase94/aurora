@@ -14,6 +14,11 @@ blocks (`<Name>.stories.svelte`, `<Name>.mdx`), replace the name, delete nothing
 The shape in a few lines, a story and the chapter that embeds it, is in
 [references/examples.md](references/examples.md); the template stays the full source.
 
+Both files sit beside the component and carry its name. One folder can hold several pages
+(`StatCard.mdx` and `StatCardStrip.mdx`): a part people choose for itself gets its own, and what
+the first page told and showed of it **moves** there, stories included; the first page keeps the
+line that sends readers over. Copied, the two drift apart and every shared story runs twice.
+
 ## Rules
 
 - **Specimens are stories; data chapters are React doc blocks.** Anything that renders Svelte
@@ -31,10 +36,10 @@ The shape in a few lines, a story and the chapter that embeds it, is in
   automigration.
 - **Keep preprocessor-only code out of a story file's script** (a TypeScript `enum`, for
   example): Storybook 11 indexes story files without preprocessors. Put it in a module.
-- **`parameters.kit` sits on the meta** (`defineMeta({ parameters: { kit } })`), typed
-  `KitParameters` from `$kit/kit-parameters`, and is read from source, never from memory:
-  `tests/unit/kit-parameters-staleness.test.ts` resolves its tokens, anatomy selectors and
-  `provenBy` names against the component.
+- **`parameters.kit` sits on the meta** (`defineMeta({ parameters: { kit } })`). Open its type,
+  `apps/docs/src/lib/kit/kit-parameters.ts`, and fill it from the component's source, not from a
+  neighbour's page or memory: `tests/unit/kit-parameters-staleness.test.ts` resolves its tokens,
+  anatomy selectors and `provenBy` names. `slug` only when the title does not kebab to the name.
 - **Describe props in the component, not the story.** One JSDoc sentence per prop (what it
   does; the default when it is not a literal), `@component` on the component. Charter rule
   `C-DOC-1` checks it and exempts the props the charter defines (`ref`, `class`, `children`,
@@ -52,23 +57,21 @@ The shape in a few lines, a story and the chapter that embeds it, is in
 - With `component` set in `defineMeta`, static children of `<Story>` become that component's
   `children` snippet: eight sibling buttons render as one. A composed specimen uses
   `{#snippet template(args, context)}`.
-- Story `name` and `exportName` are short English (`name="States"`). Product copy rendered
-  inside a specimen is the only text that may be in another language.
+- Story `name` and `exportName` are short English. Another language stands only in copy that shows one.
 - Tags: the meta carries `status:<kit.status>`. `!dev` hides a specimen only its page
   shows from the sidebar (it stays in `index.json` and in the tests); `!test` keeps a showcase
   combination out of test runs; `!manifest` keeps a story out of Storybook's component
   manifest. Never the `autodocs` tag on a file with an MDX page: Storybook stops the whole
   build at index time. Never `!autodocs`: `autodocs` is not a global tag, so it does nothing.
 - A `Keyboard` story's `play` proves the keymap rows that cite it (`provenBy: "Keyboard"`).
-  In a new play, prefer `expect` and `step` from `storybook/test`: the panel shows each step.
-  A `throw` fails too (`apps/docs/tests/kit/keyboard-plays.spec.ts` treats a logged error as
-  red), so existing plays that throw need no rewrite.
+  A new play uses `expect` and `step` from `storybook/test`: the panel shows each step. Old
+  plays that throw stay; a play's Tab can mislead: [references/plays.md](references/plays.md).
 - Element ids derive from the story (`context.id`): specimens of one page share a document.
-- Data comes from the docs app's invented fixtures (`apps/docs/src/lib/kit/fixtures`), never
-  from an app's server code or real records: the site is public.
-- Every component folder has a page or a line in
-  `tests/unit/kit-story-coverage.allowlist.txt`, which only shrinks: delete the line when you
-  add the page.
+- Data comes from the docs app's invented fixtures (`apps/docs/src/lib/kit/fixtures`), never from
+  an app or real records: the site is public. New ids, keys and words are English (R-NAMES-2); the
+  German ones in older fixtures and pages are no pattern to copy.
+- A component folder without a page is a line in `tests/unit/kit-story-coverage.allowlist.txt`,
+  which only shrinks: delete the line when you add the page.
 
 ## MDX pages and blocks
 
@@ -111,28 +114,29 @@ The shape in a few lines, a story and the chapter that embeds it, is in
 - An exemption is a `parameters.kit.knownIssues` entry with `date`, `what`, `where`, an
   `axeRule` and an `axeScope` naming the nodes; `apps/docs/tests/kit/axe-stories.spec.ts`
   excuses only those nodes and goes red once the rule stops firing.
-- Readers never auto-run axe (`initialGlobals.a11y.manual: true`); CI scans through the axe
-  specs. axe finds a subset of WCAG failures: a clean run is not a conformance claim.
+- Only CI runs axe by itself (`initialGlobals.a11y.manual: true`); a clean run is no conformance claim.
 
 ## Check your work
 
 ```sh
-# No legacy Svelte CSF left (exits 1 and prints the lines when some is):
+# `git add` a new file first: some of these read only what git knows. No legacy CSF left (exits 1 and prints it):
 ! git grep -nE '<Meta[ >]|export const meta|<Template|legacyTemplate|let:args|let:context|<Story[^>]* (id|autodocs|source)[ =>]' -- '*.stories.svelte'
-pnpm test:fast tests/unit/kit-doc-blocks.test.ts tests/unit/kit-parameters-staleness.test.ts \
+pnpm test:fast tests/unit/kit-doc-blocks.test.ts tests/unit/kit-parameters-staleness.test.ts tests/unit/kit-catalog.test.ts \
   tests/unit/kit-story-coverage.test.ts tests/unit/kit-public-voice.test.ts tests/unit/kit-story-roots.test.ts
 pnpm -C apps/docs docs:check                  # type-checks the blocks and the examples
 pnpm -C apps/docs kit:build                   # kit:test and handbook:check read this build
 pnpm -C apps/docs handbook:check
-pnpm -C apps/docs kit:test axe-stories -g "<Title> · " --workers=2   # axe over the stories
+pnpm -C apps/docs kit:test axe-stories geometry-lint -g "<Title> · " --workers=2  # a geometry finding: references/examples.md
 pnpm -C apps/docs kit:test docs-pages -g "<Title>" --workers=2       # axe, links and width of the MDX page
 pnpm -C apps/docs kit:test docs-blocks --workers=2                   # when a block changed
 pnpm lint
 ```
 
 Green is every command exiting 0. A filter that matches nothing fails with "No tests found";
-`-g` is a regular expression, so escape `( ) . +` in a title. Then open the page at 390 and 1440 px (a page-level part also at 3440 px), Light and Dark: no
-console error, no horizontal scroll, one props table with the component's own props first.
+`-g` is a regular expression, so escape `( ) . +` in a title. Then open the page at 390 and
+1440 px (a page-level part also at 3440 px), Light and Dark: no console error, no horizontal
+scroll, one props table with the component's own props first. A changed specimen gets its
+critique: `.claude/skills/taking-an-issue-to-release/references/design-critique.md`.
 
 ## Sources
 
@@ -141,14 +145,10 @@ console error, no horizontal scroll, one props table with the component's own pr
   https://github.com/storybookjs/storybook/blob/next/MIGRATION.md
 - Tags (`dev`, `test`, `manifest` implicit; `!` removes; `autodocs` opt-in):
   https://storybook.js.org/docs/writing-stories/tags
-- Doc blocks and `useOf`: https://storybook.js.org/docs/writing-docs/doc-blocks and
-  https://storybook.js.org/docs/api/doc-blocks/doc-block-useof
-- MDX docs pages render with React: https://storybook.js.org/docs/writing-docs/mdx
-- Accessibility testing (`test: off | todo | error`, `todo` silent in CI, `a11y.manual`, axe
-  catches part of WCAG): https://storybook.js.org/docs/writing-tests/accessibility-testing
+- `useOf`: https://storybook.js.org/docs/api/doc-blocks/doc-block-useof; MDX pages render with React: https://storybook.js.org/docs/writing-docs/mdx
+- Accessibility testing (`todo`, `a11y.manual`): https://storybook.js.org/docs/writing-tests/accessibility-testing
 - Play functions, `expect` and `step`: https://storybook.js.org/docs/writing-tests/interaction-testing
-- An attached MDX page plus the `autodocs` tag is an indexing error ("You created a component
-  docs page for …, but also tagged the CSF file with 'autodocs'"):
+- An attached MDX page plus the `autodocs` tag is an indexing error:
   https://github.com/storybookjs/storybook/blob/v10.1.0/code/core/src/core-server/utils/StoryIndexGenerator.ts#L678-L682
 - Component manifest and `!manifest`: https://storybook.js.org/docs/ai/manifests
 - Naming and `storySort`: https://storybook.js.org/docs/writing-stories/naming-components-and-hierarchy

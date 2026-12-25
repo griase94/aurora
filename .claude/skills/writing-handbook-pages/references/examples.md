@@ -15,7 +15,7 @@ with every chapter and the `parameters.kit` fields, is
 	import Stage from "$kit/handbuch/Stage.svelte";
 
 	const kit: KitParameters = {
-		status: "stable",
+		status: "unverified", // every new component starts here (R-LIFECYCLE-1)
 		purpose: "Label a thing with a fact that stays true.",
 		source: "packages/svelte/src/lib/components/ui/tag/Tag.svelte",
 		// …the template's other fields, read from the component's source
@@ -24,7 +24,7 @@ with every chapter and the `parameters.kit` fields, is
 	const { Story } = defineMeta({
 		title: "Components/Status & identity/Tag",
 		component: Tag,
-		tags: ["status:stable"], // never "autodocs": the MDX below is the page
+		tags: ["status:unverified"], // never "autodocs": the MDX below is the page
 		parameters: { kit },
 		argTypes: { variant: { control: "select", options: [...TAG_VARIANTS] } },
 	});
@@ -109,3 +109,10 @@ carry older prose; do not copy their shape.
   choice between siblings is not asked here but in the cluster's decision table.
 - **Also called**: the words people use for the component that are not in its name, separated
   by commas. They are search words, not synonyms to explain.
+
+## A finding of the geometry lint
+
+A geometry finding is fixed, or gets one entry with a reason in
+`apps/docs/tests/kit/geometry-lint.known/<page>.json`: `allow` when the part is right as it is, `known`
+with an owner when its fix comes later. No rule is ever switched off for a story; a specimen that
+shows a mistake on purpose stands in `DoDont`, which the check skips.

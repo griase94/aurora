@@ -187,6 +187,19 @@ describe("ui/sheet — deprecated aliases still map", () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
+  it("a finger beside the sheet whose click was taken inside leaves nothing that closes it", async () => {
+    const onDismiss = vi.fn();
+    await openWith({ content: { onDismiss } });
+    // bits-ui waits for the click of this press, which a sheet on its way in
+    // keeps to itself; the next click it hears is one inside.
+    await fireEvent.pointerDown(screen.getByTestId("sheet-opener"), { button: 0, pointerType: "touch" });
+    await new Promise((done) => setTimeout(done, 40));
+    await fireEvent.click(screen.getByRole("heading", { name: "Filters" }));
+    await tick();
+    expect(content()).toBeTruthy();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
   it('escapeKeydownBehavior="ignore" alone keeps the sheet modal and open on Esc', async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const onEscapeKeydown = vi.fn();
@@ -300,6 +313,35 @@ describe("ui/sheet — focus", () => {
     target.remove();
   });
 
+  it("mounted open, with no opener: closing asks returnFocus", async () => {
+    const target = document.createElement("button");
+    target.setAttribute("data-test-fallback", "");
+    document.body.append(target);
+    const returnFocus = vi.fn(() => target);
+    render(Harness, { props: { open: true, content: { returnFocus } } });
+    await waitFor(() => expect(content()!.contains(document.activeElement)).toBe(true));
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(target));
+    expect(returnFocus).toHaveBeenCalled();
+    target.remove();
+  });
+
+  it("mounted open, without returnFocus: body stays as it was", async () => {
+    render(Harness, { props: { open: true } });
+    await waitFor(() => expect(content()!.contains(document.activeElement)).toBe(true));
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(content()).toBeNull());
+    expect(document.body.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("without a field the title takes focus, and draws no ring", async () => {
+    render(Harness, { props: { open: true } });
+    const title = document.querySelector<HTMLElement>('[data-slot="sheet-title"]')!;
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    expect(title.tabIndex).toBe(-1);
+    expect(title.classList).toContain("focus-visible:outline-hidden");
+  });
+
   it("pending refuses Esc and keeps the X focusable but aria-disabled", async () => {
     const onDismiss = vi.fn();
     await openWith({ content: { pending: true, onDismiss } });
@@ -372,6 +414,34 @@ describe("ui/sheet — grabber", () => {
     await waitFor(() => expect(content()!.hasAttribute("data-refused")).toBe(true));
     expect(content()).toBeTruthy();
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "drag" });
+  });
+});
+
+describe("ui/sheet — a short window", () => {
+  /** happy-dom matches no media query; here only the short one. */
+  const shortWindow = () =>
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query === "(height < 30rem)",
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+
+  it("stamps data-short under 30rem of height, and only there", async () => {
+    await openWith({ body: true });
+    expect(content()!.hasAttribute("data-short")).toBe(false);
+    cleanup();
+    resetPresentationQueries();
+    shortWindow();
+    await openWith({ body: true });
+    expect(content()!.hasAttribute("data-short")).toBe(true);
+  });
+
+  it("scrolls as one there, past a caller that clips the surface", () => {
+    expect(css).toMatch(/\[data-short\]:has\([^{]*sheet-body[^{]*\) \{ overflow-y: auto !important; \}/);
   });
 });
 

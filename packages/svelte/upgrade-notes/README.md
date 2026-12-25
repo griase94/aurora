@@ -5,6 +5,13 @@ check does not catch, how to find the app's sites, and what to decide. A pull re
 `<slug>.md` here (slug: `a-z`, `0-9` and `-`) and never edits another pull request's file, so
 parallel pull requests do not conflict.
 
+One case is different. A release collects the pull requests of a day, and an app compares
+releases. A pull request that changes a look again before a release had it edits the note that
+announced it, so that `was` is the look of the last release and `now` the one that ships. A
+look that is taken back before a release had it stays in the note as `"look": "same"` with its
+`why`. No release has a note yet when `git tag --contains <the commit that added it>` prints no
+version. Never rename a released note: the pack would list it again under the next release.
+
 ```md
 # DateField shows the locale's order
 
@@ -70,9 +77,15 @@ names.
   so they do not reach a look made of utility classes), `root` (`data-aurora-*` attributes on
   `<html>`), `prop` (`component`, `name`, `value`, set where a call site does not set it; `unless`
   lists other props that already imply a value, such as a deprecated `variant`), `manual` (what a
-  person does). A `--au-*` hook an app may have set further out, on `:root` say, goes into the
-  value where that can say it (`var(--au-app-shell-nav-ink, var(--au-ink-2))`). `none` with a `why` only for a `defect`, a `removed` part or `accessibility`: the
-  upgrade announces it as a difference nobody can turn back.
+  person does; `find` beside it is a regular expression for the places in an app, and an app
+  without one is not asked (its styles are searched too, so a changed markup can ask for the
+  selectors that reach into it); `settledBy` names the look that, once kept, leaves nothing to do, and
+  `settledUnless` finds the places that go their own way all the same). Keep such an expression
+  wide: a question too many costs a glance, a look it misses is lost without a word. A `--au-*`
+  hook an app may have set further out, on `:root` say, goes into the value where that can say it (`var(--au-app-shell-nav-ink, var(--au-ink-2))`), else into `hooks`
+  beside `css`: the command leaves it out in an app that sets it. `none` with a `why` only for a `defect`, a `removed` part or `accessibility`: the
+  upgrade announces it as a difference nobody can turn back (R-KEEP-1 in `../CHARTER.md`
+  says when each one holds).
 - `story`: the story that shows the change. `design`: the topics a design document has to read
   again.
 - `codemods`, `regenerate` (`brand-css`, `message-pack`): only what an app must do.

@@ -1,12 +1,12 @@
 import { dirname } from "node:path";
 import {
   changedSource,
+  explained,
   gates,
   links,
   rawControl,
   screenCheck,
   served,
-  tags,
 } from "./app-checks.mjs";
 
 const PAGE = "src/routes/loans/new/+page.svelte";
@@ -26,6 +26,7 @@ const GOOD = {
 const task = {
   id: "build-form-page",
   side: "app",
+  skills: ["aurora-building-screens"],
   title: "Build a form page",
   prompt: `
 Build the page /loans/new, where staff enter a new loan: borrower, email, tool (one of TOOLS), the
@@ -131,19 +132,7 @@ async function judge(h, files) {
           note: "",
         });
         const body = await empty.text();
-        // every control marked invalid, whose description exists and says something
-        const told = tags(body, "input|select|textarea|button").filter(
-          (tag) =>
-            /\saria-invalid="true"/.test(tag) &&
-            (/aria-describedby="([^"]+)"/.exec(tag)?.[1] ?? "")
-              .split(" ")
-              .some((id) => {
-                const at = id ? body.indexOf(` id="${id}"`) : -1;
-                return (
-                  at >= 0 && /^[^>]*>(\s|<[^>]*>)*[^\s<]/.test(body.slice(at))
-                );
-              }),
-        ).length;
+        const told = explained(body, html);
         const taken = [];
         for (const [name, value] of Object.entries({
           borrower: "",

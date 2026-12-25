@@ -29,7 +29,7 @@ tall, at least as wide, `text-micro` at 600, tabular.
 
 **Yes**
 
-- A number that belongs to a word standing next to it: „Offene Auslagen 12“.
+- A number that belongs to a word standing next to it: “Open claims 12”.
 - `solid` for the counter that must be found without looking for it — the
   unread number on the mobile tab bar, the active-filter count on a filter
   button's corner.
@@ -52,6 +52,10 @@ tall, at least as wide, `text-micro` at 600, tabular.
 - A state → `ui/status-pill`.
 - The result of an action that ran, over several lines → `ui/result-balance`.
 
+**Also called**
+
+- unread number, number bubble, how many are open, active filter total
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
@@ -61,6 +65,14 @@ Two tones times two sizes. Both unions are hand-written on `CountBadgeProps`
 not derived.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+Large counts are grouped by the locale in both looks.
+
+<Canvas of={Stories.LargeCounts} sourceState="none" withToolbar={false} />
+
+Right to left, the counter follows its word on the left.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
 ## 05 States
 

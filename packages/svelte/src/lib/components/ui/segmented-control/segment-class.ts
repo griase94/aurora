@@ -13,22 +13,33 @@
  * ground (`--background`), one step BELOW the card, so the chip (`--card` +
  * `elev-1`) rises out of it in both modes.
  *
- * CHIP: `--card` with `elev-1`, `rounded-inner` (6px inside a 10px track with
- * a 4px inset: the nesting step-down). Its ink is `--segment-on-ink`,
- * defaulting to `--primary-text` (Rose Ink, #c71e6e Light / #ff70b0 Dark,
- * the active nav item's ink): the owner's pick in a design review
- * (02.11.2026; an earlier version had shipped Control Indigo, `--selection`).
- * Change it in ONE place, `SEGMENT_ON_INK` below.
+ * CHIP: `--card` with `elev-1`, nested inside the track's corner over its
+ * 4px inset. Three roles change how the chosen segment looks, each read with
+ * today's value as its fallback, so nothing changes with nothing set:
+ * `--segment-on-ink` (the label's ink, else `--au-selected-text`, the active
+ * nav item's ink), `--segment-on-weight` (else 600; the hidden twin that reserves
+ * the label's width follows it) and `--segment-chip-edge` (a 1px edge, else
+ * `transparent`).
  *
- * HEIGHT: `md` is the row canon, 44 on phones and 40 from md, measured on the
- * TRACK (border-box: border and inset included); `sm` is a 36px track for
- * dense inline use. The chips carry no height of their own: they stretch to
- * the track's content box (34/30, sm 30), so the track is exactly the canon
- * and a two-line label grows it instead of overflowing. Round 1 gave the chip
- * a min-height of its own, which the inset and border then added to: the
- * track rendered 46/42 and stood 2px taller than the Button beside it. The
- * chips carry `hit-area`, so under a coarse pointer every segment answers a
- * 44px touch.
+ * HEIGHT: standing alone, the segment is the control; in a row, the track is.
+ * `md` gives each segment the control height (`--au-control-h-row`: 40 with a
+ * mouse, 44 under a finger) and lets the track grow round it (50 / 54), with
+ * the surface corner outside and the control corner inside. `row` gives the
+ * height to the TRACK (border and inset included) and the segments stretch
+ * into it, so the outside matches the button beside it: 44, and 40 from md
+ * under a mouse, like the toolbar controls it stands with. Inside a row scope
+ * (`data-control-scope="row"`) both draw as `row` at the row token, like the
+ * buttons there. Each scoped class repeats the variants of the one it has to
+ * beat: a scope adds no specificity, so the order in the sheet decides. `sm`
+ * is a 36px track for dense inline use, `field` a flat 44 like the input
+ * beside it. Heights are minimums: a two-line label grows the track instead
+ * of overflowing. The chips carry `hit-area`, so under a coarse pointer every
+ * segment answers a 44px touch.
+ *
+ * HOOKS: `md` standing alone reads `--segment-h`, `--segment-track-h`,
+ * `--segment-track-radius`, `--segment-radius`, `--segment-px`
+ * and `--segment-text`, each with its own value as the fallback. Nothing
+ * declares them, so an app sets them on the root or on one control.
  *
  * FORCED COLOURS: the system drops the card chip, its shadow and the ink, so
  * the selected segment paints the Highlight pair itself and the indicator
@@ -38,51 +49,56 @@
  * segment that painted HighlightText on Canvas, white on white.
  */
 
-/** The ink of the selected segment (an owner decision: Rose Ink). */
-export const SEGMENT_ON_INK = "[--segment-on-ink:var(--primary-text)]";
+/**
+ * The chip's 1px edge, `--segment-chip-edge`, for an app whose chip needs a
+ * boundary of its own (`var(--field-edge)`). The fallback keeps an unset role
+ * from ever painting `currentColor`.
+ */
+export const SEGMENT_CHIP_EDGE =
+  "inset-ring inset-ring-(--segment-chip-edge,transparent)";
 
 /**
- * An owner decision, „Bolder label" (02.11.2026): the
- * selected chip draws no 1px edge of its own (the `--segment-chip-edge` role
- * in styles/form-fields.css stays defined but unread); the chip is the card
- * with its `elev-1` (whose hairline lip it keeps), and the selected label
- * turns 600 ({@link SEGMENT_ON_WEIGHT}). An earlier version had shipped A, an inset ring in
- * the field edge: `"inset-ring inset-ring-(--segment-chip-edge)"` here brings
- * it back on the chip and the indicator.
+ * The selected label's weight, `--segment-on-weight`. A bolder face is wider,
+ * so every label reserves the selected width ({@link SEGMENT_LABEL}): a
+ * hugging chip keeps its width as it slides and the neighbours stay put.
  */
-export const SEGMENT_CHIP_EDGE = "";
-
-/**
- * The selected label's weight. A bolder face is about
- * 3 % wider, so every label reserves its 600 width ({@link SEGMENT_LABEL}):
- * a hugging chip keeps its width as it slides and the neighbours stay put.
- */
-export const SEGMENT_ON_WEIGHT = "font-semibold";
+export const SEGMENT_ON_WEIGHT = "font-(weight:--segment-on-weight,600)";
 
 /**
  * The label box of a segment that prints text. A column of the label and a
- * hidden, zero-height twin of it at 600 (`::after` reading `data-label`), so
- * the box is always as wide as the bold label and the visible text centres in
+ * hidden, zero-height twin of it at the selected weight (`::after` reading
+ * `data-label`), so the box is always as wide as the bold label and the visible text centres in
  * it. The twin's `content` carries an empty alternative text (`/ ''`), and it
  * is `visibility: hidden`: the accessible name and `textContent` stay the
  * label once. SegmentedControl and the segmented Tabs both wear it.
  */
 export const SEGMENT_LABEL =
   "inline-flex min-w-0 max-w-full flex-col items-center " +
-  "after:pointer-events-none after:invisible after:h-0 after:overflow-hidden after:font-semibold after:select-none " +
+  "after:pointer-events-none after:invisible after:h-0 after:overflow-hidden after:font-(weight:--segment-on-weight,600) after:select-none " +
   "after:content-[attr(data-label)_/_'']";
 
 /**
- * `md` is a row control (44 → 40 at md), `sm` a dense inline one, `field` a
- * form field: flat 44 at every width, the Height Canon of the inputs beside
- * it (a „Mitgliedsart" track sat 4px under its fields from md).
+ * `md` stands alone (the segment is the control), `row` shares a line with
+ * other controls (the track is), `sm` is dense inline, `field` a form field
+ * beside an input.
  */
-export type SegmentSize = "sm" | "md" | "field";
+export type SegmentSize = "sm" | "md" | "row" | "field";
 
-/** The well itself: edge, fill and the selected ink role. */
+/** The well itself: edge and fill. Its corner and height come with the size. */
 export const SEGMENT_TRACK_SURFACE =
-  "rounded-control border border-(--segment-track-edge) bg-(--segment-track) " +
-  SEGMENT_ON_INK;
+  "border border-(--segment-track-edge) bg-(--segment-track)";
+
+/** The well's corner per size, and the height it owns (`row`, `md` in a row). */
+export const SEGMENT_TRACK_SHAPE: Record<SegmentSize, string> = {
+  md:
+    "rounded-(--segment-track-radius,var(--au-radius-surface)) min-h-(--segment-track-h,var(--au-control-h-row)) " +
+    "in-data-[control-scope=row]:rounded-control in-data-[control-scope=row]:min-h-control-row",
+  row:
+    "rounded-control min-h-11 md:min-h-10 pointer-coarse:min-h-11 " +
+    "in-data-[control-scope=row]:min-h-control-row in-data-[control-scope=row]:md:min-h-control-row in-data-[control-scope=row]:pointer-coarse:min-h-control-row",
+  sm: "rounded-control min-h-9",
+  field: "rounded-control min-h-11",
+};
 
 /**
  * What the sliding indicator needs from its positioning box: the
@@ -97,9 +113,18 @@ export const SEGMENT_TRACK_BASE =
   SEGMENT_TRACK_GROUP + " " + SEGMENT_TRACK_SURFACE;
 
 export const SEGMENT_TRACK_SIZE: Record<SegmentSize, string> = {
-  md: "min-h-11 gap-1 p-1 md:min-h-10 pointer-coarse:min-h-11",
-  sm: "min-h-9 gap-0.5 p-0.5",
-  field: "min-h-11 gap-1 p-1",
+  md: SEGMENT_TRACK_SHAPE.md + " gap-1 p-1",
+  row: SEGMENT_TRACK_SHAPE.row + " gap-1 p-1",
+  sm: SEGMENT_TRACK_SHAPE.sm + " gap-0.5 p-0.5",
+  field: SEGMENT_TRACK_SHAPE.field + " gap-1 p-1",
+};
+
+/** The chip's corner, concentric with the well's ({@link SEGMENT_TRACK_SHAPE}). */
+export const SEGMENT_CORNER: Record<SegmentSize, string> = {
+  md: "rounded-(--segment-radius,var(--au-radius-control)) in-data-[control-scope=row]:rounded-inner",
+  row: "rounded-inner",
+  sm: "rounded-inner",
+  field: "rounded-inner",
 };
 
 /**
@@ -123,42 +148,95 @@ export const SEGMENT_TRACK_LAYOUT = {
 /**
  * A stretched segment may wrap its label to two balanced lines instead of
  * running past the track at 390 („Verzicht begründen"); the track grows with
- * it. A hugging segment keeps its label on one line.
+ * it. The segments are equally wide until a word needs more than its share:
+ * that one takes the room the others leave over (`--_segment-room`,
+ * segment-room.ts). Where there is none left, long words are divided
+ * (SEGMENT_DIVIDED), or they would run into the next one; a label without one
+ * is never hyphenated. That also takes the word's width out of
+ * the track's smallest one, so a stretched track needs a parent with a width
+ * of its own, not a table cell or an `auto` column. A hugging segment keeps
+ * its label on one line.
  */
 export const SEGMENT_STRETCH =
-  "min-w-0 flex-1 basis-0 text-center leading-tight whitespace-normal [text-wrap:balance]";
+  "min-w-(--_segment-room,0) flex-1 basis-0 text-center leading-tight whitespace-normal [text-wrap:balance] " +
+  "[overflow-wrap:anywhere]";
+
+/**
+ * Whether the language's rules may divide a label (`mayDivide`, segment-room.ts).
+ * The label decides and not a limit of 14 letters in CSS: Chromium counts what
+ * is left of a word after its first line as a word of its own, so
+ * "Aufwands-entschädigung" went on as "entschädigu", "ng"; and Safari has no
+ * limit for a word's length at all, only for its two halves.
+ */
+export const SEGMENT_DIVIDED =
+  "hyphens-auto [hyphenate-limit-chars:10_5_4] [-webkit-hyphenate-limit-before:5] [-webkit-hyphenate-limit-after:4]";
+export const SEGMENT_WHOLE = "hyphens-manual";
+
+/**
+ * The room beside a stretched label, only a minimum there: small at `md`, so
+ * two words stay on one line in a card on a phone. As a property, because
+ * segment-room.ts counts with the padding that is drawn.
+ */
+export const SEGMENT_STRETCH_PAD: Record<SegmentSize, string> = {
+  md:
+    "[--_segment-pad:var(--segment-px,0.5rem)] in-data-[control-scope=row]:[--_segment-pad:0.75rem] " +
+    "px-(--_segment-pad) in-data-[control-scope=row]:px-(--_segment-pad)",
+  row: "[--_segment-pad:0.75rem] px-(--_segment-pad)",
+  sm: "[--_segment-pad:0.625rem] px-(--_segment-pad)",
+  field: "[--_segment-pad:0.75rem] px-(--_segment-pad)",
+};
 
 /** The sliding chip. Hidden until the action has measured (see sliding-indicator.ts). */
 export const SEGMENT_INDICATOR =
   "pointer-events-none absolute top-0 left-0 -z-10 hidden h-(--ind-h) w-(--ind-w) translate-x-(--ind-x) translate-y-(--ind-y) " +
-  "rounded-inner bg-card shadow-elev-1 " +
+  "bg-card shadow-elev-1 " +
   SEGMENT_CHIP_EDGE +
   " transition-[translate,width,height] duration-(--dur-fast) ease-(--ease-out) motion-reduce:transition-none " +
   "group-data-[indicator=placing]/track:block group-data-[indicator=placing]/track:transition-none " +
   "group-data-[indicator=ready]/track:block forced-colors:hidden!";
 
 export const SEGMENT_BASE =
-  "hit-area relative inline-flex items-center justify-center gap-1.5 rounded-inner font-medium whitespace-nowrap select-none [&_svg]:shrink-0 " +
+  "hit-area relative inline-flex items-center justify-center gap-1.5 font-medium whitespace-nowrap select-none [&_svg]:shrink-0 " +
   "transition-colors duration-(--dur-fast) " +
   "focus-visible:focus-ring-inset disabled:cursor-not-allowed disabled:text-ink-300 " +
-  "forced-colors:disabled:text-[GrayText]";
+  // Off with a reason: `aria-disabled`, so it stays within reach, and looks as off.
+  "aria-disabled:cursor-not-allowed aria-disabled:text-ink-300 " +
+  "forced-colors:disabled:text-[GrayText] forced-colors:aria-disabled:text-[GrayText]";
 
 export const SEGMENT_SIZE: Record<SegmentSize, string> = {
-  md: "px-3 text-body",
-  sm: "px-2.5 text-body",
-  field: "px-3 text-body",
+  // A button's room and label, since the segment is as tall as one. In a row
+  // scope it stretches into the track and reads as `row`.
+  md:
+    SEGMENT_CORNER.md +
+    " min-h-(--segment-h,var(--au-control-h-row)) px-(--segment-px,1rem) " +
+    "text-(length:--segment-text,0.875rem) leading-(--text-body--line-height) " +
+    "in-data-[control-scope=row]:min-h-0 in-data-[control-scope=row]:px-3 in-data-[control-scope=row]:text-body",
+  row: SEGMENT_CORNER.row + " px-3 text-body",
+  sm: SEGMENT_CORNER.sm + " px-2.5 text-body",
+  field: SEGMENT_CORNER.field + " px-3 text-body",
+};
+
+/**
+ * A glyph-only segment: as wide as it is tall at `md`, never under 40. At the
+ * other sizes 40 wide, so two neighbours 4px apart keep their 44px touch regions from
+ * overlapping.
+ */
+export const SEGMENT_ICON: Record<SegmentSize, string> = {
+  md: "w-[max(--spacing(10),var(--segment-h,var(--au-control-h-row)))] flex-none px-0 in-data-[control-scope=row]:w-10 in-data-[control-scope=row]:px-0",
+  row: "w-10 flex-none px-0",
+  sm: "w-10 flex-none px-0",
+  field: "w-10 flex-none px-0",
 };
 
 /** Selected: the chip is the segment's own until the indicator takes over. */
 export const SEGMENT_ON =
-  "text-(--segment-on-ink) bg-card shadow-elev-1 " +
+  "text-(--segment-on-ink,var(--au-selected-text)) bg-card shadow-elev-1 " +
   SEGMENT_ON_WEIGHT +
   " " +
   SEGMENT_CHIP_EDGE +
   // Under the indicator the chip's edge goes transparent, never `inset-ring-0`:
-  // that one draws a 0px ring in `currentColor`, the Rose Ink of the selected
-  // label, so with no edge colour set (pick C) the box-shadow named the kit's
-  // pink and Atlas's ink-focus guard (chrome-axe.spec.ts) flagged it.
+  // that one draws a 0px ring in `currentColor`, the ink of the selected label,
+  // and Atlas's ink-focus guard (chrome-axe.spec.ts) flags it.
   " group-data-[indicator]/track:bg-transparent group-data-[indicator]/track:shadow-none group-data-[indicator]/track:inset-ring-transparent " +
   // Forced colours drop the chip; the selected segment takes the system
   // Highlight pair, and the focus outline the colour paired with that fill.
@@ -168,7 +246,7 @@ export const SEGMENT_ON =
  * `not-disabled:`, never `enabled:`: `:enabled` matches form controls only,
  * so a Tabs LINK segment (an `<a>`) never got its hover.
  */
-export const SEGMENT_OFF = "text-ink-500 not-disabled:hover:text-ink-900";
+export const SEGMENT_OFF = "text-ink-500 not-disabled:not-aria-disabled:hover:text-ink-900";
 
 /**
  * The edge fade of a scrolling strip (overflowFade in sliding-indicator.ts
@@ -185,7 +263,8 @@ export const SEGMENT_OFF = "text-ink-500 not-disabled:hover:text-ink-900";
  * `--fade-end`: Tabs shortens one at rest rather than fade its active label
  * (tab-scroll.ts). The transparent part is `--hide-start` /
  * `--hide-end` (default 0.75rem): Tabs widens it under a scroll chevron, so
- * the chevron sits on nothing. FilterChips sets neither.
+ * the chevron sits on nothing. FilterChips widens them where a
+ * chip has only its count left (`overflowFade`, `tail`).
  */
 export const OVERFLOW_FADE =
   "data-[overflow=end]:[mask-image:linear-gradient(to_right,black_calc(100%-var(--fade-end,2.5rem)),transparent_calc(100%-var(--hide-end,0.75rem)))] " +

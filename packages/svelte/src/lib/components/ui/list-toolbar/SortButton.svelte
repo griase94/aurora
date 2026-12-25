@@ -6,7 +6,7 @@
 		label: string;
 		/**
 		 * What the order does, per direction („Neueste zuerst“, „Name A–Z“).
-		 * The pill shows it, so the sort never reads as a facet of the same
+		 * The box shows it, so the sort never reads as a facet of the same
 		 * name („Eingereicht“ beside „↓ Eingereicht“).
 		 */
 		effect?: { asc?: string; desc?: string };
@@ -27,12 +27,13 @@
 		placement: 'row' | 'bar';
 		/**
 		 * Row placement only. `'glyph'` (default) is the 40px icon tile;
-		 * `'pill'` speaks the query row's pill vocabulary and SHOWS the sort
-		 * („Eingereicht ↓“), so the row's last control is not the only one
-		 * that hides its value. The phone's bar keeps the glyph.
+		 * `'box'` SHOWS the sort („Eingereicht ↓“) in a box like the actions
+		 * beside it: a sort narrows nothing, and a pill in a query row is a
+		 * filter. `'pill'` shows it in a filter's pill; prefer `'box'`. The
+		 * phone's bar keeps the glyph.
 		 */
-		look?: 'glyph' | 'pill';
-		/** The current direction, for the pill's arrow and its name. */
+		look?: 'glyph' | 'box' | 'pill';
+		/** The current direction, for the arrow and the name. */
 		dir?: 'asc' | 'desc';
 	}
 
@@ -77,13 +78,14 @@
 	import { listMessages } from '../list-query/messages.js';
 	import { buttonVariants, Button } from '../button/index.js';
 	import { BottomSheet } from '../bottom-sheet/index.js';
-	import { closeOverRouterEntry } from '../bottom-sheet/legacy.js';
+	import { closeRouterFlag } from '../bottom-sheet/legacy.js';
 	import * as DropdownMenu from '../dropdown-menu/index.js';
 	import Check from '@lucide/svelte/icons/check';
 	import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import { PILL_CAP, PILL_HULL, PILL_OFF } from '../pill-class.js';
+	import { TOOLBAR_BUTTON } from './toolbar-class.js';
 
 	let {
 		options,
@@ -107,7 +109,7 @@
 	const ariaLabel = $derived(nativeLabel ?? labelAlias ?? '');
 	const currentOption = $derived(options.find((o) => o.value === value));
 	const current = $derived(currentOption?.label ?? '');
-	/** The pill's words: the effect when the option names one. */
+	/** The words shown: the effect when the option names one. */
 	const effectLabel = $derived(dir ? currentOption?.effect?.[dir] : undefined);
 	const dirWord = $derived(dir === 'desc' ? t.descending : dir === 'asc' ? t.ascending : '');
 	/** „Auslagen sortieren: Eingereicht, absteigend“: the name carries the value. */
@@ -129,7 +131,7 @@
 	const sheetOpen = $derived(router.state.listHeadSort === true);
 
 	function pickFromSheet(next: string): void {
-		history.back();
+		closeRouterFlag(router, 'listHeadSort');
 		setTimeout(() => onChange(next), 0);
 	}
 </script>
@@ -138,9 +140,14 @@
 	<!-- ≥ md: dropdown at the glyph. -->
 	<div class="max-md:hidden">
 	<DropdownMenu.Root>
-		{#if look === 'pill'}
-			<DropdownMenu.Trigger class={PILL_HULL} data-testid={testId} aria-label={pillName} data-look="pill">
-				<span class={[PILL_CAP, PILL_OFF, 'gap-1.5 pe-3']}>
+		{#if look !== 'glyph'}
+			<DropdownMenu.Trigger
+				class={look === 'box' ? TOOLBAR_BUTTON : PILL_HULL}
+				data-testid={testId}
+				aria-label={pillName}
+				data-look={look}
+			>
+				<span class={look === 'box' ? 'contents' : [PILL_CAP, PILL_OFF, 'gap-1.5 pe-3']}>
 					<!-- One glyph rule: words that say the order („Neueste zuerst“,
 					     „Name A–Z“) wear the plain sort glyph; an arrow shows the
 					     direction only where no words do. Arrows beside effect words
@@ -212,7 +219,7 @@
 	<BottomSheet
 		open={sheetOpen}
 		onOpenChange={(next) => {
-			if (!next && sheetOpen) closeOverRouterEntry(router);
+			if (!next && sheetOpen) closeRouterFlag(router, 'listHeadSort');
 		}}
 		closeOnBack={false}
 		title={ariaLabel}

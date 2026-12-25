@@ -30,7 +30,7 @@
 		importLine: IMPORT_LINE,
 		status: "unverified",
 		purpose:
-			"PLZ and Ort on one row: type the PLZ and the town arrives by itself, several towns become chips, a pasted „D-80331 München“ splits into both, and an Ort the person typed is never overwritten.",
+			"Postcode and town on one row: type the postcode and the town arrives by itself, several towns become chips, a pasted “D-80331 München” splits into both, and a town the person typed is never overwritten.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/postcode-city/PostcodeCity.svelte",
 		anatomy: [

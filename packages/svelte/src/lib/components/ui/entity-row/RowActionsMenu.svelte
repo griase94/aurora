@@ -6,7 +6,12 @@
 	 * The kebab trigger, as a constant, for the rare menu that cannot use
 	 * `RowActionsMenu` itself (a context menu, a trigger inside a header).
 	 *
-	 * 44px on touch, 36px from `md` up. The old copies were `h-8 w-8` (32px) and
+	 * `row-menu-trigger` sizes the icon in it as well: dots of about 4px where the
+	 * button is 44px, 2.5px otherwise (rows-selection.css).
+	 * `--au-row-menu-glyph` and `--au-row-menu-stroke` set another size,
+	 * `--au-row-menu-middle` another place in a phone row.
+	 *
+	 * 44px on touch, 40px from `md` up. The old copies were `h-8 w-8` (32px) and
 	 * `h-9 w-9` (36px) — the first misses the 44px touch floor by 12px, and
 	 * both were written twice each. `md:min-h-9` is not decoration: `min-h-11`
 	 * has no md counterpart of its own, so without it the min-height outranks
@@ -16,7 +21,7 @@
 		'grid size-11 shrink-0 place-items-center rounded-control text-ink-500 ' +
 		'transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-secondary hover:text-ink-900 ' +
 		'focus-visible:focus-ring data-[state=open]:bg-secondary data-[state=open]:text-ink-900 ' +
-		'md:size-10 pointer-coarse:size-11';
+		'md:size-10 pointer-coarse:size-11 row-menu-trigger';
 
 	export interface RowActionsMenuProps {
 		/**
@@ -63,8 +68,8 @@
 	 * entry is not a form primary; the rule "never hide the submit" governs submits,
 	 * not menus, and a row that cannot be edited should not offer "Bearbeiten".
 	 * The ONE exception is an action that exists but is temporarily locked
-	 * (Festschreibung): that stays visible, `disabled`, and says so in
-	 * LockChip language.
+	 * (Festschreibung): that stays visible, `disabled`, and its `description`
+	 * says why in LockChip language, by eye and by keyboard.
 	 */
 	let {
 		label,
@@ -87,9 +92,11 @@
 	const mounted = $derived(!lazy || armed || open);
 	/** Mount the menu; `focus` hands the focus to its trigger, `show` opens it. */
 	async function arm(how: { focus?: boolean; show?: boolean } = {}) {
+		// A mouse over the row swaps the stand-in, too, while the keyboard is on it.
+		const focused = !!host?.contains(document.activeElement);
 		armed = true;
 		await tick();
-		if (how.focus) host?.querySelector<HTMLElement>('[data-slot="row-actions-trigger"]')?.focus();
+		if (how.focus || focused) host?.querySelector<HTMLElement>('[data-slot="row-actions-trigger"]')?.focus();
 		if (how.show) open = true;
 	}
 </script>

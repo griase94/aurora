@@ -61,7 +61,7 @@
     <!-- From sm the segmented row; the chosen step is always in view. -->
     <div class="sc-scroll-x max-sm:hidden" bind:this={steps}>
       <SegmentedControl
-        class="w-max max-w-none flex-nowrap [@media(pointer:coarse)]:h-[3.25rem] [@media(pointer:coarse)]:min-h-[3.25rem]"
+        class="w-max max-w-none flex-nowrap"
         aria-label={t("p.review.step")}
         value={review.step}
         onValueChange={(v) => (review.step = v as ReviewStep)}

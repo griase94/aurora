@@ -330,3 +330,23 @@
 		</DoDont>
 	{/snippet}
 </Story>
+
+<!-- A compound and a search term longer than the column, and a label of forty
+     characters. -->
+<Story name="Long words" exportName="LongWords">
+	{#snippet template()}
+		<div class="grid w-full max-w-lg grid-cols-[minmax(0,1fr)] gap-4">
+			<EmptyState headingLevel={3} title="Zuwendungsbestätigungsformular" description="Noch kein Zuwendungsbestätigungsformular vorhanden.">
+				{#snippet action()}<Button>Zuwendungsbestätigung erneut verschicken</Button>{/snippet}
+			</EmptyState>
+			<EmptyState
+				headingLevel={3}
+				size="inline"
+				variant="no-results"
+				description="Kein Treffer für „anna.huber.zuwendungsbestaetigung@verwaltung.example.org“."
+				resetLabel="Zuwendungsbestätigung erneut verschicken"
+				onReset={() => {}}
+			/>
+		</div>
+	{/snippet}
+</Story>

@@ -3,7 +3,7 @@
  * compact switch and the writing direction, the inset, toasts queued before
  * it mounts, and the undo meter's stylesheet.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/svelte";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -17,15 +17,19 @@ import Toaster, {
 } from "./Toaster.svelte";
 import { toast as sonnerToast } from "svelte-sonner";
 import type { ToastFace } from "./face.js";
+import { besideColumn, followColumn } from "./place.js";
+import { followModal, roomOver, type ModalRoom } from "./modal-room.js";
+import { HEARD_MS } from "./modal-speech.js";
 import { toast } from "./toast.js";
 import { undoToast } from "./undo-toast.js";
 import ToasterInRoot from "./ToasterInRoot.test.svelte";
 import { AURORA_CONTEXT_KEY, type AuroraContext } from "../_shared/aurora-context.js";
 import { createAuroraContext } from "../_shared/aurora-context.svelte.js";
+import { pushOpenModal, topModal } from "../overlay/modal-stack.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
 
 const { announceSpy } = vi.hoisted(() => ({ announceSpy: vi.fn() }));
-// The real announcer, watched: nothing under ui/toast may call it.
+// The real announcer, watched: only the Toaster may call it, and only over an open modal.
 vi.mock("../../../a11y/announce.js", async (importOriginal) => {
   const real = await importOriginal<typeof import("../../../a11y/announce.js")>();
   return {
@@ -129,9 +133,53 @@ describe("<Toaster>", () => {
     host.remove();
   });
 
+  it("measures its toasts again when the stack gets another width", async () => {
+    stubMatchMedia();
+    const resized: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(changed: () => void) {
+          resized.push(changed);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    // A toast is 60px high in a wide stack; its text wraps to 100px in a narrow one.
+    let width = 356;
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => width);
+    const height = () => (width < 300 ? 100 : 60);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(height);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      () => ({ x: 0, y: 0, top: 0, left: 0, right: width, bottom: height(), width, height: height() }) as DOMRect,
+    );
+    render(Toaster);
+    toast.critical("First");
+    toast.critical("Second");
+    await settle();
+    const behind = () =>
+      document
+        .querySelector<HTMLElement>('[data-sonner-toast][data-index="1"]')!
+        .style.getPropertyValue("--offset");
+    const wide = Number.parseFloat(behind());
+    width = 288;
+    for (const changed of resized) changed();
+    await settle();
+    expect(Number.parseFloat(behind()) - wide).toBe(40);
+    // Nothing holds the stack open, so it is a deck again.
+    expect(document.querySelector('[data-sonner-toast][data-expanded="true"]')).toBeNull();
+  });
+
   it("offsets the stack by --au-toast-inset, which defaults to the shell's bottom inset", async () => {
     expect(TOAST_BOTTOM_OFFSET).toContain(
-      "var(--au-toast-inset, var(--toaster-inset, var(--au-app-shell-inset-bottom, 0px)))",
+      "var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), ",
+    );
+    // A docked SelectionBar or a pinned bar holds the safe area in its own
+    // height: with the base offset taken out again, the stack stands 1rem above.
+    expect(TOAST_BOTTOM_OFFSET).toContain(
+      "max(var(--au-selection-bar-dock-h, 0px), var(--au-pinned-foot-h, 0px)) + 1rem - max(env(safe-area-inset-bottom, 0px), 1rem)",
     );
     expect(TOAST_BOTTOM_OFFSET).toContain("var(--_au-toast-kb, 0px)");
     stubMatchMedia();
@@ -139,6 +187,121 @@ describe("<Toaster>", () => {
     toast("Inset");
     await settle();
     expect(list()?.style.getPropertyValue("--offset-bottom")).toBe(TOAST_BOTTOM_OFFSET);
+  });
+
+  describe("beside the page column", () => {
+    /** happy-dom lays nothing out: a column that ends at `right` in a window `width` wide. */
+    function page(right: number, width: number) {
+      const column = document.createElement("div");
+      column.setAttribute("data-slot", "page-shell-column");
+      column.getBoundingClientRect = () => ({ left: 240, right, width: right - 240 }) as DOMRect;
+      document.body.append(column);
+      vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(width);
+      return column;
+    }
+    const inset = () => list()?.style.getPropertyValue("--offset-right");
+
+    it.each([
+      ["a very wide window", 1568, 3440, "1516px"],
+      ["a page that reaches the corner", 1440, 1440, "24px"],
+      ["too little room beside the page", 1568, 1940, "24px"],
+      ["a narrow form page at 1440", 1040, 1440, "24px"],
+      ["a narrow form page at 1920", 1280, 1920, "24px"],
+      ["the corner exactly a toast away", 1568, 2280, "356px"],
+    ])("%s", async (_name, right, width, expected) => {
+      stubMatchMedia();
+      const column = page(right, width);
+      render(Toaster);
+      toast("Placed");
+      await settle();
+      expect(inset()).toBe(expected);
+      column.remove();
+    });
+
+    it("keeps the corner for anchor=window, a centred stack and a page without PageShell", async () => {
+      stubMatchMedia();
+      const column = page(1568, 3440);
+      const first = render(Toaster, { props: { anchor: "window" } });
+      toast("Corner");
+      await settle();
+      expect(inset()).toBe("24px");
+      first.unmount();
+      column.remove();
+      render(Toaster);
+      toast("No page");
+      await settle();
+      expect(inset()).toBe("24px");
+    });
+
+    describe("while a toast shows", () => {
+      /** The observer's callback and what it watches. */
+      function watch() {
+        const seen = { targets: new Set<Element>(), fire: () => {} };
+        vi.stubGlobal(
+          "ResizeObserver",
+          class {
+            constructor(run: () => void) {
+              seen.fire = run;
+            }
+            observe = (el: Element) => void seen.targets.add(el);
+            unobserve = (el: Element) => void seen.targets.delete(el);
+            disconnect = () => seen.targets.clear();
+          },
+        );
+        return seen;
+      }
+      afterEach(() => vi.unstubAllGlobals());
+
+      it("follows a column that moves at its own width, through its frame", () => {
+        const seen = watch();
+        const column = page(1568, 3440);
+        const frame = document.createElement("div");
+        frame.setAttribute("data-page-shell", "");
+        document.body.append(frame);
+        frame.append(column);
+        const insets: (number | null)[] = [];
+        const stop = followColumn("ltr", (inset) => insets.push(inset));
+        expect(seen.targets).toContain(frame);
+        // A sidebar closes: the column stands 200px further to the start.
+        column.getBoundingClientRect = () => ({ left: 40, right: 1368, width: 1328 }) as DOMRect;
+        seen.fire();
+        expect(insets).toEqual([1516, 1716]);
+        stop();
+        expect(seen.targets.size).toBe(0);
+        frame.remove();
+      });
+
+      it("finds a column that comes later, and passes over a hidden one", () => {
+        const seen = watch();
+        const hidden = document.createElement("div");
+        hidden.setAttribute("data-slot", "page-shell-column");
+        hidden.getBoundingClientRect = () => ({ left: 0, right: 0, width: 0 }) as DOMRect;
+        document.body.append(hidden);
+        const insets: (number | null)[] = [];
+        const stop = followColumn("ltr", (inset) => insets.push(inset));
+        expect(seen.targets).toContain(document.body);
+        const column = page(1568, 3440);
+        seen.fire();
+        expect(insets).toEqual([null, 1516]);
+        stop();
+        hidden.remove();
+        column.remove();
+      });
+
+      it("measures once in a browser without ResizeObserver", () => {
+        vi.stubGlobal("ResizeObserver", undefined);
+        const column = page(1568, 3440);
+        const insets: (number | null)[] = [];
+        followColumn("ltr", (inset) => insets.push(inset))();
+        expect(insets).toEqual([1516]);
+        column.remove();
+      });
+    });
+
+    it("mirrors in a right-to-left page", () => {
+      expect(besideColumn({ left: 1900, right: 3200 }, 3440, "rtl")).toBe(1544);
+      expect(besideColumn({ left: 0, right: 1200 }, 1440, "rtl")).toBeNull();
+    });
   });
 
   it("maps the deprecated clearTabBar to the inset in a compact box, and warns", async () => {
@@ -193,12 +356,44 @@ describe("<Toaster>", () => {
     expect(item.closest("section")!.getAttribute("aria-relevant")).toBe("additions text");
   });
 
+  it("any number of toasts leave at once, and each says so once", async () => {
+    // svelte-sonner 1.1.1 throws when three leave in one update (leave.ts).
+    const thrown = vi.fn((e: ErrorEvent) => e.preventDefault());
+    window.addEventListener("error", thrown);
+    stubMatchMedia();
+    render(Toaster);
+    const gone: string[] = [];
+    const raise = (names: string[]) => names.map((name) => toast(name, { onDismiss: () => gone.push(name) }));
+    const left = async () => {
+      await settle();
+      await new Promise((r) => setTimeout(r, 250));
+      expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(0);
+      return gone.splice(0).sort();
+    };
+    raise(["One", "Two", "Three", "Four"]);
+    await settle();
+    toast.dismiss();
+    expect(await left()).toEqual(["Four", "One", "Three", "Two"]);
+
+    const ids = raise(["Five", "Six", "Seven"]);
+    await settle();
+    ids.forEach((id) => toast.dismiss(id));
+    // One that was not on show does not close the toast raised with its id next.
+    toast.dismiss("upload");
+    toast.critical("Upload failed", { id: "upload" });
+    await settle();
+    await new Promise((r) => setTimeout(r, 250));
+    expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(1);
+    toast.dismiss("upload");
+    expect(await left()).toEqual(["Five", "Seven", "Six"]);
+    window.removeEventListener("error", thrown);
+    expect(thrown).not.toHaveBeenCalled();
+  });
+
   it("makes no announcement of its own: the toast list speaks", async () => {
     announceSpy.mockClear();
     stubMatchMedia();
     render(Toaster);
-    // One toast at a time: svelte-sonner 1.1.1 files a toast's height under
-    // its index in the list, which breaks when several change at once.
     const gone = async () => {
       toast.dismiss();
       await settle();
@@ -463,6 +658,10 @@ describe("stylesheet", () => {
     const surface = panel.find((r) => r.body.includes("--au-toast-panel-size"))!;
     expect(surface.body).toMatch(/var\(--au-toast-panel-size, 48px\)/);
     expect(surface.body).toMatch(/box-shadow: var\(--elev-3\)/);
+    // A short text shares its line with the action, with an icon or without: a
+    // fixed basis would always push it down on a narrow phone.
+    const text = panel.find((r) => r.selectors.some((s) => s.endsWith('[data-styled="true"] [data-content]')))!;
+    expect(text.body).toMatch(/flex-basis: auto/);
     const box = panel.find((r) => r.body.includes("position: absolute"))!;
     expect(box.selectors[0]).toContain("[data-icon]");
     expect(box.body).toMatch(/inset-block: 1px;\s*inset-inline-start: 1px;/);
@@ -493,6 +692,24 @@ describe("stylesheet", () => {
     expect(close.body).toMatch(/transform: none/);
   });
 
+  it("outweighs svelte-sonner's close button, so the order of the stylesheets decides nothing", () => {
+    const close = stylesheet()
+      .rules.flatMap((r) => r.selectors)
+      .filter((s) => /\[data-close-button\](:[a-z-]+)?$/.test(s));
+    expect(close.length).toBeGreaterThan(0);
+    for (const selector of close) expect(selector).toMatch(/^\[data-sonner-toaster\]\[data-face\] /);
+  });
+
+  it("takes the page's typeface back from svelte-sonner", () => {
+    const list = stylesheet().rules.find((r) => r.body.includes("--au-toast-layer"))!;
+    expect(list.body).toMatch(/font-family: inherit/);
+  });
+
+  it("drains the undo meter towards the start in a right-to-left page", () => {
+    const rtl = stylesheet().rules.find((r) => r.selectors.some((s) => s.includes('[dir="rtl"]') && s.includes("toast-undo-meter")))!;
+    expect(rtl.body).toMatch(/background-position: right bottom/);
+  });
+
   it("the undo meter uses longhands only, pauses with sonner's timer and hides under reduced motion", () => {
     const { css, rules } = stylesheet();
     const base = rules.find((r) => r.body.includes("animation-name: toast-undo-drain"))!;
@@ -511,5 +728,193 @@ describe("stylesheet", () => {
     const reduced = css.slice(css.indexOf("prefers-reduced-motion: reduce"), css.indexOf("@keyframes"));
     expect(reduced).not.toContain("--undo-ms");
     expect(reduced.match(/[\w-]+(?=: [^;{}]+;)/g)).toEqual(["background-image", "animation-name"]);
+  });
+});
+
+describe("over an open modal", () => {
+  /** A modal surface as Dialog.Content stamps it, on the stack of open ones. */
+  function openModal(attrs: Record<string, string> = {}) {
+    const el = document.createElement("div");
+    for (const [k, v] of Object.entries({ "aria-modal": "true", ...attrs })) el.setAttribute(k, v);
+    document.body.append(el);
+    const off = pushOpenModal(el);
+    return () => {
+      off();
+      el.remove();
+    };
+  }
+  const regions = () => [...document.querySelectorAll('[data-slot="toaster"] [aria-live]')];
+  const voices = () => regions().map((r) => r.getAttribute("aria-live"));
+  /** The clock runs on by `ms`; timers stay real. */
+  let ahead = 0;
+  const later = (ms: number) => void (ahead += ms);
+  beforeEach(() => {
+    ahead = 0;
+    const now = Date.now.bind(Date);
+    vi.spyOn(Date, "now").mockImplementation(() => now() + ahead);
+  });
+
+  it("a toast is spoken from inside the modal, once, and the list is silent", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    await settle();
+    announceSpy.mockClear();
+    const close = openModal();
+    toast.critical("Not saved", { description: "The connection was lost." });
+    await settle();
+    expect(announceSpy).toHaveBeenCalledExactlyOnceWith("Not saved. The connection was lost.", {
+      from: topModal(),
+      politeness: "assertive",
+    });
+    expect(voices().length).toBeGreaterThan(1);
+    expect(new Set(voices())).toEqual(new Set(["off"]));
+    close();
+    // The list has its voice back, each region the one it had.
+    expect(voices()).toContain("polite");
+    expect(voices()).toContain("assertive");
+    expect(voices()).not.toContain("off");
+  });
+
+  it("a toast that stood there before the modal opened is not read again; one that changes is", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    const id = toast("Uploading");
+    await settle();
+    announceSpy.mockClear();
+    later(HEARD_MS);
+    const close = openModal();
+    await settle();
+    expect(announceSpy).not.toHaveBeenCalled();
+    toast.update(id, { message: "Uploaded" });
+    await settle();
+    expect(announceSpy).toHaveBeenCalledExactlyOnceWith("Uploaded", { from: topModal(), politeness: "polite" });
+    close();
+  });
+
+  it("a toast that turns critical is spoken once, urgently, and the list keeps the new voice", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    const close = openModal();
+    const id = toast.loading("Sending");
+    await settle();
+    announceSpy.mockClear();
+    later(HEARD_MS);
+    toast.update(id, { message: "Not sent", tone: "critical" });
+    await settle();
+    expect(announceSpy).toHaveBeenCalledExactlyOnceWith("Not sent", { from: topModal(), politeness: "assertive" });
+    expect(new Set(voices())).toEqual(new Set(["off"]));
+    close();
+    expect(document.querySelector("[data-sonner-toast]")!.getAttribute("aria-live")).toBe("assertive");
+  });
+
+  it("toasts of one moment are one message, the urgent one first; one right after waits for its turn", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    await settle();
+    const close = openModal();
+    announceSpy.mockClear();
+    toast.success("Saved");
+    toast.critical("Not sent");
+    await settle();
+    expect(announceSpy).toHaveBeenCalledExactlyOnceWith("Not sent. Saved", { from: topModal(), politeness: "assertive" });
+    toast("Draft kept");
+    await settle();
+    expect(announceSpy).toHaveBeenCalledOnce();
+    await vi.waitFor(() =>
+      expect(announceSpy).toHaveBeenLastCalledWith("Draft kept", { from: topModal(), politeness: "polite" }),
+    );
+    close();
+  });
+
+  it("a toast raised just before the modal closes, or opens, is said again from the new place", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    await settle();
+    const close = openModal();
+    toast.success("Saved");
+    await settle();
+    later(200);
+    announceSpy.mockClear();
+    close();
+    expect(announceSpy).toHaveBeenCalledExactlyOnceWith("Saved", { from: document.body, politeness: "polite" });
+    later(HEARD_MS);
+    toast("Link copied");
+    await settle();
+    announceSpy.mockClear();
+    const closeNext = openModal();
+    expect(announceSpy).toHaveBeenCalledExactlyOnceWith("Link copied", { from: topModal(), politeness: "polite" });
+    closeNext();
+  });
+
+  it("a toast raised as the modal closes belongs to the page: the list speaks it", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    await settle();
+    announceSpy.mockClear();
+    const close = openModal();
+    toast.success("Saved");
+    close();
+    await settle();
+    expect(announceSpy).not.toHaveBeenCalled();
+    expect(voices()).not.toContain("off");
+  });
+
+  /** A surface with a layout, which jsdom does not give it. */
+  function surface(data: Record<string, string>, width: number, height: number, footer = 0) {
+    const el = document.createElement("div");
+    Object.assign(el.dataset, data);
+    Object.defineProperties(el, { offsetWidth: { value: width }, offsetHeight: { value: height } });
+    if (footer) {
+      const foot = document.createElement("div");
+      foot.dataset.slot = data.slot!.replace("content", "footer");
+      Object.defineProperty(foot, "offsetHeight", { value: footer });
+      el.append(foot);
+    }
+    return el;
+  }
+  const phone = { width: 390, height: 844 };
+  const desktop = { width: 1440, height: 900 };
+  const onPhone = { compact: true, end: true, top: false, inset: 24 };
+  const atEnd = { compact: false, end: true, top: false, inset: 24 };
+  const docked = { slot: "dialog-content", presentation: "docked" };
+  const side = (s: string) => ({ slot: "sheet-content", presentation: "sheet", side: s });
+
+  it.each([
+    ["on a docked dialog", surface(docked, 390, 300, 92), onPhone, phone, { bottom: 300, end: 0 }],
+    ["above the footer of one that leaves no room", surface(docked, 390, 760, 92), onPhone, phone, { bottom: 92, end: 0 }],
+    ["above the footer of a side sheet on a phone", surface(side("end"), 342, 844, 140), onPhone, phone, { bottom: 140, end: 0 }],
+    ["beside a sheet at the same side", surface(side("end"), 384, 900, 80), atEnd, desktop, { bottom: 0, end: 400 }],
+    ["above its footer where nothing fits beside it", surface(side("end"), 512, 900, 80), atEnd, { width: 800, height: 900 }, { bottom: 80, end: 0 }],
+    ["where it is, beside a sheet at the other side", surface(side("start"), 384, 900, 80), atEnd, desktop, null],
+    ["where it is, clear of a bottom sheet in the middle", surface(side("bottom"), 640, 300, 80), atEnd, desktop, null],
+    ["where it is, past the far side of a bottom sheet", surface(side("bottom"), 640, 300, 80), { ...atEnd, inset: 2100 }, { width: 3440, height: 1440 }, null],
+    ["on a bottom sheet it would touch", surface(side("bottom"), 640, 300, 80), { ...atEnd, end: false }, desktop, { bottom: 300, end: 0 }],
+    ["where it is, over a centred dialog", surface({ slot: "dialog-content", presentation: "centered" }, 520, 400, 80), atEnd, desktop, null],
+  ] as const)("the stack stands %s", (_, el, place, frame, room) => {
+    expect(roomOver(el, place, frame)).toEqual(room);
+  });
+
+  it("the room follows the top modal of the page, not a preview, and counts the keyboard", () => {
+    const dialog = surface(docked, 390, 460, 92);
+    const preview = surface(docked, 390, 200, 92);
+    const scope = document.createElement("div");
+    scope.dataset.overlayScope = "";
+    scope.append(preview);
+    const toaster = document.createElement("div");
+    document.body.append(dialog, scope, toaster);
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(390);
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(844);
+    const rooms: (ModalRoom | null)[] = [];
+    const stop = followModal(toaster, onPhone, (room) => rooms.push(room));
+    const off = pushOpenModal(dialog);
+    const offPreview = pushOpenModal(preview);
+    toaster.style.setProperty("--_au-toast-kb", "336px");
+    window.dispatchEvent(new Event("resize"));
+    offPreview();
+    off();
+    stop();
+    // None open; on the dialog; the preview changes nothing; with the keyboard too little is left above it.
+    expect(rooms).toEqual([null, { bottom: 460, end: 0 }, { bottom: 460, end: 0 }, { bottom: 92, end: 0 }, { bottom: 92, end: 0 }, null]);
+    for (const el of [dialog, scope, toaster]) el.remove();
   });
 });

@@ -1,12 +1,13 @@
 <script lang="ts">
 	/**
-	 * MoneyRangeFacet: „Betrag von / bis“, typed the German way.
+	 * MoneyRangeFacet: an amount from and to, typed as the reader writes it.
 	 *
-	 * Each field reads de-DE money (`12,50`, `1.250`, `12.50`, `50 €`) into
-	 * integer cents with the matcher's own parser, so a range typed here and
-	 * an amount typed in the search mean the same number. A field applies on
-	 * Enter or when it loses focus, never per keystroke (`1` on the way to
-	 * `120` must not flash the list).
+	 * Each field reads money in AuroraContext's locale and currency (German
+	 * `1.250,50`, English `1,250.50`, with or without the symbol) into integer
+	 * minor units with the MoneyField's reader (`facet-money.ts`), and carries
+	 * the currency's own symbol; without a currency it holds a plain number.
+	 * A field applies on Enter or when it loses focus, never per keystroke
+	 * (`1` on the way to `120` must not flash the list).
 	 *
 	 * Refused input gets the invalid treatment: the red edge and the in-field
 	 * icon from FIELD_CLASS, the sentence under the field through FieldGroup
@@ -16,66 +17,87 @@
 	 */
 	import { FieldGroup } from '../field-group/index.js';
 	import { Input } from '../input/index.js';
-	import { formatMoney } from '../money/index.js';
-	import { parseMoneyToken } from '../../../engines/query/tokens.js';
+	import { cn } from '../../../utils.js';
 	import type { FacetBodyProps } from './facet-body.js';
+	import { facetMoney } from './facet-money.js';
 	import { useListFormat } from './use-list-format.js';
 
 	let { facet: _facet, value, onChange, idPrefix, messages: ownMessages }: FacetBodyProps = $props();
 
 	const lf = useListFormat(() => ownMessages);
 	const t = lf.messages;
-	/** The examples the refusals give, in the locale's own decimal mark. */
+	const money = $derived(facetMoney(lf));
+	/** The examples the refusals give, as the field itself writes them. */
 	const example = $derived({
-		cents: new Intl.NumberFormat(lf.locale, { minimumFractionDigits: 2 }).format(12.5),
-		whole: new Intl.NumberFormat(lf.locale).format(100)
+		cents: money.write(1250),
+		whole: new Intl.NumberFormat(lf.locale, { numberingSystem: 'latn' }).format(100)
+	});
+	/** Room for the symbol; a code (`CHF`) needs more than a sign does. */
+	const markRoom = $derived.by(() => {
+		if (!money.mark) return '';
+		const long = money.mark.text.length > 2;
+		if (money.mark.first) return long ? 'pl-12' : 'pl-8';
+		return long ? 'pr-12 aria-invalid:pr-18' : 'pr-8 aria-invalid:pr-14';
 	});
 	const committed = $derived(value?.kind === 'money-range' ? value : undefined);
 
-	/** A cents value as the field writes it: „12,50“, without the € sign. */
+	/** An amount as the field writes it: „12,50“, without the symbol. */
 	function asField(cents: number | undefined): string {
-		return cents === undefined ? '' : formatMoney(cents).replace(/\s*€$/, '');
+		return cents === undefined ? '' : money.write(cents);
 	}
+
+	const rangeKey = (r: { min?: number; max?: number } | undefined) =>
+		`${lf.locale}|${lf.currency ?? ''}|${r?.min ?? ''}|${r?.max ?? ''}`;
 
 	let minText = $state('');
 	let maxText = $state('');
 	let seen = '';
+	/** Which end was refused, and whether the range was: decided when a field is applied, gone with the next key. */
+	let touched = $state<{ min: boolean; max: boolean }>({ min: false, max: false });
+	let reversed = $state(false);
 	$effect.pre(() => {
-		const key = `${committed?.min ?? ''}|${committed?.max ?? ''}`;
+		// The locale and currency too: a runtime switch writes the range anew.
+		const key = rangeKey(committed);
 		if (key === seen) return;
 		seen = key;
 		minText = asField(committed?.min);
 		maxText = asField(committed?.max);
+		touched = { min: false, max: false };
+		reversed = false;
 	});
 
-	function read(text: string): number | undefined | null {
-		const t = text.trim();
-		if (!t) return undefined;
-		return parseMoneyToken(t);
-	}
-
-	const minCents = $derived(read(minText));
-	const maxCents = $derived(read(maxText));
-	let touched = $state<{ min: boolean; max: boolean }>({ min: false, max: false });
+	const minCents = $derived(money.read(minText));
+	const maxCents = $derived(money.read(maxText));
 
 	const minError = $derived(
 		touched.min && minCents === null ? t.notAnAmount(example.cents) : undefined
 	);
-	const maxError = $derived.by(() => {
-		if (!touched.max) return undefined;
-		if (maxCents === null) return t.notAnAmount(example.whole);
-		if (typeof minCents === 'number' && typeof maxCents === 'number' && maxCents < minCents) {
-			return t.amountReversed;
-		}
-		return undefined;
-	});
+	const maxError = $derived(
+		reversed
+			? t.amountReversed
+			: touched.max && maxCents === null
+				? t.notAnAmount(example.whole)
+				: undefined
+	);
+
+	/** A key in a field takes its refusal back until the field is applied again. */
+	function typing(which: 'min' | 'max') {
+		touched = { ...touched, [which]: false };
+		reversed = false;
+	}
 
 	function apply(which: 'min' | 'max') {
-		touched = { ...touched, [which]: true };
+		// The end that cannot be read says so, also when the other one was left:
+		// it is the reason nothing is applied.
+		touched = {
+			min: which === 'min' || touched.min || minCents === null,
+			max: which === 'max' || touched.max || maxCents === null
+		};
 		if (minCents === null || maxCents === null) return;
-		if (typeof minCents === 'number' && typeof maxCents === 'number' && maxCents < minCents) return;
+		reversed = minCents !== undefined && maxCents !== undefined && maxCents < minCents;
+		if (reversed) return;
 		const next = { min: minCents, max: maxCents };
-		seen = `${next.min ?? ''}|${next.max ?? ''}`;
+		seen = rangeKey(next);
 		if (next.min !== undefined) minText = asField(next.min);
 		if (next.max !== undefined) maxText = asField(next.max);
 		// Tabbing through the fields (the rail is always open) commits nothing
@@ -92,6 +114,19 @@
 	}
 </script>
 
+{#snippet currencyMark()}
+	{#if money.mark}
+		<span
+			aria-hidden="true"
+			data-slot="money-range-currency"
+			class={cn(
+				'pointer-events-none absolute inset-y-0 grid place-items-center text-body text-ink-500',
+				money.mark.first ? 'left-3' : 'right-3 peer-aria-invalid:right-9'
+			)}>{money.mark.text}</span
+		>
+	{/if}
+{/snippet}
+
 <div class="@container min-w-0" data-slot="money-range-facet">
 <!-- Side by side from 18rem, stacked below: the one pair rule of
      DateRangeFacet, so Betrag and Eingereicht never disagree in one sheet. -->
@@ -105,18 +140,15 @@
 					autocomplete="off"
 					bind:value={minText}
 					placeholder={t.anyAmount}
-					aria-invalid={minError ? true : undefined}
-					aria-describedby={minError ? `${idPrefix}-min-error` : describedBy}
-					class="peer pr-8 text-right tabular-nums aria-invalid:pr-14"
+					aria-invalid={minError || reversed ? true : undefined}
+					aria-describedby={minError ? `${idPrefix}-min-error` : reversed ? `${idPrefix}-max-error` : describedBy}
+					class={cn('peer text-right tabular-nums', markRoom)}
 					data-testid="{idPrefix}-min"
+					oninput={() => typing('min')}
 					onkeydown={(e) => onKeydown(e, 'min')}
 					onblur={() => apply('min')}
 				/>
-				<span
-					aria-hidden="true"
-					class="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-body text-ink-500 peer-aria-invalid:right-9"
-					>€</span
-				>
+				{@render currencyMark()}
 			</div>
 		{/snippet}
 	</FieldGroup>
@@ -131,16 +163,13 @@
 					placeholder={t.anyAmount}
 					aria-invalid={maxError ? true : undefined}
 					aria-describedby={maxError ? `${idPrefix}-max-error` : describedBy}
-					class="peer pr-8 text-right tabular-nums aria-invalid:pr-14"
+					class={cn('peer text-right tabular-nums', markRoom)}
 					data-testid="{idPrefix}-max"
+					oninput={() => typing('max')}
 					onkeydown={(e) => onKeydown(e, 'max')}
 					onblur={() => apply('max')}
 				/>
-				<span
-					aria-hidden="true"
-					class="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-body text-ink-500 peer-aria-invalid:right-9"
-					>€</span
-				>
+				{@render currencyMark()}
 			</div>
 		{/snippet}
 	</FieldGroup>

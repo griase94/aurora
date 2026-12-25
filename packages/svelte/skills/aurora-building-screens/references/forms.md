@@ -10,12 +10,14 @@
      control.
    - `FieldGroup` (`@aurora/svelte/field-group`) for every other control, the specialised
      fields below included: `label`, `for` (the control's `id`) and `error` go on the group,
-     and its `children` snippet hands `describedBy` and `invalid` to the control.
+     and its `children` snippet hands `describedBy` and `invalid` to the control. The names
+     differ, and the control's card has them: `MoneyField`, `IbanField` and `EmailField` take
+     `{describedBy} {invalid}`, a `DateField` and a native control take them as
+     `aria-describedby` and `aria-invalid`.
      The first list is complete for this version for the controls that join by themselves
      (a test in the library holds it against the code). `NumberField` joins too, through the
-     `Input` inside it, so its own examples stand in a `Field.Root`; it still reads best in
-     a `FieldGroup`, whose line under the field shows why a number was refused or changed,
-     which a Field does not show. Any other control goes in a `FieldGroup`, or, if it is a
+     `Input` inside it; either wrapper shows under the field why a number was refused or
+     changed. Any other control goes in a `FieldGroup`, or, if it is a
      native control of your own, joins through `Field.Control`. A section with a legend is a `Fieldset`
      (`@aurora/svelte/fieldset`, `headingLevel` set). A bare `Label` is only for a control
      with nothing else to wire: no hint, no error, not required.
@@ -38,12 +40,11 @@
    field, Enter, a step), never while a number is half typed: a guard against leaving with
    unsaved input that compares bound values also listens for `input` on this field, or it
    misses the number being typed. And an entry it cannot read is dropped: the last number
-   stays, and the input reports the reason through the browser's own validity. The
-   library's submit guard asks every control for that, and a form has the guard as soon as
-   it holds a `DateField`, a `MoneyField` or another smart field. A form without one that
-   sets `novalidate`, and any submit button with `formnovalidate` or `data-guard="off"`,
-   asks `form.checkValidity()` itself before it saves, or it saves the last number as if
-   nothing had been typed. Digits that are a
+   comes back, and the first submit after that is held once, in a form with `novalidate`
+   too, with the reason under the field; the next press saves. So a submit button that
+   saves nothing (Back, Delete) takes `formnovalidate`: it is never held. A Save button
+   with `type="button"` sends no submit that could be held: it reads `dropped` from the
+   field's `onStateChange` before it saves. Digits that are a
    name and not an amount (a phone number, a membership number) stay an `Input`. Two rarer
    cases have a page of their own: the one headline amount of an entry form (`AmountField`
    beside a `DateField` with `size="hero"`, both in a `HeroPair`), and an obligation with two
@@ -55,17 +56,18 @@
    no `gap-*`: the class sets the gap the pitch counts on. Without one of the two, each
    field keeps its own height and the rows drift. The pitch has a name and the app chooses
    it once. `auto`, the default, follows the screen: `tight` on a phone, `snug` from 768 px
-   on. Both keep little room, and a sentence under a field, a hint or an error, moves the
-   rows below it. At `regular` and `roomy` that line fits inside the pitch, so nothing
-   moves when it appears. An app that wants another pitch than the default names it at the
-   root: `formRhythm` on `AuroraRoot`. An app that calls `provideAurora`
-   instead gives `formRhythm` there and also spreads `{...formRhythmAttrs(name)}` on its
-   root element. Set both: the provider's value reaches the dialogs, the sheets and every
-   `Fieldset`, the attribute the `form-rows` stacks on the pages. `rhythm` on a `Fieldset` or
-   `{...formRhythmAttrs("roomy")}` on a form (`@aurora/svelte/field-group`) is for the one
-   form the app decided to set apart, not for making a screen look right. A row where a
-   button stands beside a field takes `{...formRhythmAttrs("tight")}`, so both end on one
-   line.
+   on; inside a Dialog or Sheet it is `dense` on a phone and `tight` from 640 px on, so
+   leave the rhythm out there. All of these keep little room, and a sentence under a field,
+   a hint or an error, moves the rows below it. At `regular` and `roomy` that line fits
+   inside the pitch, so nothing moves when it appears. An app that wants another pitch than
+   the default names it at the root: `formRhythm` on `AuroraRoot`. An app that calls
+   `provideAurora` instead gives `formRhythm` there and also spreads
+   `{...formRhythmAttrs(name)}` on its root element. Set both: the provider's value reaches
+   the dialogs, the sheets and every `Fieldset`, the attribute the `form-rows` stacks on the
+   pages. `rhythm` on a `Fieldset` or `{...formRhythmAttrs("roomy")}` on a form
+   (`@aurora/svelte/field-group`) is for the one form the app decided to set apart, not for
+   making a screen look right. A row where a button stands beside a field takes
+   `{...formRhythmAttrs("tight")}`, so both end on one line.
 4. **Native forms.** Every control takes `name` and submits through a native input; the form
    works with SvelteKit form actions and without JavaScript where the app allows.
 5. **Errors stand on the field** (`error` on `Field.Root` or `FieldGroup`), in words that say
@@ -93,6 +95,11 @@
    saves). A Switch inside a submitted form still posts like a checkbox (its `name`, plus
    `uncheckedValue` while off when set); use it there only where the app decided so.
 10. **Checkbox lists on touch** use the 44 px row form where the library offers it.
+11. **Every row of a form is filled.** A control alone in its row takes the whole of it, a
+    date and the submit included: a narrow one between full-width neighbours reads as a
+    mistake, most of all on a phone. Values that belong together share a row, and there the
+    widths follow the values: a short one (`Input`'s `width`, or a narrow cell) beside a
+    neighbour that takes the rest, as the house number stands beside the street.
 
 ## Worked example
 
@@ -166,5 +173,5 @@
 </form>
 ```
 
-Check the exact part names against `kit.json` before you copy this: the API is the
-package's, this is the shape.
+Check the exact names against the cards (`pnpm exec aurora-skills component <Name>`) before
+you copy this: the API is the package's, this is the shape.

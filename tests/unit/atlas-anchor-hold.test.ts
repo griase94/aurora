@@ -74,9 +74,10 @@ describe("holdAnchor", () => {
     step(IDLE + 30);
     expect(holding()).toBe(true);
     // The tile above mounts: the target moves down in the document.
+    t.seat.mockClear();
     t.box.top += 148;
     step();
-    expect(t.seat).toHaveBeenCalledTimes(2);
+    expect(t.seat).toHaveBeenCalledTimes(1);
     expect(t.el.getBoundingClientRect().top).toBe(PADDING);
     // Once the wall is done, the hold lets go after its second of quiet.
     busy = false;
@@ -114,10 +115,11 @@ describe("holdAnchor", () => {
     holdAnchor(() => t.el, { settling: () => true });
     step(STILL + 2);
     // The page moves, the target keeps its place in the document.
+    t.seat.mockClear();
     scrollY -= 600;
     step();
     expect(holding()).toBe(false);
-    expect(t.seat).toHaveBeenCalledTimes(1);
+    expect(t.seat).not.toHaveBeenCalled();
   });
 
   it("does not take the browser's scroll anchoring for the reader", () => {
@@ -126,11 +128,103 @@ describe("holdAnchor", () => {
     step(STILL + 2);
     // A tile above grows and the browser moves the scroll with it: the
     // target's place in the document changed, so the hold puts it back.
+    t.seat.mockClear();
     t.box.top += 148;
     scrollY += 148;
     step();
     expect(holding()).toBe(true);
-    expect(t.seat).toHaveBeenCalledTimes(2);
+    expect(t.seat).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a scroll that rests short of its target", () => {
+  it("is seated again, though the target never moved in the document", () => {
+    const t = target(21_231);
+    const onLanded = vi.fn();
+    // The browser's scroll anchoring moved it as it arrived: it rests 130 px short.
+    let first = true;
+    const instant = t.seat.getMockImplementation()!;
+    t.seat.mockImplementation(() => {
+      instant();
+      if (first) scrollY -= 130;
+      first = false;
+    });
+    holdAnchor(() => t.el, { smooth: true, onLanded });
+    step(STILL + 1);
+    expect(t.el.getBoundingClientRect().top).toBe(PADDING);
+    // Landed only once it rests in its place, and once.
+    expect(onLanded).not.toHaveBeenCalled();
+    step(STILL + 1);
+    expect(onLanded).toHaveBeenCalledTimes(1);
+    step(IDLE + 2);
+    expect(holding()).toBe(false);
+    expect(onLanded).toHaveBeenCalledTimes(1);
+    expect(t.el.getBoundingClientRect().top).toBe(PADDING);
+  });
+
+  it("lets a reader go who drags the scrollbar before it has landed", () => {
+    const t = target(5000);
+    holdAnchor(() => t.el, { smooth: true, settling: () => true });
+    step(3);
+    // Dragged away during the smooth scroll, then held still: no event says so.
+    t.seat.mockClear();
+    scrollY = 1200;
+    step(STILL + 1);
+    expect(holding()).toBe(false);
+    expect(t.seat).not.toHaveBeenCalled();
+    expect(scrollY).toBe(1200);
+  });
+
+  it("pulls a drag of less than a screen back once, and lets go at the next", () => {
+    const t = target(5000);
+    holdAnchor(() => t.el, { smooth: true, settling: () => true });
+    step(3);
+    // It looks the same as a scroll that came to rest beside its target.
+    scrollY -= 300;
+    step(STILL + 1);
+    expect(t.el.getBoundingClientRect().top).toBe(PADDING);
+    t.seat.mockClear();
+    scrollY -= 300;
+    step();
+    expect(holding()).toBe(false);
+    expect(t.seat).not.toHaveBeenCalled();
+  });
+
+  it("lets a reader go who drags the scrollbar back to where the page started", () => {
+    const t = target(5000);
+    holdAnchor(() => t.el, { settling: () => true });
+    step(3);
+    t.seat.mockClear();
+    scrollY = 0;
+    step(STILL + 1);
+    expect(holding()).toBe(false);
+    expect(t.seat).not.toHaveBeenCalled();
+    expect(scrollY).toBe(0);
+  });
+
+  it("goes there at once when a smooth scroll has not begun", () => {
+    const t = target(21_231);
+    const instant = t.seat.getMockImplementation()!;
+    // A busy page draws frames before the first step of the smooth scroll.
+    t.seat.mockImplementationOnce(() => {});
+    t.seat.mockImplementation(instant);
+    holdAnchor(() => t.el, { smooth: true, settling: () => true });
+    step(STILL + 1);
+    expect(holding()).toBe(true);
+    expect(t.el.getBoundingClientRect().top).toBe(PADDING);
+  });
+
+  it("does not wait for a place the page is too short to reach", () => {
+    const t = target(5000);
+    // The page ends before the target can reach the bar.
+    t.seat.mockImplementation(() => {
+      scrollY = 4500;
+    });
+    const onLanded = vi.fn();
+    holdAnchor(() => t.el, { onLanded });
+    step(IDLE + 2);
+    expect(onLanded).toHaveBeenCalledTimes(1);
+    expect(holding()).toBe(false);
   });
 });
 

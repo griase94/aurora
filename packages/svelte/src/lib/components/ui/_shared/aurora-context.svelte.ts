@@ -120,7 +120,7 @@ export interface AuroraContext {
   readonly switchThumbGlyph: SwitchThumbGlyph | undefined;
   /**
    * Where the phone rows of every EntityList and EntityRow that names none put
-   * status and amount: `compact` or `regular`. Unset, they draw `compact`.
+   * status and amount: `compact`, `status-first` or `regular`. Unset, they draw `compact`.
    */
   readonly entityRowPhoneLayout: EntityRowPhoneLayout | undefined;
   /**
@@ -140,7 +140,7 @@ export interface AuroraContext {
    */
   readonly numberSteppers: NumberFieldSteppers | undefined;
   /**
-   * The pitch of every form that names none: `auto`, `tight`, `snug`,
+   * The pitch of every form that names none: `auto`, `dense`, `tight`, `snug`,
    * `regular` or `roomy`. Unset, it follows the density (`compact` is tight,
    * every other `auto`).
    */
@@ -225,7 +225,8 @@ export interface AuroraContextInput {
   /**
    * Where the phone rows (below 30rem) of every EntityList and EntityRow below
    * that names no `phoneLayout` put status and amount: `compact` (beside the
-   * name and the meta) or `regular` (on a line of their own under the meta).
+   * name and the meta), `status-first` (the status before the first fact) or
+   * `regular` (on a line of their own under the meta).
    * Default: unset, so each draws `compact`.
    */
   entityRowPhoneLayout?: EntityRowPhoneLayout;
@@ -237,7 +238,7 @@ export interface AuroraContextInput {
   /**
    * Where the quick picks of every DateField below that names no `quickAt`
    * stand: `auto` (`inside` from 48rem, `line` on a smaller screen), `line`
-   * (the row under the frame), `inside` (in the frame while it is empty),
+   * (the row under the frame), `inside` (in the frame, gone while the person types),
    * `label` (the end of the label's row) or `calendar` (only in the
    * calendar). Default: unset, so each DateField uses `auto`.
    */
@@ -251,9 +252,10 @@ export interface AuroraContextInput {
   numberSteppers?: NumberFieldSteppers;
   /**
    * The pitch of the forms below, from a field's frame to the next label:
-   * `auto` (`tight` on a phone, `snug` from 48rem), `tight` (16 px) or
-   * `snug` (20 px), where a sentence moves the form, `regular` (32 px, a
-   * one-line sentence fits) or `roomy` (40 px).
+   * `auto` (`tight` on a phone, `snug` from 48rem; in a Dialog or Sheet
+   * `dense` under 40rem, `tight` from there up), `dense` (10 px), `tight`
+   * (16 px) or `snug` (20 px), where a sentence moves the form, `regular`
+   * (32 px, a one-line sentence fits) or `roomy` (40 px).
    * AuroraRoot stamps it. An app that calls `provideAurora` itself names it
    * twice: here, for dialogs and sheets, and as `formRhythmAttrs` (or
    * `data-aurora-form-rhythm` on `<html>`) for its pages. Default: unset, so
@@ -268,12 +270,13 @@ export interface AuroraContextInput {
    */
   toastFace?: ToastFace;
   /**
-   * How long toasts stay: `short` and `long` in ms, and a lifetime (`off`,
-   * `short`, `long` or ms) per `tone`. Merged per key over the provider above
+   * How long toasts stay: a named `pace` (`calm` 8 and 12 s, `brisk` 5 and
+   * 10 s) or `short` and `long` in ms, and a lifetime (`off`, `short`, `long`
+   * or ms) per `tone`. Merged per key over the provider above
    * and, through `update()`, over this input, so a reader's own setting names
    * only what it changes; a second `update({ toastLifetimes })` replaces the
    * first. Name it on the provider the Toaster stands in.
-   * Default: `short` 8000, `long` 12000; neutral, info and success `short`,
+   * Default: `pace: "calm"`; neutral, info and success `short`,
    * warn `long`, critical `off`.
    */
   toastLifetimes?: ToastLifetimes;
@@ -342,13 +345,22 @@ function asList(m: AuroraContextInput["messages"]): readonly (MessagePack | unde
   return Array.isArray(m) ? m : [m as MessagePack];
 }
 
-/** `own` over `base`, key by key and tone by tone; a key left undefined keeps the base's. */
+/**
+ * `own` over `base`, key by key and tone by tone; a key left undefined keeps
+ * the base's. A pace says what `short` and `long` mean, so it takes the
+ * base's own numbers for them away.
+ */
 function mergeToastLifetimes(
   base: ToastLifetimes | undefined,
   own: ToastLifetimes | undefined,
 ): ToastLifetimes | undefined {
   if (!base || !own) return own ?? base;
-  const merged = assignDefined({ ...base }, own);
+  const kept = { ...base };
+  if (own.pace) {
+    delete kept.short;
+    delete kept.long;
+  }
+  const merged = assignDefined(kept, own);
   if (base.tone && own.tone) merged.tone = assignDefined({ ...base.tone }, own.tone);
   return merged;
 }

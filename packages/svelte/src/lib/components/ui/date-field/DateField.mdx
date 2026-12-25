@@ -69,11 +69,11 @@ The three smart parts, on a field caught mid-date:
 
 **Yes**
 
-- For every visible date: Belegdatum, Abfluss-Datum, Eintritt, Geburtsdatum.
+- For every visible date: a receipt's date, a payment date, a start date, a birth date.
 - `size="hero"` only in the entry modal's hero row, beside an AmountField.
 - `quick={["today", "yesterday"]}` for cash dates, where most entries are today
   or yesterday; `["today", "tomorrow"]` or picks of your own for a due date.
-  Never for Eintritt or Geburtsdatum.
+  Never for a start date or a birth date.
 - `plausible="past"` for a date that is ordinarily in the past (a birth date,
   a start date: 120 years back to today), `plausible="future"` for one ahead
   (a due date: today to 10 years ahead). The default, `"recent"`, is one year
@@ -82,14 +82,15 @@ The three smart parts, on a field caught mid-date:
   field's `seededCheck`). `false` turns the hint off; `{ from, to }` sets an own
   window.
 - The default engine (smart) only in a form whose server action reads its
-  dates with a form-date parser (the reference app's `isoDates`): a phrase posted
-  without JavaScript arrives as text. Every form of the reference app does; a new action wraps its `formData()` the same way.
+  dates with a form-date parser: a phrase posted without JavaScript arrives as
+  text ("yesterday"), and the action has to turn it into a day. `readDate` from
+  `@aurora/svelte/date-field` reads what the field reads; its `iso` is the day.
 
 **No**
 
 - A native `type="date"`: it speaks the browser's language and format and
   ignores the app's sentences.
-- A year alone: that is JahrField.
+- A year alone: use a `Select` of the years in question.
 - `ui/hero-field`'s DateField in new code. It is a deprecated shim that renders
   this component with `size="hero"`, removed in the next major version.
 
@@ -133,16 +134,18 @@ the field's day is marked, so the other one stays a tap away.
   field's own sentence takes the row while it speaks. Beside a hint, and after
   a problem, they stand in a row of their own right below it. A long list wraps
   under a mouse and scrolls sideways under a finger.
-- `inside`: in the frame while the field is empty; the first character clears
-  them. For a wide field in a form whose rows must all look alike.
+- `inside`: in the frame, beside the calendar. The first character clears them,
+  leaving the field brings them back. The field spells out a typed day, not a
+  picked one: that would open a row with every pick. For a wide field in a form whose rows must
+  all look alike.
 - `label`: words at the end of the label's row. For a dense dialog in which
   nothing may stand under a field. The one placement that comes before the
   field, in reading order and for a keyboard.
 - `calendar`: the form shows none, the open calendar starts with them. For a
   date that is rarely today.
 
-`inside` and `label` need room. Where the picks do not fit beside the format or
-the label (measured, so a longer language or larger text counts), they stand in
+`inside` and `label` need room. Where the picks do not fit beside the date, its
+format or the label (measured, so a longer language or larger text counts), they stand in
 the line. With `engine="mask"` they stand under the field for every value but
 `calendar`.
 

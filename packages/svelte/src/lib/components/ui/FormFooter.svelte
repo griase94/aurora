@@ -33,7 +33,7 @@
 	export const stickyFooter = pinnedFooter;
 	export const STICKY_FOOTER =
 		'sticky bottom-[calc(var(--sticky-bottom,0px)_-_var(--sticky-overhang,0px))] z-10 chrome-pinned pinned-fade-above [--au-pinned-fill:initial] [--_pinned-page:var(--background)] pb-[calc(max(env(safe-area-inset-bottom),1rem)+var(--sticky-overhang,0px))] ' +
-		'data-keyboard:bottom-(--kb-inset) data-keyboard:pb-4';
+		'data-keyboard:bottom-(--kb-inset) in-data-keyboard:pb-4 data-keyboard:pb-4 in-[[data-overlay-surface][data-short]]:static';
 </script>
 
 <script lang="ts">
@@ -114,7 +114,7 @@
 	}
 </script>
 
-{#snippet submitButton(cls?: string)}
+{#snippet submitButton(cls = '')}
 	<!-- Never disabled for an incomplete form. Gated while something is
 	     missing (the reason says what), the click jumps to the gap;
 	     `submitting` is the request in flight. -->
@@ -131,7 +131,7 @@
 	</Button>
 {/snippet}
 
-{#snippet reason(cls?: string)}
+{#snippet reason(cls = '')}
 	<!-- An empty (still mounted) live region leaves the flex flow: no blank line, no
 	     row gap beside the buttons (a negative margin cannot cancel a wrapped line's gap). -->
 	<div class={cn('min-w-0 empty:absolute', cls)} aria-live="polite" aria-atomic="true">

@@ -9,13 +9,13 @@
  * Button page went on citing `button.svelte:143-148` for `cta` while those
  * lines had become `link`. Here each range cited into kit source (components,
  * themes, src/app.css, apps/docs/src/lib/kit) is pinned to a hash of its lines in
- * apps/docs/tests/kit/citations.lock.json.
+ * apps/docs/tests/kit/citations/, one file per citing page.
  *
  * What fails, and what does not (delta review, replayed against recent
  * main): a CHANGED block, an unresolvable, unpinned, out-of-bounds or trivial
  * citation, an orphaned pin. A MOVED block fails the change that moved it: a
- * pull request sets KIT_CITATIONS_BASE, and a moved citation into a file its
- * diff touched is its to fix. Moved by an earlier merge, it only warns:
+ * moved citation into a file that differs from the base (a pull request's base
+ * in CI, origin/main in a checkout) is its to fix. Moved by an earlier merge, it only warns:
  * its content is intact, the site renders its current lines (kit-gen →
  * generated/kit-citations.json), and the Nightly sweeps the numbers with
  * `--fix` and reports them. Citations into app code (routes, e2e, server, configs)
@@ -26,22 +26,36 @@
  */
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
   blockHash,
   check,
+  citationsBase,
   citationsIn,
   failures,
   isKitSource,
   key,
   pages,
   parseCitations,
+  pinFileName,
   planFix,
   readLock,
   repoFiles,
+  stoodAtBase,
   touchedFiles,
+  writeLock,
   type Finding,
 } from "../../apps/docs/scripts/kit-citations";
 import { rewriteCitations } from "../../apps/docs/.storybook/remark-current-citations";
@@ -59,8 +73,98 @@ describe("Handbuch citations", () => {
     const { live } = check();
     expect(
       Object.keys(readLock()).filter((k) => !live.has(k)),
-      "orphaned lock entries — `pnpm kit:citations --pin` drops them",
+      "orphaned pins: any `pnpm kit:citations --pin <page:line>` drops them",
     ).toEqual([]);
+  });
+
+  it("the one file for every page does not come back", () => {
+    // A merge can keep it by mistake; nothing would read it, and its pins with it.
+    expect(
+      existsSync(
+        join(process.cwd(), "apps/docs/tests/kit/citations.lock.json"),
+      ),
+      "delete it: the pins are in apps/docs/tests/kit/citations/, one file per page",
+    ).toBe(false);
+  });
+
+  it("names a pin file after its page", () => {
+    expect(pinFileName("apps/docs/src/lib/kit/foundations/A.mdx")).toBe(
+      "apps--docs--src--lib--kit--foundations--A.mdx.json",
+    );
+  });
+
+  it("writes one file per page, leaves an unchanged one alone and drops an emptied one", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kit-citations-pins-"));
+    try {
+      const file = (page: string) => join(dir, pinFileName(page));
+      writeFileSync(join(dir, "README.md"), "kept\n");
+      writeLock(
+        new Map([
+          ["p/b.mdx → x.ts:9", "h3"],
+          ["p/a.mdx → x.ts:2", "h2"],
+          ["p/a.mdx → x.ts:1", "h1"],
+        ]),
+        dir,
+      );
+      expect(readFileSync(file("p/a.mdx"), "utf8")).toBe(
+        '{\n  "page": "p/a.mdx",\n  "pins": {\n    "x.ts:1": "h1",\n    "x.ts:2": "h2"\n  }\n}\n',
+      );
+      expect(readLock(dir)).toEqual({
+        "p/a.mdx → x.ts:1": "h1",
+        "p/a.mdx → x.ts:2": "h2",
+        "p/b.mdx → x.ts:9": "h3",
+      });
+
+      const long = new Date(0);
+      utimesSync(file("p/a.mdx"), long, long);
+      writeLock(
+        new Map([
+          ["p/a.mdx → x.ts:1", "h1"],
+          ["p/a.mdx → x.ts:2", "h2"],
+        ]),
+        dir,
+      );
+      expect(statSync(file("p/a.mdx")).mtimeMs).toBe(0);
+      expect(readdirSync(dir).sort()).toEqual([
+        "README.md",
+        pinFileName("p/a.mdx"),
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a pin file that is malformed or not named after its page", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kit-citations-pins-"));
+    try {
+      const path = join(dir, pinFileName("p/a.mdx"));
+      writeFileSync(path, '{ "page": "p/b.mdx", "pins": {} }\n');
+      expect(() => readLock(dir)).toThrow(/belong in p--b\.mdx\.json/);
+      writeFileSync(path, '{ "page": "p/a.mdx" }\n');
+      expect(() => readLock(dir)).toThrow(/expected/);
+      writeFileSync(path, "<<<<<<< ours\n");
+      expect(() => readLock(dir)).toThrow(/not JSON/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses two pages whose names would share one pin file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kit-citations-pins-"));
+    try {
+      expect(() =>
+        writeLock(
+          new Map([
+            ["a/b--c.mdx → x.ts:1", "h1"],
+            ["a--b/c.mdx → x.ts:2", "h2"],
+          ]),
+          dir,
+        ),
+      ).toThrow(/would share the pin file a--b--c\.mdx\.json/);
+      expect(readdirSync(dir)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("bites: a moved block is found where it went, an edited one is not", () => {
@@ -117,7 +221,15 @@ describe("Handbuch citations", () => {
         touched: new Set(["src/routes/app/+page.svelte"]),
       }),
     ).toEqual([changed]);
-    // No base (a plain local run): warn.
+    // It touched the file, but the block was out of place before: not its to fix.
+    expect(
+      failures([moved, changed], {
+        strict: false,
+        touched: new Set([cited]),
+        stood: () => false,
+      }),
+    ).toEqual([changed]);
+    // No base: warn.
     expect(
       failures([moved, changed], { strict: false, touched: null }),
     ).toEqual([changed]);
@@ -141,10 +253,37 @@ describe("Handbuch citations", () => {
     writeFileSync(join(dir, "a.svelte"), "zero\none\n");
     git("commit", "-qam", "change");
     expect([...(touchedFiles("HEAD~1", dir) ?? [])]).toEqual(["a.svelte"]);
+    // An edit that is not committed yet counts.
+    writeFileSync(join(dir, "b.svelte"), "zero\none\n");
+    expect([...(touchedFiles("HEAD~1", dir) ?? [])]).toEqual([
+      "a.svelte",
+      "b.svelte",
+    ]);
     expect(touchedFiles("", dir)).toBeNull();
     expect(() => touchedFiles("no-such-base", dir)).toThrow(
-      /KIT_CITATIONS_BASE=no-such-base/,
+      /the citations' base no-such-base/,
     );
+
+    // The base nobody names: the pull request's in CI, else origin/main where there is one.
+    expect(citationsBase(dir, { GITHUB_EVENT_NAME: "pull_request" })).toBe(
+      "HEAD^1",
+    );
+    expect(citationsBase(dir, {})).toBe("");
+    git("update-ref", "refs/remotes/origin/main", "HEAD~1");
+    expect(citationsBase(dir, {})).toBe("origin/main");
+    expect(citationsBase(dir, { KIT_CITATIONS_BASE: "" })).toBe("");
+
+    // a.svelte's "one" stood on line 1 at the base: this change moved it. A block that
+    // was not there at the base either was moved by an earlier merge.
+    const moved = (pinned: string) =>
+      ({
+        kind: "moved",
+        range: { start: 1, end: 1 },
+        pinned: blockHash([pinned], 1, 1),
+        citation: { file: "a.svelte" },
+      }) as unknown as Finding;
+    expect(stoodAtBase(moved("one"), "HEAD~1", dir)).toBe(true);
+    expect(stoodAtBase(moved("two"), "HEAD~1", dir)).toBe(false);
   });
 
   it("lists the files without git by walking the folder, skipping what git would not list", () => {

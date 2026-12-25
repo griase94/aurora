@@ -20,6 +20,7 @@ import Harness from "./MoneyField.test.svelte";
 import { HAIRLINE } from "../../../engines/money/format.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
+import { smartSubmitGuard } from "../smart-field/index.js";
 
 // These tests pin the German copy of the reference configuration.
 beforeAll(() => setAuroraFallback(deFallback));
@@ -83,6 +84,7 @@ function paste(text: string) {
   flushSync();
 }
 
+// A sentence that goes fades first: ask for its absence with `vi.waitFor`.
 const settle = async () => {
   await tick();
   await new Promise((r) => setTimeout(r, 5));
@@ -269,7 +271,7 @@ describe("paste", () => {
     // The next edit is what ends it.
     typeChars("5");
     await settle();
-    expect(line(container).textContent).not.toContain("Minus weggelassen");
+    await vi.waitFor(() => expect(line(container).textContent).not.toContain("Minus weggelassen"));
   });
 
   it("1,234 asks with two chips and never guesses; a chip answers", async () => {
@@ -475,10 +477,59 @@ describe("paste lines, rounding and the summing line", () => {
     expect(out("value")).toBe("4890");
   });
 
+  it("a number beside the amount is never glued to it: the field asks, the chip answers", async () => {
+    const { container } = render(Harness);
+    paste("Rechnung 4711 250,00 €");
+    expect(field().value).toBe("");
+    expect(out("value")).toBe("");
+    const chips = [
+      ...container.querySelectorAll<HTMLButtonElement>(
+        "[data-slot=money-ask] [data-smart-chip]",
+      ),
+    ];
+    expect(chips.map((c) => c.textContent?.trim())).toEqual([`250,00${EUR}`]);
+    await fireEvent.click(chips[0]!);
+    await settle();
+    expect(field().value).toBe("250,00");
+    expect(out("value")).toBe("25000");
+  });
+
+  it("a text with two readings is refused with its reason and changes nothing", () => {
+    const { container } = render(Harness);
+    typeChars("12");
+    field().setSelectionRange(0, 2);
+    paste("0.250");
+    expect(field().value).toBe("12");
+    expect(out("value")).toBe("1200");
+    expect(line(container).textContent).toContain("„0.250“");
+  });
+
+  it("an amount cut with backspace keeps its value on screen and in the form", async () => {
+    render(Harness);
+    typeChars("1234");
+    await leave();
+    expect(field().value).toBe("1.234,00");
+    field().focus();
+    field().setSelectionRange(8, 8);
+    for (let i = 0; i < 4; i++) {
+      field().dispatchEvent(
+        new InputEvent("beforeinput", {
+          inputType: "deleteContentBackward",
+          cancelable: true,
+        }),
+      );
+      flushSync();
+    }
+    expect(field().value).toBe("123");
+    expect(out("value")).toBe("12300");
+    await leave();
+    expect(field().value).toBe("123,00");
+  });
+
   it("a second paste in the same visit says what it left out too", () => {
     const { container } = render(Harness);
-    paste("Rechnung 4711 über 24,60 €");
-    expect(line(container).textContent).toContain("„Rechnung 4711 über“ haben wir weggelassen.");
+    paste("Summe: 24,60 €");
+    expect(line(container).textContent).toContain("„Summe“ haben wir weggelassen.");
     field().setSelectionRange(0, field().value.length);
     paste("Bäcker 3,20");
     expect(field().value).toBe("3,20");
@@ -611,6 +662,183 @@ describe("paste lines, rounding and the summing line", () => {
     expect(document.getElementById("betrag-working")?.textContent).toBe(
       "Aus 2 + 3 gerechnet",
     );
+  });
+});
+
+describe("a question about a paste speaks for the field", () => {
+  const chips = (c: HTMLElement) => [
+    ...c.querySelectorAll<HTMLButtonElement>("[data-slot=money-ask] [data-smart-chip]"),
+  ];
+  const send = async () => {
+    await fireEvent.click(screen.getByTestId("go"));
+    await settle();
+  };
+
+  it("shows over the sentence of a refused submit, whichever came first", async () => {
+    const { container } = render(Harness);
+    field().focus();
+    await send();
+    expect(field().getAttribute("aria-invalid")).toBe("true");
+    const missing = line(container).textContent;
+    expect(missing).not.toBe("");
+    paste("Rechnung 4711 250,00 €");
+    await settle();
+    expect(chips(container)).toHaveLength(1);
+    await vi.waitFor(() => expect(line(container).textContent).not.toContain(missing));
+    // Asked again: the question stays, nothing is sent.
+    await send();
+    expect(chips(container)).toHaveLength(1);
+    expect(out("posts")).toBe("0");
+    await fireEvent.click(chips(container)[0]!);
+    await settle();
+    await send();
+    expect(out("posted")).toBe("25000");
+  });
+
+  it("an optional field stops the submit at the question once", async () => {
+    const { container } = render(Harness, { props: { required: false } });
+    paste("Rechnung 4711 250,00 €");
+    await send();
+    expect(out("posts")).toBe("0");
+    expect(document.activeElement).toBe(field());
+    expect(spoken.at(-1)).toContain(`Meintest du 250,00${EUR}?`);
+    expect(chips(container)).toHaveLength(1);
+    await send();
+    expect(out("posts")).toBe("1");
+    expect(out("posted")).toBe("");
+    // The same text pasted once more is a new question.
+    paste("Rechnung 4711 250,00 €");
+    await send();
+    expect(out("posts")).toBe("1");
+  });
+
+  it("a filled field keeps its amount and stops once too", async () => {
+    const { container } = render(Harness, { props: { initialCents: 1000 } });
+    field().focus();
+    field().setSelectionRange(0, 5);
+    paste("Rechnung 4711 250,00 €");
+    expect(out("value")).toBe("1000");
+    await send();
+    expect(out("posts")).toBe("0");
+    expect(chips(container)).toHaveLength(1);
+    await send();
+    expect(out("posted")).toBe("1000");
+  });
+
+  it.each([
+    ["at once", false],
+    ["after a leave", true],
+  ])("an amount just typed keeps the question through its settle (%s)", async (_when, leaves) => {
+    const { container } = render(Harness);
+    typeChars("100");
+    paste("Rechnung 4711 250,00 €");
+    if (leaves) await leave();
+    await send();
+    expect(field().value).toBe("100,00");
+    expect(out("posts")).toBe("0");
+    expect(chips(container)).toHaveLength(1);
+    await fireEvent.click(chips(container)[0]!);
+    await settle();
+    expect(out("value")).toBe("35000");
+    await send();
+    expect(out("posted")).toBe("35000");
+  });
+
+  it("the answer replaces what was selected, also when a leave has worked the sum out since", async () => {
+    const { container } = render(Harness);
+    typeChars("12,50+3,20");
+    field().setSelectionRange(field().value.length - 4, field().value.length);
+    paste("Rechnung 4711 250,00 €");
+    await leave();
+    expect(field().value).toBe("15,70");
+    await fireEvent.click(chips(container)[0]!);
+    await settle();
+    expect(out("text")).toBe("12,50+250,00");
+  });
+
+  it("a refused paste ends it and says its own reason", async () => {
+    const { container } = render(Harness);
+    paste("Rechnung 4711 250,00 €");
+    paste("01.09.2026");
+    await settle();
+    await vi.waitFor(() => expect(chips(container)).toHaveLength(0));
+    expect(line(container).textContent).toContain("Betrag");
+    await vi.waitFor(() => expect(line(container).textContent).not.toContain("250,00"));
+  });
+
+  it("a second question after a held submit holds anew, and the form knows it", async () => {
+    render(Harness, { props: { required: false } });
+    const guard = smartSubmitGuard(field().form!);
+    paste("Rechnung 4711 250,00 €");
+    await send();
+    expect(guard.softStopped).toBe(true);
+    paste("Rechnung 4712 80,00 €");
+    expect(guard.softStopped).toBe(false);
+    await send();
+    expect(out("posts")).toBe("0");
+  });
+
+  it("an error of the group is what the field is described by", async () => {
+    const { rerender } = render(Harness, { props: { required: false } });
+    paste("Rechnung 4711 250,00 €");
+    await settle();
+    expect(field().getAttribute("aria-describedby")).toContain("betrag-ask");
+    await rerender({ error: "Betrag fehlt." });
+    await settle();
+    expect(field().getAttribute("aria-describedby")).toContain("betrag-error");
+  });
+
+  it("the server's sentence steps back for it", async () => {
+    const { container } = render(Harness, { props: { error: "Betrag fehlt." } });
+    expect(line(container).textContent).toContain("Betrag fehlt.");
+    paste("Rechnung 4711 250,00 €");
+    await settle();
+    expect(chips(container)).toHaveLength(1);
+    await vi.waitFor(() => expect(line(container).textContent).not.toContain("Betrag fehlt."));
+  });
+
+  it("nobody is asked while the field is disabled", async () => {
+    const { container, rerender } = render(Harness);
+    paste("Rechnung 4711 250,00 €");
+    expect(chips(container)).toHaveLength(1);
+    await rerender({ disabled: true });
+    await settle();
+    await vi.waitFor(() => expect(chips(container)).toHaveLength(0));
+    expect(container.querySelector("[data-pending]")).toBe(null);
+    await vi.waitFor(() => expect(line(container).textContent).not.toContain("250,00"));
+  });
+});
+
+describe("the field's own working is no foreign paste", () => {
+  it.each([
+    ["24:12", "2,00", "200"],
+    ["30-10-12", "8,00", "800"],
+  ])("„Rechenweg zeigen“ brings %s back, though it looks like a time or a day", async (typed, result, cents) => {
+    const { container } = render(Harness);
+    typeChars(typed);
+    await leave();
+    expect(field().value).toBe(result);
+    await fireEvent.click(container.querySelector("[data-slot=money-show]")!);
+    flushSync();
+    expect(out("text")).toBe(typed);
+    expect(out("value")).toBe(cents);
+  });
+
+  it.each(["24:12", "12:30", "30-10-12", "10/2026", "089/123456", "2026-09-01"])(
+    "a text from outside that reads %s is no calculation",
+    async (initialText) => {
+      render(Harness, { props: { initialText } });
+      await settle();
+      expect(out("value")).toBe("");
+    },
+  );
+
+  it("pasted, the same texts are still a time and a day", () => {
+    render(Harness);
+    paste("24:12");
+    expect(field().value).toBe("");
+    paste("30-10-12");
+    expect(field().value).toBe("");
   });
 });
 

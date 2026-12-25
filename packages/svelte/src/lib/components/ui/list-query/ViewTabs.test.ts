@@ -98,15 +98,10 @@ describe("ViewTabs — B, tabs", () => {
 
   it("leaves the hairline to the bar, and keeps its height in every density", () => {
     const { container } = render(ViewTabs, { props: { views, hrefFor, onSelect: () => {}, placement: "B" as const } });
-    const frame = container.querySelector('[role="tablist"]')!.closest('[data-slot^="tabs-"]')!;
+    const frame = container.querySelector('[role="tablist"]')!.closest('[data-slot="tabs"]')!;
     const words = frame.className.split(/\s+/);
     expect(words).not.toContain("border-b");
     expect(words).toEqual(expect.arrayContaining(["[--au-control-h-md:2.5rem]", "pointer-coarse:[--au-control-h-md:2.75rem]"]));
-  });
-
-  it("never paints the tab underline pink", () => {
-    const { container } = render(ViewTabs, { props: { views, hrefFor, onSelect: () => {}, placement: "B" as const } });
-    expect(container.innerHTML).not.toContain("bg-primary");
   });
 });
 
@@ -141,5 +136,15 @@ describe("ViewTabs — B, overflow", () => {
     const label = container.querySelector('[data-tab-id="sommerfest"] > span')!;
     expect(label.textContent).toBe("Großveranstaltung Stadtteilfest");
     expect(label.className).toContain("truncate");
+  });
+
+  it("the line under the active view is the brand's, or the selection's on request", () => {
+    const props = { views, hrefFor, onSelect: () => {}, placement: "B" as const };
+    const plain = render(ViewTabs, { props }).container.innerHTML;
+    expect(plain).toContain("bg-primary");
+    expect(plain).not.toContain("bg-selection");
+    cleanup();
+    const picked = render(ViewTabs, { props: { ...props, indicator: "selection" as const } });
+    expect(picked.container.innerHTML).toContain("bg-selection");
   });
 });

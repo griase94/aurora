@@ -1,0 +1,12 @@
+[
+  {
+    "story": "patterns-form--refused",
+    "rule": "glyph-line",
+    "part": "smart-shell > smart-status · span",
+    "max": 2,
+    "kind": "known",
+    "reason": "The status glyph stands 1.4 px above the middle of its text.",
+    "owner": "fields",
+    "widths": [390, 768, 1440, 3440]
+  }
+]

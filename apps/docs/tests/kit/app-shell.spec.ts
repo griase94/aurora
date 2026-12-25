@@ -8,9 +8,12 @@
  * start on an ultrawide screen with the page column centred beside it. Then
  * the frame's structure: head and foot that stand still around the scrolling
  * list, the bars' fades, the drawer's exit, safe areas, low windows, print,
- * the top links and where the sidebar starts.
+ * the top links and where the sidebar starts. And the page as a sheet: its
+ * ground, its corners and its soft lower edge with either scroller.
  */
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
+import { apart, beneath, column, type Rgb } from "./_helpers/pixels";
 import { storyUrl } from "./_helpers/story-url";
 
 /**
@@ -33,6 +36,8 @@ async function fixedBox(page: Page) {
 const OVERVIEW = "components-page-frames-appshell--overview";
 const RTL = "components-page-frames-appshell--rtl";
 const SCROLL_MAIN = "components-page-frames-appshell--scroll-main";
+const AS_IT_COMES = "components-page-frames-appshell--as-it-comes";
+const FORMER_LOOK = "components-page-frames-appshell--former-look";
 const PLAYGROUND = "components-page-frames-appshell--playground";
 const BANNER = "components-page-frames-appshell--banner-notice";
 const PENDING = "components-page-frames-appshell--pending";
@@ -313,23 +318,30 @@ test("the bars and the docked navigation have the documented sizes", async ({
   await open(page, OVERVIEW, 1280);
   const size = async (slot: string) =>
     (await page.locator(`[data-slot="${slot}"]`).boundingBox())!;
-  expect((await size("app-shell-topbar")).height).toBeCloseTo(56, 0);
+  // Over a sheet the bar has more room; a phone has no sheet.
+  expect((await size("app-shell-topbar")).height).toBeCloseTo(68, 0);
   expect((await size("app-shell-nav-panel")).width).toBeCloseTo(240, 0);
   await page.setViewportSize({ width: 768, height: 800 });
   await expect(shell(page)).toHaveAttribute("data-navigation", "rail");
   expect((await size("app-shell-nav-panel")).width).toBeCloseTo(96, 0);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect
+    .poll(async () => (await size("app-shell-topbar")).height)
+    .toBeCloseTo(56, 0);
 });
 
 // The story's page is an app's own frame: it carries data-page-shell and reads
 // the names the root lifts for it, stepped by the window. The widths are where
 // the window and the main area beside a rail or a sidebar take different steps.
-for (const width of [390, 700, 1100, 1240, 1920]) {
+// Such a frame centres itself: the bar's start is over it in the widest window
+// too. The bar's end is in the frame's corner unless topbarAlign is "column".
+for (const width of [390, 700, 1100, 1240, 1920, 3440]) {
   test(`the top bar stands on the edges of an app's own page frame at ${width} px`, async ({
     page,
   }) => {
     await open(page, OVERVIEW, width);
-    const off = () =>
-      page.evaluate(() => {
+    const off = (edges: number) =>
+      page.evaluate((count) => {
         const content = (sel: string) => {
           const el = document.querySelector(sel)!;
           const r = el.getBoundingClientRect();
@@ -343,9 +355,15 @@ for (const width of [390, 700, 1100, 1240, 1920]) {
           content('[data-slot="app-shell-topbar-row"]'),
           content("[data-stand-in]"),
         ];
-        return Math.max(...bar.map((edge, i) => Math.abs(edge - frame[i]!)));
-      });
-    await expect.poll(off).toBeLessThanOrEqual(0.5);
+        return Math.max(
+          ...bar.slice(0, count).map((edge, i) => Math.abs(edge - frame[i]!)),
+        );
+      }, edges);
+    await expect.poll(() => off(1)).toBeLessThanOrEqual(0.5);
+    await shell(page).evaluate((el) =>
+      el.setAttribute("data-topbar-align", "column"),
+    );
+    await expect.poll(() => off(2)).toBeLessThanOrEqual(0.5);
   });
 }
 
@@ -371,11 +389,39 @@ test("the top bar follows an app's own page frame by --page-max and --page-pad",
     .toBeLessThanOrEqual(0.5);
 });
 
+test("a page without a PageShell that names only --page-max keeps the bar over its middle at 3440 px", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 3440);
+  const row = page.locator('[data-slot="app-shell-topbar-row"]');
+  const start = await row.evaluate((el) => {
+    document
+      .querySelector("[data-page-shell]")!
+      .removeAttribute("data-page-shell");
+    const root = document.documentElement.style;
+    root.setProperty("--page-max", "1300px");
+    root.setProperty("--page-pad", "20px");
+    return (el.getBoundingClientRect().width - 1300) / 2 + 20;
+  });
+  const off = async () =>
+    parseFloat(
+      await row.evaluate((el) => getComputedStyle(el).paddingInlineStart),
+    );
+  await expect
+    .poll(async () => Math.abs((await off()) - start))
+    .toBeLessThanOrEqual(0.5);
+  // A frame of its own that stands near the navigation says how near.
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty("--au-page-gutter-max", "8rem"),
+  );
+  await expect.poll(off).toBeCloseTo(148, 0);
+});
+
 test("scroll=main: the top inset is 0 inside main and stays on html", async ({
   page,
 }) => {
   await open(page, SCROLL_MAIN, 1280);
-  expect(parseFloat(await rootVar(page, "--au-app-shell-inset-top"))).toBe(56);
+  expect(parseFloat(await rootVar(page, "--au-app-shell-inset-top"))).toBe(68);
   const main = page.locator('[data-slot="app-shell-main"]');
   expect(
     await main.evaluate((el) =>
@@ -729,6 +775,197 @@ test("the home link is as wide as the brand, not as the free room beside it", as
     .toBeCloseTo(160, 0);
 });
 
+test("a written name never costs the phone's bar a second row, and has more room where the row has it", async ({
+  page,
+}) => {
+  // No title in the bar: the home link stands in the row itself.
+  await openLook(page, BAR_TITLE, "titleInBar:never");
+  const home = page.locator(
+    '[data-slot="app-shell-topbar"] [data-slot="app-shell-home"]',
+  );
+  await home.evaluate((el) => {
+    const name = document.createElement("span");
+    name.dataset["slot"] = "brand-mark-name";
+    name.textContent = "Kundendienstplattform";
+    el.append(name);
+  });
+  expect(
+    (await slot(page, "app-shell-topbar").boundingBox())!.height,
+  ).toBeCloseTo(56, 0);
+  await page.setViewportSize({ width: 620, height: 800 });
+  await expect
+    .poll(async () => (await home.boundingBox())!.width)
+    .toBeCloseTo(224, 0);
+});
+
+for (const look of ["tint", "raised"])
+  test(`at 320 px bottomCells="fit" shows every word of the bottom bar whole and off the edge: ${look}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(
+      `${storyUrl(PLAYGROUND)}&args=actionLook:${look};bottomCells:fit`,
+      {
+        waitUntil: "load",
+      },
+    );
+    await expect(shell(page)).toHaveAttribute("data-navigation", "bottom");
+    await page.evaluate(() => document.fonts.ready);
+    const words = () =>
+      page.locator('[data-slot="bottom-nav-label"]').evaluateAll((labels) =>
+        labels.map((label) => {
+          // The word's own width: the same label once more, with nothing that cuts it.
+          const probe = label.cloneNode(true) as HTMLElement;
+          probe.style.cssText =
+            "position:absolute;inline-size:max-content;max-inline-size:none";
+          label.parentElement!.append(probe);
+          const need = probe.getBoundingClientRect().width;
+          probe.remove();
+          const box = label.getBoundingClientRect();
+          return {
+            word: label.textContent,
+            spare: box.width - need,
+            left: box.left,
+            right: innerWidth - box.right,
+          };
+        }),
+      );
+    const check = async () => {
+      for (const { word, spare, left, right } of await words()) {
+        expect(spare, word ?? "").toBeGreaterThan(-0.05);
+        expect(Math.min(left, right), word ?? "").toBeGreaterThanOrEqual(4);
+      }
+    };
+    await check();
+    // The current page's word is heavier, and the longest of them here.
+    const dashboard = page.locator('[data-slot="bottom-nav-cell"]').first();
+    await dashboard.click();
+    await expect(dashboard).toHaveAttribute("data-current", /.*/);
+    await check();
+  });
+
+test("at 320 px the bar with a menu button, a search, an action and the account is one row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`${storyUrl(PLAYGROUND)}&args=bottomBar:!false`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-navigation", "drawer");
+  const row = slot(page, "app-shell-topbar-row");
+  expect((await row.boundingBox())!.height).toBeCloseTo(56, 0);
+  const tops = await row.evaluate((el) =>
+    [...el.children]
+      .map((c) => c.getBoundingClientRect())
+      .filter((r) => r.width > 0)
+      .map((r) => Math.round(r.top + r.height / 2)),
+  );
+  expect(new Set(tops).size).toBe(1);
+  // The wordmark has no room there: the square mark stands in, whole.
+  const home = row.locator('[data-slot="app-shell-home"]');
+  await expect(home.locator('[data-form="mark"]')).toBeVisible();
+  for (const full of await home.locator('[data-form="full"]').all())
+    await expect(full).toBeHidden();
+  const mark = (await home.locator('[data-form="mark"]').boundingBox())!;
+  const room = (await home.boundingBox())!;
+  expect(mark.width).toBeCloseTo(28, 0);
+  expect(mark.x).toBeGreaterThanOrEqual(room.x);
+  expect(mark.x + mark.width).toBeLessThanOrEqual(room.x + room.width);
+});
+
+/** A brand of the app's own in the bar: a mark and a name that can be cut. */
+const ownBrand = (page: Page, name: string, size = 36) =>
+  slot(page, "app-shell-topbar-row")
+    .locator('[data-slot="app-shell-home"]')
+    .evaluate(
+      (home, [words, px]) => {
+        home.innerHTML = `<span data-slot="app-shell-brand"><span style="display:flex;align-items:center;gap:${words ? 12 : 0}px"><svg width="${px}" height="${px}" style="flex:none"></svg><span data-name style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></span></span>`;
+        home.querySelector("[data-name]")!.textContent = words;
+      },
+      [name, size] as const,
+    );
+
+for (const width of [320, 390])
+  test(`at ${width} px a brand of the app's own gives way before the bar breaks: beside a title and alone`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${storyUrl(PLAYGROUND)}&args=bottomBar:!false`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-navigation", "drawer");
+    await shell(page).evaluate((el) =>
+      el.style.setProperty("--au-app-shell-brand-width", "14rem"),
+    );
+    await ownBrand(page, "Fieldwork of the northern district");
+    const seen = await slot(page, "app-shell-topbar-row").evaluate((row) => {
+      const home = row.querySelector<HTMLElement>(
+        '[data-slot="app-shell-home"]',
+      )!;
+      const read = () => {
+        const end = home.getBoundingClientRect().right;
+        const next = [...row.children]
+          .filter((el) => !el.contains(home))
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.left > 60);
+        return {
+          row: Math.round(row.getBoundingClientRect().height),
+          room: Math.round(Math.min(...next.map((r) => r.left)) - end) >= 0,
+          mark: home.querySelector("svg")!.getBoundingClientRect().right <= end,
+          name:
+            home.querySelector("[data-name]")!.getBoundingClientRect().right <=
+            end + 0.5,
+        };
+      };
+      const besideTitle = read();
+      // A logo that cannot shrink ends with the snippet's box.
+      const clips = getComputedStyle(
+        home.querySelector('[data-slot="app-shell-brand"]')!,
+      ).overflowX;
+      // The markup of a bar without a title: the home link stands in the row itself.
+      home.closest('[data-slot="app-shell-lead"]')!.replaceWith(home);
+      return { besideTitle, alone: read(), clips };
+    });
+    const whole = { row: 56, room: true, mark: true, name: true };
+    expect(seen).toEqual({ besideTitle: whole, alone: whole, clips: "clip" });
+  });
+
+for (const width of [390, 700])
+  test(`at ${width} px the scope stands right after a brand of the app's own, however narrow`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${storyUrl(SCOPE)}&args=navigation:drawer`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    await ownBrand(page, "");
+    const read = () =>
+      slot(page, "app-shell-topbar-row").evaluate((row) => ({
+        // How many rows the bar's parts stand in.
+        rows: new Set(
+          [...row.children]
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.width > 0)
+            .map((r) => Math.round(r.top + r.height / 2)),
+        ).size,
+        gap:
+          row
+            .querySelector('[data-slot="app-shell-scope"] button')!
+            .getBoundingClientRect().left -
+          row
+            .querySelector('[data-slot="app-shell-home"]')!
+            .getBoundingClientRect().right,
+      }));
+    const mark = await read();
+    expect(mark.gap).toBeCloseTo(8, 0);
+    expect(mark.rows).toBe(1);
+    await ownBrand(page, "Fieldwork of the northern district");
+    const named = await read();
+    expect(named.gap).toBeCloseTo(8, 0);
+    expect(named.rows).toBe(1);
+  });
+
 test("the search stands at the end beside the actions, and its width is a hook", async ({
   page,
 }) => {
@@ -822,6 +1059,36 @@ test("in the rail the button of the group that holds the page says so", async ({
     ),
   ).toHaveAttribute("aria-current", "true");
 });
+
+for (const density of ["comfortable", "kiosk"])
+  test(`the page behind the drawer is dimmed as behind a dialog (${density})`, async ({
+    page,
+  }) => {
+    await open(page, OVERVIEW, 390);
+    await page.evaluate(
+      (d) => document.documentElement.setAttribute("data-aurora-density", d),
+      density,
+    );
+    await page.locator('[data-slot="bottom-nav"] [data-cell="more"]').click();
+    const scrim = slot(page, "app-shell-scrim");
+    await expect(scrim).toBeVisible();
+    const m = await scrim.evaluate((el) => {
+      const modal = document.createElement("div");
+      modal.setAttribute("data-overlay-scrim", "");
+      document.body.append(modal);
+      const read = (e: Element) => {
+        const { backgroundColor, backdropFilter } = getComputedStyle(e);
+        return { backgroundColor, backdropFilter };
+      };
+      const both = { drawer: read(el), modal: read(modal) };
+      modal.remove();
+      return both;
+    });
+    expect(m.drawer.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(m.drawer).toEqual(m.modal);
+    if (density === "kiosk") expect(m.drawer.backdropFilter).toBe("none");
+    else expect(m.drawer.backdropFilter).toContain("blur(");
+  });
 
 // ── Exits ──
 
@@ -934,6 +1201,27 @@ test("print: only the page is left, with scroll=main at its full length", async 
   expect(main.x).toBe(0);
 });
 
+for (const frame of ["sheet", "tone"]) {
+  test(`print: nothing of frame="${frame}" stays on the paper`, async ({
+    page,
+  }) => {
+    await open(page, OVERVIEW, 1280);
+    await shell(page).evaluate(
+      (el, name) => el.setAttribute("data-frame", name),
+      frame,
+    );
+    const drawn = () =>
+      slot(page, "app-shell-main").evaluate((el) =>
+        ["::before", "::after"].map(
+          (part) => getComputedStyle(el, part).content,
+        ),
+      );
+    expect(await drawn()).toContain('""');
+    await page.emulateMedia({ media: "print" });
+    expect(await drawn()).toEqual(["none", "none"]);
+  });
+}
+
 test("scroll=main: a new page starts at its top", async ({ page }) => {
   await open(page, SCROLL_MAIN, 1280);
   const main = slot(page, "app-shell-main");
@@ -980,6 +1268,49 @@ test("navigation=sidebar on a phone keeps a 64 px rail without labels", async ({
         (await slot(page, "app-shell-nav-panel").boundingBox())!.width,
     )
     .toBeCloseTo(64, 0);
+});
+
+test("the pending line lies on the straight part of the sheet's upper edge", async ({
+  page,
+}) => {
+  await open(page, PENDING, 1440);
+  const main = (await slot(page, "app-shell-main").boundingBox())!;
+  const line = (await slot(page, "app-shell-progress").boundingBox())!;
+  const corner = await slot(page, "app-shell-main").evaluate((el) => {
+    const probe = document.createElement("i");
+    probe.style.cssText =
+      "position: absolute; inline-size: var(--au-radius-stage)";
+    el.append(probe);
+    const { width } = probe.getBoundingClientRect();
+    probe.remove();
+    return width;
+  });
+  expect(corner).toBeGreaterThan(8);
+  expect(line.x).toBeCloseTo(main.x + corner, 0);
+  expect(line.x + line.width).toBeCloseTo(main.x + main.width - corner, 0);
+});
+
+test("beside a list without a gutter the selection card keeps 24 px to the page's edges", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 820, height: 900 });
+  await page.goto(storyUrl("components-page-frames-appshell--selection-dock"), {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const gaps = () =>
+    page.locator('[data-slot="selection-dock"]').evaluate((dock) => {
+      // Inside the pane's own border.
+      const at = dock.getBoundingClientRect();
+      const start = at.left + dock.clientLeft;
+      const card = dock
+        .querySelector('[data-slot="selection-bar"]')!
+        .getBoundingClientRect();
+      return [card.left - start, start + dock.clientWidth - card.right].map(
+        Math.round,
+      );
+    });
+  await expect.poll(gaps).toEqual([24, 24]);
 });
 
 test("forced colours: the pending line and the open drawer's edge are drawn", async ({
@@ -1196,6 +1527,17 @@ test("the top bar's fade stands down while an app's own head is stuck under it, 
     el.setAttribute("data-head-stuck", "");
   });
   await expect.poll(shown).toBe("1");
+  // ListHead's bar is pinned on a phone only; past that it says "stuck" and scrolls away.
+  await page.locator("#own-head").evaluate((el) => {
+    el.removeAttribute("data-head-stuck");
+    el.removeAttribute("data-pinned-under");
+    el.setAttribute("data-slot", "list-head-bar");
+    el.setAttribute("data-stuck", "true");
+  });
+  await expect.poll(shown).toBe("0");
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect.poll(shown).toBe("1");
 });
 
 test("the drawer model with a bottom bar has one way into the drawer at every width", async ({
@@ -1213,6 +1555,51 @@ test("the drawer model with a bottom bar has one way into the drawer at every wi
   await page.setViewportSize({ width: 900, height: 800 });
   await expect(slot(page, "app-shell-bottom-bar")).toBeHidden();
   await expect(slot(page, "app-shell-menu-button")).toBeVisible();
+});
+
+for (const [width, mode] of [
+  [390, "drawer"],
+  [768, "rail"],
+  [1199, "rail"],
+  [1440, "sidebar"],
+  [3440, "sidebar"],
+] as const)
+  test(`without a bottom bar the menu button stands only where it opens the drawer: ${mode} at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${storyUrl(PLAYGROUND)}&args=bottomBar:!false`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-navigation", mode);
+    await expect(shell(page)).not.toHaveAttribute("data-bottom");
+    const menu = slot(page, "app-shell-menu-button");
+    if (mode !== "drawer") {
+      await expect(slot(page, "app-shell-nav-panel")).toBeVisible();
+      await expect(menu).toBeHidden();
+      return;
+    }
+    await menu.click();
+    await expect(shell(page)).toHaveAttribute("data-drawer", "open");
+  });
+
+test("the drawer model without a bottom bar opens its drawer from the menu button on a phone and on a desktop", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(
+    `${storyUrl(PLAYGROUND)}&args=navigation:drawer;bottomBar:!false`,
+    { waitUntil: "load" },
+  );
+  const menu = slot(page, "app-shell-menu-button");
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(shell(page)).toHaveAttribute("data-navigation", "drawer");
+    await menu.click();
+    await expect(shell(page)).toHaveAttribute("data-drawer", "open");
+    await page.keyboard.press("Escape");
+    await expect(shell(page)).not.toHaveAttribute("data-drawer", "open");
+  }
 });
 
 test("with top links the home link has room for the wordmark", async ({
@@ -1252,6 +1639,10 @@ test("the centre action gives way to an open selection dock and is lit again whe
   page,
 }) => {
   await open(page, SELECTION_DOCK, 390);
+  // Only the primary fill has something to give away.
+  await slot(page, "bottom-nav").evaluate((el) =>
+    el.setAttribute("data-action-look", "raised"),
+  );
   await expect(centreAction(page)).toHaveCSS("background-image", "none");
   await slot(page, "selection-exit").click();
   // The closed dock stays in the page, waiting for the next selection.
@@ -1262,9 +1653,17 @@ test("the centre action gives way to an open selection dock and is lit again whe
 test("the centre action gives way to a sticky action bar in main", async ({
   page,
 }) => {
-  await openLook(page, CENTRE_ACTION, "page:record;pinned:!false");
+  await openLook(
+    page,
+    CENTRE_ACTION,
+    "page:record;pinned:!false;actionLook:raised",
+  );
   await expect(centreAction(page)).toHaveCSS("background-image", LIT);
-  await openLook(page, CENTRE_ACTION, "page:record;pinned:!true");
+  await openLook(
+    page,
+    CENTRE_ACTION,
+    "page:record;pinned:!true;actionLook:raised",
+  );
   await expect(slot(page, "sticky-action-bar")).toBeVisible();
   await expect(centreAction(page)).toHaveCSS("background-image", "none");
 });
@@ -1272,7 +1671,7 @@ test("the centre action gives way to a sticky action bar in main", async ({
 test("the centre action gives way to a primary button in main, not to the one in a closed dock", async ({
   page,
 }) => {
-  await openLook(page, CENTRE_ACTION, "page:list");
+  await openLook(page, CENTRE_ACTION, "page:list;actionLook:raised");
   await expect(centreAction(page)).toHaveCSS("background-image", LIT);
   /** Adds a primary button to main, in a closed selection dock or on the page itself. */
   const add = (inDock: boolean) =>
@@ -1289,6 +1688,22 @@ test("the centre action gives way to a primary button in main, not to the one in
   await expect(centreAction(page)).toHaveCSS("background-image", LIT);
   await add(false);
   await expect(centreAction(page)).toHaveCSS("background-image", "none");
+});
+
+test("no line stays under what rests on the bottom bar, not an app's own either", async ({
+  page,
+}) => {
+  await open(page, SELECTION_DOCK, 390);
+  await page.addStyleTag({
+    content: ":root { --au-bottom-nav-edge: rgb(255, 0, 0); }",
+  });
+  const line = () =>
+    slot(page, "bottom-nav-row").evaluate(
+      (el) => getComputedStyle(el).backgroundImage,
+    );
+  expect(await line()).not.toContain("rgb(255, 0, 0)");
+  await slot(page, "selection-exit").click();
+  await expect.poll(line).toContain("rgb(255, 0, 0)");
 });
 
 const painted = (page: Page, name: string) =>
@@ -1317,6 +1732,99 @@ test("frame=blend in Dark: a stuck list head and the phone's dock continue the b
   expect(await painted(page, "selection-dock")).toBe(
     await painted(page, "bottom-nav"),
   );
+});
+
+/** The contrast of an element's text on its own flat fill, both as painted. */
+const textContrast = (el: Element) => {
+  const context = document
+    .createElement("canvas")
+    .getContext("2d", { willReadFrequently: true })!;
+  const luminance = (colour: string) => {
+    context.fillStyle = colour;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((c) =>
+      c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4,
+    );
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const style = getComputedStyle(el);
+  const [low, high] = [
+    luminance(style.color),
+    luminance(style.backgroundColor),
+  ].sort((a, b) => a - b);
+  return (high! + 0.05) / (low! + 0.05);
+};
+
+test("a colour named for the navigation stays out of what the page pins", async ({
+  page,
+}) => {
+  const name = (hook: string, value: string) =>
+    slot(page, "app-shell").evaluate(
+      (el, [k, v]) => el.style.setProperty(k!, v!),
+      [hook, value],
+    );
+  const fills = () =>
+    page
+      .locator("[data-probe]")
+      .evaluateAll((els) =>
+        els.map(
+          (el) =>
+            `${el.getAttribute("data-probe")} ${getComputedStyle(el).backgroundColor}`,
+        ),
+      );
+  for (const frame of ["blend", "tone", "sheet"])
+    for (const width of [390, 1440]) {
+      const at = `${frame} at ${width}`;
+      await openLook(page, FRAME, `frame:${frame}`);
+      await page.setViewportSize({ width, height: 800 });
+      // The bars a page can pin, by the names the shell knows them by.
+      await slot(page, "app-shell-main").evaluate((main) => {
+        for (const bar of [
+          "list-head-bar",
+          "sticky-action-bar",
+          "selection-dock",
+          "form-footer",
+        ]) {
+          const el = document.createElement("div");
+          el.className = "chrome-pinned";
+          if (bar === "form-footer") el.setAttribute("data-sticky-footer", "");
+          else el.setAttribute("data-slot", bar);
+          el.setAttribute("data-probe", bar);
+          main.append(el);
+        }
+      });
+      const before = await fills();
+      expect(before, at).toHaveLength(4);
+      await name("--au-app-shell-nav-surface", "rgb(0 0 90)");
+      // The shell's own bar takes it, and has the navigation's ink to go with it.
+      await expect(slot(page, "app-shell-topbar"), at).toHaveCSS(
+        "background-color",
+        "rgb(0, 0, 90)",
+      );
+      expect(await fills(), at).toEqual(before);
+      for (const bar of await page.locator("[data-probe]").all())
+        expect(await bar.evaluate(textContrast), at).toBeGreaterThan(4.5);
+      if (width > 390) continue;
+      // A fill named for the bars reaches what rests on them.
+      await name("--au-app-shell-bar-surface", "rgb(250 240 230)");
+      for (const fill of await fills())
+        expect(fill, at).toContain("rgb(250, 240, 230)");
+    }
+  // The two bars of the kit that rest on the phone's bottom bar.
+  const DARK_NAV = () =>
+    document
+      .querySelector<HTMLElement>('[data-slot="app-shell"]')!
+      .style.setProperty("--au-app-shell-nav-surface", "rgb(0 0 90)");
+  await openLook(page, CENTRE_ACTION, "page:record;pinned:!true");
+  await page.evaluate(DARK_NAV);
+  expect(
+    await slot(page, "sticky-action-bar").evaluate(textContrast),
+  ).toBeGreaterThan(4.5);
+  await open(page, SELECTION_DOCK, 390);
+  await page.evaluate(DARK_NAV);
+  expect(
+    await slot(page, "selection-dock").evaluate(textContrast),
+  ).toBeGreaterThan(4.5);
 });
 
 test("frame=tone sets the bars off from the page in Light and in Dark", async ({
@@ -1410,14 +1918,14 @@ async function openAnchor(page: Page, pageAnchor: string, width: number) {
   });
   await expect(shell(page)).toHaveAttribute("data-page-anchor", pageAnchor);
   await expect(shell(page)).toHaveAttribute("data-measured", "");
-  const room = (await slot(page, "app-shell-column").boundingBox())!;
-  const column = (await slot(page, "page-shell-column").boundingBox())!;
+  const room = (await slot(page, "app-shell-main").boundingBox())!;
+  const lane = (await slot(page, "page-shell-column").boundingBox())!;
   const rows = (await slot(page, "entity-list").boundingBox())!;
   const figures = (await slot(page, "stat-card-strip").boundingBox())!;
   return {
-    before: column.x - room.x,
-    after: room.x + room.width - (column.x + column.width),
-    width: column.width,
+    before: lane.x - room.x,
+    after: room.x + room.width - (lane.x + lane.width),
+    width: lane.width,
     docked: figures.x >= rows.x + rows.width,
   };
 }
@@ -1448,6 +1956,489 @@ test("in a window the page fills, the three anchors are one", async ({
   expect(await openAnchor(page, "anchored", 1440)).toEqual(centred);
   expect(await openAnchor(page, "rail", 1440)).toEqual(centred);
 });
+
+test("at 3440px the search and the account stand still between a list with key figures and a record", async ({
+  page,
+}) => {
+  const corner = async () => ({
+    search: (await slot(page, "app-shell-command").boundingBox())!.x,
+    account: (await page
+      .locator('[data-slot="app-shell-account"][data-layout="topbar"]')
+      .boundingBox())!.x,
+  });
+  await openAnchor(page, "rail", 3440);
+  const list = await corner();
+  await page.goto(`${storyUrl(AS_IT_COMES)}&args=page:record`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  expect(await corner()).toEqual(list);
+  // The former look, for the difference: there both follow the column's end.
+  await page.goto(`${storyUrl(FORMER_LOOK)}&args=page:record`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  expect((await corner()).account).toBeLessThan(list.account - 400);
+});
+
+// ── The page as a sheet on the app's ground (frame="sheet") ──
+
+/** The painted colour of one pixel. */
+const pixel = async (page: Page, x: number, y: number) =>
+  (await column(page, x, y, 1))[0]!;
+
+for (const [name, id, theme, scroll] of [
+  ["Light", AS_IT_COMES, "Light", "document"],
+  ["Dark", AS_IT_COMES, "Dark", "document"],
+  ["right to left", RTL, "Light", "document"],
+  ["scroll=main", FRAME, "Light", "main"],
+] as const) {
+  test(`${name}: the ground shows all round the sheet and outside its corners while the page runs under them`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 640 });
+    await page.goto(storyUrl(id, theme), { waitUntil: "load" });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    await page.evaluate((inMain) => {
+      const main = document.querySelector('[data-slot="app-shell-main"]')!;
+      (inMain ? main : document.scrollingElement!).scrollTop = 120;
+    }, scroll === "main");
+    const main = slot(page, "app-shell-main");
+    await expect(main).toHaveAttribute("data-continues", "");
+    const box = (await main.boundingBox())!;
+    const bar = (await slot(page, "app-shell-topbar").boundingBox())!;
+    const [left, right] = [box.x, box.x + box.width];
+    const [top, bottom] = [bar.y + bar.height, 640 - 12];
+    // The gap is beside the sheet's end and under it.
+    const end = left < 12 + 1 ? left / 2 : right + 6;
+    const ground = await pixel(page, end, 320);
+    const sheet = await pixel(page, left + 6, 320);
+    // The step alone draws the sheet, in Dark as well.
+    expect(apart([ground], [sheet])).toBeGreaterThan(8);
+    for (const [x, y] of [
+      // The middle of the gap below, and its two outer corners.
+      [(left + right) / 2, bottom + 6],
+      [left + 1, 638],
+      [right - 2, 638],
+      [end, 638],
+      // Outside the sheet's four round corners.
+      [left + 1, bottom - 2],
+      [right - 2, bottom - 2],
+      [left + 1, top + 1],
+      [right - 2, top + 1],
+      // Just outside the upper arcs: the fade over them has the same round.
+      [left + 5, top + 5],
+      [right - 6, top + 5],
+    ] as const)
+      expect(
+        apart([await pixel(page, x, y)], [ground]),
+        `the ground at ${x}, ${y}`,
+      ).toBeLessThanOrEqual(4);
+  });
+}
+
+test("Dark: a scrolled sheet keeps its line under the bar, over what runs past it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await page.goto(storyUrl(AS_IT_COMES, "Dark"), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await page.evaluate(() => window.scrollTo(0, 120));
+  await expect(slot(page, "app-shell-topbar")).toHaveAttribute(
+    "data-scrolled",
+    "",
+  );
+  const main = (await slot(page, "app-shell-main").boundingBox())!;
+  const bar = (await slot(page, "app-shell-topbar").boundingBox())!;
+  const top = bar.y + bar.height;
+  const side = await pixel(page, main.x, 320);
+  const sheet = await pixel(page, main.x + 6, 320);
+  expect(apart([side], [sheet])).toBeGreaterThan(8);
+  for (const part of [0.1, 0.4, 0.6, 0.9])
+    expect(
+      apart([await pixel(page, main.x + main.width * part, top)], [side]),
+      `the line at ${part} of the width`,
+    ).toBeLessThanOrEqual(2);
+  // Short here; a phone has no edge under its bar and keeps the kit's length.
+  const length = () =>
+    slot(page, "app-shell-topbar").evaluate((el) =>
+      parseFloat(getComputedStyle(el, "::after").maskSize.split(" ")[1]!),
+    );
+  expect(await length()).toBeLessThanOrEqual(12);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect.poll(length).toBeGreaterThanOrEqual(24);
+});
+
+// What a browser zoom of 90 and 110 % gives: the bar's upper edge falls between two pixels.
+for (const [scale, scroll] of [
+  [0.9, 155],
+  [1.1, 151],
+] as const) {
+  test.describe(`at a scale of ${scale}`, () => {
+    test.use({ deviceScaleFactor: scale });
+    for (const theme of ["Light", "Dark"] as const) {
+      test(`${theme}: no row of the page shows above the top bar`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(storyUrl(AS_IT_COMES, theme), { waitUntil: "load" });
+        await expect(shell(page)).toHaveAttribute("data-measured", "");
+        await page.evaluate((y) => window.scrollTo(0, y), scroll);
+        await expect(slot(page, "app-shell-topbar")).toHaveAttribute(
+          "data-scrolled",
+          "",
+        );
+        const main = (await slot(page, "app-shell-main").boundingBox())!;
+        // Nothing of the bar's own stands this high: every row is its ground.
+        const seen: Rgb[][] = [];
+        for (let at = 0.05; at < 0.95; at += 0.05)
+          seen.push(await column(page, main.x + main.width * at, 0, 4));
+        const top = seen.map((rgb) => rgb[0]!);
+        const below = seen.map((rgb) => rgb.at(-1)!);
+        expect(apart(top, below)).toBeLessThanOrEqual(1);
+      });
+    }
+
+    for (const frame of ["sheet", "tone", "blend"] as const) {
+      test(`${frame}: nothing shows between the top bar and its fade`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(storyUrl(AS_IT_COMES, "Light"), { waitUntil: "load" });
+        await expect(shell(page)).toHaveAttribute("data-measured", "");
+        await shell(page).evaluate((el, name) => {
+          el.setAttribute("data-frame", name);
+          // Black all the way under the bar.
+          const block = document.createElement("div");
+          block.style.cssText =
+            "position: absolute; inset: 0 auto auto 40%; width: 200px; height: 900px; background: #000";
+          const main = el.querySelector<HTMLElement>(
+            '[data-slot="app-shell-main"]',
+          )!;
+          main.style.position = "relative";
+          main.append(block);
+        }, frame);
+        await page.evaluate((y) => window.scrollTo(0, y), scroll);
+        const bar = slot(page, "app-shell-topbar");
+        await expect(bar).toHaveAttribute("data-scrolled", "");
+        const main = (await slot(page, "app-shell-main").boundingBox())!;
+        const { y, height } = (await bar.boundingBox())!;
+        // From the bar's last pixels to the fade's first: light, whatever runs beneath.
+        const seam = await column(
+          page,
+          main.x + main.width * 0.4 + 100,
+          y + height - 3,
+          4,
+        );
+        expect(Math.min(...seam.flat())).toBeGreaterThan(200);
+      });
+    }
+  });
+}
+
+test("tone: the page's round corner under the bar stays while the page runs past it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await page.goto(`${storyUrl(FRAME, "Light")}&args=frame:tone`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const main = slot(page, "app-shell-main");
+  const box = (await main.boundingBox())!;
+  const outside = () => pixel(page, box.x + 5, box.y + 5);
+  const inside = () => pixel(page, box.x + 14, box.y + 14);
+  const rest = [await outside(), await inside()];
+  expect(apart([rest[0]!], [rest[1]!])).toBeGreaterThanOrEqual(3);
+  await main.evaluate((el) => (el.scrollTop = 120));
+  await expect(slot(page, "app-shell-topbar")).toHaveAttribute(
+    "data-scrolled",
+    "",
+  );
+  await expect
+    .poll(async () => apart([await outside(), await inside()], rest))
+    .toBeLessThanOrEqual(1);
+});
+
+test("forced colours: the sheet has a line all round and nothing shows in the gap under it", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await page.goto(storyUrl(AS_IT_COMES), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await page.evaluate(() => window.scrollTo(0, 120));
+  const box = (await slot(page, "app-shell-main").boundingBox())!;
+  const gap = await page.screenshot({
+    clip: { x: box.x + 20, y: 629, width: box.width - 40, height: 10 },
+  });
+  const { channels } = await sharp(gap).removeAlpha().stats();
+  expect(channels.map(({ min, max }) => max - min)).toEqual([0, 0, 0]);
+  const line = await column(page, box.x + box.width / 2, 624, 6);
+  expect(apart([line[3]!], [line[5]!])).toBeGreaterThan(100);
+});
+
+test("scroll=main: a form footer pinned on the sheet leaves its edge whole", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await page.goto(storyUrl(FRAME, "Dark"), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await slot(page, "page-shell").evaluate((el) => {
+    const footer = document.createElement("div");
+    footer.className = "chrome-pinned";
+    footer.dataset["stickyFooter"] = "";
+    footer.dataset["onMain"] = "";
+    footer.dataset["scrolled"] = "";
+    footer.style.cssText =
+      "position: sticky; bottom: 0; z-index: 10; height: 64px; margin-inline: 200px";
+    el.append(footer);
+  });
+  const footer = (await page.locator("[data-sticky-footer]").boundingBox())!;
+  expect(footer.y + footer.height).toBeCloseTo(628, 0);
+  const edge = async (x: number) => (await column(page, x, 627, 1))[0]!;
+  // In the page's gutter, where no card runs over the edge.
+  const main = (await slot(page, "app-shell-main").boundingBox())!;
+  const beside = await edge(main.x + 28);
+  expect(
+    apart([await edge(footer.x + footer.width / 2)], [beside]),
+  ).toBeLessThanOrEqual(6);
+  // An edge, not the sheet's own fill.
+  expect(
+    apart(await column(page, footer.x + 40, 620, 1), [beside]),
+  ).toBeGreaterThan(10);
+  // The same footer in a pane that scrolls by itself stands on no edge of the sheet.
+  await page
+    .locator("[data-sticky-footer]")
+    .evaluate((el) => el.removeAttribute("data-on-main"));
+  expect(
+    apart([await edge(footer.x + footer.width / 2)], [beside]),
+  ).toBeGreaterThan(10);
+});
+
+test("the window around the frame is its ground, and a shell in a box leaves the page's own", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 1280);
+  const canvas = () =>
+    page.evaluate(
+      () => getComputedStyle(document.documentElement).backgroundColor,
+    );
+  const ground = () =>
+    slot(page, "app-shell-frame").evaluate(
+      (el) => getComputedStyle(el).backgroundColor,
+    );
+  await expect(shell(page)).toHaveAttribute("data-canvas", "");
+  expect(await canvas()).toBe(await ground());
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(shell(page)).not.toHaveAttribute("data-canvas");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(shell(page)).toHaveAttribute("data-canvas", "");
+  await shell(page).evaluate((el) => (el.style.width = "900px"));
+  await expect(shell(page)).not.toHaveAttribute("data-canvas");
+});
+
+test("the page dissolves before the sheet's lower edge, and not where it ends", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await page.goto(storyUrl(AS_IT_COMES), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const main = slot(page, "app-shell-main");
+  const edge = () =>
+    main.evaluate((el) => getComputedStyle(el, "::after").content);
+  await expect(main).toHaveAttribute("data-continues", "");
+  expect(await edge()).toBe('""');
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  await expect(main).not.toHaveAttribute("data-continues", "");
+  expect(await edge()).toBe("none");
+  // The last of the page stands on the sheet, not under the gap.
+  const last = (await slot(page, "page-shell").boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual(628.5);
+});
+
+test("what the page pins at the lower edge stands on the sheet, not on the ground", async ({
+  page,
+}) => {
+  await open(page, SELECTION_DOCK, 1440);
+  const main = (await slot(page, "app-shell-main").boundingBox())!;
+  const dock = (await slot(page, "selection-dock").boundingBox())!;
+  expect(dock.x).toBeCloseTo(main.x, 0);
+  expect(dock.x + dock.width).toBeCloseTo(main.x + main.width, 0);
+  expect(dock.y + dock.height).toBeCloseTo(788, 0);
+  // It draws the piece of the sheet's line it covers.
+  const line = () =>
+    slot(page, "selection-dock").evaluate(
+      (el) => getComputedStyle(el).borderBottomWidth,
+    );
+  expect(await line()).toBe("1px");
+  await page.emulateMedia({ media: "print" });
+  expect(await line()).toBe("0px");
+  await page.emulateMedia({ media: "screen" });
+  // Nothing docked at the start: there the sheet has its gap too.
+  await shell(page).evaluate((el) => {
+    el.setAttribute("data-model", "top");
+    el.style.setProperty("--au-selection-bar-dock-inset-start", "0px");
+  });
+  await expect
+    .poll(async () => (await slot(page, "selection-dock").boundingBox())!.x)
+    .toBeCloseTo(12, 0);
+  // A form footer reads this name for its own distance.
+  const distance = await slot(page, "app-shell-main").evaluate((el) => {
+    const footer = document.createElement("div");
+    footer.setAttribute("data-sticky-footer", "");
+    footer.style.cssText = "position: sticky; bottom: var(--sticky-bottom)";
+    el.append(footer);
+    return getComputedStyle(footer).bottom;
+  });
+  expect(distance).toBe("12px");
+});
+
+test("the selection card keeps the page's gutter, wherever the list stands", async ({
+  page,
+}) => {
+  await open(page, SELECTION_DOCK, 768);
+  const dock = slot(page, "selection-dock");
+  // Before the list is measured the card keeps the gutter by itself.
+  await expect
+    .poll(() =>
+      dock.evaluate((el) =>
+        el.style.getPropertyValue("--_selection-dock-size"),
+      ),
+    )
+    .toMatch(/px$/);
+  const gutters = () =>
+    dock.evaluate((el) => {
+      const outer = el.getBoundingClientRect();
+      const card = el
+        .querySelector('[data-slot="selection-bar"]')!
+        .getBoundingClientRect();
+      return [card.left - outer.left, outer.right - card.right];
+    });
+  for (const gutter of await gutters())
+    expect(gutter).toBeGreaterThanOrEqual(23.5);
+  // A list pane at either edge of the page.
+  for (const start of ["0px", "calc(100% - 320px)"]) {
+    const [before, after] = await dock.evaluate((el, at) => {
+      el.style.setProperty("--_selection-dock-start", at);
+      el.style.setProperty("--_selection-dock-size", "320px");
+      const outer = el.getBoundingClientRect();
+      const card = el
+        .querySelector('[data-slot="selection-bar"]')!
+        .getBoundingClientRect();
+      return [card.left - outer.left, outer.right - card.right];
+    }, start);
+    expect(before, start).toBeGreaterThanOrEqual(23.5);
+    expect(after, start).toBeGreaterThanOrEqual(23.5);
+  }
+});
+
+for (const [name, args, link, count] of [
+  [
+    "panel",
+    "navMark:ink",
+    '[data-slot="app-shell-nav-panel"] [data-slot="side-nav-link"][href$="/invoices"]',
+    "side-nav-badge",
+  ],
+  [
+    "top links",
+    "navMark:ink;navigation:top",
+    '[data-slot="app-shell-top-list"] a[href$="/invoices"]',
+    "app-shell-top-badge",
+  ],
+] as const)
+  for (const theme of ["Light", "Dark"] as const)
+    test(`the count on the current item of the ${name} stands off an ink mark on the sheet's ground, ${theme}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`${storyUrl(PLAYGROUND, theme)}&args=${args}`, {
+        waitUntil: "load",
+      });
+      await expect(shell(page)).toHaveAttribute("data-measured", "");
+      const row = page.locator(link);
+      await row.click();
+      await expect(row).toHaveAttribute("data-current", /.*/);
+      await page.mouse.move(640, 600);
+      await expect
+        .poll(() =>
+          row.evaluate((el, badge) => {
+            const fill = (part: Element) =>
+              getComputedStyle(part).backgroundColor;
+            return (
+              fill(el.querySelector(`[data-slot="${badge}"]`)!) !== fill(el)
+            );
+          }, count),
+        )
+        .toBe(true);
+    });
+
+test("a quiet button in the panel's foot stands on the lines of the rows above it", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 1280);
+  const lines = await slot(page, "app-shell-nav-panel").evaluate((panel) => {
+    const word = (el: Element) => {
+      const range = document.createRange();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      // A Button keeps an empty text node before its word.
+      while (walker.nextNode() && !walker.currentNode.textContent!.trim());
+      range.selectNodeContents(walker.currentNode);
+      return range.getBoundingClientRect().left;
+    };
+    const row = panel.querySelector(
+      '[data-slot="side-nav-link"][href$="/settings"]',
+    )!;
+    const button = panel.querySelector(
+      '[data-slot="app-shell-nav-foot"] > [data-slot="button"]',
+    )!;
+    const of = (el: Element, label: Element) => {
+      const icon = el.querySelector("svg")!.getBoundingClientRect();
+      return [icon.left, icon.width, word(label)];
+    };
+    return {
+      row: of(row, row.querySelector('[data-slot="side-nav-label"]')!),
+      button: of(button, button),
+    };
+  });
+  for (const [i, at] of lines.row.entries())
+    expect(lines.button[i]!).toBeCloseTo(at, 0);
+});
+
+test("a raised button lifts the fade over the bottom bar by its own overhang", async ({
+  page,
+}) => {
+  await page.goto(`${storyUrl(PLAYGROUND)}&args=actionLook:raised`, {
+    waitUntil: "load",
+  });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await expect
+    .poll(() =>
+      slot(page, "app-shell-bottom-bar").evaluate((el) => {
+        const lead = parseFloat(getComputedStyle(el, "::before").top);
+        return Math.round(-lead);
+      }),
+    )
+    .toBe(44);
+});
+
+for (const width of [390, 1440])
+  test(`${width}: nothing of the page shows round an open selection dock or under it`, async ({
+    page,
+  }) => {
+    await open(page, SELECTION_DOCK, width);
+    const dock = slot(page, "selection-dock");
+    await expect(dock).toHaveAttribute("data-open", "");
+    const shows = await beneath(page);
+    const top = Math.ceil((await dock.boundingBox())!.y);
+    expect((await shows(top - 80, top - 40)).flat).toBeGreaterThan(200);
+    const { flat, arcs } = await shows(top);
+    expect(flat).toBeLessThanOrEqual(1);
+    expect(arcs).toBeLessThanOrEqual(64);
+  });
 
 // ── A line of the page in the bar's place (data-takes-bar) ──
 
@@ -1574,11 +2565,420 @@ for (const scroll of ["document", "main"] as const) {
       )
       .toBeCloseTo(bar.y + bar.height, 0);
     expect(await hitsBar(page)).toBe(true);
-    // Two bars that touch have one colour.
     const colour = (name: string) =>
       page.locator(name).evaluate((el) => getComputedStyle(el).backgroundColor);
+    // On a sheet the line is the sheet's own top.
     expect(await colour("[data-takes-bar]")).toBe(
-      await colour('[data-slot="app-shell-topbar"]'),
+      await colour('[data-slot="app-shell-main"]'),
     );
+    // Without one, two bars that touch have one colour.
+    await shell(page).evaluate((el) => el.setAttribute("data-frame", "blend"));
+    await expect
+      .poll(() => colour("[data-takes-bar]"))
+      .toBe(await colour('[data-slot="app-shell-topbar"]'));
   });
 }
+
+// ── What the pages are about (scope) ──
+const SCOPE = "components-page-frames-appshell--scope";
+
+/** Where the words of the bar's start stand, and the bar's other controls. */
+const barStart = (page: Page) =>
+  page.evaluate(() => {
+    const words = (el: Element | null) => {
+      if (!el) return null;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect();
+    };
+    const at = (name: string) =>
+      document.querySelector(`[data-slot="app-shell-${name}"]`);
+    const scope = words(at("scope")?.querySelector("button") ?? null);
+    const title = at("title")!;
+    return {
+      heading: words(at("main")!.querySelector("h1"))!.left,
+      scope: scope && {
+        left: scope.left,
+        middle: (scope.top + scope.bottom) / 2,
+      },
+      title: title.hasAttribute("data-shown")
+        ? title.getBoundingClientRect().toJSON()
+        : null,
+      // The bar's own link: the closed panel holds another one.
+      home: at("topbar")!
+        .querySelector('[data-slot="app-shell-home"]')!
+        .getBoundingClientRect().width,
+      command: at("command")!.getBoundingClientRect().left,
+      account: at("account")!.getBoundingClientRect().right,
+      wide: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+
+for (const width of [1440, 3440])
+  test(`at ${width} px the scope stands on the page's edge, and right after the title once the bar shows it`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(storyUrl(SCOPE), { waitUntil: "load" });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    const rest = await barStart(page);
+    expect(rest.title).toBeNull();
+    expect(Math.abs(rest.scope!.left - rest.heading)).toBeLessThanOrEqual(1);
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect(slot(page, "app-shell-title")).toHaveAttribute(
+      "data-shown",
+      "",
+    );
+    const gone = await barStart(page);
+    expect(Math.abs(gone.title!.left - rest.heading)).toBeLessThanOrEqual(1);
+    // The word itself has its room, not only its place.
+    expect(gone.title!.width).toBeGreaterThan(30);
+    // Title and scope read as one phrase: 8 px to the control.
+    const control = await slot(page, "app-shell-scope")
+      .locator("button")
+      .boundingBox();
+    expect(Math.abs(control!.x - gone.title!.right - 8)).toBeLessThanOrEqual(1);
+    // Nothing at the bar's end moves, here or on a page without a scope.
+    expect(gone.command).toBeCloseTo(rest.command, 0);
+    await page.goto(`${storyUrl(SCOPE)}&args=page:settings`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    await expect(slot(page, "app-shell-scope")).toBeHidden();
+    const without = await barStart(page);
+    expect(without.command).toBeCloseTo(rest.command, 0);
+    expect(without.account).toBeCloseTo(rest.account, 0);
+  });
+
+for (const width of [320, 390])
+  test(`at ${width} px titleInBar="phone" shows title and scope at rest, in one row`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${storyUrl(SCOPE)}&args=titleInBar:phone`, {
+      waitUntil: "load",
+    });
+    await expect(slot(page, "app-shell-title")).toHaveAttribute(
+      "data-shown",
+      "",
+    );
+    const at = await barStart(page);
+    expect(at.wide).toBeLessThanOrEqual(0);
+    expect(at.home).toBeLessThanOrEqual(1);
+    expect(at.title!.left).toBeCloseTo(16, 0);
+    expect(at.title!.width).toBeGreaterThan(30);
+    expect(at.scope!.left).toBeGreaterThan(at.title!.right);
+    expect(
+      Math.abs(at.scope!.middle - (at.title!.top + at.title!.bottom) / 2),
+    ).toBeLessThanOrEqual(1);
+    expect(
+      (await slot(page, "app-shell-topbar-row").boundingBox())!.height,
+    ).toBeCloseTo(56, 0);
+    // Without the title it stands right after the brand, whose mark is on the page's edge.
+    await page.goto(storyUrl(SCOPE), {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    const plain = await barStart(page);
+    const brand = (await slot(page, "app-shell-topbar")
+      .locator('[data-slot="app-shell-home"]')
+      .boundingBox())!;
+    const control = (await slot(page, "app-shell-scope")
+      .locator("button")
+      .boundingBox())!;
+    expect(brand.x).toBeCloseTo(16, 0);
+    expect(brand.width).toBeGreaterThanOrEqual(20);
+    expect(brand.width).toBeLessThanOrEqual(48);
+    expect(control.x - brand.x - brand.width).toBeCloseTo(8, 0);
+    expect(plain.wide).toBeLessThanOrEqual(0);
+  });
+
+for (const width of [320, 390])
+  test(`at ${width} px titleInBar="never" keeps the scope right after the mark, in one row, also scrolled`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${storyUrl(SCOPE)}&args=titleInBar:never`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    const read = () =>
+      slot(page, "app-shell-topbar-row").evaluate((row) => {
+        const box = (sel: string) =>
+          row.querySelector(sel)!.getBoundingClientRect();
+        return {
+          height: Math.round(row.getBoundingClientRect().height),
+          gap:
+            box('[data-slot="app-shell-scope"] button').left -
+            box('[data-slot="app-shell-home"]').right,
+          mark: box('[data-slot="app-shell-home"]').width,
+        };
+      });
+    const rest = await read();
+    expect(rest.height).toBe(56);
+    expect(rest.gap).toBeCloseTo(8, 0);
+    expect(rest.mark).toBeLessThanOrEqual(48);
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect(slot(page, "app-shell-topbar")).toHaveAttribute(
+      "data-scrolled",
+      "",
+    );
+    expect(await read()).toEqual(rest);
+  });
+
+test('at 1440 px titleInBar="never" keeps the scope on the page\'s edge while it scrolls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto(`${storyUrl(SCOPE)}&args=titleInBar:never`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const off = () =>
+    shell(page).evaluate((el) => {
+      const words = (node: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return range.getBoundingClientRect().left;
+      };
+      return (
+        words(el.querySelector('[data-slot="app-shell-scope"] button')!) -
+        words(el.querySelector("h1")!)
+      );
+    });
+  expect(Math.abs(await off())).toBeLessThanOrEqual(1);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(slot(page, "app-shell-topbar")).toHaveAttribute(
+    "data-scrolled",
+    "",
+  );
+  expect(Math.abs(await off())).toBeLessThanOrEqual(1);
+});
+
+/** The bar's parts: none over another, all inside the window, and the brand whole or not there. */
+const barParts = (page: Page) =>
+  slot(page, "app-shell-topbar-row").evaluate((row) => {
+    const width = (el: Element) => el.getBoundingClientRect().width;
+    const parts = [
+      '[data-slot="app-shell-menu-button"]',
+      '[data-slot="app-shell-home"] svg, [data-slot="app-shell-home"] img',
+      '[data-slot="app-shell-title"][data-shown]',
+      '[data-slot="app-shell-scope"] button',
+      '[data-slot="app-shell-command"]',
+      '[data-slot="app-shell-actions"]',
+      '[data-slot="app-shell-account"]',
+    ].flatMap((sel) => {
+      const el = [...row.querySelectorAll(sel)].find(
+        (node) =>
+          width(node) > 0 &&
+          width(node.closest('[data-slot="app-shell-home"]') ?? node) > 0,
+      );
+      return el ? [el.getBoundingClientRect()] : [];
+    });
+    let overlap = 0;
+    parts.forEach((a, i) => {
+      for (const b of parts.slice(i + 1))
+        overlap = Math.max(
+          overlap,
+          Math.min(
+            Math.min(a.right, b.right) - Math.max(a.left, b.left),
+            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top),
+          ),
+        );
+    });
+    const button = row.querySelector('[data-slot="app-shell-scope"] button')!;
+    // Its word or the box that cuts it, and its icon.
+    const inside = [...button.childNodes].flatMap((node) => {
+      if (node instanceof Element) return [node.getBoundingClientRect()];
+      if (!node.textContent?.trim()) return [];
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return [range.getBoundingClientRect()];
+    });
+    const frame = button.getBoundingClientRect();
+    const home = row.querySelector('[data-slot="app-shell-home"]');
+    return {
+      count: parts.length,
+      // How far the lowest part stands under the highest: nothing in one row.
+      drop:
+        Math.max(...parts.map((r) => r.top + r.bottom)) / 2 -
+        Math.min(...parts.map((r) => r.top + r.bottom)) / 2,
+      height: Math.round(row.getBoundingClientRect().height),
+      overlap,
+      outside: Math.max(
+        ...parts.flatMap((r) => [
+          -r.left,
+          r.right - document.documentElement.clientWidth,
+        ]),
+      ),
+      cut: Math.max(
+        ...inside.flatMap((r) => [frame.left - r.left, r.right - frame.right]),
+      ),
+      home: home ? Math.round(width(home)) : 0,
+      wide: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+
+const openScope = async (page: Page, args: string, width: number) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height: 800 });
+  await page.goto(`${storyUrl(SCOPE)}&args=${args}`, { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+};
+
+const expectBar = async (page: Page, height: number | null = 56) => {
+  const at = await barParts(page);
+  expect(at.count).toBeGreaterThanOrEqual(3);
+  if (height !== null) expect(at.height).toBe(height);
+  expect(at.overlap).toBeLessThanOrEqual(0.5);
+  expect(at.outside).toBeLessThanOrEqual(0.5);
+  expect(at.cut).toBeLessThanOrEqual(0.5);
+  expect(at.home === 0 || at.home >= 28).toBe(true);
+  expect(at.wide).toBeLessThanOrEqual(0);
+};
+
+const scrollBar = async (page: Page) => {
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(slot(page, "app-shell-topbar")).toHaveAttribute(
+    "data-scrolled",
+    "",
+  );
+};
+
+for (const [args, dir] of [
+  ["navigation:drawer;bottomBar:!false", "ltr"],
+  ["navigation:drawer;bottomBar:!false", "rtl"],
+  ["navigation:drawer;bottomBar:!false;about:client", "ltr"],
+  ["navigation:auto;bottomBar:!false", "ltr"],
+  ["navigation:sidebar;bottomBar:!false", "ltr"],
+  ["navigation:sidebar;bottomBar:!false;about:client", "ltr"],
+  ["navigation:top;bottomBar:!true", "ltr"],
+] as const)
+  for (const width of [320, 390])
+    test(`at ${width} px beside a scope nothing in the bar covers another, at rest and scrolled: ${args}, ${dir}`, async ({
+      page,
+    }) => {
+      await openScope(page, args, width);
+      if (dir === "rtl")
+        await page.evaluate(() => (document.documentElement.dir = "rtl"));
+      await expectBar(page);
+      await scrollBar(page);
+      await expectBar(page);
+    });
+
+for (const navigation of ["drawer", "auto"])
+  test(`at 390 px and 200 % text the bar beside a scope takes the rows it needs and stays in the window: ${navigation}`, async ({
+    page,
+  }) => {
+    await openScope(page, `navigation:${navigation};bottomBar:!false`, 390);
+    await page.evaluate(
+      () => (document.documentElement.style.fontSize = "200%"),
+    );
+    await expect
+      .poll(async () => (await barParts(page)).drop)
+      .toBeGreaterThan(44);
+    await expectBar(page, null);
+  });
+
+for (const size of [24, 36])
+  test(`a brand of ${size} px of the app's own stands beside a scope wherever there is room`, async ({
+    page,
+  }) => {
+    for (const width of [390, 600]) {
+      await openScope(page, "navigation:drawer;bottomBar:!false", width);
+      await ownBrand(page, "", size);
+      expect((await barParts(page)).home).toBeGreaterThanOrEqual(size);
+      await expectBar(page);
+    }
+  });
+
+test("the brand that left a narrow bar comes back with its focus and covers nothing", async ({
+  page,
+}) => {
+  await openScope(page, "navigation:drawer;bottomBar:!false;about:client", 320);
+  expect((await barParts(page)).home).toBe(0);
+  await slot(page, "app-shell-menu-button").focus();
+  await page.keyboard.press("Tab");
+  const home = slot(page, "app-shell-topbar-row").locator(
+    '[data-slot="app-shell-home"]',
+  );
+  await expect(home).toBeFocused();
+  expect((await home.boundingBox())!.width).toBeGreaterThanOrEqual(28);
+  await expectBar(page);
+});
+
+test("before the shell has measured itself a phone draws the scope beside the brand, not over it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(storyUrl(SCOPE), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  // What the server sends: the desktop's form, not measured yet.
+  const gap = await shell(page).evaluate((el) => {
+    el.removeAttribute("data-measured");
+    el.setAttribute("data-navigation", "sidebar");
+    const row = el.querySelector('[data-slot="app-shell-topbar-row"]')!;
+    const home = row
+      .querySelector('[data-slot="app-shell-home"]')!
+      .getBoundingClientRect();
+    return {
+      mark: home.width,
+      gap:
+        row
+          .querySelector('[data-slot="app-shell-scope"] button')!
+          .getBoundingClientRect().left - home.right,
+    };
+  });
+  expect(gap.mark).toBeGreaterThan(20);
+  expect(gap.gap).toBeCloseTo(8, 0);
+});
+
+test("the scope keeps one edge between a list and a narrow form", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
+  const left = async (args: string) => {
+    await page.goto(`${storyUrl(SCOPE)}${args}`, { waitUntil: "load" });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    return (await barStart(page)).scope!.left;
+  };
+  expect(
+    Math.abs((await left("")) - (await left("&args=page:form"))),
+  ).toBeLessThanOrEqual(1);
+});
+
+test("at 320 px a long title is cut, its scope is whole and the bar one row", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`${storyUrl(SCOPE)}&args=page:long;titleInBar:phone`, {
+    waitUntil: "load",
+  });
+  await expect(slot(page, "app-shell-title")).toHaveAttribute("data-shown", "");
+  const button = slot(page, "app-shell-scope").locator("button");
+  expect(
+    await button.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(0);
+  const at = await barStart(page);
+  expect(at.wide).toBeLessThanOrEqual(0);
+  expect(at.scope!.left).toBeGreaterThan(at.title!.right);
+  const box = (await button.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(at.command + 0.5);
+  expect(
+    (await slot(page, "app-shell-topbar-row").boundingBox())!.height,
+  ).toBeCloseTo(56, 0);
+});
+
+test("Tab reaches the scope before the search", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl(SCOPE), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await slot(page, "app-shell-scope").locator("button").focus();
+  await page.keyboard.press("Tab");
+  await expect(slot(page, "app-shell-command").locator(":focus")).toHaveCount(
+    1,
+  );
+});

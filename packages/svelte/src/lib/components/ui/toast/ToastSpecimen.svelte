@@ -10,6 +10,11 @@
 	While a specimen is on the page, every OTHER Toaster is hidden, so the
 	specimen's toasts appear once, here. One specimen per page.
 -->
+<script module lang="ts">
+	// How many specimens are mounted: a page that swaps one for the next holds both for a moment.
+	let mounted = 0;
+</script>
+
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { cn } from "../../../utils.js";
@@ -71,7 +76,7 @@
 		};
 	});
 
-	const IDS = ["spec-neutral", "spec-info", "spec-success", "spec-warn", "spec-critical", "spec-action"] as const;
+	const IDS = ["spec-neutral", "spec-info", "spec-success", "spec-warn", "spec-critical", "spec-action", "spec-line"] as const;
 	const KEEP = { duration: Number.POSITIVE_INFINITY };
 	const SHOW: (() => void)[] = [
 		() => toast("Draft saved", { ...KEEP, id: IDS[0], description: "Only you can see it until you publish." }),
@@ -89,9 +94,22 @@
 				description: toastFacts("EXP-0031", "48.60"),
 				action: { label: "Undo", onAction: () => {} },
 			}),
+		// One line: the title, the action and the close X share it.
+		() => toast.success("Lia Bruun removed", { id: IDS[6], action: { label: "Undo", onAction: () => {} } }),
 	];
 
 	const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+
+	// The page is marked by hand, not asked with `body:has(...)`: once a live
+	// Toaster met such a rule, every insert anywhere restyled the whole page.
+	onMount(() => {
+		mounted += 1;
+		document.documentElement.setAttribute("data-toast-specimen-on", "");
+		return () => {
+			mounted -= 1;
+			if (mounted === 0) document.documentElement.removeAttribute("data-toast-specimen-on");
+		};
+	});
 
 	// One toast per frame, as they arrive in the app: svelte-sonner stores a
 	// toast's height on mount including the deck's scale, so toasts mounted
@@ -135,7 +153,7 @@
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 	@layer aurora.components {
-		:global(body:has([data-toast-specimen]) [data-slot="toaster"]:not([data-specimen]) [data-sonner-toaster]) {
+		:global([data-toast-specimen-on] [data-slot="toaster"]:not([data-specimen]) [data-sonner-toaster]) {
 			display: none;
 		}
 	}

@@ -1,0 +1,11 @@
+[
+  {
+    "story": "components-feedback-formgateline--*",
+    "rule": "glyph-line",
+    "part": "form-gate-line · div[role=status]",
+    "max": 2,
+    "kind": "known",
+    "reason": "The glyph stands 1.5 px below the middle of its line.",
+    "owner": "fields"
+  }
+]

@@ -5,15 +5,18 @@
  * cannot tell whether that is still true: when app#428 added seven lines above it,
  * the citation stayed in bounds and silently started pointing at `link`. So
  * every range cited is pinned to a hash of its lines in
- * apps/docs/tests/kit/citations.lock.json, and tests/unit/kit-citations.test.ts compares.
+ * apps/docs/tests/kit/citations/, one file per citing page (so two changes
+ * conflict only when they pin the same page), and
+ * tests/unit/kit-citations.test.ts compares.
  *
  *   CHANGED      the pinned lines are gone: fails. A person re-reads the page.
  *   MOVED        the same block sits elsewhere. The site already renders the
  *                current place (kit-gen writes generated/kit-citations.json,
  *                the blocks and the MDX remark plugin read it). It FAILS the
- *                change that moved it: with KIT_CITATIONS_BASE set (a pull
- *                request sets the merge base), a moved citation into a file
- *                that change touched is that change's to fix, with `--fix`.
+ *                change that moved it: a moved citation into a file that
+ *                differs from the base (`citationsBase`: a pull request's
+ *                base in CI, origin/main in a checkout) is that change's to
+ *                fix, with `--fix`.
  *                A citation moved by an earlier merge only warns here: it is
  *                not this change's doing, and the Nightly sweeps those with
  *                `--fix` and reports them (app#734). KIT_CITATIONS_STRICT=1 fails
@@ -48,7 +51,14 @@
 import { KIT_ROOT_FILES } from "./kit-tree";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { CITE, isCitingPage } from "./kit-citation-syntax.js";
 import { moved as movedPath } from "../../../scripts/codemods/aurora-workspace.mjs";
@@ -57,7 +67,12 @@ export const REPO = resolve(
   dirname(new URL(import.meta.url).pathname),
   "../../..",
 );
-export const LOCK = "apps/docs/tests/kit/citations.lock.json";
+export const CITATIONS_DIR = "apps/docs/tests/kit/citations";
+
+/** The pin file of a citing page: its repo path with `/` written as `--`. */
+export function pinFileName(page: string): string {
+  return `${page.replaceAll("/", "--")}.json`;
+}
 
 export type Citation = {
   /** The page file the citation is written in. */
@@ -417,14 +432,60 @@ export type Finding = {
     | "changed";
   /** For `moved`: the start line the same block is found at now. */
   movedTo?: number;
+  /** For `moved`: the hash the lock holds for the block. */
+  pinned?: string;
   message: string;
 };
 
-export function readLock(): Record<string, string> {
-  const path = join(REPO, LOCK);
-  return existsSync(path)
-    ? (JSON.parse(readFileSync(path, "utf8")) as Record<string, string>)
-    : {};
+/** A plain object, not null and not an array. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** One pin file, or a throw that names it: a pin that is skipped is a pin lost. */
+function readPinFile(
+  dir: string,
+  name: string,
+): { page: string; pins: [string, string][] } {
+  const at = `${CITATIONS_DIR}/${name}`;
+  let data: unknown;
+  try {
+    data = JSON.parse(readFileSync(join(dir, name), "utf8"));
+  } catch (err) {
+    throw new Error(`${at}: not JSON (${(err as Error).message})`, {
+      cause: err,
+    });
+  }
+  const { page, pins } = isRecord(data) ? data : {};
+  if (
+    typeof page !== "string" ||
+    !isRecord(pins) ||
+    !Object.values(pins).every((hash) => typeof hash === "string")
+  ) {
+    throw new Error(
+      `${at}: expected { "page": "<path>", "pins": { "<file>:<range>": "<hash>" } }`,
+    );
+  }
+  if (pinFileName(page) !== name) {
+    throw new Error(
+      `${at}: holds the pins of ${page}, which belong in ${pinFileName(page)}`,
+    );
+  }
+  return { page, pins: Object.entries(pins) as [string, string][] };
+}
+
+/** Every pin, keyed `<page> → <file>:<range>`. */
+export function readLock(
+  dir = join(REPO, CITATIONS_DIR),
+): Record<string, string> {
+  const lock: Record<string, string> = {};
+  if (!existsSync(dir)) return lock;
+  for (const name of readdirSync(dir).sort()) {
+    if (!name.endsWith(".json")) continue;
+    const { page, pins } = readPinFile(dir, name);
+    for (const [cited, hash] of pins) lock[`${page} → ${cited}`] = hash;
+  }
+  return lock;
 }
 
 /**
@@ -529,6 +590,7 @@ export function check(lock = readLock()): {
                 range: r,
                 kind: "moved",
                 movedTo,
+                pinned,
                 message: `${at}: the cited lines moved to ${movedTo}${span ? `-${movedTo + span}` : ""} — the site already shows the new place; \`pnpm kit:citations --fix\` writes it into the page`,
               }
             : {
@@ -544,11 +606,41 @@ export function check(lock = readLock()): {
   return { findings, live };
 }
 
-function writeLock(entries: Map<string, string>): void {
-  const sorted = Object.fromEntries(
-    [...entries].sort(([a], [b]) => a.localeCompare(b)),
-  );
-  writeFileSync(join(REPO, LOCK), `${JSON.stringify(sorted, null, 2)}\n`);
+/**
+ * Writes the pins, one file per citing page: only the files whose content
+ * changes, and a page with no pin left loses its file.
+ */
+export function writeLock(
+  entries: Map<string, string>,
+  dir = join(REPO, CITATIONS_DIR),
+): void {
+  const byPage = new Map<string, [string, string][]>();
+  for (const [k, hash] of entries) {
+    const [page = "", cited] = k.split(" → ");
+    if (cited === undefined) throw new Error(`not a pin key: ${k}`);
+    byPage.set(page, [...(byPage.get(page) ?? []), [cited, hash]]);
+  }
+  // `a/b--c.mdx` and `a--b/c.mdx` would share a file: refuse before writing any.
+  const kept = new Map<string, string>();
+  for (const page of byPage.keys()) {
+    const name = pinFileName(page);
+    const other = kept.get(name);
+    if (other !== undefined)
+      throw new Error(`${page} and ${other} would share the pin file ${name}`);
+    kept.set(name, page);
+  }
+  mkdirSync(dir, { recursive: true });
+  for (const [page, pins] of byPage) {
+    pins.sort(([a], [b]) => a.localeCompare(b));
+    const path = join(dir, pinFileName(page));
+    const text = `${JSON.stringify({ page, pins: Object.fromEntries(pins) }, null, 2)}\n`;
+    if (!existsSync(path) || readFileSync(path, "utf8") !== text) {
+      writeFileSync(path, text);
+    }
+  }
+  for (const name of readdirSync(dir)) {
+    if (name.endsWith(".json") && !kept.has(name)) rmSync(join(dir, name));
+  }
 }
 
 /**
@@ -703,28 +795,50 @@ export function fixMoved(): string[] {
 }
 
 /**
- * The files a change touched: `git diff --name-only <base>...HEAD`. On a pull
- * request's merge commit the base is its first parent (`HEAD^1`), and the
- * three-dot diff is then exactly the pull request's own diff; locally
- * `origin/main` gives the same answer for a branch. Null without a base, so a
- * plain local run keeps warning. A base git cannot resolve throws: a check
- * that silently attributed nothing would let every moved citation through.
+ * The commit a change is compared with, so the check says the same on a laptop
+ * as in CI: KIT_CITATIONS_BASE when it is set (empty: no base), the first
+ * parent of the merge commit CI checks out for a pull request, else
+ * origin/main where the checkout has it. Empty without one: only warn.
+ */
+export function citationsBase(
+  cwd = REPO,
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const set = env["KIT_CITATIONS_BASE"];
+  if (set !== undefined) return set;
+  if (env["GITHUB_EVENT_NAME"] === "pull_request") return "HEAD^1";
+  try {
+    execFileSync("git", ["merge-base", "origin/main", "HEAD"], {
+      cwd,
+      stdio: "ignore",
+    });
+    return "origin/main";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The files a change touched, edits that are not committed included: the diff
+ * from its merge base with `base` to the checkout. Null without a base. A base
+ * git cannot resolve throws: a check that silently attributed nothing would let
+ * every moved citation through.
  */
 export function touchedFiles(
-  base = process.env["KIT_CITATIONS_BASE"] ?? "",
+  base = citationsBase(),
   cwd = REPO,
 ): Set<string> | null {
   if (!base) return null;
   let out: string;
   try {
-    out = execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], {
+    out = execFileSync("git", ["diff", "--name-only", "--merge-base", base], {
       cwd,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });
   } catch (err) {
     throw new Error(
-      `KIT_CITATIONS_BASE=${base}: git cannot diff ${base}...HEAD (${String(err).split("\n")[0]}); fetch the base, or unset the variable to only warn`,
+      `the citations' base ${base}: git cannot diff the checkout with it (${String(err).split("\n")[0]}); fetch it, or set KIT_CITATIONS_BASE= to only warn`,
       { cause: err },
     );
   }
@@ -732,8 +846,35 @@ export function touchedFiles(
 }
 
 /**
+ * Whether a moved block still stood where the page cites it at the base: only
+ * then did this change move it. A file the base does not have counts as moved
+ * by this change.
+ */
+export function stoodAtBase(
+  f: Finding,
+  base = citationsBase(),
+  cwd = REPO,
+): boolean {
+  if (!f.range || !f.pinned || !f.citation.file || !base) return true;
+  const git = (...args: string[]) =>
+    execFileSync("git", args, {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  try {
+    const from = git("merge-base", base, "HEAD").trim();
+    const lines = git("show", `${from}:${f.citation.file}`).split("\n");
+    return blockHash(lines, f.range.start, f.range.end) === f.pinned;
+  } catch {
+    return true;
+  }
+}
+
+/**
  * What fails. A MOVED block fails only the change that moved it: its cited
- * file is in `touched`, the files this change touched. Moved by anybody else,
+ * file is in `touched`, the files this change touched, and the block stood in
+ * its cited place before (`stoodAtBase`). Moved by anybody else,
  * it is no failure: the content is intact, the site renders the current place
  * (`currentCitations`), and the Nightly sweeps the numbers with `--fix`.
  * `strict` (KIT_CITATIONS_STRICT=1) fails every moved block, for a local sweep.
@@ -743,13 +884,20 @@ export function failures(
   {
     strict = process.env["KIT_CITATIONS_STRICT"] === "1",
     touched = touchedFiles(),
-  }: { strict?: boolean; touched?: Set<string> | null } = {},
+    stood = (f) => stoodAtBase(f),
+  }: {
+    strict?: boolean;
+    touched?: Set<string> | null;
+    stood?: (f: Finding) => boolean;
+  } = {},
 ): Finding[] {
   return findings.filter(
     (f) =>
       f.kind !== "moved" ||
       strict ||
-      (f.citation.file !== null && touched?.has(f.citation.file) === true),
+      (f.citation.file !== null &&
+        touched?.has(f.citation.file) === true &&
+        stood(f)),
   );
 }
 

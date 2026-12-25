@@ -224,6 +224,115 @@ describe("Button disabled surface", () => {
   );
 });
 
+describe("Button depth", () => {
+  const LOOKS = [
+    ["secondary", { variant: "secondary" }],
+    ["critical", { variant: "primary", tone: "critical" }],
+    ["success", { variant: "primary", tone: "success" }],
+  ] as const;
+  const classesOf = (o: Parameters<typeof buttonVariants>[0]) => buttonVariants(o).split(/\s+/);
+  const depthOf = (classes: string[]) => classes.filter((c) => /--au-button-[a-z]+-(elev|press|face)/.test(c)).sort();
+
+  it("each look wears its own roles, and the primary, the tints, ghost and link none", () => {
+    expect(depthOf(classesOf({ variant: "secondary" }))).toEqual([
+      "[--button-depth:var(--au-button-secondary-elev)]",
+      "[--button-face:var(--au-button-secondary-face)]",
+      "active:[--button-depth:var(--au-button-secondary-press)]",
+    ]);
+    expect(classesOf({ variant: "secondary" })).toEqual(
+      expect.arrayContaining(["bg-card", "bg-(image:--button-face)", "shadow-(--button-depth)"]),
+    );
+    for (const tone of ["critical", "success"] as const)
+      expect(depthOf(classesOf({ variant: "primary", tone })), tone).toEqual([
+        `[--button-depth:var(--au-button-${tone}-elev)]`,
+        `active:[--button-depth:var(--au-button-${tone}-press)]`,
+        `hover:[--button-depth:var(--au-button-${tone}-elev-hover)]`,
+      ]);
+    for (const o of [
+      { variant: "primary" },
+      { variant: "secondary", tone: "critical" },
+      { variant: "secondary", tone: "warn" },
+      { variant: "ghost" },
+      { variant: "ghost", tone: "critical" },
+      { variant: "link" },
+      { variant: "link", tone: "critical" },
+    ] as const)
+      expect(depthOf(classesOf(o)), JSON.stringify(o)).toEqual([]);
+  });
+
+  it.each(LOOKS)("%s loses its shadow while focused and when disabled, and its face when disabled", (_, o) => {
+    const classes = classesOf(o);
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "shadow-(--button-depth)",
+        "focus-visible:[--button-depth:0_0_#0000]",
+        "disabled:not-aria-busy:shadow-none",
+        "disabled:not-aria-busy:bg-none",
+      ]),
+    );
+  });
+
+  it.each(LOOKS)("%s: a caller's own shadow is the only one left, in every state but disabled", (_, o) => {
+    const shadows = (classes: string[]) => classes.filter((c) => /(^|:)shadow-/.test(c)).sort();
+    const own = "shadow-(--pill-edge-ring)";
+    expect(shadows(classesOf({ ...o, class: own }))).toEqual(["disabled:not-aria-busy:shadow-none", own]);
+    // The component's own merger knows Aurora's shadow roles too; a state of the caller's joins them.
+    for (const cls of [own, "shadow-elev-2", "shadow-elev-2 hover:shadow-elev-3"]) {
+      const el = root(render(Button, { props: { ...o, class: cls } }).container);
+      expect(shadows([...el.classList]), cls).toEqual(["disabled:not-aria-busy:shadow-none", ...cls.split(" ")].sort());
+      cleanup();
+    }
+  });
+
+  it("a caller's gradient replaces the face of a secondary, and nothing but disabled takes it away", () => {
+    const o = { variant: "secondary", class: "bg-linear-to-r from-white to-black" } as const;
+    const rendered = root(render(Button, { props: o }).container);
+    for (const classes of [classesOf(o), [...rendered.classList]]) {
+      expect(classes).toContain("bg-linear-to-r");
+      expect(classes).toContain("bg-card");
+      expect(classes).not.toContain("bg-(image:--button-face)");
+      expect(classes.filter((c) => c.endsWith("bg-none"))).toEqual(["disabled:not-aria-busy:bg-none"]);
+    }
+  });
+
+  it("a caller's gradient written as [background-image:…] replaces the face of a secondary too", () => {
+    const own = "[background-image:linear-gradient(red,blue)]";
+    const rendered = root(render(Button, { props: { variant: "secondary", class: own } }).container);
+    expect([...rendered.classList]).toContain(own);
+    expect([...rendered.classList]).toContain("bg-card");
+    expect([...rendered.classList]).not.toContain("bg-(image:--button-face)");
+  });
+
+  it.each(LOOKS)("%s as a disabled link has no depth and no face; a busy one keeps them", (look, o) => {
+    const a = root(render(Button, { props: { ...o, href: "/app", disabled: true } }).container);
+    expect(a.tagName).toBe("A");
+    expect(a.getAttribute("aria-disabled")).toBe("true");
+    expect(a.hasAttribute("aria-busy")).toBe(false);
+    expect([...a.classList]).toContain("aria-disabled:not-aria-busy:[--button-depth:0_0_#0000]");
+    if (look === "secondary") expect([...a.classList]).toContain("aria-disabled:not-aria-busy:[--button-face:none]");
+    cleanup();
+    const busy = root(render(Button, { props: { ...o, href: "/app", loading: true } }).container);
+    expect(busy.getAttribute("aria-busy")).toBe("true");
+  });
+
+  it.each(LOOKS)("%s has no shadow and no face while gated: the state rule beats its utilities", (look, o) => {
+    const el = root(render(Button, { props: { ...o, gated: true } }).container);
+    expect(el.getAttribute("data-look")).toBe(look);
+    const css = readFileSync(join(__dirname, "button.css"), "utf8");
+    const gate = "[data-button-size]:is([data-gate], .btn-gated)";
+    expect(el.matches(gate)).toBe(true);
+    const at = css.indexOf(`${gate} {`);
+    expect(css.lastIndexOf("@layer aurora-states {", at)).toBeGreaterThan(css.lastIndexOf("@layer aurora.components {", at));
+    const body = css.slice(at, css.indexOf("}", at));
+    expect(body).toMatch(/background-image: none;/);
+    expect(body).toMatch(/box-shadow: none;/);
+  });
+
+  it("the face of a neutral button is off in forced colours", () => {
+    expect(classesOf({ variant: "secondary" })).toContain("forced-colors:[--button-face:none]");
+  });
+});
+
 describe("Button warn-subtle hover", () => {
   // Any step on the warn tint takes the Light label under 4.5:1 (a 6 % ink
   // step measured 3.99:1): the ground stays, the edge speaks.

@@ -105,7 +105,7 @@
 	 *
 	 * A placeholder in the shape of what will arrive, at its real metrics, so
 	 * nothing jumps when the data lands. The fill is `--skeleton` (ink at the
-	 * token's `--skeleton-mix`: 7 % in Light, 8 % in Dark, over
+	 * token's `--skeleton-mix`: 13 % in Light, 10 % in Dark, over
 	 * whatever ground it sits on). ONE soft band sweeps across the whole
 	 * frame every 1.4 s, linear: a single layer moved by `transform`, so the
 	 * compositor runs it and every bar shows the same band at the same place.
@@ -275,6 +275,14 @@
 		.skeleton-frame {
 			position: relative;
 			overflow: clip;
+			/* The bars are shares of the frame, so the frame brings the width: all
+			   the room there is (margins left out, which 100% would not), and in a
+			   parent as wide as its content 4rem, not nothing. */
+			inline-size: 100%;
+			inline-size: -moz-available;
+			inline-size: -webkit-fill-available;
+			contain: inline-size;
+			contain-intrinsic-inline-size: 4rem;
 		}
 		@media (prefers-reduced-motion: no-preference) {
 			.skeleton-frame::after {

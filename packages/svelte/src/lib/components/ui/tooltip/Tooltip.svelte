@@ -183,7 +183,11 @@
 			{/snippet}
 		</Primitive.Trigger>
 		<Primitive.Portal to={resolvePortal() ?? undefined}>
+			<!-- `customAnchor`: bits-ui picks its active trigger only once `open`
+			     changes, so a tooltip open from the start had no anchor and stood
+			     above the window. -->
 			<Primitive.Content
+				customAnchor={triggerEl}
 				side={physicalSide}
 				{align}
 				sideOffset={6}

@@ -32,7 +32,8 @@ struck from the list with the reason, not skipped.
 
 ## It holds at every width
 
-- From 320 to 1920 px through container queries (C-RESP-1), no sideways scroll at 320 px.
+- From 320 to 1920 px, a page-level part to 3440 px, through container queries (C-RESP-1), no
+  sideways scroll at 320 px.
 - The phone layout is a layout of its own, not the desktop one squeezed: targets of 44 px
   under a coarse pointer, nothing reachable by hover alone, the main action within reach.
 - Very wide screens use their width: more columns or more context, never a narrow column in
@@ -63,4 +64,4 @@ for the same job, the difference to each sibling is stated, with the number wher
 
 ## It pays its way
 
-A new entry has a size budget; growth has a reason in the pull request.
+An entry that grows by more than a tenth has its reason in the pull request.

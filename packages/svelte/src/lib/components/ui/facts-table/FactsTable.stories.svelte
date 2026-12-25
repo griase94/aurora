@@ -86,7 +86,7 @@
 <Story name="All variants" exportName="AllVariants" asChild>
 	<div class="max-w-xl">
 		<p class="mb-2 text-caps-label">
-			text · num · date · amount einnahme · amount ausgabe · amount spende · iban · masked iban · block auto · block
+			text · num · date · amount einnahme · amount ausgabe · amount spende · iban · masked iban · email · block auto · block
 		</p>
 		<FactsTable
 			rows={[
@@ -98,6 +98,7 @@
 				{ label: "Spende", value: formatMoney(25_000), variant: "amount", tone: "spende" },
 				{ label: "IBAN", value: "DE02 1203 0000 0000 2020 51", variant: "iban" },
 				{ label: "Geht auf", value: "DE02 •••• 2051", variant: "iban" },
+				{ label: "E-Mail", value: "anna.huber@example.de", variant: "email" },
 				{ label: "Zweck", value: "Moderationskarten und Stifte fürs Plenum", block: "auto" },
 				{ label: "Notiz", value: "Kurz, aber als Block gesetzt.", block: true },
 			]}
@@ -210,6 +211,12 @@
 				labelWidth 210px — for blocks with long field names
 			</p>
 			<FactsTable rows={ROWS.slice(0, 4)} labelWidth="210px" />
+		</div>
+		<div class="w-72 max-w-full">
+			<p class="mb-2 text-caps-label">labelWidth max-content, in a narrow card</p>
+			<FactsTable labelWidth="max-content" rows={ROWS.slice(0, 2)} data-testid="keyword-width">
+				<FactsRow label="Betrag" tabular>42,00&nbsp;€</FactsRow>
+			</FactsTable>
 		</div>
 	</div>
 </Story>

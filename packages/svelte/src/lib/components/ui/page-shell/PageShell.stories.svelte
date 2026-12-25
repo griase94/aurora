@@ -47,6 +47,8 @@
 			"--au-page-nav-width",
 			"--au-page-aside-width",
 			"--au-page-gutter-max",
+			"--au-page-room-start",
+			"--au-page-room-end",
 			"--au-field-edge", "--au-surface-raised", "--au-surface-hover", "--au-radius-control", "--au-focus-ring", "--au-hit-min"],
 		related: ["Components/Page frames/PageHeader", "Components/Page frames/AppShell", "Components/Page frames/SideNav"],
 		guards: [
@@ -82,7 +84,7 @@
 		["wide", "two panes or a workspace."],
 		["full", "a dashboard that composes its own grid."],
 	] as const;
-	const SCREEN = 2560;
+	const SCREEN = 3440;
 
 	const BOTTOM = ["dashboard", "jobs", "schedule"];
 	const JOBS = Array.from({ length: 12 }, (_, i) => ({ id: 1040 + i, site: `Unit ${i + 3}, North depot`, what: i % 3 === 0 ? "Boiler service" : i % 3 === 1 ? "Leak check" : "Annual inspection" }));
@@ -104,14 +106,15 @@
 </script>
 
 {#snippet jobsTable()}
-	<div data-testid="jobs-table" class="overflow-hidden rounded-xl bg-(--au-surface-raised) shadow-(--au-elev-1)">
-		<table class="w-full text-start text-sm text-(--au-ink-2)">
+	<!-- On a phone the work stands under the site, and a zoomed one has narrower cells: the table would be cut there. -->
+	<div data-testid="jobs-table" class="@container overflow-hidden rounded-xl bg-(--au-surface-raised) shadow-(--au-elev-1)">
+		<table class="w-full text-start text-sm text-(--au-ink-2) @max-3xs:text-xs">
 			<thead class="text-(--au-ink-3)">
-				<tr><th class="px-4 py-2 text-start font-medium">Job</th><th class="px-4 py-2 text-start font-medium">Site</th><th class="px-4 py-2 text-start font-medium">Work</th></tr>
+				<tr><th class="px-4 @max-3xs:px-1.5 py-2 text-start font-medium">Job</th><th class="px-4 @max-3xs:px-1.5 py-2 text-start font-medium">Site</th><th class="hidden px-4 @max-3xs:px-1.5 py-2 text-start font-medium @md:table-cell">Work</th></tr>
 			</thead>
 			<tbody>
 				{#each JOBS as job (job.id)}
-					<tr class="border-t border-(--au-edge-hairline)"><td class="px-4 py-2 text-(--au-ink-1)">{job.id}</td><td class="px-4 py-2">{job.site}</td><td class="px-4 py-2">{job.what}</td></tr>
+					<tr class="border-t border-(--au-edge-hairline)"><td class="px-4 @max-3xs:px-1.5 py-2 text-(--au-ink-1)">{job.id}</td><td class="px-4 @max-3xs:px-1.5 py-2">{job.site}<span class="block text-(--au-ink-3) @md:hidden">{job.what}</span></td><td class="hidden px-4 @max-3xs:px-1.5 py-2 @md:table-cell">{job.what}</td></tr>
 				{/each}
 			</tbody>
 		</table>
@@ -152,9 +155,9 @@
 	</article>
 {/snippet}
 
-<Story name="Playground" exportName="Playground">
+<Story name="Playground" exportName="Playground" parameters={{ layout: "fullscreen" }}>
 	{#snippet template(args)}
-		<div class="rounded-xl bg-(--au-surface)">
+		<div class="bg-(--au-surface)">
 			<PageShell {...args}>{@render listPage()}</PageShell>
 		</div>
 	{/snippet}
@@ -247,12 +250,12 @@
 	{/snippet}
 </Story>
 
-<!-- A 2560px screen drawn to fit: the page is laid out at its real width, then scaled as a picture. -->
+<!-- A 3440px screen drawn to fit: the page is laid out at its real width, then scaled as a picture. -->
 {#snippet widthsScreen(w: string)}
-	<div data-testid="screen-{w}" class="w-full overflow-hidden rounded-lg bg-(--au-surface) outline outline-1 outline-(--au-edge-hairline)" style="block-size: {240 * screenScale}px" aria-hidden="true">
+	<div data-testid="screen-{w}" class="w-full overflow-hidden rounded-lg bg-(--au-surface) outline outline-1 outline-(--au-edge-hairline)" style="block-size: {320 * screenScale}px" aria-hidden="true">
 		<div class="origin-top-left" style="inline-size: {SCREEN}px; transform: scale({screenScale})">
 			<PageShell width={w}>
-				<div data-testid="width-{w}" class="h-44 rounded-2xl bg-(--au-primary-tint)"></div>
+				<div data-testid="width-{w}" class="h-64 rounded-2xl bg-(--au-primary-tint)"></div>
 			</PageShell>
 		</div>
 	</div>
@@ -304,12 +307,12 @@
 <Story name="Long content" exportName="LongContent" tags={["!dev"]}>
 	{#snippet template()}
 		{#snippet body()}
-			<PageShell nav={longNav} navLabel="Einstellungen: Rechnungsempfängerverwaltung">
+			<PageShell nav={longNav} navLabel="Einstellungen: Rechnungsempfänger&shy;verwaltung">
 				<PageHeader title="Rechnungsempfängerverwaltung und Zahlungsbedingungen" headingLevel={2} />
 			</PageShell>
 		{/snippet}
 		{#snippet longNav()}{@render settingsNav("long")}{/snippet}
-		{@render frame(390, body)}
+		<div lang="de">{@render frame(390, body)}</div>
 	{/snippet}
 </Story>
 
@@ -330,7 +333,7 @@
 	</AppShell>
 {/snippet}
 
-<Story name="In shell" exportName="InShell" tags={["!dev"]}>
+<Story name="In shell" exportName="InShell" tags={["!dev"]} parameters={{ layout: "fullscreen" }}>
 	{#snippet template(_args, ctx)}
 		{#if ctx.viewMode === "docs"}
 			<div class="flex flex-col gap-6">
@@ -362,21 +365,21 @@
 	{/if}
 {/snippet}
 
-<Story name="Anchored in shell" exportName="InShellAnchored" tags={["!dev"]}>
+<Story name="Anchored in shell" exportName="InShellAnchored" tags={["!dev"]} parameters={{ layout: "fullscreen" }}>
 	{#snippet template(_args, ctx)}
 		{#snippet body()}{@render shellApp("in-shell-anchored", { pageAnchor: "anchored" })}{/snippet}
 		{@render oneShell(ctx.viewMode, 2560, body)}
 	{/snippet}
 </Story>
 
-<Story name="Custom width in shell" exportName="InShellCustom" tags={["!dev"]}>
+<Story name="Custom width in shell" exportName="InShellCustom" tags={["!dev"]} parameters={{ layout: "fullscreen" }}>
 	{#snippet template(_args, ctx)}
 		{#snippet body()}{@render shellApp("in-shell-custom", { width: "50rem" })}{/snippet}
 		{@render oneShell(ctx.viewMode, 1440, body)}
 	{/snippet}
 </Story>
 
-<Story name="Scrolling main in shell" exportName="InShellScrollMain" tags={["!dev"]}>
+<Story name="Scrolling main in shell" exportName="InShellScrollMain" tags={["!dev"]} parameters={{ layout: "fullscreen" }}>
 	{#snippet template(_args, ctx)}
 		{#snippet body()}{@render shellApp("in-shell-scroll-main", { scroll: "main" })}{/snippet}
 		{@render oneShell(ctx.viewMode, 1440, body)}

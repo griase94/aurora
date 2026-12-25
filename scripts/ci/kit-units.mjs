@@ -43,6 +43,7 @@ const KIT_TESTS = "apps/docs/tests/kit/";
 /** The tracked files the graph is made of. */
 const IN_GRAPH = [
   /^packages\/svelte\/src\/.+\.(svelte|ts|js|mdx|css)$/,
+  /^packages\/svelte\/templates\/.+\.(svelte|ts)$/,
   /^apps\/docs\/src\/.+\.(svelte|ts|tsx|js|mdx|css)$/,
   /^apps\/docs\/\.storybook\/.+\.(svelte|ts|tsx|css)$/,
   /^apps\/docs\/tests\/kit\/.+\.ts$/,
@@ -65,18 +66,38 @@ const LIBRARY_DATA =
   /import\s*\{[^}]*\b(?:apiCharter|changelog|choose|status)\b[^}]*\}\s*from\s*["'][^"']*(?:handbuch\/|\.\/)(?:generated|data\/\w+)["']/;
 
 /**
- * Changed files no page and no kit spec reads. Another job holds each of them:
- * `unit` the budgets, the guards and every page's citation pins, `atlas` the
- * Atlas specs and the screen templates.
+ * What the package ships beside its code and no docs build reads: a change to
+ * it starts no kit job here, and no Atlas and no site in kit-select.mjs. The
+ * same list as `UNREAD_DIRS` in apps/docs/scripts/kit-tree.ts, where both
+ * builds refuse a module from there; tests/unit/kit-unread-folders.test.ts
+ * holds the two together and fails when a docs build starts to read one.
+ */
+export const UNREAD_BY_DOCS = [
+  "packages/svelte/codemods",
+  "packages/svelte/skills",
+  "packages/svelte/upgrade-notes",
+];
+/** Whether a repository path lies in one of them. */
+export const unreadByDocs = (/** @type {string} */ f) =>
+  UNREAD_BY_DOCS.some((dir) => f.startsWith(`${dir}/`));
+
+/**
+ * Changed files no page and no kit spec of a pull request reads. Another job
+ * holds each of them: `unit` the guards, every page's citation pins and what
+ * a screen template ships beside its code, `atlas` the Atlas specs.
+ * `geometry-lint.known/` is the list of a lint that will run in the nightly
+ * only.
  */
 const NOT_IN_HANDBOOK = [
   TEST,
-  /^packages\/svelte\/(upgrade-notes|codemods|skills|templates)\//,
+  /^packages\/svelte\/templates\/.+\.(json|md|mjs)$/,
   /^packages\/svelte\/src\/guards\//,
   /^packages\/[^/]+\/(README|AGENTS|CHANGELOG)\.md$/,
   /^apps\/docs\/(tests\/atlas\/|playwright\.atlas\.config\.ts$)/,
+  // Size budgets as they were kept before; pull requests from then still bring some.
   /^apps\/docs\/(budget-raises|kit-entry-budgets)\//,
-  /^apps\/docs\/tests\/kit\/citations\.lock\.json$/,
+  /^apps\/docs\/tests\/kit\/citations(\.lock\.json$|\/)/,
+  /^apps\/docs\/tests\/kit\/geometry-lint\.known\//,
 ];
 /**
  * What `kit:gen` turns into the pages about the whole library (the charter is
@@ -90,8 +111,15 @@ const LIBRARY_INPUT = [
 ];
 /** The code example a component page shows, by the page's slug. */
 const EXAMPLE = /^apps\/docs\/examples\/([a-z0-9-]+)\.svelte$/;
-/** Atlas sources: no page is a fine answer for them, the Atlas job runs them. */
-const ATLAS = [/\.showcase\.svelte$/, /^apps\/docs\/src\/lib\/kit\/showcase\//];
+/**
+ * Atlas sources: no page is a fine answer for them, the Atlas job runs them.
+ * A pattern page may show a screen template; the others are the Atlas's alone.
+ */
+const ATLAS = [
+  /\.showcase\.svelte$/,
+  /^apps\/docs\/src\/lib\/kit\/showcase\//,
+  /^packages\/svelte\/templates\//,
+];
 
 const isPage = (/** @type {string} */ f) => /\.(stories\.svelte|mdx)$/.test(f);
 const isSpec = (/** @type {string} */ f) =>
@@ -200,7 +228,7 @@ export function importGraph({ files, read }) {
     if (path.startsWith(`${KIT}generated/`)) return null;
     // Another tree (tokens, JSON, scripts): a change there is a full run by path.
     if (
-      !/^(packages\/svelte\/src|apps\/docs\/(src|\.storybook|tests\/kit))\//.test(
+      !/^(packages\/svelte\/(src|templates)|apps\/docs\/(src|\.storybook|tests\/kit))\//.test(
         path,
       )
     )
@@ -402,7 +430,8 @@ export function kitSelector({ files, read }) {
 
   /** What one changed file reaches, or why it needs the full kit. */
   const reached = (/** @type {string} */ file) => {
-    if (NOT_IN_HANDBOOK.some((re) => re.test(file))) return null;
+    if (unreadByDocs(file) || NOT_IN_HANDBOOK.some((re) => re.test(file)))
+      return null;
     if (!tracked.has(file)) return `${file} was deleted or moved`;
     if (LIBRARY_INPUT.some((re) => re.test(file))) return library;
     const example = EXAMPLE.exec(file)?.[1];

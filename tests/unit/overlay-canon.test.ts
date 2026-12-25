@@ -161,7 +161,7 @@ describe("one scrim token, no hand-rolled backdrops", () => {
     );
     expect(
       offenders,
-      "use `bg-overlay-scrim` — a private alpha is a second scrim system, and the Kit's own bg-black/10 measured 1.26:1 against the dialog it was separating",
+      "put `data-overlay-scrim` on it, the scrim of every modal (`bg-overlay-scrim` only for a viewer that shuts the page out): a private alpha is a second scrim system, and the Kit's own bg-black/10 measured 1.26:1 against the dialog it was separating",
     ).toEqual([]);
   });
 
@@ -318,7 +318,7 @@ describe("Motion canon: anchored overlays fade on the ladder, modal surfaces run
         "OVERLAY_SCRIM_MOTION",
       ],
       [
-        "packages/svelte/src/lib/components/ui/popover/popover-content.svelte",
+        "packages/svelte/src/lib/components/ui/popover/popover-surface.svelte",
         "OVERLAY_ANCHORED",
       ],
       [

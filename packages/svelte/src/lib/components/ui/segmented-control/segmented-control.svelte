@@ -4,23 +4,33 @@
 	import type { Snippet } from "svelte";
 	import {
 		SEGMENT_BASE,
+		SEGMENT_CORNER,
+		SEGMENT_ICON,
 		SEGMENT_INDICATOR,
 		SEGMENT_LABEL,
 		SEGMENT_OFF,
 		SEGMENT_ON,
 		SEGMENT_SIZE,
+		SEGMENT_DIVIDED,
 		SEGMENT_STRETCH,
+		SEGMENT_STRETCH_PAD,
 		SEGMENT_TRACK_BASE,
 		SEGMENT_TRACK_LAYOUT,
 		SEGMENT_TRACK_SIZE,
+		SEGMENT_WHOLE,
 		type SegmentSize
 	} from "./segment-class.js";
+	import { mayDivide, segmentRooms } from "./segment-room.js";
 	import { isRtl, slidingIndicator } from "./sliding-indicator.js";
 
 	export type SegmentedOption = {
 		value: string;
 		label: string;
-		disabled?: boolean;
+		/**
+		 * Off. A string is the reason: the segment then stays within reach of the arrow keys, so a
+		 * keyboard or a screen reader can find out why, and shows it as its tooltip.
+		 */
+		disabled?: boolean | string;
 		/**
 		 * Optional Svelte snippet rendered inside the segment button, BEFORE
 		 * the label. Used by C2 YearSwitcher to put a lock icon inside each
@@ -65,10 +75,13 @@
 		/** @deprecated Use the native `aria-label`. */
 		ariaLabel?: string;
 		/**
-		 * `md` (default): the row canon, a 44px track on phones and 40 from md.
-		 * `sm`: a 36px track for dense inline use. `field`: a form field, a
-		 * flat 44 at every width like the inputs beside it. All answer a 44px
-		 * touch.
+		 * `md` (default): standing alone, each segment is as tall as a button
+		 * (40 with a mouse, 44 under a finger), the track grows round it
+		 * (50 / 54), and inside a row scope (`data-control-scope="row"`) it
+		 * draws as `row`. `row`: on one line with buttons, a search or chips,
+		 * the track is 44, and 40 from md with a mouse. `sm`: a 36px track for
+		 * dense inline use. `field`: one line with an input, a flat 44. All
+		 * answer a 44px touch.
 		 */
 		size?: SegmentSize;
 		/**
@@ -79,8 +92,8 @@
 		/** The segments share the full width of the container (a form row). */
 		stretch?: boolean;
 		/**
-		 * @deprecated `default` = `md`; `field` = size `field` +
-		 * `stretch`; `gate` = `md` + `stretch`; `icons` = `iconOnly`; `lens` = Tabs `variant="segmented"`
+		 * @deprecated `default` = `md`; `gate` and `field` = `md` + `stretch`;
+		 * `icons` = `row` + `iconOnly`; `lens` = Tabs `variant="segmented"`
 		 * (it still renders a tablist here while its callers move).
 		 */
 		variant?: SegmentedVariant;
@@ -110,16 +123,24 @@
 		iconOnly: iconOnlyProp,
 		stretch: stretchProp,
 		variant,
+		onkeydown,
 		...restProps
 	}: SegmentedControlProps = $props();
+	const uid = $props.id();
 
 	// The deprecated variants map onto the three knobs; an explicit knob wins.
-	// The deprecated `field` variant always meant a form field, so it takes
-	// the field height (the Spende and Ausgabe sheets' choices beside inputs).
-	const size = $derived<SegmentSize>(sizeProp ?? (variant === "field" ? "field" : "md"));
+	// The deprecated `icons` variant was the toolbar switch, so it takes the
+	// row height; `field` was a choice in its own row, so it stands alone.
+	const size = $derived<SegmentSize>(sizeProp ?? (variant === "icons" ? "row" : "md"));
 	const iconOnly = $derived(iconOnlyProp ?? variant === "icons");
 	const stretch = $derived(stretchProp ?? (variant === "field" || variant === "gate"));
 	const isTabs = $derived(variant === "lens");
+	/** What the longest word of each segment asks of a stretched track. */
+	const rooms = $derived(
+		stretch && !iconOnly
+			? segmentRooms(options.map((o) => ({ label: o.label, glyph: Boolean(o.icon) })))
+			: []
+	);
 
 	function emit(next: string) {
 		value = next;
@@ -129,18 +150,25 @@
 
 	let buttons: HTMLButtonElement[] = $state([]);
 
+	/** The segment that holds the focus, by value, so a changed list cannot leave a stale one. */
+	let focusedValue = $state<string | null>(null);
+	const focusedIndex = $derived(options.findIndex((o) => o.value === focusedValue && o.disabled !== true));
+
 	/**
 	 * The roving tab stop. It has to land on an option that CAN take focus, so
 	 * it skips a disabled one twice over: when `value` points at a disabled
 	 * option, and when `value` matches no option at all. Otherwise the group
 	 * would have zero tab stops and be unreachable by keyboard — a `tabindex="0"`
-	 * on a disabled button is not a tab stop.
+	 * on a disabled button is not a tab stop. While the focus is in the group the
+	 * stop is under it, so Tab leaves from a segment that is off with a reason too.
 	 */
 	const focusIndex = $derived.by(() => {
-		const i = options.findIndex((o) => o.value === value && !o.disabled);
-		if (i !== -1) return i;
+		if (focusedIndex !== -1) return focusedIndex;
+		const chosen = options.findIndex((o) => o.value === value && o.disabled !== true);
+		if (chosen !== -1) return chosen;
 		const firstEnabled = options.findIndex((o) => !o.disabled);
-		return firstEnabled === -1 ? 0 : firstEnabled;
+		if (firstEnabled !== -1) return firstEnabled;
+		return Math.max(0, options.findIndex((o) => o.disabled !== true));
 	});
 
 	function selectableIndices(): number[] {
@@ -163,12 +191,21 @@
 		if (opt.value !== value) emit(opt.value);
 	}
 
+	/** Where an arrow key may stop: every segment but one that is off without a reason. */
+	function reachableIndices(): number[] {
+		return options.map((o, i) => (o.disabled === true ? -1 : i)).filter((i) => i !== -1);
+	}
+
+	/**
+	 * One step on. A segment that is off with a reason takes the focus and not
+	 * the selection, so the step after it starts from the focus, not the value.
+	 */
 	function moveSelection(direction: 1 | -1) {
-		const indices = selectableIndices();
+		const indices = reachableIndices();
 		if (indices.length === 0) return;
-		const currentIdx = options.findIndex((o) => o.value === value);
+		const currentIdx = focusedIndex === -1 ? options.findIndex((o) => o.value === value) : focusedIndex;
 		const currentSlot = indices.indexOf(currentIdx);
-		// If current is disabled (currentSlot === -1) start from beginning/end
+		// If current cannot be reached (currentSlot === -1) start from beginning/end
 		let nextSlot: number;
 		if (currentSlot === -1) {
 			nextSlot = direction === 1 ? 0 : indices.length - 1;
@@ -177,10 +214,13 @@
 		}
 		const nextIdx = indices[nextSlot];
 		if (nextIdx === undefined) return;
-		selectIndex(nextIdx);
+		if (options[nextIdx]?.disabled) buttons[nextIdx]?.focus();
+		else selectIndex(nextIdx);
 	}
 
-	function handleKeydown(e: KeyboardEvent) {
+	function handleKeydown(e: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		// The caller's handler goes first and may take the key with preventDefault().
+		onkeydown?.(e);
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
 		// Left and Right follow the writing direction; Up and Down do not.
 		const next = ref && isRtl(ref) ? "ArrowLeft" : "ArrowRight";
@@ -224,9 +264,10 @@
 	)}
 	{...restProps}
 >
-	<span data-slot="segment-indicator" aria-hidden="true" class={SEGMENT_INDICATOR}></span>
+	<span data-slot="segment-indicator" aria-hidden="true" class={cn(SEGMENT_INDICATOR, SEGMENT_CORNER[size])}></span>
 	{#each options as opt, i (opt.value)}
 		{@const selected = opt.value === value}
+		{@const reason = typeof opt.disabled === "string" && opt.disabled ? opt.disabled : undefined}
 		<button
 			bind:this={buttons[i]}
 			type="button"
@@ -234,23 +275,31 @@
 			aria-checked={isTabs ? undefined : selected}
 			aria-selected={isTabs ? selected : undefined}
 			aria-label={iconOnly ? opt.label : undefined}
-			title={iconOnly ? opt.label : undefined}
-			disabled={opt.disabled}
+			title={iconOnly ? (reason ? `${opt.label}: ${reason}` : opt.label) : reason}
+			disabled={opt.disabled === true}
+			aria-disabled={reason === undefined ? undefined : "true"}
+			data-disabled={opt.disabled ? "" : undefined}
+			aria-describedby={reason === undefined ? undefined : `${uid}-reason-${i}`}
 			data-value={opt.value}
 			data-state={selected ? "on" : "off"}
 			data-testid={opt.testId}
 			tabindex={i === focusIndex ? 0 : -1}
 			onclick={() => handleClick(opt)}
+			onfocus={() => (focusedValue = opt.value)}
+			onblur={() => (focusedValue = null)}
+			style:--_segment-room={rooms[i]}
 			class={cn(
 				SEGMENT_BASE,
 				SEGMENT_SIZE[size],
 				stretch && SEGMENT_STRETCH,
+				stretch && (mayDivide(opt.label) ? SEGMENT_DIVIDED : SEGMENT_WHOLE),
+				stretch && SEGMENT_STRETCH_PAD[size],
 				// `lens` (deprecated) spread its segments evenly inside a track
 				// the caller widens (`w-full sm:w-auto`), as it did on main.
-				isTabs && !stretch && "flex-1",
-				// 40 wide: two neighbours 4px apart keep their 44px touch regions
-				// from overlapping (a square 30px chip overlapped each side by 4px).
-				iconOnly && "w-10 flex-none px-0",
+				// Under a finger that track is full, so the room beside a label is
+				// a minimum there too: three words stay on one line.
+				isTabs && !stretch && "flex-1 pointer-coarse:px-(--segment-px,0.75rem)",
+				iconOnly && SEGMENT_ICON[size],
 				selected ? SEGMENT_ON : SEGMENT_OFF
 			)}
 		>
@@ -259,5 +308,6 @@
 			     accessible name and its `title`, so it still reads and hovers. -->
 			{#if !iconOnly}<span data-slot="segment-label" data-label={opt.label} class={SEGMENT_LABEL}>{opt.label}</span>{/if}
 		</button>
+		{#if reason !== undefined}<span id="{uid}-reason-{i}" hidden>{reason}</span>{/if}
 	{/each}
 </div>

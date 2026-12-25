@@ -76,7 +76,7 @@
             value={String(args[k] ?? c.default ?? c.options[0])}
             onValueChange={(v) => onchange(k, v)}
             options={c.options.map((o) => ({ value: o, label: c.optionLabels?.[o] ?? o }))}
-            class="w-full [&>button]:flex-1 [@media(pointer:coarse)]:h-[3.25rem] [@media(pointer:coarse)]:min-h-[3.25rem]"
+            class="w-full [&>button]:flex-1"
           />
         {:else if c.type === "select"}
           <Select id="ctl-{k}" value={String(args[k] ?? c.default ?? c.options[0])} onchange={(e) => onchange(k, (e.currentTarget as HTMLSelectElement).value)}>

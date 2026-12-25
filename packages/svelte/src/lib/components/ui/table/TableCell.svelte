@@ -35,6 +35,7 @@
 	 */
 	import { cn } from "../../../utils.js";
 	import { useRow, useTable } from "./context.js";
+	import { cutText } from "./cut-text.js";
 
 	let {
 		ref = $bindable(null),
@@ -60,6 +61,7 @@
 <td
 	bind:this={ref}
 	data-slot="table-cell"
+	data-row-cell
 	data-align={at}
 	data-numeric={isNumeric ? "" : undefined}
 	data-wrap={how}
@@ -75,8 +77,10 @@
 		<a {...row.link.attrs} href={row.link.href} data-slot="table-cell-link" aria-hidden="true" tabindex={-1} onfocus={row.link.focus}></a>
 	{/if}
 	{#if children}
-		{#if how === "truncate"}
-			<span data-slot="table-cell-text">{@render children()}</span>
+		{#if how === "truncate-middle"}
+			<span {@attach cutText} data-slot="table-cell-text" data-cut="middle"><span>{@render children()}</span></span>
+		{:else if how === "truncate"}
+			<span {@attach cutText} data-slot="table-cell-text">{@render children()}</span>
 		{:else}
 			{@render children()}
 		{/if}

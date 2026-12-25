@@ -52,13 +52,29 @@ The surface, the grabber and the named X. Framed here, so the page stays usable.
 - One question → `ConfirmDialog`.
 - A form → `Dialog`: it docks on a phone and rides on the keyboard.
 
+**Ask first**
+
+- Is it a choice of a few actions? Then a grid of `SheetTile`, or an action list.
+- Does it open from the bottom bar? Then a button in BottomNav's `action` sets the `open` you
+  bind here.
+- Is there a second step? Then change the content of the same sheet; never open a sheet on a
+  sheet.
+
+**Also called**
+
+- action sheet, share sheet, bottom drawer, phone menu
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Behaviour
 
 It arrives on the spring and leaves on `--ease-exit`; a released drag settles back on the same spring from where the finger let go. A grab mid-open takes the sheet from where the curve has it. 24 px of its own ground extend below its edge, so a released drag never uncovers the screen while it settles. Padding clears the home indicator.
 
-The content area has no padding of its own: only the header has inline padding (`ps-5` at the start, `pe-14` at the end, clear of the close button; the description has `px-5`) and the sheet has the bottom safe-area padding. Wrap the content in a padded container, `px-5`, so it aligns with the title's start.
+The content area has no inline padding of its own, only the safe area at the bottom. Wrap the content in a padded container, `px-5`, so it aligns with the title's start; the title keeps that inset at every width.
+
+Choices that do not fit scroll under the title: the title, the grabber and the X stay. In a box lower than 30rem (400 % zoom, a phone on its side) the whole sheet scrolls and only the X stays.
+
+<Canvas of={Stories.LongList} sourceState="none" withToolbar={false} />
 
 It stamps `data-presentation` like Sheet: `docked` in a compact box (a phone), `sheet` otherwise.
 

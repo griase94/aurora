@@ -50,6 +50,24 @@ describe("AppShell on the server", () => {
     expect(html({ sidebarCollapsed: true, navFoot: slot("foot") })).toMatch(/data-probe="foot" data-layout="rail"/);
   });
 
+  it("puts the scope after the brand and before the search, and names main as the app says", () => {
+    const out = html({ scope: slot("scope"), command: slot("search"), mainId: "main-content" });
+    expect(out).toMatch(/data-probe="scope" data-layout="topbar" data-max="2"/);
+    expect(out.indexOf('data-slot="app-shell-lead"')).toBeLessThan(out.indexOf('data-slot="app-shell-scope"'));
+    expect(out.indexOf('data-slot="app-shell-scope"')).toBeLessThan(out.indexOf('data-slot="app-shell-command"'));
+    expect(out).toMatch(/<main[^>]*id="main-content"/);
+    expect(out).toContain('href="#main-content"');
+    expect(html({})).not.toContain("app-shell-scope");
+  });
+
+  it("hands the navigation its open groups and the rail its badge", () => {
+    expect(html({ openGroups: ["jobs"] })).toMatch(/data-slot="side-nav-panel" data-state="open"/);
+    expect(html({ openGroups: [] })).not.toMatch(/data-slot="side-nav-panel" data-state="open"/);
+    const rail = html({ sidebarCollapsed: true, railBadge: "count" });
+    expect(rail).toMatch(/data-slot="side-nav-badge" data-variant="count" data-tone="critical"[^>]*>99\+</);
+    expect(html({ sidebarCollapsed: true })).toMatch(/data-slot="side-nav-badge" data-variant="dot" data-tone="critical"/);
+  });
+
   it("renders top links instead of the panel in top mode", () => {
     const out = html({ navigation: "top", url: at("/schedule") });
     expect(out).toContain('data-slot="app-shell-top-nav"');
@@ -87,21 +105,26 @@ describe("AppShell on the server", () => {
 
   it("hands the centre action's look to the bottom bar", () => {
     const bar = { bottomItems: ["home", "jobs", "schedule"], action: slot("new") };
-    expect(html(bar)).toMatch(/<nav[^>]*data-slot="bottom-nav"[^>]*data-action-look="raised"/);
+    expect(html(bar)).toMatch(/<nav[^>]*data-slot="bottom-nav"[^>]*data-action-look="tint"/);
     expect(html({ ...bar, actionLook: "seated" })).toMatch(/<nav[^>]*data-slot="bottom-nav"[^>]*data-action-look="seated"/);
   });
 
-  it("stamps how the bars meet the page, blend by default", () => {
-    expect(attr(html(), "data-frame")).toBe("blend");
+  it("stamps how the bars meet the page, a sheet by default", () => {
+    expect(attr(html(), "data-frame")).toBe("sheet");
+    expect(attr(html({ frame: "blend" }), "data-frame")).toBe("blend");
     expect(attr(html({ frame: "tone" }), "data-frame")).toBe("tone");
-    expect(attr(html({ frame: "sheet", scroll: "main" }), "data-frame")).toBe("sheet");
+    expect(attr(html({ scroll: "main" }), "data-frame")).toBe("sheet");
   });
 
-  it("shapes a sheet only where main scrolls, never in a scrolling document", () => {
-    const css = readFileSync(new URL("./app-shell.css", import.meta.url), "utf8");
-    const rules = css.match(/\[data-frame="sheet"\](\[data-scroll="main"\])?/g) ?? [];
-    expect(rules.length).toBeGreaterThan(0);
-    expect(rules.every((rule) => rule.endsWith('[data-scroll="main"]'))).toBe(true);
+  it("starts a wide page at the navigation with the bar's tools in the corner; top navigation centres both", () => {
+    const start = html();
+    expect([attr(start, "data-page-anchor"), attr(start, "data-topbar-align")]).toEqual(["rail", "split"]);
+    const top = html({ navigation: "top" });
+    expect([attr(top, "data-page-anchor"), attr(top, "data-topbar-align")]).toEqual(["centred", "column"]);
+    const asked = html({ navigation: "top", pageAnchor: "anchored", topbarAlign: "window" });
+    expect([attr(asked, "data-page-anchor"), attr(asked, "data-topbar-align")]).toEqual(["anchored", "window"]);
+    const former = html({ pageAnchor: "centred", topbarAlign: "column" });
+    expect([attr(former, "data-page-anchor"), attr(former, "data-topbar-align")]).toEqual(["centred", "column"]);
   });
 
   it("names the home link by the brand, so its visible word is in the name", () => {

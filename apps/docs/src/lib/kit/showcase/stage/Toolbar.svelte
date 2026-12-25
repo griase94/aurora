@@ -94,6 +94,7 @@
 <div class="@container">
 <div role="toolbar" aria-label={t("stage.toolbar")} data-chrome class="flex flex-wrap items-center gap-2 px-3 py-2.5 @max-[42rem]:gap-1.5 @max-[42rem]:px-2.5">
   <SegmentedControl
+    size="row"
     class={seg}
     aria-label={t("stage.view")}
     value={view}
@@ -107,6 +108,7 @@
     <!-- The reason 768 is greyed out, for keyboard, touch and screen readers: a title reaches none of them. -->
     {#if !fits768}<span id="sc-vp-nofit" class="sc-sr">{t("stage.vp.nofit")}</span>{/if}
     <SegmentedControl
+      size="row"
       class={seg}
       aria-describedby={!fits768 ? "sc-vp-nofit" : undefined}
       aria-label={t("stage.vp")}
