@@ -121,6 +121,17 @@ function closedUntil(last: string): string[] {
   return months;
 }
 
+const july: Flow[] = [
+  { id: "members", label: "Membership fees", cents: 318_000 },
+  { id: "workshops", label: "Workshop fees", cents: 241_500 },
+  { id: "donations", label: "Donations", cents: 88_000 },
+  { id: "materials", label: "Materials", cents: -196_210 },
+  { id: "equipment", label: "Equipment", cents: -141_000 },
+  { id: "travel", label: "Travel and transport", cents: -98_700 },
+  { id: "rooms", label: "Rooms", cents: -61_500 },
+  { id: "food", label: "Food and drink", cents: -28_800 },
+];
+
 const september: Flow[] = [
   { id: "members", label: "Membership fees", cents: 158_000 },
   { id: "workshops", label: "Workshop fees", cents: 96_500 },
@@ -173,6 +184,25 @@ export function states(demo: {
     closed: {
       ...base,
       month: closed,
+      closedMonths: closedUntil("2026-08"),
+    },
+    before: {
+      ...base,
+      period: "2026-07",
+      month: {
+        ...closed,
+        period: "2026-07",
+        closed: {
+          on: "2026-08-06",
+          by: ME,
+          reportHref: "#reports/2026-07",
+        },
+        leftCents: 121_290,
+        flows: july,
+        before: { cents: 204_815, period: "June" },
+        ledgerHref: "#ledger?month=2026-07",
+      },
+      earlier: earlier.slice(1),
       closedMonths: closedUntil("2026-08"),
     },
     reopened: {

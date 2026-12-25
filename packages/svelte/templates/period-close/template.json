@@ -191,6 +191,11 @@
       "note": "Who closed it and when, the report that came of it, and beside it the way to reopen it with a reason. Only the last closed month has that; the others say which one comes first."
     },
     {
+      "id": "before",
+      "title": "An earlier closed month",
+      "note": "A later month is closed as well: the report stays, and one sentence says which month has to be reopened first."
+    },
+    {
       "id": "reopened",
       "title": "Reopened",
       "note": "Who reopened the month, when and why. The main button leads to the bookings, since only the reader knows whether the reason is dealt with; closing it again stands beside it."

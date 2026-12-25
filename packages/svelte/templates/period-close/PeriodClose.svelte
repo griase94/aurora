@@ -172,7 +172,7 @@
 	/** The card's acts, the next step last: as wide as a narrow card, as wide as their words where the card is wide. */
 	const FOOT = "flex flex-col gap-3 @[30rem]:flex-row @[30rem]:justify-end";
 
-	/** A day of this year goes without the year. */
+	/** A day of this year goes without the year. It never breaks between its number and its month. */
 	const day = (iso: string) =>
 		new Intl.DateTimeFormat(aurora.locale, {
 			calendar: "gregory",
@@ -180,7 +180,9 @@
 			month: "long",
 			year: iso.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
 			timeZone: "UTC",
-		}).format(new Date(`${iso}T00:00Z`));
+		})
+			.format(new Date(`${iso}T00:00Z`))
+			.replaceAll(" ", "\u00a0");
 	/** A month of this year goes without the year. */
 	const nameOf = (at: string) =>
 		at.slice(0, 4) === today.slice(0, 4)
@@ -416,11 +418,12 @@
 						<Callout role="note" tone="critical" title={refused.act === "close" ? `${name} was not closed` : `${name} was not reopened`} subtitle={refused.message} />
 					{/if}
 					<div class={CARD}>
-						<div class="flex gap-2">
+						<!-- Over the list the mark and the words stand in the list's own columns. -->
+						<div class={["flex", final && !closed && checks.length > 0 ? "gap-3 px-0.5" : "gap-2"]}>
 							{#if closed}
 								<Lock class="mt-0.5 size-4 shrink-0 text-ink-500" aria-hidden="true" />
 							{:else if final}
-								<CircleCheckBig class="mt-0.5 size-4 shrink-0 text-severity-success-text" aria-hidden="true" />
+								<span class="grid h-5.5 shrink-0 place-items-center {checks.length > 0 ? 'w-5.5' : ''}"><CircleCheckBig class="size-4 text-severity-success-text" aria-hidden="true" /></span>
 							{/if}
 							<p class="min-w-0 text-body text-pretty text-ink-700">{meaning}</p>
 						</div>
