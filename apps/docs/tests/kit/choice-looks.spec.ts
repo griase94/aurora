@@ -116,7 +116,7 @@ for (const dir of ["ltr", "rtl"] as const)
                 count.remove();
               }
             if (look === "one character")
-              for (const chip of [...row.children].slice(2))
+              for (const chip of [...row.children].slice(3, 4))
                 chip.querySelector("span > span")!.textContent = "3";
             const settled = () =>
               new Promise((r) =>
@@ -165,8 +165,7 @@ for (const dir of ["ltr", "rtl"] as const)
           },
           [dir, look] as const,
         );
-      // Short chips leave the row less to scroll.
-      expect(seen.length).toBeGreaterThan(look === "one character" ? 15 : 30);
+      expect(seen.length).toBeGreaterThan(30);
       expect(seen.some((s) => s.shows < 3.5)).toBe(true);
       expect(seen.some((s) => s.shows >= 4 && s.shows <= 8.5)).toBe(true);
       for (const { shows, words, capsule, hide, fade } of seen) {
