@@ -203,7 +203,7 @@ test.describe("Toast: the undo action and the face", () => {
     expect(m.closeSize).toBeGreaterThanOrEqual(24);
   });
 
-  test("a typed toast sits on the raised surface, its panel on its tone's tint (face panel)", async ({
+  test("a typed toast sits on the raised surface, its panel is its tone's tile (face panel)", async ({
     page,
   }) => {
     await open(page, "components-feedback-toast--faces");
@@ -217,7 +217,7 @@ test.describe("Toast: the undo action and the face", () => {
       );
     expect(await bg()).toBe(await tokenColour(page, "var(--color-popover)"));
     expect(await bg("[data-icon]")).toBe(
-      await tokenColour(page, "var(--sev-critical-tint)"),
+      await tokenColour(page, "var(--sev-critical-tile)"),
     );
   });
 

@@ -132,20 +132,38 @@ export function slidingIndicator(
  * right one in RTL) while content hides past an edge; the track's CSS fades
  * that edge with a mask.
  *
- * `whole: true` (a chip row): the fade ends on a chip's boundary, never in
- * its words. An item cut by an edge shows only the first or last few pixels
- * of its capsule, the "more this way" cue, and none of its label or count.
- * The mask's `--fade-*` / `--hide-*` lengths are written per check, from the
- * items' own boxes.
+ * `tail` (a chip row): the part at an item's end that says nothing without
+ * the words before it, a chip's count. An item cut at the START keeps only its
+ * end, so under a plain fade a count can stand there without its label and
+ * read as a wrong number. Where less than a word of the label is left, the
+ * fade then takes the whole item down to the edge of its capsule. At the END
+ * an item keeps its first words, and the plain fade shows them running out:
+ * the cue that there is more. Only a tail that the edge would cut goes whole
+ * there („1.2" of „1.204"). An item that ends inside the track keeps its words
+ * and its count opaque: the fade begins behind it. Of the next item, 4 to 8px
+ * stand bare; with more room the fade grows over them, up to the plain one. Is
+ * there less of it than 4px, the fade opens the end of the whole item's
+ * capsule instead, behind its last text, so the row never looks complete. The
+ * lengths are written per check, from the items' own boxes.
  */
 export interface OverflowFadeOptions {
-  whole?: boolean;
+  /** Selector of the part of an item that needs the rest of it. */
+  tail?: string;
 }
 
-/** How much of a cut item's capsule stays visible: its edge, never a glyph. */
+/** The lengths below are for a 16px root; the mask is in rem and grows with it. */
+const rem = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+/** How much of a cut item's capsule stays when its words are gone: its edge. */
 const PEEK_PX = 8;
+/** The least of a next capsule that is a cue by itself. */
+const SLIVER_PX = 4;
 /** The ramp from opaque to gone, ending at the peek. */
 const RAMP_PX = 10;
+/** The plain fade (OVERFLOW_FADE): its transparent part, and the ramp before it. */
+const HIDE_PX = 12;
+const FADE_RAMP_PX = 28;
+/** Label left of a cut item for its words to be read through the fade (its own length, 2.5rem). */
+const WORD_PX = 40;
 
 /**
  * OVERFLOW_FADE (segment-class.ts) for a right-to-left strip: a gradient has
@@ -158,29 +176,66 @@ export const OVERFLOW_FADE_RTL =
 
 export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = {}) {
   let opts = options;
-  function wholeEdges(at: "start" | "end" | "both") {
+  const setEdge = (edge: "start" | "end", hide?: number, fade?: number) => {
+    for (const [name, px] of [[`--hide-${edge}`, hide], [`--fade-${edge}`, fade]] as const)
+      if (px === undefined) track.style.removeProperty(name);
+      else track.style.setProperty(name, `${Math.round(px)}px`);
+  };
+  /** The last part of an item that shows: its count, or its label where it has none. */
+  function lastPart(el: Element): Element {
+    const inner = Array.from(el.children).findLast((part) => part.getBoundingClientRect().width);
+    return inner ? lastPart(inner) : el;
+  }
+  /** The fade at the end: never over a whole item's words; over a cut one plain, or from its tail on where it would cut that. */
+  function endEdge(tail: string) {
     const rtl = isRtl(track);
-    const box = inlineEdges(track.getBoundingClientRect(), rtl);
-    const items = Array.from(track.children)
-      .map((c) => c.getBoundingClientRect())
-      .filter((r) => r.width > 0)
-      .map((r) => inlineEdges(r, rtl));
-    let hideEnd = 0;
-    let hideStart = 0;
-    if (at !== "start") {
-      const cut = items.find((r) => r.end > box.end + 0.5);
-      // Nothing of the next item shows: no fade over a whole one.
-      if (cut && cut.start < box.end - 0.5) hideEnd = Math.max(0, box.end - (cut.start + PEEK_PX));
+    const edge = (el: Element) => inlineEdges(el.getBoundingClientRect(), rtl);
+    const end = edge(track).end;
+    const items = Array.from(track.children).filter((el) => el.getBoundingClientRect().width);
+    const cut = items.find((el) => edge(el).end > end + 0.5);
+    const whole = items.filter((el) => edge(el).end <= end + 0.5).at(-1);
+    let hide = HIDE_PX * rem();
+    const rest = cut?.querySelector(tail);
+    if (rest?.getBoundingClientRect().width) {
+      const r = edge(rest);
+      // In the lower half of the ramp a last digit is too faint to be read.
+      if (r.start < end && r.end > end - (HIDE_PX + FADE_RAMP_PX / 2) * rem()) hide = Math.max(hide, end - r.start);
     }
-    if (at !== "end") {
-      const cut = [...items].reverse().find((r) => r.start < box.start - 0.5);
-      if (cut && cut.end > box.start + 0.5) hideStart = Math.max(0, cut.end - PEEK_PX - box.start);
+    const fade = hide + FADE_RAMP_PX * rem();
+    const gap = whole ? Math.max(0, end - edge(whole).end) : fade;
+    if (whole && gap < fade) {
+      // Nothing follows: nothing to announce.
+      if (!cut) return setEdge("end", 0, 0);
+      const room = end - edge(cut).start;
+      if (room < SLIVER_PX * rem()) {
+        // The next capsule does not show: the end of the whole one opens, from behind its last text on.
+        const pad = Math.max(0, edge(whole).end - edge(lastPart(whole)).end);
+        return setEdge("end", gap + (pad * 2) / 3, Math.floor(gap + pad));
+      }
+      // The plain fade in small, behind the whole item: it grows with the room past the peek.
+      hide = Math.max(0, Math.min(hide, room - PEEK_PX * rem()));
+      return setEdge("end", hide, Math.min(gap, hide + Math.min(FADE_RAMP_PX * rem(), (hide * FADE_RAMP_PX) / HIDE_PX)));
     }
-    const set = (name: string, px: number) => track.style.setProperty(name, `${Math.round(px)}px`);
-    set("--hide-end", hideEnd);
-    set("--fade-end", hideEnd > 0 ? hideEnd + RAMP_PX : 0);
-    set("--hide-start", hideStart);
-    set("--fade-start", hideStart > 0 ? hideStart + RAMP_PX : 0);
+    if (hide > HIDE_PX * rem()) setEdge("end", hide, fade);
+    else setEdge("end");
+  }
+  /** The fade at the start: none over a whole item, plain over words, all of an item that has only its tail left. */
+  function startEdge(tail: string) {
+    const rtl = isRtl(track);
+    const edge = (el: Element) => inlineEdges(el.getBoundingClientRect(), rtl);
+    const start = edge(track).start;
+    const cut = Array.from(track.children).find((el) => {
+      const r = edge(el);
+      return r.end > r.start && r.start < start - 0.5 && r.end > start + 0.5;
+    });
+    if (!cut) return setEdge("start", 0, 0);
+    const end = edge(cut).end;
+    // A tail that is not shown has no box: the words run to the item's end.
+    const rest = cut.querySelector(tail);
+    const words = rest?.getBoundingClientRect().width ? edge(rest).start : end;
+    if (words - start >= WORD_PX * rem()) return setEdge("start");
+    const hide = Math.max(0, end - PEEK_PX * rem() - start);
+    setEdge("start", hide, hide + RAMP_PX * rem());
   }
   function check() {
     const max = track.scrollWidth - track.clientWidth;
@@ -193,7 +248,8 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
     const atEnd = from >= max - 1;
     const at = atStart ? "end" : atEnd ? "start" : "both";
     track.dataset.overflow = at;
-    if (opts.whole) wholeEdges(at);
+    if (opts.tail && at !== "end") startEdge(opts.tail);
+    if (opts.tail && at !== "start") endEdge(opts.tail);
   }
   // The track keeps its size while its content grows (a web font landing,
   // counts arriving): the children are watched too, or the fade never comes.
