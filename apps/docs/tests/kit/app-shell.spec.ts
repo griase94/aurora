@@ -3000,9 +3000,14 @@ test("a logo of the app's own beside the arrow ends before the scope", async ({
       return {
         both:
           lead.hasAttribute("data-back") && !lead.hasAttribute("data-alone"),
+        // What is drawn of it: the logo, or less where the box around it cuts it.
         over:
-          at("brand")!.getBoundingClientRect().right -
-          at("scope")!.getBoundingClientRect().left,
+          Math.min(
+            document
+              .querySelector('[data-testid="own-logo"]')!
+              .getBoundingClientRect().right,
+            at("brand")!.getClientRects()[0]?.right ?? Infinity,
+          ) - at("scope")!.getBoundingClientRect().left,
       };
     });
     if (!seen.both) continue;
