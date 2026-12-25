@@ -15,7 +15,8 @@ edit, also for a small change; it leads to the page about lists, forms, dialogs 
 - What Aurora lacks, does wrong or sets to a default that looks wrong to the person is a gap, also when it
   works as designed: open `aurora-reporting-gaps` and write the record first, then build the way round it.
   That skill says who allows an issue to be filed.
-- The wish goes against one of Aurora's rules? Say which rule and why, then do what the person decides.
+- The wish goes against one of Aurora's rules? Say which rule and why, then do what the person decides, and mark
+  the line `aurora-check-ignore <id>: <what they decided>`, or `check-screen` stays red.
 - Asked how a screen looks: `aurora-reviewing-screens`.
 
 Done is: `pnpm exec aurora-skills check-screen <changed files>` is clean, and the app's own checks are green.
