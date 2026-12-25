@@ -2,6 +2,7 @@
 
 - InlineConfirm is as tall as a small Button (32px, it was 36px) with 12px of padding, so the two
   line up in a row. Under a finger both are 44px tall.
+  A label that wraps has 6px above and below it.
 - DrillLink and QuietAction: where the label wraps, the chevron stands behind the last word. It hung
   between the lines at the edge of the label's box. A back link's chevron stands on the first line.
 - RadioGroup `layout="cards"` with `columns="auto"` in a group wider than 64rem: three or four cards
