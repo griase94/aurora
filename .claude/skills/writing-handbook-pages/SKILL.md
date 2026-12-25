@@ -100,7 +100,7 @@ line that sends readers over. Copied, the two drift apart and every shared story
 - `parameters.options.storySort` stays an inline, self-contained function in `apps/docs/.storybook/preview.ts`:
   Storybook parses that file statically, and a named constant is a build error.
 - The public build (`KIT_PUBLIC=1`) shows chapters 01 to 11 only. File paths with line numbers,
-  PR numbers and dates go inside `<KitMaintainer>` or `parameters.kit.history`, nowhere else
+  this repository's PR numbers and dates go inside `<KitMaintainer>` or `parameters.kit.history`, nowhere else
   (`tests/unit/kit-public-voice.test.ts`); elsewhere name a symbol (`buttonVariants.size.cta`), not a line.
   People, quotes and a decision's code stand nowhere: the source is public. Write what was decided and why.
 - Public status words are exactly **Stable**, **Beta**, **Deprecated** (`publicStatus` in

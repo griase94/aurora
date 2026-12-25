@@ -109,16 +109,16 @@ what must be true then ("Tab reaches every link in order"); "works well" names n
   says why the issue is ready without it.
 - **`needs-info`**: something only the reporter knows is absent (the use case, what happens,
   which state). Ask for exactly that. What the repository can answer (the current API, the component's
-  page, the ARIA pattern) you establish yourself, write into `note`, and waive the section. The source
-  does it already and they still see it: ask for their version alone, it decides between `shipped` and a defect.
+  page, the ARIA pattern) you establish yourself, write into `note`, and waive the section. The source does
+  it already: hold their version against the first release that has it. Only when the issue names none, ask for it alone.
 - **`duplicate`**: the same need, even when the proposed solution differs. The issue with the
   better use case stays; carry over in `note` what the folded one adds. Two issues that ask
   for different things and share a part (the same page text, the same story) both stay:
   each `note` names the other and the shared part, so whoever builds second updates it.
   `dependsOn` is only for what must land first.
-- **`shipped`**: the source already does what the issue asks. Say in `note` where: the
-  component, the prop, the release. An issue that is shipped in part is `ready` or `defer`
-  for the rest, with the shipped part named in `note`.
+- **`shipped`**: the source already does what the issue asks. Say in `note` where: the component, the prop,
+  the release, or that none has it yet. A fault seen on that release or a newer one is no `shipped`: it still
+  stands. Shipped in part is `ready` or `defer` for the rest, with the shipped part named in `note`.
 - **`out-of-scope`**: scope `product`, or the maintainer declined it. `note` is required
   here, because it is all the reporter gets: where the need belongs (the app's own
   component, built from Aurora's parts) or why it is declined, and which part of it, if
