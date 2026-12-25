@@ -101,11 +101,11 @@ describe("Banner: what it shows", () => {
   });
 });
 
-describe("Banner: the filled look", () => {
+describe("Banner: the filled variant", () => {
   // The act, the words and the cross all wear this ink.
   for (const [name, mode] of MODES)
     it.each(TONES)(`%s holds 4.5:1 in ${name}`, (tone) => {
-      render(Banner, { tone, look: "solid", children });
+      render(Banner, { tone, variant: "solid", children });
       const style = slot("banner")!.getAttribute("style")!;
       const token = (part: string) =>
         new RegExp(`--_${part}: var\\((--[\\w-]+)\\)`).exec(style)![1]!;
@@ -233,8 +233,8 @@ describe("Banner: closing it", () => {
 
   /** The focus is on the cross, and came from `from`. */
   async function focusCross(from: HTMLElement | null) {
+    from?.focus();
     close()!.focus();
-    await fireEvent.focusIn(close()!, { relatedTarget: from });
   }
   const before = () => screen.getByRole("button", { name: "Before" });
   const settled = async () => {

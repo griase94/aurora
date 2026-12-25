@@ -18,7 +18,7 @@
     stage: { mode: "inline", width: "wide" },
     controls: {
       tone: { type: "select", options: [...TONES], default: "info", initial: "warn" },
-      look: { type: "select", options: ["tint", "edged", "solid"], default: "tint" },
+      variant: { type: "select", options: ["tint", "edged", "solid"], default: "tint" },
       align: { type: "select", options: ["auto", "start", "center"], default: "auto" },
       action: { type: "boolean", default: false, label: { en: "an act behind the words" } },
       dismiss: { type: "boolean", default: false, label: { en: "can be closed" } },
@@ -27,7 +27,7 @@
     tile,
     codeScript: (a) => (a["action"] ? `import { Button } from "@aurora/svelte/button";` : ""),
     code: (a) =>
-      `<Banner${attr(a, "tone", "info")}${attr(a, "look", "tint")}${attr(a, "align", "auto")} title="You are offline."${a["dismiss"] ? " onDismiss={remember}" : ""}>\n  Changes are kept and sent when the connection returns.\n${a["action"] ? `  {#snippet actions()}<Button variant="link">See what waits</Button>{/snippet}\n` : ""}</Banner>`,
+      `<Banner${attr(a, "tone", "info")}${attr(a, "variant", "tint")}${attr(a, "align", "auto")} title="You are offline."${a["dismiss"] ? " onDismiss={remember}" : ""}>\n  Changes are kept and sent when the connection returns.\n${a["action"] ? `  {#snippet actions()}<Button variant="link">See what waits</Button>{/snippet}\n` : ""}</Banner>`,
     rules: [
       {
         good: ruleDo,
@@ -54,8 +54,8 @@
 {#snippet playground(a: Args)}
   <div class="w-full overflow-hidden rounded-surface bg-card shadow-elev-1">
     <!-- A new one per choice, so that it can be closed again and again. -->
-    {#key `${a.tone} ${a.look} ${a.align} ${a.action} ${a.dismiss}`}
-      <Banner tone={a.tone as never} look={a.look as never} align={a.align as never} title="You are offline." live={false} actions={a.action ? waiting : undefined} onDismiss={a.dismiss ? () => {} : undefined}>
+    {#key `${a.tone} ${a.variant} ${a.align} ${a.action} ${a.dismiss}`}
+      <Banner tone={a.tone as never} variant={a.variant as never} align={a.align as never} title="You are offline." live={false} actions={a.action ? waiting : undefined} onDismiss={a.dismiss ? () => {} : undefined}>
         Changes are kept and sent when the connection returns.
       </Banner>
     {/key}

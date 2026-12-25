@@ -40,7 +40,7 @@ it.each([
     "a title, an act and a close button",
     { title: "You are offline.", act: true, onDismiss: () => {} },
   ],
-  ["the filled look", { tone: "critical" as const, look: "solid" as const }],
+  ["the filled variant", { tone: "critical" as const, variant: "solid" as const }],
 ])("%s hydrates as the server drew it, without a word", async (_, props) => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(document, "readyState", "get").mockReturnValue("complete");

@@ -93,7 +93,7 @@
     {
       "when": { "about": "notice", "reach": "app" },
       "use": "Banner",
-      "note": "One at a time, the most serious first; `look=\"solid\"` only where all work stops.",
+      "note": "One at a time, the most serious first; `variant=\"solid\"` only where all work stops.",
       "why": "It is part of the frame, so it reads as true for everything under it."
     },
     {

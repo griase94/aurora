@@ -41,11 +41,11 @@ const firstLine = (at: Locator) =>
   });
 const middle = (r: { y: number; height: number }) => r.y + r.height / 2;
 
-test("one line is as high as a row of controls, whatever the look", async ({
+test("one line is as high as a row of controls, whatever the variant", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openStory(page, `${BANNER}--looks`);
+  await openStory(page, `${BANNER}--variants`);
   const heights = await slot(page, "banner").evaluateAll((all) =>
     all.map((el) => el.getBoundingClientRect().height),
   );
@@ -129,7 +129,7 @@ test("busy, disabled and gated acts read as text acts, on the tint and on the fi
   page,
 }) => {
   await openStory(page, `${BANNER}--act-states`);
-  for (const look of ["tint", "solid"])
+  for (const variant of ["tint", "solid"])
     for (const state of [
       "ready",
       "busy",
@@ -138,7 +138,7 @@ test("busy, disabled and gated acts read as text acts, on the tint and on the fi
       "disabled link",
     ]) {
       const root = page.getByRole("region", {
-        name: `${look}, ${state}`,
+        name: `${variant}, ${state}`,
         exact: true,
       });
       const act = slot(root, "banner-actions").locator("a, button");
@@ -159,7 +159,7 @@ test("busy, disabled and gated acts read as text acts, on the tint and on the fi
           probe.remove();
           return color;
         },
-        look === "solid"
+        variant === "solid"
           ? ""
           : state === "ready" || state === "busy"
             ? "--tone-on-tint"
@@ -261,4 +261,42 @@ test("it is not printed", async ({ page }) => {
   await openStory(page, `${BANNER}--tones`);
   await page.emulateMedia({ media: "print" });
   await expect(slot(page, "banner").first()).toBeHidden();
+});
+
+test("a busy act keeps its words in place, its spinner behind them", async ({
+  page,
+}) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await openStory(page, `${BANNER}--act-states`);
+    const act = (state: string) =>
+      slot(
+        page.getByRole("region", { name: `tint, ${state}`, exact: true }),
+        "banner-actions",
+      ).locator("a, button");
+    const words = (state: string) =>
+      act(state).evaluate((el) => {
+        const range = document.createRange();
+        const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        while (text.nextNode())
+          if (text.currentNode.textContent?.trim())
+            range.selectNodeContents(text.currentNode);
+        const r = range.getBoundingClientRect();
+        return {
+          start: r.left - el.getBoundingClientRect().left,
+          end: r.right,
+          left: r.left,
+        };
+      });
+    const busy = await words("busy");
+    expect(Math.abs(busy.start)).toBeLessThan(1);
+    if (width === 390) {
+      const ready = await words("ready");
+      expect(Math.abs(busy.left - ready.left)).toBeLessThan(1);
+    }
+    const spinner = await box(
+      slot(act("busy"), "button-spinner").locator("svg"),
+    );
+    expect(spinner.x).toBeGreaterThanOrEqual(busy.end);
+  }
 });

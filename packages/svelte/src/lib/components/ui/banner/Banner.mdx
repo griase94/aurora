@@ -25,7 +25,7 @@ Callout speaks inside the content; a Banner speaks for everything under it.
 | ------------------------------------ | ---------------------------------------- |
 | say that the app is offline          | `<Banner tone="warn">You are offline. …` |
 | mark a test system or a mode         | `tone="neutral"` with a `title`          |
-| say that all work stops              | `tone="critical" look="solid"`           |
+| say that all work stops              | `tone="critical" variant="solid"`           |
 | offer the one way forward            | `actions`, a link or a Button            |
 | let the person close it              | `onDismiss`                              |
 
@@ -84,9 +84,9 @@ Callout speaks inside the content; a Banner speaks for everything under it.
 `neutral` is for a stage or a mode. It is ink on a quiet ground without a glyph, so a test
 system does not look like a warning.
 
-### Look
+### Variant
 
-<Canvas of={Stories.Looks} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Variants} sourceState="none" withToolbar={false} />
 
 `tint` is the default. `edged` adds a line on the inner side, for a page whose own ground is
 close to the tint. `solid` fills the band and is the loudest thing on the screen: use it when

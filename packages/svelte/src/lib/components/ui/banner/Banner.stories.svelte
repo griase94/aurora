@@ -15,7 +15,7 @@
 	import Live from "./Banner.demo.svelte";
 
 	type Tone = NonNullable<BannerProps["tone"]>;
-	const LOOKS = ["tint", "edged", "solid"] as const;
+	const VARIANTS = ["tint", "edged", "solid"] as const;
 	const ALIGNS = ["auto", "start", "center"] as const;
 	const act = () => {};
 
@@ -32,7 +32,7 @@
 	const kit: KitParameters = {
 		importLine: 'import { Banner } from "@aurora/svelte/banner";',
 		status: "unverified",
-		purpose: "Tell everybody in the app about a state it is in, in one sentence across its top edge.",
+		purpose: "Tell everybody who is using it about a state of the whole application, in one sentence across its top edge.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/banner/Banner.svelte",
 		anatomy: [
@@ -68,7 +68,7 @@
 		],
 		related: [
 			"Components/Feedback/Callout",
-			"Components/Feedback/ConnectionStatus",
+			"Components/Status & identity/ConnectionStatus",
 			"Components/Page frames/AppShell",
 		],
 		guards: ["packages/svelte/src/lib/components/ui/banner/Banner.test.ts", "apps/docs/tests/kit/fit/banner.spec.ts"],
@@ -84,11 +84,11 @@
 		argTypes: {
 			tone: { control: "select", options: TONES.map((t) => t.tone) },
 			title: { control: "text" },
-			look: { control: "inline-radio", options: [...LOOKS] },
+			variant: { control: "inline-radio", options: [...VARIANTS] },
 			align: { control: "inline-radio", options: [...ALIGNS] },
 			showIcon: { control: "boolean" },
 		},
-		args: { tone: "warn", title: "", look: "tint", align: "auto", showIcon: true },
+		args: { tone: "warn", title: "", variant: "tint", align: "auto", showIcon: true },
 	});
 </script>
 
@@ -136,14 +136,14 @@
 	</div>
 {/snippet}
 
-{#snippet looks()}
+{#snippet variants()}
 	<div class="flex flex-col gap-6">
-		{#each LOOKS as look (look)}
+		{#each VARIANTS as variant (variant)}
 			<div class="flex flex-col gap-2">
-				<p class="m-0 text-meta text-ink-500">{look}</p>
+				<p class="m-0 text-meta text-ink-500">{variant}</p>
 				{#each TONES as { tone, title, text } (tone)}
 					<!-- Many on one page here, so each landmark gets a name of its own. An app shows one. -->
-					<Banner {tone} {look} {title} aria-label="{title} {look}">{text}</Banner>
+					<Banner {tone} {variant} {title} aria-label="{title} {variant}">{text}</Banner>
 				{/each}
 			</div>
 		{/each}
@@ -153,7 +153,7 @@
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
 		{#snippet band()}
-			<Banner tone={args.tone} title={args.title} look={args.look} align={args.align} showIcon={args.showIcon} onDismiss={act}>
+			<Banner tone={args.tone} title={args.title} variant={args.variant} align={args.align} showIcon={args.showIcon} onDismiss={act}>
 				Changes are kept and sent when the connection returns.
 				{#snippet actions()}<Button variant="link">See what waits</Button>{/snippet}
 			</Banner>
@@ -193,8 +193,8 @@
 	{/snippet}
 </Story>
 
-<Story name="Looks" exportName="Looks" tags={["!dev"]}>
-	{#snippet template()}{@render looks()}{/snippet}
+<Story name="Variants" exportName="Variants" tags={["!dev"]}>
+	{#snippet template()}{@render variants()}{/snippet}
 </Story>
 
 <Story name="Align" exportName="Align" tags={["!dev"]}>
@@ -225,7 +225,7 @@
 				Changes are not kept.
 				{#snippet actions()}<a href="#sign-in">Sign in</a>{/snippet}
 			</Banner>
-			<Banner tone="critical" look="solid" title="Payments are stopped." onDismiss={act}>
+			<Banner tone="critical" variant="solid" title="Payments are stopped." onDismiss={act}>
 				The bank refuses every transfer at the moment.
 				{#snippet actions()}<Button variant="link">See the transfers</Button>{/snippet}
 			</Banner>
@@ -237,9 +237,9 @@
 	{#snippet template()}
 		<!-- A filled Button on purpose: whatever comes in reads as a text act. -->
 		<div class="flex flex-col gap-2">
-			{#each ["tint", "solid"] as const as look (look)}
+			{#each ["tint", "solid"] as const as variant (variant)}
 				{#each [{ state: "ready" }, { state: "busy", pending: true }, { state: "disabled", disabled: true }, { state: "gated", gated: true }, { state: "disabled link", href: "#", disabled: true }] as { state, ...props } (state)}
-					<Banner tone="critical" {look} title="Payments are stopped." aria-label="{look}, {state}">
+					<Banner tone="critical" {variant} title="Payments are stopped." aria-label="{variant}, {state}">
 						The act is {state}.
 						{#snippet actions()}<Button variant="primary" {...props}>Try again</Button>{/snippet}
 					</Banner>
@@ -371,7 +371,7 @@
 	{#snippet template()}
 		<!-- With an `id` the root is a token scope, so its mode repaints. -->
 		<AuroraRoot brand={{ name: "Fieldwork", id: "fieldwork" }} mode="dark" class="rounded-xl bg-(--au-surface) py-4">
-			{@render looks()}
+			{@render variants()}
 		</AuroraRoot>
 	{/snippet}
 </Story>

@@ -6,14 +6,14 @@
 	import type { BannerMessages } from "./messages.js";
 
 	/** `tint` a pale ground in the tone, `edged` the same with a line on its inner side, `solid` the filled tone. */
-	export type BannerLook = "tint" | "edged" | "solid";
+	export type BannerVariant = "tint" | "edged" | "solid";
 	/** `auto`: centred on one line of a wide band, else at the start edge. */
 	export type BannerAlign = "auto" | "start" | "center";
 
 	export type BannerProps = WithElementRef<
 		Omit<HTMLAttributes<HTMLElement>, "title" | "role" | "children">
 	> & {
-		/** What kind of thing is true: `info` (default), `warn`, `critical` … `neutral` is for a stage or a mode, such as a test system. */
+		/** What kind of thing is true. Default `info`. A stage or a mode, such as a test system, is `neutral`. */
 		tone?: Tone;
 		/** A semibold lead-in on the same line as the sentence. */
 		title?: string;
@@ -32,7 +32,7 @@
 		/** The person closed it: remember it here. Passing it draws the close button. */
 		onDismiss?: () => void;
 		/** `tint` (default), `edged` with a line on the inner side, or `solid`, the loudest: for when nobody can go on. */
-		look?: BannerLook;
+		variant?: BannerVariant;
 		/** `auto` (default): centred on one line from 40rem on, else at the start edge. `start` and `center` hold at every width. */
 		align?: BannerAlign;
 		/** Whether it is announced. Default: once when it appears after the page has loaded. `true` also on load, `false` never. */
@@ -85,7 +85,7 @@
 		open = $bindable(true),
 		onOpenChange,
 		onDismiss,
-		look = "tint",
+		variant = "tint",
 		align = "auto",
 		live,
 		messages,
@@ -102,7 +102,7 @@
 	);
 	const dismissible = $derived(!!onDismiss || !!onOpenChange);
 	const paint = $derived(
-		look === "solid"
+		variant === "solid"
 			? `--_solid: var(${SOLID[tone][0]}); --_on-solid: var(${SOLID[tone][1]})`
 			: toneStyle(tone),
 	);
@@ -180,7 +180,7 @@
 		bind:this={ref}
 		data-slot="banner"
 		data-tone={tone}
-		data-look={look}
+		data-variant={variant}
 		data-align={align}
 		data-dismissible={dismissible ? "" : undefined}
 		data-arrived={arrived ? "" : undefined}
@@ -204,7 +204,7 @@
 				{/if}
 				<div data-slot="banner-text" class={cn("banner-text [overflow-wrap:anywhere]", HYPHENATE)}>
 					<span bind:this={words} id={wordsId} data-slot="banner-words" class="banner-words"
-						>{#if title}<b data-slot="banner-title" class="font-semibold">{title}</b>{" "}{/if}{@render children?.()}</span
+						>{#if title}<b data-slot="banner-title" class="font-semibold">{title}</b>{/if} {@render children?.()}</span
 					>
 					{#if actions}
 						<span data-slot="banner-actions" class="banner-actions">{@render actions()}</span>
@@ -245,11 +245,11 @@
 		:global([data-slot="app-shell-banner"]) .banner {
 			--_notch: var(--au-banner-safe-top, var(--au-app-shell-safe-top, 0px));
 		}
-		/* Inside its own height, so no look is taller than another. */
-		.banner[data-look="edged"] {
+		/* Inside its own height, so no variant is taller than another. */
+		.banner[data-variant="edged"] {
 			box-shadow: inset 0 -1px 0 var(--tone-edge);
 		}
-		.banner[data-look="solid"] {
+		.banner[data-variant="solid"] {
 			--_fill: var(--_solid);
 			--_ink: var(--_on-solid);
 			--_accent: var(--_on-solid);
@@ -316,7 +316,8 @@
 		.banner-close {
 			display: grid;
 			flex: none;
-			place-items: center;
+			/* The button is taller than the line and stands out of it evenly. */
+			place-content: center;
 			block-size: 1lh;
 			inline-size: 2rem;
 			margin-inline: 0.75rem -0.5rem;
@@ -397,8 +398,8 @@
 			.banner {
 				border-block-end: 1px solid CanvasText;
 			}
-			/* On every look: the fill is gone as well. */
-			.banner[data-look] {
+			/* On every variant: the fill is gone as well. */
+			.banner[data-variant] {
 				--_off: GrayText;
 			}
 		}
@@ -467,7 +468,7 @@
 			color: inherit;
 		}
 		/* The brand's ring has no contrast on a fill. */
-		.banner[data-look="solid"] :global(:is(a, button):focus-visible) {
+		.banner[data-variant="solid"] :global(:is(a, button):focus-visible) {
 			outline-color: currentColor;
 		}
 	}
@@ -478,6 +479,17 @@
 			border-color: transparent;
 			background-color: transparent;
 			color: var(--_off);
+		}
+		/* A text act has no padding to take the spinner's room from: it follows the
+		   words, over the free room behind them, so nothing moves. */
+		.banner .banner-actions
+			:global([data-button-size][aria-busy="true"]:not([data-wrapped]) [data-slot="button-label"]:not(:has(> [data-slot="button-spinner"] + svg)) > [data-slot="button-spinner"]) {
+			order: 1;
+			margin-inline: calc(var(--_mark-gap) - var(--_gap)) calc(-1 * (var(--_mark) + var(--_mark-gap)));
+		}
+		.banner .banner-actions
+			:global([data-button-size][aria-busy="true"]:not([data-wrapped]) [data-slot="button-label"]:not(:has(> [data-slot="button-spinner"] + svg))::after) {
+			content: none;
 		}
 		/* There a filled Button draws an edge in this layer; a text act has none. */
 		@media (forced-colors: active) {
