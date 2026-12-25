@@ -225,3 +225,25 @@ describe("overview: what did not load", () => {
     );
   });
 });
+
+describe("overview: a figure beside the same amount at another time", () => {
+  it("says the change in words, and only where there is one to compare with", () => {
+    render(Overview, { props: sample().default! });
+    expect(
+      screen.getAllByText("8% more than this time last year"),
+    ).toHaveLength(1);
+    expect(document.querySelectorAll('[data-slot="delta"]')).toHaveLength(1);
+  });
+
+  it("draws how much of the budget is gone, and says it when it is overspent", () => {
+    render(Overview, { props: sample().default! });
+    const used = () => screen.getByRole("meter", { name: "Used" });
+    expect(used().getAttribute("aria-valuetext")).toContain("76%");
+    expect(
+      screen.getByRole("link", { name: /Left in the budget.*76%/ }),
+    ).not.toBeNull();
+    cleanup();
+    render(Overview, { props: sample().long! });
+    expect(used().getAttribute("aria-valuetext")).toContain("over the limit");
+  });
+});
