@@ -520,6 +520,12 @@
     background: var(--_press);
   }
 
+  /* Beside the arrow the brand has what is left of its room: BrandMark draws its mark there, and nothing runs under
+     the bar's other controls. */
+  [data-slot="app-shell-lead"][data-back] > [data-slot="app-shell-home"] {
+    min-inline-size: 0;
+  }
+
   /* The brand fades out where it stood, under the arrow. */
   [data-slot="app-shell-lead"][data-back]:has(> [data-shown]) > [data-slot="app-shell-home"]:not(:focus-visible) {
     grid-column: 1 / -1;

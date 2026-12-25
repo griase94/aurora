@@ -150,6 +150,7 @@
 		way: { control: "inline-radio", options: ["back", "trail", "untitled"] },
 		bottomBar: { control: "boolean" },
 		scoped: { control: "boolean" },
+		longTitle: { control: "boolean" },
 		navigation: { control: "inline-radio", options: ["auto", "sidebar", "drawer", "top"] },
 		scroll: { control: "inline-radio", options: ["document", "main"] },
 	};
@@ -370,6 +371,7 @@
 		scrolled={a.scrolled === true}
 		pinned={a.pinned === true}
 		way={a.way as "trail" | "back" | "untitled" | undefined}
+		longTitle={a.longTitle === true}
 		{look}
 	/>
 {/snippet}
@@ -509,7 +511,7 @@
 	name="Back in bar"
 	exportName="BackInBar"
 	argTypes={{ brand: PAGE_KNOBS.brand, ...SCROLLED_KNOB, ...BAR_TITLE_KNOB, ...BACK_KNOBS } as never}
-	args={{ page: "record", brand: "aurora", scrolled: true, titleInBar: "scrolled", backInBar: "scrolled", way: "back", bottomBar: true, scoped: false, navigation: "auto", scroll: "document" } as never}
+	args={{ page: "record", brand: "aurora", scrolled: true, titleInBar: "scrolled", backInBar: "scrolled", way: "back", bottomBar: true, scoped: false, longTitle: false, navigation: "auto", scroll: "document" } as never}
 >
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}

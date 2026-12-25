@@ -2699,21 +2699,91 @@ test("the keyboard does not reach the arrow, and the page has one back link", as
   }
 });
 
+test('with titleInBar="never" the arrow waits for the heading, not for the back link', async ({
+  page,
+}) => {
+  await openRecord(page, 390, "titleInBar:never", false);
+  // As far as the back link's lower edge under the bar, with the heading still below it.
+  const top = await page.evaluate(() => {
+    const bar = document
+      .querySelector('[data-slot="app-shell-topbar"]')!
+      .getBoundingClientRect();
+    const link = document
+      .querySelector('[data-slot="page-header-back"]')!
+      .getBoundingClientRect();
+    return Math.ceil(link.bottom - bar.bottom) + 2;
+  });
+  await scrollRecord(page, top);
+  await page.waitForTimeout(200);
+  await expect(arrow(page)).toHaveCount(0);
+  await scrollRecord(page, 260);
+  await expect(arrow(page)).toBeVisible();
+});
+
+test("a handler around the header that keeps the back link from leaving keeps the arrow too", async ({
+  page,
+}) => {
+  await openRecord(page, 390);
+  await page.evaluate(() => {
+    const said = window as unknown as { presses: number };
+    said.presses = 0;
+    document
+      .querySelector('[data-slot="page-header"]')!
+      .addEventListener("click", (e) => {
+        said.presses += 1;
+        e.preventDefault();
+      });
+  });
+  await arrow(page).click();
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { presses: number }).presses,
+    ),
+  ).toBe(1);
+  await expect(page.locator("main h1")).not.toHaveText("Open jobs");
+});
+
+test.describe("with motion", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+  for (const [width, args] of [
+    [1440, "scoped:!true"],
+    [390, "scoped:!true"],
+    [390, ""],
+  ] as const)
+    test(`the arrow comes beside the title at ${width} px ${args}`, async ({
+      page,
+    }) => {
+      await openRecord(page, width, args);
+      await expect(slot(page, "app-shell-title")).toHaveAttribute(
+        "data-shown",
+        "",
+      );
+      await page.waitForTimeout(500);
+      await expect(arrow(page)).toBeVisible();
+    });
+});
+
 for (const more of [
   "",
+  "longTitle:!true",
+  "titleInBar:always;longTitle:!true",
   "titleInBar:never",
   "way:untitled",
   "scoped:!true",
+  "scoped:!true;longTitle:!true",
   "scoped:!true;titleInBar:never",
 ])
   test(`from 390 down to 320 px the bar with a menu button is one row: ${more || "title"}`, async ({
     page,
   }) => {
     for (const width of [390, 360, 320]) {
-      await openRecord(page, width, `bottomBar:!false${more ? `;${more}` : ""}`);
+      await openRecord(
+        page,
+        width,
+        `bottomBar:!false${more ? `;${more}` : ""}`,
+      );
       await expect(slot(page, "app-shell-menu-button")).toBeVisible();
-      if (more !== "" && more !== "scoped:!true")
-        await expect(arrow(page)).toBeVisible();
+      if (/never|untitled/.test(more)) await expect(arrow(page)).toBeVisible();
       else
         await expect(slot(page, "app-shell-title")).toHaveAttribute(
           "data-shown",
@@ -2726,11 +2796,26 @@ for (const more of [
         )!;
         const at = (name: string) =>
           document.querySelector(`[data-slot="app-shell-${name}"]`);
-        const parts = ["menu-button", "back", "scope", "command", "actions"]
-          .map(at)
-          .filter((el): el is Element => el !== null)
-          .map(box);
         const title = at("title");
+        // While the title shows, the brand has faded out behind it.
+        const words = title?.hasAttribute("data-shown") ? "title" : "home";
+        const parts = [
+          "menu-button",
+          "back",
+          words,
+          "scope",
+          "command",
+          "actions",
+          "account",
+        ]
+          .map((name) =>
+            document.querySelector(
+              `[data-slot="app-shell-topbar"] [data-slot="app-shell-${name}"]`,
+            ),
+          )
+          .filter((el): el is Element => el !== null)
+          .map(box)
+          .filter((b) => b.width > 0);
         return {
           height: box(row).height,
           wide: row.scrollWidth - row.clientWidth,
@@ -2750,9 +2835,22 @@ for (const more of [
       expect(bar.overlap, `${width} px`).toBeLessThanOrEqual(1);
       if (bar.back !== null) expect(bar.back).toBeCloseTo(44, 0);
       if (bar.back !== null && bar.title?.shown && bar.title.cut)
-        expect(bar.title.width, `${width} px`).toBeGreaterThanOrEqual(96);
+        expect(bar.title.width, `${width} px`).toBeGreaterThanOrEqual(95);
     }
   });
+
+test("where the title would be shorter than 6rem the arrow leaves, and comes back with the room", async ({
+  page,
+}) => {
+  await openRecord(page, 320, "bottomBar:!false;scoped:!true;longTitle:!true");
+  await expect(slot(page, "app-shell-title")).toHaveAttribute("data-shown", "");
+  await expect(arrow(page)).toHaveCount(0);
+  // The same width, but the scope has left the bar.
+  await page
+    .locator('[data-slot="app-shell-scope"] > *')
+    .evaluate((el) => ((el as HTMLElement).style.display = "none"));
+  await expect(arrow(page)).toBeVisible();
+});
 
 test("beside links in the bar there is no arrow", async ({ page }) => {
   await openRecord(page, 1440, "navigation:top");

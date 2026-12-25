@@ -129,6 +129,8 @@
 
 	/** Cut shorter than this beside the way back, a title gets the arrow's room: a press on it scrolls to the page's own link. */
 	const TITLE_MIN_REM = 6;
+	/** The most the arrow's column takes from the title: its 2.75rem target and the gap after it. */
+	const BACK_REM = 3;
 
 	/** The href of the first item that has one, depth first. */
 	function firstHref(items: readonly NavItem[]): string | undefined {
@@ -662,21 +664,24 @@
 	const titleWaits = $derived(barTitled && !titleStays);
 	const barBacked = $derived(backInBar === "scrolled" && navigation !== "top");
 	const underMatters = $derived(titleWaits || barBacked);
+	/** The page's way back, for the arrow in the bar. */
+	const way = $derived(barBacked ? heading?.back : undefined);
+	const wayEl = $derived(way?.el ?? null);
+	/** A wide trail has more than one way: its single link is in the page, not drawn. */
+	let wayDrawn = $state(false);
 	let watched: HTMLElement | null = null;
 	$effect(() => {
 		const el = headingEl;
 		if (el !== watched) headingUnder = false;
 		watched = el;
 		if (!el || !ref || !underMatters) return;
+		// A link that is drawn only now has gone under the bar unseen: the watch asks anew.
+		if (el === wayEl) void wayDrawn;
 		// Main starts under the bar; a scrolling document runs beneath it.
 		return watchUnder(el, mainScrolls ? mainEl : scrollerOf(ref), mainScrolls ? 0 : insetTop, (under) => (headingUnder = under));
 	});
 
 	/* ── The page's way back in the top bar (backInBar) ── */
-	const way = $derived(barBacked ? heading?.back : undefined);
-	const wayEl = $derived(way?.el ?? null);
-	/** A wide trail has more than one way: its single link is in the page, not drawn. */
-	let wayDrawn = $state(false);
 	$effect(() => {
 		const el = wayEl;
 		wayDrawn = false;
@@ -686,13 +691,40 @@
 		return () => ro.disconnect();
 	});
 	const wayUp = $derived(way !== undefined && wayDrawn && headingUnder);
-	/** Beside the arrow the title was cut below TITLE_MIN_REM: at this shell width and under it the arrow stays away. */
-	let crampedAt = $state<{ width: number; title: string } | null>(null);
-	const backShown = $derived(wayUp && !(titleShown && crampedAt?.title === pageTitle && (width ?? 0) <= crampedAt.width));
+	/** The title would be cut shorter than TITLE_MIN_REM beside the arrow, which stays away then. */
+	let cramped = $state(false);
+	const backShown = $derived(wayUp && !(titleShown && cramped));
+	let rowEl = $state<HTMLElement | null>(null);
 	let titleEl = $state<HTMLElement | null>(null);
+	/**
+	 * Asks the row, not the title: the bar's start has its own width and the free room after it, whether the arrow
+	 * stands in it or not and while the title still grows. So the answer never depends on the one before.
+	 */
+	function roomForBoth(row: HTMLElement, words: HTMLElement) {
+		const drawn = [...row.children].filter((el) => el.getClientRects().length > 0);
+		const lead = drawn.findIndex((el) => el.contains(words));
+		const last = drawn[lead + 1]?.getAttribute("data-slot") === "app-shell-scope" ? lead + 1 : lead;
+		if (lead < 0) return true;
+		const at = (i: number) => drawn[i]!.getBoundingClientRect();
+		const style = getComputedStyle(row);
+		const rtl = style.direction === "rtl";
+		const edge = row.getBoundingClientRect();
+		const next = last + 1 < drawn.length ? at(last + 1) : null;
+		const end = next ? (rtl ? next.right : next.left) : rtl ? edge.left + parseFloat(style.paddingLeft) : edge.right - parseFloat(style.paddingRight);
+		const free = Math.max(0, (rtl ? at(last).left - end : end - at(last).right) - (next ? parseFloat(style.columnGap) : 0));
+		const room = at(lead).width + free - BACK_REM * rootFont;
+		return room >= TITLE_MIN_REM * rootFont || words.scrollWidth <= room;
+	}
 	$effect(() => {
-		if (!backShown || !titleShown || !titleEl || width === null) return;
-		if (titleEl.scrollWidth > titleEl.clientWidth + 1 && titleEl.clientWidth < TITLE_MIN_REM * rootFont) crampedAt = { width, title: pageTitle };
+		const [row, words] = [rowEl, titleEl];
+		// Everything that puts another part into the row, or other words into the title.
+		void [pageTitle, rootFont, iconOnly, maxActions, scope, command, actions, account];
+		if (!row || !words || !wayUp || !titleShown || typeof ResizeObserver === "undefined") return;
+		const ask = () => (cramped = !roomForBoth(row, words));
+		ask();
+		const ro = new ResizeObserver(ask);
+		for (const el of [row, ...row.children]) ro.observe(el);
+		return () => ro.disconnect();
 	});
 	/** A plain press is a press on the page's own link, with every handler on it and around it; the others use the address. */
 	function pressBack(e: MouseEvent) {
@@ -700,9 +732,9 @@
 		e.preventDefault();
 		wayEl.click();
 	}
-	/** The arrow is hidden from the keyboard, so a press leaves the focus where it is. */
+	/** The arrow is hidden from the keyboard, so a press with any button leaves the focus where it is. */
 	function keepFocus(e: MouseEvent) {
-		if (e.button === 0) e.preventDefault();
+		e.preventDefault();
 	}
 
 	/** The brand's link in the top bar holds focus: it must not turn inert under it. */
@@ -907,7 +939,7 @@
 
 		<div data-slot="app-shell-column" inert={drawerOpen} style:--au-page-width-custom={pageWidth}>
 			<header data-slot="app-shell-topbar" class="pinned-fade-below" data-scrolled={pageEdges.before ? "" : undefined} bind:this={topEl}>
-				<div data-slot="app-shell-topbar-row">
+				<div bind:this={rowEl} data-slot="app-shell-topbar-row">
 					{#if navigation !== "top"}
 						<button
 							type="button"
@@ -928,7 +960,7 @@
 						<div
 							data-slot="app-shell-lead"
 							data-back={backShown ? (mode === "drawer" ? "after-menu" : "first") : undefined}
-							onfocusin={() => (homeHeld = true)}
+							onfocusin={(e) => (homeHeld = (e.target as Element).closest('[data-slot="app-shell-home"]') !== null)}
 							onfocusout={onLeadFocusOut}
 						>
 							<!-- A pointer's shortcut to the link of the page, which stays the one a keyboard and a screen reader meet. -->

@@ -342,6 +342,18 @@ describe("AppShell in the browser", () => {
         expect(title()!.hasAttribute("data-shown")).toBe(false);
       });
 
+      it("leaves the bar its title when a header without one comes later", async () => {
+        const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), nextTitle: "Settings", backInBar: "scrolled" } });
+        await tick();
+        say(20);
+        expect(title()!.dataset.title).toBe("Settings");
+        await rerender({ back: BACK });
+        await tick();
+        flushSync();
+        expect(title()!.dataset.title).toBe("Settings");
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+      });
+
       it("passes a plain press to the page's link, and leaves one with a modifier to the browser", async () => {
         const onBack = vi.fn((e: MouseEvent) => e.preventDefault());
         render(Host, { props: { items: ITEMS, url: at("/"), title: "Job 1042", back: BACK, onBack, backInBar: "scrolled" } });

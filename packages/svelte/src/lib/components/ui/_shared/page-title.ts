@@ -39,13 +39,17 @@ const KEY = Symbol("aurora-page-title");
 /**
  * The shell's side: `set` gets the heading that came last, or null when none is
  * left. During a page change the next page may come before the last one leaves,
- * so a page only ever takes back its own.
+ * so a page only ever takes back its own. A header without a title, which hands
+ * over its back link alone, never takes the place of one that has a title.
  */
 export function providePageTitle(
   set: (heading: PageHeading | null) => void,
 ): void {
   const claims: { heading: PageHeading }[] = [];
-  const tell = () => set(claims.at(-1)?.heading ?? null);
+  const titled = ({ heading }: { heading: PageHeading }) =>
+    heading.el !== heading.back?.el;
+  const tell = () =>
+    set((claims.findLast(titled) ?? claims.at(-1))?.heading ?? null);
   const hand: HandPageTitle = (el, title, back) => {
     const mine: { heading: PageHeading } = { heading: { el, title, back } };
     claims.push(mine);
