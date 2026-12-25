@@ -86,6 +86,10 @@ Two sizes of one field: `default` (44px, the form canon) and `hero` (56px, a one
 `countryMode` and `numericKeypad` are product decisions (chapter 10). Every decided option is
 below with its default marked; the Playground has a control for each.
 
+`width="md"` (20rem) fits an IBAN of 22 characters; choose `lg` (28rem) for longer ones or with an
+icon before the number. At a smaller width the frame stays as wide as 22 characters in their groups
+need, and only a narrower column makes it narrower.
+
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
 <Canvas of={Stories.DecidedOptions} sourceState="none" withToolbar={false} />

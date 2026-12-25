@@ -1,0 +1,30 @@
+<script lang="ts">
+  import { Checkbox, CheckboxRow } from "@aurora/svelte/checkbox";
+  let { labelClass, contentClass, tone, on }: Props = $props();
+  const example = `<Checkbox labelClass="stays" />`;
+</script>
+
+<style>
+  /* <Checkbox class="stays" /> */
+</style>
+
+<!-- <Checkbox class="stays" /> -->
+<Checkbox class="size-6" labelClass="w-full gap-3" contentClass="flex items-center">All</Checkbox>
+<Checkbox contentClass='content-["\201C"]' labelClass='gap-3' />
+<Checkbox class={big ? "size-6" : undefined} labelClass={cn("gap-3", tone)} contentClass={["flex", { "px-2": on }]} />
+<Checkbox {labelClass} {contentClass} />
+<Checkbox class="{tone}" labelClass="gap-3 {tone}" contentClass="flex {tone} {on ? "px-2" : 'px-3'} {on && "py-1"}" />
+<Checkbox
+  bind:checked={on}
+  onchange={(e) => { if (e.currentTarget.checked) save("}"); }}
+  class={// the box alone
+    tone // as wide as the row
+  }
+  contentClass="flex
+    items-center"
+  data-testid="all"
+>
+  <span class="text-sm">Everyone</span>
+</Checkbox>
+<Checkbox {...{ "data-row": 1 }} class=size-6 labelClass=gap-3 />
+<CheckboxRow class="w-full" label="A row keeps its class" />

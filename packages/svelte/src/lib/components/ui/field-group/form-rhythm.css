@@ -34,6 +34,12 @@
 }
 
 @layer aurora.components {
+  /* A field gives way to its column in a grid and never widens it. Here, not
+     as a utility, so that every width class of a caller wins. */
+  [data-slot="field-group"] {
+    min-inline-size: 0;
+  }
+
   /* A named rhythm sets the same token, so the nearest scope wins. The second
      selector is the app's rhythm as a Fieldset knows it from the context, for
      one that does not inherit it: in a popover it stands outside the element
@@ -239,6 +245,12 @@
     > [data-slot="fieldset"]:last-child
     > [data-line="empty"]:last-child {
     padding-block-end: 0;
+  }
+  /* What sends the form stands one step further off than the next field: 28 px
+     on a phone, 32 from 48rem. Outside a form a FormFooter brings 1.5rem, for a
+     parent that gives no gap. */
+  :is([data-slot="fieldset"], .form-rows) > [data-slot="form-footer"] {
+    --_footer-gap: 0.75rem;
   }
   /* A checkbox row brings padding for the finger. In a form it lies in the
      gap, so the box one sees stands at the pitch, and two rows touch. */

@@ -120,7 +120,7 @@
 			onchange={onToggleAllOpen}
 			disabled={allOpenDisabled}
 			data-testid="{testIdPrefix}-all-open"
-			labelClass="ms-2 min-h-6 text-sm font-medium whitespace-nowrap text-ink-700"
+			class="ms-2 min-h-6 text-sm font-medium whitespace-nowrap text-ink-700"
 		>
 			{allOpenLabel}
 		</Checkbox>

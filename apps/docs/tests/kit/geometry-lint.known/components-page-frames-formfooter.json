@@ -1,12 +1,11 @@
 [
   {
-    "story": "components-page-frames-formfooter--*",
+    "story": "components-page-frames-formfooter--one-button",
     "rule": "row-fill",
-    "part": "field-group > input · div",
-    "max": 97,
-    "kind": "known",
-    "reason": "The example gives the field a width of its own inside a stacked form.",
-    "owner": "fields",
-    "widths": [768, 1440, 3440]
+    "part": "form-footer > button · button",
+    "max": 670,
+    "kind": "allow",
+    "reason": "In a footer wider than a form the submit stands at the end, as wide as its label.",
+    "widths": [320, 390]
   }
 ]
