@@ -328,7 +328,7 @@ for (const width of [768, 1440]) {
     const list = page.locator('[data-slot="entity-list"]');
     const before = await measure(list);
     await list
-      .locator('[data-slot="status-pill-label"]')
+      .locator('[data-slot="entity-row-trail"] [data-slot="status-pill-label"]')
       .first()
       .evaluate((label) => {
         label.textContent =
@@ -387,6 +387,21 @@ const dropped = (rows: Row[]) =>
     )
     .map((r) => r.title);
 
+/** Whether this browser has a dictionary to hyphenate `lang` with. */
+const hyphenates = (page: Page, lang: string) =>
+  page.evaluate((l) => {
+    const box = document.createElement("div");
+    box.lang = l;
+    box.style.cssText = "position:absolute;width:6rem;hyphens:auto";
+    box.textContent = "Telecommunications";
+    document.body.append(box);
+    const whole = document.createRange();
+    whole.selectNodeContents(box);
+    const lines = whole.getClientRects().length;
+    box.remove();
+    return lines > 1;
+  }, lang);
+
 /** The list's rows, `width` wide whatever the page around them leaves. */
 async function phoneList(page: Page, width: number, lang: string) {
   await open(page, `${ROW}--phone-real-lengths`, 390);
@@ -413,6 +428,9 @@ for (const { width, langs } of [
   }) => {
     for (const lang of langs) {
       const list = await phoneList(page, width, lang);
+      // Without one a long word stays whole and may send the amount down
+      // (the test below): Chromium has none for English on some systems.
+      if (!(await hyphenates(page, lang))) continue;
       const rows = await measure(list);
       expect(rows).toHaveLength(8);
       expect(dropped(rows), lang).toEqual([]);
@@ -529,6 +547,8 @@ for (const [head, why] of [
 
     const { from, to, runs } = await scroller.evaluate(async (box) => {
       const el = box.querySelector<HTMLElement>('[data-row-band="off"]')!;
+      // Chromium's scroll anchoring would hide the fault; Safari has none.
+      (box as HTMLElement).style.overflowAnchor = "none";
       box.scrollTop = box.scrollHeight;
       const from = box.scrollTop;
       const facts = [
