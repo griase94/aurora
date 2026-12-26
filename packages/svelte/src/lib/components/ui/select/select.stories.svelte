@@ -16,6 +16,9 @@
 		{ value: "wirtschaftlich", label: "Wirtschaftlicher Geschäftsbetrieb" },
 	];
 
+	const SIZES = ["sm", "md", "lg", "xl"] as const;
+	const WIDTHS = ["xs", "sm", "md", "lg", "full"] as const;
+
 	const IMPORT_LINE = 'import { Select } from "@aurora/svelte/select";';
 
 	const kit: KitParameters = {
@@ -32,20 +35,20 @@
 			{ keys: "↑ / ↓", effect: "Changes the value. The browser does this, not us.", provenBy: "Keyboard" },
 			{ keys: "Letter", effect: "Jumps to the first option that starts with it.", provenBy: "Keyboard" },
 		],
-		canon: [{ size: "only", classes: "h-11 min-h-11 appearance-none pr-9 — flat, no md: step", guard: "control-height-canon.test.ts" }],
+		canon: [
+			{ size: "sm", classes: "h-control-sm, 10px inset, text-body (16px on touch), chevron 16px", guard: "tests/unit/control-height-canon.test.ts" },
+			{ size: "md", classes: "FIELD_CLASS: h-control-md, 12px inset, chevron 16px — flat, no md: step", guard: "tests/unit/control-height-canon.test.ts" },
+			{ size: "lg", classes: "h-control-lg, 16px inset, rounded-surface, chevron 20px", guard: "tests/unit/control-height-canon.test.ts" },
+			{ size: "xl", classes: "h-control-xl, 20px inset, rounded-surface, chevron 24px", guard: "tests/unit/control-height-canon.test.ts" },
+		],
 		tokens: ["--hairline", "--card", "--ring", "--sev-critical", "--ink-500"],
 		related: ["Components/Fields/Combobox", "Components/Choice/SegmentedControl", "Components/Choice/OptionGrid", "Components/Fields/Input"],
-		guards: ["tests/unit/field-primitives-guard.test.ts", "tests/unit/control-height-canon.test.ts"],
+		guards: ["packages/svelte/src/lib/components/ui/select/select.test.ts", "tests/unit/field-primitives-guard.test.ts", "tests/unit/control-height-canon.test.ts"],
 		knownIssues: [
 			{
 				date: "2026-10-30",
-				what: "`class` lands on the <select>, while the chevron sits in the wrapper around it: `<Select class=\"w-56\">` draws a 224 px field with its chevron at the wrapper's far edge. Size a Select by its parent or with `--au-field-width`, which the wrapper follows.",
-				where: "packages/svelte/src/lib/components/ui/select/select.svelte:36",
-			},
-			{
-				date: "2026-09-15",
-				what: "Many callers and no render test. Of all the field primitives this is the largest uncovered surface: field-primitives-guard.test.ts names the file only as a path string and never renders it.",
-				where: "packages/svelte/src/lib/components/ui/select/select.svelte",
+				what: "`class` lands on the <select>, while the chevron sits in the wrapper around it: `<Select class=\"w-56\">` draws a 224 px field with its chevron at the wrapper's far edge. Size a Select with `width`, by its parent or with `--au-field-width`; the wrapper follows all three.",
+				where: "packages/svelte/src/lib/components/ui/select/select.svelte:166",
 			},
 		],
 		history: [
@@ -62,14 +65,19 @@
 		component: Select,
 		tags: ["status:unverified"],
 		parameters: { kit },
-		argTypes: { disabled: { control: "boolean" }, "aria-invalid": { control: "boolean" } },
-		args: { disabled: false },
+		argTypes: {
+			size: { control: "inline-radio", options: [...SIZES], description: "The control height on the size map. Default `md`." },
+			width: { control: "inline-radio", options: [...WIDTHS], description: "The width by content type. Default `full`, the column's." },
+			disabled: { control: "boolean" },
+			"aria-invalid": { control: "boolean" },
+		},
+		args: { size: "md", width: "full", disabled: false },
 	});
 </script>
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
-		<div class="w-72">
+		<div class="w-72 max-w-full">
 			<Select {...args} aria-label="Sphäre">
 				{#each SPHAEREN as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
 			</Select>
@@ -107,7 +115,7 @@
 
 <Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
 	{#snippet template()}
-		<VariantMatrix variants={["only"]} sizes={[]}>
+		<VariantMatrix variants={["only"]} sizes={[]} stackOnPhone>
 			{#snippet cell()}
 				<div style:width="min(16rem, 100vw - 12rem)">
 					<Select aria-label="Sphäre">
@@ -119,16 +127,35 @@
 	{/snippet}
 </Story>
 
+<Story name="Sizes" exportName="Sizes" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- The four heights of the size map at one width, then the named widths. -->
+		<div class="flex flex-col gap-4">
+			{#each SIZES as size (size)}
+				<div class="flex flex-col gap-1">
+					<span class="text-meta text-ink-500">size="{size}"</span>
+					<Select {size} width="md" aria-label="Sphäre, {size}">{#each SPHAEREN as s (s.value)}<option value={s.value}>{s.label}</option>{/each}</Select>
+				</div>
+			{/each}
+			{#each WIDTHS as width (width)}
+				<div class="flex flex-col gap-1">
+					<span class="text-meta text-ink-500">width="{width}"</span>
+					<Select {width} aria-label="Sphäre, width {width}">{#each SPHAEREN as s (s.value)}<option value={s.value}>{s.label}</option>{/each}</Select>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="States" exportName="States" tags={["!dev"]}>
 	{#snippet template()}
 		<!--
-			A native select has no read-only state (the attribute does nothing on
-			it), so the row stops at Disabled. Invalid shows the icon just inside
-			the chevron and the sentence under the field.
+			Invalid shows the icon just inside the chevron and the sentence under
+			the field; read-only shows the lock in the chevron's place.
 		-->
 		<StatesRow
-			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt"]}
-			rule="`appearance-none` with `pr-9`; invalid puts the alert icon at `right 2.25rem`, beside the chevron."
+			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
+			rule="`appearance-none` with 36px of room for the chevron, at any text size; invalid puts the alert icon beside it."
 			ruleSource="select.svelte"
 		>
 			{#snippet specimen(state)}
@@ -143,6 +170,7 @@
 							<Select
 								id="select-state-{state}"
 								disabled={state === "gesperrt"}
+								readonly={state === "lesen"}
 								aria-describedby={describedBy}
 								aria-invalid={invalid ? "true" : undefined}
 							>

@@ -4,6 +4,7 @@
 	import Download from "@lucide/svelte/icons/download";
 	import Flame from "@lucide/svelte/icons/flame";
 	import { PageHeader } from "@aurora/svelte/page-header";
+	import { Avatar } from "@aurora/svelte/avatar";
 	import { Button } from "@aurora/svelte/button";
 	import { Money } from "@aurora/svelte/money-display";
 	import { StatusPill } from "@aurora/svelte/status-pill";
@@ -37,9 +38,10 @@
 			{ size: "figure", classes: "24px / 600, tabular, on the title's baseline; the title keeps 14rem beside it", guard: "page-frame.spec.ts" },
 			{ size: "back", classes: "13px / 500 --au-ink-3, 32px tall; a 44px target under a coarse pointer", guard: "page-frame.spec.ts" },
 			{ size: "gap", classes: "--au-page-header-gap: 1.5rem under the header, 2rem on a page from 48rem", guard: "page-header.test.ts" },
+			{ size: "pill gap", classes: "--au-page-header-pill-gap: 0.25rem between a title and a pill that moved under it", guard: "page-frame.spec.ts" },
 			{ size: "description", classes: "15px / 1.5 --au-ink-2, at most 65ch", guard: "page-frame.spec.ts" },
 		],
-		tokens: ["--au-ink-1", "--au-ink-2", "--au-ink-3", "--au-focus-ring", "--au-radius-inner", "--au-hit-min", "--au-page-header-gap"],
+		tokens: ["--au-ink-1", "--au-ink-2", "--au-ink-3", "--au-focus-ring", "--au-radius-inner", "--au-hit-min", "--au-page-header-gap", "--au-page-header-pill-gap"],
 		related: ["Components/Page frames/PageShell", "Components/Page frames/Breadcrumbs"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/page-header/page-header.test.ts",
@@ -56,6 +58,7 @@
 		parameters: { kit },
 		argTypes: {
 			actionsLayout: { control: "inline-radio", options: ["row", "icon"] },
+			leadingAlign: { control: "inline-radio", options: ["center", "first-line"] },
 			headingLevel: { control: "inline-radio", options: [1, 2, 3] },
 		},
 		args: { title: "Job 1042", headingLevel: 2, actionsLayout: "row", back: { href: "/jobs", label: "Jobs" } },
@@ -68,6 +71,13 @@
 		{ label: "Boiler room" },
 	];
 	const ABOUT = "Everything the technician needs on site: the unit, its last service and the parts to bring.";
+	/* The four combinations of the two choices. */
+	const LEADING_CHOICES = [
+		{ id: "center", label: 'leadingAlign="center" (default)', align: "center", style: undefined },
+		{ id: "center-room", label: 'leadingAlign="center", --au-page-header-pill-gap: 0.5rem', align: "center", style: "--au-page-header-pill-gap: 0.5rem" },
+		{ id: "first-line", label: 'leadingAlign="first-line"', align: "first-line", style: undefined },
+		{ id: "first-line-room", label: 'leadingAlign="first-line", --au-page-header-pill-gap: 0.5rem', align: "first-line", style: "--au-page-header-pill-gap: 0.5rem" },
+	] as const;
 	const JOB_TABS = [
 		{ value: "details", label: "Details" },
 		{ value: "history", label: "History" },
@@ -180,6 +190,29 @@
 		</div>
 	{/snippet}
 </Story>
+
+<!-- The same page heads under each way to place the leading part; the pill's gap is the second question. -->
+<Story name="Leading part" exportName="LeadingPart" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-8">
+			{#each LEADING_CHOICES as choice (choice.id)}
+				{#snippet long()}<PageHeader title="Annual inspection of the boiler room at the north depot" headingLevel={2} leading={tile} leadingAlign={choice.align} trailing={pill} style={choice.style} />{/snippet}
+				{#snippet described()}<PageHeader title="Annual inspection of the boiler room" headingLevel={2} leading={tile} leadingAlign={choice.align} trailing={pill} description={ABOUT} meta={facts} style={choice.style} />{/snippet}
+				{#snippet portrait()}<PageHeader title="Robin Example" headingLevel={2} leading={picture} leadingAlign={choice.align} trailing={pill} meta={facts} actions={rowActions} style={choice.style} />{/snippet}
+				<section class="flex flex-col gap-3" data-testid={choice.id}>
+					<p class="m-0 text-sm font-medium text-(--au-ink-1)">{choice.label}</p>
+					<div class="flex flex-wrap items-start gap-4">
+						{@render box(360, long, `${choice.id}-long`)}
+						{@render box(360, described, `${choice.id}-described`)}
+						{@render box(720, portrait, `${choice.id}-portrait`)}
+					</div>
+				</section>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+{#snippet picture()}<Avatar name="Robin Example" size="lg" />{/snippet}
 
 {#snippet tile()}<span class="grid size-10 place-items-center rounded-lg bg-(--au-primary-tint) text-(--au-primary-on-tint)"><Flame class="size-5" aria-hidden="true" /></span>{/snippet}
 

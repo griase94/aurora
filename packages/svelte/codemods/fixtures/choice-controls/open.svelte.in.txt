@@ -1,0 +1,7 @@
+<script lang="ts">
+  import { Checkbox } from "@aurora/svelte/checkbox";
+</script>
+
+<Checkbox labelClass="w-full" />
+<Checkbox class="size-6" {...rest} />
+<Checkbox labelClass="w-full" contentClass="flex" />

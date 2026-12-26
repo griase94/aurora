@@ -226,7 +226,7 @@ describe("Field wiring per joined control", () => {
     render(Harness, { props: { root: { width: "xs" } } });
     const root = screen.getByTestId("field");
     expect(root.dataset.width).toBe("xs");
-    expect(root.getAttribute("style")).toContain("--au-field-width: 6rem");
+    expect(root.getAttribute("style")).toContain("--au-field-width: max(6rem,");
   });
 
   it("the root has the label, the control and the line as its children", () => {
