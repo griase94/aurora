@@ -219,14 +219,14 @@ jobs:
   # beside the spec. It opens every story, so pull requests do not run it. A
   # finding makes the night red like any other job.
   geometry:
-    name: geometry (${{ matrix.shard }}/2)
+    name: geometry (${{ matrix.shard }}/3)
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     env:
       STORYBOOK_DISABLE_TELEMETRY: "1"
     steps:
@@ -248,7 +248,7 @@ jobs:
         # uploads still run; a job that does is cancelled, and they do not.
         timeout-minutes: 45
         env:
-          SHARD: ${{ matrix.shard }}/2
+          SHARD: ${{ matrix.shard }}/3
           GEOMETRY_DUMP: ${{ github.workspace }}/test-results/geometry
         run: |
           set -o pipefail
@@ -256,7 +256,7 @@ jobs:
       - name: The result in the run's summary
         if: ${{ !cancelled() }}
         env:
-          SHARD: ${{ matrix.shard }}/2
+          SHARD: ${{ matrix.shard }}/3
         run: |
           log="$RUNNER_TEMP/geometry.log"
           [ -f "$log" ] || echo "The sweep did not start." > "$log"

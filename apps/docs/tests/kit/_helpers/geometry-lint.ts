@@ -925,13 +925,14 @@ export const lintGeometry = async ({
     Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >
     Math.min(a.height, b.height) / 2;
   if (wants("row-height") || wants("row-line")) {
-    // A pinned footer stands beside whatever has scrolled there: no row.
+    // A pinned footer stands beside whatever has scrolled there: no row,
+    // unless the two are laid out as one.
     const pin = (el: Element | null): Element | null =>
       !el || /fixed|sticky/.test(css(el).position) ? el : pin(el.parentElement);
     for (const a of boxes) {
       const ra = rect(a);
       const next = boxes
-        .filter((b) => b !== a && pin(b) === pin(a))
+        .filter((b) => b !== a)
         .map((b) => ({ b, r: rect(b), gap: rect(b).left - ra.right }))
         .filter((x) => x.gap >= -1 && x.gap <= 24 && sameRow(ra, x.r))
         .sort((x, y) => x.gap - y.gap)[0];
@@ -940,6 +941,10 @@ export const lintGeometry = async ({
       let common: Element | null = a.parentElement;
       while (common && !common.contains(next.b)) common = common.parentElement;
       if (!common || !/flex|grid/.test(css(common).display)) continue;
+      const row =
+        /flex/.test(css(common).display) &&
+        /^row/.test(css(common).flexDirection);
+      if (!row && pin(a) !== pin(next.b)) continue;
       // A field of several lines is taller than one of one line.
       const several = (el: Element) =>
         el.matches("textarea") || !!el.querySelector("textarea");
