@@ -202,6 +202,22 @@ const CASES: Case[] = [
     keeps: "",
   },
   {
+    rule: "row-line",
+    name: "a pinned bar beside what has scrolled there",
+    page: (part) =>
+      `<div style="display:grid;grid-template-columns:auto 1fr;gap:8px"><button>Suchen</button><div style="margin-top:3px;${part}"><button>Neu</button></div></div>`,
+    breaks: "",
+    keeps: "position:sticky",
+  },
+  {
+    rule: "row-line",
+    name: "a sticky button in a toolbar's own row",
+    page: (part) =>
+      `<div style="display:flex;gap:8px"><button>Suchen</button><div style="position:sticky;${part}"><button>Neu</button></div></div>`,
+    breaks: "margin-top:3px",
+    keeps: "",
+  },
+  {
     rule: "contrast",
     name: "grey text on a grey ground",
     page: (part) => `<p style="background:#eee;${part}">Zuletzt geändert</p>`,

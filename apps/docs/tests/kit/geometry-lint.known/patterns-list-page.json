@@ -1,16 +1,6 @@
 [
   {
     "story": "patterns-list-page--*",
-    "rule": "text-centre",
-    "part": "tabs-underline > tabs · a[role=tab]",
-    "name": "All",
-    "max": 7,
-    "kind": "allow",
-    "reason": "A short first tab starts on the edge of the title above it; the rest of its 44 px is hit area.",
-    "widths": [320, 390]
-  },
-  {
-    "story": "patterns-list-page--*",
     "rule": "touch-target",
     "part": "list-page-size > segmented-control · button[role=radio]",
     "max": 15,

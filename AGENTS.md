@@ -275,7 +275,8 @@ Shared tooling: a change adds a file of its own, never a framework.
   then serve `<dir>` with any static file server. `kit-nightly.yml` runs the whole kit on
   `main` every night; the `sveltekit` job (the router adapter in a built SvelteKit app, once per
   supported major) runs when the diff reaches the adapter, `examples/sveltekit`, the lane or the
-  dependencies, and every night; `baselines.yml`, started by hand on a branch, rewrites the kit's visual
+  dependencies, and every night; the geometry of every story (`geometry-lint.spec.ts`) runs only at night, or alone on a
+  branch with `gh workflow run kit-nightly.yml --ref <branch> -f only=geometry`; `baselines.yml`, started by hand on a branch, rewrites the kit's visual
   baselines.
 - **Five widths**, for pictures and for judging a look: 390 (phone), 744 (small tablet, 744 × 1133), 1024
   (large tablet, 1024 × 1366), 1440 (laptop) and 3440 px (very wide, 3440 × 1440), Light and Dark. They
