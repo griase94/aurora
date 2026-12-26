@@ -925,10 +925,13 @@ export const lintGeometry = async ({
     Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >
     Math.min(a.height, b.height) / 2;
   if (wants("row-height") || wants("row-line")) {
+    // A pinned footer stands beside whatever has scrolled there: no row.
+    const pin = (el: Element | null): Element | null =>
+      !el || /fixed|sticky/.test(css(el).position) ? el : pin(el.parentElement);
     for (const a of boxes) {
       const ra = rect(a);
       const next = boxes
-        .filter((b) => b !== a)
+        .filter((b) => b !== a && pin(b) === pin(a))
         .map((b) => ({ b, r: rect(b), gap: rect(b).left - ra.right }))
         .filter((x) => x.gap >= -1 && x.gap <= 24 && sameRow(ra, x.r))
         .sort((x, y) => x.gap - y.gap)[0];
