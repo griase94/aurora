@@ -44,6 +44,12 @@ function key(k: string, init: KeyboardEventInit = {}, on: Element = input()) {
   flushSync();
   return e;
 }
+/** The form's `input` and `change` events from here on. */
+function events() {
+  const heard: string[] = [];
+  for (const type of ["input", "change"]) input().form!.addEventListener(type, () => heard.push(type));
+  return heard;
+}
 async function leave() {
   screen.getByTestId("other").focus();
   await task();
@@ -258,6 +264,38 @@ describe("events and forms", () => {
     expect(input().value).toBe("08:00");
   });
 
+  it("a script's reset during an entry goes back to the start, and is no edit", async () => {
+    const onValueChange = vi.fn();
+    const { component } = render(Harness, { start: "07:00", min: "08:00", onValueChange });
+    key("ArrowUp");
+    expect(value()).toBe("08:00");
+    await task();
+    onValueChange.mockClear();
+    const heard = events();
+    component.reset();
+    await task();
+    flushSync();
+    expect(value()).toBe("07:00");
+    expect(input().value).toBe("07:00");
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(heard).toEqual([]);
+  });
+
+  it("another clock during an entry is no edit", async () => {
+    const onValueChange = vi.fn();
+    const { rerender } = render(Harness, { locale: "en-US", onValueChange });
+    type("9:30");
+    await task();
+    const heard = events();
+    await rerender({ hourCycle: 24 });
+    await task();
+    expect(input().value).toBe("09:30");
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(heard).toEqual([]);
+    await leave();
+    expect(value()).toBe("09:30");
+  });
+
   it("finishes the entry before a submit reads the value", () => {
     render(Harness);
     type("9");
@@ -316,18 +354,55 @@ describe("rules", () => {
   ])("a time refused by %s is taken once the rule allows it", async (_rule, before, after) => {
     const onValueChange = vi.fn();
     const { rerender } = render(Harness, { ...before, onValueChange });
-    const heard: string[] = [];
-    for (const type of ["input", "change"]) input().form!.addEventListener(type, () => heard.push(type));
     type("0730");
+    await task();
+    const heard = events();
     await leave();
     expect(value()).toBe("");
-    heard.length = 0;
+    expect(heard, "leaving writes 07:30 for 0730, which is no edit").toEqual([]);
     await rerender(after);
     flushSync();
     expect(value()).toBe("07:30");
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith("07:30");
     expect(heard).toEqual(["input", "change"]);
     expect(posted()).toEqual(["07:30"]);
+  });
+
+  it("also after Enter, with the focus still in the field", async () => {
+    const { rerender } = render(Harness, { min: "08:00" });
+    type("730");
+    key("Enter");
+    input().form!.requestSubmit();
+    await task();
+    await rerender({ min: "07:00" });
+    flushSync();
+    expect(value()).toBe("07:30");
+  });
+
+  it("a field that was locked meanwhile waits until it is open again", async () => {
+    const { rerender } = render(Harness, { min: "08:00" });
+    type("0730");
+    await leave();
+    await rerender({ min: "07:00", readonly: true });
+    flushSync();
+    expect(value()).toBe("");
+    await rerender({ readonly: false });
+    flushSync();
+    expect(value()).toBe("07:30");
+  });
+
+  it("a caller that takes another time instead is shown, and heard once", async () => {
+    const { rerender } = render(Harness, { min: "08:00", accept: (next: string) => next && "09:00" });
+    type("0730");
+    await leave();
+    const heard = events();
+    await rerender({ min: "07:00" });
+    await task();
+    expect(value()).toBe("09:00");
+    expect(input().value).toBe("09:00");
+    input().focus();
+    await leave();
+    expect(heard).toEqual(["input", "change"]);
   });
 
   it("then posts HH:mm on the 12-hour clock too", async () => {

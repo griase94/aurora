@@ -28,9 +28,13 @@
 	export function set(next: string) {
 		value = next;
 	}
+	export function reset() {
+		form.reset();
+	}
+	let form: HTMLFormElement;
 </script>
 
-<form onsubmit={(e) => e.preventDefault()}>
+<form bind:this={form} onsubmit={(e) => e.preventDefault()}>
 	{#if wrap === "group"}
 		<FieldGroup {label} for="time" {required}>
 			{#snippet children({ describedBy, invalid })}

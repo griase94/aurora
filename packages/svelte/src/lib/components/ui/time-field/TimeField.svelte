@@ -23,7 +23,7 @@
 		onValueChange?: (value: string) => void;
 		/** The first time allowed, `"HH:mm"`. A `min` after `max` is a night: `22:00` to `06:00`. */
 		min?: string;
-		/** The last time allowed, `"HH:mm"`. With `allowNextDay`, a `max` before the start is on the next day. */
+		/** The last time allowed, `"HH:mm"`. With `allowNextDay` and no `min`, a `max` that is not after the start is on the next day. */
 		max?: string;
 		/** Minutes between the times allowed, counted from midnight. A time between two of them is never rounded: both neighbours are offered. */
 		step?: number;
@@ -169,14 +169,13 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	let edited = false;
 	/** The value the last `change` event stood for. */
 	let settledValue = known;
-	/** The person's last entry named a time that only a rule refuses. */
-	let waitsForRule = false;
-	/** The last text `take` was handed. */
-	let taken = "";
+	/** The time the person's last entry named, where only a rule refuses it. */
+	let refused = "";
 
 	/** Text the field wrote itself: no edit, no undo step. */
 	function put(time: string, keep = false) {
-		edited = waitsForRule = false;
+		edited = false;
+		refused = "";
 		field?.reseed(show(time), { keep });
 	}
 
@@ -236,8 +235,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	}
 
 	function take(r: TimeReading, finished: boolean) {
-		waitsForRule = r.time !== null && r.problem !== null;
-		taken = r.raw;
+		refused = r.problem === null ? "" : (r.time ?? "");
 		const fits = r.time !== null && r.problem === null;
 		// What the next key may still change waits; the rest is a time that fits, or none.
 		if (r.raw.trim() !== "" && !finished && (r.growing || (fits && r.open))) return;
@@ -248,14 +246,17 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	// come back to this field, which shows a good time, so its value cannot wait for another edit.
 	$effect(() => {
 		const next = rules;
+		// A locked field changes nothing; it is asked again once it is open.
+		if (locked) return;
 		untrack(() => {
 			// An entry on its way is read by the new rules when it is finished.
-			if (!waitsForRule || edited || !field) return;
+			if (!refused || edited || !field) return;
 			const r = readTime(field.getRaw(), next);
 			if (r.time === null || r.problem !== null) return;
+			const before = known;
 			write(r.time);
-			if (known !== r.time) return;
-			put(known, true);
+			if (known === before) return;
+			if (known === r.time) put(known, true);
 			settledValue = known;
 			tell("input");
 			tell("change");
@@ -274,8 +275,12 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		tell("change");
 	}
 
+	/** An event of the person's own is being handled, and whether its edit was followed. */
+	let typing = false;
+	let followed = false;
+
 	function follow(r: TimeReading) {
-		edited = true;
+		followed = edited = true;
 		take(r, false);
 		if (native) return;
 		// The mask types for the browser, which then sends no event of its own.
@@ -284,14 +289,43 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	}
 
 	function onEdit(_text: string, v: Validation<TimeReading>) {
-		if (v.parsed) follow(v.parsed);
+		const r = v.parsed;
+		// A refused time written the field's own way as the field is left: the same entry still.
+		if (!r || (!typing && refused !== "" && r.time === refused)) return;
+		follow(r);
 	}
 
-	/** An edit that means the same time ("9:30", then "a") moves no value, yet may settle it. */
-	function onState(s: SmartFieldState<TimeReading>) {
-		engine = s;
-		const r = s.parsed;
-		if (r) untrack(() => edited && r.raw !== taken && follow(r));
+	/**
+	 * An edit that means the same time ("9:30", then "a") is no change to SmartField, yet may
+	 * settle the value. Seen on the person's own events alone: a reset, another clock or a value
+	 * from outside write the text too.
+	 */
+	function followTyping(el: HTMLInputElement) {
+		let before = "";
+		const begin = () => {
+			if (telling) return;
+			before = field?.getRaw() ?? "";
+			typing = true;
+			followed = false;
+		};
+		// Added after SmartField's own listeners, so the text is read by now.
+		const end = () => {
+			if (!typing) return;
+			typing = false;
+			const raw = field?.getRaw() ?? "";
+			if (!followed && raw !== before) follow(readTime(raw, rules));
+		};
+		const types = ["beforeinput", "input", "paste", "drop", "compositionend"];
+		for (const type of types) {
+			el.addEventListener(type, begin, true);
+			el.addEventListener(type, end);
+		}
+		return () => {
+			for (const type of types) {
+				el.removeEventListener(type, begin, true);
+				el.removeEventListener(type, end);
+			}
+		};
 	}
 
 	onMount(() => {
@@ -309,7 +343,11 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 			setTimeout(() => (native = false));
 		};
 		el.addEventListener("input", heard, true);
-		const offHeard = () => el.removeEventListener("input", heard, true);
+		const offTyping = followTyping(el);
+		const offHeard = () => {
+			el.removeEventListener("input", heard, true);
+			offTyping();
+		};
 		const form = el.form;
 		if (!form) return offHeard;
 		// Before any submit handler reads the value; the guard finishes the text itself.
@@ -637,7 +675,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		seededCheck={false}
 		{onkeydown}
 		onleave={finish}
-		onstate={onState}
+		onstate={(s) => (engine = s)}
 		onValueChange={onEdit}
 		class="time-shell"
 	/>

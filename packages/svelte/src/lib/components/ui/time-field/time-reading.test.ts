@@ -93,6 +93,7 @@ describe("readTime", () => {
     expect(readTime("0630", end).problem).toBe("max");
     expect(readTime("2100", end).problem).toBe("max");
     expect(readTime("2300", { ...end, allowNextDay: false }).problem).toBe("max");
+    expect(readTime("2300", { ...end, max: "22:00" }).problem).toBeNull();
   });
 });
 
