@@ -30,7 +30,8 @@ An id is `<note>.<n>`; the note's name alone means all of its changes.
 - `.aurora/looks.json`, the record of every decision.
 
 Commit all of them. Do not edit `aurora-keep.css` or the record: `take`, `keep` and `done`
-do. Never start the record anew: it alone knows which props came from the command, and without
+do, and the next run writes the file again, without your edit. Does a tool of the app unpack its stylesheet
+from an older or another ref (a preview, a comparison)? It has to take every file `app.css` imports. Never start the record anew: it alone knows which props came from the command, and without
 it `take` leaves them in the code as the app's own. Other places than `src/app.css`, `src/app.html` and `src`: pass `--css`, `--html` and
 `--src` once, the record remembers them.
 
@@ -69,6 +70,11 @@ or it kept someone from using the page. Name them in the pull request, so nobody
 them by surprise.
 
 ## See that nothing changed
+
+The scan came with 0.60.0. An app that comes from an older version has no command to run ahead of the
+upgrade: keep its old build in a folder of its own, and shoot that one as `before` once the new version
+is pinned, but before `aurora-upgrade apply` writes its record. Then name the old version, or no note lies
+between the two sides: `aurora-upgrade-scan compare --from <old version>`.
 
 With two running builds, one before and one after the upgrade, the scan compares them page by
 page. The app lists its pages once in `.aurora/surfaces.mjs` (`aurora-upgrade-scan --help` shows
