@@ -74,7 +74,7 @@
 
 	/** An expense: `date` is missing in one row, `project` in some; one has a `flag`. */
 	interface WideRow {
-		title: string;
+		name: string;
 		number: string;
 		date?: string;
 		project?: string;
@@ -84,15 +84,15 @@
 		cents: number;
 	}
 	const WIDE_ROWS: WideRow[] = [
-		{ title: "Garden tools", number: "A-014", date: "12.06.2026", project: "Community garden", status: "Paid", tone: "success", cents: 4_860 },
-		{ title: "Stage, lights and sound for the summer party", number: "A-015", date: "14.06.2026", project: "Summer party", status: "Waiting for approval", tone: "open", cents: 1_248_000 },
-		{ title: "Postage", number: "A-016", date: "15.06.2026", status: "Paid", tone: "success", cents: 1_250 },
-		{ title: "Train tickets to the regional meeting", number: "A-1017", project: "Youth exchange", status: "Draft", tone: "neutral", cents: 23_940 },
-		{ title: "Printing the programme", number: "A-1018", date: "21.06.2026", project: "Summer party", flag: "No receipt", status: "Overdue", tone: "critical", cents: 86_500 },
-		{ title: "Roof repair at the clubhouse, first instalment", number: "A-1019", date: "02.07.2026", project: "Clubhouse renovation 2026", status: "Waiting for approval", tone: "open", cents: 12_548_000 },
-		{ title: "Paint", number: "A-1020", date: "03.07.2026", project: "Clubhouse renovation 2026", status: "Paid", tone: "success", cents: 7_425 },
-		{ title: "Hall hire for the autumn concert", number: "A-1021", date: "11.07.2026", status: "Open", tone: "open", cents: 320_000 },
-		{ title: "Workshop materials", number: "A-1022", date: "18.07.2026", project: "Youth exchange", status: "Paid", tone: "success", cents: 15_380 },
+		{ name: "Garden tools", number: "A-014", date: "12.06.2026", project: "Community garden", status: "Paid", tone: "success", cents: 4_860 },
+		{ name: "Stage, lights and sound for the summer party", number: "A-015", date: "14.06.2026", project: "Summer party", status: "Waiting for approval", tone: "open", cents: 1_248_000 },
+		{ name: "Postage", number: "A-016", date: "15.06.2026", status: "Paid", tone: "success", cents: 1_250 },
+		{ name: "Train tickets to the regional meeting", number: "A-1017", project: "Youth exchange", status: "Draft", tone: "neutral", cents: 23_940 },
+		{ name: "Printing the programme", number: "A-1018", date: "21.06.2026", project: "Summer party", flag: "No receipt", status: "Overdue", tone: "critical", cents: 86_500 },
+		{ name: "Roof repair at the clubhouse, first instalment", number: "A-1019", date: "02.07.2026", project: "Clubhouse renovation 2026", status: "Waiting for approval", tone: "open", cents: 12_548_000 },
+		{ name: "Paint", number: "A-1020", date: "03.07.2026", project: "Clubhouse renovation 2026", status: "Paid", tone: "success", cents: 7_425 },
+		{ name: "Hall hire for the autumn concert", number: "A-1021", date: "11.07.2026", status: "Open", tone: "open", cents: 320_000 },
+		{ name: "Workshop materials", number: "A-1022", date: "18.07.2026", project: "Youth exchange", status: "Paid", tone: "success", cents: 15_380 },
 	];
 
 	const { Story } = defineMeta({
@@ -229,7 +229,7 @@
 						<StatusPill tone={row.tone} dot>{row.status}</StatusPill>
 						<Money valueInCents={row.cents} class="text-lead font-semibold" data-row-col={columns === "line" ? "amount" : undefined} />
 					{/snippet}
-					<EntityRow role="listitem" title={row.title} href="/app/expenses" meta={wideFacts} trailing={wideTrail} />
+					<EntityRow role="listitem" title={row.name} href="/app/expenses" meta={wideFacts} trailing={wideTrail} />
 				{/each}
 			</EntityList>
 		{/key}
