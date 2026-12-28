@@ -1463,7 +1463,9 @@ Do:
 
 ```svelte
 <div class="@container/facts">
-	<dl class="grid @min-[34rem]/facts:grid-cols-2 pointer-coarse:min-h-11"></dl>
+	<dl
+		class="grid @min-[34rem]/facts:grid-cols-2 pointer-coarse:min-h-11"
+	></dl>
 </div>
 ```
 
