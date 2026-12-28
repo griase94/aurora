@@ -94,6 +94,34 @@ test("the list has neither blank ground nor a scrollbar for a few pixels", async
   }
 });
 
+test("a list with little room has no blank ground under it", async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [390, 844],
+    [744, 700],
+    [1440, 500],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await openStory(page, `${TITLE}--list`);
+    const surfaces = page.locator("[data-popover-content]");
+    await expect(surfaces).toHaveCount(3);
+    const blank = await surfaces.evaluateAll((els) =>
+      els.map((el) => {
+        const last = el.querySelector(
+          '[data-slot="popover-footer"], [data-slot="popover-body"]:last-child',
+        )!;
+        return Math.round(
+          el.getBoundingClientRect().bottom -
+            last.getBoundingClientRect().bottom,
+        );
+      }),
+    );
+    for (const px of blank)
+      expect(px, `${width} x ${height}`).toBeLessThanOrEqual(1);
+  }
+});
+
 test("the list of years ends in the middle of a row", async ({ page }) => {
   await openStory(page, `${TITLE}--units`);
   const control = page.getByRole("group", { name: "Year", exact: true });

@@ -400,9 +400,9 @@
 					(getDisabled ? " + 1.8rem" : "");
 		return `min(${HEAD} + 0.25rem + ${body} + ${end} + ${foot}, 50dvh - 3rem)`;
 	});
-	/** The list of years ends in the middle of a row, so it shows that it goes on: eight and a half, or as many as there is room for. */
+	/** The list of years ends in the middle of a row, so it shows that it goes on: eight and a half, or as many as there is room for. Never fewer than `least` keeps room for. */
 	const yearRoom = $derived(
-		`calc(0.25rem + ${OPTION} / 2 + clamp(2 * ${OPTION}, round(down, ` +
+		`calc(0.25rem + ${OPTION} / 2 + clamp(4 * ${OPTION}, round(down, ` +
 			`var(--bits-popover-content-available-height, 100dvh) - ${HEAD} - ${foot} - 0.25rem - ${OPTION} / 2, ${OPTION}), 8 * ${OPTION}))`,
 	);
 
