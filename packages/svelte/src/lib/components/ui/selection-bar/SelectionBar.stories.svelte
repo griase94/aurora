@@ -275,15 +275,18 @@
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
-				<SelectionBar
-					count={2}
-					commitLabel="2 als erstattet markieren"
-					commitVariant="success"
-					escape={false}
-					oncommit={fn()}
-					onexit={fn()}
-					selectAll={{ checked: false, indeterminate: true, label: "Alle", onchange: fn() }}
-				/>
+				<!-- The host is as wide as its specimen, and the bar takes its width from its box. -->
+				<div class="w-[44rem] max-w-full">
+					<SelectionBar
+						count={2}
+						commitLabel="2 als erstattet markieren"
+						commitVariant="success"
+						escape={false}
+						oncommit={fn()}
+						onexit={fn()}
+						selectAll={{ checked: false, indeterminate: true, label: "Alle", onchange: fn() }}
+					/>
+				</div>
 			{/snippet}
 		</Anatomy>
 	{/snippet}

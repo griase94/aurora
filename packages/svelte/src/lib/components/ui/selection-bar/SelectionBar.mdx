@@ -54,9 +54,14 @@ The bar arranges itself by its own width, not the window's, in both placements:
 | from 34rem        | one line, the commit as wide as its words at the end; it wraps only when the content does not fit, and the commit keeps its width             |
 | from 100rem       | the same line, with the commit right after the content, so a very wide bar does not part the two                                              |
 
-It fills the box it stands in, also as an item of a flex row.
+It fills the box it stands in, also as an item of a flex row. A box that takes its
+own width from its content (`inline-flex`, `w-fit`) needs one set.
 
 <Canvas of={Stories.OwnWidth} sourceState="none" withToolbar={false} />
+
+Long words beside select-all and the page's own controls wrap; nothing runs out of the bar.
+
+<Canvas of={Stories.LongWords} sourceState="none" withToolbar={false} />
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 

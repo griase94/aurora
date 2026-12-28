@@ -9,6 +9,8 @@
 - The exit and "select all" are 44 px high under a finger and 32 px with a mouse at every width. They
   were 44 px in every window under 768 px and 32 px in every wider one, also on a touch tablet.
 - The bar fills its box, also as an item of a flex row, where it used to be as wide as its content.
+  In a box that takes its width from its content (`inline-flex`, `w-fit`, `max-content`, an `auto` grid
+  column) it has nothing to fill and collapses: give that box a width.
 - The bar's parts stand in an element of their own (`data-slot="selection-bar-row"`), which holds the
   padding. Padding, gap or flex classes in the bar's `class` land on the frame around it now.
 - `ListContinuation`: the size control reads its full label from 34rem (it was 40rem).

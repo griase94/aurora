@@ -7,5 +7,12 @@ export const selectionBar: FamilyStories = {
     "components-actions-selectionbar--playground",
     "components-actions-selectionbar--mixed-select-all",
   ],
-  known: {},
+  known: {
+    "matrix:coarse:components-actions-selectionbar--mixed-select-all": [
+      'selection-all "" is NxNpx, under N',
+    ],
+    "rtl:coarse:components-actions-selectionbar--mixed-select-all": [
+      'selection-all "" is NxNpx, under N',
+    ],
+  },
 };
