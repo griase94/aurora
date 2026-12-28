@@ -161,11 +161,10 @@ describe("FilterChips", () => {
       props: { options: OPTIONS, active: "", paramName: "typ" },
     });
     const quiet = container.querySelector('[role="radiogroup"]')!;
-    expect(quiet.className).toContain("scroll-x-quiet");
-    expect(quiet.className).not.toContain("scroll-hint-x");
-    expect(quiet.className).not.toContain("mask-image");
-    // A row that is not a scroller wraps at 390 instead of clipping a chip.
-    expect(quiet.className).toContain("max-sm:flex-wrap");
+    expect(quiet.className).not.toMatch(/scroll-(x|hint)|mask-image/);
+    // A row that is not a scroller wraps at every width instead of clipping a chip.
+    expect(quiet.classList).toContain("flex-wrap");
+    expect(quiet.className).not.toContain("sm:");
     unmount();
 
     const five = render(FilterChips, {
@@ -182,7 +181,10 @@ describe("FilterChips", () => {
     expect(hinted.className).toContain("data-[overflow=start]:[mask-image:");
     expect(hinted.className).toContain("data-[overflow=end]:[mask-image:");
     expect(hinted.className).not.toContain("scroll-hint-x");
-    expect(hinted.className).not.toContain("max-sm:flex-wrap");
+    // Its own width decides whether it scrolls: no query of the window.
+    expect(hinted.outerHTML).not.toMatch(/(max-)?(sm|md):/);
+    expect(hinted.children).toHaveLength(1);
+    expect(hinted.firstElementChild!.children).toHaveLength(OPTIONS.length);
   });
 
   it("bleed runs a scrolling row to the pane's END edge, and leaves a wrapping one in its column", () => {
@@ -191,13 +193,13 @@ describe("FilterChips", () => {
         props: { options: OPTIONS, active: "", paramName: "typ", bleed: true, allowFive },
       }).container.querySelector('[role="radiogroup"]')!.className;
     const scrolls = row(true);
-    expect(scrolls).toContain("max-sm:-me-4");
+    expect(scrolls.split(" ")).toContain("-me-4");
     expect(scrolls).toContain("snap-x");
     // The end edge only: a leading bleed would pull the first chip under
     // whatever precedes the row.
     expect(scrolls).not.toMatch(/-m[lsx]-4/);
     // A wrapped row starts on the line of what stands above it.
-    expect(row(false)).not.toMatch(/max-sm:(-?m[lrsex]|p[lrsex])-/);
+    expect(row(false)).not.toMatch(/(^| )(-?m[lrsex]|p[lrsex])-/);
   });
 
   it('countsFrom="md" hides the badge AND the padding it occupies', () => {
@@ -405,30 +407,19 @@ describe("FilterChips absorbs TogglePill and MultiselectChip", () => {
     { value: "fest", label: "Festgeschrieben", disabled: true },
   ];
 
-  it("the scroller's clearance is the fade width, composed without editing a constant", () => {
-    const { container } = render(FilterChips, {
-      props: {
-        options: OPTIONS,
-        active: "",
-        paramName: "typ",
-        allowFive: true,
-      },
-    });
-    const row = container.querySelector('[role="radiogroup"]')!;
-    const tokens = row.className.split(/\s+/);
-    expect(tokens).toContain("max-sm:pe-10");
-    expect(tokens).toContain("max-sm:scroll-pe-10");
-    expect(tokens).not.toContain("max-sm:pr-6");
-  });
-
-  it("a scrolling row that bleeds keeps the fade's end padding", () => {
-    const { container } = render(FilterChips, {
-      props: { options: OPTIONS, active: "", paramName: "typ", allowFive: true, bleed: true },
-    });
-    const tokens = container.querySelector('[role="radiogroup"]')!.className.split(/\s+/);
-    expect(tokens).toEqual(expect.arrayContaining(["max-sm:pe-10", "max-sm:-me-4", "overscroll-x-contain"]));
-    // A physical padding is emitted after a logical one and would win.
-    expect(tokens).not.toContain("max-sm:pr-4");
+  it("the clearance behind the last chip is the fade's width, and only an overflowing row has it", () => {
+    for (const [bleed, own, clearance] of [[false, "pe-1", "pe-9"], [true, "pe-5", "pe-5"]] as const) {
+      const { container, unmount } = render(FilterChips, {
+        props: { options: OPTIONS, active: "", paramName: "typ", allowFive: true, bleed },
+      });
+      const row = container.querySelector('[role="radiogroup"]')!;
+      const tokens = row.className.split(/\s+/);
+      // 0.25rem steps: the two make the fade's 2.5rem.
+      expect(tokens).toEqual(expect.arrayContaining([own, "data-[overflow]:scroll-pe-10"]));
+      expect(row.firstElementChild!.className.split(/\s+/)).toContain(`group-data-[overflow]/chips:${clearance}`);
+      expect(tokens.includes("-me-4")).toBe(bleed);
+      unmount();
+    }
   });
 
   it("multiple: independent toggles with the one value API; reset once one is on", async () => {
