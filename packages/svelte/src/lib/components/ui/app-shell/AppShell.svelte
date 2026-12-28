@@ -463,8 +463,12 @@
 		const copy = link.cloneNode() as HTMLAnchorElement;
 		copy.removeAttribute("id");
 		copy.hidden = true;
-		// The link may have left the page with the drawer: a press outside the document would load the next page whole.
-		((link.isConnected && link.parentElement) || panel || document.body).append(copy);
+		// SvelteKit reads its options from the elements around a link too.
+		for (let at = link.parentElement; at && at !== panel; at = at.parentElement)
+			for (const { name, value } of at.attributes)
+				if (name.startsWith("data-sveltekit-") && !copy.hasAttribute(name)) copy.setAttribute(name, value);
+		// Right in the panel: what stands between it and the link has heard the press, and may be gone with the drawer.
+		(panel ?? document.body).append(copy);
 		copy.click();
 		copy.remove();
 	}

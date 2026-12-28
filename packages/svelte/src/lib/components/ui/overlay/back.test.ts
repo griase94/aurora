@@ -672,6 +672,42 @@ describe("historyEntry: a navigation that starts from the surface", () => {
     expect(at).toEqual([0]);
   });
 
+  /** Reloaded with the surface open: the browser's entry holds the key, the router starts without it. */
+  function reloaded(onDismiss: () => boolean | void, onRestore?: () => void) {
+    const h = historyLikeRouter();
+    h.router.pushState("", { menu: true });
+    h.router.replaceState("", {});
+    const ctl = createOverlayBack({ router: h.router, historyEntry: "menu", onDismiss, onRestore });
+    ctl.start();
+    flushSync();
+    return { ...h, ctl };
+  }
+
+  it.each([
+    ["a surface that reopens", true],
+    ["one that does not", false],
+  ])("after a reload Back closes %s and goes over the entry from before it", (_name, restores) => {
+    const onDismiss = vi.fn();
+    const onRestore = vi.fn();
+    const { ctl, goBack, land, index, back } = reloaded(onDismiss, restores ? onRestore : undefined);
+    expect(index()).toBe(2);
+    goBack();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    ctl.end();
+    expect(back).toHaveBeenCalledTimes(1);
+    land();
+    expect(index()).toBe(0);
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(onRestore).not.toHaveBeenCalled();
+  });
+
+  it("after a reload a refused Back gives the surface its entry again", () => {
+    const { goBack, index, back } = reloaded(() => false);
+    goBack();
+    expect(index()).toBe(2);
+    expect(back).not.toHaveBeenCalled();
+  });
+
   it("afterBack runs at once without a Back under way, and in the end where a host cancelled it", async () => {
     const { ctl, cancel } = setup();
     const next = vi.fn();

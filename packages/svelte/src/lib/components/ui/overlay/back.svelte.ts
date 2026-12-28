@@ -298,7 +298,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     if (!ok) {
       dismissed = false;
       // Back already left our entry: put it back.
-      if (reason === "back" && key && !present()) push();
+      if (reason === "back" && key && (!pushed || !present())) push();
       rearm();
       return false;
     }
@@ -338,14 +338,21 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
             return;
           }
         }
-        if (open && !dismissed && pushed && !here) {
+        const at = router.historyIndex();
+        // Below our entry lies one from before a reload. It carries the key again when it is reached (SvelteKit starts
+        // a server-rendered page without the state the entry still holds): the key alone does not say we are on ours.
+        const below = here && landed && pushedIndex !== null && at !== null && at < pushedIndex;
+        if (open && !dismissed && pushed && (!here || below)) {
           pushed = false;
           // Another page was opened on top of an entry nobody goes back to.
-          const at = router.historyIndex();
           if (!options.onRestore && landed && pushedIndex !== null && at !== null && at > pushedIndex)
             stale = pushedIndex;
           // An entry the host refused was never there to go Back from.
-          if (landed) dismiss("back");
+          if (landed && dismiss("back") && below) {
+            // Nobody opened that one since the reload: go over it as well.
+            stale = at;
+            skipStale(true);
+          }
         } else if (!open && !skipStale(here) && here && !finishing) options.onRestore?.();
         if (finishing && stale === null) queueMicrotask(() => stop?.());
       });

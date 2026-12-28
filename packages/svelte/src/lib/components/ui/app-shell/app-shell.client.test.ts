@@ -697,14 +697,18 @@ describe("AppShell in the browser", () => {
       const link = panelOf().querySelector<HTMLAnchorElement>('a[href="/schedule"]')!;
       const own = vi.fn();
       link.addEventListener("click", own);
+      const between = vi.fn();
+      link.parentElement!.addEventListener("click", between);
+      link.parentElement!.setAttribute("data-sveltekit-reload", "");
       const around = vi.fn();
       document.addEventListener("click", around);
       /** What a host's client router sees: the presses nothing has stopped. */
-      const followed: { href: string; at: number }[] = [];
+      const followed: { href: string; at: number; reload: boolean }[] = [];
       const host = (e: Event) => {
         if (e.defaultPrevented) return;
         e.preventDefault();
-        followed.push({ href: (e.target as HTMLAnchorElement).pathname, at: index() });
+        const to = e.target as HTMLAnchorElement;
+        followed.push({ href: to.pathname, at: index(), reload: to.closest("[data-sveltekit-reload]") !== null });
       };
       window.addEventListener("click", host);
       const links = panelOf().querySelectorAll("a").length;
@@ -714,9 +718,10 @@ describe("AppShell in the browser", () => {
       expect(back).toHaveBeenCalledTimes(1);
       expect(followed).toEqual([]);
       land();
-      await vi.waitFor(() => expect(followed).toEqual([{ href: "/schedule", at: 0 }]));
+      await vi.waitFor(() => expect(followed).toEqual([{ href: "/schedule", at: 0, reload: true }]));
       window.removeEventListener("click", host);
       expect(own).toHaveBeenCalledTimes(1);
+      expect(between).toHaveBeenCalledTimes(1);
       // An app's listener around the shell counts one press, not two.
       expect(around).toHaveBeenCalledTimes(1);
       document.removeEventListener("click", around);

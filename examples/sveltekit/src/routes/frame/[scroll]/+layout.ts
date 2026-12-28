@@ -1,4 +1,3 @@
-// The frame reads the history entry, which only exists in the browser: no
-// prerendering, no server render.
+// Rendered on the server for each request, as most apps do: a reload then
+// starts from the server's page, which knows nothing of the history entry.
 export const prerender = false;
-export const ssr = false;

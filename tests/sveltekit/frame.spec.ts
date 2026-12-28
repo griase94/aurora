@@ -30,11 +30,17 @@ async function open(page: Page) {
 const closed = (page: Page) =>
   expect(shell(page)).toHaveAttribute("data-drawer", "closed");
 
+/** The first page, from the server and at work: a press before that is nobody's. */
+async function ready(page: Page) {
+  await expect(heading(page)).toHaveText("First page");
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+}
+
 /** The first page, with another page of the app before it. */
 async function start(page: Page, scroll = "document") {
   await page.goto("router");
   await page.goto(`frame/${scroll}`);
-  await expect(heading(page)).toHaveText("First page");
+  await ready(page);
 }
 
 test("Back closes the drawer and keeps the page and what was typed", async ({
@@ -109,13 +115,18 @@ test("a reload with the drawer open shows the page without it", async ({
   await start(page);
   await open(page);
   await page.reload();
-  await expect(heading(page)).toHaveText("First page");
+  await ready(page);
   await closed(page);
-  // Opened again it uses the entry that is there.
+  // Opened again it has an entry of its own: one Back closes it and goes over the one from before the reload.
   await open(page);
   await back(page);
   await closed(page);
   await expect(page).toHaveURL(/\/frame\/document$/);
+  await page.waitForFunction(
+    () => !JSON.stringify(history.state).includes("menu"),
+  );
+  await back(page);
+  await expect(page).toHaveURL(/\/router$/);
 });
 
 for (const scroll of ["document", "main"])
