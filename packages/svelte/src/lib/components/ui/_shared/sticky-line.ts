@@ -17,6 +17,22 @@ export function scrollParent(node: Element): Element | null {
 }
 
 /**
+ * Whether `el` stands whole in the window inside sticky chrome. Pinned chrome
+ * keeps the page's scroll padding free for itself, so a browser asked to reveal
+ * something in it, a focus included, scrolls the page back to where the chrome
+ * rests. There is nothing to reveal. Inside a box of the chrome that scrolls by
+ * itself there may be.
+ */
+export function inPinnedSight(el: Element): boolean {
+  const { top, bottom } = el.getBoundingClientRect();
+  if (top < 0 || bottom > window.innerHeight) return false;
+  let pinned: Element | null = el;
+  while (pinned && getComputedStyle(pinned).position !== "sticky")
+    pinned = pinned.parentElement;
+  return !!pinned && scrollParent(el) === scrollParent(pinned);
+}
+
+/**
  * The line `node` pins on, px from the edge of `root`: its own computed `top`
  * (or `bottom`) plus the container's padding on that side.
  */
