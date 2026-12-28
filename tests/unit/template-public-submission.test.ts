@@ -166,10 +166,15 @@ describe("public-submission: what happens next", () => {
     expect(steps()[0]!.textContent).toContain("We check it");
   });
 
-  it("goes on from the confirmation that takes the form's place", async () => {
+  it("puts the focus on the confirmation's title where it takes the form's place", async () => {
     const { submitted } = states({ go: () => {} });
-    const { rerender } = render(PublicSubmission, { props: filled() });
+    const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+    const { rerender } = render(PublicSubmission, {
+      props: { ...filled(), onsubmit },
+    });
+    await fireEvent.click(control("claim-consent"));
     await send();
+    expect(onsubmit).toHaveBeenCalledOnce();
     await rerender(submitted!);
     const title = screen.getByRole("heading", { level: 1 });
     expect(title.textContent!.trim()).toBe("We have your claim");

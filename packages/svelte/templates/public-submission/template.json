@@ -198,7 +198,7 @@
     {
       "id": "submitted",
       "title": "Received",
-      "note": "The confirmation that replaces the form, with the reference to copy."
+      "note": "The confirmation that replaces the form, with the reference to copy. Its title takes the focus where the answer arrives in place. A post that loads the page is read from the top, so give the page another `<title>` once `form.ok` is true: \"We have your claim\", not the form's."
     },
     {
       "id": "long",
