@@ -188,7 +188,7 @@
 
 <div {lang} style:max-width={width ? `${width}px` : '34rem'} class="flex flex-col gap-3">
 	<form
-		class="flex flex-col gap-3"
+		class="form-rows flex flex-col"
 		onsubmit={(e) => {
 			e.preventDefault();
 			sent = `${postcode} ${city}`;

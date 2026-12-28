@@ -58,6 +58,26 @@ test.describe("on a phone, under a finger", () => {
     );
   });
 
+  for (const focused of [false, true])
+    test(`under a sentence they stay with their own field (${focused ? "focused" : "at rest"})`, async ({
+      page,
+    }) => {
+      await page.goto(storyUrl("patterns-form--refused"), {
+        waitUntil: "load",
+      });
+      const said = date(page).locator(".smart-line-text", { hasText: /\w/ });
+      await expect(said).toBeVisible();
+      if (focused) await date(page).locator('[data-slot="smart-input"]').tap();
+      await page.waitForTimeout(400);
+      const words = await box(said);
+      const cap = await box(row(page).locator("button > span").first());
+      const label = await box(next(page).locator("label"));
+      const above = cap.y - (words.y + words.height);
+      expect(above).toBeGreaterThanOrEqual(2);
+      expect(above).toBeLessThanOrEqual(6);
+      expect(label.y - (cap.y + cap.height)).toBeGreaterThan(above + 4);
+    });
+
   test("a tap fills the date, marks the pick, moves nothing and leaves the keypad closed", async ({
     page,
   }) => {
@@ -294,8 +314,8 @@ for (const size of ["field", "hero"])
         await date(page).locator('[data-slot="smart-input"]').click();
         for (const key of "12.10.2026") {
           await page.keyboard.type(key);
-          // Under a wide frame the typed day opens its row, as in every date field.
-          if (place === "line")
+          // Under a wide frame without a hint the typed day opens its row, as in every date field.
+          if (hint || place === "line")
             expect((await box(next(page))).y, `${at}, ${key}`).toBeCloseTo(
               before,
               0,
@@ -305,7 +325,7 @@ for (const size of ["field", "hero"])
         // Without a hint the day's words may stand in the picks' line.
         if (hint || place === "inside")
           await expect(row(page), at).toBeVisible();
-        if (place === "line")
+        if (hint || place === "line")
           expect((await box(next(page))).y, at).toBeCloseTo(before, 0);
       }
   });
