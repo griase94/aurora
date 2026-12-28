@@ -16,6 +16,7 @@
 	import { StatCard, StatCardStrip } from "../stat-card/index.js";
 	import { EntityList, EntityRow } from "../entity-row/index.js";
 	import { AppShell } from "../app-shell/index.js";
+	import { Banner } from "../banner/index.js";
 	import { PageHeader } from "../page-header/index.js";
 	import { FIELD_BRAND, FIELD_NAV } from "../side-nav/demo-field-service-nav.js";
 	import { AuroraRoot } from "@aurora/svelte/aurora-root";
@@ -194,13 +195,13 @@
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1203",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1213",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1567",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1577",
 			},
 			{
 				date: "2026-09-28",
@@ -305,7 +306,7 @@
 		{ value: "newest", label: "Newest first" },
 		{ value: "amount", label: "Amount" },
 	];
-	type BarPlaceArgs = { pinAt: "under-bar" | "bar"; scroll: "document" | "main"; heads: "months" | "columns"; selection: boolean; sticky: boolean; title: string; navigation: "auto" | "top" };
+	type BarPlaceArgs = { pinAt: "under-bar" | "bar"; scroll: "document" | "main"; heads: "months" | "columns"; selection: boolean; sticky: boolean; title: string; navigation: "auto" | "top"; banner: boolean; listed: boolean };
 </script>
 
 <script lang="ts">
@@ -780,6 +781,8 @@
 	{/snippet}
 </Story>
 
+{#snippet offlineBand()}<Banner tone="warn">You are offline.</Banner>{/snippet}
+
 {#snippet invoiceMeta()}
 	<span data-meta-fact>36 invoices</span>
 	<span data-meta-fact>4 of them open</span>
@@ -828,13 +831,14 @@
 <!--
 	pinAt="bar": on a phone the list's title and tools slide over the shell's bar and pin in its place.
 	`heads` is a story arg: what pins right under the line, month rows or the list's column heads.
+	`banner` puts the app's band above the bar, `listed` off is a page without the list.
 -->
 <Story
 	name="In the bar's place"
 	exportName="InBarPlace"
 	parameters={{ layout: "fullscreen" }}
-	argTypes={{ pinAt: { control: "inline-radio", options: ["under-bar", "bar"] }, scroll: { control: "inline-radio", options: ["document", "main"] }, heads: { control: "inline-radio", options: ["months", "columns"] }, navigation: { control: "inline-radio", options: ["auto", "top"] }, selection: { control: "boolean" } } as never}
-	args={{ title: "Invoices", pinAt: "bar", scroll: "document", heads: "months", navigation: "auto", selection: false, sticky: true } as never}
+	argTypes={{ pinAt: { control: "inline-radio", options: ["under-bar", "bar"] }, scroll: { control: "inline-radio", options: ["document", "main"] }, heads: { control: "inline-radio", options: ["months", "columns"] }, navigation: { control: "inline-radio", options: ["auto", "top"] }, selection: { control: "boolean" }, banner: { control: "boolean" }, listed: { control: "boolean" } } as never}
+	args={{ title: "Invoices", pinAt: "bar", scroll: "document", heads: "months", navigation: "auto", selection: false, sticky: true, banner: false, listed: true } as never}
 >
 	{#snippet template(args)}
 		{@const a = args as unknown as BarPlaceArgs}
@@ -848,8 +852,10 @@
 				navigation={a.navigation === "top" ? "top" : undefined}
 				url={INVOICES_URL}
 				scroll={a.scroll}
+				banner={a.banner ? offlineBand : undefined}
 			>
 				<div class="px-4 py-6 sm:px-6">
+					{#if a.listed}
 					<ListHead
 						title={a.title}
 						pinAt={a.pinAt}
@@ -885,6 +891,9 @@
 							<SelectionBar placement="dock" count={picked.length} commitLabel="Send reminders" oncommit={stopPicking} onexit={stopPicking} />
 						{/if}
 					</ListHead>
+					{:else}
+						<EntityList label="Invoices">{@render invoiceRows(months.flatMap((m) => m.rows), false)}</EntityList>
+					{/if}
 				</div>
 			</AppShell>
 		</AuroraRoot>

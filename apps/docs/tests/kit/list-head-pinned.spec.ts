@@ -386,6 +386,14 @@ for (const scroll of ["document", "main"]) {
         .toBeGreaterThan(0);
       for (const top of await pinnedHeads(page))
         expect(Math.abs(top - bottom)).toBeLessThanOrEqual(1);
+      // The line's soft edge would lie over the head's words.
+      await expect
+        .poll(() =>
+          page
+            .locator(LINE)
+            .evaluate((el) => getComputedStyle(el, "::after").opacity),
+        )
+        .toBe("0");
     });
 
   test(`${IN_BAR}: at 390 a long title is cut before the tools wrap, and the page does not jump, scroll=${scroll}`, async ({
@@ -431,6 +439,184 @@ for (const scroll of ["document", "main"]) {
   });
 }
 
+/** Two frames: an observer answers in the first, the page is drawn in the next. */
+const settled = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
+
+const placeOf = (page: Page) =>
+  page.evaluate(() => document.querySelector("main")!.scrollTop + scrollY);
+
+/** Where the row `n` stands: in the window, and on the page. */
+const rowOf = (page: Page, n = 14) =>
+  page.evaluate((i) => {
+    const row = document.querySelectorAll('[data-slot="entity-row"]')[i]!;
+    const { top } = row.getBoundingClientRect();
+    const main = document.querySelector("main")!;
+    return { seen: top, onPage: top + main.scrollTop + scrollY };
+  }, n);
+
+const LONG = "title:Open+invoices+of+the+northern+region";
+
+for (const scroll of ["document", "main"]) {
+  test(`${IN_BAR}: at 390 no row moves around the place where a long title is cut, scroll=${scroll}`, async ({
+    page,
+  }) => {
+    await openBar(page, `scroll:${scroll};${LONG}`, 390);
+    const bar = await box(page, BAR);
+    const from = Math.floor((await lineTop(page)) - bar.top) - 6;
+    const before = (await rowOf(page)).onPage;
+    const steps = Array.from({ length: 60 }, (_, i) => from + i);
+    let pinned = 0;
+    for (const y of [...steps, ...steps.toReversed()]) {
+      await scrollPage(page, y);
+      await settled(page);
+      expect(await placeOf(page), `scrolled to ${y}`).toBeCloseTo(y, 0);
+      const moved = Math.abs((await rowOf(page)).onPage - before);
+      expect(moved, `scrolled to ${y}`).toBeLessThanOrEqual(1);
+      pinned += await page.locator(`${LINE}[data-stuck]`).count();
+    }
+    // Both sides of the place were seen.
+    expect(pinned).toBeGreaterThan(20);
+    expect(pinned).toBeLessThan(steps.length * 2 - 4);
+  });
+
+  test(`${IN_BAR}: at 390 a list that ends right after the title is cut comes to rest, scroll=${scroll}`, async ({
+    page,
+  }) => {
+    await openBar(page, `scroll:${scroll};${LONG}`, 390);
+    const bar = await box(page, BAR);
+    const pinsAt = Math.ceil((await lineTop(page)) - bar.top);
+    for (const past of [1, 4, 12, 30, 60]) {
+      await scrollPage(page, 0);
+      await expect(page.locator(LINE)).not.toHaveAttribute("data-stuck");
+      // A list as long as it takes for the page to end there.
+      const end = await page.evaluate((want) => {
+        const main = document.querySelector("main")!;
+        const box =
+          getComputedStyle(main).overflowY === "auto"
+            ? main
+            : document.scrollingElement!;
+        const list =
+          document.querySelector<HTMLElement>(
+            "[data-month-group]",
+          )!.parentElement!;
+        list.style.overflow = "hidden";
+        list.style.height = "3000px";
+        const over = box.scrollHeight - box.clientHeight - want;
+        list.style.height = `${3000 - over}px`;
+        return box.scrollHeight - box.clientHeight;
+      }, pinsAt + past);
+      expect(end).toBe(pinsAt + past);
+      const before = (await rowOf(page, 2)).onPage;
+      await scrollPage(page, end);
+      for (let i = 0; i < 6; i++) {
+        await settled(page);
+        expect(await placeOf(page), `${past} px past`).toBeCloseTo(end, 0);
+        const moved = Math.abs((await rowOf(page, 2)).onPage - before);
+        expect(moved, `${past} px past`).toBeLessThanOrEqual(1);
+        await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+      }
+    }
+  });
+
+  test(`${IN_BAR}: at 390 a search opened at rest and left in a pinned line moves nothing on the way back up, scroll=${scroll}`, async ({
+    page,
+  }) => {
+    await openBar(page, `scroll:${scroll};${LONG}`, 390);
+    await press(page, "list-head-search");
+    await settled(page);
+    await scrollPage(page, 500);
+    await settled(page);
+    const { seen } = await rowOf(page);
+    await press(page, "list-head-search-cancel");
+    await expect(page.getByTestId("list-head-search")).toBeFocused();
+    await settled(page);
+    const { seen: after, onPage } = await rowOf(page);
+    expect(Math.abs(after - seen)).toBeLessThanOrEqual(2);
+    for (let y = await placeOf(page); y > -25; y -= 25) {
+      await scrollPage(page, Math.max(0, y));
+      await settled(page);
+      const moved = Math.abs((await rowOf(page)).onPage - onPage);
+      expect(moved, `at ${y}`).toBeLessThanOrEqual(1);
+    }
+    await expect(page.locator(LINE)).not.toHaveAttribute("data-stuck");
+  });
+
+  test(`${IN_BAR}: at 390 a banner stays above the line in the bar's place, scroll=${scroll}`, async ({
+    page,
+  }) => {
+    await openBar(page, `scroll:${scroll};banner:!true`, 390);
+    const band = page.locator('[data-slot="app-shell-banner"]');
+    const bar = await box(page, BAR);
+    expect(bar.top).toBeGreaterThan(20);
+    expect(await barOpen(page)).toBe(1);
+    await scrollPage(page, 600);
+    await expect.poll(() => lineTop(page)).toBeCloseTo(bar.top, 0);
+    expect((await box(page, LINE)).bottom).toBeCloseTo(bar.bottom, 0);
+    expect(await barOpen(page)).toBe(0);
+    // The band is whole: a tap at its lower edge is still the band's.
+    expect(
+      await band.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          r.left + r.width / 2,
+          r.bottom - 3,
+        );
+        return el.contains(hit);
+      }),
+    ).toBe(true);
+  });
+
+  test(`${IN_BAR}: at 390 the bar comes back when the list goes while it holds the place, scroll=${scroll}`, async ({
+    page,
+  }) => {
+    const kept = () =>
+      page.evaluate(() =>
+        [document.documentElement, document.querySelector("main")!].map(
+          (el) => getComputedStyle(el).scrollPaddingTop,
+        ),
+      );
+    // What a page without a list keeps free.
+    await openBar(page, `scroll:${scroll}`, 390);
+    const withList = await kept();
+    await listed(page, false);
+    await expect(page.locator(LINE)).toHaveCount(0);
+    const without = await kept();
+    expect(without).not.toEqual(withList);
+    await listed(page, true);
+    await page.locator(LINE).waitFor();
+    await scrollPage(page, 600);
+    await expect.poll(() => barOpen(page)).toBe(0);
+    await listed(page, false);
+    await expect(page.locator(LINE)).toHaveCount(0);
+    await expect.poll(() => barOpen(page)).toBe(1);
+    expect(await clickHome(page)).toBe(true);
+    await expect.poll(kept).toEqual(without);
+  });
+}
+
+/** Takes the list out of the page, or puts it back, without a new page load. */
+const listed = (page: Page, on: boolean) =>
+  page.evaluate(
+    ([storyId, value]) => {
+      const { __STORYBOOK_ADDONS_CHANNEL__: channel } = window as unknown as {
+        __STORYBOOK_ADDONS_CHANNEL__: {
+          emit: (event: string, payload: unknown) => void;
+        };
+      };
+      channel.emit("updateStoryArgs", {
+        storyId,
+        updatedArgs: { listed: value },
+      });
+    },
+    [IN_BAR, on] as const,
+  );
+
 /**
  * A press where the control stands. `locator.click()` first asks the browser to
  * scroll the control into view, and that alone moves a list under a pinned line.
@@ -448,22 +634,16 @@ for (const pinAt of ["under-bar", "bar"])
       page,
     }) => {
       await openBar(page, `pinAt:${pinAt};scroll:${scroll}`, 390);
-      const place = () =>
-        page.evaluate(
-          () => document.querySelector("main")!.scrollTop + scrollY,
-        );
       await scrollPage(page, 600);
       await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
-      /** The meta folds above the window: anchoring takes that much back. */
+      const { seen } = await rowOf(page);
+      // The rows, not the scroll offset: the meta folds above the window, and
+      // the browser takes that much off the offset to keep the rows in place.
       const stays = async () => {
-        // Two frames: a focus scrolls with the next one.
-        await page.evaluate(
-          () =>
-            new Promise((done) =>
-              requestAnimationFrame(() => requestAnimationFrame(done)),
-            ),
+        await settled(page);
+        expect(Math.abs((await rowOf(page)).seen - seen)).toBeLessThanOrEqual(
+          2,
         );
-        expect(Math.abs((await place()) - 600)).toBeLessThanOrEqual(40);
         await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
       };
       await press(page, "list-head-search");
@@ -473,6 +653,43 @@ for (const pinAt of ["under-bar", "bar"])
       await expect(page.getByTestId("list-head-search")).toBeFocused();
       await stays();
     });
+
+// Its X goes with the mode, and focus moves on to the title line's first tool.
+for (const pinAt of ["under-bar", "bar"])
+  for (const scroll of ["document", "main"])
+    for (const by of ["pointer", "keyboard"])
+      test(`${IN_BAR}: at 390 leaving a selection by ${by} keeps the place in the list, pinAt=${pinAt}, scroll=${scroll}`, async ({
+        page,
+      }) => {
+        await openBar(page, `pinAt:${pinAt};scroll:${scroll}`, 390);
+        await scrollPage(page, 600);
+        await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+        await press(page, "list-head-overflow");
+        await page.getByTestId("invoices-select-menu").click();
+        const exit = page.getByTestId("selection-exit");
+        await expect(exit).toBeVisible();
+        await expect(page.getByTestId("overflow-sheet")).toHaveCount(0);
+        // The closing sheet has given focus back: the way out starts down the list.
+        await settled(page);
+        await scrollPage(page, 600);
+        await settled(page);
+        await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+        const { seen } = await rowOf(page);
+        if (by === "pointer") await press(page, "selection-exit");
+        else {
+          await exit.evaluate((el) =>
+            (el as HTMLElement).focus({ preventScroll: true }),
+          );
+          await page.keyboard.press("Enter");
+        }
+        await expect(exit).toHaveCount(0);
+        await expect(page.locator(`${LINE} :focus`)).toHaveCount(1);
+        await settled(page);
+        expect(Math.abs((await rowOf(page)).seen - seen)).toBeLessThanOrEqual(
+          2,
+        );
+        await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+      });
 
 test(`${IN_BAR}: at 390 search and selection leave the line where it is`, async ({
   page,
