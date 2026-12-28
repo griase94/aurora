@@ -30,9 +30,11 @@ version. Never rename a released note: the pack would list it again under the ne
   - a wrapper of the app's own that sets a hook the change reads or replaces (`--au-<part>-…`);
   - markup of the app's own that stands in for the part (`data-slot="…"`). Does the new look need
     an attribute the component sets by itself? Then the note names it as something such markup sets;
-  - a test that reads the old name or value out of a source file. A codemod does not rewrite it.
+  - a test that reads the old name or value out of a source file. Codemods
+    often miss it; search the test folders too, not only `src`.
 
-  Try each search on a line you made up for it before you push.
+  Before you push, try each search on a tag you made up for it, once on one line and once split over
+  several (`grep -A6`).
 
 - No version anywhere: neither the title nor the body names one. The version of a note is the
   lowest release tag that contains the commit that added its file; a note in no release yet

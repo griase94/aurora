@@ -75,8 +75,8 @@ the screens it touches, and the pull request says all of it.
    name is something the app has built itself. For the versions up to 0.30.1 in your range
    read [known-changes.md](references/known-changes.md); later ones are in the file.
    - Take the notes one after the other, then your list from step 2. For each, find the app's
-     call sites (copy file and line from `grep -rn`, never from memory), decide per site, and fix. Its search
-     is the start: look also for wrappers that set the hook it names (`--au-…`) and own markup (`data-slot`).
+     call sites (copy file and line from `grep -rn`, never from memory), decide per site, and fix. The note's
+     `Find:` is only the start: look also for wrappers that set a hook it names (`--au-…`) and for the app's own markup with the part's `data-slot`.
      A type check finds no toast that now stays forever and no dialog that now closes on a drag.
    - Look for what the app built itself that the range now ships: for each new entry in the
      notes (`@aurora/svelte/<entry>`), search the app for a stand-in or a component of that name
@@ -88,7 +88,7 @@ the screens it touches, and the pull request says all of it.
 8. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated CSS, a source
    string or a DOM detail the app does not own breaks on every bump: test what a person sees or can do. A toast
    over an open dialog is also spoken through a live region: look for its words inside `[data-slot="toaster"]`.
-   No codemod finds a pattern in a test that reads your sources: rename it there. A test that caught a real behaviour change stays: the app adapts, or step 9.
+   A codemod can miss an old name or value in a test that reads your sources, and step 5 runs on `src` only: search the tests too. A test that caught a real behaviour change stays: the app adapts or, if the library is wrong, step 9.
 9. **A library defect: workaround with a note.** When the new version is wrong for the app
    and the fix belongs in Aurora, load the skill `aurora-reporting-gaps` (kind `defect`): it
    checks that this is the library's to fix, gives the workaround its one named place and
