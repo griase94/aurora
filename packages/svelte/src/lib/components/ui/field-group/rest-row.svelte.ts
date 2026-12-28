@@ -13,10 +13,14 @@ import { afterPress, trackPress } from "../_shared/after-press.js";
  */
 export function createRestRow(place: () => "line" | "after" | null, held: () => boolean) {
   let open = $state<boolean | null>(null);
+  // Tab into the row leaves the field: closing then would take the focused chip away.
+  let inside = $state(false);
   $effect(trackPress);
   $effect(() => {
     const at = place();
-    const hold = held();
+    // The row went elsewhere, and a focus in it with it: no `focusout` says so.
+    if (at === null) inside = false;
+    const hold = held() || inside;
     return afterPress(() => {
       if (at === "after") open = true;
       else if (!hold) open = false;
@@ -26,6 +30,13 @@ export function createRestRow(place: () => "line" | "after" | null, held: () => 
   return {
     get open() {
       return open ?? place() === "after";
+    },
+    /** On the row's element: it stays while the focus is in it. */
+    focusin: () => {
+      inside = true;
+    },
+    focusout: () => {
+      inside = false;
     },
   };
 }

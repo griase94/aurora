@@ -588,7 +588,7 @@
 
 	<!-- After the line, whatever voice it has: quick chips follow it in tab order. -->
 	{#if after}<div data-slot="field-after">{@render after()}</div>{/if}
-	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row data-smart-for={forId}>
+	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row onfocusin={restRow.focusin} onfocusout={restRow.focusout}>
 			{#if restAt}{@render smartRest()}{/if}
 		</div>{/if}
 </div>
