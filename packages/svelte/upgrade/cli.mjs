@@ -60,6 +60,7 @@ import {
   wanted,
   wayToKeep,
 } from "./looks.mjs";
+import { before as standsBefore, readAtTheTop, setIn } from "./names.mjs";
 import {
   ASIDE,
   bare,
@@ -286,24 +287,27 @@ function run(
   let found = null;
   const codeRead = () => (found ??= codeOf(pkg, cwd));
 
+  /** The app's own files without comments, read once. @type {{ file: string, text: string }[] | null} */
+  let owned = null;
   /**
-   * The hooks of the recipes that the app's own files set further out: its
-   * value stays, because nothing changed there for this app.
-   * @param {Look[]} kept
-   * @param {Todo[]} todo
+   * The app's own files that give a custom property a value, the generated
+   * stylesheet aside.
+   * @param {string} name
    */
-  const ownHooks = (kept, todo) => {
-    /** @type {Set<string>} */
-    const own = new Set();
-    const asked = kept.flatMap((l) =>
-      (l.keep?.hooks ?? []).map((name) => ({ name, id: l.id })),
-    );
-    if (!asked.length) return own;
+  const setting = (name) => {
     // A brand may lie in a package of its own, beside the app. Another app of
     // the repository has values of its own, and kept looks of its own.
+    owned ??= ownTexts();
+    // As a declaration, a directive, a key, or in `setProperty(name, value)`.
+    const sets = new RegExp(
+      `(?<![\\w-])${name}(?:["'\`]?\\]?\\s*[:=]|["'\`]\\s*,)`,
+    );
+    return owned.filter((f) => sets.test(f.text)).map((f) => f.file);
+  };
+  const ownTexts = () => {
     const code = codeRead();
     const foreign = isForeign(code, cwd);
-    const files = [
+    return [
       ...new Set([
         ...[...code.styles, ...code.files],
         ...[htmlPath, cssPath].filter((f) => existsSync(at(f))).map(at),
@@ -322,12 +326,36 @@ function run(
           .replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, "")
           .replace(/(^|[\s;{}])\/\/.*$/gm, "$1"),
       }));
-    for (const { name, id } of asked) {
-      // As a declaration, a directive, a key, or in `setProperty(name, value)`.
-      const sets = new RegExp(
-        `(?<![\\w-])${name}(?:["'\`]?\\]?\\s*[:=]|["'\`]\\s*,)`,
-      );
-      const where = files.filter((f) => sets.test(f.text)).map((f) => f.file);
+  };
+  /**
+   * The same for a person to look at: the app's pages first, and nothing out
+   * of a tool's folder (`.name`), which may hold copies of them.
+   * @param {string} name
+   */
+  const settingHere = (name) => {
+    const files = setting(name).filter(
+      (f) => !/(^|\/)\.(?!storybook\/)[^/.]/.test(f),
+    );
+    const page = (/** @type {string} */ f) => f.startsWith(`${src}/`);
+    return [...files.filter(page), ...files.filter((f) => !page(f))];
+  };
+  /** Files as the subject of a sentence. @param {string[]} files */
+  const theySet = (files) =>
+    `${files.slice(0, 3).join(", ")}${files.length > 3 ? " and more" : ""} ${files.length > 1 ? "set" : "sets"}`;
+
+  /**
+   * The hooks of the recipes that the app's own files set further out: its
+   * value stays, because nothing changed there for this app.
+   * @param {Look[]} kept
+   * @param {Todo[]} todo
+   */
+  const ownHooks = (kept, todo) => {
+    /** @type {Set<string>} */
+    const own = new Set();
+    for (const { name, id } of kept.flatMap((l) =>
+      (l.keep?.hooks ?? []).map((name) => ({ name, id: l.id })),
+    )) {
+      const where = setting(name);
       if (!where.length) continue;
       own.add(name);
       todo.push({
@@ -336,6 +364,91 @@ function run(
       });
     }
     return own;
+  };
+
+  /**
+   * A recipe that reads a name at the top of the page does not see the value
+   * the app's markup gives it further in.
+   * @param {Look[]} kept
+   * @param {ReadonlySet<string>} own the hooks nothing was written for
+   * @returns {Todo[]}
+   */
+  const furtherIn = (kept, own) =>
+    kept.flatMap(({ id, keep }) =>
+      [...readAtTheTop([keep?.css ?? []].flat().join("\n"))].flatMap(
+        ([name, into]) => {
+          const to = [...into].filter((n) => !own.has(n));
+          const where = to.length
+            ? settingHere(name).filter(
+                (f) =>
+                  f.endsWith(".svelte") &&
+                  !to.every((n) => setting(n).includes(f)),
+              )
+            : [];
+          return where.length
+            ? [
+                {
+                  id,
+                  text: `${theySet(where)} ${name}, which the kept look reads at the top of the page only: set ${to.join(", ")} there to the same value`,
+                },
+              ]
+            : [];
+        },
+      ),
+    );
+
+  /**
+   * What leaves a look that was just taken without effect in places: another
+   * look the app keeps, or a value of the app's own.
+   * @param {Look[]} looks
+   * @param {Record_["looks"]} state
+   */
+  const heldBack = (looks, state) => {
+    const kept = all.filter((l) => state[l.id]?.state === "kept");
+    /** @type {ReturnType<typeof standsBefore> | null} */
+    let over = null;
+    return looks.flatMap(({ id, keep }) => {
+      const names = setIn(
+        [keep?.css ?? [], keep?.manual ?? []].flat().join("\n"),
+      );
+      if (!names.size) return [];
+      over ??= standsBefore(libraryTexts());
+      const above = new Set(
+        [...names].flatMap((n) => [...(over?.get(n) ?? [])]),
+      );
+      return [
+        ...kept.flatMap((l) => {
+          const by = [...setIn([l.keep?.css ?? []].flat().join("\n"))].filter(
+            (n) => above.has(n) || names.has(n),
+          );
+          return by.length
+            ? [
+                `${id}: the app keeps ${l.id}, which sets ${by.join(", ")}: there the new look does not show. Take that one too, unless it is meant to stay`,
+              ]
+            : [];
+        }),
+        ...[...names, ...above].flatMap((name) => {
+          const where = settingHere(name);
+          return where.length
+            ? [`${id}: ${theySet(where)} ${name} itself: that value stays`]
+            : [];
+        }),
+      ];
+    });
+  };
+  /** The library's code and styles, as the app has them. */
+  const libraryTexts = () => {
+    const dir = ["dist", "src"].map((d) => join(pkg, d)).find(existsSync);
+    return dir
+      ? walk(dir)
+          .filter(
+            (f) =>
+              /\.(css|svelte|js|ts)$/.test(f) &&
+              !/\.d\.ts$/.test(f) &&
+              !ASIDE.test(f),
+          )
+          .map((f) => bare(textOf(f)))
+      : [];
   };
 
   /**
@@ -359,7 +472,9 @@ function run(
     };
 
     // The stylesheet of kept looks, and its import.
-    const css = keepCss(kept, ownHooks(kept, todo));
+    const mine = ownHooks(kept, todo);
+    const css = keepCss(kept, mine);
+    todo.push(...furtherIn(kept, mine));
     const there = existsSync(at(keepPath))
       ? readFileSync(at(keepPath), "utf8")
       : "";
@@ -1212,9 +1327,20 @@ function run(
           : [];
       if (still.length)
         log(`Still set by hand:\n${still.map((x) => `  ${x}`).join("\n")}`);
+      const held =
+        command === "take"
+          ? heldBack(
+              words.flatMap((w) => w.hits),
+              next.looks,
+            )
+          : [];
+      if (held.length)
+        log(
+          `May hold the new look back:\n${held.map((x) => `  ${x}`).join("\n")}`,
+        );
       if (left.length)
         log(`Left for you:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`);
-      return left.length || still.length ? 1 : 0;
+      return left.length || still.length || held.length ? 1 : 0;
     }
     case "check": {
       if (!record) {

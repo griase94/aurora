@@ -44,6 +44,8 @@ const NEVER = new Set([
   ".git",
   ".svelte-kit",
   ".claude",
+  // The record, and the pages about gaps, with text of the library in them.
+  ".aurora",
   ".turbo",
   ".vercel",
   ".netlify",

@@ -116,12 +116,14 @@ the screens it touches, and the pull request says all of it.
 11. **Run every local gate before the first CI run** (CI may be paid; one red run costs more
     than the local gates): the type check (`svelte-check`, `tsc`), lint, unit tests, the
     build, the e2e specs of the screens the changes touch, the app's own extra lanes
-    (database, secret scan). Then picture every screen, not only those you touched, before and
+    (database, secret scan). Take the list from the app's CI file, job by job, not from memory: a size
+    limit or a brand check is a step of its own there. Then picture every screen, not only those you touched, before and
     after at the widths `aurora-building-screens` names. For each pair that differs, someone who did
     not do the upgrade (a fresh agent will do) says better, equal or worse, and why. "Worse" is fixed, set
     back with the library's own setting, or put to the person who owns the look; it is never left
     for them to find. When nobody else could look, the pull request says so.
-    A release can land while you work: run step 1's `gh release list` once more before the
+    The app's main can move while you work: merge it, run step 6's `plan` once more, and look at the
+    files that are new. A release can land too: run step 1's `gh release list` once more before the
     gates. A newer release either joins the range (steps 2 to 10 for it alone) or is named in
     the pull request as not included, by the task's wording.
 12. **Write the pull request:** from and to versions; per release, what applied and what you

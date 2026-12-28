@@ -513,6 +513,7 @@ describe("what a command cannot reach", () => {
       ["build/server/index.js", false],
       ["node_modules/@acme/x/index.js", false],
       [".claude/worktrees/x/src/A.svelte", false],
+      [".aurora/gaps/kbd/presentation/page.svelte", false],
       ["docs/page.md", false],
       ["src/A.stories.svelte", false],
     ] as const) {
@@ -950,6 +951,98 @@ describe("what a command cannot reach", () => {
   });
 });
 
+describe("what holds a new look back", () => {
+  // The library as an app has it: a large field asks for its own colour
+  // first, then for what it stands on, then for the ground of every field.
+  const installed = () => {
+    const pkg = join(app, "node_modules/@aurora/svelte");
+    put(
+      "node_modules/@aurora/svelte/dist/field.css",
+      ".hero { background: var(--au-hero-own, var(--au-hero-on, var(--au-ground))); }\n.plain { background: var(--au-ground); }\n/* var(--au-word, var(--au-ground)) */\n",
+    );
+    put(
+      "node_modules/@aurora/svelte/package.json",
+      '{"name":"@aurora/svelte","exports":{}}',
+    );
+    return pkg;
+  };
+  const top = (rule: string) => ({
+    css: `[data-aurora-brand], [data-theme] { ${rule} }`,
+  });
+  const notes = [
+    {
+      slug: "large",
+      title: "A large field",
+      version: "0.32.0",
+      changes: [look(top("--au-hero-own: var(--old-ground, var(--au-well));"))],
+    },
+    {
+      slug: "ground",
+      title: "One ground",
+      version: "0.33.0",
+      changes: [look(top("--au-ground: var(--au-raised);"))],
+    },
+  ];
+  const go = (...argv: string[]) => {
+    out = [];
+    return main(argv, {
+      cwd: app,
+      pkg: installed(),
+      entries: notes as never,
+      version: "0.34.0",
+      log: (l: string) => out.push(l),
+      parse,
+    });
+  };
+
+  it("names an older look the app keeps, and is quiet once both are taken", () => {
+    expect(go("apply", "--from", "0.31.0")).toBe(0);
+    expect(go("take", "ground.1")).toBe(1);
+    expect(said()).toMatch(
+      /May hold the new look back:\n {2}ground\.1: the app keeps large\.1, which sets --au-hero-own/,
+    );
+    // It is a word, not work: the record is in order.
+    expect(go("check")).toBe(0);
+    expect(go("take", "large.1")).toBe(0);
+    expect(said()).not.toContain("hold the new look back");
+  });
+
+  it("names the app's own values, its pages first and no tool's copies", () => {
+    put(
+      "src/Form.svelte",
+      page("", '<div class="[--au-hero-on:var(--mine)]"></div>'),
+    );
+    put("other/look.css", ".a { --au-hero-on: red; }\n");
+    put("tools/.refs/abc/Form.svelte", '<p style="--au-hero-on: red"></p>\n');
+    put("src/Word.svelte", '<p style="--au-word: red"></p>\n');
+    go("apply", "--from", "0.31.0");
+    go("take", "large", "ground");
+    expect(said()).toContain(
+      "ground.1: src/Form.svelte, other/look.css set --au-hero-on itself",
+    );
+    expect(said()).not.toContain(".refs");
+    expect(said()).not.toContain("--au-word");
+  });
+
+  it("asks about a value the kept look reads too far out, until it is named anew", () => {
+    put(
+      "src/Form.svelte",
+      page("", '<div class="[--old-ground:var(--card)]"></div>'),
+    );
+    put("src/brand.css", ":root { --old-ground: white; }\n");
+    expect(go("apply", "--from", "0.31.0")).toBe(1);
+    expect(said()).toContain(
+      "large.1: src/Form.svelte sets --old-ground, which the kept look reads at the top of the page only: set --au-hero-own there to the same value",
+    );
+    expect(go("check")).toBe(1);
+    put(
+      "src/Form.svelte",
+      page("", '<div class="[--au-hero-own:var(--card)]"></div>'),
+    );
+    expect(go("check")).toBe(0);
+  });
+});
+
 describe("what is asked of a person", () => {
   /** `apply` from 0.31.0, beside a library that says what each part draws. */
   const installed = (notes: object[], more: Record<string, string> = {}) => {
@@ -1321,6 +1414,57 @@ describe("the searches of the real notes", () => {
     const block = /```json aurora-entry\n([\s\S]*?)\n```/.exec(text)?.[1] ?? "";
     return JSON.parse(block).changes[nth].keep;
   };
+
+  it.each([
+    [
+      "toast-panel-dark",
+      0,
+      ["<Toaster />", '<Toaster face="panel" />', "<Toaster {face} />"],
+      ['<Toaster\n  face="tint"\n/>', "<Toaster face={'quiet'} />", "toast()"],
+    ],
+    [
+      "toast-placement",
+      4,
+      ["<Toaster {...props} />", "import { Toaster as Toasts }"],
+      ['<Toaster face="tint" />'],
+    ],
+    [
+      "chosen-label-in-grey-brands",
+      0,
+      ['[data-aurora-brand="slate"] {', "createBrand({"],
+      ['<html data-theme="light">'],
+    ],
+    [
+      "chosen-tint-source",
+      0,
+      ['[data-aurora-brand="slate"] {'],
+      ['<html data-theme="light">'],
+    ],
+    [
+      "chip-rows-and-switch",
+      4,
+      ["<FilterChips bleed />", "<FilterChips {bleed} />"],
+      ["<FilterChips />"],
+    ],
+    [
+      "smart-width",
+      0,
+      ['<EmailField width="md" />', "<Field.Root\n  width={narrow}\n>"],
+      ["<EmailField />", '<img width="40" />', "<svg width={size} />"],
+    ],
+    [
+      "smart-width",
+      3,
+      ['style="--au-field-width: 12rem"'],
+      ["<PostcodeCity />"],
+    ],
+  ] as const)("%s.%i asks where its look can show", (slug, nth, yes, no) => {
+    const find = new RegExp(searches(slug, nth).find);
+    for (const text of yes)
+      expect([text, find.test(text)]).toEqual([text, true]);
+    for (const text of no)
+      expect([text, find.test(text)]).toEqual([text, false]);
+  });
 
   it("find what an app has to change in its own code", () => {
     const finds = (slug: string, nth = 0) => {

@@ -70,7 +70,8 @@
       "was": "In a toast with a tone's panel the action always stood under the text.",
       "now": "It stands beside a text that leaves room for it, and under a longer one.",
       "keep": {
-        "manual": "In CSS outside any layer: [data-sonner-toaster][data-face=\"panel\"] [data-sonner-toast][data-styled=\"true\"]:has(> [data-icon]) [data-content] { flex-basis: 13rem !important; }"
+        "manual": "In CSS outside any layer: [data-sonner-toaster][data-face=\"panel\"] [data-sonner-toast][data-styled=\"true\"]:has(> [data-icon]) [data-content] { flex-basis: 13rem !important; }",
+        "find": "<Toaster\\b(?![^>]*\\bface=[\"'{]*(?:tint|quiet)\\b)|\\bToaster\\s+as\\b|\\.Toaster\\b"
       },
       "story": "components-feedback-toast--faces",
       "design": ["overlays"]
