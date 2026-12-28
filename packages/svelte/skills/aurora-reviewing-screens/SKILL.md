@@ -44,9 +44,9 @@ Go through the screen part by part: every control, list, message and overlay.
   for" and against the rows of its decision table. A component doing a job its card rules out
   is a finding; quote the line.
 - **Bent?** Classes or CSS that fight the component (a colour, height or radius forced over it), a
-  copy of its markup, a wrapper that changes what it does. A finding; a real shortfall of the
-  component behind it is also a gap candidate. A look forced this way that a setting would give (a
-  quieter outline, a denser table) names the setting: the skill `aurora-theming` has them.
+  copy of its markup, a wrapper that changes what it does. A finding, and its source is the rule
+  `part-restyled` (copy, wrapper: "Basic parts are the library's"); a real shortfall behind it is a gap
+  candidate too. A look a setting would give (a quieter outline) names the setting (`aurora-theming`).
 - **Chosen?** Before you call a look a defect, read the app's own record of design
   decisions where it keeps one (a decisions folder, an ADR, a design log). A look the owner
   picked is no finding; say that it is a pick, and name the record.

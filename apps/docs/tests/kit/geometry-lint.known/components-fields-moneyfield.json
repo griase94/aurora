@@ -10,33 +10,12 @@
     "widths": [390, 768, 1440, 3440]
   },
   {
-    "story": "components-fields-moneyfield--*",
-    "rule": "row-fill",
-    "part": "money-field > smart-shell · div",
-    "max": 65,
-    "kind": "known",
-    "reason": "The example gives the field a width of its own inside a stacked form.",
-    "owner": "fields",
-    "widths": [320]
-  },
-  {
-    "story": "components-fields-moneyfield--*",
-    "rule": "row-fill",
-    "part": "money-field > smart-shell · div",
-    "max": 135,
-    "kind": "known",
-    "reason": "The example gives the field a width of its own inside a stacked form.",
-    "owner": "fields",
-    "widths": [390]
-  },
-  {
-    "story": "components-fields-moneyfield--*",
-    "rule": "row-fill",
-    "part": "money-field > smart-shell · div",
-    "max": 225,
-    "kind": "known",
-    "reason": "The example gives the field a width of its own inside a stacked form.",
-    "owner": "fields",
-    "widths": [768, 1440, 3440]
+    "story": "components-fields-moneyfield--do-dont",
+    "rule": "touch-target",
+    "part": "money-working > money-show · button",
+    "max": 28,
+    "kind": "allow",
+    "reason": "The page's own frame round an example ends 12 px under the words and cuts their area; in a form it is 44 px.",
+    "widths": [320, 390]
   }
 ]

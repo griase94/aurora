@@ -2147,7 +2147,7 @@
 	<FieldLine
 		id={lineId}
 		forId={id}
-		content={lineContent ?? (restAt === 'line' && atRest ? restContent(atRest) : null)}
+		content={lineContent ?? (restAt === 'line' && atRest && !restRow.open ? restContent(atRest) : null)}
 		hinted={!!hint}
 		kept={(keepHint ?? aurora.keepHint) ? hint : undefined}
 		hold={focused}
@@ -2155,7 +2155,7 @@
 		roomBelow={!!atRest && restRow.open}
 	/>
 	{#if afterLine}<div data-slot="field-after">{@render afterLine()}</div>{/if}
-	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row>
-			{#if restAt === 'after'}{@render atRest()}{/if}
+	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row onfocusin={restRow.focusin} onfocusout={restRow.focusout}>
+			{#if restAt}{@render atRest()}{/if}
 		</div>{/if}
 {/if}

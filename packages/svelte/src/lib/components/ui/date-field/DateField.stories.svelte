@@ -408,7 +408,8 @@
 		picks: { control: "inline-radio", options: ["today-yesterday", "today-tomorrow", "due", "long"], description: "The list: named days, or picks of the app's own." },
 		size: { control: "inline-radio", options: ["field", "hero"] },
 		beside: { control: "boolean", description: "Whether the amount stands beside the date. Beside it the frame has no room for the picks." },
-		hint: { control: "boolean", description: "A hint keeps the picks in a row of their own under it." },
+		// Its type, or a link's `args=hint:!true` is read as the field's own text prop and dropped.
+		hint: { control: "boolean", type: "boolean", description: "A hint keeps the picks in a row of their own under it." },
 	}}
 >
 	{#snippet template(args)}

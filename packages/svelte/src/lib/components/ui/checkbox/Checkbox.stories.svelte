@@ -153,7 +153,7 @@
 				<div class="flex min-h-11 items-center">
 					{#if variant === "with text"}
 						<Checkbox checked size={size as never} class="min-h-11">
-							<span class="text-sm text-ink-900">Marlene</span>
+							<span class="text-sm whitespace-nowrap text-ink-900">Marlene</span>
 						</Checkbox>
 					{:else}
 						<Checkbox checked size={size as never} label="Marlene Haberl auswählen" />

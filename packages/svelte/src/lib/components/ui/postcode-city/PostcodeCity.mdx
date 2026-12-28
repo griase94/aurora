@@ -106,8 +106,11 @@ While the town is being looked up.
 <KitCanon />
 
 The row keeps one line at every width, 320px included: every voice that can arrive while
-typing fits one row there, so nothing moves the page (the zero-shift stories in the sidebar
-measure it at 320, 390 and desktop).
+typing fits one row there. In a form at the pitch `regular` that row has its place from the
+start, so nothing moves the page (the zero-shift stories in the sidebar measure it at 320, 390
+and desktop). At a closer pitch it opens with the first voice, by the height of one sentence,
+and what comes after it moves nothing. Outside a form `--au-field-line-room: 1.75rem` keeps
+the place.
 
 The worst case, a 288 px column (a 320 px phone): every sentence keeps one row.
 

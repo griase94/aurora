@@ -113,13 +113,11 @@
 	<!-- The options share one row, equally wide, while each says its label on one
 	     line. Where one cannot, the row wraps and what stands alone in a line fills
 	     it, never a label of two lines squeezed into a chip. A narrow gate gives up
-	     the icons first. A wrapped option is as high as one in a single row (the
-	     track without its inset and edge), and under a finger the rows stand 44 px
-	     apart. -->
+	     the icons first. A wrapped option is as tall as one in a single row. -->
 	<div class="@container mx-4 mt-1.5 [contain-intrinsic-inline-size:16rem]" style:--_share="calc(100% / {options.length} - 0.25rem)">
 		<SegmentedControl
 			variant="gate"
-			class="flex-wrap pointer-coarse:gap-y-2.5 [&>button]:min-h-[calc(var(--au-control-h-row)_-_0.625rem)] [&>button]:min-w-fit [&>button]:basis-(--_share) @max-[22rem]:[&>button>svg]:hidden"
+			class="flex-wrap [&>button]:min-w-fit [&>button]:basis-(--_share) @max-[22rem]:[&>button>svg]:hidden"
 			ariaLabel={label}
 			{options}
 			{value}
