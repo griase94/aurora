@@ -523,10 +523,11 @@ the figure starts where the label starts; a browser without
 
 The bar is opaque in both, and an edge shows only while something is beneath it.
 The line lies in the last row of the bar and is 1px high without a fade, gone
-with one: a bar has the fade or this line. A phone's bottom bar always shows a
-hairline: its own, or this one while something is beneath. In the app frame the
-bars follow the attribute as well; on a sheet the
-line runs along the sheet's upper edge. Two fades are no bar's and stay in every
+with one: a bar has the fade or this line. A phone's bottom bar shows a
+hairline with the fade as well: its own, or this one while something is beneath;
+it has none while an action bar rests on it. In the app frame the bars follow
+the attribute as well; on a sheet the line runs along the sheet's upper edge.
+Two fades are no bar's and stay in every
 preset: where the sheet ends at its round lower corners, and over a page's line
 (`data-takes-bar`) on its way into the top bar's place. In forced colours the
 line is a border in the system's text colour.
