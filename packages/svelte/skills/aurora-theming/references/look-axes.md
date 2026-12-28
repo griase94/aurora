@@ -193,6 +193,8 @@ look when it opens moves everything below.
 
 - Set it once, on the root. Two edges in one app read as two kinds of bar.
 - The bar stays opaque in every preset: nothing is readable under it, whatever its edge.
+- A phone's bottom bar shows a hairline in every preset, beside the fade too: it stands over the
+  page's own cards.
 - It reaches every bar of the library and every bar of your own that wears `pinned-fade-above`
   or `pinned-fade-below`.
 - Two fades are no bar's and stay: where a sheet (`frame="sheet"`) ends at its round lower
