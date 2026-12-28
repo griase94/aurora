@@ -15,8 +15,6 @@
 - Check: a test that reads a menu without a name.
 - `onOpenChangeComplete` of the DropdownMenu now says `true` once the menu stands, in both forms;
   before, only `false` came. A handler that takes every call for a closing reads its argument.
-- Focus goes into a DropdownMenu once per opening. Before, it went back to the trigger and in again a
-  frame later, and each time a prop of the open Content changed.
 
 ```json aurora-entry
 {

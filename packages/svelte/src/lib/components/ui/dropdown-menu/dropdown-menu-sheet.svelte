@@ -16,6 +16,8 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 	import SheetBody from "../sheet/sheet-body.svelte";
 	import SheetFocus from "../popover/popover-sheet-focus.svelte";
 	import { getMenuContext } from "./context.js";
+	import Scope from "./dropdown-menu-sheet-scope.svelte";
+	import { outsideContexts } from "./outside.js";
 	import type DropdownMenuContent from "./dropdown-menu-content.svelte";
 
 	let {
@@ -46,6 +48,7 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 
 	const uid = $props.id();
 	const menu = getMenuContext()!;
+	const outside = outsideContexts();
 
 	// Mounted while already open (its code arrived after the tap): open a
 	// tick later, so it arrives and completes like any other opening.
@@ -104,6 +107,7 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 >
 	<!-- Focus returns to the menu's trigger, not to a field that had it before. -->
 	<SheetFocus />
+	<Scope run={outside.note} />
 	<SheetContent
 		side="bottom"
 		dir={menu.dir}
@@ -155,7 +159,7 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 						onpointerupcapture={unmeant}
 						onclickcapture={unmeant}
 					>
-						{@render children?.()}
+						<Scope run={outside.restore}>{@render children?.()}</Scope>
 					</div>
 				{/snippet}
 			</DropdownMenuPrimitive.ContentStatic>

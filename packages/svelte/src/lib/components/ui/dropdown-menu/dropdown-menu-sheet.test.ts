@@ -10,6 +10,7 @@ import {
   waitFor,
 } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import DialogHost from "./dropdown-menu-in-dialog.test.svelte";
 import Host from "./dropdown-menu-sheet.test.svelte";
 import { loadMenuSheet } from "./sheet-surface.svelte.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
@@ -253,4 +254,31 @@ it("in a frame it is a picture: it takes no focus and no key closes it", async (
   await fireEvent.keyDown(field, { key: "Escape" });
   await new Promise((done) => setTimeout(done, 50));
   expect(menu()).toBeTruthy();
+});
+
+describe.each(["sheet", "anchored"] as const)("a row that belongs to a dialog around the menu (%s)", (presentation) => {
+  const row = (name: string) => screen.getByRole("menuitem", { name });
+  const dialog = () => screen.queryByTestId("dialog");
+
+  it("opens that dialog, and the menu closes", async () => {
+    render(DialogHost, { props: { presentation } });
+    await tap(trigger());
+    await waitFor(() => expect(menu()).toBeTruthy());
+    expect(dialog()).toBeNull();
+    await tap(row("Rename"));
+    await waitFor(() => expect(dialog()).toBeTruthy());
+    await gone();
+    await waitFor(() => expect(dialog()!.contains(document.activeElement)).toBe(true));
+    expect(dialog()!.dataset["state"]).toBe("open");
+  });
+
+  it("closes that dialog", async () => {
+    render(DialogHost, { props: { presentation, within: true } });
+    await waitFor(() => expect(dialog()).toBeTruthy());
+    await tap(trigger());
+    await waitFor(() => expect(menu()).toBeTruthy());
+    await tap(row("Leave"));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(menu()).toBeNull();
+  });
 });
