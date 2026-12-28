@@ -617,10 +617,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 				data-smart-for={id}
 				initialFocus={() => list}
 				returnFocus={() => (backTo === "input" ? ref : trigger)}
-				class={cn(
-					"p-0 forced-colors:border forced-colors:border-[CanvasText]",
-					start ? "[--au-popover-width:var(--au-time-field-list-width,16rem)]" : "[--au-popover-width:var(--au-time-field-list-width,11rem)]"
-				)}
+				class={start ? "[--au-popover-width:var(--au-time-field-list-width,16rem)]" : "[--au-popover-width:var(--au-time-field-list-width,11rem)]"}
 			>
 				<TimeList
 					bind:ref={list}
