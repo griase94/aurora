@@ -619,7 +619,11 @@
 			font-weight: 500;
 			line-height: var(--_stepper-leading);
 			overflow-wrap: break-word;
+			/* A label's column can be narrow, so its long words may part from ten letters on. */
 			hyphens: auto;
+			hyphenate-limit-chars: 10 4 4;
+			-webkit-hyphenate-limit-before: 4;
+			-webkit-hyphenate-limit-after: 4;
 			text-wrap: pretty;
 		}
 		.stepper-item:is([data-state="upcoming"], [data-state="skipped"]) .stepper-label {
@@ -655,7 +659,11 @@
 			line-height: var(--text-meta--line-height);
 			margin-block-start: 0.125rem;
 			overflow-wrap: break-word;
+			/* As in _shared/hyphenate.ts: only long compounds, never "any-thing". */
 			hyphens: auto;
+			hyphenate-limit-chars: 14 5 5;
+			-webkit-hyphenate-limit-before: 6;
+			-webkit-hyphenate-limit-after: 6;
 		}
 		.stepper-status {
 			font-weight: 500;
