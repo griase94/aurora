@@ -76,11 +76,11 @@
 5. **Errors stand on the field** (`error` on `Field.Root` or `FieldGroup`), in words that say
    how to fix it. A refusal that belongs to no field goes to `FormFooter`'s `nonFieldError`;
    a form with a footer of its own shows it as a `Callout` (`@aurora/svelte/callout`,
-   `tone="critical"`, `role="alert"`) above the submit, cleared on the next submit. A toast
-   is not where an input error goes. The error takes the hint's place. Where the hint says
-   how to fill the field in (a password's rules, where the number stands on the card), the
-   field takes `keepHint` (`keepDescription` on `Field.Root`) and shows both; a hint that
-   says what the value is for does not.
+   `tone="critical"`, `role="alert"`) above the submit, cleared on the next submit. An input
+   error gets no toast, not even beside the field's. The error takes the hint's place. Where
+   the hint says how to fill the field in (a password's rules, where the number stands on the
+   card), the field takes `keepHint` (`keepDescription` on `Field.Root`) and shows both; a
+   hint that says what the value is for does not.
 6. **The submit stays enabled.** `FormFooter`'s `missing` names the empty required fields
    instead of disabling the button; `submitting` shows the busy state. Each gap is
    `{ label, target }`, the target the id of its control: a press while something is

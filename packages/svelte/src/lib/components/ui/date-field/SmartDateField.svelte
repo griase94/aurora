@@ -970,11 +970,12 @@
 	function takePick(iso: string) {
 		const active = document.activeElement;
 		takeDay(iso);
-		if (!coarse) return;
 		// The date is whole: under a finger the keypad has nothing left to do.
-		if (active === input) input?.blur();
-		// Activated from the pick itself (a screen reader on a phone), and the row
-		// went elsewhere with it: the calendar's button beside the date takes the focus.
+		if (active === input) {
+			if (coarse) input?.blur();
+		}
+		// Activated from the pick itself (a key, a screen reader on a phone), and the
+		// row went elsewhere with it: the calendar's button beside the date takes the focus.
 		else void tick().then(() => active && !active.isConnected && triggerEl?.focus());
 	}
 	$effect(() => {
@@ -1303,8 +1304,8 @@
 	{#if choices}
 		<!-- One row that never wraps (the line keeps its 28 px): „Meintest du:
 		     [a] [b]", scrolling sideways on the narrowest phone instead. -->
-		<!-- Under a finger the row's box is 44 px tall (padding against a negative margin: the line keeps its 28 px), so the chips' hit area is not clipped by the scroller. -->
-		<div use:scrollEdges class="date-choices flex items-center gap-1.5 overflow-x-auto text-meta whitespace-nowrap text-ink-700 pointer-coarse:-my-2 pointer-coarse:py-2" data-slot="date-field-choices">
+		<!-- Under a finger the row's box is at least 44 px tall, also with the lower chips of a close form (padding against a negative margin: the line keeps its 28 px), so the chips' hit area is not clipped by the scroller. -->
+		<div use:scrollEdges class="date-choices flex items-center gap-1.5 overflow-x-auto text-meta whitespace-nowrap text-ink-700 pointer-coarse:-my-2.5 pointer-coarse:py-2.5" data-slot="date-field-choices">
 			<span class="flex-none">{m.choosePrompt}:</span>
 			<SmartSuggestion
 				kind="starters"
@@ -1631,6 +1632,24 @@
 		@container (max-width: 8.25rem) {
 			[data-pair] :global(.date-shell .smart-slot) {
 				font-size: var(--text-body);
+			}
+		}
+		/* Under a finger the chips answer 44 px, over the label below too
+		   (form-rhythm.css). The fade makes a layer of the row, so it is the row
+		   that has to win there. Where the finger is the main pointer it is 44 px
+		   tall, and its empty parts let a tap through. */
+		@media (any-pointer: coarse) {
+			.date-choices {
+				position: relative;
+				z-index: 1;
+			}
+		}
+		@media (pointer: coarse) {
+			.date-choices {
+				pointer-events: none;
+			}
+			.date-choices :global(button) {
+				pointer-events: auto;
 			}
 		}
 		/* A row that scrolls fades at the edge that has more. */

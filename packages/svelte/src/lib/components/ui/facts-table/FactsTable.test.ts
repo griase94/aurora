@@ -24,6 +24,25 @@ describe("FactsTable", () => {
     expect(screen.getByText("IBAN")).toBeTruthy();
   });
 
+  it.each([
+    ["noor.castellan@example.org", "example.org"],
+    ["lena@post.dev.local", "post.dev.local"],
+    ["lena@", null],
+    ["not an address", null],
+  ])(
+    "an address keeps its text, and its domain is one box: %s",
+    (email, domain) => {
+      const { container } = render(FactsTable, {
+        props: { rows: [{ label: "Email", value: email, variant: "email" }] },
+      });
+      const value = container.querySelector('[data-variant="email"]')!;
+      expect(value.textContent!.trim()).toBe(email);
+      expect(value.querySelector(".inline-block")?.textContent ?? null).toBe(
+        domain,
+      );
+    },
+  );
+
   it("invariant: inline values share ONE right-hand ruler (text-right)", () => {
     render(FactsTable, { props: { rows } });
     const value = screen.getByText("Julia Brunner");

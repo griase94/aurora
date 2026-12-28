@@ -28,6 +28,7 @@ The sheet's actions in reading order: Cancel first, the act last.
 	import { cn } from "../../../utils.js";
 	import { Button, BUTTON_FIT_CONTAINER } from "../button/index.js";
 	import { scrollEdge } from "../sticky-action-bar/edges.js";
+	import { stackedActions } from "../overlay/stacked-actions.js";
 	import SheetClose from "./sheet-close.svelte";
 	import { getDialogContext } from "../dialog/context.js";
 
@@ -49,16 +50,17 @@ The sheet's actions in reading order: Cancel first, the act last.
 <!-- The Dialog footer's grammar. Docked (a compact box): stacked full width,
      the act at the bottom, nearest the thumb, Cancel on a faint neutral
      well. Otherwise one row, end-aligned; when the labels no longer fit the
-     act wraps onto its own line above the rest. The layout lives in
-     sheet.css, keyed on the content's data-presentation. It sticks to the
-     sheet's bottom edge while content scrolls and draws its hairline only
-     while content continues under it; in a short window it stands at the end
-     of the content. -->
+     act wraps onto its own line under the rest and they fill their lines
+     (stackedActions). The layout lives in sheet.css, keyed on the content's
+     data-presentation. It sticks to the sheet's bottom edge while content
+     scrolls and draws its hairline only while content continues under it; in
+     a short window it stands at the end of the content. -->
 <div
 	bind:this={ref}
 	data-slot="sheet-footer"
 	data-equal={equal ? "" : undefined}
 	use:scrollEdge={ctx?.body ?? undefined}
+	{@attach stackedActions}
 	class={cn(
 		// No border: the scroll hairline is an inset shadow layer, transparent
 		// at rest; the footer repeats the sheet's hairline edge it covers

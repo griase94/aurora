@@ -329,6 +329,8 @@
 	 */
 	let restIsRow = $state(false);
 	const roomy = $derived(content?.key === REST_KEY || restIsRow);
+	/** The resting row left the line for a row of its own below: its height went along, and the sentence stands close to it. */
+	const restLeft = $derived(roomBelow && restIsRow);
 	$effect(() => {
 		if (!speaking && !held) restIsRow = content?.key === REST_KEY;
 	});
@@ -453,8 +455,14 @@
 		// A hint that moved out of the line takes its rows along, and brings
 		// them back.
 		const hintInside = restFloor;
+		const rowLeft = restLeft;
 		untrack(() => {
-			if (hintInside) {
+			if (rowLeft) {
+				// The sentence alone: the box may still be on its way down from the row.
+				const live = node.querySelectorAll<HTMLElement>(':scope > .smart-line-cell:not([inert])');
+				held = Math.max(live[live.length - 1]?.getBoundingClientRect().height ?? 0, reserved());
+				heldAtFocus = held;
+			} else if (hintInside) {
 				held = held ? Math.max(held, heldAtFocus, reserved()) : Math.max(h(), reserved());
 				heldAtFocus = held;
 			} else {
@@ -507,7 +515,7 @@
 	class="smart-line"
 	style:--smart-line-rows={rows || undefined}
 	style:--smart-line-fit={fitRows}
-	style:min-height={held ? `${held}px` : speaking && restFloor && restH ? `${restH}px` : undefined}
+	style:min-height={held ? `${held}px` : speaking && restFloor && restH && !restLeft ? `${restH}px` : undefined}
 	style:height={held && !grow ? `${held}px` : undefined}
 >
 	{#if keptNow}
