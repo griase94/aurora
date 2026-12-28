@@ -1,4 +1,22 @@
+import type { Component, Snippet } from "svelte";
+import type { Tone } from "../../../styles/tone.js";
 import { watchContent } from "./watch-content.js";
+
+/** What a surface's header may carry at its leading edge. */
+export interface HeadLeadProps {
+  /**
+   * An icon in a tile at the leading edge, on the title's line: what kind of
+   * thing this is about. Decorative: the title names it.
+   */
+  icon?: Component;
+  /**
+   * The colour of the icon's tile; default `brand`. A colour of your own:
+   * `--au-overlay-head-tile` and `--au-overlay-head-tile-ink` on the header.
+   */
+  tone?: Tone;
+  /** Your own part in the tile's place, such as an avatar; up to 40px. Wins over `icon`. */
+  leading?: Snippet;
+}
 
 /**
  * Marks a surface whose header has a leading part with what stands beside it
