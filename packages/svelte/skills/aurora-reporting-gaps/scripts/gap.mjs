@@ -1357,7 +1357,11 @@ export function scrub(source, demo, facts) {
       "The app's routes",
       find(local, routePatterns(facts.routes)),
     ),
-    result("paths", "File paths and $lib imports", find(local, PATHS)),
+    result(
+      "paths",
+      "File paths and $lib imports (a file of Aurora's own is written with its package, in backticks: `@aurora/svelte/upgrade/reach.mjs`)",
+      find(local, PATHS),
+    ),
     result("mail", "E-mail addresses", find(all, MAIL)),
     result(
       "links",
@@ -2999,7 +3003,7 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       );
     if ("foundAt" in r)
       console.log(
-        `  found on ${r.foundAt}, and the app has ${r.installed} now: see that it still holds there, then set aurora.version in its gap.json (and the version in the draft of a defect or a skill gap) and run gap check ${r.slug}${r.status === "presented" ? `, then gap present ${r.slug}, since its page names the old version` : ""}; if the newer version closed it, gap keep ${r.slug}`,
+        `  found on ${r.foundAt}, and the app has ${r.installed} now: see that it still holds there, then set aurora.version in its gap.json (and the version in the draft of a defect or a skill gap) and run gap check ${r.slug}${r.status === "presented" ? `, then gap present ${r.slug}, since its page names the old version` : ""}; if the newer version closed it, remove the workaround and the folder .aurora/gaps/${r.slug}`,
       );
     if ("unsaid" in r && r.unsaid)
       console.log(
@@ -3012,14 +3016,14 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       );
     else if (issue?.state === "closed" && issue.reason === "completed")
       console.log(
-        `  closed as done: find the release with aurora-skills notes <from> <to>, move to it, ${"joined" in r ? "and see whether it covers this app's own case: then remove the workaround, else keep it and start a new gap that names this issue" : "remove the workaround"}`,
+        `  closed as done: find the release with aurora-skills notes <from> <to>, move to it, ${"joined" in r ? `and see whether it covers this app's own case: then remove the workaround and the folder .aurora/gaps/${r.slug}, else keep it and start a new gap that names this issue` : `remove the workaround and the folder .aurora/gaps/${r.slug}`}`,
       );
     else if (
       issue?.state === "closed" &&
       ["not_planned", "duplicate"].includes(issue.reason)
     )
       console.log(
-        "  closed without a change (declined, or a duplicate): read the triage comment on the issue; a duplicate names the issue to follow, a declined gap stays the app's own code",
+        `  closed without a change (declined, or a duplicate): read the triage comment on the issue; a duplicate names the issue to follow in the workaround's comment, a declined gap stays the app's own code; then remove the folder .aurora/gaps/${r.slug}`,
       );
     else if (issue?.state === "closed")
       console.log(

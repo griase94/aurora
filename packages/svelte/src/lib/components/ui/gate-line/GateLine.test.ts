@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
+import { AURORA_CONTEXT_KEY, createAuroraContext } from "../_shared/aurora-context.js";
 import GateLine from "./GateLine.svelte";
 
 afterEach(() => cleanup());
@@ -21,6 +22,14 @@ describe("GateLine", () => {
     expect(radios.length).toBe(2);
     expect(screen.getByText("Beleg hochladen")).toBeTruthy();
     expect(screen.getByText("Verzicht begründen")).toBeTruthy();
+  });
+
+  it("draws its chosen segment with the app's edge", () => {
+    render(GateLine, {
+      props: { label: "Beleg", value: "beleg", options: OPTIONS },
+      context: new Map([[AURORA_CONTEXT_KEY, createAuroraContext({ segmentChip: "plain" })]]),
+    });
+    expect(screen.getByRole("radiogroup").className).toContain("[--_segment-edge:transparent]");
   });
 
   it("gives the selected option the only tab stop", () => {
