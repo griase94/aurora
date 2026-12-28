@@ -322,8 +322,7 @@
 	import ListStateLine from './ListStateLine.svelte';
 	import SearchMode from './SearchMode.svelte';
 	import { allOpenMixed } from './selection.js';
-	import { formatListAmount } from '../list-query/labels.js';
-	import { formatCount } from '../list-query/labels.js';
+	import { activeFilterItems, formatCount, formatListAmount } from '../list-query/labels.js';
 	import { useListFormat } from '../list-query/use-list-format.js';
 	import { closeRouterFlag } from '../bottom-sheet/legacy.js';
 	import ToolbarActions from './ToolbarActions.svelte';
@@ -334,7 +333,7 @@
 	import { stickyLine } from '../_shared/sticky-line.js';
 	import { acceptSuggestion, deadFacets, offersChoice, rowFacets } from '../list-query/row-model.js';
 	import { atLeast } from '../list-query/tier.js';
-	import { activeFilterItems } from '../list-query/labels.js';
+	import { handOffFocus } from '../_shared/hand-off-focus.js';
 	import { FILTER_ROW } from '../list-query/knobs.js';
 	import { SUGGEST_MAX_PHONE } from '../list-query/suggest.js';
 	import type { ListQuerySnapshot } from '../list-query/controller.js';
@@ -882,7 +881,7 @@
 						size="icon-toolbar"
 						data-testid="selection-exit"
 						aria-label={t.endSelection}
-						onclick={selection.onExit}
+						onclick={selection.onExit} {@attach handOffFocus()}
 					>
 						<X class="size-5" aria-hidden="true" />
 					</Button>
