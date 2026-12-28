@@ -696,6 +696,18 @@ describe("a brand is data", () => {
     expect(pale["au-gradient-brand"]!.light).toContain("#f5b8cf");
   });
 
+  it("a deep wide-gamut seed lifted in Dark is lifted on a P3 screen too", () => {
+    const gradient = createBrand({
+      id: "t",
+      primary: "color(display-p3 0 0 0.3)",
+    }).values["au-gradient-brand"]!;
+    const first = /light-dark\((oklch\([^)]*\)), (#[0-9a-f]{6})\)/.exec(
+      gradient.p3!.light!,
+    );
+    expect(first).not.toBeNull();
+    expect(gradient.light).toContain(first![2]);
+  });
+
   it("the neutral demo brand paints no hue outside the status tones", () => {
     const neutral = createBrand(NEUTRAL_BRAND_INPUT);
     const maps = brandTokenMaps(neutral.values);

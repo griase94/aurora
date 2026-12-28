@@ -1004,10 +1004,12 @@ export function createBrand(input: BrandInput): Brand {
     ];
     const wideStops = (mode: Mode) => {
       const [from, middle, to] = brandStops(mode);
+      // A lifted stop is the same colour on every screen.
+      const exact = (raw: Lch, c: Lch) => wide(raw) && stop(c, mode) === c;
       return [
-        wide(seedRaw) ? oklchText(seedRaw) : from!,
+        exact(seedRaw, seed) ? oklchText(seedRaw) : from!,
         middle!,
-        accentRaw && wide(accentRaw) ? oklchText(accentRaw) : to!,
+        accentRaw && exact(accentRaw, accent) ? oklchText(accentRaw) : to!,
       ];
     };
     const softStops = (mode: Mode, alpha: number) =>
