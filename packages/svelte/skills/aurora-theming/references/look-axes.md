@@ -25,7 +25,10 @@ axis works in every brand, in Light and Dark.
 ## Reading an axis from the installed version
 
 `aurora.css` in the tokens package is the whole token list in one file: the roles, the
-knobs, the presets and the default brand. Everything below reads that one file.
+knobs, the presets and the default brand. Everything below reads that one file. No
+`node_modules/@aurora/tokens`? The app installs only `@aurora/svelte`, and the package lies beside
+it: `ls "$(realpath node_modules/@aurora/svelte)"/../aurora-tokens/dist/aurora.css`, or with npm
+`ls node_modules/*/aurora-tokens/dist/aurora.css`. Put that path into the commands.
 
 The presets:
 
