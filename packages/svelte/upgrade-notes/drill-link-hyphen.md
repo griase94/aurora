@@ -1,6 +1,6 @@
 # A long word in a drill link breaks with a hyphen
 
-- A word of fourteen letters or more in a DrillLink breaks at a syllable, with a hyphen, where the page says its
+- A word of fourteen letters or more (in Safari from twelve) in a DrillLink breaks at a syllable, with a hyphen, where the page says its
   language (`lang`). Before, it broke after any letter and without a mark. In a row a link with such a word may also
   become narrower than the word, where it pushed its neighbour before.
 - Find: `grep -rn "<DrillLink" src`.
