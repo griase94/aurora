@@ -162,6 +162,10 @@ sources changed since somebody read them (`read <heading>` says they still hold)
 where stands in `design/design-context.json`; the comment at the head of
 `node_modules/@aurora/svelte/upgrade/context.mjs` explains that file.
 
+Some components bring their own stylesheet, which `src/app.css` does not import. To hear also of
+values that hold only inside a dialog or a form, name both in all three commands:
+`--css src/app.css --css 'node_modules/@aurora/svelte/dist/components/ui/*/*.css'`.
+
 ## Agent skills
 
 Each version ships agent skills for the app's coding agents: how to build screens the
@@ -176,8 +180,10 @@ pnpm exec aurora-skills --list     # the skills this version ships
 
 Run it after every bump, right after `aurora-pin`: the skills describe the version you pinned.
 It replaces the folders it installed before (recorded in `.claude/skills/.aurora-skills.json`)
-and never touches a skill it did not install. Keep the app's formatters and linters off the
-installed folders (for example `.claude/skills/aurora-*` in `.prettierignore`), or `--check`
+and never touches a skill it did not install. It also writes `.claude/rules/aurora-screens.md`, which
+leads an agent to the right skill as soon as it opens a `.svelte` file: commit it too. Keep the app's
+formatters and linters off what it installs (for example `.claude/skills/aurora-*` and
+`.claude/rules/aurora-*` in `.prettierignore`), or `--check`
 reports their rewrites as differences.
 Without the bin link: `node node_modules/@aurora/svelte/skills/install.mjs`.
 

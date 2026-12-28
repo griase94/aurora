@@ -108,7 +108,7 @@ test.describe("the hostile consumer's own CSS on kit components", () => {
       "background-image",
     ]);
     expect(gated["background-image"]).toBe("none");
-    // --gate-ground: the primary at 70 %, not the consumer's forest.
+    // --gate-ground: a hint of the primary, not the consumer's forest.
     expect(gated["background-color"]).not.toBe("rgb(0, 100, 0)");
     expect(gated["background-color"]).toMatch(/^(rgba|oklab|color)\(/);
   });

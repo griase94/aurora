@@ -25,6 +25,9 @@
 		return `combobox-specimen-${seq}`;
 	}
 
+	const SIZES = ["sm", "md", "lg", "xl"] as const;
+	const WIDTHS = ["xs", "sm", "md", "lg", "full"] as const;
+
 	const IMPORT_LINE = 'import { Combobox } from "@aurora/svelte/combobox";';
 
 	const kit: KitParameters = {
@@ -46,7 +49,7 @@
 			{ keys: "Escape", effect: "Closes the list without closing the sheet or dialog beneath it.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "only", classes: "FIELD_CLASS + h-auto, at least h-control-md (44px), grows to two lines below sm; search h-control-md, option min-h-option, list at most 16rem and the room beside the field", guard: "packages/svelte/src/lib/components/ui/combobox/combobox.test.ts" },
+			{ size: "sm | md | lg | xl", classes: "FIELD_CLASS + h-auto, at least the size's control height (md, 44px, by default), grows to two lines below sm; search h-control-md, option min-h-option, list at most 16rem and the room beside the field", guard: "packages/svelte/src/lib/components/ui/combobox/combobox.test.ts" },
 		],
 		tokens: ["--field-edge", "--card", "--ring", "--elev-3", "--sev-critical-accent", "--primary-text", "--placeholder"],
 		related: ["Components/Fields/Select", "Components/Fields/FieldGroup", "Components/Choice/FilterChips"],
@@ -78,10 +81,12 @@
 		parameters: { kit },
 		argTypes: {
 			multiple: { control: "boolean", description: "Several values; the list stays open while you pick." },
+			size: { control: "inline-radio", options: [...SIZES], description: "The control height on the size map. Default `md`." },
+			width: { control: "inline-radio", options: [...WIDTHS], description: "The width by content type. Default `full`, the column's." },
 			placeholder: { control: "text" },
 			disabled: { control: "boolean" },
 		},
-		args: { options: KATEGORIEN, value: [], multiple: false, placeholder: "Kategorie wählen", disabled: false },
+		args: { options: KATEGORIEN, value: [], multiple: false, size: "md", width: "full", placeholder: "Kategorie wählen", disabled: false },
 	});
 </script>
 
@@ -158,7 +163,7 @@
 			picks), and a selection too long for one line, which wraps to two
 			below sm and ellipsizes from sm with the full text as its title.
 		-->
-		<VariantMatrix variants={["single", "multiple", "long label"]} sizes={[]}>
+		<VariantMatrix variants={["single", "multiple", "long label"]} sizes={[]} stackOnPhone>
 			{#snippet cell(v)}
 				{@const id = nextId()}
 				<div style:width="min(18rem, 100vw - 12rem)">
@@ -174,6 +179,26 @@
 				</div>
 			{/snippet}
 		</VariantMatrix>
+	{/snippet}
+</Story>
+
+<Story name="Sizes" exportName="Sizes" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- The four heights of the size map at one width, then the named widths. -->
+		<div class="flex flex-col gap-4">
+			{#each SIZES as size (size)}
+				<div class="flex flex-col gap-1">
+					<span class="text-meta text-ink-500">size="{size}"</span>
+					<Combobox {size} width="md" options={KATEGORIEN} value={["k-0"]} aria-label="Kategorie, {size}" />
+				</div>
+			{/each}
+			{#each WIDTHS as width (width)}
+				<div class="flex flex-col gap-1">
+					<span class="text-meta text-ink-500">width="{width}"</span>
+					<Combobox {width} options={KATEGORIEN} value={["k-0"]} aria-label="Kategorie, width {width}" />
+				</div>
+			{/each}
+		</div>
 	{/snippet}
 </Story>
 

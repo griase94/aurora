@@ -248,6 +248,16 @@ describe("keep.find", () => {
   });
 });
 
+describe("a note about the installed skills", () => {
+  it("says so and nothing else", () => {
+    expect(parseEntry(note({ skills: true })).problems).toEqual([]);
+    expect(parseEntry(note({ skills: false })).problems).toHaveLength(1);
+    expect(
+      parseEntry(note({ skills: true, codemods: ["x"] })).problems,
+    ).toHaveLength(1);
+  });
+});
+
 describe("keep.settledBy", () => {
   it("names one look, beside a sentence for a person", () => {
     const problems = (keep: object) =>
@@ -300,6 +310,16 @@ describe("the look rule", () => {
     );
     expect(
       lookProblems([change], notes, { before: [note({ changes: [same] })] }),
+    ).toEqual([]);
+  });
+
+  it("goes on where an edited or removed note was about the skills", () => {
+    const skills = note({ skills: true });
+    expect(lookProblems([], [], { before: [skills] })).toEqual([]);
+    expect(
+      lookProblems([], [{ file: "x.md", text: skills, older: true }], {
+        before: [skills],
+      }),
     ).toEqual([]);
   });
 

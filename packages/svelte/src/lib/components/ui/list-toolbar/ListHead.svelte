@@ -338,7 +338,7 @@
 	import ToolbarActions from './ToolbarActions.svelte';
 	import ToolbarOverflow from './ToolbarOverflow.svelte';
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
-	import { overflowClass } from './tiers.js';
+	import { overflowClass } from './tiers.js'; import '../_shared/list-measure.css'; // the cap, --au-list-max-width
 	import { watchBarPlace } from './bar-place.js';
 	import { readPageAnchor } from '../_shared/page-anchor.js';
 	import { stickyLine } from '../_shared/sticky-line.js';
@@ -866,7 +866,7 @@
 
 <div
 	bind:this={rootEl}
-	data-testid="list-head-scope"
+	data-testid="list-head-scope" data-list-measure="head"
 	class={[
 		'flex min-w-0 flex-col',
 		'[--list-head-h:var(--list-head-top)]',
@@ -1014,7 +1014,7 @@
 							onchange={barSelection!.onToggleAllOpen}
 							disabled={barSelection!.allOpenDisabled}
 							data-testid="selection-all-open"
-							labelClass="min-h-11 min-w-0 max-w-full px-1 text-sm leading-tight font-medium text-balance text-ink-700"
+							class="min-h-11 min-w-0 max-w-full px-1 text-sm leading-tight font-medium text-balance text-ink-700"
 						>
 							{barSelection!.allOpenLabel}
 						</Checkbox>

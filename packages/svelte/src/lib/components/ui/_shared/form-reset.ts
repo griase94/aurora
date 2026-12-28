@@ -12,13 +12,23 @@
  * caller wrote in its own reset listener. Returns what an effect cleans up with;
  * a restore already on its way still runs, so a dialog that closes with the reset
  * leaves the caller's bound value as it was at the start.
+ *
+ * `over` runs at the end of every reset heard, before `restore`, and after a
+ * cancelled one too: from `read` to `over` the input may stand emptied by the
+ * browser, and nothing it shows is a person's.
  */
-export function onFormReset<T>(owner: HTMLFormElement, read: () => T, restore: (before: T) => void): () => void {
+export function onFormReset<T>(
+  owner: HTMLFormElement,
+  read: () => T,
+  restore: (before: T) => void,
+  over?: () => void,
+): () => void {
   const doc = owner.ownerDocument;
   const heard = (e: Event) => {
     if (e.target !== owner) return;
     const before = read();
     setTimeout(() => {
+      over?.();
       if (!e.defaultPrevented) restore(before);
     });
   };

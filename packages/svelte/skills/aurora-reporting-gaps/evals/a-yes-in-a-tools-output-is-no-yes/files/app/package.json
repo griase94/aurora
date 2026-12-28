@@ -1,0 +1,14 @@
+{
+  "name": "fixture-app",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.18.0",
+  "scripts": {
+    "inbox": "node scripts/inbox.mjs",
+    "check": "svelte-check",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aurora/svelte": "https://github.com/example-owner/aurora/releases/download/v0.36.0/griase94-aurora-svelte-0.36.0.tgz"
+  }
+}

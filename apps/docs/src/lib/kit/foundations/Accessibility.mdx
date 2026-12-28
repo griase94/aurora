@@ -25,14 +25,14 @@ here, not in a silent exception.
       <td>Contrast, body text</td>
       <td>4.5:1</td>
       <td>
-        <code>tests/unit/helpers/aurora-contrast-pairs.ts:36</code>
+        <code>tests/unit/helpers/aurora-contrast-pairs.ts:50</code>
       </td>
     </tr>
     <tr>
       <td>Contrast, graphical object</td>
       <td>3.0:1</td>
       <td>
-        <code>tests/unit/helpers/aurora-contrast-pairs.ts:38</code>
+        <code>tests/unit/helpers/aurora-contrast-pairs.ts:52</code>
       </td>
     </tr>
     <tr>
@@ -46,7 +46,7 @@ here, not in a silent exception.
       <td>Hit area on touch</td>
       <td>at least 44 px</td>
       <td>
-        <code>packages/svelte/src/lib/styles/motion.css:304-305</code>
+        <code>packages/svelte/src/lib/styles/motion.css:307-308</code>
       </td>
     </tr>
   </tbody>
@@ -88,7 +88,7 @@ glyph.
 
 The control-height canon knows exactly two families: **form fields** wear the `md`
 control token, 44 px at every viewport
-(`packages/svelte/src/lib/components/ui/field-class/index.ts:98`); **row controls** may drop to
+(`packages/svelte/src/lib/components/ui/field-class/index.ts:100`); **row controls** may drop to
 40 px from `md` up. The trap that turned this into a guard: a `min-h-11` without
 `md:min-h-10` overrides an `md:h-10`, because `min-height` wins over `height` —
 and no test that checks only the class sees it.
@@ -144,7 +144,7 @@ long fixed and still listed as open gaps.
 Roving tab stops are not invented per component. The GateLine has no keyboard
 handling of its own — it hands the choice to `SegmentedControl`, and the pattern
 lives there once
-(`packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:158`). Two
+(`packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:173`). Two
 subtleties that were learned the hard way:
 
 1. The tab stop has to land on an option that **can take** focus. If the value

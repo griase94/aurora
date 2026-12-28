@@ -194,8 +194,8 @@
 			<Checkbox
 				checked={sel.has(i.id)}
 				onchange={(e) => ((e.currentTarget as HTMLInputElement).checked ? sel.add(i.id) : sel.delete(i.id))}
-				labelClass="row-interactive min-h-12 w-full gap-3 px-3"
-				contentClass="flex flex-1 items-center justify-between"
+				class="row-interactive min-h-12 w-full gap-3 px-3"
+				labelProps={{ class: "flex flex-1 items-center justify-between" }}
 			>
 				<span class="text-sm text-ink-900">{i.t}</span>
 				<span class="text-sm font-semibold tabular-nums text-ink-900">{i.c}</span>

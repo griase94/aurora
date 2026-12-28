@@ -1,0 +1,5 @@
+line 4: <AmountField> stands in a string: type is direction now (ausgabe → out, einnahme → in, spende → gift); without a type it was an expense and is neutral now, so add direction="out" to keep the look
+line 7: <AmountField> takes its type from an expression: pass direction instead and map the value (ausgabe → out, einnahme → in, spende → gift); type keeps working until then, but undefined was an expense and is neutral now: map it to out
+line 8: <AmountField> takes its type from an expression: pass direction instead and map the value (ausgabe → out, einnahme → in, spende → gift); type keeps working until then, but undefined was an expense and is neutral now: map it to out
+line 9: <AmountField> spreads its props: without a type or a direction in them, or with an undefined type, it was an expense and is neutral now; add direction="out" there to keep the look
+line 10: <SignCaption> takes its type from an expression: pass direction instead and map the value (ausgabe → out, einnahme → in, spende → gift); type keeps working until then

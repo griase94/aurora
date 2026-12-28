@@ -100,9 +100,9 @@ line that sends readers over. Copied, the two drift apart and every shared story
 - `parameters.options.storySort` stays an inline, self-contained function in `apps/docs/.storybook/preview.ts`:
   Storybook parses that file statically, and a named constant is a build error.
 - The public build (`KIT_PUBLIC=1`) shows chapters 01 to 11 only. File paths with line numbers,
-  PR numbers, dates, people and decision codes go inside `<KitMaintainer>` or
-  `parameters.kit.history`, nowhere else (`tests/unit/kit-public-voice.test.ts`). Elsewhere,
-  name a symbol (`buttonVariants.size.cta`), not a line.
+  this repository's PR numbers and dates go inside `<KitMaintainer>` or `parameters.kit.history`, nowhere else
+  (`tests/unit/kit-public-voice.test.ts`); elsewhere name a symbol (`buttonVariants.size.cta`), not a line.
+  People, quotes and a decision's code stand nowhere: the source is public. Write what was decided and why.
 - Public status words are exactly **Stable**, **Beta**, **Deprecated** (`publicStatus` in
   `apps/docs/src/lib/kit/status-ladder.ts`); `kit.status` itself is `stable`, `gap` or
   `unverified`.
@@ -134,7 +134,7 @@ pnpm lint
 
 Green is every command exiting 0. A filter that matches nothing fails with "No tests found";
 `-g` is a regular expression, so escape `( ) . +` in a title. Then open the page at 390 and
-1440 px (a page-level part also at 3440 px), Light and Dark: no console error, no horizontal
+1440 px (a part that changes with width also at 744, 1024 and 3440 px), Light and Dark: no console error, no horizontal
 scroll, one props table with the component's own props first. A changed specimen gets its
 critique: `.claude/skills/taking-an-issue-to-release/references/design-critique.md`.
 

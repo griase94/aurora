@@ -14,12 +14,11 @@
  * `elev-1`) rises out of it in both modes.
  *
  * CHIP: `--card` with `elev-1`, nested inside the track's corner over its
- * 4px inset. Three roles change how the chosen segment looks, each read with
- * today's value as its fallback, so nothing changes with nothing set:
- * `--segment-on-ink` (the label's ink, else `--au-selected-text`, the active
- * nav item's ink), `--segment-on-weight` (else 600; the hidden twin that reserves
+ * 4px inset. Three roles change how the chosen segment looks:
+ * `--segment-on-ink` (the label's ink, else `--au-selected-text`, the active nav
+ * item's ink), `--segment-on-weight` (else 600; the hidden twin that reserves
  * the label's width follows it) and `--segment-chip-edge` (a 1px edge, else
- * `transparent`).
+ * the hairline). `chip="plain"` leaves the lift's own (segment-chip.ts).
  *
  * HEIGHT: standing alone, the segment is the control; in a row, the track is.
  * `md` gives each segment the control height (`--au-control-h-row`: 40 with a
@@ -50,12 +49,15 @@
  */
 
 /**
- * The chip's 1px edge, `--segment-chip-edge`, for an app whose chip needs a
- * boundary of its own (`var(--field-edge)`). The fallback keeps an unset role
- * from ever painting `currentColor`.
+ * The chip's 1px edge, over the faint one `elev-1` draws on the same pixel: a
+ * hairline again, or what `--segment-chip-edge` holds. The
+ * fallback keeps an unset role from ever painting `currentColor`.
  */
 export const SEGMENT_CHIP_EDGE =
-  "inset-ring inset-ring-(--segment-chip-edge,transparent)";
+  "inset-ring inset-ring-(--_segment-edge,var(--segment-chip-edge,var(--hairline)))";
+
+/** On the track (`chip="plain"`): only the lift's own hairline, whatever the page says. */
+export const SEGMENT_CHIP_PLAIN = "[--_segment-edge:transparent]";
 
 /**
  * The selected label's weight, `--segment-on-weight`. A bolder face is wider,
