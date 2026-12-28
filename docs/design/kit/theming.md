@@ -556,8 +556,9 @@ brand's magenta is close to that: there a critical tint and a brand tint part by
 lightness, icon and word, hardly by hue. And not where a loss and an error stand
 on one page: in Light the critical text of `pop` and `--au-figure-negative` look
 the same, so only the sign, the word and the place tell them apart. Such an app
-stays on `classic`. Colour is never the only sign: a status keeps its icon, its
-word or its sign.
+stays on `classic`, where the two are close as well but not the same. In Dark the
+error of `pop` is nearly that of `classic`; its amber and green differ more.
+Colour is never the only sign: a status keeps its icon, its word or its sign.
 
 ### `marks`: how a status pill draws its sign
 
