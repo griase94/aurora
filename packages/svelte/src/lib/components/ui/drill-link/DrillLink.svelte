@@ -3,6 +3,7 @@
 	import { tv, type VariantProps } from 'tailwind-variants';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAnchorAttributes, HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
+	import { HYPHENATE } from '../_shared/hyphenate.js';
 
 	/**
 	 * "A chevron host is active": hovered (or pinned with `data-hovered`, the
@@ -76,9 +77,10 @@
 				// Air for the focus ring, cancelled by the negative margin so the
 				// label keeps its place on the line.
 				'-mx-1 -my-0.5 px-1 py-0.5',
-				// Never wider than its column plus that air: a single long word
-				// breaks inside the label. `break-word`, not `anywhere`: the link
-				// keeps its longest word as its least width in a table or a row.
+				// Never wider than its column plus that air: a long word breaks at a
+				// syllable, where the page says its language, and anywhere as the last
+				// resort. `break-word`, not `anywhere`: in a table or a row the link
+				// keeps its longest part as its least width.
 				'max-w-[calc(100%+0.5rem)]',
 				// Colours are not motion: they fade under reduced motion too.
 				'transition-colors duration-(--dur-fast) ease-out',
@@ -88,7 +90,7 @@
 			],
 			// The label and, on a forward link, its chevron run in one line of text,
 			// so the chevron follows the last word of a label that wraps.
-			body: 'text-action min-w-0 text-balance [overflow-wrap:break-word]',
+			body: ['text-action min-w-0 text-balance [overflow-wrap:break-word]', HYPHENATE],
 			label: 'underline-offset-3 decoration-1',
 			// The label's end padding is its place (4px and its own 14px), and padding
 			// never parts from the last word; pulled into it, the chevron adds no
