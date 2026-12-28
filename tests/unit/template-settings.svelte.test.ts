@@ -371,4 +371,19 @@ describe("settings: a failure", () => {
     expect(head().textContent).toContain("Rules for claims");
     expect(spoken).toEqual([]);
   });
+
+  it("does so after a load of its own too, and leaves a later failure alone", async () => {
+    const { rerender } = open("error", { onretry: () => {} });
+    await press("Try again");
+    await rerender({ problem: null, rules: undefined });
+    await rerender({ rules: sample().default!.rules });
+    await tick();
+    expect(document.activeElement).toBe(head());
+    head().blur();
+    await rerender({ rules: undefined });
+    await rerender({ problem: problem() });
+    await tick();
+    expect(document.activeElement).toBe(document.body);
+    expect(spoken).toEqual([]);
+  });
 });

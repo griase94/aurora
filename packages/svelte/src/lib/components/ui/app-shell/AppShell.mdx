@@ -346,9 +346,36 @@ and the top bar steps in by the same width. The browser does not restore the
 scroll of an element, so the shell does: a new page starts at its top, back and
 forward return to where the page was left, and a changed query (a filter) moves
 nothing. When a page's content comes later, the shell holds the old place until
-main is tall enough, the person scrolls or two seconds are over.
+main is tall enough, the person scrolls, somebody presses the bar's title or two
+seconds are over.
 
 <Canvas of={Stories.ScrollMain} sourceState="none" withToolbar={false} />
+
+A new page is one with another path. Where two addresses show the same page to
+the eye, say so with `samePage`: a form with an address of its own that opens as
+a dialog over its list, `/jobs/new` over `/jobs`. The list then stands still while the
+form opens, and is where it was after Cancel and after Save, also when the route
+draws the list again. Back and Forward return to the place of their entry
+whatever the function says, and an address that was opened directly starts at its
+top. It can say "another page" for a changed query as well: the next page of
+results then starts at its top. Name only the form's own route: a function that
+compares the first part of the path also joins a list and its record, and the
+record opens as far down as the list was.
+
+```svelte
+<script lang="ts">
+  /** "/jobs/new" is the form over "/jobs". A record, "/jobs/1042", is a page of its own. */
+  const under = (url: URL) => url.pathname.replace(/\/(new\/?)?$/, "");
+</script>
+
+<AppShell
+  {items}
+  scroll="main"
+  samePage={(from, to) => under(from) === under(to)}
+>…</AppShell>
+```
+
+<Canvas of={Stories.SamePage} sourceState="none" withToolbar={false} />
 
 ## 05 States
 

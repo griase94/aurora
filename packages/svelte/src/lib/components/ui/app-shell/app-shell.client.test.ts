@@ -953,6 +953,76 @@ describe("AppShell in the browser", () => {
     expect(main.scrollTop).toBe(1800);
   });
 
+  it("a press on the bar's title goes before the place Back returns to", async () => {
+    history.replaceState(null, "", "/one");
+    const { rerender } = render(Host, { props: { items: ITEMS, url: at("/one"), scroll: "main" } });
+    await tick();
+    const main = slot("app-shell-main");
+    let top = 0;
+    let end = 2000;
+    Object.defineProperty(main, "scrollTop", { get: () => top, set: (v: number) => (top = Math.min(v, end)) });
+    main.scrollTo = ((to: ScrollToOptions) => (main.scrollTop = to.top!)) as typeof main.scrollTo;
+    main.scrollTop = 1800;
+    main.dispatchEvent(new Event("scroll"));
+    history.pushState(null, "", "/two");
+    await rerender({ url: at("/two") });
+    // Back, and the list is short at first: main is held at its place.
+    end = 300;
+    history.replaceState(null, "", "/one");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await rerender({ url: at("/one") });
+    expect(main.scrollTop).toBe(300);
+    slot("app-shell-title").click();
+    expect(main.scrollTop).toBe(0);
+    end = 2000;
+    main.append(document.createElement("p"));
+    await new Promise((done) => setTimeout(done));
+    expect(main.scrollTop).toBe(0);
+  });
+
+  it("samePage joins a list and the route of a form over it: main keeps its place there and back", async () => {
+    history.replaceState(null, "", "/orders");
+    const under = (url: URL) => url.pathname.replace(/\/new$/, "");
+    const samePage = vi.fn((from: URL, to: URL) => under(from) === under(to));
+    const { rerender } = render(Host, { props: { items: ITEMS, url: at("/orders"), scroll: "main", samePage } });
+    await tick();
+    const main = slot("app-shell-main");
+    const go = async (path: string) => {
+      history.pushState(null, "", path);
+      await rerender({ url: at(path) });
+    };
+    main.scrollTop = 1800;
+    main.dispatchEvent(new Event("scroll"));
+    await go("/orders/new");
+    expect(main.scrollTop).toBe(1800);
+    expect(samePage.mock.lastCall!.map((url) => url.pathname)).toEqual(["/orders", "/orders/new"]);
+    // Saved: the app leads back by a new entry.
+    await go("/orders");
+    expect(main.scrollTop).toBe(1800);
+    // A record is a page of its own.
+    await go("/orders/1042");
+    expect(main.scrollTop).toBe(0);
+    history.replaceState(null, "", "/orders");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+
+  it("samePage: Back from the form's route finds the place of the list", async () => {
+    history.replaceState(null, "", "/orders");
+    const { rerender } = render(Host, { props: { items: ITEMS, url: at("/orders"), scroll: "main", samePage: () => true } });
+    await tick();
+    const main = slot("app-shell-main");
+    main.scrollTop = 1800;
+    main.dispatchEvent(new Event("scroll"));
+    history.pushState(null, "", "/orders/new");
+    await rerender({ url: at("/orders/new") });
+    main.scrollTop = 300;
+    main.dispatchEvent(new Event("scroll"));
+    history.replaceState(null, "", "/orders");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await rerender({ url: at("/orders") });
+    expect(main.scrollTop).toBe(1800);
+  });
+
   it("scroll=main keeps a way back alive until the page's late content reaches its place", async () => {
     history.replaceState(null, "", "/one");
     const { rerender } = render(Host, { props: { items: ITEMS, url: at("/one"), scroll: "main" } });

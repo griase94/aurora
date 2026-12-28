@@ -147,7 +147,7 @@
 	// field that is empty or malformed says so in its own line, and focus moves
 	// to the first of them. What a field asks for is said in this form's words:
 	// the plain inputs, the receipt and the confirmation carry them as their
-	// inputs' own validity, the email field takes them as a message.
+	// inputs' own validity, the smart fields take them as `requiredMessage`.
 	let whatInput = $state<HTMLInputElement | null>(null);
 	let nameInput = $state<HTMLInputElement | null>(null);
 	let consentBox = $state<HTMLInputElement | null>(null);
@@ -310,12 +310,12 @@
 							<HeroPair>
 								<FieldGroup label={label("amountCents")} for="claim-amount" required error={errors.amountCents} errorKey={form} hint="The total on the receipt.">
 									{#snippet children({ describedBy, invalid })}
-										<MoneyField id="claim-amount" name="amountCents" size="hero" required bind:cents={amountCents} {describedBy} {invalid} />
+										<MoneyField id="claim-amount" name="amountCents" size="hero" required requiredMessage="Enter the total." bind:cents={amountCents} {describedBy} {invalid} />
 									{/snippet}
 								</FieldGroup>
 								<FieldGroup label={label("date")} for="claim-date" required error={errors.date} errorKey={form} hint={claimWindowDays ? `Within the last ${claimWindowDays} days.` : undefined}>
 									{#snippet children({ describedBy, invalid })}
-										<DateField id="claim-date" name="date" size="hero" required bind:value={date} quick={["heute", "gestern"]} direction="past" aria-describedby={describedBy} aria-invalid={invalid} />
+										<DateField id="claim-date" name="date" size="hero" required requiredMessage="Enter the date." bind:value={date} quick={["heute", "gestern"]} direction="past" aria-describedby={describedBy} aria-invalid={invalid} />
 									{/snippet}
 								</FieldGroup>
 							</HeroPair>
@@ -330,12 +330,12 @@
 							</Field.Root>
 							<FieldGroup label={label("email")} for="claim-email" required error={errors.email} errorKey={form}>
 								{#snippet children({ describedBy, invalid })}
-									<EmailField id="claim-email" name="email" required bind:value={email} smartMessages={{ required: "Enter your email address." }} {describedBy} {invalid} />
+									<EmailField id="claim-email" name="email" required bind:value={email} requiredMessage="Enter your email address." {describedBy} {invalid} />
 								{/snippet}
 							</FieldGroup>
 							<FieldGroup label={label("iban")} for="claim-iban" required error={errors.iban} errorKey={form}>
 								{#snippet children({ describedBy, invalid })}
-									<IbanField id="claim-iban" name="iban" required bind:value={iban} {describedBy} {invalid} />
+									<IbanField id="claim-iban" name="iban" required requiredMessage="Enter the IBAN we pay to." bind:value={iban} {describedBy} {invalid} />
 								{/snippet}
 							</FieldGroup>
 						</Fieldset.Root>
