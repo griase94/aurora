@@ -5,6 +5,6 @@
 
 <FieldGroup label="Betrag" for="betrag">
   {#snippet children({ describedBy })}
-    <AmountField id="betrag" name="betrag" sign="minus" aria-describedby={describedBy} />
+    <AmountField id="betrag" name="betrag" direction="out" sign="minus" aria-describedby={describedBy} />
   {/snippet}
 </FieldGroup>

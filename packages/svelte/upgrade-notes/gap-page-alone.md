@@ -4,3 +4,7 @@
 - Find: `pnpm exec aurora-skills gap status`, then the lines that start with "found on".
 - Decide/Do: run `pnpm exec aurora-skills` after the bump and commit the installed skills. For each gap found on another version, see that it still holds on the installed one, then set `aurora.version` in its `gap.json` (and the version in the draft of a defect or a skill gap), run `pnpm exec aurora-skills gap check <slug>` and, for a page that waits for an answer, `gap present <slug>`: an older page names the old version and still needs its data file beside it. A gap the newer version closed is kept private with `gap keep <slug>`.
 - Check: `pnpm exec aurora-skills gap status` prints no "found on" line.
+
+```json aurora-entry
+{ "skills": true }
+```

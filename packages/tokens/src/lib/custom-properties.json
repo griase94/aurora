@@ -265,13 +265,31 @@
     "--au-field-edge-strong": {
       "source": "brands/default.css"
     },
+    "--au-field-ground": {
+      "source": "core.css"
+    },
+    "--au-field-ground-clip": {
+      "source": "core.css"
+    },
     "--au-field-h": {
+      "source": "core.css"
+    },
+    "--au-field-hero-well": {
       "source": "core.css"
     },
     "--au-field-placeholder": {
       "source": "core.css"
     },
     "--au-field-readonly-ground": {
+      "source": "core.css"
+    },
+    "--au-fields-clip": {
+      "source": "core.css"
+    },
+    "--au-fields-layer": {
+      "source": "core.css"
+    },
+    "--au-fields-white": {
       "source": "core.css"
     },
     "--au-focus-ring": {

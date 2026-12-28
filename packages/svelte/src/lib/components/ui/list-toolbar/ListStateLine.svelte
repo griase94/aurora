@@ -103,23 +103,23 @@
 <div
 	data-testid="toolbar-state"
 	data-slot="list-state"
-	class="flex w-full items-center gap-2 max-md:h-11 max-md:rounded-t-2xl max-md:bg-secondary max-md:ps-2 max-md:pe-1 md:min-h-7 md:flex-wrap"
+	class="flex w-full flex-wrap items-center gap-x-2 max-md:min-h-11 max-md:rounded-t-2xl max-md:bg-secondary max-md:ps-2 max-md:pe-1 md:min-h-7 md:gap-y-2"
 >
-	<!-- < md: the whole reading, tappable when there is a filter surface. -->
+	<!-- < md: the whole reading, tappable when there is a filter surface. Under 7rem it says nothing: the reset goes under it. -->
 	{#if onEdit}
 		<button
 			type="button"
 			data-testid="toolbar-state-edit"
 			onclick={onEdit}
 			title={mobileText}
-			class="md:hidden flex h-11 min-w-0 flex-1 items-center rounded-control px-1 text-start text-sm text-ink-700 focus-visible:focus-ring"
+			class="md:hidden flex h-11 min-w-0 flex-[1_1_7rem] items-center rounded-control px-1 text-start text-sm text-ink-700 focus-visible:focus-ring"
 		>
 			<span class="truncate" aria-live="polite" aria-atomic="true">{mobileText}</span>
 			<span class="sr-only">{t.editFiltersSuffix}</span>
 		</button>
 	{:else}
 		<span
-			class="md:hidden min-w-0 flex-1 truncate px-1 text-sm text-ink-700"
+			class="md:hidden min-w-0 flex-[1_1_7rem] truncate px-1 text-sm text-ink-700"
 			title={mobileText}
 			aria-live="polite"
 			aria-atomic="true">{mobileText}</span

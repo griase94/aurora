@@ -373,6 +373,139 @@ export function breakpoints(css) {
   return [...out].sort((a, b) => a - b);
 }
 
+/** Another line break or space is no other text. @param {string} text */
+const tidy = (text) => text.replace(/\s+/g, " ").replace(/\s*,\s*/g, ", ");
+
+/**
+ * Whether a selector asks for a brand that no root has. An alternative of
+ * `:is()` and `:where()` that asks for none, or for a root's, is enough.
+ * @param {string} selector
+ * @param {Root[]} roots
+ * @returns {boolean}
+ */
+function foreign(selector, roots) {
+  for (let i = 0; i < selector.length; ) {
+    const c = selector[i] ?? "";
+    if (c === "[") {
+      const end = skip(selector, i);
+      const inner = selector.slice(i + 1, end - 1);
+      if (
+        /^\s*data-(?:aurora-brand|theme)\s*[~|^$*]?=/.test(inner) &&
+        !roots.some((root) => attribute(inner, root))
+      )
+        return true;
+      i = end;
+    } else if (c === ":") {
+      NAME.lastIndex = i + 1;
+      const n = NAME.exec(selector)?.[0].toLowerCase() ?? "";
+      i += 1 + n.length;
+      if (selector[i] !== "(") continue;
+      const end = skip(selector, i);
+      if (
+        (n === "is" || n === "where") &&
+        split(selector.slice(i + 1, end - 1), /,/).every((s) =>
+          foreign(s, roots),
+        )
+      )
+        return true;
+      i = end;
+    } else i = `"'(`.includes(c) ? skip(selector, i) : i + 1;
+  }
+  return false;
+}
+
+/**
+ * What the sheets set on a part of the page and not on its root: a dialog, a
+ * denser scope, a utility. Per name each value as written, with its media and
+ * container conditions, and the selector it stands under, which tells two
+ * parts with one value apart. A rule for a brand the roots do not have does
+ * not count.
+ * @param {string[]} css
+ * @param {Root[]} roots
+ * @returns {Map<string, { value: string, selector: string }[]>}
+ */
+export function inParts(css, roots) {
+  /** @type {Map<string, { value: string, selector: string }[]>} */
+  const out = new Map();
+  const branded = roots.some(
+    ({ attributes: a }) => a["data-aurora-brand"] ?? a["data-theme"],
+  );
+  // A brand is written on either attribute, and both are its root.
+  const carriers = roots.flatMap(({ attributes, classes }) => {
+    const id = attributes["data-aurora-brand"] ?? attributes["data-theme"];
+    const both = id !== undefined && {
+      "data-aurora-brand": id,
+      "data-theme": id,
+      ...attributes,
+    };
+    return [
+      { attributes, classes },
+      ...(both ? [{ attributes: both, classes }] : []),
+    ];
+  });
+  /**
+   * @param {Item[]} items
+   * @param {string | null} selector
+   * @param {string | null} part the selectors that leave every root out
+   * @param {string[]} conditions
+   */
+  const walk = (items, selector, part, conditions) => {
+    for (const item of items) {
+      if ("name" in item) {
+        if (part === null || !/^--[^*]+$/.test(item.name)) continue;
+        out.set(item.name, [
+          ...(out.get(item.name) ?? []),
+          {
+            value: tidy([...conditions, item.value].join(" ")),
+            selector: tidy(part),
+          },
+        ]);
+        continue;
+      }
+      const { prelude, body } = item;
+      if (!body) continue;
+      const at = /^@([\w-]+)/.exec(prelude)?.[1];
+      if (at === "utility" || at === "scope")
+        walk(body, prelude, prelude, conditions);
+      else if (at === "media" || at === "container" || at === "supports")
+        walk(body, selector, part, [...conditions, prelude]);
+      else if (at) {
+        if (!DEFINES.test(at) && at !== "theme" && at !== "property")
+          walk(body, selector, part, conditions);
+      } else {
+        const own = nested(selector, prelude);
+        const list = split(own, /,/).filter(
+          (s) => !branded || !foreign(s, carriers),
+        );
+        const parts = list.filter(
+          (s) => !carriers.some((root) => test(s, root).match),
+        );
+        if (list.length)
+          walk(body, own, parts.length ? parts.join(", ") : null, conditions);
+      }
+    }
+  };
+  for (const items of sheets(css)) walk(items, null, null, []);
+  return out;
+}
+
+/**
+ * The selector of a rule inside another. `&` is the parent; without one a
+ * nested rule is about descendants.
+ * @param {string | null} parent
+ * @param {string} prelude
+ */
+const nested = (parent, prelude) =>
+  parent === null
+    ? prelude
+    : split(prelude, /,/)
+        .map((s) =>
+          s.includes("&")
+            ? s.replaceAll("&", () => `:is(${parent})`)
+            : `:is(${parent}) ${s}`,
+        )
+        .join(", ");
+
 /** At-rules that define something and set nothing on the root at rest. */
 const DEFINES =
   /^(?:(?:-\w+-)?keyframes|utility|custom-variant|font-face|font-feature-values|font-palette-values|page|counter-style|view-transition|position-try|function|starting-style|container)$/;
@@ -496,17 +629,7 @@ function cascade(css, root, screen) {
       const at = /^@([\w-]+)\s*([\s\S]*)$/.exec(prelude);
       if (!at) {
         if (!body) continue;
-        // `&` is the parent; without one a nested rule is about descendants.
-        const own =
-          selector === null
-            ? prelude
-            : split(prelude, /,/)
-                .map((s) =>
-                  s.includes("&")
-                    ? s.replaceAll("&", () => `:is(${selector})`)
-                    : `:is(${selector}) ${s}`,
-                )
-                .join(", ");
+        const own = nested(selector, prelude);
         const list = split(own, /,/).map((s) => test(s, root));
         walk(body, layer, own, list, false, unless);
         continue;

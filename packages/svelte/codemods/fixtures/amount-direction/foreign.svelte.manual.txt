@@ -1,0 +1,5 @@
+line 7: <AmountField> is not imported from the library ("$lib/fields") and is left as it is; if it is Aurora's, type is direction now (ausgabe → out, einnahme → in, spende → gift); without a type it was an expense and is neutral now, so add direction="out" to keep the look
+line 8: <Caption> is not imported from the library ("$lib/fields") and is left as it is; if it is Aurora's, type is direction now (ausgabe → out, einnahme → in, spende → gift)
+line 9: <Fields.AmountField> is not imported from the library ("$lib/fields") and is left as it is; if it is Aurora's, type is direction now (ausgabe → out, einnahme → in, spende → gift); without a type it was an expense and is neutral now, so add direction="out" to keep the look
+line 11: <SignCaption> is not imported from the library (no import found) and is left as it is; if it is Aurora's, type is direction now (ausgabe → out, einnahme → in, spende → gift)
+line 12: signCaptionText("ausgabe") is not imported from the library and is left as it is; if it is Aurora's, pass "out"

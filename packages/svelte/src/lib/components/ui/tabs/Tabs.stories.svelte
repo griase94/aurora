@@ -135,6 +135,7 @@
 			variant: { control: "inline-radio", options: VARIANTS, description: "TabsVariant" },
 			"aria-label": { control: "text", description: "Names the tablist: „Mitglied-Reiter“, not „Reiter“." },
 			activation: { control: "inline-radio", options: ["automatic", "manual"] },
+			chip: { control: "inline-radio", options: ["edged", "plain"], description: "segmented only: the edge of the chosen tab." },
 		},
 		args: { variant: "underline", "aria-label": "Mitglied-Reiter", activation: "automatic" },
 	});
@@ -222,6 +223,7 @@
 			<Tabs
 				variant={args.variant}
 				activation={args.activation}
+				chip={args.chip}
 				aria-label={args["aria-label"] ?? "Mitglied-Reiter"}
 				items={MEMBER_TABS}
 				getKey={(t) => t.id}

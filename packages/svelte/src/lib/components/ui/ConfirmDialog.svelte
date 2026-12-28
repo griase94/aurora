@@ -56,7 +56,7 @@
 	}
 
 	export interface ConfirmDialogProps {
-		/** Overrides of this instance's words (the confirm and overlay families). */
+		/** Overrides of this instance's words (the confirm and overlay families): `{ cancel: "Keep editing" }` names the way back. */
 		messages?: Partial<ConfirmMessages & OverlayMessages>;
 		/** Whether the dialog is open; bindable. */
 		open?: boolean;
@@ -358,7 +358,9 @@
 					{/if}
 				</div>
 			</div>
-			<Dialog.Description>{shownConsequence}</Dialog.Description>
+			<!-- Under a subtitle the consequence keeps a clear step away: 2px bind the
+			     subtitle to its title, and at the header's 6px the three read as one block. -->
+			<Dialog.Description class={shownSubtitle ? 'mt-1.5' : undefined}>{shownConsequence}</Dialog.Description>
 		</Dialog.Header>
 
 		{@render content?.()}
