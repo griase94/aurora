@@ -398,8 +398,9 @@
 				<!-- Wide: range · pager · size on one line, the pager centred on
 				     the list. Narrow: the pager leads, range and size share the
 				     line under it (the range is no control, so focus order is
-				     the same at every width), and the size takes a line of its
-				     own where the two do not fit. -->
+				     the same at every width). From 34rem a long range wraps in its
+				     place beside the size; narrower, the size takes a line of
+				     its own where the two do not fit. -->
 				<div
 					class="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1"
 					data-slot="list-page-bar"
@@ -407,7 +408,7 @@
 					<p
 						bind:this={rangeEl}
 						tabindex="-1"
-						class="rounded-control text-meta text-ink-500 tabular-nums focus-visible:focus-ring @min-[66rem]/pg:flex-1 @min-[66rem]/pg:whitespace-nowrap"
+						class="rounded-control text-meta text-ink-500 tabular-nums focus-visible:focus-ring @min-[34rem]/pg:min-w-min @min-[34rem]/pg:flex-[1_1_12rem] @min-[66rem]/pg:flex-1 @min-[66rem]/pg:whitespace-nowrap"
 						data-testid="list-query-range"
 					>
 						{rangeText}
