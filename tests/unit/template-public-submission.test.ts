@@ -165,4 +165,14 @@ describe("public-submission: what happens next", () => {
     expect(steps()).toHaveLength(1);
     expect(steps()[0]!.textContent).toContain("We check it");
   });
+
+  it("goes on from the confirmation that takes the form's place", async () => {
+    const { submitted } = states({ go: () => {} });
+    const { rerender } = render(PublicSubmission, { props: filled() });
+    await send();
+    await rerender(submitted!);
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title.textContent!.trim()).toBe("We have your claim");
+    expect(document.activeElement).toBe(title);
+  });
 });

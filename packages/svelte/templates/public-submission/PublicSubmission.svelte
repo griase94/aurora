@@ -66,8 +66,8 @@
 	import { Input } from "@aurora/svelte/input";
 	import { formatMoney } from "@aurora/svelte/money-display";
 	import { MoneyField } from "@aurora/svelte/money-field";
+	import { Result } from "@aurora/svelte/result";
 	import { Stepper } from "@aurora/svelte/stepper";
-	import CircleCheck from "@lucide/svelte/icons/circle-check";
 	import WifiOff from "@lucide/svelte/icons/wifi-off";
 	import ProofField from "./ProofField.svelte";
 
@@ -178,13 +178,6 @@
 
 	let announcer: CopyAnnouncer | undefined = $state();
 
-	// The confirmation takes the form's place: its heading takes focus, so the
-	// page scrolls to it and a screen reader starts there.
-	let arrival: HTMLElement | undefined = $state();
-	$effect(() => {
-		if (received) arrival?.focus();
-	});
-
 	const when = (value: string) => formatInstant(value, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle: "long" });
 	const money = (cents: number) => formatMoney(cents, "auto", { locale: aurora.locale, currency: aurora.currency });
 	const masked = (value: string) => `${value.slice(0, 4)} •••• ${value.slice(-4)}`;
@@ -231,22 +224,19 @@
 	{#if received}
 		<CopyAnnouncer bind:this={announcer} />
 		<div class="mx-auto grid max-w-[34rem] gap-x-16 gap-y-section @4xl:mx-0 @4xl:max-w-none @4xl:grid-cols-[minmax(0,34rem)_minmax(0,24rem)] @4xl:grid-rows-[auto_auto_1fr] @4xl:justify-between">
-			<header class="flex min-w-0 flex-col gap-stack">
-				<CircleCheck class="size-10 text-severity-success" aria-hidden="true" />
-				<div class="flex flex-col gap-stack-tight">
-					<h1 bind:this={arrival} tabindex="-1" class="text-display font-semibold text-balance text-ink-900">We have your claim</h1>
-					<p class="text-lead text-pretty text-ink-700">
-						Thank you, {received.values.name.split(" ")[0]}. The confirmation is on its way to {received.values.email}.
-					</p>
-				</div>
-				<div class="flex flex-col gap-stack-tight">
-					<p class="text-meta text-ink-500">Your reference</p>
-					<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-						<p class="text-figure-s font-semibold text-id text-ink-900">{received.reference}</p>
-						<CopyField display="icon" label="Reference" value={received.reference} field="reference" onCopied={(text, button) => announcer?.announce(text, button)} />
+			<!-- It takes the form's place, so its title takes the focus: the page scrolls to it and a screen reader starts there. -->
+			<Result title="We have your claim" headingLevel={1} size="lg" align="start" focusTitle>
+				Thank you, {received.values.name.split(" ")[0]}. The confirmation is on its way to {received.values.email}.
+				{#snippet details()}
+					<div class="flex flex-col gap-stack-tight">
+						<p class="text-meta text-ink-500">Your reference</p>
+						<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+							<p class="text-figure-s font-semibold text-id text-ink-900">{received.reference}</p>
+							<CopyField display="icon" label="Reference" value={received.reference} field="reference" onCopied={(text, button) => announcer?.announce(text, button)} />
+						</div>
 					</div>
-				</div>
-			</header>
+				{/snippet}
+			</Result>
 
 			<section class="flex min-w-0 flex-col gap-stack" aria-labelledby="claim-next">
 				<h2 id="claim-next" class="text-title-s font-semibold text-ink-900">What happens next</h2>

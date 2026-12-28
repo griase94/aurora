@@ -99,6 +99,7 @@
     "@aurora/svelte/input",
     "@aurora/svelte/money-display",
     "@aurora/svelte/money-field",
+    "@aurora/svelte/result",
     "@aurora/svelte/stepper"
   ],
   "data": [
@@ -267,10 +268,6 @@
     {
       "what": "Public page frame: there is no frame for a page outside the app shell (brand header, width, footer links).",
       "standIn": "PublicFrame.svelte, a layout file of this template."
-    },
-    {
-      "what": "A mark for \"it arrived\": the confirmation has no success medallion of its own.",
-      "standIn": "A plain check icon in the success colour above the heading."
     },
     {
       "what": "An amount posted by `MoneyField` is integer cents with JavaScript and the typed text without, under the same name: a server cannot tell `250` the cents from `250` the typed euros.",
