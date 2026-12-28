@@ -141,6 +141,22 @@ for (const width of [400, 544, 720])
     expect((await shape(page)).height).toBe(gate.height);
   });
 
+for (const width of [320, 544, 720, 960])
+  test(`a count as long as a sentence stays inside the bar at ${width}`, async ({
+    page,
+  }) => {
+    await inBox(page, SELECT_ALL, width);
+    await slot(page, "selection-count").evaluate(
+      (el) =>
+        (el.textContent =
+          "12 von 1.482 Mitgliedsbeiträgen ausgewählt · 12.345,67 €"),
+    );
+    const s = await shape(page);
+    expect(s.overflow).toBe(0);
+    // At 544 the words do not all fit: there the button wraps, at its width.
+    expect(s.oneLine).toBe(width >= 720);
+  });
+
 test.describe("the first tap with longer words, under a finger", () => {
   test.use({ hasTouch: true, isMobile: true });
   for (const width of [544, 560, 600])

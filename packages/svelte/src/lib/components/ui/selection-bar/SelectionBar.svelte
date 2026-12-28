@@ -89,8 +89,9 @@
 			 */
 			status:
 				'grid min-w-0 grid-cols-[minmax(0,1fr)] items-center before:col-start-1 before:row-start-1 before:w-[6.5rem] before:max-w-full @[34rem]/sel:min-w-min @[34rem]/sel:shrink-[99] @[34rem]/sel:grid-cols-[minmax(min-content,1fr)]',
+			/** Never cut on one line, up to a maximum there: an app's own sentence of a count ends in „…“, not outside the bar. */
 			count:
-				'col-start-1 row-start-1 min-w-0 truncate font-semibold tabular-nums text-ink-900 transition-opacity duration-(--dur-fast) motion-reduce:transition-none',
+				'col-start-1 row-start-1 min-w-0 truncate font-semibold tabular-nums text-ink-900 transition-opacity duration-(--dur-fast) motion-reduce:transition-none @min-[34rem]/sel:max-w-56 @min-[60rem]/sel:max-w-none',
 			gate: 'col-start-1 row-start-1 min-w-0 text-(length:--selection-bar-text,0.8125rem) leading-tight text-pretty text-ink-500 transition-opacity duration-(--dur-fast) motion-reduce:transition-none',
 			/** In a narrow bar it takes the rest of its line, so a page's own buttons can fill it (`flex-1`). */
 			extra: 'flex min-w-0 flex-wrap items-center gap-2 @max-[34rem]/sel:grow',
