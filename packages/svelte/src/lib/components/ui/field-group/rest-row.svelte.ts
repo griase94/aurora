@@ -7,7 +7,8 @@ import { afterPress, trackPress } from "../_shared/after-press.js";
  * It opens with a problem and keeps its room while `held` says so (the field
  * is focused, or has a hint and so always a row), so the first keystroke of
  * the repair does not pull the form up; and neither change lands under a press
- * (`afterPress`). Before the first effect, on the server too, it is where the
+ * (`afterPress`). While it is open it holds the resting row, also once the line
+ * has nothing to say: chips in the line would lie under this row, out of reach. Before the first effect, on the server too, it is where the
  * place says.
  */
 export function createRestRow(place: () => "line" | "after" | null, held: () => boolean) {

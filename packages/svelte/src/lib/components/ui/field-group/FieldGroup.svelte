@@ -527,7 +527,7 @@
 			id={errorShown ? errorId : hintId}
 			{forId}
 			slot={errorShown ? 'field-error' : 'field-hint'}
-			content={voice ?? (restAt === 'line' && smartRest ? restContent(smartRest) : null)}
+			content={voice ?? (restAt === 'line' && smartRest && !restRow.open ? restContent(smartRest) : null)}
 			hint={hintText}
 			{hintSnippet}
 			kept={keepsHint ? hint : undefined}
@@ -589,6 +589,6 @@
 	<!-- After the line, whatever voice it has: quick chips follow it in tab order. -->
 	{#if after}<div data-slot="field-after">{@render after()}</div>{/if}
 	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row>
-			{#if restAt === 'after'}{@render smartRest()}{/if}
+			{#if restAt}{@render smartRest()}{/if}
 		</div>{/if}
 </div>

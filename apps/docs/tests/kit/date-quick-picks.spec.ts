@@ -71,12 +71,36 @@ test.describe("on a phone, under a finger", () => {
       await page.waitForTimeout(400);
       const words = await box(said);
       const cap = await box(row(page).locator("button > span").first());
-      const label = await box(next(page).locator("label"));
+      const label = await box(
+        page.locator("label", { hasText: "Bezeichnung" }),
+      );
       const above = cap.y - (words.y + words.height);
       expect(above).toBeGreaterThanOrEqual(2);
       expect(above).toBeLessThanOrEqual(6);
       expect(label.y - (cap.y + cap.height)).toBeGreaterThan(above + 4);
     });
+
+  test("repairing the date leaves the picks in place and within reach", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl("patterns-form--refused"), { waitUntil: "load" });
+    await row(page).waitFor();
+    const input = date(page).locator('[data-slot="smart-input"]');
+    await input.tap();
+    await page.waitForTimeout(400);
+    const cap = row(page).locator("button > span").first();
+    const before = await box(cap);
+    await input.pressSequentially("1");
+    await expect(input).not.toHaveAttribute("aria-invalid", "true");
+    await page.waitForTimeout(400);
+    const after = await box(cap);
+    expect(after.y).toBeCloseTo(before.y, 0);
+    await page.touchscreen.tap(
+      after.x + after.width / 2,
+      after.y + after.height - 2,
+    );
+    await expect(row(page).locator('[aria-pressed="true"]')).toHaveCount(1);
+  });
 
   test("a tap fills the date, marks the pick, moves nothing and leaves the keypad closed", async ({
     page,

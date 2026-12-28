@@ -22,7 +22,7 @@
 	// provides (German by default, English for the English stories).
 	import { Button } from '../button/index.js';
 	import { provideDemoLanguage } from '../_shared/demo-language.js';
-	import { FieldGroup } from '../field-group/index.js';
+	import { FieldGroup, formRhythmAttrs, type FormRhythm } from '../field-group/index.js';
 	import { Input } from '../input/index.js';
 	import type { DerivationOptions } from './city-derivation.js';
 	import type { PostcodeCountry } from './postcode.js';
@@ -41,6 +41,7 @@
 		lang = 'de',
 		width,
 		hints,
+		rhythm,
 		show = 'form',
 		debug = false
 	}: {
@@ -54,6 +55,8 @@
 		/** A narrow column in px (the 320 px story). */
 		width?: number;
 		hints?: { postcode?: string; city?: string };
+		/** The form's pitch; `regular` keeps room for a sentence under every field. */
+		rhythm?: FormRhythm;
 		/** `moments`: the stills sheet of the row's own states. */
 		show?: 'form' | 'moments' | 'voice' | 'variants';
 		/** The readout under the form (postcode, city, derived, sent): for the play stories, never a Read surface. */
@@ -189,6 +192,7 @@
 <div {lang} style:max-width={width ? `${width}px` : '34rem'} class="flex flex-col gap-3">
 	<form
 		class="form-rows flex flex-col"
+		{...formRhythmAttrs(rhythm)}
 		onsubmit={(e) => {
 			e.preventDefault();
 			sent = `${postcode} ${city}`;
