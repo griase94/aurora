@@ -10,6 +10,8 @@ import { storyUrl } from "./_helpers/story-url";
 const FAMILY = "components-data-display-list-query-filtersheet";
 const MANY = `${FAMILY}--in-the-page`;
 const FEW = `${FAMILY}--few-facets`;
+const SCOPED = `${FAMILY}--in-a-scope`;
+const DOCKED = `${FAMILY}--docked`;
 
 const trigger = (page: Page) => page.getByTestId("filter-sheet-demo-open");
 const sheet = (page: Page) => page.getByTestId("list-query-sheet");
@@ -245,6 +247,191 @@ test("no line is kept free under the date and the amount fields", async ({
   ];
   expect(box.height).toBeGreaterThan(rest);
   expect(line.y + line.height).toBeLessThan(box.y + box.height);
+});
+
+/** iOS Safari's keyboard: the visual viewport shrinks, the window does not. */
+async function openWithKeyboard(page: Page, width: number, height: number) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height });
+  await page.goto(storyUrl(MANY), { waitUntil: "load" });
+  await page.evaluate(() => {
+    let keyboard = 0;
+    const fake = Object.assign(new EventTarget(), {
+      offsetTop: 0,
+      offsetLeft: 0,
+      pageTop: 0,
+      pageLeft: 0,
+      scale: 1,
+    });
+    Object.defineProperties(fake, {
+      height: { get: () => window.innerHeight - keyboard },
+      width: { get: () => window.innerWidth },
+    });
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: fake,
+    });
+    Object.assign(window, {
+      showKeyboard(px: number) {
+        keyboard = px;
+        fake.dispatchEvent(new Event("resize"));
+      },
+    });
+  });
+  await trigger(page).click();
+  await expect(apply(page)).toHaveText(/\d/);
+  const keyboard = (px: number) =>
+    page.evaluate(
+      (n) =>
+        (
+          window as unknown as { showKeyboard: (px: number) => void }
+        ).showKeyboard(n),
+      px,
+    );
+  return keyboard;
+}
+
+for (const [width, height] of [
+  [390, 844],
+  [744, 1133],
+] as const)
+  test(`with the keyboard open the foot of a drilled facet lies over no row, at ${width}`, async ({
+    page,
+  }) => {
+    const keyboard = await openWithKeyboard(page, width, height);
+    await page.locator('[data-drill="mitglied"]').click();
+    await sheet(page).getByRole("combobox").fill("a");
+    await keyboard(420);
+    await expect(sheet(page)).toHaveAttribute("data-keyboard", "");
+    const m = await foot(page).evaluate((el) => {
+      const scroller = el.previousElementSibling!.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const act = el.querySelectorAll("button")[1]!.getBoundingClientRect();
+      return {
+        overlap: scroller.bottom - r.top,
+        room: scroller.height,
+        act: window.visualViewport!.height - act.bottom,
+      };
+    });
+    expect(m.overlap).toBeLessThanOrEqual(0.5);
+    expect(m.room).toBeGreaterThan(100);
+    expect(m.act).toBeGreaterThan(0);
+  });
+
+test("in a scope lower than the window the header and the act stay inside it", async ({
+  page,
+}) => {
+  await open(page, SCOPED, 1000, 900);
+  await expect(sheet(page)).toHaveAttribute("data-presentation", "centered");
+  const m = await sheet(page).evaluate((el) => {
+    const scope = el.closest("[data-overlay-scope]")!.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { top: r.top - scope.top, bottom: scope.bottom - r.bottom };
+  });
+  expect(m.top).toBeGreaterThanOrEqual(31);
+  expect(m.bottom).toBeGreaterThanOrEqual(31);
+});
+
+test("a press on the act counts although the field it leaves opens an error row", async ({
+  page,
+}) => {
+  await open(page, FEW, 744);
+  const section = page.getByTestId("list-query-sheet-section-betrag");
+  await section.locator("input").first().fill("50");
+  await section.locator("input").first().press("Tab");
+  await section.locator("input").nth(1).fill("20");
+  // Near the act's lower edge: the first place to leave the finger.
+  const act = (await apply(page).boundingBox())!;
+  await page.mouse.move(act.x + act.width / 2, act.y + 4);
+  await page.mouse.down();
+  await expect(section.locator('[data-slot="field-error"]')).toHaveCount(1);
+  await page.waitForTimeout(150);
+  expect((await apply(page).boundingBox())!.y).toBe(act.y);
+  await page.mouse.up();
+  await expect(sheet(page)).toHaveCount(0);
+});
+
+test("a height held for a press goes again: the error row shows whole", async ({
+  page,
+}) => {
+  await open(page, FEW, 744);
+  const section = page.getByTestId("list-query-sheet-section-betrag");
+  await section.locator("input").first().fill("50");
+  await section.locator("input").first().press("Tab");
+  await section.locator("input").nth(1).fill("20");
+  const rest = (await sheet(page).boundingBox())!.height;
+  const f = (await foot(page).boundingBox())!;
+  // Beside the buttons: the press takes the focus and does nothing else.
+  await page.mouse.click(f.x + f.width / 2 - 20, f.y + 30);
+  await expect(section.locator('[data-slot="field-error"]')).toBeVisible();
+  await expect
+    .poll(async () => (await sheet(page).boundingBox())!.height)
+    .toBeGreaterThan(rest + 10);
+});
+
+test("portalled to a selector it closes with its exit, not cut off", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 744, height: 900 });
+  await page.goto(storyUrl(FEW), { waitUntil: "load" });
+  await trigger(page).click();
+  await expect(apply(page)).toHaveText(/\d/);
+  await expect(
+    page.locator("#few-facets-host").locator(sheet(page)),
+  ).toHaveCount(1);
+  await page.waitForTimeout(700);
+  const exit = await sheet(page).evaluate(async (el) => {
+    const from = performance.now();
+    el.querySelector<HTMLElement>("[data-overlay-close]")!.click();
+    let closing = 0;
+    while (el.isConnected && performance.now() - from < 3000) {
+      if (el.getAttribute("data-state") === "closed" && !closing)
+        closing = performance.now();
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    return { closing: closing > 0, ms: performance.now() - closing };
+  });
+  expect(exit.closing).toBe(true);
+  expect(exit.ms).toBeGreaterThan(60);
+  await expect(sheet(page)).toHaveCount(0);
+});
+
+test("a pull on the grabber closes the bottom sheet, a short one settles back", async ({
+  page,
+}) => {
+  await open(page, MANY, 390, 844);
+  const pull = async (px: number, steps: number, pause: number) => {
+    const g = (await page
+      .locator('[data-slot="dialog-grabber"]')
+      .boundingBox())!;
+    const [x, y] = [g.x + g.width / 2, g.y + g.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= steps; i++) {
+      await page.mouse.move(x, y + (px * i) / steps);
+      await page.waitForTimeout(pause);
+    }
+    await page.mouse.up();
+  };
+  const rest = (await sheet(page).boundingBox())!.y;
+  await pull(40, 8, 50);
+  await expect
+    .poll(async () => Math.abs((await sheet(page).boundingBox())!.y - rest))
+    .toBeLessThanOrEqual(1);
+  await pull(160, 12, 16);
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(trigger(page)).toBeFocused();
+});
+
+test('presentation="docked" keeps the bottom sheet at 744: 40rem wide, the act fills the foot', async ({
+  page,
+}) => {
+  await open(page, DOCKED, 744);
+  await expect(sheet(page)).toHaveAttribute("data-presentation", "docked");
+  await expect.poll(async () => (await box(page)).bottom).toBe(0);
+  const b = await box(page);
+  expect([b.width, b.left, b.right]).toEqual([640, 52, 52]);
+  expect((await apply(page).boundingBox())!.width).toBeGreaterThan(500);
 });
 
 test("right to left: the close button and the act change sides", async ({

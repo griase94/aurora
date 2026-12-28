@@ -16,12 +16,18 @@
 
 	let {
 		facets = 'many',
-		latencyMs = 0
+		latencyMs = 0,
+		presentation,
+		portalTo
 	}: {
 		/** `many`: every facet of the list; `few`: an entity, an amount and a flag. */
 		facets?: 'few' | 'many';
 		/** Above 0 the count is a request that takes this long. */
 		latencyMs?: number;
+		/** FilterSheet's own. */
+		presentation?: 'auto' | 'docked';
+		/** A selector the sheet is portalled to. */
+		portalTo?: string;
 	} = $props();
 
 	const KEY = 'filterSheetDemo';
@@ -70,4 +76,6 @@
 	recent={{ mitglied: v.recentMembers }}
 	{ctx}
 	{exclude}
+	{presentation}
+	portalProps={portalTo ? { to: portalTo } : undefined}
 />

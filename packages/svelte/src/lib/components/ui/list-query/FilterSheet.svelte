@@ -50,6 +50,12 @@
 		exclude?: readonly string[];
 		/** Open straight into one entity facet's picker. */
 		openFacet?: string | null;
+		/**
+		 * Where it opens: `auto` (default) is a bottom sheet in a window under
+		 * 40rem and a centred dialog from there; `docked` is the bottom sheet at
+		 * every width, 40rem wide at most.
+		 */
+		presentation?: 'auto' | 'docked';
 		portalProps?: BottomSheetProps['portalProps'];
 		/** Props for the overlay's content element (Dialog.Content), such as a test id or `returnFocus`. */
 		contentProps?: BottomSheetProps['contentProps'];
@@ -116,6 +122,7 @@
 		ctx,
 		exclude = [],
 		openFacet = null,
+		presentation = 'auto',
 		portalProps,
 		contentProps,
 		testId = 'list-query-sheet',
@@ -127,12 +134,15 @@
 	const { router } = useAurora();
 	const uid = $props.id();
 	const open = $derived(isOpen());
+	/** A selector's element, kept past the close: a new target would remount the surface and cut its exit off. */
+	let found: HTMLElement | undefined;
 	/** Dialog's `portal` for the old shape; a selector is looked up when it opens. */
 	const portal = $derived.by(() => {
 		if (portalProps?.disabled) return null;
 		const to = portalProps?.to;
 		if (typeof to !== 'string') return to ?? undefined;
-		return open && typeof document !== 'undefined' ? (document.querySelector<HTMLElement>(to) ?? undefined) : undefined;
+		if (open && typeof document !== 'undefined') found = document.querySelector<HTMLElement>(to) ?? undefined;
+		return found;
 	});
 	const facets = $derived(def.facets.filter((f) => !exclude.includes(f.key)));
 
@@ -274,12 +284,10 @@
 	 * top edge by 38 px.
 	 */
 	let paneMin = $state<number | null>(null);
-	let paneWindow = 0;
 	/** The pressed row goes with the sections: focus goes to „back“, as in FacetMenu. */
 	let backEl = $state<HTMLButtonElement | null>(null);
 	async function drill(key: string) {
 		paneMin = rootEl ? Math.round(rootEl.getBoundingClientRect().height) : null;
-		paneWindow = window.innerWidth;
 		drilled = key;
 		scrolled = false;
 		await tick();
@@ -298,11 +306,33 @@
 	}
 
 	/**
+	 * A press on the foot takes the focus from a field, and a refusal that
+	 * opens its row then would move the act away between press and release.
+	 * The height waits until the press has had its click.
+	 */
+	let held = $state<number | null>(null);
+	let release: ReturnType<typeof setTimeout> | undefined;
+	function hold() {
+		clearTimeout(release);
+		held = rootEl ? rootEl.getBoundingClientRect().height : null;
+	}
+	function letGo() {
+		if (held === null) return;
+		clearTimeout(release);
+		// A finger's click follows its release.
+		release = setTimeout(() => (held = null), 350);
+	}
+	$effect(() => () => clearTimeout(release));
+
+	/**
 	 * Docked it is BottomSheet to the pixel: its header padding (the X follows
 	 * the title), its height, its foot. Centred, Dialog's own measures stand.
 	 */
 	const SURFACE = cn(
-		'data-[presentation=centered]:max-w-120',
+		'data-[presentation=centered]:max-w-120 data-[presentation=docked]:mx-auto data-[presentation=docked]:max-w-160',
+		// By the box it stands in: an OverlayScope can be lower than the window.
+		'data-[presentation=centered]:not-data-short:not-data-keyboard:max-h-[calc(100%-4rem)]',
+		'data-[presentation=centered]:data-short:not-data-keyboard:max-h-[calc(100%-2rem)]',
 		'data-[presentation=docked]:[--dialog-pad:1.25rem] data-[presentation=docked]:pt-6 data-[presentation=docked]:pb-0',
 		'data-[presentation=docked]:not-data-short:not-data-keyboard:max-h-[min(85%,calc(100%-3rem))]',
 		'data-[presentation=docked]:data-short:gap-4',
@@ -318,8 +348,8 @@
 	);
 </script>
 
-<!-- A turned tablet: the height kept for the drilled pane was the other window's. -->
-<svelte:window onresize={() => paneMin && window.innerWidth !== paneWindow && (paneMin = null)} />
+<!-- A turned tablet, a keyboard that takes height off the window: the height kept for the drilled pane was the other window's. -->
+<svelte:window onresize={() => paneMin && (paneMin = null)} onpointerup={letGo} onpointercancel={letGo} />
 
 <Dialog.Root
 	{open}
@@ -328,6 +358,7 @@
 	}}
 >
 <Dialog.Content
+	{presentation}
 	closeOnBack={false}
 	data-testid={testId}
 	initialFocus="none"
@@ -340,11 +371,14 @@
 		<Dialog.Description class={cn('text-meta text-ink-500', WORDS)}>{t.sheetDescription}</Dialog.Description>
 	</Dialog.Header>
 	<Dialog.Body class="gap-0 px-0 in-data-[presentation=docked]:mb-0 in-data-[presentation=docked]:pb-[max(env(safe-area-inset-bottom),1rem)]">
-	<!-- In a low window the whole sheet scrolls, so nothing in it does. -->
+	<!-- In a low window the whole sheet scrolls, so nothing in it does. The
+	     height kept for a drilled pane goes while the keyboard is open: the
+	     surface is lower then, and the foot would lie over the rows. -->
 	<div
 		bind:this={rootEl}
-		class="flex max-h-[min(78dvh,44rem)] min-h-0 flex-col in-[[data-slot=dialog-content][data-short]]:max-h-none"
-		style:min-height={drilled && paneMin ? `${paneMin}px` : undefined}
+		class="flex max-h-[min(78dvh,44rem)] h-[var(--held,auto)] min-h-[var(--pane-min,0px)] flex-col in-data-keyboard:min-h-0 in-[[data-slot=dialog-content][data-short]]:h-auto in-[[data-slot=dialog-content][data-short]]:max-h-none"
+		style:--pane-min={drilled && paneMin ? `${paneMin}px` : undefined}
+		style:--held={held ? `${held}px` : undefined}
 	>
 		<!-- The header's edge, once the sections scroll under it (chips slid under the subtitle with nothing between them). -->
 		<div aria-hidden="true" class={cn('h-px shrink-0 transition-colors duration-(--dur-fast)', scrolled ? 'bg-hairline' : 'bg-transparent')} data-testid="list-query-sheet-edge"></div>
@@ -357,7 +391,7 @@
 					onclick={back}
 					data-testid="list-query-sheet-back"
 				>
-					<ChevronLeft class="size-4 rtl:-scale-x-100"aria-hidden="true" strokeWidth={2} />
+					<ChevronLeft class="size-4 rtl:-scale-x-100" aria-hidden="true" strokeWidth={2} />
 					{t.allFilters}
 				</button>
 				<FacetBody
@@ -373,14 +407,14 @@
 				/>
 			</div>
 		{:else}
-			<div bind:this={scrollerEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=dialog-content][data-short]]:overflow-visible px-(--dialog-pad) pt-2 pb-4 in-data-[presentation=centered]:py-0" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
+			<div bind:this={scrollerEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=dialog-content][data-short]]:overflow-visible px-(--dialog-pad) pt-2 pb-4 in-data-[presentation=centered]:pt-1 in-data-[presentation=centered]:pb-0" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
 				{#each facets as facet, i (facet.key)}
 					{@const v = draft[facet.key]}
 					<!-- A flag's own row already says its words („Beleg fehlt“): it
 					     gets no heading, its group is named instead. -->
 					<div
 						role="group"
-						class={cn('py-4', i > 0 && 'border-t border-hairline')}
+						class={cn('py-4', i > 0 ? 'border-t border-hairline' : 'in-data-[presentation=centered]:pt-0')}
 						aria-labelledby={facet.kind === 'flag' ? undefined : `${uid}-${facet.key}-h`}
 						aria-label={facet.kind === 'flag' ? facet.label : undefined}
 						data-slot="sheet-section"
@@ -400,7 +434,7 @@
 										{v ? facetValueLabel(facet, v, options, lf) : t.all}
 									</span>
 								</span>
-								<ChevronRight class="size-4 shrink-0 text-ink-500 rtl:-scale-x-100"aria-hidden="true" strokeWidth={2} />
+								<ChevronRight class="size-4 shrink-0 text-ink-500 rtl:-scale-x-100" aria-hidden="true" strokeWidth={2} />
 							</button>
 						{:else}
 							{#if facet.kind !== 'flag'}
@@ -438,6 +472,8 @@
 		     sections' edge and the act is as wide as its words. -->
 		<div
 			use:scrollEdge={scrollerEl}
+			onpointerdown={hold}
+			role="presentation"
 			class="@container/sheet-foot sticky bottom-0 shrink-0 border-t border-hairline px-(--dialog-pad) pt-3 in-[[data-slot=dialog-content][data-short]]:static in-data-[presentation=centered]:not-data-scrolled:border-transparent"
 			data-slot="sheet-foot"
 		>

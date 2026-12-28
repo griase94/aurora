@@ -4,6 +4,7 @@
 	import FilterSheet from "./FilterSheet.svelte";
 	import { parse } from "../../../engines/query/codec.js";
 	import { runClientQuery } from "../../../engines/query/matcher.js";
+	import OverlayScope from "../overlay/OverlayScope.svelte";
 	import OverlayFrame from "../dialog/OverlayFrame.svelte";
 	import { FRAMED } from "../overlay-motion/framed.js";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -145,7 +146,25 @@
      as its sections, and the button keeps its width while it counts. -->
 <Story name="Few facets" exportName="FewFacets">
 	{#snippet template()}
-		<AuroraRoot router={historyRouter()}><FilterSheetDemo facets="few" latencyMs={400} /></AuroraRoot>
+		<AuroraRoot router={historyRouter()}><FilterSheetDemo facets="few" latencyMs={400} portalTo="#few-facets-host" /><div id="few-facets-host"></div></AuroraRoot>
+	{/snippet}
+</Story>
+
+<!-- `presentation="docked"`: the bottom sheet at every width (QueryRow takes
+     it as `sheetPresentation`). -->
+<Story name="Docked" exportName="Docked">
+	{#snippet template()}
+		<AuroraRoot router={historyRouter()}><FilterSheetDemo presentation="docked" /></AuroraRoot>
+	{/snippet}
+</Story>
+
+<!-- In an OverlayScope lower than the window: its box decides the place and
+     the height, so the header and the act stay inside it. -->
+<Story name="In a scope" exportName="InAScope">
+	{#snippet template()}
+		<AuroraRoot router={historyRouter()}>
+			<OverlayScope class="overflow-hidden rounded-surface bg-background shadow-elev-1" style="width: 744px; height: 600px"><FilterSheetDemo /></OverlayScope>
+		</AuroraRoot>
 	{/snippet}
 </Story>
 
