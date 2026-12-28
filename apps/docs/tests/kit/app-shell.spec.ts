@@ -2612,6 +2612,16 @@ const scrollRecord = (page: Page, top: number) =>
 
 const arrow = (page: Page) => slot(page, "app-shell-back");
 
+/**
+ * Presses the arrow where it stands, as a finger does. `click()` first brings its target into view, and while the
+ * arrow is still coming in that scrolls the page back to its start, which takes the arrow away again.
+ */
+async function pressArrow(page: Page) {
+  await expect(arrow(page)).toBeVisible();
+  const box = (await arrow(page).boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
 for (const scroll of ["document", "main"])
   for (const width of [390, 1440])
     test(`scroll="${scroll}", ${width} px: the arrow comes with the title, leads back and leaves with it`, async ({
@@ -2636,7 +2646,7 @@ for (const scroll of ["document", "main"])
       await scrollRecord(page, 0);
       await expect(arrow(page)).toHaveCount(0);
       await scrollRecord(page, 260);
-      await arrow(page).click();
+      await pressArrow(page);
       await expect(page.locator("main h1")).toHaveText("Open jobs");
       await expect(arrow(page)).toHaveCount(0);
       expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
@@ -2735,7 +2745,7 @@ test("a handler around the header that keeps the back link from leaving keeps th
         e.preventDefault();
       });
   });
-  await arrow(page).click();
+  await pressArrow(page);
   expect(
     await page.evaluate(
       () => (window as unknown as { presses: number }).presses,
