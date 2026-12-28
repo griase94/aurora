@@ -103,6 +103,7 @@ function currencyPattern(cfg: MoneyConfig): RegExp {
   const words = new Set([cfg.currency, cfg.symbol]);
   if (cfg.currency === "EUR")
     for (const w of ["€", "EUR", "Euro"]) words.add(w);
+  if (cfg.currency === "USD") words.add("US$");
   const alt = [...words]
     .sort((a, b) => b.length - a.length)
     .map(escapeRe)
@@ -576,17 +577,22 @@ const SCALE_WORD = new RegExp(
 const UNIT =
   /^\s?(?:[%‰]|(?:h|std|stunden?|hrs?|hours?|kwh|kg|g|km|cm|l|stk|stück|pcs?)(?!\p{L})|m(?![\p{L}.]))/iu;
 const PART_WORDS =
-  /(mwst|ust|steuer|davon|netto|vat|tax|rabatt|skonto)[^\p{L}\d]*$/iu;
-/** The same right behind the number: `19,00 MwSt`. */
+  /(mwst|ust|steuer|davon|netto|(?<!\p{L})net|vat|tax|rabatt|skonto)[^\p{L}\d]*$/iu;
+/** The same right behind the number: `19,00 MwSt`, and what is still to come: `250,00 € zzgl. MwSt.`. */
 const PART_BEHIND =
-  /^[^\p{L}\d]*(mwst|ust|steuer|netto|vat|tax|rabatt|skonto)(?!\p{L})/iu;
+  /^[^\p{L}\d]*(mwst|ust|steuer|netto|net|vat|tax|rabatt|skonto|excl|excluding|exkl|exklusive|zzgl|zuzüglich|plus|(?:before|ohne|ex)\s(?:mwst|ust|steuern?|vat|tax(?:es)?))(?!\p{L})/iu;
 /** A count beside an amount, or a price for one: `3 x`, `x 3`, `3 Brezen à`. */
 const COUNT = /\d\s?[x×*](?!\p{L})|(?<!\p{L})[x×*]\s?\d|(?<!\p{L})[à@](?!\p{L})/iu;
 
-/** Another currency beside an amount: `250,00 USD`, `£250.00`. */
-const FOREIGN = "[A-Z]{3}(?!\\p{L})|\\p{Sc}|(?:kr|fr|zł|kč|ft)(?!\\p{L})";
-const FOREIGN_BEHIND = new RegExp(`^\\s?(?:${FOREIGN})`, "u");
-const FOREIGN_BEFORE = new RegExp(`(?<!\\p{L})(?:${FOREIGN})\\s?$`, "u");
+/** Another currency beside an amount: `250,00 USD`, `£250.00`, `A$250.00`, `Fr. 250,00`, `250 dollars`. */
+const FOREIGN_SIGN = "\\p{L}{0,3}\\p{Sc}";
+/** In capitals any three letters may be a code; in small ones only those that are no word. */
+const FOREIGN_WORD = `(?:[A-Z]{3}|(?:${(
+  "usd|gbp|chf|sek|nok|dkk|pln|czk|huf|jpy|cny|cad|aud|nzd|eur|kr|fr|sfr|zł|kč|ft|dollars?|pounds?" +
+  "|euros?|franken|francs?|kronen|kroner|kronor|krona|pfund|yen|zloty|złoty|forint"
+).replace(/\p{L}/gu, (c) => `[${c}${c.toUpperCase()}]`)})\\.?)(?!\\p{L})`;
+const FOREIGN_BEHIND = new RegExp(`^\\s?(?:${FOREIGN_SIGN}|${FOREIGN_WORD})`, "u");
+const FOREIGN_BEFORE = new RegExp(`(?:\\p{Sc}|(?<!\\p{L})${FOREIGN_WORD})\\s?$`, "u");
 /** What carries a number of its own. */
 const PAPER =
   "(?:rechnung|rechn|re|rg|invoice|inv|beleg|quittung|receipt|bestellung|auftrag|order|kunde|kd|customer|ref|referenz|reference|vorgang)";
@@ -820,8 +826,11 @@ function normalizeRows(
     }
     // `take`: the amount of the first line is not the one amount where another line has its own.
     if (cfg.pasteBeside === "take") {
-      const others = rows.slice(1).flatMap((r) => amountsOf(pasteLine(lineOf(r), cfg)));
-      if (others.length > 0) {
+      const later = rows.slice(1).map(lineOf);
+      const others = later.flatMap((line) => amountsOf(pasteLine(line, cfg)));
+      // `Tip 10` under it is no amount one can offer, and still a number nobody explains.
+      const loose = first.raw !== "" && later.some((line) => /\d/.test(unnumbered(line)));
+      if (others.length > 0 || loose) {
         const choices =
           pasteLine(rows.map(lineOf).join("\t"), cfg).choices ??
           distinct([...amountsOf(first), ...others]);

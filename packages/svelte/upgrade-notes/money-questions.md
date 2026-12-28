@@ -15,7 +15,8 @@
 - A pasted `Invoice 4711 €250.00` offers 250.00 alone. It offered 4711 as well: a currency belongs to the number it
   touches now.
 - Brackets around an amount and its currency are a minus in a text too: `Refund (250.00 €)` is -250.00 with
-  `allowNegative`, and 250.00 with a word about the minus without it. It was refused.
+  `allowNegative`, and 250.00 with a word about the minus without it. It was refused. A server action that reads such
+  a text finds the lost minus in the `notes` of `parseMoneyText` (`moneySignDropped`).
 - A disabled `MoneyField` that holds a text with two readings (`1,234` in German) no longer shows chips nobody can press.
 - The pill of a question and of a suggestion under a smart field ("Did you mean [€250.00]?") is drawn anew, for amounts,
   dates, e-mail addresses and towns. It began at the edge of the field's focus ring and had more air below than above.

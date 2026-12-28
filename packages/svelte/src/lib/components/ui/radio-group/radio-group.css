@@ -252,6 +252,14 @@
   [data-slot="radio-group-item"][data-disabled] > [data-slot="radio-group-indicator"]::after {
     background: light-dark(var(--au-on-selected), var(--ink-500));
   }
+  /* `ring` stays an open circle with a dot. */
+  [data-slot="radio-group-item"][data-disabled][data-state="checked"] > [data-choice-mark="ring"] {
+    border-color: light-dark(var(--ink-300), var(--ink-500));
+    background: var(--au-field-disabled-ground);
+  }
+  [data-slot="radio-group-item"][data-disabled] > [data-choice-mark="ring"]::after {
+    background: light-dark(var(--ink-300), var(--ink-500));
+  }
 
   /* Cards: a grid that fills the column; columns by the group's width. */
   [data-layout="cards"] > [data-slot="radio-group-items"] {

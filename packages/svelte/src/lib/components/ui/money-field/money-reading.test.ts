@@ -673,6 +673,9 @@ describe("pasteBeside take", () => {
     ["usdNeg", "Invoice 4711 -$250.00", "-250.00", "Invoice 4711"],
     ["usdNeg", "Invoice 4711 −$250.00 paid", "-250.00", "Invoice 4711 paid"],
     ["usdNeg", "Refund -$250.00", "-250.00", "Refund"],
+    ["usd", "Invoice 4711 US$250.00", "250.00", "Invoice 4711"],
+    ["en", "09/01/2026 Internet 250.00", "250.00", "09/01/2026 Internet"],
+    ["de", "Rechnung 4711 250,00 € inkl. MwSt.", "250,00", "Rechnung 4711 inkl. MwSt."],
     ["usdNeg", "Refund invoice 4711 ($250.00)", "-250.00", "Refund invoice 4711"],
     ["usdNeg", "Refund (-$250.00)", "-250.00", "Refund"],
     // The words give way in the note, never a number.
@@ -733,6 +736,23 @@ describe("pasteBeside take", () => {
     ["de", "Rechnung 4711 250,00 USD"],
     ["de", "Rechnung 4711 CHF 250,00"],
     ["usd", "Invoice 4711 £250.00"],
+    ["en", "Invoice 4711 US$250.00"],
+    ["usd", "Invoice 4711 A$250.00"],
+    ["usd", "Invoice 4711 250.00 C$"],
+    ["de", "Rechnung 4711 Fr. 250,00"],
+    ["de", "Rechnung 4711 250,00 Fr."],
+    ["de", "Rechnung 4711 kr. 250,00"],
+    ["en", "Invoice 4711 250.00 usd"],
+    ["en", "Invoice 4711 250.00 dollars"],
+    // Not the whole amount: the tax is still to come.
+    ["en", "Invoice 4711 net 250.00"],
+    ["en", "Invoice 4711 250.00 net"],
+    ["en", "Invoice 4711 250.00 excl. VAT"],
+    ["en", "Invoice 4711 250.00 before tax"],
+    ["de", "Rechnung 4711 250,00 € zzgl. MwSt."],
+    ["de", "Rechnung 4711 250,00 € ohne MwSt"],
+    // A number nobody explains, in a line of its own.
+    ["en", "Invoice 4711 250.00\nTip 10"],
     // The note has no room to name every number it would leave out.
     ["de", "Rechnung 4711 vom 01.09.2026 Kunde 123456 250,00 €"],
   ])("%s %j has two readings: asked all the same", (c, text) => {
