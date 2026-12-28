@@ -36,15 +36,16 @@ the screens it touches, and the pull request says all of it.
    version; the list of traps for every version ships in the newest release's tarball
    (`<latest>` from step 1), so read it from there even when your target is older:
    `gh release download v<latest> --repo <owner>/aurora --pattern '*-aurora-svelte-<latest>.tgz' -O - | tar -xzOf - package/skills/aurora-upgrading/references/known-changes.md`.
-4. **Pin and re-install the skills.** First keep the old side for step 11: pictures of the
-   app's main screens now, or a second checkout of the commit you start from. Pinned already?
-   The old side is a checkout of the parent of the commit that pinned it (`git log -- package.json`).
-   `node scripts/aurora-pin.mjs <to>` checks the
-   checksums, rewrites the pins and installs (no `scripts/aurora-pin.mjs` in the app yet:
-   copy it from the release notes' Install section first). Then `pnpm exec aurora-skills`
-   copies the new version's skills into `.claude/skills/` (a target older than the skills
-   has no such command: keep the installed skills and say so). Commit `package.json`, the
-   lockfile and `.claude/skills/` together.
+4. **Pin and re-install the skills.** First keep the old side for step 11: pictures of every screen
+   now, or a second checkout of the commit you start from (the checkout when you come from below
+   0.60: the scan can shoot it only after the pin). Pinned already? The old side is a checkout of the
+   parent of the commit that pinned it (`git log -- package.json`). `node scripts/aurora-pin.mjs <to>`
+   checks the checksums, rewrites the pins and installs (no `scripts/aurora-pin.mjs` in the app yet:
+   copy it from the release notes' Install section first). Then `pnpm exec aurora-skills` copies the
+   new version's skills into `.claude/skills/` (a target older than the skills has no such command: keep
+   the installed ones and say so). Commit `package.json`, the lockfile and what the command wrote together.
+   **It replaced the text you are reading:** read `.claude/skills/aurora-upgrading/SKILL.md` from the disk
+   now, and go on with the step after its pin.
 5. **Run the codemods** each release in the range names, oldest first:
    ```sh
    pnpm exec aurora-codemods --list
@@ -53,12 +54,10 @@ the screens it touches, and the pull request says all of it.
    pnpm exec aurora-codemods --rule <id> --check src     # CI form: exit 0 now
    ```
    Every `manual` note (`path:line: note`) is a place only you can finish: work through each
-   and say in the pull request what you did. A site that is right as it stands keeps its note:
-   every later run prints it again, it never fails `--check`, and the pull request is where
-   it is answered. Read the diff of the rewrite, do not trust it.
+   and say in the pull request what you did, also for a site that is right as it stands (its note
+   stays and never fails `--check`). Read the diff of the rewrite, do not trust it.
    Then dry-run every rule that `--list` prints and the notes of the range did not name: a
-   release whose notes say `Codemods: not stated` can still ship its rule, and a rule with
-   nothing to do in the app says so in a second.
+   release whose notes say `Codemods: not stated` can still ship its rule.
 6. **Keep the look.** An upgrade changes nothing people see unless the person wants it:
    ```sh
    pnpm exec aurora-upgrade plan --from <from>    # what changes, what can stay, what cannot
@@ -76,28 +75,30 @@ the screens it touches, and the pull request says all of it.
    name is something the app has built itself. For the versions up to 0.30.1 in your range
    read [known-changes.md](references/known-changes.md); later ones are in the file.
    - Take the notes one after the other, then your list from step 2. For each, find the app's
-     call sites (`grep`), decide per site, and fix. Type checks find renamed props; they do not
-     find a toast that now stays forever or a dialog that now closes on a drag.
+     call sites (copy file and line from `grep -rn`, never from memory), decide per site, and fix. Type
+     checks miss a toast that now stays forever or a dialog that now closes on a drag.
    - Look for what the app built itself that the range now ships: for each new entry in the
      notes (`@aurora/svelte/<entry>`), search the app for a stand-in or a component of that
      name (`check-screen src` lists native ones as `hand-made-control`). Swap it where the look
      stays the same; a swap people would see goes into the pull request as a decision for
      whoever owns the app's look, with the file and the entry named.
-   - Done when the pull request has a line for each note that touches the app ("`<file:line>`,
+   - Done when the pull request (or your answer) has a line for each note that touches the app ("`<file:line>`,
      did …"), one for the notes without a hit and what you searched for, one for those left
      unread as about other parts, and one for what the app built itself.
-8. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated
-   CSS, a source string or a DOM detail the app does not own breaks on every bump. Rewrite it
-   to test what a person sees or can do. A test that caught a real behaviour change stays and
-   the app adapts, or the change goes into step 9.
+8. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated CSS, a source
+   string or a DOM detail the app does not own breaks on every bump: test what a person sees or can do. A toast
+   over an open dialog is also spoken through a live region: look for its words inside `[data-slot="toaster"]`.
+   A test that caught a real behaviour change stays and the app adapts, or the change goes into step 9.
 9. **A library defect: workaround with a note.** When the new version is wrong for the app
    and the fix belongs in Aurora, load the skill `aurora-reporting-gaps` (kind `defect`): it
    checks that this is the library's to fix, gives the workaround its one named place and
    its `aurora-workaround:` comment, drafts the issue in general words and says how it is
    filed: on the person's yes for that text, or as the filing setting they made allows.
 10. **Close what the range closed.** List the open ends:
-    `grep -rn "aurora-workaround" src` and `pnpm exec aurora-skills gap status`, which says
-    for each filed gap what its issue asks of the app:
+    `grep -rnE "aurora-(workaround|open):" src` (`aurora-open` is a setting nobody has chosen
+    yet: ask the person, and set the answer as `aurora-theming` says, in a commit of its own) and `pnpm exec aurora-skills gap status`, which says
+    for each filed gap what its issue asks of the app. "The gap's folder goes" means all of it,
+    also `presentation/`, which git ignores and `git rm` leaves behind:
     - _closed as done_, or a workaround whose change the notes from step 2 name (a note
       carries the issue's number): move to that version, remove the workaround and the gap's
       folder. Done before this range: the triage comment on the issue names the release.
@@ -115,9 +116,9 @@ the screens it touches, and the pull request says all of it.
 11. **Run every local gate before the first CI run** (CI may be paid; one red run costs more
     than the local gates): the type check (`svelte-check`, `tsc`), lint, unit tests, the
     build, the e2e specs of the screens the changes touch, the app's own extra lanes
-    (database, secret scan). Then picture the touched screens before and after at the widths
-    `aurora-building-screens` names. For each pair that differs, someone who did not do the
-    upgrade (a fresh agent will do) says better, equal or worse, and why. "Worse" is fixed, set
+    (database, secret scan). Then picture every screen, not only those you touched, before and
+    after at the widths `aurora-building-screens` names. For each pair that differs, someone who did
+    not do the upgrade (a fresh agent will do) says better, equal or worse, and why. "Worse" is fixed, set
     back with the library's own setting, or put to the person who owns the look; it is never left
     for them to find. When nobody else could look, the pull request says so.
     A release can land while you work: run step 1's `gh release list` once more before the
@@ -152,4 +153,3 @@ out, what was right. Step 10 of the next bump shows it to the person.
 
 - `node_modules/@aurora/svelte/AGENTS.md` (imports, styles) and the repository's
   `docs/CONSUMING.md` (pinning, codemods, how a bump reaches an app).
-- Semantic Versioning, major version zero: https://semver.org/#spec-item-4
