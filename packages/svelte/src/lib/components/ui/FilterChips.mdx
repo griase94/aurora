@@ -73,11 +73,11 @@ is meant to fail:
 | chip with the empty value („Alle“) | deletes the parameter, does **not** set it to empty                                                 | `FilterChips.svelte:309`      |
 | any chip changes                   | also deletes `?page=` — the result set changes                                                      | `FilterChips.svelte:311-312`  |
 | navigation                         | `router.goto(…, { keepFocus: true, noScroll: true })`                                               | `FilterChips.svelte:313`      |
-| testid                             | `${testIdPrefix}-${value \|\| "alle"}`                                                              | `FilterChips.svelte:645`      |
-| group                              | `role="radiogroup"`, chips `role="radio"`                                                           | `FilterChips.svelte:603, 642` |
-| tab stop                           | exactly one — roving `tabindex`                                                                     | `FilterChips.svelte:644`      |
+| testid                             | `${testIdPrefix}-${value \|\| "alle"}`                                                              | `FilterChips.svelte:646`      |
+| group                              | `role="radiogroup"`, chips `role="radio"`                                                           | `FilterChips.svelte:604, 643` |
+| tab stop                           | exactly one — roving `tabindex`                                                                     | `FilterChips.svelte:645`      |
 | `active` matches no option         | the first one gets the tab stop                                                                     | `FilterChips.svelte:296-301`  |
-| `allowFive` and a chip out of view | writes the row's `scrollLeft`, never `scrollIntoView`, and never rests on a count without its words | `FilterChips.svelte:402-443`  |
+| `allowFive` and a chip out of view | writes the row's `scrollLeft`, never `scrollIntoView`, and never rests on a count without its words | `FilterChips.svelte:403-444`  |
 | `onSelect` is passed (single)      | hands the value to its owner, no navigation                                                         | `FilterChips.svelte:304-307`  |
 
 <Canvas of={Stories.Overflow} sourceState="none" withToolbar={false} />
