@@ -291,7 +291,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	function onEdit(_text: string, v: Validation<TimeReading>) {
 		const r = v.parsed;
 		// A refused time written the field's own way as the field is left: the same entry still.
-		if (!r || (!typing && refused !== "" && r.time === refused)) return;
+		if (!r || (!typing && r.problem !== null && refused !== "" && r.time === refused)) return;
 		follow(r);
 	}
 
@@ -302,20 +302,27 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	 */
 	function followTyping(el: HTMLInputElement) {
 		let before = "";
-		const begin = () => {
-			if (telling) return;
+		/** Of the keys only undo and redo write by themselves; the others come back as an edit. */
+		const quiet = (e: Event) => e instanceof KeyboardEvent && !e.ctrlKey && !e.metaKey;
+		const begin = (e: Event) => {
+			if (telling || quiet(e)) return;
 			before = field?.getRaw() ?? "";
 			typing = true;
 			followed = false;
 		};
 		// Added after SmartField's own listeners, so the text is read by now.
-		const end = () => {
+		const end = (e: Event) => {
+			// Composed text is read a task later.
+			if (e.type === "compositionend") setTimeout(read);
+			else if (!quiet(e)) read();
+		};
+		const read = () => {
 			if (!typing) return;
 			typing = false;
 			const raw = field?.getRaw() ?? "";
 			if (!followed && raw !== before) follow(readTime(raw, rules));
 		};
-		const types = ["beforeinput", "input", "paste", "drop", "compositionend"];
+		const types = ["beforeinput", "input", "paste", "drop", "compositionend", "keydown"];
 		for (const type of types) {
 			el.addEventListener(type, begin, true);
 			el.addEventListener(type, end);

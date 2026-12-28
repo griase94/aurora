@@ -105,6 +105,26 @@ describe("typing", () => {
     expect(value()).toBe("09:00");
   });
 
+  it("hears a half that was composed, and one that a key brought back", async () => {
+    render(Harness, { locale: "en-US" });
+    type("9:30");
+    const el = input();
+    el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    el.value = "9:30a";
+    el.dispatchEvent(new CompositionEvent("compositionend", { data: "a", bubbles: true }));
+    await task();
+    expect(value()).toBe("09:30");
+    cleanup();
+    render(Harness, { locale: "en-US" });
+    type("9:30");
+    type("a");
+    while (input().value) key("z", { ctrlKey: true });
+    expect(value()).toBe("");
+    for (let i = 0; i < 6 && input().value !== "9:30a"; i++) key("y", { ctrlKey: true });
+    expect(input().value).toBe("9:30a");
+    expect(value()).toBe("09:30");
+  });
+
   it("waits while another digit could still change the time", async () => {
     const seen: string[] = [];
     render(Harness, { onValueChange: (v: string) => seen.push(v) });
@@ -423,7 +443,10 @@ describe("rules", () => {
     await rerender({ min: "07:00" });
     flushSync();
     expect(input().value).toBe("730");
+    await task();
+    const heard = events();
     await leave();
+    expect(heard).toEqual(["input", "change"]);
     expect(input().value).toBe("07:30");
     expect(value()).toBe("07:30");
   });
