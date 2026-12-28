@@ -268,6 +268,11 @@ function onGround(
   let value = raw.trim();
   for (let name; (name = value.match(/^var\(\s*(--[\w-]+)\s*\)$/)?.[1]); )
     value = tokens[name]!.trim();
+  // The mix space of a status tile is a token of its own.
+  value = value.replace(
+    /\bin var\((--[\w-]+)\)/,
+    (_, name) => `in ${tokens[name]}`,
+  );
   const [, tone, share] =
     value.match(
       /^color-mix\(\s*in oklab\s*,\s*(.+?)\s+([\d.]+%|var\(--[\w-]+\))\s*,\s*transparent\s*\)$/,
