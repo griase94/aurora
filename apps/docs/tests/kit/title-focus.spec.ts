@@ -44,6 +44,10 @@ async function focusHeading(page: Page) {
   await page.goto(storyUrl("components-overlays-dialog--playground"), {
     waitUntil: "load",
   });
+  // Once the story stands: a focus set before that is lost as it mounts.
+  await page
+    .getByRole("button", { name: "Create customer", exact: true })
+    .waitFor();
   await page.keyboard.press("Tab");
   await page.evaluate(() => {
     const heading = document.createElement("h2");
