@@ -5,7 +5,8 @@
  * - short viewport: at 320 x 256 (400 % zoom) and 844 x 390 (a phone in
  *   landscape) the form region of the LongForm story is at least half the
  *   viewport's height, and where two buttons do not share a row the act
- *   comes last;
+ *   comes last; at 320 x 256 and on a small phone a ConfirmDialog keeps its
+ *   name, its description and both answers;
  * - focus not obscured: tabbing through every field of LongForm at 390 and
  *   1440 leaves each focused field fully above the footer (a regression
  *   guard: with a Body the footer stands below the scroller, so this holds
@@ -15,7 +16,8 @@
  * - edges: a Body that scrolls reaches the header's and the footer's line,
  *   with no strip of nothing where a field ends too early;
  * - the X: its centre lies on the centre of the title's first line, in the
- *   Dialog and on every side of the Sheet;
+ *   Dialog and on every side of the Sheet, and on the badge's centre in a
+ *   ConfirmDialog, in a tall window and in a low one;
  * - drag to dismiss: on the Drag story a 120 px pull on the grabber closes
  *   the dialog with reason drag, a slow 40 px pull settles it back, and the
  *   grabber policy `none` takes the grabber away;
@@ -31,6 +33,7 @@ const PLAYGROUND = "components-overlays-dialog--playground";
 const DRAG = "components-overlays-dialog--drag";
 const PRESENTATIONS = "components-overlays-dialog--presentations";
 const SHORT_VIEWPORT = "components-overlays-dialog--short-viewport";
+const CONFIRM = "components-overlays-confirmdialog--playground";
 const SHEET_LONG_FORM = "components-overlays-sheet--long-form";
 const SHEET_SIDES = "components-overlays-sheet--states";
 const SURFACE = '[data-slot="dialog-content"]';
@@ -92,6 +95,41 @@ test.describe("Dialog short viewport", () => {
       expect(region, `form region ${region}px`).toBeGreaterThanOrEqual(
         height / 2,
       );
+    });
+  }
+});
+
+test.describe("ConfirmDialog short viewport", () => {
+  for (const [width, height] of [
+    [320, 256],
+    [390, 664],
+  ] as const) {
+    test(`keeps its name, its description and both answers at ${width} x ${height}`, async ({
+      page,
+    }) => {
+      await open(page, storyUrl(CONFIRM), width, height);
+      await page.getByRole("button", { name: "Delete invoice…" }).click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog).toHaveAccessibleName("Delete invoice?");
+      await expect(dialog).toHaveAccessibleDescription(/gone for good/);
+      const answers = dialog.locator('[data-slot="dialog-footer"] button');
+      await expect(answers).toHaveCount(2);
+      for (const answer of await answers.all()) {
+        // At 400 % zoom the whole dialog scrolls; on a phone nothing has to.
+        if (height < 480) await answer.scrollIntoViewIfNeeded();
+        await expect(answer).toBeInViewport({ ratio: 1 });
+      }
+      // The subtitle belongs to the title, not to the sentence under it.
+      const [title, subtitle, sentence] = await Promise.all(
+        [
+          dialog.locator('[data-slot="dialog-title"]'),
+          dialog.getByTestId("confirm-dialog-subtitle"),
+          dialog.locator('[data-slot="dialog-description"]'),
+        ].map(async (part) => (await part.boundingBox())!),
+      );
+      const above = subtitle!.y - (title!.y + title!.height);
+      const below = sentence!.y - (subtitle!.y + subtitle!.height);
+      expect(below - above).toBeGreaterThanOrEqual(8);
     });
   }
 });
@@ -317,6 +355,33 @@ test.describe("Overlay edges", () => {
     });
   }
 
+  for (const [width, height] of [
+    [390, 844],
+    [390, 420],
+    [1440, 900],
+    [1440, 420],
+  ] as const) {
+    test(`the X of a ConfirmDialog sits on its badge's line at ${width} x ${height}`, async ({
+      page,
+    }) => {
+      await open(page, storyUrl(CONFIRM), width, height);
+      await page.getByRole("button", { name: "Delete invoice…" }).click();
+      const surface = page.locator(SURFACE);
+      if (height < 480) await expect(surface).toHaveAttribute("data-short", "");
+      const [badge, x] = [
+        (await surface
+          .locator('[data-slot="confirm-dialog-badge"]')
+          .boundingBox())!,
+        (await surface
+          .locator('[data-slot="dialog-close-anchor"] button')
+          .boundingBox())!,
+      ];
+      expect(
+        Math.abs(x.y + x.height / 2 - (badge.y + badge.height / 2)),
+      ).toBeLessThanOrEqual(1);
+    });
+  }
+
   test("a surface as tall as the screen keeps its title and its X clear of the status bar", async ({
     page,
   }) => {
@@ -390,31 +455,31 @@ test("a dialog closed while it rises leaves on the exit's timing", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  // Every animation runs at a tenth of its speed, so a busy machine that
+  // skips frames still meets the dialog on its way in and on its way out.
+  // The durations read below stay the ones the stylesheet gives.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 });
   await open(page, storyUrl(PLAYGROUND), 1440, 900);
-  const trigger = page.getByRole("button", { name: "Create customer" });
-  await trigger.waitFor();
-  const durations = await trigger.evaluate(async (button, selector) => {
-    const frames = async (n: number) => {
-      for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame);
-    };
-    const running = () =>
-      (document.querySelector(selector)?.getAnimations() ?? []).map((a) => ({
-        property: (a as CSSTransition).transitionProperty,
-        ms: Number(a.effect?.getTiming().duration),
-      }));
-    (button as HTMLElement).click();
-    for (let i = 0; i < 60 && running().length === 0; i++) await frames(1);
-    await frames(2);
-    const arriving = running();
-    document.activeElement?.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  const surface = page.locator(SURFACE);
+  const running = () =>
+    surface.evaluateAll((found) =>
+      found.flatMap((el) =>
+        el.getAnimations().map((a) => ({
+          property: (a as CSSTransition).transitionProperty,
+          ms: Number(a.effect?.getTiming().duration),
+        })),
+      ),
     );
-    await frames(2);
-    return { arriving, leaving: running() };
-  }, SURFACE);
-  expect(durations.arriving.map((a) => a.property)).toContain("translate");
-  expect(durations.leaving.length).toBeGreaterThan(0);
-  for (const { property, ms } of durations.leaving)
+  await page.getByRole("button", { name: "Create customer" }).click();
+  await expect
+    .poll(async () => (await running()).map((a) => a.property))
+    .toContain("translate");
+  await page.keyboard.press("Escape");
+  await expect(surface).toHaveAttribute("data-state", "closed");
+  await expect.poll(async () => (await running()).length).toBeGreaterThan(0);
+  for (const { property, ms } of await running())
     expect(ms, property).toBeLessThanOrEqual(150);
 });
 

@@ -134,7 +134,7 @@ Aurora is a library, so its look has three owners. The library fixes the grammar
 ### Who decides what
 
 - **The library fixes** the status tones, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
-- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), how a filled button waits (`data-aurora-gated`: `tint`, `outline` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`auto`, `tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
+- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), which way a field leaves its surface in Dark (`data-aurora-fields`: `raised`, `recessed` or `custom`), what a read-only field keeps of its box (`data-aurora-readonly`: `boxed`, `plain` or `custom`), how a filled button waits (`data-aurora-gated`: `tint`, `outline` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`auto`, `tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
 - **The brand contributes** the identity and primary colours, one or two of them in the button's fill, the surfaces and their tint, the inks, the full strength of edges, the corner radii, the typeface, the page ground, and the hue of drops and glows. None of it is a defect in itself; hold it against the contrast contract, not against a taste.
 
 The frontmatter holds the Light values of `aurora`, the brand that applies when an app names none. Every other brand has values of its own, such as the grey `neutral`, which shows the system in nobody's colour. Judge a screen by the brand it wears. Values: [default.css](packages/tokens/src/lib/brands/default.css), [neutral.css](packages/tokens/src/lib/brands/neutral.css), [core.css](packages/tokens/src/lib/core.css). How the owners fit together: [theming.md](docs/design/kit/theming.md).
@@ -146,7 +146,7 @@ Ink on paper, one brand colour for the act, and tones that are kept for judgemen
 ### Primary
 
 - **Primary fill** (`--au-primary-fill`): the ground of the primary button. It stands 3:1 off the card and the page. A second brand colour (`--au-primary-partner`) makes the fill two-coloured; one colour gives a flat fill.
-- **Primary text** (`--au-primary-text`): links, the focus outline and the text of what is selected. The identity colour itself (`--au-identity`) is never text.
+- **Primary text** (`--au-primary-text`): links and the focus outline. The text of what is selected (`--au-selected-text`) is the same ink, and the strongest one in a grey brand. The identity colour itself (`--au-identity`) is never text.
 
 ### Tertiary
 
@@ -197,7 +197,7 @@ Samples: [Foundations/Typography](apps/docs/src/lib/kit/foundations/Typography.m
 
 ## Layout
 
-The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap` (16px on a phone and 20px from 768px by default, compact 16px, or the form rhythm the app names), and a hint or an error appears inside it. A pinned action bar spans the window and keeps its actions on the page's column: the last one ends where the page's content ends, at 390 as at 3440px. A top bar keeps at least the list's measure, so the navigation stays where it is from page to page.
+The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap`: 16px on a phone and 20px from 768px by default, compact 16px, or the form rhythm the app names. A form in a dialog or a sheet that names none stands closer, 10px apart and 16px from 640px. A hint keeps 16px below itself, or the whole gap where that is less. A one-line error stands inside a gap of 32px or more and moves nothing; in a closer form it opens a row of its own. A pinned action bar spans the window and keeps its actions on the page's column: the last one ends where the page's content ends, at 390 as at 3440px. A top bar keeps at least the list's measure, so the navigation stays where it is from page to page.
 
 A page has a measure. `PageShell` names four: `form` (40rem), `list` (75rem), `wide` (105rem) and `full` (150rem). A side pane adds its own width; the content does not stretch. A component answers to the width of its container, not to the window.
 
@@ -241,7 +241,7 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 
 **The No Frame In A Frame Rule.** A surface inside a framed surface is a well: a step down in tone, never a second ring, border or card.
 
-**The Opaque Chrome Rule.** Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, with no hairline, shadow or blur on the edge; content dissolves into it over `--au-pinned-fade` (24px), and only while there is content beneath. Modals, toasts and side rails are not pinned chrome, and a floating card on an opaque ground keeps its ring and shadow.
+**The Opaque Chrome Rule.** Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, in the ground of the page or card it stands on (an app whose page is a gradient names it in `--au-pinned-fill`), with no shadow or blur on the edge and no hairline; only a phone's bottom bar keeps one, because it stands over the page's own cards. Content dissolves into the bar over `--au-pinned-fade` (24px), and only while there is content beneath. Where the app shell gives the page an edge of its own (its sheet or tone frame), the fade under the top bar is 10px, so that the page keeps its edge and corners; over a bottom bar with a raised button the fade starts above that button. An action bar at a sheet's foot carries on the sheet's own line. Modals, toasts and side rails are not pinned chrome, and a floating card on an opaque ground keeps its ring and shadow.
 
 ## Shapes
 
@@ -268,7 +268,7 @@ The parts below show the grammar. Each component has its own rules, states and m
 Pressable, and only one of them lit.
 
 - **Primary:** the brand's fill, two-coloured where the brand gives a second colour, with a top light and a drop in its own hue. On hover the fill shifts and the drop deepens.
-- **Secondary:** the card's ground with an edge as firm as the field beside it, and by default a contact shadow under it. **Ghost** and **link** have no ground.
+- **Secondary:** the card's ground in Light, a light layer in Dark, with an edge as firm as the field beside it, and by default a contact shadow under it. **Ghost** and **link** have no ground.
 - **Critical, success:** a fill in the tone, flat unless the app chose `raised` or `plastic`. **Warn** and the quiet critical look are a tint with an edge.
 - **Unavailable, three ways:** _disabled_ locks a filled act to a neutral fill and leaves a bordered one its hairline; _gated_ stays focusable and names the reason beside it (a filled act waits on a hint of its own colour with its label in that colour, a bordered one on the neutral ground with a quiet label, in which critical and warn keep a hint of their colour, a ghost with the quiet label alone); _busy_ keeps colour and width and shows a spinner.
 - **Done:** a finished action draws its check and blooms once in its own hue.
@@ -283,10 +283,10 @@ A card is a ring inside level 1 on the surface corner, with an inset of 24px (16
 
 ### Fields
 
-A field is told by its fill, its label, its value and its outline. How firm the outline is at rest is the app's choice.
+A field is told by its fill, its label, its value and its outline. In Dark the fill is a layer one step lighter than whatever the field stands on (`--au-field-ground`); `data-aurora-fields="recessed"` makes it a step down. How firm the outline is at rest is the app's choice.
 
 - `regular`, the default, and `quiet` rest below 3:1 on purpose. `strong` reaches 3:1 by the outline alone, and `prefers-contrast: more` always takes it. An app that must meet WCAG 1.4.11 by the outline sets `strong`.
-- **Focus:** the outline, outside the edge. **Invalid:** the critical edge on all four sides, an icon and a message. **Read-only:** a lighter edge. **Disabled:** the well, with quiet ink.
+- **Focus:** the outline, outside the edge. **Invalid:** the critical edge on all four sides, an icon and a message. **Read-only:** a lighter edge. **Disabled:** the well in Light, no ground in Dark, with quiet ink.
 
 ### Navigation
 

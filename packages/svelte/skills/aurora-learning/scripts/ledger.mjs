@@ -190,6 +190,8 @@ export const openLibrary = (/** @type {Ledger} */ ledger) =>
   openRepo(ledger.library, LIBRARY_REF);
 
 const SOURCE = /\.(?:svelte|ts|js|css)$/;
+/** What `aurora-upgrade` writes and nobody edits: no fault of the app's stands there. */
+const WRITTEN = /(?:^|\/)aurora-keep\.css$/;
 const TEST =
   /\.(?:test|spec|stories|story)\.|(?:^|\/)(?:__tests__|tests?|e2e|stories)\//;
 
@@ -197,7 +199,9 @@ const TEST =
 export const openApp = once((/** @type {App} */ app) => {
   const repo = openRepo(app.path, app.ref);
   const sources = repo.read(
-    repo.files(app.src).filter((f) => SOURCE.test(f) && !TEST.test(f)),
+    repo
+      .files(app.src)
+      .filter((f) => SOURCE.test(f) && !TEST.test(f) && !WRITTEN.test(f)),
   );
   if (!sources.size)
     throw new Stop(`app ${app.id} has nothing under ${app.src} at ${app.ref}`);

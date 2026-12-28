@@ -38,6 +38,11 @@
 		 * Replaces the default jump (focus the target, scroll it to the centre)
 		 * for a target that has to be revealed first, e.g. a collapsed block.
 		 */
+		onJump?: (item: ErrorSummaryItem) => void | Promise<void>;
+		/**
+		 * The old name of `onJump`.
+		 * @deprecated Use `onJump`.
+		 */
 		onjump?: (item: ErrorSummaryItem) => void | Promise<void>;
 		/**
 		 * Announce the heading again when this changes, e.g. a submit counter.
@@ -78,19 +83,20 @@
 	import { onMount, tick, untrack } from 'svelte';
 	// The critical tone's own glyph (toneIcon), as in a Callout or a flag.
 	import OctagonAlertIcon from '@lucide/svelte/icons/octagon-alert';
-	import { openDetailsAround } from '../_shared/open-details.js';
 	import { getFieldMessages } from './messages.js';
-	import { jumpScrollBehavior } from './jump.js';
+	import { isElementId, jumpTo } from './jump.js';
 
 	let {
 		items,
 		title,
 		focusOnMount = false,
+		onJump: onJumpProp,
 		onjump,
 		announceKey,
 		class: className
 	}: ErrorSummaryProps = $props();
 
+	const onJump = $derived(onJumpProp ?? onjump);
 	const messages = getFieldMessages();
 	const heading = $derived(title ?? messages.summaryTitle(items.length));
 	const headingId = $props.id();
@@ -152,24 +158,14 @@
 		clearTimeout(holdTimer);
 	});
 
-	function isId(target: string): boolean {
-		return /^[A-Za-z][\w:.-]*$/.test(target);
-	}
-
 	async function jump(event: MouseEvent, item: ErrorSummaryItem) {
 		event.preventDefault();
-		if (onjump) {
-			await onjump(item);
+		if (onJump) {
+			await onJump(item);
 			return;
 		}
 		await tick();
-		const el = isId(item.target)
-			? document.getElementById(item.target)
-			: document.querySelector<HTMLElement>(item.target);
-		if (!el) return;
-		openDetailsAround(el);
-		el.focus({ preventScroll: true });
-		el.scrollIntoView({ block: 'center', behavior: jumpScrollBehavior() });
+		jumpTo(item.target);
 	}
 </script>
 
@@ -208,11 +204,11 @@
 				{#each items as item (item.key)}
 					<li class="border-severity-critical-edge pointer-coarse:not-first:border-t">
 						<a
-							href={isId(item.target) ? `#${item.target}` : '#'}
+							href={isElementId(item.target) ? `#${item.target}` : '#'}
 							data-slot="error-summary-link"
 							data-target={item.target}
 							onclick={(e) => jump(e, item)}
-							class="group/link block min-h-6 rounded-sm py-0.5 text-body text-pretty text-ink-700 focus-visible:focus-ring pointer-coarse:min-h-11 pointer-coarse:py-3"
+							class="group/link block min-h-6 rounded-sm py-0.5 text-body text-pretty text-ink-700 focus-visible:focus-ring pointer-coarse:min-h-11 pointer-coarse:content-center pointer-coarse:py-3"
 							><span
 								class={[
 									'font-medium underline decoration-1 underline-offset-2 group-hover/link:decoration-2',

@@ -780,6 +780,14 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 			height: max(100%, var(--hit-min, 44px));
 			translate: -50% -50%;
 		}
+		/* Beside the X stands the action, 8px away. A centred target took the
+		   action's last pixels, and a tap there closed the toast and lost the
+		   undo. So the X's lies towards the toast's edge, and 4px stay between. */
+		:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-close-button]::after) {
+			left: auto;
+			inset-inline-start: -4px;
+			translate: 0 -50%;
+		}
 	}
 	/* Forced colours: the toast and its action keep an edge, the focus ring stays visible. */
 	@media (forced-colors: active) {
