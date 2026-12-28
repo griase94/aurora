@@ -125,8 +125,9 @@ are off, because there is nothing before or after it.
 
 <Canvas of={Stories.Fill} sourceState="none" withToolbar={false} />
 
-`fit` is as wide as its longest label. `fill` takes the row: a step at each end,
-the label in the middle.
+`fit` is as wide as its longest label. `fill` takes the row, up to 30rem: a step at
+each end, the label in the middle. In a narrow card the label takes a line of its
+own and the steps stand under it.
 
 ### Look
 
@@ -174,8 +175,8 @@ list.
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Toolbar} sourceState="none" withToolbar={false} />
 
-Minimum width: 12rem. Below the width of its longest period the label takes a
-second line.
+Minimum width: 12rem. Below the width of its longest period the label of `fit`
+takes a second line.
 
 ## 07 Accessibility
 

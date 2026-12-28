@@ -1,5 +1,10 @@
-/** The robustness sweep for PeriodPicker: its widths, boxes, units and German words across the sampled matrix. */
-import { test } from "@playwright/test";
+/**
+ * The robustness sweep for PeriodPicker: its widths, boxes, units and German
+ * words across the sampled matrix, and what only a browser can show: the list
+ * near the window's end, and the control in a narrow and in a wide place.
+ */
+import { expect, test } from "@playwright/test";
+import { openStory } from "../_helpers/open-story";
 import { fitCases, pickFitStories, runFitCase } from "./sweep";
 
 const TITLE = "components-choice-periodpicker";
@@ -20,3 +25,69 @@ for (const c of fitCases("period-picker", stories)) {
     test(c.title, ({ page }, info) => runFitCase(page, info, c));
   });
 }
+
+for (const { unit, label, least } of [
+  { unit: "month", label: "Month", least: 12 },
+  { unit: "quarter", label: "Quarter", least: 4 },
+  { unit: "year", label: "Year", least: 4 },
+])
+  test(`near the window's end the list of ${unit}s opens above, whole`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await openStory(page, `${TITLE}--units`);
+    const control = page.getByRole("group", { name: label, exact: true });
+    // 100px left under it: room for a title and no choice.
+    await control.evaluate((el) => {
+      const at = el.getBoundingClientRect();
+      document.body.style.paddingTop = `${window.innerHeight - 100 - at.bottom}px`;
+    });
+    await control.locator('[data-slot="period-picker-trigger"]').click();
+    const surface = page.locator("[data-popover-content]");
+    await expect(surface).toBeVisible();
+    await expect
+      .poll(() =>
+        surface.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const seen = [
+            ...el.querySelectorAll('[data-slot="period-picker-choice"]'),
+          ].filter((c) => {
+            const r = c.getBoundingClientRect();
+            const body = c
+              .closest('[data-slot="popover-body"]')!
+              .getBoundingClientRect();
+            return r.top >= body.top - 0.5 && r.bottom <= body.bottom + 0.5;
+          });
+          return (
+            box.top >= 0 && box.bottom <= window.innerHeight && seen.length
+          );
+        }),
+      )
+      .toBeGreaterThanOrEqual(least);
+  });
+
+test("no name breaks inside a word in a narrow card", async ({ page }) => {
+  await page.setViewportSize({ width: 744, height: 1024 });
+  await openStory(page, `${TITLE}--containers`);
+  const control = page.getByRole("group", { name: "Period, narrow" });
+  for (const width of [192, 200, 214, 216, 224, 240]) {
+    const lines = await control.evaluate((el, w) => {
+      el.style.width = `${w}px`;
+      const text = el.querySelector(".shown")!.firstChild!;
+      const month = document.createRange();
+      month.setStart(text, 0);
+      month.setEnd(text, "February".length);
+      return month.getClientRects().length;
+    }, width);
+    expect(lines, `${width}px`).toBe(1);
+  }
+});
+
+test("fill ends at 30rem", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openStory(page, `${TITLE}--widths`);
+  const wide = page.getByRole("group", { name: "Period, fill, 960" });
+  expect((await wide.boundingBox())!.width).toBe(480);
+  const phone = page.getByRole("group", { name: "Period, fill, 360" });
+  expect((await phone.boundingBox())!.width).toBe(360);
+});

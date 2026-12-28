@@ -15,7 +15,7 @@
 		icon?: Component;
 	}
 
-	/** `fit` is as wide as its longest period, `fill` takes the row. */
+	/** `fit` is as wide as its longest period, `fill` takes the row, up to 30rem. */
 	export type PeriodPickerLayout = "fit" | "fill";
 
 	/** What the surface with the list takes: the Popover's own attributes and options. */
@@ -382,6 +382,22 @@
 		),
 	);
 
+	/**
+	 * What the list never gets lower than: every month or quarter, four of the years. Without it
+	 * the surface would shrink into whatever room is left under the control, down to its title,
+	 * and never open above. Half the window less the control always has a side with that much.
+	 */
+	const least = $derived.by(() => {
+		const option = "var(--au-option-h)";
+		const head = "2.5rem";
+		const foot = offerCurrent || allLabel !== undefined ? `(1.75rem + ${option})` : "0.75rem";
+		const body =
+			unit === "year"
+				? `${Math.min(years.length, 4)} * ${option}`
+				: `${option} + 1.5rem + ${rows.length} * max(${option}, 2.5rem)`;
+		return `min(${head} + ${body} + ${foot}, 50dvh - 3rem)`;
+	});
+
 	const FOOT_ENTRY = `${QUICK_PILL} min-h-(--au-option-h) aria-[current=true]:bg-(--au-selected-tint) aria-[current=true]:text-(--au-selected-text) forced-colors:aria-[current=true]:border-2`;
 
 	const cellOf = (period: string) =>
@@ -656,7 +672,7 @@
 				</button>
 			{/snippet}
 		</Popover.Trigger>
-		<Popover.Content align="center" size={unit === "month" ? "md" : "sm"} initialFocus={() => cellOf(cursor)} {...contentProps}>
+		<Popover.Content align="center" size={unit === "month" ? "md" : "sm"} style="min-block-size: {least}" initialFocus={() => cellOf(cursor)} {...contentProps}>
 			<Popover.Header>
 				<Popover.Title>{t.choose({ unit })}</Popover.Title>
 			</Popover.Header>
@@ -768,6 +784,8 @@
 		.period-picker[data-layout="fill"] {
 			display: flex;
 			inline-size: 100%;
+			/* In a wide page the two steps stay one control, within reach of each other. */
+			max-inline-size: min(100%, 30rem);
 			container: period-picker / inline-size;
 		}
 		.period-picker[data-disabled] {
@@ -930,9 +948,10 @@
 		.period-picker[data-layout="fill"] .trigger {
 			flex-basis: 0;
 		}
-		/* Too little room for a month between two steps: the label takes the line, the steps stand under it.
+		/* Too little room between two steps for "September" with its mark: the label takes the line,
+		   the steps stand under it, and no name breaks inside a word.
 		   Tab still goes back, label, on, as in the one line. */
-		@container period-picker (width < 11rem) {
+		@container period-picker (width < 13.5rem) {
 			/* Each line is a target of its own height: nothing beside it lends any. */
 			.cell {
 				min-block-size: var(--_row);
