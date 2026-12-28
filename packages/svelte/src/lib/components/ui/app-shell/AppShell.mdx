@@ -251,7 +251,10 @@ gone under the bar, for people who read a long record to its end and go back to
 the list. There is nothing to pass here either: it leads where the `PageHeader`'s
 `back` leads. A trail (`breadcrumbs`) has an arrow only where it is narrow enough
 to be one link. A page without a way back has none, and in a header without a
-title the arrow comes when the back link itself has gone under the bar.
+title the arrow comes when the back link itself has gone under the bar. Such a
+header may stand above a `ListHead` that names the page: the bar takes the title
+from the list and the way back from the header, and the arrow stays while the
+list's own line holds the title.
 
 A press on it is a press on the link of the page, with every handler on that
 link; a middle click opens the address. Keyboard and screen reader meet the one
