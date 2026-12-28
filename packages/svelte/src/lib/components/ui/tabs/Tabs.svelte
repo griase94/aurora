@@ -3,6 +3,7 @@
 	import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import type { Option, OptionKey } from '../../../engines/collection/index.js';
 	import type { WithElementRef } from '../../../utils.js';
+	import type { SegmentChip } from '../segmented-control/segment-chip.js';
 	import type { TabItem } from './tab-items.js';
 
 	/**
@@ -116,6 +117,12 @@
 		 */
 		layout?: 'hug' | 'stretch';
 		/**
+		 * `segmented` only, the edge of the chosen tab: `edged` is the firm one,
+		 * `plain` the faint one of its lift. Default: the app's `segmentChip`,
+		 * else `edged`.
+		 */
+		chip?: SegmentChip;
+		/**
 		 * The active tab's id, held by the caller.
 		 * @deprecated Use `value`.
 		 */
@@ -202,6 +209,7 @@
 	import { panelInPage } from './tab-panels.js';
 	import { edgeState, restingScroll, type EdgeState, type TabLabelBox } from './tab-scroll.js';
 	import { CHEVRON, frameClass, indicatorClass, LABEL_CAP, laneClass, markClass, REASON_ROW, reasonClass, stripClass, tabClass } from './tabs-class.js';
+	import { SEGMENT_CHIP } from '../segmented-control/segment-chip.js';
 	import { TABS_VARIANT } from './variant.js';
 
 	let {
@@ -227,6 +235,7 @@
 		indicator = 'brand',
 		line: lineProp,
 		layout = 'stretch',
+		chip,
 		'aria-label': ariaLabelAttr,
 		ariaLabel: ariaLabelAlias,
 		onValueChange,
@@ -249,6 +258,7 @@
 	);
 	const line = $derived(lineProp ?? look === 'underline');
 	const hug = $derived(layout === 'hug');
+	const plain = $derived((chip ?? aurora.segmentChip ?? SEGMENT_CHIP) === 'plain');
 	const rule = $derived(indicator === 'selection' ? 'bg-selection' : 'bg-primary');
 	/** Changes when a tab is added, removed or moved, not when the caller passes an equal list. */
 	const order = $derived(tabs.map((t) => t.key).join('\0'));
@@ -716,7 +726,7 @@
 		data-slot="tabs"
 		data-variant={look}
 		data-orientation="horizontal"
-		class={cn(frameClass(look, line, hug), className)}
+		class={cn(frameClass(look, line, hug, plain), className)}
 	>
 		<div
 			role="presentation"
