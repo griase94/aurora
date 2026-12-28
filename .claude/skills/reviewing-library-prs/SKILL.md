@@ -63,7 +63,8 @@ Majors:
    its own pull request.
 7. **Skills follow conventions.** A changed convention updates the skill that states it, in
    `.claude/skills/` for Aurora work and in `packages/svelte/skills/` for apps (a screen rule;
-   an upgrade trap as `packages/svelte/upgrade-notes/<slug>.md`, never a version heading).
+   an upgrade trap as `packages/svelte/upgrade-notes/<slug>.md`, never a version heading; its
+   `Find:` also reaches wrappers, own markup and tests, as that folder's README lists).
    `node scripts/ci/look-check.mjs` passes, and each entry is true: `was` is what the last
    release shows, the `keep` recipe brings it back, a `same` look has no visible difference, and
    `none` stands only for a defect, a removed part or accessibility.

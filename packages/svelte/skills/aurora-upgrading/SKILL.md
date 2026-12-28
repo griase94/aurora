@@ -75,20 +75,20 @@ the screens it touches, and the pull request says all of it.
    name is something the app has built itself. For the versions up to 0.30.1 in your range
    read [known-changes.md](references/known-changes.md); later ones are in the file.
    - Take the notes one after the other, then your list from step 2. For each, find the app's
-     call sites (copy file and line from `grep -rn`, never from memory), decide per site, and fix. Type
-     checks miss a toast that now stays forever or a dialog that now closes on a drag.
+     call sites (copy file and line from `grep -rn`, never from memory), decide per site, and fix. Its search
+     is the start: look also for wrappers that set the hook it names (`--au-…`) and own markup (`data-slot`).
+     A type check finds no toast that now stays forever and no dialog that now closes on a drag.
    - Look for what the app built itself that the range now ships: for each new entry in the
-     notes (`@aurora/svelte/<entry>`), search the app for a stand-in or a component of that
-     name (`check-screen src` lists native ones as `hand-made-control`). Swap it where the look
-     stays the same; a swap people would see goes into the pull request as a decision for
-     whoever owns the app's look, with the file and the entry named.
+     notes (`@aurora/svelte/<entry>`), search the app for a stand-in or a component of that name
+     (`check-screen src` lists native ones as `hand-made-control`). Swap it where the look stays the same; a swap
+     people would see is a decision for whoever owns the app's look: name file and entry in the pull request.
    - Done when the pull request (or your answer) has a line for each note that touches the app ("`<file:line>`,
      did …"), one for the notes without a hit and what you searched for, one for those left
      unread as about other parts, and one for what the app built itself.
 8. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated CSS, a source
    string or a DOM detail the app does not own breaks on every bump: test what a person sees or can do. A toast
    over an open dialog is also spoken through a live region: look for its words inside `[data-slot="toaster"]`.
-   A test that caught a real behaviour change stays and the app adapts, or the change goes into step 9.
+   No codemod finds a pattern in a test that reads your sources: rename it there. A test that caught a real behaviour change stays: the app adapts, or step 9.
 9. **A library defect: workaround with a note.** When the new version is wrong for the app
    and the fix belongs in Aurora, load the skill `aurora-reporting-gaps` (kind `defect`): it
    checks that this is the library's to fix, gives the workaround its one named place and
