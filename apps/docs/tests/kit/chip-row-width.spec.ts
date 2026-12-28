@@ -126,21 +126,39 @@ test("Components/Choice/FilterChips · the room for the glow covers no neighbour
 test("Components/Page frames/AppShell · behind the rail at 744 a chip row wraps", async ({
   page,
 }) => {
-  await open(page, "patterns-list-page--overview", 744, 1133);
-  const rows = await page
-    .locator('[data-slot="filter-chips"]')
-    .evaluateAll((all) =>
-      all
-        .filter((row) => row.querySelector('[data-slot="filter-chips-line"]'))
-        .map((row) => ({
-          width: row.parentElement!.getBoundingClientRect().width,
-          scrolls: row.scrollWidth - row.clientWidth > 1,
-        }))
-        .filter((row) => row.width > 0),
-    );
-  expect(rows.length).toBeGreaterThan(0);
-  for (const row of rows) {
-    expect(row.width).toBeGreaterThanOrEqual(544);
-    expect(row.scrolls).toBe(false);
-  }
+  await open(page, "components-data-display-listhead--in-shell", 744, 1133);
+  // The list's own chips fit; the row moves to the top of the shell's column
+  // with more chips than one line holds.
+  const row = await page
+    .locator('[data-slot="app-shell"]')
+    .first()
+    .evaluate(async (shell) => {
+      const el = shell
+        .querySelector('[data-slot="filter-chips-line"]')!
+        .closest<HTMLElement>('[data-slot="filter-chips"]')!;
+      const line = el.firstElementChild!;
+      const own = [...line.children];
+      for (let i = 0; i < 3; i++)
+        line.append(...own.map((chip) => chip.cloneNode(true)));
+      const box = document.createElement("div");
+      shell.querySelector("main")!.prepend(box);
+      box.append(el);
+      await new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(r)),
+      );
+      return {
+        column: box.getBoundingClientRect().width,
+        lines: new Set(
+          [...line.children].map((c) =>
+            Math.round(c.getBoundingClientRect().top),
+          ),
+        ).size,
+        scrolls: el.scrollWidth - el.clientWidth > 1,
+      };
+    });
+  // Narrower than the window (the rail), wide enough for the tablet form.
+  expect(row.column).toBeGreaterThanOrEqual(544);
+  expect(row.column).toBeLessThan(744);
+  expect(row.lines).toBeGreaterThan(1);
+  expect(row.scrolls).toBe(false);
 });
