@@ -9,10 +9,9 @@ axis works in every brand, in Light and Dark.
 
 - **The nearest one wins.** The attribute goes on any element; everything below follows it
   until an element further in carries the attribute again.
-- **A preset is a set of knobs** (`--au-<axis>-…`): plain numbers, and in `tones` literal
-  colours and one keyword. Components read roles
-  (`--au-field-edge`), and a role is a formula over the knobs and the brand's slots. Set the
-  preset or the knobs; never the role.
+- **A preset is a set of knobs** (`--au-<axis>-…`): plain numbers or a keyword, and in `tones`
+  literal colours. Components read roles (`--au-field-edge`), and a role is a formula over the
+  knobs and the brand's slots. Set the preset or the knobs; never the role.
 - **`custom` sets nothing.** The element sets the knobs itself, inline or in its own CSS, and
   everything below inherits them. A knob it leaves out keeps the value of the scope around
   it, or the default preset's where there is none. Write a plain value, never a `var()`.
@@ -26,7 +25,10 @@ axis works in every brand, in Light and Dark.
 ## Reading an axis from the installed version
 
 `aurora.css` in the tokens package is the whole token list in one file: the roles, the
-knobs, the presets and the default brand. Everything below reads that one file.
+knobs, the presets and the default brand. Everything below reads that one file. No
+`node_modules/@aurora/tokens`? The app installs only `@aurora/svelte`, and the package lies beside
+it: `ls "$(realpath node_modules/@aurora/svelte)"/../aurora-tokens/dist/aurora.css`, or with npm
+`ls node_modules/*/aurora-tokens/dist/aurora.css`. Put that path into the commands.
 
 The presets:
 
@@ -255,9 +257,8 @@ look when it opens moves everything below.
 | `--au-readonly-box`  | `1` keeps the box: edge, ground, insets and control height; `0` leaves the line of text |
 | `--au-readonly-lock` | `1` draws the lock; `0` leaves it out                                                   |
 
-- Every field kind follows it: the plain fields, the smart fields, dates and large amounts.
-  Select has no read-only state, and a checkbox, a radio or a switch keeps its dashed mark in
-  every preset.
+- Every field kind follows it: the plain fields, the smart fields, dates, large amounts and a
+  locked `Select`. A checkbox, a radio or a switch keeps its dashed mark in every preset.
 - An invalid field shows its box, the red edge and the alert in every preset.
 - The axis names no preset for `prefers-contrast: more`: `edges` already gives the box its
   full line there. Forced colours (Windows High Contrast) always show the box and the lock.
@@ -307,6 +308,33 @@ look when it opens moves everything below.
   --au-chosen-fill: 0%;
   --au-chosen-ring: 2px;
 }
+```
+
+## `fields`: which way a field leaves its surface in Dark
+
+`data-aurora-fields`
+
+| Preset     | What it is for                                                    | What it promises                                                                                     |
+| ---------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `raised`   | the default: page, card, field and button each get lighter        | one step above the page, a card and a dialog alike; value and placeholder keep 4.5:1 on all of them  |
+| `recessed` | a field as a well in its surface, with the buttons raised over it | one step below a card or a dialog; on the bare page the step is small and the edge carries the field |
+| `custom`   | a deeper or a fainter step                                        | nothing: the element sets the knobs itself, and the app checks the contrast of its text              |
+
+| Knob                | What it is                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| `--au-fields-white` | the layer over the surface: white at `100%`, black at `0%`                               |
+| `--au-fields-layer` | how much of that layer lies there                                                        |
+| `--au-fields-clip`  | where the ground ends: `border-box`, or `padding-box` so that a black layer dims no edge |
+
+- In Light every field is white and its edge carries it. `recessed` lets the edge lie on the surface
+  around the field there too, hardly to be seen.
+- One value for a whole app, on `<html>`: two in one form read as two kinds of field.
+- A disabled field has no ground of its own in Dark, in every preset.
+- `recessed` on a bare page is told by its edge alone. Where forms stand there, set
+  `data-aurora-edges="strong"` with it, or put the form on a card.
+
+```html
+<html data-aurora-fields="recessed"></html>
 ```
 
 ## A setting nobody has chosen yet

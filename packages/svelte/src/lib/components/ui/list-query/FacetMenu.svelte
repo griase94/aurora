@@ -143,7 +143,7 @@
 			leaving = false;
 		}}
 		align="end"
-		class={cn('max-w-none p-2', current ? 'w-[min(24rem,calc(100vw-2rem))]' : 'w-[min(18rem,calc(100vw-2rem))]')}
+		class={cn('max-w-none p-[calc(0.5rem+1px)]', current ? 'w-[min(24rem,calc(100vw-2rem))]' : 'w-[min(18rem,calc(100vw-2rem))]')}
 		data-testid="list-query-menu"
 	>
 		{#if current}

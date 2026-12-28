@@ -5,6 +5,7 @@
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import FormGateLine from "./FormGateLine.svelte";
+	import { Input } from "../input/index.js";
 	import WifiOff from "@lucide/svelte/icons/wifi-off";
 
 	// The import line the page header block copies (`kit.importLine`).
@@ -39,7 +40,7 @@
 				date: "2026-10-26",
 				ruling:
 					"One gate grammar for every reason: the quiet meta line behind an hourglass ships; the amber chip is option B, one constant away.",
-				ref: "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:182-184",
+				ref: "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:197-199",
 			},
 			{
 				date: "2026-09-01",
@@ -51,7 +52,7 @@
 				date: "2026-09-01",
 				ruling:
 					"Pulled out of EntryFormShell so the entry modal and the import sheet cannot drift into two different answers to the same question.",
-				ref: "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:223",
+				ref: "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:238",
 			},
 		],
 		knownIssues: [],
@@ -118,6 +119,20 @@
 			<figcaption class="text-meta text-ink-500">A state that is no gap names itself with its own glyph (`icon`)</figcaption>
 		</figure>
 	</div>
+</Story>
+
+<!-- The gaps as data: the line counts and names them, a name leads to its field. -->
+<Story name="Gaps that jump" exportName="GapsThatJump" asChild>
+	<form class="flex max-w-md flex-col gap-3" onsubmit={(e) => e.preventDefault()}>
+		<Input id="gate-story-name" aria-label="Name" placeholder="Name" />
+		<Input id="gate-story-iban" aria-label="IBAN" placeholder="IBAN" />
+		<FormGateLine
+			gaps={[
+				{ label: "Name", target: "gate-story-name" },
+				{ label: "IBAN", target: "gate-story-iban" },
+			]}
+		/>
+	</form>
 </Story>
 
 <!-- The two marks a wrong value can wear in the meta grammar. -->

@@ -290,19 +290,17 @@ test("forced colours: the Combobox's active option and its list keep a cue", asy
     const other = document.querySelector<HTMLElement>(
       '[data-slot="combobox-item"]:not([data-active])',
     )!;
-    const list = document.querySelector<HTMLElement>(
-      '[data-slot="combobox-content"]',
-    )!;
     return {
       activeAdjust: getComputedStyle(active).forcedColorAdjust,
       activeBg: getComputedStyle(active).backgroundColor,
       otherBg: getComputedStyle(other).backgroundColor,
-      listBorder: Number.parseFloat(getComputedStyle(list).borderTopWidth),
     };
   });
   expect(result.activeAdjust).toBe("none");
   expect(result.activeBg).not.toBe(result.otherBg);
-  expect(result.listBorder).toBeGreaterThanOrEqual(1);
+  const list = await outlineOf(page, '[data-slot="combobox-content"]');
+  expect(list.style).toBe("solid");
+  expect(list.width).toBeGreaterThanOrEqual(1);
 });
 
 test("forced colours: the calendar tells the selected day and today from the rest", async ({
@@ -333,15 +331,11 @@ test("forced colours: the calendar tells the selected day and today from the res
         d.hasAttribute("data-cal-today") && !d.hasAttribute("data-selected"),
     );
     const cs = (el: HTMLElement) => getComputedStyle(el);
-    const popover = document.querySelector<HTMLElement>(
-      '[data-testid="date-field-popover"]',
-    )!;
     return {
       selectedBg: cs(selected).backgroundColor,
       plainBg: cs(plain).backgroundColor,
       plainBorder: cs(plain).borderTopColor,
       todayBorder: today ? cs(today).borderTopColor : null,
-      popoverBorder: Number.parseFloat(cs(popover).borderTopWidth),
     };
   });
   expect(result.selectedBg).not.toBe(result.plainBg);
@@ -349,7 +343,19 @@ test("forced colours: the calendar tells the selected day and today from the res
   expect(result.plainBorder).toBe(result.plainBg);
   if (result.todayBorder)
     expect(result.todayBorder).not.toBe(result.plainBorder);
-  expect(result.popoverBorder).toBeGreaterThanOrEqual(1);
+  const popover = await outlineOf(page, '[data-testid="date-field-popover"]');
+  expect(popover.style).toBe("solid");
+  expect(popover.width).toBeGreaterThanOrEqual(1);
+});
+
+// The shadow that draws a tooltip's edge is dropped there.
+test("forced colours: an open tooltip keeps an edge", async ({ page }) => {
+  await open(page, "components-overlays-tooltip--states");
+  const bubble = '[data-slot="tooltip-content"]';
+  await page.locator(bubble).first().waitFor();
+  const edge = await outlineOf(page, bubble);
+  expect(edge.style).toBe("solid");
+  expect(edge.width).toBeGreaterThanOrEqual(1);
 });
 
 // Forced colours paint every --ink-500 as CanvasText, so a

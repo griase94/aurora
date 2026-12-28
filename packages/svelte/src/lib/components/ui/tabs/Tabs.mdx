@@ -98,7 +98,8 @@ that flips `dir` without changing any size needs a re-mount or a resize.
 | `soft` | a filled shape in the selection tint, its label semibold in the selection ink | the same strip, where "chosen" should look as it does in the navigation and the chips |
 | `segmented` | the raised chip on a recessed track | two to four short views inside a card |
 
-`segmented` is the SegmentedControl track, as a tablist. Two views of the same
+`segmented` is the SegmentedControl track, as a tablist, with the same firm edge on
+the chosen one (`chip="plain"`, or `segmentChip` on `AuroraRoot`, leaves the faint one of its lift). Two views of the same
 data are Tabs `segmented`; `pill`, and SegmentedControl's `lens`, are deprecated
 spellings of it.
 

@@ -34,7 +34,7 @@
 		],
 		canon: [
 			{ size: "hull", classes: "min-h-11 pointer-fine:min-h-10", guard: "FacetTrigger.test.ts" },
-			{ size: "capsule", classes: "h-[34px] md:h-[30px] rounded-full text-body font-semibold (the filter pill)", guard: "FacetTrigger.test.ts" },
+			{ size: "capsule", classes: "min-h-[34px] pointer-fine:min-h-[30px] rounded-full text-body font-semibold (the filter pill)", guard: "FacetTrigger.test.ts" },
 		],
 		tokens: ["--pill-edge-ring", "--pill-fill-hover", "--pill-fill-on", "--au-primary-tint", "--au-selected-text", "--au-primary-edge", "--au-chosen-fill", "--secondary", "--ring"],
 		related: ["Components/Choice/FilterChips", "Components/Data display/List query/Facet bodies", "Components/Data display/List query/QueryRow"],

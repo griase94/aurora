@@ -327,6 +327,54 @@ async function openRecord(page: Page, state: string, width = 390) {
   return page;
 }
 
+test("an email address in a narrow card breaks before its domain, never inside it", async ({
+  page,
+}) => {
+  const value = page.locator('[data-variant="email"]').first();
+  const over = () => value.evaluate((el) => el.scrollWidth - el.clientWidth);
+  /** The tops of the lines the domain stands on, read from the text itself. */
+  const lines = () =>
+    value.evaluate((el) => {
+      const at = el.textContent!.indexOf("@") + 1;
+      const tops = new Set<number>();
+      let seen = 0;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent!;
+        for (let i = 0; i < text.length; i++) {
+          if (seen++ < at || !text[i]!.trim()) continue;
+          const range = document.createRange();
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          tops.add(Math.round(range.getBoundingClientRect().top));
+        }
+      }
+      return tops.size;
+    });
+  await openRecord(page, "default");
+  // Every width at which a short address stops fitting beside its label, and the ones a screen has.
+  for (const width of [
+    280, 290, 300, 310, 320, 330, 340, 350, 390, 744, 1024,
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(lines, { message: `at ${width}` }).toBe(1);
+    expect(await over(), `at ${width}`).toBe(0);
+  }
+  // In a right-to-left page the name still stands before the domain.
+  const order = await value.evaluate((el) => {
+    el.closest("dl")!.dir = "rtl";
+    const text = el.querySelector("span")!;
+    return {
+      name: text.getBoundingClientRect().left,
+      domain: text.querySelector("span")!.getBoundingClientRect().left,
+    };
+  });
+  expect(order.domain).toBeGreaterThan(order.name + 20);
+  // One that is wider than the line still breaks, and stays inside.
+  await openRecord(page, "long", 320);
+  expect(await over()).toBe(0);
+});
+
 test("a return needs its reason, and the dialog goes once the claim is returned", async ({
   page,
 }) => {
@@ -686,6 +734,77 @@ test("a decision refused after the fact is said above the next claim, which can 
   await expect(
     queue.getByRole("button", { name: "Approve", exact: true }),
   ).toBeInViewport({ ratio: 1 });
+});
+
+/** The settings page as the frame's own document. */
+async function openSettings(page: Page, state: string, width = 390) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`/frame.html#frame=/t/settings?state=${state}&lang=en`);
+  const settings = page.locator('[data-template="settings"]');
+  await expect(
+    settings.locator(`[data-template-state="${state}"]`),
+  ).toBeVisible({ timeout: 15_000 });
+  await page.evaluate(() => document.fonts.ready);
+  return settings;
+}
+
+test("a rule's value stands under it on a phone and beside it where there is room", async ({
+  page,
+}) => {
+  const place = async (width: number) => {
+    const settings = await openSettings(page, "default", width);
+    const name = settings.getByText("Payout day", { exact: true });
+    const value = settings.getByText("Every Friday", { exact: true });
+    const change = settings.getByRole("button", { name: "Change: Payout day" });
+    return {
+      name: (await name.boundingBox())!,
+      value: (await value.boundingBox())!,
+      change: (await change.boundingBox())!,
+    };
+  };
+  const phone = await place(390);
+  expect(phone.value.y).toBeGreaterThan(phone.name.y + phone.name.height);
+  expect(Math.abs(phone.value.x - phone.name.x)).toBeLessThan(1);
+  const desk = await place(1440);
+  expect(desk.value.x).toBeGreaterThan(desk.name.x + desk.name.width);
+  expect(desk.change.x).toBeGreaterThan(desk.value.x + desk.value.width);
+});
+
+test("a value is changed in its dialog, and the focus is back on its row, which says the new one", async ({
+  page,
+}) => {
+  const settings = await openSettings(page, "default");
+  const change = settings.getByRole("button", { name: "Change: Payout day" });
+  await change.click();
+  const dialog = page.getByRole("dialog", { name: "Payout day" });
+  await dialog.getByRole("radio", { name: /^Every second Friday/ }).check();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(change).toBeFocused();
+  await expect(change).toHaveAccessibleDescription("Every second Friday");
+});
+
+test("a switch saves by itself, and closing the form asks first", async ({
+  page,
+}) => {
+  const settings = await openSettings(page, "default", 1440);
+  const receipt = settings.getByRole("switch", { name: /^A receipt/ });
+  await receipt.press("Space");
+  // The answer has come: the page shows the state it leads to, with the rule as it was posted.
+  await expect(
+    settings.locator('[data-template-state="loose"]'),
+  ).toBeAttached();
+  await expect(receipt).toBeChecked();
+  await expect(receipt).toBeFocused();
+  await settings.getByRole("button", { name: /^Close the form/ }).click();
+  const question = page.getByRole("alertdialog").or(page.getByRole("dialog"));
+  await expect(question).toContainText("The 17 claims that wait stay");
+  await question.getByRole("button", { name: "Close the form" }).click();
+  await expect(question).toHaveCount(0);
+  await expect(settings.getByText("The form is closed")).toBeVisible();
+  await expect(
+    settings.getByRole("button", { name: "Open the form" }),
+  ).toBeFocused();
 });
 
 /** The sectioned form as the frame's own document. */

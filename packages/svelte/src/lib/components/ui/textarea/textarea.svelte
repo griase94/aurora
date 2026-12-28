@@ -31,7 +31,7 @@
 
 	const FRAME = [
 		"group/textarea relative flex flex-col w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text",
-		"rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
+		"rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] text-foreground transition-[border-color] duration-(--dur-fast)",
 		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:not-has-[textarea:user-invalid]:border-field-edge-hover",
 		"data-invalid:border-severity-critical-accent forced-colors:data-invalid:border-2",
 		"has-[textarea:user-invalid]:border-severity-critical-accent",
@@ -80,7 +80,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	import CircleAlert from "@lucide/svelte/icons/circle-alert";
 	import { cn } from "../../../utils.js";
 	import FieldLock from "../_shared/FieldLock.svelte";
-	import { FIELD_WIDTHS, resolveControlSize } from "../_shared/control-size.js";
+	import { fieldWidthKnob, resolveControlSize } from "../_shared/control-size.js";
 	import { joinField } from "../field/join.js";
 	import { messageKey } from "../_shared/message-key.js";
 	import { textareaMessagesEn } from "./messages.js";
@@ -203,7 +203,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	class={cn(FRAME, SIZE[sz], frameProps?.class, className)}
 	style={[frameProps?.style, style].filter(Boolean).join("; ") || undefined}
 	hidden={hidden ?? frameProps?.hidden}
-	style:--au-field-width={width && width !== "full" ? FIELD_WIDTHS[width] : undefined}
+	style:--au-field-width={fieldWidthKnob(width)}
 	onmousedown={handleFrameDown}
 >
 	<textarea
@@ -235,7 +235,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 					? "text-severity-critical-text"
 					: count >= limit * 0.9
 						? "text-severity-warn-text"
-						: "text-ink-500"}>{m.count({ count, limit })}</span
+						: "text-placeholder"}>{m.count({ count, limit })}</span
 			>
 			<span data-slot="textarea-announcer" role="status" class="sr-only">{said}</span>
 		</div>

@@ -1,0 +1,12 @@
+<script lang="ts">
+  const pages = import.meta.glob("./pages/**");
+  const line = 'import { Checkbox } from "@aurora/svelte/checkbox";';
+  import { Checkbox } from "@aurora/svelte/checkbox"; /* the kit's */
+</script>
+
+<Code code={`<Checkbox contentClass="x {tone}" />`} />
+<Code code={'<Checkbox class="size-6" />'} />
+<Code code={`<Checkbox checked />`} />
+<svelte:component this={Checkbox} contentClass="flex" />
+<svelte:component this={Other} class="size-6" />
+<Checkbox labelClass="w-full" />
