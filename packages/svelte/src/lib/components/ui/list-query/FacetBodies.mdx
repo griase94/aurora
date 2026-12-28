@@ -36,7 +36,7 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 | --- | --- | --- |
 | `enum`, ≤ 7 options | FilterChips (multiple, or single with „Alle“) | `EnumFacet.svelte` |
 | `enum`, > 7 options | a search field, the picks pinned on top, a checkbox list with counts | `EnumFacet.svelte` |
-| `date-range` | presets as toggles; relative presets only when today is in the scope year; Von/Bis side by side from a 22rem container (the popover and the phone sheet; the 320px rail stacks them) | `DateRangeFacet.svelte`, `date-presets.ts` |
+| `date-range` | presets as toggles; relative presets only when today is in the scope year; Von/Bis side by side from an 18rem container (the popover and the phone sheet; the 320px rail stacks them) | `DateRangeFacet.svelte`, `date-presets.ts` |
 | `money-range` | applies on Enter or blur; refuses what is not an amount and a Bis below its Von, with an example, and takes the refusal back with the next key | `MoneyRangeFacet.svelte`, `facet-money.ts` |
 | `flag` | one checkbox row with its count; off means „egal“ | `FlagFacet.svelte` |
 | any kind holds a value | one footer link named after the facet („Kategorie zurücksetzen“, „Eingereicht zurücksetzen“), on its own line at the content edge; the bodies draw no reset of their own, and pressing it hands focus to the body's first control | `FacetBody.svelte` |
@@ -66,7 +66,7 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 ## 06 Sizes & canon
 
 <KitCanon />
-Rows are 44px on a phone and 40px from md; the popover is 24rem; Von/Bis sit side by side from a 22rem container. `FacetBodies.test.ts` pins what each body applies and refuses.
+Rows are 44px on a phone and 40px from md; the popover is 24rem; Von/Bis sit side by side from an 18rem container. `FacetBodies.test.ts` pins what each body applies and refuses.
 
 ## 07 Accessibility
 

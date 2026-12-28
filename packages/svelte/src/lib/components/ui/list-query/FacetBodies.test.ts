@@ -4,6 +4,7 @@
 import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest";
 import MoneyRangeFacet from "./MoneyRangeFacet.svelte";
+import DateRangeFacet from "./DateRangeFacet.svelte";
 import EnumFacet from "./EnumFacet.svelte";
 import FlagFacet from "./FlagFacet.svelte";
 import FacetMenu from "./FacetMenu.svelte";
@@ -19,6 +20,28 @@ afterAll(() => setAuroraFallback());
 afterEach(cleanup);
 
 const money: FacetDef = { kind: "money-range", key: "betrag", label: "Betrag" };
+
+describe("DateRangeFacet", () => {
+  it("refuses a Bis before its Von under both fields, tied to Bis", async () => {
+    const onChange = vi.fn();
+    const facet: FacetDef = { kind: "date-range", key: "datum", label: "Datum" };
+    const { container } = render(DateRangeFacet, {
+      props: {
+        facet,
+        value: { kind: "date-range", von: "2026-10-31", bis: "2026-10-01" },
+        onChange,
+        idPrefix: "d",
+      },
+    });
+    const error = container.querySelector<HTMLElement>("#d-bis-error")!;
+    expect(error.closest('[data-slot="range-pair"]')).toBeNull();
+    expect(error.parentElement!.getAttribute("aria-live")).toBe("polite");
+    const bis = container.querySelector<HTMLInputElement>("#d-bis")!;
+    expect(bis.getAttribute("aria-invalid")).toBe("true");
+    expect(bis.getAttribute("aria-describedby")).toContain("d-bis-error");
+    expect(container.querySelectorAll('[data-slot="field-error"]')).toHaveLength(1);
+  });
+});
 
 describe("MoneyRangeFacet", () => {
   it("applies a German amount as integer cents on Enter", async () => {

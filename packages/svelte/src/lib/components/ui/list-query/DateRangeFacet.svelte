@@ -137,6 +137,7 @@
 	     stacked while the amounts under them sat two-up.
 	     `form-rows` at the tight rhythm: a DateField alone keeps a chip row
 	     free under itself, in a tight form a row opens when a field speaks. -->
+	<div class="min-w-0">
 	<div class="form-rows grid min-w-0 gap-3 @[18rem]:grid-cols-2" {...formRhythmAttrs('tight')} data-slot="range-pair">
 		<FieldGroup label={t.from} for="{idPrefix}-von">
 			{#snippet children({ describedBy })}
@@ -151,23 +152,27 @@
 				/>
 			{/snippet}
 		</FieldGroup>
-		<FieldGroup
-			label={t.to}
-			for="{idPrefix}-bis"
-			error={reversed ? t.dateReversed : undefined}
-		>
-			{#snippet children({ describedBy, invalid })}
+		<FieldGroup label={t.to} for="{idPrefix}-bis">
+			{#snippet children({ describedBy })}
 				<DateField
 					id="{idPrefix}-bis"
 					name="{idPrefix}-bis"
 					value={bis}
 					label={t.toOf(facet.label)}
 					years={yearSpan}
-					aria-invalid={invalid}
-					aria-describedby={describedBy}
+					aria-invalid={reversed ? true : undefined}
+					aria-describedby={[describedBy, reversed && `${idPrefix}-bis-error`].filter(Boolean).join(' ') || undefined}
 					onchange={(iso) => apply(von, iso)}
 				/>
 			{/snippet}
 		</FieldGroup>
+	</div>
+	<!-- Under both columns, as MoneyRangeFacet's: a region that is always
+	     there, so the sentence is announced as it appears. -->
+	<div aria-live="polite" class="min-w-0 not-empty:mt-3">{#if reversed}<p
+				id="{idPrefix}-bis-error"
+				data-slot="field-error"
+				class="max-w-[70ch] text-meta text-balance text-severity-critical-text"
+			>{t.dateReversed}</p>{/if}</div>
 	</div>
 </div>
