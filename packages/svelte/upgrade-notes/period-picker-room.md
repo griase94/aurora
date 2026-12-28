@@ -8,6 +8,7 @@
   "February" could break inside the word.
 - Find: `grep -rnE "<PeriodPicker" src`.
 - Do: nothing. Where `layout="fill"` has to fill a wider row, give it `class="max-w-none"`.
+  Where `contentProps` sets a height for the list, add `min-h-0` to its class.
 - Check: a picker with `layout="fill"` in a wide page and in a narrow card.
 
 ```json aurora-entry

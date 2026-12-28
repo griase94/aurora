@@ -58,30 +58,96 @@ for (const { unit, label, least } of [
               .getBoundingClientRect();
             return r.top >= body.top - 0.5 && r.bottom <= body.bottom + 0.5;
           });
-          return (
-            box.top >= 0 && box.bottom <= window.innerHeight && seen.length
-          );
+          const trigger = document
+            .querySelector(
+              '[data-slot="period-picker-trigger"][aria-expanded="true"]',
+            )!
+            .getBoundingClientRect();
+          const above = box.top >= 0 && box.bottom <= trigger.top;
+          return above && seen.length;
         }),
       )
       .toBeGreaterThanOrEqual(least);
   });
 
-test("no name breaks inside a word in a narrow card", async ({ page }) => {
-  await page.setViewportSize({ width: 744, height: 1024 });
-  await openStory(page, `${TITLE}--containers`);
-  const control = page.getByRole("group", { name: "Period, narrow" });
-  for (const width of [192, 200, 214, 216, 224, 240]) {
-    const lines = await control.evaluate((el, w) => {
-      el.style.width = `${w}px`;
-      const text = el.querySelector(".shown")!.firstChild!;
-      const month = document.createRange();
-      month.setStart(text, 0);
-      month.setEnd(text, "February".length);
-      return month.getClientRects().length;
-    }, width);
-    expect(lines, `${width}px`).toBe(1);
+test("the list has neither blank ground nor a scrollbar for a few pixels", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 1000 });
+  await openStory(page, `${TITLE}--units`);
+  for (const label of ["Month", "Quarter"]) {
+    const control = page.getByRole("group", { name: label, exact: true });
+    await control.locator('[data-slot="period-picker-trigger"]').click();
+    const surface = page.locator("[data-popover-content]");
+    await expect(surface).toBeVisible();
+    const spare = await surface.evaluate((el) => {
+      const least = getComputedStyle(el).minBlockSize;
+      const box = el as HTMLElement;
+      box.style.minBlockSize = "0";
+      const own = box.offsetHeight;
+      box.style.minBlockSize = "";
+      return parseFloat(least) - own;
+    });
+    expect(Math.abs(spare), label).toBeLessThanOrEqual(1);
+    await page.keyboard.press("Escape");
+    await expect(surface).toHaveCount(0);
   }
 });
+
+test("the list of years ends in the middle of a row", async ({ page }) => {
+  await openStory(page, `${TITLE}--units`);
+  const control = page.getByRole("group", { name: "Year", exact: true });
+  for (const height of [400, 460, 500, 700, 1000]) {
+    await page.setViewportSize({ width: 1024, height });
+    await control.locator('[data-slot="period-picker-trigger"]').click();
+    const surface = page.locator("[data-popover-content]");
+    await expect(surface).toBeVisible();
+    const part = await surface
+      .locator('[data-slot="popover-body"]')
+      .evaluate((el) => {
+        el.scrollTop = 0;
+        const row = el.querySelector<HTMLElement>(
+          '[data-slot="period-picker-choice"]',
+        )!.offsetHeight;
+        return (((el as HTMLElement).clientHeight - 4) % row) / row;
+      });
+    expect(part, `${height}px`).toBeGreaterThan(0.4);
+    expect(part, `${height}px`).toBeLessThan(0.6);
+    await page.keyboard.press("Escape");
+    await expect(surface).toHaveCount(0);
+  }
+});
+
+for (const pointer of ["a mouse", "a finger"])
+  test.describe(`with ${pointer}`, () => {
+    test.use({
+      hasTouch: pointer === "a finger",
+      isMobile: pointer === "a finger",
+    });
+    test("no name breaks inside a word in a narrow card", async ({ page }) => {
+      await page.setViewportSize({ width: 744, height: 1024 });
+      for (const [story, name] of [
+        ["widths", "Period, fill, 280"],
+        ["looks", "Period, split"],
+      ] as const) {
+        await openStory(page, `${TITLE}--${story}`);
+        const control = page.getByRole("group", { name });
+        for (const width of [192, 214, 224, 230, 232, 244, 256, 264]) {
+          const lines = await control.evaluate((el, w) => {
+            el.style.width = `${w}px`;
+            el.dataset["layout"] = "fill";
+            const text = el.querySelector(".shown")!.firstChild!;
+            text.textContent = "September 2026";
+            const month = document.createRange();
+            month.setStart(text, 0);
+            month.setEnd(text, "September".length);
+            return month.getClientRects().length;
+          }, width);
+          expect(lines, `${name}, ${width}px`).toBe(1);
+        }
+      }
+    });
+  });
 
 test("fill ends at 30rem, and in a form with the form", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
