@@ -270,6 +270,12 @@ const FAINT_HUE = 0.06;
 const chosenInk = (p: { primaryText: Lch }): "ink1" | "primaryText" =>
   p.primaryText.c < FAINT_HUE ? "ink1" : "primaryText";
 
+/**
+ * The lightness of links and brand text in such an ink: near ink-1, and with
+ * what hue it has. At the usual one it is the grey of muted text.
+ */
+const FAINT_TEXT_L: Record<Mode, number> = { light: 0.28, dark: 0.92 };
+
 /** Closer than this (OKLab) a chosen ground and a row under a pointer look the same. */
 const CHOSEN_STEP = 0.016;
 
@@ -852,6 +858,13 @@ export function createBrand(input: BrandInput): Brand {
         c,
       ),
     );
+    const brandText = solve(
+      tone(seed, light ? Math.min(seed.l, 0.55) : Math.max(seed.l, 0.72)),
+      grounds.slice(0, 5),
+      MINIMUM.text,
+      dir,
+      seed,
+    );
     return {
       ...surfaces,
       ink1,
@@ -866,13 +879,15 @@ export function createBrand(input: BrandInput): Brand {
       fill,
       on,
       partner,
-      primaryText: solve(
-        tone(seed, light ? Math.min(seed.l, 0.55) : Math.max(seed.l, 0.72)),
-        grounds.slice(0, 5),
-        MINIMUM.text,
-        dir,
-        seed,
-      ),
+      primaryText:
+        brandText.c < FAINT_HUE
+          ? tone(
+              seed,
+              light
+                ? Math.min(brandText.l, FAINT_TEXT_L.light)
+                : Math.max(brandText.l, FAINT_TEXT_L.dark),
+            )
+          : brandText,
       selection: solve(
         tone(
           accent,
@@ -917,14 +932,16 @@ export function createBrand(input: BrandInput): Brand {
   const tintSource = (p: Palette, l = p.tintL): Lch =>
     duo ? mixOklab(tone(seed, l), tone(accent, l), 0.3) : tone(seed, l);
   /**
-   * The edge and highlight source: the seed where it shows on the card. In
-   * Dark a seed darker than the card never does, a black one included.
+   * A brand colour where it shows on the card, else a step of its ramp. In
+   * Dark a colour darker than the card never shows, a black one included.
    */
-  const mixSource = (mode: Mode): Lch =>
-    deltaE(seed, palette[mode].raised) >= 0.2 &&
-    (mode === "light" || seed.l > palette.dark.raised.l)
-      ? seed
-      : tone(seed, SOLID_L[mode]);
+  const shown = (c: Lch, mode: Mode): Lch =>
+    deltaE(c, palette[mode].raised) >= 0.2 &&
+    (mode === "light" || c.l > palette.dark.raised.l)
+      ? c
+      : tone(c, SOLID_L[mode]);
+  /** The edge and highlight source. */
+  const mixSource = (mode: Mode): Lch => shown(seed, mode);
 
   function valuesOf(): Record<string, BrandValue> {
     const L = palette.light;
@@ -974,18 +991,25 @@ export function createBrand(input: BrandInput): Brand {
     });
     const [inner, control, surfaceRadius, stage] =
       RADII[input.radius ?? "default"];
-    const brandStops = (p: Palette) => [
-      hex(seed),
-      hex(p.strong[1]!),
-      hex(accent),
+    // The brand's gradients hold its exact colours; in Dark, one that would not
+    // show on the card is a step of its ramp.
+    const stop = (c: Lch, mode: Mode): Lch =>
+      mode === "dark" ? shown(c, mode) : c;
+    const brandStops = (mode: Mode) => [
+      hex(stop(seed, mode)),
+      hex(stop(L.strong[1]!, mode)),
+      hex(stop(accent, mode)),
     ];
-    const wideStops = (p: Palette) => [
-      wide(seedRaw) ? oklchText(seedRaw) : hex(seed),
-      hex(p.strong[1]!),
-      accentRaw && wide(accentRaw) ? oklchText(accentRaw) : hex(accent),
-    ];
-    const softStops = (alpha: number) =>
-      [seed, palette.light.strong[1]!, accent].map((c) => withAlpha(c, alpha));
+    const wideStops = (mode: Mode) => {
+      const [from, middle, to] = brandStops(mode);
+      return [
+        wide(seedRaw) ? oklchText(seedRaw) : from!,
+        middle!,
+        accentRaw && wide(accentRaw) ? oklchText(accentRaw) : to!,
+      ];
+    };
+    const softStops = (mode: Mode, alpha: number) =>
+      [seed, L.strong[1]!, accent].map((c) => withAlpha(stop(c, mode), alpha));
 
     return {
       ...DEFAULT_BRAND_VALUES,
@@ -1066,15 +1090,20 @@ export function createBrand(input: BrandInput): Brand {
       "au-focus-ring": { light: "var(--au-primary-text)" },
       "au-selection": pair((p) => p.selection),
       "au-gradient-brand": {
-        light: gradient("92deg", brandStops(L), brandStops(L), ["", "55%", ""]),
+        light: gradient("92deg", brandStops("light"), brandStops("dark"), [
+          "",
+          "55%",
+          "",
+        ]),
         ...(wide(seedRaw) || wide(accentRaw)
           ? {
               p3: {
-                light: gradient("92deg", wideStops(L), wideStops(L), [
-                  "",
-                  "55%",
-                  "",
-                ]),
+                light: gradient(
+                  "92deg",
+                  wideStops("light"),
+                  wideStops("dark"),
+                  ["", "55%", ""],
+                ),
               },
             }
           : {}),
@@ -1087,7 +1116,11 @@ export function createBrand(input: BrandInput): Brand {
         ]),
       },
       "au-gradient-brand-soft": {
-        light: gradient("92deg", softStops(0.1), softStops(0.18)),
+        light: gradient(
+          "92deg",
+          softStops("light", 0.1),
+          softStops("dark", 0.18),
+        ),
       },
       "au-glow-brand": {
         light: `0 3px 10px ${withAlpha(seed, 0.3)}`,

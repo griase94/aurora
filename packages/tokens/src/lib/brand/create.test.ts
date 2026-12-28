@@ -672,6 +672,30 @@ describe("a brand is data", () => {
     },
   );
 
+  it.each(["#262626", "#000000", "#737373", "#ffffff"])(
+    "%s: a link stands apart from muted text in both modes",
+    (primary) => {
+      const { roles } = createBrand({ id: "t", primary });
+      for (const mode of ["light", "dark"] as const)
+        expect(
+          contrast(
+            roles[mode]["--au-primary-text"]!,
+            roles[mode]["--au-ink-3"]!,
+          ),
+          mode,
+        ).toBeGreaterThanOrEqual(2);
+    },
+  );
+
+  it("the soft ground of a near-black brand shows on the Dark card, a pale brand's gradient stays pale in Light", () => {
+    const near = createBrand({ id: "t", primary: "#262626" }).values;
+    expect(near["au-gradient-brand-soft"]!.light).toContain(
+      "light-dark(rgb(38 38 38 / 0.1), rgb(134 134 134 / 0.18))",
+    );
+    const pale = createBrand({ id: "t", primary: "#f5b8cf" }).values;
+    expect(pale["au-gradient-brand"]!.light).toContain("#f5b8cf");
+  });
+
   it("the neutral demo brand paints no hue outside the status tones", () => {
     const neutral = createBrand(NEUTRAL_BRAND_INPUT);
     const maps = brandTokenMaps(neutral.values);

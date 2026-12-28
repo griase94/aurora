@@ -11,12 +11,16 @@
 - The edge and wash of a selected card row, and the dot of the tone `brand`, are mixed from the brand's colour where it
   shows, and from a step of its ramp where it would not: a near-black brand's selected row had
   hardly an edge in Dark. With the default brand nothing changes. For a brand made from pure black that step is new.
+- Links and brand text (`--au-primary-text`) of a generated brand whose ink has hardly any hue, such as a grey, slate or
+  sage, were as pale as muted text. They are near the strongest ink now, with what hue the brand has; the focus ring follows.
+- In Dark the brand's gradients (`--au-gradient-brand`, `--au-gradient-brand-soft`: the tile of a sheet, the circle of an
+  empty state) lift a colour that would not show on the card.
 - The shipped `neutral` brand is made from `#262626` instead of `#737373`: buttons and chosen pills are
-  near-black in Light and near-white in Dark, links and the focus ring are near-black in Light. All of them were a mid
+  near-black in Light and near-white in Dark, links and the focus ring too. All of them were a mid
   grey.
 - Do: write the stylesheet of a brand again with `createBrand`; until then its shadows stay as they
   were. A brand an app builds while it runs (`brandStyleTag`, `applyBrand`) changes with the upgrade.
-- Check: the primary button, a chosen filter and a selected row of a grey or pale brand in Dark, and a
+- Check: the primary button, a link, a chosen filter and a selected row of a grey or pale brand in Dark, and a
   page whose heading takes the focus.
 
 ```json aurora-entry
@@ -56,8 +60,18 @@
     {
       "components": ["tokens"],
       "look": "changed",
+      "was": "In a generated brand with hardly any hue, links were as pale as muted text, and in Dark the soft ground of a near-black brand did not show.",
+      "now": "Links are near the strongest ink, and in Dark that ground is a step of the brand's ramp.",
+      "keep": {
+        "manual": "Keep the brand's generated stylesheet as it is. For a brand built while the app runs, write its old `--au-primary-text`, `--au-gradient-brand` and `--au-gradient-brand-soft` in a rule for the same `data-aurora-brand` after it, each value with `light-dark()`."
+      },
+      "design": ["colour"]
+    },
+    {
+      "components": ["tokens"],
+      "look": "changed",
       "was": "The shipped `neutral` brand was made from the mid grey `#737373`.",
-      "now": "It is made from `#262626`: near-black buttons, pills, links and focus ring in Light, near-white buttons and pills in Dark.",
+      "now": "It is made from `#262626`: near-black buttons, pills, links and focus ring in Light, near-white ones in Dark.",
       "keep": {
         "manual": "Make the brand yourself with `createBrand({ id: \"neutral\", primary: \"#737373\", neutral: { chroma: 0 }, ground: \"flat\" })` and use its stylesheet instead of the shipped one."
       },

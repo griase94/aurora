@@ -60,7 +60,7 @@
     --au-identity: #262626;
     --au-primary-fill: light-dark(#262626, #f0f0f0);
     --au-primary-on: light-dark(#ffffff, #181818);
-    --au-primary-text: light-dark(#262626, #a4a4a4);
+    --au-primary-text: light-dark(#262626, #e4e4e4);
     --au-primary-partner: light-dark(#262626, #f0f0f0);
     --au-primary-tint-source: light-dark(#8c8c8c, #7d7d7d);
     --au-primary-mix-source: light-dark(#262626, #868686);
@@ -68,7 +68,12 @@
     --au-selected-text: var(--au-ink-1);
     --au-focus-ring: var(--au-primary-text);
     --au-selection: light-dark(#262626, #aeaeae);
-    --au-gradient-brand: linear-gradient(92deg, #262626, #2e2e2e 55%, #262626);
+    --au-gradient-brand: linear-gradient(
+      92deg,
+      light-dark(#262626, #868686),
+      light-dark(#2e2e2e, #868686) 55%,
+      light-dark(#262626, #868686)
+    );
     --au-gradient-brand-strong: linear-gradient(
       92deg,
       light-dark(#2e2e2e, #828282),
@@ -77,9 +82,9 @@
     );
     --au-gradient-brand-soft: linear-gradient(
       92deg,
-      light-dark(rgb(38 38 38 / 0.1), rgb(38 38 38 / 0.18)),
-      light-dark(rgb(46 46 46 / 0.1), rgb(46 46 46 / 0.18)),
-      light-dark(rgb(38 38 38 / 0.1), rgb(38 38 38 / 0.18))
+      light-dark(rgb(38 38 38 / 0.1), rgb(134 134 134 / 0.18)),
+      light-dark(rgb(46 46 46 / 0.1), rgb(134 134 134 / 0.18)),
+      light-dark(rgb(38 38 38 / 0.1), rgb(134 134 134 / 0.18))
     );
     --au-glow-brand: 0 3px 10px rgb(38 38 38 / 0.3);
     --au-button-primary-lip: inset 0 1px 0 rgb(255 255 255 / 0.26);
