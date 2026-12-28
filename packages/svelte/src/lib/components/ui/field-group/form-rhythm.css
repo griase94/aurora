@@ -241,6 +241,14 @@
   [data-chips]:not(:has(.smart-chip)) {
     margin-block-end: max(-1 * var(--_form-gap, 0rem), -0.625rem);
   }
+  /* Under a finger a chip or a word to press answers 44 px (`hit-area`). At a
+     close pitch that reaches a few pixels over the next label, which comes
+     later in the page and would take them. */
+  @media (any-pointer: coarse) {
+    [data-chips] .hit-area {
+      z-index: 1;
+    }
+  }
   /* The resting row under a sentence: close to it. */
   [data-rest-row] {
     min-height: 1.75rem;

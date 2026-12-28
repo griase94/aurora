@@ -58,6 +58,50 @@ test.describe("on a phone, under a finger", () => {
     );
   });
 
+  for (const focused of [false, true])
+    test(`under a sentence they stay with their own field (${focused ? "focused" : "at rest"})`, async ({
+      page,
+    }) => {
+      await page.goto(storyUrl("patterns-form--refused"), {
+        waitUntil: "load",
+      });
+      const said = date(page).locator(".smart-line-text", { hasText: /\w/ });
+      await expect(said).toBeVisible();
+      if (focused) await date(page).locator('[data-slot="smart-input"]').tap();
+      await page.waitForTimeout(400);
+      const words = await box(said);
+      const cap = await box(row(page).locator("button > span").first());
+      const label = await box(
+        page.locator("label", { hasText: "Bezeichnung" }),
+      );
+      const above = cap.y - (words.y + words.height);
+      expect(above).toBeGreaterThanOrEqual(2);
+      expect(above).toBeLessThanOrEqual(6);
+      expect(label.y - (cap.y + cap.height)).toBeGreaterThan(above + 4);
+    });
+
+  test("repairing the date leaves the picks in place and within reach", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl("patterns-form--refused"), { waitUntil: "load" });
+    await row(page).waitFor();
+    const input = date(page).locator('[data-slot="smart-input"]');
+    await input.tap();
+    await page.waitForTimeout(400);
+    const cap = row(page).locator("button > span").first();
+    const before = await box(cap);
+    await input.pressSequentially("1");
+    await expect(input).not.toHaveAttribute("aria-invalid", "true");
+    await page.waitForTimeout(400);
+    const after = await box(cap);
+    expect(after.y).toBeCloseTo(before.y, 0);
+    await page.touchscreen.tap(
+      after.x + after.width / 2,
+      after.y + after.height - 2,
+    );
+    await expect(row(page).locator('[aria-pressed="true"]')).toHaveCount(1);
+  });
+
   test("a tap fills the date, marks the pick, moves nothing and leaves the keypad closed", async ({
     page,
   }) => {
@@ -290,12 +334,17 @@ for (const size of ["field", "hero"])
           { waitUntil: "load" },
         );
         await expect(row(page), at).toHaveAttribute("data-look", place);
+        // The hint is there where a case says so; it once never arrived.
+        await expect(
+          date(page).getByText("Das Datum auf dem Beleg."),
+          at,
+        ).toHaveCount(hint ? 1 : 0);
         const before = (await box(next(page))).y;
         await date(page).locator('[data-slot="smart-input"]').click();
         for (const key of "12.10.2026") {
           await page.keyboard.type(key);
-          // Under a wide frame the typed day opens its row, as in every date field.
-          if (place === "line")
+          // Under a wide frame without a hint the typed day opens its row, as in every date field.
+          if (hint || place === "line")
             expect((await box(next(page))).y, `${at}, ${key}`).toBeCloseTo(
               before,
               0,
@@ -305,7 +354,7 @@ for (const size of ["field", "hero"])
         // Without a hint the day's words may stand in the picks' line.
         if (hint || place === "inside")
           await expect(row(page), at).toBeVisible();
-        if (place === "line")
+        if (hint || place === "line")
           expect((await box(next(page))).y, at).toBeCloseTo(before, 0);
       }
   });
@@ -337,6 +386,40 @@ for (const size of ["field", "hero"])
         );
       }
     });
+
+test("a repaired date hands Tab to its picks, and Enter takes one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl("patterns-form--refused"), { waitUntil: "load" });
+  await row(page).waitFor();
+  const input = date(page).locator('[data-slot="smart-input"]');
+  const picks = row(page).getByRole("button");
+  await input.click();
+  await input.press("1");
+  await input.press("Backspace");
+  // The calendar's button is on the way or not; it never swallows the focus.
+  await page.keyboard.press("Tab");
+  await expect(date(page).locator("button:focus")).toHaveCount(1);
+  if (!(await row(page).locator("button:focus").count()))
+    await page.keyboard.press("Tab");
+  // Each stop is given time: the row closed a moment after the focus came.
+  const stays = async (at: ReturnType<typeof picks.nth>) => {
+    await expect(at).toBeFocused();
+    await page.waitForTimeout(300);
+    await expect(at).toBeFocused();
+  };
+  await stays(picks.nth(0));
+  await page.keyboard.press("Tab");
+  await stays(picks.nth(1));
+  await page.keyboard.press("Shift+Tab");
+  await stays(picks.nth(0));
+  await page.keyboard.press("Enter");
+  await expect(input).not.toHaveValue("");
+  await page.waitForTimeout(300);
+  // Still in the field, never on the page's body.
+  await expect(date(page).locator(":focus")).toHaveCount(1);
+});
 
 test.describe("placements that need room", () => {
   test("inside and label stand where they were asked to, given the room", async ({

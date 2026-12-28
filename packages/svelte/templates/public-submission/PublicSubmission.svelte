@@ -66,7 +66,7 @@
 	import { Input } from "@aurora/svelte/input";
 	import { formatMoney } from "@aurora/svelte/money-display";
 	import { MoneyField } from "@aurora/svelte/money-field";
-	import { Timeline, TimelineItem } from "@aurora/svelte/timeline";
+	import { Stepper } from "@aurora/svelte/stepper";
 	import CircleCheck from "@lucide/svelte/icons/circle-check";
 	import WifiOff from "@lucide/svelte/icons/wifi-off";
 	import ProofField from "./ProofField.svelte";
@@ -147,7 +147,7 @@
 	// field that is empty or malformed says so in its own line, and focus moves
 	// to the first of them. What a field asks for is said in this form's words:
 	// the plain inputs, the receipt and the confirmation carry them as their
-	// inputs' own validity, the email field takes them as a message.
+	// inputs' own validity, the smart fields take them as `requiredMessage`.
 	let whatInput = $state<HTMLInputElement | null>(null);
 	let nameInput = $state<HTMLInputElement | null>(null);
 	let consentBox = $state<HTMLInputElement | null>(null);
@@ -202,31 +202,22 @@
 	);
 </script>
 
-<!-- Before sending the steps are numbered: empty rings beside a form read as radio buttons. Afterwards they show how far the claim is. -->
-{#snippet one()}{@render number(1)}{/snippet}
-{#snippet two()}{@render number(2)}{/snippet}
-{#snippet three()}{@render number(3)}{/snippet}
-{#snippet number(n: number)}
-	<span class="grid h-[1lh] shrink-0 place-items-center text-body">
-		<span class="grid size-5 place-items-center rounded-full bg-muted text-micro font-semibold text-ink-700 tabular-nums">{n}</span>
-	</span>
-{/snippet}
-
+<!-- Whoever fills in the form is at the first step; afterwards the claim stands at the second. -->
 {#snippet steps(done: boolean)}
-	<Timeline>
-		<TimelineItem tone={done ? "success" : "neutral"} size="sm" dot={done ? undefined : one}>
-			<p class="text-body font-medium text-ink-900">{done ? "We have your claim" : "You send the claim"}</p>
-			<p class="text-meta text-ink-500">{done && received ? when(received.receivedAt) : "You get a confirmation by email straight away."}</p>
-		</TimelineItem>
-		<TimelineItem tone={done ? "open" : "neutral"} size="sm" dot={done ? undefined : two}>
-			<p class="text-body font-medium text-ink-900">We check it</p>
-			<p class="text-meta text-ink-500">Usually within two working days. We write to you if anything is unclear.</p>
-		</TimelineItem>
-		<TimelineItem size="sm" dot={done ? undefined : three}>
-			<p class="text-body font-medium text-ink-900">We pay you back</p>
-			<p class="text-meta text-ink-500">By bank transfer, within {payoutDays} working days of your claim.</p>
-		</TimelineItem>
-	</Timeline>
+	<Stepper
+		aria-label="Your claim"
+		orientation="vertical"
+		value={done ? "check" : "send"}
+		items={[
+			{
+				value: "send",
+				label: done ? "We have your claim" : "You send the claim",
+				description: done && received ? when(received.receivedAt) : "You get a confirmation by email straight away.",
+			},
+			{ value: "check", label: "We check it", description: "Usually within two working days. We write to you if anything is unclear." },
+			{ value: "pay", label: "We pay you back", description: `By bank transfer, within ${payoutDays} working days of your claim.` },
+		]}
+	/>
 {/snippet}
 
 {#snippet questions()}
@@ -319,12 +310,12 @@
 							<HeroPair>
 								<FieldGroup label={label("amountCents")} for="claim-amount" required error={errors.amountCents} errorKey={form} hint="The total on the receipt.">
 									{#snippet children({ describedBy, invalid })}
-										<MoneyField id="claim-amount" name="amountCents" size="hero" required bind:cents={amountCents} {describedBy} {invalid} />
+										<MoneyField id="claim-amount" name="amountCents" size="hero" required requiredMessage="Enter the total." bind:cents={amountCents} {describedBy} {invalid} />
 									{/snippet}
 								</FieldGroup>
 								<FieldGroup label={label("date")} for="claim-date" required error={errors.date} errorKey={form} hint={claimWindowDays ? `Within the last ${claimWindowDays} days.` : undefined}>
 									{#snippet children({ describedBy, invalid })}
-										<DateField id="claim-date" name="date" size="hero" required bind:value={date} quick={["heute", "gestern"]} direction="past" aria-describedby={describedBy} aria-invalid={invalid} />
+										<DateField id="claim-date" name="date" size="hero" required requiredMessage="Enter the date." bind:value={date} quick={["heute", "gestern"]} direction="past" aria-describedby={describedBy} aria-invalid={invalid} />
 									{/snippet}
 								</FieldGroup>
 							</HeroPair>
@@ -339,12 +330,12 @@
 							</Field.Root>
 							<FieldGroup label={label("email")} for="claim-email" required error={errors.email} errorKey={form}>
 								{#snippet children({ describedBy, invalid })}
-									<EmailField id="claim-email" name="email" required bind:value={email} smartMessages={{ required: "Enter your email address." }} {describedBy} {invalid} />
+									<EmailField id="claim-email" name="email" required bind:value={email} requiredMessage="Enter your email address." {describedBy} {invalid} />
 								{/snippet}
 							</FieldGroup>
 							<FieldGroup label={label("iban")} for="claim-iban" required error={errors.iban} errorKey={form}>
 								{#snippet children({ describedBy, invalid })}
-									<IbanField id="claim-iban" name="iban" required bind:value={iban} {describedBy} {invalid} />
+									<IbanField id="claim-iban" name="iban" required requiredMessage="Enter the IBAN we pay to." bind:value={iban} {describedBy} {invalid} />
 								{/snippet}
 							</FieldGroup>
 						</Fieldset.Root>

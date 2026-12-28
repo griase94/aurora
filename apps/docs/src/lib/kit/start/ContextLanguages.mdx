@@ -218,6 +218,10 @@ browser only.
   the app-wide look of every Switch that names no `thumbGlyph`; unset, a
   Switch draws `check`. A nested provider inherits it, and a Switch's own
   prop wins.
+- **Chosen segment.** `segmentChip` is `edged` or `plain` and says how firm the
+  edge of the chosen segment is, on SegmentedControl, GateLine and Tabs
+  `variant="segmented"`; unset, it is `edged`. A nested provider inherits it,
+  and the control's own `chip` wins.
 - **Phone rows.** `entityRowPhoneLayout` is `compact`, `status-first` or
   `regular` and places
   status and amount in the phone rows of every `EntityList` and `EntityRow`

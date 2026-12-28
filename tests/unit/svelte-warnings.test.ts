@@ -22,9 +22,7 @@ const { compile, compileModule } = createRequire(
  * turns this test red, so the list only shrinks: fix the warning instead of
  * adding one.
  */
-const LEAVING = [
-  "packages/svelte/src/lib/components/ui/bottom-sheet/BottomSheet.svelte state_referenced_locally",
-];
+const LEAVING: string[] = [];
 
 /** What package.json's `files` leave out, in the source and in the templates. */
 const UNSHIPPED = (file: string) =>

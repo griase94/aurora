@@ -1,35 +1,6 @@
 [
   {
     "story": "components-fields-datefield--*",
-    "rule": "figure-cut",
-    "part": "smart-shell > smart-input · input",
-    "max": 7,
-    "kind": "known",
-    "reason": "At 320 px the field cuts the last digits of a date.",
-    "owner": "fields",
-    "widths": [320]
-  },
-  {
-    "story": "components-fields-datefield--*",
-    "rule": "glyph-centre",
-    "part": "smart-trail > smart-status · span",
-    "max": 2,
-    "kind": "known",
-    "reason": "The question mark stands 1 px below the middle of its circle.",
-    "owner": "fields"
-  },
-  {
-    "story": "components-fields-datefield--*",
-    "rule": "touch-target",
-    "part": "field-hint > date-field-choices · button",
-    "max": 19,
-    "kind": "known",
-    "reason": "The suggestions under a date are 26 px high.",
-    "owner": "fields",
-    "widths": [320, 390]
-  },
-  {
-    "story": "components-fields-datefield--*",
     "rule": "touch-target",
     "part": "smart-lead > popover-trigger · button",
     "max": 21,
@@ -46,28 +17,6 @@
     "kind": "allow",
     "reason": "The default size stands beside the hero size to name their parts.",
     "widths": [768, 1440, 3440]
-  },
-  {
-    "story": "components-fields-datefield--calendar-keyboard",
-    "rule": "touch-target",
-    "part": "button[role=button]",
-    "name": "Next month",
-    "max": 9,
-    "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
-    "owner": "fields",
-    "widths": [320, 390]
-  },
-  {
-    "story": "components-fields-datefield--calendar-keyboard",
-    "rule": "touch-target",
-    "part": "button[role=button]",
-    "name": "Previous month",
-    "max": 9,
-    "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
-    "owner": "fields",
-    "widths": [320, 390]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -432,9 +381,23 @@
     "widths": [320, 390]
   },
   {
+    "story": "components-fields-datefield--pair-fit",
+    "rule": "empty-control",
+    "part": "smart-lead > popover-trigger · button",
+    "kind": "allow",
+    "reason": "In half a column the mark of a refused date stands where the calendar was; the button under it still opens the calendar."
+  },
+  {
+    "story": "components-fields-datefield--pair-fit",
+    "rule": "empty-control",
+    "part": "smart-trail > popover-trigger · button",
+    "kind": "allow",
+    "reason": "In half a column the mark of a refused date stands where the calendar was; the button under it still opens the calendar."
+  },
+  {
     "story": "components-fields-datefield--phone-sheet",
     "rule": "touch-target",
-    "part": "overlay-scope > sheet-content · div[role=button]",
+    "part": "sheet-content > sheet-body · div[role=button]",
     "max": 11,
     "kind": "allow",
     "reason": "Seven days share the width of a 320 px phone: 34 px wide, 44 px high.",

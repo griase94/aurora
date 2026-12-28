@@ -66,7 +66,7 @@
 			{
 				date: "2026-10-30",
 				kind: "note",
-				what: "The line under the row reserves a chip's height (28 px) so a PLZ with several towns never moves the action. A plain sentence („aus der PLZ“) sits at the top of that reserve and a chip row's words at its middle, so the words drop about 8 px when one town becomes several; the action stays put. Centring plain lines would move every smart field's hint, so it is kept as the reserve's cost.",
+				what: "In a form at the pitch `regular`, and with `--au-field-line-room`, the line under the row keeps room for a chip row, so a PLZ with several towns never moves the action. A plain sentence („aus der PLZ“) sits at the top of that reserve and a chip row's words at its middle, so the words drop about 8 px when one town becomes several; the action stays put. Centring plain lines would move every smart field's hint, so it is kept as the reserve's cost.",
 				where: "packages/svelte/src/lib/components/ui/field-group/FieldLine.svelte",
 			},
 			{
@@ -336,7 +336,7 @@
 		await expect(btnTop(canvasElement)).toBe(before);
 	}}
 >
-	{#snippet template()}<Demo width={288} />{/snippet}
+	{#snippet template()}<Demo width={288} rhythm="regular" />{/snippet}
 </Story>
 
 <Story
@@ -348,7 +348,7 @@
 		await noShift(canvasElement, "24594");
 	}}
 >
-	{#snippet template()}<Demo width={358} />{/snippet}
+	{#snippet template()}<Demo width={358} rhythm="regular" />{/snippet}
 </Story>
 
 <Story
@@ -360,7 +360,7 @@
 		await noShift(canvasElement, "24594");
 	}}
 >
-	{#snippet template()}<Demo />{/snippet}
+	{#snippet template()}<Demo rhythm="regular" />{/snippet}
 </Story>
 
 <Story
@@ -392,7 +392,7 @@
 		}
 	}}
 >
-	{#snippet template()}<Demo width={288} />{/snippet}
+	{#snippet template()}<Demo width={288} rhythm="regular" />{/snippet}
 </Story>
 
 <Story
@@ -472,7 +472,7 @@
 		await expect(top(button)).toBe(before);
 	}}
 >
-	{#snippet template()}<Demo width={358} />{/snippet}
+	{#snippet template()}<Demo width={358} rhythm="regular" />{/snippet}
 </Story>
 
 <Story

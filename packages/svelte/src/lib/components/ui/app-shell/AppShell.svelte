@@ -17,6 +17,8 @@
 
 	/** When the top bar shows the page's title. */
 	export type AppShellTitleInBar = "scrolled" | "never" | "always" | "phone";
+	/** When the top bar shows the page's way back. */
+	export type AppShellBackInBar = "never" | "scrolled";
 
 	/** What every slot snippet of the shell receives, so each slot can adapt to the shell's form. */
 	export interface AppShellSlotState {
@@ -92,6 +94,8 @@
 		mainRef?: HTMLElement | null;
 		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell, `scrolled` from there. Beside a `scope` a `sidebar` shell below 30rem shows none. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
 		titleInBar?: AppShellTitleInBar;
+		/** An arrow back in the top bar, before the title or the brand: `never` (default), or `scrolled`, once the heading of the page's PageHeader has gone under the bar. It leads where the header's `back` leads, or the parent of a trail that is narrow enough to be one link; a page without either has none. Not with `navigation="top"`. */
+		backInBar?: AppShellBackInBar;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
 		/** Bands that must stay visible, above the top bar and part of the sticky stack (offline, a stage bar). */
@@ -123,6 +127,15 @@
 	/** The width the server assumes: the shell renders its desktop form until it can measure. */
 	const SSR_WIDTH = 1280;
 
+	/** Cut shorter than this beside the way back, a title gets the arrow's room: a press on it scrolls to the page's own link. Where that is still too little the arrow stands alone. */
+	const TITLE_MIN_REM = 6;
+	/** Nor may the arrow leave a scope beside it less than this, three or four letters and its chevron. */
+	const SCOPE_MIN_REM = 5;
+	/** The brand's mark. */
+	const MARK_REM = 1.75;
+	/** Below this shell the stylesheet gives a `sidebar` bar's title no width beside a scope. */
+	const SCOPE_ALONE_REM = 30;
+
 	/** The href of the first item that has one, depth first. */
 	function firstHref(items: readonly NavItem[]): string | undefined {
 		for (const it of items) {
@@ -148,6 +161,7 @@
 	import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
 	import Menu from "@lucide/svelte/icons/menu";
 	import X from "@lucide/svelte/icons/x";
+	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import PanelLeftClose from "@lucide/svelte/icons/panel-left-close";
 	import PanelLeftOpen from "@lucide/svelte/icons/panel-left-open";
 	import { cn } from "../../../utils.js";
@@ -207,6 +221,7 @@
 		mainId: mainIdProp,
 		mainRef: mainEl = $bindable(null),
 		titleInBar = "scrolled",
+		backInBar = "never",
 		messages,
 		banner,
 		notice,
@@ -255,6 +270,8 @@
 	let rootFont = $state(16);
 	let bannerH = $state(0);
 	let topH = $state(0);
+	/** What the top bar's row takes beyond one line. */
+	let wrapH = $state(0);
 	let barH = $state(0);
 	let tabbarH = $state(0);
 	let liftH = $state(0);
@@ -586,6 +603,7 @@
 			width = root.getBoundingClientRect().width;
 			bannerH = bannerEl?.getBoundingClientRect().height ?? 0;
 			topH = topEl?.getBoundingClientRect().height ?? 0;
+			wrapH = rowEl ? Math.max(0, rowEl.getBoundingClientRect().height - (parseFloat(getComputedStyle(rowEl).minBlockSize) || 0)) : 0;
 			// The raised centre action stands above the bar: the bottom inset
 			// clears its top edge too, so the page's last line is not under it.
 			const bar = barEl?.getBoundingClientRect();
@@ -648,18 +666,134 @@
 	let headingUnder = $state(false);
 	/** The title stands in the bar at rest too. */
 	const titleStays = $derived(titleInBar === "always" || (titleInBar === "phone" && phone));
-	const titleShown = $derived(barTitled && pageTitle !== "" && (titleStays || headingUnder));
+	/** Its turn has come; beside an arrow the room decides whether it is drawn. */
+	const titleDue = $derived(barTitled && pageTitle !== "" && (titleStays || headingUnder));
 	/** Derived for the same reason: the watch depends on the answer, not on every new prop. */
 	const titleWaits = $derived(barTitled && !titleStays);
+	const barBacked = $derived(backInBar === "scrolled" && navigation !== "top");
+	const underMatters = $derived(titleWaits || barBacked);
+	/**
+	 * How far down the heading counts as under the bar. Main starts under the bar; a scrolling document runs beneath
+	 * it. With a way back it is the bar at one line: the arrow can spare the row its second line, and a line that moved
+	 * with it would let the heading out again.
+	 */
+	const underFrom = $derived(mainScrolls ? 0 : insetTop - (barBacked && !short ? wrapH : 0));
+	/** The page's way back, for the arrow in the bar. */
+	const way = $derived(barBacked ? heading?.back : undefined);
+	const wayEl = $derived(way?.el ?? null);
+	/** A wide trail has more than one way: its single link is in the page, not drawn. */
+	let wayDrawn = $state(false);
 	let watched: HTMLElement | null = null;
 	$effect(() => {
 		const el = headingEl;
 		if (el !== watched) headingUnder = false;
 		watched = el;
-		if (!el || !ref || !titleWaits) return;
-		// Main starts under the bar; a scrolling document runs beneath it.
-		return watchUnder(el, mainScrolls ? mainEl : scrollerOf(ref), mainScrolls ? 0 : insetTop, (under) => (headingUnder = under));
+		if (!el || !ref || !underMatters) return;
+		// A link that is drawn only now has gone under the bar unseen: the watch asks anew.
+		if (el === wayEl) void wayDrawn;
+		return watchUnder(el, mainScrolls ? mainEl : scrollerOf(ref), underFrom, (under) => (headingUnder = under));
 	});
+
+	/* ── The page's way back in the top bar (backInBar) ── */
+	$effect(() => {
+		const el = wayEl;
+		wayDrawn = false;
+		if (!el || typeof ResizeObserver === "undefined") return;
+		const ro = new ResizeObserver(() => (wayDrawn = el.getClientRects().length > 0));
+		ro.observe(el);
+		return () => ro.disconnect();
+	});
+	const wayUp = $derived(way !== undefined && wayDrawn && headingUnder);
+	/**
+	 * What the bar's start has room for: `both` the arrow and what stands there anyway, `title` the title without the
+	 * arrow, `arrow` the arrow without the title or the brand, `rest` the bar as it is without an arrow.
+	 */
+	let fits = $state<"both" | "title" | "arrow" | "rest">("both");
+	const backShown = $derived(wayUp && (fits === "both" || fits === "arrow"));
+	const titleShown = $derived(titleDue && !(wayUp && fits === "arrow"));
+	/** The arrow alone beside a scope that can get narrower. `top` keeps its links and wraps. */
+	let besideScope = $state(false);
+	const tight = $derived(backShown && fits === "arrow" && besideScope && navigation !== "top");
+	let rowEl = $state<HTMLElement | null>(null);
+	let titleEl = $state<HTMLElement | null>(null);
+	/** The width a scope takes when nothing presses on it: asked in one go, so nothing is drawn in between. */
+	function wholeWidth(el: HTMLElement) {
+		const kept = el.style.flexShrink;
+		el.style.flexShrink = "0";
+		const width = el.getBoundingClientRect().width;
+		el.style.flexShrink = kept;
+		return width;
+	}
+	/**
+	 * Asks the stretch from the lead's start to the controls at the end: the row less what those take, not where they
+	 * stand, because from a tablet's width on they go to a second line when the start asks for too much. So the
+	 * stretch is the same whatever stands in it, and the answer never depends on the one before, nor on a title that
+	 * still grows.
+	 */
+	function roomAtStart(row: HTMLElement, words: HTMLElement | null): typeof fits {
+		const drawn = [...row.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.getClientRects().length > 0);
+		const lead = drawn.findIndex((el) => el.dataset.slot === "app-shell-lead");
+		const scopeEl = drawn[lead + 1]?.dataset.slot === "app-shell-scope" ? drawn[lead + 1]! : null;
+		// A row that is not laid out yet has nothing to say, and beside a brand alone the arrow always has room.
+		if (lead < 0 || row.clientWidth === 0 || (!scopeEl && !words)) return "both";
+		const style = getComputedStyle(row);
+		const rtl = style.direction === "rtl";
+		const gap = parseFloat(style.columnGap) || 0;
+		const edge = row.getBoundingClientRect();
+		const start = drawn[lead]!.getBoundingClientRect();
+		// The first of them holds the free room before it as its margin: that one is not counted.
+		const after = drawn.slice(lead + (scopeEl ? 2 : 1)).reduce((sum, el, i) => {
+			const own = getComputedStyle(el);
+			const margins = (i > 0 ? parseFloat(own.marginInlineStart) || 0 : 0) + (parseFloat(own.marginInlineEnd) || 0);
+			return sum + el.getBoundingClientRect().width + margins + gap;
+		}, 0);
+		const whole = rtl ? start.right - edge.left - parseFloat(style.paddingLeft) : edge.right - parseFloat(style.paddingRight) - start.left;
+		const stretch = whole - after;
+		// The arrow's column in the stylesheet (--_back-w): after a menu button its target stands whole inside the bar.
+		const arrow = (mode === "drawer" ? 3 : 2) * rootFont;
+		const quarter = 0.25 * rootFont;
+		const named = scopeEl ? wholeWidth(scopeEl) : 0;
+		const room = stretch - (scopeEl ? named + gap + quarter : 0);
+		// The stylesheet's own rule: there the title has no width beside a scope.
+		const title = scopeEl && navigation === "sidebar" && width !== null && width < SCOPE_ALONE_REM * rootFont ? null : words;
+		if (title) {
+			const holds = (left: number) => left >= TITLE_MIN_REM * rootFont || title.scrollWidth <= left;
+			if (holds(room - arrow)) return "both";
+			if (holds(room)) return "title";
+		} else if (room - arrow >= MARK_REM * rootFont) return "both";
+		if (!scopeEl) return "arrow";
+		// Its target and the arrow's meet: an arrow that left the scope a letter would cost more than it gives. Where
+		// the scope does not get narrower (`top`, and text so large that a phone's row wraps) it needs its whole width.
+		const gives = width !== null && width >= 40 * rootFont ? navigation !== "top" : style.flexWrap === "nowrap";
+		const least = gives ? Math.min(named, SCOPE_MIN_REM * rootFont) : named;
+		return stretch - arrow + quarter >= least ? "arrow" : "rest";
+	}
+	$effect(() => {
+		const row = rowEl;
+		const words = titleDue ? titleEl : null;
+		// Everything that puts another part into the row, or other words into the title.
+		void [pageTitle, rootFont, iconOnly, maxActions, scope, command, actions, account, navigation, mode];
+		if (!row || !wayUp || typeof ResizeObserver === "undefined") return;
+		const ask = () => {
+			besideScope = (row.querySelector(':scope > [data-slot="app-shell-scope"]')?.getClientRects().length ?? 0) > 0;
+			fits = roomAtStart(row, words);
+		};
+		ask();
+		const ro = new ResizeObserver(ask);
+		for (const el of [row, ...row.children]) ro.observe(el);
+		return () => ro.disconnect();
+	});
+	/** A plain press is a press on the page's own link, with every handler on it and around it; the others use the address. */
+	function pressBack(e: MouseEvent) {
+		if (!wayEl || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		e.preventDefault();
+		wayEl.click();
+	}
+	/** The arrow is hidden from the keyboard, so a press with any button leaves the focus where it is. */
+	function keepFocus(e: MouseEvent) {
+		e.preventDefault();
+	}
+
 	/** The brand's link in the top bar holds focus: it must not turn inert under it. */
 	let homeHeld = $state(false);
 	/** When the window itself loses focus the link stays the active element, and gets its focus back later. */
@@ -862,7 +996,7 @@
 
 		<div data-slot="app-shell-column" inert={drawerOpen} style:--au-page-width-custom={pageWidth}>
 			<header data-slot="app-shell-topbar" class="pinned-fade-below" data-scrolled={pageEdges.before ? "" : undefined} bind:this={topEl}>
-				<div data-slot="app-shell-topbar-row">
+				<div bind:this={rowEl} data-slot="app-shell-topbar-row" data-tight={tight ? "" : undefined}>
 					{#if navigation !== "top"}
 						<button
 							type="button"
@@ -877,15 +1011,36 @@
 							<Menu aria-hidden="true" />
 						</button>
 					{/if}
-					{#if barTitled || scope}
+					{#if barTitled || barBacked || scope}
 						<!-- One place for the brand and the title: whichever shows, nothing beside it moves. A scope stands by its
 						     words, with a title in the bar or without. -->
-						<div data-slot="app-shell-lead" onfocusin={() => (homeHeld = true)} onfocusout={onLeadFocusOut}>
+						<div
+							data-slot="app-shell-lead"
+							data-back={backShown ? (mode === "drawer" ? "after-menu" : "first") : undefined}
+							data-alone={backShown && fits === "arrow" ? "" : undefined}
+							onfocusin={(e) => (homeHeld = (e.target as Element).closest('[data-slot="app-shell-home"]') !== null)}
+							onfocusout={onLeadFocusOut}
+						>
+							<!-- A pointer's shortcut to the link of the page, which stays the one a keyboard and a screen reader meet. -->
+							{#if backShown && way}
+								<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
+								<a
+									data-slot="app-shell-back"
+									class="press-scale"
+									href={way.href}
+									aria-hidden="true"
+									tabindex="-1"
+									onmousedown={keepFocus}
+									onclick={pressBack}
+								><ChevronLeft /></a>
+								<!-- eslint-enable svelte/no-navigation-without-resolve -->
+							{/if}
 							{@render homeLink(topState, true, titleShown && !homeHeld)}
 							<!-- A picture of the heading, which stays the heading: hidden from a screen reader, its words drawn by
 							     the stylesheet so a search on the page finds them once. The press is a pointer's shortcut. -->
 							{#if barTitled}
 								<div
+									bind:this={titleEl}
 									data-slot="app-shell-title"
 									data-title={pageTitle}
 									data-shown={titleShown ? "" : undefined}

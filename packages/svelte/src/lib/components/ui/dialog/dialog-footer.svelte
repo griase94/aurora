@@ -30,6 +30,7 @@ The dialog's actions in reading order: Cancel first, the act last.
 	import { cn } from "../../../utils.js";
 	import { Button, BUTTON_FIT_CONTAINER } from "../button/index.js";
 	import { scrollEdge } from "../sticky-action-bar/edges.js";
+	import { stackedActions } from "../overlay/stacked-actions.js";
 	import DialogClose from "./dialog-close.svelte";
 	import { getDialogContext } from "./context.js";
 
@@ -51,15 +52,17 @@ The dialog's actions in reading order: Cancel first, the act last.
 <!-- Docked (and fullscreen): stacked full width, the act at the bottom,
      nearest the thumb, Cancel on a faint neutral well. Centred: one row,
      end-aligned; when the labels no longer fit side by side the act wraps
-     onto its own line ABOVE the rest (wrap-reverse). The layout lives in
-     dialog.css, keyed on the content's data-presentation. The footer sticks
-     to the dialog's bottom edge while content scrolls and draws its hairline
-     only while content continues under it. -->
+     onto its own line under the rest and they fill their lines, as docked
+     (stackedActions). The layout lives in dialog.css, keyed on the content's
+     data-presentation. The footer sticks to the dialog's bottom edge while
+     content scrolls and draws its hairline only while content continues
+     under it. -->
 <div
 	bind:this={ref}
 	data-slot="dialog-footer"
 	data-equal={equal ? "" : undefined}
 	use:scrollEdge={ctx?.body ?? undefined}
+	{@attach stackedActions}
 	class={cn(
 		// Edge to edge inside the dialog's padding (--dialog-pad, 0 elsewhere).
 		// Its ground is the dialog's: bg-popover plus the same --elev-4 lift.
