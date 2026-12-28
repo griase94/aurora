@@ -100,7 +100,10 @@ describe("public-submission: a press on the button", () => {
     for (const [id, words] of [
       ["claim-what", "Say what you paid for."],
       ["claim-name", "Enter your full name."],
+      ["claim-amount", "Enter the total."],
+      ["claim-date", "Enter the date."],
       ["claim-email", "Enter your email address."],
+      ["claim-iban", "Enter the IBAN we pay to."],
     ] as const)
       expect(field(id).queryByText(words)).not.toBeNull();
     expect(document.activeElement).toBe(control("claim-what"));
@@ -146,5 +149,20 @@ describe("public-submission: a press on the button", () => {
     await fireEvent.change(file(), { target: { files: [large] } });
     const line = field("claim-proof").getByText(/too large/i);
     expect(file().validationMessage).toBe(line.textContent!.trim());
+  });
+});
+
+describe("public-submission: what happens next", () => {
+  it("stands at sending while the form is open, and at the check afterwards", () => {
+    const steps = () => [...document.querySelectorAll('[aria-current="step"]')];
+    const { unmount } = render(PublicSubmission, { props: filled() });
+    expect(steps()).toHaveLength(1);
+    expect(steps()[0]!.textContent).toContain("You send the claim");
+    unmount();
+    render(PublicSubmission, {
+      props: states({ go: () => {} }).submitted,
+    });
+    expect(steps()).toHaveLength(1);
+    expect(steps()[0]!.textContent).toContain("We check it");
   });
 });

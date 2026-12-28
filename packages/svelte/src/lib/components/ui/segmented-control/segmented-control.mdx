@@ -18,7 +18,7 @@ live — including GateLine's, which handed its track over to this primitive.
 
 ## 02 Anatomy
 
-A track with segments, a `radiogroup` (`segmented-control.svelte:257`, `256`).
+A track with segments, a `radiogroup` (`segmented-control.svelte:272`, `271`).
 Two views of the same data are not values: they are `Tabs variant="segmented"`,
 the same track as a tablist.
 
@@ -28,7 +28,7 @@ selected segment then changed literally nothing on screen. Screenshots focused
 and at rest were byte-identical, the only such tab stop measured anywhere in
 the app (WCAG 2.4.7). `focus-ring-inset`, because the segment sits flush
 inside the track: an outset outline would run into its neighbour
-(`segment-class.ts:198-204`).
+(`segment-class.ts:200-206`).
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -86,9 +86,14 @@ The selected chip **slides** to its new place (`translate`, `--dur-fast`,
 `--ease-out`); under reduced motion it swaps at once and the ink cross-fades.
 It is the card colour with `elev-1` on a recessed well (`--segment-track`), so
 it rises out of the track in Dark as well as Light. Its ink is Rose Ink
-(`--au-selected-text`, the active nav item's ink) at 600, with no edge of its own.
+(`--au-selected-text`, the active nav item's ink) at 600. A hairline runs round it
+on top of the faint one `elev-1` draws, so its edge is about twice as strong.
+`chip="plain"` leaves one control the faint one alone, `segmentChip="plain"` on
+`AuroraRoot` every control, segmented Tabs and `GateLine` too.
 An app that wants another look sets the hooks below on the root, on the track
-or on anything round it. Nothing declares them.
+or on anything round it. Nothing declares them. `plain` does not read
+`--segment-chip-edge`; `edged` does, so while the page sets that hook, it draws
+the page's edge.
 
 | Hook | What it sets | Unset | Read by |
 | --- | --- | --- | --- |
@@ -100,7 +105,7 @@ or on anything round it. Nothing declares them.
 | `--segment-text` | label size | `0.875rem` | `md` standing alone |
 | `--segment-on-ink` | ink of the chosen label | `var(--au-selected-text)` | every size |
 | `--segment-on-weight` | weight of the chosen label | `600` | every size |
-| `--segment-chip-edge` | 1 px edge of the chosen chip | `transparent` | every size |
+| `--segment-chip-edge` | 1 px edge of the chosen chip | `var(--hairline)`; not read with `chip="plain"` | every size |
 
 Segmented Tabs read the same hooks. Set back to the compact look, a control
 that stands alone reads like one in a line:
@@ -162,7 +167,7 @@ focuses even when the value does not change (Home on the already-first option),
 because the tab stop has to end up under the finger that just asked for it.
 Before, the arrow keys moved the SELECTION while DOM focus stayed on the old
 button — which `tabindex` then set to −1, so the ring sat on an unselected,
-unreachable segment (`segmented-control.svelte:187-192`).
+unreachable segment (`segmented-control.svelte:202-207`).
 
 **Expects** an `aria-label`. A nameless radio group only says „radio group“.
 

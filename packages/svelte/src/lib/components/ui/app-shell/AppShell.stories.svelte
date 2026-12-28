@@ -10,7 +10,9 @@
 	import { AppShell } from "@aurora/svelte/app-shell";
 	import { stuck } from "@aurora/svelte/actions";
 	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
+	import { Banner } from "@aurora/svelte/banner";
 	import { Button } from "@aurora/svelte/button";
+	import * as Dialog from "@aurora/svelte/dialog";
 	import { Input } from "@aurora/svelte/input";
 	import { PageHeader } from "@aurora/svelte/page-header";
 	import { PageShell } from "@aurora/svelte/page-shell";
@@ -141,6 +143,19 @@
 		{ value: "never", note: "The bar keeps the brand; the page has its heading." },
 		{ value: "always", note: "Also at rest, where it stands above the heading." },
 	] as const;
+	const BACK_IN_BAR = [
+		{ value: "never", note: "The way back stays in the page, above its title." },
+		{ value: "scrolled", note: "An arrow before the title, once the heading has gone under the bar." },
+	] as const;
+	const BACK_KNOBS = {
+		backInBar: { control: "inline-radio", options: ["never", "scrolled"] },
+		way: { control: "inline-radio", options: ["back", "trail", "untitled"] },
+		bottomBar: { control: "boolean" },
+		scoped: { control: "boolean" },
+		longTitle: { control: "boolean" },
+		navigation: { control: "inline-radio", options: ["auto", "sidebar", "drawer", "top"] },
+		scroll: { control: "inline-radio", options: ["document", "main"] },
+	};
 	const PAGE_ANCHORS = [
 		{ value: "rail", note: "Near the navigation, and a list docks its key figures beside its rows." },
 		{ value: "anchored", note: "Near the navigation; the free room gathers at the end." },
@@ -192,6 +207,8 @@
 		e.preventDefault();
 		pages[key] = fieldUrl(href);
 	};
+	/** The page an address shows: "/new" is the form over its list, a record is a page of its own. */
+	const under = (url: URL) => url.pathname.replace(/\/new$/, "");
 	let searchOpen = $state(false);
 	let saved = $state(false);
 </script>
@@ -357,6 +374,8 @@
 		theme={String(theme)}
 		scrolled={a.scrolled === true}
 		pinned={a.pinned === true}
+		way={a.way as "trail" | "back" | "untitled" | undefined}
+		longTitle={a.longTitle === true}
 		{look}
 	/>
 {/snippet}
@@ -486,6 +505,40 @@
 			options={BAR_TITLES}
 			screens={[PHONE_SCROLLED, { ...PHONE, label: "Phone, 390 px, at rest" }, DESKTOP_SCROLLED]}
 			args={{ page: String(a.page), brand: String(a.brand), scrolled: false }}
+			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
+		/>
+	{/snippet}
+</Story>
+
+<Story
+	name="Back in bar"
+	exportName="BackInBar"
+	argTypes={{ brand: PAGE_KNOBS.brand, ...SCROLLED_KNOB, ...BAR_TITLE_KNOB, ...BACK_KNOBS } as never}
+	args={{ page: "record", brand: "aurora", scrolled: true, titleInBar: "scrolled", backInBar: "scrolled", way: "back", bottomBar: true, scoped: false, longTitle: false, navigation: "auto", scroll: "document" } as never}
+>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{@render demo(a, ctx.globals.theme, {
+			titleInBar: a.titleInBar as never,
+			backInBar: a.backInBar as never,
+			navigation: a.navigation as never,
+			scroll: a.scroll as never,
+			scope: a.scoped === true ? client : undefined,
+			...(a.bottomBar === false ? { bottomItems: undefined } : {}),
+		})}
+	{/snippet}
+</Story>
+
+<Story name="Back in bar compared" exportName="BackInBarCompared" tags={["!dev"]} argTypes={{ brand: PAGE_KNOBS.brand } as never} args={{ brand: "aurora" } as never} parameters={{ layout: "padded" }}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="backInBar"
+			options={BACK_IN_BAR}
+			screens={[PHONE_SCROLLED, DESKTOP_SCROLLED]}
+			args={{ brand: String(a.brand), scrolled: false }}
 			theme={ctx.globals.theme as KitTheme}
 			ask={ctx.viewMode === "docs"}
 		/>
@@ -653,6 +706,45 @@
 	{/snippet}
 </Story>
 
+<!-- Two routes, each with the list of its own: "New job" has an address and opens over the list. -->
+<Story name="Same page" exportName="SamePage" tags={["!dev"]} argTypes={{ joined: { control: "boolean" } } as never} args={{ joined: true } as never}>
+	{#snippet template(args, ctx)}
+		{@const url = pageOf("same-page", "/jobs/open")}
+		{@const close = () => (pages["same-page"] = fieldUrl("/jobs/open"))}
+		{#snippet openForm()}
+			<Button size="icon" href="/jobs/open/new" aria-label="New job"><Plus /></Button>
+		{/snippet}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={BOTTOM}
+				{url}
+				scroll="main"
+				samePage={(args as { joined?: boolean }).joined === false ? undefined : (from, to) => under(from) === under(to)}
+				onclick={follow("same-page")}
+				actions={openForm}
+				account={me}
+			>
+				{#key url.pathname}{@render standIn("Open jobs", false)}{/key}
+			</AppShell>
+			<Dialog.Root bind:open={() => url.pathname.endsWith("/new"), (open) => { if (!open) close(); }}>
+				<Dialog.Content>
+					<Dialog.Header>
+						<Dialog.Title>New job</Dialog.Title>
+						<Dialog.Description>The list behind it stands where it stood.</Dialog.Description>
+					</Dialog.Header>
+					<label class="flex flex-col gap-1 text-sm text-(--au-ink-2)">Unit<Input name="unit" autocomplete="off" /></label>
+					<Dialog.Footer>
+						<Button variant="outline" onclick={close}>Cancel</Button>
+						<Button onclick={close}>Save job</Button>
+					</Dialog.Footer>
+				</Dialog.Content>
+			</Dialog.Root>
+		{/snippet}
+		{@render box(ctx.viewMode, 390, body)}
+	{/snippet}
+</Story>
+
 <Story name="A line in the bar's place" exportName="BarLine" tags={["!dev"]} argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] } }} args={{ scroll: "main" } as never}>
 	{#snippet template(args, ctx)}
 		{#snippet body()}
@@ -707,7 +799,7 @@
 		{#snippet body()}
 			<AppShell items={FIELD_NAV} bottomItems={BOTTOM} url={pageOf("banner", "/")} onclick={follow("banner")} action={newJob} account={me}>
 				{#snippet banner()}
-					<div class="bg-(--au-warn-tint) px-4 pt-[calc(0.5rem+var(--au-app-shell-safe-top,0px))] pb-2 text-sm text-(--au-warn-on-tint)">You are offline. Changes are kept and sent when the connection returns.</div>
+					<Banner tone="warn">You are offline. Changes are kept and sent when the connection returns.</Banner>
 				{/snippet}
 				{#snippet notice()}
 					<div class="rounded-lg bg-(--au-info-tint) px-4 py-3 text-sm text-(--au-info-on-tint)">A new version of the schedule view is available.</div>

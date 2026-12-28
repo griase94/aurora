@@ -742,6 +742,8 @@ describe("the scrub", () => {
       "import x from './Row.svelte'",
     ],
     ["paths", "In src/lib/orders", "dist/index.d.ts"],
+    // a file of the library passes with its package's name in front
+    ["paths", "In upgrade/reach.mjs", "`@aurora/svelte/upgrade/reach.mjs`"],
     ["paths", "/private/tmp/x", "a private/public pair"],
     ["paths", "file:///x", "a file: made up"],
     ["routes", "Open /clients now", "and/clients, </clients>"],
@@ -2230,6 +2232,7 @@ describe("gap file", () => {
     const done = seen({ state: "CLOSED", stateReason: "COMPLETED" });
     await run(root, ["status"], terminal("", { run: () => done }).io);
     expect(said()).toContain("closed as done");
+    expect(said()).toContain(`the folder .aurora/gaps/${SLUG}`);
     expect(said()).toContain("aurora-skills notes");
     output = [];
     const asked = seen({
