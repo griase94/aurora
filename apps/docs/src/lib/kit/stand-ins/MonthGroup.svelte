@@ -49,6 +49,7 @@
 	<header
 		bind:this={head}
 		data-sticky={sticky ? '' : undefined}
+		data-pinned-under={sticky ? '' : undefined}
 		class={[
 			'month-head @container flex flex-wrap items-center gap-x-4 gap-y-0.5 border-b border-hairline px-(--card-pad) py-2',
 			sticky && 'month-sticky'
