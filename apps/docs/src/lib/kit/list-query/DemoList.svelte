@@ -267,7 +267,7 @@
 				{#if selected}
 					<!-- Selection mode: the row is the selection target, its box checked. -->
 					<EntityRow title={m.name} role="listitem" class="row-interactive" data-selected={checked ? '' : undefined}>
-						{#snippet leading()}<Checkbox {checked} label="{m.name} auswählen" class="pointer-events-auto" />{/snippet}
+						{#snippet leading()}<Checkbox {checked} label="{m.name} auswählen" boxProps={{ class: 'pointer-events-auto' }} />{/snippet}
 						{#snippet titleContent()}<Highlight text={m.name} {tokens} {mark} />{/snippet}
 						{#snippet meta()}{@render memberMeta(m, hits)}{/snippet}
 						{#snippet trailing()}{@render memberStatus(m)}{/snippet}

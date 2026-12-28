@@ -28,8 +28,7 @@
       "was": "The badge beside the title of a ConfirmDialog wore its tone's tint, in Dark darker than the dialog.",
       "now": "It wears the tone's tile, a little lighter than the dialog in Dark.",
       "keep": {
-        "manual": "Add to a stylesheet of your own, in no layer: `[data-slot=\"confirm-dialog-badge\"] { background-color: var(--sev-critical-tint); }`; for a confirm with `tone=\"warn\"` or a success badge `--sev-warn-tint` or `--sev-success-tint`.",
-        "find": "<ConfirmDialog\\b"
+        "css": "[data-slot=\"confirm-dialog-badge\"] { --au-critical-tile: var(--au-critical-tint); --au-warn-tile: var(--au-warn-tint); --au-success-tile: var(--au-success-tint); }"
       },
       "story": "components-overlays-confirmdialog--playground",
       "design": ["overlays", "status"]

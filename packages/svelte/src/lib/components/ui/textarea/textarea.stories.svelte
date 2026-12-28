@@ -64,14 +64,14 @@
 </script>
 
 <Story name="Playground" exportName="Playground">
-	{#snippet template(args)}<div class="w-80"><Textarea {...args} /></div>{/snippet}
+	{#snippet template(args)}<div class="w-80 max-w-full"><Textarea {...args} /></div>{/snippet}
 </Story>
 
 <Story name="Overview" exportName="Overview" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
-				<div class="w-72"><Textarea rows={3} placeholder="Warum wurde die Auslage abgelehnt?" /></div>
+				<div class="w-72 max-w-full"><Textarea rows={3} placeholder="Warum wurde die Auslage abgelehnt?" /></div>
 			{/snippet}
 		</Stage>
 	{/snippet}
@@ -80,7 +80,7 @@
 <Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []} owningConstant="FIELD_CLASS (minus h-11 min-h-11)">
-			{#snippet specimen()}<div class="w-72"><Textarea rows={3} placeholder="Was ist passiert?" /></div>{/snippet}
+			{#snippet specimen()}<div class="w-72 max-w-full"><Textarea rows={3} placeholder="Was ist passiert?" /></div>{/snippet}
 		</Anatomy>
 	{/snippet}
 </Story>
@@ -89,7 +89,7 @@
 	{#snippet template()}
 		<!-- No variants. What changes is the row count, and that is a statement
 		     about how much text is expected. -->
-		<VariantMatrix variants={["2 rows", "4 rows", "8 rows"]} sizes={[]}>
+		<VariantMatrix variants={["2 rows", "4 rows", "8 rows"]} sizes={[]} stackOnPhone>
 			{#snippet cell(v)}
 				<div style:width="min(18rem, 100vw - 12rem)">
 					<Textarea rows={v === "2 rows" ? 2 : v === "4 rows" ? 4 : 8} placeholder={v as string} />
