@@ -279,8 +279,13 @@
     vertical-align: -0.1875em;
   }
   [data-button-size][aria-busy="true"] {
-    --_mark: 0.875rem;
-    --_mark-gap: 0.375rem;
+    /* The mark takes its room from the padding: with a table row's small one it
+     * is the small button's. */
+    --_mark: min(0.875rem, var(--au-button-pad-inline, 1rem));
+    --_mark-gap: min(
+      0.375rem,
+      max(0rem, calc(var(--au-button-pad-inline, 1rem) - 0.5rem))
+    );
     /* The row's own gap, per size (button.svelte). */
     --_gap: 0.5rem;
     --_mark-room: calc((var(--_mark) + var(--_mark-gap)) / 2);
