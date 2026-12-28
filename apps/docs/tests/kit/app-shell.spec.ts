@@ -1360,6 +1360,10 @@ test("top: the links are a strip under the row below 56rem and stand in it from 
   expect(
     await links.evaluate((el) => getComputedStyle(el).borderTopWidth),
   ).toBe("0px");
+  // The current link's mark does not touch the sheet.
+  const mark = (await links.locator("[aria-current]").boundingBox())!;
+  const sheet = (await slot(page, "app-shell-main").boundingBox())!;
+  expect(sheet.y - (mark.y + mark.height)).toBeGreaterThanOrEqual(8);
   await page.setViewportSize({ width: 1000, height: 800 });
   await expect(links).toHaveAttribute("data-form", "inline");
   await expect(row.locator('[data-slot="app-shell-top-nav"]')).toHaveCount(1);

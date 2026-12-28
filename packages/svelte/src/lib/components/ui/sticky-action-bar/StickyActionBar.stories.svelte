@@ -218,9 +218,11 @@
 			{#each [320, 400, 543, 544, 700] as width (width)}
 				<figure class="m-0 flex flex-col gap-2">
 					<figcaption class="text-meta text-ink-500">{width} px</figcaption>
-					<div data-testid="own-{width}" class="flex flex-col gap-4 rounded-surface bg-card py-4 shadow-elev-1" style="inline-size: {width}px; max-inline-size: 100%">
-						<StickyActionBar desktop="static" inFlow actions={visitCommit} />
-						<StickyActionBar desktop="static" inFlow actions={visitActions} children={visitStatus} />
+					<div class="w-fit max-w-full rounded-surface bg-card p-4 shadow-elev-1">
+						<div data-testid="own-{width}" class="flex flex-col gap-4" style="inline-size: {width}px; max-inline-size: 100%">
+							<StickyActionBar desktop="static" inFlow actions={visitCommit} />
+							<StickyActionBar desktop="static" inFlow actions={visitActions} children={visitStatus} />
+						</div>
 					</div>
 				</figure>
 			{/each}
