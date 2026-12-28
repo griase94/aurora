@@ -157,7 +157,7 @@ and returns focus to the trigger.
 	import { useOverlayPolicy } from "../overlay/policy.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
 	import { surfaceScrolled } from "../overlay/surface-scrolled.js";
-	import { getDialogContext, warnOnce } from "../dialog/context.js";
+	import { getDialogContext, setInDialogContent, warnOnce } from "../dialog/context.js";
 	import SheetOverlay from "./sheet-overlay.svelte";
 	import { getSheetPreset } from "./preset.js";
 	import { resolveSheetSide } from "./side.js";
@@ -202,6 +202,7 @@ and returns focus to the trigger.
 	}: SheetContentProps = $props();
 
 	const ctx = getDialogContext();
+	setInDialogContent();
 	const t = useMessages(overlayMessages, () => ownMessages);
 	const dens = useDensity(() => density);
 	const pres = overlayPresentation(() => ref);

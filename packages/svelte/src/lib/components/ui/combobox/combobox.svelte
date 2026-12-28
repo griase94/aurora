@@ -1,9 +1,72 @@
+<script lang="ts" module>
+	import type { ControlSize, FieldWidth } from "../_shared/control-size.js";
+
+	/** Height, type, inset and radius per size, as Input's; the trigger grows past it with a wrapped pick. */
+	const SIZE: Record<ControlSize, string> = {
+		sm: "min-h-[calc(var(--au-control-h-sm)*var(--field-box,1))] px-[calc(0.625rem*var(--field-box,1))] text-base pointer-fine:text-body",
+		md: "min-h-[calc(var(--au-control-h-md)*var(--field-box,1))]",
+		lg: "min-h-[calc(var(--au-control-h-lg)*var(--field-box,1))] px-[calc(1rem*var(--field-box,1))] rounded-surface text-[1.0625rem] pointer-fine:text-[1.0625rem]",
+		xl: "min-h-[calc(var(--au-control-h-xl)*var(--field-box,1))] px-[calc(1.25rem*var(--field-box,1))] rounded-surface text-xl pointer-fine:text-xl",
+	};
+
+	/** 8px above and below, less where a compact row makes the control lower than that needs. */
+	const PAD: Record<ControlSize, string> = {
+		sm: "py-[min(0.5rem,calc((var(--au-control-h-sm)-1lh)/2-1px))]",
+		md: "py-[min(0.5rem,calc((var(--au-control-h-md)-1lh)/2-1px))]",
+		lg: "py-[min(0.5rem,calc((var(--au-control-h-lg)-1lh)/2-1px))]",
+		xl: "py-[min(0.5rem,calc((var(--au-control-h-xl)-1lh)/2-1px))]",
+	};
+	/** The same, gone with the box of a read-only field. */
+	const PAD_QUIET: Record<ControlSize, string> = {
+		sm: "py-[calc(min(0.5rem,(var(--au-control-h-sm)-1lh)/2-1px)*var(--field-box))]",
+		md: "py-[calc(min(0.5rem,(var(--au-control-h-md)-1lh)/2-1px)*var(--field-box))]",
+		lg: "py-[calc(min(0.5rem,(var(--au-control-h-lg)-1lh)/2-1px)*var(--field-box))]",
+		xl: "py-[calc(min(0.5rem,(var(--au-control-h-xl)-1lh)/2-1px)*var(--field-box))]",
+	};
+
+	/**
+	 * The inset at the end while the chevron stands there. As on Select, the chevron and its room
+	 * keep their size when someone enlarges the text, so the choice gets the space.
+	 */
+	const END: Record<ControlSize, string> = {
+		sm: "gap-[min(0.5rem,8px)] pe-[min(0.625rem,10px)]",
+		md: "gap-[min(0.5rem,8px)] pe-[min(0.75rem,12px)]",
+		lg: "gap-[min(0.5rem,8px)] pe-[min(1rem,16px)]",
+		xl: "gap-[min(0.5rem,8px)] pe-[min(1.25rem,20px)]",
+	};
+	/** Invalid: FIELD_CLASS's alert icon moves just inside the chevron and takes its size, as on Select. */
+	const INVALID: Record<ControlSize, string> = {
+		sm: "aria-invalid:bg-position-[right_min(2.125rem,34px)_center] rtl:aria-invalid:bg-position-[left_min(2.125rem,34px)_center] aria-invalid:pe-[min(0.625rem,10px)]",
+		md: "aria-invalid:bg-position-[right_min(2.25rem,36px)_center] rtl:aria-invalid:bg-position-[left_min(2.25rem,36px)_center] aria-invalid:pe-[min(0.75rem,12px)]",
+		lg: "aria-invalid:bg-position-[right_min(2.75rem,44px)_center] rtl:aria-invalid:bg-position-[left_min(2.75rem,44px)_center] aria-invalid:bg-size-[1.25rem] aria-invalid:pe-[min(1rem,16px)]",
+		xl: "aria-invalid:bg-position-[right_min(3.25rem,52px)_center] rtl:aria-invalid:bg-position-[left_min(3.25rem,52px)_center] aria-invalid:bg-size-[1.5rem] aria-invalid:pe-[min(1.25rem,20px)]",
+	};
+	/** The chevron's distance from the text then: the alert icon and a gap of 8px. */
+	const INVALID_ROOM: Record<ControlSize, string> = { sm: "ms-6", md: "ms-6", lg: "ms-7", xl: "ms-8" };
+	/** Invalid and read-only: no chevron, so the alert icon sits at the size's own inset. */
+	const INVALID_ALONE: Record<ControlSize, string> = {
+		sm: "",
+		md: "",
+		lg: "aria-invalid:bg-position-[right_1rem_center] rtl:aria-invalid:bg-position-[left_1rem_center] aria-invalid:bg-size-[1.25rem] aria-invalid:pe-11",
+		xl: "aria-invalid:bg-position-[right_1.25rem_center] rtl:aria-invalid:bg-position-[left_1.25rem_center] aria-invalid:bg-size-[1.5rem] aria-invalid:pe-13",
+	};
+
+	const CHEVRON: Record<ControlSize, string> = {
+		sm: "size-[min(1rem,16px)]",
+		md: "size-[min(1rem,16px)]",
+		lg: "size-[min(1.25rem,20px)]",
+		xl: "size-[min(1.5rem,24px)]",
+	};
+</script>
+
 <script lang="ts">
 	import type { PickerMessages } from "./messages.js";
 	import { pickerMessages } from "./messages.js";
 	import { useMessages } from "../_shared/aurora-context.js";
 	import { flushSync, untrack } from "svelte";
 	import { onFormReset } from "../_shared/form-reset.js";
+	import { accessibleLabelText } from "../smart-field/label-text.js";
+	import { announce } from "../../../a11y/announce.js";
 	/**
 	 * Combobox: a searchable single or multiple choice from a long list (a
 	 * member, a category). A field-shaped trigger opens a popover with a search
@@ -38,6 +101,7 @@
 	import * as Popover from "../popover/index.js";
 	import { cn } from "../../../utils.js";
 	import { FIELD_CLASS } from "../field-class/index.js";
+	import { fieldWidthKnob, resolveControlSize } from "../_shared/control-size.js";
 	import { joinField } from "../field/join.js";
 	import Check from "@lucide/svelte/icons/check";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
@@ -64,6 +128,8 @@
 		disabled: ownDisabled,
 		readonly: ownReadonly,
 		required: ownRequired,
+		size,
+		width,
 		class: className,
 		messages: ownMessages,
 	}: {
@@ -101,6 +167,10 @@
 		readonly?: boolean;
 		/** A native submit stops while nothing is chosen. */
 		required?: boolean;
+		/** Control height on the size map; default `md`. */
+		size?: ControlSize;
+		/** Caps the field's width by its content type; default `full` (the column's width). The open list keeps its own least width. */
+		width?: FieldWidth;
 		class?: string;
 		/** Overrides of this instance's words (the picker family). */
 		messages?: Partial<PickerMessages>;
@@ -109,6 +179,10 @@
 	const placeholder = $derived(placeholderProp ?? t.placeholder);
 	const searchPlaceholder = $derived(searchPlaceholderProp ?? t.search);
 	const emptyText = $derived(emptyTextProp ?? t.empty);
+
+	const sz = $derived(resolveControlSize(size));
+	// A string: the trigger is a component, which takes no `style:` directive.
+	const widthKnob = $derived(fieldWidthKnob(width));
 
 	const ariaLabel = $derived(ariaLabelAttr ?? ariaLabelAlias);
 
@@ -148,6 +222,17 @@
 	let listboxId = $props.id();
 	const optionId = (i: number) => `${listboxId}-opt-${i}`;
 	const valueId = `${listboxId}-value`;
+
+	/**
+	 * The field's name, for the parts of the open list: they stand in another
+	 * layer, where neither the `<label>` nor the trigger's name reaches them.
+	 */
+	const fieldName = $derived.by(() => {
+		if (ariaLabel || !shown || !triggerRef) return ariaLabel ?? undefined;
+		const by = field?.attrs?.["aria-labelledby"];
+		const label = by ? document.getElementById(by) : (triggerRef as HTMLButtonElement).labels?.[0];
+		return (label && accessibleLabelText(label)) || undefined;
+	});
 
 	const filtered = $derived(
 		options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase()))
@@ -279,6 +364,13 @@
 		});
 	});
 
+	// The list's last row says it to the eye only: focus stays in the search input.
+	// After the effect above, so the last search is gone when the list opens again.
+	const nothing = $derived(shown && filtered.length === 0);
+	$effect(() => {
+		if (nothing) announce(untrack(() => emptyText), { from: untrack(() => inputRef) });
+	});
+
 	// Follow the active option with the scroll viewport during keyboard nav —
 	// the list's cap and its overflow-y-auto mean ArrowDown/End past the fold would
 	// otherwise move the active descendant off-screen.
@@ -313,7 +405,9 @@
 	<Popover.Trigger
 		bind:ref={triggerRef}
 		data-slot="combobox-trigger"
+		data-size={sz}
 		data-readonly={locked ? "" : undefined}
+		style={widthKnob ? `--au-field-width: ${widthKnob}` : undefined}
 		{id}
 		{disabled}
 		aria-invalid={invalid ? "true" : undefined}
@@ -327,24 +421,21 @@
 		title={selectedLabels.length ? triggerLabel : undefined}
 		class={cn(
 			FIELD_CLASS,
+			SIZE[sz],
 			// A field-shaped trigger: the field baseline, plus room for two
 			// lines of a long selection on a phone (it grows past 44px instead
 			// of clipping a member's name), one line with an ellipsis from sm.
 			"flex h-auto items-center justify-between gap-2 text-start",
-			// 8px, less where a compact row makes the control lower than that needs.
-			"py-[min(0.5rem,calc((var(--au-control-h-md)-1lh)/2-1px))]",
+			PAD[sz],
 			// While its list is open the trigger holds the hover edge: the focus is in the list.
 			"data-[state=open]:not-aria-invalid:border-field-edge-hover",
-			// Invalid: FIELD_CLASS's alert icon moves just inside the chevron,
-			// as on Select, instead of under it.
-			chevron &&
-				"aria-invalid:bg-position-[right_2.25rem_center] rtl:aria-invalid:bg-position-[left_2.25rem_center] aria-invalid:pe-3",
+			chevron ? [END[sz], INVALID[sz]] : INVALID_ALONE[sz],
 			// Read-only: one look for every field, picked by data-aurora-readonly.
 			// A button has no `readonly`, so FIELD_CLASS's own rules do not reach it.
 			quiet && [
 				"[--field-box:var(--au-readonly-box,1)] border-field-edge-readonly bg-(--au-field-readonly-ground)",
 				"enabled:hover:not-aria-invalid:[&:not([readonly])]:border-field-edge-readonly",
-				"py-[calc(min(0.5rem,(var(--au-control-h-md)-1lh)/2-1px)*var(--field-box))]",
+				PAD_QUIET[sz],
 			],
 			className
 		)}
@@ -365,7 +456,7 @@
 			<FieldLock class="ms-[calc(-0.5rem*(1_-_var(--au-readonly-lock,1)))]" />
 		{:else if chevron}
 			<ChevronDown
-				class={cn("size-4 shrink-0 text-ink-500", disabled && "text-ink-300", invalid && "ms-6")}
+				class={cn("shrink-0 text-ink-500", CHEVRON[sz], disabled && "text-ink-300", invalid && INVALID_ROOM[sz])}
 				aria-hidden="true"
 				strokeWidth={1.75}
 			/>
@@ -381,6 +472,7 @@
 			defaultValue={value[0] ?? ""}
 			class="sr-only"
 			aria-hidden="true"
+			aria-label={ariaLabel}
 			tabindex="-1"
 			autocomplete="off"
 			required={!value.length}
@@ -395,7 +487,7 @@
 	<Popover.Content
 		presentation="anchored"
 		data-slot="combobox-content"
-		aria-label={ariaLabel ?? placeholder}
+		aria-label={fieldName ?? placeholder}
 		class="w-(--bits-popover-anchor-width) min-w-72 rounded-surface p-px shadow-elev-3"
 		onOpenAutoFocus={(e) => {
 			// Keep focus on our search input instead of the first option.
@@ -412,7 +504,7 @@
 				aria-controls={listboxId}
 				aria-activedescendant={filtered.length ? optionId(activeIndex) : undefined}
 				aria-autocomplete="list"
-				aria-label={ariaLabel ?? searchPlaceholder}
+				aria-label={fieldName ?? searchPlaceholder}
 				placeholder={searchPlaceholder}
 				autocomplete="off"
 				class="h-control-md rounded-t-surface border-b border-hairline bg-transparent px-3 text-base placeholder:text-placeholder focus-visible:focus-ring-inset md:pointer-fine:text-lead"
@@ -423,7 +515,7 @@
 				id={listboxId}
 				role="listbox"
 				aria-multiselectable={multiple}
-				aria-label={ariaLabel ?? placeholder}
+				aria-label={fieldName ?? placeholder}
 				class="max-h-[min(16rem,calc(var(--bits-popover-content-available-height,100vh)-3.5rem))] overflow-y-auto overscroll-contain p-1"
 			>
 				{#each filtered as opt, i (opt.value)}
