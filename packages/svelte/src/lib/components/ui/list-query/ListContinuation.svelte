@@ -75,7 +75,7 @@
 	 *   From a 66rem container the bar is one line (range · pager · size,
 	 *   the pager centred on the list); narrower, the pager leads and the
 	 *   range and size share the line under it (the size's label shortens
-	 *   to „Pro Seite“ below 40rem); below 28rem the pager compresses to
+	 *   to „Pro Seite“ below 34rem); below 28rem the pager compresses to
 	 *   „‹ 4 von 15 ›“.
 	 * - `B` „100 von 1.482 · Weitere 100 anzeigen“: the rows stay, the next
 	 *   step appends, month groups and their sums stay continuous. `page=n`
@@ -338,7 +338,7 @@
 	     segmented track or a select), never a second pager. -->
 	<div class="flex shrink-0 items-center gap-2" data-slot="list-page-size" data-setter={sizeSetter}>
 		<span class="text-meta whitespace-nowrap text-ink-500" aria-hidden="true">
-			<span class="@max-[40rem]/pg:hidden">{t.perPage}</span><span class="hidden @max-[40rem]/pg:inline">{t.perPageShort}</span>
+			<span class="@max-[34rem]/pg:hidden">{t.perPage}</span><span class="hidden @max-[34rem]/pg:inline">{t.perPageShort}</span>
 		</span>
 		<span id="{uid}-size-name" class="sr-only">{t.perPage}</span>
 		{#if sizeSetter === 'select'}
