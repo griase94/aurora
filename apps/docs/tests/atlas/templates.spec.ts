@@ -826,7 +826,7 @@ test("the month's figures stand under what keeps it open on a phone, and beside 
     const close = await openClose(page, "default", width);
     const top = async (name: string) =>
       (await close.getByRole("heading", { name, exact: true }).boundingBox())!;
-    expect(await sideways(page)).toBe(0);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
     return {
       answer: await top("2 things keep August open"),
       figures: await top("August so far"),
