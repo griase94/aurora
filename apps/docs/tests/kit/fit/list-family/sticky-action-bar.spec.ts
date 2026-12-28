@@ -522,6 +522,46 @@ test.describe("the actions follow the bar's own width", () => {
     }).toPass({ timeout: 5000 });
   });
 
+  test("a short note stays beside the buttons while the line holds both, a long one wraps beside them", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 1100 });
+    await page.goto(
+      storyUrl("components-page-frames-stickyactionbar--by-width"),
+    );
+    const bar = page
+      .getByTestId("own-544")
+      .locator('[data-slot="sticky-action-bar"]')
+      .nth(1);
+    await bar.waitFor();
+    const say = (note: string, first: string) =>
+      bar.evaluate(
+        (el, [note, first]) => {
+          el.querySelector(
+            '[data-slot="sticky-action-bar-note"]',
+          )!.textContent = note!;
+          el.querySelector("button")!.textContent = first!;
+        },
+        [note, first],
+      );
+    // Buttons of more than 352 px leave less than the 12rem a long text starts from.
+    await say("3 selected", "Hand over to another technician");
+    const short = await arrangement(bar);
+    expect(short.buttons[1]!.right - short.buttons[0]!.left).toBeGreaterThan(
+      352,
+    );
+    expect(short.note!.bottom).toBeGreaterThan(short.buttons[0]!.top);
+    expect(short.note!.right).toBeLessThanOrEqual(short.buttons[0]!.left);
+    await say(
+      "All steps of this visit are done and the customer has signed the report",
+      "Later",
+    );
+    const long = await arrangement(bar);
+    expect(long.note!.right).toBeLessThanOrEqual(long.buttons[0]!.left);
+    expect(long.note!.bottom - long.note!.top, "two lines").toBeGreaterThan(30);
+    expect(long.buttons[1]!.right).toBeCloseTo(long.row.right, 0);
+  });
+
   test("in a parent as wide as its content the actions keep room to stand in", async ({
     page,
   }) => {

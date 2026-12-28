@@ -1371,6 +1371,26 @@ test("top: the links are a strip under the row below 56rem and stand in it from 
   expect(home.width).toBeGreaterThan(24);
 });
 
+test("top: under a finger the current link's mark keeps its distance from the sheet too", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 744, height: 1133 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await open(page, TOP, 744);
+  const link = slot(page, "app-shell-top-nav").locator("[aria-current]");
+  const mark = (await link.boundingBox())!;
+  expect(mark.height, "the taller link of a touch screen").toBe(44);
+  const sheet = (await slot(page, "app-shell-main").boundingBox())!;
+  const gap = sheet.y - (mark.y + mark.height);
+  expect(gap).toBeGreaterThanOrEqual(8);
+  expect(gap).toBeLessThanOrEqual(9.5);
+  await context.close();
+});
+
 test("top: a strip that scrolls fades where links wait and shows the current one", async ({
   page,
 }) => {

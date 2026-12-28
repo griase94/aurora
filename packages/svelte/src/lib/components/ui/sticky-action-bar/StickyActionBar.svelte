@@ -34,10 +34,12 @@
 		/** The bar's content, laid out by you. With `actions`: what stands beside them, a count or a short status. */
 		children?: Snippet;
 		/**
-		 * The buttons, laid out by the bar's own width: below 34rem they share its
-		 * whole width, from there on each is as wide as its words and they stand at the end.
+		 * The buttons, laid out by the width the bar has for its content: below 34rem they share
+		 * all of it, from there on each is as wide as its words and they stand at the end.
 		 * Where `children` and the buttons do not fit side by side, the buttons take the next line.
-		 * Give the buttons no width of their own.
+		 * Give the buttons themselves, with no width of their own and nothing around them: a form
+		 * or a wrapper would grow in their place. In a flex row give the bar room (`flex-1`): it
+		 * does not take its width from the buttons.
 		 */
 		actions?: Snippet;
 		/** What the bar does from `md` up: `hidden` (default) when the header carries the actions, `inset` keeps it as a pinned bar, `static` turns it into an inline row. */
@@ -210,16 +212,17 @@
 		<div class="@container w-full [contain-intrinsic-inline-size:min(15rem,100vw_-_6rem)]">
 			<div data-slot="sticky-action-bar-row" class="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
 				{#if children}
+					<!-- Beside the buttons a long text wraps from 12rem on; a short one asks for no more than it needs. -->
 					<div
 						data-slot="sticky-action-bar-note"
-						class="me-auto max-w-full min-w-0 text-sm text-(--au-ink-2) @[34rem]:flex-1 @[34rem]:basis-48"
+						class="me-auto max-w-full min-w-0 text-sm text-(--au-ink-2) @[34rem]:max-w-max @[34rem]:flex-1 @[34rem]:basis-48"
 					>
 						{@render children()}
 					</div>
 				{/if}
 				<div
 					data-slot="sticky-action-bar-actions"
-					class="flex max-w-full grow flex-wrap items-center justify-end gap-x-3 gap-y-2 *:grow @[34rem]:grow-0 @[34rem]:*:grow-0"
+					class="flex max-w-full grow flex-wrap items-center justify-end gap-x-3 gap-y-2 *:grow @[34rem]:grow-0 @[34rem]:*:flex-none"
 				>
 					{@render actions()}
 				</div>

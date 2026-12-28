@@ -162,7 +162,7 @@
   /* Wider than a phone the disclosure is as wide as a list of links, not as the page. */
   @container page-frame (34rem <= width < 56rem) {
     [data-slot="page-shell-nav-area"] {
-      max-inline-size: 20rem;
+      max-inline-size: max(20rem, var(--au-page-nav-width, 14rem));
     }
   }
 

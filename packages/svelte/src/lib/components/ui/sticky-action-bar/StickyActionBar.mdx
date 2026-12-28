@@ -75,12 +75,14 @@ On a phone it sits above the tab bar. With the software keyboard open (iOS does 
 
 ### The arrangement
 
-With `actions` the bar arranges its content, and its own width decides, not the window's:
+With `actions` the bar arranges its content, and the width it has for it decides (its own, less its gutters), not the window's:
 
 - **Below 34rem**, a phone and a narrow column alike, the buttons fill the line. A short count stays beside them while the line has room for both, else it has the line above.
 - **From 34rem**, a tablet beside the rail too, each button is as wide as its words and they stand at the end; the count or status takes the room before them.
 
-Without `actions` the bar draws its children as they are and the arrangement is yours: for a form around the buttons, or a grid of equal ones.
+Give the buttons themselves: a form or a wrapper in `actions` would grow in their place. Without `actions` the bar draws its children as they are and the arrangement is yours: for a form around the buttons, or a grid of equal ones.
+
+A bar with `actions` does not take its width from them. In the flow of a flex row (`desktop="static"`) give it the room it should have, such as `class="flex-1"`; without it the bar is 15rem wide.
 
 <Canvas of={Stories.ByWidth} sourceState="none" withToolbar={false} />
 

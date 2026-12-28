@@ -1891,9 +1891,9 @@
       border-inline-end-color: var(--au-app-shell-nav-edge, transparent);
     }
 
-    /* The mark of the current link keeps 8px from the sheet's line: 2px of the strip's own height, and these. */
+    /* The mark of the current link keeps 8px from the sheet: what the strip's height leaves under it, and the rest here. */
     [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-top-nav"][data-form="strip"] {
-      padding-block-end: 0.375rem;
+      padding-block-end: calc(0.5rem - (var(--au-hit-min) - var(--au-control-h-row)) / 2);
     }
 
     /* The top links lie on the ground too: their neutral mark takes the panel's. */
