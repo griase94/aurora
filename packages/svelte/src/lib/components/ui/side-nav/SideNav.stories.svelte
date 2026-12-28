@@ -11,6 +11,7 @@
 		FIELD_NAV_EDGES,
 		FIELD_NAV_SECTIONS,
 		fieldUrl,
+		LONG_WORD_NAV,
 	} from "./demo-field-service-nav.js";
 
 	const kit: KitParameters = {
@@ -91,6 +92,11 @@
 		["Focus", "focus-visible"],
 		["Pressed", "active"],
 	] as const;
+
+	/** The same items with a label that takes three lines in a rail. */
+	const RAIL_NAV = LONG_WORD_NAV.map((item) =>
+		item.id === "checks" ? { ...item, label: "Checks before the winter season" } : item,
+	);
 </script>
 
 <script lang="ts">
@@ -124,7 +130,7 @@
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
-		<div class="flex h-[32rem] max-w-full rounded-xl bg-(--au-surface) {args.layout === 'rail' ? '' : 'w-64 p-3'}">
+		<div class="flex min-h-[32rem] max-w-full rounded-xl bg-(--au-surface) {args.layout === 'rail' ? '' : 'w-64 p-3'}">
 			<SideNav {...args} url={pageOf("playground", "/jobs/open")} onclick={follow("playground")} />
 		</div>
 	{/snippet}
@@ -292,12 +298,14 @@
 
 <Story name="Local nav" exportName="LocalNav" tags={["!dev"]}>
 	{#snippet template()}
-		<!-- A rail beside a page whose own SideNav names no layout: it stays expanded. -->
+		<!-- A rail beside a page whose own SideNav names no layout: it stays expanded. Its mark is `ink`, as a PageShell
+		     sets it by itself: one place in the window wears the brand's tint. -->
 		<div class="flex h-[30rem] max-w-full gap-4 rounded-xl bg-(--au-surface)">
 			<SideNav items={FIELD_NAV} layout="rail" url={fieldUrl("/settings/team")} aria-label="Main" />
 			<div class="w-56 p-3" data-testid="local-nav">
 				<SideNav
 					aria-label="Settings"
+					navMark="ink"
 					url={fieldUrl("/settings/team")}
 					items={[
 						{ id: "profile", label: "Profile", href: "/settings/profile" },
@@ -342,6 +350,36 @@
 						<SideNav items={FIELD_NAV} subitemHeight={height} aria-label={labelOf(`sub-items-${height}`)} url={pageOf(`sub-${height}`, "/jobs/open")} onclick={follow(`sub-${height}`)} />
 					</div>
 					<figcaption class="text-meta text-ink-500"><code>subitemHeight="{height}"</code></figcaption>
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A label that fits its row stands on one line, current or not; in the rail a word breaks where its soft hyphens say. -->
+<Story name="Long labels" exportName="LongLabels" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap items-start gap-6">
+			{#each ["/subscriptions/rates", "/subscriptions/contracts"] as start (start)}
+				<figure class="m-0 flex w-60 max-w-full flex-col gap-1.5">
+					<div class="rounded-xl bg-(--au-surface-raised) p-3" data-panel={start}>
+						<SideNav items={LONG_WORD_NAV} labelRoom="fit" aria-label={labelOf(`long-${start}`)} url={pageOf(`long-${start}`, start)} onclick={follow(`long-${start}`)} />
+					</div>
+					<figcaption class="text-meta text-ink-500"><code>labelRoom="fit"</code>, 240 px, current: <code>{start}</code></figcaption>
+				</figure>
+			{/each}
+			<figure class="m-0 flex w-60 max-w-full flex-col gap-1.5">
+				<div class="rounded-xl bg-(--au-surface-raised) p-3" data-panel="steady">
+					<SideNav items={LONG_WORD_NAV} aria-label={labelOf("long-steady")} url={pageOf("long-steady", "/subscriptions/rates")} onclick={follow("long-steady")} />
+				</div>
+				<figcaption class="text-meta text-ink-500"><code>labelRoom="steady"</code>, the default: the bolder form's lines are always there</figcaption>
+			</figure>
+			{#each ["count", "dot"] as const as badge (badge)}
+				<figure class="m-0 flex flex-col gap-1.5">
+					<div class="w-fit rounded-xl bg-(--au-surface-raised)" data-rail-badge={badge}>
+						<SideNav items={RAIL_NAV} layout="rail" railBadge={badge} aria-label={labelOf(`rail-${badge}`)} url={pageOf(`rail-${badge}`, "/checks")} onclick={follow(`rail-${badge}`)} />
+					</div>
+					<figcaption class="text-meta text-ink-500"><code>railBadge="{badge}"</code></figcaption>
 				</figure>
 			{/each}
 		</div>

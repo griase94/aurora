@@ -93,7 +93,8 @@ or provenance.
 - Keep broad `:has()` selectors (`html:has(…)`, `.a .b:has(…) > *`) out of component and site
   CSS: the browser re-checks a `:has()` on DOM changes inside its anchor, so a broad one
   turns each insertion into a restyle of the whole document. Use a data attribute the
-  component sets. Measure before relying on `content-visibility: auto`.
+  component sets. `kit:handbook:check` fails on the second form and on Tailwind's
+  `group-has-*`. Measure before relying on `content-visibility: auto`.
 - Read layout once and write in `requestAnimationFrame`; never read layout in a pointer or
   scroll handler.
 - React to the event that means "ready" (`ResizeObserver`, `document.fonts.ready`,
@@ -111,11 +112,12 @@ same scroll, unthrottled, and compare the frames over 50 ms. No script in this r
 these runs yet: the first pull request that makes a performance claim adds one under
 `apps/docs/scripts/`. This repository's lab targets: no long task over 100 ms on the wall (a
 long task starts at 50 ms) and CLS at most 0.1 (a Core Web Vitals threshold, which Google
-defines on field data at the 75th percentile). A new specimen needs no
-raise file: Atlas's single file and CSS share are a baseline in `apps/docs/site-budgets.json`
+defines on field data at the 75th percentile). A new specimen changes no
+budget: Atlas's single file and CSS share are a baseline in `apps/docs/site-budgets.json`
 plus 10 % room (and 25 KB per specimen past the baseline's count), and
-`check-atlas-budgets.mjs` prints the room left. When your change uses the room up, record the
-value CI's failing line prints as the new baseline and give the reason in the pull request.
+`check-atlas-budgets.mjs` prints the room left. When your change uses the room up, find what
+grew: repair an accident; record wanted growth with the entry CI's failing line prints and a `why`
+that names its file or folder; growth you cannot name stays red (`shipping-the-docs-site`).
 
 ## Check your work
 
@@ -128,8 +130,8 @@ ATLAS_PORT=<free port> pnpm -C apps/docs test:atlas stage-frames --workers=2
 ```
 
 Green is every command exiting 0 (the budgets script fails on a missing build, so build both
-first). Then look yourself: the changed specimen at 390 and 1440 px, Light, Dark and Light |
-Dark, and the wall scrolled down and up; the readout matches what you see.
+first). Then look yourself: the changed specimen at 390 and 1440 px (one that changes with width at all five
+widths of AGENTS.md), Light, Dark and Light | Dark, and the wall scrolled down and up; the readout matches what you see.
 
 ## Sources
 

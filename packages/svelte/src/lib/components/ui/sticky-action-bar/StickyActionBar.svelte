@@ -116,8 +116,11 @@
 	 * edge paints over the foot of a rail. A shell of the app's own publishes no
 	 * start: the box then runs from edge to edge under that sidebar, and from `md`
 	 * the content clears `--sidebar-w-collapsed`, from `lg` `--sidebar-w`, plus
-	 * its 1px edge. The gutter is the page column's (`--au-page-pad`), so the last
-	 * action ends where the page's content ends while the column fills the page.
+	 * its 1px edge. Inside a PageShell the bar spans the window and its content
+	 * keeps to the page's column: the column's gutter (`--au-page-pad`, at least
+	 * the safe area) and the free room beside it (`--au-page-room-start`,
+	 * `--au-page-room-end`), so the last action ends where the page's content ends
+	 * at every width.
 	 *
 	 * It is pinned chrome (`chrome-pinned`): opaque `--card`, no blur, no line,
 	 * no shadow. On an AppShell's sheet it wears the sheet's colour and draws the
@@ -173,7 +176,7 @@
 		// fades into the bar over its last stretch while it runs beneath.
 		'chrome-pinned pinned-fade-above',
 		// On a sheet the shell gives the bar the sheet's line (`--_pinned-edge`); the gutter gives its width back.
-		'px-[calc(var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))] pt-3',
+		'px-[calc(var(--au-page-room-start,0px)_+_max(var(--au-page-pad,1rem),var(--au-app-shell-safe-start,0px))_-_var(--_pinned-edge,0px))_calc(var(--au-page-room-end,0px)_+_max(var(--au-page-pad,1rem),var(--au-app-shell-safe-end,0px))_-_var(--_pinned-edge,0px))] pt-3',
 		// The bar's buttons keep their basis and wrap onto their own line;
 		// only a word longer than that line breaks inside the button.
 		BUTTON_FIT_CONTAINER,
@@ -181,10 +184,10 @@
 		'data-keyboard:bottom-(--kb-inset) data-keyboard:pb-3',
 		desktop === 'hidden' && 'md:hidden',
 		pinnedAtMd &&
-			// The gutter, and where no shell says where its navigation ends the
+			// The start edge as above, and where no shell says where its navigation ends the
 			// sidebar's width and its 1px edge: `var(inset, width) - var(inset, 0px)`
 			// is that width without an inset and nothing with one.
-			'md:bottom-0 md:ps-[calc(var(--au-app-shell-inset-start,calc(var(--sidebar-w-collapsed)+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:ps-[calc(var(--au-app-shell-inset-start,calc(var(--sidebar-w)+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))]',
+			'md:bottom-0 md:ps-[calc(var(--au-app-shell-inset-start,calc(var(--sidebar-w-collapsed)+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-room-start,0px)_+_max(var(--au-page-pad,1rem),var(--au-app-shell-safe-start,0px))_-_var(--_pinned-edge,0px))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:ps-[calc(var(--au-app-shell-inset-start,calc(var(--sidebar-w)+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-room-start,0px)_+_max(var(--au-page-pad,1rem),var(--au-app-shell-safe-start,0px))_-_var(--_pinned-edge,0px))]',
 		// Breakpoint utilities sort after data-*: restate the keyboard lift.
 		pinnedAtMd && 'md:data-keyboard:bottom-(--kb-inset) md:data-keyboard:pb-3',
 		from && STATIC_FROM[from].bar,

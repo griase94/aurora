@@ -47,7 +47,7 @@
 		brand: "Servus!",
 	};
 	const CONTAINERS: CalloutContainer[] = ["tint", "tile", "edge"];
-	const TILE_PLACES: CalloutTilePlace[] = ["middle", "lead"];
+	const TILE_PLACES: CalloutTilePlace[] = ["lead", "middle"];
 	/** How a secondary act is drawn, the shipped style first. */
 	const ACTION_STYLES: CalloutAction[] = [
 		CALLOUT_ACTION,
@@ -76,13 +76,13 @@
 		source: "packages/svelte/src/lib/components/ui/callout/Callout.svelte",
 		anatomy: [
 			{ n: 1, label: "Container: the tone's tint, one radius, flat", selector: '[data-slot="callout"]' },
-			{ n: 2, label: "Glyph: the tone's own icon on its tile, centred on the text", selector: '[data-slot="callout-icon"]' },
+			{ n: 2, label: "Glyph: the tone's own icon on its tile, centred on the text's first two lines", selector: '[data-slot="callout-icon"]' },
 			{ n: 3, label: "Actions: their own row under the text (CALLOUT_ACTION)", selector: '[data-slot="callout-actions"]' },
 		],
 		keymap: [],
 		canon: [
-			{ size: "default", classes: "rounded-surface border px-4 py-3.5 gap-3, text-body; tile size-8 centred on the text block (bare glyph size-5 on the first line); actions in their own row, indented by the glyph", guard: "status-kit.test.ts, callout.test.ts" },
-			{ size: "compact", classes: "rounded-surface border py-2 ps-3 pe-2, text-body on one line, at least 8rem of it; actions that do not fit beside it wrap under it; glyph size-4", guard: "callout.test.ts" },
+			{ size: "default", classes: "rounded-surface border px-4 py-3.5 gap-3, text-body, at most 65ch; tile size-8 centred on the text's first two lines (bare glyph size-5 on the first line); actions in their own row, indented by the glyph", guard: "status-kit.test.ts, callout.test.ts" },
+			{ size: "compact", classes: "rounded-surface border py-2 ps-3 pe-2, text-body on one line, at least 10rem of it; actions that do not fit beside it stand under it, on its edge; glyph size-4", guard: "callout.test.ts" },
 			{ size: "slim", classes: "rounded-surface border py-2.5 ps-3 pe-3.5, one paragraph; glyph size-4", guard: "callout.test.ts" },
 			{ size: "stage", classes: "deprecated: the default shape (one radius at every density)", guard: "callout.test.ts" },
 		],
@@ -281,8 +281,8 @@
 	{/snippet}
 </Story>
 
-<!-- Where the icon tile stands beside many lines, and that short notices stay
-     as they are in either place. One place at a time, by the knob. -->
+<!-- Beside many lines the icon tile stands by the title; short notices look the
+     same in either place. The knob shows the place it had before. -->
 <Story
 	name="Tall notice"
 	exportName="TallNotice"
@@ -305,6 +305,14 @@
 			</Callout>
 			<Callout tone="warn" title="Receipt missing" subtitle="Add it before Friday." tilePlace={args.tilePlace} />
 			<Callout tone="success" title="Paid out" tilePlace={args.tilePlace} />
+			<Callout
+				compact
+				tone="open"
+				title="Not sent yet."
+				subtitle="Two receipts are missing, and the bank details were changed after the last claim. Add the receipts and look over the bank details, then send the claim again: it keeps its number."
+				tilePlace={args.tilePlace}
+			/>
+			<Callout compact tone="open" title="Not sent yet." tilePlace={args.tilePlace} />
 		</div>
 	{/snippet}
 </Story>
@@ -473,7 +481,7 @@
 <Story name="Long words" exportName="LongWords">
 	{#snippet template()}
 		{#snippet long()}<Button variant="secondary" size="sm">Zuwendungsbestätigung erneut verschicken</Button>{/snippet}
-		<div class="flex w-full max-w-lg flex-col gap-4">
+		<div lang="de" class="flex w-full max-w-lg flex-col gap-4">
 			<div data-testid="default"><Callout tone="info" title="Zuwendungsbestätigungsformular" subtitle="Das Zuwendungsbestätigungsformular fehlt." actions={long} /></div>
 			<div data-testid="link"><Callout tone="info" actionStyle="link" title="Beleg fehlt" actions={long} /></div>
 			<div data-testid="slim"><Callout slim tone="info" title="Zuwendungsbestätigungsformular." subtitle="Bitte prüfen." actions={long} /></div>
@@ -491,6 +499,31 @@
 					{#snippet actions()}<Button variant="secondary" size="sm">Öffnen</Button>{/snippet}
 				</Callout>
 			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- No width of its own, so a wide screen shows what a page that caps nothing
+     gets: the box as wide as its place, the words at a readable measure and
+     the actions beside or under them. -->
+<Story name="Full width" exportName="FullWidth">
+	{#snippet template()}
+		{#snippet two()}
+			<Button variant="secondary" size="sm">Erinnerung schicken</Button>
+			<Button variant="secondary" size="sm">Später erinnern</Button>
+		{/snippet}
+		{@const title = "Drei Beiträge ohne Zahlungseingang"}
+		{@const subtitle = "Die Frist lief am 31.\u00a0März ab, und auf dem Vereinskonto ist seitdem nichts eingegangen. Schick eine Erinnerung, dann bekommen alle drei noch einmal die Bankverbindung und den offenen Betrag."}
+		<div class="flex w-full flex-col gap-4">
+			<div data-testid="wide-default"><Callout tone="warn" {title} {subtitle} actions={two} /></div>
+			<div data-testid="wide-ghost"><Callout tone="info" actionStyle="ghost" {title} {subtitle} actions={two} /></div>
+			<div data-testid="wide-slim"><Callout slim tone="info" title="{title}." {subtitle} actions={two} /></div>
+			<div data-testid="wide-compact">
+				<Callout compact tone="info" title="Entwurf gefunden." subtitle="Er ist von gestern Abend und enthält drei Auslagen mit zusammen 1.234.567,89&nbsp;€, zwei davon noch ohne Beleg.">
+					{#snippet actions()}<Button variant="secondary" size="sm">Wiederherstellen</Button>{/snippet}
+				</Callout>
+			</div>
+			<div data-testid="wide-compact-two"><Callout compact tone="warn" {title} {subtitle} actions={two} /></div>
 		</div>
 	{/snippet}
 </Story>

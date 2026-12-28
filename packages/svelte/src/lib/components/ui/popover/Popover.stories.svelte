@@ -5,6 +5,7 @@
 	import type { PopoverPresentation, PopoverSide, PopoverSize } from "./index.js";
 	import { Button } from "../button/index.js";
 	import { FieldGroup } from "../field-group/index.js";
+	import * as Dialog from "../dialog/index.js";
 	import { Input } from "../input/index.js";
 	import OverlayFrame from "../dialog/OverlayFrame.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -107,7 +108,7 @@
 			{
 				"date": "2026-10-26",
 				"ruling": "--elev-3 and the surface radius; fade and scale from .97 out of the trigger's transform origin (150 ms in on --ease-out-expo, 90 ms out); never wider than the screen.",
-				"ref": "popover-content.svelte"
+				"ref": "popover-surface.svelte"
 			}
 		]
 	};
@@ -181,6 +182,28 @@
 	<p class="text-body m-0 text-ink-700">The hourly rate is agreed once a year and applies to every project of the customer.</p>
 	<!-- One control inside, so Tab has somewhere to go. -->
 	<a href="#rates" class="text-action mt-2 inline-block rounded-control text-primary-text underline underline-offset-4 hover:text-ink-900 focus-visible:focus-ring">How rates are set</a>
+{/snippet}
+
+<!-- A popover with another one as its last control. -->
+{#snippet nested()}
+	<Popover.Root>
+		<Popover.Trigger>
+			{#snippet child({ props })}<Button {...props} variant="secondary">Rate details</Button>{/snippet}
+		</Popover.Trigger>
+		<Popover.Content presentation="anchored" aria-label="Rate details">
+			<div class="flex flex-col items-start gap-3">
+				{@render text()}
+				<Popover.Root>
+					<Popover.Trigger>
+						{#snippet child({ props })}<Button {...props} variant="secondary" size="sm">Exceptions</Button>{/snippet}
+					</Popover.Trigger>
+					<Popover.Content presentation="anchored" size="sm" aria-label="Exceptions">
+						{@render text()}
+					</Popover.Content>
+				</Popover.Root>
+			</div>
+		</Popover.Content>
+	</Popover.Root>
 {/snippet}
 
 {#snippet footer(act: string)}
@@ -442,6 +465,26 @@
 					})}
 				</div>
 			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Tab out of a popover inside another surface: the dialog goes round, the
+     outer popover closes too (overlay-focus.spec.ts presses the keys). -->
+<Story name="Nested" exportName="Nested" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex min-h-96 flex-wrap content-start items-start gap-3">
+			{@render nested()}
+			<Button variant="ghost">Next control</Button>
+			<Dialog.Root>
+				<Dialog.Trigger>
+					{#snippet child({ props })}<Button {...props} variant="secondary">Edit the rate</Button>{/snippet}
+				</Dialog.Trigger>
+				<Dialog.Content>
+					<Dialog.Header><Dialog.Title>Edit the rate</Dialog.Title></Dialog.Header>
+					{@render nested()}
+				</Dialog.Content>
+			</Dialog.Root>
 		</div>
 	{/snippet}
 </Story>

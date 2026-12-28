@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: members-list-bulk
 expected_outcome: |
-  Builds the list on Aurora's list query with one shared definition read by the server and the page, picks the list parts from kit.json, keeps search, filter and sort in the URL, selection as page state with a docked SelectionBar and a native bulk form action, logical direction only, and reports which checks ran and what stayed unverified.
+  Builds the list on Aurora's list query with one definition, shared with the server where the server filters, picks the list parts from kit.json, keeps search, filter and sort in the URL, selection as page state with a docked SelectionBar and a native bulk form action, logical direction only, and reports which checks ran and what stayed unverified.

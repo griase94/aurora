@@ -1,0 +1,11 @@
+<script lang="ts">
+  import { Tabs } from "@aurora/svelte/tabs";
+  let { sections, page, props } = $props();
+  const links = [{ id: "a", label: "A", href: "/a" }];
+  const tested = [{ id: "a", label: "A", "data-testid": "tab-a" }];
+</script>
+
+<Tabs tabs={sections.map((s) => ({ id: s.key, label: s.name }))} aria-label="Job" />
+<Tabs tabs={links} value={page} aria-label="Pages" />
+<Tabs tabs={tested} active={page} onValueChange={(id) => ask(id)} aria-label="Job" />
+<Tabs {...props} />

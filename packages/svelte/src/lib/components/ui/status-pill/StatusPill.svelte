@@ -17,7 +17,7 @@
 
 	/**
 	 * What the chip says, which decides how it is drawn:
-	 *  - `status`: how a record STANDS. Tinted ground in the tone, full radius.
+	 *  - `status`: how a record STANDS. Tinted ground in the tone, a full pill on one line.
 	 *  - `classification`: what a record IS (a Sphäre, a category). Neutral
 	 *    ground, ink-700 label, an 8px mark in the series colour, the inner
 	 *    radius, so it never competes with a status beside it.
@@ -116,6 +116,11 @@
 		sm: 'min-h-5.5 gap-1 px-2 py-0.5 text-meta [&_svg]:size-3',
 		md: 'min-h-7 gap-1.5 px-2.5 py-0.5 text-body [&_svg]:size-3.5'
 	};
+	/** What one line leaves of the height floor above and below it, less the border; never under SIZE's 2px. */
+	const STATUS_PAD: Record<StatusPillSize, string> = {
+		sm: 'py-[max(0.125rem,calc((1.375rem-2px-1.25em)/2))]',
+		md: 'py-[max(0.125rem,calc((1.75rem-2px-1.25em)/2))]'
+	};
 	export const COUNT_SIZE: Record<StatusPillSize, string> = {
 		sm: 'h-4 min-w-4 px-1 text-micro',
 		md: 'h-5 min-w-5 px-1.5 text-micro'
@@ -128,11 +133,19 @@
 	 * tone needs no edit here.
 	 */
 	const INTENT: Record<StatusPillIntent, string> = {
-		status: 'rounded-full border-(--tone-edge) bg-(--tone-tint) text-(--tone-on-tint)',
+		// 0.875rem (14px): half of md's height, so one line is a full pill at both sizes,
+		// and a label that wraps stands in a rounded box, not in an egg. There the
+		// mark stays on the first line: both start at the top, the mark as tall as a
+		// line (leading-tight), and STATUS_PAD centres one line in the pill's height.
+		// Flex, not a grid: in a squeezed table column a grid's label (min-w-0) gives
+		// the pill no least width, and its words break letter by letter.
+		status:
+			'items-start rounded-(--au-status-pill-radius,0.875rem) border-(--tone-edge) bg-(--tone-tint) text-(--tone-on-tint) ' +
+			'[&>:is([data-slot=status-pill-icon],.status-pill-ring)]:h-[1.25em] [&>[data-slot=status-pill-dot]:not(.status-pill-ring)]:mt-[calc((1.25em-0.375rem)/2)]',
 		classification: 'rounded-inner border-transparent bg-(--neutral-tint) text-ink-700',
 		// text-meta: `text-id` sets no size, so md's text-body would survive;
 		// a Kennung is 12/500 at every size.
-		identifier: 'rounded-none border-transparent bg-transparent px-0 text-meta text-id text-ink-500',
+		identifier: 'rounded-none border-0 bg-transparent px-0 text-meta text-id text-ink-500',
 		count: 'justify-center rounded-full border-transparent bg-(--tone-tint) font-semibold text-(--tone-on-tint) tabular-nums'
 	};
 </script>
@@ -207,6 +220,7 @@
 		'inline-flex w-fit max-w-full shrink-0 items-center border align-middle leading-none font-medium tracking-normal whitespace-nowrap',
 		intent === 'count' ? COUNT_SIZE[size] : SIZE[size],
 		INTENT[intent],
+		intent === 'status' && STATUS_PAD[size],
 		solidCount && 'border-transparent bg-primary-strong text-primary-foreground',
 		className
 	)}
@@ -245,6 +259,8 @@
 			data-slot="status-pill-label"
 			class={cn(
 				'block min-w-0 leading-tight',
+				// Digits are capitals: centred on their height, not on the line box.
+				intent === 'count' && '[text-box:trim-both_cap_alphabetic]',
 				overflow === 'truncate'
 					? 'truncate'
 					: // A Kennung never breaks at its hyphens („INV- / 2026-005"): an identifier is one token.

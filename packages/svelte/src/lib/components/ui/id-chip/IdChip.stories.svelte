@@ -126,3 +126,19 @@
 		</DoDont>
 	{/snippet}
 </Story>
+
+<Story name="Long content" exportName="LongContent" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="w-48 max-w-full">
+			<IdChip value="a3f9c2e17b8d4056a1c9e2f4b7d80c13" />
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="he" class="flex items-center gap-2 text-sm text-ink-900">
+			קבלה <IdChip value="B-2026-014" />
+		</div>
+	{/snippet}
+</Story>

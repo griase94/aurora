@@ -15,7 +15,7 @@ const DYNAMIC_OK: Record<string, string> = {
   "packages/svelte/src/lib/components/ui/list-toolbar/ToolbarOverflow.svelte": "BottomSheet below md, same file",
 };
 
-const files = globSync(["packages/svelte/src/**/*.svelte"]).filter((f) => !f.endsWith(".stories.svelte"));
+const files = globSync(["packages/svelte/src/**/*.svelte"]).filter((f) => !/\.(stories|test)\.svelte$/.test(f));
 
 function menus(src: string): string[] {
   return src.match(/<DropdownMenu\.Content[\s\S]*?<\/DropdownMenu\.Content>/g) ?? [];

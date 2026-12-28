@@ -9,7 +9,7 @@ axis works in every brand, in Light and Dark.
 
 - **The nearest one wins.** The attribute goes on any element; everything below follows it
   until an element further in carries the attribute again.
-- **A preset is a set of knobs**, plain numbers (`--au-<axis>-…`). Components read roles
+- **A preset is a set of knobs**, plain numbers or a keyword (`--au-<axis>-…`). Components read roles
   (`--au-field-edge`), and a role is a formula over the knobs and the brand's slots. Set the
   preset or the knobs; never the role.
 - **`custom` sets nothing.** The element sets the knobs itself, inline or in its own CSS, and
@@ -116,6 +116,27 @@ by the outline alone sets `strong` on its root.
 - `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
 - On the root it goes on `<html>` or `<body>`, so that dialogs and menus get it too.
 
+## `gated`: how a filled button looks while it still waits
+
+`data-aurora-gated`
+
+| Preset    | What it is for                                                                          | What it promises                                                                                   |
+| --------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `tint`    | the default: a pale ground and a label in the act's own colour                          | the label keeps 4.5:1 in Light and Dark; the solid button of a view is the one that can be pressed |
+| `outline` | a step where the waiting button is a place still to be filled: a dashed edge, no ground | the label keeps 4.5:1 on the card, the muted ground and an overlay                                 |
+| `custom`  | a look no preset reaches                                                                | nothing: the element sets the knobs itself                                                         |
+
+| Knob                | What it is                                              |
+| ------------------- | ------------------------------------------------------- |
+| `--au-gated-ground` | the share of the pale ground a filled button waits on   |
+| `--au-gated-edge`   | the share of the dashed edge a filled button waits with |
+
+- It is the look of `<Button gated>` with a fill: primary, critical, success and a fill of
+  the app's own. A bordered button waits on the neutral ground and its label turns quiet;
+  critical and warn keep a hint of their tone in it. A ghost waits with the quiet label alone.
+- A dashed edge is also the sign of a drop zone: in a form with an upload field keep `tint`.
+- Neither look replaces the reason. A waiting button always has a `GateReason` beside it.
+
 ## `readonly`: what a field that cannot be changed keeps of the editable one
 
 `data-aurora-readonly`
@@ -136,9 +157,8 @@ look when it opens moves everything below.
 | `--au-readonly-box`  | `1` keeps the box: edge, ground, insets and control height; `0` leaves the line of text |
 | `--au-readonly-lock` | `1` draws the lock; `0` leaves it out                                                   |
 
-- Every field kind follows it: the plain fields, the smart fields, dates and large amounts.
-  Select has no read-only state, and a checkbox, a radio or a switch keeps its dashed mark in
-  every preset.
+- Every field kind follows it: the plain fields, the smart fields, dates, large amounts and a
+  locked `Select`. A checkbox, a radio or a switch keeps its dashed mark in every preset.
 - An invalid field shows its box, the red edge and the alert in every preset.
 - The axis names no preset for `prefers-contrast: more`: `edges` already gives the box its
   full line there. Forced colours (Windows High Contrast) always show the box and the lock.
@@ -155,6 +175,50 @@ look when it opens moves everything below.
   --au-readonly-lock: 0;
 }
 ```
+
+## `fields`: which way a field leaves its surface in Dark
+
+`data-aurora-fields`
+
+| Preset     | What it is for                                                    | What it promises                                                                                     |
+| ---------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `raised`   | the default: page, card, field and button each get lighter        | one step above the page, a card and a dialog alike; value and placeholder keep 4.5:1 on all of them  |
+| `recessed` | a field as a well in its surface, with the buttons raised over it | one step below a card or a dialog; on the bare page the step is small and the edge carries the field |
+| `custom`   | a deeper or a fainter step                                        | nothing: the element sets the knobs itself, and the app checks the contrast of its text              |
+
+| Knob                | What it is                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| `--au-fields-white` | the layer over the surface: white at `100%`, black at `0%`                               |
+| `--au-fields-layer` | how much of that layer lies there                                                        |
+| `--au-fields-clip`  | where the ground ends: `border-box`, or `padding-box` so that a black layer dims no edge |
+
+- In Light every field is white and its edge carries it. `recessed` lets the edge lie on the surface
+  around the field there too, hardly to be seen.
+- One value for a whole app, on `<html>`: two in one form read as two kinds of field.
+- A disabled field has no ground of its own in Dark, in every preset.
+- `recessed` on a bare page is told by its edge alone. Where forms stand there, set
+  `data-aurora-edges="strong"` with it, or put the form on a card.
+
+```html
+<html data-aurora-fields="recessed"></html>
+```
+
+## A setting nobody has chosen yet
+
+It is in the app so that work can go on, and the person's answer is still to come. After a few
+weeks nobody can tell it from a decision, so it says so itself, in a comment beside it, and is
+not written down as a decision anywhere:
+
+```html
+<!-- aurora-open: quieter field outlines everywhere?; other value: regular -->
+<html data-aurora-brand="aurora" data-aurora-edges="quiet"></html>
+```
+
+- One line, beginning `aurora-open: <question>; other value: <value>` in any file, so that
+  `grep -rn "aurora-open:" src` lists what is open. No names of people: visitors can read the
+  comments in `src/app.html`.
+- Your hand-back asks the question. Once it is answered, set the chosen value and replace the
+  comment with the reason.
 
 ## A part in another mode
 

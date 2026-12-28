@@ -325,11 +325,13 @@
 	import { formatListAmount } from '../list-query/labels.js';
 	import { formatCount } from '../list-query/labels.js';
 	import { useListFormat } from '../list-query/use-list-format.js';
+	import { closeRouterFlag } from '../bottom-sheet/legacy.js';
 	import ToolbarActions from './ToolbarActions.svelte';
 	import ToolbarOverflow from './ToolbarOverflow.svelte';
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
-	import { overflowClass } from './tiers.js';
+	import { overflowClass } from './tiers.js'; import '../_shared/list-measure.css'; // the cap, --au-list-max-width
 	import { readPageAnchor } from '../_shared/page-anchor.js';
+	import { stickyLine } from '../_shared/sticky-line.js';
 	import { acceptSuggestion, deadFacets, offersChoice, rowFacets } from '../list-query/row-model.js';
 	import { atLeast } from '../list-query/tier.js';
 	import { activeFilterItems } from '../list-query/labels.js';
@@ -569,9 +571,11 @@
 		open: () => router.pushState('', { ...router.state, listQuerySheet: true }),
 		// Back over the sheet's own entry, as SortButton and ToolbarOverflow
 		// close theirs: rewriting it left a dead „sheet closed“ entry, so the
-		// first Back after a dismiss did nothing.
+		// first Back after a dismiss did nothing. Until the router has added
+		// that entry, Back would leave the page.
 		close: () => {
-			if (router.state.listQuerySheet === true) history.back();
+			if (router.state.listQuerySheet !== true) return;
+			closeRouterFlag(router, 'listQuerySheet');
 		}
 	};
 
@@ -662,8 +666,8 @@
 	 * observation, not a runtime layout measurement, which stays ruled out (mask, tiers
 	 * and overflow stay static classes).
 	 *
-	 * The observer's root is the box the bar sticks in, less what is pinned
-	 * over its top (`--list-head-top`), so the sentinel leaves it at the moment
+	 * The observer's root is the box the bar sticks in, less its padding and what
+	 * is pinned over its top (`--list-head-top`), so the sentinel leaves it at the moment
 	 * the bar comes to rest under an app shell's bar. Against the window it
 	 * stayed „intersecting" behind that bar, and the fill arrived late or never.
 	 */
@@ -677,6 +681,8 @@
 	let stickyBox = $state.raw<HTMLElement | null>(null);
 	/** What the shell has pinned over the head, in px: the sentinel's scroll margin carries it. */
 	let pinTop = $state(0);
+	/** The padding of the box the head sticks in: a sticky `top` counts from inside it. */
+	let boxPad = $state(0);
 	onMount(() => {
 		// Asked again on resize: a pane may scroll by itself from md up only.
 		const read = () => (stickyBox = sentinel && stickyBoxOf(sentinel));
@@ -686,9 +692,12 @@
 	});
 	$effect(() => {
 		const el = sentinel;
-		void stickyBox;
+		const box = stickyBox;
 		if (!el) return;
-		const read = () => (pinTop = parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+		const read = () => {
+			pinTop = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+			boxPad = box ? stickyLine(el, 'top', box) : 0;
+		};
 		read();
 		// The shell writes its measured inset on the root element: a banner that comes or goes.
 		const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(read);
@@ -723,7 +732,7 @@
 		if (!sentinel || typeof IntersectionObserver === 'undefined') return;
 		const io = new IntersectionObserver(([entry]) => (stuck = !entry!.isIntersecting), {
 			root: stickyBox ?? document,
-			rootMargin: `${-pinTop}px 0px 0px 0px`
+			rootMargin: `${-(pinTop + boxPad)}px 0px 0px 0px`
 		});
 		io.observe(sentinel);
 		return () => io.disconnect();
@@ -769,7 +778,7 @@
 
 <div
 	bind:this={rootEl}
-	data-testid="list-head-scope"
+	data-testid="list-head-scope" data-list-measure="head"
 	class={[
 		'flex min-w-0 flex-col',
 		'[--list-head-h:var(--list-head-top)]',
@@ -905,7 +914,7 @@
 							onchange={barSelection!.onToggleAllOpen}
 							disabled={barSelection!.allOpenDisabled}
 							data-testid="selection-all-open"
-							labelClass="min-h-11 min-w-0 max-w-full px-1 text-sm leading-tight font-medium text-balance text-ink-700"
+							class="min-h-11 min-w-0 max-w-full px-1 text-sm leading-tight font-medium text-balance text-ink-700"
 						>
 							{barSelection!.allOpenLabel}
 						</Checkbox>

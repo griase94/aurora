@@ -184,3 +184,35 @@
 		</DoDont>
 	{/snippet}
 </Story>
+
+<Story name="Long content" exportName="LongContent" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex w-56 max-w-full flex-col items-end gap-4" lang="de">
+			{#each [false, true] as armed (armed)}
+				<InlineConfirm
+					label="Mitgliedschaftsbestätigung zurückziehen"
+					confirmLabel="Bestätigung wirklich zurückziehen?"
+					consequence="Die Rechnungsempfängeranschrift wird gelöscht und die Bestätigung ungültig."
+					{armed}
+					onConfirm={() => {}}
+				/>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex w-72 max-w-full flex-col items-end gap-4">
+			{#each [false, true] as armed (armed)}
+				<InlineConfirm
+					label="إلغاء الفاتورة"
+					confirmLabel="تأكيد الإلغاء؟"
+					consequence="ستُسجَّل قيود عكسية للفاتورة."
+					{armed}
+					onConfirm={() => {}}
+				/>
+			{/each}
+		</div>
+	{/snippet}
+</Story>

@@ -20,8 +20,9 @@
  *
  * The script fills in what a machine can know; judgement goes into
  * triage.json. Nothing is written to GitHub without `apply --confirm` or
- * `brief --start`, which are the maintainer's word; both write nothing when
- * GitHub lacks a label they would add. Exit codes: 0 done, 1 a validation
+ * `brief --start`. They run on the maintainer's word, or after a second reader
+ * where the standard says `"writes": "reviewed"` (missing: "ask"); the script
+ * cannot see either. Both write nothing when GitHub lacks a label they would add. Exit codes: 0 done, 1 a validation
  * failed or `apply --confirm` skipped an issue, 2 usage.
  */
 import { execFileSync } from "node:child_process";

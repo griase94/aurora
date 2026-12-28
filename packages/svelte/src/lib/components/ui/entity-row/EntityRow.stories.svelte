@@ -10,6 +10,7 @@
 	import RowActionsMenu from "./RowActionsMenu.svelte";
 	import { DropdownMenuItem } from "../dropdown-menu/index.js";
 	import { StatusPill } from "../status-pill/index.js";
+	import { LEDGER_PILL } from "../list-status-track.js";
 	import { IdChip } from "../id-chip/index.js";
 	import { Money } from "../money/index.js";
 	import { MEMBERS, OPEN_CLAIM_KIND } from "$kit/fixtures/verein.js";
@@ -50,9 +51,15 @@
 		guards: ["packages/svelte/src/lib/components/ui/entity-row/entity-row.test.ts", "tests/unit/karten-kanon.test.ts"],
 		history: [
 			{
+				date: "2026-12-24",
+				ruling:
+					"On a phone, a list may give the status one place in every row: before the first fact, at the name's edge (phoneLayout status-first, offered). compact stays the default.",
+				ref: "packages/svelte/src/lib/styles/row-phone.css",
+			},
+			{
 				date: "2026-12-23",
 				ruling:
-					"On a phone, the amount stands beside the name and the status on the meta's line (phoneLayout compact, the default); a line of their own under the meta is the named alternative (regular).",
+					"On a phone, the amount stands beside the name and the status at the end of the meta's last line (phoneLayout compact, the default); a line of their own under the meta is the named alternative (regular).",
 				ref: "packages/svelte/src/lib/styles/row-phone.css",
 			},
 			{
@@ -84,7 +91,7 @@
 			{
 				date: "2026-09-15",
 				what: "The row does NOT write role=\"listitem\" itself — the caller must pass it as soon as the row stands in an EntityList. That is on purpose (a row also appears outside a list), but it fails silently: without the attribute axe reports aria-required-children as critical.",
-				where: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:115",
+				where: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:116",
 			},
 		],
 	};
@@ -98,6 +105,25 @@
 		cents: number;
 		menu?: boolean;
 	}
+	/** The rows of "Phone, status first". */
+	const STATUS_ROWS: (RealRow & { pair?: string; plain?: boolean })[] = [
+		{ title: "Paint and brushes", facts: ["12 October", "Purchase", "Workshop", "Miriam Albright"], status: "Paid", tone: "success", cents: 4_860 },
+		{ title: "Hall hire", facts: ["14 October", "Rent", "Events", "Jordan Example"], status: "Open", tone: "open", cents: 128_000 },
+		{ title: "Printing the programme for the summer party", facts: ["15 October", "Print", "Events", "Ada Brook"], status: "Waiting for approval", tone: "open", cents: 327_640 },
+		{ title: "Sound desk repair", facts: ["16 October", "Repair", "Events", "Ben Ito"], status: "Rejected", tone: "critical", cents: 95_000 },
+		{ title: "Office software", facts: ["18 October", "Software and licences", "Non-profit work", "Association"], status: "Paid", tone: "success", cents: 1_250 },
+		{ title: "Membership fee", facts: ["19 October", "Fees", "Commercial activity", "Cleo Marsh"], status: "Overdue by 171 days", tone: "critical", cents: 12_000 },
+		{ title: "Watercolour course", facts: ["P-2026-001", "All year", "20 bookings"], pair: "In €2,418 · Out €4,077", status: "Settled", tone: "neutral", cents: 165_900, plain: true },
+	];
+
+	/** A ledger: what is settled wears no pill, what waits for someone does. */
+	const LEDGER_ROWS: { title: string; facts: string[]; status: string; tone: "neutral" | "warn" | "critical"; mark?: "open" | "success"; cents: number }[] = [
+		{ title: "Paint and brushes", facts: ["12 October", "Purchase"], status: "Approved", tone: "neutral", mark: "open", cents: 4_860 },
+		{ title: "Hall hire", facts: ["14 October", "Rent", "Events", "Jordan Example"], status: "To review", tone: "warn", cents: 128_000 },
+		{ title: "Sound desk repair", facts: ["16 October", "Repair", "Events", "Ben Ito"], status: "Reimbursed", tone: "neutral", mark: "success", cents: 95_000 },
+		{ title: "Printing the programme for the summer party", facts: ["17 October", "Print"], status: "Rejected", tone: "critical", cents: 327_640 },
+		{ title: "Office software", facts: ["18 October", "Software"], status: "Imported", tone: "neutral", cents: 1_250 },
+	];
 
 	const { Story } = defineMeta({
 		title: "Components/Data display/EntityRow",
@@ -110,7 +136,7 @@
 			variant: { control: "inline-radio", options: ["card", "flush"] },
 			muted: { control: "boolean" },
 			truncate: { control: "boolean" },
-			phoneLayout: { control: "inline-radio", options: ["compact", "regular"] },
+			phoneLayout: { control: "inline-radio", options: ["compact", "status-first", "regular"] },
 			trailingKind: { control: "inline-radio", options: ["amount", "standing"] },
 			chevron: { control: "boolean" },
 			trailingClass: { control: "text" },
@@ -280,7 +306,7 @@
 
 <Story name="Phone layout" exportName="PhoneLayout" asChild>
 	<div class="flex flex-wrap items-start gap-8">
-		{#each ["compact", "regular"] as const as layout (layout)}
+		{#each ["compact", "status-first", "regular"] as const as layout (layout)}
 			<div class="w-[358px] max-w-full">
 				<p class="mb-2 text-meta font-medium text-ink-500">phoneLayout="{layout}"</p>
 				<EntityList label="Expenses, {layout}" phoneLayout={layout} data-testid="phone-{layout}">
@@ -360,11 +386,69 @@
 	</div>
 </Story>
 
+<!-- Where the status stands on a phone: `status-first` gives it one place in
+     every row, `compact` puts it at the end of the facts' line or under it. Four
+     facts, a long name, a status of three words, a pair of facts in
+     one element, and a status in plain words. -->
+{#snippet statusRows()}
+	{#each STATUS_ROWS as row (row.title)}
+		{#snippet rowMeta()}
+			{#each row.facts as fact (fact)}<span>{fact}</span>{/each}
+			{#if row.pair}<span>{row.pair}</span>{/if}
+		{/snippet}
+		{#snippet rowTrail()}
+			{#if row.plain}<span class="text-meta text-ink-500">{row.status}</span>{:else}<StatusPill tone={row.tone}>{row.status}</StatusPill>{/if}
+			<Money valueInCents={row.cents} class="text-lead font-semibold" />
+		{/snippet}
+		{#snippet rowMenu()}
+			<RowActionsMenu label="Actions for {row.title}" items={menuItems} />
+		{/snippet}
+		<EntityRow role="listitem" title={row.title} href="/app/expenses" meta={rowMeta} trailing={rowTrail} actions={rowMenu} />
+	{/each}
+{/snippet}
+
+<Story name="Phone, status first" exportName="PhoneStatusFirst" asChild>
+	<div class="flex flex-wrap items-start gap-8">
+		{#each ["status-first", "compact"] as const as layout (layout)}
+			<div class="w-[358px] max-w-full">
+				<p class="mb-2 text-meta font-medium text-ink-500">phoneLayout="{layout}"</p>
+				<EntityList label="Expenses, {layout}" phoneLayout={layout} data-testid="status-{layout}">
+					{@render statusRows()}
+				</EntityList>
+			</div>
+		{/each}
+	</div>
+</Story>
+
+<!-- A ledger's status track: a settled status has no pill, so its mark or word
+     stands on the edge the pills end on, in every layout. -->
+<Story name="Phone, settled status" exportName="PhoneSettledStatus" asChild>
+	<div class="flex flex-wrap items-start gap-8">
+		{#each ["status-first", "compact", "regular"] as const as layout (layout)}
+			<div class="w-[358px] max-w-full">
+				<p class="mb-2 text-meta font-medium text-ink-500">phoneLayout="{layout}"</p>
+				<EntityList label="Ledger, {layout}" phoneLayout={layout} data-testid="settled-{layout}">
+					{#each LEDGER_ROWS as row (row.title)}
+						{#snippet rowMeta()}{#each row.facts as fact (fact)}<span>{fact}</span>{/each}{/snippet}
+						{#snippet rowTrail()}
+							<span data-slot="row-status-track" data-ledger class="flex @min-[30rem]:w-28 @min-[30rem]:justify-end">
+								<StatusPill tone={row.tone} markTone={row.mark} class={LEDGER_PILL}>{row.status}</StatusPill>
+							</span>
+							<Money valueInCents={row.cents} class="text-lead font-semibold" />
+						{/snippet}
+						<EntityRow role="listitem" title={row.title} href="/app/expenses" meta={rowMeta} trailing={rowTrail} />
+					{/each}
+				</EntityList>
+			</div>
+		{/each}
+	</div>
+</Story>
+
 <!-- The German rows in a list without any menu: no column is kept free, the
      amounts end at the row's own edge. -->
 <Story name="Phone, no menus" exportName="PhoneNoMenus" asChild>
 	<div class="flex flex-wrap items-start gap-8">
-		{#each ["compact", "regular"] as const as layout (layout)}
+		{#each ["compact", "status-first", "regular"] as const as layout (layout)}
 			<div class="w-[358px] max-w-full" lang="de">
 				<p class="mb-2 text-meta font-medium text-ink-500" lang="en">phoneLayout="{layout}"</p>
 				<EntityList label="Customers without actions, {layout}" phoneLayout={layout} data-testid="plain-{layout}">

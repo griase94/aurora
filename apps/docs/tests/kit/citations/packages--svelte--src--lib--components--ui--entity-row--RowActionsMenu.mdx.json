@@ -1,11 +1,11 @@
 {
   "page": "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.mdx",
   "pins": {
-    "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:281-285": "5fadaee856a380b8",
-    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:141-153": "689467f01c6087ab",
-    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:28-29": "7589477738466c3c",
-    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:61-67": "4ee2cef5dc2b9c74",
-    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:65-67": "1f79b480f90d64ae",
-    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:80-82": "37c1da6c68bb6397"
+    "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:286-290": "5fadaee856a380b8",
+    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:148-160": "689467f01c6087ab",
+    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:33-34": "7589477738466c3c",
+    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:66-72": "9e8c0d44f34dc4a6",
+    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:70-72": "8ad23e9151d0074a",
+    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:85-87": "37c1da6c68bb6397"
   }
 }

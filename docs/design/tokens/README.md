@@ -78,11 +78,11 @@ dot vs dot 0.136 / 0.211, hue gap 27°; the floor is 0.12 for ink and dot in
 both themes (guarded, 25.10.2026). The tints (0.020 / 0.012) cannot carry
 the difference; ink, dot and hue do.
 
-**Skeleton (25.10.2026).** `--skeleton` is ink-900 at `--skeleton-mix`
-alpha (a mix with `transparent`; 7 % Light, 8 % Dark), so it composes over
+**Skeleton.** `--skeleton` is ink-900 at `--skeleton-mix`
+alpha (a mix with `transparent`; 13 % Light, 10 % Dark), so it composes over
 the ground it sits on. Measured against card, secondary/muted, popover, the
-amount surface and the page background: 1.15 to 1.16:1 in Light, 1.18 to
-1.26:1 in Dark, ΔEok 0.047 or more; guarded between 1.12 and 1.35 on every
+amount surface and the page background: 1.31 to 1.32:1 in Light, 1.26 to
+1.33:1 in Dark; guarded between 1.25 and 1.35 on every
 one of those grounds, so a loading block shows without reading as a filled
 field. Tailwind: `bg-skeleton`.
 

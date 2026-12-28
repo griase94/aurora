@@ -53,7 +53,8 @@ skills and screen templates.
 
 - Components for actions, fields, lists and tables, navigation, overlays, status and feedback, and
   page frames; whole-screen templates; tokens as CSS, a Tailwind theme and DTCG JSON.
-- No chart component ships. The chart tokens and the rules a chart has to pass do.
+- One small chart ships, the Sparkline beside a figure. For a full chart the tokens and the rules it
+  has to pass do.
 - Svelte 5 and Tailwind 4 are peers. The app frame needs Chrome 129, Firefox 133 or Safari 18.4.
 - Pre-release: any `0.x` minor may change an API. Deprecated names keep working until a cleanup
   release removes them together.

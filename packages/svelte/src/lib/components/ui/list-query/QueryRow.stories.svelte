@@ -34,7 +34,7 @@
 			{ keys: "Tab / Shift+Tab (past the last control, or before the first)", effect: "Closes the popover through its trigger and walks on in the row: focus never drops to the page", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "search", classes: "44px field, up to 400px from 1440 (basis 25rem)", guard: "ListHead.query.test.ts" },
+			{ size: "search", classes: "40px field (44px on touch), up to 400px from 1440 (basis 25rem)", guard: "ListHead.query.test.ts" },
 			{ size: "trigger", classes: "pill 34/30 with a 44px hit area", guard: "FacetTrigger.test.ts" },
 		],
 		tokens: ["--field-edge", "--brand-tint", "--au-selected-text", "--selection", "--ink-700", "--ink-900"],
@@ -86,7 +86,7 @@
      are zero here, so the selection's phone foot sits on the viewport's
      bottom edge, as it sits on the tab bar in the app. -->
 {#snippet screen(children: import("svelte").Snippet, wide = false)}
-	<div class={["mx-auto w-full px-4 py-6 sm:px-6 md:px-8", wide ? "max-w-[100rem]" : "max-w-[75rem]"]} style="--tabbar-h: 0px; --fab-overhang: 0px">{@render children()}</div>
+	<div class={["mx-auto w-full px-4 py-6 sm:px-6 md:px-8", wide ? "max-w-[100rem]" : "max-w-[75rem]"]} style="--tabbar-h: 0px; --fab-overhang: 0px; --au-list-max-width: none">{@render children()}</div>
 {/snippet}
 
 <Story name="Playground" exportName="Playground">
@@ -134,6 +134,10 @@
 
 <Story name="Many" exportName="Many">
 	{#snippet template()}{#snippet body()}<QueryScreen kind="inbox" />{/snippet}{@render screen(body)}{/snippet}
+</Story>
+<!-- The most a line holds: a view switch, the search, the filters, the sort and the page's actions. -->
+<Story name="With tools" exportName="WithTools">
+	{#snippet template()}{#snippet body()}<QueryScreen kind="members" tools />{/snippet}{@render screen(body)}{/snippet}
 </Story>
 <Story name="Filtered" exportName="Filtered">
 	{#snippet template()}{#snippet body()}<QueryScreen kind="inbox" search="?kategorie=Bewirtung&betragMin=5000" />{/snippet}{@render screen(body)}{/snippet}

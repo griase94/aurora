@@ -1,4 +1,4 @@
-import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import { Meta, Canvas, Controls } from "@storybook/addon-docs/blocks";
 import * as Stories from "./Button.stories.svelte";
 import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
 
@@ -31,8 +31,7 @@ from `md`, the height of the field and the toolbar control beside it.
 - Start the label with the verb and name the object: „Beitrag buchen“, „Mitglied löschen“.
 - Put one filled red on a screen at most, and only on the commit that destroys.
 - Let the gradient carry white: every stop of the duo clears 4.5:1 under the label.
-- Never dim a button with opacity yourself; disabled, gated and busy each have their own surface
-  (the gated one fades on purpose, see States).
+- Never dim a button with opacity yourself; disabled, gated and busy each have their own surface.
 
 ```svelte
 <Button size="cta" type="submit" loading={saving} bind:done doneLabel="Gebucht">Beitrag buchen</Button>
@@ -42,8 +41,9 @@ from `md`, the height of the field and the toolbar control beside it.
 
 The spinner costs nothing at rest: `loading={false}` and no prop render the
 same geometry. While busy it takes the first icon's place, or, on a button
-without one, sits in the middle while the label steps out; the width stays the
-rest width either way. Every Button stamps `data-button-size` and
+without one, steps in before the label and takes its room from the padding on
+both sides; the width stays the rest width either way. With a padding or a gap of
+your own (`px-0` on a link) there is no such room: give that button an icon. Every Button stamps `data-button-size` and
 `data-variant` with its canonical names after the rest props, so a render pass
 can count the sizes on a screen whatever names the call site used.
 
@@ -83,9 +83,10 @@ can count the sizes on a screen whatever names the call site used.
 Every canonical variant times every word size, read from `buttonVariants`.
 `primary` is the pink duo with its lip and glow at every size: the
 gradient carries white, and every stop under the label clears 4.5:1, guarded in
-the token contrast test. `secondary` is the card ground behind the button edge
+the token contrast test. `secondary` is the card's white behind the button edge
 (`--au-button-edge`, as firm as a field's: `data-aurora-edges` sets both),
-with an opaque 6 % ink hover. `ghost` has no ground until hovered; `link` is
+with an opaque 6 % ink hover. In Dark it is a light layer instead, one step above
+whatever it stands on (see below). `ghost` has no ground until hovered; `link` is
 Rose Ink text.
 
 The intents carry meaning, never decoration. `critical` is the solid red of the
@@ -98,6 +99,11 @@ tone and red stays for what cannot be undone. `success` is a confirm whose
 outcome is good and final („bezahlt“, „erstattet“), on `--cta-success`, never
 the Einnahme green.
 
+A red `link` belongs inside a row or a sentence that says what it acts on, never
+alone beside a neutral link: at rest both are words without a ground, and only
+their hue tells the deletion from the way to another page. Beside other buttons
+take `ghost` or `secondary` with `tone="critical"`.
+
 `secondary` rests on a faint contact shadow; `critical` and `success` are flat
 fills. `data-aurora-depth` changes that for an app or a part of it: `raised`
 lifts `critical` and `success` like the primary, in their own colour, and
@@ -107,7 +113,7 @@ keeps its full depth in every value; the tints, `ghost` and `link` have none.
 
 On `secondary`, `critical` and `success` a `shadow-…` or a gradient of your own
 replaces the look's at rest, under a pointer, pressed and focused. A disabled,
-gated or charging button drops it with the look's own; a disabled link keeps it.
+gated or charging button drops it with the look's own, and so does a link that is off.
 With `buttonVariants` on an element of your own, write the gradient as a `bg-…`
 utility, not as `[background-image:…]`. The primary is not made for either: a
 `shadow-…` of yours holds only at rest there, and a gradient (`bg-linear-…`,
@@ -130,33 +136,65 @@ Bescheinigung“, stays `primary`, and a confirm stays `success`.
 (`class="[--au-button-fill:var(--x)]"`), or via the `btn-fill` class (the old
 `--button-fill`, else `--primary-strong`). Only these are recognised: a custom
 class of yours that sets the property paints the colour but keeps the
-primary's glow and pink gated ground. The property does not inherit, so an
+primary's glow. The property does not inherit, so an
 ancestor's `--au-button-fill` never reaches a plain primary; an ancestor's
 `--button-fill` reaches only the buttons migrated from `variant="fill"`.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
+### On a page, a card, a dialog
+
+In Light all three are white and the edge carries the neutral button. In Dark they are three
+steps, so the button is not a colour but a layer: `--au-button-secondary-ground` lies one step
+above whichever it stands on, and `--au-button-secondary-ground-hover` one more. A toolbar's
+buttons and a calendar's month arrows and clear button wear the same two.
+
+<Canvas of={Stories.Grounds} sourceState="none" withToolbar={false} />
+<Controls of={Stories.Grounds} include={["ground"]} />
+
+An app sets its own on the brand's scope:
+
+```css
+[data-aurora-brand],
+[data-theme] {
+  /* the card's colour everywhere */
+  --au-button-secondary-ground: var(--au-surface-raised);
+  --au-button-secondary-ground-hover: color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%);
+}
+```
+
 ## 05 States
 
 Three ways of not acting, three surfaces, each with words:
 
-- **Disabled** (not possible): the neutral `--c-off` slab with `ink-500`, out of
+- **Disabled** (not possible): a filled act turns to the neutral `--c-off` slab, a
+  bordered one gives its ground back and keeps a hairline, both with `ink-500` and out of
   the tab order. Use it only when nothing the person can do will change it.
-- **Gated** (not yet): the act stays recognisable but quieter: the primary and a `fill` act fade their
-  fill to 70 % behind the white label, success turns to the secondary fill
-  with an ink-500 label, critical fades its red to 50 % behind the white
-  label, a bordered or ghost button keeps its ground with an ink-500 label
-  (own colour, quieter). No glow, hover or press, and never a faded whole
-  button, so the focus ring keeps full strength. It is focusable and
-  announced (`aria-disabled`, `data-gate`); the click runs your handler and
-  refuses the default action. In Light the white label measures 3.0 to 3.4:1
-  on the faded fills and 2.3:1 on the faded critical, which only an inactive
-  control may (WCAG 1.4.3), so the GateReason beside it (under it on a
-  phone) is not optional: it says what is missing at full contrast.
+- **Gated** (not yet): a filled act waits in a hint of its own colour, a pale
+  ground and a label in that colour: the primary, `critical`, `success` and a
+  fill of your own by the same recipe. The label keeps 4.5:1 for every brand of
+  `createBrand`; a light fill of your own, one that needs dark text, sets `--gate-ink`
+  too. The one solid button of a view is the one that can be pressed.
+  A bordered button waits as the neutral secondary does, on its ground with its
+  edge and a quiet label. `critical` and `warn` keep a hint of their colour in it:
+  their tint behind their edge reads as a notice, their full colour on this ground as
+  a button that can be pressed. A ghost button waits with an ink-500 label.
+  No glow, hover or press, and never a faded whole button, so the focus ring keeps full
+  strength. It is focusable and announced (`aria-disabled`, `data-gate`); the
+  click runs your handler and refuses the default action. The GateReason beside
+  it (under it on a phone) is not optional: it says what is missing.
+  Keep a waiting `critical` away from a live bordered `critical`: their grounds are
+  nearly the same, and only the reason beside it tells them apart.
+  `data-aurora-gated="outline"`, on the root or a part of the page, draws a
+  dashed edge instead of the ground. The upload field's drop zone is dashed
+  too, so pick one of the two for a form that has one.
 - **Busy** (running): keeps its colour, its width (measured as it starts) and
   its focus: it is `aria-busy` and `aria-disabled`, never natively disabled,
   and refuses a second press. The spinner pulses instead of spinning under
-  reduced motion.
+  reduced motion. When the work starts on the button that was pressed or holds
+  focus, a screen reader hears the form family's `pending` word („Working…“),
+  once; `messages` changes it for one button. A button made pending from
+  elsewhere stays silent, and the end is only spoken as `doneLabel`.
 
 **Done** confirms in place: the label steps out, a check draws itself and
 `doneLabel` reads for 1.6 s (`doneMs`), then the label returns. It is announced once,
@@ -164,11 +202,31 @@ politely, and never disables the button.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+A button that waits, in both looks. Fill the field and it wakes up:
+
+<Canvas of={Stories.Waiting} sourceState="none" withToolbar={false} />
+
+Every look in every state:
+
+<Canvas of={Stories.StatesByEmphasis} sourceState="none" withToolbar={false} />
+
 ### Press and the completion moment
 
-One press for every variant: the Button shrinks to `--press-scale` (0.98) while
-held, in on `--dur-instant`, and only when motion is welcome. A gated or
-disabled button never presses. One completion moment: the drawn check. The two knobs `--done-moment` and
+Every variant answers a press, at every pointer. The Button shrinks to
+`--press-scale` (0.98) while held, in on `--dur-instant`, and only when motion is
+welcome. The primary also drops to its pressed shade; every other look takes one
+step of its label's colour over its ground (`--au-state-press-mix`), which stays
+under reduced motion. A press never costs contrast: `critical` and `success` step
+darker, `secondary` + `critical` and `ghost` + `critical` take a weaker step, and
+`warn`, where no step would keep the label readable, and `link`, which has no
+ground, press as they hover. `--button-press-mix` sets another step. The label of `ghost` + `critical` is
+measured on a card, a muted ground and a popover; on a tinted ground take
+`secondary` + `critical`. A small IconButton (`sm`,
+`md`) and CloseButton shrink to `--press-scale-icon` (0.96). A popup trigger
+tints and does not move, so what it opens stays in place. A gated, disabled or
+busy button does neither. The tint belongs to `Button`: an element of your own in
+`buttonVariants` does not get it (`ghost` + `critical` keeps an active fill
+there), so render a link as `<Button href>`. One completion moment: the drawn check. The two knobs `--done-moment` and
 `--done-moment-mark` in `motion.css` add a host gesture if B (Dawn bloom) or C
 (Cloud puff) is picked. A charge that reaches full plays the same knobs, so the
 pick changes every completion in the app. Reduced motion keeps the cross-fade
@@ -178,7 +236,8 @@ and draws the check instantly.
 
 ## 06 Sizes & canon
 
-Padding steps 12, 16 and 20 px; one control radius. `md` is `cta` plus the
+Padding steps 12, 16 and 20 px; `sm` and `md` take the control radius, `lg` and
+`xl` the surface radius. `md` is `cta` plus the
 `md` step and the 16 px padding step, nothing else, and the canon test holds
 that. `sm` and `icon-sm` draw 32 px and grow their hit area to 44 px under a
 coarse pointer. `sm` sets the rows' 13 px body type at medium weight, one step
@@ -238,7 +297,7 @@ compete for one edge; a press still shows its own. Under a coarse pointer every 
 
 <KitControls
   of={Stories.Playground}
-  include={["variant", "size", "disabled", "gated", "loading", "href"]}
+  include={["variant", "size", "disabled", "gated", "pending", "done", "doneLabel", "href"]}
 />
 
 ## 10 API

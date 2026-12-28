@@ -27,7 +27,7 @@ the charter has the wording and the example.
 ## Every state is designed
 
 Default, hover, focus-visible, active, disabled, invalid, loading, empty, long content,
-overflow. For each: Light and Dark, phone and desktop. A state the component cannot be in is
+overflow. For each: Light and Dark, at 390 and 1440 px. A state the component cannot be in is
 struck from the list with the reason, not skipped.
 
 ## It holds at every width
@@ -64,4 +64,4 @@ for the same job, the difference to each sibling is stated, with the number wher
 
 ## It pays its way
 
-A new entry has a size budget; growth has a reason in the pull request.
+An entry that grows by more than a tenth has its reason in the pull request.

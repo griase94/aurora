@@ -12,7 +12,7 @@
  * variant is the quiet one plus the mask plus the clearance the mask needs.
  */
 import { describe, it, expect } from "vitest";
-import { CHIP_ROW, CHIP_ROW_BLEED, CHIP_ROW_HINT } from "./chip-row-class.js";
+import { CHIP_ROW, CHIP_ROW_HINT } from "./chip-row-class.js";
 
 describe("chip row variants", () => {
   it("the default scrolls WITHOUT a mask", () => {
@@ -55,6 +55,13 @@ describe("chip row variants", () => {
     }
   });
 
+  it("wrapped lines take their distance from the hit areas, and an app may add to it", () => {
+    // 44 over 34 and 40 over 30: 10px between capsules without any gap.
+    for (const cls of [CHIP_ROW, CHIP_ROW_HINT]) {
+      expect(cls).toContain("gap-x-2 gap-y-(--au-filter-chips-row-gap,0px)");
+    }
+  });
+
   it("both give the clip box room for the active pill's glow, and pay it back", () => {
     // Below `sm` the row is `overflow-x: auto`, which clips vertically too, and
     // the 44px hull leaves the 34px capsule 5px of slack against a ~13px glow
@@ -72,34 +79,5 @@ describe("chip row variants", () => {
       expect(cls, name).toContain("max-sm:py-3");
       expect(cls, name).toContain("max-sm:-my-3");
     }
-  });
-
-  it("the bleed is additive — it never brings a scroll mode of its own", () => {
-    // It is composed WITH one of the two above, so a second `overflow-x`
-    // here would be a silent third variant. (`scroll-pl-4` is padding for the
-    // snap position, not a scroll mode.)
-    expect(CHIP_ROW_BLEED).not.toContain("scroll-x-quiet");
-    expect(CHIP_ROW_BLEED).not.toContain("scroll-hint-x");
-    expect(CHIP_ROW_BLEED).toContain("max-sm:-mr-4");
-    expect(CHIP_ROW_BLEED).toContain("max-sm:pr-4");
-    expect(CHIP_ROW_BLEED).toContain("max-sm:snap-x");
-    expect(CHIP_ROW_BLEED).toContain("max-sm:overscroll-x-contain");
-    // TRAILING edge only: a leading bleed would pull the first chip under
-    // whatever precedes the row — on Mitgliedern that is the view toggle.
-    expect(CHIP_ROW_BLEED).not.toContain("-ml-");
-    expect(CHIP_ROW_BLEED).not.toContain("-mx-");
-  });
-
-  it("scopes EVERY utility it carries — row 1 is shared with the desktop", () => {
-    // The bleed lives on a row that row 1 renders at every width, so an
-    // unprefixed utility here runs the desktop chips under the shell's edge.
-    // Reading the string apart is the only way to say „every one", and it is
-    // what makes adding a bare utility to the constant red rather than
-    // invisible.
-    const bare = CHIP_ROW_BLEED.split(/\s+/).filter(
-      (c) => c.length > 0 && !c.startsWith("max-sm:"),
-    );
-    expect(bare, `unscoped utilities in CHIP_ROW_BLEED: ${bare.join(" ")}`)
-      .toEqual([]);
   });
 });

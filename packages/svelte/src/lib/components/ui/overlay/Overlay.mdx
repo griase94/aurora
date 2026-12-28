@@ -157,7 +157,9 @@ reopens it. With `historyEntry` set no CloseWatcher is created, unless the route
 keeps its state in memory only and Back could never reach the entry. While a
 surface higher in the open stack owns a history entry, the surfaces below it
 hold no CloseWatcher, so Back reaches that entry first; they re-arm when it
-closes.
+closes. A surface with `closeOnBack={false}` counts as such a one when an entry
+was pushed after the surface below had opened: that is how a caller opens a
+sheet by its own router state, as the calendar and the sort list do.
 
 ## Nesting by tree
 
@@ -189,6 +191,10 @@ trap, no scroll lock, no dismissal by Esc or a press elsewhere, no autofocus, no
 Back) and is shown at rest, without its arrival. It replaces spreading the old
 `FRAMED` props on each Content. Every specimen on these pages that is not a real
 trigger is framed.
+
+A frame is a cut-out: however low it is, an overlay in it keeps the form it has in
+a window of normal height. `setFramedOverlays({ short: true })` shows the form for
+a low window instead.
 
 ## Motion
 

@@ -35,7 +35,8 @@ export type TokenType =
   | "dimension"
   | "percentage"
   | "number"
-  | "fontFamily";
+  | "fontFamily"
+  | "keyword";
 
 export interface TokenDef {
   /**
@@ -89,7 +90,7 @@ export interface TokenDef {
   density?: Partial<Record<ScopedDensity, DensityValue>>;
   /**
    * A knob of a look axis (`LOOK_AXES`): its axis and its value per preset.
-   * `light` holds the default preset's value. A knob is a plain number, never
+   * `light` holds the default preset's value. A knob is a plain number or a keyword, never
    * a `var()`: it inherits into a nested brand scope or a Dark island as it
    * is, and the role formula there mixes that scope's own colours with it.
    */
@@ -147,6 +148,9 @@ export interface LookAxis {
  * `depth`    how far a button other than the primary is raised off its ground.
  * `readonly` what a read-only field keeps of the editable one: its box and a
  *            lock, or the value alone.
+ * `fields`   which way a field leaves the surface it stands on in Dark: up or
+ *            down.
+ * `gated`    how a filled button looks while it still waits for something.
  */
 export const LOOK_AXES = {
   edges: {
@@ -218,6 +222,42 @@ export const LOOK_AXES = {
       },
     },
     default: "boxed",
+  },
+  fields: {
+    attribute: "data-aurora-fields",
+    does: "Which way a field leaves the surface it stands on in Dark; in Light every field is white.",
+    presets: ["recessed", "raised"],
+    about: {
+      recessed: {
+        for: "A field as a well in its surface, with the buttons raised over it.",
+        promises:
+          "One step below a card or a dialog; on the bare page the step is small and the edge carries the field.",
+      },
+      raised: {
+        for: "The default: page, card, field and button are steps that each get lighter.",
+        promises:
+          "One step above the page, a card and a dialog alike; the value and the placeholder keep 4.5:1 on all of them.",
+      },
+    },
+    default: "raised",
+  },
+  gated: {
+    attribute: "data-aurora-gated",
+    does: "How a filled button looks while it still waits for something: a hint of its colour, or a dashed edge.",
+    presets: ["outline", "tint"],
+    about: {
+      outline: {
+        for: "A step where the waiting button is a place still to be filled: a dashed edge and a label in the act's colour, no ground.",
+        promises:
+          "The label keeps 4.5:1 on the surface under it. A dashed edge also marks a drop zone: not beside one.",
+      },
+      tint: {
+        for: "The default: a pale ground and a label in the act's own colour, for primary, critical, success and a fill of the caller's.",
+        promises:
+          "The label keeps 4.5:1 in Light and Dark; the solid button of a view is the one that can be pressed.",
+      },
+    },
+    default: "tint",
   },
 } as const satisfies Readonly<Record<string, LookAxis>>;
 

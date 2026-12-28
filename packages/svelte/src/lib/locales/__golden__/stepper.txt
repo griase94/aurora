@@ -1,0 +1,6 @@
+Check receipts, erledigt 2 Confirm balances 3 Close the month, steht noch aus Send, erledigt Review 1 receipt missing 3 Pay out, steht noch aus Opened by Noor, erledigt Comment added, erledigt Opened again, erledigt Check receipts, erledigt 2 Confirm balances 3 Close the month, steht noch aus
+--
+aria-label=Closing March
+aria-label=A claim
+aria-label=A log
+aria-label=Closing March

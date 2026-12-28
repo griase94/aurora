@@ -100,15 +100,20 @@ This package ships agent skills in `skills/`, and `pnpm exec aurora-skills` copi
 the app's `.claude/skills/`; run it after every version bump and commit the folder.
 
 - `aurora-building-screens`: the screen rules (layout, pinned regions, forms, toasts, dialogs,
-  lists, the phone and desktop check). Load it first when you build or change a screen.
+  lists, the check at the end). Load it first when you build or change a screen.
+  A screen is looked at in five widths, 390, 744, 1024, 1440 and 3440 px, Light and Dark.
 - `aurora-reviewing-screens`: a review of a screen, with findings by file, line and rule.
 - `aurora-theming`: how the app or one part of it looks. Mode, density, the look axes with
   their presets, and a brand; never a restyled component.
 - `aurora-upgrading`: moving the app to a new version.
 - `aurora-reporting-gaps`: when the library lacks something. It keeps the app's context in
-  the app, drafts a neutral issue, shows it to a person on a page and files it only on that
-  person's yes for the text they saw. Nothing about an app ever reaches this package's
-  public repository.
+  the app, drafts a neutral issue, shows it to a person on a page and files it on that
+  person's yes for the text they saw. `"filing": "reviewed"` in `.aurora/settings.json`, which
+  only a person sets, lets a second reader's review stand for that yes, for issues and for answers on them. Nothing about an app
+  ever reaches this package's public repository.
+- `aurora-learning`: one sentence on a fault an app met and one on what is right, for the next
+  app; and `aurora-skills learn news <app>`, the faults other apps had that this one has too.
+  It writes to a private folder of the person's, never here.
 
 When one of these skills sent you wrong or left out what you needed, write one line into
 the app's `.aurora/skill-notes.md` (the skill, the Aurora version, what it said, what was
@@ -133,6 +138,9 @@ in the skill `aurora-building-screens` (its reference `templates.md`).
 - `kit.json`: what `component` reads the import, the props and the example from. Large:
   ask the command, not the file.
 - `llms.txt`: how to install and set up, and every component in one line with its import.
+- `DESIGN.md`: how Aurora looks and why: colours, type, space, depth, the named rules, and
+  who decides what (the library, the app, the brand). An app's own `DESIGN.md` says only what
+  the app chose and points here, so it never describes an older Aurora.
 
-All three are generated from the sources by the Handbook's `kit:gen`; pages that
+The first three are generated from the sources by the Handbook's `kit:gen`; pages that
 `kit.json` and `catalog.json` name are on the docs site, not in this package.

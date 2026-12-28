@@ -143,6 +143,19 @@ describe("EntityRow", () => {
     ).toBeTruthy();
   });
 
+  it("the trail says whether facts stand before it", () => {
+    const trail = () => row().querySelector('[data-slot="entity-row-trail"]')!;
+    const { unmount } = render(EntityRowTest, {
+      props: { title: "Anna", withMeta: false, withTrailing: true },
+    });
+    expect(trail().hasAttribute("data-after-facts")).toBe(false);
+    unmount();
+    render(EntityRowTest, {
+      props: { title: "Anna", withTrailing: true },
+    });
+    expect(trail().hasAttribute("data-after-facts")).toBe(true);
+  });
+
   it("trailingClass lands on the trailing wrapper beside its defaults", () => {
     render(EntityRowTest, {
       props: { title: "Anna", withTrailing: true, trailingClass: "@max-lg:self-start" },
@@ -180,5 +193,9 @@ describe("RowActionsMenu — KEBAB_TRIGGER", () => {
     expect(KEBAB_TRIGGER).toContain("md:size-10");
     expect(KEBAB_TRIGGER).toContain("pointer-coarse:size-11");
     expect(KEBAB_TRIGGER).toContain("focus-visible:focus-ring");
+  });
+
+  it("names the class that sizes its icon", () => {
+    expect(KEBAB_TRIGGER.split(" ")).toContain("row-menu-trigger");
   });
 });

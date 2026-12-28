@@ -40,8 +40,8 @@ migration guide first; the steps below are what this repository adds to it.
    longer listed. Compare the props tables against the baseline for exactly these: the props
    block, `kit.json` and Storybook's controls must still agree on every public prop.
 4. Re-run the budgets, the readiness gate and the composed build. A budget the upgrade moves
-   past its room gets a new baseline in `apps/docs/site-budgets.json` at CI's measure, with the
-   reason in the pull request.
+   past its room gets a new baseline in `apps/docs/site-budgets.json` at CI's measure, with
+   a `why` that names what grew.
 5. Compare the two kit mechanics again: they switch stories over Storybook's channel, which a
    major may change. The header of `apps/docs/tests/kit/_helpers/ab-ledger.ts` has the commands.
 6. Re-check the component manifest for Svelte: if the new major generates it, the decision

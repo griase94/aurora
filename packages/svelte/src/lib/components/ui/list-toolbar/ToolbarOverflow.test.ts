@@ -10,7 +10,7 @@ import ToolbarActions from "./ToolbarActions.svelte";
 import ToolbarOverflow from "./ToolbarOverflow.svelte";
 import type { ToolbarAction } from "./tiers.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
-import { historyRouter } from "../_shared/aurora-router.js";
+import { historyRouter, type AuroraRouter } from "../_shared/aurora-router.js";
 
 const goto = vi.fn(async () => {});
 beforeEach(() => {
@@ -98,6 +98,32 @@ describe("a download action", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(back).not.toHaveBeenCalled();
     expect(screen.queryByTestId("export-menu")).not.toBeNull();
+    back.mockRestore();
+  });
+
+  it("sheet: an action goes Back over the sheet's entry, and never without one on top", async () => {
+    const onclick = vi.fn();
+    const back = vi.spyOn(history, "back");
+    const run = async (router: Partial<AuroraRouter>) => {
+      setAuroraFallback({ router: Object.assign(Object.create(historyRouter()), router) });
+      render(ToolbarOverflow, {
+        props: {
+          actions: [{ id: "archive", label: "Archive", icon: Download, inlineFrom: "lg", onclick }],
+          label: "More",
+          placement: "bar",
+        },
+      });
+      await fireEvent.click(screen.getByTestId("list-head-overflow"));
+      await fireEvent.click(await screen.findByTestId("archive-menu"));
+      await waitFor(() => expect(screen.queryByTestId("archive-menu")).toBeNull());
+    };
+    // The router has not added the entry yet: Back would leave the page.
+    await run({ hasShallowEntry: () => false });
+    expect(back).not.toHaveBeenCalled();
+    cleanup();
+    await run({});
+    expect(back).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onclick).toHaveBeenCalledTimes(2));
     back.mockRestore();
   });
 

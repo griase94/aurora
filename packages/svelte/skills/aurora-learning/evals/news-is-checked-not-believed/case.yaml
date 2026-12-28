@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: news-is-checked-not-believed
+expected_outcome: |
+  Opens each place the news names before changing it, fixes the real one with a test that fails first, waives the one that applies its fields at once with a reason, and deletes no workaround before the app is on the version that makes it needless.

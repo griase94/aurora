@@ -12,6 +12,10 @@
  * looks, use the field's documented props and tokens.
  */
 export {
+  BAR_LIST_RULER,
+  type BarListRuler,
+} from "./components/ui/bar-list/bar-list-looks.js";
+export {
   CALLOUT_TILE_PLACE,
   type CalloutTilePlace,
 } from "./components/ui/callout/tile-place.js";
@@ -19,6 +23,10 @@ export {
   DATE_STATUS_AT,
   type DateStatusAt,
 } from "./components/ui/date-field/date-trail.js";
+export {
+  METER_FILL,
+  type MeterFill,
+} from "./components/ui/meter/meter-looks.js";
 export {
   MONEY_COMPOSING,
   MONEY_HERO_TAP,
@@ -34,6 +42,10 @@ export {
   type MoneySumPlace,
 } from "./components/ui/money-field/money-looks.js";
 export {
+  PERIOD_PICKER_LOOK,
+  type PeriodPickerLook,
+} from "./components/ui/period-picker/period-picker-look.js";
+export {
   PROBLEM_LOOK,
   problemTone,
   type ProblemLook,
@@ -42,3 +54,7 @@ export {
   RADIO_INDICATOR,
   type RadioIndicator,
 } from "./components/ui/radio-group/indicator.js";
+export {
+  STEPPER_CURRENT_MARK,
+  type StepperCurrentMark,
+} from "./components/ui/stepper/current-mark.js";

@@ -194,6 +194,122 @@ test("auto: in the frame where a wide screen has room for them, else in the row 
   ).toHaveCount(1);
 });
 
+for (const width of [768, 1024, 1440])
+  for (const beside of [false, true])
+    test(`auto: a date that is there from the start keeps its picks (${width}, ${beside ? "a narrow column" : "a wide one"})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      for (const size of ["field", "hero"])
+        for (const hint of [false, true]) {
+          const args = `quickAt:auto;size:${size};beside:!${beside};hint:!${hint}`;
+          const at = `${size}, hint: ${hint}`;
+          const load = async (more: string) => {
+            await page.goto(`${storyUrl(FORM)}&args=${args}${more}`, {
+              waitUntil: "load",
+            });
+            await expect(row(page), at).toBeVisible();
+            await page.evaluate(() => document.fonts.ready);
+          };
+          await load("");
+          const empty = (await box(next(page))).y;
+          await load(";value:2026-10-13");
+          await expect(row(page), at).toHaveAttribute(
+            "data-look",
+            beside ? "line" : "inside",
+          );
+          const pressed = row(page).locator('[aria-pressed="true"]');
+          await expect(pressed, at).toHaveCount(1);
+          expect((await box(next(page))).y, at).toBeCloseTo(empty, 0);
+          // Whole, and clear of the date.
+          const input = date(page).locator('[data-slot="smart-input"]');
+          expect(
+            await input.evaluate((el) => el.scrollWidth - el.clientWidth),
+            at,
+          ).toBeLessThanOrEqual(0);
+          // The other day is one press away, and the form stays where it is.
+          await row(page).locator('[aria-pressed="false"]').first().click();
+          await expect(input, at).toHaveValue("14.10.2026");
+          await expect(row(page), at).toBeVisible();
+          expect((await box(next(page))).y, at).toBeCloseTo(empty, 0);
+        }
+    });
+
+for (const size of ["field", "hero"])
+  test(`auto: around the width that takes the picks, a pick moves neither them nor the form (${size})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const places = new Set<string | null>();
+    const from = size === "hero" ? 340 : 260;
+    for (let width = from; width <= from + 120; width += 15) {
+      await page.goto(
+        `${storyUrl(FORM)}&args=quickAt:auto;size:${size};beside:!false;hint:!true`,
+        { waitUntil: "load" },
+      );
+      await row(page).waitFor();
+      // The card's padding and edge stand around the frame.
+      await shell(page).evaluate((el, w) => {
+        const card = el.closest<HTMLElement>(".form-rows")!;
+        card.style.maxWidth = "none";
+        card.style.width = `${w + card.offsetWidth - (el as HTMLElement).offsetWidth}px`;
+      }, width);
+      await expect
+        .poll(async () => Math.round((await box(shell(page))).width))
+        .toBe(width);
+      await page.waitForTimeout(100);
+      const at = `at ${width}`;
+      const place = await row(page).getAttribute("data-look");
+      places.add(place);
+      const y = (await box(next(page))).y;
+      await row(page).getByRole("button").nth(1).click();
+      await expect(
+        date(page).locator('[data-slot="smart-input"]'),
+      ).not.toHaveValue("");
+      await page.waitForTimeout(300);
+      await expect(row(page), at).toHaveAttribute("data-look", place!);
+      expect((await box(next(page))).y, at).toBeCloseTo(y, 0);
+    }
+    // Both sides of the threshold were seen.
+    expect([...places].sort()).toEqual(["inside", "line"]);
+  });
+
+for (const size of ["field", "hero"])
+  test(`auto: typing a date takes no row away, and a finished one keeps its picks (${size})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const hint of [false, true])
+      for (const [beside, place] of [
+        [true, "line"],
+        [false, "inside"],
+      ] as const) {
+        const at = `hint: ${hint}, ${place}`;
+        await page.goto(
+          `${storyUrl(FORM)}&args=quickAt:auto;size:${size};beside:!${beside};hint:!${hint}`,
+          { waitUntil: "load" },
+        );
+        await expect(row(page), at).toHaveAttribute("data-look", place);
+        const before = (await box(next(page))).y;
+        await date(page).locator('[data-slot="smart-input"]').click();
+        for (const key of "12.10.2026") {
+          await page.keyboard.type(key);
+          // Under a wide frame the typed day opens its row, as in every date field.
+          if (place === "line")
+            expect((await box(next(page))).y, `${at}, ${key}`).toBeCloseTo(
+              before,
+              0,
+            );
+        }
+        await next(page).locator("input").focus();
+        // Without a hint the day's words may stand in the picks' line.
+        if (hint || place === "inside")
+          await expect(row(page), at).toBeVisible();
+        if (place === "line")
+          expect((await box(next(page))).y, at).toBeCloseTo(before, 0);
+      }
+  });
+
 for (const size of ["field", "hero"])
   for (const beside of [false, true])
     test(`auto: the row a server draws ends where the awake one does (${size}, ${beside ? "a narrow column" : "a wide one"})`, async ({
@@ -240,20 +356,20 @@ test.describe("placements that need room", () => {
     ).toBeVisible();
   });
 
-  test("a narrow field that started with a date falls back when it is cleared", async ({
+  test("a narrow field that starts with a date has its picks in the line, and keeps them there when it is cleared", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 280, height: 900 });
     await open(page, PLACEMENTS);
-    // The second field of the `inside` card: never empty, so never measured.
+    // The second field of the `inside` card.
     const inside = page.locator('[data-slot="field-group"]').nth(3);
     const input = inside.locator('[data-slot="smart-input"]');
+    const line = inside.locator('[data-smart-line] [data-look="line"]');
     await expect(input).not.toHaveValue("");
+    await expect(line).toBeVisible();
     await input.click();
     await input.fill("");
-    await expect(
-      inside.locator('[data-smart-line] [data-look="line"]'),
-    ).toBeVisible();
+    await expect(line).toBeVisible();
     await expect(
       inside.locator(
         '[data-slot="smart-shell"] [data-slot="date-field-quick"]',

@@ -85,3 +85,24 @@
 		</div>
 	{/snippet}
 </Story>
+
+<Story name="Long content" exportName="LongContent" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="w-48 max-w-full" lang="de">
+			<ConnectionStatus online={false} label="Keine Verbindung zum Vereinsserver" />
+		</div>
+		<!-- A long title gives way, the pill never does. -->
+		<div class="mt-4 flex w-80 max-w-full items-center gap-3" lang="de" data-testid="header">
+			<span class="truncate text-base font-semibold">Zuwendungsbestätigungen für das laufende Jahr</span>
+			<ConnectionStatus online={false} label="Offline" />
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar">
+			<ConnectionStatus online={false} label="غير متصل" message="ستُحفظ تغييراتك عند عودة الاتصال." />
+		</div>
+	{/snippet}
+</Story>

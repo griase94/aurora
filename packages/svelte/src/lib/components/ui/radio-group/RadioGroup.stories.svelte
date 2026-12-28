@@ -106,13 +106,13 @@
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
-				<div class="w-72"><RadioGroup label="Membership plan" items={plans.slice(0, 2)} value="monthly" /></div>
+				<div class="w-72 max-w-full"><RadioGroup label="Membership plan" items={plans.slice(0, 2)} value="monthly" /></div>
 			{/snippet}
 		</Anatomy>
 	{/snippet}
 </Story>
 
-<!-- The owner question on the chosen mark: switch `indicator` and compare. -->
+<!-- The looks of the chosen mark: switch `indicator` and compare. -->
 <Story name="Layouts" exportName="Layouts" args={{ indicator: RADIO_INDICATOR }}>
 	{#snippet template(args, ctx)}
 		{@const indicator = args.indicator as RadioIndicator}
@@ -155,6 +155,9 @@
 		<div class="grid max-w-4xl gap-8 sm:grid-cols-2">
 			{#each CONTROL_SIZES as size (size)}
 				<RadioGroup {size} label={`size="${size}"`} items={plans.slice(0, 2)} value="monthly" name="{ctx.id}-{size}" />
+			{/each}
+			{#each CONTROL_SIZES as size (size)}
+				<RadioGroup {size} layout="cards" label={`Cards, size="${size}"`} items={contact} value="post" name="{ctx.id}-cards-{size}" />
 			{/each}
 		</div>
 	{/snippet}
@@ -242,5 +245,21 @@
 				/>
 			{/snippet}
 		</DoDont>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div dir="rtl" lang="ar" class="w-80 max-w-full">
+			<RadioGroup
+				label="نوع العضوية"
+				items={[
+					{ value: "monthly", label: "شهرية", description: "يمكن إلغاؤها في أي شهر." },
+					{ value: "yearly", label: "سنوية", description: "تُدفع مقدمًا مرة واحدة." },
+				]}
+				value="monthly"
+				name="{ctx.id}-rtl"
+			/>
+		</div>
 	{/snippet}
 </Story>

@@ -8,6 +8,7 @@ import type {
   SortDirection,
   SortState,
 } from "../../../engines/collection/index.js";
+import type { Tone } from "../../../styles/tone.js";
 
 export type { SortDirection };
 
@@ -21,7 +22,19 @@ export type TableVariant = "surface" | "plain";
 export type TableAlign = "start" | "center" | "end";
 
 /** How a cell's text behaves when it is longer than its column. */
-export type TableWrap = "wrap" | "truncate" | "nowrap";
+export type TableWrap = "wrap" | "truncate" | "truncate-middle" | "nowrap";
+
+/** What a row's tint says; a cell of the row says it in words. */
+export type TableRowTone = Extract<
+  Tone,
+  "success" | "warn" | "critical" | "info" | "neutral"
+>;
+
+/** Which rows take the hover band: those a press does something on, or every one. */
+export type TableRowHover = "auto" | "always";
+
+/** Where a capped table stands in the room left. */
+export type TableJustify = "start" | "center";
 
 /** The side a column stays at while the table scrolls sideways. */
 export type TablePin = "start" | "end";

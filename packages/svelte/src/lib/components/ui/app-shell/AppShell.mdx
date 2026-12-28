@@ -32,11 +32,13 @@ sidebar on a desktop, from the same panel.
 | frame an app with one navigation tree         | `<AppShell {items}>{page}</AppShell>`        |
 | a bottom bar on phones, "New" in the centre   | `bottomItems` and the `action` snippet       |
 | a sidebar that never becomes a drawer         | `navigation="sidebar"`                       |
-| three to six links in the top bar             | `navigation="top"`                           |
+| two to six links in the top bar               | `navigation="top"`                           |
 | search that opens at the top on a phone       | the `command` snippet (`iconOnly` on phones) |
-| preferences or an account card under the tree | the `navFoot` snippet                        |
+| preferences or an account card under the tree | the `navFoot` snippet; `data-nav-row` on a `ghost` Button makes it one more row |
 | an organisation name under the brand          | the `workspace` snippet                      |
 | an embedded host with its own height          | `scroll="main"`                              |
+| a year or a client beside the page's title    | the `scope` snippet                          |
+| keep a group open from your own state         | `bind:openGroups`                            |
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
@@ -119,8 +121,8 @@ width; main has no inline padding.
 
 **Ask first**
 
-- How many places does the navigation have? Three to six without children can stand in the bar: `navigation="top"`; more: `auto`.
-- Which three to five places do people open on a phone every day? They are `bottomItems`; without a clear answer leave it out and use the drawer.
+- How many places does the navigation have? Two to six without children can stand in the bar: `navigation="top"`; more: `auto`.
+- Which two to five places do people open on a phone every day? They are `bottomItems`; without a clear answer leave it out and use the drawer.
 - Is there one thing people create all day? It becomes the bar's centre `action`.
 - Does a page need its own scroll area, such as a board? Then `scroll="main"`.
 
@@ -132,6 +134,21 @@ width; main has no inline padding.
 
 - **The header always stays.** The top bar is sticky and never hides on
   scroll.
+- **One control may say what the pages are about.** A year, a client, a project:
+  the `scope` slot stands at the bar's start, right after the brand or the title,
+  and alone on the page column's edge beside a sidebar at rest. With it the start
+  of the bar keeps one edge on every page, also on a narrow form. Make it quiet (a
+  `ghost` button), because the title is louder than its scope. It is no action, so
+  it does not count for `actionsMax`. `--au-app-shell-scope-inset` (12px) is the
+  control's own inline padding, which then stands outside the column. On a phone
+  the brand shows its mark beside it, and leaves the bar where not even the mark
+  has room; its focus brings it back. The scope gives way last: put a long name in
+  an element of its own, `<Button variant="ghost"><span
+  class="truncate">Northern Harbour</span><ChevronDown /></Button>`, so it ends in
+  dots. When the page's title comes into the bar the
+  scope moves behind it. Where it has to stand still, keep the title out of the
+  bar with `titleInBar="never"`; `phone` holds it still below a 40rem shell only.
+  A `sidebar` shell below 30rem has no room for both and shows the scope alone.
 - **Search opens at the top.** On a phone the `command` slot is a 44 px icon
   button in the top bar (`iconOnly`); the palette it opens is its own
   component and opens from the top.
@@ -143,6 +160,7 @@ width; main has no inline padding.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.PhoneSearchTop} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Scope} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
 
@@ -165,9 +183,22 @@ custom form through the hooks, which win over the named value.
 | `actionLook`    | `tint` (default)     | a quiet brand tint, its icon on the line of the other icons                                                                           | `--au-bottom-nav-action-size`, `-lift`, `-fill`, `-ink`, `-radius`, `-elevation`                                               |
 |                 | `raised`             | the primary button's own light, 20 px above the bottom bar                                                                            | the same                                                                                                                       |
 |                 | `seated`             | the same light, inside the bar                                                                                                        | the same                                                                                                                       |
+| `actionContent`    | `icon` (default)     | the centre action is a circle with its icon                                                                                           |                                                                                                                                |
+|                 | `label`              | a pill 44 px high with icon and word, for an area with two places                                                                     |                                                                                                                                |
+| `bottomCells`   | `equal` (default)    | the bottom bar's cells are equal, a long word is cut                                                                                  |                                                                                                                                |
+|                 | `fit`                | equal until a word needs more room, which it takes from the shorter ones                                                              |                                                                                                                                |
+| `railBadge`     | `dot` (default)      | a rail marks an item's count with a dot on its icon                                                                                   |                                                                                                                                |
+|                 | `count`              | the number itself, as in the bottom bar                                                                                               |                                                                                                                                |
+| `navLabelRoom`  | `steady` (default)   | a label of the sidebar keeps the lines of its bolder form, so nothing moves when the page changes                                     |                                                                                                                                |
+|                 | `fit`                | as many lines as the word needs as it stands                                                                                          |                                                                                                                                |
 | `titleInBar`    | `scrolled` (default) | the page's title in the top bar once its heading has gone under it                                                                    | none: it wears the text tokens                                                                                                 |
 |                 | `never`              | the bar keeps the brand                                                                                                               |                                                                                                                                |
+|                 | `phone`              | `always` below a 40rem shell, for pages that show no title of their own there; `scrolled` from there                                                                              |                                                                                                                                |
 |                 | `always`             | the title in the bar at rest too                                                                                                      |                                                                                                                                |
+
+Which groups of the navigation are open is `openGroups`, the same list for the
+sidebar and the drawer: bind it, or keep it with `onOpenGroupsChange`. `navItem`
+draws an item yourself.
 
 The mark is the same sign in the sidebar, the rail, the drawer, the bottom bar
 and the links of `navigation="top"`.
@@ -231,7 +262,10 @@ the navigation, the three are the same.
 The brand stands at the start, the search, the actions and the account at the
 end. The home link is as wide as the brand, not as the free room: 8.25rem for a
 logo, up to 14rem for a name that is written out.
-`--au-app-shell-brand-width` sets it, also for a `brand` snippet of your own. The search is `--au-app-shell-command-width` wide: 24rem by default,
+`--au-app-shell-brand-width` sets it, also for a `brand` snippet of your own.
+On a phone the bar stays one row and the brand gives way first: `BrandMark`
+changes to its mark, a snippet of your own ends where the controls begin. Let
+the name in it be cut with dots (`truncate`), or show the mark alone there. The search is `--au-app-shell-command-width` wide: 24rem by default,
 20rem for a small one, 36rem for a large one, or any length. Below a 52rem shell
 it is a 44 px button.
 
@@ -267,6 +301,9 @@ padding. A banner that renders nothing leaves the safe area with the top bar.
 
 ### Scrolling main
 
+`bind:mainRef` gives you the `main` element, to read or set its scroll place, and
+`mainId` its id, for a link of your own; the skip link follows it.
+
 With `scroll="main"` main is the scroll container and the bottom bar is a row
 in flow under it, so a sticky form footer inside main rests on the bar. Main
 is also the containing block of its positioned content, so screen-reader-only
@@ -290,6 +327,12 @@ over the kit's one scrim: from the inline end with a bottom bar, where More
 stands, and from the inline start with a menu button. It leaves the same way.
 While it is open the rest of the frame is `inert`, the document does not scroll
 and Tab stays inside. A link opened in a new tab or window leaves it open.
+
+**The system's Back** leaves the page, also with the drawer open. With
+`navCloseOnBack` it closes the drawer first, wherever the browser tells a page
+about it: Chromium, so Android. The swipe of an iPhone and the Back button of a
+browser's own bar still lead to the page before.
+
 `pending` shows a thin line under the top bar and sets `aria-busy` on main, both
 after the kit's busy delay.
 

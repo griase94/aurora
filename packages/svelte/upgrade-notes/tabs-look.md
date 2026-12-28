@@ -17,11 +17,11 @@
       "now": "A tab is as tall as a control, shows a hairline under the pointer, the rule takes 240 ms, and the hairline is the kit's.",
       "keep": {
         "css": [
-          "[data-slot=\"tabs-underline\"] { --au-edge-hairline: color-mix(in oklab, var(--au-edge) 60%, transparent); }",
-          "[data-slot=\"tabs-underline\"] [role=\"tab\"] { --au-control-h-md: 2.75rem; --au-edge-hairline: transparent; }",
-          "@media (min-width: 48rem) { [data-slot=\"tabs-underline\"] [role=\"tab\"] { --au-control-h-md: 2.5rem; } }",
-          "@media (pointer: coarse) { [data-slot=\"tabs-underline\"] [role=\"tab\"] { --au-control-h-md: 2.75rem; } }",
-          "[data-slot=\"tabs-underline\"] [data-slot=\"tab-indicator\"] { --dur-base: var(--dur-fast); --ease-out-expo: var(--ease-out); }"
+          "[data-slot=\"tabs\"][data-variant=\"underline\"] { --au-edge-hairline: color-mix(in oklab, var(--au-edge) 60%, transparent); }",
+          "[data-slot=\"tabs\"][data-variant=\"underline\"] [role=\"tab\"] { --au-control-h-md: 2.75rem; --au-edge-hairline: transparent; }",
+          "@media (min-width: 48rem) { [data-slot=\"tabs\"][data-variant=\"underline\"] [role=\"tab\"] { --au-control-h-md: 2.5rem; } }",
+          "@media (pointer: coarse) { [data-slot=\"tabs\"][data-variant=\"underline\"] [role=\"tab\"] { --au-control-h-md: 2.75rem; } }",
+          "[data-slot=\"tabs\"][data-variant=\"underline\"] [data-slot=\"tab-indicator\"] { --dur-base: var(--dur-fast); --ease-out-expo: var(--ease-out); }"
         ]
       },
       "design": ["navigation"]
@@ -32,7 +32,7 @@
       "was": "The first label of an `underline` strip stood 12 px inside its column, a tab had 12 px of padding and no least width on touch, the rule stood on the hairline and was 4 px wider than its label on each side, and a press filled nothing.",
       "now": "The first label stands on the column's edge, the padding is 8 px, a tab is at least 44 px wide on touch, the rule covers the hairline and is as wide as its label, and a press fills the tab.",
       "keep": {
-        "manual": "Give each underline Tabs `class=\"[&>div]:ms-0 [&>div]:mb-0 [&_[role=tab]]:px-3 pointer-coarse:[&_[role=tab]]:min-w-0 [&_[role=tab]]:active:bg-transparent max-sm:[&_[role=tablist]]:gap-1\"`; around ViewTabs, and around the QueryRow or ListHead that shows one, put an element with `class=\"[&_[data-slot=tabs-underline]>div]:ms-0 [&_[role=tab]]:px-3 pointer-coarse:[&_[role=tab]]:min-w-0 [&_[role=tab]]:active:bg-transparent max-sm:[&_[role=tablist]]:gap-1\"`.",
+        "manual": "Give each underline Tabs `class=\"[&>div]:ms-0 [&>div]:mb-0 [&_[role=tab]]:px-3 pointer-coarse:[&_[role=tab]]:min-w-0 [&_[role=tab]]:active:bg-transparent max-sm:[&_[role=tablist]]:gap-1\"`; around ViewTabs, and around the QueryRow or ListHead that shows one, put an element with `class=\"[&_[data-slot=tabs]>div]:ms-0 [&_[role=tab]]:px-3 pointer-coarse:[&_[role=tab]]:min-w-0 [&_[role=tab]]:active:bg-transparent max-sm:[&_[role=tablist]]:gap-1\"`.",
         "find": "\\b(Tabs|ViewTabs|QueryRow|ListHead)\\b"
       },
       "design": ["navigation", "layout"]
@@ -44,10 +44,10 @@
       "now": "The track is as tall as a control, a tab presses, and the chip takes 240 ms.",
       "keep": {
         "css": [
-          "[data-slot=\"tabs-track\"] { --au-control-h-md: 2.75rem; }",
-          "@media (pointer: fine) { [data-slot=\"tabs-track\"] { --au-control-h-md: 2.5rem; } }",
-          "[data-slot=\"tabs-track\"] [role=\"tab\"] { --press-scale: 1; }",
-          "[data-slot=\"tabs-track\"] [data-slot=\"segment-indicator\"] { --dur-base: var(--dur-fast); --ease-out-expo: var(--ease-out); }"
+          "[data-slot=\"tabs\"][data-variant=\"segmented\"] { --au-control-h-md: 2.75rem; }",
+          "@media (pointer: fine) { [data-slot=\"tabs\"][data-variant=\"segmented\"] { --au-control-h-md: 2.5rem; } }",
+          "[data-slot=\"tabs\"][data-variant=\"segmented\"] [role=\"tab\"] { --press-scale: 1; }",
+          "[data-slot=\"tabs\"][data-variant=\"segmented\"] [data-slot=\"segment-indicator\"] { --dur-base: var(--dur-fast); --ease-out-expo: var(--ease-out); }"
         ]
       },
       "design": ["navigation"]

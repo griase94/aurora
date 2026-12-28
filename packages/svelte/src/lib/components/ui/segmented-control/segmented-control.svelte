@@ -11,18 +11,26 @@
 		SEGMENT_OFF,
 		SEGMENT_ON,
 		SEGMENT_SIZE,
+		SEGMENT_DIVIDED,
 		SEGMENT_STRETCH,
+		SEGMENT_STRETCH_PAD,
 		SEGMENT_TRACK_BASE,
 		SEGMENT_TRACK_LAYOUT,
 		SEGMENT_TRACK_SIZE,
+		SEGMENT_WHOLE,
 		type SegmentSize
 	} from "./segment-class.js";
+	import { mayDivide, segmentRooms } from "./segment-room.js";
 	import { isRtl, slidingIndicator } from "./sliding-indicator.js";
 
 	export type SegmentedOption = {
 		value: string;
 		label: string;
-		disabled?: boolean;
+		/**
+		 * Off. A string is the reason: the segment then stays within reach of the arrow keys, so a
+		 * keyboard or a screen reader can find out why, and shows it as its tooltip.
+		 */
+		disabled?: boolean | string;
 		/**
 		 * Optional Svelte snippet rendered inside the segment button, BEFORE
 		 * the label. Used by C2 YearSwitcher to put a lock icon inside each
@@ -115,8 +123,10 @@
 		iconOnly: iconOnlyProp,
 		stretch: stretchProp,
 		variant,
+		onkeydown,
 		...restProps
 	}: SegmentedControlProps = $props();
+	const uid = $props.id();
 
 	// The deprecated variants map onto the three knobs; an explicit knob wins.
 	// The deprecated `icons` variant was the toolbar switch, so it takes the
@@ -125,6 +135,12 @@
 	const iconOnly = $derived(iconOnlyProp ?? variant === "icons");
 	const stretch = $derived(stretchProp ?? (variant === "field" || variant === "gate"));
 	const isTabs = $derived(variant === "lens");
+	/** What the longest word of each segment asks of a stretched track. */
+	const rooms = $derived(
+		stretch && !iconOnly
+			? segmentRooms(options.map((o) => ({ label: o.label, glyph: Boolean(o.icon) })))
+			: []
+	);
 
 	function emit(next: string) {
 		value = next;
@@ -134,18 +150,25 @@
 
 	let buttons: HTMLButtonElement[] = $state([]);
 
+	/** The segment that holds the focus, by value, so a changed list cannot leave a stale one. */
+	let focusedValue = $state<string | null>(null);
+	const focusedIndex = $derived(options.findIndex((o) => o.value === focusedValue && o.disabled !== true));
+
 	/**
 	 * The roving tab stop. It has to land on an option that CAN take focus, so
 	 * it skips a disabled one twice over: when `value` points at a disabled
 	 * option, and when `value` matches no option at all. Otherwise the group
 	 * would have zero tab stops and be unreachable by keyboard — a `tabindex="0"`
-	 * on a disabled button is not a tab stop.
+	 * on a disabled button is not a tab stop. While the focus is in the group the
+	 * stop is under it, so Tab leaves from a segment that is off with a reason too.
 	 */
 	const focusIndex = $derived.by(() => {
-		const i = options.findIndex((o) => o.value === value && !o.disabled);
-		if (i !== -1) return i;
+		if (focusedIndex !== -1) return focusedIndex;
+		const chosen = options.findIndex((o) => o.value === value && o.disabled !== true);
+		if (chosen !== -1) return chosen;
 		const firstEnabled = options.findIndex((o) => !o.disabled);
-		return firstEnabled === -1 ? 0 : firstEnabled;
+		if (firstEnabled !== -1) return firstEnabled;
+		return Math.max(0, options.findIndex((o) => o.disabled !== true));
 	});
 
 	function selectableIndices(): number[] {
@@ -168,12 +191,21 @@
 		if (opt.value !== value) emit(opt.value);
 	}
 
+	/** Where an arrow key may stop: every segment but one that is off without a reason. */
+	function reachableIndices(): number[] {
+		return options.map((o, i) => (o.disabled === true ? -1 : i)).filter((i) => i !== -1);
+	}
+
+	/**
+	 * One step on. A segment that is off with a reason takes the focus and not
+	 * the selection, so the step after it starts from the focus, not the value.
+	 */
 	function moveSelection(direction: 1 | -1) {
-		const indices = selectableIndices();
+		const indices = reachableIndices();
 		if (indices.length === 0) return;
-		const currentIdx = options.findIndex((o) => o.value === value);
+		const currentIdx = focusedIndex === -1 ? options.findIndex((o) => o.value === value) : focusedIndex;
 		const currentSlot = indices.indexOf(currentIdx);
-		// If current is disabled (currentSlot === -1) start from beginning/end
+		// If current cannot be reached (currentSlot === -1) start from beginning/end
 		let nextSlot: number;
 		if (currentSlot === -1) {
 			nextSlot = direction === 1 ? 0 : indices.length - 1;
@@ -182,10 +214,13 @@
 		}
 		const nextIdx = indices[nextSlot];
 		if (nextIdx === undefined) return;
-		selectIndex(nextIdx);
+		if (options[nextIdx]?.disabled) buttons[nextIdx]?.focus();
+		else selectIndex(nextIdx);
 	}
 
-	function handleKeydown(e: KeyboardEvent) {
+	function handleKeydown(e: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		// The caller's handler goes first and may take the key with preventDefault().
+		onkeydown?.(e);
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
 		// Left and Right follow the writing direction; Up and Down do not.
 		const next = ref && isRtl(ref) ? "ArrowLeft" : "ArrowRight";
@@ -232,6 +267,7 @@
 	<span data-slot="segment-indicator" aria-hidden="true" class={cn(SEGMENT_INDICATOR, SEGMENT_CORNER[size])}></span>
 	{#each options as opt, i (opt.value)}
 		{@const selected = opt.value === value}
+		{@const reason = typeof opt.disabled === "string" && opt.disabled ? opt.disabled : undefined}
 		<button
 			bind:this={buttons[i]}
 			type="button"
@@ -239,20 +275,25 @@
 			aria-checked={isTabs ? undefined : selected}
 			aria-selected={isTabs ? selected : undefined}
 			aria-label={iconOnly ? opt.label : undefined}
-			title={iconOnly ? opt.label : undefined}
-			disabled={opt.disabled}
+			title={iconOnly ? (reason ? `${opt.label}: ${reason}` : opt.label) : reason}
+			disabled={opt.disabled === true}
+			aria-disabled={reason === undefined ? undefined : "true"}
+			data-disabled={opt.disabled ? "" : undefined}
+			aria-describedby={reason === undefined ? undefined : `${uid}-reason-${i}`}
 			data-value={opt.value}
 			data-state={selected ? "on" : "off"}
 			data-testid={opt.testId}
 			tabindex={i === focusIndex ? 0 : -1}
 			onclick={() => handleClick(opt)}
+			onfocus={() => (focusedValue = opt.value)}
+			onblur={() => (focusedValue = null)}
+			style:--_segment-room={rooms[i]}
 			class={cn(
 				SEGMENT_BASE,
 				SEGMENT_SIZE[size],
 				stretch && SEGMENT_STRETCH,
-				// Stretched, the room beside the label is only a minimum: small, so
-				// two words stay on one line in a card on a phone.
-				stretch && size === "md" && "px-(--segment-px,0.5rem)",
+				stretch && (mayDivide(opt.label) ? SEGMENT_DIVIDED : SEGMENT_WHOLE),
+				stretch && SEGMENT_STRETCH_PAD[size],
 				// `lens` (deprecated) spread its segments evenly inside a track
 				// the caller widens (`w-full sm:w-auto`), as it did on main.
 				// Under a finger that track is full, so the room beside a label is
@@ -267,5 +308,6 @@
 			     accessible name and its `title`, so it still reads and hovers. -->
 			{#if !iconOnly}<span data-slot="segment-label" data-label={opt.label} class={SEGMENT_LABEL}>{opt.label}</span>{/if}
 		</button>
+		{#if reason !== undefined}<span id="{uid}-reason-{i}" hidden>{reason}</span>{/if}
 	{/each}
 </div>

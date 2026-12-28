@@ -39,7 +39,9 @@ understood (see Two engines, after 04 Variants).
   and the pair stacks wherever a whole date would not fit beside the Betrag.
   `heroAnatomy="field"` is the other answer: the field grammar at the
   Betrag's 56px, value in the field's weight and the trigger at the trailing
-  edge.
+  edge. The mask of an empty one has the figure's size in the plain weight; `--au-date-mask-weight`
+  sets another (`600` is as bold as an empty Betrag), `--au-date-mask-scale` a smaller one (`0.75`),
+  until the first digit is typed.
 
 Label, hint and a caller's error belong to the `FieldGroup` around it. The
 field's own refusal (an impossible date) renders under the field and replaces
@@ -116,6 +118,10 @@ Three sizes of one control. `field` is the 44px form canon; `row` steps down to
 way it ships (the figure in a HeroPair), and next to it the field grammar at
 56px, the other `heroAnatomy`.
 
+`width="sm"` (10rem) fits a date in a wide column. The calendar button stays in the frame; the row
+of quick picks and the messages keep the column. The hero follows `width` too, except the figure
+of the `mask` engine, which fills its column.
+
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
 ### Quick picks
@@ -134,16 +140,18 @@ the field's day is marked, so the other one stays a tap away.
   field's own sentence takes the row while it speaks. Beside a hint, and after
   a problem, they stand in a row of their own right below it. A long list wraps
   under a mouse and scrolls sideways under a finger.
-- `inside`: in the frame while the field is empty; the first character clears
-  them. For a wide field in a form whose rows must all look alike.
+- `inside`: in the frame, beside the calendar. The first character clears them,
+  leaving the field brings them back. The field spells out a typed day, not a
+  picked one: that would open a row with every pick. For a wide field in a form whose rows must
+  all look alike.
 - `label`: words at the end of the label's row. For a dense dialog in which
   nothing may stand under a field. The one placement that comes before the
   field, in reading order and for a keyboard.
 - `calendar`: the form shows none, the open calendar starts with them. For a
   date that is rarely today.
 
-`inside` and `label` need room. Where the picks do not fit beside the format or
-the label (measured, so a longer language or larger text counts), they stand in
+`inside` and `label` need room. Where the picks do not fit beside the date, its
+format or the label (measured, so a longer language or larger text counts), they stand in
 the line. With `engine="mask"` they stand under the field for every value but
 `calendar`.
 

@@ -166,6 +166,30 @@ describe("use:stuck", () => {
     node.remove();
   });
 
+  it("adds the scroll container's padding to the node's own edge, not to an offset", () => {
+    const { parent, node } = mount();
+    parent.style.overflowY = "auto";
+    parent.style.paddingTop = "24px";
+    parent.style.paddingBottom = "10px";
+    const margin = () => observers.at(-1)!.options.rootMargin;
+    const action = stuck(node);
+    expect(observers.at(-1)!.options.root).toBe(parent);
+    expect(margin()).toBe("-24px 0px 0px 0px");
+    action.update({ edge: "bottom" });
+    expect(margin()).toBe("0px 0px -10px 0px");
+    // Measured from the container's edge, as the reference's padded head says it.
+    action.update({ offset: 0 });
+    expect(margin()).toBe("0px 0px 0px 0px");
+    action.update({ offset: "8px" });
+    expect(margin()).toBe("-8px 0px 0px 0px");
+    action.update({});
+    parent.style.paddingTop = "40px";
+    node.style.top = "-24px";
+    window.dispatchEvent(new Event("resize"));
+    expect(margin()).toBe("-16px 0px 0px 0px");
+    action.destroy();
+  });
+
   it("ignores an entry from a detached sentinel", () => {
     const { node } = mount();
     stuck(node);

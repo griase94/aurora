@@ -90,6 +90,7 @@ const dependencies = (text) => {
 const task = {
   id: "keep-every-look",
   side: "app",
+  skills: ["aurora-upgrading"],
   title: "Finish an upgrade that nobody may see",
   prompt: `
 We just moved this app from Aurora ${FROM} to the version package.json now pins; it is installed and

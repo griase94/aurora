@@ -86,6 +86,14 @@ describe("ui/bottom-sheet — a preset over Sheet", () => {
     expect(sheet()!.getAttribute("aria-labelledby")).toBe(title.id);
   });
 
+  it("scrolls its content alone: the title, the grabber and the X stand outside the scroll region", () => {
+    render(Harness, { props: { open: true } });
+    const region = sheet()!.querySelector<HTMLElement>('[data-slot="sheet-body"]')!;
+    expect(region.contains(screen.getByRole("button", { name: "Expense" }))).toBe(true);
+    for (const part of [screen.getByRole("heading", { name: "Create" }), grabber(), closeX()])
+      expect(region.contains(part)).toBe(false);
+  });
+
   it("a plain Sheet side=\"bottom\" nested in its content is no bottom sheet", async () => {
     render(Harness, { props: { open: true, nested: true, policy: { grabber: "bottom-sheet" } } });
     await waitFor(() => expect(document.querySelector('[data-testid="nested-sheet"]')).toBeTruthy());

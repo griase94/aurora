@@ -19,6 +19,7 @@
 		content = {},
 		policy,
 		onOpenChange,
+		onOpenChangeComplete,
 		routed,
 	}: {
 		open?: boolean;
@@ -36,6 +37,7 @@
 		content?: Partial<DialogContentProps>;
 		policy?: Partial<OverlayPolicy>;
 		onOpenChange?: (open: boolean) => void;
+		onOpenChangeComplete?: (open: boolean) => void;
 		/** An open state the caller keeps in the router. */
 		routed?: { open: () => boolean; setOpen: (open: boolean) => void };
 	} = $props();
@@ -71,6 +73,7 @@
 	}}
 	{alert}
 	{onOpenChange}
+	{onOpenChangeComplete}
 >
 	{#if trigger}<Dialog.Trigger data-testid="dialog-trigger">Rename</Dialog.Trigger>{/if}
 	<Dialog.Content {...content}>

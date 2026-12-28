@@ -1,9 +1,0 @@
-{
-  "why": "Checkbox, Switch and RadioGroup can be read-only, keep every state apart in forced colours and announce a late error; a Checklist is a list.",
-  "entries": {
-    "checkbox": 305,
-    "checklist": 308,
-    "list-toolbar": 2484,
-    "radio-group": 233
-  }
-}

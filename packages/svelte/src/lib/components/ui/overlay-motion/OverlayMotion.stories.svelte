@@ -176,7 +176,7 @@
 					<DropdownMenu.Item>Bearbeiten</DropdownMenu.Item>
 					<DropdownMenu.Item>Duplizieren</DropdownMenu.Item>
 					<DropdownMenu.Separator />
-					<DropdownMenu.Item variant="destructive">Löschen</DropdownMenu.Item>
+					<DropdownMenu.Item tone="critical">Löschen</DropdownMenu.Item>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		</div>

@@ -6,7 +6,8 @@
  * checked at a time), because that substrate is what buys arrow-key navigation
  * and the single tab stop for free.
  */
-import { render, cleanup, screen } from "@testing-library/svelte";
+import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
+import { flushSync } from "svelte";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import OptionGrid from "./OptionGrid.svelte";
 
@@ -66,12 +67,8 @@ describe("OptionGrid", () => {
 
   it("spans a `full` option across the row instead of pairing it", () => {
     render(OptionGrid, { props: { options, value: "a", legend: "Grund" } });
-    expect(screen.getByTestId("option-grid-z").className).toContain(
-      "sm:col-span-2",
-    );
-    expect(screen.getByTestId("option-grid-a").className).not.toContain(
-      "sm:col-span-2",
-    );
+    expect(screen.getByTestId("option-grid-z").classList).toContain("col-span-full");
+    expect(screen.getByTestId("option-grid-a").classList).not.toContain("col-span-full");
   });
 
   it("keeps the 44px floor at every width", () => {
@@ -111,11 +108,79 @@ describe("OptionGrid", () => {
   });
 });
 
+describe("OptionGrid in a form that is reset", () => {
+  const radio = (value: string) => screen.getByTestId(`option-grid-${value}`).querySelector<HTMLInputElement>("input")!;
+  const inForm = (props: { value?: string; onselect?: (value: string) => void }) => {
+    const form = document.body.appendChild(document.createElement("form"));
+    render(OptionGrid, { props: { options, legend: "Grund", ...props }, target: form });
+    return form;
+  };
+  /** The control writes in a timer, after the browser's own reset. */
+  const reset = async (form: HTMLFormElement) => {
+    form.reset();
+    await new Promise((r) => setTimeout(r));
+    flushSync();
+  };
+
+  it("goes back to the value it had at mount, and does not call it a pick", async () => {
+    const onselect = vi.fn();
+    const form = inForm({ value: "a", onselect });
+    await reset(form);
+    expect(radio("a").checked).toBe(true);
+    await fireEvent.click(radio("b"));
+    const picks = onselect.mock.calls.length;
+    expect(picks).toBeGreaterThan(0);
+    await reset(form);
+    expect(radio("a").checked).toBe(true);
+    expect(radio("b").checked).toBe(false);
+    expect(screen.getByTestId("option-grid-a").dataset["selected"]).toBe("");
+    expect(screen.getByTestId("option-grid-b").dataset["selected"]).toBe(undefined);
+    // The reset is no pick: nothing after the click, and never "a".
+    expect(onselect.mock.calls).toEqual(Array(picks).fill(["b"]));
+    form.remove();
+  });
+
+  it("without a first value it goes back to no answer", async () => {
+    const form = inForm({});
+    await fireEvent.click(radio("b"));
+    await reset(form);
+    expect(form.querySelector("input:checked")).toBeNull();
+    expect(form.querySelector("[data-selected]")).toBeNull();
+    form.remove();
+  });
+});
+
 describe("OptionGrid — sub line and one column", () => {
   const payers = [
     { value: "verein", label: "Nachbarschaftsgarten Wolkenstein e. V.", sub: "Direkt aus der Vereinskasse gezahlt" },
     { value: "member", label: "Vereinsmitglied", sub: "Wer hat für den Verein ausgelegt?" },
   ];
+
+  it("a word may break inside its option, with and without a sub line", () => {
+    const { container } = render(OptionGrid, {
+      props: {
+        options: [
+          { value: "a", label: "Mitgliedschaftsbestätigung" },
+          { value: "b", label: "Beleg", sub: "Aufwandsentschädigungsantrag" },
+        ],
+        value: "a",
+        legend: "Grund",
+      },
+    });
+    for (const card of container.querySelectorAll("label")) {
+      const text = card.lastElementChild!;
+      expect(text.classList).toContain("min-w-0");
+      expect(text.classList).toContain("[overflow-wrap:anywhere]");
+    }
+  });
+
+  it("pairs by its own width: no viewport prefix, and no size container that could collapse", () => {
+    const { container } = render(OptionGrid, {
+      props: { options, value: "a", legend: "Grund" },
+    });
+    expect(container.innerHTML).not.toMatch(/\b(sm|md|lg):(grid-cols|col-span)/);
+    expect(container.innerHTML).not.toMatch(/@container/);
+  });
 
   it("draws the sub line under the label", () => {
     render(OptionGrid, { props: { options: payers, value: "verein", legend: "Wer hat bezahlt?", columns: 1 } });
@@ -125,7 +190,9 @@ describe("OptionGrid — sub line and one column", () => {
   it("columns=1 never pairs the options", () => {
     render(OptionGrid, { props: { options: payers, value: "verein", legend: "Wer hat bezahlt?", columns: 1 } });
     const grid = screen.getByTestId("option-grid").querySelector("div") as HTMLElement;
-    expect(grid.className).not.toContain("sm:grid-cols-2");
+    expect(grid.className).not.toContain("auto-fill");
+    // An explicit track: the implicit one grows with a branch that must not wrap.
+    expect(grid.classList).toContain("grid-cols-1");
   });
 
   it("the checked option's dot is wired to the ring's custom property, not to group-has-*", () => {

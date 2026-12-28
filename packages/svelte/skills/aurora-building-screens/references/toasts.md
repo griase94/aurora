@@ -35,8 +35,8 @@ a plain `number`, keep ONE named constant until the bump.)
 - `duration: "short" | "long" | "off" | <ms>` on a call. `short` is 8 s, `long` 12 s, `off`
   stays until closed. A custom number gets a comment saying why.
 - `toastLifetimes` once on `AuroraRoot` (or `provideAurora`), above the `Toaster`, sets what
-  the names mean and a lifetime per tone for the whole app:
-  `toastLifetimes={{ short: 10_000, tone: { critical: "long" } }}`.
+  the names mean and a lifetime per tone for the whole app: `pace: "brisk"` is 5 and 10 s, and
+  `toastLifetimes={{ short: 10_000, tone: { critical: "long" } }}` names your own.
 - What wins: the call's `duration`; then a toast with an `action` stays until closed; then the
   app's `tone`; then the library's (neutral, info, success `short`; warn `long`; critical `off`).
 - Every timer pauses on hover, on keyboard focus in the stack and while the page is hidden.
@@ -56,8 +56,9 @@ settable once per app and per use. Take a named value first.
 ## Placement
 
 One `Toaster` at the app root. It sits at the logical `bottom-end` by default. It clears
-AppShell's bottom bar and a docked `SelectionBar` by itself; for another bottom bar set
-`--au-toast-inset` on the root to the bar's height instead of moving toasts by hand.
+AppShell's bottom bar, a docked `SelectionBar`, a `StickyActionBar`, a sticky `FormFooter` (or a
+footer with `use:stickyFooter`) and an open dialog or sheet by itself; for another bottom bar
+set `--au-toast-inset` on the root to the bar's height instead of moving toasts by hand.
 
 On a window much wider than the page the stack stands beside the `PageShell` column, not in the
 far corner. `anchor="window"` on the `Toaster` keeps the corner.

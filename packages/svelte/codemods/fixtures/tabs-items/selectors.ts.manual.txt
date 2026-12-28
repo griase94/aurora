@@ -1,0 +1,3 @@
+line 1: [data-slot^="tabs-"] finds other parts now: the frame is [data-slot="tabs"], the tablist [data-slot="tabs-list"]
+line 2: a tab's data-state is active now, not on
+line 4: [data-slot="tabs"] is the frame of a Tabs strip now: use [data-slot="tabs-list"] where it means the tablist

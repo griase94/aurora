@@ -125,7 +125,7 @@ count, list or assert on gaps — grouped by story id, one gap reads as a dozen.
 	// tokens, the anatomy selectors and the `provenBy` names against the
 	// component's own files and goes red when one drifts.
 	const kit: KitParameters = {
-		status: "stable",
+		status: "unverified", // every new component starts here (R-LIFECYCLE-1)
 		purpose: "Trigger an action — the one button of the app.",
 		lineage: "kit-modified",
 		source: "packages/svelte/src/lib/components/ui/button/button.svelte",
@@ -151,7 +151,7 @@ count, list or assert on gaps — grouped by story id, one gap reads as a dozen.
 		// tagged the CSF file with 'autodocs'" — so it fails the whole `kit:build`,
 		// not just this page. The MDX beside this file IS the docs page;
 		// `docs.defaultName: "Docs"` names it. Only the status tag belongs here.
-		tags: ["status:stable"],
+		tags: ["status:unverified"],
 		// On the META, so every story inherits it — see "parameters.kit sits on
 		// the META" above.
 		parameters: { kit },

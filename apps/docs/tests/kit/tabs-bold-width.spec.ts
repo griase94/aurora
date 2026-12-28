@@ -24,7 +24,7 @@ test("a scrolling segmented strip keeps every tab's width across picks", async (
     waitUntil: "load",
   });
   const strip = page
-    .locator('[data-slot="tabs"][data-variant="segmented"]')
+    .locator('[data-slot="tabs-list"][data-variant="segmented"]')
     .first();
   await strip.waitFor();
   await page.evaluate(() => document.fonts.ready);

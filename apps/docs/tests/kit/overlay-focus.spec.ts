@@ -130,3 +130,192 @@ test.describe("leaving an anchored Popover by keyboard", () => {
     }
   });
 });
+
+test.describe("leaving a Popover inside another surface by keyboard", () => {
+  const surfaces = (page: Page) => page.locator("[data-popover-content]");
+
+  /** Open the popover, and the one inside it, from where the focus is. */
+  async function openBoth(page: Page) {
+    for (const name of ["Rate details", "Exceptions"]) {
+      const trigger = page.getByRole("button", { name }).last();
+      await trigger.focus();
+      await page.keyboard.press("Enter");
+      await expect(
+        page.getByRole("dialog", { name }).locator("a[href]").first(),
+      ).toBeFocused();
+    }
+    await expect(surfaces(page)).toHaveCount(2);
+  }
+
+  test("its focus goes in once: a key right after opening is not lost", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl("components-overlays-popover--nested"), {
+      waitUntil: "load",
+    });
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      Object.assign(window, { seen });
+      document.addEventListener("focusin", (e) => {
+        const on = e.target as HTMLElement;
+        seen.push(on.textContent?.trim() ?? "");
+        // The next stop, in the very moment the first one has the focus.
+        if (on.matches("[data-popover-content] a[href]"))
+          on.closest("[data-popover-content]")
+            ?.querySelector("button")
+            ?.focus();
+      });
+    });
+    await page.getByRole("button", { name: "Rate details" }).press("Enter");
+    const inner = page.getByRole("button", { name: "Exceptions" });
+    await expect(inner).toBeFocused();
+    // Past the start of its way in, where bits-ui begins its focus again.
+    await page.waitForTimeout(300);
+    expect(
+      await page.evaluate(() => (window as unknown as { seen: string[] }).seen),
+    ).toEqual(["Rate details", "How rates are set", "Exceptions"]);
+  });
+
+  test("Tab past the inner one's last control closes both and goes on after the outer trigger", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl("components-overlays-popover--nested"), {
+      waitUntil: "load",
+    });
+    await openBoth(page);
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: "Next control" }),
+    ).toBeFocused();
+    await expect(surfaces(page)).toHaveCount(0);
+  });
+
+  test("in a dialog it goes round to the dialog's first control, Shift+Tab to its own trigger", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl("components-overlays-popover--nested"), {
+      waitUntil: "load",
+    });
+    await page.getByRole("button", { name: "Edit the rate" }).click();
+    const dialog = page.locator('[data-slot="dialog-content"]');
+    await expect(dialog).toBeVisible();
+    await openBoth(page);
+    await page.keyboard.press("Shift+Tab");
+    await expect(
+      page.getByRole("button", { name: "Exceptions" }),
+    ).toBeFocused();
+    await expect(surfaces(page)).toHaveCount(1);
+
+    await page.keyboard.press("Tab");
+    await expect(
+      dialog.locator('[data-slot="dialog-close-anchor"] button'),
+    ).toBeFocused();
+    await expect(surfaces(page)).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+  });
+});
+
+test("a popover pressed before its code is there opens when it arrives, focus inside", async ({
+  page,
+}) => {
+  let late: (() => void) | undefined;
+  const arrival = new Promise<void>((resolve) => (late = resolve));
+  let asked = 0;
+  await page.route(/\/popover-surface-[^/]*\.js/, async (route) => {
+    asked++;
+    await arrival;
+    await route.continue();
+  });
+  await page.goto(storyUrl("components-overlays-popover--playground"), {
+    waitUntil: "domcontentloaded",
+  });
+  const trigger = page.locator('[data-slot="popover-trigger"]').first();
+  await trigger.click();
+  // Asked for by itself: without this the test would pass on a bundle that
+  // carries the surface with the page.
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
+  late!();
+  const surface = page.locator(
+    '[data-slot="popover-content"][data-state="open"]',
+  );
+  await expect(surface).toBeVisible();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect
+    .poll(() => surface.evaluate((el) => el.contains(document.activeElement)))
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(surface).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
+for (const { surface, story, trigger, close } of [
+  {
+    surface: "dialog",
+    story: "components-overlays-dialog--playground",
+    trigger: "Create customer",
+    close: "Create customer",
+  },
+  {
+    surface: "popover",
+    story: "components-overlays-popover--playground",
+    trigger: "",
+    close: "",
+  },
+]) {
+  test(`an Enter that closes a ${surface} and is still held does not open it again`, async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(story), { waitUntil: "load" });
+    const opener = trigger
+      ? page.getByRole("button", { name: trigger }).first()
+      : page.locator('[data-slot="popover-trigger"]').first();
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    const open = page.locator(
+      `[data-slot="${surface}-content"][data-state="open"]`,
+    );
+    await expect(open).toBeVisible();
+    const act = close
+      ? open.getByRole("button", { name: close })
+      : open.getByRole("button", { name: "Save rate" });
+    await act.focus();
+    // Down again without an up is what a held key sends: `repeat` is true.
+    await page.keyboard.down("Enter");
+    await expect(opener).toBeFocused();
+    for (let i = 0; i < 3; i++) await page.keyboard.down("Enter");
+    await page.waitForTimeout(100);
+    await expect(open).toHaveCount(0);
+    await page.keyboard.up("Enter");
+    // A press of its own opens it as ever.
+    await page.waitForTimeout(600);
+    await page.keyboard.press("Enter");
+    await expect(open).toBeVisible();
+  });
+}
+
+test("a field that closes its dialog on Enter's way down does not open it again", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-overlays-dialog--playground"), {
+    waitUntil: "load",
+  });
+  const opener = page.getByRole("button", { name: "Create customer" }).first();
+  await opener.click();
+  const open = page.locator('[data-slot="dialog-content"][data-state="open"]');
+  const field = open.getByRole("textbox").first();
+  await field.focus();
+  // What an app's own handler does: it closes and lets the key go on.
+  await field.evaluate((el) =>
+    el.addEventListener("keydown", (e) => {
+      if ((e as KeyboardEvent).key === "Enter")
+        document
+          .querySelector<HTMLElement>('[data-overlay-close="dialog"]')!
+          .click();
+    }),
+  );
+  await page.keyboard.press("Enter");
+  await expect(opener).toBeFocused();
+  await page.waitForTimeout(300);
+  await expect(open).toHaveCount(0);
+});

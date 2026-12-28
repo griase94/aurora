@@ -12,6 +12,7 @@ import {
   highestLevel,
   latestTag,
   nextVersion,
+  partsAdded,
   plan,
   releaseNotes,
   releasedManifest,
@@ -345,13 +346,57 @@ describe("the notes of a whole day", () => {
     expect(atAGlance(day.slice(0, 1))).toEqual([]);
   });
 
+  it("name a new part first, once, with what an app imports", () => {
+    const bars = pr(7, ["aurora:minor"], says("none"), "BarList: amounts");
+    const steps = pr(8, ["aurora:minor"], says("fix"), "Stepper: steps");
+    const glance = atAGlance([
+      ...day,
+      { ...bars, newParts: ["bar-list"] },
+      { ...steps, newParts: ["stepper", "templates/import"] },
+    ]).join("\n");
+    expect(glance).toMatch(/^## At a glance\n\n\*\*New\*\*\n\n- BarList/);
+    expect(glance).toContain("- BarList: amounts (#7): `bar-list`\n");
+    expect(glance).toContain(
+      "- Stepper: steps (#8): `stepper`, `templates/import`; changes something that was there, too\n",
+    );
+    expect(glance).toContain("**Nothing to see in an app:** #3, #4, #5\n");
+    expect(glance.match(/#8/g)).toHaveLength(1);
+    const silent = { ...pr(9, ["aurora:minor"]), newParts: ["dial"] };
+    expect(atAGlance([...day, silent]).join("\n")).toContain(
+      "(#9): `dial`; does not say what else changes, read its entry\n",
+    );
+  });
+
+  it("know a new part from the entries and the templates", () => {
+    const manifest = (...keys: string[]) =>
+      JSON.stringify({
+        exports: Object.fromEntries(keys.map((k) => [k, "x"])),
+      });
+    expect(
+      partsAdded(
+        { manifest: manifest(".", "./tabs"), templates: ["overview"] },
+        {
+          manifest: manifest(".", "./tabs", "./meter", "./meter/meter.css"),
+          templates: ["overview", "review-queue"],
+        },
+      ),
+    ).toEqual(["meter", "templates/review-queue"]);
+    // An entry that goes is no new part.
+    expect(
+      partsAdded(
+        { manifest: manifest("./tabs"), templates: [] },
+        { manifest: manifest(), templates: [] },
+      ),
+    ).toEqual([]);
+  });
+
   it("keep what an app's own reader of the notes looks for", () => {
     const { changes, act } = summarise(write(day));
     expect(changes).toMatch(/^### Table: the head stays \(#1\)/);
     expect(changes).not.toContain("At a glance");
     expect(act).toEqual([
-      "Visible in apps: fix",
-      "Visible in apps: improvement",
+      "#1 Table: the head stays (visible: fix)",
+      "#2 Tabs: calmer (visible: improvement)",
     ]);
   });
 
@@ -382,7 +427,8 @@ describe("the notes of a whole day", () => {
     expect(breaking).toContain(
       "Intro.\n\nBreaking: rename `a` to `b`.\n\nThe rest is in #3.\n",
     );
-    expect(summarise(breaking).act).toContain("Breaking: rename `a` to `b`.");
+    for (const line of summarise(breaking).act)
+      expect(line).toContain("(Breaking: rename `a` to `b`; visible:");
     for (const opening of ["~~~sh\nrun", "```sh\nrun", "### Head"])
       expect(cut(`${opening}\n\nmore\n\n${long}`)).not.toContain(opening);
     // No paragraph to cut at: only the link is left.

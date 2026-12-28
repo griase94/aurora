@@ -13,6 +13,7 @@ const PAGE = "src/routes/loans/+page.svelte";
 const task = {
   id: "build-list-page",
   side: "app",
+  skills: ["aurora-building-screens"],
   title: "Build a list page",
   prompt: `
 Build the page /loans. Staff look through all loans there: search by borrower or tool, filter by

@@ -23,7 +23,7 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 - For every chip in the kit: StatusPill is the ONE chip primitive they all
   render through. Pick the `intent` by what the chip says.
 - **`status`** (default): how ONE thing stands. Paid, open, overdue,
-  rejected. Tinted ground in the tone, full radius.
+  rejected. Tinted ground in the tone, a full pill on one line.
 - **`classification`**: what a thing IS. A category, a department, a membership
   kind. Neutral ground, ink-700 label, an 8px mark in the series colour
   (`mark="var(--my-series-colour)"`), the inner radius. It sits beside a status
@@ -110,6 +110,10 @@ default), so at 200 % text or on a phone the status word is never cut. Only a
 fixed-width table column asks for `overflow="truncate"`, and then carries the
 full text in `title`.
 
+Right to left, each mark leads its word from the right.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
 <KitCanon />
@@ -173,6 +177,9 @@ plain TS mapping can name a tone without importing a Svelte component.
 <KitProps of={Stories.Playground} />
 
 ## 11 Tokens
+
+`--au-status-pill-radius` (default `0.875rem`, half of the larger height) rounds a
+status: one line is a full pill, several lines stand in a rounded box.
 
 <KitTokens />
 

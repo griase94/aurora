@@ -23,7 +23,8 @@
 		variant?: EntityListVariant;
 		/**
 		 * Where the rows put status and amount on a phone (below 30rem).
-		 * `compact`: the amount beside the name, the status on the meta's line.
+		 * `compact`: the amount beside the name, the status after the meta.
+		 * `status-first`: the status before the first fact.
 		 * `regular`: on a line of their own. A row's own `phoneLayout` wins;
 		 * unset, the context's `entityRowPhoneLayout` applies, else `compact`.
 		 */
@@ -67,6 +68,9 @@
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { tick } from 'svelte';
 	import { stuck } from '../../../actions/stuck.js';
+	import { stickyLine } from '../_shared/sticky-line.js';
+	// The cap where no page column gives one: --au-list-max-width.
+	import '../_shared/list-measure.css';
 	/**
 	 * EntityList — one list wrapper for every entity list.
 	 *
@@ -100,8 +104,9 @@
 	 * The column header is pinned chrome while it sticks: opaque fill, its
 	 * rule drops out (the 1px stays reserved, so no row moves) and the rows
 	 * fade into it instead. `data-stuck` comes from the stuck action, whose
-	 * edge is the header's own `top`: `--list-head-h`, which a sticky ListHead
-	 * publishes once it has measured its bar, and changes when the bar does.
+	 * edge is the line the header pins on: its own `top`, `--list-head-h`, which a
+	 * sticky ListHead publishes once it has measured its bar and which changes when
+	 * the bar does, plus the padding of the container it scrolls in.
 	 */
 	let headerEl = $state<HTMLElement>();
 	let headTop = $state<number>();
@@ -125,7 +130,7 @@
 		const read = async () => {
 			ownBox = inOwnBox();
 			await tick();
-			headTop = parseFloat(getComputedStyle(el).top) || 0;
+			headTop = stickyLine(el);
 		};
 		const frame = requestAnimationFrame(read);
 		window.addEventListener('resize', read);
@@ -151,6 +156,7 @@
 	<div
 		data-testid={testId}
 		data-slot="entity-list"
+		data-list-measure=""
 		data-variant="ledger"
 		data-loading=""
 		aria-busy="true"
@@ -162,6 +168,7 @@
 	<div
 		data-testid={testId}
 		data-slot="entity-list"
+		data-list-measure=""
 		data-variant="ledger"
 		class={cn(CARD_SURFACE, 'overflow-clip', header && '@container', className)}
 	>
@@ -186,6 +193,7 @@
 	<div
 		data-testid={testId}
 		data-slot="entity-list"
+		data-list-measure=""
 		data-variant="cards"
 		class={cn('flex flex-col gap-2', className)}
 		role="list"

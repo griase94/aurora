@@ -1,6 +1,6 @@
 [
   {
-    "story": "components-page-frames-stickyactionbar--*",
+    "story": "components-page-frames-stickyactionbar--in-app-shell",
     "rule": "glyph-centre",
     "part": "side-nav-item > side-nav-toggle · button",
     "max": 3,

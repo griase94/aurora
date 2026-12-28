@@ -4,8 +4,9 @@
  * puts its act, leaves the question open and unanswered; a double click on
  * the opener does not close the dialog again through the scrim; an Enter held
  * down does not press the button that took the focus; a tap on a button of a
- * dialog that still rises presses nothing, and one at the edge of a button in
- * the last few pixels presses that button.
+ * dialog that still rises presses nothing, one on the page behind it closes
+ * it, and one at the edge of a button in the last few pixels presses that
+ * button.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -164,6 +165,27 @@ test.describe("with a finger", () => {
 
     await arrive(page);
     await tapBack();
+    await expect(surface).toHaveAttribute("data-state", "closed");
+  });
+
+  test("a tap on the page behind closes a dialog that still rises, one where it comes to rest does not", async ({
+    page,
+  }) => {
+    // Not the question, which no press outside ever closes.
+    await open(page, DIALOG, "no-preference");
+    await page.addStyleTag({
+      content: `${SURFACE} { transition-duration: 20s !important }`,
+    });
+    await page.getByRole("button", { name: "Create customer" }).tap();
+    const surface = page.locator(SURFACE);
+    await surface.waitFor({ state: "attached" });
+    const left = await holdRise(page, 9, 40);
+    // Another place than the opener's, which a second tap would go on from.
+    const top = (await surface.boundingBox())!.y;
+    await page.touchscreen.tap(195, top - left / 2);
+    await page.waitForTimeout(400);
+    await expect(surface).toHaveAttribute("data-state", "open");
+    await page.touchscreen.tap(195, 20);
     await expect(surface).toHaveAttribute("data-state", "closed");
   });
 

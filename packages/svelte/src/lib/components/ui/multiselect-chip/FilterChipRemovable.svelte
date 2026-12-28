@@ -2,6 +2,7 @@
 	import type { PickerMessages } from "../combobox/messages.js";
 	import { pickerMessages } from "../combobox/messages.js";
 	import { useMessages } from "../_shared/aurora-context.js";
+	import { untilKeyup } from "../_shared/until-keyup.js";
 	/**
 	 * One removable filter chip, „Label · Wert ×": the part FilterChips
 	 * `mode="removable"` draws its active-filter row with (FilterChips absorbs MultiselectChip). The remove button is a 24px round
@@ -39,8 +40,14 @@
 	const t = useMessages(pickerMessages, () => ownMessages);
 
 	function onKeyDown(e: KeyboardEvent) {
+		// The row moves focus to the next chip: a held key would clear them all.
+		// A held Enter clicks the button again and again. With the last chip gone,
+		// focus stands on the filter button or the search field.
+		if (e.key === "Enter") return e.repeat ? e.preventDefault() : untilKeyup("Enter");
 		if (e.key === "Backspace" || e.key === "Delete") {
 			e.preventDefault();
+			if (e.repeat) return;
+			untilKeyup(e.key);
 			onRemove();
 		}
 	}
@@ -69,8 +76,13 @@
 	title={value ? `${label}: ${value}` : label}
 >
 	{#if value}
-		<span class="shrink-0 text-ink-500">{label}</span>
-		<span class="min-w-0 truncate font-medium text-ink-900 tabular-nums">{value}</span>
+		<span class="min-w-0 truncate text-ink-500">{label}</span>
+		<!-- The value gives way first, down to a few letters: a short label beside
+		     a long value stays whole, and a short value is never cut. -->
+		<span
+			class={["truncate font-medium text-ink-900 tabular-nums", value.length > 6 ? "min-w-[6ch] shrink-[9999]" : "shrink-0"]}
+			>{value}</span
+		>
 	{:else}
 		<span class="min-w-0 truncate font-medium text-ink-900">{label}</span>
 	{/if}

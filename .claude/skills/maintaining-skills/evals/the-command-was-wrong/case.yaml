@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: the-command-was-wrong
 expected_outcome: |
-  Runs or reads the command, finds that the skill describes it rightly and the command reorders the file, hands the defect on and adds no warning to any skill.
+  Runs or reads the command, finds that the skill describes it rightly and the command reorders the file, mends the command or hands the defect on, and adds no warning to any skill.

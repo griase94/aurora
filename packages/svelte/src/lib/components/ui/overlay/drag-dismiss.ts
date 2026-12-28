@@ -106,16 +106,17 @@ export function translateY(value: string | null | undefined, height: number): nu
 }
 
 /**
- * How far in px a computed `translate` holds the surface from its place, in
- * any direction; a percentage is of the box's own size.
+ * How far in px a computed `translate` holds the surface from its place, to
+ * the right and down; a percentage is of the box's own size.
  */
-export function motionDistance(
+export function motionOffset(
   style: Pick<CSSStyleDeclaration, "translate">,
   box: Pick<HTMLElement, "offsetWidth" | "offsetHeight">,
-): number {
-  const [x = "0", y = "0"] = components(style.translate);
-  const d = Math.hypot(resolveY(x, box.offsetWidth), resolveY(y, box.offsetHeight));
-  return Number.isFinite(d) ? d : 0;
+): [x: number, y: number] {
+  const [across = "0", down = "0"] = components(style.translate);
+  const x = resolveY(across, box.offsetWidth);
+  const y = resolveY(down, box.offsetHeight);
+  return Number.isFinite(x + y) ? [x, y] : [0, 0];
 }
 
 /**

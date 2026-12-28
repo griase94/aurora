@@ -1,360 +1,390 @@
 #!/usr/bin/env node
 /**
- * The size of each public entry of `@aurora/svelte`: its own code, minified
- * and gzipped. Every bare import (Svelte's runtime, bits-ui, a dependency)
- * stays external, so a number moves only when the entry's own sources do.
+ * What each public entry of `@aurora/svelte` weighs, and what it weighed at a
+ * base: its own code, minified and gzipped. Every bare import (Svelte's
+ * runtime, bits-ui, a dependency) stays external, so a number moves only when
+ * the entry's own sources do.
  *
- *   node scripts/kit-entry-size.mjs               print one row per entry
- *   node scripts/kit-entry-size.mjs --check       exit 1 over budget or without one
- *   node scripts/kit-entry-size.mjs --seed        write the budget file of each
- *                                                 entry that has none, at its
- *                                                 size plus 5 % (rounded up)
- *   node scripts/kit-entry-size.mjs --only a,b    only these entries
- *   node scripts/kit-entry-size.mjs --raise <slug> --why "<reason>"
- *                                                 write apps/docs/budget-raises/<slug>.json
- *                                                 for every entry over its budget
- *                                                 without that file: measured
- *                                                 plus 5 %, minus that budget
+ *   node scripts/kit-entry-size.mjs                 against where the branch left origin/main
+ *   node scripts/kit-entry-size.mjs --base <ref>    against another base, a tag for example
+ *   node scripts/kit-entry-size.mjs --only a,b      only these entries (`popover`, `parse/iban`)
+ *   node scripts/kit-entry-size.mjs --all           the entries that did not change, too
  *
- * Base budgets live in `apps/docs/kit-entry-budgets/<entry>.json` as
- * `{ "bytes": n }`, one small file per entry: a pull request that adds an
- * entry adds a file and never touches a shared one. A pull request that
- * grows an entry past its budget adds a raise file of its own instead of
- * editing the base (scripts/budget-raises.mjs, format in
- * apps/docs/budget-raises/README.md): an entry's budget is its base plus
- * the raises that name it, so parallel pull requests do not conflict.
- * The aggregate is derived in memory; nothing commits it. A raise is a
- * review decision: its `why` and the pull request's text give the reason.
+ * No budget is stored anywhere: the base is measured in the same run, so the
+ * limit follows main by itself. An entry may grow by `ROOM.entry` over its
+ * base, `FLOOR` bytes at least. Two sizes are counted apart: what loads at
+ * once, and what the entry's own dynamic imports load on opening (a phone
+ * sheet, a calendar). The strict limit is for the frame, `FRAME` bundled as
+ * one: what every page of an app loads. More growth than that needs a reason
+ * in the pull request's text, which scripts/ci/size-check.mjs reads (CI job
+ * `size`).
  */
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-} from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+import { isAbsolute, join, relative } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import { REPO, SVELTE_PKG, publicEntries } from "./aurora-entries.mjs";
-import {
-  RAISES_DIR,
-  parseRaise,
-  readRaises,
-  sumRaises,
-} from "./budget-raises.mjs";
 
-export const BUDGET_DIR = join(REPO, "apps/docs/kit-entry-budgets");
+/** How far a size may grow over its base without a reason, as a share. */
+export const ROOM = { entry: 0.1, frame: 0.02 };
+/** The least room in bytes: a tenth of a 700 B helper is one line of code. */
+export const FLOOR = 200;
 
-/** Headroom a freshly seeded budget gets over today's size. */
-export const HEADROOM = 1.05;
+/** The row that stands for what every page of an app loads. */
+export const FRAME_NAME = "the frame";
+/** The entries it bundles; code they share counts once. */
+export const FRAME = [
+  "aurora-root",
+  "context",
+  "app-shell",
+  "side-nav",
+  "bottom-nav",
+  "page-header",
+  "sveltekit",
+];
 
-/** The budget file's name for an entry specifier (`parse/iban` is `parse--iban`). */
-export function budgetName(/** @type {string} */ specifier) {
-  return `${specifier.slice(SVELTE_PKG.length + 1).replaceAll("/", "--")}.json`;
-}
+/**
+ * @typedef {{ now: number, later: number, files?: Record<string, number> }} Size
+ *   bytes loaded at once, and on opening; what each source file brings (`fileShares`)
+ * @typedef {{ name: string, base: Size | null, head: Size | null, room: number, over: ("now" | "later")[] }} Row
+ */
 
-/** The budget of every entry that has a file: `{ [specifier file name]: bytes }`. */
-export function readBudgets(/** @type {string} */ dir = BUDGET_DIR) {
-  /** @type {Record<string, number>} */
-  const out = {};
-  if (!existsSync(dir)) return out;
-  for (const f of readdirSync(dir).sort()) {
-    if (!f.endsWith(".json")) continue;
-    out[f] = Number(JSON.parse(readFileSync(join(dir, f), "utf8")).bytes);
-  }
-  return out;
-}
+/** An entry's short name: `popover`, `parse/iban`. */
+export const entryName = (/** @type {string} */ specifier) =>
+  specifier.slice(SVELTE_PKG.length + 1);
 
-/** The seeded budget for a measured size. */
-export function seedBytes(/** @type {number} */ size) {
-  return Math.ceil(size * HEADROOM);
+/**
+ * The size of one bundle's chunks: the entry chunk with everything it imports
+ * statically, and the rest, which only a dynamic import reaches.
+ * @param {{ fileName: string, isEntry: boolean, imports: string[], code: string }[]} chunks
+ * @returns {Size}
+ */
+export function splitSize(chunks) {
+  const byName = new Map(chunks.map((c) => [c.fileName, c]));
+  const atOnce = new Set();
+  const walk = (/** @type {string} */ name) => {
+    const chunk = byName.get(name);
+    if (!chunk || atOnce.has(name)) return;
+    atOnce.add(name);
+    chunk.imports.forEach(walk);
+  };
+  for (const c of chunks) if (c.isEntry) walk(c.fileName);
+  const size = { now: 0, later: 0 };
+  for (const c of chunks)
+    size[atOnce.has(c.fileName) ? "now" : "later"] += gzipSync(c.code, {
+      level: 9,
+    }).length;
+  return size;
 }
 
 /**
- * Min+gzip bytes of one entry's own code.
- * @param {string} file repo-relative entry file
+ * @param {string} root the tree the file belongs to
+ * @param {string} file absolute path of the bundle's entry
+ * @returns {Promise<Size>}
  */
-export async function entrySize(file) {
+async function bundleSize(root, file) {
   const { build } = await import("vite");
   const { svelte } = await import("@sveltejs/vite-plugin-svelte");
-  // The production build, whoever calls this. Vite decides production from
-  // NODE_ENV, not from `mode`, and vitest sets NODE_ENV to "test": the budget
-  // test measured a build 100 to 200 B larger per entry than this script run
-  // from a shell, so a raise written here fell short in CI. The variable is
-  // process-wide: measure one entry at a time (measureEntries does), never
-  // several of these calls at once.
-  const before = process.env["NODE_ENV"];
-  process.env["NODE_ENV"] = "production";
-  try {
-    return await productionSize(build, svelte, file);
-  } finally {
-    if (before === undefined) delete process.env["NODE_ENV"];
-    else process.env["NODE_ENV"] = before;
-  }
-}
-
-/**
- * @param {typeof import("vite").build} build
- * @param {typeof import("@sveltejs/vite-plugin-svelte").svelte} svelte
- * @param {string} file
- */
-async function productionSize(build, svelte, file) {
   const out = /** @type {any} */ (
     await build({
-      root: REPO,
+      root,
       configFile: false,
       mode: "production",
       logLevel: "silent",
       plugins: [
         svelte({
           configFile: false,
-          compilerOptions: { runes: true, dev: false },
+          // A component's class is a hash of its path from here: from the
+          // working directory, a base outside it got other classes.
+          compilerOptions: { runes: true, dev: false, rootDir: root },
           emitCss: false,
         }),
       ],
       build: {
         write: false,
         minify: true,
-        lib: { entry: join(REPO, file), formats: ["es"], fileName: "e" },
-        rollupOptions: { external: [/^[^./\\]/, /^\$/] },
+        lib: { entry: file, formats: ["es"], fileName: "e" },
+        rollupOptions: {
+          external: [/^[^./\\]/, /^\$/],
+          // As an app ships it. A library build keeps whitespace and a comment
+          // with each module's path from the working directory, which made
+          // every entry of a base outside it some 75 B larger.
+          // The hash in a chunk's name moved a size by a byte in the same way.
+          output: {
+            minify: true,
+            comments: false,
+            chunkFileNames: "[name].js",
+          },
+        },
       },
     })
   );
   const outputs = Array.isArray(out)
     ? out.flatMap((o) => o.output)
     : out.output;
-  let bytes = 0;
-  for (const chunk of outputs)
-    if (chunk.type === "chunk")
-      bytes += gzipSync(chunk.code, { level: 9 }).length;
-  return bytes;
+  const chunks = outputs.filter((/** @type {any} */ o) => o.type === "chunk");
+  return { ...splitSize(chunks), files: fileShares(chunks, root) };
 }
 
 /**
- * Every entry with its size, in entry order.
- * @param {string[]} [only] budget names (without `.json`) to measure
+ * What each source file brings to a bundle, before compression.
+ * @param {{ modules: Record<string, { code: string | null }> }[]} chunks
+ * @param {string} root the tree the files belong to
+ * @returns {Record<string, number>}
  */
-export async function measureEntries(only) {
-  /** @type {{ name: string, specifier: string, bytes: number }[]} */
-  const rows = [];
-  for (const e of publicEntries()) {
-    const name = budgetName(e.specifier);
-    if (only && !only.includes(name.replace(/\.json$/, ""))) continue;
-    rows.push({ name, specifier: e.specifier, bytes: await entrySize(e.file) });
-  }
-  return rows;
+export function fileShares(chunks, root) {
+  /** @type {Record<string, number>} */
+  const files = {};
+  for (const { modules } of chunks)
+    for (const [id, { code }] of Object.entries(modules)) {
+      // Without the bundler's line that names the file's path: it is longer in a
+      // base outside the working directory.
+      const bytes = code?.replace(/^\/\/#(end)?region.*$/gm, "").trim().length;
+      const file = relative(root, String(id.split("?")[0]));
+      // Not the bundler's own helpers, whose ids are no paths.
+      if (bytes && isAbsolute(id) && !file.startsWith(".."))
+        files[file] = (files[file] ?? 0) + bytes;
+    }
+  return files;
 }
 
-/** @typedef {import("./budget-raises.mjs").Raise} Raise */
-
 /**
- * What is wrong between the measured sizes, the budget files and the raises.
- * @param {{ name: string, specifier: string, bytes: number }[]} rows
- * @param {Record<string, number>} budgets the base budgets
- * @param {{ raises: Raise[], problems: string[] }} [raises] readRaises()
- * @returns {string[]}
+ * Every entry of a tree with its size, and the frame.
+ * @param {string} [root] a checkout, or a base's extracted sources
+ * @param {string[]} [only] the short names to measure; the frame is `FRAME_NAME`
+ * @param {{ specifier: string, file: string }[]} [table] the tree's own entries
+ * @returns {Promise<Map<string, Size>>}
  */
-export function budgetProblems(
-  rows,
-  budgets,
-  raises = { raises: [], problems: [] },
+export async function measureTree(
+  root = REPO,
+  only,
+  table = publicEntries(root),
 ) {
-  const problems = [...raises.problems];
-  const sums = sumRaises(raises.raises, "entries");
-  for (const r of rows) {
-    const base = budgets[r.name];
-    const raise = sums[r.name.replace(/\.json$/, "")];
-    if (base === undefined || Number.isNaN(base))
-      problems.push(
-        `${r.specifier}: no budget; a new entry adds apps/docs/kit-entry-budgets/${r.name} (now ${r.bytes} B; \`node scripts/kit-entry-size.mjs --seed\` writes it)`,
+  const wanted = (/** @type {string} */ name) => !only || only.includes(name);
+  const entries = table.map((e) => ({
+    name: entryName(e.specifier),
+    file: join(root, e.file),
+  }));
+  /** @type {Map<string, Size>} */
+  const sizes = new Map();
+  // The production build, whoever calls this: Vite decides production from
+  // NODE_ENV, not from `mode`, and vitest sets it to "test", which measured
+  // 100 to 200 B more per entry. The variable is process-wide, so one bundle
+  // at a time, and never two calls at once.
+  const before = process.env["NODE_ENV"];
+  process.env["NODE_ENV"] = "production";
+  const tmp = tempDir();
+  try {
+    for (const e of entries)
+      if (wanted(e.name)) sizes.set(e.name, await bundleSize(root, e.file));
+    if (wanted(FRAME_NAME)) {
+      const file = join(tmp, "frame.mjs");
+      writeFileSync(
+        file,
+        entries
+          .filter((e) => FRAME.includes(e.name))
+          .map((e, i) => `export * as e${i} from ${JSON.stringify(e.file)};\n`)
+          .join(""),
       );
-    else if (r.bytes > base + (raise?.bytes ?? 0))
-      problems.push(
-        `${r.specifier}: ${r.bytes} B is over its budget of ${base + (raise?.bytes ?? 0)} B${raise ? ` (${base} + raises ${raise.bytes}: ${raise.slugs.join(", ")})` : ""}; a raise is a file of this pull request's own: \`node scripts/kit-entry-size.mjs --raise <slug> --why "<reason>"\``,
-      );
+      sizes.set(FRAME_NAME, await bundleSize(root, file));
+    }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+    if (before === undefined) delete process.env["NODE_ENV"];
+    else process.env["NODE_ENV"] = before;
   }
-  for (const [entry, raise] of Object.entries(sums))
-    if (budgets[`${entry}.json`] === undefined)
-      problems.push(
-        `budget-raises/${raise.slugs.join(", ")}: raises "${entry}", which has no apps/docs/kit-entry-budgets/${entry}.json`,
+  return sizes;
+}
+
+/** The entry table, repo-relative. */
+const TABLE = "scripts/aurora-entries.mjs";
+
+const tempDir = () =>
+  realpathSync(mkdtempSync(join(tmpdir(), "aurora-entry-size-")));
+
+/**
+ * The sizes at a commit, from its sources beside the checkout. Bare imports
+ * are external, so the extracted tree needs no install; both sides are
+ * compiled by the checkout's Svelte and Vite, so a newer compiler never counts
+ * as growth of an entry. Which entries there are is read from the commit's own
+ * table: the checkout's names files that a base from before them does not have.
+ * @param {string} commit
+ * @param {string[]} [only]
+ * @param {string} [repo] the repository that has the commit
+ */
+export async function measureCommit(commit, only, repo = REPO) {
+  const dir = tempDir();
+  try {
+    const tar = join(dir, "tree.tar");
+    execFileSync(
+      "git",
+      ["archive", "--format=tar", "-o", tar, commit, "packages", TABLE],
+      { cwd: repo },
+    );
+    execFileSync("tar", ["-xf", tar, "-C", dir]);
+    /** @type {typeof import("./aurora-entries.mjs")} */
+    const own = await import(pathToFileURL(join(dir, TABLE)).href);
+    return await measureTree(dir, only, own.publicEntries(dir));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** The most bytes a size may have over this base without a reason. */
+export const limit = (/** @type {number} */ base, /** @type {number} */ room) =>
+  base + Math.max(Math.floor(base * room), FLOOR);
+
+/**
+ * What a size is held against. Code that moves from "at once" to "on opening"
+ * is no growth: what the first size lost belongs to the second one's base. Lost
+ * is lost, moved or deleted: a bundle does not say which, and the entry as a
+ * whole cannot grow by more than its room that way.
+ * @param {Size} base
+ * @param {Size} head
+ */
+const heldAgainst = (base, head) => ({
+  now: base.now,
+  later: base.later + Math.max(0, base.now - head.now),
+});
+
+/**
+ * One row per entry of either side, in the head's order. A new entry has no
+ * limit, and a removed one no size.
+ * @param {Map<string, Size>} base
+ * @param {Map<string, Size>} head
+ * @returns {Row[]}
+ */
+export function compareSizes(base, head) {
+  return [...new Set([...head.keys(), ...base.keys()])].map((name) => {
+    const b = base.get(name) ?? null;
+    const h = head.get(name) ?? null;
+    const room = name === FRAME_NAME ? ROOM.frame : ROOM.entry;
+    /** @type {Row["over"]} */
+    let over = [];
+    if (b && h) {
+      const from = heldAgainst(b, h);
+      over = /** @type {const} */ (["now", "later"]).filter(
+        (part) => h[part] > limit(from[part], room),
       );
-  const known = new Set(rows.map((r) => r.name));
-  for (const name of Object.keys(budgets))
-    if (!known.has(name))
-      problems.push(
-        `${name}: a budget for an entry that does not exist; remove it`,
-      );
-  return problems;
+    }
+    return { name, base: b, head: h, room, over };
+  });
+}
+
+/** Whether a row says anything new. */
+export const changed = (/** @type {Row} */ r) =>
+  r.base?.now !== r.head?.now || r.base?.later !== r.head?.later;
+
+const signed = (/** @type {number} */ n) => (n > 0 ? `+${n}` : String(n));
+
+/** "4100 B, +310 B (+8.2 %)", or a size without a base. */
+function moved(
+  /** @type {number | undefined} */ from,
+  /** @type {number} */ to,
+) {
+  if (from === undefined) return `${to} B, new`;
+  if (from === to) return `${to} B`;
+  const share = from
+    ? ` (${to > from ? "+" : ""}${(((to - from) / from) * 100).toFixed(1)} %)`
+    : "";
+  return `${to} B, ${signed(to - from)} B${share}`;
+}
+
+/** One row in words. */
+export function rowText(/** @type {Row} */ r) {
+  if (!r.head) return `${r.name}: gone`;
+  const now = `at once ${moved(r.base?.now, r.head.now)}`;
+  const later =
+    r.head.later || r.base?.later
+      ? `; on opening ${moved(r.base?.later, r.head.later)}`
+      : "";
+  return `${r.name}: ${now}${later}`;
 }
 
 /**
- * The raise one pull request needs: for each entry over its budget without
- * that pull request's own raise file, the bytes that bring the budget to the
- * seeded size of what it measures now.
- * @param {{ name: string, specifier: string, bytes: number }[]} rows
- * @param {Record<string, number>} budgets the base budgets
- * @param {Raise[]} others every raise but this pull request's
- * @returns {{ entry: string, specifier: string, budget: number, measured: number, raise: number, next: number }[]}
+ * The files that make an entry larger, the largest growth first; empty where
+ * nothing grew or a side was not measured by file.
+ * @param {Row} r
+ * @param {number} [most] how many to name
  */
-export function raiseFor(rows, budgets, others) {
-  const sums = sumRaises(others, "entries");
-  const out = [];
-  for (const r of rows) {
-    const base = budgets[r.name];
-    if (base === undefined || Number.isNaN(base)) continue;
-    const entry = r.name.replace(/\.json$/, "");
-    const budget = base + (sums[entry]?.bytes ?? 0);
-    if (r.bytes <= budget) continue;
-    const next = seedBytes(r.bytes);
-    out.push({
-      entry,
-      specifier: r.specifier,
-      budget,
-      measured: r.bytes,
-      raise: next - budget,
-      next,
-    });
-  }
-  return out;
+export function grewText(r, most = 5) {
+  const [was, is] = [r.base?.files, r.head?.files];
+  if (!was || !is) return "";
+  const grown = Object.entries(is)
+    .map(([file, bytes]) => ({ file, by: bytes - (was[file] ?? 0) }))
+    .filter(({ by }) => by > 0)
+    .sort((a, b) => b.by - a.by);
+  if (!grown.length) return "";
+  const named = grown
+    .slice(0, most)
+    .map(({ file, by }) => `${file} +${by}${file in was ? "" : " (new here)"}`);
+  const more = grown.length - named.length;
+  return `grew, in characters before compression: ${named.join(", ")}${more ? `, and ${more} more` : ""}`;
 }
 
-/**
- * `--raise <slug> --why "<reason>"`: writes the pull request's raise file.
- * @param {string[]} args
- * @param {string[] | undefined} only
- */
-async function cmdRaise(args, only) {
-  const value = (/** @type {string} */ name) => {
-    const v = args[args.indexOf(name) + 1];
-    return v === undefined || v.startsWith("--") ? "" : v;
-  };
-  const slug = value("--raise");
-  const why = value("--why").trim();
-  if (!/^[a-z0-9-]+$/.test(slug) || !why) {
+/** What is over its room, in words; empty for a row within it. */
+export const overText = (/** @type {Row} */ r) =>
+  r.over
+    .map((part) => {
+      const from = heldAgainst(
+        /** @type {Size} */ (r.base),
+        /** @type {Size} */ (r.head),
+      )[part];
+      return `more than ${Math.round(r.room * 100)} % over its base ${part === "now" ? "at once" : /** @type {Size} */ (r.base).later === from ? "on opening" : 'on opening, with what left "at once"'} (${from} B, up to ${limit(from, r.room)} B without a reason)`;
+    })
+    .join(", ");
+
+/** The commit the branch left origin/main at. */
+const branchPoint = () =>
+  execFileSync("git", ["merge-base", "HEAD", "origin/main"], {
+    cwd: REPO,
+    encoding: "utf8",
+  }).trim();
+
+async function main() {
+  const { values } = parseArgs({
+    options: {
+      base: { type: "string" },
+      only: { type: "string" },
+      all: { type: "boolean", default: false },
+    },
+  });
+  const base = values.base ?? branchPoint();
+  const only = values.only?.split(",").map((s) => s.trim());
+  const rows = compareSizes(
+    await measureCommit(base, only),
+    await measureTree(REPO, only),
+  );
+  const unknown = only?.filter((n) => !rows.some((r) => r.name === n)) ?? [];
+  if (unknown.length) {
     console.error(
-      'kit-entry-size: --raise <slug> --why "<reason>" (slug: a-z, 0-9 and -)',
+      `kit-entry-size: no entry ${unknown.join(", ")} (names as in \`popover\`, \`parse/iban\`, \`${FRAME_NAME}\`)`,
     );
     process.exit(2);
   }
-  const { raises, problems } = readRaises(RAISES_DIR, { exclude: slug });
-  const file = join(RAISES_DIR, `${slug}.json`);
-  /** @type {Record<string, number>} */
-  let keep = {};
-  /** @type {Record<string, number> | null} */
-  let atlas = null;
-  if (existsSync(file)) {
-    const own = parseRaise(readFileSync(file, "utf8"), `${slug}.json`);
-    problems.push(...own.problems);
-    if (own.raise) {
-      if (Object.keys(own.raise.atlas).length) atlas = own.raise.atlas;
-      keep = own.raise.entries;
-    }
-  }
-  if (problems.length) {
-    for (const p of problems) console.error(p);
-    process.exit(1);
-  }
-  const rows = await measureEntries(only);
-  const plan = raiseFor(rows, readBudgets(), raises);
-  // With --only, the raises of the entries not measured stay as they were.
-  const measured = new Set(rows.map((r) => r.name.replace(/\.json$/, "")));
-  /** @type {Record<string, number>} */
-  const entries = Object.fromEntries(
-    Object.entries(keep).filter(([e]) => !measured.has(e)),
-  );
-  for (const p of plan) entries[p.entry] = p.raise;
-  if (!Object.keys(entries).length && !atlas) {
+  const shown = rows.filter((r) => values.all || only || changed(r));
+  for (const r of shown)
     console.log(
-      `kit-entry-size: no entry is over its budget without ${slug}.json; nothing written`,
+      [rowText(r), overText(r), r.over.length || only ? grewText(r) : ""]
+        .filter(Boolean)
+        .join("\n  "),
     );
-    return;
-  }
-  const sorted = Object.fromEntries(
-    Object.keys(entries)
-      .sort()
-      .map((e) => [e, /** @type {number} */ (entries[e])]),
-  );
-  mkdirSync(RAISES_DIR, { recursive: true });
-  writeFileSync(
-    file,
-    `${JSON.stringify(
-      {
-        why,
-        ...(Object.keys(sorted).length ? { entries: sorted } : {}),
-        ...(atlas ? { atlas } : {}),
-      },
-      null,
-      2,
-    )}\n`,
-  );
-  for (const p of plan)
+  const same = rows.length - rows.filter(changed).length;
+  console.log(`${same} of ${rows.length} sizes are as at ${base.slice(0, 12)}`);
+  const over = rows.filter((r) => r.over.length).map((r) => r.name);
+  if (over.length)
     console.log(
-      `${p.specifier.padEnd(48)} budget ${p.budget} B, measured ${p.measured} B, new budget ${p.next} B (+${p.raise})`,
+      `\nThe pull request's text needs a reason for this growth, with a file it changes:\nSize: ${over.join(", ")}: <what grew, and why it has to>`,
     );
-  console.log(`kit-entry-size: wrote ${file}`);
-}
-
-async function main() {
-  const args = process.argv.slice(2);
-  const i = args.indexOf("--only");
-  const only = i >= 0 ? String(args[i + 1]).split(",") : undefined;
-  if (args.includes("--raise")) return cmdRaise(args, only);
-  const rows = await measureEntries(only);
-  if (args.includes("--seed")) {
-    mkdirSync(BUDGET_DIR, { recursive: true });
-    const have = readBudgets();
-    for (const r of rows)
-      if (have[r.name] === undefined)
-        writeFileSync(
-          join(BUDGET_DIR, r.name),
-          `${JSON.stringify({ bytes: seedBytes(r.bytes) }, null, 2)}\n`,
-        );
-    console.log(`kit-entry-size: seeded budgets in ${BUDGET_DIR}`);
-    return;
-  }
-  const budgets = readBudgets();
-  const raises = readRaises();
-  const sums = sumRaises(raises.raises, "entries");
-  for (const r of rows) {
-    const raise = sums[r.name.replace(/\.json$/, "")];
-    const base = budgets[r.name];
-    console.log(
-      `${r.specifier.padEnd(48)} ${String(r.bytes).padStart(7)} B  budget ${base === undefined ? "-" : raise ? `${base} + raises ${raise.bytes} (${raise.slugs.join(", ")})` : base}`,
-    );
-  }
-  if (args.includes("--check")) {
-    const measured = (/** @type {string} */ n) =>
-      rows.some((r) => r.name === n);
-    const problems = budgetProblems(
-      rows,
-      only
-        ? Object.fromEntries(
-            Object.entries(budgets).filter(([n]) => measured(n)),
-          )
-        : budgets,
-      only
-        ? {
-            problems: raises.problems,
-            raises: raises.raises.map((r) => ({
-              ...r,
-              entries: Object.fromEntries(
-                Object.entries(r.entries).filter(([e]) =>
-                  measured(`${e}.json`),
-                ),
-              ),
-            })),
-          }
-        : raises,
-    );
-    for (const p of problems) console.error(p);
-    if (problems.length) process.exit(1);
-  }
 }
 
 if (
   process.argv[1] &&
+  existsSync(process.argv[1]) &&
   realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 )
   await main();

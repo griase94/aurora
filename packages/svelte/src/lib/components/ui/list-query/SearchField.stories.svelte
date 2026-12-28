@@ -34,7 +34,7 @@
 			{ keys: "Backspace", effect: "At the start of an empty field, removes the last filter token", provenBy: "Tokens" },
 		],
 		canon: [
-			{ size: "field", classes: "FIELD_SURFACE, min-h-11 (44px at every width), 16px text on a phone, 14px from sm", guard: "control-height-canon.test.ts" },
+			{ size: "field", classes: "FIELD_SURFACE, min-h-11, 40px with a fine pointer, 16px text on a phone, 14px from sm", guard: "control-height-canon.test.ts" },
 			{ size: "suggestion", classes: "min-h-11 pointer-fine:min-h-10, rounded-inner, data-active:bg-muted", guard: "SearchField.test.ts" },
 		],
 		tokens: ["--field-edge", "--placeholder", "--ring", "--popover", "--muted", "--ink-500"],
@@ -292,7 +292,7 @@
 			{#snippet good()}<div class="w-72"><SearchField def={KIT_MEMBERS_DEF} value="" onValueChange={() => {}} shortcut={false} /></div>{/snippet}
 			{#snippet bad()}
 				<div class="w-72">
-					<input class="h-11 w-full rounded-control border border-field-edge bg-card px-3 text-lead" placeholder="Mitglied, Beleg, Betrag …" aria-label="Suchen" />
+					<input class="h-11 w-full rounded-control border border-field-edge bg-(--au-field-ground) px-3 text-lead" placeholder="Mitglied, Beleg, Betrag …" aria-label="Suchen" />
 				</div>
 			{/snippet}
 		</DoDont>

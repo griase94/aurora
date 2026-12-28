@@ -642,7 +642,7 @@
 <Story name="Long form" exportName="LongForm">
 	{#snippet template()}
 		<!-- Never taller than the window, so a short window shows short mode. -->
-		<OverlayFrame height="min(32rem, calc(100dvh - 4rem))" label="Dialog.Body scrolls; header, X and footer stay in place">
+		<OverlayFrame short height="min(32rem, calc(100dvh - 4rem))" label="Dialog.Body scrolls; header, X and footer stay in place">
 			{#snippet children(to)}
 				<Dialog.Root bind:open={longOpen}>
 					<Dialog.Content portal={to} size="lg" class="max-h-[calc(100%-2rem)] data-short:max-h-[calc(100%-1rem)]">
@@ -682,7 +682,7 @@
 				{ label: "21rem x 16rem box: fullscreen, short", width: "21rem", presentation: "fullscreen" },
 			] as row (row.label)}
 				<div style:width="min(100%, {row.width})">
-					<OverlayFrame height="16rem" label={row.label}>
+					<OverlayFrame short height="16rem" label={row.label}>
 						{#snippet children(to)}
 							<Dialog.Root bind:open={shortOpen}>
 								<Dialog.Content
@@ -884,6 +884,11 @@
 					<Dialog.Title>Draft invoice</Dialog.Title>
 					<Dialog.Description>Saving the draft raises a toast with Undo. Pressing it does not close this dialog.</Dialog.Description>
 				</Dialog.Header>
+				<FieldGroup label="Customer" for="dialog-toast-customer">
+					{#snippet children({ describedBy })}
+						<Input id="dialog-toast-customer" class="w-full" value="Wiesengrund nursery" aria-describedby={describedBy} />
+					{/snippet}
+				</FieldGroup>
 				<p class="text-body m-0 text-ink-700" data-undone={undone}>Undone {undone} {undone === 1 ? "time" : "times"}</p>
 				<Dialog.Footer>
 					<Button

@@ -496,3 +496,40 @@ test("components-data-display-list-query-facettrigger--long-values: a range of l
   expect(m.cut).toBeLessThanOrEqual(0);
   expect(m.right).toBeLessThanOrEqual(320);
 });
+
+test("a filter picked by keyboard from the add menu keeps focus in the popover, there and back", async ({
+  page,
+}) => {
+  // Several facets are left for the menu at this width.
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await open(page, "queryrow--many");
+  await page.getByTestId("list-query-add-filter").focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByTestId("list-query-menu");
+  await focusedInside(menu);
+  await expect(menu.locator("[data-facet]").first()).toBeFocused();
+  await page.keyboard.press("Tab");
+  const facet = menu.locator("[data-facet]").nth(1);
+  await expect(facet).toBeFocused();
+  await page.keyboard.press("Enter");
+  // The row that was pressed is gone: its way back has the focus.
+  await expect(facet).toHaveCount(0);
+  await expect(menu.getByRole("button").first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(facet).toBeFocused();
+});
+
+test("saving a view from the narrow menu puts focus in its name field", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await open(page, "viewtabs--overflow");
+  await page.getByTestId("list-query-view-dirty-menu").first().focus();
+  await page.keyboard.press("Enter");
+  const add = page.getByTestId("list-query-view-add-menu");
+  // The first focus has come in, so none of it is still on its way.
+  await focusedInside(page.getByRole("dialog").filter({ has: add }));
+  await add.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("list-query-view-name")).toBeFocused();
+});

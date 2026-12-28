@@ -1,6 +1,6 @@
 {
   "page": "apps/docs/src/lib/kit/patterns/Confirm.stories.svelte",
   "pins": {
-    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:61-67": "4ee2cef5dc2b9c74"
+    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:66-72": "9e8c0d44f34dc4a6"
   }
 }

@@ -822,7 +822,9 @@ function available(grid: HTMLElement): number | null {
     // A compact phone row's trail has no box: its last part, the amount,
     // stands beside the name.
     if (cs.display === "contents" && el.lastElementChild) {
-      gap = px(getComputedStyle(el.parentElement!).columnGap);
+      gap =
+        px(getComputedStyle(el.parentElement!).columnGap) +
+        px(getComputedStyle(title).marginInlineEnd);
       el = el.lastElementChild as HTMLElement;
       cs = getComputedStyle(el);
     }
@@ -838,9 +840,10 @@ function available(grid: HTMLElement): number | null {
   return (rtl ? -g.left : g.right) - px(cs.paddingInlineEnd) - start;
 }
 
-/** A compact phone row's amount stands beside its name (row-phone.css). */
+/** The amount of a `compact` or `status-first` phone row stands beside its name (row-phone.css). */
 function trailBeside(grid: HTMLElement): boolean {
-  if (grid.dataset.phoneLayout !== "compact") return false;
+  const layout = grid.dataset.phoneLayout;
+  if (layout !== "compact" && layout !== "status-first") return false;
   const title = grid.querySelector<HTMLElement>(TITLE);
   const trail = grid.querySelector<HTMLElement>(cell("entity-row-trail"));
   if (!title || !trail) return false;

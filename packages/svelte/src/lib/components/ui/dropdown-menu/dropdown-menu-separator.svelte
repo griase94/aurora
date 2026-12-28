@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
 	import { cn } from "../../../utils.js";
+	import "./dropdown-menu.css";
 
 	let {
 		ref = $bindable(null),
@@ -12,6 +13,6 @@
 <DropdownMenuPrimitive.Separator
 	bind:ref
 	data-slot="dropdown-menu-separator"
-	class={cn("bg-hairline -mx-1 my-1 h-px", className)}
+	class={cn(className)}
 	{...restProps}
 />

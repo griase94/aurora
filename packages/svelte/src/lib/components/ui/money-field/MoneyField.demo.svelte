@@ -114,7 +114,6 @@
 						{describedBy}
 						{invalid}
 						onstate={(x) => (s = x)}
-						class="max-w-56"
 					/>
 				{/snippet}
 			</FieldGroup>
@@ -181,7 +180,6 @@
 					calculate={false}
 					{describedBy}
 					{invalid}
-					class="max-w-44"
 				/>
 			{/snippet}
 		</FieldGroup>

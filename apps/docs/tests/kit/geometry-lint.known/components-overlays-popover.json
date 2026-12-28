@@ -15,7 +15,7 @@
     "part": "popover-footer > popover-close · button",
     "max": 2,
     "kind": "known",
-    "reason": "The close button of the foot is cut at 320 px.",
+    "reason": "At 320 px the word Cancel is cut by 1 px in the narrow footer of the overview.",
     "owner": "overlays",
     "widths": [320]
   }

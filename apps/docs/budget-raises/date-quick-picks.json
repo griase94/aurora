@@ -1,9 +1,0 @@
-{
-  "why": "DateField's quick picks: four places, picks of the app's own and the chosen one marked; the field's line holds a resting row, and a row waits for the end of a press. gate-line and sheet carry the field's line and grow by a few bytes.",
-  "entries": {
-    "date-field": 4968,
-    "field-group": 829,
-    "gate-line": 120,
-    "sheet": 240
-  }
-}

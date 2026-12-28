@@ -19,9 +19,9 @@ lands.
 ## 02 Anatomy
 
 A frame (`data-slot="skeleton"`, `aria-busy`) holds one or more shapes. Every
-visible part is a bar: `--skeleton`, ink at 7 % in Light and 8 % in Dark over
-whatever ground it sits on (the token values; an earlier 6 % / 9 % was retuned
-to these). One band of the card's colour sweeps across the whole frame every 1.4 s,
+visible part is a bar: `--skeleton`, ink at 13 % in Light and 10 % in Dark over
+whatever ground it sits on, about 1.3:1 against a card in both, so a loading
+card shows without the sweep too. One band of the card's colour sweeps across the whole frame every 1.4 s,
 linear: a single layer moved by `transform`, so every bar shows the same band at
 the same place, and every frame on the page shares one phase, so a list that
 mounts late joins the sweep in step. Over the card between the bars the band is

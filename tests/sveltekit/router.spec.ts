@@ -71,3 +71,46 @@ test("a shallow entry holds the panel and Back closes it", async ({ page }) => {
   await expect(at(page, "shallow")).toHaveText("false");
   expect(errors).toEqual([]);
 });
+
+test("a dialog with historyEntry leaves no entry behind, and Back closes it", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto("./");
+  await page.goto("router");
+  const dialog = page.getByRole("dialog");
+  const back = () => page.evaluate(() => void setTimeout(() => history.back()));
+  await at(page, "measure").click();
+  await expect(at(page, "index")).toHaveText(/^\d+$/);
+  const start = await at(page, "index").textContent();
+  const lengthBefore = await page.evaluate(() => history.length);
+
+  for (let i = 0; i < 2; i++) {
+    await at(page, "open-dialog").click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    // The dialog's own Back lands a moment after it closed.
+    await expect(async () => {
+      await at(page, "measure").click();
+      await expect(at(page, "index")).toHaveText(start!, { timeout: 200 });
+    }).toPass({ timeout: 5000 });
+    await expect(at(page, "shallow")).toHaveText("false");
+  }
+  // The entry it left is the one ahead, for Forward; the second opening
+  // replaced it.
+  expect(await page.evaluate(() => history.length)).toBe(lengthBefore + 1);
+
+  await at(page, "open-dialog").click();
+  await expect(dialog).toBeVisible();
+  await back();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/router$/);
+  await at(page, "measure").click();
+  await expect(at(page, "index")).toHaveText(start!);
+
+  // One Back leaves the page.
+  await back();
+  await expect(page).not.toHaveURL(/\/router$/);
+  expect(errors).toEqual([]);
+});

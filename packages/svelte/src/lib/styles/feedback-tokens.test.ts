@@ -179,6 +179,7 @@ describe("on-critical role adoption", () => {
 import { MODES, px } from "../test-support/aurora-tokens.test.helpers";
 import {
   mixOklab,
+  mixSrgb,
   overSurface,
   wcag,
 } from "../test-support/color.test.helpers";
@@ -255,6 +256,23 @@ function faceVars(face: ToastFace): Record<string, string> {
 const film = (fill: string) =>
   fill.match(/rgb\([^)]*\)/)?.[0] ?? "rgb(255 255 255 / 0)";
 
+/** A tile is its tone thinned to a share of itself: the colour it makes on `ground`. */
+function onGround(
+  raw: string,
+  tokens: Record<string, string>,
+  ground: string,
+): string {
+  let value = raw.trim();
+  for (let name; (name = value.match(/^var\(\s*(--[\w-]+)\s*\)$/)?.[1]); )
+    value = tokens[name]!.trim();
+  const [, tone, share] =
+    value.match(
+      /^color-mix\(\s*in oklab\s*,\s*(.+?)\s+([\d.]+)%\s*,\s*transparent\s*\)$/,
+    ) ?? [];
+  if (!tone) return resolveValue(value, tokens);
+  return mixSrgb(resolveValue(tone, tokens), Number(share), ground);
+}
+
 describe.each(MODES)("toast faces (%s)", (mode, tokens) => {
   for (const face of ["panel", "tint", "quiet"] as const) {
     for (const type of Object.keys(TOAST_TYPE_TONE)) {
@@ -266,7 +284,7 @@ describe.each(MODES)("toast faces (%s)", (mode, tokens) => {
             ? overSurface(film(tokens["--au-elev-3-surface"]!), ground)
             : ground;
         const tile =
-          face === "panel" ? resolveValue(vars[`--${type}-tile`]!, tokens) : bg;
+          face === "panel" ? onGround(vars[`--${type}-tile`]!, tokens, bg) : bg;
         const text = resolveValue(vars[`--${type}-text`]!, tokens);
         const desc = resolveValue(vars[`--${type}-desc`]!, tokens);
         const mark = resolveValue(vars[`--${type}-mark`]!, tokens);

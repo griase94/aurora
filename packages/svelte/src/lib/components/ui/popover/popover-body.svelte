@@ -18,6 +18,7 @@ nothing focusable, it takes focus itself, so a keyboard can scroll it.
 <script lang="ts">
 	import { cn } from "../../../utils.js";
 	import { tabbables } from "../_shared/focus-exit.js";
+	import { watchContent } from "../overlay/watch-content.js";
 	import { countPart } from "./parts.svelte.js";
 	import { getPopoverSheetParts, getPopoverSurface } from "./context.js";
 
@@ -40,14 +41,10 @@ nothing focusable, it takes focus itself, so a keyboard can scroll it.
 		};
 		update();
 		el.addEventListener("scroll", update, { passive: true });
-		// The box changes when the anchor's room does; a child changes when its
-		// content does.
-		const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-		ro?.observe(el);
-		for (const child of el.children) ro?.observe(child);
+		const unwatch = watchContent(el, update);
 		return () => {
 			el.removeEventListener("scroll", update);
-			ro?.disconnect();
+			unwatch();
 		};
 	});
 </script>

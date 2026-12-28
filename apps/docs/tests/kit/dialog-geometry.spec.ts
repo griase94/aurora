@@ -4,7 +4,8 @@
  *
  * - short viewport: at 320 x 256 (400 % zoom) and 844 x 390 (a phone in
  *   landscape) the form region of the LongForm story is at least half the
- *   viewport's height;
+ *   viewport's height, and where two buttons do not share a row the act
+ *   comes last;
  * - focus not obscured: tabbing through every field of LongForm at 390 and
  *   1440 leaves each focused field fully above the footer (a regression
  *   guard: with a Body the footer stands below the scroller, so this holds
@@ -22,6 +23,7 @@
  *   exit's timing, every property of it.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { openKeyboard } from "./_helpers/software-keyboard";
 import { storyUrl } from "./_helpers/story-url";
 
 const LONG_FORM = "components-overlays-dialog--long-form";
@@ -92,6 +94,26 @@ test.describe("Dialog short viewport", () => {
       );
     });
   }
+});
+
+test("a docked dialog in a short window keeps the act after Cancel when they stack", async ({
+  page,
+}) => {
+  await open(page, storyUrl(PLAYGROUND), 320, 256);
+  await page.getByRole("button", { name: "Create customer" }).click();
+  const surface = page.locator(SURFACE);
+  await expect(surface).toHaveAttribute("data-short", "");
+  await expect(surface).toHaveAttribute("data-presentation", "docked");
+  const buttons = surface.locator('[data-slot="dialog-footer"] button');
+  await expect(buttons).toHaveCount(2);
+  await buttons.last().evaluate((el) => {
+    el.textContent = "Create customer and send the invoice";
+  });
+  const [cancel, act] = [
+    (await buttons.first().boundingBox())!,
+    (await buttons.last().boundingBox())!,
+  ];
+  expect(act.y).toBeGreaterThanOrEqual(cancel.y + cancel.height);
 });
 
 test.describe("Dialog focus not obscured", () => {
@@ -269,7 +291,8 @@ test.describe("Overlay edges", () => {
       }
       expect([...looks]).toEqual(
         expect.arrayContaining([
-          "centered short",
+          // At 390 the wide box of the Short viewport story docks.
+          width === 390 ? "centered tall" : "centered short",
           "docked short",
           "fullscreen short",
           "fullscreen tall",
@@ -347,32 +370,7 @@ test.describe("Dialog with the software keyboard up", () => {
     page,
   }) => {
     const KEYBOARD = 336;
-    // A visual viewport the keyboard has shrunk, as iOS Safari reports it
-    // (the layout viewport keeps its height).
-    await page.addInitScript((kb) => {
-      const fake = {
-        get height() {
-          return window.innerHeight - kb;
-        },
-        get width() {
-          return window.innerWidth;
-        },
-        offsetTop: 0,
-        offsetLeft: 0,
-        pageTop: 0,
-        pageLeft: 0,
-        scale: 1,
-        onresize: null,
-        onscroll: null,
-        addEventListener() {},
-        removeEventListener() {},
-        dispatchEvent: () => true,
-      };
-      Object.defineProperty(window, "visualViewport", {
-        configurable: true,
-        get: () => fake,
-      });
-    }, KEYBOARD);
+    await openKeyboard(page, KEYBOARD);
     await open(page, storyUrl(PLAYGROUND), 390, 844);
     await page.getByRole("button", { name: "Create customer" }).click();
     const surface = page.locator(SURFACE);

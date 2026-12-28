@@ -12,7 +12,7 @@ import {
   DRAG_FLICK_PX_PER_MS,
   dragCommits,
   dragDismiss,
-  motionDistance,
+  motionOffset,
   motionOffsetY,
   releaseVelocity,
   translateY,
@@ -52,14 +52,14 @@ describe("translateY", () => {
   });
 });
 
-describe("motionDistance", () => {
+describe("motionOffset", () => {
   it("measures both axes, in either direction, and 0 for what it cannot read", () => {
     const box = { offsetWidth: 200, offsetHeight: 400 };
-    expect(motionDistance({ translate: "none" }, box)).toBe(0);
-    expect(motionDistance({ translate: "-25%" }, box)).toBe(50);
-    expect(motionDistance({ translate: "0px calc(50% + 12px)" }, box)).toBe(212);
-    expect(motionDistance({ translate: "30px -40px" }, box)).toBe(50);
-    expect(motionDistance({ translate: "2em" }, box)).toBe(0);
+    expect(motionOffset({ translate: "none" }, box)).toEqual([0, 0]);
+    expect(motionOffset({ translate: "-25%" }, box)).toEqual([-50, 0]);
+    expect(motionOffset({ translate: "0px calc(50% + 12px)" }, box)).toEqual([0, 212]);
+    expect(motionOffset({ translate: "30px -40px" }, box)).toEqual([30, -40]);
+    expect(motionOffset({ translate: "2em" }, box)).toEqual([0, 0]);
   });
 });
 

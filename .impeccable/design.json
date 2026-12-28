@@ -429,9 +429,9 @@
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "A neutral act beside the primary; its edge is as firm as the field beside it, with a contact shadow under it at the default depth.",
+      "description": "A neutral act beside the primary; its edge is as firm as the field beside it, with a contact shadow under it at the default depth. In Dark its ground is a light layer, one step above the surface it stands on.",
       "html": "<button type=\"button\" class=\"ds-btn-secondary\">Cancel</button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-surface-raised, #ffffff); color: var(--au-ink-1, #181320); border-color: var(--au-button-edge, rgb(36 24 48 / 0.21)); box-shadow: var(--au-button-secondary-elev, 0 1px 2px rgb(24 19 32 / 0.07)); } .ds-btn-secondary:hover { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181320) 6%); } .ds-btn-secondary:active { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181320) 9%); box-shadow: var(--au-button-secondary-press, none); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-secondary:active { scale: 0.98; } }"
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-button-secondary-ground, var(--au-surface-raised, #ffffff)); color: var(--au-ink-1, #181320); border-color: var(--au-button-edge, rgb(36 24 48 / 0.21)); box-shadow: var(--au-button-secondary-elev, 0 1px 2px rgb(24 19 32 / 0.07)); } .ds-btn-secondary:hover { background: var(--au-button-secondary-ground-hover, color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181320) 6%)); } .ds-btn-secondary:active { background: linear-gradient(var(--au-state-press, rgb(24 19 32 / 0.09)) 0 0), var(--au-button-secondary-ground, var(--au-surface-raised, #ffffff)); box-shadow: var(--au-button-secondary-press, none); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-secondary:active { scale: 0.98; } }"
     },
     {
       "name": "Critical Button",
@@ -480,8 +480,8 @@
     }
   ],
   "narrative": {
-    "northStar": "Calm paper with one light on it",
-    "overview": "A screen at rest shows surfaces, type and space, and almost no drawn lines. The one thing that looks lit and pressable is the primary action. Depth is a budget, spent where it carries meaning: on what commits and on what floats. Everything else earns its quality through rhythm, alignment, concentric corners, exact states and the way it answers a press.\n\nAurora is a library, so its look has three owners. The library fixes the grammar, an app makes a few named choices, and a brand fills in the colours. A review asks first whose decision it is looking at.",
+    "northStar": "The Calm Instrument",
+    "overview": "Precise, quiet, measurable: a tool a person trusts with numbers. Nothing on it moves, glows or shouts unless it is the one thing to do next.\n\nA screen at rest shows surfaces, type and space, and almost no drawn lines. The one thing that looks lit and pressable is the primary action. Depth is a budget, spent where it carries meaning: on what commits and on what floats. Everything else earns its quality through rhythm, alignment, concentric corners, exact states and the way it answers a press.\n\nAurora is a library, so its look has three owners. The library fixes the grammar, an app makes a few named choices, and a brand fills in the colours. A review asks first whose decision it is looking at.",
     "keyCharacteristics": [
       "Calm surfaces edged by a ring inside their shadow, never by a border.",
       "One lit primary button with real depth, as the signature.",
@@ -572,7 +572,7 @@
       },
       {
         "name": "The Press Grammar Rule",
-        "body": "A labelled button shrinks to 0.98 (`press-scale`), an icon alone to 0.96. A filter pill and a navigation row sink 1px; `press-sink` is the utility for a pressable row or card. A control that opens a popup does not move. Never both on one element.",
+        "body": "A labelled button shrinks to 0.98 (`press-scale`), an icon alone to 0.96. A filter pill and a navigation row sink 1px; `press-sink` is the utility for a pressable row or card. A button that is not primary also takes one step of its label's colour over its ground, at every pointer; critical and success take a darker step, and warn and the links press as they hover. A control that opens a popup does not move, it tints. Never both on one element.",
         "section": "components"
       },
       {

@@ -38,13 +38,21 @@ Take the records the maintainer picked, or all of them when asked to maintain th
 2. **Reproduce it cold.** Take the nearest case in the skill's `evals/`, or write the case from
    the record first, with invented content: nothing of the reporter's project goes into a
    case. Give a fresh agent the prompt and the skill as it is, and note its model and effort: step
-   6 uses the same, or a better reader passes for a better text. Wrong outcome: reproduced. Right
+   6 uses the same, or a better reader passes for a better text. Where you cannot start an agent,
+   hand the run over instead: the prompt, the skill's commit, model and effort, and what counts as
+   right. The record stays open until somebody has run it, also when the skill already says it, and
+   no skill text changes before that.
+   Wrong outcome: reproduced. Right
    outcome twice: it does not reproduce; draft a comment for the issue with what the two
    runs did and propose closing it. The maintainer posts it or tells you to. A record about what
    a command did needs no cold run: run the command as the record says. The skill was right and
    the command wrong: the command is fixed, and the skill gets no warning that hides it.
 3. **Find where the mistake starts**, cheapest place first:
-   - the `description`: the skill did not load, or loaded for a task that is not its own;
+   - the skill did not load. For work that opens a file, a rule in `.claude/rules/` names the skill (`paths:`,
+     tested by `scripts/rules.test.ts`); in measured runs it did more than another wording of the `description`;
+     for work in words, the list at the head of `AGENTS.md`. In apps the two are
+     `packages/svelte/skills/aurora-screens.rule.md` and "Skills" in `packages/svelte/AGENTS.md`;
+   - it loaded for a task that is not its own: the `description`;
    - a rule that is wrong, or reads two ways;
    - a case the skill does not cover, so the agent improvised;
    - a step without a clear end, so the agent stopped early or never stopped;

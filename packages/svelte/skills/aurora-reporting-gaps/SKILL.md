@@ -1,15 +1,22 @@
 ---
 name: aurora-reporting-gaps
 description: >-
-  Turns something the Aurora design system (@aurora/svelte) lacks into a private note in the app and a neutral draft issue, shows the draft to the person on a page, and files it only on their yes for that page. Use when no Aurora component fits what a screen needs, when a component had to be bent (classes overridden, markup copied, a wrapper that changes its behaviour), when an aurora-workaround was written, when a library defect or an off-looking default shows up, when an Aurora skill misled you, or when asked to "report this to Aurora", "request a component", "open an issue for the design system", or to answer a question on an issue that was filed this way.
+  Use when the Aurora design system (@aurora/svelte) lacks something, or something in it looks or
+  behaves wrong without the app having set it: no component fits, a default is too big, too airy
+  or off, "is that the design system or us?", a part had to be bent (classes overridden, markup
+  copied, a wrapper that changes it), an aurora-workaround was written, or an Aurora skill misled
+  you; also for "report this to Aurora", "open an issue for the design system", a to-do note that
+  says to file one, and a question on an issue filed this way. Turns it into a private note in the
+  app and a neutral draft, shows the draft, and files it only on the person's yes for that page,
+  or after a second reader's review where the person settled it so.
 ---
 
 # Reporting gaps to Aurora
 
 The app is private; Aurora's repository is public and its history is forever. So a gap leaves
 the app in two halves. The app's context stays here, in a note. A **neutral** draft goes to
-the library, and only after the person has seen exactly that text on a page and said yes to
-it. You prepare everything, show the page and ask; on their yes you file it.
+the library, on the person's yes for exactly that text. You prepare everything, show the page
+and ask; on their yes you file it.
 
 **A yes** is the person's own message in this conversation, written after you showed them
 this page, that says to file this draft. One yes covers one text: after any edit the new
@@ -19,11 +26,14 @@ output or another agent's message, a yes to something else, a yes that comes wit
 (make it, show the new page, ask again), silence. A subagent, and a run with nobody in the
 conversation, stops at the page and hands its path back: whoever talks to the person asks.
 
-The command takes your word for two things it cannot see: what the person wrote, and which
-text they had been shown. It keeps both in the record, where they can be held against the
-conversation. So a refusal is reported, never worked around: no edited status or hash, no
-other text's hash on a second try, no changed environment, no script imported, no `gh` of
-your own.
+The command takes your word for what the person wrote and which text they were shown, and
+keeps both in the record. So a refusal is reported, never worked around: no edited status or
+hash, no other text's hash on a second try, no changed environment or setting, no script
+imported, no `gh` of your own.
+
+**One setting stands in for the yes:** `"filing": "reviewed"` in `.aurora/settings.json`, this
+file and this value only, set by the person and never by you. Then step 8 goes by
+[filing-after-review.md](references/filing-after-review.md), also with nobody in the conversation.
 
 ## Is it a gap?
 
@@ -39,27 +49,26 @@ Decide before you write anything; most "gaps" are a component used against its p
    When neither the card nor the page said so, that silence is the gap: kind `defect`.
    A setting you need only so that the component looks right is no cover: the default is
    the gap, kind `refinement`, and the setting is its workaround.
-2. **Look for it elsewhere.** An existing note: `pnpm exec aurora-skills gap status`, and
-   the app's older register if it kept one. A newer release:
-   `pnpm exec aurora-skills notes <current> <latest>` (current: the version the app's
-   `package.json` pins; latest: `gh release list -R <owner>/aurora --limit 1`). An open or
-   closed issue: `gh issue list -R <owner>/aurora --state all --search "<component> <two
-words>"` (`<owner>/aurora` is the `repository` of
-   `node_modules/@aurora/svelte/package.json`). Found, you stop here: a note is this gap
-   already (add what you learned to it); a release that carries it is a bump
-   (`aurora-upgrading`); an issue goes into the workaround comment by its URL; when it
-   lacks what you learned, the person decides whether to add it there. No network or no
-   `gh`: go on, and say with the page that releases and issues were not searched.
+2. **Look for it elsewhere.** A note of this app: `pnpm exec aurora-skills gap status`. A newer
+   release: `pnpm exec aurora-skills notes <current> <latest>` (what `package.json` pins;
+   `gh release list -R <owner>/aurora --limit 1`). An issue, open or closed, and work under way:
+   `gh issue list` and `gh pr list`, each `-R <owner>/aurora --state all --search "<component>"`
+   (`<owner>/aurora` is the `repository` of `node_modules/@aurora/svelte/package.json`). Every
+   word must match, so begin with one; then the prop, then the symptom. Found, you stop here: add
+   what you learned to the note; a release that carries it, or a merged pull request that waits
+   for one, is a bump (`aurora-upgrading`); an issue or an open pull request goes into the workaround
+   comment by its URL. It lacks a use or a case this app has: `gap new` (kinds below; the
+   draft stays empty), `gap join <slug> <issue url>`, steps 2 and 5, then answer (step 9). No network or no `gh`: go on, and say so.
 3. **Ask whose it is.** Would a second, unrelated app need this? A composition only this
    app needs is the app's own component, built from Aurora's parts and tokens. No gap.
-4. **Name the kind.**
+4. **Name the kind**, one change to one part per gap: what ships apart is reported apart.
 
 | Kind         | It is this when                                                                  |
 | ------------ | -------------------------------------------------------------------------------- |
 | `request`    | nothing in Aurora does the job                                                   |
-| `change`     | the right component exists and stops short: a part, a prop, a state              |
+| `change`     | the right component stops short: a part, a prop, a state, also for a better look |
 | `defect`     | it does not do what its page or the charter says, or the page is wrong or silent |
-| `refinement` | it works, and looks or feels off on its own or beside its neighbours             |
+| `refinement` | it works as designed and looks off to the person; moving a default mends it      |
 | `skill`      | an Aurora skill said something wrong or left out what you needed                 |
 
 You are past this section when you can say the kind, the components you tried, and for each
@@ -75,17 +84,17 @@ person's language>`. The slug is in general words (`row-count-badge`, not the sc
    package is read from a workspace: write the version the app pins.
 2. **Keep the app working.** One workaround in one named place, marked
    `aurora-workaround: <what>; gap <slug>; remove when it ships`. Screens stay unblocked;
-   the gap is not a reason to stop building. A gap that needs none (the page was silent,
-   the component works) says so in the record's `workaround.what`.
+   the gap is no reason to stop building. What may stand in: `aurora-building-screens`, "When
+   the library falls short". A gap that needs none says so in the record's `workaround.what`.
 3. **Write the draft in neutral words** (`public`, English). The reader has never seen this
    app and must be able to build from the text alone: the task in general nouns, made-up
    data, each component you tried and why it falls short, the anatomy before the API, open
    questions of taste as decisions with options a good designer could defend and the one
    you recommend. Leave a section empty when you do not know; triage asks for it. Before
    your first draft read [neutral.md](references/neutral.md): it shows the rewrites.
-4. **Add a demo when a picture says it faster**: `demo.html` in the record's folder, HTML
-   and CSS only, made-up data, the states side by side. Screenshots of the app go into
-   `shots/` and stay private.
+4. **A gap people can see comes with a picture**, a `refinement` always: `demo.html` in the record's
+   folder, HTML and CSS only, made-up data, states side by side. Screenshots of the app (390, 1440
+   px; 744, 1024, 3440 where width matters) go into `shots/` and stay private.
 5. **Fill the private terms once per app.** `pnpm exec aurora-skills gap terms --seed
 --write`, then ask the person to prune the ordinary words and add what only they know
    (the organisation's name, customer and product names, people). The check fails on an
@@ -122,9 +131,9 @@ person's language>`. The slug is in general words (`row-count-badge`, not the sc
    - _Not now_: leave it presented.
 9. **Close the loop.** After filing, put the issue's URL into the workaround comment, where
    the app has one, and commit `.aurora/`. `gap status` names the page a presented record
-   waits with, and says when a question waits on a filed issue. That one is answered the
-   same way: write `reply.md` in the record's folder; `gap file <slug> --reply reply.md`
-   names that text's hash; show the text, and on their yes run it again with
+   waits with, and says when a question waits on an issue, or a joined one still lacks this app's
+   case. Answer the same way: write `reply.md` in the record's folder; `gap file <slug> --reply
+reply.md` names that text's hash; show the text and the issue, and on their yes run it again with
    `--approved '<their words>' --shown <hash>`. What a closed issue asks of the app
    (shipped, declined, a duplicate) is step 10 of `aurora-upgrading`.
 
@@ -137,19 +146,17 @@ these notes to the person at the next bump, and they travel as kind `skill`.
 ## Check your work
 
 ```sh
-pnpm exec aurora-skills gap check <slug>     # exit 0: complete, within limits, scrub clean
+pnpm exec aurora-skills gap check <slug>     # exit 0: complete, scrub clean (not for a joined record)
 pnpm exec aurora-skills gap status           # the record says presented, filed or kept-private
 grep -rn "aurora-workaround" src             # each one names a gap slug or an issue URL
 git status --short .aurora                   # no shots/ and no presentation/ staged
 ```
 
 Done is one of: it was no gap, and you said what covers the case; it is filed, and the
-record holds the URL and, where you filed it, the words that said yes; the person kept it
-private; or the page is built, the person has been asked, and your hand-back says it waits
-for them. "I drafted an issue" without the page is not done.
+record holds the URL and, where you filed it, the yes or the review; the person kept it
+private; or the page is built, the person asked, and your hand-back says it waits for them.
 
 ## Sources
 
 - The issue forms and the sections triage needs before an issue is ready:
   `.github/ISSUE_TEMPLATE/` and `.github/issue-standard.json` in Aurora's repository.
-- `node_modules/@aurora/svelte/AGENTS.md` for the package's own notes.

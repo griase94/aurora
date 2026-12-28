@@ -27,6 +27,7 @@ nests in it (one scrim, the parent steps back).
 -->
 <script lang="ts">
 	import { AlertDialog as AlertDialogPrimitive, Dialog as DialogPrimitive } from "bits-ui";
+	import { createCompletion } from "../overlay/arrival.svelte.js";
 	import { setDialogContext, type DialogContext } from "./context.js";
 
 	let {
@@ -41,6 +42,10 @@ nests in it (one scrim, the parent steps back).
 	let body = $state<HTMLElement | null>(null);
 	let header = $state<HTMLElement | null>(null);
 
+	const complete = createCompletion(() => open, (next) => onOpenChangeComplete?.(next));
+	const departed = (next: boolean) => {
+		if (!next) complete(false);
+	};
 	const ctx: DialogContext = {
 		get open() {
 			return open;
@@ -53,6 +58,7 @@ nests in it (one scrim, the parent steps back).
 			open = next;
 			onOpenChange?.(next);
 		},
+		complete,
 		get trigger() {
 			return trigger;
 		},
@@ -77,11 +83,11 @@ nests in it (one scrim, the parent steps back).
 </script>
 
 {#if alert}
-	<AlertDialogPrimitive.Root bind:open {onOpenChange} {onOpenChangeComplete}>
+	<AlertDialogPrimitive.Root bind:open {onOpenChange} onOpenChangeComplete={departed}>
 		{@render children()}
 	</AlertDialogPrimitive.Root>
 {:else}
-	<DialogPrimitive.Root bind:open {onOpenChange} {onOpenChangeComplete}>
+	<DialogPrimitive.Root bind:open {onOpenChange} onOpenChangeComplete={departed}>
 		{@render children()}
 	</DialogPrimitive.Root>
 {/if}

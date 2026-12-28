@@ -2,6 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
 	import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
+	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import Plus from "@lucide/svelte/icons/plus";
 	import Search from "@lucide/svelte/icons/search";
 	import Bell from "@lucide/svelte/icons/bell";
@@ -11,6 +12,7 @@
 	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Button } from "@aurora/svelte/button";
 	import { Input } from "@aurora/svelte/input";
+	import { PageHeader } from "@aurora/svelte/page-header";
 	import { PageShell } from "@aurora/svelte/page-shell";
 	import { SelectionBar } from "@aurora/svelte/selection-bar";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
@@ -104,12 +106,13 @@
 
 	/** Four top-level links without children, for navigation="top". */
 	const TOP_NAV: NavItem[] = [
-		{ id: "dashboard", label: "Dashboard", href: "/", match: "exact" },
+		{ id: "dashboard", label: "Dashboard", href: "/", match: "exact" as const },
 		{ id: "jobs", label: "Jobs", href: "/jobs" },
 		{ id: "schedule", label: "Schedule", href: "/schedule" },
 		{ id: "invoices", label: "Invoices", href: "/invoices" },
-		{ id: "help", label: "Help", href: "/help", placement: "footer" },
-	];
+		{ id: "help", label: "Help", href: "/help", placement: "footer" as const },
+		// The top bar shows words alone; the phone's bottom bar draws the icons.
+	].map((item) => ({ ...item, icon: FIELD_NAV.find((other) => other.id === item.id)?.icon }));
 
 	/** The knobs of the stories that ask how the frame looks: the page it holds and a second brand. */
 	const PAGE_KNOBS = {
@@ -152,7 +155,7 @@
 	const PHONE_SCROLLED = { ...PHONE, label: "Phone, 390 px, scrolled", args: { scrolled: true } };
 	const DESKTOP_SCROLLED = { ...DESKTOP, label: "Desktop, 1200 px, scrolled", args: { scrolled: true } };
 	const SCROLLED_KNOB = { scrolled: { control: "boolean" } };
-	const BAR_TITLE_KNOB = { titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always"] } };
+	const BAR_TITLE_KNOB = { titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] } };
 	const PAGE_ANCHOR_KNOB = { pageAnchor: { control: "inline-radio", options: ["rail", "anchored", "centred"] } };
 	/** The record page pins its own action on the bar: the centre action gives way. */
 	const PHONE_PINNED = { ...PHONE, label: "Phone, 390 px, the page pins its own action", args: { page: "record", pinned: true } };
@@ -216,7 +219,7 @@
 			<Input data-stand-in-field type="search" name="job" autocomplete="off" />
 		</label>
 	{/if}
-	<div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+	<div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-3">
 		{#each Array.from({ length: 30 }, (_, i) => i + 1) as n (n)}
 			<div class="rounded-xl bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">
 				<p class="font-medium text-(--au-ink-1)">Job {1040 + n}</p>
@@ -258,11 +261,23 @@
 	</Button>
 {/snippet}
 
+{#snippet year()}
+	<Button variant="ghost" class="px-3 text-(--au-ink-2) tabular-nums" aria-label="Year 2026, change">2026<ChevronDown /></Button>
+{/snippet}
+
+<!-- A long name stands in an element of its own, which ends in dots where the bar is narrow. -->
+{#snippet client()}
+	<Button variant="ghost" class="px-3 text-(--au-ink-2)" aria-label="Client Northern Harbour Holdings, change"><span class="truncate">Northern Harbour Holdings</span><ChevronDown /></Button>
+{/snippet}
+
+<!-- A page without a year: the slot renders nothing and takes no room. -->
+{#snippet noScope()}{/snippet}
+
 {#snippet foot(s: AppShellSlotState)}
 	{#if s.layout === "rail"}
 		<Button size="icon" variant="ghost" aria-label="Preferences"><SlidersHorizontal /></Button>
 	{:else}
-		<Button variant="ghost" class="justify-start"><SlidersHorizontal />Preferences</Button>
+		<Button variant="ghost" data-nav-row><SlidersHorizontal />Preferences</Button>
 	{/if}
 {/snippet}
 
@@ -293,13 +308,13 @@
 	</AppShell>
 {/snippet}
 
-<Story name="Playground" exportName="Playground">
+<Story name="Playground" exportName="Playground" argTypes={{ bottomBar: { type: "boolean", table: { disable: true } }, bottomCells: { control: "inline-radio", options: ["equal", "fit"] } } as never} args={{ bottomBar: true, bottomCells: "equal" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		{#snippet body()}
 			<AppShell
 				items={FIELD_NAV}
-				bottomItems={BOTTOM}
+				bottomItems={a.bottomBar === false ? undefined : BOTTOM}
 				url={pageOf("playground", "/jobs/open")}
 				navigation={a.navigation as never}
 				sidebarFrom={a.sidebarFrom as string}
@@ -309,6 +324,7 @@
 				subitemHeight={a.subitemHeight as string}
 				frame={a.frame as never}
 				actionLook={a.actionLook as never}
+				bottomCells={a.bottomCells as never}
 				onclick={follow("playground")}
 				action={newJob}
 				command={search}
@@ -423,6 +439,34 @@
 			theme={ctx.globals.theme as KitTheme}
 			ask={ctx.viewMode === "docs"}
 		/>
+	{/snippet}
+</Story>
+
+<!-- One quiet control at the bar's start says what the pages are about; the title stands before it once the bar shows one. -->
+<Story name="Scope" exportName="Scope" argTypes={{ bottomBar: { type: "boolean" }, navigation: { control: "inline-radio", options: ["auto", "drawer", "sidebar", "top"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, about: { control: "inline-radio", options: ["year", "client"] } } as never} args={{ bottomBar: true, navigation: "auto", page: "jobs", titleInBar: "scrolled", about: "year" } as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={a.bottomBar === false ? undefined : BOTTOM}
+				url={pageOf("scope", "/jobs/open")}
+				navigation={a.navigation as never}
+				titleInBar={a.titleInBar as never}
+				onclick={follow("scope")}
+				action={newJob}
+				scope={a.page === "settings" ? noScope : a.about === "client" ? client : year}
+				command={search}
+				actions={bell}
+				account={me}
+			>
+				<PageShell width={a.page === "form" ? "form" : undefined}>
+					<PageHeader title={a.page === "settings" ? "Settings" : a.page === "long" ? "Jobs of every technician this week" : "Jobs"} />
+					<div class="flex flex-col gap-4">{@render jobs("Open", false)}</div>
+				</PageShell>
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
 	{/snippet}
 </Story>
 

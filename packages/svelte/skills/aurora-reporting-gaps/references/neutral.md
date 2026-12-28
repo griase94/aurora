@@ -18,12 +18,14 @@ it becomes.
 | "we need this for the release on Friday"                            | leave it out: urgency is the app's, not the library's                                          |
 | "the client wants it pinker"                                        | what is off and beside what: "the outlined card draws a darker edge than the table next to it" |
 | a screenshot of the app                                             | the anatomy as parts, and a `demo.html` with made-up data                                      |
-| "as discussed", "like in the other app", `#123`                     | say the thing itself; link a library issue by its full URL                                     |
+| "as discussed", "like in the other app", `#123`                     | say the thing itself; link an issue or pull request of the library by its full URL             |
 | "it doesn't work"                                                   | what happens, what was expected, the smallest snippet that shows it                            |
 | "add a `foo` prop"                                                  | the task first ("people pick today or yesterday nine times out of ten"), then the sketch       |
 
 Copy in another language: translate labels into English in the draft, and say once, under
 Content, which languages the app runs in when a long word or a script matters to the layout.
+Where the word's length or script is the evidence, describe it instead ("a 22-character word
+with one hyphen"), or take a made-up word of the same length.
 
 ## Evidence: what was tried
 
@@ -34,6 +36,23 @@ with it and lands on one verdict:
 - **bends**: you could force it, and here is what forcing took (classes overridden, markup
   copied, behaviour wrapped). This is the strongest evidence: it shows the cost today.
 - **wrong job**: its own card says it is for something else. Quote the line of the card.
+
+Say what you really did. A gap found in a review has nothing built: "Looked for a prop that
+…, in the types and the source" is an honest entry, an attempt you never made is not. For a
+`refinement`, take the verdict that comes nearest: `bends` where a setting or a class can force
+the better look, `lacks` where nothing can.
+
+A measurement is evidence when it can be repeated: the value, the story or the smallest
+snippet, the width, the theme and the version. It stands in `environment` for a `defect`, in
+`useCase` for the other kinds. An older value is measured again on the newest release first.
+
+A cause you name is tested by taking it away. "The table is the nearest of five" fell when the
+same question without one word printed no table: the word was the cause. Where you cannot test
+it, write what happens and leave the cause to the builder. The same for an example you quote:
+open it in the newest release, not in the copy the app has installed.
+
+A test of the library is named in words ("the unit tests of the catalogue"): a path under
+`tests/` or `src/` could be the app's own, so the privacy check refuses it.
 
 Two entries are thin; six read as padding. If one of them covers the case after all, you
 have no gap, and that is a good outcome.
@@ -53,8 +72,12 @@ named presets plus a custom value, with the default named.
 
 A question of taste is not yours to settle in the draft, and not a reason to leave it vague.
 Write it as a decision: the question, two to four options, why a good designer could defend
-each, and the one you recommend. Each option becomes a live variant the maintainer compares,
-so an option nobody would choose wastes their attention: leave it out.
+each, and the one you recommend. An option nobody would choose wastes the maintainer's
+attention: leave it out. Options about how a part looks or behaves become live variants to
+compare, and more than one may stay as a named value; a yes or no, a wording or a way of
+working is one plain pick, so ask it as one. Where you know that the
+maintainer has settled the question already, write the settled answer as the recommended option
+with its reason, without saying who settled it or when, and leave out what was turned down.
 
 ## What to leave empty
 

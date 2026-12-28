@@ -5,9 +5,9 @@
 	import { setOverlayPolicy } from "./policy.js";
 
 	type Found = { portal: () => HTMLElement | null; framed: boolean; menuForm: string };
-	const props: { inside: (r: Found) => void; outside: (r: Found) => void; framed?: boolean } = $props();
+	const props: { inside: (r: Found) => void; outside: (r: Found) => void; framed?: boolean | { short?: boolean } } = $props();
 	// svelte-ignore state_referenced_locally
-	if (props.framed) setFramedOverlays();
+	if (props.framed) setFramedOverlays(props.framed === true ? {} : props.framed);
 	setOverlayPolicy({ menuForm: "sheet" });
 </script>
 

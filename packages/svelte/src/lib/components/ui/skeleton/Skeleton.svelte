@@ -105,7 +105,7 @@
 	 *
 	 * A placeholder in the shape of what will arrive, at its real metrics, so
 	 * nothing jumps when the data lands. The fill is `--skeleton` (ink at the
-	 * token's `--skeleton-mix`: 7 % in Light, 8 % in Dark, over
+	 * token's `--skeleton-mix`: 13 % in Light, 10 % in Dark, over
 	 * whatever ground it sits on). ONE soft band sweeps across the whole
 	 * frame every 1.4 s, linear: a single layer moved by `transform`, so the
 	 * compositor runs it and every bar shows the same band at the same place.

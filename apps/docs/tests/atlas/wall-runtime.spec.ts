@@ -172,8 +172,25 @@ async function expectWallRestylesLocally(
   expect(total, "a wall big enough to tell the two apart").toBeGreaterThan(
     2500,
   );
+  // Chromium takes the page for "asked about" once some element fits the rest of a
+  // `body:has(…) .x`. Left to chance, the fault shows in some loads only; so the
+  // test brings such a question, and an insert that may answer it.
+  await page.evaluate(() => {
+    const style = document.createElement("style");
+    style.textContent =
+      "body:has(.probe-answer) .probe-asked { outline-color: red }";
+    const asked = document.createElement("i");
+    asked.className = "probe-asked";
+    document.head.append(style);
+    document.body.append(asked);
+    void document.body.offsetHeight;
+  });
   const browser = page.context().browser()!;
-  await browser.startTracing(page, { categories: ["devtools.timeline"] });
+  // The marks tell this test's own inserts from the wall's: on a busy machine it
+  // is still mounting tiles, and a tile's new stylesheet restyles the page once.
+  await browser.startTracing(page, {
+    categories: ["devtools.timeline", "blink.user_timing"],
+  });
   const cloned = await page.evaluate(async () => {
     const src = [
       ...document.querySelectorAll<HTMLElement>("[data-tile] [data-layout-w]"),
@@ -184,19 +201,38 @@ async function expectWallRestylesLocally(
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
       void document.body.offsetHeight;
       const c = src.cloneNode(true) as HTMLElement;
+      c.classList.add("probe-answer");
       size = c.querySelectorAll("*").length;
+      performance.mark("insert-start");
       host.appendChild(c);
       void document.body.offsetHeight;
       c.remove();
       void document.body.offsetHeight;
+      performance.mark("insert-end");
     }
     return size;
   });
   const trace = JSON.parse((await browser.stopTracing()).toString()) as {
-    traceEvents: { name: string; args?: { elementCount?: number } }[];
+    traceEvents: {
+      name: string;
+      ts: number;
+      args?: { elementCount?: number };
+    }[];
   };
+  const marks = (name: string) =>
+    trace.traceEvents
+      .filter((e) => e.name === name)
+      .map((e) => e.ts)
+      .sort((a, b) => a - b);
+  const ends = marks("insert-end");
+  const inserts = marks("insert-start").map((from, i) => [from, ends[i]!]);
+  expect(inserts, "every insert is marked in the trace").toHaveLength(4);
   const counts = trace.traceEvents
-    .filter((e) => e.name === "UpdateLayoutTree")
+    .filter(
+      (e) =>
+        e.name === "UpdateLayoutTree" &&
+        inserts.some(([from, to]) => e.ts >= from! && e.ts <= to!),
+    )
     .map((e) => e.args?.elementCount ?? 0)
     .filter((n) => n > 0);
   expect(counts.length).toBeGreaterThan(3);

@@ -149,6 +149,12 @@ page does not come back; `plan` lists those first.
 and after, and lists every difference with the note that announces it, or without one. It needs
 Playwright in the app and a list of pages, `.aurora/surfaces.mjs`; `--help` explains both.
 
+The package carries Aurora's own design document, `node_modules/@aurora/svelte/DESIGN.md`. An
+app's `DESIGN.md` needs only what is the app's: its brand, the meaning of its own colours, the
+settings it chose, its own components and pages. For the rest it points at that file, which
+always describes the installed version. A section or generated block that goes for that reason
+also goes from `design/design-context.json` (next paragraph).
+
 An app that keeps a design document (`DESIGN.md`) with values from the library lets
 `aurora-context` hold it true: `write` fills the blocks between `generated:start` and
 `generated:end` from the installed version, `check` is for CI and also names the sections whose
@@ -170,8 +176,10 @@ pnpm exec aurora-skills --list     # the skills this version ships
 
 Run it after every bump, right after `aurora-pin`: the skills describe the version you pinned.
 It replaces the folders it installed before (recorded in `.claude/skills/.aurora-skills.json`)
-and never touches a skill it did not install. Keep the app's formatters and linters off the
-installed folders (for example `.claude/skills/aurora-*` in `.prettierignore`), or `--check`
+and never touches a skill it did not install. It also writes `.claude/rules/aurora-screens.md`, which
+leads an agent to the right skill as soon as it opens a `.svelte` file: commit it too. Keep the app's
+formatters and linters off what it installs (for example `.claude/skills/aurora-*` and
+`.claude/rules/aurora-*` in `.prettierignore`), or `--check`
 reports their rewrites as differences.
 Without the bin link: `node node_modules/@aurora/svelte/skills/install.mjs`.
 
