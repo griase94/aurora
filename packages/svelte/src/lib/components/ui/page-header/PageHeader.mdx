@@ -90,6 +90,18 @@ the title and its facts; `"icon"` keeps one icon button on the title line. Both
 are shown under States. A wider header keeps the actions at its end, at their own
 width.
 
+### A leading part
+
+An icon or an avatar before the title. `leadingAlign="center"` (the default)
+keeps it in the middle of the title and of a pill that moved under it; beside a
+description or facts it stands at the top. `"first-line"` keeps it on the
+title's first line in every case, so the eye finds icon and first word on one
+line, also under a title of three lines. Beside a short title both look the
+same. `--au-page-header-pill-gap` sets the room between a title and a pill that
+moved under it (4 px).
+
+<Canvas of={Stories.LeadingPart} sourceState="none" withToolbar={false} />
+
 ### A figure
 
 `figure` puts the record's one number (an amount, a balance) at the end of the

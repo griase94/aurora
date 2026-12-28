@@ -14,6 +14,8 @@
 		/** Form name handed to the control. */
 		name?: string;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("Which street?"), in a form with a submit guard. Default: the shared sentence, `smartFieldMessages.required`, or the control's own. */
+		requiredMessage?: string;
 		/** Also inherited from the nearest Fieldset or `provideFieldDefaults`; a disabled one above wins over `false` here. */
 		disabled?: boolean;
 		readonly?: boolean;
@@ -64,8 +66,8 @@ the server HTML is already wired.
 	import { onDestroy, untrack } from "svelte";
 	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
 	import { cn } from "../../../utils.js";
-	import { FIELD_WIDTHS } from "../_shared/control-size.js";
 	import { fieldRefusal } from "../_shared/field-refusal.svelte.js";
+	import { fieldWidthKnob } from "../_shared/control-size.js";
 	import { guardProblem } from "../_shared/guard-problem.svelte.js";
 	import { formHasSummary } from "../field-messages/jump.js";
 	import {
@@ -85,6 +87,7 @@ the server HTML is already wired.
 		for: forId,
 		name,
 		required = false,
+		requiredMessage,
 		disabled,
 		readonly = false,
 		invalid: invalidProp = false,
@@ -152,11 +155,23 @@ the server HTML is already wired.
 		"aria-labelledby": named ? undefined : labelId,
 	});
 
+	// How many labels are rendered. Read through a function, not a derived: the
+	// server would keep a derived's first answer.
+	let labels = $state(0);
+	const renderedLabelId = () => (labels > 0 ? labelId : undefined);
+
 	setFieldContext({
 		get controlId() {
 			return controlId;
 		},
 		labelId,
+		get renderedLabelId() {
+			return renderedLabelId();
+		},
+		addLabel() {
+			untrack(() => (labels += 1));
+			return () => (labels -= 1);
+		},
 		get labelable() {
 			return named;
 		},
@@ -226,6 +241,9 @@ the server HTML is already wired.
 				get required() {
 					return flag("required", required);
 				},
+				get labelId() {
+					return active() ? renderedLabelId() : undefined;
+				},
 			};
 		},
 		focusControl() {
@@ -242,8 +260,9 @@ the server HTML is already wired.
 	});
 
 	const summaryOwned = $derived(formHasSummary(ref));
+	const knob = $derived(fieldWidthKnob(width));
 	const style = $derived(
-		[width && width !== "full" && `--au-field-width: ${FIELD_WIDTHS[width]}`, rest.style]
+		[knob && `--au-field-width: ${knob}`, rest.style]
 			.filter(Boolean)
 			.join("; ") || undefined,
 	);
@@ -267,6 +286,7 @@ the server HTML is already wired.
 	data-invalid={invalid ? "" : undefined}
 	data-disabled={resolvedDisabled ? "" : undefined}
 	data-required={required ? "" : undefined}
+	data-required-message={requiredMessage || undefined}
 	data-readonly={readonly ? "" : undefined}
 	class={cn(className)}
 	{...rest}

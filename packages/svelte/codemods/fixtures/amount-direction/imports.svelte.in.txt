@@ -1,0 +1,17 @@
+<script lang="ts">
+  import "./page.css";
+  import {
+    AmountField as Money,
+    type AmountSign,
+    signCaptionText as captionOf,
+  } from "@griase94/aurora-svelte/hero-field";
+  import * as Hero from "@aurora/svelte/hero-field";
+  import { Money as AmountField } from "$lib/money";
+  const hint = captionOf("spende") + Hero.signCaptionText("einnahme");
+</script>
+
+<Money name="a" />
+<Money name="b" type="einnahme" />
+<Hero.AmountField name="c" />
+<Hero.SignCaption type="ausgabe" />
+<AmountField name="d" type="ausgabe" />

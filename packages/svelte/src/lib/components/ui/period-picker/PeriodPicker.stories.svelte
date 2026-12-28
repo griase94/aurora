@@ -303,6 +303,8 @@
 	play={async ({ canvas, userEvent, step }) => {
 		const label = (name: string) => canvas.getByRole("button", { name });
 		const on = (period: string) => waitFor(() => expect(focused()).toBe(period));
+		// The key that closed the list opens it again after half a second, not at once.
+		const pause = () => new Promise((go) => setTimeout(go, 600));
 		await step("Arrow down opens the list on the chosen month", async () => {
 			label("March 2026").focus();
 			await userEvent.keyboard("{ArrowDown}");
@@ -336,6 +338,7 @@
 			await waitFor(() => expect(label("July 2026")).toHaveFocus());
 		});
 		await step("Space chooses too", async () => {
+			await pause();
 			await userEvent.keyboard("{Enter}");
 			await on("2026-07");
 			await userEvent.keyboard("{ArrowRight}");
@@ -352,6 +355,7 @@
 			await waitFor(() => expect(label("July 2026")).toHaveFocus());
 		});
 		await step("Enter and Space open it, Esc closes it without a choice", async () => {
+			await pause();
 			for (const key of ["{Enter}", " "]) {
 				await userEvent.keyboard(key);
 				await on("2026-07");
