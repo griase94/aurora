@@ -75,7 +75,7 @@ function besideSvelte(/** @type {string} */ dir) {
   if (!existsSync(join(pkg, "package.json"))) return "";
   const real = realpathSync(pkg);
   /** @type {{ dependencies?: Record<string, string> }} */
-  let manifest = {};
+  let manifest;
   try {
     manifest = JSON.parse(readFileSync(join(real, "package.json"), "utf8"));
   } catch {

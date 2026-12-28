@@ -85,10 +85,10 @@ the screens it touches, and the pull request says all of it.
    - Done when the pull request (or your answer) has a line for each note that touches the app ("`<file:line>`,
      did …"), one for the notes without a hit and what you searched for, one for those left
      unread as about other parts, and one for what the app built itself.
-8. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated
-   CSS, a source string or a DOM detail the app does not own breaks on every bump. Rewrite it
-   to test what a person sees or can do. A test that caught a real behaviour change stays and
-   the app adapts, or the change goes into step 9.
+8. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated CSS, a source
+   string or a DOM detail the app does not own breaks on every bump: test what a person sees or can do. A toast
+   over an open dialog is also spoken through a live region: look for its words inside `[data-slot="toaster"]`.
+   A test that caught a real behaviour change stays and the app adapts, or the change goes into step 9.
 9. **A library defect: workaround with a note.** When the new version is wrong for the app
    and the fix belongs in Aurora, load the skill `aurora-reporting-gaps` (kind `defect`): it
    checks that this is the library's to fix, gives the workaround its one named place and

@@ -30,7 +30,8 @@ An id is `<note>.<n>`; the note's name alone means all of its changes.
 - `.aurora/looks.json`, the record of every decision.
 
 Commit all of them. Do not edit `aurora-keep.css` or the record: `take`, `keep` and `done`
-do. Never start the record anew: it alone knows which props came from the command, and without
+do, and the next run writes the file again, without your edit. Does a tool of the app unpack its stylesheet
+from an older or another ref (a preview, a comparison)? It has to take every file `app.css` imports. Never start the record anew: it alone knows which props came from the command, and without
 it `take` leaves them in the code as the app's own. Other places than `src/app.css`, `src/app.html` and `src`: pass `--css`, `--html` and
 `--src` once, the record remembers them.
 
