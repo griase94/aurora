@@ -609,6 +609,14 @@
 	);
 
 	/**
+	 * Both modes fold the same two bands away. The meta and the KPI strip are
+	 * context for a list you are READING; in search and in selection the question
+	 * has narrowed to one row at a time. Folding them is what buys the phone the
+	 * ~90px that puts the first card back above the fold.
+	 */
+	const folded = $derived(searchOpen || !!selection);
+
+	/**
 	 * The phone's search mode is a history entry of its own (query lists):
 	 * Back closes the mode instead of leaving the list (Back from „Em“ went to /app). Typing rewrites that entry (the controller's shallow
 	 * replace) and keeps its place in history, so Back from a typed search
@@ -769,25 +777,35 @@
 		return phone.current && filled ? barPlace : 0;
 	});
 	let barEl = $state<HTMLElement | null>(null);
-	/** The line's height before it is cut to one line, px. */
-	let restHeight = $state(0);
+	/** The title line's height before it is cut to one line, px. Search and selection are one height, pinned or not. */
+	let restHeight = $state<number | null>(null);
+	/** Its height once cut, px: the bar's, until it has been measured. */
+	let cutHeight = $state(0);
 	const stickNow = $derived(
 		sticky &&
 			!(
 				viewH > 0 &&
-				(barLine ? Math.max(barHeight, restHeight, barLine) : barHeight) + footH >
+				(barLine ? Math.max(barHeight, folded ? 0 : (restHeight ?? 0), barLine) : barHeight) + footH >
 					(viewH - (barLine ? underBar : pinTop)) * 0.4
 			)
 	);
 	const takesBar = $derived(stickNow && barLine > 0);
-	/** Pinned there the title keeps to one line and gives way before the tools do. */
-	const cut = $derived(takesBar && stuck);
+	/**
+	 * Pinned there the title keeps to one line and gives way before the tools do. A title that comes for the
+	 * first time in a pinned line, out of a search, is drawn whole and measured first, before anything is painted.
+	 */
+	const cut = $derived(takesBar && stuck && !folded && restHeight !== null);
 	$effect(() => {
 		void barHeight;
-		if (barLine && !cut && barEl) restHeight = barEl.clientHeight;
+		if (!barLine || folded || !barEl) return;
+		if (cut) cutHeight = barEl.clientHeight;
+		else restHeight = barEl.clientHeight;
 	});
-	/** What the cut line gives up stays as room under it: the page does not jump. */
-	const heldRoom = $derived(cut ? Math.max(0, restHeight - barHeight) : 0);
+	/**
+	 * What the cut line gives up stays as room under it, in the same step: a page shorter for a moment would
+	 * lose its place at the end of a short list.
+	 */
+	const heldRoom = $derived(cut ? Math.max(0, (restHeight ?? 0) - (cutHeight || barLine)) : 0);
 	$effect(() => {
 		if (!sentinel || typeof IntersectionObserver === 'undefined') return;
 		const io = new IntersectionObserver(([entry]) => (stuck = !entry!.isIntersecting), {
@@ -851,14 +869,6 @@
 	const viewOptions = $derived(
 		view?.options.map((o) => (o.icon || !view.glyphs[o.value] ? o : { ...o, icon: viewGlyph })) ?? []
 	);
-
-	/**
-	 * Both modes fold the same two bands away. The meta and the KPI strip are
-	 * context for a list you are READING; in search and in selection the question
-	 * has narrowed to one row at a time. Folding them is what buys the phone the
-	 * ~90px that puts the first card back above the fold.
-	 */
-	const folded = $derived(searchOpen || !!selection);
 
 	/** The primary on a line of its own below md (header-action "row"). */
 	const primaryRow = $derived(!!primary && primaryPlacement === 'row');

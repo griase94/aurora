@@ -144,6 +144,35 @@ describe("ListHead pinAt", () => {
     expect(heading()).not.toContain("truncate");
   });
 
+  it("bar: a title first drawn in a pinned line keeps the room it gives up, and a search takes none", async () => {
+    // Two lines whole, one line cut; a search is one line.
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        const h1 = this.querySelector("h1");
+        return h1 && !h1.className.includes("truncate") ? 100 : 56;
+      },
+    );
+    const search = (value: string) => ({
+      value,
+      placeholder: "Search",
+      "aria-label": "Search",
+      onValueChange: () => {},
+    });
+    const room = () => line().style.marginBlockEnd;
+    const view = await mount({ pinAt: "bar", search: search("term") });
+    await stick(true);
+    expect(room()).toBe("");
+    await view.rerender({ search: search("") });
+    await tick();
+    expect(screen.getByRole("heading", { level: 1 }).className).toContain(
+      "truncate",
+    );
+    expect(room()).toBe("44px");
+    await view.rerender({ search: search("term") });
+    expect(room()).toBe("");
+    vi.restoreAllMocks();
+  });
+
   it("bar: selection keeps the line in the place", async () => {
     const view = await mount({ pinAt: "bar" });
     await view.rerender({ selection: selection() });
