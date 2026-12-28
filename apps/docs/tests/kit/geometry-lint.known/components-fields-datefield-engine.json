@@ -16,7 +16,7 @@
     "kind": "known",
     "reason": "The suggestions under a date are 26 px high.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield-engine--states",
@@ -25,6 +25,6 @@
     "max": 5,
     "kind": "allow",
     "reason": "A form field stands beside the smaller one of a toolbar.",
-    "widths": [768, 1440, 3440]
+    "widths": [1440, 3440]
   }
 ]

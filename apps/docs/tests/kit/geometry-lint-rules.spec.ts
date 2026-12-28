@@ -211,6 +211,14 @@ const CASES: Case[] = [
   },
   {
     rule: "row-line",
+    name: "a neighbour on another line, behind a pinned bar that stands nearer",
+    page: (part) =>
+      `<div style="display:grid;grid-template-columns:100px 100px;gap:20px"><button>Von</button><button style="${part}">Bis</button><div style="position:fixed;left:128px;top:24px;width:12px"><button style="width:12px;padding:0">i</button></div></div>`,
+    breaks: "margin-top:3px",
+    keeps: "",
+  },
+  {
+    rule: "row-line",
     name: "a sticky button in a toolbar's own row",
     page: (part) =>
       `<div style="display:flex;gap:8px"><button>Suchen</button><div style="position:sticky;${part}"><button>Neu</button></div></div>`,

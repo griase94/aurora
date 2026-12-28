@@ -1,9 +1,10 @@
 /**
- * The geometry lint over every story of the Handbook: five widths, both themes.
+ * The geometry lint over every story of the Handbook: six widths, both themes.
  *
- * The rules and what they mean are in _helpers/geometry-lint.ts. Phone widths
- * (320, 390) run in `chromium-390`, where the pointer is a finger; the others
- * (768, 1440, 3440) in `chromium`. A story is opened once per project and then
+ * The rules and what they mean are in _helpers/geometry-lint.ts. Phones and
+ * tablets (390, 744, 1024) run in `chromium-390`, where the pointer is a finger,
+ * and with them 320, a page at 400 % zoom; the others (1440, 3440) run in
+ * `chromium`. A story is opened once per project and then
  * resized, and its theme is flipped on the open page: a width is a resize for
  * a person too, and loading every story ten times would cost an hour.
  *
@@ -70,13 +71,14 @@ const EXCUSES = readExcuses(
 
 const WIDTHS: Record<string, Array<[number, number]>> = {
   chromium: [
-    [768, 1024],
     [1440, 900],
     [3440, 1440],
   ],
   "chromium-390": [
     [320, 640],
     [390, 844],
+    [744, 1133],
+    [1024, 1366],
   ],
 };
 
@@ -206,7 +208,7 @@ test.describe("Geometry of every story", { tag: "@geometry" }, () => {
   const pages = [...BY_TITLE].filter((_, i) => !REPORT_ONLY || i % 8 === 0);
   for (const [title, stories] of pages) {
     test(`${title} · geometry at every width`, async ({ page }) => {
-      test.setTimeout(30_000 + stories.length * 30_000 + 3 * STORY_MS);
+      test.setTimeout(30_000 + stories.length * 40_000 + 3 * STORY_MS);
       let open = page;
       let nav = new StoryNavigator(open);
       const seen: Seen[] = [];

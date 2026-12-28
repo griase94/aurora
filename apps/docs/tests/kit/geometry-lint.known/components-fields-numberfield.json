@@ -15,6 +15,6 @@
     "max": 13,
     "kind": "allow",
     "reason": "The story sets the sizes side by side on purpose.",
-    "widths": [768, 1440, 3440]
+    "widths": [744, 1024, 1440, 3440]
   }
 ]

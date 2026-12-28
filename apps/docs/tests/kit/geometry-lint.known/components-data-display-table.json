@@ -7,6 +7,6 @@
     "kind": "known",
     "reason": "The field in a table row is 38 px high on a phone.",
     "owner": "data",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]

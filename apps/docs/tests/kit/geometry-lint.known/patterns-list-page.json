@@ -7,7 +7,7 @@
     "kind": "known",
     "reason": "The page size is chosen with segments of 30 px.",
     "owner": "data",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "patterns-list-page--search-and-filter",
@@ -17,7 +17,7 @@
     "max": 3,
     "kind": "allow",
     "reason": "A short first tab starts on the edge of the title above it; the rest of its 44 px is hit area.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "patterns-list-page--wide-window",
@@ -35,6 +35,6 @@
     "max": 21,
     "kind": "allow",
     "reason": "The raised action rises out of the bar by design (20 px).",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]

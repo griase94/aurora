@@ -4,7 +4,7 @@
  * `lintGeometry` runs inside a page and reads the finished layout: boxes, line
  * boxes, what lies on top of what. It knows no component, so a new one is
  * covered the day its first story exists. geometry-lint.spec.ts runs it over
- * every story at five widths in both themes; geometry-lint-rules.spec.ts proves
+ * every story at six widths in both themes; geometry-lint-rules.spec.ts proves
  * each rule on a small page that breaks it and one that keeps it.
  *
  * It reads the story's own document. The framed copies of a Stage are iframes
@@ -929,22 +929,27 @@ export const lintGeometry = async ({
     // unless the two are laid out as one.
     const pin = (el: Element | null): Element | null =>
       !el || /fixed|sticky/.test(css(el).position) ? el : pin(el.parentElement);
+    /** The flex or grid box two parts are laid out in, or none. */
+    const layout = (a: Element, b: Element) => {
+      let common: Element | null = a.parentElement;
+      while (common && !common.contains(b)) common = common.parentElement;
+      return common && /flex|grid/.test(css(common).display) ? common : null;
+    };
+    const passesBy = (a: Element, b: Element) => {
+      if (pin(a) === pin(b)) return false;
+      const s = layout(a, b) && css(layout(a, b)!);
+      return !(s && /flex/.test(s.display) && /^row/.test(s.flexDirection));
+    };
     for (const a of boxes) {
       const ra = rect(a);
       const next = boxes
-        .filter((b) => b !== a)
+        .filter((b) => b !== a && !passesBy(a, b))
         .map((b) => ({ b, r: rect(b), gap: rect(b).left - ra.right }))
         .filter((x) => x.gap >= -1 && x.gap <= 24 && sameRow(ra, x.r))
         .sort((x, y) => x.gap - y.gap)[0];
       if (!next) continue;
       // Neighbours inside one flex or grid row, not two columns of a page.
-      let common: Element | null = a.parentElement;
-      while (common && !common.contains(next.b)) common = common.parentElement;
-      if (!common || !/flex|grid/.test(css(common).display)) continue;
-      const row =
-        /flex/.test(css(common).display) &&
-        /^row/.test(css(common).flexDirection);
-      if (!row && pin(a) !== pin(next.b)) continue;
+      if (!layout(a, next.b)) continue;
       // A field of several lines is taller than one of one line.
       const several = (el: Element) =>
         el.matches("textarea") || !!el.querySelector("textarea");

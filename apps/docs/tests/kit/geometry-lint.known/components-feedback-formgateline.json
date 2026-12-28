@@ -16,6 +16,6 @@
     "max": 28,
     "kind": "allow",
     "reason": "The name's area is 44 px each way; the joining word before it keeps its own letters.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]

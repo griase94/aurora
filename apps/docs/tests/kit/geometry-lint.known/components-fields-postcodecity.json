@@ -19,7 +19,7 @@
     "kind": "known",
     "reason": "The part ends before its column does inside a stacked form.",
     "owner": "fields",
-    "widths": [390]
+    "widths": [390, 744, 1024]
   },
   {
     "story": "components-fields-postcodecity--*",
@@ -41,6 +41,6 @@
     "kind": "known",
     "reason": "The part ends before its column does inside a stacked form.",
     "owner": "fields",
-    "widths": [390]
+    "widths": [390, 744, 1024]
   }
 ]
