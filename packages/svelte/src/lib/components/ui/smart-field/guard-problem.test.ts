@@ -66,7 +66,7 @@ describe("a native control the submit guard stops", () => {
   it("a RadioGroup of its own says it in its own words, until an answer is chosen", async () => {
     await stopped();
     const group = screen.getByRole("radiogroup", { name: "Paid by" });
-    expect(described(group)).toBe("Choose one option");
+    expect(described(group)).toBe("Choose one option.");
     expect(group.getAttribute("aria-invalid")).toBe("true");
     await fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
     expect(described(group)).toBe("");
