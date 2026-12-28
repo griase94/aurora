@@ -288,7 +288,7 @@ jobs:
         if: ${{ !cancelled() && steps.sweep.outcome == 'failure' }}
         run: |
           mkdir -p test-results/kit
-          echo "This shard found something, or it did not get to its first page: the log of the job says which." > test-results/kit/geometry-red.txt
+          echo "This shard found something, ran out of time or did not get to its first page: the log of the job says which." > test-results/kit/geometry-red.txt
       - name: Keep the traces and screenshots of a red shard
         if: ${{ !cancelled() && steps.sweep.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -500,7 +500,7 @@ jobs:
 
           - A part breaks a rule: fix it, or give it an entry with a reason beside the others in \`apps/docs/tests/kit/geometry-lint.known/\`.
           - An entry is no longer needed: remove it.
-          - A story did not finish, or the shard never got to its first page: the log names the fault; no entry excuses it.
+          - A story did not finish, the shard ran out of its 45 minutes or never got to its first page: the log names the fault; no entry excuses it.
 
           To check a fix before it lands: \`gh workflow run kit-nightly.yml --ref <branch> -f only=geometry\`. The next night whose sweep is green closes this issue." ||
               echo "::warning title=geometry::the sweep's issue could not be written (${geometry:-green})"

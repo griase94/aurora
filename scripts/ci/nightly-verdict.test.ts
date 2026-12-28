@@ -53,7 +53,8 @@ echo "$*" >>"${dir}/calls"
 case "$*" in *"\${GH_FAILS:-no such call}"*) exit 1 ;; esac
 case "$1 $2" in
   "issue list") printf '%s' "$OPEN_ISSUE" ;;
-  *"/artifacts"*) printf '%s' "$RED_GEOMETRY" ;;
+  # The run's artifacts, read with the workflow's own filter (its last word).
+  *"/artifacts"*) for filter; do :; done; printf '%s' "$ARTIFACTS" | jq -r "$filter" ;;
 esac
 `,
   );
@@ -85,8 +86,12 @@ function verdict(
       GITHUB_STEP_SUMMARY: join(dir, "summary"),
       RUN_ID: "1",
       OPEN_ISSUE: "",
-      RED_GEOMETRY: "",
       ...env,
+      ARTIFACTS: JSON.stringify({
+        artifacts: ["geometry-findings-1", env["RED_GEOMETRY"] ?? []]
+          .flat()
+          .map((name) => ({ name })),
+      }),
     },
   });
   const calls = readFileSync(join(dir, "calls"), "utf8");
@@ -131,11 +136,13 @@ describe("the kit nightly's verdict", () => {
   it("closes the open issue on a green night", () => {
     const { code, calls } = verdict({}, { OPEN_ISSUE: "125" });
     expect(code).toBe(0);
-    expect(calls).toContain("issue close 125");
+    expect(calls).toContain(
+      "issue close 125 --comment The kit nightly is green again",
+    );
   });
 
   it("files a finding of the geometry sweep in an issue of its own, and the night stays green", () => {
-    const red = { RED_GEOMETRY: "shard 2" };
+    const red = { RED_GEOMETRY: "geometry-red-2" };
     const { code, calls } = verdict({}, red);
     expect(code).toBe(0);
     expect(calls).toMatch(/issue create .*The geometry sweep is red/);
@@ -147,7 +154,10 @@ describe("the kit nightly's verdict", () => {
   });
 
   it("files a red night, and leaves a green one green, when the geometry's issue cannot be written", () => {
-    const env = { RED_GEOMETRY: "shard 2", GH_FAILS: "geometry-red" };
+    const env = {
+      RED_GEOMETRY: "geometry-red-2",
+      GH_FAILS: "--label geometry-red",
+    };
     const red = verdict({ kit: "failure" }, env);
     expect(red.code).toBe(1);
     expect(red.calls).toContain("issue create --title The kit nightly is red");
