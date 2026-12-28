@@ -327,18 +327,20 @@ form opens, and is where it was after Cancel and after Save, also when the route
 draws the list again. Back and Forward return to the place of their entry
 whatever the function says, and an address that was opened directly starts at its
 top. It can say "another page" for a changed query as well: the next page of
-results then starts at its top.
+results then starts at its top. Name only the form's own route: a function that
+compares the first part of the path also joins a list and its record, and the
+record opens as far down as the list was.
 
 ```svelte
 <script lang="ts">
-  /** "/jobs/new" and "/jobs" are one area. */
-  const area = (url: URL) => url.pathname.split("/")[1];
+  /** "/jobs/new" is the form over "/jobs". A record, "/jobs/1042", is a page of its own. */
+  const under = (url: URL) => url.pathname.replace(/\/new$/, "");
 </script>
 
 <AppShell
   {items}
   scroll="main"
-  samePage={(from, to) => area(from) === area(to)}
+  samePage={(from, to) => under(from) === under(to)}
 >…</AppShell>
 ```
 

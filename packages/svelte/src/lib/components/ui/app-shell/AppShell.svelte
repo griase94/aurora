@@ -674,6 +674,8 @@
 	function scrollToTop() {
 		const scroller = (mainScrolls ? mainEl : ref && scrollerOf(ref)) ?? document.scrollingElement;
 		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		// Main may still be held at the place Back returned to: the press goes before it.
+		letGo?.();
 		scroller?.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 	}
 

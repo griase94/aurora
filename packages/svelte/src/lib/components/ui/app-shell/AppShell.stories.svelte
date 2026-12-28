@@ -193,8 +193,8 @@
 		e.preventDefault();
 		pages[key] = fieldUrl(href);
 	};
-	/** The area an address belongs to: a list and the form over it share it. */
-	const area = (url: URL) => url.pathname.split("/").slice(0, 3).join("/");
+	/** The page an address shows: "/new" is the form over its list, a record is a page of its own. */
+	const under = (url: URL) => url.pathname.replace(/\/new$/, "");
 	let searchOpen = $state(false);
 	let saved = $state(false);
 </script>
@@ -670,7 +670,7 @@
 				bottomItems={BOTTOM}
 				{url}
 				scroll="main"
-				samePage={(args as { joined?: boolean }).joined === false ? undefined : (from, to) => area(from) === area(to)}
+				samePage={(args as { joined?: boolean }).joined === false ? undefined : (from, to) => under(from) === under(to)}
 				onclick={follow("same-page")}
 				actions={openForm}
 				account={me}
