@@ -10,6 +10,7 @@ import { registerRowFit, trailOf } from "./row-fit.js";
 const PILL = '<span data-slot="status-pill" data-w="70">Open</span>';
 const SUM = '<span data-w="50">12</span>';
 const ACT = '<div data-slot="entity-row-act"></div>';
+const PICK = '<div data-slot="entity-row-lead"><input type="checkbox" /></div>';
 
 function rowHtml(trail: string, style = "display: flex", act = "") {
   return `<div><div data-slot="entity-row-grid">
@@ -194,11 +195,103 @@ describe("the action's column", () => {
     const leave = register(el);
     await decided();
     leave();
-    el.innerHTML = rowHtml(SUM, FLEX);
+    el.innerHTML = rowHtml(SUM, FLEX, PICK);
     expect(el.hasAttribute("data-row-acted")).toBe(true);
     register(el);
     await decided();
     expect(el.hasAttribute("data-row-acted")).toBe(true);
+  });
+
+  it("is forgotten once the rows have neither an action nor a box", async () => {
+    const el = list(rowHtml(SUM, FLEX, ACT));
+    const leave = register(el);
+    await decided();
+    expect(el.hasAttribute("data-row-acted")).toBe(true);
+    leave();
+    el.innerHTML = rowHtml(SUM, FLEX);
+    register(el);
+    await decided();
+    expect(el.hasAttribute("data-row-acted")).toBe(false);
+  });
+});
+
+describe("the list's height and place while it is measured", () => {
+  const tall = (rows: string) =>
+    Object.defineProperty(list(rows), "offsetHeight", { value: 300 });
+
+  /** The list's min-height at each reading of its first row's name. */
+  function whileMeasured(el: HTMLElement, also = () => {}) {
+    const seen: string[] = [];
+    const name = el.querySelector('[data-slot="entity-row-title"] > *')!;
+    vi.spyOn(name, "getBoundingClientRect").mockImplementation(() => {
+      const priority = el.style.getPropertyPriority("min-height");
+      seen.push(`${el.style.minHeight} ${priority}`);
+      also();
+      return new DOMRect(0, 0, 100, 20);
+    });
+    return seen;
+  }
+
+  it.each([
+    ["none", "", ""],
+    ["a plain one", "160px", ""],
+    ["an important one", "160px", "important"],
+  ])("is held, and the app's own min-height comes back: %s", async (_, own, priority) => {
+    const el = tall(rowHtml(SUM, FLEX));
+    if (own) el.style.setProperty("min-height", own, priority);
+    const seen = whileMeasured(el);
+    register(el);
+    await decided();
+    expect([...new Set(seen)]).toEqual(["301px important"]);
+    expect(el.style.minHeight).toBe(own);
+    expect(el.style.getPropertyPriority("min-height")).toBe(priority);
+  });
+
+  it.each([
+    ["with no row shown", (grid: HTMLElement) => (grid.style.display = "none")],
+    ["with no name to measure from", (grid: HTMLElement) => grid.firstElementChild!.remove()],
+  ])("is given back by a list %s", async (_, change) => {
+    const el = tall(rowHtml(SUM, FLEX));
+    change(el.querySelector<HTMLElement>('[data-slot="entity-row-grid"]')!);
+    const set = vi.spyOn(el.style, "setProperty");
+    register(el);
+    await decided();
+    expect(set).toHaveBeenCalledWith("min-height", "301px", "important");
+    // It went no further than the early return.
+    expect(el.hasAttribute("data-row-fit")).toBe(true);
+    expect(el.hasAttribute("data-row-band")).toBe(false);
+    expect(el.style.minHeight).toBe("");
+  });
+
+  it("is given back when a read throws", () => {
+    const el = tall(rowHtml(SUM, FLEX));
+    el.style.minHeight = "160px";
+    // The frame is run by hand, so that its error arrives here.
+    let frame: FrameRequestCallback = () => {};
+    vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((run) => {
+      frame = run;
+      return 1;
+    });
+    const seen = whileMeasured(el, () => {
+      throw new Error("no layout");
+    });
+    register(el);
+    expect(() => frame(0)).toThrow("no layout");
+    expect(seen).toEqual(["301px important"]);
+    expect(el.style.minHeight).toBe("160px");
+  });
+
+  it("keeps the place of a list that scrolls by itself", async () => {
+    const el = tall(rowHtml(SUM, FLEX));
+    el.scrollTop = 120;
+    // The browser's part: shorter rows leave less to scroll.
+    const seen = whileMeasured(el, () => {
+      el.scrollTop = 40;
+    });
+    register(el);
+    await decided();
+    expect(seen).not.toEqual([]);
+    expect(el.scrollTop).toBe(120);
   });
 });
 

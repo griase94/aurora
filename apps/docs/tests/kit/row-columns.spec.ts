@@ -426,6 +426,7 @@ for (const { width, langs } of [
   test(`an amount stays on the name's first line in a row of ${width}px`, async ({
     page,
   }) => {
+    let checked = 0;
     for (const lang of langs) {
       const list = await phoneList(page, width, lang);
       // Without one a long word stays whole and may send the amount down
@@ -435,7 +436,9 @@ for (const { width, langs } of [
       expect(rows).toHaveLength(8);
       expect(dropped(rows), lang).toEqual([]);
       expect(spread(amountEnds(rows))).toBeLessThan(0.5);
+      checked++;
     }
+    test.skip(checked === 0, "this browser hyphenates none of the languages");
   });
 }
 
@@ -512,6 +515,40 @@ test("a list inside another one has its own trail", async ({ page }) => {
   expect(Math.abs(inner.status - 6 * inner.rem)).toBeLessThan(0.5);
 });
 
+test("a list inside another one has its own action's column", async ({
+  page,
+}) => {
+  await open(page, `${ROW}--states`, 1440);
+  const list = page.locator('[data-slot="entity-list"]');
+  const free = await list.evaluate((el) => {
+    // The outer list's rows have actions, the inner one's have none.
+    const inner = el.cloneNode(true) as HTMLElement;
+    const acts = [...inner.querySelectorAll('[data-slot="entity-row-act"]')];
+    for (const act of acts) act.remove();
+    inner.removeAttribute("data-row-acted");
+    el.querySelector('[role="list"]')!.append(inner);
+    const grids = inner.querySelectorAll('[data-slot="entity-row-grid"]');
+    const column = () => {
+      const { display, width } = getComputedStyle(grids[0]!, "::after");
+      return display === "none" ? 0 : Number.parseFloat(width);
+    };
+    const alone = column();
+    // A box whose lists share their columns hands the outer one's on.
+    const shared = ["data-row-fit-host", "data-ledger"].map((mark) => {
+      const box = document.createElement("div");
+      box.setAttribute(mark, "");
+      inner.replaceWith(box);
+      box.append(inner);
+      const width = column();
+      box.replaceWith(inner);
+      return width;
+    });
+    grids[1]!.append(acts[0]!);
+    return { alone, shared, own: column() };
+  });
+  expect(free).toEqual({ alone: 0, shared: [40, 40], own: 40 });
+});
+
 // While a list is measured its rows stand without the last decision, a changed
 // one on a single line: the list is shorter for a moment, and a page at its end
 // would be moved up by that and stay there.
@@ -573,3 +610,58 @@ for (const [head, why] of [
     await expect(list).toHaveAttribute("data-row-band", "off");
     expect(await list.evaluate((el) => el.style.minHeight)).toBe("");
   });
+
+// A search, a page or selection mode may replace every row: the list then
+// decides as if for the first time, though the reader has scrolled it already.
+test("a list whose every row is replaced stays where it was scrolled", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.goto(storyUrl(`${QUERY}--many`), { waitUntil: "load" });
+  await settled(page);
+  const list = page.getByTestId("demo-list");
+  // From one search to another, so that nothing but the rows changes.
+  await page
+    .getByTestId("list-query-search")
+    .evaluate((field: HTMLInputElement) => {
+      field.value = "Material";
+      field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    });
+  await expect(
+    list.locator('[data-slot="entity-row"]', { hasNotText: "Material" }),
+  ).toHaveCount(0);
+  await page.waitForTimeout(400);
+  await settled(page);
+  const seen = await list.evaluate(async (el) => {
+    const box = document.scrollingElement!;
+    // Chromium's scroll anchoring would hide the fault; Safari has none.
+    document.documentElement.style.overflowAnchor = "none";
+    document.body.style.overflowAnchor = "none";
+    box.scrollTop = box.scrollHeight;
+    const from = box.scrollTop;
+    const old = [...el.querySelectorAll('[data-slot="entity-row"]')];
+    performance.clearMeasures("row-fit");
+    const search = document.querySelector<HTMLInputElement>(
+      '[data-testid="list-query-search"]',
+    )!;
+    search.value = "Fahrt";
+    search.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    while (!performance.getEntriesByName("row-fit").length)
+      await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return {
+      from,
+      to: box.scrollTop,
+      // The page may be shorter now: then its end is the place.
+      end: box.scrollHeight - box.clientHeight,
+      rows: el.querySelectorAll('[data-slot="entity-row"]').length,
+      kept: old.filter((row) => row.isConnected).length,
+    };
+  });
+  expect(seen.rows, "the search has rows").toBeGreaterThan(3);
+  expect(seen.kept, "every row is a new one").toBe(0);
+  expect(seen.from, "the story scrolls").toBeGreaterThan(100);
+  expect(Math.abs(seen.to - Math.min(seen.from, seen.end))).toBeLessThanOrEqual(
+    1,
+  );
+});

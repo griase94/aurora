@@ -716,7 +716,18 @@
    *
    * The LIST is the subject and the rows inherit, for the reason given
    * there. Months that share one host without a list around each have no
-   * element to ask here: row-fit.ts writes `data-row-act` on that host. */
+   * element to ask here: row-fit.ts writes `data-row-act` on that host.
+   *
+   * A list inside another one starts anew, or it would inherit the outer
+   * list's column; one inside a box whose lists share their columns does not.
+   * No weight, so what a list says for itself (below) wins. */
+  :where(
+    [data-slot="entity-list"]
+      [data-slot="entity-list"]:not(:is([data-row-fit-host], [data-ledger]) *)
+  ) {
+    --_row-act-cell: none;
+    --_row-act-col: 0px;
+  }
   :is([data-slot="entity-list"], [data-row-fit-host], [data-ledger]):has(
     [data-slot="entity-row-grid"]:not([data-row-head])
       > [data-slot="entity-row-act"]

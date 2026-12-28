@@ -1183,10 +1183,13 @@ const ACT = ':scope > [data-slot="entity-row-act"]';
 /**
  * On a host one of whose rows has ever had an action. In selection mode the
  * chevrons go, and the rows keep the column all the same (rows-selection.css).
- * Never taken away: entering the mode replaces every row, so the host here
- * ends and a new one begins, and only the element outlives both.
+ * It outlives the host: entering the mode replaces every row, so the host here
+ * ends and a new one begins on the same element. Rows with neither an action
+ * nor a leading checkbox take it away: the element shows another list now.
  */
 const ACTED = "data-row-acted";
+/** What leads a row in selection mode (rows-selection.css asks the same). */
+const PICK = '[data-slot="entity-row-lead"] input[type="checkbox"]';
 
 /** On a host whose facts stand in tracks; on a fact, its track (from 1) or `end`. */
 const FACTS = "data-row-fact-tracks";
@@ -1253,32 +1256,39 @@ function invalidate(host: Host) {
  * Keeps a list's height while it is measured, and gives the app's own back.
  * Rows are read without the last decision, and some of them on one line: the
  * list is shorter for that moment, and the browser would move a page scrolled
- * to its end up by the difference and leave it there. The 1px is for what
- * `offsetHeight` rounds away.
+ * to its end up by the difference and leave it there. A list that scrolls by
+ * itself keeps its height and still loses its place, so that is set back. The
+ * 1px is for what `offsetHeight` rounds away.
  */
 function hold(el: HTMLElement): () => void {
+  const { scrollTop } = el;
   const { minHeight } = el.style;
   const priority = el.style.getPropertyPriority("min-height");
   el.style.setProperty("min-height", `${el.offsetHeight + 1}px`, "important");
   return () => {
     if (minHeight) el.style.setProperty("min-height", minHeight, priority);
     else el.style.removeProperty("min-height");
+    if (scrollTop > 0 && el.scrollTop !== scrollTop) el.scrollTop = scrollTop;
   };
 }
 
 function run(host: Host): void {
   host.frame = 0;
-  // Before the first decision nobody has scrolled the list.
-  const release = host.decided ? hold(host.el) : undefined;
+  // Before the hold: it lays the list out, which is part of the cost.
+  const started = performance.now();
+  // Before the first decision too: a search or selection mode that replaces
+  // every row makes a new host on a list the reader has scrolled, and Back
+  // restores a scroll place before the rows are measured.
+  const release = hold(host.el);
   try {
-    decide(host);
+    decide(host, started);
   } finally {
-    release?.();
+    release();
   }
 }
 
-function decide(host: Host): void {
-  const started = performance.now();
+/** `started`: when the pass began, for its User Timing. */
+function decide(host: Host, started: number): void {
   const el = host.el;
   const all = [...host.rows].filter((g) => g.isConnected);
   const { laid, skipped } = partition(all);
@@ -1309,6 +1319,7 @@ function decide(host: Host): void {
   // row has an action, so that every row keeps its column free.
   const acts = all.some((g) => g.querySelector(ACT));
   if (acts) setAttr(el, ACTED, "");
+  else if (!all.some((g) => g.querySelector(PICK))) setAttr(el, ACTED, null);
   if (!el.matches(LISTS)) setAttr(el, "data-row-act", acts ? "" : null);
 
   fitColumns(host, laid, skipped.length > 0, root);
