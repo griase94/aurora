@@ -20,6 +20,9 @@
 		pending,
 		frame,
 		titleInBar,
+		backInBar,
+		back,
+		onBack,
 		actionLook,
 		bannerTitle,
 		title,
@@ -43,6 +46,11 @@
 		pending?: boolean;
 		frame?: AppShellProps['frame'];
 		titleInBar?: AppShellProps['titleInBar'];
+		backInBar?: AppShellProps['backInBar'];
+		/** The page's way back, in its PageHeader. */
+		back?: { href: string; label: string };
+		/** A handler on the page's back link. */
+		onBack?: (e: MouseEvent) => void;
 		actionLook?: AppShellProps['actionLook'];
 		/** A heading of the page's kind outside main. */
 		bannerTitle?: string;
@@ -68,12 +76,12 @@
 
 {#snippet foot(state: AppShellSlotState)}<span data-testid="foot" data-layout={state.layout}>foot</span>{/snippet}
 
-<AppShell {items} {bottomItems} {url} {navigation} {scroll} {sidebarFrom} {pending} {frame} {titleInBar} {actionLook} {navCloseOnBack} {samePage} {onOpenGroupsChange} {mainId} bind:mainRef={main} navFoot={withFoot ? foot : undefined} action={withAction ? act : undefined} bind:navOpen>
+<AppShell {items} {bottomItems} {url} {navigation} {scroll} {sidebarFrom} {pending} {frame} {titleInBar} {backInBar} {actionLook} {navCloseOnBack} {samePage} {onOpenGroupsChange} {mainId} bind:mainRef={main} navFoot={withFoot ? foot : undefined} action={withAction ? act : undefined} bind:navOpen>
 	{#snippet actions(state)}<span data-testid="actions" data-max={state.actionsMax} data-layout={state.layout}>a</span>{/snippet}
 	{#snippet command(state)}<button type="button" data-testid="search" data-icon-only={state.iconOnly}>Search</button>{/snippet}
 	{#snippet banner(state)}<span data-testid="banner" data-layout={state.layout}>b</span>{#if bannerTitle}<PageHeader title={bannerTitle} />{/if}{/snippet}
 	{#snippet notice(state)}<span data-testid="notice" data-layout={state.layout}>n</span>{/snippet}
-	{#if title !== undefined}<PageHeader {title} />{/if}
+	{#if title !== undefined || back}<PageHeader {title} {back} backProps={{ onclick: onBack }} />{/if}
 	{#if nextTitle !== undefined}<PageHeader title={nextTitle} />{/if}
 	<label>Name<input data-testid="field" /></label>
 </AppShell>

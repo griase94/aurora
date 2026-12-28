@@ -1,3 +1,10 @@
+export interface FieldProblemDetail {
+  /** The sentence, or `null`: the control is in order again. */
+  message: string | null;
+  /** The control it is about, where that is not the event's target. */
+  of?: EventTarget;
+}
+
 /**
  * What a form's submit guard says about a native control.
  *
@@ -9,12 +16,17 @@
  * innermost FieldGroup or Field, and a row or a group that is a whole field by
  * itself (`alone`) only where neither stands around it. The one that shows it
  * takes the event (`preventDefault`), so it stands there once.
+ *
+ * The control is the event's target, or `detail.of` where the sentence is taken
+ * back from outside it. Only the control a sentence is about can take it back:
+ * another one in the same field has nothing to say about it.
  */
 export function guardProblem(
   el: () => HTMLElement | null | undefined,
   { alone = false }: { alone?: boolean } = {},
 ): { readonly message: string | null } {
   let message = $state<string | null>(null);
+  let about: EventTarget | null = null;
   $effect(() => {
     const node = el();
     if (!node) return;
@@ -23,7 +35,11 @@ export function guardProblem(
         return;
       if (e.defaultPrevented) return;
       e.preventDefault();
-      message = (e as CustomEvent<{ message: string | null }>).detail?.message ?? null;
+      const detail = (e as CustomEvent<Partial<FieldProblemDetail>>).detail;
+      const of = detail?.of ?? e.target;
+      if (!detail?.message && of !== about) return;
+      message = detail?.message ?? null;
+      about = of;
     };
     const clear = () => (message = null);
     node.addEventListener("fieldproblem", say);

@@ -198,6 +198,9 @@ const CHARTS = ["sparkline", "stat-card", "stat-card-strip"];
  */
 export const JOB_WORDS: Record<string, string[]> = {
   empty: ["empty-state"],
+  expired: ["result"],
+  outcome: ["result", "result-balance"],
+  result: ["result", "result-balance"],
   menu: ["dropdown-menu", "row-actions-menu"],
   search: ["query-row", "list-head", "combobox"],
   error: ["error-summary", "callout", "problem-flag"],
@@ -206,7 +209,7 @@ export const JOB_WORDS: Record<string, string[]> = {
   toast: ["toaster"],
   notification: ["toaster", "callout"],
   alert: ["callout", "confirm-dialog"],
-  banner: ["callout"],
+  banner: ["banner", "callout"],
   modal: ["dialog", "confirm-dialog"],
   drawer: ["sheet", "bottom-sheet"],
   panel: ["sheet", "bottom-sheet"],

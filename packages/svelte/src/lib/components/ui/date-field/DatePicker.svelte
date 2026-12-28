@@ -383,7 +383,7 @@
 			role="dialog"
 			aria-label={messages.chooseDay(name)}
 			data-testid="date-field-popover"
-			class="w-[324px] max-w-[calc(100vw-2rem)] p-4 forced-colors:border forced-colors:border-[CanvasText]"
+			class="w-[324px] max-w-[calc(100vw-2rem)] p-[17px]"
 		>
 			{@render calendar(cellSize(coarse))}
 		</Popover.Content>

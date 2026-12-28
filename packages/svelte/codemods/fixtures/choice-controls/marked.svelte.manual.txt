@@ -1,0 +1,1 @@
+line 9: Checkbox has contentClass, so its class may be the old one for the drawn box: move both by hand

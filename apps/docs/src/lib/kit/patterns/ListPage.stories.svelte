@@ -106,12 +106,12 @@
 				pr: "app#331",
 				ruling:
 					"The order hero → key figures → toolbar → list belongs to the kit: three booking lists put their toolbar between the hero and the key figures, and nothing but habit kept the other six from drifting the same way.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:294",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:297",
 			},
 			{
 				date: "2026-09-15",
 				ruling: "Exactly one lens per list. Two chip groups side by side are two identities for one set of rows.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:190-191",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:193-194",
 			},
 		],
 		knownIssues: [],
@@ -411,7 +411,7 @@
 				<Checkbox
 					checked={picked}
 					label="{member.vorname} {member.nachname} auswählen"
-					labelClass="pointer-events-auto relative z-20 shrink-0"
+					class="pointer-events-auto relative z-20 shrink-0"
 					onchange={fn()}
 				/>
 			{/snippet}
