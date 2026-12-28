@@ -131,6 +131,19 @@ describe("typing", () => {
     expect(input().value).toBe("9:30 PM");
   });
 
+  it("takes the half that was only a reading once it is typed, with one input event", async () => {
+    render(Harness, { locale: "en-US" });
+    type("9:30");
+    await task();
+    let heard = 0;
+    input().form!.addEventListener("input", () => heard++);
+    type("a");
+    await task();
+    expect(value()).toBe("09:30");
+    expect(heard).toBe(1);
+    expect(input().value).toBe("9:30a");
+  });
+
   it("leaves a stored value alone, a database's seconds included", async () => {
     const onValueChange = vi.fn();
     render(Harness, { start: "09:30:00", onValueChange });
@@ -294,6 +307,50 @@ describe("rules", () => {
     flushSync();
     expect(value()).toBe("08:00");
     expect(posted()).toEqual(["08:00"]);
+  });
+
+  it.each([
+    ["min", { min: "08:00" }, { min: "07:00" }],
+    ["max", { max: "07:00" }, { max: "08:00" }],
+    ["step", { step: 60 }, { step: 15 }],
+  ])("a time refused by %s is taken once the rule allows it", async (_rule, before, after) => {
+    const onValueChange = vi.fn();
+    const { rerender } = render(Harness, { ...before, onValueChange });
+    const heard: string[] = [];
+    for (const type of ["input", "change"]) input().form!.addEventListener(type, () => heard.push(type));
+    type("0730");
+    await leave();
+    expect(value()).toBe("");
+    heard.length = 0;
+    await rerender(after);
+    flushSync();
+    expect(value()).toBe("07:30");
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("07:30");
+    expect(heard).toEqual(["input", "change"]);
+    expect(posted()).toEqual(["07:30"]);
+  });
+
+  it("then posts HH:mm on the 12-hour clock too", async () => {
+    const { rerender } = render(Harness, { locale: "en-US", min: "08:00" });
+    type("7:30a");
+    await leave();
+    expect(input().value).toBe("7:30 AM");
+    await rerender({ min: "07:00" });
+    flushSync();
+    expect(value()).toBe("07:30");
+    expect(input().value).toBe("7:30 AM");
+    expect(posted()).toEqual(["07:30"]);
+  });
+
+  it("a rule that moves under an unfinished entry leaves the text alone until the field is left", async () => {
+    const { rerender } = render(Harness, { min: "10:00" });
+    type("730");
+    await rerender({ min: "07:00" });
+    flushSync();
+    expect(input().value).toBe("730");
+    await leave();
+    expect(input().value).toBe("07:30");
+    expect(value()).toBe("07:30");
   });
 
   it("names the bound", async () => {

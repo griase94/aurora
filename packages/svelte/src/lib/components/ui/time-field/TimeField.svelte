@@ -15,14 +15,15 @@
 		/**
 		 * The time as `"HH:mm"`, `""` while there is none. Bindable. It follows the typing as soon as the
 		 * text can mean one time only, else when the entry is finished (leaving, Enter, a submit). An entry
-		 * the rules refuse leaves it `""` and stays in the field; a stored time a rule starts to refuse stays.
+		 * the rules refuse leaves it `""` and stays in the field, and is taken once they allow it; a stored
+		 * time a rule starts to refuse stays.
 		 */
 		value?: string;
 		/** Fires after the person changed `value`. */
 		onValueChange?: (value: string) => void;
 		/** The first time allowed, `"HH:mm"`. A `min` after `max` is a night: `22:00` to `06:00`. */
 		min?: string;
-		/** The last time allowed, `"HH:mm"`. */
+		/** The last time allowed, `"HH:mm"`. With `allowNextDay`, a `max` before the start is on the next day. */
 		max?: string;
 		/** Minutes between the times allowed, counted from midnight. A time between two of them is never rounded: both neighbours are offered. */
 		step?: number;
@@ -168,12 +169,14 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	let edited = false;
 	/** The value the last `change` event stood for. */
 	let settledValue = known;
-	/** The person's last entry named a time that is refused for its start alone. */
-	let waitsForStart = false;
+	/** The person's last entry named a time that only a rule refuses. */
+	let waitsForRule = false;
+	/** The last text `take` was handed. */
+	let taken = "";
 
 	/** Text the field wrote itself: no edit, no undo step. */
 	function put(time: string, keep = false) {
-		edited = waitsForStart = false;
+		edited = waitsForRule = false;
 		field?.reseed(show(time), { keep });
 	}
 
@@ -233,19 +236,21 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	}
 
 	function take(r: TimeReading, finished: boolean) {
-		waitsForStart = r.problem === "start";
+		waitsForRule = r.time !== null && r.problem !== null;
+		taken = r.raw;
 		const fits = r.time !== null && r.problem === null;
 		// What the next key may still change waits; the rest is a time that fits, or none.
 		if (r.raw.trim() !== "" && !finished && (r.growing || (fits && r.open))) return;
 		write(fits ? r.time! : "");
 	}
 
-	// The start moved and the end that was refused for it fits now. Nobody will come back to
-	// this field, which shows a good time, so its value cannot wait for another edit.
+	// A rule moved (a bound, the steps, the start) and the time it refused fits now. Nobody will
+	// come back to this field, which shows a good time, so its value cannot wait for another edit.
 	$effect(() => {
 		const next = rules;
 		untrack(() => {
-			if (!waitsForStart || !field) return;
+			// An entry on its way is read by the new rules when it is finished.
+			if (!waitsForRule || edited || !field) return;
 			const r = readTime(field.getRaw(), next);
 			if (r.time === null || r.problem !== null) return;
 			write(r.time);
@@ -269,14 +274,24 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		tell("change");
 	}
 
-	function onEdit(_text: string, v: Validation<TimeReading>) {
-		if (!v.parsed) return;
+	function follow(r: TimeReading) {
 		edited = true;
-		take(v.parsed, false);
+		take(r, false);
 		if (native) return;
 		// The mask types for the browser, which then sends no event of its own.
 		unsent = true;
 		queueMicrotask(tellInput);
+	}
+
+	function onEdit(_text: string, v: Validation<TimeReading>) {
+		if (v.parsed) follow(v.parsed);
+	}
+
+	/** An edit that means the same time ("9:30", then "a") moves no value, yet may settle it. */
+	function onState(s: SmartFieldState<TimeReading>) {
+		engine = s;
+		const r = s.parsed;
+		if (r) untrack(() => edited && r.raw !== taken && follow(r));
 	}
 
 	onMount(() => {
@@ -622,7 +637,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		seededCheck={false}
 		{onkeydown}
 		onleave={finish}
-		onstate={(s) => (engine = s)}
+		onstate={onState}
 		onValueChange={onEdit}
 		class="time-shell"
 	/>

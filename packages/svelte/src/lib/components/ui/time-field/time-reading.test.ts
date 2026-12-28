@@ -85,6 +85,15 @@ describe("readTime", () => {
     // Without AM or PM the end is the sooner time after the start.
     expect(readTime("3", { ...us, start: "14:00" }).time).toBe("15:00");
   });
+
+  it("a last time on the next day leaves the evening of the start open", () => {
+    const end = { ...de, start: "22:00", allowNextDay: true, max: "06:00" };
+    expect(readTime("2300", end)).toMatchObject({ problem: null, minutes: 60, nextDay: false });
+    expect(readTime("0600", end)).toMatchObject({ problem: null, nextDay: true });
+    expect(readTime("0630", end).problem).toBe("max");
+    expect(readTime("2100", end).problem).toBe("max");
+    expect(readTime("2300", { ...end, allowNextDay: false }).problem).toBe("max");
+  });
 });
 
 describe("the German sentences", () => {
@@ -171,6 +180,8 @@ describe("timeOptions", () => {
     const day = timeOptions(undefined, { start: "09:10" });
     expect(day[0]).toEqual({ time: "09:40", minutes: 30, nextDay: false });
     expect(day.at(-1)?.time).toBe("23:40");
+    const bounded = timeOptions("hour", { start: "22:00", allowNextDay: true, max: "02:00" });
+    expect(bounded.map((o) => o.time)).toEqual(["23:00", "00:00", "01:00", "02:00"]);
     const night = timeOptions("hour", { start: "22:00", allowNextDay: true });
     expect(night.slice(0, 3)).toEqual([
       { time: "23:00", minutes: 60, nextDay: false },
@@ -241,6 +252,9 @@ describe("stepTime", () => {
     expect(to("22:00", -1, false, night)).toEqual({ time: "22:00", wall: { rule: "min", time: "22:00" } });
     expect(to(null, 1, false, night)?.time).toBe("22:00");
     const end = { start: "22:00", allowNextDay: true, max: "06:00" };
+    expect(to("22:45", 1, false, end)?.time).toBe("23:00");
+    expect(to("23:45", 1, false, end)?.time).toBe("00:00");
+    expect(to("22:15", -1, false, end)).toEqual({ time: "22:15", wall: { rule: "start", time: "22:00" } });
     expect(to("06:00", 1, false, end)).toEqual({ time: "06:00", wall: { rule: "max", time: "06:00" } });
   });
 

@@ -86,11 +86,16 @@ export function displayTime(time: PlainTime | "", rules: Pick<TimeRules, "locale
   return back.kind === "time" && back.value === time ? text : time;
 }
 
-/** Whether `time` lies in the bounds. A `min` after `max` is a night: from 22:00 to 06:00. */
-function boundProblem(time: PlainTime, rules: Pick<TimeRules, "min" | "max">): "min" | "max" | null {
+/**
+ * Whether `time` lies in the bounds. A `min` after `max` is a night: from 22:00
+ * to 06:00. So is a start after a `max` alone, for an end that may be on the next day.
+ */
+function boundProblem(time: PlainTime, rules: Omit<TimeLimits, "step">): "min" | "max" | null {
   const min = plainTimeOf(rules.min);
   const max = plainTimeOf(rules.max);
   if (min && max && min > max) return time >= min || time <= max ? null : "min";
+  const start = plainTimeOf(rules.start);
+  if (!min && max && rules.allowNextDay && start > max) return time > start || time <= max ? null : "max";
   if (min && time < min) return "min";
   if (max && time > max) return "max";
   return null;
