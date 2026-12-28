@@ -225,7 +225,7 @@
 		<CopyAnnouncer bind:this={announcer} />
 		<div class="mx-auto grid max-w-[34rem] gap-x-16 gap-y-section @4xl:mx-0 @4xl:max-w-none @4xl:grid-cols-[minmax(0,34rem)_minmax(0,24rem)] @4xl:grid-rows-[auto_auto_1fr] @4xl:justify-between">
 			<!-- It takes the form's place, so its title takes the focus: the page scrolls to it and a screen reader starts there. -->
-			<Result title="We have your claim" headingLevel={1} size="lg" align="start" focusTitle>
+			<Result title="We have your claim" headingLevel={1} size="lg" align="start" focusTitle class="[--au-result-mark:3rem]">
 				Thank you, {received.values.name.split(" ")[0]}. The confirmation is on its way to {received.values.email}.
 				{#snippet details()}
 					<div class="flex flex-col gap-stack-tight">
