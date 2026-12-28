@@ -1,8 +1,9 @@
 // @vitest-environment node
 /**
- * The quiet actions in a Callout lay a wash of their own ink under a pointer
- * and while they are pressed. The label holds 4.5:1 on it in both modes and
- * every set of status tones. The shares are read from the component.
+ * The quiet actions in a Callout and in a tinted toast lay a wash of their own
+ * ink under a pointer and while they are pressed. The label holds 4.5:1 on it
+ * in both modes and every set of status tones. The shares are read from the
+ * components.
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -55,25 +56,58 @@ const CASES = (["classic", "pop"] as const).flatMap((tones) =>
   ),
 );
 
+/** The label's ink and a wash of it: the label holds 4.5:1 on the wash. */
+function holds(
+  { tones, mode, tone }: (typeof CASES)[number],
+  share: number,
+  washes: Record<string, number>,
+) {
+  const maps = brandTokenMaps({}, TOKENS, { tones });
+  const hex = (value: string) => {
+    const { r, g, b } = resolveColor(value, maps[mode], mode);
+    const two = (v: number) =>
+      Math.round(Math.min(1, Math.max(0, v)) * 255)
+        .toString(16)
+        .padStart(2, "0");
+    return `#${two(r)}${two(g)}${two(b)}`;
+  };
+  const ink = `color-mix(in oklab, var(--au-${tone}-on-tint) ${share}%, var(--au-ink-1))`;
+  for (const [state, wash] of Object.entries(washes))
+    expect(
+      contrast(
+        hex(ink),
+        hex(`color-mix(in oklab, ${ink} ${wash}%, var(--au-${tone}-tint))`),
+      ),
+      state,
+    ).toBeGreaterThanOrEqual(4.5);
+}
+
 describe("the label of a ghost action in a Callout", () => {
-  it.each(CASES)("$tone, $mode, $tones", ({ tones, mode, tone }) => {
-    const maps = brandTokenMaps({}, TOKENS, { tones });
-    const hex = (value: string) => {
-      const { r, g, b } = resolveColor(value, maps[mode], mode);
-      const two = (v: number) =>
-        Math.round(Math.min(1, Math.max(0, v)) * 255)
-          .toString(16)
-          .padStart(2, "0");
-      return `#${two(r)}${two(g)}${two(b)}`;
-    };
-    const ink = `color-mix(in oklab, var(--au-${tone}-on-tint) ${INK}%, var(--au-ink-1))`;
-    for (const [state, wash] of Object.entries(WASHES))
-      expect(
-        contrast(
-          hex(ink),
-          hex(`color-mix(in oklab, ${ink} ${wash}%, var(--au-${tone}-tint))`),
-        ),
-        state,
-      ).toBeGreaterThanOrEqual(4.5);
-  });
+  it.each(CASES)("$tone, $mode, $tones", (at) => holds(at, INK, WASHES));
+});
+
+const TOAST = readFileSync(
+  join(
+    resolve(__dirname, "..", ".."),
+    "packages/svelte/src/lib/components/ui/toast/Toaster.svelte",
+  ),
+  "utf8",
+);
+/** The declarations of the toast action's rule: every face's, or one's own. */
+function toastRule(face: string, state: string): string {
+  const selector = `:global([data-sonner-toaster]${face} [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]${state}) {`;
+  expect(TOAST.split(selector), selector).toHaveLength(2);
+  return TOAST.split(selector)[1]!.split("}")[0]!;
+}
+
+describe("the label of the action in a tinted toast", () => {
+  const ink = share(
+    toastRule('[data-face="tint"]', ":is(:hover, :active)"),
+    /currentColor (\d+)%, var\(--ink-900\)/,
+  );
+  const washes = {
+    hover: share(toastRule("", ":hover"), /currentColor (\d+)%/),
+    press: share(toastRule("", ":active"), /currentColor (\d+)%/),
+  };
+  it.each(CASES)("$tone, $mode, $tones", (at) => holds(at, ink, washes));
 });

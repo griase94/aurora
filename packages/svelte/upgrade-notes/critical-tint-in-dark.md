@@ -14,7 +14,8 @@
 - The CSS below keeps the old ground under `classic`, for the root and for a brand; an element that names `data-aurora-tones`
   itself keeps the new one. The tile on it has a keep of its own, in the note `feedback-finish`: take both for the old picture.
 - The label of a Callout's `ghost` and `tinted` action is firmer under a pointer and while it is pressed: `ghost` fell to 3.8:1
-  there in Light, `tinted` to 4.1:1 in Dark.
+  there in Light, `tinted` to 4.1:1 in Dark. The action of a toast with `face="tint"` does the same: it fell to
+  3.9:1 in Light.
 - In Dark a held `secondary` button with `tone="critical"` steps darker, not towards its label: on the new ground that step left the
   label at 4.3:1.
 - Check in Dark: an error beside a warning, a declined status in a list, and an error beside a chosen option.
@@ -37,6 +38,17 @@
       "components": ["callout"],
       "look": "changed",
       "was": "The label of a ghost or tinted action kept its ink on the wash under a pointer, down to 3.8:1.",
+      "now": "It takes a firmer ink while hovered or pressed.",
+      "keep": {
+        "none": "accessibility",
+        "why": "The label fell under 4.5:1 while hovered or pressed."
+      },
+      "design": ["buttons"]
+    },
+    {
+      "components": ["toast"],
+      "look": "changed",
+      "was": "On a tinted toast the action kept its ink on the wash under a pointer.",
       "now": "It takes a firmer ink while hovered or pressed.",
       "keep": {
         "none": "accessibility",

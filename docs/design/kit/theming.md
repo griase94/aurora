@@ -251,7 +251,7 @@ A look axis is a choice about how the interface looks that an app makes for
 all of it and may make again for a part of it. It is an attribute on any
 element, `data-aurora-<axis>`, with named presets and `custom`; the nearest
 one wins, like `data-aurora-density`. A preset is a set of knobs: plain
-numbers, and in `tones` literal colours and a keyword. A role is a formula, the same in every brand, that reads the knobs
+numbers or a keyword, and in `tones` literal colours too. A role is a formula, the same in every brand, that reads the knobs
 and the brand's slots. So an axis works in every brand, in Light and Dark, and
 under a brand stylesheet that is served without a build.
 
@@ -302,7 +302,7 @@ and the filter menus' check marks read `--au-edges-mark-width`.
 **Custom.** The element sets the knobs, inline or in its own CSS, and
 everything below inherits them. A knob it leaves out keeps the value of the
 scope around it, or the default preset's where there is none. Write a plain
-number, never a `var()`.
+value, never a `var()`.
 
 ```css
 .booking-form {
