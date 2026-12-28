@@ -1,0 +1,12 @@
+<script lang="ts">
+  import { AmountField, SignCaption as Caption } from "$lib/fields";
+  import * as Fields from "$lib/fields";
+  import { signCaptionText } from "$lib/words";
+</script>
+
+<AmountField name="a" />
+<Caption type="spende" />
+<Fields.AmountField name="b" type="ausgabe" />
+<AmountField name="c" direction="in" />
+<SignCaption type="ausgabe" />
+<p>{signCaptionText("ausgabe")}</p>

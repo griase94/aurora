@@ -16,6 +16,7 @@ name (`labelable={false}` on the root) a text with an id that names the control 
 says `optional`.
 -->
 <script lang="ts">
+	import { onDestroy } from "svelte";
 	import { cn } from "../../../utils.js";
 	import { useWords } from "../_shared/words.js";
 	import { getFieldContext } from "./context.svelte.js";
@@ -23,6 +24,7 @@ says `optional`.
 	let { ref = $bindable(null), class: className, children, ...rest }: FieldLabelProps = $props();
 
 	const field = getFieldContext();
+	if (field) onDestroy(field.addLabel());
 	// The same attributes on the `<span>` a non-labelable field draws instead of a `<label>`.
 	const spanRest = $derived(rest as unknown as HTMLAttributes<HTMLSpanElement>);
 	// Only the `field.optional` key, not the whole messages machinery: that

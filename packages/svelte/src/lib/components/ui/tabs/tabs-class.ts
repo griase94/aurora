@@ -3,6 +3,7 @@ import { cn } from "../../../utils.js";
 import {
   OVERFLOW_FADE,
   SEGMENT_BASE,
+  SEGMENT_CHIP_PLAIN,
   SEGMENT_CORNER,
   SEGMENT_INDICATOR,
   SEGMENT_OFF,
@@ -33,15 +34,22 @@ const LINE = "border-b border-(--au-edge-hairline)";
  * The frame: what stays whole while the strip scrolls. `segmented`: the well
  * (edge, fill, radius), so a strip that overflows at 390 fades its segments
  * and keeps its own right edge. It grows round the segments; in a row scope it
- * is the row height border-box and the segments stretch into it.
+ * is the row height border-box and the segments stretch into it. `plain`: its
+ * chip keeps only the faint edge of its lift.
  */
-export const frameClass = (look: TabsLook, line: boolean, hug: boolean) =>
+export const frameClass = (
+  look: TabsLook,
+  line: boolean,
+  hug: boolean,
+  plain: boolean,
+) =>
   look === "segmented"
     ? cn(
         SEGMENT_TRACK_SURFACE,
         SEGMENT_TRACK_SHAPE.md,
         "flex min-w-0 px-1",
         hug && "w-fit max-w-full",
+        plain && SEGMENT_CHIP_PLAIN,
       )
     : cn("flex min-w-0", line && LINE);
 

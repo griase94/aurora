@@ -396,6 +396,17 @@ chapter 04.
 is what `prefers-contrast: more` takes; `custom` sets the share itself in
 `--au-status-edge`. Both side by side: StatusPill, chapter 04.
 
+### Fields in Dark
+
+`data-aurora-fields` sets which way a field leaves the surface it stands on in Dark.
+`raised`, the default, is one step lighter; `recessed` is one step darker, a well with the
+buttons over it; `custom` sets `--au-fields-white` and `--au-fields-layer` itself, and
+`--au-fields-clip: padding-box` with a dark layer. In Light every field is white. On a page, a card and a dialog: Components/Fields/Field, chapter 05.
+
+```html
+<html data-aurora-fields="recessed"></html>
+```
+
 ### Waiting buttons
 
 `data-aurora-gated` sets how a filled button looks while it still waits for

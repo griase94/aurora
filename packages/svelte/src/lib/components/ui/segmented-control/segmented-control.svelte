@@ -4,6 +4,7 @@
 	import type { Snippet } from "svelte";
 	import {
 		SEGMENT_BASE,
+		SEGMENT_CHIP_PLAIN,
 		SEGMENT_CORNER,
 		SEGMENT_ICON,
 		SEGMENT_INDICATOR,
@@ -20,6 +21,7 @@
 		SEGMENT_WHOLE,
 		type SegmentSize
 	} from "./segment-class.js";
+	import { SEGMENT_CHIP, type SegmentChip } from "./segment-chip.js";
 	import { besideGlyph, mayDivide, segmentRooms, wordRoom } from "./segment-room.js";
 	import { isRtl, slidingIndicator } from "./sliding-indicator.js";
 	import LockIcon from "@lucide/svelte/icons/lock";
@@ -98,6 +100,8 @@
 		iconOnly?: boolean;
 		/** The segments share the full width of the container (a form row). */
 		stretch?: boolean;
+		/** The edge of the chosen segment: `edged` is the firm one, `plain` the faint one of its lift. Default: the app's `segmentChip` (`provideAurora`, `AuroraRoot`), else `edged`. */
+		chip?: SegmentChip;
 		/**
 		 * @deprecated `default` = `md`; `gate` and `field` = `md` + `stretch`;
 		 * `icons` = `row` + `iconOnly`; `lens` = Tabs `variant="segmented"`
@@ -108,6 +112,8 @@
 </script>
 
 <script lang="ts">
+	import { getContext } from "svelte";
+
 	/**
 	 * SegmentedControl — one value out of a few (a year, a mode, a payer kind).
 	 * A radiogroup with roving tabindex; the selected chip slides between
@@ -130,6 +136,7 @@
 		size: sizeProp,
 		iconOnly: iconOnlyProp,
 		stretch: stretchProp,
+		chip,
 		variant,
 		onkeydown,
 		...restProps
@@ -152,6 +159,14 @@
 	 */
 	const locked = (opt: SegmentedOption, i: number) => !iconOnly && !opt.icon && Boolean(optionsProp[i]?.disabled);
 
+	// The app-wide look, by the context's well-known key, as Switch reads its thumb: without the whole context.
+	type Looks = { readonly segmentChip?: SegmentChip } | undefined;
+	const aurora = getContext<Looks>(Symbol.for("aurora.context"));
+	const plain = $derived(
+		(chip ??
+			(aurora ?? (globalThis as { [k: symbol]: Looks })[Symbol.for("aurora.fallback")])?.segmentChip ??
+			SEGMENT_CHIP) === "plain"
+	);
 	/** What the longest word of each segment asks of a stretched track. */
 	const rooms = $derived(
 		stretch && !iconOnly
@@ -280,6 +295,7 @@
 		SEGMENT_TRACK_BASE,
 		SEGMENT_TRACK_SIZE[size],
 		stretch ? SEGMENT_TRACK_LAYOUT.stretch : SEGMENT_TRACK_LAYOUT.hug,
+		plain && SEGMENT_CHIP_PLAIN,
 		className
 	)}
 	{...restProps}

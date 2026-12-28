@@ -110,9 +110,10 @@
 			size: { control: "inline-radio", options: ["md", "row", "sm", "field"], description: "md: stands alone. row: beside buttons. sm: dense inline. field: beside an input." },
 			iconOnly: { control: "boolean" },
 			stretch: { control: "boolean", description: "Segments share the full width (a form row)." },
+			chip: { control: "inline-radio", options: ["edged", "plain"], description: "The edge of the chosen segment: firm, or the faint one of its lift. App-wide: segmentChip." },
 			"aria-label": { control: "text" },
 		},
-		args: { "aria-label": "Beitragsjahr", size: "md" },
+		args: { "aria-label": "Beitragsjahr", size: "md", chip: "edged" },
 	});
 </script>
 
@@ -228,19 +229,20 @@ Stacked, the stretch track takes the card. -->
 	{/snippet}
 </Story>
 
-<Story name="The chosen segment" exportName="TheChosenSegment" tags={["!dev"]} args={{ look: "kit" } as never} argTypes={{ look: { control: "inline-radio", options: ["kit", "ink"] } } as never}>
+<Story name="The chosen segment" exportName="TheChosenSegment" tags={["!dev"]} args={{ look: "edged" } as never} argTypes={{ look: { control: "inline-radio", options: ["edged", "plain", "ink"] } } as never}>
 	{#snippet template(args)}
-		<!-- `ink` sets the three roles: strong ink, 500 and a hairline edge. -->
+		{@const look = (args as { look?: "edged" | "plain" | "ink" }).look}
+		{@const chip = look === "plain" ? "plain" : "edged"}
+		<!-- `ink` sets two of the hooks: strong ink and 500. -->
 		<div
 			class={[
 				"flex w-full max-w-(--au-page-width-list) flex-col items-start gap-4",
-				(args as { look?: string }).look === "ink" &&
-					"[--segment-chip-edge:var(--hairline)] [--segment-on-ink:var(--foreground)] [--segment-on-weight:500]",
+				look === "ink" && "[--segment-on-ink:var(--foreground)] [--segment-on-weight:500]",
 			]}
 		>
-			<SegmentedControl aria-label="Ansicht, so breit wie ihre Wörter" options={ANSICHT} value="offen" />
+			<SegmentedControl {chip} aria-label="Ansicht, so breit wie ihre Wörter" options={ANSICHT} value="offen" />
 			<div class="w-full max-w-md">
-				<SegmentedControl stretch aria-label="Ansicht, über die Breite" options={ANSICHT} value="offen" />
+				<SegmentedControl {chip} stretch aria-label="Ansicht, über die Breite" options={ANSICHT} value="offen" />
 			</div>
 		</div>
 	{/snippet}

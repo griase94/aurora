@@ -19,6 +19,7 @@
       // One value across the page: the stage, the strip and the matrix all
       // show „Gartenfest“ (the matrix showed another value).
       value: { type: "select", options: KAT, default: KAT[2] },
+      size: { type: "select", options: ["sm", "md", "lg", "xl"], default: "md" },
       invalid: { type: "boolean", default: false },
       disabled: { type: "boolean", default: false },
     },
@@ -27,7 +28,7 @@
     strip: { prop: "invalid", values: [false, true], minWidth: "13rem" },
     playground,
     code: (a) =>
-      `<Select id="kategorie" bind:value${a["invalid"] ? " aria-invalid" : ""}${a["disabled"] ? " disabled" : ""}>\n${KAT.map((k) => `  <option>${k.replace("&", "&amp;")}</option>`).join("\n")}\n</Select>`,
+      `<Select id="kategorie" bind:value${a["size"] && a["size"] !== "md" ? ` size="${a["size"]}"` : ""}${a["invalid"] ? " aria-invalid" : ""}${a["disabled"] ? " disabled" : ""}>\n${KAT.map((k) => `  <option>${k.replace("&", "&amp;")}</option>`).join("\n")}\n</Select>`,
     codeScript: (a) => `let value = $state("${(a["value"] as string) ?? KAT[2]}");`,
     matrix: { prop: "value", rows: ["filled"], states: ["rest", "hover", "focus", "invalid", "disabled"], cell },
     rules: [
@@ -55,7 +56,7 @@
   <div class="w-full {CARD_SURFACE} p-4">
     <FieldGroup label="Kategorie" for={id} error={a.invalid ? "Wähl eine Kategorie, damit die Ausgabe in der EÜR landet." : undefined}>
       {#snippet children({ describedBy, invalid })}
-        <Select {id} value={String(a.value)} disabled={Boolean(a.disabled)} aria-describedby={describedBy} aria-invalid={invalid}>
+        <Select {id} value={String(a.value)} size={(a["size"] ?? "md") as "md"} disabled={Boolean(a.disabled)} aria-describedby={describedBy} aria-invalid={invalid}>
           {#each KAT as k (k)}<option>{k}</option>{/each}
         </Select>
       {/snippet}

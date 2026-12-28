@@ -136,7 +136,7 @@
 				<div class="flex min-h-24 items-end justify-center pb-2">
 					<Tooltip label="At least 12 characters, one digit" type="description" bind:open={() => true, () => {}}>
 						{#snippet child({ props })}
-							<input {...props} aria-label="Password" type="password" class="h-10 rounded-control border border-field-edge bg-card px-3 text-body" />
+							<input {...props} aria-label="Password" type="password" class="h-10 rounded-control border border-field-edge bg-(--au-field-ground) px-3 text-body" />
 						{/snippet}
 					</Tooltip>
 				</div>
@@ -176,7 +176,7 @@
 				{@render pinned("Copy link")}
 				<figcaption class="text-meta text-ink-500">open</figcaption>
 			</figure>
-			<figure class="m-0 flex flex-col items-center gap-2">
+			<figure class="m-0 ms-6 flex flex-col items-center gap-2">
 				{@render pinned("Save", "top", { shortcut: ["mod", "S"] })}
 				<figcaption class="text-meta text-ink-500">with a shortcut</figcaption>
 			</figure>

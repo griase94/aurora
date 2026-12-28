@@ -155,6 +155,8 @@ export interface LookAxis {
  * `marks`    how the small mark of a status chip is drawn: the sign alone, in
  *            an outline, or cut out of a filled shape.
  * `status`   whether a status chip draws an edge round its tint.
+ * `fields`   which way a field leaves the surface it stands on in Dark: up or
+ *            down.
  * `gated`    how a filled button looks while it still waits for something.
  */
 export const LOOK_AXES = {
@@ -305,6 +307,24 @@ export const LOOK_AXES = {
     },
     default: "plain",
     moreContrast: "edged",
+  },
+  fields: {
+    attribute: "data-aurora-fields",
+    does: "Which way a field leaves the surface it stands on in Dark; in Light every field is white.",
+    presets: ["recessed", "raised"],
+    about: {
+      recessed: {
+        for: "A field as a well in its surface, with the buttons raised over it.",
+        promises:
+          "One step below a card or a dialog; on the bare page the step is small and the edge carries the field.",
+      },
+      raised: {
+        for: "The default: page, card, field and button are steps that each get lighter.",
+        promises:
+          "One step above the page, a card and a dialog alike; the value and the placeholder keep 4.5:1 on all of them.",
+      },
+    },
+    default: "raised",
   },
   gated: {
     attribute: "data-aurora-gated",

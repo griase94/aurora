@@ -155,7 +155,7 @@ through `onDismiss`), and returns focus to the trigger.
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
 	import { surfaceScrolled } from "../overlay/surface-scrolled.js";
 	import DialogOverlay from "./dialog-overlay.svelte";
-	import { getDialogContext, warnOnce } from "./context.js";
+	import { getDialogContext, setInDialogContent, warnOnce } from "./context.js";
 	// The overlay foundation (scrim blur, nesting, layers, a pressable toaster)
 	// first, so a page that only imports the dialog entry gets it too.
 	import "../overlay/overlay.css";
@@ -194,6 +194,7 @@ through `onDismiss`), and returns focus to the trigger.
 	}: DialogContentProps = $props();
 
 	const ctx = getDialogContext();
+	setInDialogContent();
 	const t = useMessages(overlayMessages, () => ownMessages);
 	const dens = useDensity(() => density);
 	const pres = overlayPresentation(() => ref);

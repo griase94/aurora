@@ -33,6 +33,10 @@ describe("hydration", () => {
     ["labelable={false}", { control: "radio", root: { labelable: false, required: true } }],
     ["a list of errors with keepDescription", { root: { description: "Gross.", error: ["A.", "B."], keepDescription: true } }],
     ["checkbox", { control: "checkbox", root: { name: "receipt", required: true } }],
+    [
+      "checkbox with a description under a label",
+      { control: "checkbox", label: "Newsletter", root: { name: "news" }, own: { description: "One a month." } },
+    ],
     ["a Fieldset with an error", { fieldset: { error: "Choose one.", disabled: true }, root: { error: "Missing." } }],
     ["a Fieldset without a Legend", { fieldset: { legend: false, description: "Where." } }],
   ] as const)("%s: same ids and wiring, no mismatch", (_name, props) => {

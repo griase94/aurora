@@ -53,15 +53,15 @@ in which order, the one act, its states. A rework of a whole screen starts with 
 
 ## The screen rules
 
-Each rule has a reference with the why, the parts and a worked example. Read the reference
-for every rule your screen touches.
+Read the reference (why, parts, worked example) for every rule your screen touches. A person who wants
+it otherwise hears the reason, then decides; a comment on the line before says what they decided (`aurora-check-ignore <id>: …` where `check-screen` reports it).
 
 | Rule                   | In short                                                                                                                                                                                                                          | Reference                                         |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Layout                 | one main column; container queries, not viewport breakpoints; logical start and end                                                                                                                                               | [layout.md](references/layout.md)                 |
-| Pinned regions         | a sticky head or a pinned bar is opaque and flush with its scroller's edge; nothing readable under, over or beside it; it never moves at the scroll end                                                                           | [pinned-regions.md](references/pinned-regions.md) |
+| Pinned regions         | a sticky head or a pinned bar is opaque, since text that shows through makes bar and rows unreadable, and flush with its scroller's edge; nothing readable under, over or beside it; it never moves at the scroll end             | [pinned-regions.md](references/pinned-regions.md) |
 | Forms                  | every control labelled and wired by `Field.Root` or `FieldGroup`; errors on the field; the room between fields is the form rhythm; `FormFooter` says what is missing instead of a disabled submit; native `name` on every control | [forms.md](references/forms.md)                   |
-| Toasts                 | the tone follows what happened; a toast the person must act on stays, feedback closes itself; input errors belong on the field, not in a toast                                                                                    | [toasts.md](references/toasts.md)                 |
+| Toasts                 | the tone follows what happened; a toast the person must act on stays, feedback closes itself; an input error stands on the field and gets no toast beside it                                                                      | [toasts.md](references/toasts.md)                 |
 | Dialogs                | a dialog that holds typed input switches its drag off (`ConfirmDialog` and `alert` never drag); `pending` while a request runs; `alert` for destructive confirms                                                                  | [dialogs.md](references/dialogs.md)               |
 | Lists and tables       | search, filters, sort, page and view live in the URL through the list query; never write those parameters by hand                                                                                                                 | [lists.md](references/lists.md)                   |
 | Empty states           | `headingLevel` always; `live` only for one the person's own search produced with no result line above it                                                                                                                          | [lists.md](references/lists.md)                   |
@@ -130,9 +130,9 @@ person's judgement: answer each one in the code (fix it, or leave a one-line com
 says why it is right). [checks.md](references/checks.md) has the waiver's form, and how the app
 adds a rule of its own when a mistake comes back.
 
-Then look at the screen, in a browser, at **390, 744, 1024, 1440 and 3440 px** (phone, small and
-large tablet, laptop, very wide), Light and Dark, and once at 320 px. No browser in reach: not
-done, hand back the list below as "not verified", never as passed.
+Then look at the screen, in a browser, at **390, 744, 1024, 1440 and 3440 px** (phone, tablets
+of 744 × 1133 and 1024 × 1366 used with a finger, laptop, 3440 × 1440), Light and Dark, and once at
+320 px. No browser in reach: not done, hand back the list below as "not verified", never as passed.
 
 - on a tablet the room is used, or a narrow form well placed in it, not a stretched phone; no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
 - in the very wide window the extra room does what the screen decided (a content width, columns,
