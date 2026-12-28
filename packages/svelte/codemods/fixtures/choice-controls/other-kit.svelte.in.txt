@@ -1,0 +1,8 @@
+<script lang="ts">
+  import { Checkbox } from "$lib/components/ui/checkbox";
+  import { CheckboxRow } from "@aurora/svelte/checkbox";
+  import type { Checkbox as Kit } from "@aurora/svelte/checkbox";
+</script>
+
+<Checkbox class="size-6" labelClass="w-full" contentClass="flex" {...rest} />
+<CheckboxRow class="w-full" label="Weekly digest" />

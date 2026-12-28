@@ -260,13 +260,32 @@
 
 	/** Time for a router that took a click to set `pending`. */
 	const SETTLE_MS = 100;
+	let unwatch: (() => void) | undefined;
+	$effect(() => () => unwatch?.());
+	/** The page asks whether to leave it (unsaved input): nobody can tell the
+	 * answer "stay", so the label goes back to `value` and is right if they do. */
+	function watchLeaving() {
+		unwatch?.();
+		const onLeave = (e: BeforeUnloadEvent) => {
+			// After every other listener has had its say, and after the dialog.
+			setTimeout(() => {
+				// The older way to ask: a text in `returnValue`.
+				const asks = e.defaultPrevented || (typeof e.returnValue === "string" && e.returnValue !== "");
+				if (asks) requested = null;
+			});
+		};
+		window.addEventListener("beforeunload", onLeave);
+		unwatch = () => window.removeEventListener("beforeunload", onLeave);
+	}
 	/** Shows the period a link leads to until `value` names it. `say`: read it out then. */
 	function request(e: MouseEvent, to: string | null, say: boolean) {
+		watchLeaving();
 		// After the click: the browser and the router still read the pressed
 		// link's address, and a step's address changes with the shown period.
 		setTimeout(() => {
 			const mine = (requested = { to, say });
 			if (!e.defaultPrevented) return;
+			unwatch?.();
 			// The page took the click: a router, which is then `pending`, or a
 			// guard that keeps the person here.
 			setTimeout(() => {

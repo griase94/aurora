@@ -9,6 +9,8 @@
  * subtree that is still `aria-hidden`.
  */
 
+import { focusCameHome } from "./key-run.js";
+
 /** The page itself: what has focus when nothing on it does. */
 const isPage = (el: Element) =>
   el === el.ownerDocument.body || el === el.ownerDocument.documentElement;
@@ -56,6 +58,7 @@ export function returnFocus(
   target.focus({
     preventScroll: options.preventScroll ?? (!!trigger && isPage(trigger)),
   });
-  const doc = target.ownerDocument;
-  return doc.activeElement === target ? target : null;
+  if (target.ownerDocument.activeElement !== target) return null;
+  focusCameHome(target);
+  return target;
 }
