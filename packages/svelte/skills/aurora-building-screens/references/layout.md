@@ -14,8 +14,10 @@
 ## Responsive
 
 - Components respond to their **container**, not the viewport (C-RESP-1): give a region
-  `@container` and use `@sm:`/`@md:` container variants inside it. A viewport breakpoint
-  (`md:`) is right only for the page frame itself.
+  `@container` and leave its phone arrangement from 34rem of its own width,
+  `@min-[34rem]:`. Beside a rail or in a card a region is narrower than the window. Other
+  steps (`@sm:`, `@md:`) follow from what the region holds. A viewport breakpoint (`md:`) is
+  right only for the page frame itself.
 - Touch targets grow to 44 px on coarse pointers: Aurora's controls do this themselves with
   `pointer-coarse:`; give your own hit areas the same.
 - Density is the app's choice (`AuroraRoot density="compact|comfortable|touch|kiosk"`); a

@@ -143,6 +143,7 @@
 	import { RESULT_LINE } from './knobs.js';
 	import { countNoun as countNounIn, formatCount, hitsLabel } from './labels.js';
 	import { useListFormat } from './use-list-format.js';
+	import { handOffFocus } from '../_shared/hand-off-focus.js';
 
 	let {
 		def,
@@ -361,6 +362,7 @@
 					class={cn(LQ_LINK_BOX, 'max-md:-ms-1')}
 					aria-busy={retrying || undefined}
 					onclick={onRetry}
+					{@attach handOffFocus()}
 					data-testid="list-query-retry"
 				>
 					<!-- Busy but enabled: a disabled button drops the focus the
