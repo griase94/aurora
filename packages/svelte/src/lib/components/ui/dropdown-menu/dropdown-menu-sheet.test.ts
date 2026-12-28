@@ -256,12 +256,17 @@ it("in a frame it is a picture: it takes no focus and no key closes it", async (
   expect(menu()).toBeTruthy();
 });
 
-describe.each(["sheet", "anchored"] as const)("a row that belongs to a dialog around the menu (%s)", (presentation) => {
+describe.each([
+  { presentation: "sheet", family: "dialog" },
+  { presentation: "anchored", family: "dialog" },
+  { presentation: "sheet", family: "sheet" },
+  { presentation: "anchored", family: "sheet" },
+] as const)("a row that belongs to a dialog around the menu: %j", ({ presentation, family }) => {
   const row = (name: string) => screen.getByRole("menuitem", { name });
   const dialog = () => screen.queryByTestId("dialog");
 
   it("opens that dialog, and the menu closes", async () => {
-    render(DialogHost, { props: { presentation } });
+    render(DialogHost, { props: { presentation, family } });
     await tap(trigger());
     await waitFor(() => expect(menu()).toBeTruthy());
     expect(dialog()).toBeNull();
@@ -272,12 +277,32 @@ describe.each(["sheet", "anchored"] as const)("a row that belongs to a dialog ar
     expect(dialog()!.dataset["state"]).toBe("open");
   });
 
-  it("closes that dialog", async () => {
-    render(DialogHost, { props: { presentation, within: true } });
+  // Twice: the rows are new at each opening.
+  it.each(["Enter", " "])("opens it by key %j too, and focus comes back to the menu's button", async (key) => {
+    render(DialogHost, { props: { presentation, family } });
+    for (let round = 0; round < 2; round++) {
+      await tap(trigger());
+      await waitFor(() => expect(menu()).toBeTruthy());
+      row("Rename").focus();
+      await fireEvent.keyDown(row("Rename"), { key });
+      await fireEvent.keyUp(row("Rename"), { key });
+      await waitFor(() => expect(dialog()).toBeTruthy());
+      await gone();
+      expect(dialog()!.dataset["state"]).toBe("open");
+      await waitFor(() => expect(dialog()!.contains(document.activeElement)).toBe(true));
+      await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      await waitFor(() => expect(dialog()).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(trigger()));
+    }
+  });
+
+  it.each(["tap", "Enter"])("closes that dialog (%s)", async (how) => {
+    render(DialogHost, { props: { presentation, family, within: true } });
     await waitFor(() => expect(dialog()).toBeTruthy());
     await tap(trigger());
     await waitFor(() => expect(menu()).toBeTruthy());
-    await tap(row("Leave"));
+    if (how === "tap") await tap(row("Leave"));
+    else await fireEvent.keyDown(row("Leave"), { key: how });
     await waitFor(() => expect(dialog()).toBeNull());
     expect(menu()).toBeNull();
   });

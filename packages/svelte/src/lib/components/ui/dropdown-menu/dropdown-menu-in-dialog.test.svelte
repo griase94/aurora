@@ -1,10 +1,18 @@
 <script lang="ts">
 	/** Test host: rows that open the dialog around the menu, or close it. */
-	import * as Dialog from "../dialog/index.js";
+	import * as DialogParts from "../dialog/index.js";
+	import * as SheetParts from "../sheet/index.js";
 	import * as DropdownMenu from "./index.js";
 	import type { DropdownMenuPresentation } from "./index.js";
 
-	let { presentation, within = false }: { presentation?: DropdownMenuPresentation; within?: boolean } = $props();
+	let {
+		presentation,
+		within = false,
+		family = "dialog",
+	}: { presentation?: DropdownMenuPresentation; within?: boolean; family?: "dialog" | "sheet" } = $props();
+
+	// svelte-ignore state_referenced_locally
+	const Dialog = (family === "sheet" ? SheetParts : DialogParts) as typeof DialogParts;
 
 	// svelte-ignore state_referenced_locally
 	let open = $state(within);
