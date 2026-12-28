@@ -7,16 +7,5 @@
     "kind": "allow",
     "reason": "The hit area of the × is 44 px; where chips wrap, the next line takes its last pixels.",
     "widths": [320, 390, 744, 1024]
-  },
-  {
-    "story": "components-choice-filterchips--removable",
-    "rule": "touch-target",
-    "part": "button",
-    "name": "Filter",
-    "max": 5,
-    "kind": "known",
-    "reason": "The sample's button beside the chips is 40 px high on a tablet: the step up to 44 px ends at a phone's width.",
-    "owner": "actions",
-    "widths": [1024]
   }
 ]

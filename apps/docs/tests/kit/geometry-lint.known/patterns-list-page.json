@@ -35,7 +35,7 @@
     "max": 21,
     "kind": "allow",
     "reason": "The raised action rises out of the bar by design (20 px).",
-    "widths": [320, 390, 744, 1024]
+    "widths": [320, 390]
   },
   {
     "story": "patterns-list-page--*",

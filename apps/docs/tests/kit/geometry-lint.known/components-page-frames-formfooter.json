@@ -6,6 +6,6 @@
     "max": 670,
     "kind": "allow",
     "reason": "In a footer wider than a form the submit stands at the end, as wide as its label.",
-    "widths": [320, 390, 744, 1024]
+    "widths": [320, 390]
   }
 ]

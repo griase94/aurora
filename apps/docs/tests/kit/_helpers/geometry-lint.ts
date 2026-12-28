@@ -752,18 +752,23 @@ export const lintGeometry = async ({
         return x < b.left || x > b.right || y < b.top || y > b.bottom;
       };
       const h = 21;
-      const small = [
-        [-h, 0],
-        [h, 0],
-        [0, -h],
-        [0, h],
-      ].filter(([dx, dy]) => {
-        const x = c.x + (r.width >= 44 ? 0 : dx!);
-        const y = c.y + (r.height >= 44 ? 0 : dy!);
+      const takes = (dx: number, dy: number) => {
+        const [x, y] = [c.x + dx, c.y + dy];
         const at = document.elementFromPoint(x, y);
-        return !mine(at) && !shared(at, x, y);
-      });
-      if (small.length)
+        // What a neighbour's area shares counts beside the middle only.
+        return mine(at) || (Math.hypot(dx, dy) <= h && shared(at, x, y));
+      };
+      const reach = (dx: number, dy: number) => {
+        let n = 0;
+        while (n < 2 * h && takes(dx * (n + 1), dy * (n + 1))) n++;
+        return n;
+      };
+      // An area may lie to one side, clear of the control beside it: where the
+      // middle is not its middle, its whole length on that line counts.
+      const small = (dx: number, dy: number) =>
+        !(takes(-h * dx, -h * dy) && takes(h * dx, h * dy)) &&
+        reach(-dx, -dy) + reach(dx, dy) < 2 * h;
+      if ((r.width < 44 && small(1, 0)) || (r.height < 44 && small(0, 1)))
         report(
           "touch-target",
           el,
