@@ -167,6 +167,24 @@ describe.each(SURFACES)("$name", ({ host, opener, surface, beside }) => {
     expect(find(surface)).toBeTruthy();
   });
 
+  it.each(["touch", "mouse"])("asks once when it opens a question: the answer to it is no second press beside (%s)", async (pointerType) => {
+    const onInteractOutside = vi.fn((e: Event) => {
+      e.preventDefault();
+      if (onInteractOutside.mock.calls.length === 1) render(DialogHost, { props: { open: true } });
+    });
+    await open({ onInteractOutside });
+    const below = find(surface)!;
+    tap(beside());
+    const question = () => [...document.querySelectorAll('[data-slot="dialog-content"]')].find((node) => node !== below);
+    await waitFor(() => expect(question()).toBeTruthy());
+    // bits-ui came too late for that click, and waits for the next one.
+    await settle();
+    tap(question()!, pointerType);
+    await settle();
+    expect(onInteractOutside).toHaveBeenCalledTimes(1);
+    expect(below.isConnected).toBe(true);
+  });
+
   it.each([0, 30])("stays on a tap on a toast, whose act is not cancelled (the finger lifts after %i ms)", async (held) => {
     const { onOpenChange } = await open();
     const toaster = document.createElement("section");
@@ -276,26 +294,6 @@ it.each(MOMENTS)("a press beside two surfaces closes the upper one only: %j", as
   await waitFor(() => expect(dialogs()).toHaveLength(1));
   await settle();
   expect(dialogs()).toHaveLength(1);
-});
-
-it.each(["touch", "mouse"])("a quick tap beside a dialog that asks first asks once: the answer above it is no second one (%s)", async (pointerType) => {
-  const asked = vi.fn((e: Event) => {
-    e.preventDefault();
-    find('[data-testid="open-inner"]')!.click();
-  });
-  render(DialogHost, { props: { nested: true, content: { onInteractOutside: asked } } });
-  await fireEvent.click(find('[data-testid="dialog-opener"]')!);
-  await waitFor(() => expect(find('[data-slot="dialog-content"]')).toBeTruthy());
-  await settle();
-  tap(find('[data-slot="dialog-overlay"]')!);
-  const dialogs = () => document.querySelectorAll<HTMLElement>('[data-slot="dialog-content"]');
-  await waitFor(() => expect(dialogs()).toHaveLength(2));
-  // bits-ui came too late for that click, and waits for the next one.
-  await settle();
-  tap(dialogs()[1]!, pointerType);
-  await settle();
-  expect(asked).toHaveBeenCalledTimes(1);
-  expect(dialogs()).toHaveLength(2);
 });
 
 it("a press made before the surface was there counts for nothing, however late it comes", async () => {
