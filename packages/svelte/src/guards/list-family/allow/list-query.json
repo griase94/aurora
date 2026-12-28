@@ -2,9 +2,6 @@
   "list-query/EnumFacet.svelte": {
     "viewport": 1
   },
-  "list-query/FacetTrigger.svelte": {
-    "viewport": 1
-  },
   "list-query/FilterSheet.svelte": {
     "threshold": 4
   },

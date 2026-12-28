@@ -141,6 +141,101 @@ for (const width of [400, 544, 720])
     expect((await shape(page)).height).toBe(gate.height);
   });
 
+for (const width of [320, 544, 720, 960])
+  test(`a count as long as a sentence stays inside the bar at ${width}`, async ({
+    page,
+  }) => {
+    await inBox(page, SELECT_ALL, width);
+    await slot(page, "selection-count").evaluate(
+      (el) =>
+        (el.textContent =
+          "12 von 1.482 Mitgliedsbeiträgen ausgewählt · 12.345,67 €"),
+    );
+    const s = await shape(page);
+    expect(s.overflow).toBe(0);
+    // At 544 the words do not all fit: there the button wraps, at its width.
+    expect(s.oneLine).toBe(width >= 720);
+  });
+
+test.describe("the first tap with longer words, under a finger", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const width of [544, 560, 600])
+    test(`keeps one line and its height at ${width}`, async ({ page }) => {
+      await inBox(page, LIVE, width);
+      const count = () =>
+        slot(page, "selection-bar").getAttribute("data-count");
+      await page
+        .locator('[data-slot="selection-bar"] [data-slot="checkbox-label"]')
+        .evaluate((el) => (el.textContent = "Alle offenen Auslagen"));
+      const first = page.getByRole("checkbox", { name: /Drinks/ });
+      await first.click();
+      await expect.poll(count).toBe("0");
+      const gate = await shape(page);
+      await first.click();
+      await expect.poll(count).toBe("1");
+      const one = await shape(page);
+      expect([gate.oneLine, one.oneLine]).toEqual([true, true]);
+      expect(one.height).toBe(gate.height);
+      expect([gate.overflow, one.overflow]).toEqual([0, 0]);
+      // The count is never cut to make room.
+      const cut = await slot(page, "selection-count").evaluate(
+        (el) => el.scrollWidth - el.clientWidth,
+      );
+      expect(cut).toBeLessThanOrEqual(0);
+    });
+
+  // The size control of a list's pager, whose label is the full one from 34rem.
+  for (const width of [544, 600, 639])
+    test(`ListContinuation at ${width}: the range and the size share a line`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 800 });
+      await page.goto(
+        storyUrl(
+          "components-data-display-list-query-listcontinuation--playground",
+        ),
+        { waitUntil: "load" },
+      );
+      const range = page.getByTestId("list-query-range");
+      await expect(range).toBeVisible();
+      const m = await slot(page, "list-continuation").evaluate((bar, px) => {
+        bar.parentElement!.style.width = `${px}px`;
+        const text = bar.querySelector('[data-testid="list-query-range"]')!;
+        text.textContent = "1.451–1.482 von 1.482 Mitgliedsbeitragsrechnungen";
+        const size = bar.querySelector('[data-slot="list-page-size"]')!;
+        const own = bar.getBoundingClientRect();
+        const [a, b] = [text, size].map((el) => el.getBoundingClientRect());
+        return {
+          bar: own.width,
+          apart: Math.abs(a!.top + a!.height / 2 - b!.top - b!.height / 2),
+          gap: b!.left - a!.right,
+          end: own.right - b!.right,
+          overflow: bar.scrollWidth - bar.clientWidth,
+        };
+      }, width);
+      expect(m.bar).toBe(width);
+      expect(m.apart).toBeLessThanOrEqual(1);
+      expect(m.gap).toBeGreaterThanOrEqual(15);
+      expect(m.end).toBeCloseTo(0, 0);
+      expect(m.overflow).toBe(0);
+    });
+});
+
+test("forced colours draw the bar's edge, inline and in the dock", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.setViewportSize({ width: 1024, height: 800 });
+  for (const id of [SELECT_ALL, DOCK]) {
+    await page.goto(storyUrl(id), { waitUntil: "load" });
+    await expect(slot(page, "selection-bar")).toHaveCSS(
+      "outline-style",
+      "solid",
+    );
+    await expect(slot(page, "selection-bar")).toHaveCSS("outline-width", "1px");
+  }
+});
+
 for (const width of [320, 390, 544])
   test(`long words beside select-all and extra stay in a bar of ${width}`, async ({
     page,
@@ -164,7 +259,16 @@ for (const width of [320, 390, 544])
     if (width === 544) {
       expect(s.after).toBe(8);
       expect(s.commit).toBeLessThan(300);
-    } else expect([s.before, s.after]).toEqual([8, 8]);
+    } else {
+      expect([s.before, s.after]).toEqual([8, 8]);
+      // The page's own buttons fill their lines too.
+      const own = (await slot(page, "selection-bar").boundingBox())!;
+      const last = (await page
+        .locator('[data-slot="selection-extra"] button')
+        .last()
+        .boundingBox())!;
+      expect(own.x + own.width - last.x - last.width).toBeCloseTo(8, 0);
+    }
   });
 
 test("what is fixed inside `extra` is placed on the window, not on the bar", async ({

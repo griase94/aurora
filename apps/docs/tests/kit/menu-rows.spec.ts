@@ -311,3 +311,182 @@ for (const theme of ["Light", "Dark"] as const)
       await page.mouse.up();
     }
   });
+
+test("in a low window the rows dissolve at the edge they go on under", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 240 });
+  await page.goto(storyUrl(`${ID}--playground`), { waitUntil: "load" });
+  await page.getByRole("button", { name: "Aktionen" }).focus();
+  await page.keyboard.press("Enter");
+  const menu = page.locator(MENU);
+  await expect(menu).toHaveAttribute("data-more", "");
+  /** The strips that are there, as "how high / how far from the edge they belong to". */
+  const strips = () =>
+    menu.evaluate((el) =>
+      (["::before", "::after"] as const).map((side) => {
+        const style = getComputedStyle(el, side);
+        return style.content === "none"
+          ? null
+          : { height: parseFloat(style.height), ground: style.backgroundColor };
+      }),
+    );
+  const ground = await menu.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  const [above, below] = await strips();
+  expect(above).toBeNull();
+  expect(below!.height).toBeGreaterThan(1);
+  expect(below!.height).toBeLessThanOrEqual(32);
+  expect(below!.ground).toBe(ground);
+  const tall = await menu.evaluate((el) => el.scrollHeight);
+
+  await page.keyboard.press("End");
+  await expect(menu).not.toHaveAttribute("data-more");
+  await expect(menu).toHaveAttribute("data-more-above", "");
+  const [top, foot] = await strips();
+  expect(top!.height).toBeGreaterThan(1);
+  expect(foot).toBeNull();
+  // The strips take no room, so nothing moves when one comes or goes.
+  expect(await menu.evaluate((el) => el.scrollHeight)).toBe(tall);
+});
+
+for (const theme of ["Light", "Dark"] as const)
+  test(`${theme}: at the edge of a low menu nothing of a row is left`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 200 });
+    await page.goto(storyUrl(`${ID}--playground`, theme), {
+      waitUntil: "load",
+    });
+    // The same menu without its strips, to know where a text passes the edge;
+    // and without a scrollbar, which would count as ink.
+    await page.addStyleTag({
+      content: `${MENU}.bare::before, ${MENU}.bare::after { content: none !important }
+        ${MENU} { scrollbar-width: none }`,
+    });
+    await page.getByRole("button", { name: "Aktionen" }).click();
+    const menu = page.locator(MENU);
+    await expect(menu).toHaveAttribute("data-more", "");
+    await page.mouse.move(900, 100);
+    await expect
+      .poll(() =>
+        menu.evaluate((el) => el.getAnimations({ subtree: true }).length),
+      )
+      .toBe(0);
+    // Twice the rows, so that several texts pass each edge.
+    await menu.evaluate((el) => {
+      for (const row of [...el.querySelectorAll("[data-menu-row]")])
+        row.parentElement!.append(row.cloneNode(true));
+    });
+    const box = (await menu.boundingBox())!;
+    expect(
+      200 - box.y - box.height,
+      "its corners and its shadow are inside the window",
+    ).toBeGreaterThanOrEqual(7.5);
+    /** How far the brightest or darkest pixel of one line is from the menu's own ground, clear of its round corners. */
+    const ink = async (y: number) => {
+      const png = await page.screenshot({
+        clip: { x: box.x + 16, y, width: box.width - 32, height: 1 },
+      });
+      const { data, info } = await sharp(png)
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      let most = 0;
+      for (let i = 0; i < data.length; i++)
+        most = Math.max(most, Math.abs(data[i]! - data[i % info.channels]!));
+      return most;
+    };
+    const room = await menu.evaluate((el) => el.scrollHeight - el.clientHeight);
+    expect(
+      room,
+      "both strips have their full height somewhere",
+    ).toBeGreaterThan(64);
+    // On the very edge, where the hairline runs, and a little further in.
+    const first = Math.round(box.y);
+    const last = Math.round(box.y + box.height) - 1;
+    const lines = {
+      "the upper edge": first,
+      "3px under the upper edge": first + 3,
+      "the lower edge": last,
+      "3px over the lower edge": last - 3,
+    };
+    const scrollTo = (at: number) =>
+      menu.evaluate((el, top) => {
+        el.scrollTop = top;
+        return new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        );
+      }, at);
+
+    // The outermost 8px, where no text stands at rest: the hairline and the
+    // ground. A strip draws them as the menu does, with no second line inside.
+    const rim = async (y: number) => {
+      const png = await page.screenshot({
+        clip: { x: box.x + 18, y, width: 1, height: 8 },
+      });
+      return [...(await sharp(png).removeAlpha().raw().toBuffer())];
+    };
+    const same = (a: number[], b: number[], where: string) =>
+      a.forEach((value, i) =>
+        expect
+          .soft(Math.abs(value - b[i]!), `${where}, channel ${i}`)
+          .toBeLessThan(4),
+      );
+    await scrollTo(0);
+    const above = await rim(first);
+    await scrollTo(3);
+    same(await rim(first), above, "3px scrolled");
+    await scrollTo(32);
+    same((await rim(first)).slice(0, 3), above, "the hairline, 32px scrolled");
+    await scrollTo(room);
+    const below = await rim(last - 7);
+    await scrollTo(room - 3);
+    same(await rim(last - 7), below, "3px left");
+
+    const crossed = new Map<string, number>();
+    for (let at = 32; at <= room - 32; at += 3) {
+      await scrollTo(at);
+      for (const [edge, y] of Object.entries(lines)) {
+        await menu.evaluate((el) => el.classList.add("bare"));
+        const bare = await ink(y);
+        await menu.evaluate((el) => el.classList.remove("bare"));
+        if (bare < 60) continue;
+        crossed.set(edge, (crossed.get(edge) ?? 0) + 1);
+        expect
+          .soft(await ink(y), `${edge}, scrolled by ${at}`)
+          .toBeLessThan(16);
+      }
+    }
+    for (const edge of Object.keys(lines))
+      expect(crossed.get(edge), `texts passed ${edge}`).toBeGreaterThan(2);
+  });
+
+test("a row reached by key stands clear of the fades of a low menu", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 200 });
+  await page.goto(storyUrl(`${ID}--playground`), { waitUntil: "load" });
+  await page.getByRole("button", { name: "Aktionen" }).focus();
+  await page.keyboard.press("Enter");
+  const menu = page.locator(MENU);
+  await expect(menu).toHaveAttribute("data-more", "");
+  let between = 0;
+  for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp"]) {
+    await page.keyboard.press(key);
+    const m = await menu.evaluate((el) => {
+      const row = document.activeElement!.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return {
+        above: el.scrollTop,
+        below: el.scrollHeight - el.clientHeight - el.scrollTop,
+        top: row.top - box.top,
+        bottom: box.bottom - row.bottom,
+      };
+    });
+    expect(m.top).toBeGreaterThanOrEqual(Math.min(m.above, 32) - 1);
+    expect(m.bottom).toBeGreaterThanOrEqual(Math.min(m.below, 32) - 1);
+    if (m.above > 1 && m.below > 1) between += 1;
+  }
+  expect(between, "a row in the middle was reached").toBeGreaterThan(0);
+});
