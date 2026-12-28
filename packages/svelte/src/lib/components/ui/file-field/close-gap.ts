@@ -30,7 +30,10 @@ export function closeGap(name: HTMLElement): (() => void) | undefined {
   function fit() {
     start!.style.maxInlineSize = "";
     start!.removeAttribute("data-cut");
-    const room = start!.getBoundingClientRect().width;
+    // In layout pixels: a dialog opens a little smaller than it is, and only what is drawn shrinks.
+    const drawn = start!.getBoundingClientRect().width;
+    const room = parseFloat(getComputedStyle(start!).width) || drawn;
+    const scale = drawn / room || 1;
     if (start!.scrollWidth <= Math.ceil(room)) return;
     const range = document.createRange();
     range.setStart(text!, 0);
@@ -39,7 +42,7 @@ export function closeGap(name: HTMLElement): (() => void) | undefined {
     for (const glyph of graphemes(text!.textContent ?? "")) {
       at += glyph.length;
       range.setEnd(text!, at);
-      ends.push(range.getBoundingClientRect().width);
+      ends.push(range.getBoundingClientRect().width / scale);
     }
     const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(start!);
     pen!.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;

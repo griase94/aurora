@@ -53,3 +53,30 @@ it("a file chosen before the page woke up becomes the value", () => {
   void unmount(app);
   target.remove();
 });
+
+it("read-only, a file chosen before the page woke up is let go", () => {
+  const props = { readonly: true };
+  const { target, input } = served(props);
+  const list = new DataTransfer();
+  list.items.add(new File(["x"], "early.pdf", { type: "application/pdf" }));
+  input.files = list.files;
+  const onValueChange = vi.fn();
+  const app = hydrate(Harness, { target, props: { ...props, onValueChange } });
+  flushSync();
+  expect(onValueChange).not.toHaveBeenCalled();
+  expect(input.files).toHaveLength(0);
+  void unmount(app);
+  target.remove();
+});
+
+it("the camera leaves its press to the input until it works itself", () => {
+  const props = { capture: true };
+  const { target } = served(props);
+  const cameras = () => [...target.querySelectorAll('[data-slot^="file-field-photo"]')].map((el) => el.closest("button") ?? el.querySelector("button"));
+  expect(cameras().map((el) => el!.hasAttribute("inert"))).toEqual([true, true]);
+  const app = hydrate(Harness, { target, props });
+  flushSync();
+  expect(cameras().map((el) => el!.hasAttribute("inert"))).toEqual([false, false]);
+  void unmount(app);
+  target.remove();
+});

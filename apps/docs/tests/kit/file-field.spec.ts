@@ -625,6 +625,30 @@ test("a file name keeps its own direction, in either page", async ({
     }
 });
 
+test("a name is cut the same in a dialog that is still growing", async ({
+  page,
+}) => {
+  const cuts = () =>
+    page
+      .locator('[data-slot="file-field-name-start"]')
+      .evaluateAll((starts) =>
+        (starts as HTMLElement[]).map((start) => [
+          Math.round(parseFloat(start.style.maxInlineSize) || 0),
+          "cut" in start.dataset,
+        ]),
+      );
+  await open(page, "states");
+  const still = await cuts();
+  expect(still.length).toBeGreaterThan(0);
+  await page.addInitScript(() =>
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("storybook-root")!.style.transform = "scale(.9)";
+    }),
+  );
+  await open(page, "states");
+  await expect.poll(cuts).toEqual(still);
+});
+
 test("the ground is every field's, in Dark too, and a disabled tile stands out", async ({
   page,
 }) => {

@@ -101,8 +101,8 @@ width the field says "Replace"; below that a glyph stands for the word.
 fit is turned away with its reason, once it is chosen or dropped and not while it is dragged: the wrong type, too large, empty or not
 readable, more than one at once, or what `prepare` could not do. The file held
 before stays, and the sentence says so. The reason stands where the field's error stands,
-and an older error of the form gives way to it. The form hears `input` and `change` only
-for a file the field took.
+and an older error of the form gives way to it. The form, and an `onchange` of your own,
+hear `input` and `change` only for a file the field took and for a removal.
 
 The mark of an invalid field stands at its end, before the buttons there; an empty
 `stack`, `split` or `stage` has it in the top corner. A `stack` that shows nothing but its buttons
@@ -175,8 +175,10 @@ the field names none of them; say in the hint what fits.
 
 ### A stored file and the save
 
-A removed file and a kept one post the same: nothing. `removedName` tells them apart. The
-form then posts `true` under that name while the file is removed and no new one is chosen.
+A removed file and a kept one post the same: an empty file, as every empty file input does
+(`size` is 0). `removedName` tells them apart. The form then posts `true` under that name
+while the file is removed and no new one is chosen. A page that loads the same data again
+in between leaves it removed.
 
 A form reset brings the removed file back and calls `onStoredChange` with it, until the page
 writes `stored`. SvelteKit resets a form after a successful save, then loads the page's data

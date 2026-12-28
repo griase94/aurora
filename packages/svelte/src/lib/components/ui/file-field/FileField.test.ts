@@ -323,6 +323,26 @@ describe("FileField: a drop", () => {
   });
 });
 
+describe("FileField: an `onchange` of the page", () => {
+  it("hears a file that was taken and a removal, never a refused one", async () => {
+    const heard: string[][] = [];
+    const { input } = setup({ onchange: (e) => void heard.push(held(e.currentTarget)) });
+    await pick(input, text());
+    expect(heard).toEqual([]);
+    await pick(input, pdf());
+    expect(heard).toEqual([["receipt-march.pdf"]]);
+    await fireEvent.click(screen.getByRole("button", { name: "Remove receipt-march.pdf" }));
+    expect(heard).toEqual([["receipt-march.pdf"], []]);
+  });
+
+  it("hears the prepared file once, not the raw one", async () => {
+    const heard: string[][] = [];
+    const { input } = setup({ onchange: (e) => void heard.push(held(e.currentTarget)), prepare: async () => pdf("small.pdf") });
+    await pick(input, pdf("big.pdf"));
+    await waitFor(() => expect(heard).toEqual([["small.pdf"]]));
+  });
+});
+
 describe("FileField: prepare", () => {
   /** A `prepare` the test finishes. */
   function gate() {
@@ -331,6 +351,15 @@ describe("FileField: prepare", () => {
       new Promise((done, fail) => calls.push({ file, o, done, fail }));
     return { calls, prepare };
   }
+
+  it("ending it leaves no refusal without its sentence", async () => {
+    const { prepare } = gate();
+    const { input, frame, state } = setup({ prepare });
+    await pick(input, pdf("big.pdf"));
+    await drop(frame, pdf("one.pdf"), pdf("two.pdf"));
+    await fireEvent.click(screen.getByRole("button", { name: /big\.pdf/ }));
+    expect(state()).toBe("empty");
+  });
 
   it("shows the share, holds the form, and posts the prepared file", async () => {
     const { calls, prepare } = gate();
@@ -497,6 +526,20 @@ describe("FileField: a removed stored file", () => {
     // `rerender` hands every prop over anew: `stored` too, as the page has it by now.
     await rerender({ stored: null, removedName: "receiptRemoved", disabled: true });
     expect(form.querySelector<HTMLInputElement>('input[name="receiptRemoved"]')!.disabled).toBe(true);
+  });
+
+  it("stays removed when the page loads the same data again; the removed object itself takes it back", async () => {
+    const { form, state, rerender } = setup({ stored: STORED, removedName: "receiptRemoved" });
+    const mark = () => form.querySelector<HTMLInputElement>('input[name="receiptRemoved"]')?.value;
+    await fireEvent.click(screen.getByRole("button", { name: "Remove ferry-ticket.pdf" }));
+    for (let load = 0; load < 2; load++) {
+      await rerender({ stored: { ...STORED } });
+      expect(state()).toBe("empty");
+      expect(mark()).toBe("true");
+    }
+    await rerender({ stored: STORED });
+    expect(state()).toBe("filled");
+    expect(mark()).toBeUndefined();
   });
 
   it("does not come back once the page has written `stored`", async () => {

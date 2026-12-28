@@ -268,10 +268,16 @@ browser's validation reach. Joins the nearest Field.
 	$effect(() => {
 		const file = value ?? null;
 		// By content: a page that builds the object anew has not changed it.
-		const kept = JSON.stringify(stored ?? null);
+		let kept = JSON.stringify(stored ?? null);
 		untrack(() => {
 			// A file chosen before the page woke up, or kept by the browser over a way back.
 			const early = awake ? [] : [...(ref?.files ?? [])];
+			// The person removed it here, and a page that loads its data again hands it over once more:
+			// it stays removed. The very object that was removed is a page that takes the removal back.
+			if (awake && gone && stored && stored !== gone && kept === JSON.stringify(gone)) {
+				stored = null;
+				if (!stored) kept = "null";
+			}
 			if (awake && (file !== known.file || kept !== known.stored)) {
 				halt();
 				settle();
@@ -280,7 +286,10 @@ browser's validation reach. Joins the nearest Field.
 			awake = true;
 			known.file = file;
 			known.stored = kept;
-			if (early.length && !file) void take(early);
+			// Read-only: only this script keeps the picker shut.
+			if (early.length && !file && !closed())
+				// What `prepare` made of it is news to a form that has read the raw file.
+				void take(early).then((done) => done && prepare && tell("input", "change"));
 			else put(file);
 		});
 	});
@@ -414,13 +423,14 @@ browser's validation reach. Joins the nearest Field.
 
 	type Change = Event & { currentTarget: EventTarget & HTMLInputElement };
 	function handleChange(e: Change) {
-		onchange?.(e);
-		if (own || e.defaultPrevented) return;
+		// The page's own listener hears what the form hears: a file that was taken, or none.
+		if (own) return void onchange?.(e);
 		const files = [...(e.currentTarget.files ?? [])];
 		const before = value;
 		const taken = take(files);
 		if (value !== before) {
 			tell("input"); // the browser's own was held back; its `change` goes on to the form
+			onchange?.(e);
 			return;
 		}
 		// Nothing has changed yet, so the form hears of no change: the file was refused, or it is being
@@ -442,7 +452,8 @@ browser's validation reach. Joins the nearest Field.
 	function cancel() {
 		void keepFocus();
 		halt();
-		say(null); // a form that was asked to wait
+		refusal = "";
+		say(null); // also the sentence of a form that was asked to wait
 	}
 
 	function remove() {
@@ -558,7 +569,8 @@ browser's validation reach. Joins the nearest Field.
 		{#if head}<div data-slot="file-field-head">{@render head()}</div>{/if}
 		<div data-slot="file-field-body">
 			{#if view === "empty" && capture}
-				<button type="button" data-slot="file-field-photo" disabled={off} onclick={photo}>
+				<!-- Before the page is awake a press on the camera falls through to the input, which works then. -->
+				<button type="button" data-slot="file-field-photo" disabled={off} inert={!awake} onclick={photo}>
 					<CameraIcon aria-hidden="true" />{t.photo}
 				</button>
 			{/if}
@@ -616,7 +628,7 @@ browser's validation reach. Joins the nearest Field.
 			{#if view === "empty"}
 				{#if capture}
 					<span data-slot="file-field-photo-button">
-						<Button type="button" variant="secondary" size="sm" class={stacked} disabled={off} aria-label={t.photo} onclick={photo}
+						<Button type="button" variant="secondary" size="sm" class={stacked} disabled={off} inert={!awake} aria-label={t.photo} onclick={photo}
 							><CameraIcon aria-hidden="true" /><span>{t.photo}</span></Button
 						>
 					</span>
