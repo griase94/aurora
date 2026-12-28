@@ -96,7 +96,7 @@ the screens it touches, and the pull request says all of it.
    filed: on the person's yes for that text, or as the filing setting they made allows.
 10. **Close what the range closed.** List the open ends:
     `grep -rnE "aurora-(workaround|open):" src` (`aurora-open` is a setting nobody has chosen
-    yet: ask the person; the answer is a commit of its own, as `aurora-theming` says) and `pnpm exec aurora-skills gap status`, which says
+    yet: ask the person, and set the answer as `aurora-theming` says, in a commit of its own) and `pnpm exec aurora-skills gap status`, which says
     for each filed gap what its issue asks of the app. "The gap's folder goes" means all of it,
     also `presentation/`, which git ignores and `git rm` leaves behind:
     - _closed as done_, or a workaround whose change the notes from step 2 name (a note

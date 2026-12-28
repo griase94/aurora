@@ -65,20 +65,30 @@ far corner. `anchor="window"` on the `Toaster` keeps the corner.
 
 ## Worked example
 
-```ts
-import { toast } from "@aurora/svelte/toast";
+```svelte
+<script lang="ts">
+  import { FormFooter } from "@aurora/svelte/form-footer";
+  import { toast } from "@aurora/svelte/toast";
 
-// <FormFooter nonFieldError={refused} />
-let refused = $state<{ severity: "critical"; message: string }>();
+  let refused = $state<{ severity: "critical"; message: string }>();
 
-async function save() {
-  refused = undefined;
-  const res = await fetch("/api/entries", { method: "POST", body });
-  if (res.ok) return toast.success("Saved");
-  if (res.status === 409) {
-    refused = { severity: "critical", message: "This entry is locked" }; // no toast
-    return;
+  async function save(event: SubmitEvent) {
+    event.preventDefault();
+    refused = undefined;
+    const body = new FormData(event.currentTarget as HTMLFormElement);
+    const res = await fetch("/api/entries", { method: "POST", body });
+    if (res.ok) return toast.success("Saved");
+    if (res.status === 409) {
+      // the person's own input: it stands in the form, without a toast
+      refused = { severity: "critical", message: "An entry with this number exists already." };
+      return;
+    }
+    toast.critical("Saving failed. Your entry is kept; try again.");
   }
-  toast.critical("Saving failed. Your entry is kept; try again.");
-}
+</script>
+
+<form onsubmit={save}>
+  <!-- the fields -->
+  <FormFooter nonFieldError={refused} />
+</form>
 ```

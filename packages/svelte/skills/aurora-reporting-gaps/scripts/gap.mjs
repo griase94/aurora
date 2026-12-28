@@ -3023,7 +3023,7 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       ["not_planned", "duplicate"].includes(issue.reason)
     )
       console.log(
-        "  closed without a change (declined, or a duplicate): read the triage comment on the issue; a duplicate names the issue to follow, a declined gap stays the app's own code",
+        `  closed without a change (declined, or a duplicate): read the triage comment on the issue; a duplicate names the issue to follow in the workaround's comment, a declined gap stays the app's own code; then remove the folder .aurora/gaps/${r.slug}`,
       );
     else if (issue?.state === "closed")
       console.log(

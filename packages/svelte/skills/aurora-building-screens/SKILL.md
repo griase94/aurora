@@ -54,7 +54,7 @@ in which order, the one act, its states. A rework of a whole screen starts with 
 ## The screen rules
 
 Read the reference (why, parts, worked example) for every rule your screen touches. A person who wants
-it otherwise hears the reason, then decides; a comment on the line before says what they decided.
+it otherwise hears the reason, then decides; a comment on the line before says what they decided (`aurora-check-ignore <id>: …` where `check-screen` reports it).
 
 | Rule                   | In short                                                                                                                                                                                                                          | Reference                                         |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |

@@ -72,7 +72,8 @@ them by surprise.
 
 The scan came with 0.60.0. An app that comes from an older version has no command to run ahead of the
 upgrade: keep its old build in a folder of its own, and shoot that one as `before` once the new version
-is pinned.
+is pinned, but before `aurora-upgrade apply` writes its record. Then name the old version, or no note lies
+between the two sides: `aurora-upgrade-scan compare --from <old version>`.
 
 With two running builds, one before and one after the upgrade, the scan compares them page by
 page. The app lists its pages once in `.aurora/surfaces.mjs` (`aurora-upgrade-scan --help` shows
