@@ -187,13 +187,13 @@ describe("FilterChips", () => {
     expect(hinted.firstElementChild!.children).toHaveLength(OPTIONS.length);
   });
 
-  it("bleed runs a scrolling row to the pane's END edge, and leaves a wrapping one in its column", () => {
+  it("bleed runs a scrolling row under a phone's gutter at the END edge, and leaves a wrapping one in its column", () => {
     const row = (allowFive: boolean) =>
       render(FilterChips, {
         props: { options: OPTIONS, active: "", paramName: "typ", bleed: true, allowFive },
       }).container.querySelector('[role="radiogroup"]')!.className;
     const scrolls = row(true);
-    expect(scrolls.split(" ")).toContain("-me-4");
+    expect(scrolls.split(" ")).toContain("max-sm:-me-4");
     expect(scrolls).toContain("snap-x");
     // The end edge only: a leading bleed would pull the first chip under
     // whatever precedes the row.
@@ -408,16 +408,19 @@ describe("FilterChips absorbs TogglePill and MultiselectChip", () => {
   ];
 
   it("the clearance behind the last chip is the fade's width, and only an overflowing row has it", () => {
-    for (const [bleed, own, clearance] of [[false, "pe-1", "pe-9"], [true, "pe-5", "pe-5"]] as const) {
+    for (const bleed of [false, true]) {
       const { container, unmount } = render(FilterChips, {
         props: { options: OPTIONS, active: "", paramName: "typ", allowFive: true, bleed },
       });
       const row = container.querySelector('[role="radiogroup"]')!;
       const tokens = row.className.split(/\s+/);
-      // 0.25rem steps: the two make the fade's 2.5rem.
-      expect(tokens).toEqual(expect.arrayContaining([own, "data-[overflow]:scroll-pe-10"]));
-      expect(row.firstElementChild!.className.split(/\s+/)).toContain(`group-data-[overflow]/chips:${clearance}`);
-      expect(tokens.includes("-me-4")).toBe(bleed);
+      // 2.5rem like the fade, and taken back: it never feeds the row's own width.
+      expect(tokens).toEqual(expect.arrayContaining(["pe-1", "data-[overflow]:scroll-pe-10"]));
+      expect(row.firstElementChild!.className.split(/\s+/)).toEqual(
+        expect.arrayContaining(["group-data-[overflow]/chips:pe-10", "group-data-[overflow]/chips:-me-10"]),
+      );
+      expect(tokens.includes("max-sm:-me-4")).toBe(bleed);
+      expect(tokens).not.toContain("-me-4");
       unmount();
     }
   });
