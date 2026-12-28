@@ -47,7 +47,7 @@
 // (the entry list of frame.html), CSS 64.8 KB (the app's own sheet, which the
 // frame needs whole for the specimen). Its own budget so the Atlas strings, the
 // measuring layers and the compose screen cannot creep back into a plain
-// frame: JS 70 KB (measured plus 10 %), at most 16 files; CSS 68 KB.
+// frame: JS 70 KB (measured plus 10 %), at most 16 files; CSS baseline + 10 %.
 //
 // Exits 1 with one line per budget it breaks. A missing build is an error,
 // never a pass. Usage: node apps/docs/scripts/check-atlas-budgets.mjs [repo]
