@@ -5,7 +5,7 @@
 	import type { OverlayBackProps } from '../overlay/back.svelte.js';
 	import type { OverlayDismissDetails, OverlayInitialFocus } from '../overlay/types.js';
 	import type { OverlayMessages } from '../close-button/messages.js';
-	import type { HeadLeadProps } from '../overlay/HeadLead.svelte';
+	import type { HeadLeadProps } from '../overlay/head-lead.js';
 	import { useAurora } from '../_shared/aurora-context.js';
 
 	/**

@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
-	import type { HeadLeadProps } from "../overlay/HeadLead.svelte";
+	import type { HeadLeadProps } from "../overlay/head-lead.js";
 
 	export type DialogHeaderProps = WithElementRef<HTMLAttributes<HTMLDivElement>, HTMLDivElement> & HeadLeadProps;
 </script>
