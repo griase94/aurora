@@ -9,7 +9,7 @@
     "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:5-8": "9a7865b637c352b4",
     "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:59": "0e8ded3e13292c8d",
     "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:81-86": "f8a895fc09ced68b",
-    "packages/svelte/src/lib/components/ui/gate-line/GateLine.test.ts:26-102": "c44655108c5a71a7",
+    "packages/svelte/src/lib/components/ui/gate-line/GateLine.test.ts:35-111": "c44655108c5a71a7",
     "packages/svelte/src/lib/components/ui/segmented-control/segment-class.ts:201": "ac4704fefdcc8df9"
   }
 }
