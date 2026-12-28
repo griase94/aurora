@@ -865,6 +865,16 @@ export function createBrand(input: BrandInput): Brand {
       dir,
       seed,
     );
+    /** The faint ink near ink-1, never more colourful than it was. */
+    const strongText = (): Lch => {
+      const near = tone(
+        seed,
+        light
+          ? Math.min(brandText.l, FAINT_TEXT_L.light)
+          : Math.max(brandText.l, FAINT_TEXT_L.dark),
+      );
+      return inSrgb({ ...near, c: Math.min(near.c, brandText.c) });
+    };
     return {
       ...surfaces,
       ink1,
@@ -879,15 +889,7 @@ export function createBrand(input: BrandInput): Brand {
       fill,
       on,
       partner,
-      primaryText:
-        brandText.c < FAINT_HUE
-          ? tone(
-              seed,
-              light
-                ? Math.min(brandText.l, FAINT_TEXT_L.light)
-                : Math.max(brandText.l, FAINT_TEXT_L.dark),
-            )
-          : brandText,
+      primaryText: brandText.c < FAINT_HUE ? strongText() : brandText,
       selection: solve(
         tone(
           accent,
