@@ -635,13 +635,13 @@
 			searchEntry = historyIndex();
 		}
 		searchRequested = true;
-		// `flushSync` mounts the field NOW, inside the click handler, so the
-		// focus below is still part of the user gesture: iOS raises the keyboard
-		// only for a focus it can attribute to one. `await tick()` is a task too
-		// late and the field opens dead.
+		// `flushSync` mounts the field NOW, inside the click handler: iOS raises the
+		// keyboard only for a focus of the user's gesture, and `await tick()` is too late.
+		// A line that sticks is in view, but above the scroll padding it sets itself: to
+		// "reveal" a focus in it the browser would scroll the list back to its start.
 		flushSync();
-		if (query) queryInput?.focus();
-		else searchBar?.focus();
+		if (query) queryInput?.focus({ preventScroll: stickNow });
+		else searchBar?.focus({ preventScroll: stickNow });
 	}
 
 	/** The title bar's search button: where focus returns when the mode closes. */
@@ -655,7 +655,7 @@
 			searchRequested = false;
 			history.back();
 			flushSync();
-			searchButton?.focus();
+			searchButton?.focus({ preventScroll: stickNow });
 			return;
 		}
 		searchEntry = null;
@@ -667,7 +667,7 @@
 		// The field unmounts under the focus: mount the title bar again now and
 		// hand focus back to the button that opened the mode (WCAG 2.4.3).
 		flushSync();
-		searchButton?.focus();
+		searchButton?.focus({ preventScroll: stickNow });
 	}
 
 	/**
