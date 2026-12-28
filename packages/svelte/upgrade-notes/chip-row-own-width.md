@@ -10,7 +10,7 @@
 - In a scrolling row a label longer than the row is no longer cut: it scrolls into view.
 - Such a row clips at every width now. It has 12px of room for the chosen chip's glow above and below, taken back by its
   margin; as the last child of a box with `overflow-y: auto` it adds up to 12px of scroll there, on a wide screen too.
-- So the box of the group is larger than its chips at every width: by 12px above, below and at the start, and by 4px at
+- So the box of the group is larger than its chips at every width: by 12px above, below and at the start (4px there while chips are hidden), and by 4px at
   the end. The chips themselves have 4px less room than the row's column.
 - Find: `grep -rnE "allowFive|layout=.scroll|<(QueryRow|ViewTabs|ListHead)|filter-chips|radiogroup.*(children|> )" src tests`.
 - Do: a test or a style that reads the chips as direct children of the group goes one element deeper, and one that measures the group
