@@ -216,7 +216,7 @@
 			// would happen.
 			auroraRouter: {
 				page: pageAt("/app/mitglieder"),
-				pushState: statefulPushState,
+				pushState: statefulPushState, replaceState: statefulPushState, // the second closes them again
 			},
 			kit,
 		},
@@ -740,9 +740,9 @@
 {/snippet}
 
 {#snippet invoiceColumns()}
-	<div data-slot="entity-row-grid" data-row-head>
-		<span data-slot="entity-row-title">Job</span>
-		<span data-slot="entity-row-trail"><span>Amount</span></span>
+	<div class="flex justify-between gap-4"><!-- No data-row-head: a head on the row's grid is not shown on a phone. -->
+		<span>Job</span>
+		<span>Amount</span>
 	</div>
 {/snippet}
 

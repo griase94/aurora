@@ -284,26 +284,41 @@ async function openBar(page: Page, args: string, width: number) {
 
 const lineTop = async (page: Page) => (await box(page, LINE)).top;
 
-/** Words of the bar that show: what a tap on them would hit is the bar. */
-const barWords = (page: Page) =>
+/**
+ * How much of the bar's place is the bar's: the share of points across it, at
+ * three heights, where a tap would hit the bar. 1 while it lies open, 0 while
+ * the line covers it.
+ */
+const barOpen = (page: Page) =>
   page.evaluate((selector) => {
     const bar = document.querySelector(selector)!;
-    const walker = document.createTreeWalker(bar, NodeFilter.SHOW_TEXT);
-    const seen: string[] = [];
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (!n.textContent!.trim()) continue;
-      const range = document.createRange();
-      range.selectNodeContents(n);
-      for (const r of range.getClientRects()) {
-        const hit = document.elementFromPoint(
-          r.left + r.width / 2,
-          r.top + r.height / 2,
-        );
-        if (hit && bar.contains(hit)) seen.push(n.textContent!.trim());
+    const { left, top, width, height } = bar.getBoundingClientRect();
+    let hits = 0;
+    let points = 0;
+    for (const y of [4, height / 2, height - 4])
+      for (let x = 4; x < width; x += 12) {
+        points += 1;
+        const hit = document.elementFromPoint(left + x, top + y);
+        if (hit && bar.contains(hit)) hits += 1;
       }
-    }
-    return seen;
+    return hits / points;
   }, BAR);
+
+/** Clicks where the bar's home link stands, and says whether the link got it. */
+async function clickHome(page: Page) {
+  const home = page.locator(`${BAR} [data-slot="app-shell-home"]`);
+  await home.evaluate((el) => {
+    delete el.dataset["pressed"];
+    const press = (event: Event) => {
+      event.preventDefault();
+      el.dataset["pressed"] = "";
+    };
+    el.addEventListener("click", press, { once: true });
+  });
+  const at = (await home.boundingBox())!;
+  await page.mouse.click(at.x + 20, at.y + at.height / 2);
+  return home.evaluate((el) => el.dataset["pressed"] !== undefined);
+}
 
 /** Upper edges of the heads pinned in the list, month rows and column heads. */
 const pinnedHeads = (page: Page) =>
@@ -313,6 +328,7 @@ const pinnedHeads = (page: Page) =>
         ':is([data-month-group] > header, [data-slot="entity-list-header"])[data-stuck]',
       ),
     ]
+      .filter((el) => el.checkVisibility())
       .map((el) => el.getBoundingClientRect().top)
       .filter((top) => top >= 0),
   );
@@ -324,8 +340,9 @@ for (const scroll of ["document", "main"]) {
     }) => {
       await openBar(page, `scroll:${scroll}`, width);
       const bar = await box(page, BAR);
-      // At rest the bar is there, and the head below it.
-      expect(await barWords(page)).not.toEqual([]);
+      // At rest the bar is there for a tap too, and the head below it.
+      expect(await barOpen(page)).toBe(1);
+      expect(await clickHome(page)).toBe(true);
       await expect(page.locator(LINE)).toHaveAttribute("data-takes-bar", "");
       expect((await box(page, `${LINE} h1`)).top).toBeGreaterThanOrEqual(
         bar.bottom,
@@ -336,7 +353,8 @@ for (const scroll of ["document", "main"]) {
       const line = await box(page, LINE);
       expect(line.bottom).toBeGreaterThanOrEqual(bar.bottom - 0.5);
       expect(line.bottom).toBeLessThanOrEqual(bar.bottom + 1);
-      expect(await barWords(page)).toEqual([]);
+      expect(await barOpen(page)).toBe(0);
+      expect(await clickHome(page)).toBe(false);
       await expect(barTitle(page)).not.toHaveAttribute("data-shown");
       // Title and tools on the middle of the line; the meta is not in it.
       const middle = (line.top + line.bottom) / 2;
@@ -348,7 +366,11 @@ for (const scroll of ["document", "main"]) {
         page.locator(`${LINE} [data-slot="list-head-meta"]`),
       ).toHaveCount(0);
       await expect(page.locator('[data-slot="list-head-meta"]')).toHaveCount(1);
-      await expect(page.locator("h1")).toHaveCount(1);
+      await expect(
+        page
+          .locator('[data-slot="app-shell"]')
+          .getByRole("heading", { level: 1 }),
+      ).toHaveCount(1);
     });
 
   for (const heads of ["months", "columns"])
@@ -409,6 +431,49 @@ for (const scroll of ["document", "main"]) {
   });
 }
 
+/**
+ * A press where the control stands. `locator.click()` first asks the browser to
+ * scroll the control into view, and that alone moves a list under a pinned line.
+ */
+async function press(page: Page, testId: string) {
+  const at = (await page.getByTestId(testId).boundingBox())!;
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+}
+
+// The field takes focus in a pinned line, above the scroll padding that line
+// sets: a browser asked to reveal it scrolls the list back to its start.
+for (const pinAt of ["under-bar", "bar"])
+  for (const scroll of ["document", "main"])
+    test(`${IN_BAR}: at 390 search keeps the place in the list, pinAt=${pinAt}, scroll=${scroll}`, async ({
+      page,
+    }) => {
+      await openBar(page, `pinAt:${pinAt};scroll:${scroll}`, 390);
+      const place = () =>
+        page.evaluate(
+          () => document.querySelector("main")!.scrollTop + scrollY,
+        );
+      await scrollPage(page, 600);
+      await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+      /** The meta folds above the window: anchoring takes that much back. */
+      const stays = async () => {
+        // Two frames: a focus scrolls with the next one.
+        await page.evaluate(
+          () =>
+            new Promise((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(done)),
+            ),
+        );
+        expect(Math.abs((await place()) - 600)).toBeLessThanOrEqual(40);
+        await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+      };
+      await press(page, "list-head-search");
+      await expect(page.getByTestId("list-head-search-input")).toBeFocused();
+      await stays();
+      await press(page, "list-head-search-cancel");
+      await expect(page.getByTestId("list-head-search")).toBeFocused();
+      await stays();
+    });
+
 test(`${IN_BAR}: at 390 search and selection leave the line where it is`, async ({
   page,
 }) => {
@@ -420,14 +485,14 @@ test(`${IN_BAR}: at 390 search and selection leave the line where it is`, async 
     await expect(page.locator(LINE)).toHaveAttribute("data-takes-bar", "");
     await expect.poll(() => lineTop(page)).toBeCloseTo(0, 0);
     expect((await box(page, LINE)).bottom).toBeCloseTo(bottom, 0);
-    expect(await barWords(page)).toEqual([]);
+    expect(await barOpen(page)).toBe(0);
   };
-  await page.getByTestId("list-head-search").click();
+  await press(page, "list-head-search");
   await expect(page.getByTestId("list-head-search-input")).toBeVisible();
   await stays();
-  await page.getByTestId("list-head-search-cancel").click();
+  await press(page, "list-head-search-cancel");
   await stays();
-  await page.getByTestId("list-head-overflow").click();
+  await press(page, "list-head-overflow");
   await page.getByTestId("invoices-select-menu").click();
   await expect(page.getByTestId("selection-count")).toBeVisible();
   await expect(page.getByTestId("overflow-sheet")).toHaveCount(0);
@@ -461,7 +526,7 @@ test(`${IN_BAR}: at 390 a line too tall to pin scrolls away, and the bar stays`,
   await scrollPage(page, 900);
   const bar = await box(page, BAR);
   expect(bar.top).toBeCloseTo(0, 0);
-  expect(await barWords(page)).not.toEqual([]);
+  expect(await barOpen(page)).toBe(1);
   expect((await box(page, LINE)).bottom).toBeLessThan(bar.bottom);
   await expect
     .poll(async () => (await pinnedHeads(page)).length)
@@ -481,7 +546,7 @@ for (const [args, why] of [
     await openBar(page, args, 390);
     await scrollPage(page, 600);
     await expect(page.locator("[data-takes-bar]")).toHaveCount(0);
-    expect(await barWords(page)).not.toEqual([]);
+    expect(await barOpen(page)).toBe(1);
   });
 
 test(`${IN_BAR}: at 390 keyboard focus in the bar lifts it over the line`, async ({
@@ -489,12 +554,11 @@ test(`${IN_BAR}: at 390 keyboard focus in the bar lifts it over the line`, async
 }) => {
   await openBar(page, "", 390);
   await scrollPage(page, 600);
-  await expect.poll(() => barWords(page)).toEqual([]);
+  await expect.poll(() => barOpen(page)).toBe(0);
   // A key first, so the focus below counts as the keyboard's.
   await page.keyboard.press("Shift");
   await page
-    .locator(`${BAR} :is(a[href], button)`)
-    .first()
+    .locator(`${BAR} [data-slot="app-shell-home"]`)
     .evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
-  await expect.poll(() => barWords(page)).not.toEqual([]);
+  await expect.poll(() => barOpen(page)).toBe(1);
 });
