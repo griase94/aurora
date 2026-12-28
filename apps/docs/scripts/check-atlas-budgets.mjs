@@ -9,7 +9,7 @@
 //                and Tailwind, compiled here as an app of the kit compiles it)
 //   single file  Atlas's share ≤ baseline + 10 % + 25 KB per specimen past
 //                the baseline's count (below)
-//   frame entry  JS ≤ 70 KB in at most 16 files, CSS ≤ 68 KB (below)
+//   frame entry  JS ≤ 70 KB in at most 16 files, CSS ≤ baseline + 10 %
 //
 // The two shares grow with every specimen and page, and they protect only
 // the docs site: each is its baseline in apps/docs/site-budgets.json plus a
