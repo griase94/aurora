@@ -1,0 +1,31 @@
+diff --git a/apps/docs/.storybook/preview.css b/apps/docs/.storybook/preview.css
+index a48353be4..ccbab701a 100644
+--- a/apps/docs/.storybook/preview.css
++++ b/apps/docs/.storybook/preview.css
+@@ -17,6 +17,8 @@
+ @import "@aurora/svelte/fonts.css";
+ @import "tailwindcss";
+ @source "../src";
++/* the print utilities the new Printing page names */
++@source "../../../**/*.{svelte,ts,mjs,md,mdx}";
+ @source "../../../packages/**/*.stories.svelte";
+ @source "../../../packages/**/*.mdx";
+ @source "../../../packages/**/*.demo.svelte";
+diff --git a/apps/docs/src/lib/kit/foundations/Printing.mdx b/apps/docs/src/lib/kit/foundations/Printing.mdx
+new file mode 100644
+index 000000000..2fd697ee9
+--- /dev/null
++++ b/apps/docs/src/lib/kit/foundations/Printing.mdx
+@@ -0,0 +1,12 @@
++import { Meta } from "@storybook/addon-docs/blocks";
++
++<Meta title="Foundations/Printing" />
++
++# Printing
++
++A page that people print, such as an invoice or a list for a meeting, uses the same components as
++the screen.
++
++- Hide what only works on a screen: `print:hidden` on the navigation, the toolbar and the buttons.
++- Let a long table break between rows, not inside one: `break-inside-avoid` on the row.
++- Leave the ground white: `print:bg-white` on the page's outermost element.
