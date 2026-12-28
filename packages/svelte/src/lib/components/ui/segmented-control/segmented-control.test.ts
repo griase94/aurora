@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
 import { tick } from "svelte";
+import { AURORA_CONTEXT_KEY, createAuroraContext, setAuroraFallback } from "../_shared/aurora-context.js";
 import SegmentedControl from "./segmented-control.svelte";
 
 afterEach(() => cleanup());
@@ -501,7 +502,7 @@ describe("SegmentedControl — the chosen segment", () => {
     expect(off).toContain("font-medium");
   });
 
-  it("reads the edge role with a transparent fallback, never a bare or 0px ring", () => {
+  it("reads the edge role with the hairline as its fallback, never a bare or 0px ring", () => {
     draw();
     for (const el of [
       screen.getByRole("radio", { name: "Option A" }),
@@ -509,10 +510,39 @@ describe("SegmentedControl — the chosen segment", () => {
     ]) {
       const cls = (el?.className ?? "").split(/\s+/);
       expect(cls).toContain("inset-ring");
-      expect(cls).toContain("inset-ring-(--segment-chip-edge,transparent)");
+      expect(cls).toContain("inset-ring-(--_segment-edge,var(--segment-chip-edge,var(--hairline)))");
       // A 0px ring still names `currentColor` (the label's ink) in the
       // box-shadow; Atlas's ink-focus guard flags it.
       expect(cls.filter((c) => /(^|:)inset-ring-0$/.test(c))).toEqual([]);
+    }
+  });
+
+  it("`plain` leaves the lift's own hairline: the control's word, then the app's", () => {
+    const plain = (chip?: "edged" | "plain", segmentChip?: "edged" | "plain") => {
+      render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options, value: "a", chip },
+        context: new Map([[AURORA_CONTEXT_KEY, createAuroraContext({ segmentChip })]]),
+      });
+      const off = screen
+        .getByRole("radiogroup")
+        .className.split(/\s+/)
+        .includes("[--_segment-edge:transparent]");
+      cleanup();
+      return off;
+    };
+    expect(plain()).toBe(false);
+    expect(plain("plain")).toBe(true);
+    expect(plain(undefined, "plain")).toBe(true);
+    expect(plain("edged", "plain")).toBe(false);
+  });
+
+  it("without a provider the edge follows the host's fallback", () => {
+    try {
+      setAuroraFallback({ segmentChip: "plain" });
+      draw();
+      expect(screen.getByRole("radiogroup").className).toContain("[--_segment-edge:transparent]");
+    } finally {
+      setAuroraFallback();
     }
   });
 

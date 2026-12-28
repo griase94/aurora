@@ -14,6 +14,72 @@
     --_lead: calc(var(--spacing) * 6);
   }
 
+  /* ── A menu taller than its window: the rows dissolve at an edge they go on
+     under ── The menu is the surface and the scroll region in one, so a mask
+     would fade the surface with them: a strip of its own ground lies over the
+     rows instead, taking no room. It covers the menu from edge to edge and
+     draws the hairline again: one that began inside it would leave the last
+     pixel of a letter on the edge. It is as high as what is left to scroll,
+     2rem at most (a menu is often only a few rows high), and as steep as the
+     fade of a sheet's Body (overlay.css). A row reached by key stops clear of
+     it. On the role: RowActionsMenu and Breadcrumbs give their menus a slot
+     name of their own. */
+  [role="menu"] {
+    scroll-padding-block: min(2rem, 25%);
+  }
+  @media (forced-colors: none) {
+    [role="menu"][data-more-above]::before,
+    [role="menu"][data-more]::after {
+      content: "";
+      position: sticky;
+      z-index: 1;
+      display: block;
+      flex: none;
+      block-size: var(--_strip);
+      /* Out over the menu's padding, whose size `--nest-pad` names. */
+      margin-inline: calc(-1 * var(--nest-pad, 0rem));
+      /* The menu's fill and, in Dark, the lift and the hairline of its
+         shadow; the mask cuts off the drop, and the line the shadow draws on
+         the strip's inner edge too. */
+      background-color: inherit;
+      box-shadow: inherit;
+      mask-image: linear-gradient(
+        var(--_from),
+        #000,
+        rgb(0 0 0 / 0.96) 20%,
+        rgb(0 0 0 / 0.8) 40%,
+        rgb(0 0 0 / 0.5) 60%,
+        rgb(0 0 0 / 0.18) 80%,
+        transparent
+      );
+      mask-size: 100% calc(100% - 1px);
+      mask-repeat: no-repeat;
+      mask-position: var(--_edge);
+      pointer-events: none;
+    }
+    /* A sticky inset counts from inside the menu's padding, and at rest a
+       strip would lie inside it too, with its hairline a second line: so each
+       goes out over the padding by a margin as well. */
+    [role="menu"][data-more-above]::before {
+      --_strip: min(var(--_above, 2rem), 2rem);
+      --_from: to bottom;
+      --_edge: top;
+      inset-block-start: calc(-1 * var(--nest-pad, 0rem));
+      margin-block: calc(-1 * var(--nest-pad, 0rem)) calc(var(--nest-pad, 0rem) - var(--_strip));
+      border-start-start-radius: inherit;
+      border-start-end-radius: inherit;
+    }
+    [role="menu"][data-more]::after {
+      --_strip: min(var(--_more, 2rem), 2rem);
+      --_from: to top;
+      --_edge: bottom;
+      inset-block-end: calc(-1 * var(--nest-pad, 0rem));
+      margin-block: calc(var(--nest-pad, 0rem) - var(--_strip)) calc(-1 * var(--nest-pad, 0rem));
+      border-end-start-radius: inherit;
+      border-end-end-radius: inherit;
+    }
+  }
+
   [data-menu-row] {
     /* The second line, the icon and the shortcut: quieter than the label. */
     --_quiet: var(--ink-500);
