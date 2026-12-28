@@ -265,7 +265,7 @@
     {
       "id": "missing-fields",
       "question": "How does the form answer a press while required fields are empty?",
-      "default": "The submit is always ready. A press with something missing is answered by the fields: each says what it needs and focus moves to the first. The footer does not list what is missing: on a phone it is pinned, and the list would take a line from the form. Where it should, `smartSubmitGuard(form).gaps()` gives its `missing`, and a press leads to the first field of any kind.",
+      "default": "The submit is always ready. A press with something missing is answered by the fields: each says what it needs and focus moves to the first. The footer does not list what is missing: on a phone it is pinned, and the list would take a line from the form. Where it should, `smartSubmitGuard(form).gaps()` gives its `missing`, and a press leads to the first field of any kind; it is a reading of that moment, so read it again after a press (`subscribe`) and while the reader types.",
       "options": [
         "The fields answer the press",
         "The footer names what is missing"
