@@ -4,3 +4,7 @@
 - Find: `pnpm exec aurora-skills gap status` lists the records; one that says `presented` waits for an answer. `grep -rn "gap file" .claude docs` finds notes of the app's own that tell a person to run the command.
 - Decide/Do: run `pnpm exec aurora-skills` after the bump and commit the installed skills. Rebuild the page of a record that waits (`pnpm exec aurora-skills gap present <slug>`): the new page offers the line to say yes with. An instruction of the app's own that says "the person files, the agent never does" now contradicts the skill: reword it to "only on the person's yes for the page they were shown", or keep the stricter rule on purpose and say so there.
 - Check: `pnpm exec aurora-skills --check` exits 0. A record filed this way shows `approval` in its `gap.json`.
+
+```json aurora-entry
+{ "skills": true }
+```

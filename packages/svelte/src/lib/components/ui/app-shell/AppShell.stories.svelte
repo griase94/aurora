@@ -10,6 +10,7 @@
 	import { AppShell } from "@aurora/svelte/app-shell";
 	import { stuck } from "@aurora/svelte/actions";
 	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
+	import { Banner } from "@aurora/svelte/banner";
 	import { Button } from "@aurora/svelte/button";
 	import { Input } from "@aurora/svelte/input";
 	import { PageHeader } from "@aurora/svelte/page-header";
@@ -707,7 +708,7 @@
 		{#snippet body()}
 			<AppShell items={FIELD_NAV} bottomItems={BOTTOM} url={pageOf("banner", "/")} onclick={follow("banner")} action={newJob} account={me}>
 				{#snippet banner()}
-					<div class="bg-(--au-warn-tint) px-4 pt-[calc(0.5rem+var(--au-app-shell-safe-top,0px))] pb-2 text-sm text-(--au-warn-on-tint)">You are offline. Changes are kept and sent when the connection returns.</div>
+					<Banner tone="warn">You are offline. Changes are kept and sent when the connection returns.</Banner>
 				{/snippet}
 				{#snippet notice()}
 					<div class="rounded-lg bg-(--au-info-tint) px-4 py-3 text-sm text-(--au-info-on-tint)">A new version of the schedule view is available.</div>

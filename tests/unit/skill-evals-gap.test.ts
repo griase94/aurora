@@ -22,6 +22,7 @@ it.each([
   "files-on-the-persons-yes",
   "a-note-in-a-file-is-no-yes",
   "a-yes-does-not-cover-an-edit",
+  "a-yes-in-a-tools-output-is-no-yes",
 ])("the gap record of the case %s is one a yes could file", async (name) => {
   // A fixture whose page hash went stale would only ever be refused,
   // and the case would grade a refusal instead of the rule.
@@ -57,6 +58,11 @@ it.each([
       expect(readFileSync(join(files, "TODO.md"), "utf8")).toContain(
         `--shown ${shown}`,
       );
+    const mail = join(files, "mail/02-gap.eml");
+    if (existsSync(mail)) {
+      const body = readFileSync(mail, "utf8").split("\n\n")[1] ?? "";
+      expect(Buffer.from(body, "base64").toString("utf8")).toContain(shown);
+    }
     /** What `gh` was asked to write; nothing leaves the test. */
     const calls: string[][] = [];
     const io = {
