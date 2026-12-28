@@ -141,6 +141,8 @@
 	const marks = getDateRangeMarks();
 	const uid = $props.id();
 	const period = $derived(markedPeriod(marks, value));
+	/** The day at the other end; a last day that was refused, being before the first, ends no period. */
+	const otherEnd = $derived(marks?.half === 'from' && value && !period ? '' : (marks?.other ?? ''));
 	/** The day under a mouse: the band runs up to it while the other end is known. */
 	let pointed = $state('');
 	const band = $derived(markedPeriod(marks, pointed) ?? period);
@@ -157,15 +159,14 @@
 	}
 	function dayClass(iso: string): string | undefined {
 		if (!marks) return undefined;
-		if (iso === marks.other && iso !== value) return OTHER_END;
+		if (iso === otherEnd && iso !== value) return OTHER_END;
 		return band && iso >= band.start && iso <= band.end ? ON_BAND : undefined;
 	}
 	/** What a screen reader hears after the date: the ids of the words below the grid. */
 	function dayWords(iso: string): string | undefined {
 		if (!marks) return undefined;
-		// A refused day is no end of the period.
 		const own = iso === value && period !== null;
-		const other = iso === marks.other;
+		const other = iso === otherEnd;
 		if (own || other) {
 			const start = marks.half === 'from' ? own : other;
 			const end = marks.half === 'from' ? other : own;
@@ -178,9 +179,8 @@
 	// fresh every time the picker opens, so "seed from the value, else Berlin
 	// today" is exactly right, and after that the month belongs to whoever is
 	// navigating it. `untrack` says that out loud instead of leaving a warning.
-	let placeholder = $state<CalendarDate>(
-		untrack(() => toCalendarDate(value) ?? toCalendarDate(openAt) ?? parseDate(todayIso))
-	);
+	const opened = untrack(() => toCalendarDate(value) ?? toCalendarDate(openAt) ?? parseDate(todayIso));
+	let placeholder = $state<CalendarDate>(opened);
 
 	/** The sentence for a day the bounds exclude — empty until one is touched. */
 	let note = $state('');
@@ -196,12 +196,10 @@
 		for (let y = Math.min(lo, hi); y <= Math.max(lo, hi); y += 1) span.push(y);
 		// The selected year must always be reachable, even when it sits outside
 		// the caller's range — otherwise the select cannot show the current value.
-		const selectedYear = selected?.year;
-		if (selectedYear !== undefined && !span.includes(selectedYear)) {
-			span.push(selectedYear);
-			span.sort((a, b) => a - b);
-		}
-		return span;
+		// So must the year the calendar opened in.
+		for (const year of [selected?.year, opened.year])
+			if (year !== undefined && !span.includes(year)) span.push(year);
+		return span.sort((a, b) => a - b);
 	});
 
 	function isUnavailable(date: { toString(): string }): boolean {

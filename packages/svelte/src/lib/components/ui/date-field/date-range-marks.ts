@@ -31,6 +31,8 @@ export interface DateRangeMarks {
   readonly words: DateRangeMarkWords;
   /** Names the calendar: "From" alone says nothing in a dialog's title. */
   readonly calendarName: string;
+  /** What is typed here is a day already and may still become another (`12.1` on its way to `12.10.`). */
+  typing(growing: boolean): void;
   /** Hands the pair this end's field. */
   hold(end: DateRangeEnd): void;
 }

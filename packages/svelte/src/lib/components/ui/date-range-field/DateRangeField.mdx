@@ -142,7 +142,9 @@ under it, and `value.to` is `""` until one of the two days is corrected. The
 form is not sent meanwhile. `onValueChange` fires once for each change a person
 makes, a ready period included.
 
-A last day typed without its year is the first such day after the start.
+A last day typed without its year is the first such day after the start. Where
+that is more than half a year on and the day of this year lies before the
+start, the field says so and does not guess the next year.
 `required` and `optional` name both days or one: `required="from"
 optional="to"` is a period that may have no end yet.
 

@@ -273,6 +273,47 @@ describe("the end never lies before the start", () => {
     expect(read("held").to).toBe("");
   });
 
+  it.each([
+    ["over the new year", "2026-12-28", "3/1", "2027-01-03"],
+    ["planned long ahead", "2027-12-28", "3/1", "2028-01-03"],
+    ["half a year on", "2026-10-01", "15/3", "2027-03-15"],
+  ])("reads an end without a year, %s", async (_name, from, typed, to) => {
+    await show({ start: { from, to: "" } });
+    await type("to", typed);
+    expect(read("held")).toEqual({ from, to });
+  });
+
+  it("does not turn the end red for a start on its way", async () => {
+    await show({ start: { from: "2026-10-05", to: "2026-10-20" } });
+    const el = field("from");
+    el.focus();
+    const key = async (data: string) => {
+      el.dispatchEvent(
+        new InputEvent("beforeinput", {
+          inputType: "insertText",
+          data,
+          cancelable: true,
+          bubbles: true,
+        }),
+      );
+      await settle();
+    };
+    el.setSelectionRange(0, el.value.length);
+    // `12/1` is next January for a moment, `12/10` is meant.
+    for (const k of "12/1") {
+      await key(k);
+      expect(field("to").getAttribute("aria-invalid"), k).not.toBe("true");
+    }
+    await key("0");
+    el.blur();
+    await settle();
+    expect(read("held")).toEqual({ from: "2026-10-12", to: "2026-10-20" });
+    // Left as it is, that January is meant: now the end says so.
+    await type("from", "12/1");
+    expect(read("held")).toEqual({ from: "2027-01-12", to: "" });
+    expect(field("to").getAttribute("aria-invalid")).toBe("true");
+  });
+
   it("takes a refused end once the start lets it, in the same change", async () => {
     await show({ start: { from: "2026-10-05", to: "" } });
     await type("to", "02/10/2026");
@@ -376,6 +417,27 @@ describe("the calendars", () => {
     expect(round("2026-10-11")).toEqual([false, true]);
     expect(round("2026-10-12")).toEqual([true, false]);
     expect(round("2026-10-14")).toEqual([false, true]);
+  });
+
+  it("call a refused last day no end of the period", async () => {
+    await show({ start: OCTOBER });
+    await type("from", "12/10/2026");
+    await openCalendar(field("from"), "2026-10-09");
+    expect(words("2026-10-09")).toEqual([]);
+    expect(day("2026-10-09")!.classList).not.toContain("bg-primary-strong");
+    cleanup();
+    document.body.innerHTML = "";
+    await show({ start: OCTOBER });
+    await type("to", "02/10/2026");
+    await openCalendar(field("to"), "2026-10-05");
+    expect(words("2026-10-05")).toEqual(["Start of the period"]);
+  });
+
+  it("offer the year they open in, outside their range too", async () => {
+    await show({ start: { from: "2010-05-01", to: "" } });
+    await openCalendar(field("to"), "2010-05-01");
+    const years = [...document.querySelectorAll("option")].map((o) => o.value);
+    expect(years).toContain("2010");
   });
 
   it("run the band up to the day under a mouse, never under a finger", async () => {

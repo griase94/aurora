@@ -325,6 +325,7 @@ export interface DateRangeFormOptions {
 function readEnd(
   text: string | undefined,
   o: DateRangeFormOptions,
+  start?: PlainDate | null,
 ): PlainDate | null | undefined {
   const t = (text ?? "").trim();
   if (t === "" || t === "..") return null;
@@ -333,6 +334,7 @@ function readEnd(
     today: o.today,
     order: dateOrderOf(o.locale),
     ...(o.phrases !== undefined ? { phrases: o.phrases } : {}),
+    ...(start ? { start } : {}),
   });
   return r.ok ? r.iso : undefined;
 }
@@ -341,7 +343,8 @@ function readEnd(
  * The server's reading of a date-range field. Under one `name`: one value is
  * an interval (`start/end`, open ends `..`), two values are the start and
  * end texts the visible inputs post without JavaScript. With
- * `{ startName, endName }`: one date (or text) each. An end before the start
+ * `{ startName, endName }`: one date (or text) each. An end typed without its
+ * year follows the start, as in the field. An end before the start
  * is reported, never swapped.
  */
 export function readDateRangeForm(
@@ -370,7 +373,7 @@ export function readDateRangeForm(
     endText = strings(names.endName)[0];
   }
   const start = readEnd(startText, o);
-  const end = readEnd(endText, o);
+  const end = readEnd(endText, o, start);
   if (start === undefined || end === undefined)
     return { value: empty, problem: "invalid" };
   const value = { start, end };

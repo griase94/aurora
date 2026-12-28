@@ -25,7 +25,13 @@
 		},
 		get words() {
 			return { start: m.start, end: m.end, inside: m.inside };
-		}
+		},
+		get calendarName() {
+			return half === 'from' ? m.start : m.end;
+		},
+		// No field here, only its calendar.
+		typing: () => {},
+		hold: () => {}
 	});
 </script>
 

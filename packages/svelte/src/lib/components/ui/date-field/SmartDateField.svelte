@@ -1133,6 +1133,7 @@
 			if (s.focused) typedRaw = parsed.raw;
 		}
 		asked = s.asked !== null;
+		marks?.typing(s.focused && !!parsed?.growing);
 		onstate?.({ ...s, parsed: parsed?.iso ?? null });
 	}
 
@@ -1144,6 +1145,8 @@
 	function handleEdit(_raw: string, v: Validation<Parsed>) {
 		const iso =
 			(v.verdict === 'valid' || v.verdict === 'unusual') && v.parsed?.iso ? v.parsed.iso : '';
+		// Before the day is written: the other end is not measured against it yet.
+		if (v.parsed?.growing) marks?.typing(true);
 		if (iso === lastIso) return;
 		const before = value;
 		value = iso;

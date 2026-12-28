@@ -18,10 +18,8 @@ import {
   addDays,
   addMonths,
   addYears,
-  dayExists,
   defaultDirection,
   isoParts,
-  toIso,
   weekdayOf,
   type DateDirection,
 } from "../../../engines/date/calendar.js";
@@ -36,10 +34,10 @@ import {
 import type { DateDisplayOrder } from "../../../engines/date/order.js";
 import {
   DATE_PHRASES_EN,
+  periodEnd,
   readDateText,
   type DateGhost,
   type DatePhrasePack,
-  type DateTextRead,
 } from "../../../engines/date/phrases.js";
 
 // ---------------------------------------------------------------------------
@@ -271,7 +269,7 @@ export interface SmartDateOptions {
   direction?: DateDirection;
   /**
    * The first day of the period this date ends, ISO. Without a year the date is the first such day on
-   * or after it: after 05.06.2025 a `15.7.` is that summer's, never the next one's.
+   * or after it, as `periodEnd` reads it: after 05.06.2025 a `15.7.` is that summer's.
    */
   start?: string;
   /** The earliest date the field accepts, an ISO date. */
@@ -409,24 +407,6 @@ function resolve(options: SmartDateOptions): Resolved {
   };
 }
 
-/** A year the person left out, brought back to the first one that ends a period from `start`. */
-function endsPeriod(r: DateTextRead, start: string | undefined): DateTextRead {
-  if (!start || r.kind !== "date" || !r.yearInferred || r.dayOnly) return r;
-  const [year, month, day] = isoParts(r.iso);
-  let iso = r.iso;
-  for (let y = year - 1; toIso(y, month, day) >= start; y--)
-    if (dayExists(y, month, day)) iso = toIso(y, month, day);
-  if (iso === r.iso) return r;
-  return {
-    ...r,
-    iso,
-    ghost:
-      r.ghost?.kind === "year"
-        ? { ...r.ghost, text: iso.slice(0, 4), iso }
-        : r.ghost,
-  };
-}
-
 function boundText(
   message: BoundMessage | undefined,
   iso: string,
@@ -459,7 +439,7 @@ export function readDate(
   options: SmartDateOptions = {},
 ): DateReading {
   const { today, direction, messages } = resolve(options);
-  const r = endsPeriod(
+  const r = periodEnd(
     readDateText(text, {
       today,
       direction,

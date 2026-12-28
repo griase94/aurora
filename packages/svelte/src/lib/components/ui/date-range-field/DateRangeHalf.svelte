@@ -24,6 +24,7 @@
 		words,
 		required,
 		optional,
+		typing,
 		hold,
 		...field
 	}: {
@@ -40,6 +41,8 @@
 		words: DateRangeMarkWords;
 		required: boolean;
 		optional: boolean;
+		/** The day typed here may still become another. */
+		typing?: (growing: boolean) => void;
 		/** Hands the pair this end's field. */
 		hold: (end: DateRangeEnd) => void;
 	} & Pick<
@@ -60,6 +63,7 @@
 		get calendarName() {
 			return calendarName;
 		},
+		typing: (growing) => typing?.(growing),
 		hold: (end) => hold(end)
 	});
 </script>

@@ -166,6 +166,21 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 		startsLater ? m.beforeStart(isoToDisplay(from, dateOrderOf(aurora.locale))) : undefined
 	);
 
+	/**
+	 * A start on its way (`12.1` before `12.10.`) is a day for a moment. The end
+	 * keeps the bound it had until then, or it would turn red for a day nobody meant.
+	 */
+	let growing = $state(false);
+	let stood: { min?: string; minError?: string } = {};
+	const endBound = $derived(growing ? stood : (stood = { min: toMin, minError: toMinError }));
+	function startTyping(now: boolean) {
+		untrack(() => {
+			if (now === growing) return;
+			growing = now;
+			if (!now && to && from && to < from) ends.to?.wake();
+		});
+	}
+
 	/** A last day its field would take now. */
 	const fits = (day: string) =>
 		isDay(day) &&
@@ -184,7 +199,7 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 				ends.to?.dismissError();
 			}
 			// The end is wrong now though nobody touched it: its field says so aloud.
-			else if (to && from && to < from) ends.to?.wake();
+			else if (to && from && to < from && !growing) ends.to?.wake();
 		}
 		onValueChange?.(daysOf(value));
 	}
@@ -278,6 +293,7 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 			{min}
 			onValueChange={() => edited('from')}
 			onstate={(s) => (states.from = s)}
+			typing={startTyping}
 			hold={(end) => (ends.from = end)}
 		/>
 		<DateRangeHalf
@@ -293,8 +309,8 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 			optional={optional === true || optional === 'to'}
 			bind:value={() => to, (day) => give({ from, to: day ?? '' })}
 			other={from}
-			min={toMin}
-			minError={toMinError}
+			min={endBound.min}
+			minError={endBound.minError}
 			onValueChange={() => edited('to')}
 			onstate={(s) => (states.to = s)}
 			hold={(end) => (ends.to = end)}
