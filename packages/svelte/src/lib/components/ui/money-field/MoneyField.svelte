@@ -55,6 +55,7 @@
 	export type MoneyHeroTouchSize = 'role' | 'fit';
 	export const MONEY_HERO_TOUCH_SIZE: MoneyHeroTouchSize = 'role';
 	import type { ProblemLook } from '../smart-field/problem-look.js';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type {
 		MoneyComposingLook,
 		MoneyHeroTap,
@@ -208,7 +209,11 @@
 		timing?: Partial<TimingOptions>;
 		/** `default` is a regular form field; `hero` is the large amount figure of an entry form. */
 		size?: 'default' | 'hero';
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		readonly?: boolean;
 		/** Server / form error: shown at once, gone on the next edit. */
@@ -256,6 +261,7 @@
 	import { getFieldLineHost } from '../field-group/field-line.js';
 	import { formatPlainAmount, joinMoneyParts, moneyParts } from '../../../engines/money/format.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { onFormReset } from '../_shared/form-reset.js';
 	import { warnNoCurrency } from '../money/no-currency.js';
 	import { DEV } from 'esm-env';
 	import { evaluateMoney, formatAmountRaw, isOp, moneyConfig, type MoneySettled } from './money-expr.js';
@@ -306,7 +312,9 @@
 		ringAtRest = false,
 		timing,
 		size = 'default',
+		width,
 		required = false,
+		requiredMessage,
 		disabled = false,
 		readonly = false,
 		error,
@@ -437,6 +445,8 @@
 	});
 
 	let raw = $state(untrack(() => (cents != null ? formatAmountRaw(BigInt(cents), cfg) : (text ?? ''))));
+	/** What the page handed in, for a form that is gone by the time its reset is done. */
+	const start = untrack(() => ({ cents: cents ?? null, text: raw }));
 	let lastNotified: number | null | undefined = undefined;
 
 	/**
@@ -894,7 +904,28 @@
 		coarseMq = mq.matches;
 		const onMq = () => (coarseMq = mq.matches);
 		mq.addEventListener('change', onMq);
+		// The shell goes back with the form, and what the page holds follows its state. A
+		// dialog that closes with the reset has no state left: then it is written here.
+		let gone = false;
+		const form = input?.form;
+		const offReset = form
+			? onFormReset(
+					form,
+					() => ({ cents, text }),
+					(before) => {
+						// A question and a working belong to what stood there before.
+						ask = null;
+						settled = null;
+						// Both or neither: they are one amount, and the page may have written one of them.
+						if (!gone || cents !== before.cents || text !== before.text) return;
+						cents = start.cents;
+						text = start.text;
+					}
+				)
+			: () => {};
 		return () => {
+			gone = true;
+			offReset();
 			input?.removeEventListener('scroll', measureScroll);
 			mq.removeEventListener('change', onMq);
 			clearTimeout(landTimer);
@@ -968,14 +999,31 @@
 	const sumOnLine = $derived(
 		size === 'hero' && sumPlace !== 'start' && (exprNow || !!settled?.expression || plusLine)
 	);
+	const sumLine = () =>
+		document.querySelector<HTMLElement>(`[data-smart-line][data-smart-for="${CSS.escape(id)}"]`);
+	// A frame narrower than its column (`width`, `--au-field-width`): the line
+	// keeps the column, so its end is not the figure's. The sum starts with the
+	// frame. Whether it is narrower changes with the column.
+	let narrowed = $state(false);
+	$effect(() => {
+		if (!sumOnLine) return;
+		const frame = input?.closest('[data-slot="smart-shell"]');
+		const line = sumLine();
+		if (!frame || !line) return;
+		const read = () =>
+			(narrowed = line.getBoundingClientRect().width - frame.getBoundingClientRect().width > 1);
+		read();
+		if (typeof ResizeObserver === 'undefined') return;
+		const ro = new ResizeObserver(read);
+		ro.observe(frame);
+		ro.observe(line);
+		return () => ro.disconnect();
+	});
 	$effect(() => {
 		const place = sumOnLine ? sumPlace : null;
-		const line =
-			typeof document === 'undefined'
-				? null
-				: document.querySelector<HTMLElement>(`[data-smart-line][data-smart-for="${CSS.escape(id)}"]`);
+		const line = sumLine();
 		if (!line) return;
-		if (place) line.setAttribute('data-money-sum-place', place);
+		if (place && !narrowed) line.setAttribute('data-money-sum-place', place);
 		else line.removeAttribute('data-money-sum-place');
 		return () => line.removeAttribute('data-money-sum-place');
 	});
@@ -1229,10 +1277,12 @@
 		{mask}
 		{validate}
 		{required}
+		{requiredMessage}
 		{disabled}
 		{readonly}
 		{error}
 		{size}
+		{width}
 		fit={false}
 		{enterkeyhint}
 		{invalid}
@@ -1554,14 +1604,16 @@
 			padding-inline: 0;
 		}
 		.money-field[data-size='hero'] :global(.smart-shell:not(:has(input:disabled))) {
-			background: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
+			background: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground)));
+			background-clip: var(--au-field-ground-clip);
 		}
 		.money-field[data-size='hero'] :global(.smart-shell:not([data-tone]):has(input[readonly]:enabled)) {
 			background: color-mix(
 				in srgb,
-				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised))) calc(var(--au-readonly-box, 1) * 100%),
+				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground))) calc(var(--au-readonly-box, 1) * 100%),
 				transparent
 			);
+			background-clip: var(--au-field-ground-clip);
 		}
 	}
 
@@ -1952,7 +2004,7 @@
 			margin-right: 0.5rem;
 			font-size: var(--text-meta);
 			font-weight: 500;
-			color: var(--ink-500);
+			color: var(--au-field-placeholder);
 			font-variant-numeric: tabular-nums;
 		}
 		.money-field[data-size='hero'] .money-was {

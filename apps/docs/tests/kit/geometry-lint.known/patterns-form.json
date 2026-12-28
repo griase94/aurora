@@ -8,5 +8,14 @@
     "reason": "The status glyph stands 1.4 px above the middle of its text.",
     "owner": "fields",
     "widths": [390, 768, 1440, 3440]
+  },
+  {
+    "story": "patterns-form--overview",
+    "rule": "touch-target",
+    "part": "smart-lead > popover-trigger · button",
+    "max": 20,
+    "kind": "allow",
+    "reason": "In a half column the calendar's 44 px area ends at the field's own edge.",
+    "widths": [320]
   }
 ]

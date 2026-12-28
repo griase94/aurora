@@ -2,7 +2,8 @@
  * The one read-only look, as the cascade draws it: `boxed` is the editable
  * field's box with a quieter edge and a lock, the same in every field kind;
  * `plain` is the value as a line of text that starts where its label starts;
- * forced colours show the box whatever the scope says.
+ * forced colours show the box whatever the scope says. A Select has no such
+ * state in HTML: its keys and its pointer are pressed for real here.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -66,6 +67,7 @@ function read(page: Page): Promise<{
           '[data-slot="number-field"][data-readonly]',
           '[data-slot="textarea"][data-readonly]',
           '[data-slot="combobox-trigger"][data-readonly]',
+          '[data-slot="select"][data-readonly]',
           '[data-slot="smart-shell"][data-state="readonly"]',
           "[data-hero-shell]:has(input[readonly])",
           '[data-slot="date-field"]:not([data-hero-shell]) > input[readonly]',
@@ -85,7 +87,7 @@ function read(page: Page): Promise<{
     };
     const fields = boxes.map((box) => {
       const cs = getComputedStyle(box);
-      const control = box.matches("input, button")
+      const control = box.matches("input, button, select")
         ? box
         : box.querySelector<HTMLElement>("input:not([type=hidden]), textarea")!;
       const label = root.querySelector(`label[for="${control.id}"]`)!;
@@ -104,7 +106,10 @@ function read(page: Page): Promise<{
       const currency = box.querySelector('[data-slot="money-currency"]');
       if (currency)
         start = Math.min(start, currency.getBoundingClientRect().left);
-      const mark = box.querySelector('[data-slot="field-lock"]');
+      // A select cannot hold its lock; it lies beside it, in the wrapper.
+      const mark = (
+        box.matches("select") ? box.parentElement! : box
+      ).querySelector('[data-slot="field-lock"]');
       const lock = mark?.getBoundingClientRect();
       const hero = box.matches('[data-size="hero"], [data-hero-shell]');
       const figure = control.getBoundingClientRect();
@@ -172,9 +177,9 @@ function read(page: Page): Promise<{
   });
 }
 
-/** Input, NumberField, Textarea, Combobox, three smart fields, two dates, the
-    address's two, and the three figures. */
-const KINDS = 14;
+/** Input, NumberField, Textarea, Combobox, Select, three smart fields, two dates,
+    the address's two, and the three figures. */
+const KINDS = 15;
 
 function expectBoxed(fields: Field[], editable: number) {
   expect(fields).toHaveLength(KINDS);
@@ -256,4 +261,29 @@ test("forced colours: a plain scope is boxed", async ({ page }) => {
   await open(page, "plain");
   const { fields, editable } = await read(page);
   expectBoxed(fields, editable);
+});
+
+test("a read-only Select is reached and keeps its value", async ({ page }) => {
+  await open(page, "boxed");
+  const field = page.locator('[data-testid="field-readonly"]');
+  const select = field.locator("select");
+  await field.locator('[data-slot="combobox-trigger"]').focus();
+  await page.keyboard.press("Tab");
+  await expect(select).toBeFocused();
+  // The down arrow and a letter pick at once where the list is no menu; the
+  // space bar, Enter and a press open it, and the next arrow picks from it.
+  for (const key of ["ArrowDown", "r", "Space", "ArrowDown", "Enter", "End"])
+    await page.keyboard.press(key);
+  await expect(select).toHaveValue("fees");
+  // No press reaches it: one that did would open the list, and a refused pick
+  // alone would leave the value as it is.
+  await expect(select).toHaveCSS("pointer-events", "none");
+  const box = (await select.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(select).toHaveValue("fees");
+  await field
+    .locator(`label[for="${await select.getAttribute("id")}"]`)
+    .click();
+  await expect(select).toBeFocused();
+  await expect(select).toHaveValue("fees");
 });

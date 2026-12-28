@@ -172,7 +172,7 @@ const MIX: Record<string, (a: string, pct: number, b: string) => string> = {
 };
 
 /** A mix percentage: a literal `14%` or a token that holds one. */
-function percent(raw: string, mode: Tokens): number {
+export function percent(raw: string, mode: Tokens): number {
   const v = raw.match(/^var\((--[\w-]+)\)$/);
   const literal = v ? mode[v[1]!] : raw;
   if (literal === undefined || !/^[\d.]+%$/.test(literal.trim())) {

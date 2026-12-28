@@ -9,14 +9,14 @@
 	let { value = '', touch = true }: { value?: string; touch?: boolean } = $props();
 </script>
 
-{#snippet caption()}<SignCaption type="ausgabe" />{/snippet}
+{#snippet caption()}<SignCaption direction="out" />{/snippet}
 
 <FieldGroup label="Betrag" for="t-betrag" required hint={caption}>
 	{#snippet children({ describedBy, invalid })}
 		<AmountField
 			id="t-betrag"
 			name="betrag_cents"
-			type="ausgabe"
+			direction="out"
 			sign="minus"
 			required
 			{touch}
