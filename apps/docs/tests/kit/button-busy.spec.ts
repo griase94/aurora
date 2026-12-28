@@ -8,12 +8,13 @@ import { storyUrl } from "./_helpers/story-url";
 
 const PLAYGROUND = "components-actions-button--playground";
 
-async function measure(page: Page, args: string) {
+async function measure(page: Page, args: string, css?: string) {
   await page.goto(`${storyUrl(PLAYGROUND)}&args=${args}`, {
     waitUntil: "load",
   });
   const button = page.locator('[data-slot="button"]').first();
   await button.waitFor();
+  if (css) await page.addStyleTag({ content: css });
   await page.evaluate(() => document.fonts.ready);
   return button.evaluate((el) => {
     const box = el.getBoundingClientRect();
@@ -35,6 +36,18 @@ async function measure(page: Page, args: string) {
     };
   });
 }
+
+test("md with a table row's padding: the mark keeps clear of the edge", async ({
+  page,
+}) => {
+  const row = ":root { --au-button-pad-inline: 0.75rem }";
+  const rest = await measure(page, "size:md;pending:!false", row);
+  const busy = await measure(page, "size:md;pending:!true", row);
+  expect(busy.width).toBeCloseTo(rest.width, 1);
+  expect(busy.before, "as far in as the small button's").toBeGreaterThan(4);
+  expect(busy.after).toBeCloseTo(busy.before, 0);
+  expect(busy.apart).toBeGreaterThan(3);
+});
 
 for (const size of ["sm", "md", "lg", "xl"])
   for (const [more, said] of [
