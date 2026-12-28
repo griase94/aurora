@@ -1039,9 +1039,9 @@
 		:global(.period-picker-list[data-presentation="anchored"]) {
 			min-block-size: var(--_least);
 		}
-		/* A box of its own height bounds the list there, not the window: a title and two rows. */
+		/* There a box of its own height bounds the list, not the window: enough for the four quarters. */
 		:global([data-overlay-scope] .period-picker-list[data-presentation="anchored"]) {
-			min-block-size: min(var(--_least), 9rem);
+			min-block-size: min(var(--_least), 15.75rem);
 		}
 		.year {
 			display: flex;
