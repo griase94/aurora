@@ -289,13 +289,13 @@ the links below 40rem.
 ### Banner and notice
 
 `banner` is for bands that must stay visible (offline, a stage bar): it is
-sticky above the top bar and part of the top inset. `notice` is for
+sticky above the top bar and part of the top inset. Put a `Banner` there. `notice` is for
 informational bands: in flow at the top of main, it scrolls away and is never
 part of an inset.
 
 While a banner shows it is the first band on the screen, so it, and not the top
-bar, keeps clear of a notch: add `--au-app-shell-safe-top` to its own top
-padding. A banner that renders nothing leaves the safe area with the top bar.
+bar, keeps clear of a notch. A `Banner` does so by itself; a band of your own adds
+`--au-app-shell-safe-top` to its top padding. A banner that renders nothing leaves the safe area with the top bar.
 
 <Canvas of={Stories.BannerNotice} sourceState="none" withToolbar={false} />
 

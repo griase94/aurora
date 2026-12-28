@@ -148,3 +148,18 @@ describe("public-submission: a press on the button", () => {
     expect(file().validationMessage).toBe(line.textContent!.trim());
   });
 });
+
+describe("public-submission: what happens next", () => {
+  it("stands at sending while the form is open, and at the check afterwards", () => {
+    const steps = () => [...document.querySelectorAll('[aria-current="step"]')];
+    const { unmount } = render(PublicSubmission, { props: filled() });
+    expect(steps()).toHaveLength(1);
+    expect(steps()[0]!.textContent).toContain("You send the claim");
+    unmount();
+    render(PublicSubmission, {
+      props: states({ go: () => {} }).submitted,
+    });
+    expect(steps()).toHaveLength(1);
+    expect(steps()[0]!.textContent).toContain("We check it");
+  });
+});

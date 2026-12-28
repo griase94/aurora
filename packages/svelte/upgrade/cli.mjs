@@ -100,6 +100,19 @@ function walk(dir) {
   );
 }
 
+/** A prop's value as a script writes it. @param {string} value */
+const inScript = (value) =>
+  value.startsWith("{") ? value.slice(1, -1).trim() : JSON.stringify(value);
+/** Code without spaces, every string in the same quotes. @param {string} code */
+const plainly = (code) => code.replace(/\s+/g, "").replace(/['`]/g, '"');
+/**
+ * A setting as a key of what a call is given: `name: …`, `name` or a getter.
+ * @param {string} name
+ */
+const keyOf = (name) =>
+  new RegExp(
+    `(?<![\\w$.-])${name}["']?\\s*:|[{,]\\s*(${name}\\s*[,}]|get\\s+${name}\\s*\\()`,
+  );
 /**
  * What each call of a function is given, under the name the text imports it.
  * @param {string} code without comments
@@ -428,14 +441,7 @@ function run(
             readFileSync(f, "utf8"),
           ]),
       );
-      const own = existsSync(at("package.json"))
-        ? JSON.parse(readFileSync(at("package.json"), "utf8"))
-        : {};
-      const sitesOf = createSites(
-        files,
-        parse ?? compilerOf(cwd),
-        new Set(Object.keys({ ...own.dependencies, ...own.devDependencies })),
-      );
+      const sitesOf = createSites(files, parse ?? compilerOf(cwd), installs());
       for (const key of keys) {
         const w = want.props.get(key);
         const old = before.get(key);
@@ -622,13 +628,8 @@ function run(
       return args.length ? [{ file, args }] : [];
     });
     if (calls.length) {
-      const js = value.startsWith("{")
-        ? value.slice(1, -1).trim()
-        : JSON.stringify(value);
-      // As a key of what the call is given, `name: …`, `name` or a getter.
-      const key = new RegExp(
-        `(?<![\\w$.-])${name}["']?\\s*:|[{,]\\s*(${name}\\s*[,}]|get\\s+${name}\\s*\\()`,
-      );
+      const js = inScript(value);
+      const key = keyOf(name);
       const open = calls.filter(
         (c) =>
           !c.args.every((a) => key.test(a)) &&
@@ -656,6 +657,77 @@ function run(
     ];
   };
 
+  /**
+   * A setting a person wrote to keep a look, in `provideAurora` or on an
+   * AuroraRoot. It still keeps it once the look is taken, and only a person
+   * can take it out. A value that is not plainly another one may be the old.
+   * @param {Look} l
+   */
+  const stillSet = ({ id, keep }) => {
+    if (keep?.prop?.component !== "AuroraRoot") return [];
+    const { name, value } = keep.prop;
+    const old = plainly(inScript(value));
+    const onTag = plainValue(attribute(name, value).slice(name.length + 1));
+    const key = new RegExp(keyOf(name), "g");
+    const literal = new RegExp(
+      `(?<![\\w$.-])${name}["']?\\s*:\\s*("[^"\\n]*"|'[^'\\n]*'|\`[^\`$\\n]*\`|true|false|-?[\\d.]+)\\s*(?=[,}\\n]|$)`,
+      "g",
+    );
+    /** @param {string} code @returns {"still sets" | "may still set" | null} */
+    const says = (code) => {
+      const plain = [...code.matchAll(literal)].map(([, v = ""]) => plainly(v));
+      if (plain.includes(old)) return "still sets";
+      // Every place that is no plain other value may be the old one.
+      if ([...code.matchAll(key)].length === plain.length) return null;
+      return plainly(code).includes(`${name}:${old}`)
+        ? "still sets"
+        : "may still set";
+    };
+    // Read anew: the command may have just taken its own prop out.
+    const files = new Map(
+      sources()
+        .filter(({ file }) => !ASIDE.test(file))
+        .map(({ file }) => [file, textOf(at(file))]),
+    );
+    const sitesOf = createSites(files, parse ?? compilerOf(cwd), installs());
+    // The settings may stand in a variable, in this file or another.
+    let apart = false;
+    /** @type {Map<string, ReturnType<typeof says>>} */
+    const found = new Map();
+    for (const [file, text] of files) {
+      const args = callsOf(bare(text), "provideAurora");
+      const { sites, unclear } = sitesOf(file, "AuroraRoot");
+      const onTags = sites.map(({ props }) => props.get(name)?.value);
+      apart ||=
+        unclear.length > 0 ||
+        sites.some((site) => site.spread) ||
+        args.some((a) => a.includes("...") || !a.match(key));
+      const all = [
+        ...args.map(says),
+        ...onTags.map((v) =>
+          v === onTag
+            ? /** @type {const} */ ("still sets")
+            : v?.startsWith("{")
+              ? /** @type {const} */ ("may still set")
+              : null,
+        ),
+      ];
+      found.set(
+        file,
+        all.find((x) => x === "still sets") ?? all.find(Boolean) ?? null,
+      );
+    }
+    return [...files].flatMap(([file, text]) => {
+      const is =
+        found.get(file) ?? (apart && says(bare(text)) ? "may still set" : null);
+      return is
+        ? [
+            `${id}: ${file} ${is} \`${name}: ${inScript(value)}\`: take it out there, or the old look stays`,
+          ]
+        : [];
+    });
+  };
+
   /** Writes what `reconcile` found. @param {ReturnType<typeof reconcile>} r */
   const write = ({ edits, next }) => {
     for (const [file, text] of edits)
@@ -663,6 +735,16 @@ function run(
       else writeFileSync(at(file), text);
     mkdirSync(dirname(recordFile), { recursive: true });
     writeFileSync(recordFile, JSON.stringify(next, null, 2) + "\n");
+  };
+
+  /** The packages the app installs. */
+  const installs = () => {
+    const own = existsSync(at("package.json"))
+      ? JSON.parse(readFileSync(at("package.json"), "utf8"))
+      : {};
+    return new Set(
+      Object.keys({ ...own.dependencies, ...own.devDependencies }),
+    );
   };
 
   /** The app's own modules, read once. @type {{ file: string, text: string }[] | null} */
@@ -709,11 +791,17 @@ function run(
    * @param {Look} l
    */
   const mayShow = (l) =>
-    shows(l.components) &&
+    (l.keep?.prop ? draws : shows)(l.components) &&
     (!l.keep?.find ||
       reaching().unread === true ||
       holding(l.keep.find).length > 0);
   const shows = (/** @type {string[]} */ parts) => parts.some(reaching());
+  /**
+   * The same for a look that a prop keeps: a part that only lends a class or
+   * a text to another has no tag to put it on.
+   * @param {string[]} parts
+   */
+  const draws = (parts) => parts.some(reaching().draws ?? reaching());
   /**
    * Whether another look, kept, leaves nothing to do for this one. A place of
    * the app that goes its own way (`settledUnless`) still has to be looked at.
@@ -726,18 +814,46 @@ function run(
     (!keep.settledUnless ||
       (!reaching().unread && !holding(keep.settledUnless).length));
 
-  /** The notes a person reads, those of parts the app may show first. @param {Entry[]} prose */
+  /**
+   * The notes a person reads and the command that prints them. Those about
+   * parts the app does not show stand apart, with a command of their own.
+   * @param {Entry[]} prose
+   */
   const reading = (prose) => {
-    const [near, far] = [true, false].map((is) =>
-      prose.filter(
-        (n) => (n.changes?.some((c) => shows(c.components)) ?? true) === is,
-      ),
-    );
+    const GENERAL = new Set(["styles", "tokens", "_shared"]);
+    const near = (/** @type {Entry} */ n) =>
+      n.changes?.some((c) => {
+        const named = c.components.filter((name) => !GENERAL.has(name));
+        // A changed look is never far where it is asked about.
+        return (
+          shows(named.length ? named : c.components) ||
+          (c.look === "changed" &&
+            mayShow(/** @type {Look} */ (/** @type {unknown} */ (c))))
+        );
+      }) ?? true;
+    const show = (/** @type {Entry[]} */ notes) =>
+      `pnpm exec aurora-upgrade show ${notes.map((n) => n.slug).join(" ")}`;
+    const slugs = (/** @type {Entry[]} */ notes) =>
+      notes.map((n) => n.slug).join(", ");
+    const skills = prose.filter((n) => n.skills);
+    const code = prose.filter((n) => !n.skills);
+    const here = code.filter(near);
+    const far = code.filter((n) => !here.includes(n));
     return [
-      ...(near ?? []).map((n) => `  ${n.slug}: ${n.title}`),
-      ...(far?.length
+      ...here.map((n) => `  ${n.slug}: ${n.title}`),
+      ...(skills.length
+        ? [`  About the installed skills: ${slugs(skills)}`]
+        : []),
+      ...(here.length || skills.length
         ? [
-            `  About parts this app does not show: ${far.map((n) => n.slug).join(", ")}`,
+            "Read all of these; the file is long, and nothing to commit:",
+            `  ${show([...here, ...skills])} > aurora-changes.md`,
+          ]
+        : []),
+      ...(far.length
+        ? [
+            "About parts this app does not show, not in that file. Read one when you use its part:",
+            `  ${show(far)}`,
           ]
         : []),
     ];
@@ -880,10 +996,7 @@ function run(
           (id) => `  ${id}${REGENERATE[id] ?? ""}`,
         ),
       );
-      section(
-        "What else changed, behaviour first of all. Read each with `aurora-upgrade show <note>`:",
-        reading(prose),
-      );
+      section("What else changed, behaviour first of all:", reading(prose));
       return 0;
     }
     case "apply": {
@@ -932,7 +1045,7 @@ function run(
         log(`\nPut right:\n${r.gaps.map((g) => `  ${g}`).join("\n")}`);
       if (prose.length)
         log(
-          `\nWhat else changed, behaviour first of all. Read each with \`aurora-upgrade show <note>\`:\n${reading(prose).join("\n")}`,
+          `\nWhat else changed, behaviour first of all:\n${reading(prose).join("\n")}`,
         );
       if (!left.length) return 0;
       log(`\nLeft for you:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`);
@@ -1031,9 +1144,15 @@ function run(
           r.todo.filter((t) => about.has(t.id)),
         ),
       ];
-      if (!left.length) return 0;
-      log(`Left for you:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`);
-      return 1;
+      const still =
+        command === "take"
+          ? words.flatMap((w) => w.hits.flatMap((l) => stillSet(l)))
+          : [];
+      if (still.length)
+        log(`Still set by hand:\n${still.map((x) => `  ${x}`).join("\n")}`);
+      if (left.length)
+        log(`Left for you:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`);
+      return left.length || still.length ? 1 : 0;
     }
     case "check": {
       if (!record) {

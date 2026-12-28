@@ -41,8 +41,8 @@
 		canon: [
 			{
 				size: "Hull",
-				classes: "min-h-11 md:min-h-10",
-				guard: "control-height-canon.test.ts — 44 px on a phone, 40 from md",
+				classes: "min-h-11 pointer-fine:min-h-10",
+				guard: "control-height-canon.test.ts — 44 px under a finger, 40 under a mouse",
 			},
 		],
 		tokens: [
@@ -272,7 +272,7 @@
 				type="button"
 				id="removable-filter-trigger"
 				onclick={() => (aktiv = AKTIV)}
-				class="inline-flex h-11 items-center gap-1.5 rounded-control border border-field-edge bg-card px-3 text-body font-medium text-ink-700 hover:border-field-edge-hover focus-visible:focus-ring md:h-10"
+				class="inline-flex h-control-row items-center gap-1.5 rounded-control border border-field-edge bg-card px-3 text-body font-medium text-ink-700 hover:border-field-edge-hover focus-visible:focus-ring"
 				>Filter</button
 			>
 			<FilterChips
@@ -354,7 +354,7 @@
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "hover", "fokus"]}
-			rule="The 44px hull (`min-h-11`, `md:min-h-10`) takes the focus and the capsule draws it (`group-focus-visible/chip:focus-ring`): a 2px outline, 2px off."
+			rule="The 44px hull (40px under a mouse) takes the focus and the capsule draws it (`group-focus-visible/chip:focus-ring`): a 2px outline, 2px off."
 			ruleSource="pill-class.ts, PILL_HULL and PILL_CAP"
 		>
 			{#snippet specimen()}

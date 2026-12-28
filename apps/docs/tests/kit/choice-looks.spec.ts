@@ -1,6 +1,7 @@
 /**
  * The choice controls as a person reads them: a chip row that goes on says so,
- * wrapped chips keep one rhythm, and a switch that is off shows its thumb.
+ * wrapped chips keep one rhythm, a switch that is off shows its thumb, radio cards
+ * fill a very wide group, and an armed action lines up with a small Button.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -9,7 +10,7 @@ async function open(page: Page, id: string, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(storyUrl(id));
   await page
-    .locator("#storybook-root [data-slot], #storybook-root [role=radio]")
+    .locator("#storybook-root :is([data-slot], [role=radio], button)")
     .first()
     .waitFor();
   await page.evaluate(() => document.fonts.ready.then(() => {}));
@@ -258,3 +259,115 @@ for (const scheme of ["light", "dark"] as const) {
     expect(ratios.some((r) => r.spinner !== null)).toBe(true);
   });
 }
+
+test("Components/Choice/RadioGroup · cards take three or four columns in a very wide group, unless a wide card stands before the end", async ({
+  page,
+}) => {
+  await open(page, "components-choice-radiogroup--layouts", 3440);
+  // Rows of cards for a group of `n`, the wide ones given by their place.
+  const rows = (n: number, wide: number[]) =>
+    page
+      .locator('[data-slot="radio-group"][data-layout="cards"]')
+      .first()
+      .locator('[data-slot="radio-group-items"]')
+      .evaluate(
+        (items, [count, places]) => {
+          const card = items.firstElementChild!.cloneNode(true) as HTMLElement;
+          items.replaceChildren(
+            ...Array.from({ length: count }, (_, i) => {
+              const el = card.cloneNode(true) as HTMLElement;
+              el.toggleAttribute("data-wide", places.includes(i + 1));
+              return el;
+            }),
+          );
+          const tops = [...items.children].map((el) =>
+            Math.round(el.getBoundingClientRect().top),
+          );
+          return [...new Set(tops)].map(
+            (t) => tops.filter((x) => x === t).length,
+          );
+        },
+        [n, wide] as const,
+      );
+  const cases: [number, number[], number[]][] = [
+    [2, [], [2]],
+    [3, [], [3]],
+    [4, [], [4]],
+    [5, [], [3, 2]],
+    [6, [], [3, 3]],
+    [7, [], [4, 3]],
+    [8, [], [4, 4]],
+    [9, [], [3, 3, 3]],
+    [3, [3], [2, 1]],
+    [4, [4], [3, 1]],
+    [7, [7], [3, 3, 1]],
+    // A wide card elsewhere, or two of them: the columns of a narrower group.
+    [3, [1], [1, 2]],
+    [4, [1, 4], [1, 2, 1]],
+  ];
+  for (const [n, wide, expected] of cases)
+    expect(await rows(n, wide), `${n} cards, wide: ${wide}`).toEqual(expected);
+});
+
+test("Components/Actions/InlineConfirm · as tall as a small Button, and an app may keep its own size", async ({
+  page,
+}) => {
+  await open(page, "components-actions-inlineconfirm--playground", 1440);
+  const size = (hooks: Record<string, string>) =>
+    page
+      .locator("#storybook-root button")
+      .first()
+      .evaluate((el, own) => {
+        for (const [k, v] of Object.entries(own))
+          document.documentElement.style.setProperty(k, v);
+        const cs = getComputedStyle(el);
+        return [el.getBoundingClientRect().height, cs.paddingInlineStart];
+      }, hooks);
+  expect(await size({})).toEqual([32, "12px"]);
+  expect(
+    await size({
+      "--au-inline-confirm-h": "2.25rem",
+      "--au-inline-confirm-pad": "0.625rem",
+    }),
+  ).toEqual([36, "10px"]);
+});
+
+test("Components/Actions/DrillLink · the chevron stands behind the last word of a label that wraps", async ({
+  page,
+}) => {
+  await open(page, "components-actions-drilllink--long-words", 390);
+  const gaps = await page
+    .locator('#storybook-root [data-slot="drill-link-label"]')
+    .evaluateAll((labels) =>
+      labels.flatMap((label) => {
+        const chevron = label
+          .closest("a, button, span[data-slot='drill-link']")
+          ?.querySelector('[data-slot="drill-link-chevron"]');
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const lines = [...range.getClientRects()].filter((r) => r.width > 0);
+        // A back link's chevron leads, on the first line.
+        const leads =
+          chevron &&
+          chevron.compareDocumentPosition(label) &
+            Node.DOCUMENT_POSITION_FOLLOWING;
+        if (!chevron || leads || lines.length < 2) return [];
+        const last = lines.at(-1)!;
+        const box = chevron.getBoundingClientRect();
+        return [
+          {
+            behind: box.left - last.right,
+            off: Math.abs(
+              (box.top + box.bottom) / 2 - (last.top + last.bottom) / 2,
+            ),
+          },
+        ];
+      }),
+    );
+  expect(gaps.length).toBeGreaterThan(0);
+  for (const { behind, off } of gaps) {
+    expect(behind).toBeGreaterThanOrEqual(0);
+    expect(behind).toBeLessThanOrEqual(8);
+    expect(off).toBeLessThanOrEqual(3);
+  }
+});
