@@ -86,9 +86,9 @@ page — and where that stands in the source.
 | a page passes children | the list stands under hero, key figures and tools — the order belongs to the Kit, not the page | `ListHead.svelte:297` |
 | `state` is `null` | row 2 does not exist; it is not rendered empty | `ListHead.svelte:233`, `1442` |
 | `state` is set | row 1 still measures the same — everything whose width depends on the filter lives in row 2 | `ListStateLine.svelte:49` |
-| `selection` is set | the bar replaces row 1 from md with Δy 0, and the state band steps aside below md | `ListHead.svelte:239`, `858` |
+| `selection` is set | the bar replaces row 1 from md with Δy 0, and the state band steps aside below md | `ListHead.svelte:239`, `1438` |
 | `search.value` (or, with `query`, the draft) is not empty | the search mode is open, even without a click — a link to `?q=` shows the field that explains the short list | `ListHead.svelte:590-594` |
-| the search mode or a selection runs | meta and key figures fold away and are invisible, not just collapsed | `ListHead.svelte:766-772`, `1204-1209` |
+| the search mode or a selection runs | meta and key figures fold away and are invisible, not just collapsed | `ListHead.svelte:766-772`, `1149-1154` |
 | `filter` or `sort` is passed | the head calls the snippet twice, with `'row'` and `'bar'`; the caller renders exactly one carrier per placement | `ListHead.svelte:222-230` |
 | `lensFrom="own"` | the lens stands in the DOM AFTER the action group — not moved by `order`, or focus jumps down a line and back | `ListHead.svelte:1404-1420` |
 | `view` has exactly two options | the phone shows the glyph of the view you are NOT in; with three options the segment renders at every width | `ListHead.svelte:749-759` |
@@ -99,7 +99,7 @@ page — and where that stands in the source.
 | `query.rail` is set | the FacetRail docks in the rail column from 2240 px; the row keeps only its search | `ListHead.svelte:380` |
 | `kpi` with `query.rail` | the key figures stand above the docked facets in the same rail column (`rail:grid-rows-[auto_1fr]`), the facets stick under them; `kpiFrom="rail"` hides the strip below 2240 px when the page shows its own key figures there (the Inbox's QueueCockpit beside the list from lg) | `ListHead.svelte:1155-1170` |
 | the filter sheet closes (X, Esc, scrim) | it leaves through `history.back()` while its own history entry is current, so one Back after it leaves the page and no stale entry stays behind | `ListHead.svelte` |
-| `selectAll` is set with `selection` and `query` | ONE control owns „all“: the bar's box (and the phone's in the title bar) becomes the list family's `allHits` (“All 37 results”; German „Alle 37 Treffer“), checked for every match (five of five ticked counts), mixed for some, disabled at zero, scoped to the filtered set; the status region names the scope (“All results (Fees 2026: Open) are selected.”) | `ListHead.svelte:417-444`, `1506-1508` |
+| `selectAll` is set with `selection` and `query` | ONE control owns „all“: the bar's box (and the phone's in the title bar) becomes the list family's `allHits` (“All 37 results”; German „Alle 37 Treffer“), checked for every match (five of five ticked counts), mixed for some, disabled at zero, scoped to the filtered set; the status region names the scope (“All results (Fees 2026: Open) are selected.”) | `ListHead.svelte:417-444`, `1456-1458` |
 
 **Deprecated aliases (until the next major version).** `search` and `ListStateLine` stay for the
 lists that have not moved to `list-query` yet. A list on `list-query` passes

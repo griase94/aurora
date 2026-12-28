@@ -8,6 +8,9 @@
 	/** Where the actions go in a narrow header: under the title and its facts, or one icon button on the title line. */
 	export type PageHeaderActionsLayout = "row" | "icon";
 
+	/** What the leading part stands beside: the middle of the title and all that wraps under it, or the title's first line. */
+	export type PageHeaderLeadingAlign = "center" | "first-line";
+
 	export type PageHeaderProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "title" | "children">> & {
 		/** The page's name in the heading; omit it when a hero further down owns the heading. */
 		title?: string;
@@ -21,6 +24,8 @@
 		breadcrumbs?: BreadcrumbItem[];
 		/** Before the title: an avatar or an icon tile. The description and the facts start under the title, beside it. */
 		leading?: Snippet;
+		/** Where the leading part stands: `center` (default) in the middle of the title and its pill, and at the top beside a description or facts; `first-line` on the title's first line, however many lines follow. */
+		leadingAlign?: PageHeaderLeadingAlign;
 		/** After the title, a status pill; it moves under a title too long to share the line. */
 		trailing?: Snippet;
 		/** The record's one number (an amount, a balance), at the end of the title line in the title's size and on its baseline; it moves under a title it cannot share the line with. Say what it is for people who cannot see the page. */
@@ -68,6 +73,7 @@
 		back,
 		breadcrumbs,
 		leading,
+		leadingAlign = "center",
 		trailing,
 		figure,
 		meta,
@@ -114,6 +120,7 @@
 	bind:this={ref}
 	data-slot="page-header"
 	data-actions-layout={actionsLayout}
+	data-leading-align={leading ? leadingAlign : undefined}
 	data-heading-level={headingLevel}
 	class={cn("page-header", className)}
 	{...rest}
@@ -279,7 +286,7 @@
 			flex: 1 1 0;
 			flex-wrap: wrap;
 			align-items: center;
-			gap: 0.25rem 0.75rem;
+			gap: var(--au-page-header-pill-gap, 0.25rem) 0.75rem;
 			min-inline-size: 0;
 		}
 
@@ -316,6 +323,24 @@
 			display: flex;
 			flex: none;
 			align-items: center;
+		}
+
+		/* On the title's first line, however many lines the title has and however tall the part is: an unseen piece of
+		   title text in the part's middle lends it that line's baseline. */
+		[data-leading-align="first-line"] .title-line {
+			align-items: baseline;
+		}
+
+		[data-leading-align="first-line"] .leading {
+			min-block-size: var(--_band, 0px);
+		}
+
+		[data-leading-align="first-line"] .leading::before {
+			content: "\200b";
+			inline-size: 0;
+			font-size: 1.5rem;
+			font-weight: 600;
+			line-height: 1.25;
 		}
 
 		/* Longer than its line, a pill gives way instead of running under the actions. */
@@ -419,6 +444,16 @@
 			.with-leading > .description,
 			.with-leading > .meta {
 				grid-column: 2;
+			}
+
+			[data-leading-align="first-line"] .with-leading > .title-line > .leading,
+			[data-leading-align="first-line"] .with-leading > .title-line > .title-group,
+			[data-leading-align="first-line"] .with-leading > .title-line > .figure-line {
+				align-self: baseline;
+			}
+
+			[data-leading-align="first-line"] .with-leading > .title-line > .leading {
+				min-block-size: var(--_band, 0px);
 			}
 		}
 

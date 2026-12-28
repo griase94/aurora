@@ -1,6 +1,6 @@
 import { Meta, Canvas } from "@storybook/addon-docs/blocks";
 import * as Stories from "./select.stories.svelte";
-import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitExample } from "$kit-blocks";
 
 <Meta of={Stories} />
 
@@ -16,7 +16,7 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 A native `<select>` inside a `relative` wrapper, with our chevron drawn over it.
 
-`appearance-none` plus `pr-9` is the whole trick, and it has two reasons. On some
+`appearance-none` plus the room at the end is the whole trick, and it has two reasons. On some
 platforms a native select needs room for its **own** arrow, and on all of them
 for ours; and without `appearance-none` Safari renders the field taller than the
 rest of the form row (`select.svelte`, doc block).
@@ -27,10 +27,11 @@ desktop.
 
 The field is pinned as `select[data-slot]`, not `[data-slot="select"]`. The
 component does render `data-slot="select"`, but as the default of an
-overridable prop (`"data-slot": dataSlot = "select"`, `select.svelte:24`), so a
+overridable prop (`"data-slot": dataSlot = "select"`, `select.svelte:103`), so a
 caller may rename it; every rendered select carries _a_ `data-slot`, which is
 what the pin says. The chevron is Lucide's `ChevronDown`, `aria-hidden`
-(`select.svelte:66-70`); an invalid select puts the alert icon just inside it.
+(`select.svelte:218-222`); an invalid select puts the alert icon just inside it, a
+read-only one shows the lock in its place.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -59,6 +60,7 @@ what the pin says. The chevron is Lucide's `ChevronDown`, `aria-hidden`
 
 **Ask first**
 
+- How long are the options? Then `width`: a year needs less room than a category.
 - Is no answer a valid answer? Then the first option says so in words, with an empty value.
 - Do the options fall into groups? Then a native `<optgroup>`.
 
@@ -76,17 +78,26 @@ None. A select is a select.
 
 ## 05 States
 
-A native select has no read-only state: the attribute does nothing on it. In a
-read-only Field it keeps its box and its chevron, with a quieter edge and no lock,
-because it can still be changed, and `data-aurora-readonly` does not touch it. Show a
-fixed choice as a read-only `Combobox`, or as an `Input` with the option's words.
+`readonly`, on the Select or on its Field, shows the choice and keeps it. HTML has no such
+state for a select, so the component holds the value itself: the pointer does nothing, the
+keys that open the list or pick from it do nothing (Enter is one of them), and a change that
+comes another way (a picker opened by the label or by a screen reader, autofill, a form
+reset) is put back before a handler hears of it. The field stays in the tab order, its value is submitted, and it looks like every
+other read-only field: a lock instead of the chevron, or a line of text under
+`data-aurora-readonly="plain"`. An empty `required` choice does not stop a submit while it is
+locked, as no read-only input does. A script that sets `value` still changes it.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
-Flat `h-11`, like every form field. Pinned through `FIELD_CLASS` in
-`control-height-canon.test.ts`.
+`size` and `width` are Input's: the heights of the size map (`md`, 44 px, is the
+default and the size of a form field) and the named widths, `full` by default.
+The chevron stays at the field's edge at every width and grows with `lg` and `xl`.
+The native `size`, the rows of an open list, is not available: this is the closed,
+one-line select.
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
 
 <KitCanon />
 
@@ -102,7 +113,9 @@ The Keyboard story proves the field is reachable with one Tab; it does not prove
 again that arrow keys work in a `<select>`.
 
 **Expects** a name — here through `aria-label`, whenever no visible label sits
-beside it. The chevron is `aria-hidden`.
+beside it. The chevron and the lock are `aria-hidden`.
+
+**Sets** `aria-readonly` while it is read-only: the browser has no word of its own for it.
 
 <KitKeymap />
 
@@ -125,7 +138,8 @@ beside it. The chevron is `aria-hidden`.
 
 ## 10 API
 
-`HTMLSelectAttributes` plus `ref` and an overridable `data-slot`. The options
+`HTMLSelectAttributes` without the native `size`, plus `size`, `width`, `readonly`, `ref` and an
+overridable `data-slot`. The options
 come in as `children` — the component has no `options` prop, because an
 `<option>` can carry attributes a prop list cannot express.
 
@@ -137,11 +151,3 @@ come in as `children` — the component has no `options` prop, because an
 
 <KitTokens />
 
-<KitMaintainer>
-
-The known gap belongs here, not at the end of a list: **many callers, no render
-test.** Of all the field primitives this is the largest uncovered surface.
-`field-primitives-guard.test.ts` names this file as a path string, to check that
-nobody puts a raw `<select>` next to it — it never renders it.
-
-</KitMaintainer>
