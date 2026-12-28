@@ -262,3 +262,25 @@ test(`${IN_SHELL}: at 390 a head that does not pin hands its title to the bar`, 
   await scrollPage(page, 700);
   await expect(barTitle(page)).toHaveAttribute("data-shown", "");
 });
+
+// A header with nothing but a way back above the list: the bar's arrow is the
+// header's, its title the list's, and the pinned line that holds the title out
+// of the bar leaves the arrow there.
+for (const [width, titled] of [
+  [390, false],
+  [1440, true],
+] as const)
+  test(`${IN_SHELL}: at ${width} the way back above the list comes to the bar`, async ({
+    page,
+  }) => {
+    const arrow = page.locator('[data-slot="app-shell-back"]');
+    await openArgs(page, "way:!true", width);
+    await expect(arrow).toHaveCount(0);
+    await scrollPage(page, 700);
+    await expect(arrow).toBeVisible();
+    await expect(arrow).toHaveAttribute("href", "/");
+    if (titled) await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+    else await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    await scrollPage(page, 0);
+    await expect(arrow).toHaveCount(0);
+  });

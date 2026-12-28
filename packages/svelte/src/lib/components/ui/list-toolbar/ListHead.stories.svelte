@@ -16,6 +16,7 @@
 	import { StatCard, StatCardStrip } from "../stat-card/index.js";
 	import { EntityList, EntityRow } from "../entity-row/index.js";
 	import { AppShell } from "../app-shell/index.js";
+	import { PageHeader } from "../page-header/index.js";
 	import { FIELD_BRAND, FIELD_NAV } from "../side-nav/demo-field-service-nav.js";
 	import { AuroraRoot } from "@aurora/svelte/aurora-root";
 	import { StatusPill } from "../status-pill/index.js";
@@ -720,14 +721,15 @@
 	name="In a shell"
 	exportName="InShell"
 	parameters={{ layout: "fullscreen" }}
-	argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, selecting: { control: "boolean" }, sticky: { control: "boolean" } } as never}
-	args={{ scroll: "document", titleInBar: "scrolled", selecting: false, sticky: true } as never}
+	argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, selecting: { control: "boolean" }, sticky: { control: "boolean" }, way: { control: "boolean" } } as never}
+	args={{ scroll: "document", titleInBar: "scrolled", selecting: false, sticky: true, way: false } as never}
 >
 	{#snippet template(args)}
-		{@const a = args as unknown as { scroll: "document" | "main"; titleInBar: "scrolled"; selecting: boolean; sticky: boolean }}
+		{@const a = args as unknown as { scroll: "document" | "main"; titleInBar: "scrolled"; selecting: boolean; sticky: boolean; way: boolean }}
 		<AuroraRoot brand={FIELD_BRAND}>
-			<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL} scroll={a.scroll} titleInBar={a.titleInBar}>
+			<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL} scroll={a.scroll} titleInBar={a.titleInBar} backInBar={a.way ? "scrolled" : "never"}>
 				<div class="px-4 py-6 sm:px-6">
+					{#if a.way}<PageHeader back={{ href: "/", label: "Dashboard" }} />{/if}
 					<ListHead
 						title="Mitglieder"
 						meta={metaLine}
