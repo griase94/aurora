@@ -4,6 +4,7 @@
 		"number",
 		"textarea",
 		"combobox",
+		"select",
 		"email",
 		"iban",
 		"money",
@@ -29,6 +30,7 @@
 	import { MoneyField } from "../money-field/index.js";
 	import { NumberField } from "../number-field/index.js";
 	import { PostcodeCity } from "../postcode-city/index.js";
+	import { Select } from "../select/index.js";
 	import { Textarea } from "../textarea/index.js";
 
 	let {
@@ -50,6 +52,8 @@
 	<Textarea {...flags} {invalid} value="Fee" />
 {:else if kind === "combobox"}
 	<Combobox {...flags} aria-invalid={invalid} options={[{ value: "a", label: "Fees" }]} value={["a"]} />
+{:else if kind === "select"}
+	<Select {...flags} aria-invalid={invalid} value="a"><option value="a">Fees</option></Select>
 {:else if kind === "email"}
 	<EmailField id="f" {...flags} {invalid} value="alex@example.com" />
 {:else if kind === "iban"}

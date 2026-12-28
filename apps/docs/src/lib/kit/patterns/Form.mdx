@@ -2,6 +2,7 @@ import { Meta, Canvas } from "@storybook/addon-docs/blocks";
 import * as Stories from "./Form.stories.svelte";
 import {
   KitHeader,
+  KitKeymap,
   KitKnownGaps,
   KitControls,
   KitExample,
@@ -20,30 +21,31 @@ import {
 
 ## 02 The parts
 
-| Part                     | Role                                                                       |
-| ------------------------ | -------------------------------------------------------------------------- |
-| `PageShell width="form"` | the lane — 640 px, roughly 70 characters of line length                    |
-| `PageHeader`             | title, a way back that names the parent page, one line of facts            |
-| `FieldGroup`             | label, control and EXACTLY ONE hint line — an error replaces the hint      |
-| `AmountField`            | the amount as a hero field: always positive, the sign is a glyph           |
-| `ErrorSummary`           | after a refused submit: every field with an error, in one list of links    |
-| `FormFooter`             | what is still missing, the way out and the submit; `sticky` in a long form |
-
-The pale pink-to-blue ground behind the lane is not part of the pattern. An
-app's shell paints it (`bg-wash`); the stories paint the same utility
-themselves. That is why `--bg-wash` is not in this page's token list. The long
-form stands on the plain page ground (`bg-background`), the colour its pinned
-footer paints.
+| Part                                             | Role                                                                           |
+| ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `PageShell width="form"`                         | the lane: 640 px, roughly 70 characters of line length                         |
+| `PageHeader`                                     | the title and a way back that names where it leads                             |
+| `form-rows` or `Fieldset`                        | one pitch from a field's frame to the next label                               |
+| `Field.Root`, `FieldGroup`                       | label, control and one line under it: a hint, or what is wrong in its place    |
+| `HeroPair`                                       | the amount and its date: one figure size, side by side where both fit          |
+| `MoneyField`, `DateField`, `IbanField` and so on | the field for the value: it reads what people type and says what it understood |
+| `ErrorSummary`                                   | after a refused press: every gap as a link to its field                        |
+| `FormFooter`                                     | what is missing, the way out and the submit; `sticky` on a long form           |
 
 ## 03 When to use
 
-**Yes** — for every create and edit: an expense, a member, an invoice.
+**Yes**
 
-**No** — for a decision with two answers, such as approving or rejecting a
-claim: two buttons beside what is being decided.
+- Every create and every edit: an expense, a member, an invoice.
 
-**Instead** — the [Confirm](?path=/docs/patterns-confirm--docs) pattern, when there is
-nothing to enter, only something to confirm.
+**No**
+
+- A decision with two answers, such as approving or rejecting a claim: two buttons beside what is
+  being decided.
+
+**Instead**
+
+- Nothing to enter, only something to confirm → the [Confirm](?path=/docs/patterns-confirm--docs) pattern.
 
 **Also called**
 
@@ -53,93 +55,81 @@ nothing to enter, only something to confirm.
 
 ## 04 How to build it
 
-1. `PageShell width="form"` around everything — not `list`, not `wide`.
-2. `PageHeader` with `back={{ href, label }}`. The `href` keeps the query
-   parameters of the list you came from.
-3. One `FieldGroup` per field. It hands `describedBy` and `invalid` through to
-   the control: the control MUST point at whichever line is showing, or a
-   screen reader reads the field and never the reason it was rejected
-   (`FieldGroup.svelte:259-265, 422`).
-4. Every control takes the full width of the lane: no cap for a date, a phone
-   number or an amount. Only a pair that belongs together shares a row, such
-   as first and last name, or postcode and town (`PostcodeCity`).
-   The element that stacks the fields takes the class `form-rows`: it sets the
-   distance between them, so it gets no `gap-*` of its own. The fields of a
-   `Fieldset` have it already.
-5. Money through `MoneyField`: whole cents, and without JavaScript the typed
-   text, which the server reads with `parseMoneyText`. `AmountField` is for the
-   one amount a form is about; without JavaScript it posts nothing.
-6. At the bottom one `FormFooter` with `layout="inline"`: Abbrechen as
-   `secondary`, then the submit, in that order at every width. The submit is
-   44 px high, the same height as the fields above it.
-7. Give the footer the names of the empty required fields in `missing`, and
-   mark each of those controls `data-missing="true"`. `Input`, `Select` and
-   `Textarea` take that mark; the money, date, email, IBAN and postcode fields
-   do not. Leave those out of `missing`: once nothing else is missing, the press
-   reaches them and an empty one says so itself.
-8. Give every control its `name`, and `required` where the field group says so.
-   A `SegmentedControl` posts nothing by itself: a hidden input carries its value.
+1. `PageShell width="form"` around everything, not `list` and not `wide`.
+2. `PageHeader` with a `back` that keeps the query of the list you came from.
+3. The fields in a `<form class="form-rows flex flex-col">`, or in a `Fieldset` per section. Both set the
+   pitch; a `gap-*` of your own does not.
+4. The field for each value: an amount is a `MoneyField` (whole cents, no typed sign; without JavaScript it
+   posts the typed text, which the server reads with `parseMoneyText`), a date a `DateField`, an IBAN an
+   `IbanField`. `Field.Root` holds the controls that join by themselves (`Input`, `Select`, `Textarea`,
+   `RadioGroup`), `FieldGroup` the others: it hands `describedBy` and `invalid` to its snippet, and the
+   control has to take both, or a screen reader reads the field and never the reason it was refused.
+5. Every control has its `name`, and `required` where its field says so. A `SegmentedControl` posts nothing
+   by itself: a hidden input carries its value.
+6. `FormFooter` with `missing`: each gap is a label and the id of its field. It leads to every field the
+   library has, not only to a plain input. With `layout="inline"` the way out stands before the submit at
+   every width, on a phone too. `submitting` shows a running submit on the button, and a second press does
+   nothing.
 
-A gap never disables the CTA. A disabled button cannot explain itself: while
-the footer names a gap, the CTA stays in the tab order, and a press puts the
-focus on the first marked control instead of submitting. While a submit is in
-flight, `submitting` shows it on the button and a second press does nothing.
+### Widths
+
+Every control fills the lane: no cap for a date, a phone number or an amount. Only two fields that belong
+together share a row, such as first and last name, each half as wide; on a phone they stack. That row is
+`form-rows grid gap-x-4 sm:grid-cols-2`, which keeps the pitch where it stacks. Postcode and town are one
+part, `PostcodeCity`, with unequal halves: a postcode is known to be short. In a row that can stack, a
+field's hint and error stay in the field's own column, never under the row.
+
+### What is missing
+
+A gap never disables the submit. A disabled button cannot explain itself: while something is missing the
+submit waits in the tab order, the footer names the gaps, and a press goes to the first one and says under
+each field what it needs. Disabled is kept for a moment with nothing to press for: an edit form in which
+nothing has changed.
 
 ## 05 States
 
+With one gap open, and complete.
+
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
-**After a refused submit.** The gate line names what is missing while someone
-types. Once a submit is refused, every field that is still empty turns red with its own sentence (what
-is wrong and how to fix it), and an `ErrorSummary` at the top of the form lists
-every gap at once, each a link that puts focus on its field. The footer names no
-gaps then: an `ErrorSummaryEcho` above it repeats the count. Focus itself goes
-to the first gap; the summary is announced politely as it appears. A page that
-comes back from a full-page post (no `enhance`) sets `focusOnMount`, because a
-live region mounted together with its text is not read.
+### After a refused press
+
+Every field that is still open says so under itself, and one `ErrorSummary` above the first field lists
+them all as links. At the top it is read first, and no pinned footer can cover it. A row goes once its field
+is filled. The sentences come from the fields' guard, so the form keeps no list of its own; what the server
+says goes to the `error` of the field it is about, or to the footer's `nonFieldError`. A page that comes back
+from a full post sets `focusOnMount` on the list, because a live region that arrives together with its text is
+not read.
 
 <Canvas of={Stories.Refused} sourceState="none" withToolbar={false} />
 
-**The long form.** Sections, each a `Fieldset` with `variant="section"` and its heading as the legend: tight spacing
-inside a section (16 px on a phone, 20 px from `md`), generous between sections
-(40 px, then 48 px). Every control takes the full width; only a pair shares a
-row. First and last name stand side by side
-from `md` and stack on a phone. Postcode and town are one part, `PostcodeCity`:
-side by side at every width, one below the other only when enlarged text leaves
-the town no room. An amount and its date, two fields of
-one rank with one height, share a `HeroPair` (the [Entry page](?path=/docs/patterns-entry-page--docs) shows one): one column on every phone, side by
-side from `md` where the row holds a whole date in each half (28rem). The date
-there is `DateField size="hero"`, at the amount's own figure size. In any pair
-that can stack, a field's hint, error and follow-up lines stay in that field's
-own column, never below the row, where a stacked pair would hang them under its
-second field.
+### The long form
 
-The footer is `sticky`: it is pinned to the bottom edge at every width, so a long
-page never scrolls its own CTA away. The fields fade into it while the form goes
-on under it, and at the end of the form it rests in the page. Here it waits for
-the street, and a press goes there. The IBAN is empty as well: its field is not
-in the list and answers for itself once the street is there.
+Named sections, each a `Fieldset` with `variant="section"`: its heading is a real one, so heading
+navigation finds it. Inside a section the form's pitch, between sections a clear step more. A choice of a few
+with consequences is a `RadioGroup` whose options say them. The footer is `sticky`: it stays in reach, and
+the fields dissolve into it.
 
 <Canvas of={Stories.LongForm} sourceState="none" withToolbar={false} />
 
 ## 06 Composition
 
-Leaving fields out does not change the pattern: a form with one field is the
-same pattern as one with six. What changes is whether there is anything left
-at the bottom to be missing.
+Leaving fields out does not change the pattern: a form with an amount and its date is the same pattern as one
+with six fields. The lane, the pitch and the footer stay, and the footer names only what the form carries.
 
 <Canvas of={Stories.Compose} />
 <KitControls of={Stories.Compose} />
 
 ## 07 Accessibility & voice
 
-Labels are nouns: „Bezeichnung“, „Betrag“, „Kategorie“. Optional is written
-out, required is not: no asterisks, and the few optional fields carry the word
-„optional“ beside the label. The control's own `required` is what a screen
-reader announces (`FieldGroup.svelte:106-122`).
+<KitKeymap />
 
-The gate names what is missing, and only what the reader can supply here. The
-CTA is a verb: „Speichern“, not „OK“.
+Labels are nouns: „Bezeichnung“, „Betrag“, „Kategorie“. Optional is written out, required is not: no
+asterisks, and the few optional fields carry the word beside their label. A screen reader hears `required`
+from the control itself.
+
+The footer names what is missing, in the words of the labels or, for a sentence beside a checkbox, in two or three of its own. The submit is a verb that says what happens:
+„Speichern“, „Mitglied anlegen“, not „OK“.
 
 <KitKnownGaps />
 

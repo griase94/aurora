@@ -4,8 +4,8 @@
 	/**
 	 * ChevronSlide — the decorative chevron that answers its host.
 	 *
-	 * At rest it points (`dir`). When the host is hovered or holds keyboard
-	 * focus, it nudges 2px the way it points, so "this goes somewhere" is felt
+	 * At rest it points (`dir`). When the host is hovered, pressed or holds
+	 * keyboard focus, it nudges 2px the way it points, so "this goes somewhere" is felt
 	 * before the click. `open` turns it into a disclosure indicator: a right
 	 * chevron rotates down, a down chevron flips up, and the nudge stops.
 	 *
@@ -21,8 +21,8 @@
 	 * aria-hidden: the host's own label and `aria-expanded` carry the meaning.
 	 *
 	 * Motion: --dur-fast on --ease-out for the nudge and the open turn, one
-	 * shared nudge of 2px; hover-capable pointers only, keyboard focus nudges
-	 * everywhere. Reduced motion: no nudge, the
+	 * shared nudge of 2px; hover on hover-capable pointers only, keyboard focus
+	 * and a press everywhere. Reduced motion: no nudge, the
 	 * open rotation is instant.
 	 */
 	export const chevronSlideVariants = tv({
@@ -120,6 +120,10 @@
 			}
 		}
 		:global(:is([data-chevron-host], .cs-host):is(:focus-visible, :has(:focus-visible))) {
+			--chevron-nudge: 2px;
+		}
+		/* A press, at every pointer: a tap never hovers. */
+		:global(:is([data-chevron-host], .cs-host):is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"], [aria-haspopup]:not([aria-haspopup="false"]))) {
 			--chevron-nudge: 2px;
 		}
 	}

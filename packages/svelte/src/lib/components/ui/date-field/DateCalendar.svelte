@@ -336,7 +336,7 @@
 							aria-label={messages.prevMonth}
 							class={cn(
 								controlH,
-								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-card text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-secondary focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-(--au-button-secondary-ground) text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-(--au-button-secondary-ground-hover) focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
 							)}
 						>
 							<ChevronLeftIcon class="size-4 rtl:-scale-x-100" />
@@ -370,7 +370,7 @@
 						data-testid="date-calendar-month"
 						class={cn(
 							controlH,
-							'w-full min-w-0 appearance-none rounded-control border border-field-edge bg-card pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold text-ink-900 focus-visible:focus-ring'
+							'w-full min-w-0 appearance-none rounded-control border border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] [&_option]:bg-popover pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold text-ink-900 focus-visible:focus-ring'
 						)}
 					/>
 					<ChevronDownIcon
@@ -385,7 +385,7 @@
 						data-testid="date-calendar-year"
 						class={cn(
 							controlH,
-							'w-[calc(4ch+2.25rem)] flex-none appearance-none rounded-control border border-field-edge bg-card pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold tabular-nums text-ink-900 focus-visible:focus-ring'
+							'w-[calc(4ch+2.25rem)] flex-none appearance-none rounded-control border border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] [&_option]:bg-popover pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold tabular-nums text-ink-900 focus-visible:focus-ring'
 						)}
 					/>
 					<ChevronDownIcon
@@ -408,7 +408,7 @@
 							aria-label={messages.nextMonth}
 							class={cn(
 								controlH,
-								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-card text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-secondary focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-(--au-button-secondary-ground) text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-(--au-button-secondary-ground-hover) focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
 							)}
 						>
 							<ChevronRightIcon class="size-4 rtl:-scale-x-100" />
@@ -457,6 +457,10 @@
 												'not-data-unavailable:not-data-selected:hover:bg-secondary',
 												'data-selected:border-primary-strong data-selected:bg-primary-strong data-selected:font-bold data-selected:text-primary-foreground',
 												'data-cal-today:not-data-selected:border-ink-500',
+												// Chosen and out of bounds: the fill keeps its figure. Chosen in the
+												// neighbouring month: as quiet as the days around it.
+												'data-selected:data-unavailable:text-primary-foreground',
+												'data-selected:data-[outside-month]:border-transparent data-selected:data-[outside-month]:bg-transparent data-selected:data-[outside-month]:font-normal data-selected:data-[outside-month]:text-ink-300',
 												'focus-visible:focus-ring',
 												// Forced colours replace every fill and edge, and a transparent
 												// border is still painted: all 42 days became identical boxes,
@@ -465,10 +469,12 @@
 												// Canvas edge at rest, CanvasText for today, Highlight for the
 												// selection, GrayText for days that cannot be picked.
 												'forced-colors:forced-color-adjust-none forced-colors:border-[Canvas] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]',
-												'forced-colors:not-data-unavailable:hover:border-[Highlight]',
+												'forced-colors:not-data-unavailable:hover:border-[Highlight] forced-colors:not-data-unavailable:not-data-selected:hover:bg-[Canvas]',
 												'forced-colors:data-[outside-month]:text-[GrayText] forced-colors:data-unavailable:text-[GrayText]',
 												'forced-colors:data-cal-today:not-data-selected:border-[CanvasText]',
-												'forced-colors:data-selected:border-[Highlight] forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText]'
+												'forced-colors:data-selected:border-[Highlight] forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText]',
+												'forced-colors:data-selected:data-unavailable:text-[HighlightText]',
+												'forced-colors:data-selected:data-[outside-month]:border-[Canvas] forced-colors:data-selected:data-[outside-month]:bg-[Canvas] forced-colors:data-selected:data-[outside-month]:text-[GrayText]'
 											)}
 										/>
 										{#if isUnavailable(date)}
@@ -536,7 +542,7 @@
 				data-testid="date-calendar-clear"
 				class={cn(
 					controlH,
-					'flex items-center rounded-full border border-button-edge bg-background px-3.5 text-body font-semibold text-ink-700 transition-colors duration-(--dur-fast) hover:bg-secondary hover:text-ink-900 focus-visible:focus-ring'
+					'flex items-center rounded-full border border-button-edge bg-(--au-button-secondary-ground) px-3.5 text-body font-semibold text-ink-700 transition-colors duration-(--dur-fast) hover:bg-(--au-button-secondary-ground-hover) hover:text-ink-900 focus-visible:focus-ring'
 				)}
 			>
 				{messages.clearDate}

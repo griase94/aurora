@@ -51,7 +51,7 @@ describe("QuietAction", () => {
   it("type comes from the text-action role, not an arbitrary 13px", () => {
     const { container } = render(QuietAction, { props: { label: "x", href: "#" } });
     const label = container.querySelector('[data-slot="drill-link-label"]')!;
-    expect(label.className).toContain("text-action");
+    expect(label.parentElement!.className).toContain("text-action");
     expect(container.innerHTML).not.toContain("text-[13px]");
   });
 

@@ -434,7 +434,7 @@
   {
     "story": "components-fields-datefield--phone-sheet",
     "rule": "touch-target",
-    "part": "overlay-scope > sheet-content · div[role=button]",
+    "part": "sheet-content > sheet-body · div[role=button]",
     "max": 11,
     "kind": "allow",
     "reason": "Seven days share the width of a 320 px phone: 34 px wide, 44 px high.",
