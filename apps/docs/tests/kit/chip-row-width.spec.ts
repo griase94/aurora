@@ -167,6 +167,40 @@ test("Components/Choice/FilterChips · `bleed` runs under a phone's gutter and n
     expect(await past(width), `${width}px window`).toBeLessThanOrEqual(0);
 });
 
+for (const [form, id] of [
+  ["column", OVERFLOW],
+  ["bleed", "components-data-display-list-query-queryrow--playground"],
+] as const)
+  for (const dir of ["ltr", "rtl"])
+    test(`Components/Choice/FilterChips · the last chip rests clear of the fade, ${form}, ${dir}`, async ({
+      page,
+    }) => {
+      await open(page, id, 320);
+      const rest = await page
+        .locator(
+          '[data-slot="filter-chips"]:has([data-slot="filter-chips-line"])',
+        )
+        .first()
+        .evaluate(async (row, d) => {
+          document.documentElement.dir = d;
+          // Enough chips for either row to hide some.
+          const line = row.firstElementChild!;
+          line.append(...[...line.children].map((c) => c.cloneNode(true)));
+          const settle = () => new Promise((r) => setTimeout(r, 200));
+          await settle();
+          row.scrollLeft = (d === "rtl" ? -1 : 1) * row.scrollWidth;
+          await settle();
+          const box = row.getBoundingClientRect();
+          const last = line.lastElementChild!.getBoundingClientRect();
+          return {
+            overflow: (row as HTMLElement).dataset.overflow,
+            clear: d === "rtl" ? last.left - box.left : box.right - last.right,
+          };
+        }, dir);
+      expect(rest.overflow).toBe("start");
+      expect(Math.abs(rest.clear - 40)).toBeLessThanOrEqual(1);
+    });
+
 test("Components/Choice/FilterChips · 34rem follows the root's font size", async ({
   page,
 }) => {
