@@ -916,9 +916,13 @@ export function createBrand(input: BrandInput): Brand {
    */
   const tintSource = (p: Palette, l = p.tintL): Lch =>
     duo ? mixOklab(tone(seed, l), tone(accent, l), 0.3) : tone(seed, l);
-  /** The edge and highlight source: the seed where it shows on the card. */
+  /**
+   * The edge and highlight source: the seed where it shows on the card. In
+   * Dark a seed darker than the card never does, a black one included.
+   */
   const mixSource = (mode: Mode): Lch =>
-    deltaE(seed, palette[mode].raised) >= 0.2
+    deltaE(seed, palette[mode].raised) >= 0.2 &&
+    (mode === "light" || seed.l > palette.dark.raised.l)
       ? seed
       : tone(seed, SOLID_L[mode]);
 
@@ -927,12 +931,17 @@ export function createBrand(input: BrandInput): Brand {
     const D = palette.dark;
     const edgeL = L.ink1;
     const white: Lch = { l: 1, c: 0, h: 0 };
-    // In Dark the button casts its own colour. A pale fill without one (a
-    // grey or near-black seed) would cast white smoke, so it casts a shadow.
-    const darkCast: Lch =
-      D.fill.l > LIGHT_FILL_FROM && D.fill.c < 0.03
-        ? { l: 0, c: 0, h: 0 }
-        : D.fill;
+    // In Dark a button and a chosen pill cast their own colour. A pale one
+    // without a hue (a grey or near-black seed) would cast white smoke, so it
+    // casts a shadow; from a chroma of 0.02 to 0.06 its own colour comes in.
+    const darkCast = (own: Lch): Lch =>
+      own.l > LIGHT_FILL_FROM
+        ? mixOklab(
+            own,
+            { l: 0, c: 0, h: 0 },
+            Math.min(1, Math.max(0, (own.c - 0.02) / 0.04)),
+          )
+        : own;
     const chosenRole = (p: Palette) =>
       chosenInk(p) === "ink1" ? "var(--au-ink-1)" : "var(--au-primary-text)";
     const pair = (pick: (p: Palette) => Lch): BrandValue =>
@@ -1082,15 +1091,15 @@ export function createBrand(input: BrandInput): Brand {
       },
       "au-glow-brand": {
         light: `0 3px 10px ${withAlpha(seed, 0.3)}`,
-        dark: `0 3px 14px ${withAlpha(seed, 0.42)}`,
+        dark: `0 3px 14px ${withAlpha(darkCast(seed), 0.42)}`,
       },
       "au-button-primary-elev": {
         light: `var(--au-button-primary-lip), 0 1px 2px ${withAlpha(L.fill, 0.28)}, 0 6px 16px -6px ${withAlpha(L.partner, 0.34)}`,
-        dark: `var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 20px -6px ${withAlpha(darkCast, 0.44)}`,
+        dark: `var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 20px -6px ${withAlpha(darkCast(D.fill), 0.44)}`,
       },
       "au-button-primary-elev-hover": {
         light: `var(--au-button-primary-lip), 0 2px 4px ${withAlpha(L.fill, 0.32)}, 0 12px 26px -8px ${withAlpha(L.partner, 0.46)}`,
-        dark: `var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55), 0 14px 30px -8px ${withAlpha(darkCast, 0.58)}`,
+        dark: `var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55), 0 14px 30px -8px ${withAlpha(darkCast(D.fill), 0.58)}`,
       },
       "au-button-primary-press": {
         light: `0 1px 1px ${withAlpha(L.fill, 0.34)}, inset 0 2px 5px -1px ${withAlpha(deep(L, 0.22), 0.34)}`,

@@ -1,17 +1,23 @@
-# A heading in focus draws no ring, and a pale button casts a shadow in Dark
+# A heading in focus draws no ring, and pale brands lose their white glow in Dark
 
 - A heading with `tabindex="-1"` that a script focuses, after a route change or when a list was
   cleared, drew the focus ring of a control. It draws none now. In forced colours the system's outline
   stays, and a heading that carries `focus-ring` itself keeps its ring.
 - Do: take out an `outline-none` an app put on such a heading, or leave it.
-- In a brand made with `createBrand` from black, a near-black or a grey, the primary button is pale in
-  Dark. It cast that pale colour as its glow, a white haze under the button. It casts a dark shadow
-  now. A brand with a colour keeps its glow, a yellow one too.
-- The shipped `neutral` brand is made from `#262626` instead of `#737373`: its buttons are near-black
-  in Light and near-white in Dark, where both were a mid grey.
-- Do: write the stylesheet of a grey brand again with `createBrand`; until then its shadow stays as it
-  was.
-- Check: the primary button of a grey brand in Dark, and a page whose heading takes the focus.
+- In a brand made with `createBrand` whose button is pale and has hardly any hue in Dark (from black,
+  a near-black, white, a pale sand), the button cast that pale colour: a white haze. It casts a
+  shadow now. The same goes for the glow under a chosen pill, where the brand's own colour is that pale. A
+  brand with a hue keeps its glow, a yellow one too.
+- The edge and wash of a selected card row, and the dot of the tone `brand`, are mixed from the brand's colour where it
+  shows, and from a step of its ramp where it would not: a near-black brand's selected row had
+  hardly an edge in Dark. With the default brand nothing changes. For a brand made from pure black that step is new.
+- The shipped `neutral` brand is made from `#262626` instead of `#737373`: buttons and chosen pills are
+  near-black in Light and near-white in Dark, links and the focus ring are near-black in Light. All of them were a mid
+  grey.
+- Do: write the stylesheet of a brand again with `createBrand`; until then its shadows stay as they
+  were. A brand an app builds while it runs (`brandStyleTag`, `applyBrand`) changes with the upgrade.
+- Check: the primary button, a chosen filter and a selected row of a grey or pale brand in Dark, and a
+  page whose heading takes the focus.
 
 ```json aurora-entry
 {
@@ -27,12 +33,23 @@
       "design": ["type"]
     },
     {
-      "components": ["tokens", "button"],
+      "components": ["styles", "entity-row"],
       "look": "changed",
-      "was": "In a brand made from a grey or a near-black, the primary button cast a white haze in Dark.",
-      "now": "It casts a dark shadow.",
+      "was": "In a near-black brand the edge of a selected card row hardly showed in Dark.",
+      "now": "It is mixed from a step of the brand's ramp that shows. The default brand looks as before.",
       "keep": {
-        "manual": "Keep the brand's generated stylesheet as it is, or write its old `--au-button-primary-elev` and `--au-button-primary-elev-hover` into a rule for the same `data-aurora-brand` after it."
+        "none": "defect",
+        "why": "The edge is the sign of a selected row."
+      },
+      "design": ["lists"]
+    },
+    {
+      "components": ["tokens", "button", "bottom-nav"],
+      "look": "changed",
+      "was": "In a brand whose button is pale and without a hue in Dark, the button and a chosen pill cast a white haze.",
+      "now": "They cast a shadow.",
+      "keep": {
+        "manual": "Keep the brand's generated stylesheet as it is. For a brand built while the app runs, write its old `--au-button-primary-elev`, `--au-button-primary-elev-hover` and `--au-glow-brand` after the brand's own rules, for Dark only: once under `[data-aurora-brand=\"<id>\"]:where(.dark, [data-aurora-mode=\"dark\"])` and once under `[data-aurora-brand=\"<id>\"]:where([data-aurora-mode=\"system\"])` inside `@media (prefers-color-scheme: dark)`."
       },
       "design": ["buttons", "elevation"]
     },
@@ -40,7 +57,7 @@
       "components": ["tokens"],
       "look": "changed",
       "was": "The shipped `neutral` brand was made from the mid grey `#737373`.",
-      "now": "It is made from `#262626`: near-black buttons in Light, near-white ones in Dark.",
+      "now": "It is made from `#262626`: near-black buttons, pills, links and focus ring in Light, near-white buttons and pills in Dark.",
       "keep": {
         "manual": "Make the brand yourself with `createBrand({ id: \"neutral\", primary: \"#737373\", neutral: { chroma: 0 }, ground: \"flat\" })` and use its stylesheet instead of the shipped one."
       },

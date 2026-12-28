@@ -652,6 +652,26 @@ describe("a brand is data", () => {
     expect(cast("#eab308")).not.toContain("-6px rgb(0 0 0 / 0.44)");
   });
 
+  it("a chosen pill of a white brand casts no white glow in Dark", () => {
+    const glow = (primary: string) =>
+      createBrand({ id: "t", primary }).values["au-glow-brand"]!.dark;
+    expect(glow("#ffffff")).toBe("0 3px 14px rgb(0 0 0 / 0.42)");
+    expect(glow("#ff1e8c")).toBe("0 3px 14px rgb(255 30 140 / 0.42)");
+  });
+
+  it.each(["#000000", "#0b0b0f", "#262626"])(
+    "%s: its edge and highlight source shows on the Dark card",
+    (primary) => {
+      const { dark } = createBrand({ id: "t", primary }).roles;
+      expect(
+        contrast(
+          dark["--au-primary-mix-source"]!,
+          dark["--au-surface-raised"]!,
+        ),
+      ).toBeGreaterThanOrEqual(3);
+    },
+  );
+
   it("the neutral demo brand paints no hue outside the status tones", () => {
     const neutral = createBrand(NEUTRAL_BRAND_INPUT);
     const maps = brandTokenMaps(neutral.values);
