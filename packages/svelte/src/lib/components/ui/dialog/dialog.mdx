@@ -126,9 +126,9 @@ renders.
 A composite has no variants-times-sizes matrix. What it has is a frozen
 contract, here as when/then with evidence.
 
-A wrapped act lands _above_ Cancel, so it is never the second thing a reader
-reaches. On a phone the pair stacks in reading order with the act last, at the
-bottom, nearest the thumb.
+Two actions that do not share a row stack in reading order, at every width:
+Cancel first, the act last, at the bottom. Each fills its line, and Cancel rests
+on a faint neutral well there, so both show how far they reach.
 
 **Presentation.** `presentation="auto"` (the default) docks in a box narrower
 than 40rem and centres in a wider one; the box is the viewport, or the
@@ -142,7 +142,8 @@ form. The resolved value is stamped as `data-presentation`. Under
 <Canvas of={Stories.Kiosk} sourceState="none" withToolbar={false} />
 
 **A long form.** With a `Dialog.Body` only the body scrolls; the header, the X
-and the footer stay pinned.
+and the footer stay pinned. The footer's hairline says that more follows;
+without a footer the body's last stretch fades until its end is reached.
 
 <Canvas of={Stories.LongForm} sourceState="none" withToolbar={false} />
 
@@ -264,6 +265,10 @@ only. The whole grammar is on [Overlay motion](?path=/docs/foundations-overlay-m
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+The same states open, with a refused form, a nested pair and long words beside them.
+
+<Canvas of={Stories.OpenStates} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
 Three widths from 40rem: 25rem, 32.5rem (default) and 40rem, always 1rem clear
@@ -325,7 +330,8 @@ portals the content to `document.body`, outside Storybook's `canvasElement`.
 - The act repeats the verb with its object: "Create customer", "Decline
   expense", "Close 2025". Never "OK", and never a "Yes" in front.
 - One footer rule: Cancel first, the act last, end-aligned from 40rem, each
-  button its own width (docked: stacked, the act nearest the thumb). `equal` is
+  button its own width (docked, or where they do not share a row: stacked at
+  full width, the act nearest the thumb). `equal` is
   only for two peer acts with no Cancel ("Approve" | "Decline"). A confirm is
   ConfirmDialog, which follows the same rule.
 - Its own words (the X's name, the pending refusal) come from the `overlay`
