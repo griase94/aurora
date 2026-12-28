@@ -62,6 +62,8 @@
 		pending?: boolean;
 		/** `document` (default) scrolls the page; `main` makes main the scroll container, with the bottom bar in flow under it. */
 		scroll?: "document" | "main";
+		/** With `scroll="main"`: whether two addresses show the same page to the eye, such as a list and the route of a dialog over it; main then keeps its place from one path to the other. Default: the paths are equal. Back and Forward return to the place of their entry whatever it says. */
+		samePage?: (from: URL, to: URL) => boolean;
 		/** Where the page column stands on a very wide main area: `rail` (default) near the navigation, and lists dock their key figures, `anchored` near it without them, or `centred`, the default with `navigation="top"`, where nothing stands at the start. The top bar follows. */
 		pageAnchor?: PageAnchor;
 		/** Where the top bar's controls stand: `split` (default) what is at its start on the page column's edge, the search, the actions and the account in the frame's corner, so they stand still on every page; `column`, the default with `navigation="top"`, both on the page column's edges; `window` both on the shell's. */
@@ -205,6 +207,7 @@
 		navCloseOnBack = false,
 		pending = false,
 		scroll = "document",
+		samePage,
 		pageAnchor,
 		topbarAlign,
 		railLabels = "always",
@@ -567,6 +570,7 @@
 		const el = mainEl;
 		if (!mainScrolls || !el) return;
 		const mine = (memory ??= scrollMemory());
+		mine.begin(el.scrollTop);
 		const onScroll = () => {
 			if (!holding) mine.save(el.scrollTop);
 		};
@@ -589,7 +593,8 @@
 		lastPage = now;
 		if (!last || last.href === now.href || !mainScrolls || !memory || !mainEl) return;
 		letGo?.();
-		const top = memory.turn(last.path === now.path, mainEl.scrollTop);
+		const same = untrack(() => samePage)?.(new URL(last.href), new URL(now.href));
+		const top = memory.turn(last.path === now.path, mainEl.scrollTop, same);
 		if (top !== null) letGo = restoreScroll(mainEl, top, (on) => (holding = on));
 	});
 
@@ -825,6 +830,8 @@
 	function scrollToTop() {
 		const scroller = (mainScrolls ? mainEl : ref && scrollerOf(ref)) ?? document.scrollingElement;
 		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		// Main may still be held at the place Back returned to: the press goes before it.
+		letGo?.();
 		scroller?.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 	}
 

@@ -21,7 +21,6 @@ export const listToolbar: FamilyStories = {
       "story root overflows: N > N",
     ],
     "matrix:coarse:components-data-display-listhead--states": [
-      'button "Reset" is NxNpx, under N',
       'entity-list "Kaltenbrunner, Bernd  Helfer:i" clips Npx sideways',
       "story root overflows: N > N",
     ],
@@ -35,7 +34,6 @@ export const listToolbar: FamilyStories = {
       "story root overflows: N > N",
     ],
     "rtl:coarse:components-data-display-listhead--states": [
-      'button "Reset" is NxNpx, under N',
       "story root overflows: N > N",
     ],
     "narrow:fine:components-data-display-listhead--all-variants": [
