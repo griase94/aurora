@@ -181,13 +181,11 @@ describe("the kit nightly's verdict", () => {
     expect(calls).toContain("issue comment 125 --body Still red");
   });
 
-  it("lets the sweep be red without the run at night only", () => {
+  it("lets the sweep be red without a whole run, and makes the sweep alone red", () => {
     const sweep = workflow.jobs["geometry"]!.steps.find(
       (s) => s.id === "sweep",
     )!;
-    expect(sweep["continue-on-error"]).toBe(
-      "${{ github.event_name == 'schedule' }}",
-    );
+    expect(sweep["continue-on-error"]).toBe("${{ inputs.only != 'geometry' }}");
     const kept = workflow.jobs["geometry"]!.steps.find((s) =>
       s.with?.name?.startsWith("geometry-red-"),
     )!;
