@@ -67,6 +67,32 @@ An app's own rules are read from ${APP_RULES}/, one file each.`;
 const OLD_NAMES = "node_modules/@aurora/tokens/dist/deprecated.json";
 
 /**
+ * The same list beside the installed `@aurora/svelte`: an app that names only
+ * that package has the tokens in the package manager's store, out of its reach.
+ */
+function besideSvelte(/** @type {string} */ dir) {
+  const pkg = join(dir, "node_modules/@aurora/svelte");
+  if (!existsSync(join(pkg, "package.json"))) return "";
+  const real = realpathSync(pkg);
+  /** @type {{ dependencies?: Record<string, string> }} */
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(join(real, "package.json"), "utf8"));
+  } catch {
+    return ""; // the caller says that the list was not read
+  }
+  const tokens = Object.keys(manifest.dependencies ?? {}).find((name) =>
+    /^@[^/]+\/(?:aurora-)?tokens$/.test(name),
+  );
+  for (let up = real; tokens; up = dirname(up)) {
+    const file = join(up, "node_modules", tokens, "dist/deprecated.json");
+    if (existsSync(file)) return file;
+    if (dirname(up) === up) return "";
+  }
+  return "";
+}
+
+/**
  * Old token names and what replaces each, from the tokens package installed
  * at `from` or above it; null when there is none or its list cannot be read.
  * @param {string} from
@@ -74,8 +100,9 @@ const OLD_NAMES = "node_modules/@aurora/tokens/dist/deprecated.json";
  */
 export function oldTokenNames(from) {
   for (let dir = resolve(from); ; dir = dirname(dir)) {
-    const file = join(dir, OLD_NAMES);
-    if (existsSync(file))
+    const own = join(dir, OLD_NAMES);
+    const file = existsSync(own) ? own : besideSvelte(dir);
+    if (file)
       try {
         const { names } = JSON.parse(readFileSync(file, "utf8"));
         return Object.fromEntries(
@@ -248,7 +275,7 @@ export async function main(argv, cwd = process.cwd()) {
   );
   if (unread)
     console.log(
-      `check-screen: old token names not checked, ${OLD_NAMES} is missing or unreadable`,
+      `check-screen: old token names not checked: no readable list in ${OLD_NAMES}, nor beside the installed @aurora/svelte`,
     );
   return end(errors ? 1 : 0);
 }

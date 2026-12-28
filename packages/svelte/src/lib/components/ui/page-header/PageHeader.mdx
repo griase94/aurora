@@ -46,6 +46,8 @@ moves under a title too long to share its line.
 - Use `breadcrumbs` for deep pages and `back` for a page one level down. A
   trail becomes a back link to its parent below a 40rem header.
 - The `back` label names the parent ("Jobs"), not the action.
+- `backProps` gives the `back` link attributes and handlers: an `onclick` that
+  returns to the list as it was, a test id. It does nothing for `breadcrumbs`.
 
 ## 02 Anatomy
 
@@ -97,8 +99,10 @@ keeps it in the middle of the title and of a pill that moved under it; beside a
 description or facts it stands at the top. `"first-line"` keeps it on the
 title's first line in every case, so the eye finds icon and first word on one
 line, also under a title of three lines. Beside a short title both look the
-same. `--au-page-header-pill-gap` sets the room between a title and a pill that
-moved under it (4 px).
+same, as long as the part is no taller than a button: a taller one sets the
+title a little lower than the buttons with `"first-line"`.
+`--au-page-header-pill-gap` sets the room between a title and a pill that moved
+under it (4 px).
 
 <Canvas of={Stories.LeadingPart} sourceState="none" withToolbar={false} />
 
