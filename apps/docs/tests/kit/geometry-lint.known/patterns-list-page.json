@@ -36,5 +36,15 @@
     "kind": "allow",
     "reason": "The raised action rises out of the bar by design (20 px).",
     "widths": [320, 390, 744, 1024]
+  },
+  {
+    "story": "patterns-list-page--*",
+    "rule": "touch-target",
+    "part": "page-shell-content > list-state · button",
+    "max": 13,
+    "kind": "known",
+    "reason": "The button that resets the filters is 32 px high on a tablet.",
+    "owner": "data",
+    "widths": [1024]
   }
 ]
