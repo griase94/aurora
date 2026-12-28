@@ -119,7 +119,7 @@
 >
 	{#if show === 'step'}
 		<form
-			class="flex flex-col gap-3"
+			class="form-rows flex flex-col"
 			onsubmit={(e) => {
 				e.preventDefault();
 				sent = String(new FormData(e.currentTarget).get('iban') ?? '');

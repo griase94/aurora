@@ -822,7 +822,9 @@ function available(grid: HTMLElement): number | null {
     // A compact phone row's trail has no box: its last part, the amount,
     // stands beside the name.
     if (cs.display === "contents" && el.lastElementChild) {
-      gap = px(getComputedStyle(el.parentElement!).columnGap);
+      gap =
+        px(getComputedStyle(el.parentElement!).columnGap) +
+        px(getComputedStyle(title).marginInlineEnd);
       el = el.lastElementChild as HTMLElement;
       cs = getComputedStyle(el);
     }

@@ -1858,6 +1858,8 @@
 			:global(.smart-shell[data-fits]:not([data-composing]) .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
 			content: var(--money-symbol);
 			position: absolute;
+			/* A number runs left to right in every script, its symbol and sign first. */
+			direction: ltr;
 			inset-inline-end: 100%;
 			padding-inline-end: var(--money-gap-w);
 			visibility: visible;
@@ -2155,6 +2157,7 @@
 		.money-field[data-sign-place='hug']:not([data-empty]) :global(.smart-overlay > .smart-sizer::before) {
 			content: var(--money-sign-glyph);
 			position: absolute;
+			direction: ltr;
 			inset-inline-end: 100%;
 			padding-inline-end: 0.3em;
 			visibility: visible;

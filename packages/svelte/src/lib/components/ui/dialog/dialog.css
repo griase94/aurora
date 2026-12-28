@@ -184,6 +184,14 @@
   [data-slot="dialog-content"][data-short][data-presentation="docked"] [data-slot="dialog-close-anchor"] {
     translate: 0 -0.3125rem;
   }
+  /* A ConfirmDialog's line is the badge's centre: it starts at the same padding
+     and is as tall as the X, so there is nothing to move. */
+  [data-slot="dialog-content"][data-short]:not([data-presentation="fullscreen"]):has(
+      > [data-slot="dialog-header"] [data-slot="confirm-dialog-badge"]
+    )
+    > [data-slot="dialog-close-anchor"] {
+    translate: none;
+  }
   /* Sticky at the surface's top edge; its margins give back the row and the
      12px gap a flex child takes. */
   [data-slot="dialog-content"][data-short][data-presentation="fullscreen"] [data-slot="dialog-close-anchor"] {
@@ -195,7 +203,9 @@
 
   /* Where the surface itself scrolls (no Body, or a short window) text passes
      under the X: from then on it stands on a plate of the surface's colour,
-     its step in Dark included, so no line shows through it. */
+     its step in Dark included, so no line shows through it. The edge and the
+     small drop keep it apart from a field behind it, whose own way to clear
+     it would look the same. */
   [data-slot="dialog-content"][data-scrolled] > [data-slot="dialog-close-anchor"] {
     background-color: inherit;
   }
@@ -208,7 +218,13 @@
     block-size: 2.5rem;
     border-radius: var(--radius-control);
     background-color: inherit;
-    box-shadow: var(--au-pinned-lift);
+    box-shadow:
+      inset 0 0 0 1px var(--au-edge),
+      var(--au-elev-1-drop),
+      var(--au-pinned-lift);
+    /* Forced colours drop the shadows and paint this. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
   }
   [data-slot="dialog-content"][data-presentation="centered"]
     > [data-slot="dialog-close-anchor"]::before {
@@ -234,11 +250,11 @@
   }
 
   /* ── footer ───────────────────────────────────────────────────────────
-     Centred: one row, end-aligned, the act wraps above the rest. Docked and
-     fullscreen: stacked full width, the act at the bottom nearest the thumb. */
+     Centred: one row, end-aligned. Docked and fullscreen: stacked full width.
+     Wherever they stand above each other the act is at the bottom. */
   [data-slot="dialog-content"] [data-slot="dialog-footer"] {
     flex-direction: row;
-    flex-wrap: wrap-reverse;
+    flex-wrap: wrap;
     justify-content: flex-end;
   }
   [data-slot="dialog-content"][data-presentation="centered"] [data-slot="dialog-footer"] {

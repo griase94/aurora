@@ -121,7 +121,7 @@
 
 	{#if show === 'closed'}
 		<form
-			class="flex flex-col gap-3"
+			class="form-rows flex flex-col"
 			onsubmit={(e) => {
 				e.preventDefault();
 				checked = member;
@@ -156,7 +156,7 @@
 	{:else if show === 'open'}
 		<form
 			bind:this={form}
-			class="flex flex-col gap-3"
+			class="form-rows flex flex-col"
 			onsubmit={(e) => {
 				e.preventDefault();
 				saved = colour;

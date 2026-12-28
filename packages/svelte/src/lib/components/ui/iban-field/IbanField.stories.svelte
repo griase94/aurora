@@ -603,7 +603,7 @@
 			{/each}
 			{#each DOUBT_OPTIONS as o (o.look)}
 				<SmartMoment title={o.t} how={o.h} focused={false} frozen={false} ready={loadIbanRegistry}>
-					<form class="flex flex-col gap-3" onsubmit={(e) => e.preventDefault()}>
+					<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
 						<FieldGroup label="IBAN" for="opt-{t}-doubt-{o.look}">{#snippet children({ describedBy, invalid })}<IbanField id="opt-{t}-doubt-{o.look}" name="opt-{t}-doubt-{o.look}" value={DEMO_IBANS.unknownBank} resolveBank={demoResolveBank(0)} doubtCharge={o.look} {describedBy} {invalid} />{/snippet}</FieldGroup>
 						<Button type="submit" size="cta" class="w-full" chargeFor="opt-{t}-doubt-{o.look}">Weiter</Button>
 					</form>

@@ -6,7 +6,11 @@ engine="smart"`) that stands outside a `Fieldset` and outside `form-rows` kept 2
   Now both end with their frame, and a sentence or a chip opens a row of its own, as in a form.
   - Keep the room: `--au-field-line-room: 1.75rem` on the root of the app. A row of chips then stands 5 px nearer to its
     field; the entry below has the rule for the old distance.
-- In a `Fieldset` and in `form-rows` nothing changes.
+- In a `Fieldset` and in `form-rows` nothing changes, but for one distance: under a date with an error its quick picks stand
+  11 px closer to the sentence, as close as under the frame, and what follows moves up with them. They stood half way to the
+  next label. While the date is being
+  typed again they stay where they are, until the field has something to say.
+- Under a finger a chip below a field answers its whole 44 px in a close form too: the next label lay over the lower edge.
 - The pill of a suggestion ("Did you mean … ?") is painted a pixel shorter above and below. It covered the lower edge of
   the focus ring of its field; nothing moves.
 - An app that made up for the room with a smaller or negative margin takes that out.
@@ -27,6 +31,17 @@ engine="smart"`) that stands outside a `Fieldset` and outside `form-rows` kept 2
           ":root { --au-field-line-room: 1.75rem; }",
           "[data-chips][data-chips]:not(:is([data-slot=\"fieldset\"], .form-rows) *) { margin-block: 0; }"
         ]
+      },
+      "design": ["fields", "forms"]
+    },
+    {
+      "components": ["field-group", "smart-field", "date-field"],
+      "look": "changed",
+      "was": "Under a date with an error the quick picks stood 14 px below the sentence and 13 px above the next label.",
+      "now": "They stand 3 px below it.",
+      "keep": {
+        "none": "defect",
+        "why": "Chips half way between two fields belong to neither."
       },
       "design": ["fields", "forms"]
     },

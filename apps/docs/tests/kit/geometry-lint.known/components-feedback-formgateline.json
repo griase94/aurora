@@ -7,5 +7,15 @@
     "kind": "known",
     "reason": "The glyph stands 1.5 px below the middle of its line.",
     "owner": "fields"
+  },
+  {
+    "story": "components-feedback-formgateline--gaps-that-jump",
+    "rule": "touch-target",
+    "part": "form-gate-list > form-gate-gap · button",
+    "name": "IBAN",
+    "max": 28,
+    "kind": "allow",
+    "reason": "The name's area is 44 px each way; the joining word before it keeps its own letters.",
+    "widths": [320, 390]
   }
 ]
