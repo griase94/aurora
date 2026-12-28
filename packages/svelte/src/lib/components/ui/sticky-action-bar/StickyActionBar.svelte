@@ -215,7 +215,7 @@
 					<!-- Beside the buttons a long text wraps from 12rem on; a short one asks for no more than it needs. -->
 					<div
 						data-slot="sticky-action-bar-note"
-						class="me-auto max-w-full min-w-0 text-sm text-(--au-ink-2) @[34rem]:max-w-max @[34rem]:flex-1 @[34rem]:basis-48"
+						class="me-auto max-w-full min-w-0 text-sm text-(--au-ink-2) tabular-nums @[34rem]:max-w-max @[34rem]:flex-1 @[34rem]:basis-48"
 					>
 						{@render children()}
 					</div>
