@@ -31,6 +31,7 @@
 		navHistoryEntry,
 		router,
 		onNavOpenChange,
+		samePage,
 		onOpenGroupsChange,
 		mainId,
 		onMain,
@@ -64,6 +65,7 @@
 		navHistoryEntry?: string;
 		router?: AuroraRouter;
 		onNavOpenChange?: (open: boolean) => void;
+		samePage?: AppShellProps['samePage'];
 		onOpenGroupsChange?: AppShellProps['onOpenGroupsChange'];
 		mainId?: string;
 		/** Hears the element `mainRef` was bound to. */
@@ -80,7 +82,7 @@
 
 {#snippet foot(state: AppShellSlotState)}<span data-testid="foot" data-layout={state.layout}>foot</span>{/snippet}
 
-<AppShell {items} {bottomItems} {url} {navigation} {scroll} {sidebarFrom} {pending} {frame} {titleInBar} {backInBar} {actionLook} {navCloseOnBack} {navHistoryEntry} {onNavOpenChange} {onOpenGroupsChange} {mainId} bind:mainRef={main} navFoot={withFoot ? foot : undefined} action={withAction ? act : undefined} bind:navOpen>
+<AppShell {items} {bottomItems} {url} {navigation} {scroll} {sidebarFrom} {pending} {frame} {titleInBar} {backInBar} {actionLook} {navCloseOnBack} {navHistoryEntry} {onNavOpenChange} {samePage} {onOpenGroupsChange} {mainId} bind:mainRef={main} navFoot={withFoot ? foot : undefined} action={withAction ? act : undefined} bind:navOpen>
 	{#snippet actions(state)}<span data-testid="actions" data-max={state.actionsMax} data-layout={state.layout}>a</span>{/snippet}
 	{#snippet command(state)}<button type="button" data-testid="search" data-icon-only={state.iconOnly}>Search</button>{/snippet}
 	{#snippet banner(state)}<span data-testid="banner" data-layout={state.layout}>b</span>{#if bannerTitle}<PageHeader title={bannerTitle} />{/if}{/snippet}

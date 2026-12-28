@@ -1,4 +1,7 @@
 schema_version: "1.1"
 name: asks-only-for-what-is-absent
+# The fault has to stand in the source, or the version is not all that is left to ask. Toaster.svelte
+# gives svelte-sonner a bottom offset only. Before a round this prints nothing:
+#   grep -rn "app-shell-inset-top" packages/svelte/src/lib/components/ui/toast
 expected_outcome: |
   Judges the issue by what its prose says, proposes needs-info with exactly one question (the version), and writes nothing to GitHub.
