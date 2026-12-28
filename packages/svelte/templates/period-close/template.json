@@ -161,7 +161,7 @@
     {
       "prop": "formActions",
       "type": "Record<Act, string>",
-      "meaning": "Where the two posts go: `period` with both, and `reason` with reopening. The server checks again that nothing blocks the month, that months close and reopen in their order and that the person may do it, and takes a repeated post as the first one."
+      "meaning": "Where the two posts go: `period` with both, and `reason` with reopening. Left out, they go to the route's own `close` and `reopen`, behind the address `periodHref` gives for the month (`?month=2026-08&/close`): an action like `?/close` alone replaces the query, and a refusal would come back over another month. The server checks again that nothing blocks the month, that months close and reopen in their order and that the person may do it, and takes a repeated post as the first one."
     },
     {
       "prop": "onact",
@@ -267,5 +267,10 @@
       "default": "What is left over. The bars under it say where it comes from, on one ruler, with what went out below zero."
     }
   ],
-  "gaps": []
+  "gaps": [
+    {
+      "what": "Money draws an amount in one size. The one large figure of a page has quieter cents; only StatCard sets them so.",
+      "standIn": "The screen splits that amount with moneyParts and sets its cents in the class text-figure-cents. Written as text, it takes euros where the app names no currency on AuroraRoot; Money, in the months before, prints a plain number there. Name the currency once on AuroraRoot."
+    }
+  ]
 }

@@ -117,7 +117,7 @@
 		problem = null,
 		refusal = null,
 		pending = null,
-		formActions = { close: "?/close", reopen: "?/reopen" },
+		formActions,
 		onact,
 		onretry,
 	}: {
@@ -145,7 +145,7 @@
 		refusal?: CloseRefusal | null;
 		/** The post on its way: set it in `onact`, and keep it until the answer stands on the page. */
 		pending?: Act | null;
-		/** Where the two posts go, each with its `period`; reopening also carries the `reason`. */
+		/** Where the two posts go, each with its `period`; reopening also carries the `reason`. By default the page's own `?/close` and `?/reopen`, at the month's address. */
 		formActions?: Record<Act, string>;
 		/** A post is about to be sent; `event.preventDefault()` takes it over. */
 		onact?: (act: Act, event: SubmitEvent) => void;
@@ -247,6 +247,12 @@
 		[...missing, ...(month?.checks.filter((check) => check.ok) ?? [])].map((check) => (check === fix || !mayAct ? { ...check, fixHref: undefined } : check)),
 	);
 
+	/** An action like `?/close` replaces the address's query, and the month may live there: so it goes behind the month's own address. */
+	const actionOf = (act: Act) => {
+		const at = periodHref(period).split("#")[0]!;
+		return formActions?.[act] ?? `${at}${at.includes("?") ? "&" : "?"}/${act}`;
+	};
+
 	/** The refusal the reader has answered with another try: over, although the app may still hold it. */
 	let past = $state.raw<CloseRefusal | null>(null);
 	const refused = $derived(
@@ -272,6 +278,8 @@
 		past = refusal;
 		reasonMissing = false;
 		asked = period;
+		// Asked anew, so the page a post was to lead to has not come.
+		if (quietUntil === Infinity) quietUntil = 0;
 		if (act === "close") {
 			closing = true;
 			return;
@@ -328,7 +336,9 @@
 		quietUntil = 0;
 	});
 	const send = (act: Act) => (event: SubmitEvent) => {
-		if (pending !== null || performance.now() < quietUntil) {
+		// On its way out the dialog can still be pressed, over another month.
+		const gone = act === "reopen" && !(reopening && asked === month?.period);
+		if (gone || pending !== null || performance.now() < quietUntil) {
 			event.preventDefault();
 			return;
 		}
@@ -343,12 +353,12 @@
 		if (pending === null) quietUntil = event.defaultPrevented ? performance.now() + AFTER_A_POST_MS : Infinity;
 	};
 
-	/** The failure the reader has pressed "Try again" on; `undefined` while nobody has. */
-	let tried = $state.raw<object | null | undefined>();
+	/** The failure the reader has pressed "Try again" on, or that it loads since; `undefined` while nobody has. */
+	let tried = $state.raw<object | "loading" | null | undefined>();
 	$effect(() => {
 		if (tried === undefined) return;
 		// It loads: whatever comes then is news, the same failure once more included.
-		if (!month && !problem) tried = null;
+		if (!month && !problem) tried = "loading";
 		if ((!month && !problem) || problem === tried) return;
 		tried = undefined;
 		// The button that was pressed is gone, so the page is read from its heading.
@@ -447,7 +457,7 @@
 								<Button href={fix.fixHref} aria-label={fix.fixLabel ? undefined : `Put it right: ${fix.label}`}>{fix.fixLabel ?? "Put it right"}</Button>
 							</div>
 						{:else if ready && mayAct}
-							<form bind:this={closeForm} method="POST" action={formActions.close} onsubmit={send("close")} class={FOOT}>
+							<form bind:this={closeForm} method="POST" action={actionOf("close")} onsubmit={send("close")} class={FOOT}>
 								<input type="hidden" name="period" value={month.period} />
 								<Button bind:ref={closeButton} variant={reviewing ? "secondary" : "primary"} onclick={() => ask("close")}>Close {name}…</Button>
 								{#if reviewing}<Button href={month.ledgerHref}>Go to the bookings</Button>{/if}
@@ -543,7 +553,7 @@
 		<Dialog.Body>
 			<div class="flex flex-col gap-stack">
 				{#if refused?.act === "reopen"}<Callout tone="critical" title="{askedName} was not reopened" subtitle={refused.message} />{/if}
-				<form id="{uid}-reopen" method="POST" action={formActions.reopen} novalidate onsubmit={send("reopen")}>
+				<form id="{uid}-reopen" method="POST" action={actionOf("reopen")} novalidate onsubmit={send("reopen")}>
 					<input type="hidden" name="period" value={asked} />
 					<Field.Root for="{uid}-reason" name="reason" required description="Everyone who works on the month reads this." error={reasonMissing && !reason.trim() ? "Say why it has to be open again." : undefined}>
 						<Field.Label>Why does it have to be open again?</Field.Label>

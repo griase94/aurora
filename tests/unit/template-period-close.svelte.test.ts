@@ -62,6 +62,7 @@ describe("period close: the answer", () => {
     ["refused", "One thing keeps August open"],
     ["ready", "August can be closed"],
     ["closed", "August is closed"],
+    ["before", "July is closed"],
     ["reopened", "August is open again"],
     ["running", "September is still running"],
     // Another year says so.
@@ -411,6 +412,18 @@ describe("period close: what a dialog is about", () => {
     expect(posts).toEqual([]);
   });
 
+  it("does not reopen a month with a press while its dialog leaves", async () => {
+    const { rerender, posts } = open("closed");
+    await press(/^Reopen August/);
+    await fireEvent.input(inDialog().getByRole("textbox"), {
+      target: { value: "Booked twice." },
+    });
+    const yes = inDialog().getByRole("button", { name: "Reopen August" });
+    await rerender(other("closed", "2026-07"));
+    await fireEvent.click(yes);
+    expect(posts).toEqual([]);
+  });
+
   it("shows no figures and offers no act while the month in the address is not the one that came", async () => {
     const { rerender } = open("ready");
     await rerender({ period: "2026-07" });
@@ -420,6 +433,49 @@ describe("period close: what a dialog is about", () => {
 });
 
 describe("period close: a post that loads the page", () => {
+  it.each([
+    [
+      "ready",
+      /^Close August/,
+      "/month-end?month=2026-08",
+      "/month-end?month=2026-08&/close",
+    ],
+    [
+      "closed",
+      /^Reopen August/,
+      "/month-end/2026-08",
+      "/month-end/2026-08?/reopen",
+    ],
+  ] as const)(
+    "keeps the month in the address: %s",
+    async (state, name, at, action) => {
+      open(state, { periodHref: () => at });
+      await press(name);
+      const forms = [...document.querySelectorAll("form")];
+      expect(forms.map((form) => form.getAttribute("action"))).toEqual([
+        action,
+      ]);
+    },
+  );
+
+  it("takes a press again when the page it was to load never came", async () => {
+    const sent = vi.fn();
+    const stay = (event: Event) => event.preventDefault();
+    window.addEventListener("submit", stay);
+    open("ready", { onact: sent });
+    const yes = () => inDialog().getByRole("button", { name: "Close August" });
+    await press(/^Close August/);
+    await fireEvent.click(yes());
+    await fireEvent.click(yes());
+    expect(sent).toHaveBeenCalledOnce();
+    await fireEvent.click(inDialog().getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(dialog()).toBeNull());
+    await press(/^Close August/);
+    await fireEvent.click(yes());
+    window.removeEventListener("submit", stay);
+    expect(sent).toHaveBeenCalledTimes(2);
+  });
+
   it("comes back from a refused reopening with the dialog, the reason typed and why", () => {
     open("closed", {
       refusal: {
@@ -479,5 +535,20 @@ describe("period close: loading again", () => {
     await rerender({ problem: { ...problem } });
     expect(spoken).toEqual([problem.description]);
     expect(document.activeElement?.tagName).toBe("H1");
+  });
+
+  it("reads the page from its heading once the month is there, and leaves a later failure alone", async () => {
+    const { month } = sample().default!;
+    const { rerender } = open("error", { onretry: () => {} });
+    await press("Try again");
+    await rerender({ problem: null });
+    await rerender({ month });
+    const head = document.activeElement as HTMLElement;
+    expect(head.tagName).toBe("H1");
+    head.blur();
+    await rerender({ month: undefined });
+    await rerender({ problem: sample().error!.problem! });
+    expect(document.activeElement).toBe(document.body);
+    expect(spoken).toEqual([]);
   });
 });
