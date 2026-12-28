@@ -222,7 +222,7 @@
 				{/if}
 				<div
 					data-slot="sticky-action-bar-actions"
-					class="flex max-w-full grow flex-wrap items-center justify-end gap-x-3 gap-y-2 *:grow @[34rem]:grow-0 @[34rem]:*:flex-none"
+					class="flex max-w-full grow flex-wrap items-center justify-end gap-x-3 gap-y-2 *:max-w-full *:grow @[34rem]:grow-0 @[34rem]:*:flex-none"
 				>
 					{@render actions()}
 				</div>
