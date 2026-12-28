@@ -8,8 +8,7 @@ engine="smart"`) that stands outside a `Fieldset` and outside `form-rows` kept 2
     field; the entry below has the rule for the old distance.
 - In a `Fieldset` and in `form-rows` nothing changes, but for one distance: under a date with an error its quick picks stand
   11 px closer to the sentence, as close as under the frame, and what follows moves up with them. They stood half way to the
-  next label. While the date is being
-  typed again they stay where they are, until the field has something to say.
+  next label. While the date is being typed again they stay where they are, until the field has something to say.
 - Under a finger a chip below a field answers its whole 44 px in a close form too: the next label lay over the lower edge.
 - The pill of a suggestion ("Did you mean … ?") is painted a pixel shorter above and below. It covered the lower edge of
   the focus ring of its field; nothing moves.
