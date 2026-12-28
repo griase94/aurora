@@ -170,3 +170,35 @@ test("one line does not grow a compact row", async ({ page }) => {
   expect(height[1]).toBe(32);
   expect(height[0]).toBe(height[1]);
 });
+
+test("the chip takes its shadow from its part of the page, not from the root", async ({
+  page,
+}) => {
+  const shadow = () =>
+    page
+      .getByTestId("off-one")
+      .locator('[data-slot="segment-indicator"]')
+      .first()
+      .evaluate((chip) => getComputedStyle(chip).boxShadow);
+  const mode = (on: string, value: string) =>
+    page.evaluate(
+      ([selector, mode]) => {
+        const el = document.querySelector<HTMLElement>(selector!)!;
+        el.classList.remove("dark");
+        el.setAttribute("data-aurora-brand", "aurora");
+        el.setAttribute("data-aurora-mode", mode!);
+      },
+      [on, value],
+    );
+  await open(page, OFF);
+  await mode("html", "light");
+  const light = await shadow();
+  await mode("html", "dark");
+  const dark = await shadow();
+  expect(dark).not.toBe(light);
+  await mode('[data-testid="off-one"]', "light");
+  expect(await shadow()).toBe(light);
+  await mode("html", "light");
+  await mode('[data-testid="off-one"]', "dark");
+  expect(await shadow()).toBe(dark);
+});

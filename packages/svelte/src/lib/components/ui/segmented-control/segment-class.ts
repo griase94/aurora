@@ -197,7 +197,7 @@ export const SEGMENT_STRETCH_PAD: Record<SegmentSize, string> = {
 
 /** The chip's ground and shadow, each a role with today's value as its fallback. */
 const SEGMENT_CHIP =
-  "bg-(--segment-chip,var(--card)) shadow-(--segment-chip-shadow,var(--shadow-elev-1))";
+  "bg-(--segment-chip,var(--card)) shadow-(--segment-chip-shadow,var(--au-elev-1))";
 
 /** The sliding chip. Hidden until the action has measured (see sliding-indicator.ts). */
 export const SEGMENT_INDICATOR =
