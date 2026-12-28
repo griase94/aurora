@@ -34,7 +34,7 @@ A small surface beside its trigger: a short explanation, a few controls, the edi
 
 - Give it a name: a `Popover.Title`, or an `aria-label` for plain content.
 - Keep it short. A form in it has one or two fields.
-- Put the act last in `Popover.Footer`, with `size="sm"` buttons; the sheet grows them to 44 px.
+- Put the act last in `Popover.Footer`, with `size="sm"` buttons; the sheet grows them to 44 px. Where they do not share a row they stack at full width, the act last.
 - Leave `presentation` on `auto` unless the content only makes sense at its anchor.
 
 ```svelte
@@ -149,7 +149,7 @@ Anchored, focus moves to the first control on open; the sheet follows the Sheet'
 
 ## 10 API
 
-Popover.Content: `presentation` (`auto` default, `anchored`, `sheet`), `size`, `matchTriggerWidth`, `side` (`bottom` default, `top`, `start`, `end`), `align` (`start` default), `sideOffset`, `anchor`, `initialFocus`, `returnFocus`, `onDismiss`, `portal`, `density`; for the sheet `closeOnBack` and `historyEntry`. Parts: `Popover.Root` (`open`, bindable), `Popover.Trigger`, `Popover.Content`, `Popover.Header`, `Popover.Title` (`level`, default 2), `Popover.Description`, `Popover.Body`, `Popover.Footer`, `Popover.Close`.
+Popover.Content: `presentation` (`auto` default, `anchored`, `sheet`), `size`, `matchTriggerWidth`, `side` (`bottom` default, `top`, `start`, `end`), `align` (`start` default), `sideOffset` (4), `anchor`, `initialFocus`, `returnFocus`, `onDismiss`, `portal`, `density`; for the sheet `closeOnBack` and `historyEntry`. Parts: `Popover.Root` (`open`, bindable), `Popover.Trigger`, `Popover.Content`, `Popover.Header`, `Popover.Title` (`level`, default 2), `Popover.Description`, `Popover.Body`, `Popover.Footer`, `Popover.Close`.
 
 ### Migrating
 
