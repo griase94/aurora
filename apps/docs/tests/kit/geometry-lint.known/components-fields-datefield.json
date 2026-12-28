@@ -21,16 +21,6 @@
   {
     "story": "components-fields-datefield--*",
     "rule": "touch-target",
-    "part": "field-hint > date-field-choices · button",
-    "max": 19,
-    "kind": "known",
-    "reason": "The suggestions under a date are 26 px high.",
-    "owner": "fields",
-    "widths": [320, 390, 744, 1024]
-  },
-  {
-    "story": "components-fields-datefield--*",
-    "rule": "touch-target",
     "part": "smart-lead > popover-trigger · button",
     "max": 21,
     "kind": "known",

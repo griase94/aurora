@@ -8,25 +8,5 @@
     "reason": "The filter button is 34 px high and has no hit area, its × 24 px.",
     "owner": "data",
     "widths": [320, 390, 744, 1024]
-  },
-  {
-    "story": "components-data-display-list-query-facettrigger--*",
-    "rule": "touch-target",
-    "part": "facet-trigger > popover-trigger · button",
-    "max": 11,
-    "kind": "known",
-    "reason": "The filter button is 34 px high and has no hit area, its × 24 px.",
-    "owner": "data",
-    "widths": [320, 390, 744, 1024]
-  },
-  {
-    "story": "components-data-display-list-query-facettrigger--open",
-    "rule": "touch-target",
-    "part": "facet-trigger > popover-trigger · button",
-    "max": 15,
-    "kind": "known",
-    "reason": "The small filter button is 30 px high on a tablet and has no hit area.",
-    "owner": "data",
-    "widths": [1024]
   }
 ]
