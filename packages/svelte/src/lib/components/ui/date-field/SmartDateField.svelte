@@ -1578,11 +1578,16 @@
 		}
 		/* Under a finger the chips answer 44 px, over the label below too
 		   (form-rhythm.css). The fade makes a layer of the row, so it is the row
-		   that has to win there; its empty parts let a tap through. */
+		   that has to win there. Where the finger is the main pointer it is 44 px
+		   tall, and its empty parts let a tap through. */
 		@media (any-pointer: coarse) {
 			.date-choices {
 				position: relative;
 				z-index: 1;
+			}
+		}
+		@media (pointer: coarse) {
+			.date-choices {
 				pointer-events: none;
 			}
 			.date-choices :global(button) {

@@ -35,8 +35,13 @@ export function createRestRow(place: () => "line" | "after" | null, held: () => 
     focusin: () => {
       inside = true;
     },
-    focusout: () => {
-      inside = false;
+    focusout: (e: FocusEvent) => {
+      // A task later the focus is where it goes: on the next chip, back in the
+      // field, or still here because only the window lost it.
+      const row = e.currentTarget as HTMLElement;
+      setTimeout(() => {
+        if (!row.contains(document.activeElement)) inside = false;
+      });
     },
   };
 }

@@ -394,21 +394,30 @@ test("a repaired date hands Tab to its picks, and Enter takes one", async ({
   await page.goto(storyUrl("patterns-form--refused"), { waitUntil: "load" });
   await row(page).waitFor();
   const input = date(page).locator('[data-slot="smart-input"]');
+  const picks = row(page).getByRole("button");
   await input.click();
   await input.press("1");
   await input.press("Backspace");
-  await input.press("Tab");
-  // The calendar's button stands before the picks, or after them.
-  const focused = date(page).locator(
-    '[data-slot="date-field-quick"] button:focus',
-  );
-  if (!(await focused.count())) await page.keyboard.press("Tab");
-  await page.waitForTimeout(400);
-  await expect(focused).toHaveCount(1);
+  // The calendar's button is on the way or not; it never swallows the focus.
+  await page.keyboard.press("Tab");
+  await expect(date(page).locator("button:focus")).toHaveCount(1);
+  if (!(await row(page).locator("button:focus").count()))
+    await page.keyboard.press("Tab");
+  // Each stop is given time: the row closed a moment after the focus came.
+  const stays = async (at: ReturnType<typeof picks.nth>) => {
+    await expect(at).toBeFocused();
+    await page.waitForTimeout(300);
+    await expect(at).toBeFocused();
+  };
+  await stays(picks.nth(0));
+  await page.keyboard.press("Tab");
+  await stays(picks.nth(1));
+  await page.keyboard.press("Shift+Tab");
+  await stays(picks.nth(0));
   await page.keyboard.press("Enter");
   await expect(input).not.toHaveValue("");
-  await page.waitForTimeout(400);
-  // The focus is still in the field, never on the page's body.
+  await page.waitForTimeout(300);
+  // Still in the field, never on the page's body.
   await expect(date(page).locator(":focus")).toHaveCount(1);
 });
 
