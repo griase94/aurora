@@ -414,6 +414,33 @@ describe("historyEntry: a parent and a child that each own an entry", () => {
     p.child.destroy();
   });
 
+  it("both restored on the child's entry: one Back closes the child only, the next one the parent", () => {
+    const h = historyLikeRouter();
+    h.router.pushState("", { edit: true });
+    h.router.pushState("", { edit: true, discard: true });
+    const closed: string[] = [];
+    const [parent, child] = ["edit", "discard"].map((historyEntry) =>
+      createOverlayBack({
+        router: h.router,
+        historyEntry,
+        onDismiss: () => void closed.push(historyEntry),
+        onRestore: () => {},
+      }),
+    );
+    parent!.start();
+    child!.start();
+    flushSync();
+    h.goBack();
+    expect(closed).toEqual(["discard"]);
+    child!.end();
+    h.goBack();
+    expect(closed).toEqual(["discard", "edit"]);
+    parent!.end();
+    h.land();
+    expect(h.index()).toBe(0);
+    expect(h.back).not.toHaveBeenCalled();
+  });
+
   it("only the child closes: the parent keeps its entry and stays open", () => {
     const p = pair();
     p.child.dismiss("escape");
@@ -673,10 +700,12 @@ describe("historyEntry: a navigation that starts from the surface", () => {
   });
 
   /** Reloaded with the surface open: the browser's entry holds the key, the router starts without it. */
-  function reloaded(onDismiss: () => boolean | void, onRestore?: () => void) {
+  function reloaded(onDismiss: () => boolean | void, onRestore?: () => void, times = 1) {
     const h = historyLikeRouter();
-    h.router.pushState("", { menu: true });
-    h.router.replaceState("", {});
+    for (let i = 0; i < times; i++) {
+      h.router.pushState("", { menu: true });
+      h.router.replaceState("", {});
+    }
     const ctl = createOverlayBack({ router: h.router, historyEntry: "menu", onDismiss, onRestore });
     ctl.start();
     flushSync();
@@ -698,6 +727,19 @@ describe("historyEntry: a navigation that starts from the surface", () => {
     land();
     expect(index()).toBe(0);
     expect(back).toHaveBeenCalledTimes(1);
+    expect(onRestore).not.toHaveBeenCalled();
+  });
+
+  it("after several reloads one Back goes over every entry they left", () => {
+    const onDismiss = vi.fn();
+    const onRestore = vi.fn();
+    const { ctl, goBack, land, index } = reloaded(onDismiss, onRestore, 3);
+    expect(index()).toBe(4);
+    goBack();
+    ctl.end();
+    land();
+    expect(index()).toBe(0);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(onRestore).not.toHaveBeenCalled();
   });
 

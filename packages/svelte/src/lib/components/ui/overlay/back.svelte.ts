@@ -174,6 +174,13 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
    */
   let landed = false;
   /**
+   * The entry the surface pushed last. One it found (restored on mount, by Forward) can be a child's that copied the
+   * key, and the surface's own then lies below it.
+   */
+  let madeIndex: number | null = null;
+  /** Going Back over the entries reloads left behind, until one without the key is reached. */
+  let clearing = false;
+  /**
    * A dismissal called `history.back()` over the entry at index `from`, which
    * lands later (popstate) or, when the host cancels the traversal, never.
    * Until it lands the router still shows our entry: not one to restore.
@@ -245,6 +252,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     if (!key) return;
     router.pushState("", { ...router.state, [key]: true });
     own();
+    madeIndex = pushedIndex;
   }
   /** The router's current entry, there or coming, is ours. */
   function own(): void {
@@ -330,7 +338,14 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
           if (!left(popping.from)) return;
           const own = landing();
           popping = null;
-          if (!open || dismissed) return;
+          if (!open || dismissed) {
+            // Every reload with the surface open left one.
+            if (clearing && here) {
+              stale = router.historyIndex();
+              skipStale(true);
+            } else clearing = false;
+            return;
+          }
           if (own) {
             // It landed under a surface that reopened meanwhile, on our
             // entry: give the surface an entry again.
@@ -339,9 +354,11 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
           }
         }
         const at = router.historyIndex();
-        // Below our entry lies one from before a reload. It carries the key again when it is reached (SvelteKit starts
-        // a server-rendered page without the state the entry still holds): the key alone does not say we are on ours.
-        const below = here && landed && pushedIndex !== null && at !== null && at < pushedIndex;
+        // Below an entry we pushed lies one from before a reload. It carries the key again when it is reached (SvelteKit
+        // starts a server-rendered page without the state the entry still holds): the key alone does not say we are on
+        // ours.
+        const below =
+          here && landed && pushedIndex !== null && pushedIndex === madeIndex && at !== null && at < pushedIndex;
         if (open && !dismissed && pushed && (!here || below)) {
           pushed = false;
           // Another page was opened on top of an entry nobody goes back to.
@@ -350,6 +367,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
           // An entry the host refused was never there to go Back from.
           if (landed && dismiss("back") && below) {
             // Nobody opened that one since the reload: go over it as well.
+            clearing = true;
             stale = at;
             skipStale(true);
           }
@@ -372,6 +390,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
       if (key || !closeOnBack) syncCycles();
       if (key) {
         stale = null;
+        clearing = false;
         // Landed, or cancelled by the host (the entry stayed ours).
         if (popping && (left(popping.from) || !landing())) popping = null;
         if (!present()) push();
