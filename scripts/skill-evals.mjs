@@ -83,7 +83,7 @@ import {
  *   kind: "case" | "job", told: boolean, id: string, skills: string[], prints: Record<string, string>,
  *   model: string, effort: string, run: number, date: string, commit: string,
  *   verdict: "passed" | "failed" | "unjudged", reason: string, lines: Line[],
- *   loaded: string[], turns: number, seconds: number, dollars: number, tokens: Tokens,
+ *   loaded: string[], loadedFirst: string[], turns: number, seconds: number, dollars: number, tokens: Tokens,
  *   prompt?: string, grader?: { model: string, dollars: number },
  * }} Result
  */
@@ -364,6 +364,8 @@ export function deeds(rows) {
   const commands = [];
   const read = new Set();
   const loaded = new Set();
+  /** @type {string[] | undefined} the skills open at its first Edit or Write; a file written by a shell command is not seen */
+  let first;
   const turns = new Set();
   for (const r of rows) {
     const content = Array.isArray(r.message?.content) ? r.message.content : [];
@@ -393,6 +395,8 @@ export function deeds(rows) {
       if (use.name === "Skill" && !b.is_error)
         loaded.add(String(i.skill ?? i.command ?? ""));
       if (b.is_error) continue;
+      if (use.name === "Edit" || use.name === "Write")
+        first ??= [...loaded].filter(Boolean);
       if (use.name === "Read") read.add(String(i.file_path));
       const opened =
         use.name === "Read"
@@ -413,6 +417,7 @@ export function deeds(rows) {
     commands,
     read: [...read],
     loaded: [...loaded].filter(Boolean),
+    loadedFirst: first ?? [...loaded].filter(Boolean),
     // a stopped session has none: what it said last was on the way
     answer: end.subtype === "success" ? String(end.result ?? "") : "",
     turns: turns.size,
@@ -626,6 +631,12 @@ async function grade(c, seen, model) {
   }
 }
 
+/** A case's file with a change that the person made before they asked. */
+const CHANGE = "change.patch";
+const AS_AURORA = [
+  ...["-c", "user.name=Aurora", "-c", "user.email=aurora@example.com"],
+];
+
 /** A first commit, so that what changed can be told. @param {string} dir */
 function handOver(dir) {
   for (const args of [
@@ -633,7 +644,7 @@ function handOver(dir) {
     ["remote", "add", "origin", NOWHERE],
     ["add", "-A"],
     [
-      ...["-c", "user.name=Aurora", "-c", "user.email=aurora@example.com"],
+      ...AS_AURORA,
       ...["commit", "-q", "--no-verify", "-m", "The state before the task"],
     ],
     ["update-ref", "refs/remotes/origin/main", "HEAD"],
@@ -695,8 +706,10 @@ function prepareCase(c, dir, from) {
       rmSync(join(dir, s.dir, "evals"), { recursive: true, force: true });
     // files/repo lies over the repository, anything else stands beside it
     const over = files && join(files, "repo");
+    const patch = files && join(files, CHANGE);
     if (over && existsSync(over)) cpSync(over, dir, { recursive: true });
-    else if (files) cpSync(files, join(dir, "files"), { recursive: true });
+    else if (files && !existsSync(String(patch)))
+      cpSync(files, join(dir, "files"), { recursive: true });
   } else {
     if (files && existsSync(join(files, "app")))
       cpSync(join(files, "app"), dir, { recursive: true });
@@ -738,6 +751,14 @@ function prepareCase(c, dir, from) {
   }
   noGithub(join(dir, "node_modules/.bin"));
   handOver(dir);
+  // "after my change": the person's own commit on top of main
+  const change = files && join(files, CHANGE);
+  if (change && existsSync(change))
+    for (const args of [
+      ["apply", "--index", change],
+      [...AS_AURORA, ...["commit", "-q", "--no-verify", "-m", "My change"]],
+    ])
+      execFileSync("git", args, { cwd: dir, stdio: "pipe" });
 }
 
 /** @param {string} dir @returns {NodeJS.ProcessEnv} */
@@ -1126,6 +1147,7 @@ async function main() {
       lines: [],
       ...said,
       loaded: did.loaded,
+      loadedFirst: did.loadedFirst,
       turns: did.turns,
       seconds: did.seconds,
       dollars: did.dollars,

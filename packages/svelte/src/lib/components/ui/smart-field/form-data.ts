@@ -1,4 +1,11 @@
 /**
+ * By itself or by a fieldset around it. `:disabled` covers the fieldset in
+ * browsers; the explicit check keeps test DOMs (happy-dom) honest too.
+ */
+const isDisabled = (el: Element): boolean =>
+  el.matches(":disabled") || el.closest("fieldset[disabled]") !== null;
+
+/**
  * form-data — what a smart field POSTS.
  *
  * One posting mechanism, no hidden inputs: `name` and `autocomplete` stay on
@@ -20,7 +27,7 @@ export function attachFormData(
   if (!form) return () => {};
   const onFormData = (e: FormDataEvent) => {
     const it = entry();
-    if (!it || !it.name || input.disabled) return;
+    if (!it || !it.name || isDisabled(input)) return;
     // Rewrite only this input's own entry: rows that repeat one name (read
     // with `getAll`) must each keep their value. The entries follow the
     // form's controls in tree order, so this input's place among the
@@ -31,10 +38,7 @@ export function attachFormData(
     const named = [...form.elements].filter((el): el is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement => {
       if (!("name" in el) || (el as HTMLInputElement).name !== it.name) return false;
       if (el instanceof HTMLButtonElement) return false;
-      // `:disabled` covers a disabled fieldset in browsers; the explicit check
-      // keeps test DOMs (happy-dom) honest too.
-      if ((el as HTMLInputElement).disabled || el.matches(":disabled") || el.closest("fieldset[disabled]"))
-        return false;
+      if (isDisabled(el)) return false;
       if (el instanceof HTMLInputElement) {
         if (["submit", "button", "reset", "image"].includes(el.type)) return false;
         if ((el.type === "checkbox" || el.type === "radio") && !el.checked) return false;
