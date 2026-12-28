@@ -1442,11 +1442,28 @@ its minimum width, and the component renders without horizontal overflow at
 320 px. Viewport queries are for page chrome and for portalled overlays
 positioned against the viewport; those carry a waiver with the reason.
 
+A part of a page has one phone width: it leaves its phone form, the
+arrangement drawn for a phone held upright, from 34rem of its own width
+(`@min-[34rem]:`). A small tablet beside a navigation rail is past it, in a
+card too. Smaller and larger steps are free where the content asks for them (a
+pair of buttons, a table) and are never named after a device. The width decides
+the arrangement, the pointer the size of a target. Exceptions, each in one
+place:
+
+- The list family takes its widths from the scale in `list-query/layout.ts`; the
+  band for its phone form is `LIST_BANDS.compact`.
+- An overlay asks `overlayPresentation()` and has no query of its own:
+  `compact` (the window under 40rem, or the box of an `OverlayScope`) for a
+  dialog or a sheet, `sheet` for a surface with an anchor.
+- The app frame switches at 40rem of its own width.
+
+A component older than this rule moves to it with its next change of layout.
+
 Do:
 
 ```svelte
 <div class="@container/facts">
-	<dl class="grid @md/facts:grid-cols-2 pointer-coarse:min-h-11"></dl>
+	<dl class="grid @min-[34rem]/facts:grid-cols-2 pointer-coarse:min-h-11"></dl>
 </div>
 ```
 
