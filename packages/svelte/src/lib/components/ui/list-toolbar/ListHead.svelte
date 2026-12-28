@@ -322,8 +322,7 @@
 	import ListStateLine from './ListStateLine.svelte';
 	import SearchMode from './SearchMode.svelte';
 	import { allOpenMixed } from './selection.js';
-	import { formatListAmount } from '../list-query/labels.js';
-	import { formatCount } from '../list-query/labels.js';
+	import { activeFilterItems, formatCount, formatListAmount } from '../list-query/labels.js';
 	import { useListFormat } from '../list-query/use-list-format.js';
 	import { closeRouterFlag } from '../bottom-sheet/legacy.js';
 	import ToolbarActions from './ToolbarActions.svelte';
@@ -334,7 +333,7 @@
 	import { stickyLine } from '../_shared/sticky-line.js';
 	import { acceptSuggestion, deadFacets, offersChoice, rowFacets } from '../list-query/row-model.js';
 	import { atLeast } from '../list-query/tier.js';
-	import { activeFilterItems } from '../list-query/labels.js';
+	import { handOffFocus } from '../_shared/hand-off-focus.js';
 	import { FILTER_ROW } from '../list-query/knobs.js';
 	import { SUGGEST_MAX_PHONE } from '../list-query/suggest.js';
 	import type { ListQuerySnapshot } from '../list-query/controller.js';
@@ -847,7 +846,7 @@
 				// `invoice-card-kebab` while the bar was stuck. It is sticking
 				// shell chrome, so it belongs on the Topbar's tier, not the
 				// cards'.
-				sticky && 'max-md:-mx-4 max-md:px-4 sm:max-md:-mx-6 sm:max-md:px-6',
+				sticky && 'max-md:-mx-[var(--au-page-pad,var(--page-pad,1rem))] max-md:px-[var(--au-page-pad,var(--page-pad,1rem))]', // the page's own gutter, never past the window
 				stickNow && 'max-md:sticky max-md:top-(--list-head-top) max-md:z-30',
 				// Pinned chrome below md: opaque, no line, no blur. The 1px edge is
 				// reserved at rest (transparent), so sticking moves no row by a
@@ -882,7 +881,7 @@
 						size="icon-toolbar"
 						data-testid="selection-exit"
 						aria-label={t.endSelection}
-						onclick={selection.onExit}
+						onclick={selection.onExit} {@attach handOffFocus()}
 					>
 						<X class="size-5" aria-hidden="true" />
 					</Button>
