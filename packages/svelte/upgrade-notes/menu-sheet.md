@@ -30,6 +30,11 @@
       "components": ["popover"],
       "look": "same",
       "why": "A comment only: the menu's sheet uses the same helper that returns focus to the trigger."
+    },
+    {
+      "components": ["overlay"],
+      "look": "same",
+      "why": "The guard against the opening press knows a menu's rows as well: a finger's tap on a row of a menu in a sheet counts for that row. Nothing is drawn differently."
     }
   ]
 }
