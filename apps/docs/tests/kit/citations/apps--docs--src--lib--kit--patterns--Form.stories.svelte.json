@@ -1,9 +1,0 @@
-{
-  "page": "apps/docs/src/lib/kit/patterns/Form.stories.svelte",
-  "pins": {
-    "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:185-187": "8f93c632de12317d",
-    "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:223-225": "903fbe6625784635",
-    "packages/svelte/src/lib/components/ui/hero-field/AmountField.svelte:16-19": "40acac131801ff34",
-    "packages/svelte/src/lib/components/ui/hero-field/AmountField.svelte:219": "cc80a2b0dd2322e8"
-  }
-}

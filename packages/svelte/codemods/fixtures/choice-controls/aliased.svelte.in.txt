@@ -1,0 +1,14 @@
+<script module lang="ts">
+  import "./page.css"
+  import { Checkbox as Tick } from "@aurora/svelte/checkbox"
+</script>
+
+<script lang="ts">
+  import * as Kit from "@aurora/svelte/checkbox";
+  import { Checkbox } from "bits-ui";
+</script>
+
+<Tick labelClass="w-full">All</Tick>
+<Kit.Checkbox class="size-6" labelClass="w-full" />
+<Checkbox class="size-6" />
+<Ticker class="size-6" />

@@ -1,0 +1,15 @@
+<script module lang="ts">
+  import "./page.css"
+  // aurora-codemods choice-controls/checkbox: class styles the whole control
+  import { Checkbox as Tick } from "@aurora/svelte/checkbox"
+</script>
+
+<script lang="ts">
+  import * as Kit from "@aurora/svelte/checkbox";
+  import { Checkbox } from "bits-ui";
+</script>
+
+<Tick class="w-full">All</Tick>
+<Kit.Checkbox boxProps={{ class: "size-6" }} class="w-full" />
+<Checkbox class="size-6" />
+<Ticker class="size-6" />

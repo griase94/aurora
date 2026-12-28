@@ -108,7 +108,7 @@
 	{#snippet template()}
 		<!-- No variants. What exists is `full` PER OPTION: a trailing catch-all is
 		     not a peer of the paired options, and half a row would claim it is. -->
-		<VariantMatrix variants={["paired", "with catch-all", "with sub, one column"]} sizes={[]}>
+		<VariantMatrix variants={["paired", "with catch-all", "with sub, one column"]} sizes={[]} stackOnPhone>
 			{#snippet cell(v, _size, theme)}
 				<!-- The theme is part of the name: the matrix renders Light and Dark,
 				     and two grids with one name are ONE radio group (the Light panel lost its selection to the Dark one). -->

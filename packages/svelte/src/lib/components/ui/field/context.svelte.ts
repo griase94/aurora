@@ -95,12 +95,18 @@ export interface FieldJoin {
   readonly disabled: boolean;
   readonly readonly: boolean;
   readonly required: boolean;
+  /** The id of the Field's label, while one is rendered: a control that names itself by ids puts it first. */
+  readonly labelId: string | undefined;
 }
 
 /** What Field.Root shares with its label and its control. Internal. */
 export interface FieldContext extends FieldState {
   readonly controlId: string;
   readonly labelId: string;
+  /** `labelId` while a Field.Label is rendered. */
+  readonly renderedLabelId: string | undefined;
+  /** Say that a label is rendered (during its initialisation); the returned function takes it back. */
+  addLabel(): () => void;
   readonly labelable: boolean;
   readonly optional: boolean;
   /**

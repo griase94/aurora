@@ -14,6 +14,8 @@
 		 * one optional field is the news (see `optional`).
 		 */
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"), of a plain control and of a smart field that has none of its own. Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		/**
 		 * Marks the field optional with a quiet word beside the label
 		 * (FieldMessages `optional`, default "optional"), inside the label so a
@@ -144,10 +146,13 @@
 	import { createRestRow } from './rest-row.svelte.js';
 	import './form-rhythm.css';
 	import { PROBLEM_LOOK, problemTone } from '../smart-field/problem-look.js';
+	import type { FieldRefuseDetail } from '../smart-field/refusable.js';
+	import type { FieldProblemDetail } from '../_shared/guard-problem.svelte.js';
 
 	let {
 		label,
 		for: forId,
+		requiredMessage,
 		optional = false,
 		hint,
 		error,
@@ -221,11 +226,15 @@
 
 	// A plain control with `use:refusable` refused a character: its reason
 	// takes the hint's place until the next keystroke (or 3 s), like a smart
-	// field's. A native control the submit guard stopped: its sentence stands
-	// in the line until the person changes it.
+	// field's; a changed number's stands until the next edit (`stays`). A
+	// native control the submit guard stopped: its sentence stands in the line
+	// until the person changes it.
 	let refusalText = $state<string | null>(null);
 	let refusalTimer: ReturnType<typeof setTimeout> | undefined;
+	/** The control that reason is about: another one in the group takes nothing back. */
+	let refusalOf: EventTarget | null = null;
 	let nativeProblem = $state<string | null>(null);
+	let problemOf: EventTarget | null = null;
 	// A plain control with a refusal registered: the group reserves the line's
 	// row from the start and describes the control by it, so a refused key
 	// never moves the layout and is always in the description.
@@ -233,18 +242,27 @@
 	function onFieldRefuse(e: Event) {
 		if (smartClaims > 0 || (e.target as Element).closest('[data-slot="field"], [data-slot="field-group"]') !== groupEl) return; // a smart field or an inner Field says it itself
 		plainRefusal = true;
-		refusalText = (e as CustomEvent<{ reason: string }>).detail?.reason ?? null;
+		const detail = (e as CustomEvent<Partial<FieldRefuseDetail>>).detail;
+		refusalText = detail?.reason ?? null;
 		clearTimeout(refusalTimer);
-		refusalTimer = setTimeout(() => (refusalText = null), 3000);
+		refusalOf = e.target;
+		if (!detail?.stays) refusalTimer = setTimeout(() => (refusalText = null), 3000);
 	}
-	function onFieldInput() { // in the capture phase: a control may refuse part of a text in this very event
-		if (refusalText) refusalText = null;
+	function onRefusalOver(e: Event) {
+		if ((e as CustomEvent<EventTarget>).detail === refusalOf) refusalText = null;
+	}
+	function onFieldInput(e: Event) { // in the capture phase: a control may refuse part of a text in this very event
+		if (refusalText && e.target === refusalOf) refusalText = null;
 		if (nativeProblem) nativeProblem = null;
 	}
 	function onFieldProblem(e: Event) {
 		if (smartClaims > 0 || e.defaultPrevented) return;
 		e.preventDefault();
-		nativeProblem = (e as CustomEvent<{ message: string | null }>).detail?.message ?? null;
+		const detail = (e as CustomEvent<Partial<FieldProblemDetail>>).detail;
+		const of = detail?.of ?? e.target;
+		if (!detail?.message && of !== problemOf) return; // another control of the group is in order
+		nativeProblem = detail?.message ?? null;
+		problemOf = of;
 	}
 	const onRefusalReady = () => (plainRefusal = true);
 
@@ -273,6 +291,9 @@
 		},
 		get errorId() {
 			return errorId;
+		},
+		get requiredMessage() {
+			return requiredMessage;
 		},
 		claim() {
 			smartClaims = ++claims;
@@ -353,6 +374,7 @@
 		const el = groupEl;
 		if (!el) return;
 		el.addEventListener('fieldrefuse', onFieldRefuse);
+		el.addEventListener('fieldrefuse-over', onRefusalOver);
 		el.addEventListener('fieldrefuse-ready', onRefusalReady);
 		el.addEventListener('fieldproblem', onFieldProblem);
 		el.addEventListener('change', onFieldInput, true);
@@ -367,6 +389,7 @@
 		return () => {
 			form?.removeEventListener('submit', rearm);
 			el.removeEventListener('fieldrefuse', onFieldRefuse);
+			el.removeEventListener('fieldrefuse-over', onRefusalOver);
 			el.removeEventListener('fieldrefuse-ready', onRefusalReady);
 			el.removeEventListener('fieldproblem', onFieldProblem);
 			el.removeEventListener('change', onFieldInput, true);
@@ -378,6 +401,7 @@
 <div
 	bind:this={groupEl}
 	data-slot="field-group"
+	data-required-message={requiredMessage || undefined}
 	data-line={lineOwned() || after ? undefined : errorShown || nativeProblem || hint ? 'text' : 'empty'}
 	data-hint={hint ? '' : undefined}
 	class={[

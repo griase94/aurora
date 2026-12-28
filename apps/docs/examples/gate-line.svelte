@@ -14,6 +14,6 @@
   pending="Pflicht"
   {value}
   {options}
-  onChange={(next) => (value = next)}
+  onValueChange={(next) => (value = next)}
   status={{ ok: false, text: "Fehlt noch: Beleg oder Begründung." }}
 />
