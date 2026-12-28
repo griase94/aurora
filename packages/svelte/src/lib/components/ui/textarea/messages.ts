@@ -17,7 +17,7 @@ export interface TextareaMessages {
 export const textareaMessagesEn: TextareaMessages = {
   count: ({ count, limit }) => `${count} / ${limit}`,
   remaining: ({ left }) => plural("en", left, { one: "1 character left", other: (n) => `${n} characters left` }),
-  over: ({ over }) => plural("en", over, { one: "1 character too many", other: (n) => `${n} characters too many` }),
+  over: ({ over }) => plural("en", over, { one: "1 character too many.", other: (n) => `${n} characters too many.` }),
 };
 
 /** The textarea family: its name and English defaults. */

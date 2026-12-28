@@ -4,3 +4,7 @@
 - Find: `grep -rn "aurora-workaround" src`, and the app's own register or skill for library gaps, if it kept one.
 - Decide/Do: run `pnpm exec aurora-skills` after the bump and commit the installed skills. Open entries of a register of the app's own can become records with `pnpm exec aurora-skills gap new <slug> --kind <kind>`; nothing forces it. An app with a skill of its own for reporting gaps retires it, or two skills answer the same request. A workaround comment now reads `aurora-workaround: <what>; gap <slug> or the issue's address; remove when it ships`; existing comments keep working.
 - Check: `pnpm exec aurora-skills --check` exits 0, and `pnpm exec aurora-skills gap status` lists the records.
+
+```json aurora-entry
+{ "skills": true }
+```

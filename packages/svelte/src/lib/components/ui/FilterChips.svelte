@@ -622,7 +622,7 @@
 			<!-- An empty row is never a bare focused group: it says so, at the
 			     chips' height, so the ring frames words instead of a 2px bar. -->
 			<span
-				class="inline-flex h-[34px] items-center px-1 text-body text-ink-500 md:h-[30px]"
+				class="inline-flex h-[34px] items-center px-1 text-body text-ink-500 pointer-fine:h-[30px]"
 				data-slot="filter-chips-empty">{emptyLabel}</span
 			>
 		{/each}
@@ -685,7 +685,7 @@
 		}}
 		data-slot="filter-chips-reset"
 		data-testid={`${testIdPrefix}-reset`}
-		class="hit-area inline-flex h-[34px] flex-none items-center rounded-full px-2 text-body font-medium text-ink-700 underline decoration-1 underline-offset-2 transition-colors duration-(--dur-fast) hover:text-ink-900 hover:decoration-2 focus-visible:focus-ring md:h-[30px] {extra}"
+		class="hit-area inline-flex h-[34px] flex-none items-center rounded-full px-2 text-body font-medium text-ink-700 underline decoration-1 underline-offset-2 transition-colors duration-(--dur-fast) hover:text-ink-900 hover:decoration-2 focus-visible:focus-ring pointer-fine:h-[30px] {extra}"
 	>
 		{resetLabel}
 	</button>

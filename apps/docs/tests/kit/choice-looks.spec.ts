@@ -1,6 +1,7 @@
 /**
  * The choice controls as a person reads them: a chip row that goes on says so,
- * wrapped chips keep one rhythm, and a switch that is off shows its thumb.
+ * wrapped chips keep one rhythm, a switch that is off shows its thumb, radio cards
+ * fill a very wide group, and an armed action lines up with a small Button.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -9,7 +10,7 @@ async function open(page: Page, id: string, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(storyUrl(id));
   await page
-    .locator("#storybook-root [data-slot], #storybook-root [role=radio]")
+    .locator("#storybook-root :is([data-slot], [role=radio], button)")
     .first()
     .waitFor();
   await page.evaluate(() => document.fonts.ready.then(() => {}));
@@ -93,70 +94,101 @@ for (const width of [320, 390]) {
   }
 }
 
-for (const dir of ["ltr", "rtl"] as const) {
-  test(`Components/Choice/FilterChips · a chip that ends inside the row keeps its words and the row its cue, ${dir}`, async ({
-    page,
-  }) => {
-    await open(page, "components-choice-filterchips--overflow", 390);
-    for (const place of [1, 4, 8, 16]) {
+for (const dir of ["ltr", "rtl"] as const)
+  for (const look of ["counts", "labels", "one character"] as const) {
+    test(`Components/Choice/FilterChips · the end of a scrolling row runs out softly and leaves whole words alone, ${look}, ${dir}`, async ({
+      page,
+    }) => {
+      await open(page, "components-choice-filterchips--overflow", 390);
       const seen = await page
         .locator('#storybook-root [role="radiogroup"]')
         .evaluate(
-          async (row, [d, at]) => {
-            row.parentElement!.dir = d;
+          async (row, [d, look]) => {
             const rtl = d === "rtl";
             const el = row as HTMLElement;
+            row.parentElement!.dir = d;
             // The row snaps to a chip's start: a finger still on it does not.
             el.style.scrollSnapType = "none";
-            const gapAfter = (part: Element) => {
+            if (look !== "counts")
+              for (const count of row.querySelectorAll<HTMLElement>(
+                '[data-slot="chip-count"]',
+              )) {
+                count.parentElement!.style.paddingInlineEnd = "13px";
+                count.remove();
+              }
+            if (look === "one character")
+              for (const chip of [...row.children].slice(3, 4))
+                chip.querySelector("span > span")!.textContent = "3";
+            const settled = () =>
+              new Promise((r) =>
+                requestAnimationFrame(() => requestAnimationFrame(r)),
+              );
+            await settled();
+            /** How far a part's start and end lie inside the row's end. */
+            const inside = (part: Element) => {
               const [r, box] = [
                 part.getBoundingClientRect(),
                 row.getBoundingClientRect(),
               ];
-              return rtl ? r.left - box.left : box.right - r.right;
+              return rtl
+                ? { start: r.right - box.left, end: r.left - box.left }
+                : { start: box.right - r.left, end: box.right - r.right };
             };
             const max = row.scrollWidth - row.clientWidth;
-            // Every chip with a neighbour behind it that the row can bring there.
+            const chips = [...row.children];
             const out = [];
-            for (const chip of [...row.children].slice(0, -1)) {
-              row.scrollLeft = 0;
-              const by = at - gapAfter(chip);
-              if (by < 2 || by > max - 2) continue;
-              row.scrollLeft = rtl ? -by : by;
-              await new Promise((r) =>
-                requestAnimationFrame(() => requestAnimationFrame(r)),
-              );
-              out.push({
-                gap: gapAfter(chip),
-                words: gapAfter(
-                  [...chip.querySelectorAll("span > span")].at(-1)!,
-                ),
-                fade: parseFloat(el.style.getPropertyValue("--fade-end")),
-                hide: parseFloat(el.style.getPropertyValue("--hide-end")),
-              });
-            }
+            // From 8px of the next capsule hidden to 44px of it in the row.
+            for (const [i, next] of chips.slice(1).entries())
+              for (let shows = -8; shows <= 44; shows++) {
+                row.scrollLeft = 0;
+                const cap = next.firstElementChild!;
+                const by = shows - inside(cap).start;
+                if (by < 2 || by > max - 2) continue;
+                row.scrollLeft = rtl ? -by : by;
+                await settled();
+                const whole = chips[i];
+                if (inside(whole).end < 0 || inside(next).end > -0.5) continue;
+                const px = (name: string, plain: number) => {
+                  const own = el.style.getPropertyValue(name);
+                  return own ? parseFloat(own) : plain;
+                };
+                out.push({
+                  shows: inside(cap).start,
+                  words: inside(
+                    [...whole.querySelectorAll("span > span")].at(-1)!,
+                  ).end,
+                  capsule: inside(whole.firstElementChild!).end,
+                  hide: px("--hide-end", 12),
+                  fade: px("--fade-end", 40),
+                });
+              }
             return out;
           },
-          [dir, place] as const,
+          [dir, look] as const,
         );
-      expect(seen.length, `at ${place}`).toBeGreaterThan(0);
-      for (const { gap, words, fade, hide } of seen) {
-        const where = `${place}px before the edge`;
-        expect(Math.abs(gap - place), where).toBeLessThan(1);
-        // The mask begins behind the count or, without one, the label.
-        expect(fade, where).toBeLessThanOrEqual(words);
-        if (place === 16) {
-          // The chip is whole, and the edge of the next capsule stands there.
-          expect(fade, where).toBeLessThan(gap);
-          expect(hide, where).toBeLessThanOrEqual(1);
-        } else {
-          // Nothing of the next one shows: the end of this capsule is open.
-          expect(hide, where).toBeGreaterThan(gap + 1);
+      expect(seen.length).toBeGreaterThan(30);
+      expect(seen.some((s) => s.shows < 3.5)).toBe(true);
+      expect(seen.some((s) => s.shows >= 4 && s.shows <= 8.5)).toBe(true);
+      for (const { shows, words, capsule, hide, fade } of seen) {
+        const where = `${shows}px of the next capsule`;
+        // The last whole chip keeps its words, and its count with its ground.
+        expect(fade, where).toBeLessThanOrEqual(words + 0.01);
+        // Never bare, never a flat cut.
+        expect(fade - hide, where).toBeGreaterThanOrEqual(3.5);
+        if (shows >= 4.01) {
+          // The next capsule's edge stands at full strength and runs out.
+          expect(fade, where).toBeLessThanOrEqual(shows);
+          expect(hide, where).toBeLessThanOrEqual(Math.max(0.5, shows - 11.5));
+        } else if (shows < 3.99) {
+          // Nothing of it to see: the whole chip's own end runs out.
+          expect(fade, where).toBeGreaterThan(capsule + 3);
+          expect(Math.abs(hide - Math.max(0, capsule - 1)), where).toBeLessThan(
+            1,
+          );
         }
       }
-    }
-  });
-}
+    });
+  }
 
 test("Components/Choice/FilterChips · wrapped lines stand 10px apart, and an app may widen them", async ({
   page,
@@ -227,3 +259,115 @@ for (const scheme of ["light", "dark"] as const) {
     expect(ratios.some((r) => r.spinner !== null)).toBe(true);
   });
 }
+
+test("Components/Choice/RadioGroup · cards take three or four columns in a very wide group, unless a wide card stands before the end", async ({
+  page,
+}) => {
+  await open(page, "components-choice-radiogroup--layouts", 3440);
+  // Rows of cards for a group of `n`, the wide ones given by their place.
+  const rows = (n: number, wide: number[]) =>
+    page
+      .locator('[data-slot="radio-group"][data-layout="cards"]')
+      .first()
+      .locator('[data-slot="radio-group-items"]')
+      .evaluate(
+        (items, [count, places]) => {
+          const card = items.firstElementChild!.cloneNode(true) as HTMLElement;
+          items.replaceChildren(
+            ...Array.from({ length: count }, (_, i) => {
+              const el = card.cloneNode(true) as HTMLElement;
+              el.toggleAttribute("data-wide", places.includes(i + 1));
+              return el;
+            }),
+          );
+          const tops = [...items.children].map((el) =>
+            Math.round(el.getBoundingClientRect().top),
+          );
+          return [...new Set(tops)].map(
+            (t) => tops.filter((x) => x === t).length,
+          );
+        },
+        [n, wide] as const,
+      );
+  const cases: [number, number[], number[]][] = [
+    [2, [], [2]],
+    [3, [], [3]],
+    [4, [], [4]],
+    [5, [], [3, 2]],
+    [6, [], [3, 3]],
+    [7, [], [4, 3]],
+    [8, [], [4, 4]],
+    [9, [], [3, 3, 3]],
+    [3, [3], [2, 1]],
+    [4, [4], [3, 1]],
+    [7, [7], [3, 3, 1]],
+    // A wide card elsewhere, or two of them: the columns of a narrower group.
+    [3, [1], [1, 2]],
+    [4, [1, 4], [1, 2, 1]],
+  ];
+  for (const [n, wide, expected] of cases)
+    expect(await rows(n, wide), `${n} cards, wide: ${wide}`).toEqual(expected);
+});
+
+test("Components/Actions/InlineConfirm · as tall as a small Button, and an app may keep its own size", async ({
+  page,
+}) => {
+  await open(page, "components-actions-inlineconfirm--playground", 1440);
+  const size = (hooks: Record<string, string>) =>
+    page
+      .locator("#storybook-root button")
+      .first()
+      .evaluate((el, own) => {
+        for (const [k, v] of Object.entries(own))
+          document.documentElement.style.setProperty(k, v);
+        const cs = getComputedStyle(el);
+        return [el.getBoundingClientRect().height, cs.paddingInlineStart];
+      }, hooks);
+  expect(await size({})).toEqual([32, "12px"]);
+  expect(
+    await size({
+      "--au-inline-confirm-h": "2.25rem",
+      "--au-inline-confirm-pad": "0.625rem",
+    }),
+  ).toEqual([36, "10px"]);
+});
+
+test("Components/Actions/DrillLink · the chevron stands behind the last word of a label that wraps", async ({
+  page,
+}) => {
+  await open(page, "components-actions-drilllink--long-words", 390);
+  const gaps = await page
+    .locator('#storybook-root [data-slot="drill-link-label"]')
+    .evaluateAll((labels) =>
+      labels.flatMap((label) => {
+        const chevron = label
+          .closest("a, button, span[data-slot='drill-link']")
+          ?.querySelector('[data-slot="drill-link-chevron"]');
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const lines = [...range.getClientRects()].filter((r) => r.width > 0);
+        // A back link's chevron leads, on the first line.
+        const leads =
+          chevron &&
+          chevron.compareDocumentPosition(label) &
+            Node.DOCUMENT_POSITION_FOLLOWING;
+        if (!chevron || leads || lines.length < 2) return [];
+        const last = lines.at(-1)!;
+        const box = chevron.getBoundingClientRect();
+        return [
+          {
+            behind: box.left - last.right,
+            off: Math.abs(
+              (box.top + box.bottom) / 2 - (last.top + last.bottom) / 2,
+            ),
+          },
+        ];
+      }),
+    );
+  expect(gaps.length).toBeGreaterThan(0);
+  for (const { behind, off } of gaps) {
+    expect(behind).toBeGreaterThanOrEqual(0);
+    expect(behind).toBeLessThanOrEqual(8);
+    expect(off).toBeLessThanOrEqual(3);
+  }
+});

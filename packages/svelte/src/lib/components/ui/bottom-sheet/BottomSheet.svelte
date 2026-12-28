@@ -172,7 +172,7 @@ use `Sheet side="bottom"`.
 	}
 
 	/** The old getter contract: the caller owns the open state and its history entry. */
-	const legacy = isOpen !== undefined;
+	const legacy = $derived(isOpen !== undefined);
 	setSheetPreset('bottom-sheet');
 	const shown = $derived(isOpen ? isOpen() : open);
 	const closeMode = $derived<BottomSheetCloseButton>(
@@ -230,7 +230,7 @@ use `Sheet side="bottom"`.
 		<Sheet.Header class={srOnlyHeader ? 'sr-only' : undefined}>
 			<Sheet.Title level={titleLevel}>{title}</Sheet.Title>
 			{#if description}
-				<Sheet.Description class="text-meta text-ink-500">{description}</Sheet.Description>
+				<Sheet.Description>{description}</Sheet.Description>
 			{/if}
 		</Sheet.Header>
 		{#if srOnlyHeader && closeMode === 'always'}

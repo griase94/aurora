@@ -3,8 +3,9 @@
  * The public Handbook speaks to a reader, not to the maintainer (an owner
  * ruling): outside `<KitMaintainer>` (which the public build
  * does not render), no page names the owner, a decision code, a PR
- * number or a campaign wave. State the rule and its reason; the decision
- * history belongs in `parameters.kit.history` or inside `<KitMaintainer>`.
+ * number or a campaign wave. State the rule and its reason; when it was
+ * decided belongs in `parameters.kit.history` or inside `<KitMaintainer>`,
+ * there too without a person or a decision's code: the source is public.
  *
  * BASELINE is shrink-only: the hits each page still carries. A page that
  * gains a hit is red; a page that loses its last hit must leave the list.

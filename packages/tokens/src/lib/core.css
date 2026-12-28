@@ -47,8 +47,11 @@
     --au-ref-success-11: light-dark(#0d7654, #4dd3a5);
 
     /* ── Fields ── */
-    /* input placeholder (>= 4.5:1 on card and amount surface) */
-    --au-field-placeholder: var(--au-ink-3);
+    /* placeholder, ghost and quiet words in a field (>= 4.5:1 on a card; a little lighter in Dark, for a field in a dialog) */
+    --au-field-placeholder: light-dark(
+      var(--au-ink-3),
+      color-mix(in srgb, var(--au-ink-3) 75%, var(--au-ink-2))
+    );
     /* field border at rest: the brand's strong edge at the share of the edges preset (>= 3:1 only at strong) */
     --au-field-edge: color-mix(
       in srgb,
@@ -68,10 +71,31 @@
         calc(var(--au-edges-readonly) * var(--au-readonly-box)),
       transparent
     );
-    /* read-only field ground: the card of an editable field, none without the box */
+    /* ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step up, or down */
+    --au-field-ground: light-dark(
+      var(--au-surface-raised),
+      color-mix(
+        in srgb,
+        color-mix(
+            in srgb,
+            var(--au-ref-white) var(--au-fields-white),
+            var(--au-ref-black)
+          )
+          var(--au-fields-layer),
+        transparent
+      )
+    );
+    /* how far a field's ground reaches: under its edge, or up to it, so the edge lies on the surface around the field */
+    --au-field-ground-clip: var(--au-fields-clip);
+    /* ground of a hero-size field on a card: the brand's shallow well in Light, every field's ground in Dark */
+    --au-field-hero-well: light-dark(
+      var(--au-surface-hero),
+      var(--au-field-ground)
+    );
+    /* read-only field ground: the ground of an editable field, none without the box */
     --au-field-readonly-ground: color-mix(
       in srgb,
-      var(--au-surface-raised) calc(var(--au-readonly-box) * 100%),
+      var(--au-field-ground) calc(var(--au-readonly-box) * 100%),
       transparent
     );
 
@@ -883,6 +907,33 @@
     --au-readonly-lock: 1;
   }
 
+  /* Look axis fields, outside every scope of it and on the outermost one: the
+     raised preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-fields] *)),
+  :where([data-aurora-fields]):where(:not([data-aurora-fields] *)) {
+    /* fields: the layer of a Dark field's ground, white at 100%, black at 0% */
+    --au-fields-white: 100%;
+    /* fields: how much of that layer lies over the surface */
+    --au-fields-layer: 5%;
+    /* fields: where the ground ends; padding-box keeps the edge off a black layer, which would dim it */
+    --au-fields-clip: border-box;
+  }
+
+  /* Look axis fields, recessed: the values this scope restates. */
+  :where([data-aurora-fields="recessed"]) {
+    --au-fields-white: 0%;
+    --au-fields-layer: 44%;
+    --au-fields-clip: padding-box;
+  }
+
+  /* Look axis fields, raised: the values this scope restates. */
+  :where([data-aurora-fields="raised"]) {
+    --au-fields-white: 100%;
+    --au-fields-layer: 5%;
+    --au-fields-clip: border-box;
+  }
+
   /* Look axis gated, outside every scope of it and on the outermost one: the
      tint preset. A custom scope sets what it wants on top; further in,
      the nearest scope's values inherit. */
@@ -1090,7 +1141,35 @@
     );
     --au-field-readonly-ground: color-mix(
       in srgb,
-      var(--au-surface-raised) calc(var(--au-readonly-box) * 100%),
+      var(--au-field-ground) calc(var(--au-readonly-box) * 100%),
+      transparent
+    );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-fields]) {
+    --au-field-ground: light-dark(
+      var(--au-surface-raised),
+      color-mix(
+        in srgb,
+        color-mix(
+            in srgb,
+            var(--au-ref-white) var(--au-fields-white),
+            var(--au-ref-black)
+          )
+          var(--au-fields-layer),
+        transparent
+      )
+    );
+    --au-field-ground-clip: var(--au-fields-clip);
+    --au-field-hero-well: light-dark(
+      var(--au-surface-hero),
+      var(--au-field-ground)
+    );
+    --au-field-readonly-ground: color-mix(
+      in srgb,
+      var(--au-field-ground) calc(var(--au-readonly-box) * 100%),
       transparent
     );
   }

@@ -22,7 +22,7 @@ describe("PageHeader on the server", () => {
 
   it("renders the back link with the parent's name, or Back when the label is empty", () => {
     let out = html({ title: "Job 1042", back: { href: "/jobs", label: "Jobs" } });
-    expect(out).toMatch(/<a data-slot="page-header-back"[^>]*href="\/jobs"/);
+    expect(out).toMatch(/<a [^>]*data-slot="page-header-back"[^>]*href="\/jobs"/);
     expect(out).toContain(">Jobs</span>");
     out = html({ title: "Job 1042", back: { href: "/jobs", label: "" } });
     expect(out).toContain(">Back</span>");
@@ -32,11 +32,21 @@ describe("PageHeader on the server", () => {
 
   it("names the back link by where it leads, and keeps the label as its text", () => {
     const out = html({ title: "Job 1042", back: { href: "/jobs", label: "Jobs" } });
-    expect(out).toMatch(/<a data-slot="page-header-back"[^>]*aria-label="Back to Jobs"/);
+    expect(out).toMatch(/<a [^>]*aria-label="Back to Jobs"[^>]*data-slot="page-header-back"/);
     expect(out).not.toContain("title=");
     expect(html({ title: "Job 1042", back: { href: "/jobs", label: "" } })).not.toContain("aria-label");
     const label = "Quarterly maintenance agreements";
     expect(html({ back: { href: "/a", label } })).toContain(`title="${label}"`);
+  });
+
+  it("gives the back link the attributes of backProps, and keeps its own address and slot", () => {
+    const back = { href: "/jobs", label: "Jobs" };
+    const out = html({ title: "Job 1042", back, backProps: { "data-testid": "job-back", class: "mine", rel: "up" } as never });
+    const link = /<a [^>]*>/.exec(out)![0];
+    for (const part of ['data-testid="job-back"', 'rel="up"', 'href="/jobs"', 'data-slot="page-header-back"', 'aria-label="Back to Jobs"'])
+      expect(link).toContain(part);
+    expect(link).toMatch(/class="back mine/);
+    expect(html({ title: "Job 1042", backProps: { rel: "up" } })).not.toContain("<a ");
   });
 
   it("stacks title, description and meta in this order", () => {
@@ -60,6 +70,13 @@ describe("PageHeader on the server", () => {
   it("keeps the leading part beside the group of title and trailing part", () => {
     const out = html({ title: "Job 1042", leading: snip("<i>L</i>"), trailing: snip("<b>T</b>") });
     expect(out).toMatch(/<i>L<\/i><\/div>\s*<div class="title-group[^"]*">\s*<h1[^>]*>Job 1042<\/h1>\s*<div data-slot="page-header-trailing"/);
+  });
+
+  it("names where the leading part stands, only when there is one", () => {
+    const leading = snip("<i>L</i>");
+    expect(html({ title: "Job 1042", leading })).toContain('data-leading-align="center"');
+    expect(html({ title: "Job 1042", leading, leadingAlign: "first-line" })).toContain('data-leading-align="first-line"');
+    expect(html({ title: "Job 1042", leadingAlign: "first-line" })).not.toContain("data-leading-align");
   });
 
   it("puts the figure on the title line, after the group of title and trailing part", () => {

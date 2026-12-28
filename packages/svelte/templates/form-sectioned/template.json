@@ -76,7 +76,7 @@
     },
     {
       "case": "Settings that take effect one by one, the moment each changes.",
-      "instead": "Rows with `Switch` and a save of their own each; no template for it yet."
+      "instead": "settings"
     },
     {
       "case": "A task in steps where a later step depends on an earlier answer.",

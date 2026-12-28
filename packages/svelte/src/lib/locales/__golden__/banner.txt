@@ -1,0 +1,6 @@
+You are offline. Changes are kept and sent when the connection returns. Jobs Six open, two of them today. Test system. Nothing is sent. Jobs Six open, two of them today. A receipt is missing. Job 1042 cannot be paid. Jobs Six open, two of them today. You are offline. Changes are kept. Jobs Six open, two of them today.
+--
+aria-label=Warnung: You are offline.
+aria-label=Hinweis: Test system.
+aria-label=Warnung: A receipt is missing.
+aria-label=Warnung: You are offline.
