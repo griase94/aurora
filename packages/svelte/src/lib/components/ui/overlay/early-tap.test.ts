@@ -278,6 +278,26 @@ it.each(MOMENTS)("a press beside two surfaces closes the upper one only: %j", as
   expect(dialogs()).toHaveLength(1);
 });
 
+it.each(["touch", "mouse"])("a quick tap beside a dialog that asks first asks once: the answer above it is no second one (%s)", async (pointerType) => {
+  const asked = vi.fn((e: Event) => {
+    e.preventDefault();
+    find('[data-testid="open-inner"]')!.click();
+  });
+  render(DialogHost, { props: { nested: true, content: { onInteractOutside: asked } } });
+  await fireEvent.click(find('[data-testid="dialog-opener"]')!);
+  await waitFor(() => expect(find('[data-slot="dialog-content"]')).toBeTruthy());
+  await settle();
+  tap(find('[data-slot="dialog-overlay"]')!);
+  const dialogs = () => document.querySelectorAll<HTMLElement>('[data-slot="dialog-content"]');
+  await waitFor(() => expect(dialogs()).toHaveLength(2));
+  // bits-ui came too late for that click, and waits for the next one.
+  await settle();
+  tap(dialogs()[1]!, pointerType);
+  await settle();
+  expect(asked).toHaveBeenCalledTimes(1);
+  expect(dialogs()).toHaveLength(2);
+});
+
 it("a press made before the surface was there counts for nothing, however late it comes", async () => {
   const onOpenChange = vi.fn();
   const clicked = performance.now();
