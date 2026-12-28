@@ -105,6 +105,8 @@ private root: use `pnpm aurora:pack`. `*.tgz` is git-ignored.
 - `docs/CONSUMING.md`: the consumer contract. Change it with any change to how apps install Aurora.
 - `PRODUCT.md` (whom Aurora serves and what it promises) and `DESIGN.md` (the rules of its look, and which
   of them an app or a brand decides): read both before you design, change or review how anything looks.
+  A pull request that changes a token `DESIGN.md` speaks of corrects its section and records the
+  reading (`tests/unit/design-document.test.ts` names the section and the command).
 
 **Keep the relative layout.** Paths between these folders are relative and written out in many
 places: `apps/docs/package.json` runs `../../scripts/slot.mjs`, `apps/docs/vercel.json` runs
@@ -241,7 +243,8 @@ Shared tooling: a change adds a file of its own, never a framework.
   head.
 - **A red nightly stops the merges and the day's release.** `kit-nightly.yml` runs the whole kit on `main` every night; when
   it is red, nothing merges until the cause is fixed or reverted. Its summary and its issue list the
-  merges since the last green one. A job that ran out of time is red too (the advisory screenshots aside); a night cancelled as a whole is no verdict. The summary of `changes` in a selected run says
+  merges since the last green one. A finding of the geometry sweep files an issue of its own and stops nothing.
+  A job that ran out of time is red too (the advisory screenshots aside); a night cancelled as a whole is no verdict. The summary of `changes` in a selected run says
   how old the last green night is, and warns after 48 hours.
 - **Public repo, forever:** every commit, commit message and pull request text is published, and
   history cannot be taken back. What never belongs here is listed under "What belongs here". English
@@ -275,7 +278,8 @@ Shared tooling: a change adds a file of its own, never a framework.
   then serve `<dir>` with any static file server. `kit-nightly.yml` runs the whole kit on
   `main` every night; the `sveltekit` job (the router adapter in a built SvelteKit app, once per
   supported major) runs when the diff reaches the adapter, `examples/sveltekit`, the lane or the
-  dependencies, and every night; `baselines.yml`, started by hand on a branch, rewrites the kit's visual
+  dependencies, and every night; the geometry of every story (`geometry-lint.spec.ts`) runs only at night, or alone on a
+  branch with `gh workflow run kit-nightly.yml --ref <branch> -f only=geometry`; `baselines.yml`, started by hand on a branch, rewrites the kit's visual
   baselines.
 - **Five widths**, for pictures and for judging a look: 390 (phone), 744 (small tablet, 744 × 1133), 1024
   (large tablet, 1024 × 1366), 1440 (laptop) and 3440 px (very wide, 3440 × 1440), Light and Dark. They

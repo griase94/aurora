@@ -5,3 +5,7 @@
 - Find: `grep -rniE "design review|critique" CLAUDE.md AGENTS.md .claude --include="*.md"` for a step of the app's own that asks for the same.
 - Decide/Do: run `pnpm exec aurora-skills` after the bump and commit the installed skills. Where the app already has such a step, keep one: name it in the app's own instructions, so a change is not judged twice. No component changes.
 - Check: `pnpm exec aurora-skills --check` exits 0.
+
+```json aurora-entry
+{ "skills": true }
+```

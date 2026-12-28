@@ -327,6 +327,54 @@ async function openRecord(page: Page, state: string, width = 390) {
   return page;
 }
 
+test("an email address in a narrow card breaks before its domain, never inside it", async ({
+  page,
+}) => {
+  const value = page.locator('[data-variant="email"]').first();
+  const over = () => value.evaluate((el) => el.scrollWidth - el.clientWidth);
+  /** The tops of the lines the domain stands on, read from the text itself. */
+  const lines = () =>
+    value.evaluate((el) => {
+      const at = el.textContent!.indexOf("@") + 1;
+      const tops = new Set<number>();
+      let seen = 0;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent!;
+        for (let i = 0; i < text.length; i++) {
+          if (seen++ < at || !text[i]!.trim()) continue;
+          const range = document.createRange();
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          tops.add(Math.round(range.getBoundingClientRect().top));
+        }
+      }
+      return tops.size;
+    });
+  await openRecord(page, "default");
+  // Every width at which a short address stops fitting beside its label, and the ones a screen has.
+  for (const width of [
+    280, 290, 300, 310, 320, 330, 340, 350, 390, 744, 1024,
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(lines, { message: `at ${width}` }).toBe(1);
+    expect(await over(), `at ${width}`).toBe(0);
+  }
+  // In a right-to-left page the name still stands before the domain.
+  const order = await value.evaluate((el) => {
+    el.closest("dl")!.dir = "rtl";
+    const text = el.querySelector("span")!;
+    return {
+      name: text.getBoundingClientRect().left,
+      domain: text.querySelector("span")!.getBoundingClientRect().left,
+    };
+  });
+  expect(order.domain).toBeGreaterThan(order.name + 20);
+  // One that is wider than the line still breaks, and stays inside.
+  await openRecord(page, "long", 320);
+  expect(await over()).toBe(0);
+});
+
 test("a return needs its reason, and the dialog goes once the claim is returned", async ({
   page,
 }) => {

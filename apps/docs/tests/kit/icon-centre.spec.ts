@@ -46,6 +46,7 @@ const TILES: Record<string, string[]> = {
   "components-data-display-list-query-searchfield--states": ["search-clear"],
   "components-feedback-callout--densities": ["callout-icon"],
   "components-feedback-emptystate--characters": ["empty-state-icon"],
+  "components-feedback-result--marks": ["result-mark"],
   "components-feedback-toast--faces": ["data-icon", "toaster"],
   "components-fields-datefield--states": ["date-field-glyph"],
   "components-fields-emailfield--states-sheet": ["field-hint"],
