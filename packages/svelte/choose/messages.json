@@ -41,7 +41,16 @@
       "ask": "What does the result look like?",
       "answers": {
         "line": "one line",
-        "numbers": "several lines with counts: so many done, so many skipped"
+        "numbers": "several lines with counts: so many done, so many skipped",
+        "whole": "the end of a task, in place of the form or page it was done on"
+      }
+    },
+    {
+      "id": "stopped",
+      "ask": "What does the failure stop?",
+      "answers": {
+        "part": "one action, or one part of the page",
+        "whole": "the whole page: there is nothing left to do on it"
       }
     },
     {
@@ -75,6 +84,12 @@
       "when": { "about": "done", "result": "numbers" },
       "use": "ResultBalance",
       "why": "A result with counts needs to be read line by line and stays until dismissed."
+    },
+    {
+      "when": { "about": "done", "result": "whole" },
+      "use": "Result",
+      "note": "`focusTitle` when it replaces the form in place.",
+      "why": "The task is over and its place is free: it says how it ended, stays, and offers the next step."
     },
     {
       "when": { "about": "done" },
@@ -134,6 +149,12 @@
       "when": { "about": "loading" },
       "use": "Skeleton",
       "why": "The shape that will arrive, so nothing jumps when it lands."
+    },
+    {
+      "when": { "about": "failed", "stopped": "whole" },
+      "use": "Result",
+      "note": "`tone=\"neutral\"` for a link that has expired, `tone=\"critical\"` for a refusal; one way on in `actions`.",
+      "why": "Nothing on the page is left to repair, so the page says so and leads on."
     },
     {
       "when": { "about": "failed" },
