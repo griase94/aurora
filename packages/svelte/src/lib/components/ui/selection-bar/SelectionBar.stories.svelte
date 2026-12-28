@@ -2,6 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { fn, waitFor } from "storybook/test";
 	import SelectionBar from "./SelectionBar.svelte";
+	import { Button } from "../button/index.js";
 	import { Checkbox } from "../checkbox/index.js";
 	import SelectionBarMessagesProvider from "./SelectionBarMessagesProvider.svelte";
 	import SelectionBarDock from "./SelectionBarDock.demo.svelte";
@@ -108,6 +109,36 @@
 />
 
 <Story name="Submitting" args={{ submitting: true }} />
+
+<Story
+	name="Own width"
+	exportName="OwnWidth"
+	parameters={{ docs: { description: { story: "The bar asks its own width, not the window's: under 34rem (544px) the commit takes a line of its own, from there everything stands on one." } } }}
+	asChild
+>
+	<div class="flex flex-col gap-6">
+		{#each [400, 543, 544, 720] as width (width)}
+			<div class="flex max-w-full flex-col gap-2" style:width="{width}px" data-own-width={width}>
+				<span class="text-meta text-ink-500">{width}px</span>
+				<SelectionBar count={2} commitLabel="Mark 2 as paid" commitVariant="success" label="Selection, {width}px" escape={false} oncommit={fn()} onexit={fn()}
+					selectAll={{ checked: false, indeterminate: true, label: "All 12", onchange: fn() }} />
+			</div>
+		{/each}
+	</div>
+</Story>
+
+<!-- Long words beside everything the bar can hold: it wraps, nothing runs out of it. -->
+<Story tags={["!dev"]} name="Long words" exportName="LongWords" asChild>
+	<div lang="de">
+		<SelectionBar count={0} commitLabel="Als erstattet markieren" commitVariant="success" {gate} escape={false} oncommit={fn()} onexit={fn()}
+			selectAll={{ checked: false, indeterminate: false, label: "Alle Auslagen", onchange: fn() }}>
+			{#snippet extra()}
+				<Button size="sm" variant="outline">Erstattungsdatum</Button>
+				<Button size="sm" variant="outline">Zahlungserinnerung</Button>
+			{/snippet}
+		</SelectionBar>
+	</div>
+</Story>
 
 <Story tags={["!dev"]} name="Gate 0 → 1 at one width (stable height)" exportName="Gate0To1AtOneWidthStableHeight" asChild>
 	<div class="flex w-[570px] max-w-full flex-col gap-3 rounded-xl bg-muted/60 p-3">

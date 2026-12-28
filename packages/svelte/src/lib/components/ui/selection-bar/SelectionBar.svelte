@@ -15,16 +15,26 @@
 	 * product/member-bulk-bar) is a product composition of the same idea and
 	 * is not touched by this file.
 	 *
-	 * ONE DOM, TWO SHAPES. From md the bar is one row (it wraps only when its
-	 * container is too narrow). Below md the commit takes its own full-width
-	 * 44px line in either placement; the commit is the same node at both
-	 * widths, never a copy.
+	 * ONE DOM, TWO SHAPES, by the bar's OWN width in either placement: the
+	 * root is the query container (`sel`) and the row in it answers. Below
+	 * 34rem the commit takes its own full-width 44px line; from 34rem the bar
+	 * is one line with the commit, as wide as its words, at the end. It wraps
+	 * there only when the content does not fit, and the commit keeps its width.
+	 * From 100rem the commit follows the content, so a very wide bar does not
+	 * part the two by a window's width. The commit is the same node at every
+	 * width, never a copy. The root carries no inline padding (the row does),
+	 * so the 34rem are the bar's, and it fills its parent, also as a flex item:
+	 * a container sized by its content would collapse.
+	 *
+	 * TARGETS FOLLOW THE POINTER, not a width: the exit and "select all" read
+	 * the small control height, 44px under a finger and 32px with a mouse.
 	 *
 	 * THE DOCK IS PINNED CHROME. `dock` fixes the bar to the window, so it
 	 * stands at one y from the moment it appears until it leaves, at the top
 	 * of the list, in the middle and at its end (a sticky foot rode up by its
-	 * parent's padding at the end of the list). Below md it is a flush bar on
-	 * the bottom edge, full width; from md a card on a page-coloured ground
+	 * parent's padding at the end of the list). Its form asks the window, where
+	 * it is placed: below 40rem (where an app frame has its bottom bar) it is a flush bar on
+	 * the bottom edge, full width; from 40rem a card on a page-coloured ground
 	 * that runs to the window's edge (or to `--au-selection-bar-dock-inset-start`,
 	 * which a shell with a sidebar sets), as wide as the list column it stands in
 	 * (measured off its place in the flow) up to `--au-selection-bar-dock-max`. The
@@ -59,7 +69,10 @@
 	 */
 	export const selectionBarVariants = tv({
 		slots: {
-			root: 'selection-bar z-20 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm',
+			/** The container: no inline padding here, so its width is the bar's. */
+			root: 'selection-bar @container/sel z-20 text-sm',
+			/** The bar's layout, which answers to the root's width. */
+			row: 'selection-bar-row flex flex-wrap items-center gap-x-3 gap-y-2',
 			lead: 'flex min-w-0 items-center gap-2',
 			/**
 			 * One grid cell holding the count and the gate, stacked (stable width).
@@ -72,22 +85,22 @@
 			count:
 				'col-start-1 row-start-1 min-w-0 truncate font-semibold tabular-nums text-ink-900 transition-opacity duration-(--dur-fast) motion-reduce:transition-none',
 			gate: 'col-start-1 row-start-1 min-w-0 text-(length:--selection-bar-text,0.8125rem) leading-tight text-pretty text-ink-500 transition-opacity duration-(--dur-fast) motion-reduce:transition-none',
-			trail: 'flex items-center gap-x-2 gap-y-1 max-md:w-full max-md:flex-wrap',
-			/** Phones: the commit is a full-width 44px row in both placements. */
-			commit: 'max-md:h-11 max-md:w-full'
+			extra: 'flex min-w-0 flex-wrap items-center gap-2',
+			trail: 'ms-auto flex min-w-0 items-center @max-[34rem]/sel:w-full @[100rem]/sel:ms-4',
+			/** A narrow bar: the commit is a full-width row, 44px tall like everywhere (`cta`). */
+			commit: '@max-[34rem]/sel:w-full'
 		},
 		variants: {
 			placement: {
 				/** In the flow, e.g. replacing a list head. */
 				inline: {
-					root: 'rounded-surface px-2 py-1.5',
-					trail: 'ms-auto'
+					root: 'rounded-surface',
+					row: 'px-2 py-1.5'
 				},
-				/** Fixed to the window: a flush foot on phones, a card on its ground from md. */
+				/** Fixed to the window: a flush foot on phones, a card on its ground from 40rem. */
 				dock: {
 					/* Shape, padding and fill are the dock's (the styles below). */
-					root: '',
-					trail: 'md:ms-auto'
+					root: ''
 				}
 			}
 		},
@@ -163,7 +176,7 @@
 		gate?: Snippet;
 		/** Page-owned secondary controls between the count and the commit. */
 		extra?: Snippet;
-		/** `inline` (default) sits in the flow above the list; `dock` is fixed to the window: a flush foot on a phone, a card on a page-coloured ground from `md`. */
+		/** `inline` (default) sits in the flow above the list; `dock` is fixed to the window: a flush foot on a phone, a card on a page-coloured ground from a 40rem window. */
 		placement?: SelectionBarPlacement;
 		/** The Button variant of the commit action. */
 		commitVariant?: ButtonVariant;
@@ -279,7 +292,7 @@
 
 	/**
 	 * The dock's place in the flow (the reserve): its start edge and width are
-	 * the list column's, which the card takes from md. Its height is the
+	 * the list column's, which the card takes from a 40rem window. Its height is the
 	 * dock's, published on the document root while the dock is shown.
 	 */
 	let anchor = $state<HTMLElement>();
@@ -371,72 +384,73 @@
 		data-count={shown}
 		class={s.root({ class: className })}
 	>
-		<div class={s.lead()}>
-			<Button
-				variant="ghost"
-				size="icon-sm"
-				class="size-11 md:size-8"
-				aria-label={msg.exitLabel}
-				disabled={submitting}
-				onclick={leave}
-				data-slot="selection-exit"
-			>
-				<X />
-			</Button>
-			<span class={s.status()} data-slot="selection-status">
-				<!-- Heard even while the gate covers it: opacity, not visibility. -->
-				<span
-					bind:this={countEl}
-					role="status"
-					aria-live="polite"
-					data-slot="selection-count"
-					class={s.count({ class: showGate ? 'opacity-0' : '' })}
+		<div class={s.row()} data-slot="selection-bar-row">
+			<div class={s.lead()}>
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					aria-label={msg.exitLabel}
+					disabled={submitting}
+					onclick={leave}
+					data-slot="selection-exit"
 				>
-					{msg.countLabel(shown)}
-				</span>
-				{#if gate}
+					<X />
+				</Button>
+				<span class={s.status()} data-slot="selection-status">
+					<!-- Heard even while the gate covers it: opacity, not visibility. -->
 					<span
-						id={gateId}
-						data-slot="selection-gate"
-						data-reserved={showGate ? undefined : ''}
-						aria-hidden={showGate ? undefined : 'true'}
-						class={s.gate({ class: showGate ? '' : 'invisible opacity-0' })}
+						bind:this={countEl}
+						role="status"
+						aria-live="polite"
+						data-slot="selection-count"
+						class={s.count({ class: showGate ? 'opacity-0' : '' })}
 					>
-						{@render gate()}
+						{msg.countLabel(shown)}
 					</span>
+					{#if gate}
+						<span
+							id={gateId}
+							data-slot="selection-gate"
+							data-reserved={showGate ? undefined : ''}
+							aria-hidden={showGate ? undefined : 'true'}
+							class={s.gate({ class: showGate ? '' : 'invisible opacity-0' })}
+						>
+							{@render gate()}
+						</span>
+					{/if}
+				</span>
+				{#if selectAll}
+					<Checkbox
+						checked={selectAll.checked}
+						indeterminate={selectAll.indeterminate} disabled={submitting}
+						size="sm"
+						class="min-h-control-sm ps-2 pe-1 text-(length:--selection-bar-text,0.8125rem) text-ink-700"
+						data-slot="selection-all"
+						onchange={(e) => selectAll.onchange((e.currentTarget as HTMLInputElement).checked)}
+					>
+						{selectAll.label}
+					</Checkbox>
 				{/if}
-			</span>
-			{#if selectAll}
-				<Checkbox
-					checked={selectAll.checked}
-					indeterminate={selectAll.indeterminate} disabled={submitting}
-					size="sm"
-					class="min-h-11 md:min-h-8 ps-2 pe-1 text-(length:--selection-bar-text,0.8125rem) text-ink-700"
-					data-slot="selection-all"
-					onchange={(e) => selectAll.onchange((e.currentTarget as HTMLInputElement).checked)}
-				>
-					{selectAll.label}
-				</Checkbox>
+			</div>
+
+			{#if extra}
+				<div class={s.extra()} data-slot="selection-extra">{@render extra()}</div>
 			{/if}
-		</div>
 
-		{#if extra}
-			<div class="flex items-center gap-2">{@render extra()}</div>
-		{/if}
-
-		<div class={s.trail()}>
-			<Button
-				variant={commitVariant}
-				size="cta"
-				class={s.commit()}
-				loading={submitting}
-				gated={blocked}
-				aria-describedby={showGate ? gateId : undefined}
-				onclick={() => blocked || oncommit()}
-				data-slot="selection-commit"
-			>
-				{commitLabel}
-			</Button>
+			<div class={s.trail()}>
+				<Button
+					variant={commitVariant}
+					size="cta"
+					class={s.commit()}
+					loading={submitting}
+					gated={blocked}
+					aria-describedby={showGate ? gateId : undefined}
+					onclick={() => blocked || oncommit()}
+					data-slot="selection-commit"
+				>
+					{commitLabel}
+				</Button>
+			</div>
 		</div>
 	</div>
 {/snippet}
@@ -476,6 +490,14 @@
 	@layer aurora.components {
 		/* Opaque in both placements: nothing reads through the bar. */
 		.selection-bar {
+			/* A container is sized without its children: it fills its box, less a
+			   caller's margins, also as a flex or grid item. `100%` is the fallback
+			   where `stretch` is unknown. */
+			inline-size: 100%;
+			inline-size: -webkit-fill-available;
+			inline-size: -moz-available;
+			inline-size: stretch;
+			min-inline-size: 0;
 			background: var(--selection-bar-bg, var(--au-surface-raised));
 			box-shadow:
 				0 0 0 1px var(--au-edge-hairline),
@@ -500,12 +522,12 @@
 		   padding, never by lifting the dock, so no strip of rows shows under
 		   it or beside the FAB. A shell sets --selection-dock-bottom to the
 		   top of that chrome at the widths where it shows (it applies at every
-		   width; default 0). Below md a flush bar, full width; from md a card
-		   on a page-coloured ground that starts at
+		   width; default 0). In a window under 40rem a flush bar, full width;
+		   from 40rem a card on a page-coloured ground that starts at
 		   --au-selection-bar-dock-inset-start (a shell with a sidebar sets it
 		   to the sidebar's width; default 0, the window's edge). The dock
-		   moves as one: slow ease-out in, a short plain exit; the bar slides
-		   its own height below md, the card rises 16px from md, and only the
+		   moves as one: slow ease-out in, a short plain exit; the flush bar
+		   slides its own height, the card rises 16px, and only the
 		   opacity changes under reduced motion. */
 		.selection-dock {
 			--au-pinned-fill: var(--selection-bar-bg, var(--au-surface-raised));
@@ -541,6 +563,8 @@
 			box-shadow: none;
 			border-radius: 0;
 			transition: none;
+		}
+		.selection-dock .selection-bar-row {
 			padding-inline: 1rem;
 			padding-block: 0.5rem
 				max(
@@ -549,12 +573,9 @@
 					calc(var(--selection-dock-bottom, 0px) + 0.75rem)
 				);
 		}
+		/* The window's width on purpose: the dock is placed on the window, and
+		   this is where an app frame changes its bottom bar for a rail. */
 		@media (width >= 40rem) {
-			.selection-dock > .selection-bar {
-				padding-inline: 1.5rem;
-			}
-		}
-		@media (width >= 48rem) {
 			.selection-dock {
 				--au-pinned-fill: var(--au-surface);
 				--_selection-dock-travel: 1rem;
@@ -569,27 +590,31 @@
 			}
 			/* As wide as the list column it stands in, up to a maximum, centred
 			   on that column. Before the first measurement: the window less
-			   its gutters. A list pane at the page's edge moves the card in to the gutter. */
+			   its gutters. A list pane at the page's edge moves the card in to the
+			   gutter: 1.5rem, or the page's own where that is narrower. */
 			.selection-dock > .selection-bar {
+				--_selection-dock-gutter: min(1.5rem, var(--au-page-pad, 1.5rem));
 				--_selection-dock-w: min(
 					var(--_selection-dock-size, 100%),
-					calc(100% - 3rem),
+					100% - 2 * var(--_selection-dock-gutter),
 					var(--au-selection-bar-dock-max, 48rem)
 				);
 				inline-size: var(--_selection-dock-w);
 				margin-inline-start: clamp(
-					1.5rem,
-					var(--_selection-dock-start, 1.5rem) +
-						(var(--_selection-dock-size, calc(100% - 3rem)) - var(--_selection-dock-w)) / 2,
-					100% - var(--_selection-dock-w) - 1.5rem
+					var(--_selection-dock-gutter),
+					var(--_selection-dock-start, var(--_selection-dock-gutter)) +
+						(var(--_selection-dock-size, calc(100% - 2 * var(--_selection-dock-gutter))) - var(--_selection-dock-w)) / 2,
+					100% - var(--_selection-dock-w) - var(--_selection-dock-gutter)
 				);
-				padding: 0.5rem 0.75rem;
 				border-radius: var(--radius-surface, 1rem);
 				background: var(--selection-bar-bg, var(--au-surface-raised));
 				box-shadow:
 					0 0 0 1px var(--au-edge-hairline),
 					0 2px 6px -2px var(--au-pinned-shade),
 					0 12px 28px -10px var(--au-pinned-shade);
+			}
+			.selection-dock .selection-bar-row {
+				padding: 0.5rem 0.75rem;
 			}
 		}
 	}
