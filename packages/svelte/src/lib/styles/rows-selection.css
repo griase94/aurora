@@ -4,7 +4,7 @@
  * One behaviour for every interactive row: `row-interactive`. A row that is a
  * link or a button answers hover, press, keyboard focus and selection on ONE
  * inset shape (a ::before layer 4px in from the sides, 2px from top and
- * bottom, radius --radius-lg), so a list that mixes task rows, bookings and
+ * bottom, radius --au-radius-control), so a list that mixes task rows, bookings and
  * members speaks one dialect instead of three.
  *
  * Plain CSS in @layer aurora.components, not @utility: the file must work both when
@@ -65,7 +65,7 @@
     inset: var(--row-inset-y, 2px) var(--row-inset-x, 4px);
     z-index: -1;
     pointer-events: none;
-    border-radius: var(--row-radius, var(--radius-lg, 10px));
+    border-radius: var(--row-radius, var(--au-radius-control, 10px));
     background: var(--row-hover, var(--muted));
     opacity: 0;
     transition:

@@ -32,7 +32,7 @@
 			variants: {
 				grammar: {
 					meta: 'text-meta font-medium',
-					chip: 'rounded-(--field-radius,var(--radius-lg)) border px-3 py-2 text-meta font-semibold'
+					chip: 'rounded-(--field-radius,var(--au-radius-control)) border px-3 py-2 text-meta font-semibold'
 				},
 				ok: { true: '', false: '' },
 				caution: { true: '', false: '' }

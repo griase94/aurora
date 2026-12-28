@@ -280,7 +280,7 @@
   [data-slot="dialog-content"]:is([data-presentation="docked"], [data-presentation="fullscreen"])
     [data-slot="dialog-footer"]
     > [data-button-size][data-variant="ghost"] {
-    background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
+    background-color: color-mix(in oklab, var(--au-ink-1) 6%, transparent);
   }
   /* ── grabber: docked only, the drag zone across the top of the header ──
      A 24px strip spanning the surface's top edge, the 36 x 4 pill 8px from
@@ -309,16 +309,16 @@
     width: 2.25rem;
     height: 0.25rem;
     border-radius: 9999px;
-    background-color: var(--color-ink-300);
+    background-color: var(--au-ink-4);
     transition: opacity var(--dur-fast) var(--ease-out);
   }
   /* Dark: one step deeper, so it still reads on the raised surface. */
   :where(.dark, [data-aurora-mode="dark"]) [data-slot="dialog-grabber-pill"] {
-    background-color: var(--color-ink-500);
+    background-color: var(--au-ink-3);
   }
   @media (prefers-color-scheme: dark) {
     :where([data-aurora-mode="system"]) [data-slot="dialog-grabber-pill"] {
-      background-color: var(--color-ink-500);
+      background-color: var(--au-ink-3);
     }
   }
   /* In flight the grabber hides; a pull on its strip still refuses. */

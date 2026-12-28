@@ -38,7 +38,7 @@
 	data-slot="error-summary-echo"
 	data-testid={testId}
 	class={[
-		'flex items-center gap-1.5 rounded-(--field-radius,var(--radius-lg)) border border-severity-critical-edge bg-severity-critical-tint px-3 py-2 text-xs leading-snug font-semibold text-severity-critical-on-tint forced-colors:border-[CanvasText]',
+		'flex items-center gap-1.5 rounded-(--field-radius,var(--au-radius-control)) border border-severity-critical-edge bg-severity-critical-tint px-3 py-2 text-xs leading-snug font-semibold text-severity-critical-on-tint forced-colors:border-[CanvasText]',
 		className
 	]}
 >

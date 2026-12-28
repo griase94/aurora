@@ -14,7 +14,7 @@
  *   --field-edge-hover  border under a pointer (hover:border-field-edge-hover)
  *   --field-edge-readonly  border of a read-only field; none where
  *                       data-aurora-readonly takes the box
- *   --field-radius      corner, follows --radius (default var(--radius-lg)),
+ *   --field-radius      corner, follows --radius (default var(--au-radius-control)),
  *                       read by FormGateLine
  *
  * ── Section roles (read by FormSection) ───────────────────────────────────
