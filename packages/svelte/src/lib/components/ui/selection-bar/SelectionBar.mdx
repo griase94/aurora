@@ -43,8 +43,9 @@ roving focus. The exit (✕) and Escape leave selection mode; Escape is left
 alone inside a dialog, menu, listbox, combobox, any editable field or another
 SelectionBar, and while submitting the ✕ and „select all“ are disabled too. The count sits in a
 polite status region. The gate takes the count's place in the same grid cell,
-so the cell is as wide as the wider of the two in every state and the first
-tap never re-wraps the bar.
+so the cell is as wide as the wider of the two in every state, and the gate's and
+select-all's words wrap in place before the commit leaves the line: the first tap
+does not re-wrap the bar while the commit's words fit beside them.
 
 The bar arranges itself by its own width, not the window's, in both placements:
 
@@ -55,7 +56,13 @@ The bar arranges itself by its own width, not the window's, in both placements:
 | from 100rem       | the same line, with the commit right after the content, so a very wide bar does not part the two                                              |
 
 It fills the box it stands in, also as an item of a flex row. A box that takes its
-own width from its content (`inline-flex`, `w-fit`) needs one set.
+own width from its content (`inline-flex`, `w-fit`) needs one set, and the bar's own
+`class` takes no content width: `w-fit`, `w-max`, `inline-flex`, or `w-auto` in such a box,
+collapse it. `class` styles the frame, not the row that holds the parts.
+
+A popover opened from `extra` belongs in a portal or the top layer: the bar is a container,
+and some browsers place a fixed box on it instead of the window. To let your own buttons in
+`extra` fill their line in a narrow bar, give each `class="@max-[34rem]/sel:flex-1"`.
 
 <Canvas of={Stories.OwnWidth} sourceState="none" withToolbar={false} />
 

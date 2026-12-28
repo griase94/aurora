@@ -61,9 +61,10 @@
 	 * cell, stacked. At 0 selected the gate shows and the count ("0 selected") is
 	 * only heard (the status region stays in the accessibility tree); from 1 up the
 	 * count shows and the gate keeps its box, invisible. The cell is therefore
-	 * as wide as the wider of the two in every state, so the first tap never
-	 * re-wraps the bar, never changes its height, and never jumps the rows
-	 * below: in both placements and at every width. Round 1 put the gate
+	 * as wide as the wider of the two in every state, and the words before
+	 * the commit wrap in place before it leaves the line, so the first tap does
+	 * not re-wrap the bar, change its height or jump the rows below, in both
+	 * placements, while the commit's words fit beside them. Round 1 put the gate
 	 * beside the commit and removed it on the first tap, which re-wrapped a
 	 * 570px inline bar from two lines to one.
 	 */
@@ -73,7 +74,13 @@
 			root: 'selection-bar @container/sel z-20 text-sm',
 			/** The bar's layout, which answers to the root's width. */
 			row: 'selection-bar-row flex flex-wrap items-center gap-x-3 gap-y-2',
-			lead: 'flex min-w-0 items-center gap-2',
+			/**
+			 * On one line the lead gives way before the commit wraps: it asks for
+			 * 16rem at most, grows to its content, and never goes under the count and
+			 * the longest word of the rest. So a commit whose words grow with the
+			 * first tap stays where it is.
+			 */
+			lead: 'flex min-w-0 items-center gap-2 @[34rem]/sel:min-w-min @[34rem]/sel:max-w-max @[34rem]/sel:flex-[1_1_16rem]',
 			/**
 			 * One grid cell holding the count and the gate, stacked (stable width).
 			 * The empty strut (::before) asks for 6.5rem, so the count keeps a stable
@@ -81,11 +88,12 @@
 			 * shrinks the cell (min-w-0, a 0-to-1fr track) instead of overflowing.
 			 */
 			status:
-				'grid min-w-0 grid-cols-[minmax(0,1fr)] items-center before:col-start-1 before:row-start-1 before:w-[6.5rem] before:max-w-full',
+				'grid min-w-0 grid-cols-[minmax(0,1fr)] items-center before:col-start-1 before:row-start-1 before:w-[6.5rem] before:max-w-full @[34rem]/sel:min-w-min @[34rem]/sel:shrink-[99] @[34rem]/sel:grid-cols-[minmax(min-content,1fr)]',
 			count:
 				'col-start-1 row-start-1 min-w-0 truncate font-semibold tabular-nums text-ink-900 transition-opacity duration-(--dur-fast) motion-reduce:transition-none',
 			gate: 'col-start-1 row-start-1 min-w-0 text-(length:--selection-bar-text,0.8125rem) leading-tight text-pretty text-ink-500 transition-opacity duration-(--dur-fast) motion-reduce:transition-none',
-			extra: 'flex min-w-0 flex-wrap items-center gap-2',
+			/** In a narrow bar it takes the rest of its line, so a page's own buttons can fill it (`flex-1`). */
+			extra: 'flex min-w-0 flex-wrap items-center gap-2 @max-[34rem]/sel:grow',
 			trail: 'ms-auto flex min-w-0 items-center @max-[34rem]/sel:w-full @[100rem]/sel:ms-4',
 			/** A narrow bar: the commit is a full-width row, 44px tall like everywhere (`cta`). */
 			commit: '@max-[34rem]/sel:w-full'
@@ -209,6 +217,7 @@
 		 * leaving at the end of the list moves nothing.
 		 */
 		reserve?: boolean;
+		/** Styles the frame (margins, radius, a width), not the row inside it that holds the parts. The bar fills its box: no content width here (`w-fit`, `inline-flex`). */
 		class?: string;
 	} = $props();
 
@@ -424,7 +433,7 @@
 						checked={selectAll.checked}
 						indeterminate={selectAll.indeterminate} disabled={submitting}
 						size="sm"
-						class="min-h-control-sm ps-2 pe-1 text-(length:--selection-bar-text,0.8125rem) text-ink-700"
+						class="min-h-control-sm grid-cols-[auto_minmax(min-content,1fr)] ps-2 pe-1 text-(length:--selection-bar-text,0.8125rem) text-ink-700"
 						data-slot="selection-all"
 						onchange={(e) => selectAll.onchange((e.currentTarget as HTMLInputElement).checked)}
 					>
@@ -512,6 +521,15 @@
 			.selection-bar {
 				opacity: 0;
 				translate: 0 1rem;
+			}
+		}
+
+		/* Forced colours drop the shadow that draws the bar's edge. An outline
+		   takes no width from the container. */
+		@media (forced-colors: active) {
+			.selection-bar {
+				outline: 1px solid CanvasText;
+				outline-offset: -1px;
 			}
 		}
 

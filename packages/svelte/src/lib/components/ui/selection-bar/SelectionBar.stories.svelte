@@ -133,8 +133,8 @@
 		<SelectionBar count={0} commitLabel="Als erstattet markieren" commitVariant="success" {gate} escape={false} oncommit={fn()} onexit={fn()}
 			selectAll={{ checked: false, indeterminate: false, label: "Alle Auslagen", onchange: fn() }}>
 			{#snippet extra()}
-				<Button size="sm" variant="outline">Erstattungsdatum</Button>
-				<Button size="sm" variant="outline">Zahlungserinnerung</Button>
+				<Button size="sm" variant="outline" class="@max-[34rem]/sel:flex-1">Erstattungsdatum</Button>
+				<Button size="sm" variant="outline" class="@max-[34rem]/sel:flex-1">Zahlungserinnerung</Button>
 			{/snippet}
 		</SelectionBar>
 	</div>
