@@ -788,6 +788,10 @@
 			max-inline-size: min(100%, 30rem);
 			container: period-picker / inline-size;
 		}
+		/* In a form it ends where the fields above and below it end. */
+		:global(:is([data-slot="field"], [data-slot="field-group"])) .period-picker[data-layout="fill"] {
+			max-inline-size: 100%;
+		}
 		.period-picker[data-disabled] {
 			border-color: var(--au-button-secondary-edge-off, var(--au-disabled-edge));
 			background: var(--au-button-secondary-ground-off, var(--au-disabled-fill));

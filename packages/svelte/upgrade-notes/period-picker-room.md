@@ -3,6 +3,7 @@
 - The list opens above the control where too little room is left under it. Before, it shrank into that
   room, down to its title.
 - `layout="fill"` takes the row up to 30rem. Before, its steps stood at the two ends of any row.
+  In a `FieldGroup` or a `Field` it still ends where the other fields end.
 - In a card narrower than about 220px the name takes a line of its own over the two steps. Before,
   "February" could break inside the word.
 - Find: `grep -rnE "<PeriodPicker" src`.

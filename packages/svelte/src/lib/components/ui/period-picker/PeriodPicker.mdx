@@ -126,7 +126,8 @@ are off, because there is nothing before or after it.
 <Canvas of={Stories.Fill} sourceState="none" withToolbar={false} />
 
 `fit` is as wide as its longest label. `fill` takes the row, up to 30rem: a step at
-each end, the label in the middle. In a narrow card the label takes a line of its
+each end, the label in the middle. In a `FieldGroup` or a `Field` it ends where the
+other fields end. In a narrow card the label takes a line of its
 own and the steps stand under it.
 
 ### Look

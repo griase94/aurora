@@ -83,11 +83,16 @@ test("no name breaks inside a word in a narrow card", async ({ page }) => {
   }
 });
 
-test("fill ends at 30rem", async ({ page }) => {
+test("fill ends at 30rem, and in a form with the form", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openStory(page, `${TITLE}--widths`);
   const wide = page.getByRole("group", { name: "Period, fill, 960" });
   expect((await wide.boundingBox())!.width).toBe(480);
+  // In a form it ends where the other fields end.
+  await wide.evaluate((el) =>
+    el.parentElement!.setAttribute("data-slot", "field-group"),
+  );
+  expect((await wide.boundingBox())!.width).toBe(960);
   const phone = page.getByRole("group", { name: "Period, fill, 360" });
   expect((await phone.boundingBox())!.width).toBe(360);
 });
