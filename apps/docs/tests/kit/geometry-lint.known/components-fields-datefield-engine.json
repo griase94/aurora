@@ -1,24 +1,5 @@
 [
   {
-    "story": "components-fields-datefield-engine--*",
-    "rule": "glyph-centre",
-    "part": "smart-trail > smart-status · span",
-    "max": 2,
-    "kind": "known",
-    "reason": "The question mark stands 1 px below the middle of its circle.",
-    "owner": "fields"
-  },
-  {
-    "story": "components-fields-datefield-engine--*",
-    "rule": "touch-target",
-    "part": "field-hint > date-field-choices · button",
-    "max": 20,
-    "kind": "known",
-    "reason": "The suggestions are 24 to 26 px high; their area ends where the next field begins.",
-    "owner": "fields",
-    "widths": [320, 390]
-  },
-  {
     "story": "components-fields-datefield-engine--half-column-short-forms",
     "rule": "empty-control",
     "part": "smart-trail > popover-trigger · button",

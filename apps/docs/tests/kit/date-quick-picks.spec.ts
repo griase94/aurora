@@ -334,6 +334,11 @@ for (const size of ["field", "hero"])
           { waitUntil: "load" },
         );
         await expect(row(page), at).toHaveAttribute("data-look", place);
+        // The hint is there where a case says so; it once never arrived.
+        await expect(
+          date(page).getByText("Das Datum auf dem Beleg."),
+          at,
+        ).toHaveCount(hint ? 1 : 0);
         const before = (await box(next(page))).y;
         await date(page).locator('[data-slot="smart-input"]').click();
         for (const key of "12.10.2026") {
