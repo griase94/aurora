@@ -426,12 +426,13 @@ describe("check-screen", () => {
   it("finds that list where only the component package is in the app's reach", () => {
     const root = mkdtempSync(join(tmpdir(), "aurora-old-names-"));
     dirs.push(root);
-    const store = join(root, "store/node_modules/@example");
+    const scope = "@example"; // any registry scope
+    const store = join(root, "store/node_modules", scope);
     mkdirSync(join(store, "aurora-svelte"), { recursive: true });
     mkdirSync(join(store, "aurora-tokens/dist"), { recursive: true });
     writeFileSync(
       join(store, "aurora-svelte/package.json"),
-      JSON.stringify({ dependencies: { "@example/aurora-tokens": "1.0.0" } }),
+      JSON.stringify({ dependencies: { [`${scope}/aurora-tokens`]: "1.0.0" } }),
     );
     writeFileSync(
       join(store, "aurora-tokens/dist/deprecated.json"),
