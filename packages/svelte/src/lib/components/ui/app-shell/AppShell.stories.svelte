@@ -691,11 +691,11 @@
 				<!-- Positioned text at the end of main: the scroller must hold it, or the document scrolls too. -->
 				<p class="sr-only" data-scroll-end>End of job 1041.</p>
 				<!-- One pair of buttons: a phone's foot, and from md the end of the page. -->
-				<StickyActionBar desktop="static">
-					<div class="flex gap-2 md:mx-auto md:max-w-(--page-max,1200px) md:justify-end md:px-(--page-pad,1rem) md:pb-6">
-						<Button variant="outline" class="max-md:flex-1">Cancel</Button>
-						<Button class="max-md:flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
-					</div>
+				<StickyActionBar desktop="static" class="md:mx-auto md:max-w-(--page-max,1200px) md:px-(--page-pad,1rem) md:pb-6">
+					{#snippet actions()}
+						<Button variant="outline">Cancel</Button>
+						<Button onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
+					{/snippet}
 				</StickyActionBar>
 			</AppShell>
 		{/snippet}

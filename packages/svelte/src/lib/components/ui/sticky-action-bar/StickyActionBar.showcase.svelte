@@ -27,7 +27,7 @@
     playground,
     tile,
     code: (a) =>
-      `<StickyActionBar${a["desktop"] && a["desktop"] !== "hidden" ? ` desktop="${a["desktop"]}"` : ""}${a["desktop"] === "static" && a["staticFrom"] && a["staticFrom"] !== "md" ? ` staticFrom="${a["staticFrom"]}"` : ""}>\n  <Button variant="success" size="cta" class="w-full">Als bezahlt markieren</Button>\n</StickyActionBar>`,
+      `<StickyActionBar${a["desktop"] && a["desktop"] !== "hidden" ? ` desktop="${a["desktop"]}"` : ""}${a["desktop"] === "static" && a["staticFrom"] && a["staticFrom"] !== "md" ? ` staticFrom="${a["staticFrom"]}"` : ""}>\n  {#snippet actions()}\n    <Button variant="success" size="cta">Als bezahlt markieren</Button>\n  {/snippet}\n</StickyActionBar>`,
     codeScript: () => `import { Button } from "@aurora/svelte/button";`,
     a11y: {
       role: "none (a layout container); its buttons are the controls",
@@ -41,7 +41,7 @@
      another `desktop` is chosen, and the bar warns about a prop it ignores. -->
 {#snippet bar(desktop: string, staticFrom?: string)}
   <StickyActionBar desktop={desktop as never} staticFrom={(desktop === "static" ? staticFrom : undefined) as never}>
-    <Button variant="success" size="cta" class="w-full"><Check />Als bezahlt markieren</Button>
+    {#snippet actions()}<Button variant="success" size="cta"><Check />Als bezahlt markieren</Button>{/snippet}
   </StickyActionBar>
 {/snippet}
 {#snippet playground(a: Args)}

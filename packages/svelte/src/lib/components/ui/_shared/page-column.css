@@ -159,6 +159,13 @@
     margin-block-end: 1rem;
   }
 
+  /* Wider than a phone the disclosure is as wide as a list of links, not as the page. */
+  @container page-frame (34rem <= width < 56rem) {
+    [data-slot="page-shell-nav-area"] {
+      max-inline-size: 20rem;
+    }
+  }
+
   @container page-frame (min-width: 48rem) {
     [data-page-shell] > [data-slot="page-shell-column"] {
       padding-block: var(--au-page-top, var(--_page-top-wide, 2rem)) 3rem;

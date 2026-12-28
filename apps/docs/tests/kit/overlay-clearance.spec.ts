@@ -177,7 +177,9 @@ test("StickyActionBar inset at 1440: raised over the rows, count clears the fram
   const bar = page.locator('[data-slot="sticky-action-bar"]').first();
   await expect(bar).toHaveAttribute("data-scrolled", "");
   const gutter = await bar.evaluate((el) => {
-    const count = el.querySelector("span")!.getBoundingClientRect();
+    const count = el
+      .querySelector('[data-slot="sticky-action-bar-note"]')!
+      .getBoundingClientRect();
     return count.left - el.getBoundingClientRect().left;
   });
   expect(gutter).toBeGreaterThanOrEqual(16);
