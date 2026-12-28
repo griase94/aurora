@@ -235,7 +235,10 @@ import {
   TOAST_TYPE_TONE,
 } from "../components/ui/toast/Toaster.svelte";
 import type { ToastFace } from "../components/ui/toast/face";
-import { resolveValue } from "../test-support/aurora-tokens.test.helpers";
+import {
+  percent,
+  resolveValue,
+} from "../test-support/aurora-tokens.test.helpers";
 
 /** The face's custom properties as a map, with Tailwind's colour aliases mapped to the theme's tokens. */
 function faceVars(face: ToastFace): Record<string, string> {
@@ -267,10 +270,10 @@ function onGround(
     value = tokens[name]!.trim();
   const [, tone, share] =
     value.match(
-      /^color-mix\(\s*in oklab\s*,\s*(.+?)\s+([\d.]+)%\s*,\s*transparent\s*\)$/,
+      /^color-mix\(\s*in oklab\s*,\s*(.+?)\s+([\d.]+%|var\(--[\w-]+\))\s*,\s*transparent\s*\)$/,
     ) ?? [];
   if (!tone) return resolveValue(value, tokens);
-  return mixSrgb(resolveValue(tone, tokens), Number(share), ground);
+  return mixSrgb(resolveValue(tone, tokens), percent(share!, tokens), ground);
 }
 
 describe.each(MODES)("toast faces (%s)", (mode, tokens) => {
