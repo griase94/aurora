@@ -150,7 +150,7 @@ export function slidingIndicator(
 export interface OverflowFadeOptions {
   /** Selector of the part of an item that needs the rest of it. */
   tail?: string;
-  /** Selector of the one child that holds the items, where the track does not hold them itself. Its end padding is clearance, not content. */
+  /** Selector of the one child that holds the items, where the track does not hold them itself. Its end padding is clearance, not content; a negative margin of the same length keeps the clearance out of the track's own width. */
   line?: string;
 }
 
@@ -258,7 +258,9 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
   function check() {
     const max = track.scrollWidth - track.clientWidth;
     // The clearance stands there because the row overflows: it is no reason to.
-    const clearance = line === track ? 0 : parseFloat(getComputedStyle(line).paddingInlineEnd) || 0;
+    // It reaches over the track's own end padding, which stands there anyway.
+    const pad = (el: Element) => parseFloat(getComputedStyle(el).paddingInlineEnd) || 0;
+    const clearance = line === track ? 0 : Math.max(0, pad(line) - pad(track));
     if (max - clearance <= 1) {
       track.removeAttribute("data-overflow");
       return;

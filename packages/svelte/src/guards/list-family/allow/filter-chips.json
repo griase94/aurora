@@ -1,4 +1,7 @@
 {
+  "chip-row-class.ts": {
+    "viewport": 2
+  },
   "FilterChips.svelte": {
     "viewport": 2
   }

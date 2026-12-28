@@ -8,7 +8,9 @@
   `"group"`, `data-slot="filter-chips"`) still scrolls and still carries `data-overflow`.
 - A row that fits its box no longer scrolls by its own end padding.
 - In a scrolling row a label longer than the row is no longer cut: it scrolls into view.
-- Find: `grep -rnE "allowFive|layout=.scroll|filter-chips|radiogroup.*(children|> )" src tests`.
+- Such a row clips at every width now. It has 12px of room for the chosen chip's glow above and below, taken back by its
+  margin; as the last child of a box with `overflow-y: auto` it adds up to 12px of scroll there, on a wide screen too.
+- Find: `grep -rnE "allowFive|layout=.scroll|<(QueryRow|ViewTabs|ListHead)|filter-chips|radiogroup.*(children|> )" src tests`.
 - Do: a test or a style that reads the chips as direct children of the group goes one element deeper.
 - Check: a list with quick filters beside a detail pane.
 
@@ -21,8 +23,8 @@
       "was": "A scrolling chip row wrapped in a window from 40rem on, in a narrow column too.",
       "now": "It wraps from 34rem of its own width; under that it is one line that scrolls.",
       "keep": {
-        "manual": "Leave out `allowFive`, or use `layout=\"wrap\"`, where a row in a narrow column should wrap.",
-        "find": "\\ballowFive\\b|layout=[\"']scroll[\"']"
+        "manual": "Leave out `allowFive`, or use `layout=\"wrap\"`, where a row in a narrow column should wrap. The quick rows of QueryRow and ListHead and the view chips of ViewTabs follow the new rule.",
+        "find": "\\ballowFive\\b|layout=[\"']scroll[\"']|<(QueryRow|ViewTabs|ListHead)\\b"
       },
       "story": "components-choice-filterchips--own-width",
       "design": ["lists"]

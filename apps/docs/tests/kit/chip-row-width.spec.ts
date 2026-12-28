@@ -110,6 +110,80 @@ test("Components/Choice/FilterChips · in a toolbar the row is as wide as its ch
   ).toBe(0);
 });
 
+test("Components/Choice/FilterChips · beside a neighbour that shrinks the row comes to rest", async ({
+  page,
+}) => {
+  await open(page, "components-choice-filterchips--own-width", 1440);
+  const flips = await page
+    .locator('#storybook-root [data-box="toolbar"]')
+    .evaluate(async (box) => {
+      const row = box.querySelector<HTMLElement>('[data-slot="filter-chips"]')!;
+      const next = document.createElement("span");
+      next.textContent = "A neighbour that shrinks with the row";
+      next.style.cssText =
+        "flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap";
+      box.querySelector("button:not([role])")!.replaceWith(next);
+      const natural = row.offsetWidth + next.scrollWidth + 16;
+      const seen: { less: number; flips: number; overflow: boolean }[] = [];
+      for (let less = 0; less <= 90; less += 6) {
+        (box as HTMLElement).style.width = `${natural - less}px`;
+        let flips = 0;
+        const watch = new MutationObserver((m) => (flips += m.length));
+        watch.observe(row, { attributeFilter: ["data-overflow"] });
+        await new Promise((r) => setTimeout(r, 150));
+        watch.disconnect();
+        seen.push({ less, flips, overflow: "overflow" in row.dataset });
+      }
+      return seen;
+    });
+  // One change per width: it overflows, and it says so once.
+  for (const at of flips)
+    expect(at.flips, `${at.less}px short`).toBeLessThanOrEqual(2);
+  expect(flips.at(-1)!.overflow).toBe(true);
+});
+
+test("Components/Choice/FilterChips · `bleed` runs under a phone's gutter and never out of a pane in a wide window", async ({
+  page,
+}) => {
+  const past = async (width: number) => {
+    await open(
+      page,
+      "components-data-display-list-query-queryrow--playground",
+      width,
+    );
+    return page
+      .locator(
+        '[data-slot="filter-chips"]:has([data-slot="filter-chips-line"])',
+      )
+      .first()
+      .evaluate((row) => {
+        const own = row.getBoundingClientRect();
+        const parent = row.parentElement!.getBoundingClientRect();
+        return Math.round(own.right - parent.right);
+      });
+  };
+  expect(await past(390)).toBe(16);
+  for (const width of [700, 1440])
+    expect(await past(width), `${width}px window`).toBeLessThanOrEqual(0);
+});
+
+test("Components/Choice/FilterChips · 34rem follows the root's font size", async ({
+  page,
+}) => {
+  await open(page, OVERFLOW, 1440);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "20px";
+  });
+  expect(await shape(page, ROW, 679)).toMatchObject({
+    lines: 1,
+    scrolls: true,
+  });
+  expect(await shape(page, ROW, 680)).toMatchObject({
+    overflow: null,
+    scrolls: false,
+  });
+});
+
 test("Components/Choice/FilterChips · the room for the glow covers no neighbour", async ({
   page,
 }) => {

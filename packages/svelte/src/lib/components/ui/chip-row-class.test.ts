@@ -24,9 +24,20 @@ describe("chip row", () => {
     }
   });
 
-  it("asks neither the window nor a container for its width", () => {
-    const all = [CHIP_ROW, CHIP_LINE, CHIP_SCROLLER, JSON.stringify(CHIP_END)];
-    expect(all.join(" ")).not.toMatch(/(max-)?(sm|md|lg):|@container|@max|@\[/);
+  it("asks neither the window nor a container for its width; only the page's gutter is the window's", () => {
+    const own = [CHIP_ROW, CHIP_LINE, CHIP_SCROLLER, CHIP_END.column].join(" ");
+    expect(own).not.toMatch(/(max-)?(sm|md|lg):|@container|@max|@\[/);
+    expect(tokens(CHIP_END.gutter)).toEqual(
+      expect.arrayContaining(["max-sm:-me-4", "max-sm:pe-5", "pe-1"]),
+    );
+    expect(tokens(CHIP_END.gutter)).not.toContain("-me-4");
+  });
+
+  it("the clearance behind the last chip adds nothing to the row's own width", () => {
+    const when = "group-data-[overflow]/chips:";
+    expect(tokens(CHIP_LINE)).toEqual(
+      expect.arrayContaining([`${when}pe-10`, `${when}-me-10`]),
+    );
   });
 
   it("the scroller has room for the active chip's glow, pays it back and never covers a neighbour with it", () => {

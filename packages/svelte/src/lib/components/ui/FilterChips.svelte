@@ -59,7 +59,7 @@
 		 * lopsided end edge where the badge used to be.
 		 */
 		countsFrom?: 'md';
-		/** With `allowFive`: run the scrolling row to the pane's end edge. A row that wraps has nothing to run on. */
+		/** With `allowFive`: under a 40rem window, run the scrolling row under the page's 1rem gutter to the edge. */
 		bleed?: boolean;
 		/**
 		 * A row that is allowed to be longer than its box. While it is narrower
@@ -118,7 +118,7 @@
 	interface MultipleProps extends Common {
 		/** Independent on/off chips. */
 		mode: 'multiple';
-		/** `layout="scroll"` only: run the row to the pane's end edge. */
+		/** `layout="scroll"` only: under a 40rem window, run the row under the page's 1rem gutter to the edge. */
 		bleed?: boolean;
 		options: FilterChipOption[];
 		/** The pressed values; bindable. */
@@ -360,15 +360,16 @@
 	 * whichever edge hides a chip and nothing when the row fits. It scrolls only
 	 * while the row is narrower than 34rem (CHIP_LINE); from there it wraps too.
 	 *
-	 * `bleed` runs a scrolling row on under the page gutter to the pane's edge.
+	 * `bleed` runs a scrolling row on under the page gutter, in a phone's window:
+	 * the gutter is the page's, and a pane beside others has none.
 	 * The end edge only: before the row may stand a control (a view toggle), and
 	 * a leading bleed would pull the first chip under it.
 	 */
 	const scrolls = $derived(mode === 'single' ? allowFive : layout === 'scroll');
 	const end = $derived(CHIP_END[bleed ? 'gutter' : 'column']);
-	const scrollerClass = $derived(`${CHIP_SCROLLER} ${end.scroller} ${OVERFLOW_FADE} ${OVERFLOW_FADE_RTL}`);
+	const scrollerClass = $derived(`${CHIP_SCROLLER} ${end} ${OVERFLOW_FADE} ${OVERFLOW_FADE_RTL}`);
 	// A scroll comes to rest on a chip's start, so its word is whole.
-	const lineClass = $derived(`${CHIP_LINE} ${end.line} [&>*]:snap-start`);
+	const lineClass = $derived(`${CHIP_LINE} [&>*]:snap-start`);
 	const fade = (row: HTMLElement) =>
 		overflowFade(row, { tail: '[data-slot="chip-count"]', line: '[data-slot="filter-chips-line"]' }).destroy;
 

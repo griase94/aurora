@@ -4,7 +4,8 @@
   language (`lang`). Before, it broke after any letter and without a mark. In a row a link with such a word may also
   become narrower than the word, where it pushed its neighbour before.
 - Find: `grep -rn "<DrillLink" src`.
-- Do: nothing. `<html lang="de">` (or the page's language) gives the syllables.
+- Do: give a link whose label is an email address or an identifier `class="hyphens-manual"`, or a hyphen in it reads as
+  part of it. `<html lang="de">` (or the page's language) gives the syllables.
 - Check: a drill link with a long word in a narrow card or table, on a phone.
 
 ```json aurora-entry

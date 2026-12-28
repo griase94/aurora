@@ -82,6 +82,8 @@
 				// resort. `break-word`, not `anywhere`: in a table or a row the link
 				// keeps its longest part as its least width.
 				'max-w-[calc(100%+0.5rem)]',
+				// On the root, so a caller's `hyphens-manual` wins (an email address as the label).
+				HYPHENATE,
 				// Colours are not motion: they fade under reduced motion too.
 				'transition-colors duration-(--dur-fast) ease-out',
 				// The press below answers a tap, so the platform's grey flash is off.
@@ -90,7 +92,7 @@
 			],
 			// The label and, on a forward link, its chevron run in one line of text,
 			// so the chevron follows the last word of a label that wraps.
-			body: ['text-action min-w-0 text-balance [overflow-wrap:break-word]', HYPHENATE],
+			body: 'text-action min-w-0 text-balance [overflow-wrap:break-word]',
 			label: 'underline-offset-3 decoration-1',
 			// The label's end padding is its place (4px and its own 14px), and padding
 			// never parts from the last word; pulled into it, the chevron adds no
