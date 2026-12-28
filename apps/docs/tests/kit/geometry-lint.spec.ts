@@ -6,7 +6,7 @@
  * and with them 320, a page at 400 % zoom; the others (1440, 3440) run in
  * `chromium`. A story is opened once per project and then
  * resized, and its theme is flipped on the open page: a width is a resize for
- * a person too, and loading every story ten times would cost an hour.
+ * a person too, and loading every story twelve times would cost an hour.
  *
  * THE LIST. geometry-lint.known/<page>.json names what is excused, one entry
  * per faulty part with a reason: either `allow` (right as it is) or `known` (a

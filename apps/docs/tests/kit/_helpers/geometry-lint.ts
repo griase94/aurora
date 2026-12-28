@@ -943,9 +943,12 @@ export const lintGeometry = async ({
     for (const a of boxes) {
       const ra = rect(a);
       const next = boxes
-        .filter((b) => b !== a && !passesBy(a, b))
+        .filter((b) => b !== a)
         .map((b) => ({ b, r: rect(b), gap: rect(b).left - ra.right }))
-        .filter((x) => x.gap >= -1 && x.gap <= 24 && sameRow(ra, x.r))
+        .filter(
+          (x) =>
+            x.gap >= -1 && x.gap <= 24 && sameRow(ra, x.r) && !passesBy(a, x.b),
+        )
         .sort((x, y) => x.gap - y.gap)[0];
       if (!next) continue;
       // Neighbours inside one flex or grid row, not two columns of a page.
