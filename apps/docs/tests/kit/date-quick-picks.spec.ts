@@ -387,6 +387,31 @@ for (const size of ["field", "hero"])
       }
     });
 
+test("a repaired date hands Tab to its picks, and Enter takes one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl("patterns-form--refused"), { waitUntil: "load" });
+  await row(page).waitFor();
+  const input = date(page).locator('[data-slot="smart-input"]');
+  await input.click();
+  await input.press("1");
+  await input.press("Backspace");
+  await input.press("Tab");
+  // The calendar's button stands before the picks, or after them.
+  const focused = date(page).locator(
+    '[data-slot="date-field-quick"] button:focus',
+  );
+  if (!(await focused.count())) await page.keyboard.press("Tab");
+  await page.waitForTimeout(400);
+  await expect(focused).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(input).not.toHaveValue("");
+  await page.waitForTimeout(400);
+  // The focus is still in the field, never on the page's body.
+  await expect(date(page).locator(":focus")).toHaveCount(1);
+});
+
 test.describe("placements that need room", () => {
   test("inside and label stand where they were asked to, given the room", async ({
     page,

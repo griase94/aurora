@@ -2146,7 +2146,7 @@
 		roomBelow={!!atRest && restRow.open}
 	/>
 	{#if afterLine}<div data-slot="field-after">{@render afterLine()}</div>{/if}
-	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row>
+	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row data-smart-for={id}>
 			{#if restAt}{@render atRest()}{/if}
 		</div>{/if}
 {/if}

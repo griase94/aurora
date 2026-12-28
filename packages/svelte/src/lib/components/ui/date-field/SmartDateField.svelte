@@ -959,11 +959,12 @@
 	function takePick(iso: string) {
 		const active = document.activeElement;
 		takeDay(iso);
-		if (!coarse) return;
 		// The date is whole: under a finger the keypad has nothing left to do.
-		if (active === input) input?.blur();
-		// Activated from the pick itself (a screen reader on a phone), and the row
-		// went elsewhere with it: the calendar's button beside the date takes the focus.
+		if (active === input) {
+			if (coarse) input?.blur();
+		}
+		// Activated from the pick itself (a key, a screen reader on a phone), and the
+		// row went elsewhere with it: the calendar's button beside the date takes the focus.
 		else void tick().then(() => active && !active.isConnected && triggerEl?.focus());
 	}
 	$effect(() => {
@@ -1573,6 +1574,19 @@
 		@container (max-width: 8.25rem) {
 			[data-pair] :global(.date-shell .smart-slot) {
 				font-size: var(--text-body);
+			}
+		}
+		/* Under a finger the chips answer 44 px, over the label below too
+		   (form-rhythm.css). The fade makes a layer of the row, so it is the row
+		   that has to win there; its empty parts let a tap through. */
+		@media (any-pointer: coarse) {
+			.date-choices {
+				position: relative;
+				z-index: 1;
+				pointer-events: none;
+			}
+			.date-choices :global(button) {
+				pointer-events: auto;
 			}
 		}
 		/* A row that scrolls fades at the edge that has more. */
