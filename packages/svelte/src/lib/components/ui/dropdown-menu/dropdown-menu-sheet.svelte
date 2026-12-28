@@ -7,7 +7,7 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 -->
 <script lang="ts">
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
-	import { onMount, untrack } from "svelte";
+	import { onMount, untrack, type ComponentProps } from "svelte";
 	import { cn } from "../../../utils.js";
 	import SheetRoot from "../sheet/sheet.svelte";
 	import SheetContent from "../sheet/sheet-content.svelte";
@@ -16,6 +16,7 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 	import SheetBody from "../sheet/sheet-body.svelte";
 	import SheetFocus from "../popover/popover-sheet-focus.svelte";
 	import { getMenuContext } from "./context.js";
+	import type DropdownMenuContent from "./dropdown-menu-content.svelte";
 
 	let {
 		ref = $bindable(null),
@@ -34,7 +35,7 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 		"aria-label": ariaLabel,
 		"aria-labelledby": ariaLabelledby,
 		...restProps
-	}: Omit<DropdownMenuPrimitive.ContentStaticProps, "child" | "forceMount" | "id"> & {
+	}: Omit<ComponentProps<typeof DropdownMenuContent>, "child" | "id" | "presentation" | "portalProps"> & {
 		/** On the menu itself: bits-ui keeps it, and the direction, to itself. */
 		id: string;
 		/** The sheet's title, and the menu's name. */
