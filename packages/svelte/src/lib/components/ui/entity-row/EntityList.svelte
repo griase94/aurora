@@ -30,6 +30,18 @@
 		 */
 		phoneLayout?: EntityRowPhoneLayout;
 		/**
+		 * How the rows' facts (`meta`) stand where the row is one line, from
+		 * 48rem. `line`: one run with a dot between two facts. `columns`: each
+		 * fact in a column the whole list shares, as wide as its widest fact,
+		 * without dots; the name takes the rest. Fact n stands in column n; with
+		 * `data-row-fact="<name>"` it stands in its name's, so a row without
+		 * one of them shifts nothing, and with `data-row-fact-end` (a flag) at
+		 * the end of the last. Where the columns do not fit beside the names, or
+		 * a fact is a `w-full` line, all rows keep the line.
+		 * @default "line"
+		 */
+		facts?: 'line' | 'columns';
+		/**
 		 * Optional column header (ledger only): one quiet row of column names
 		 * above the first entry, sticky while the list scrolls under it (below a
 		 * sticky ListHead bar on a phone: it pins at `--list-head-h`, as
@@ -87,6 +99,7 @@
 		label,
 		variant = 'ledger',
 		phoneLayout,
+		facts = 'line',
 		header,
 		loading = false,
 		loadingRows = 7,
@@ -170,6 +183,7 @@
 		data-slot="entity-list"
 		data-list-measure=""
 		data-variant="ledger"
+		data-row-facts={facts === 'columns' ? 'columns' : undefined}
 		class={cn(CARD_SURFACE, 'overflow-clip', header && '@container', className)}
 	>
 		{#if header}
@@ -195,6 +209,7 @@
 		data-slot="entity-list"
 		data-list-measure=""
 		data-variant="cards"
+		data-row-facts={facts === 'columns' ? 'columns' : undefined}
 		class={cn('flex flex-col gap-2', className)}
 		role="list"
 		aria-label={label}

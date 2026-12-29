@@ -27,6 +27,19 @@ export type EntityRowPhoneLayout = "compact" | "status-first" | "regular";
  */
 export const ENTITY_ROW_PHONE_LAYOUT: EntityRowPhoneLayout = "compact";
 
+/**
+ * How long a name's longest word is, in the steps row-phone.css asks for, or
+ * undefined for a word that fits beside the amount on any phone row. The row
+ * writes it as `data-long-word` in the server's HTML. A hyphen of the word's
+ * own ends it: the name may wrap there anyway.
+ */
+export function longWord(name: string): "13" | "16" | "20" | undefined {
+  const letters = Math.max(...name.split(/[\s-]+/).map((w) => w.length));
+  if (letters >= 20) return "20";
+  if (letters >= 16) return "16";
+  return letters >= 13 ? "13" : undefined;
+}
+
 type Named = () => EntityRowPhoneLayout | undefined;
 const LIST_KEY = Symbol("entity-list-phone-layout");
 

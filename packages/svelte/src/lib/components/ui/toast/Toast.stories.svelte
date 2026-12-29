@@ -35,7 +35,7 @@
 			{ size: "icon in tint and quiet", classes: "--au-toast-icon-size (28 px tile, 18 px glyph), --au-toast-icon-align (center | start)", guard: "toaster.test.ts" },
 			{ size: "action", classes: "28 tall, control radius, 600, on a wash of the ink (panel) or none (tint, quiet); 44 hit area on a coarse pointer", guard: "apps/docs/tests/kit/status-feedback.spec.ts" },
 		],
-		tokens: ["--elev-3", "--color-popover", "--color-popover-foreground", "--ink-700", "--ring", "--radius-control", "--radius-surface", "--neutral-tint", "--neutral-tile"],
+		tokens: ["--elev-3", "--au-surface-overlay", "--au-ink-1", "--ink-700", "--ring", "--radius-control", "--radius-surface", "--neutral-tint", "--neutral-tile"],
 		related: ["Components/Feedback/Callout", "Components/Feedback/ResultBalance", "Components/Overlays/Dialog"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/toast/toast.test.ts",

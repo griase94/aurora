@@ -7,6 +7,6 @@
     "max": 13,
     "kind": "allow",
     "reason": "The lower dialog of a nested pair: the upper one's overlay covers its hit area, and it is not for pressing.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]
