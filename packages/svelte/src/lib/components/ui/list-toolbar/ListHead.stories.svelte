@@ -172,7 +172,7 @@
 				guard: "apps/docs/tests/kit/lists-chrome-geometry.spec.ts",
 			},
 		],
-		tokens: ["--hairline", "--ink-900", "--ink-500", "--card", "--au-list-max-width", "--au-list-center"],
+		tokens: ["--hairline", "--ink-900", "--ink-500", "--card", "--au-list-max-width", "--au-list-center", "--au-page-pad"],
 		related: ["FilterChips", "SelectionBar", "StatCardStrip", "EntityRow", "PageHeader"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
@@ -189,13 +189,13 @@
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1091",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1090",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1445",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1444",
 			},
 			{
 				date: "2026-09-28",
@@ -680,7 +680,7 @@
 >
 	{#snippet template(args)}
 		<article
-			class="min-h-dvh bg-wash px-4 py-6 sm:px-6"
+			class="min-h-dvh bg-wash px-4 py-6 sm:px-6 sm:[--au-page-pad:1.5rem]"
 			style:--au-list-max-width={MEASURES[(args as { measure?: Measure }).measure ?? "wide"]}
 			style:--au-list-center={(args as { place?: Place }).place === "start" ? "0" : undefined}
 		>
@@ -702,7 +702,7 @@
 <!-- The page scrolls under the shell's bar: on a phone the head pins below that bar, never behind it. -->
 <Story name="In a shell" exportName="InShell" parameters={{ layout: "fullscreen" }} asChild>
 	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL}>
-		<div class="px-4 py-6 sm:px-6">
+		<div class="px-4 py-6 sm:px-6 sm:[--au-page-pad:1.5rem]">
 			<ListHead title="Mitglieder" meta={metaLine} primary={primaryAction} search={SEARCH} lens={lensChips} children={longBody} />
 		</div>
 	</AppShell>
@@ -722,7 +722,7 @@
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:594) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:593) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>

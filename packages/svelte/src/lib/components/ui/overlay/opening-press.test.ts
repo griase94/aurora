@@ -393,6 +393,16 @@ describe("a surface on its way in", () => {
       expect(toggled).toHaveBeenCalledOnce();
     });
 
+    it.each(["menuitem", "menuitemcheckbox", "menuitemradio"])("a tap on a row of a menu (%s) is for that row", (role) => {
+      const row = surface.appendChild(document.createElement("div"));
+      row.setAttribute("role", role);
+      const picked = vi.fn();
+      row.addEventListener("click", () => picked());
+      edge(240, { on: row });
+      expect(picked).toHaveBeenCalledOnce();
+      expect(other).not.toHaveBeenCalled();
+    });
+
     it("a tap at the edge of a text field takes the focus there", () => {
       const field = surface.appendChild(document.createElement("input"));
       edge(240, { on: field });

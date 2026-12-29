@@ -100,7 +100,10 @@ describe("public-submission: a press on the button", () => {
     for (const [id, words] of [
       ["claim-what", "Say what you paid for."],
       ["claim-name", "Enter your full name."],
+      ["claim-amount", "Enter the total."],
+      ["claim-date", "Enter the date."],
       ["claim-email", "Enter your email address."],
+      ["claim-iban", "Enter the IBAN we pay to."],
     ] as const)
       expect(field(id).queryByText(words)).not.toBeNull();
     expect(document.activeElement).toBe(control("claim-what"));

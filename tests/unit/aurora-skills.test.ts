@@ -12,6 +12,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -420,6 +421,31 @@ describe("check-screen", () => {
     rmSync(join(root, "node_modules"), { recursive: true });
     expect(screen.oldTokenNames(root)).toBeNull();
     rmSync(root, { recursive: true });
+  });
+
+  it("finds that list where only the component package is in the app's reach", () => {
+    const root = mkdtempSync(join(tmpdir(), "aurora-old-names-"));
+    dirs.push(root);
+    const scope = "@example"; // any registry scope
+    const store = join(root, "store/node_modules", scope);
+    mkdirSync(join(store, "aurora-svelte"), { recursive: true });
+    mkdirSync(join(store, "aurora-tokens/dist"), { recursive: true });
+    writeFileSync(
+      join(store, "aurora-svelte/package.json"),
+      JSON.stringify({ dependencies: { [`${scope}/aurora-tokens`]: "1.0.0" } }),
+    );
+    writeFileSync(
+      join(store, "aurora-tokens/dist/deprecated.json"),
+      JSON.stringify({ names: { "--ring": { replacedBy: "--au-ring" } } }),
+    );
+    mkdirSync(join(root, "app/node_modules/@aurora"), { recursive: true });
+    symlinkSync(
+      join(store, "aurora-svelte"),
+      join(root, "app/node_modules/@aurora/svelte"),
+    );
+    expect(screen.oldTokenNames(join(root, "app"))).toEqual({
+      "--ring": "--au-ring",
+    });
   });
 
   it("finds that list from the checked file, and goes on without a readable one", async () => {

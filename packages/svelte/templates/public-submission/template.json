@@ -269,14 +269,6 @@
       "standIn": "PublicFrame.svelte, a layout file of this template."
     },
     {
-      "what": "The form footer's list of missing fields cannot lead to a money, date, email or IBAN field: its jump finds only elements that carry `data-missing`, which these fields do not take.",
-      "standIn": "The template leaves the footer list unused: a press is answered by the fields themselves, through their submit guard."
-    },
-    {
-      "what": "A money, a date and an IBAN field have no way to say in the form's own words what an empty press misses; an email field has (`smartMessages`).",
-      "standIn": "None: those three say the library's general sentence, the others the form's own."
-    },
-    {
       "what": "A mark for \"it arrived\": the confirmation has no success medallion of its own.",
       "standIn": "A plain check icon in the success colour above the heading."
     },

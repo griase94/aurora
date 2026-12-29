@@ -82,6 +82,15 @@ describe("overlayActions and overlayScrollEdge", () => {
   });
 });
 
+describe("segmentChip", () => {
+  it("is unset by default, takes the input and is inherited by a nested provider", () => {
+    expect(createAuroraContext().segmentChip).toBeUndefined();
+    const outer = createAuroraContext({ segmentChip: "plain" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).segmentChip).toBe("plain");
+    expect(createAuroraContext({ segmentChip: "edged" }, outer).segmentChip).toBe("edged");
+  });
+});
+
 describe("switchThumbGlyph", () => {
   it("is unset by default, takes the input and is inherited by a nested provider", () => {
     expect(createAuroraContext().switchThumbGlyph).toBeUndefined();
