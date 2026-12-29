@@ -12,7 +12,6 @@ const SELECT_ALL = `${BAR}--mixed-select-all`;
 const LIVE = `${BAR}--live-select-then-commit`;
 const LONG = `${BAR}--long-words`;
 const LONG_COUNT = `${BAR}--long-count`;
-const DOCK_LONG_COUNT = `${BAR}--dock-long-count`;
 const DOCK = `${BAR}--dock-open`;
 const SHELL_DOCK = "components-page-frames-appshell--selection-dock";
 
@@ -185,9 +184,9 @@ for (const width of [320, 544, 720, 960])
     expect(s.oneLine).toBe(width >= 720);
   });
 
-for (const [name, id] of [
-  ["inline", LONG_COUNT],
-  ["docked", DOCK_LONG_COUNT],
+for (const [name, args] of [
+  ["inline", ""],
+  ["docked", "&args=docked:!true"],
 ] as const)
   for (const width of [600, 768, 900])
     test(`${name}, ${width} wide: a long count is whole where it fits, and gives way where it does not`, async ({
@@ -195,7 +194,11 @@ for (const [name, id] of [
     }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width: 1440, height: 800 });
-      await page.goto(storyUrl(id), { waitUntil: "load" });
+      await page.goto(`${storyUrl(LONG_COUNT)}${args}`, {
+        waitUntil: "load",
+      });
+      // An address whose arg is dropped would show the inline bar twice.
+      await expect(slot(page, "selection-dock")).toHaveCount(args ? 1 : 0);
       await slot(page, "selection-bar").evaluate((bar, px) => {
         bar.style.inlineSize = `${px}px`;
       }, width);

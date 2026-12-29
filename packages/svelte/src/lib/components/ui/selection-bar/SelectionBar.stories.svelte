@@ -140,10 +140,17 @@
 	</div>
 </Story>
 
-<!-- An app's own sentence of a count: whole while there is room, the number first. -->
-<Story tags={["!dev"]} name="Long count" exportName="LongCount" asChild>
-	<SelectionBar count={12} countLabel={(n) => `${n} of 1,482 members selected and ready`} commitLabel="Mark 12 as paid" commitVariant="success" escape={false} oncommit={fn()} onexit={fn()}
-		selectAll={{ checked: false, indeterminate: true, label: "All", onchange: fn() }} />
+<!-- An app's own sentence of a count: whole while there is room, the number first. `docked` shows it in the dock. -->
+<Story tags={["!dev"]} name="Long count" exportName="LongCount" argTypes={{ docked: { type: "boolean" } } as never} args={{ docked: false } as never}>
+	{#snippet template(args)}
+		{@const sentence = (n: number) => `${n} of 1,482 members selected and ready`}
+		{#if (args as { docked?: boolean }).docked}
+			<SelectionBarDock at="middle" countLabel={sentence} />
+		{:else}
+			<SelectionBar count={12} countLabel={sentence} commitLabel="Mark 12 as paid" commitVariant="success" escape={false} oncommit={fn()} onexit={fn()}
+				selectAll={{ checked: false, indeterminate: true, label: "All", onchange: fn() }} />
+		{/if}
+	{/snippet}
 </Story>
 
 <Story tags={["!dev"]} name="Gate 0 → 1 at one width (stable height)" exportName="Gate0To1AtOneWidthStableHeight" asChild>
@@ -198,9 +205,6 @@
 </Story>
 <Story name="Dock at end" exportName="DockEnd" asChild>
 	<SelectionBarDock at="end" />
-</Story>
-<Story tags={["!dev"]} name="Dock long count" exportName="DockLongCount" asChild>
-	<SelectionBarDock at="middle" countLabel={(n) => `${n} of 1,482 members selected and ready`} />
 </Story>
 <Story name="Dock leaving" exportName="DockLeaving" asChild>
 	<SelectionBarDock at="middle" leaving />
