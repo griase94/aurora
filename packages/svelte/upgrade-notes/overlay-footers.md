@@ -10,6 +10,7 @@
   fade towards it; the hairline there is gone. `overlayScrollEdge="line"` on `AuroraRoot`, or
   `scrollEdge="line"` on one `Dialog.Content` or `Sheet.Content`, draws it as before, `both` draws the two.
   A `DropdownMenu` or `RowActionsMenu` shown as a sheet fades under its title likewise.
+  With `data-aurora-pinned="line"` on the root, set `overlayScrollEdge="line"` too: a dialog does not follow the bars.
 - A sticky head of your own inside such a Body: give it `data-pinned-under` and the `stuck` action, or it
   fades with the rows. The heads of `EntityList` and `Table` need nothing.
 - Find: `grep -rnE "(Dialog|Sheet)\.Footer[^>]*(flex-|w-full|class)|(dialog|sheet)-footer" src`.
