@@ -335,7 +335,12 @@ async function session(o) {
     "--no-session-persistence",
   ];
   /** @type {NodeJS.ProcessEnv} */
-  const env = { ...bare(SIGN_IN), ...o.env };
+  const env = {
+    ...bare(SIGN_IN),
+    // a server it left running holds the session open, ten minutes by default
+    CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "60000",
+    ...o.env,
+  };
   const { out, err, late, code, signal } = await guarded("claude", args, {
     cwd: o.cwd,
     copy: o.cwd,
