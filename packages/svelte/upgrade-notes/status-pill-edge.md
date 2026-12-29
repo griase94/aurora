@@ -10,6 +10,9 @@
 - Find: `grep -rnE "\b(StatusPill|ProblemFlag)\b" src`. Do: on a card or a row with a colour of its
   own, where the tint comes close to what is under it, set `edged` on that part. A chosen row of a list
   (`row-interactive`) is pale enough as it is.
+- A chip your app draws itself with the tone's edge keeps it, beside pills that have none:
+  `grep -rn "tone-edge" src tests` finds it, and a test that reads the edge. Take the edge off
+  there too, or give it the pill's share: `var(--au-status-edge, 0%)`.
 - Check in Light and Dark: a list with a chosen row, and a pill on a hero or a tinted card.
 
 ```json aurora-entry
