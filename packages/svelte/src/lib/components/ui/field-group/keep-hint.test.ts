@@ -13,7 +13,7 @@ import Harness from "./KeepHint.test.svelte";
 const HINT = "As printed on the letter.";
 const ERROR = "This one is missing.";
 type Props = {
-  kind?: "plain" | "field" | "money" | "money-group" | "mask-date" | "pair";
+  kind?: "plain" | "field" | "money" | "money-group" | "mask-date" | "pair" | "time";
   app?: boolean;
   keepHint?: boolean;
   error?: string;
@@ -40,7 +40,7 @@ async function show(props: Props) {
 }
 
 describe("keepHint", () => {
-  for (const kind of ["plain", "field", "money", "money-group", "pair"] as const) {
+  for (const kind of ["plain", "field", "money", "money-group", "pair", "time"] as const) {
     it(`${kind}: the error takes the hint's place unless the field keeps it`, async () => {
       const text = described(await show({ kind, error: ERROR }));
       expect(text).toContain(ERROR);

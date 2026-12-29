@@ -117,9 +117,9 @@ export function toastFaceStyle(face: ToastFace): string {
   for (const [type, tone] of Object.entries(TOAST_TYPE_TONE_NEXT) as [string, Tone][]) {
     const tinted = face === "tint" || (face === "loud" && (tone === "warn" || tone === "critical"));
     parts.push(
-      `--${type}-bg: ${tinted ? toneVar(tone, "tint") : "var(--color-popover)"}`,
-      `--${type}-border: ${tinted ? toneVar(tone, "edge") : "var(--color-border)"}`,
-      `--${type}-text: ${tinted ? toneVar(tone, "onTint") : "var(--color-popover-foreground)"}`,
+      `--${type}-bg: ${tinted ? toneVar(tone, "tint") : "var(--au-surface-overlay)"}`,
+      `--${type}-border: ${tinted ? toneVar(tone, "edge") : "var(--au-edge)"}`,
+      `--${type}-text: ${tinted ? toneVar(tone, "onTint") : "var(--au-ink-1)"}`,
       `--${type}-mark: ${tinted ? toneVar(tone, "onTint") : toneVar(tone, "dot")}`,
       `--${type}-desc: ${tinted ? toneVar(tone, "onTint") : "var(--ink-500)"}`,
     );
