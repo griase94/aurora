@@ -211,7 +211,7 @@ dialog with a `Dialog.Body`, they fade towards it, and nothing is faded at
 their end. `scrollEdge="line"` on `Dialog.Content` draws a hairline instead,
 `both` the two together; `overlayScrollEdge` on `AuroraRoot` says it for an app.
 An app whose pinned bars end with a line (`data-aurora-pinned="line"`) sets it to
-`line` too: a dialog does not follow the bars.
+`line` too: a `Dialog.Body` does not follow the bars.
 Fading is the default: a line looks the same whether something follows or not.
 A body without a footer under it always fades. The sticky head of a list or a
 table in the body stays whole; mark one of your own with `data-pinned-under` and
