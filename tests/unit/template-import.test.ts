@@ -74,6 +74,25 @@ describe("import: what the file does", () => {
     }
   });
 
+  it.each([
+    [0, 0, "The file has no rows under its headings."],
+    [1, 0, "One row has something to put right first."],
+    [
+      1,
+      2,
+      "One row has something to put right first. Everyone else in the file is already here.",
+    ],
+    [0, 1, "Everyone in the file is already here, just as the file has them."],
+  ])(
+    "says why nothing can be written: %i wrong, %i the same",
+    (out, same, words) => {
+      const { check } = sample().unusable!;
+      const problems = { count: out, rows: check!.problems.rows.slice(0, out) };
+      open("unusable", { check: { ...check!, unchanged: same, problems } });
+      expect(screen.queryByText(words)).not.toBeNull();
+    },
+  );
+
   it("counts every row of the file once", () => {
     open("default");
     const total = screen.getByText("Rows in the file").closest("div")!;
@@ -95,20 +114,25 @@ describe("import: what the file does", () => {
 
   it("shows the first rows, then all of them", async () => {
     open("default");
-    const rows = () => section(/^New/).getAllByRole("listitem");
+    // Every row is in the page, for a reader without script; the later ones are hidden by class.
+    const rows = () =>
+      section(/^New/)
+        .getAllByRole("listitem")
+        .filter((row) => !row.className.includes("hidden noscript:"));
+    expect(section(/^New/).getAllByRole("listitem")).toHaveLength(12);
     expect(rows()).toHaveLength(5);
-    const more = button("Show all 12");
+    const more = button("Show all 12: new people");
     more.focus();
     await fireEvent.click(more);
     expect(rows()).toHaveLength(12);
-    expect(document.activeElement).toBe(button("Show fewer"));
+    expect(document.activeElement).toBe(button("Show fewer: new people"));
     await fireEvent.click(more);
     expect(rows()).toHaveLength(5);
   });
 
   it("says that it holds only the first rows of a large file", async () => {
     open("long");
-    await fireEvent.click(button("Show the first 13"));
+    await fireEvent.click(button("Show the first 13: new people"));
     expect(
       screen.queryByText("These are the first 13 of 12,408."),
     ).not.toBeNull();
@@ -119,6 +143,8 @@ describe("import: its course", () => {
   it("posts what was looked at, once", async () => {
     const { posts, rerender } = open("default");
     const form = button("Import 16 people").closest("form")!;
+    await fireEvent.click(button("Import 16 people"));
+    // The second press of a double click, before the app has said that the post is on its way.
     await fireEvent.click(button("Import 16 people"));
     expect(posts).toEqual([{ act: "import", check: "imp-2026-09-14" }]);
     await rerender({ pending: "import" });
@@ -142,6 +168,91 @@ describe("import: its course", () => {
         "16 people imported",
       ),
     );
+  });
+
+  it("reads what the check came to, although its heading had the focus before", async () => {
+    const { rerender } = open("checking");
+    await rerender({ pending: null, done: null });
+    await rerender({ pending: "check" });
+    const before = step();
+    expect(document.activeElement).toBe(before);
+    await rerender({ pending: null, check: sample().default!.check });
+    // The same element would keep the focus and be silent.
+    expect(step()).not.toBe(before);
+    expect(document.activeElement).toBe(step());
+    expect(step().textContent).toBe("16 people can be imported");
+  });
+
+  it("says a refusal that comes after the wait has ended, and a second one", async () => {
+    const { rerender } = open("importing");
+    await rerender({ pending: null, done: null });
+    const { refusal } = sample().refused!;
+    await rerender({ refusal });
+    expect(spoken).toEqual([refusal!.message]);
+    await rerender({ pending: "import" });
+    await rerender({ pending: null });
+    expect(spoken).toHaveLength(1);
+    await rerender({ refusal: { ...refusal!, message: "Once more." } });
+    expect(spoken).toEqual([refusal!.message, "Once more."]);
+  });
+
+  it("does not show an answered refusal again", async () => {
+    const { rerender } = open("refused");
+    expect(screen.queryByText("Nothing was imported")).not.toBeNull();
+    await fireEvent.click(button("Import 16 people"));
+    await rerender({ pending: "import" });
+    await rerender({ pending: null });
+    expect(screen.queryByText("Nothing was imported")).toBeNull();
+    expect(spoken).toHaveLength(1);
+  });
+
+  it("reads a page that a refused post has loaded from what was refused", () => {
+    const { props } = open("refused");
+    expect(document.activeElement).toBe(step());
+    expect(spoken).toEqual([props.refusal!.message]);
+    cleanup();
+    open("unreadable");
+    expect(document.activeElement).toBe(
+      document.querySelector("input[type=file]"),
+    );
+  });
+
+  it("says why nothing was imported when what was checked is gone", () => {
+    const { refusal } = sample().refused!;
+    open("choose", { refusal });
+    expect(screen.queryByText("Nothing was imported")).not.toBeNull();
+    expect(screen.queryByText(refusal!.message)).not.toBeNull();
+    expect(spoken).toEqual([refusal!.message]);
+  });
+
+  it("starts afresh for another file", async () => {
+    const { rerender } = open("choose");
+    const input = () =>
+      document.querySelector<HTMLInputElement>("input[type=file]")!;
+    const file = new File(["Name,Email"], "people.csv", { type: "text/csv" });
+    await fireEvent.change(input(), { target: { files: [file] } });
+    expect(screen.queryAllByText(/people/).length).toBeGreaterThan(0);
+    expect(document.body.textContent).toContain("Replace");
+    await rerender({ check: sample().default!.check });
+    await fireEvent.click(button("Show all 12: new people"));
+    await rerender({ check: undefined });
+    expect(document.body.textContent).not.toContain("Replace");
+    await rerender({ check: { ...sample().default!.check!, id: "next" } });
+    expect(button("Show all 12: new people")).not.toBeNull();
+  });
+
+  it("works as plain posts", () => {
+    open("choose");
+    const file = document.querySelector<HTMLInputElement>("input[type=file]")!;
+    expect(file.name).toBe("file");
+    expect(file.form!.method).toBe("post");
+    expect(file.form!.enctype).toBe("multipart/form-data");
+    expect(file.form!.getAttribute("action")).toBe("?/check");
+    cleanup();
+    open("default");
+    const form = button("Import 16 people").closest("form")!;
+    expect(form.method).toBe("post");
+    expect(form.getAttribute("action")).toBe("?/import");
   });
 
   it("goes back to the question when the import is refused, and says why once", async () => {

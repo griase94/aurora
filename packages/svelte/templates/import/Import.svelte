@@ -54,7 +54,6 @@
 </script>
 
 <script lang="ts">
-	import { untrack } from "svelte";
 	import { announce } from "@aurora/svelte/a11y";
 	import { Button } from "@aurora/svelte/button";
 	import { Callout } from "@aurora/svelte/callout";
@@ -118,7 +117,7 @@
 	const CARD = `${CARD_SURFACE} flex flex-col gap-stack p-(--card-pad)`;
 	/** Rows of more than a name and a line of facts, drawn as an EntityList draws its own: the line starts with the text and runs to the edge. */
 	const ROWS = `${CARD_SURFACE} divide-y divide-(--hairline) ps-(--card-pad)`;
-	const ROW = "flex flex-col gap-1 py-3 pe-(--card-pad)";
+	const ROW = "flex-col gap-1 py-3 pe-(--card-pad)";
 	const NAME = "min-w-0 text-lead font-medium break-words text-ink-900";
 	/** The headings the server reads, and what each one is for. */
 	const HEADINGS = [
@@ -152,9 +151,11 @@
 	const meaning = $derived.by(() => {
 		if (!check) return "";
 		const out = check.problems.count;
+		if (total === 0) return "The file has no rows under its headings.";
 		if (writes === 0) {
 			if (out === 0) return "Everyone in the file is already here, just as the file has them.";
-			return check.unchanged ? "The other people in the file are already here. These rows cannot be taken as they are." : "Each row has something to put right first.";
+			const wrong = out === 1 ? "One row has something to put right first." : `${rowsOf(out)} have something to put right first.`;
+			return check.unchanged ? `${wrong} Everyone else in the file is already here.` : wrong;
 		}
 		if (out === 0) return "Nothing is written until you import.";
 		return out === 1 ? "One row is left out until it is put right. Nothing is written until you import." : `${rowsOf(out)} are left out until they are put right. Nothing is written until you import.`;
@@ -173,34 +174,69 @@
 			: [],
 	);
 
+	/** The refusal the reader has answered with another try: over, although the app may still hold it. */
+	let past = $state.raw<ImportRefusal | null>(null);
+	const refused = $derived(refusal && refusal !== past && pending === null && !result ? refusal : null);
+
 	let file = $state<File | null>(null);
+	/**
+	 * No press counts before this moment: a second one was meant for the first. A post that loads the page holds the next
+	 * one until the page has gone; one that an app takes over without `pending`, for a moment.
+	 */
+	let quietUntil = 0;
+	const AFTER_A_POST_MS = 2_000;
+	$effect(() => {
+		// The answer is there, or `pending` says from here on when the next post may go.
+		void [check, refusal, pending, result];
+		quietUntil = 0;
+	});
 	const send = (act: ImportAct) => (event: SubmitEvent) => {
-		if (pending !== null) {
+		if (pending !== null || performance.now() < quietUntil) {
 			event.preventDefault();
 			return;
 		}
+		past = refusal;
 		onact?.(act, event);
+		if (pending === null) quietUntil = event.defaultPrevented ? performance.now() + AFTER_A_POST_MS : Infinity;
 	};
 
-	/** Each step takes the place of the one before, and the button that led to it is gone: the page is read from the new heading. */
-	let title = $state<HTMLElement>();
-	let before = untrack(() => stage);
+	/**
+	 * Each step takes the place of the one before, and the button that led to it is gone: the page is read from the new
+	 * heading, or from the file field where the file was refused. A page that a refused post has loaded is read the same way.
+	 */
+	let stood: Stage | undefined;
+	let told: ImportRefusal | null = null;
 	$effect(() => {
-		if (stage === before) return;
-		before = stage;
-		if (stage === "choose") document.getElementById(`${uid}-file`)?.focus();
+		const moved = stood !== undefined && stage !== stood;
+		const news = refused !== null && refused !== told;
+		stood = stage;
+		if (news) told = refused;
+		if (!moved && !news) return;
+		if (stage === "choose" && refused?.act !== "check") file = null;
 		// The Result takes the focus itself.
-		else if (stage !== "done") title?.focus();
-		const refused = untrack(() => refusal);
-		if (refused?.act === "import" && stage === "checked") announce(refused.message, { from: title ?? null });
+		if (stage === "done") return;
+		if (refused?.act === "check" && stage === "choose") {
+			document.getElementById(`${uid}-file`)?.focus();
+			return;
+		}
+		const title = document.getElementById(`${uid}-title`);
+		title?.focus();
+		if (news && refused) announce(refused.message, { from: title });
 	});
 
 	let allAdded = $state(false);
 	let allChanged = $state(false);
 	let allProblems = $state(false);
+	const checked = $derived(check?.id);
+	$effect(() => {
+		// Another file starts with its first rows again.
+		void checked;
+		allAdded = allChanged = allProblems = false;
+	});
 	/** An address may break before its domain, never at a letter where a line happens to end. */
 	const pieces = (value: string) => value.split(/(?=@)/);
-	const cut = <T,>(rows: T[], all: boolean) => (all || rows.length <= FIRST + 1 ? rows : rows.slice(0, FIRST));
+	/** Every row is in the page; those after the first ones wait for a press, or show where no script can answer one. */
+	const waits = (i: number, given: number, all: boolean) => !all && given > FIRST + 1 && i >= FIRST;
 </script>
 
 {#snippet head(id: string, words: string, count: number)}
@@ -208,40 +244,48 @@
 {/snippet}
 
 <!-- What a list leaves out: first a press, then, where the file holds more than the page was given, a word about it. -->
-{#snippet rest(given: number, count: number, all: boolean, set: (all: boolean) => void)}
+{#snippet rest(name: string, given: number, count: number, all: boolean, set: (all: boolean) => void)}
 	{@const more = given > FIRST + 1}
-	{#if given < count && (all || !more)}
-		<p class="text-meta text-ink-500">These are the first {number(given)} of {number(count)}.</p>
+	{#if given < count}
+		<p class={["text-meta text-ink-500", more && !all && "hidden noscript:block"]}>{given === 1 ? "This is the first" : `These are the first ${number(given)}`} of {number(count)}.</p>
 	{/if}
 	{#if more}
 		<!-- One button for both ways, so the focus keeps its place. -->
-		<div><Button variant="outline" onclick={() => set(!all)}>{all ? "Show fewer" : given === count ? `Show all ${number(count)}` : `Show the first ${number(given)}`}</Button></div>
+		<div class="noscript:hidden"><Button variant="outline" onclick={() => set(!all)}>{all ? "Show fewer" : given === count ? `Show all ${number(count)}` : `Show the first ${number(given)}`}<span class="sr-only">{`: ${name}`}</span></Button></div>
 	{/if}
 {/snippet}
 
 <!-- The parts of a value that is too long for its line stand under each other. -->
-{#snippet value(words: string)}{#each pieces(words) as piece, i (i)}{#if i > 0}<wbr />{/if}{piece}{/each}{/snippet}
+{#snippet value(words: string)}<bdi>{#each pieces(words) as piece, i (i)}{#if i > 0}<wbr />{/if}{piece}{/each}</bdi>{/snippet}
+
+{#snippet nothing(message: string)}
+	<!-- Quiet: it is spoken with the heading that takes the focus. -->
+	<Callout role="note" tone="critical" title="Nothing was imported" subtitle={message} />
+{/snippet}
 
 {#snippet problems(of: ImportCheck)}
 	<section class={BLOCK} aria-labelledby="{uid}-problems">
 		{@render head(`${uid}-problems`, stage === "done" ? "Not imported" : "Cannot be imported", of.problems.count)}
-		<ul class={ROWS}>
-			{#each cut(of.problems.rows, allProblems) as at (at.row)}
-				<li class={ROW}>
+		<ul role="list" class={ROWS}>
+			{#each of.problems.rows as at, i (at.row)}
+				<li class={[ROW, waits(i, of.problems.rows.length, allProblems) ? "hidden noscript:flex" : "flex"]}>
 					<p class="flex flex-wrap items-baseline justify-between gap-x-4">
-						<span class={NAME}>{at.name ?? "No name"}</span>
+						<span class={NAME}><bdi>{at.name ?? "No name"}</bdi></span>
 						<span class="text-meta text-ink-500 tabular-nums">Row {number(at.row)}</span>
 					</p>
 					<p class="text-body text-pretty break-words text-ink-700">{at.reason}</p>
 				</li>
 			{/each}
 		</ul>
-		{@render rest(of.problems.rows.length, of.problems.count, allProblems, (all) => (allProblems = all))}
+		{@render rest("rows that cannot be imported", of.problems.rows.length, of.problems.count, allProblems, (all) => (allProblems = all))}
 		{#if of.problems.fileHref}
 			<div><Button variant="outline" href={of.problems.fileHref} download><Download aria-hidden="true" />Download {of.problems.count === 1 ? "this row" : "these rows"} to put right</Button></div>
 		{/if}
 	</section>
 {/snippet}
+
+<!-- Back from the page the post led to, on a page the browser had kept. -->
+<svelte:window onpageshow={() => (quietUntil = 0)} />
 
 <PageShell width="wide">
 	<PageHeader title="Import people" back={{ href: listHref, label: "People" }} />
@@ -250,7 +294,8 @@
 		<section class={BLOCK} aria-labelledby={stage === "done" ? undefined : `${uid}-title`}>
 			{#if stage !== "done"}
 				<!-- Focused only from the script, to be read: nothing to press, so no ring but in forced colours. -->
-				<h2 bind:this={title} id="{uid}-title" tabindex="-1" class="{HEADING} outline-hidden">{heading}</h2>
+				<!-- A new element for every step: one that has the focus already would not be read again. -->
+				{#key stage}<h2 id="{uid}-title" tabindex="-1" class="{HEADING} outline-hidden">{heading}</h2>{/key}
 			{/if}
 			<div class={CARD}>
 				{#if result}
@@ -268,22 +313,21 @@
 						{/snippet}
 					</Result>
 				{:else if stage === "choose"}
+					<!-- What was checked is gone, so the import could not go on: the file is needed once more. -->
+					{#if refused?.act === "import"}{@render nothing(refused.message)}{/if}
 					<form method="POST" enctype="multipart/form-data" action={formActions.check} class="flex flex-col gap-stack" onsubmit={send("check")}>
-						<Field.Root for="{uid}-file" name="file" required error={refusal?.act === "check" ? refusal.message : undefined} errorKey={refusal}>
+						<Field.Root for="{uid}-file" name="file" required error={refused?.act === "check" ? refused.message : undefined} errorKey={refused}>
 							<Field.Label>File with the people</Field.Label>
 							<FileField bind:value={file} accept=".csv,.xlsx" {maxBytes} />
 						</Field.Root>
 						<p class="text-meta text-pretty text-ink-500">You see what the file changes before anything is written.</p>
-						<Button type="submit" size="cta">Check the file</Button>
+						<Button type="submit">Check the file</Button>
 					</form>
 				{:else if stage === "checking"}
 					<Progress label="Reading {file?.name ?? 'the file'}" value={done?.rows ?? null} max={done?.of} delay="none" />
 					<p class="text-meta text-pretty text-ink-500">Nothing is written yet.</p>
 				{:else if check}
-					{#if refusal?.act === "import" && stage === "checked"}
-						<!-- Quiet: it is spoken with the heading that takes the focus. -->
-						<Callout role="note" tone="critical" title="Nothing was imported" subtitle={refusal.message} />
-					{/if}
+					{#if refused?.act === "import"}{@render nothing(refused.message)}{/if}
 					{#if stage === "importing"}
 						<Progress label="Writing" value={done?.rows ?? null} max={done?.of} readout="of" delay="none" />
 						<p class="text-meta text-pretty text-ink-500">You can leave this page, the import goes on. If it fails, nothing is written.</p>
@@ -291,31 +335,33 @@
 						<p class="text-body text-pretty text-ink-700">{meaning}</p>
 						<FactsTable rows={counts} />
 						<p class="text-meta text-pretty break-words text-ink-500">
-							From {check.fileName}. People who are not in it stay as they are.{#if check.unusedColumns?.length}{" "}Not used: {new Intl.ListFormat(aurora.locale).format(check.unusedColumns)}.{/if}
+							From <bdi>{check.fileName}</bdi>. People who are not in it stay as they are.{#if check.unusedColumns?.length}{" "}Not used: {new Intl.ListFormat(aurora.locale).format(check.unusedColumns)}.{/if}
 						</p>
 						<div class="flex flex-col gap-3">
 							{#if writes > 0}
 								<form method="POST" action={formActions.import} class="flex flex-col" onsubmit={send("import")}>
 									<input type="hidden" name="check" value={check.id} />
-									<Button type="submit" size="cta">Import {people(writes)}</Button>
+									<Button type="submit">Import {people(writes)}</Button>
 								</form>
 							{/if}
-							<Button size="cta" variant={writes > 0 ? "secondary" : "primary"} href={newHref}>Choose another file</Button>
+							<Button variant={writes > 0 ? "secondary" : "primary"} href={newHref}>Choose another file</Button>
 						</div>
 					{/if}
 				{/if}
 			</div>
 		</section>
 
-		{#if !check}
+		{#if result}
+			{#if check?.problems.count}<div class="max-w-[48rem]">{@render problems(check)}</div>{/if}
+		{:else if !check}
 			<section class="{BLOCK} max-w-[40rem]" aria-labelledby="{uid}-needs">
 				<div class="flex flex-col gap-1">
 					<h2 id="{uid}-needs" class={HEADING}>What the file needs</h2>
 					<p class="text-body text-pretty text-ink-700">One row for each person, and these headings in the first row, in any order.</p>
 				</div>
-				<ul class={ROWS}>
+				<ul role="list" class={ROWS}>
 					{#each HEADINGS as column (column.name)}
-						<li class={ROW}>
+						<li class="flex {ROW}">
 							<p class="flex flex-wrap items-baseline justify-between gap-x-4">
 								<span class={NAME}>{column.name}</span>
 								<span class="text-meta text-ink-500">{column.needed ? "Needed" : "Can be empty"}</span>
@@ -326,8 +372,6 @@
 				</ul>
 				{#if exampleHref}<div><Button variant="outline" href={exampleHref} download><Download aria-hidden="true" />Download an example file</Button></div>{/if}
 			</section>
-		{:else if result}
-			{#if check.problems.count}<div class="max-w-[48rem]">{@render problems(check)}</div>{/if}
 		{:else}
 			{@const left = check.problems.count > 0 || check.changed.count > 0}
 			<div class={["grid content-start items-start gap-x-8 gap-y-section", left && check.added.count > 0 ? "@[96rem]:grid-cols-2" : "max-w-[48rem]"]}>
@@ -337,14 +381,14 @@
 						{#if check.changed.count}
 							<section class={BLOCK} aria-labelledby="{uid}-changed">
 								{@render head(`${uid}-changed`, "Changed", check.changed.count)}
-								<ul class={ROWS}>
-									{#each cut(check.changed.rows, allChanged) as at (at.id)}
-										<li class={ROW}>
-											<p class={NAME}>{at.name}</p>
-											<dl class="flex flex-col gap-1">
+								<ul role="list" class={ROWS}>
+									{#each check.changed.rows as at, i (at.id)}
+										<li class={[ROW, waits(i, check.changed.rows.length, allChanged) ? "hidden noscript:flex" : "flex"]}>
+											<p class={NAME}><bdi>{at.name}</bdi></p>
+											<dl class="grid grid-cols-[fit-content(8rem)_minmax(0,1fr)] gap-x-3 gap-y-1">
 												{#each at.changes as change (change.label)}
-													<div class="grid grid-cols-[4rem_minmax(0,1fr)] gap-x-3 text-body">
-														<dt class="text-ink-500">{change.label}</dt>
+													<div class="col-span-2 grid grid-cols-subgrid text-body">
+														<dt class="min-w-16 break-words text-ink-500">{change.label}</dt>
 														<dd class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-ink-900">
 															<span class="min-w-0 break-words text-ink-500"><span class="sr-only">{"from "}</span>{@render value(change.before ?? "empty")}</span>
 															<span class="inline-flex min-w-0 items-baseline gap-2">
@@ -358,7 +402,7 @@
 										</li>
 									{/each}
 								</ul>
-								{@render rest(check.changed.rows.length, check.changed.count, allChanged, (all) => (allChanged = all))}
+								{@render rest("changed people", check.changed.rows.length, check.changed.count, allChanged, (all) => (allChanged = all))}
 							</section>
 						{/if}
 					</div>
@@ -367,13 +411,13 @@
 					<section class={BLOCK} aria-labelledby="{uid}-added">
 						{@render head(`${uid}-added`, "New", check.added.count)}
 						<EntityList label="New people">
-							{#each cut(check.added.rows, allAdded) as at (at.id)}
-								<EntityRow role="listitem" title={at.name}>
+							{#each check.added.rows as at, i (at.id)}
+								<EntityRow role="listitem" title={at.name} class={waits(i, check.added.rows.length, allAdded) ? "hidden noscript:block" : undefined}>
 									{#snippet meta()}<span class="truncate">{at.email}</span>{#if at.role}<span>{at.role}</span>{/if}{/snippet}
 								</EntityRow>
 							{/each}
 						</EntityList>
-						{@render rest(check.added.rows.length, check.added.count, allAdded, (all) => (allAdded = all))}
+						{@render rest("new people", check.added.rows.length, check.added.count, allAdded, (all) => (allAdded = all))}
 					</section>
 				{/if}
 			</div>

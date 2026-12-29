@@ -119,7 +119,7 @@
     {
       "prop": "refusal",
       "type": "ImportRefusal | null",
-      "meaning": "The last post that was refused, with why in a sentence. One about the file stands at the file field; one about the import says that nothing was written."
+      "meaning": "The last post that was refused, with why in a sentence. One about the file stands at the file field; one about the import says that nothing was written, over the new `check`, or over the file field where what was checked is gone."
     },
     {
       "prop": "formActions",
