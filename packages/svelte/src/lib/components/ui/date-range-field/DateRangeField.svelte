@@ -171,8 +171,8 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 	 * keeps the bound it had until then, or it would turn red for a day nobody meant.
 	 */
 	let growing = $state(false);
-	let stood: { min?: string; minError?: string } = {};
-	const endBound = $derived(growing ? stood : (stood = { min: toMin, minError: toMinError }));
+	const stood: { min?: string; minError?: string } = {};
+	const endBound = $derived({ ...(growing ? stood : Object.assign(stood, { min: toMin, minError: toMinError })) });
 	function startTyping(now: boolean) {
 		untrack(() => {
 			if (now === growing) return;

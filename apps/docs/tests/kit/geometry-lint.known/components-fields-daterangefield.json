@@ -1,0 +1,71 @@
+[
+  {
+    "story": "components-fields-daterangefield--calendar",
+    "rule": "touch-target",
+    "part": "date-calendar-foot · button",
+    "max": 9,
+    "kind": "allow",
+    "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-daterangefield--calendar",
+    "rule": "touch-target",
+    "part": "select",
+    "max": 9,
+    "kind": "allow",
+    "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-daterangefield--calendar",
+    "rule": "touch-target",
+    "part": "div[role=button]",
+    "max": 9,
+    "kind": "allow",
+    "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-daterangefield--rtl",
+    "rule": "touch-target",
+    "part": "date-calendar-foot · button",
+    "max": 9,
+    "kind": "allow",
+    "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-daterangefield--rtl",
+    "rule": "touch-target",
+    "part": "select",
+    "max": 9,
+    "kind": "allow",
+    "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-daterangefield--rtl",
+    "rule": "touch-target",
+    "part": "div[role=button]",
+    "max": 9,
+    "kind": "allow",
+    "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-daterangefield--states",
+    "rule": "empty-control",
+    "part": "smart-trail > popover-trigger · button",
+    "kind": "allow",
+    "reason": "The mark of a refused day stands in the glyph's place; the button still opens the calendar, and its glyph is back under a pointer."
+  },
+  {
+    "story": "components-fields-daterangefield--more-states",
+    "rule": "empty-control",
+    "part": "smart-trail > popover-trigger · button",
+    "kind": "allow",
+    "reason": "The mark of a refused day stands in the glyph's place; the button still opens the calendar, and its glyph is back under a pointer.",
+    "widths": [768, 1440, 3440]
+  }
+]
