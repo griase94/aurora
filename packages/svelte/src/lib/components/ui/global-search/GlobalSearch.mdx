@@ -1,0 +1,195 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./GlobalSearch.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+One search over the whole app, in its frame. The app finds, GlobalSearch shows: groups of links
+under a quiet field. It never filters or sorts on its own.
+
+| You want to …                                   | Use                                     |
+| ----------------------------------------------- | --------------------------------------- |
+| put the search into the app's top bar           | `AppShell`'s `command` snippet          |
+| ask the server while the person types           | `onSearch`, called after a short pause  |
+| show what was opened last while it is empty     | `recent`, with `onFollow` to keep it    |
+| put a figure at the end of a hit                | `figure`, already formatted             |
+| choose other keys, or none                      | `shortcut`                              |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- A hit is a link to a page. It has the address the page has everywhere else.
+- Best hits first, in every group. The first of all stands ready for Enter.
+- A few hits per group, about five. A person who does not see it types another letter.
+- One GlobalSearch per page. Two would share one shortcut.
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For an app with many things of several kinds: customers, jobs, invoices.
+
+**No**
+
+- For one list that is on the screen.
+- For commands such as "Delete" or "Export".
+
+**Instead**
+
+- To narrow a list on the page → `SearchField` or `ListHead`.
+- To pick a value in a form → `Combobox`.
+- To run a command by its name → a `Dialog` with `placement="top"` and a list of buttons.
+
+**Ask first**
+
+- Does every hit have a page of its own? If not, there is nothing to go to.
+- What tells two hits of the same name apart? That is the `description`.
+- Is the search slow or does each call cost something? Then `searchDelay="long"`.
+
+**Also called**
+
+- global search, app search, omnibox, quick find, spotlight
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### In the app frame
+
+<Canvas of={Stories.InAppFrame} sourceState="none" withToolbar={false} />
+
+The `command` snippet says when there is no room for a field. Hand that on as `iconOnly`:
+
+```svelte
+<AppShell {items} url={page.url}>
+  {#snippet command({ iconOnly })}
+    <GlobalSearch {iconOnly} bind:value {groups} onSearch={search} />
+  {/snippet}
+</AppShell>
+```
+
+### On a phone
+
+<Canvas of={Stories.HitsPhone} sourceState="none" withToolbar={false} />
+
+The button opens the search over the whole screen, down to the keyboard, with the cursor in
+the field. "Cancel" closes it and empties the field. Back closes it too, where the browser
+can say so; with `historyEntry` in every browser.
+
+### Shortcut
+
+`["mod", "K"]` is ⌘ K on an Apple keyboard and Ctrl K elsewhere. It is shown in the field until the
+cursor is in it, and never on a touch screen. It rests while a dialog is open and inside an editor.
+
+## 05 States
+
+### Recent
+
+<Canvas of={Stories.Recent} sourceState="none" withToolbar={false} />
+
+Without text the list shows what the app hands in as `recent`. Nothing in it is chosen yet, so Enter
+does nothing until an arrow key picks one. `onRecentClear` adds the button that forgets it.
+
+Names of people are personal data: keep the list for one person, and drop it when they sign out.
+
+### Hits
+
+<Canvas of={Stories.Hits} sourceState="none" withToolbar={false} />
+
+### Waiting
+
+<Canvas of={Stories.Loading} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Pending} sourceState="none" withToolbar={false} />
+
+`loading` is for a first answer: empty rows, and only when it takes a moment. `pending` is for a
+newer one: the hits stay and step back. Until there is an answer the list before it stays, so it does
+not blink with every letter, and Enter does not follow a hit of the older words.
+
+### Nothing found, and failed
+
+<Canvas of={Stories.None} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Failed} sourceState="none" withToolbar={false} />
+
+`error` is `true` for the standard sentence, or a sentence of your own.
+
+### Dark
+
+<Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+The list is as wide as the field and at least 20rem, from the side that has the room. A long name ends in
+dots; where the row is very narrow the figure goes under it.
+
+## 07 Accessibility
+
+**Sets**: a search landmark with a combobox in it. The cursor stays in the field, and the list tells
+a reader which hit is chosen (`aria-activedescendant`). The hits are real links: a middle click or ⌘
+click opens a new tab. The phone's search is a modal dialog, and Cancel puts the focus back on its button.
+
+**Says**, through the shared live region, how many hits there are, that there are none, or that the
+search failed: once per answer, not per letter.
+
+**Expects** a title and a description that make sense read aloud one after the other.
+
+<KitKeymap />
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The placeholder names what is searched: "Search customers, jobs, invoices".
+- A heading is the kind in the plural: "Customers".
+- The description has what a person knows about it: a place, a customer, a state.
+
+<Canvas of={Stories.German} sourceState="none" withToolbar={false} />
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+`--au-global-search-well` is the ground of the field and `--au-global-search-well-hover` the one under
+a pointer, for a top bar with a colour of its own.
+
+<KitTokens />
+
+<KitMaintainer />

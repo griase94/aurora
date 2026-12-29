@@ -42,6 +42,7 @@ import { postcodeMessagesDe } from "./postcode.js";
 import { selectionBarMessagesDe } from "./selection-bar.js";
 import { appShellMessagesDe } from "./app-shell.js";
 import { bannerMessagesDe } from "./banner.js";
+import { globalSearchMessagesDe } from "./global-search.js";
 import { bottomNavMessagesDe } from "./bottom-nav.js";
 import { sideNavMessagesDe } from "./side-nav.js";
 import { breadcrumbsMessagesDe } from "./breadcrumbs.js";
@@ -84,6 +85,7 @@ export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
 export { appShellMessagesDe } from "./app-shell.js";
 export { bannerMessagesDe } from "./banner.js";
+export { globalSearchMessagesDe } from "./global-search.js";
 export { bottomNavMessagesDe } from "./bottom-nav.js";
 export { radioGroupMessagesDe } from "./radio-group.js";
 export { sideNavMessagesDe } from "./side-nav.js";
@@ -106,6 +108,7 @@ export { toggletipMessagesDe } from "./toggletip.js";
 export const de: CompletePack = {
   appShell: appShellMessagesDe,
   banner: bannerMessagesDe,
+  globalSearch: globalSearchMessagesDe,
   bottomNav: bottomNavMessagesDe,
   breadcrumbs: breadcrumbsMessagesDe,
   checklist: checklistMessagesDe,

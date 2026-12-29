@@ -630,22 +630,6 @@
 	{/snippet}
 </Story>
 
-<Story name="Phone search" exportName="PhoneSearchTop" tags={["!dev"]}>
-	{#snippet template(_args, ctx)}
-		{#snippet body()}
-			{@render app("search", "/schedule")}
-			{#if searchOpen}
-				<!-- A stand-in for the command palette: it opens at the top, under the search button. -->
-				<div data-search-panel class="fixed inset-x-2 top-2 z-[var(--au-overlay-layer,50)] rounded-xl bg-(--au-surface-raised) p-3 shadow-(--au-elev-4)">
-					<input aria-label="Search" placeholder="Search jobs, customers" class="h-11 w-full rounded-lg border border-(--au-edge-input) bg-(--au-surface) px-3 text-(--au-ink-1)" />
-					<Button variant="ghost" class="mt-2" onclick={() => (searchOpen = false)}>Close</Button>
-				</div>
-			{/if}
-		{/snippet}
-		{@render box(ctx.viewMode, 390, body)}
-	{/snippet}
-</Story>
-
 <Story name="Tablet rail" exportName="Tablet" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		{#snippet body()}{@render app("tablet", "/customers")}{/snippet}

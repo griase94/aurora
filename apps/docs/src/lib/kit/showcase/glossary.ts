@@ -202,7 +202,7 @@ export const JOB_WORDS: Record<string, string[]> = {
   outcome: ["result", "result-balance"],
   result: ["result", "result-balance"],
   menu: ["dropdown-menu", "row-actions-menu"],
-  search: ["query-row", "list-head", "combobox"],
+  search: ["query-row", "list-head", "global-search", "combobox"],
   error: ["error-summary", "callout", "problem-flag"],
   confirm: ["confirm-dialog", "inline-confirm", "dialog", "button"],
   delete: ["confirm-dialog", "inline-confirm", "button"],
