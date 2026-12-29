@@ -1,13 +1,13 @@
 diff --git a/packages/svelte/src/lib/components/ui/count-badge/CountBadge.svelte b/packages/svelte/src/lib/components/ui/count-badge/CountBadge.svelte
-index 1a454a646..678a025fa 100644
+index 1a454a646..893e41b67 100644
 --- a/packages/svelte/src/lib/components/ui/count-badge/CountBadge.svelte
 +++ b/packages/svelte/src/lib/components/ui/count-badge/CountBadge.svelte
 @@ -66,6 +66,8 @@
  	const aurora = useAurora();
  	const grouped = $derived(new Intl.NumberFormat(aurora.locale));
  	const shown = $derived(typeof count === 'number' ? grouped.format(count) : count);
-+	/** „99+“: the sign is quieter than the number. */
-+	const plus = $derived(shown.endsWith('+'));
++	/** „99+“: number and sign apart, so that the number can count up alone. */
++	const capped = $derived(shown.endsWith('+'));
  </script>
  
  <StatusPill
@@ -17,15 +17,45 @@ index 1a454a646..678a025fa 100644
  	data-testid={testId}
 -	aria-hidden={decorative ? 'true' : undefined}>{shown}</StatusPill
 +	aria-hidden={decorative ? 'true' : undefined}
-+	>{#if plus}{shown.slice(0, -1)}<span class="text-[0.8em] font-normal">+</span>{:else}{shown}{/if}</StatusPill
++	>{#if capped}<span><span data-part="number">{shown.slice(0, -1)}</span><span data-part="sign">+</span></span>{:else}{shown}{/if}</StatusPill
  >
-diff --git a/packages/svelte/upgrade-notes/quiet-plus.md b/packages/svelte/upgrade-notes/quiet-plus.md
-new file mode 100644
-index 000000000..593a6e137
---- /dev/null
-+++ b/packages/svelte/upgrade-notes/quiet-plus.md
-@@ -0,0 +1,4 @@
-+# CountBadge draws the plus sign of "99+" smaller
+diff --git a/packages/svelte/src/lib/components/ui/count-badge/CountBadge.test.ts b/packages/svelte/src/lib/components/ui/count-badge/CountBadge.test.ts
+index 79c6b6b33..7d531c91b 100644
+--- a/packages/svelte/src/lib/components/ui/count-badge/CountBadge.test.ts
++++ b/packages/svelte/src/lib/components/ui/count-badge/CountBadge.test.ts
+@@ -16,6 +16,13 @@ describe("CountBadge text", () => {
+     expect(screen.getByTestId("cb").textContent).toBe(String(count));
+   });
+ 
++  it("keeps the number of a capped count apart from its sign", () => {
++    render(CountBadge, { props: { count: "99+", "data-testid": "cb" } });
++    const badge = screen.getByTestId("cb");
++    expect(badge.querySelector('[data-part="number"]')?.textContent).toBe("99");
++    expect(badge.textContent).toBe("99+");
++  });
 +
-+- The plus sign behind a capped count is smaller and lighter than the number. The badge is as tall and as wide as before.
+   it("a StatusPill with every leading mark adds nothing to its label's text", () => {
+     const label = createRawSnippet(() => ({ render: () => "<span>Offen</span>" }));
+     for (const leading of ["dot", "none"] as const) {
+diff --git a/packages/svelte/upgrade-notes/capped-count-parts.md b/packages/svelte/upgrade-notes/capped-count-parts.md
+new file mode 100644
+index 000000000..6a80bd1cd
+--- /dev/null
++++ b/packages/svelte/upgrade-notes/capped-count-parts.md
+@@ -0,0 +1,16 @@
++# CountBadge keeps the number of a capped count apart from its plus sign
++
++- A capped count such as "99+" stands in two parts, so that the number can count up alone.
 +- Nothing to do in an app: props, classes and text are the same.
++
++```json aurora-entry
++{
++  "changes": [
++    {
++      "components": ["count-badge"],
++      "look": "same",
++      "why": "Two plain spans around the same characters, no class and no style on them."
++    }
++  ]
++}
++```
