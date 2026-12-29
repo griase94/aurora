@@ -295,7 +295,8 @@
 	$effect(() => {
 		if (!awaited || loading || (problem && problem === tried)) return;
 		awaited = false;
-		const title = problem || untrack(() => summary.length > 0) ? null : untrack(() => shell)?.querySelector<HTMLElement>("h1");
+		const summed = untrack(() => (create || person) && summary.length > 0);
+		const title = problem || summed ? null : untrack(() => shell)?.querySelector<HTMLElement>("h1");
 		if (!title) return;
 		title.tabIndex = -1;
 		title.focus();

@@ -304,6 +304,22 @@ describe("form-sectioned: loading again after a failure", () => {
     expect(document.activeElement).toBe(head);
   });
 
+  it("reads it from its heading then even after a refused post", async () => {
+    const { rerender } = render(FormSectioned, {
+      props: {
+        ...sample().refused!,
+        person: undefined,
+        problem,
+        onretry: () => {},
+      },
+    });
+    await fireEvent.click(button("Try again"));
+    await rerender({ problem: null, loading: true });
+    await rerender({ loading: false });
+    const head = screen.getByRole("heading", { level: 1 });
+    expect(document.activeElement).toBe(head);
+  });
+
   it("takes no focus for a load the reader did not ask for after a second failure", async () => {
     const { rerender } = render(FormSectioned, {
       props: { ...empty, problem, onretry: () => {} },

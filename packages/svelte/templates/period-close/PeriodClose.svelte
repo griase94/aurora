@@ -276,6 +276,7 @@
 
 	function ask(act: Act) {
 		past = refusal;
+		landing = false;
 		reasonMissing = false;
 		asked = period;
 		// Asked anew, so the page a post was to lead to has not come.

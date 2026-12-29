@@ -553,6 +553,7 @@ describe("period close: a refusal after the question was given up", () => {
     const { rerender } = open("ready");
     await press(/^Close August/);
     await fireEvent.click(inDialog().getByRole("button", { name: "Cancel" }));
+    expect(dialog()).not.toBeNull();
     await rerender({ refusal });
     expect(alerts()).toHaveLength(0);
     await gone();
@@ -574,13 +575,15 @@ describe("period close: a refusal after the question was given up", () => {
   });
 
   it("is said when it comes with its month while a question about another one is open", async () => {
-    const july = sample().before!;
     const { period, month } = sample().ready!;
-    const { rerender } = open("before", { closedMonths: ["2026-07"] });
-    await press(/^Reopen July/);
-    expect(july.period).toBe("2026-07");
+    const july = { ...month!, period: "2026-07" };
+    const { rerender } = open("ready", { period: "2026-07", month: july });
+    const kept = button(/^Close July/);
+    await fireEvent.click(kept);
     await rerender({ period, month, refusal });
     await gone();
+    // The same button stands for August now, so the focus goes back to it and not to the heading.
+    expect(kept.isConnected).toBe(true);
     expect(spoken).toEqual([refusal.message]);
   });
 });
