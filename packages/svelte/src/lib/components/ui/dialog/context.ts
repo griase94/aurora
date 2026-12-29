@@ -18,6 +18,8 @@ export interface DialogContext {
   complete(open: boolean): void;
   /** The Trigger's element, when one is rendered. */
   trigger: HTMLElement | null;
+  /** The Trigger that was pressed, until the Content has taken it over. */
+  opener: HTMLElement | null;
   /** The Body's element, when one is rendered (the scroll region). */
   body: HTMLElement | null;
   /** The Header's element, when one is rendered. */

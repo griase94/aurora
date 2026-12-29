@@ -703,6 +703,7 @@
 					bind:this={grid}
 					data-slot="period-picker-grid"
 					data-unit={unit}
+					data-opens-at-choice={unit === "year" ? "" : undefined}
 					class="grid-box"
 					role="grid"
 					tabindex="-1"
