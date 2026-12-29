@@ -130,6 +130,7 @@
   /* On every theme root too, so a Tag island inside a Nacht page resolves
      its own caret and scrollbar instead of inheriting the page's. */
   :root,
+  [data-aurora-brand],
   [data-theme] {
     caret-color: var(--primary-text);
     accent-color: var(--primary-strong);

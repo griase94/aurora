@@ -237,7 +237,7 @@
   [data-slot="radio-group"][data-invalid]
     [data-state="unchecked"]:not([data-disabled])
     > [data-slot="radio-group-indicator"] {
-    border-color: var(--color-severity-critical-accent);
+    border-color: var(--au-critical-mark);
   }
   /* A share of the edge at rest: still a circle on the grey card, no longer one to choose. */
   [data-slot="radio-group-item"][data-disabled] > [data-slot="radio-group-indicator"] {
@@ -375,7 +375,7 @@
     outline: none;
   }
   [data-layout="cards"][data-invalid] [data-slot="radio-group-item"][data-state="unchecked"]:not([data-disabled]) {
-    box-shadow: inset 0 0 0 1px var(--color-severity-critical-accent);
+    box-shadow: inset 0 0 0 1px var(--au-critical-mark);
   }
   /* In Dark the grey is lighter than a card one can choose: there no ground and a quiet edge, as a disabled field. */
   [data-layout="cards"] [data-slot="radio-group-item"][data-disabled] {

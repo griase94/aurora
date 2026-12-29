@@ -1,15 +1,5 @@
 [
   {
-    "story": "components-fields-datefield-engine--*",
-    "rule": "touch-target",
-    "part": "field-hint > date-field-choices · button",
-    "max": 19,
-    "kind": "known",
-    "reason": "The hit area of the suggestions under a date lies on the lower 6 to 7 px of the date field above them.",
-    "owner": "fields",
-    "widths": [320, 390, 744, 1024]
-  },
-  {
     "story": "components-fields-datefield-engine--half-column-short-forms",
     "rule": "empty-control",
     "part": "smart-trail > popover-trigger · button",

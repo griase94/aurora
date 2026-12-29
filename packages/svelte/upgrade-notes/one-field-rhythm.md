@@ -13,6 +13,7 @@ engine="smart"`) that stands outside a `Fieldset` and outside `form-rows` kept 2
 - The pill of a suggestion ("Did you mean … ?") is painted a pixel shorter above and below. It covered the lower edge of
   the focus ring of its field; nothing moves.
 - An app that made up for the room with a smaller or negative margin takes that out.
+  - Find: `grep -rnE "\-m[tby]-|margin[a-z-]*:[^;]*-[0-9.]+(px|rem)" src`, and look for a smart field above.
 - Check: forms and rows of fields without `form-rows`: the distance under amounts, dates, e-mail and IBAN fields, and a
   button that stands beside such a field.
 
