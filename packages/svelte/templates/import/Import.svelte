@@ -280,7 +280,7 @@
 	{/if}
 	{#if more}
 		<!-- One button for both ways, so the focus keeps its place. -->
-		<div class="noscript:hidden"><Button variant="outline" onclick={() => set(!all)}>{all ? "Show fewer" : given === count ? `Show all ${number(count)}` : `Show ${number(given - FIRST)} more`}<span class="sr-only">{`: ${name}`}</span></Button></div>
+		<div class="noscript:hidden"><Button variant="outline" onclick={() => set(!all)}>{all ? "Show fewer" : given === count ? `Show all ${number(count)}` : `Show ${number(given - FIRST)} more`}<span class="sr-only">{` ${name}`}</span></Button></div>
 	{/if}
 {/snippet}
 

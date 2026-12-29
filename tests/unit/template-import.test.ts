@@ -126,18 +126,18 @@ describe("import: what the file does", () => {
         .filter((row) => !row.className.includes("hidden noscript:"));
     expect(section(/^New/).getAllByRole("listitem")).toHaveLength(12);
     expect(rows()).toHaveLength(5);
-    const more = button("Show all 12: new people");
+    const more = button("Show all 12 new people");
     more.focus();
     await fireEvent.click(more);
     expect(rows()).toHaveLength(12);
-    expect(document.activeElement).toBe(button("Show fewer: new people"));
+    expect(document.activeElement).toBe(button("Show fewer new people"));
     await fireEvent.click(more);
     expect(rows()).toHaveLength(5);
   });
 
   it("says that it holds only the first rows of a large file", async () => {
     open("long");
-    await fireEvent.click(button("Show 8 more: new people"));
+    await fireEvent.click(button("Show 8 more new people"));
     expect(
       screen.queryByText("These are the first 13 of 12,408."),
     ).not.toBeNull();
@@ -239,11 +239,11 @@ describe("import: its course", () => {
     expect(screen.queryAllByText(/people/).length).toBeGreaterThan(0);
     expect(document.body.textContent).toContain("Replace");
     await rerender({ check: sample().default!.check });
-    await fireEvent.click(button("Show all 12: new people"));
+    await fireEvent.click(button("Show all 12 new people"));
     await rerender({ check: undefined });
     expect(document.body.textContent).not.toContain("Replace");
     await rerender({ check: { ...sample().default!.check!, id: "next" } });
-    expect(button("Show all 12: new people")).not.toBeNull();
+    expect(button("Show all 12 new people")).not.toBeNull();
   });
 
   it("works as plain posts", () => {
