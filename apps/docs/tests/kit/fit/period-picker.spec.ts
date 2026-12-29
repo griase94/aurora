@@ -204,3 +204,46 @@ test("the upgrade note's recipe keeps the full row", async ({ page }) => {
   });
   expect((await wide.boundingBox())!.width).toBe(960);
 });
+
+test.describe("in a sheet, on a phone", () => {
+  test.use({
+    viewport: { width: 390, height: 600 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  test("the list of years opens at the chosen one", async ({ page }) => {
+    await openStory(page, `${TITLE}--units`);
+    const control = page.getByRole("group", { name: "Year", exact: true });
+    const trigger = control.locator('[data-slot="period-picker-trigger"]');
+    const list = page.locator('[data-slot="period-picker-grid"]');
+    // The newest year stands first, so an older one is needed.
+    await trigger.tap();
+    await list.getByRole("button", { name: "2018" }).tap();
+    await expect(list).toHaveCount(0);
+    await trigger.tap();
+    await expect(list).toBeVisible();
+    const chosen = list.locator('[aria-current="true"]');
+    await expect(chosen).toHaveCount(1);
+    // A sheet puts its regions back to the top in the frames after it opens.
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => requestAnimationFrame(done)),
+          ),
+        ),
+    );
+    await expect(chosen).toBeInViewport({ ratio: 1 });
+    const { scrolled, off } = await chosen.evaluate((el) => {
+      const body = el.closest('[data-slot="sheet-body"]')!;
+      const view = body.getBoundingClientRect();
+      const at = el.getBoundingClientRect();
+      return {
+        scrolled: body.scrollTop,
+        off: Math.abs(at.top + at.height / 2 - (view.top + view.height / 2)),
+      };
+    });
+    expect(scrolled).toBeGreaterThan(0);
+    expect(off).toBeLessThan(1.5);
+  });
+});
