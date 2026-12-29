@@ -283,9 +283,9 @@ describe.each([
     for (let round = 0; round < 2; round++) {
       await tap(trigger());
       await waitFor(() => expect(menu()).toBeTruthy());
-      row("Rename").focus();
-      await fireEvent.keyDown(row("Rename"), { key });
-      await fireEvent.keyUp(row("Rename"), { key });
+      const rename = row("Rename");
+      rename.focus();
+      await fireEvent.keyDown(rename, { key });
       await waitFor(() => expect(dialog()).toBeTruthy());
       await gone();
       expect(dialog()!.dataset["state"]).toBe("open");
