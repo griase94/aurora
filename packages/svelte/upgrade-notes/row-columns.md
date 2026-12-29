@@ -23,6 +23,10 @@
   inside one list. Lists that stand as one, an `EntityList` per month, share no columns by
   themselves: put a box with `data-row-fit-host` around them, or keep the widths.
   Find: `grep -rn -A6 "snippet trailing" src | grep "min-w-"`.
+- A list near the limit can change its layout: from 48rem the list's widest status and widest amount
+  now decide for every row whether name, facts and amount fit on one line. Where more than a third of
+  the rows need a second line for it, the whole list stands stacked, the facts under the name, though
+  it stood on one line before. A wider list, or a shorter longest status, brings the one line back.
 - A list keeps its own trail where one of its rows has another direction in `trailingClass`
   (`flex-col`, `flex-row-reverse`) or display (`grid`, `block`), more than three parts, bare text, a pill
   wrapped inside the last part, or among the last two parts a button, a link, a form field or a
