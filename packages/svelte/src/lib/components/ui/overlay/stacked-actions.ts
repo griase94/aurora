@@ -21,6 +21,6 @@ export function stackedActions(footer: HTMLElement): () => void {
     }
     const { display, flexDirection } = getComputedStyle(footer);
     footer.toggleAttribute("data-stacked", stacked);
-    footer.toggleAttribute("data-row", !stacked && display === "flex" && flexDirection === "row");
+    footer.toggleAttribute("data-row", !stacked && display === "flex" && !flexDirection.startsWith("column"));
   });
 }
