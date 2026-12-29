@@ -777,35 +777,42 @@
 		return phone.current && filled ? barPlace : 0;
 	});
 	let barEl = $state<HTMLElement | null>(null);
-	/** The title line's height before it is cut to one line, px. Search and selection are one height, pinned or not. */
-	let restHeight = $state<number | null>(null);
+	let barWidth = $state(0);
+	/** The gap under the hero, 1rem tall below md: its box says when the text size changes. */
+	let gap = $state<DOMRectReadOnly>();
+	/** What the title line's height before the cut hangs on. */
+	const restFor = $derived(`${barWidth} ${gap?.height} ${title}`);
+	/** That height, px, and what it was measured for. Search and selection are one height, pinned or not. */
+	let rest = $state.raw<{ for: string; px: number } | null>(null);
 	/** Its height once cut, px: the bar's, until it has been measured. */
 	let cutHeight = $state(0);
 	const stickNow = $derived(
 		sticky &&
 			!(
 				viewH > 0 &&
-				(barLine ? Math.max(barHeight, folded ? 0 : (restHeight ?? 0), barLine) : barHeight) + footH >
+				(barLine ? Math.max(barHeight, folded ? 0 : (rest?.px ?? 0), barLine) : barHeight) + footH >
 					(viewH - (barLine ? underBar : pinTop)) * 0.4
 			)
 	);
 	const takesBar = $derived(stickNow && barLine > 0);
 	/**
 	 * Pinned there the title keeps to one line and gives way before the tools do. A title that comes for the
-	 * first time in a pinned line, out of a search, is drawn whole and measured first, before anything is painted.
+	 * first time in a pinned line, out of a search, is drawn whole and measured first, before anything is painted,
+	 * and again after a turn of the phone, another text size or another title.
 	 */
-	const cut = $derived(takesBar && stuck && !folded && restHeight !== null);
+	const cut = $derived(takesBar && stuck && !folded && rest?.for === restFor);
 	$effect(() => {
 		void barHeight;
+		const now = restFor;
 		if (!barLine || folded || !barEl) return;
 		if (cut) cutHeight = barEl.clientHeight;
-		else restHeight = barEl.clientHeight;
+		else rest = { for: now, px: barEl.clientHeight };
 	});
 	/**
 	 * What the cut line gives up stays as room under it, in the same step: a page shorter for a moment would
 	 * lose its place at the end of a short list.
 	 */
-	const heldRoom = $derived(cut ? Math.max(0, (restHeight ?? 0) - (cutHeight || barLine)) : 0);
+	const heldRoom = $derived(cut ? Math.max(0, (rest?.px ?? 0) - (cutHeight || barLine)) : 0);
 	$effect(() => {
 		if (!sentinel || typeof IntersectionObserver === 'undefined') return;
 		const io = new IntersectionObserver(([entry]) => (stuck = !entry!.isIntersecting), {
@@ -940,6 +947,7 @@
 			data-slot="list-head-bar"
 			bind:this={barEl}
 			bind:clientHeight={barHeight}
+			bind:clientWidth={barWidth}
 			data-stuck={stuck ? 'true' : undefined}
 			data-takes-bar={takesBar ? '' : undefined}
 			style:margin-block-end={heldRoom ? `${heldRoom}px` : undefined}
@@ -963,7 +971,10 @@
 				stickNow && (barLine ? 'pinned-fade-below' : 'max-md:border-b border-transparent max-md:pinned-fade-below'),
 				// As tall as the shell's bar, its content on the middle of that height.
 				barLine > 0 && 'justify-center py-(--list-head-air)',
-				stickNow && stuck && 'max-md:chrome-pinned'
+				stickNow && stuck && 'max-md:chrome-pinned',
+				// The room the scroller keeps free for this line (scroll-padding) is where its controls stand: to reveal
+				// one that Tab reaches, the browser would scroll the list back. Their reveal box lies below that room.
+				stickNow && stuck && 'max-md:[&_:is(a,button,input)]:[scroll-margin-block:calc(-1*(var(--list-head-bar-h)+8px))_calc(var(--list-head-bar-h)+8px)]'
 			]}
 		>
 			{#if selection}
@@ -1271,6 +1282,7 @@
 		<!-- The gap under the hero. It is on a spacer rather than a margin so the
 		     sticky bar above keeps a flush bottom edge when it is stuck. -->
 		<div
+			bind:contentRect={gap}
 			class={[
 				'h-4 shrink-0 md:col-span-2 md:h-6',
 				// Less what the taller line adds under the title: the rows stay where they were.
