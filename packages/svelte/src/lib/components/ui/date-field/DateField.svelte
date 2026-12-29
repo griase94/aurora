@@ -72,6 +72,7 @@
 		| 'seededCheck'
 		| 'timing'
 		| 'hint'
+		| 'keepHint'
 		| 'placeholder'
 		| 'error'
 		| 'messages'
@@ -149,6 +150,7 @@
 		seededCheck,
 		timing,
 		hint,
+		keepHint,
 		placeholder,
 		error,
 		messages,
@@ -162,7 +164,7 @@
 	if (DEV) {
 		$effect(() => {
 			if (engine === 'smart') return;
-			const given = Object.entries({ direction, phrases, yearRequired, plausible, stepKeys, echo, keyboard, fieldCharge, refusal, problemLook, statusAt, seededCheck, timing, hint, placeholder, error, messages, onstate, openAt })
+			const given = Object.entries({ direction, phrases, yearRequired, plausible, stepKeys, echo, keyboard, fieldCharge, refusal, problemLook, statusAt, seededCheck, timing, hint, keepHint, placeholder, error, messages, onstate, openAt })
 				.filter(([, v]) => v !== undefined)
 				.map(([k]) => k);
 			if (given.length) {
@@ -236,6 +238,7 @@
 		{seededCheck}
 		{timing}
 		{hint}
+		{keepHint}
 		{placeholder}
 		{error}
 		{messages}

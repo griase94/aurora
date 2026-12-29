@@ -147,10 +147,15 @@ export interface AuroraContext {
   readonly numberSteppers: NumberFieldSteppers | undefined;
   /**
    * The pitch of every form that names none: `auto`, `dense`, `tight`, `snug`,
-   * `regular` or `roomy`. Unset, it follows the density (`compact` is tight,
-   * every other `auto`).
+   * `regular` or `roomy`. Unset, it is `auto`, which a `compact` density holds
+   * at `tight` on a wide screen.
    */
   readonly formRhythm: FormRhythm | undefined;
+  /**
+   * Whether a field's hint stays beside its error in every field that does not
+   * say it itself. Unset, only the fields that ask for it keep theirs.
+   */
+  readonly keepHint: boolean | undefined;
   /**
    * How the Toaster draws a toast when it names no `face`: `panel`, `tint` or
    * `quiet`. Unset, it draws its default (`panel`).
@@ -264,16 +269,23 @@ export interface AuroraContextInput {
   numberSteppers?: NumberFieldSteppers;
   /**
    * The pitch of the forms below, from a field's frame to the next label:
-   * `auto` (`tight` on a phone, `snug` from 48rem; in a Dialog or Sheet
-   * `dense` under 40rem, `tight` from there up), `dense` (10 px), `tight`
+   * `auto` (`dense` on a phone, `snug` from 48rem, in a Dialog or Sheet
+   * `tight` from 48rem), `dense` (12 px), `tight`
    * (16 px) or `snug` (20 px), where a sentence moves the form, `regular`
    * (32 px, a one-line sentence fits) or `roomy` (40 px).
    * AuroraRoot stamps it. An app that calls `provideAurora` itself names it
    * twice: here, for dialogs and sheets, and as `formRhythmAttrs` (or
    * `data-aurora-form-rhythm` on `<html>`) for its pages. Default: unset, so
-   * the density decides (`compact` is tight, every other `auto`).
+   * it is `auto`, which a `compact` density holds at `tight` on a wide screen.
    */
   formRhythm?: FormRhythm;
+  /**
+   * `true`: the hint of every field below stays beside its error, except where
+   * a field says `keepHint={false}` (`keepDescription` on `Field.Root`).
+   * Default: unset, so an error takes the hint's place, and a field whose hint
+   * says how to fill it in keeps it with its own prop.
+   */
+  keepHint?: boolean;
   /**
    * How toasts are drawn: `panel` (the raised surface with the tone in a
    * panel at the start), `tint` (the whole toast on its tone's tint) or
@@ -439,6 +451,7 @@ function resolve(
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
     numberSteppers: input.numberSteppers ?? base?.numberSteppers,
     formRhythm: input.formRhythm ?? base?.formRhythm,
+    keepHint: input.keepHint ?? base?.keepHint,
     toastFace: input.toastFace ?? base?.toastFace,
     toastLifetimes: mergeToastLifetimes(base?.toastLifetimes, input.toastLifetimes),
     platform,
@@ -536,6 +549,9 @@ class AuroraContextState implements AuroraContext {
   }
   get formRhythm() {
     return this.#r.formRhythm;
+  }
+  get keepHint() {
+    return this.#r.keepHint;
   }
   get toastFace() {
     return this.#r.toastFace;

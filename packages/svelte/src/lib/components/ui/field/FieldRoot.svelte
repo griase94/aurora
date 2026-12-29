@@ -23,7 +23,7 @@
 		invalid?: boolean;
 		/** Quiet help under the control; a snippet for rich content (a link). */
 		description?: string | Snippet;
-		/** Keep the description visible while an error shows (password rules). Default false: the error replaces it. */
+		/** The description stays while an error shows, which then stands below it: for one that says how to fill the field in (password rules). Default: what `AuroraRoot keepHint` says, else the error takes its place. */
 		keepDescription?: boolean;
 		/** The message; a list renders one line per entry. Non-empty makes the field invalid. */
 		error?: string | readonly string[] | null;
@@ -66,6 +66,7 @@ the server HTML is already wired.
 	import { onDestroy, untrack } from "svelte";
 	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
 	import { cn } from "../../../utils.js";
+	import { useAurora } from "../_shared/aurora-context.js";
 	import { fieldRefusal } from "../_shared/field-refusal.svelte.js";
 	import { fieldWidthKnob } from "../_shared/control-size.js";
 	import { guardProblem } from "../_shared/guard-problem.svelte.js";
@@ -92,7 +93,7 @@ the server HTML is already wired.
 		readonly = false,
 		invalid: invalidProp = false,
 		description,
-		keepDescription = false,
+		keepDescription,
 		error,
 		errorKey,
 		labelable = true,
@@ -111,6 +112,7 @@ the server HTML is already wired.
 	const refusalId = `${uid}-refusal`;
 
 	const defaults = readDefaults();
+	const aurora = useAurora();
 	const errors = errorState(
 		() => error,
 		() => errorKey,
@@ -130,7 +132,10 @@ the server HTML is already wired.
 	const invalid = $derived(invalidProp || failing);
 	// No error: the field stays valid, and what makes it invalid goes first.
 	const refused = $derived(failing ? null : refusal.reason);
-	const descriptionShown = $derived(!!description && ((!failing && refused === null) || keepDescription));
+	// The app's word is about an error: a refused key comes while someone types, and a
+	// row for it would move what stands below.
+	const keeps = $derived(keepDescription ?? (failing && !!aurora.keepHint));
+	const descriptionShown = $derived(!!description && ((!failing && refused === null) || keeps));
 	const lineEmpty = $derived(!descriptionShown && !failing && refused === null);
 
 	// The controls that joined, in order; the first holds the slot. A later
@@ -269,7 +274,7 @@ the server HTML is already wired.
 </script>
 
 {#snippet sentence(message: string)}
-	<p data-slot="field-error" class="flex max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text">
+	<p data-slot="field-error" class="flex max-w-(--au-field-line-width,60ch) items-start gap-1.5 text-meta text-severity-critical-text">
 		<CircleAlertIcon data-slot="field-error-icon" class="field-error-icon mt-px size-3.5 flex-none" aria-hidden="true" /><span
 			class="text-balance">{message}</span
 		>
@@ -303,12 +308,12 @@ the server HTML is already wired.
 			<p
 				id={descriptionId}
 				data-slot="field-description"
-				class="max-w-[70ch] text-meta text-ink-500 {description.length <= 100 ? 'text-balance' : 'text-pretty'}"
+				class="max-w-(--au-field-line-width,60ch) text-meta text-ink-500 {description.length <= 100 ? 'text-balance' : 'text-pretty'}"
 			>
 				{description}
 			</p>
 		{:else if descriptionShown && typeof description === "function"}
-			<div id={descriptionId} data-slot="field-description" class="max-w-[70ch] text-meta text-ink-500 text-pretty">
+			<div id={descriptionId} data-slot="field-description" class="max-w-(--au-field-line-width,60ch) text-meta text-ink-500 text-pretty">
 				{@render description()}
 			</div>
 		{/if}
@@ -327,7 +332,7 @@ the server HTML is already wired.
 		{#if problem !== null}
 			<div id={errorId} data-slot="field-problem" class="field-problem">{@render sentence(problem)}</div>
 		{:else if refused !== null}
-			<p id={refusalId} data-slot="field-refusal" class="max-w-[70ch] text-meta text-balance text-ink-700">
+			<p id={refusalId} data-slot="field-refusal" class="max-w-(--au-field-line-width,60ch) text-meta text-balance text-ink-700">
 				{refused}
 			</p>
 		{/if}

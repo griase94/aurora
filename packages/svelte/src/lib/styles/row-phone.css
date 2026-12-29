@@ -364,14 +364,12 @@
       &:not([data-trailing-kind="standing"])
         > [data-slot="entity-row-body"]:not(
           :has(
-            > [data-slot="entity-row-meta"],
-            > [data-slot="entity-row-trail"] > :nth-child(2)
+            [data-slot="entity-row-meta"],
+            [data-slot="entity-row-trail"] > :nth-child(2)
           )
         ),
       > [data-slot="entity-row-body"]:not(
-          :has(
-            > :is([data-slot="entity-row-meta"], [data-slot="entity-row-trail"])
-          )
+          :has([data-slot="entity-row-meta"], [data-slot="entity-row-trail"])
         ) {
         align-content: stretch;
         align-items: center;

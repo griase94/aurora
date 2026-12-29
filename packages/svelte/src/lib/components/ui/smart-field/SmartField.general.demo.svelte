@@ -41,7 +41,7 @@
 
 <div class="flex max-w-md flex-col gap-6" lang="de">
 	<form
-		class="flex flex-col gap-3"
+		class="form-rows flex flex-col"
 		onsubmit={(e) => {
 			e.preventDefault();
 			redeemed = code;

@@ -123,13 +123,15 @@
 	const name = $derived(label ?? messages.pickerLabel);
 
 	/**
-	 * Where the popover hangs. The glyph leads only in the figure
-	 * anatomy; a field glyph sits at the trailing edge, so the calendar aligns
-	 * its END with the field's end instead of starting at the glyph and
-	 * running 255 px past a dialog. Inside a dialog or sheet the surface is
-	 * the collision boundary: the calendar shifts to stay on it, never over
-	 * the backdrop.
+	 * Where the popover hangs: on the field's own box, so it never lies over
+	 * the field's edge, whatever size the glyph's button has. A trigger outside
+	 * a field (a word button in a bar) is its own anchor. Inside a dialog or
+	 * sheet the surface is the collision boundary: the calendar shifts to stay
+	 * on it, never over the backdrop.
 	 */
+	const frame = $derived(
+		triggerEl?.closest<HTMLElement>('[data-slot="smart-shell"], [data-slot="date-field"]') ?? null
+	);
 	const leading = $derived((glyphSize ?? (variant === 'hero' ? 'figure' : 'field')) === 'figure');
 	const boundary = $derived<Element[] | undefined>(
 		(() => {
@@ -137,6 +139,30 @@
 			return surface ? [surface] : undefined;
 		})()
 	);
+
+	/** The popover's width (its class below). */
+	const CALENDAR_WIDTH = 324;
+	/**
+	 * The edge the calendar shares with the field, read at each opening: the
+	 * one its glyph stands at, the start in the figure and the end in a field,
+	 * unless the calendar would then leave the block the field stands in (a row
+	 * of two fields, a card's column) and the other edge keeps more of it.
+	 */
+	let edge = $state<'start' | 'end'>('end');
+	function edgeNow(): 'start' | 'end' {
+		const own = leading ? 'start' : 'end';
+		let block: Element | null = frame;
+		while (block && block.getBoundingClientRect().width < CALENDAR_WIDTH) block = block.parentElement;
+		if (!frame || !block) return own;
+		const field = frame.getBoundingClientRect();
+		const room = block.getBoundingClientRect();
+		const pastRight = field.left + CALENDAR_WIDTH - room.right;
+		const pastLeft = room.left + CALENDAR_WIDTH - field.right;
+		const rtl = getComputedStyle(frame).direction === 'rtl';
+		const past = { start: rtl ? pastLeft : pastRight, end: rtl ? pastRight : pastLeft };
+		const other = own === 'start' ? 'end' : 'start';
+		return past[own] > 1 && past[other] < past[own] ? other : own;
+	}
 
 	/** Today, the locale's week and the router (AuroraContext). */
 	const aurora = useAurora();
@@ -162,13 +188,6 @@
 			Calendar = (await import('./DateCalendar.svelte')).default;
 		}
 	}
-
-	// The trigger's own ink is decided by the POINTER, not by the open-time probe:
-	// it has to be right before anything is ever opened.
-	let coarseGlyph = $state(false);
-	onMount(() => {
-		coarseGlyph = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-	});
 
 	let popoverOpen = $state(false);
 	let container = $state<DatePickerContainer>('popover');
@@ -199,6 +218,7 @@
 			// that keeps its state in memory has none.
 			ownEntry = router.historyIndex();
 		} else {
+			edge = edgeNow();
 			popoverOpen = true;
 		}
 	}
@@ -287,6 +307,21 @@
 			.catch(() => contentEl?.focus({ preventScroll: true }));
 	}
 
+	/**
+	 * The calendar hangs on the whole field, but only the button belongs to it:
+	 * a press or the focus in the field's text or on one of its quick picks
+	 * closes it, as anywhere else on the page.
+	 */
+	const besideButton = (at: EventTarget | null) =>
+		at instanceof Node && !!frame?.contains(at) && !triggerEl?.contains(at);
+	function leave(event: Event) {
+		if (besideButton(event.target)) popoverOpen = false;
+	}
+	/** The field took the focus with the day: it stays in the text. */
+	function keepFocus(event: Event) {
+		if (besideButton(document.activeElement)) event.preventDefault();
+	}
+
 	function choose(iso: string) {
 		onselect(iso);
 		if (popoverOpen) popoverOpen = false;
@@ -310,15 +345,16 @@
 				? 'focus-visible:focus-ring'
 				: variant === 'hero'
 				? 'hit-area relative grid min-w-[min(2.75rem,44px)] items-center justify-items-start ps-0.5 text-[color:var(--hero-accent)] before:absolute before:top-1/2 before:left-1/2 before:h-14 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""] focus-visible:rounded-inner focus-visible:focus-ring'
-				: // Under a finger the glyph carries more ink. Typing is the first
-				// way in, so the second way has to stay VISIBLE on the device where the
-				// calendar matters most — on a mouse, hover already advertises it.
-				// hit-area: a row-size field is shorter than 44px; under a finger the
+				: // hit-area: a row-size field is shorter than 44px; under a finger the
 				// target still is 44 × 44 (44 × 24 on touch).
 				// 44 px at any text size: at 200 % text a button that grew with it
 				// took the year from the date beside it.
 				'hit-area absolute inset-y-0 end-0 grid w-[min(2.75rem,44px)] place-items-center rounded-e-control focus-visible:focus-ring',
-				coarseGlyph ? 'text-ink-700' : 'text-ink-500',
+			// Under a finger the glyph carries more ink. Typing is the first way in,
+			// so the second way has to stay VISIBLE on the device where the calendar
+			// matters most; on a mouse, hover already advertises it. One class for
+			// both, so an ink a caller's `class` names stands under a finger too.
+			'text-[color:var(--_cal-ink)] [--_cal-ink:var(--ink-500)] pointer-coarse:[--_cal-ink:var(--ink-700)]',
 			className
 		)
 	);
@@ -353,12 +389,16 @@
 	<Popover.Root bind:open={popoverOpen}>
 		<Popover.Trigger>
 			{#snippet child({ props })}
+				<!-- `onkeydown` off: the primitive opens on Enter and Space by itself,
+				     past `toggle`, and a phone with a keyboard got the popover instead
+				     of the sheet. A button's own click answers both keys. -->
 				<button
 					{...props}
 					bind:this={triggerEl}
 					type="button"
 					{disabled}
 					onclick={toggle}
+					onkeydown={undefined}
 					aria-label={triggerLabel ?? messages.openCalendar}
 					aria-describedby={triggerDescribedBy}
 					aria-haspopup="dialog"
@@ -374,8 +414,12 @@
 			presentation="anchored"
 			bind:ref={contentEl}
 			onOpenAutoFocus={focusDay}
+			onCloseAutoFocus={keepFocus}
+			onFocusOutside={leave}
+			onInteractOutside={leave}
+			anchor={frame}
 			side="bottom"
-			align={leading ? 'start' : 'end'}
+			align={edge}
 			sideOffset={8}
 			collisionPadding={16}
 			collisionBoundary={boundary}
@@ -401,11 +445,11 @@
 			data-testid="date-field-sheet"
 		>
 			<!--
-				The sheet's own body padding, tightened from the generic surface: the
-				calendar brings its own rhythm, and the default gap opened a void
-				between the last week and the foot (plate v2 finding).
+				Sides only: the sheet has its own gap under the header and its own
+				bottom inset. A second one of each cost the height that the calendar's
+				last row needs in a phone browser with its bars showing.
 			-->
-			<div class="px-[18px] pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+			<div class="px-5">
 				{@render calendar(44)}
 			</div>
 		</BottomSheet>

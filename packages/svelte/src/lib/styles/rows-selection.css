@@ -263,6 +263,10 @@
       "lead status status act";
     align-items: center;
     padding: var(--row-py, 0.75rem) var(--card-pad, 1rem);
+    /* Each row answers for its own sides, also one that stands in another
+     * (row-phone.css). */
+    --_row-side: initial;
+    --_row-side-y: initial;
   }
   /* Holds title, meta and trail. No box of its own, so the three are the
    * grid's cells; only a compact phone row lays them out in it
