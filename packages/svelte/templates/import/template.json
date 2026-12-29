@@ -68,10 +68,12 @@
     "@aurora/svelte/facts-table",
     "@aurora/svelte/field",
     "@aurora/svelte/file-field",
+    "@aurora/svelte/gate-line",
     "@aurora/svelte/page-header",
     "@aurora/svelte/page-shell",
     "@aurora/svelte/progress",
-    "@aurora/svelte/result"
+    "@aurora/svelte/result",
+    "@aurora/svelte/sticky-action-bar"
   ],
   "data": [
     {
@@ -99,7 +101,7 @@
     {
       "prop": "check",
       "type": "ImportCheck",
-      "meaning": "What the file would do: how many are new, changed, the same or cannot be taken, with the rows. The counts are of the whole file; of a long list the first 50 rows are enough. Hand over a new one with a refused import, as things stand then."
+      "meaning": "What the file would do: how many are new, changed, the same or cannot be taken, with the rows. The counts are of the whole file; of a long list the first 50 rows are enough, of the changes those that lose a value first, with `removed` as the count of such values and `fileHref` for all of them. Hand over a new one with a refused import, as things stand then."
     },
     {
       "prop": "result",
@@ -136,12 +138,12 @@
     {
       "id": "default",
       "title": "What the file does",
-      "note": "The counts add up to the rows of the file, and the button says how many are written. Beside it first the rows that cannot be taken, then what changes from what to what, then who is new."
+      "note": "The counts add up to the rows of the file, and the button says how many are written. Beside it first the rows that cannot be taken, then what changes from what to what, a value that is removed first and struck through, then who is new. On a phone the button stays in sight."
     },
     {
       "id": "choose",
       "title": "Choose a file",
-      "note": "One field and one button; beside them the headings the file needs, and an example."
+      "note": "One field, and one button that waits for a file; beside them the headings the file needs, and an example."
     },
     {
       "id": "unreadable",
@@ -161,7 +163,7 @@
     {
       "id": "nothing",
       "title": "Nothing to import",
-      "note": "Everyone is here already. The one button is for another file."
+      "note": "Everyone is here already. The way on is the list."
     },
     {
       "id": "unusable",
@@ -171,12 +173,12 @@
     {
       "id": "importing",
       "title": "Importing",
-      "note": "The bar takes the buttons' place, the rows stay. The reader may leave."
+      "note": "The bar takes the buttons' place, and nothing else moves. The reader may leave."
     },
     {
       "id": "refused",
       "title": "Import refused",
-      "note": "Something came in between: nothing was written, and the page shows what the file does now."
+      "note": "Something came in between: nothing was written, the sentence names what is different, and the page shows what the file does now."
     },
     {
       "id": "done",

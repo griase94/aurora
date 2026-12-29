@@ -76,11 +76,11 @@ describe("import: what the file does", () => {
 
   it.each([
     [0, 0, "The file has no rows under its headings."],
-    [1, 0, "One row has something to put right first."],
+    [1, 0, "Put it right in your file and choose the file again."],
     [
       1,
       2,
-      "One row has something to put right first. Everyone else in the file is already here.",
+      "Put it right in your file and choose the file again. Everyone else in the file is already here.",
     ],
     [0, 1, "Everyone in the file is already here, just as the file has them."],
   ])(
@@ -108,8 +108,13 @@ describe("import: what the file does", () => {
         [i]!.nextElementSibling!.textContent!.replace(/\s+/g, " ")
         .trim();
     expect(said("Role")).toBe("from Member to Reviewer");
-    expect(said("Phone", 1)).toBe("from empty to +49 30 555 0119");
-    expect(said("Phone", 2)).toBe("from +49 40 555 0186 to empty");
+    expect(said("Phone", 2)).toBe("from empty to +49 30 555 0119");
+    // What is lost comes first, and the card says that there is something.
+    expect(said("Phone")).toBe("+49 40 555 0186 removed");
+    expect(changed.getByText("+49 40 555 0186").closest("del")).not.toBeNull();
+    expect(
+      screen.queryByText("One value is removed, see Changed."),
+    ).not.toBeNull();
   });
 
   it("shows the first rows, then all of them", async () => {
@@ -132,7 +137,7 @@ describe("import: what the file does", () => {
 
   it("says that it holds only the first rows of a large file", async () => {
     open("long");
-    await fireEvent.click(button("Show the first 13: new people"));
+    await fireEvent.click(button("Show 8 more: new people"));
     expect(
       screen.queryByText("These are the first 13 of 12,408."),
     ).not.toBeNull();
@@ -279,7 +284,7 @@ describe("import: its course", () => {
     const out = section(/^Not imported/);
     expect(out.getAllByRole("listitem")).toHaveLength(3);
     expect(
-      out.getByRole("link", { name: "Download these rows to put right" }),
+      out.getByRole("link", { name: "Download all 3 rows to put right" }),
     ).not.toBeNull();
     expect(screen.queryByRole("region", { name: /^New/ })).toBeNull();
   });

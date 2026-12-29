@@ -33,7 +33,13 @@ const check: ImportCheck = {
   added: { count: people.length, rows: people },
   changed: {
     count: 4,
+    removed: 1,
     rows: [
+      {
+        id: "p-0067",
+        name: "Noor Castellan",
+        changes: [{ label: "Phone", before: "+49 40 555 0186" }],
+      },
       {
         id: "p-0031",
         name: "Ayumi Hollowell",
@@ -59,11 +65,6 @@ const check: ImportCheck = {
         changes: [
           { label: "Name", before: "Linh Harrow", after: "Linh Harrowgate" },
         ],
-      },
-      {
-        id: "p-0067",
-        name: "Noor Castellan",
-        changes: [{ label: "Phone", before: "+49 40 555 0186" }],
       },
     ],
   },
@@ -145,7 +146,16 @@ export function states(demo: {
     },
     unusable: {
       ...base,
-      check: { ...check, added: none, changed: none, unchanged: 0 },
+      check: {
+        ...check,
+        added: none,
+        changed: none,
+        unchanged: 0,
+        problems: {
+          ...check.problems,
+          rows: check.problems.rows.map((row, i) => ({ ...row, row: i + 2 })),
+        },
+      },
     },
     importing: {
       ...base,
@@ -155,12 +165,26 @@ export function states(demo: {
     },
     refused: {
       ...base,
-      check,
+      check: {
+        ...check,
+        id: "imp-2026-09-14-b",
+        changed: {
+          ...check.changed,
+          rows: check.changed.rows.map((row) =>
+            row.id === "p-0044"
+              ? {
+                  ...row,
+                  changes: row.changes.filter((at) => at.label !== "Role"),
+                }
+              : row,
+          ),
+        },
+      },
       refusal: {
         ok: false,
         act: "import",
         message:
-          "Somebody changed Imani Rookwood a moment ago. This is what the file does now; import it once more.",
+          "Imani Rookwood was made a reviewer a moment ago, so the file no longer changes that. Look it over and import again.",
       },
     },
     done: {
@@ -188,19 +212,24 @@ export function states(demo: {
         },
         changed: {
           count: 1_037,
+          removed: 42,
+          fileHref: "#all-changes.csv",
           rows: [
             {
               id: "long-2",
               name: "Bartholomäus Alexander Featherstonehaugh-Montgomery",
               changes: [
                 {
-                  label: "Email",
+                  label: "Email for letters",
                   before: at("bartholomaeus.featherstonehaugh"),
                   after: at(
                     "bartholomaeus.alexander.featherstonehaugh-montgomery",
                   ),
                 },
-                { label: "Phone", after: "+49 6221 555 01988" },
+                {
+                  label: "Second telephone number",
+                  after: "+49 6221 555 01988",
+                },
               ],
             },
             ...check.changed.rows,

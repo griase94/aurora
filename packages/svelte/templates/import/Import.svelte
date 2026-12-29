@@ -25,7 +25,7 @@
 	export type ChangedRow = {
 		id: string;
 		name: string;
-		/** `before` is missing where nothing stood yet, `after` where the file takes it away. */
+		/** `before` is missing where nothing stood yet, `after` where the file removes it. */
 		changes: { label: string; before?: string; after?: string }[];
 	};
 
@@ -37,7 +37,15 @@
 		id: string;
 		fileName: string;
 		added: { count: number; rows: NewRow[] };
-		changed: { count: number; rows: ChangedRow[] };
+		changed: {
+			count: number;
+			/** Those that lose a value first: nobody should have to look for them. */
+			rows: ChangedRow[];
+			/** How many values the file removes, in all its rows. */
+			removed?: number;
+			/** Every change as a file, for more of them than the page holds. */
+			fileHref?: string;
+		};
 		unchanged: number;
 		problems: { count: number; rows: ProblemRow[]; /** The same rows as a file, each with its reason. */ fileHref?: string };
 		/** Headings of the file that nothing is read from. */
@@ -63,12 +71,16 @@
 	import { FactsTable, type FactRow } from "@aurora/svelte/facts-table";
 	import * as Field from "@aurora/svelte/field";
 	import { FileField } from "@aurora/svelte/file-field";
+	import { GateReason } from "@aurora/svelte/gate-line";
 	import { PageHeader } from "@aurora/svelte/page-header";
 	import { PageShell } from "@aurora/svelte/page-shell";
 	import { Progress } from "@aurora/svelte/progress";
 	import { Result } from "@aurora/svelte/result";
+	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
 	import ArrowRight from "@lucide/svelte/icons/arrow-right";
+	import CircleCheckBig from "@lucide/svelte/icons/circle-check-big";
 	import Download from "@lucide/svelte/icons/download";
+	import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
 
 	let {
 		listHref,
@@ -110,8 +122,11 @@
 	const uid = $props.id();
 	const aurora = useAurora();
 
-	/** The state on the left from 52rem of page width, its rows beside it; from 96rem they take two columns where there are two kinds. */
-	const COLUMNS = "grid gap-x-8 gap-y-section @[52rem]:grid-cols-[22rem_minmax(0,1fr)] @[60rem]:grid-cols-[26rem_minmax(0,1fr)]";
+	/** The state on the left from 45rem of page width, its rows beside it; from 96rem they take two columns where there are two kinds. */
+	const COLUMNS = "grid gap-x-8 gap-y-section @[45rem]:grid-cols-[18rem_minmax(0,1fr)] @[52rem]:grid-cols-[22rem_minmax(0,1fr)] @[60rem]:grid-cols-[26rem_minmax(0,1fr)]";
+	/** The state and its button stay beside the rows while those are read, where the window is high enough for the whole card. */
+	const STAYS =
+		"@[45rem]:self-start @[45rem]:[@media(min-height:46rem)]:sticky @[45rem]:[@media(min-height:46rem)]:top-[calc(var(--au-app-shell-inset-top,0px)+1.5rem)]";
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
 	const HEADING = "text-title-s font-semibold text-balance text-ink-900";
 	const CARD = `${CARD_SURFACE} flex flex-col gap-stack p-(--card-pad)`;
@@ -123,8 +138,8 @@
 	const HEADINGS = [
 		{ name: "Name", needed: true, about: "First and last name." },
 		{ name: "Email", needed: true, about: "Finds people who are already here, so they are changed and not added twice." },
-		{ name: "Role", needed: false, about: "Member, Reviewer or Treasurer. New people without one become members." },
-		{ name: "Phone", needed: false, about: "With the country code. An empty one takes away the number that is here." },
+		{ name: "Role", needed: false, about: "Member, Reviewer or Treasurer. New people without one become members, the others keep theirs." },
+		{ name: "Phone", needed: false, about: "With the country code. An empty cell removes the number that is here; without the column every number stays." },
 	];
 	/** So many rows show what kind they are; the rest is one press away. */
 	const FIRST = 5;
@@ -154,20 +169,21 @@
 		if (total === 0) return "The file has no rows under its headings.";
 		if (writes === 0) {
 			if (out === 0) return "Everyone in the file is already here, just as the file has them.";
-			const wrong = out === 1 ? "One row has something to put right first." : `${rowsOf(out)} have something to put right first.`;
-			return check.unchanged ? `${wrong} Everyone else in the file is already here.` : wrong;
+			const way = `Put ${out === 1 ? "it" : "them"} right in your file${check.problems.fileHref ? ", or download them here," : ""} and choose the file again.`;
+			return check.unchanged ? `${way} Everyone else in the file is already here.` : way;
 		}
-		if (out === 0) return "Nothing is written until you import.";
-		return out === 1 ? "One row is left out until it is put right. Nothing is written until you import." : `${rowsOf(out)} are left out until they are put right. Nothing is written until you import.`;
+		if (out === 0) return "Every row can be taken.";
+		return out === 1 ? "One row cannot be imported until it is put right." : `${rowsOf(out)} cannot be imported until they are put right.`;
 	});
 
-	/** The rows of the file, counted out: they come to the number a spreadsheet shows. */
+	const removed = $derived(check?.changed.removed ?? 0);
+
+	/** The rows of the file, counted out: they come to the number a spreadsheet shows. Where nothing can be written, only the kinds there are. */
 	const counts = $derived<FactRow[]>(
 		check
 			? [
-					{ label: "New", value: number(check.added.count), variant: "num" },
-					{ label: "Changed", value: number(check.changed.count), variant: "num" },
-					{ label: "Already the same", value: number(check.unchanged), variant: "num" },
+					...(writes ? [{ label: "New", value: number(check.added.count), variant: "num" } as const, { label: "Changed", value: number(check.changed.count), variant: "num" } as const] : []),
+					...(writes || check.unchanged ? [{ label: "Already the same", value: number(check.unchanged), variant: "num" } as const] : []),
 					...(check.problems.count ? [{ label: "Cannot be imported", value: number(check.problems.count), variant: "num" } as const] : []),
 					{ label: "Rows in the file", value: number(total), variant: "num", total: true },
 				]
@@ -233,25 +249,28 @@
 		void checked;
 		allAdded = allChanged = allProblems = false;
 	});
-	/** An address may break before its domain, never at a letter where a line happens to end. */
-	const pieces = (value: string) => value.split(/(?=@)/);
+	/** An address may break before its domain and after a dot or a hyphen, not at the letter where a line happens to end. */
+	const pieces = (value: string) => value.split(/(?=@)|(?<=[.-])/);
 	/** Every row is in the page; those after the first ones wait for a press, or show where no script can answer one. */
 	const waits = (i: number, given: number, all: boolean) => !all && given > FIRST + 1 && i >= FIRST;
 </script>
 
-{#snippet head(id: string, words: string, count: number)}
-	<h2 {id} class={HEADING}>{words} <span class="font-normal text-ink-500 tabular-nums">{number(count)}</span></h2>
+{#snippet head(id: string, words: string, count: number, waits = false)}
+	<h2 {id} class={HEADING}>{#if waits}<TriangleAlert class="me-1.5 inline size-4.5 align-[-0.15em] text-severity-warn-text" aria-hidden="true" />{/if}{words} <span class="font-normal text-ink-500 tabular-nums">{number(count)}</span></h2>
 {/snippet}
 
 <!-- What a list leaves out: first a press, then, where the file holds more than the page was given, a word about it. -->
 {#snippet rest(name: string, given: number, count: number, all: boolean, set: (all: boolean) => void)}
 	{@const more = given > FIRST + 1}
 	{#if given < count}
-		<p class={["text-meta text-ink-500", more && !all && "hidden noscript:block"]}>{given === 1 ? "This is the first" : `These are the first ${number(given)}`} of {number(count)}.</p>
+		<p class="text-meta text-ink-500">
+			{#if more && !all}<span class="noscript:hidden">These are the first {number(FIRST)} of {number(count)}.</span>{/if}
+			<span class={more && !all ? "hidden noscript:inline" : undefined}>{given === 1 ? "This is the first" : `These are the first ${number(given)}`} of {number(count)}.</span>
+		</p>
 	{/if}
 	{#if more}
 		<!-- One button for both ways, so the focus keeps its place. -->
-		<div class="noscript:hidden"><Button variant="outline" onclick={() => set(!all)}>{all ? "Show fewer" : given === count ? `Show all ${number(count)}` : `Show the first ${number(given)}`}<span class="sr-only">{`: ${name}`}</span></Button></div>
+		<div class="noscript:hidden"><Button variant="outline" onclick={() => set(!all)}>{all ? "Show fewer" : given === count ? `Show all ${number(count)}` : `Show ${number(given - FIRST)} more`}<span class="sr-only">{`: ${name}`}</span></Button></div>
 	{/if}
 {/snippet}
 
@@ -265,7 +284,7 @@
 
 {#snippet problems(of: ImportCheck)}
 	<section class={BLOCK} aria-labelledby="{uid}-problems">
-		{@render head(`${uid}-problems`, stage === "done" ? "Not imported" : "Cannot be imported", of.problems.count)}
+		{@render head(`${uid}-problems`, stage === "done" ? "Not imported" : "Cannot be imported", of.problems.count, true)}
 		<ul role="list" class={ROWS}>
 			{#each of.problems.rows as at, i (at.row)}
 				<li class={[ROW, waits(i, of.problems.rows.length, allProblems) ? "hidden noscript:flex" : "flex"]}>
@@ -279,7 +298,7 @@
 		</ul>
 		{@render rest("rows that cannot be imported", of.problems.rows.length, of.problems.count, allProblems, (all) => (allProblems = all))}
 		{#if of.problems.fileHref}
-			<div><Button variant="outline" href={of.problems.fileHref} download><Download aria-hidden="true" />Download {of.problems.count === 1 ? "this row" : "these rows"} to put right</Button></div>
+			<div><Button variant="outline" href={of.problems.fileHref} download><Download aria-hidden="true" />Download {of.problems.count === 1 ? "this row" : `all ${rowsOf(of.problems.count)}`} to put right</Button></div>
 		{/if}
 	</section>
 {/snippet}
@@ -290,8 +309,9 @@
 <PageShell width="wide">
 	<PageHeader title="Import people" back={{ href: listHref, label: "People" }} />
 
-	<div class={COLUMNS}>
-		<section class={BLOCK} aria-labelledby={stage === "done" ? undefined : `${uid}-title`}>
+	<!-- In one column the last rows can scroll out from under the pinned button. -->
+	<div class={[COLUMNS, stage === "checked" && writes > 0 && "pb-20 @[45rem]:pb-0"]}>
+		<section class="{BLOCK} {STAYS}" aria-labelledby={stage === "done" ? undefined : `${uid}-title`}>
 			{#if stage !== "done"}
 				<!-- Focused only from the script, to be read: nothing to press, so no ring but in forced colours. -->
 				<!-- A new element for every step: one that has the focus already would not be read again. -->
@@ -306,7 +326,7 @@
 						align="start"
 						focusTitle
 					>
-						{number(result.added)} new, {number(result.changed)} changed.{#if check?.problems.count}{" "}{check.problems.count === 1 ? "One row" : rowsOf(check.problems.count)} could not be taken.{/if}
+						{number(result.added)} new, {number(result.changed)} changed.{#if check?.problems.count}{" "}{check.problems.count === 1 ? "One row" : rowsOf(check.problems.count)} {check.problems.count === 1 ? "was" : "were"} not imported.{/if}
 						{#snippet actions()}
 							<Button href={listHref}>See all people</Button>
 							<Button variant="secondary" href={newHref}>Import another file</Button>
@@ -317,36 +337,49 @@
 					{#if refused?.act === "import"}{@render nothing(refused.message)}{/if}
 					<form method="POST" enctype="multipart/form-data" action={formActions.check} class="flex flex-col gap-stack" onsubmit={send("check")}>
 						<Field.Root for="{uid}-file" name="file" required error={refused?.act === "check" ? refused.message : undefined} errorKey={refused}>
-							<Field.Label>File with the people</Field.Label>
+							<Field.Label>File</Field.Label>
 							<FileField bind:value={file} accept=".csv,.xlsx" {maxBytes} />
 						</Field.Root>
 						<p class="text-meta text-pretty text-ink-500">You see what the file changes before anything is written.</p>
-						<Button type="submit">Check the file</Button>
+						<div class="flex flex-col gap-1.5">
+							<Button type="submit" gated={!file} aria-describedby={file ? undefined : `${uid}-why`} onclick={() => { if (!file) document.getElementById(`${uid}-file`)?.focus(); }}>Check the file</Button>
+							{#if !file}<GateReason id="{uid}-why" live={false}>Choose a file first.</GateReason>{/if}
+						</div>
 					</form>
 				{:else if stage === "checking"}
 					<Progress label="Reading {file?.name ?? 'the file'}" value={done?.rows ?? null} max={done?.of} delay="none" />
 					<p class="text-meta text-pretty text-ink-500">Nothing is written yet.</p>
 				{:else if check}
 					{#if refused?.act === "import"}{@render nothing(refused.message)}{/if}
-					{#if stage === "importing"}
-						<Progress label="Writing" value={done?.rows ?? null} max={done?.of} readout="of" delay="none" />
-						<p class="text-meta text-pretty text-ink-500">You can leave this page, the import goes on. If it fails, nothing is written.</p>
-					{:else}
-						<p class="text-body text-pretty text-ink-700">{meaning}</p>
-						<FactsTable rows={counts} />
-						<p class="text-meta text-pretty break-words text-ink-500">
-							From <bdi>{check.fileName}</bdi>. People who are not in it stay as they are.{#if check.unusedColumns?.length}{" "}Not used: {new Intl.ListFormat(aurora.locale).format(check.unusedColumns)}.{/if}
-						</p>
-						<div class="flex flex-col gap-3">
-							{#if writes > 0}
+					<div class="flex gap-2">
+						{#if writes === 0 && check.problems.count === 0 && total > 0}<CircleCheckBig class="mt-0.5 size-4 shrink-0 text-severity-success-text" aria-hidden="true" />{/if}
+						<p class="min-w-0 text-body text-pretty text-ink-700">{meaning}{#if removed}{" "}<span class="font-medium text-ink-900">{removed === 1 ? "One value is removed" : `${number(removed)} values are removed`}, see Changed.</span>{/if}</p>
+					</div>
+					<FactsTable rows={counts} />
+					<p class="text-meta text-pretty break-words text-ink-500">
+						From <bdi>{check.fileName}</bdi>. People who are not in it stay as they are.{#if check.unusedColumns?.length}{" "}Not used: {new Intl.ListFormat(aurora.locale).format(check.unusedColumns)}.{/if}{#if writes > 0 && stage === "checked" && !refused}{" "}Nothing is written until you import.{/if}
+					</p>
+					<!-- The work takes the place of the buttons, at their height: the rows beside and under it stand still. -->
+					<div class="flex flex-col gap-3 @[45rem]:min-h-25">
+						{#if stage === "importing"}
+							<Progress label="Importing" value={done?.rows ?? null} max={done?.of} readout="of" delay="none" />
+							<p class="text-meta text-pretty text-ink-500">You can leave this page, the import goes on. Everyone is in the list once it is through.</p>
+						{:else if writes > 0}
+							<!-- In one column it is the page's foot, in sight while the rows are read; there is one of it at every width. -->
+							<StickyActionBar desktop="static" staticFrom="@45rem">
 								<form method="POST" action={formActions.import} class="flex flex-col" onsubmit={send("import")}>
 									<input type="hidden" name="check" value={check.id} />
 									<Button type="submit">Import {people(writes)}</Button>
 								</form>
-							{/if}
-							<Button variant={writes > 0 ? "secondary" : "primary"} href={newHref}>Choose another file</Button>
-						</div>
-					{/if}
+							</StickyActionBar>
+							<Button variant="secondary" href={newHref}>Choose another file</Button>
+						{:else if check.problems.count}
+							<Button href={newHref}>Choose another file</Button>
+						{:else}
+							<Button href={listHref}>See all people</Button>
+							<Button variant="secondary" href={newHref}>Choose another file</Button>
+						{/if}
+					</div>
 				{/if}
 			</div>
 		</section>
@@ -364,7 +397,7 @@
 						<li class="flex {ROW}">
 							<p class="flex flex-wrap items-baseline justify-between gap-x-4">
 								<span class={NAME}>{column.name}</span>
-								<span class="text-meta text-ink-500">{column.needed ? "Needed" : "Can be empty"}</span>
+								<span class="text-meta text-ink-500">{column.needed ? "Needed" : "Can be left out"}</span>
 							</p>
 							<p class="text-body text-pretty text-ink-700">{column.about}</p>
 						</li>
@@ -381,20 +414,26 @@
 						{#if check.changed.count}
 							<section class={BLOCK} aria-labelledby="{uid}-changed">
 								{@render head(`${uid}-changed`, "Changed", check.changed.count)}
-								<ul role="list" class={ROWS}>
+								<ul role="list" class="@container {ROWS}">
 									{#each check.changed.rows as at, i (at.id)}
 										<li class={[ROW, waits(i, check.changed.rows.length, allChanged) ? "hidden noscript:flex" : "flex"]}>
 											<p class={NAME}><bdi>{at.name}</bdi></p>
+											<!-- Where the list is wide enough, what stood there has a column, and the new values begin on one edge. -->
 											<dl class="grid grid-cols-[fit-content(8rem)_minmax(0,1fr)] gap-x-3 gap-y-1">
 												{#each at.changes as change (change.label)}
 													<div class="col-span-2 grid grid-cols-subgrid text-body">
 														<dt class="min-w-16 break-words text-ink-500">{change.label}</dt>
-														<dd class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-ink-900">
-															<span class="min-w-0 break-words text-ink-500"><span class="sr-only">{"from "}</span>{@render value(change.before ?? "empty")}</span>
-															<span class="inline-flex min-w-0 items-baseline gap-2">
-																<ArrowRight class="size-3.5 shrink-0 translate-y-0.5 text-ink-500 rtl:rotate-180" aria-hidden="true" />
-																<span class="min-w-0 break-words"><span class="sr-only">{"to "}</span>{@render value(change.after ?? "empty")}</span>
-															</span>
+														<dd class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-ink-900 @[34rem]:grid @[34rem]:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+															{#if change.after === undefined}
+																<del class="min-w-0 break-words text-ink-500">{@render value(change.before ?? "")}</del>
+																<span class="font-medium">removed</span>
+															{:else}
+																<span class="min-w-0 break-words text-ink-500"><span class="sr-only">{"from "}</span>{@render value(change.before ?? "empty")}</span>
+																<span class="inline-flex min-w-0 items-baseline gap-2">
+																	<ArrowRight class="size-3.5 shrink-0 translate-y-0.5 text-ink-500 rtl:rotate-180" aria-hidden="true" />
+																	<span class="min-w-0 break-words"><span class="sr-only">{"to "}</span>{@render value(change.after)}</span>
+																</span>
+															{/if}
 														</dd>
 													</div>
 												{/each}
@@ -403,6 +442,9 @@
 									{/each}
 								</ul>
 								{@render rest("changed people", check.changed.rows.length, check.changed.count, allChanged, (all) => (allChanged = all))}
+								{#if check.changed.fileHref}
+									<div><Button variant="outline" href={check.changed.fileHref} download><Download aria-hidden="true" />Download {check.changed.count === 1 ? "this change" : `all ${number(check.changed.count)} changes`}</Button></div>
+								{/if}
 							</section>
 						{/if}
 					</div>
