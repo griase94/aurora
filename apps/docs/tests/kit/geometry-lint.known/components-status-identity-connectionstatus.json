@@ -7,6 +7,6 @@
     "max": 25,
     "kind": "allow",
     "reason": "The sample's own switch for the network, not a part of the pill.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]

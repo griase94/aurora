@@ -77,7 +77,7 @@
       "was": "A HeroPair that stacks kept 12px between its two fields.",
       "now": "In a form it keeps the form's gap; outside one it is 12px still.",
       "keep": {
-        "css": ".hero-pair-grid.hero-pair-grid { row-gap: 0.75rem; }"
+        "css": ".hero-pair-grid.hero-pair-grid.hero-pair-grid { row-gap: 0.75rem; }"
       },
       "design": ["forms"]
     },

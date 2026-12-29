@@ -60,9 +60,10 @@
 		 * The confirmation's tone (default success; an `unusual` value's hint is
 		 * nudge). nudge / warn: a sentence that is not an all-clear („Name und
 		 * IBAN passen laut Bank nicht zusammen") — the status shows the quiet „?",
-		 * never the green check beside it.
+		 * never the green check beside it. `idle`: a fact about the value (how
+		 * long a meeting lasts), in quiet ink beside the check.
 		 */
-		confirmationTone?: 'success' | 'nudge' | 'warn';
+		confirmationTone?: 'success' | 'idle' | 'nudge' | 'warn';
 	}
 
 	/** A raw range the overlay underlines (IBAN: the groups a failed checksum suspects). */
@@ -404,6 +405,15 @@
 		atRest?: Snippet;
 		/** Bindable: the input element. */
 		input?: HTMLInputElement;
+		/** Bindable: the input element, by the name every component has for it; `null` while there is none. */
+		ref?: HTMLInputElement | null;
+		/**
+		 * More attributes for the input, on the server too: `aria-label`, `title`, a
+		 * test id. What the field sets itself wins. `onkeydown`, `onfocus`, `onblur`
+		 * and `onscroll` run before the field's own; a prevented `onkeydown` keeps the
+		 * key from the ghost and from the `onkeydown` prop.
+		 */
+		inputProps?: Omit<HTMLInputAttributes, 'value' | 'type' | 'class' | 'id' | 'name' | 'size'>;
 		class?: string;
 		'data-testid'?: string;
 	}
@@ -540,6 +550,9 @@
 		problemLook = PROBLEM_LOOK,
 		invalidOnLeave = false,
 		input = $bindable(),
+		// eslint-disable-next-line no-useless-assignment -- read by the caller, through the binding
+		ref = $bindable(null),
+		inputProps,
 		class: className,
 		'data-testid': testId
 	}: SmartFieldProps<V> = $props();
@@ -945,7 +958,10 @@
 		onleave?.();
 	}
 
-	function handleFocus() {
+	type OnInput<E extends Event> = E & { currentTarget: EventTarget & HTMLInputElement };
+
+	function handleFocus(e?: OnInput<FocusEvent>) {
+		if (e) inputProps?.onfocus?.(e);
 		// Read-only runs no engine (readonly-edge note): a keyboard focus is
 		// the native read-only field's, to read and copy the value; a pointer's
 		// is given back at once (readonlyPointer).
@@ -969,7 +985,11 @@
 		return accessibleLabelText(el) || id;
 	}
 
-	function handleKeydown(e: KeyboardEvent) {
+	function handleKeydown(e: OnInput<KeyboardEvent>) {
+		if (inputProps?.onkeydown) {
+			inputProps.onkeydown(e);
+			if (e.defaultPrevented) return;
+		}
 		onkeydown?.(e);
 		if (e.defaultPrevented || !input) return;
 		const atEnd =
@@ -1532,7 +1552,8 @@
 							// red sentence. An alert mark (an error the field did not produce is
 							// not a question) until the next edit clears it.
 							'alert'
-						: view.status === 'check' && (result.confirmationTone ?? 'success') !== 'success'
+						: view.status === 'check' &&
+							  (result.confirmationTone === 'nudge' || result.confirmationTone === 'warn')
 							? 'q'
 						: view.status === 'ring' && askOnly
 							? 'q'
@@ -2044,7 +2065,14 @@
 	{/if}
 	<span class="smart-slot">
 		<input
-			bind:this={input}
+			{...inputProps}
+			bind:this={
+				() => input ?? null,
+				(el) => {
+					input = el ?? undefined;
+					ref = el;
+				}
+			}
 			{id}
 			{name}
 			type="text"
@@ -2062,13 +2090,17 @@
 			aria-describedby={describedBy ?? (host ? host.hintId : lineId)}
 			aria-invalid={ariaInvalidNow ? 'true' : 'false'}
 			data-slot="smart-input"
-			data-testid={testId}
+			data-testid={testId ?? inputProps?.['data-testid']}
 			class="smart-input"
 			use:readonlyPointer={readonly && !disabled}
 			onkeydown={handleKeydown}
 			onfocus={handleFocus}
-			onscroll={measure}
-			onblur={() => {
+			onscroll={(e) => {
+				inputProps?.onscroll?.(e);
+				measure();
+			}}
+			onblur={(e) => {
+				inputProps?.onblur?.(e);
 				// An input without the caret (left, or focus on a trail key) shows the
 				// START of its value. Chromium keeps the selection's end in view even
 				// unfocused, so a long value moves the selection to its start too.

@@ -744,6 +744,59 @@ describe("what a valid value says (announce, confirmationTone)", () => {
   });
 });
 
+describe("what a field built on SmartField passes through", () => {
+  it("idle: a fact in quiet ink beside the check, not an all-clear", async () => {
+    const { container } = render(Harness, { props: { confirmationTone: "idle" } });
+    typeChars(field(), "12345678");
+    await wait(10);
+    const text = [...line(container).querySelectorAll(".smart-line-cell")].at(-1)?.querySelector(".smart-line-text");
+    expect(text?.getAttribute("data-tone")).toBe("idle");
+    expect(container.querySelector("[data-slot=smart-status]")?.getAttribute("data-s")).toBe("check");
+  });
+
+  it("inputProps reach the input, and what the field sets itself wins", () => {
+    render(Harness, {
+      props: {
+        standalone: true,
+        inputProps: { title: "Vom Beleg", "data-testid": "raw", placeholder: "nie", "aria-invalid": "true" },
+      },
+    });
+    expect(screen.getByTestId("raw")).toBe(field());
+    expect(field().title).toBe("Vom Beleg");
+    expect(field().getAttribute("aria-invalid")).toBe("false");
+    expect(field().getAttribute("placeholder") ?? "").toBe("");
+  });
+
+  it("its onkeydown runs first, and a prevented key goes no further", () => {
+    const seen: string[] = [];
+    render(Harness, {
+      props: {
+        standalone: true,
+        inputProps: {
+          onfocus: () => void seen.push("focus"),
+          onkeydown: (e: KeyboardEvent) => {
+            seen.push(`props ${e.key}`);
+            if (e.key === "b") e.preventDefault();
+          },
+        },
+        onkeydown: (e: KeyboardEvent) => void seen.push(`own ${e.key}`),
+      },
+    });
+    field().focus();
+    for (const key of ["a", "b"])
+      field().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    expect(seen).toEqual(["focus", "props a", "own a", "props b"]);
+  });
+
+  it("ref is the input", () => {
+    const onref = vi.fn();
+    const { unmount } = render(Harness, { props: { standalone: true, onref } });
+    flushSync();
+    expect(onref).toHaveBeenLastCalledWith(field());
+    expect(() => unmount()).not.toThrow();
+  });
+});
+
 describe("the line's description is a plain sentence", () => {
   it("with a chip row, the describedby target holds the sentence, not the buttons' names", async () => {
     const { container } = render(Harness, { props: { quietProblem: true, suggest: true } });

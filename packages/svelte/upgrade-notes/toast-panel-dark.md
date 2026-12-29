@@ -17,7 +17,7 @@
       "now": "It wears the tone's tile, a little lighter than the toast in Dark; in Light the two look nearly the same.",
       "keep": {
         "manual": "Add to a stylesheet of your own, in no layer: `[data-sonner-toaster][data-face=\"panel\"][data-face] [data-sonner-toast][data-styled=\"true\"][data-type=\"success\"] [data-icon] { background: var(--sev-success-tint); }`, and the same rule for the types `info`, `warning` (`--sev-warn-tint`) and `error` (`--sev-critical-tint`). A neutral or loading toast: the same rule without the `data-type` part, on `--neutral-tint`.",
-        "find": "<(Toaster|AuroraRoot)\\b"
+        "find": "<Toaster\\b(?![^>]{0,2000}\\sface=(?:\"(?:tint|quiet)\"|'(?:tint|quiet)'|\\{\\s*[\"'`](?:tint|quiet)[\"'`]\\s*\\}))|\\bToaster\\s+as\\b|\\.Toaster\\b|[=(:?]\\s*\\{?\\s*Toaster\\b"
       },
       "story": "components-feedback-toast--faces",
       "design": ["status", "overlays"]

@@ -26,6 +26,10 @@ import {
   removeImport,
 } from "../../packages/svelte/upgrade/looks.mjs";
 import {
+  belowTheTop,
+  readAtTheTop,
+} from "../../packages/svelte/upgrade/names.mjs";
+import {
   createSites,
   plainValue,
 } from "../../packages/svelte/upgrade/sites.mjs";
@@ -513,6 +517,7 @@ describe("what a command cannot reach", () => {
       ["build/server/index.js", false],
       ["node_modules/@acme/x/index.js", false],
       [".claude/worktrees/x/src/A.svelte", false],
+      [".aurora/gaps/kbd/presentation/page.svelte", false],
       ["docs/page.md", false],
       ["src/A.stories.svelte", false],
     ] as const) {
@@ -950,6 +955,293 @@ describe("what a command cannot reach", () => {
   });
 });
 
+describe("what holds a new look back", () => {
+  // The library as an app has it: a large field asks for its own colour
+  // first, then for what it stands on, then for the ground of every field.
+  const installed = () => {
+    const pkg = join(app, "node_modules/@aurora/svelte");
+    put(
+      "node_modules/@aurora/svelte/dist/field.css",
+      ".hero { background: var(--au-hero-own, var(--au-hero-on, var(--au-ground))); }\n.plain { background: var(--au-ground); }\n/* var(--au-word, var(--au-ground)) */\n",
+    );
+    put(
+      "node_modules/@aurora/svelte/package.json",
+      '{"name":"@aurora/svelte","exports":{}}',
+    );
+    return pkg;
+  };
+  const top = (rule: string) => ({
+    css: `[data-aurora-brand], [data-theme] { ${rule} }`,
+  });
+  const notes = [
+    {
+      slug: "large",
+      title: "A large field",
+      version: "0.32.0",
+      changes: [look(top("--au-hero-own: var(--old-ground, var(--au-well));"))],
+    },
+    {
+      slug: "ground",
+      title: "One ground",
+      version: "0.33.0",
+      changes: [look(top("--au-ground: var(--au-raised);"))],
+    },
+  ];
+  const go = (...argv: string[]) => {
+    out = [];
+    return main(argv, {
+      cwd: app,
+      pkg: installed(),
+      entries: notes as never,
+      version: "0.34.0",
+      log: (l: string) => out.push(l),
+      parse,
+    });
+  };
+
+  it("names an older look the app keeps, and is quiet once both are taken", () => {
+    expect(go("apply", "--from", "0.31.0")).toBe(0);
+    expect(go("take", "ground.1")).toBe(1);
+    expect(said()).toMatch(
+      /May hold the new look back:\n {2}ground\.1: the app keeps large\.1, which sets --au-hero-own/,
+    );
+    // It is a word, not work: the record is in order.
+    expect(go("check")).toBe(0);
+    expect(go("take", "large.1")).toBe(0);
+    expect(said()).not.toContain("hold the new look back");
+  });
+
+  it("names the app's own values, its pages first and no tool's copies", () => {
+    put(
+      "src/Form.svelte",
+      page("", '<div class="[--au-hero-on:var(--mine)]"></div>'),
+    );
+    put("other/look.css", ".a { --au-hero-on: red; }\n");
+    put("tools/.refs/abc/Form.svelte", '<p style="--au-hero-on: red"></p>\n');
+    put("src/Word.svelte", '<p style="--au-word: red"></p>\n');
+    go("apply", "--from", "0.31.0");
+    go("take", "large", "ground");
+    expect(said()).toContain(
+      "ground.1: src/Form.svelte, other/look.css set --au-hero-on itself",
+    );
+    expect(said()).not.toContain(".refs");
+    expect(said()).not.toContain("--au-word");
+  });
+
+  it("asks about a value the kept look reads too far out, until it is named anew", () => {
+    put(
+      "src/Form.svelte",
+      page("", '<div class="[--old-ground:var(--card)]"></div>'),
+    );
+    put("src/brand.css", ":root { --old-ground: white; }\n");
+    expect(go("apply", "--from", "0.31.0")).toBe(1);
+    expect(said()).toContain(
+      "large.1: src/Form.svelte sets --old-ground, which the kept look reads at the top of the page only. Where the part shows there, repeat beside it: --au-hero-own: var(--old-ground, var(--au-well));",
+    );
+    expect(go("check")).toBe(1);
+    put(
+      "src/Form.svelte",
+      page("", '<div class="[--au-hero-own:var(--card)]"></div>'),
+    );
+    expect(go("check")).toBe(0);
+  });
+
+  it("knows the top of the page in a component and a panel in a stylesheet", () => {
+    put(
+      "src/Form.svelte",
+      page(
+        "",
+        '<style>\n:global(:root) { --old-ground: #222; }\n:global(.dark), :global(html[data-x="1"]) { --old-ground: #111; }\n</style>',
+      ),
+    );
+    put(
+      "src/brand.css",
+      '@theme { --old-ground: white; }\n:root:not([data-x]) { --old-ground: white; }\n@media (width > 1px) { [data-aurora-brand="a"]:where(.dark, [data-aurora-mode="dark"]) { --old-ground: black; } }\n',
+    );
+    expect(go("apply", "--from", "0.31.0")).toBe(0);
+    put("src/panel.css", ".panel { --old-ground: red; }\n");
+    expect(go("check")).toBe(1);
+    expect(said()).toContain("large.1: src/panel.css sets --old-ground,");
+    put("src/panel.css", "html .panel { --old-ground: red; }\n");
+    expect(go("check")).toBe(1);
+  });
+
+  it.each([
+    [":root, :host { --z: 1 }", ""],
+    ["* { --z: 1 }", ""],
+    ["html:has(.a .b) { --z: 1 }", ""],
+    ['[data-aurora-brand="a b"], .dark { --z: 1 }', ""],
+    [":root { --y: 1; @variant dark { --z: 1 } &.dark { --x: 1; } }", ""],
+    ["@layer a { :root { @media (width > 1px) { --z: 1 } } }", ""],
+    ["@theme { --z: 1; @keyframes a { from { --y: 1 } } }", ""],
+    ['.a::after { content: "}"; --z: 1 }', 'content: "}";--z: 1'],
+    ["*, ::before, ::after { --z: 1 }", ""],
+    ["@utility panel { --z: 1; }", "--z: 1"],
+    ["@mixin p { --z: 1; }", "--z: 1"],
+    [".p-#{$i} { --z: #{$ink}; }", "--z: #{$ink}"],
+    [".p { --z: 1", "--z: 1"],
+    [
+      '.a { content: "x;\n --y: 1; } .p { --z: 1 }',
+      'content: "x;\n --y: 1;--z: 1',
+    ],
+    ["html>.panel { --z: 1 }", "--z: 1"],
+    [":root>body, html { --z: 1 }", "--z: 1"],
+    [":root .panel { --z: 1; &.dark { --y: 1 } }", "--z: 1;--y: 1"],
+    [".panel { .dark & { --z: 1 } [data-theme] { --y: 1 } }", "--z: 1;--y: 1"],
+    [':where([data-theme="a"] .b) { --z: 1 }', "--z: 1"],
+  ])("tells the top of the page from a part of it: %s", (css, below) => {
+    expect(belowTheTop(css, "a.css")).toBe(below);
+  });
+
+  it("leaves the markup of a component alone", () => {
+    const markup = '<p style="--z: 1">it\'s</p>\n';
+    expect(
+      belowTheTop(
+        `${markup}<style>\n:global(:root) { --z: 2 }\n.a { --y: 1 }\n</style>\n`,
+        "A.svelte",
+      ),
+    ).toBe(`${markup}<style>--y: 1</style>\n`);
+  });
+
+  it("gives a declaration with its rule where the modes differ", () => {
+    const modes = [
+      {
+        slug: "scrim",
+        title: "Scrim",
+        version: "0.32.0",
+        changes: [
+          look({
+            css: ":root { --scrim: var(--ink); --line: var(--ink); } .dark { --scrim: none var(--ink); }",
+          }),
+        ],
+      },
+    ];
+    put("src/panel.css", ".panel { --ink: red; }\n");
+    expect(runWith(modes, "apply", "--from", "0.31.0")).toBe(1);
+    expect(said()).toContain(
+      "repeat beside it: --scrim: var(--ink); (as in :root) --line: var(--ink); --scrim: none var(--ink); (as in .dark)",
+    );
+  });
+
+  it("tells the modes apart where each reads a name of its own", () => {
+    const [read] = readAtTheTop(
+      ":root { --scrim: var(--ink-1); } .dark { --scrim: var(--ink-3); }",
+    ).get("--ink-3")!;
+    expect(read).toEqual({
+      into: "--scrim",
+      value: "var(--ink-3)",
+      rule: ".dark",
+      modes: true,
+    });
+  });
+
+  it("names the app's value for a name the library never gives one", () => {
+    const pkg = installed();
+    put(
+      "node_modules/@aurora/svelte/dist/nav.css",
+      ":root { --own: 1px; }\n.nav { a: var(--slot, 2px); b: var(--own, 3px); c: var(--core, 1); }\n",
+    );
+    put(
+      "node_modules/@aurora/tokens/dist/core.css",
+      "@theme { --core: 4px; }\n",
+    );
+    put("src/brand.css", ":root { --slot: 7px; --own: 7px; --core: 7px; }\n");
+    const entries = [
+      {
+        slug: "nav",
+        title: "Nav",
+        version: "0.32.0",
+        changes: [look({ css: ".nav { --slot: 1; --own: 1; --core: 1; }" })],
+      },
+    ];
+    const run = (...argv: string[]) => {
+      out = [];
+      return main(argv, {
+        cwd: app,
+        pkg,
+        entries: entries as never,
+        version: "0.34.0",
+        log: (l: string) => out.push(l),
+        parse,
+      });
+    };
+    run("apply", "--from", "0.31.0");
+    expect(run("take", "nav.1")).toBe(1);
+    expect(said()).toContain("src/brand.css sets --slot itself");
+    expect(said()).not.toMatch(/sets --(own|core)/);
+  });
+
+  it("names a kept look of another part where the new one is for the page", () => {
+    const entries = [
+      {
+        slug: "days",
+        title: "Days",
+        version: "0.32.0",
+        changes: [
+          {
+            ...look({ css: ".day { --edge: 1; }" }),
+            components: ["tabs"],
+          },
+        ],
+      },
+      {
+        slug: "edge",
+        title: "Edge",
+        version: "0.33.0",
+        changes: [look({ css: ":root { --edge: 2; }" })],
+      },
+    ];
+    runWith(entries, "apply", "--from", "0.31.0");
+    runWith(entries, "keep", "days", "edge");
+    expect(runWith(entries, "take", "edge.1")).toBe(1);
+    expect(said()).toContain("the app keeps days.1, which sets --edge");
+  });
+
+  it("leaves out a kept look whose rule is for another part alone", () => {
+    const part = (name: string, css: string) => ({
+      ...look({ css }),
+      components: [name],
+    });
+    const take = (other: string) => {
+      const entries = [
+        {
+          slug: "tabs",
+          title: "Tabs",
+          version: "0.32.0",
+          changes: [part(other, '[data-slot="tabs"] { --press: 1; }')],
+        },
+        {
+          slug: "days",
+          title: "Days",
+          version: "0.33.0",
+          changes: [part("button", '[data-slot="day"] { --press: 0.9; }')],
+        },
+      ];
+      const run = (...argv: string[]) => {
+        out = [];
+        return main(argv, {
+          cwd: app,
+          pkg: installed(),
+          entries: entries as never,
+          version: "0.34.0",
+          log: (l: string) => out.push(l),
+          parse,
+        });
+      };
+      run("apply", "--from", "0.31.0");
+      run("keep", "tabs", "days");
+      return run("take", "days.1");
+    };
+    put("src/brand.css", ":root { --press: 0.5; }\n");
+    expect(take("tabs")).toBe(0);
+    put("src/panel.css", ".panel { --press: 0.5; }\n");
+    expect(take("tabs")).toBe(1);
+    expect(said()).toContain("src/panel.css sets --press itself");
+    expect(take("button")).toBe(1);
+    expect(said()).toContain("the app keeps tabs.1, which sets --press");
+  });
+});
+
 describe("what is asked of a person", () => {
   /** `apply` from 0.31.0, beside a library that says what each part draws. */
   const installed = (notes: object[], more: Record<string, string> = {}) => {
@@ -1211,6 +1503,107 @@ describe("what is asked of a person", () => {
   });
 });
 
+describe("something to change in the app's own code", () => {
+  const notes = [
+    {
+      slug: "money",
+      title: "An amount is never guessed",
+      body: "- Do: show the error.",
+      version: "0.33.0",
+      changes: [{ components: ["money-field"], look: "same", why: "Reading." }],
+      do: [{ find: "\\bparseMoney\\b", what: "Show the field's error." }],
+    },
+  ];
+  const ACTION = "src/routes/+page.server.ts";
+  const calls =
+    '// parseMoney\nimport { parseMoney } from "x";\n\nparseMoney(a);\n';
+
+  beforeEach(() => put("package.json", "{}"));
+
+  it("is asked with every file and line, until it is done", () => {
+    put(ACTION, calls);
+    put("src/lib/b.ts", 'export { parseMoney } from "x";\n');
+    expect(runWith(notes, "plan", "--from", "0.32.0")).toBe(0);
+    expect(said()).toContain("Has to change in this app's own code:");
+    expect(said()).toContain("Show the field's error.");
+    expect(runWith(notes, "apply", "--from", "0.32.0")).toBe(1);
+    expect(said()).toContain("money.do1: Show the field's error.");
+    expect(said()).toContain(`\n    ${ACTION}:2, 4`);
+    expect(said()).toContain("\n    src/lib/b.ts:1");
+    // The part is not in the app, the function is: its note is one to read.
+    expect(said()).not.toContain("About parts this app does not show");
+    expect(runWith(notes, "check")).toBe(1);
+    expect(said()).toContain(`${ACTION}:2, 4`);
+    put(ACTION, "/*\n parseMoney\n*/\nlet a;\n");
+    put("src/lib/b.ts", "");
+    expect(runWith(notes, "check")).toBe(1);
+    expect(said()).toContain("Nothing holds it any more.");
+    expect(runWith(notes, "done", "money.do1")).toBe(0);
+    expect(runWith(notes, "check")).toBe(0);
+  });
+
+  it("names the line of a place, not of a comment before it", () => {
+    put(ACTION, "/*\n parseMoney\n*/\n<!-- parseMoney\n-->\nparseMoney(a);\n");
+    runWith(notes, "apply", "--from", "0.32.0");
+    expect(said()).toContain(`${ACTION}:6`);
+    expect(said()).not.toContain(`${ACTION}:2`);
+  });
+
+  it("does not ask for a change in another app of the repository", () => {
+    const repo = app;
+    put("pnpm-workspace.yaml", "packages:\n  - apps/*\n");
+    app = join(repo, "apps/one");
+    for (const [p, text] of Object.entries({
+      "package.json": '{ "name": "one" }',
+      "../two/package.json": '{ "name": "two", "scripts": { "dev": "vite" } }',
+      "../two/svelte.config.js": "export default {};\n",
+      "../two/src/app.html": HTML,
+      "../two/src/routes/+page.server.ts": calls,
+      "src/app.css": CSS,
+      "src/app.html": HTML,
+      "src/Page.svelte": PAGE,
+    }))
+      put(p, text);
+    expect(runWith(notes, "apply", "--from", "0.32.0")).toBe(0);
+    expect(said()).toContain("Nothing in this app to change for: money.do1");
+  });
+
+  it("asks nothing where the app has no such place", () => {
+    put("src/lib/a.test.ts", calls);
+    put("src/lib/b.ts", "// parseMoney\n");
+    expect(runWith(notes, "apply", "--from", "0.32.0")).toBe(0);
+    expect(said()).toContain("Nothing in this app to change for: money.do1");
+    expect(runWith(notes, "check")).toBe(0);
+  });
+
+  it("asks where some of the app's own code is not there to be read", () => {
+    put("package.json", '{ "dependencies": { "@app/ui": "workspace:*" } }');
+    expect(runWith(notes, "apply", "--from", "0.32.0")).toBe(1);
+    expect(said()).toContain("not here to be read");
+  });
+
+  it("is no look to take or to keep, and the note's name means both", () => {
+    put(ACTION, calls);
+    const both = [{ ...notes[0], changes: [look({ manual: "Write it." })] }];
+    put(
+      "src/a.svelte",
+      page('  import { Field } from "@aurora/svelte/field";', "<Field.Root />"),
+    );
+    expect(runWith(both, "apply", "--from", "0.32.0")).toBe(1);
+    for (const word of ["take", "keep"]) {
+      expect(runWith(both, word, "money.do1")).toBe(2);
+      expect(said()).toContain("something to do, not a look");
+    }
+    expect(runWith(both, "take", "money")).toBe(0);
+    expect(record().looks["money.do1"].state).toBe("open");
+    runWith(both, "show", "money.do1");
+    expect(said()).toContain("An amount is never guessed");
+    expect(runWith(both, "done", "money")).toBe(0);
+    expect(record().looks["money.1"].state).toBe("taken");
+    expect(runWith(both, "check")).toBe(0);
+  });
+});
+
 describe("the searches of the real notes", () => {
   const searches = (slug: string, nth: number) => {
     const text = readFileSync(
@@ -1220,6 +1613,174 @@ describe("the searches of the real notes", () => {
     const block = /```json aurora-entry\n([\s\S]*?)\n```/.exec(text)?.[1] ?? "";
     return JSON.parse(block).changes[nth].keep;
   };
+
+  it.each([
+    [
+      "toast-panel-dark",
+      0,
+      [
+        "<Toaster />",
+        '<Toaster face="panel" />',
+        "<Toaster {face} />",
+        '<Toaster face={quiet ? "quiet" : "panel"} />',
+        '<Toaster face={tint ? "tint" : undefined} />',
+        '<Toaster data-face="tint" />',
+        "<svelte:component this={Toaster} />",
+        "mount(Toaster, { target })",
+      ],
+      [
+        '<Toaster\n  face="tint"\n/>',
+        "<Toaster face={'quiet'} />",
+        "toast()",
+        'import { Toaster, toast } from "@aurora/svelte/toast"',
+      ],
+    ],
+    [
+      "toast-placement",
+      4,
+      ["<Toaster {...props} />", "import { Toaster as Toasts }"],
+      ['<Toaster face="tint" />'],
+    ],
+    [
+      "chosen-label-in-grey-brands",
+      0,
+      [
+        '[data-aurora-brand="slate"] {',
+        "createBrand({",
+        '<AuroraRoot brand={{ id: "neutral" }}>',
+        "<AuroraRoot {brand}>",
+        "provideAurora(() => ({ locale, brand: mine }))",
+        "root.dataset.auroraBrand = id",
+        'import "@aurora/tokens/brands/neutral.css"',
+      ],
+      ['<html data-theme="light">', "--brand: red;", "<AuroraRoot>"],
+    ],
+    [
+      "chosen-tint-source",
+      0,
+      ['[data-aurora-brand="slate"] {'],
+      ['<html data-theme="light">'],
+    ],
+    [
+      "chip-rows-and-switch",
+      4,
+      ["<FilterChips bleed />", "<FilterChips {bleed} />"],
+      ["<FilterChips />"],
+    ],
+    [
+      "smart-width",
+      0,
+      [
+        '<EmailField width="md" />',
+        "<Field.Root\n  width={narrow}\n>",
+        "<Input {width} />",
+        "<Input\n  oninput={(e) => go(e)}\n  width={w}\n/>",
+        '<Input width="{w}" />',
+        "<Input width={'md'} />",
+        '<Input {...{ width: "md" }} />',
+        "const props = { width: narrow };",
+        "<Eingabe width={w} />",
+        "<p>\n  <ui.Input width={w} />",
+        "<svelte:component this={Input} width={w} />",
+        "<Input width=md />",
+        '<Input width={100 > n ? "sm" : "md"} />',
+        'const a = { width: narrow ? "sm" : "md" };',
+        "const a = { width: SIZES[k] };",
+        "const a = { width: w as FieldWidth };",
+        'const a = { "width": "md" };',
+        "const a = { id, width };",
+      ],
+      [
+        "<EmailField />",
+        '<img width="40" />',
+        "<svg width={size} />",
+        ".a { width: auto }",
+        ".a { width: 100%; max-width: 20rem; }",
+        ".a { width: min(100%, 20rem); width: var(--w) }",
+        '<Icon width={"16px"} />',
+        "<Icon width={16} />",
+      ],
+    ],
+    [
+      "smart-width",
+      3,
+      ['style="--au-field-width: 12rem"'],
+      ["<PostcodeCity />"],
+    ],
+  ] as const)("%s.%i asks where its look can show", (slug, nth, yes, no) => {
+    const find = new RegExp(searches(slug, nth).find);
+    for (const text of yes)
+      expect([text, find.test(text)]).toEqual([text, true]);
+    for (const text of no)
+      expect([text, find.test(text)]).toEqual([text, false]);
+  });
+
+  it("find what an app has to change in its own code", () => {
+    const finds = (slug: string, nth = 0) => {
+      const text = readFileSync(
+        join(ROOT, "packages/svelte/upgrade-notes", `${slug}.md`),
+        "utf8",
+      );
+      const block = /```json aurora-entry\n([\s\S]*?)\n```/.exec(text)?.[1];
+      return new RegExp(JSON.parse(block ?? "").do[nth].find);
+    };
+    for (const [find, text, is] of [
+      [finds("field-refusal"), "<div onfieldrefuse={tell}>", true],
+      [
+        finds("field-refusal"),
+        'el.addEventListener("fieldrefuse", tell)',
+        true,
+      ],
+      [finds("field-refusal"), "<div on:fieldrefuse={tell}>", true],
+      [finds("field-refusal"), "const fieldrefused = 1;", false],
+      [finds("guard-sentence"), "<form onfieldproblem={tell}>", true],
+      [finds("guard-sentence", 1), 'el.setCustomValidity("invalid")', true],
+      [
+        finds("guard-sentence", 1),
+        'el.setCustomValidity(bad ? "invalid" : "")',
+        true,
+      ],
+      [
+        finds("guard-sentence", 1),
+        "el.setCustomValidity(ok ? '' : 'invalid')",
+        true,
+      ],
+      ...[
+        'el.setCustomValidity(\n  "invalid",\n)',
+        'el.setCustomValidity(\n  bad ? "invalid" : "",\n)',
+        'el.setCustomValidity(" ")',
+        'el.setCustomValidity(bad && "invalid" || "")',
+        'el.setCustomValidity(isBad(of(x)) ? "invalid" : "")',
+      ].map((text) => [finds("guard-sentence", 1), text, true] as const),
+      ...[
+        'el.setCustomValidity("")\nconst a = b ? "x" : "y"',
+        'el.setCustomValidity(bad ? t("pickADay") : "")',
+        'el.setCustomValidity(bad ? "Pick a day." : "")',
+      ].map((text) => [finds("guard-sentence", 1), text, false] as const),
+      [finds("guard-sentence", 1), 'el.setCustomValidity("")', false],
+      [
+        finds("guard-sentence", 1),
+        'el.setCustomValidity("Pick a day.")',
+        false,
+      ],
+      [
+        finds("guard-sentence", 1),
+        'el.setCustomValidity(t("pickADay"))',
+        false,
+      ],
+      [
+        finds("field-style-fields-only"),
+        '<div data-field-style="crisp">',
+        true,
+      ],
+      [
+        finds("field-style-fields-only"),
+        'el.dataset.fieldStyle = "crisp"',
+        true,
+      ],
+    ] as const)
+      expect([text, find.test(text)]).toEqual([text, is]);
+  });
 
   it("find segmented tabs, and no other tabs", () => {
     const find = new RegExp(searches("tabs-look", 3).find);
@@ -1672,6 +2233,27 @@ describe("plainValue", () => {
       Array(4).fill("s"),
     );
     expect(plainValue("{a > 1}")).toBe("{a>1}");
+  });
+});
+
+describe("the recipe of a mark that moved with its slot", () => {
+  it("undoes what the new look set on the slot, not only the size", () => {
+    const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
+    const slot =
+      /\n {2}\.smart-status\[data-s="alert"\] \{([^}]*)\}/.exec(
+        read(
+          "packages/svelte/src/lib/components/ui/smart-field/smart-field.css",
+        ),
+      )?.[1] ?? "";
+    const sets = [...slot.matchAll(/^\s*([a-z][a-z-]*):/gm)].map((m) => m[1]);
+    const block = /```json aurora-entry\n([\s\S]*?)\n```/.exec(
+      read("packages/svelte/upgrade-notes/heading-rank.md"),
+    )?.[1];
+    const recipe = JSON.parse(block ?? "{}")
+      .changes[2].keep.css.filter((r: string) => r.includes(".smart-status"))
+      .join(" ");
+    expect(sets).not.toEqual([]);
+    for (const name of sets) expect(recipe).toContain(`${name}:`);
   });
 });
 
