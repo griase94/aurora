@@ -216,6 +216,8 @@ for (const id of [SELECTION, QUERY_SELECTION])
       expect(free).toBeGreaterThanOrEqual(0);
     });
 
+const bar = (page: Page) => page.locator('[data-slot="sticky-action-bar"]');
+
 /** What the selection's bar and the head say, each counted over both. */
 const said = (page: Page) =>
   page.evaluate(() => {
@@ -268,67 +270,91 @@ for (const id of [SELECTION, QUERY_SELECTION]) {
   });
 }
 
-/** The story's bar as another app builds it: what its position says and what it draws come apart. */
-const bar = (page: Page) => page.locator('[data-slot="sticky-action-bar"]');
-
-test("a bar in the flow of a phone that leaves the controls out: the head draws them", async ({
-  page,
-}) => {
-  for (const [width, titles] of [
-    [390, [false]],
-    [700, [true]],
-  ] as const) {
-    await open(page, SELECTION, width);
-    await bar(page).evaluate((el) => (el.style.position = "static"));
-    await box(page, width - 40);
-    expect(await said(page)).toEqual({
-      exits: 1,
-      counts: 1,
-      all: 1,
-      own: 1,
-      titles,
-    });
-  }
-});
-
-test("a bar pinned in a wide window that draws the controls: the head does not", async ({
-  page,
-}) => {
-  await open(page, SELECTION, 1440);
-  await bar(page).evaluate((el) => (el.style.position = "fixed"));
-  for (const px of [400, 700]) {
-    await box(page, px);
-    expect(await said(page)).toEqual({
-      exits: 1,
-      counts: 1,
-      all: 1,
-      own: 0,
-      titles: [true],
-    });
-  }
-});
-
-test("a bar that mounts late or is replaced during a selection is asked again", async ({
-  page,
-}) => {
-  await open(page, SELECTION, 1440);
-  await box(page, 400);
-  const away = await bar(page).evaluateHandle((el) => {
-    const parent = el.parentElement!;
-    el.remove();
-    return { next: el.cloneNode(true), parent };
+for (const [head, width, inRow] of [
+  [390, 390, false],
+  [660, 700, true],
+  [600, 767, true],
+] as const)
+  test(`a head of ${head} at ${width} draws the selection's controls in the ${inRow ? "row" : "title"}'s place`, async ({
+    page,
+  }) => {
+    for (const id of [SELECTION, QUERY_SELECTION]) {
+      await open(page, id, width);
+      await box(page, head);
+      expect(await said(page)).toEqual({
+        exits: 1,
+        counts: 1,
+        all: 1,
+        own: 1,
+        titles: [inRow],
+      });
+    }
   });
-  await settled(page);
-  expect(await said(page)).toMatchObject({ exits: 1, own: 1, titles: [false] });
-  await away.evaluate(({ next, parent }) => parent.append(next));
-  await settled(page);
+
+test("from a 48rem window the bar draws them", async ({ page }) => {
+  await open(page, SELECTION, 768);
+  await box(page, 600);
   expect(await said(page)).toMatchObject({ exits: 1, own: 0, titles: [true] });
+});
+
+test("the exit and select-all keep the focus when their line changes its place", async ({
+  page,
+}) => {
+  for (const id of ["selection-exit", "selection-all-open"]) {
+    await open(page, SELECTION, 767);
+    await box(page, 700);
+    for (const px of [420, 700]) {
+      if (px === 420) await page.getByTestId(id).focus();
+      await box(page, px);
+      await expect(page.getByTestId(id)).toHaveCount(1);
+      await expect(page.getByTestId(id)).toBeFocused();
+    }
+  }
+});
+
+test("on a phone nothing the head holds comes after the foot in tab order", async ({
+  page,
+}) => {
+  await open(page, QUERY_SELECTION, 390);
+  await settled(page);
+  const after = await bar(page).evaluate((foot) =>
+    [
+      ...foot
+        .closest('[data-slot="query-row"]')!
+        .querySelectorAll<HTMLElement>("button, a[href], input"),
+    ]
+      .filter(
+        (el) =>
+          foot.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING &&
+          !foot.contains(el) &&
+          !el.closest("[inert]") &&
+          el.checkVisibility({ visibilityProperty: true }),
+      )
+      .map((el) => el.dataset["testid"] ?? el.textContent),
+  );
+  expect(after).toEqual([]);
+  await expect(page.getByTestId("list-query-quick-beitrag")).toBeHidden();
+});
+
+test("a bar in the flow stands 16px over the quick rows of a narrow head", async ({
+  page,
+}) => {
+  await open(page, QUERY_SELECTION, 1440);
+  await box(page, 400);
+  const foot = (await bar(page).boundingBox())!;
+  const top = await page
+    .getByTestId("list-query-quick-beitrag")
+    .evaluate(
+      (el) => el.closest("[data-quick-phone]")!.getBoundingClientRect().top,
+    );
+  expect(Math.round(top - foot.y - foot.height)).toBe(16);
 });
 
 /** The head as the server sends it, in a page that runs no script, with the built styles. */
 test.describe("first paint", () => {
   test.use({ javaScriptEnabled: false });
-  let html = "";
+  const BARS = ["sticky", "docked", "plain"] as const;
+  const html: Record<string, string> = {};
 
   test.beforeAll(async () => {
     const root = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -352,65 +378,98 @@ test.describe("first paint", () => {
       const { default: BulkBar } = await vite.ssrLoadModule(
         "/src/lib/kit/stand-ins/BulkBar.svelte",
       );
+      const { SelectionBar } = await vite.ssrLoadModule(
+        "@aurora/svelte/selection-bar",
+      );
       const noop = () => {};
-      html = render(ListHead, {
-        props: {
-          title: "Members",
-          state: { resultCount: 3, totalCount: 20, onReset: noop },
-          children: createRawSnippet(() => ({ render: () => "<p>Rows</p>" })),
-          selectionBar: BulkBar,
-          selection: {
-            count: 3,
-            allOpenLabel: "All open",
-            allOpenChecked: false,
-            onToggleAllOpen: noop,
-            onExit: noop,
-            gezahltAm: "2026-09-15",
-            onPickDate: noop,
-            commitLabel: "Mark 3 as paid",
-            onCommit: noop,
-            gateText: "Nothing selected",
+      /* eslint-disable @typescript-eslint/no-explicit-any -- compiled components are functions of a renderer and props */
+      const bars: Record<(typeof BARS)[number], any> = {
+        sticky: BulkBar,
+        docked: (out: any, p: any) =>
+          SelectionBar(out, {
+            placement: "dock",
+            count: p.count,
+            commitLabel: p.commitLabel,
+            oncommit: noop,
+            onexit: noop,
+            selectAll: {
+              checked: false,
+              indeterminate: true,
+              label: p.allOpenLabel,
+              onchange: noop,
+            },
+          }),
+        plain: (out: any) =>
+          out.push(
+            '<div><span class="contents max-md:hidden"><button data-testid="members-bulk-cancel">x</button><span data-testid="members-bulk-count">3</span><input type="checkbox" data-testid="members-bulk-all-open" /></span><button>Go</button></div>',
+          ),
+      };
+      /* eslint-enable @typescript-eslint/no-explicit-any */
+      for (const name of BARS)
+        html[name] = render(ListHead, {
+          props: {
+            title: "Members",
+            state: { resultCount: 3, totalCount: 20, onReset: noop },
+            children: createRawSnippet(() => ({ render: () => "<p>Rows</p>" })),
+            selectionBar: bars[name],
+            selection: {
+              count: 3,
+              allOpenLabel: "All open",
+              allOpenChecked: false,
+              onToggleAllOpen: noop,
+              onExit: noop,
+              gezahltAm: "2026-09-15",
+              onPickDate: noop,
+              commitLabel: "Mark 3 as paid",
+              onCommit: noop,
+              gateText: "Nothing selected",
+            },
           },
-        },
-      }).body;
+        }).body;
     } finally {
       await vite.close();
     }
   });
 
-  for (const [head, width, own] of [
-    [390, 390, 1],
-    [400, 1440, 0],
-  ] as const)
-    test(`a head of ${head} at ${width} says a selection once before any script`, async ({
-      page,
-    }) => {
-      const styles = readdirSync(
-        join(process.env["KIT_STATIC_DIR"]!, "assets"),
-      ).filter((f) => f.endsWith(".css"));
-      await page.route("**/first-paint", (route) =>
-        route.fulfill({
-          contentType: "text/html",
-          body: `<!doctype html><html data-aurora-brand="aurora"><head>${styles
-            .map((f) => `<link rel="stylesheet" href="/assets/${f}">`)
-            .join(
-              "",
-            )}</head><body style="margin:0"><div style="width:${head}px">${html}</div></body></html>`,
-        }),
-      );
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto("/first-paint");
-      expect(await said(page)).toEqual({
-        exits: 1,
-        counts: 1,
-        all: 1,
-        own,
-        titles: [own === 0],
+  for (const name of BARS)
+    for (const [head, width, own, title] of [
+      [390, 390, 1, false],
+      [400, 1440, 0, true],
+      [660, 700, 1, true],
+      [600, 767, 1, true],
+      [600, 768, 0, true],
+    ] as const)
+      test(`a ${name} bar, a head of ${head} at ${width}: the ${own ? "head" : "bar"} draws the exit before any script`, async ({
+        page,
+      }) => {
+        const styles = readdirSync(
+          join(process.env["KIT_STATIC_DIR"]!, "assets"),
+        ).filter((f) => f.endsWith(".css"));
+        await page.route("**/first-paint", (route) =>
+          route.fulfill({
+            contentType: "text/html",
+            body: `<!doctype html><html data-aurora-brand="aurora"><head>${styles
+              .map((f) => `<link rel="stylesheet" href="/assets/${f}">`)
+              .join(
+                "",
+              )}</head><body style="margin:0"><div style="width:${head}px">${html[name]}</div></body></html>`,
+          }),
+        );
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/first-paint");
+        const docked = await page
+          .locator('[data-slot="selection-dock"] [data-slot="selection-exit"]')
+          .count();
+        const s = await said(page);
+        expect(s.own).toBe(own);
+        // A docked SelectionBar has its own exit in every window.
+        expect(s.exits + docked).toBe(name === "docked" ? own + 1 : 1);
+        expect(s.titles).toEqual([title]);
+        const band = page.getByTestId("toolbar-state");
+        const aside = head < 544 && (own === 1 || name === "docked");
+        if (aside) await expect(band).toBeHidden();
+        else await expect(band).toBeVisible();
       });
-      const band = page.getByTestId("toolbar-state");
-      if (own) await expect(band).toBeHidden();
-      else await expect(band).toBeVisible();
-    });
 });
 
 for (const [head, width, form] of [

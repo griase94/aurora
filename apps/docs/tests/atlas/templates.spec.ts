@@ -318,6 +318,8 @@ test("a narrow list in a wide window says its selection once, in the dock, under
     1,
   );
   await expect(list.locator('[data-slot="selection-bar"]')).toBeVisible();
+  // The dock comes before the quick rows in tab order and stands under them.
+  await expect(list.getByTestId("list-query-quick-status")).toBeHidden();
   expect(
     await list
       .getByRole("heading", { level: 1 })
