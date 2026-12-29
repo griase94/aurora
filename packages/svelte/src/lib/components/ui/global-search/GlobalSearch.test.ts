@@ -271,7 +271,7 @@ describe("waiting for an answer", () => {
   it("says that there is nothing, or that it failed, with a way to try again", async () => {
     const onRetry = vi.fn();
     const { rerender } = render(Host, { value: "zebra", open: true });
-    expect(slot("-none")?.textContent).toContain("No results");
+    expect(slot("-none")?.textContent).toContain("No results for “zebra”");
     await rerender({ error: "The server is resting.", onRetry });
     expect(slot("-error")?.textContent).toContain("The server is resting.");
     await fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -479,8 +479,8 @@ describe("the button on a phone", () => {
 describe("words", () => {
   it("speaks the app's language, and an instance's own", () => {
     setAuroraFallback(deFallback);
-    render(Host, { open: true, value: "zebra", messages: { globalSearchNone: "Nichts da" } });
+    render(Host, { open: true, value: "zebra", messages: { globalSearchNone: ({ text }) => `Nichts zu ${text}` } });
     expect(field().getAttribute("aria-label")).toBe("Suche");
-    expect(slot("-none")?.textContent).toContain("Nichts da");
+    expect(slot("-none")?.textContent).toContain("Nichts zu zebra");
   });
 });

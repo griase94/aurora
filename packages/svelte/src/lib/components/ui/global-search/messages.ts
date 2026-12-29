@@ -17,7 +17,7 @@ export interface GlobalSearchMessages {
   /** Leaves the phone's search. */
   globalSearchCancel: string;
   /** The line when nothing matches; announced too. */
-  globalSearchNone: string;
+  globalSearchNone: (p: { text: string }) => string;
   /** The line when the search failed and the app says no more; announced too. */
   globalSearchFailed: string;
   /** Announced once per answer: "1 result", "12 results". */
@@ -32,7 +32,7 @@ export const globalSearchMessagesEn: GlobalSearchMessages = {
   globalSearchRecent: "Recent",
   globalSearchForget: "Clear recent",
   globalSearchCancel: "Cancel",
-  globalSearchNone: "No results",
+  globalSearchNone: ({ text }) => `No results for “${text}”`,
   globalSearchFailed: "Search failed",
   globalSearchHits: ({ n, count }) => (n === 1 ? "1 result" : `${count} results`),
   globalSearchShortcut: "Shortcut:",

@@ -7,7 +7,7 @@ export const globalSearchMessagesDe: GlobalSearchMessages = {
   globalSearchRecent: "Zuletzt",
   globalSearchForget: "Verlauf leeren",
   globalSearchCancel: "Abbrechen",
-  globalSearchNone: "Keine Treffer",
+  globalSearchNone: ({ text }) => `Keine Treffer für „${text}“`,
   globalSearchFailed: "Die Suche hat nicht geklappt",
   globalSearchHits: ({ count }) => `${count} Treffer`,
   globalSearchShortcut: "Tastenkürzel:",

@@ -12,7 +12,7 @@
 		id: string;
 		/** Where it leads, base path included. */
 		href: string;
-		/** Its name, on one line; a long one ends in dots and is whole in the link's name. */
+		/** Its name, on two lines at most; a longer one ends in dots and is whole in the link's name. */
 		title: string;
 		/** A second, quieter line: what tells two of the same name apart. */
 		description?: string;
@@ -460,7 +460,7 @@
 	const said = $derived.by(() => {
 		if (!open || now === "wait" || busy || pending) return "";
 		if (now === "hits") return t.globalSearchHits({ n: rows.length, count: new Intl.NumberFormat(aurora.locale).format(rows.length) });
-		if (now === "empty") return t.globalSearchNone;
+		if (now === "empty") return t.globalSearchNone({ text: typed });
 		if (now === "error") return typeof error === "string" ? error : t.globalSearchFailed;
 		return "";
 	});
@@ -616,7 +616,7 @@
 {#snippet results()}
 	{#if view === "recent" && onRecentClear}
 		<div class="flex items-center justify-between gap-2 ps-3 pe-1">
-			<span aria-hidden="true" class="text-meta font-medium text-(--au-ink-3)">{t.globalSearchRecent}</span>
+			<span aria-hidden="true" class="text-caps-label">{t.globalSearchRecent}</span>
 			<Button
 				variant="ghost"
 				size="sm"
@@ -643,7 +643,7 @@
 						id="{uid}-group-{at}"
 						role="presentation"
 						data-slot="global-search-heading"
-						class={cn("px-3 pt-2 pb-1 text-meta font-medium text-(--au-ink-3)", view === "recent" && onRecentClear && "sr-only")}
+						class={cn("px-3 pt-2 pb-1 text-caps-label", view === "recent" && onRecentClear && "sr-only")}
 					>
 						{section.heading}
 					</div>
@@ -672,7 +672,7 @@
 							{#if Icon}<span class="contents text-(--au-ink-2) group-data-active:text-(--au-selected-text) forced-colors:group-data-active:text-[HighlightText]" aria-hidden="true"><Icon class="size-4 shrink-0" /></span>{/if}
 							<span class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
 								<span class="flex min-w-0 flex-1 basis-40 flex-col">
-									<span class="truncate font-medium">{row.hit.title}</span>
+									<span class="line-clamp-2 font-medium wrap-anywhere">{row.hit.title}</span>
 									{#if row.hit.description}
 										<span class="truncate text-meta text-(--au-ink-2) forced-colors:group-data-active:text-[HighlightText]">{row.hit.description}</span>
 									{/if}
@@ -687,10 +687,16 @@
 		</div>
 	{:else if view === "loading"}
 		<div data-slot="global-search-loading" class="flex flex-col gap-4 px-3 py-3" aria-hidden="true">
-			{#each WAITING_ROWS as n (n)}<Skeleton label={null} lines={2} />{/each}
+			{#each WAITING_ROWS as n (n)}
+				<!-- The shape of a hit, so nothing moves in when they come. -->
+				<div class="flex items-center gap-3">
+					<Skeleton label={null} shape="block" class="size-4 shrink-0" />
+					<Skeleton label={null} lines={2} class="flex-1" />
+				</div>
+			{/each}
 		</div>
 	{:else if view === "empty"}
-		<p data-slot="global-search-none" class="m-0 px-3 py-3 text-body text-(--au-ink-2)">{t.globalSearchNone}</p>
+		<p data-slot="global-search-none" class="m-0 px-3 py-3 text-body wrap-anywhere text-(--au-ink-2)">{t.globalSearchNone({ text: typed })}</p>
 	{:else if view === "error"}
 		<div data-slot="global-search-error" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 ps-3 pe-1 py-1.5">
 			<p class="m-0 min-w-0 flex-1 basis-40 text-body text-(--au-ink-1)">{typeof error === "string" ? error : t.globalSearchFailed}</p>
