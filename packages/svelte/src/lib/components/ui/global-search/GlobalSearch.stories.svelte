@@ -241,7 +241,8 @@
 	{#snippet template()}
 		<div class="flex flex-col gap-6">
 			{#each [200, 320, 390, 576] as width (width)}
-				<div class="flex h-128 max-w-full flex-col gap-2" style="width: {width}px">
+				<!-- As high as the list can get, also with text at 200 %. -->
+				<div class="flex h-176 max-w-full flex-col gap-2" style="width: {width}px">
 					<p class="m-0 text-meta text-ink-500">{width} px</p>
 					<Demo state="hits" shortcut={false} aria-label="Search, {width}" />
 				</div>

@@ -1388,7 +1388,12 @@ async function main() {
   write("kit-tokens", tokens());
   if (KIT_PUBLIC)
     for (const r of usageRows) r.callers = publicCallers(r.callers);
-  write("kit-usage", usageRows);
+  // A page asks for a component by its name; the rows of functions and message
+  // packs have no page, and were over a third of what the site loads.
+  write(
+    "kit-usage",
+    usageRows.filter((r) => /^[A-Z]/.test(r.component)),
+  );
   const changelogRows = changelog(kitTargets());
   write("kit-changelog", changelogRows);
   const statusRows = status(byTarget, siblingsByTarget, APP, snapshot);

@@ -672,7 +672,7 @@
 							{#if Icon}<span class="contents text-(--au-ink-2) group-data-active:text-(--au-selected-text) forced-colors:group-data-active:text-[HighlightText]" aria-hidden="true"><Icon class="size-4 shrink-0" /></span>{/if}
 							<span class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
 								<span class="flex min-w-0 flex-1 basis-40 flex-col">
-									<span class="line-clamp-2 font-medium wrap-anywhere">{row.hit.title}</span>
+									<span class="line-clamp-2 font-medium wrap-anywhere hyphens-auto [hyphenate-limit-chars:10_4_4]">{row.hit.title}</span>
 									{#if row.hit.description}
 										<span class="truncate text-meta text-(--au-ink-2) forced-colors:group-data-active:text-[HighlightText]">{row.hit.description}</span>
 									{/if}
@@ -690,7 +690,7 @@
 			{#each WAITING_ROWS as n (n)}
 				<!-- The shape of a hit, so nothing moves in when they come. -->
 				<div class="flex items-center gap-3">
-					<Skeleton label={null} shape="block" class="size-4 shrink-0" />
+					<span class="skeleton-bar size-4 shrink-0 rounded-full"></span>
 					<Skeleton label={null} lines={2} class="flex-1" />
 				</div>
 			{/each}
