@@ -218,9 +218,7 @@ test("a grid or a column an app made of the footer keeps its own widths", async 
   page,
 }) => {
   await open(page, storyUrl(PHONE_FOOTER), 1440, 900);
-  const footer = page
-    .locator(`${SURFACE} [data-slot="dialog-footer"]`)
-    .first();
+  const footer = page.locator(`${SURFACE} [data-slot="dialog-footer"]`).first();
   await expect(footer).toHaveAttribute("data-row", "");
   for (const style of [
     "display: grid; grid-template-columns: 1fr 1fr",
