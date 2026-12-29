@@ -690,7 +690,7 @@
 			{#each WAITING_ROWS as n (n)}
 				<!-- The shape of a hit, so nothing moves in when they come. -->
 				<div class="flex items-center gap-3">
-					<span class="skeleton-bar size-4 shrink-0 rounded-full"></span>
+					<span class="size-4 shrink-0 rounded-full bg-(--skeleton) forced-colors:border forced-colors:border-[GrayText]"></span>
 					<Skeleton label={null} lines={2} class="flex-1" />
 				</div>
 			{/each}

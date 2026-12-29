@@ -1294,6 +1294,27 @@ export function publicProse(text: string): string {
 }
 
 /**
+ * The rows a page can ask for: components, and the functions a story names with
+ * `usage: "undoToast"`. The other functions and the message packs have no page,
+ * and were over a third of what the site loads.
+ */
+export function rowsWithAPage(rows: UsageRow[]): UsageRow[] {
+  const asked = new Set(
+    [UI, join(REPO, "apps", "docs", "src")]
+      .flatMap((root) => walk(root, (p) => p.endsWith(".stories.svelte")))
+      .flatMap((p) => [
+        ...readFileSync(p, "utf8").matchAll(
+          /["']?usage["']?:\s*["'](\w+)["']/g,
+        ),
+      ])
+      .map((m) => m[1]!),
+  );
+  return rows.filter(
+    (r) => /^[A-Z]/.test(r.component) || asked.has(r.component),
+  );
+}
+
+/**
  * Without an app root, each usage row carries the snapshot's call sites of
  * its name, and a name only apps import gets a row of its own.
  */
@@ -1388,12 +1409,7 @@ async function main() {
   write("kit-tokens", tokens());
   if (KIT_PUBLIC)
     for (const r of usageRows) r.callers = publicCallers(r.callers);
-  // A page asks for a component by its name; the rows of functions and message
-  // packs have no page, and were over a third of what the site loads.
-  write(
-    "kit-usage",
-    usageRows.filter((r) => /^[A-Z]/.test(r.component)),
-  );
+  write("kit-usage", rowsWithAPage(usageRows));
   const changelogRows = changelog(kitTargets());
   write("kit-changelog", changelogRows);
   const statusRows = status(byTarget, siblingsByTarget, APP, snapshot);
