@@ -288,11 +288,15 @@
 	$effect(() => {
 		if (loading) tried = null;
 	});
-	// The record is there after the reader's own try. The button that was pressed is gone, so the page is read from its heading.
+	// The answer to the reader's own try. The button that was pressed is gone, so the page is read from its heading, unless
+	// the summary of a refused post takes the focus. After another failure the button is there again, and the try is over.
+	let shell = $state<HTMLElement | null>(null);
+	let awaited = $state(false);
 	$effect(() => {
-		const title = retried && !loading && !problem ? head?.querySelector<HTMLElement>("h1") : null;
+		if (!awaited || loading || (problem && problem === tried)) return;
+		awaited = false;
+		const title = problem || untrack(() => summary.length > 0) ? null : untrack(() => shell)?.querySelector<HTMLElement>("h1");
 		if (!title) return;
-		retried = false;
 		title.tabIndex = -1;
 		title.focus();
 	});
@@ -300,6 +304,7 @@
 	// action left in its query. Not a reload, which after a refused post would offer to send it again.
 	function again() {
 		retried = true;
+		awaited = true;
 		tried = problem;
 		if (onretry) {
 			onretry();
@@ -327,7 +332,7 @@
 	</div>
 {/snippet}
 
-<PageShell width="form">
+<PageShell width="form" bind:ref={shell}>
 	{#if loading}
 		<PageHeader {title} back={{ href: listHref, label: "People" }} />
 		<div class="@container flex flex-col gap-stack-loose">

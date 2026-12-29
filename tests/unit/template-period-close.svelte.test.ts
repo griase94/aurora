@@ -396,6 +396,7 @@ describe("period close: what a dialog is about", () => {
     await rerender({ refusal, closedMonths: ["2026-08", "2026-09"] });
     await gone();
     expect(screen.queryByText(refusal.message)).not.toBeNull();
+    expect(spoken).toEqual([refusal.message]);
     cleanup();
     // The same after a post that loads the page: no dialog that could only be refused again.
     open("closed", { refusal, closedMonths: ["2026-08", "2026-09"] });
@@ -527,6 +528,14 @@ describe("period close: a post that loads the page", () => {
 });
 
 describe("period close: a refusal after the question was given up", () => {
+  const refusal = {
+    ok: false,
+    act: "close",
+    period: "2026-08",
+    message: "The books are being saved. Try again in a minute.",
+  } as const;
+  const alerts = () => screen.queryAllByRole("alert", { hidden: true });
+
   it("is said once, although no dialog is there to show it", async () => {
     const { rerender } = open("ready");
     await press(/^Close August/);
@@ -535,14 +544,43 @@ describe("period close: a refusal after the question was given up", () => {
     );
     await fireEvent.click(inDialog().getByRole("button", { name: "Cancel" }));
     await gone();
-    const refusal = {
-      ok: false,
-      act: "close",
-      period: "2026-08",
-      message: "The books are being saved. Try again in a minute.",
-    } as const;
     await rerender({ refusal });
     expect(screen.queryByText(refusal.message)).not.toBeNull();
+    expect(spoken).toEqual([refusal.message]);
+  });
+
+  it("is said by the page alone while the dialog is still leaving", async () => {
+    const { rerender } = open("ready");
+    await press(/^Close August/);
+    await fireEvent.click(inDialog().getByRole("button", { name: "Cancel" }));
+    await rerender({ refusal });
+    expect(alerts()).toHaveLength(0);
+    await gone();
+    expect(spoken).toEqual([refusal.message]);
+  });
+
+  it("is not said again on the way back to the month when the dialog has shown it", async () => {
+    const { props, rerender } = open("ready");
+    await press(/^Close August/);
+    await rerender({ refusal });
+    expect(inDialog().queryByText(refusal.message)).not.toBeNull();
+    await fireEvent.click(inDialog().getByRole("button", { name: "Cancel" }));
+    await gone();
+    const july = sample().before!;
+    await rerender({ period: july.period, month: july.month });
+    await rerender({ period: props.period, month: props.month });
+    expect(screen.queryByText(refusal.message)).not.toBeNull();
+    expect(spoken).toEqual([]);
+  });
+
+  it("is said when it comes with its month while a question about another one is open", async () => {
+    const july = sample().before!;
+    const { period, month } = sample().ready!;
+    const { rerender } = open("before", { closedMonths: ["2026-07"] });
+    await press(/^Reopen July/);
+    expect(july.period).toBe("2026-07");
+    await rerender({ period, month, refusal });
+    await gone();
     expect(spoken).toEqual([refusal.message]);
   });
 });

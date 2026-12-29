@@ -292,6 +292,46 @@ describe("form-sectioned: loading again after a failure", () => {
     expect(document.activeElement).toBe(head);
   });
 
+  it("reads it from its heading when the person is gone, too", async () => {
+    const { rerender } = render(FormSectioned, {
+      props: { ...empty, problem, onretry: () => {} },
+    });
+    await fireEvent.click(button("Try again"));
+    await rerender({ problem: null, loading: true });
+    await rerender({ loading: false, person: undefined });
+    const head = screen.getByRole("heading", { level: 1 });
+    expect(head.textContent).toContain("There is no person here");
+    expect(document.activeElement).toBe(head);
+  });
+
+  it("takes no focus for a load the reader did not ask for after a second failure", async () => {
+    const { rerender } = render(FormSectioned, {
+      props: { ...empty, problem, onretry: () => {} },
+    });
+    await fireEvent.click(button("Try again"));
+    await rerender({ problem: null, loading: true });
+    await rerender({ loading: false, problem: { ...problem! } });
+    await rerender({ problem: null, person: sample().default!.person });
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("leaves the focus to the summary of a refused post", async () => {
+    const { rerender } = render(FormSectioned, {
+      props: {
+        ...sample().refused!,
+        person: undefined,
+        problem,
+        onretry: () => {},
+      },
+    });
+    await fireEvent.click(button("Try again"));
+    await rerender({ problem: null, loading: true });
+    await rerender({ loading: false, person: sample().default!.person });
+    const head = screen.getByRole("heading", { level: 1 });
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).not.toBe(head);
+  });
+
   it("leaves the focus alone on a page that loads by itself", async () => {
     const { rerender } = render(FormSectioned, { props: sample().loading! });
     await rerender({ loading: false, person: sample().default!.person });
