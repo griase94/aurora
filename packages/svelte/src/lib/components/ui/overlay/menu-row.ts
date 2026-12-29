@@ -29,7 +29,8 @@ export function refuseRow(e: MouseEvent): boolean {
 
 /** Whether the row is going away with its menu: still in the page, no place to give focus to. */
 export function rowLeaving(el: Element): boolean {
-  return isMenuRow(el) && !!el.closest('[data-state="closed"]');
+  // From above the row: its own state is that of the dialog it opens, or its tick.
+  return isMenuRow(el) && !!el.parentElement?.closest('[data-state="closed"]');
 }
 
 const buttons = new WeakMap<Element, () => HTMLElement | null>();

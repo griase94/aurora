@@ -7,6 +7,7 @@ afterEach(() => (document.body.innerHTML = ""));
 const row = () => document.querySelector("#row")!;
 
 it.each([
+  ["open, its dialog closing", "a Trigger", '<div role="menu" data-state="open"><div id="row" role="menuitem" data-state="closed"></div></div>', false],
   ["open", "beside its trigger", '<div role="menu" data-state="open"><div id="row" role="menuitem"></div></div>', false],
   ["closing", "beside its trigger", '<div role="menu" data-state="closed"><div id="row" role="menuitem"></div></div>', true],
   ["closing", "as a sheet", '<div data-state="closed"><div role="menu"><div id="row" role="menuitemcheckbox" data-state="checked"></div></div></div>', true],
