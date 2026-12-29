@@ -266,8 +266,21 @@ test("a long dialog fades where its fields go on, or draws a line there", async 
       headLine: true,
       footLine: true,
     });
-  // At its end nothing is faded below, at its start nothing above.
   const first = body.first();
+  // A list's head that is stuck at the top stays whole, the fields below go on fading.
+  const mark = (on: boolean) =>
+    first.evaluate((el, stuck) => {
+      const head = el.firstElementChild!.firstElementChild!;
+      head.toggleAttribute("data-pinned-under", stuck);
+      head.toggleAttribute("data-stuck", stuck);
+    }, on);
+  await mark(true);
+  expect(await look("fade")).toMatchObject({
+    above: "0px",
+    below: "calc(1 * min(80px, 2.5rem))",
+  });
+  await mark(false);
+  // At its end nothing is faded below, at its start nothing above.
   await first.evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await expect(first).not.toHaveAttribute("data-more");
   expect((await look("fade")).below).toContain("min(0px,");

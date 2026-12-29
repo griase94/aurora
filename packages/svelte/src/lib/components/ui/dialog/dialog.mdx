@@ -142,8 +142,8 @@ form. The resolved value is stamped as `data-presentation`. Under
 <Canvas of={Stories.Kiosk} sourceState="none" withToolbar={false} />
 
 **A long form.** With a `Dialog.Body` only the body scrolls; the header, the X
-and the footer stay pinned. The footer's hairline says that more follows;
-without a footer the body's last stretch fades until its end is reached.
+and the footer stay pinned. Its fields fade towards them until the start or the
+end is reached ("More below" has the other looks).
 
 <Canvas of={Stories.LongForm} sourceState="none" withToolbar={false} />
 
@@ -196,8 +196,9 @@ lost instead, leave dragging on and refuse the close as described above.
 <Canvas of={Stories.DragChoices} sourceState="none" withToolbar={false} />
 
 **The footer on a phone.** Docked or fullscreen, Cancel and the act stand side
-by side and fill the row, the act at least as wide as Cancel. Where the words do not fit, the act wraps under
-Cancel and both fill their lines. `layout="stacked"` on `Dialog.Footer` gives
+by side and fill the row. Cancel takes more than half of it only where its own
+words need that. Where the words do not fit, the act wraps under Cancel and
+both fill their lines. `layout="stacked"` on `Dialog.Footer` gives
 each its own line from the start, the act at the bottom; `overlayActions` on
 `AuroraRoot` says it for every dialog, sheet and confirm of an app. The row is
 the default because it leaves a phone more of the form. Wider, and in a low
@@ -210,7 +211,9 @@ dialog with a `Dialog.Body`, they fade towards it, and nothing is faded at
 their end. `scrollEdge="line"` on `Dialog.Content` draws a hairline instead,
 `both` the two together; `overlayScrollEdge` on `AuroraRoot` says it for an app.
 Fading is the default: a line looks the same whether something follows or not.
-A body without a footer under it always fades.
+A body without a footer under it always fades. The sticky head of a list or a
+table in the body stays whole; mark one of your own with `data-pinned-under` and
+the `stuck` action.
 
 <Canvas of={Stories.ScrollEdges} sourceState="none" withToolbar={false} />
 

@@ -9,6 +9,9 @@
 - While the contents of a `Dialog.Body` or `Sheet.Body` go on under the header or the footer, they
   fade towards it; the hairline there is gone. `overlayScrollEdge="line"` on `AuroraRoot`, or
   `scrollEdge="line"` on one `Dialog.Content` or `Sheet.Content`, draws it as before, `both` draws the two.
+  A `DropdownMenu` or `RowActionsMenu` shown as a sheet fades under its title likewise.
+- A sticky head of your own inside such a Body: give it `data-pinned-under` and the `stuck` action, or it
+  fades with the rows. The heads of `EntityList` and `Table` need nothing.
 - Find: `grep -rnE "(Dialog|Sheet)\.Footer[^>]*(flex-|w-full|class)|(dialog|sheet)-footer" src`.
 - Do: take out classes and rules of your own that put these buttons in a row on a phone.
 - Check: one dialog with two buttons at 390px and at 320px, and a long form scrolled to its middle,
@@ -49,6 +52,8 @@
         "confirm-dialog",
         "bottom-sheet",
         "popover",
+        "dropdown-menu",
+        "entity-row",
         "overlay"
       ],
       "look": "changed",

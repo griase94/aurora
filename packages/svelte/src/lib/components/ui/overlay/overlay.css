@@ -171,6 +171,16 @@
       ) {
       --_fade-below: 0px;
     }
+    /* A list's head stuck at the Body's top is opaque and fades the rows under
+       it itself. A sticky head of an app's own says so with
+       data-pinned-under. A table in a box of its own has its head there. */
+    :is([data-slot="sheet-content"], [data-slot="dialog-content"])
+      :is([data-slot="sheet-body"], [data-slot="dialog-body"])[data-more-above]:has(
+        :is([data-slot="entity-list-header"], [data-pinned-under], [data-takes-bar])[data-stuck],
+        [data-head-stuck]:not([data-scroll="own"], [data-scroll="viewport"])
+      ):not(:focus-visible) {
+      --_fade-above: 0px;
+    }
   }
 
   /* ── a phone's footer: docked or fullscreen ────────────────────────────
