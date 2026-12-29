@@ -53,7 +53,7 @@ one period.
 | `accentClass` is set | the DOT carries the colour, never the number (a green amount would read as a status); it stands inside the card's inset, inline before the label | `StatCard.svelte` |
 | `href` is set | the whole card becomes a link, with a hover lift (motion-safe only) and a focus ring | `StatCard.svelte` |
 | `empty` | the value dims to `ink-500`, the dot stays | `StatCard.svelte:51-52` |
-| the strip carries `data-density="compact"` | BELOW md the card becomes a cell: 56 px, mixed-case label instead of capitals, value 16 instead of 20, no surface of its own | `StatCard.svelte`, `94-97` |
+| the strip carries `data-density="compact"` | under 34rem of the strip the card becomes a cell: 56 px, mixed-case label instead of capitals, value 16 instead of 20, no surface of its own | `StatCard.svelte`, `94-97` |
 | a label needs two lines | in the phone grid of a card strip the cards share their rows through subgrid (label, value, sub, meta), so two tiles side by side share a baseline and no card reserves an empty line | `StatCard.svelte:147-156` |
 | the same in the compact cell | it shares its rows through subgrid too (label, value, meta; the sub is hidden there), so a meta pill under one value no longer lifts it above its neighbour's, and no cell reserves a line nobody uses | `StatCard.svelte` |
 | a card is placed | its value is a size container (the figure fits the card's width; the card itself is not one, so the strip's subgrid can reach it), so the card takes its width from its slot: a strip cell, or a set width; in a shrink-to-fit parent (a centred flex item) it collapses to its label's width | `StatCard.svelte` |

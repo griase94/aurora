@@ -48,6 +48,12 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
    needs: a short list gets search only. Read its card
    (`pnpm exec aurora-skills component QueryRow`), and set the definition's `tier` only when
    the list needs more than its size suggests.
+   The head and the row arrange themselves by their own width: under 34rem (544 px) the phone's
+   form (icons on a pinned title line, filters behind one button, the act on its own line), from
+   there the open search, the triggers, the sort and the key figures in a row. Give them their
+   column and add no window breakpoint around or inside them: a class of your own in a `filter` or
+   `sort` snippet asks `@max-[34rem]/list:` or `@min-[34rem]/list:`, never `md:`. Look at the
+   list at 390, 744 and 1440 px.
 5. **Selection and bulk actions.** Selection is page state, not URL state, and covers only
    rows that are shown: a filter that hides a selected row drops it from the selection. A
    `Checkbox` in each row's `leading` (with the row's name as its label), `SelectionBar`

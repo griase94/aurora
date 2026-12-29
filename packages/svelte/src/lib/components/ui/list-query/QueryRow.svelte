@@ -137,7 +137,7 @@
 		/**
 		 * Unfiltered, the ResultLine still shows the scope's sum (“open
 		 * €25,875.00”). ListHead turns it off where a KPI strip says it;
-		 * `'md'` or `'lg'` keeps it below that width only.
+		 * `'md'` keeps it under 34rem of the list, `'lg'` up to a 64rem window.
 		 */
 		sumUnfiltered?: SumAtRest;
 		/**
@@ -979,7 +979,15 @@
 	<!-- Quiet shows no query, but the line's other tenants stay: the view
 	     switch that leads it and the tools that close it (Matrix, Erinnern,
 	     ⋯ with „Auswählen“). A Verein of seven still draws its Matrix. -->
-	<div class={cn('flex min-w-0 flex-col gap-2', className)} data-slot="query-row" data-tier={tier}>
+	<div
+		class={cn(
+			'flex min-w-0 flex-col gap-2 [container-type:inline-size] [container-name:qr_list]',
+			'[[data-slot=toolbar-row]>&]:[container-name:qr]',
+			className
+		)}
+		data-slot="query-row"
+		data-tier={tier}
+	>
 		<div
 			class={cn('flex min-w-0 flex-wrap items-center gap-2', selecting && selectionBar && '@min-[34rem]/list:hidden')}
 			data-testid="list-query-row"

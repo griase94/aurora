@@ -225,7 +225,9 @@
 		 * The filter surface, rendered twice with different placements: `'row'`
 		 * for the desktop popover in row 1, `'bar'` for the phone's sheet
 		 * trigger in the title bar. The caller renders exactly one carrier per
-		 * placement, so the section content is never in the DOM twice.
+		 * placement, so the section content is never in the DOM twice. The head
+		 * hides the tools of the other form; a class of your own that does it
+		 * asks the head's width (`@max-[34rem]/list:hidden`), not the window's.
 		 */
 		filter?: Snippet<[placement: 'row' | 'bar']>;
 		/** The sort control, rendered per placement as `filter` is: `'row'` in row 1, `'bar'` in the phone's title bar. */

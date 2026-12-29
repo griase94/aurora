@@ -116,7 +116,7 @@
 	/** Proof for the Escape row of the keymap table. */
 	async function proveEscapeClears({ canvasElement }: { canvasElement: HTMLElement }) {
 		const canvas = within(canvasElement);
-		// The width decides which field stands: the row's input from md, the
+		// The width decides which field stands: the row's input from 34rem of the head, the
 		// title bar's SearchMode below it. Both clear on Escape, so the play
 		// proves whichever one a reader sees (it threw at 390 by focusing the
 		// hidden row input).

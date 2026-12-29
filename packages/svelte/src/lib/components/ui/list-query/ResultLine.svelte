@@ -8,8 +8,8 @@
 
 	/**
 	 * Where the unfiltered sum stands: everywhere (`true`), nowhere (`false`),
-	 * or only below a breakpoint (`'md'`, `'lg'`) where no KPI or column head
-	 * already says it.
+	 * or only while the list is narrow (`'md'`: under 34rem of the list;
+	 * `'lg'`: up to a 64rem window) where no KPI or column head already says it.
 	 */
 	export type SumAtRest = boolean | 'md' | 'lg';
 
@@ -98,8 +98,8 @@
 		 * Unfiltered, the line still states the scope's sum on the right
 		 * (“open €25,875.00”): the answer in the ledger's own numbers before
 		 * anything narrows. Off where a KPI strip already says it (ListHead
-		 * with `kpi`); `'md'` or `'lg'` keeps it below that width only (an
-		 * inbox: from lg its cockpit says it). Default true.
+		 * with `kpi`); `'md'` keeps it under 34rem of the list, `'lg'` up to a
+		 * 64rem window (an inbox: from there its cockpit says it). Default true.
 		 */
 		sumUnfiltered?: SumAtRest;
 		/**

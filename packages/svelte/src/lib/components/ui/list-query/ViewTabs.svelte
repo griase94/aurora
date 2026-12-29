@@ -539,7 +539,7 @@
 	<!-- „+ Ansicht“ ends the chip line it belongs to, as it ends B's tab
 	     bar: on a line of its own it cost C a whole band that B and A do not
 	     pay, so a side-by-side comparison was not fair. A phone's chips
-	     scroll in the room left of it; from md they take what they need,
+	     scroll in the room left of it; from 34rem they take what they need,
 	     and when they wrap it stays on their FIRST line (hull to hull, 44
 	     and 40px alike), never centred between two. -->
 	<div class="@container/vt flex min-w-0 items-start gap-x-2 [&>:first-child]:min-w-0 [&>:first-child]:flex-[1_1_0%] @min-[34rem]/vt:[&>:first-child]:flex-[0_1_auto]" data-slot="view-tabs" data-placement="C" bind:this={rootEl}>
