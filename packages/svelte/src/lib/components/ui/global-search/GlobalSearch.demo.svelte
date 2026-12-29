@@ -16,7 +16,7 @@
 
 	const CUSTOMERS: GlobalSearchHit[] = [
 		{ id: "c1", href: "/customers/berger", title: "Berger Heating", description: "Harbour Road 12, Millbrook", icon: UserRound },
-		{ id: "c2", href: "/customers/bergmann", title: "Bergmann & Sons", description: "Mill Lane 4, Ashford", icon: UserRound },
+		{ id: "c2", href: "/customers/bergmann", title: "Bergmann & Sons", description: "Mill Street 4, Ashford", icon: UserRound },
 		{ id: "c3", href: "/customers/north-dairy", title: "North Dairy", description: "Station Street 30, Millbrook", icon: UserRound },
 	];
 	const JOBS: GlobalSearchHit[] = [

@@ -1,5 +1,4 @@
 <script module lang="ts">
-  import { CARD_SURFACE } from "../card-class";
   import OverlayFrame from "../dialog/OverlayFrame.svelte";
   import { GlobalSearch } from "./index.js";
   import Demo from "./GlobalSearch.demo.svelte";
@@ -53,10 +52,11 @@
   {/key}
 {/snippet}
 {#snippet tile()}
-  <div class="h-96 w-72 {CARD_SURFACE} p-3"><Demo state="recent" shortcut={false} /></div>
+  <!-- The phone's form: the list under a field is never narrower than 20rem. -->
+  <div class="w-64"><OverlayFrame height="19rem"><Demo state="recent" iconOnly shortcut={false} /></OverlayFrame></div>
 {/snippet}
 {#snippet ruleDo()}
-  <div class="h-44 w-full"><GlobalSearch value="berg" open shortcut={false} groups={[{ id: "customers", heading: "Customers", items: [{ id: "g1", href: "#berger", title: "Berger Heating", description: "Harbour Road 12" }, { id: "g2", href: "#bergmann", title: "Bergmann & Sons", description: "Mill Lane 4" }] }]} /></div>
+  <div class="h-44 w-full"><GlobalSearch value="berg" open shortcut={false} groups={[{ id: "customers", heading: "Customers", items: [{ id: "g1", href: "#berger", title: "Berger Heating", description: "Harbour Road 12" }, { id: "g2", href: "#bergmann", title: "Bergmann & Sons", description: "Mill Street 4" }] }]} /></div>
 {/snippet}
 {#snippet ruleDont()}
   <div class="h-44 w-full"><GlobalSearch value="berg" open shortcut={false} groups={[{ id: "acts", heading: "Actions", items: [{ id: "b1", href: "#delete", title: "Delete Berger Heating" }, { id: "b2", href: "#export", title: "Export the list" }] }]} /></div>

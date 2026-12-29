@@ -297,7 +297,7 @@
 			badWhy="These are acts, not places. A link cannot do them, and nobody looks for them in a search."
 		>
 			{#snippet good()}
-				<div class="h-52 w-full"><GlobalSearch value="berg" open groups={[{ id: "customers", heading: "Customers", items: [{ id: "g1", href: "#berger", title: "Berger Heating", description: "Harbour Road 12, Millbrook" }, { id: "g2", href: "#bergmann", title: "Bergmann & Sons", description: "Mill Lane 4, Ashford" }] }]} shortcut={false} aria-label="Search for places" /></div>
+				<div class="h-52 w-full"><GlobalSearch value="berg" open groups={[{ id: "customers", heading: "Customers", items: [{ id: "g1", href: "#berger", title: "Berger Heating", description: "Harbour Road 12, Millbrook" }, { id: "g2", href: "#bergmann", title: "Bergmann & Sons", description: "Mill Street 4, Ashford" }] }]} shortcut={false} aria-label="Search for places" /></div>
 			{/snippet}
 			{#snippet bad()}
 				<div class="h-52 w-full"><GlobalSearch value="berg" open groups={[{ id: "acts", heading: "Actions", items: [{ id: "b1", href: "#delete", title: "Delete Berger Heating" }, { id: "b2", href: "#export", title: "Export the list" }] }]} shortcut={false} aria-label="Search for acts" /></div>
