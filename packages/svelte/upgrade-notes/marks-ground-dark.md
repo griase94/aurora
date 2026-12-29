@@ -39,11 +39,11 @@
       "why": "The same circle was lighter than a page and darker than a dialog, and the disabled one was the brightest mark of the form.",
       "keep": {
         "css": [
-          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"]:not([data-disabled])[data-state=\"unchecked\"] > [data-slot=\"radio-group-indicator\"], [data-indicator=\"ring\"] [data-slot=\"radio-group-item\"]:not([data-disabled])[data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"] { background: var(--card); } }",
-          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"unchecked\"] > [data-slot=\"radio-group-indicator\"] { background: var(--secondary); } }",
-          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"] { border-color: var(--ink-300); background: var(--ink-300); } }",
-          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"]::after { background: var(--au-on-selected); } }",
-          "[data-layout=\"cards\"] [data-slot=\"radio-group-item\"][data-disabled] { background: var(--secondary); box-shadow: none; }"
+          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"]:not([data-disabled])[data-state=\"unchecked\"] > [data-slot=\"radio-group-indicator\"][data-slot], [data-indicator=\"ring\"] [data-slot=\"radio-group-item\"]:not([data-disabled])[data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"][data-slot] { background: var(--card); } }",
+          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"unchecked\"] > [data-slot=\"radio-group-indicator\"][data-slot] { background: var(--secondary); } }",
+          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"][data-slot][data-slot] { border-color: var(--ink-300); background: var(--ink-300); } }",
+          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"][data-slot]::after { background: var(--au-on-selected); } }",
+          "[data-layout=\"cards\"] [data-slot=\"radio-group-item\"][data-slot][data-disabled] { background: var(--secondary); box-shadow: none; }"
         ]
       },
       "story": "components-fields-field--grounds",

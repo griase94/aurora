@@ -111,7 +111,7 @@
     },
     "Colors": {
       "hash": {
-        "--au-*-fill": "b61d25f0",
+        "--au-*-fill": "854b11d1",
         "--au-*-text": "fee88a94",
         "--au-*-mark": "0bdbb957",
         "--au-tint-*": "b0437ca5",
@@ -126,7 +126,7 @@
         "--au-primary-partner": "e6287e69"
       },
       "parts": {
-        "--au-*-fill": "58eb68a1",
+        "--au-*-fill": "bf6493c0",
         "--au-tint-*": "9e3f5ea4",
         "--au-ink-*": "eca82352",
         "--au-surface*": "3c3398ba",
