@@ -4,6 +4,9 @@
  * window, targets by the pointer. Measured, because the unit tests have no
  * layout.
  */
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
@@ -249,6 +252,12 @@ for (const id of [SELECTION, QUERY_SELECTION]) {
     await box(page, 400);
     const once = { exits: 1, counts: 1, all: 1 };
     expect(await said(page)).toEqual({ ...once, own: 0, titles: [true] });
+    // What "all" means stays in sight: the result line, or the state band.
+    await expect(
+      page.locator(
+        '[data-testid="list-query-result"], [data-testid="toolbar-state"]',
+      ),
+    ).toBeVisible();
     // The window alone decides whether the bar is the window's foot.
     await page.setViewportSize({ width: 767, height: 900 });
     await settled(page);
@@ -258,6 +267,151 @@ for (const id of [SELECTION, QUERY_SELECTION]) {
     expect(await said(page)).toEqual({ ...once, own: 0, titles: [true] });
   });
 }
+
+/** The story's bar as another app builds it: what its position says and what it draws come apart. */
+const bar = (page: Page) => page.locator('[data-slot="sticky-action-bar"]');
+
+test("a bar in the flow of a phone that leaves the controls out: the head draws them", async ({
+  page,
+}) => {
+  for (const [width, titles] of [
+    [390, [false]],
+    [700, [true]],
+  ] as const) {
+    await open(page, SELECTION, width);
+    await bar(page).evaluate((el) => (el.style.position = "static"));
+    await box(page, width - 40);
+    expect(await said(page)).toEqual({
+      exits: 1,
+      counts: 1,
+      all: 1,
+      own: 1,
+      titles,
+    });
+  }
+});
+
+test("a bar pinned in a wide window that draws the controls: the head does not", async ({
+  page,
+}) => {
+  await open(page, SELECTION, 1440);
+  await bar(page).evaluate((el) => (el.style.position = "fixed"));
+  for (const px of [400, 700]) {
+    await box(page, px);
+    expect(await said(page)).toEqual({
+      exits: 1,
+      counts: 1,
+      all: 1,
+      own: 0,
+      titles: [true],
+    });
+  }
+});
+
+test("a bar that mounts late or is replaced during a selection is asked again", async ({
+  page,
+}) => {
+  await open(page, SELECTION, 1440);
+  await box(page, 400);
+  const away = await bar(page).evaluateHandle((el) => {
+    const parent = el.parentElement!;
+    el.remove();
+    return { next: el.cloneNode(true), parent };
+  });
+  await settled(page);
+  expect(await said(page)).toMatchObject({ exits: 1, own: 1, titles: [false] });
+  await away.evaluate(({ next, parent }) => parent.append(next));
+  await settled(page);
+  expect(await said(page)).toMatchObject({ exits: 1, own: 0, titles: [true] });
+});
+
+/** The head as the server sends it, in a page that runs no script, with the built styles. */
+test.describe("first paint", () => {
+  test.use({ javaScriptEnabled: false });
+  let html = "";
+
+  test.beforeAll(async () => {
+    const root = fileURLToPath(new URL("../../../../", import.meta.url));
+    const { createServer } = await import("vite");
+    const { svelte } = await import("@sveltejs/vite-plugin-svelte");
+    const vite = await createServer({
+      configFile: false,
+      root: join(root, "apps/docs"),
+      logLevel: "error",
+      appType: "custom",
+      server: { middlewareMode: true, hmr: false, ws: false },
+      optimizeDeps: { noDiscovery: true },
+      plugins: [svelte({ configFile: false })],
+    });
+    try {
+      const { render } = await vite.ssrLoadModule("svelte/server");
+      const { createRawSnippet } = await vite.ssrLoadModule("svelte");
+      const { ListHead } = await vite.ssrLoadModule(
+        "@aurora/svelte/list-toolbar",
+      );
+      const { default: BulkBar } = await vite.ssrLoadModule(
+        "/src/lib/kit/stand-ins/BulkBar.svelte",
+      );
+      const noop = () => {};
+      html = render(ListHead, {
+        props: {
+          title: "Members",
+          state: { resultCount: 3, totalCount: 20, onReset: noop },
+          children: createRawSnippet(() => ({ render: () => "<p>Rows</p>" })),
+          selectionBar: BulkBar,
+          selection: {
+            count: 3,
+            allOpenLabel: "All open",
+            allOpenChecked: false,
+            onToggleAllOpen: noop,
+            onExit: noop,
+            gezahltAm: "2026-09-15",
+            onPickDate: noop,
+            commitLabel: "Mark 3 as paid",
+            onCommit: noop,
+            gateText: "Nothing selected",
+          },
+        },
+      }).body;
+    } finally {
+      await vite.close();
+    }
+  });
+
+  for (const [head, width, own] of [
+    [390, 390, 1],
+    [400, 1440, 0],
+  ] as const)
+    test(`a head of ${head} at ${width} says a selection once before any script`, async ({
+      page,
+    }) => {
+      const styles = readdirSync(
+        join(process.env["KIT_STATIC_DIR"]!, "assets"),
+      ).filter((f) => f.endsWith(".css"));
+      await page.route("**/first-paint", (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: `<!doctype html><html data-aurora-brand="aurora"><head>${styles
+            .map((f) => `<link rel="stylesheet" href="/assets/${f}">`)
+            .join(
+              "",
+            )}</head><body style="margin:0"><div style="width:${head}px">${html}</div></body></html>`,
+        }),
+      );
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/first-paint");
+      expect(await said(page)).toEqual({
+        exits: 1,
+        counts: 1,
+        all: 1,
+        own,
+        titles: [own === 0],
+      });
+      const band = page.getByTestId("toolbar-state");
+      if (own) await expect(band).toBeHidden();
+      else await expect(band).toBeVisible();
+    });
+});
 
 for (const [head, width, form] of [
   [600, 700, "wide"],
@@ -276,14 +430,8 @@ for (const [head, width, form] of [
     const bar = page
       .locator('[data-slot="list-head-tools"]')
       .getByRole("button", { name: "Filter öffnen", includeHidden: true });
-    await row.evaluate((el) => {
-      el.classList.remove("@max-[34rem]/list:hidden");
-      el.classList.add("max-md:hidden");
-    });
-    await bar.evaluate((el) => {
-      el.classList.remove("@min-[34rem]/list:hidden");
-      el.classList.add("md:hidden");
-    });
+    await row.evaluate((el) => el.classList.add("max-md:hidden"));
+    await bar.evaluate((el) => el.classList.add("md:hidden"));
     await box(page, head);
     const [shown, hidden] = form === "wide" ? [row, bar] : [bar, row];
     await expect(shown).toBeVisible();
@@ -293,6 +441,54 @@ for (const [head, width, form] of [
       /flex$/,
     );
   });
+
+test("a carrier the window hid gets its own display back, and a hidden one stays hidden", async ({
+  page,
+}) => {
+  await open(page, PLAIN, 700);
+  await box(page, 600);
+  const seen = (width: number, slot: string, classes: string[]) =>
+    page.setViewportSize({ width, height: 900 }).then(() =>
+      page.evaluate(
+        ([slot, classes]) => {
+          const host = document.createElement("div");
+          host.dataset["formSlot"] = slot as string;
+          document.body.append(host);
+          const all = (classes as string[]).map((c) => {
+            const el = document.createElement("div");
+            el.className = c;
+            host.append(el);
+            return getComputedStyle(el).display;
+          });
+          host.remove();
+          return all;
+        },
+        [slot, classes] as const,
+      ),
+    );
+  const displays = ["block", "flex", "grid", "contents", "inline-flex", "none"];
+  // Written as an app would: the class that hides, then the display it stood beside.
+  expect(
+    await seen(700, "wide", [
+      "max-md:hidden",
+      "max-md:hidden md:flex",
+      "max-md:hidden md:grid",
+      "max-md:hidden md:contents",
+      "max-md:hidden md:inline-flex",
+      "max-md:hidden hidden",
+    ]),
+  ).toEqual(displays);
+  expect(
+    await seen(1440, "phone", [
+      "md:hidden",
+      "flex md:hidden",
+      "grid md:hidden",
+      "max-md:contents md:hidden",
+      "inline-flex md:hidden",
+      "md:hidden hidden",
+    ]),
+  ).toEqual(displays);
+});
 
 test("the filters' line stands 16px under the search's where the row wraps", async ({
   page,
@@ -306,6 +502,21 @@ test("the filters' line stands 16px under the search's where the row wraps", asy
     ),
   );
   expect(narrow!.y - (find!.y + find!.height)).toBe(16);
+});
+
+test("a lens on its own line stands 8px under the filters", async ({
+  page,
+}) => {
+  await open(page, `${HEAD}--all-variants`, 1440);
+  const gap = await page
+    .locator('[data-slot="toolbar-lens-line"]')
+    .first()
+    .evaluate(
+      (el) =>
+        el.getBoundingClientRect().top -
+        el.previousElementSibling!.getBoundingClientRect().bottom,
+    );
+  expect(gap).toBe(8);
 });
 
 test("the label of a chip row that wraps stands on its first line", async ({

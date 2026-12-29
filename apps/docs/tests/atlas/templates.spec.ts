@@ -296,6 +296,37 @@ test("on a phone the selection has one exit, one count and one foot", async ({
   await expect(foot).toHaveCount(0);
 });
 
+test("a narrow list in a wide window says its selection once, in the dock, under its title", async ({
+  page,
+}) => {
+  const list = await openList(page, "selecting", 1440);
+  const head = list.getByTestId("list-head-scope");
+  await head.evaluate((el) => {
+    el.style.width = "400px";
+    el.style.flex = "none";
+  });
+  await expect
+    .poll(() => head.evaluate((el) => el.getBoundingClientRect().width))
+    .toBe(400);
+  await expect(
+    list.getByRole("button", { name: /selection/i }).filter({ visible: true }),
+  ).toHaveCount(1);
+  await expect(
+    list.getByText(/^3 selected/).filter({ visible: true }),
+  ).toHaveCount(1);
+  await expect(list.getByRole("checkbox", { name: /^All \d+ / })).toHaveCount(
+    1,
+  );
+  await expect(list.locator('[data-slot="selection-bar"]')).toBeVisible();
+  expect(
+    await list
+      .getByRole("heading", { level: 1 })
+      .evaluateAll((all) =>
+        all.map((el) => (el as HTMLElement).offsetWidth > 1),
+      ),
+  ).toEqual([true]);
+});
+
 test("a tablet turned to a phone's width while picking keeps the list's end clear of the foot", async ({
   page,
 }) => {
