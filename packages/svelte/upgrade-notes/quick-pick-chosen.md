@@ -19,7 +19,7 @@
       "why": "In a grey brand nobody could see which day was set.",
       "keep": {
         "css": [
-          "@media (forced-colors: none) { .date-quick:not([data-look=\"label\"]) .date-quick-pick[aria-pressed=\"true\"]:enabled .date-quick-cap { background: var(--au-selected-tint); color: var(--au-selected-text); font-weight: 500; } }",
+          "@media (forced-colors: none) { .date-quick:not([data-look=\"label\"]) .date-quick-pick[aria-pressed=\"true\"]:enabled .date-quick-cap.date-quick-cap.date-quick-cap { background: var(--au-selected-tint); color: var(--au-selected-text); font-weight: 500; } }",
           ".date-quick .date-quick-pick .date-quick-cap::after { content: none; }"
         ]
       },
