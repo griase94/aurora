@@ -95,11 +95,12 @@
 			/**
 			 * As wide as its words while there is room; an app's own sentence of a
 			 * count ends in „…“, not outside the bar. On one line it is clamped, not
-			 * `nowrap`: words that may break ask for no least width of their own, so
-			 * the cell's ::after alone sets it.
+			 * `nowrap`: words that may break anywhere ask for no least width of their
+			 * own, so the cell's ::after alone sets it, and a long compound is cut
+			 * inside like the rest, not left out whole.
 			 */
 			count:
-				'col-start-1 row-start-1 min-w-0 truncate font-semibold tabular-nums text-ink-900 transition-opacity duration-(--dur-fast) motion-reduce:transition-none @[34rem]/sel:line-clamp-1 @[34rem]/sel:wrap-anywhere @[34rem]/sel:whitespace-normal',
+				'col-start-1 row-start-1 min-w-0 truncate font-semibold tabular-nums text-ink-900 transition-opacity duration-(--dur-fast) motion-reduce:transition-none @[34rem]/sel:line-clamp-1 @[34rem]/sel:break-all @[34rem]/sel:whitespace-normal',
 			gate: 'col-start-1 row-start-1 min-w-0 text-(length:--selection-bar-text,0.8125rem) leading-tight text-pretty text-ink-500 transition-opacity duration-(--dur-fast) motion-reduce:transition-none',
 			/** In a narrow bar it takes the rest of its line, so a page's own buttons can fill it (`flex-1`). */
 			extra: 'flex min-w-0 flex-wrap items-center gap-2 @max-[34rem]/sel:grow',

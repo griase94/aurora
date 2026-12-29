@@ -17,6 +17,8 @@
 - The bar's parts stand in an element of their own (`data-slot="selection-bar-row"`), which holds the
   padding. Padding, gap or flex classes in the bar's `class` land on the frame around it now.
   In the exported `selectionBarVariants`, `root` lost the layout classes; the slots `row` and `extra` are new.
+  Markup of your own with its `status()` and `count()` classes needs the count's words as
+  `data-count-label` on the `status()` element too: without it the count can be cut to 6.5rem on one line.
 - The dock's card keeps the page's own gutter to the edges where that is narrower than 24 px. In forced
   colours the bar has a visible edge.
 - `ListContinuation`: the size control reads its full label from 34rem (it was 40rem).

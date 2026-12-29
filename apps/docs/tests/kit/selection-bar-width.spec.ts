@@ -72,6 +72,22 @@ const cut = (page: Page) =>
       el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight,
   );
 
+/** How much of the count's box its first line leaves empty before the end. */
+const blank = (page: Page) =>
+  slot(page, "selection-count").evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+    const top = Math.min(...rects.map((r) => r.top));
+    const line = rects.filter((r) => r.top - top < r.height / 2);
+    return (
+      el.getBoundingClientRect().right - Math.max(...line.map((r) => r.right))
+    );
+  });
+
+/** The room of the "…" and of the letter that did not fit beside it. */
+const ELLIPSIS = 28;
+
 test("under 34rem the commit has its own full-width line, from there one line holds everything", async ({
   page,
 }) => {
@@ -199,6 +215,8 @@ for (const [name, id] of [
         expect(long.overflow).toBe(0);
         expect(long.after).toBe(whole.after);
         expect(await cut(page)).toBe(true);
+        // The words run up to the "…", also where one of them is a long compound.
+        expect(await blank(page)).toBeLessThanOrEqual(ELLIPSIS);
         // It gives way to the commit only: no room is left empty between them.
         const free = await slot(page, "selection-bar").evaluate((bar) => {
           const box = (name: string) =>
@@ -216,6 +234,38 @@ for (const [name, id] of [
         expect(free).toBeLessThanOrEqual(13);
       }
     });
+
+test("a compound that does not fit is cut inside, not left out", async ({
+  page,
+}) => {
+  await inBox(page, SELECT_ALL, 600);
+  await say(page, "12 Mitgliedsbeitragsrechnungen ausgewählt");
+  expect((await shape(page)).oneLine).toBe(true);
+  expect(await cut(page)).toBe(true);
+  expect(await blank(page)).toBeLessThanOrEqual(ELLIPSIS);
+});
+
+test("the bar holds the count's words for its least width, and keeps them in step", async ({
+  page,
+}) => {
+  const held = () =>
+    slot(page, "selection-count").evaluate((el) => ({
+      words: el.textContent!.trim(),
+      label: el.parentElement!.dataset.countLabel,
+    }));
+  await inBox(page, LONG_COUNT, 600);
+  const long = "12 of 1,482 members selected and ready";
+  expect(await held()).toEqual({ words: long, label: long });
+
+  await inBox(page, LIVE, 600);
+  const first = page.getByRole("checkbox", { name: /Drinks/ });
+  for (const n of ["0", "1"]) {
+    await first.click();
+    await expect(slot(page, "selection-bar")).toHaveAttribute("data-count", n);
+    const words = `${n} selected`;
+    await expect.poll(held).toEqual({ words, label: words });
+  }
+});
 
 test.describe("the first tap with longer words, under a finger", () => {
   test.use({ hasTouch: true, isMobile: true });
