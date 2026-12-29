@@ -156,7 +156,7 @@ describe("SearchField — the Esc ladder", () => {
       const { container, unmount } = render(SearchField, {
         props: { def: KIT_MEMBERS_DEF, value: "anna", onValueChange: () => {} },
       });
-      container.style.position = "sticky";
+      container.style.cssText = "position: sticky; top: 0px";
       container.toggleAttribute("data-stuck", stuck);
       const focus = vi.spyOn(screen.getByTestId("list-query-search"), "focus");
       await fireEvent.click(screen.getByTestId("list-query-search-clear"));

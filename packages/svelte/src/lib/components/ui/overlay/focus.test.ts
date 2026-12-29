@@ -55,7 +55,7 @@ describe("returnFocus", () => {
   });
 
   it("does not scroll the page for a trigger in sight in pinned chrome, unless told to", () => {
-    document.body.innerHTML = `<div style="position: sticky"><button id="t">More</button></div>`;
+    document.body.innerHTML = `<div style="position: sticky; top: 0px"><button id="t">More</button></div>`;
     const t = document.getElementById("t")!;
     const focus = vi.spyOn(t, "focus");
     returnFocus(t);
@@ -65,6 +65,27 @@ describe("returnFocus", () => {
     expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
     returnFocus(t, { preventScroll: false });
     expect(focus).toHaveBeenLastCalledWith({ preventScroll: false });
+  });
+
+  it("scrolls to a trigger whose pinned head stands off its line", () => {
+    document.body.innerHTML = `<div data-stuck="" style="position: sticky"><button id="t">More</button></div>`;
+    const t = document.getElementById("t")!;
+    const head = t.parentElement!;
+    const focus = vi.spyOn(t, "focus");
+    const height = window.innerHeight;
+    for (const [edge, top, preventScroll] of [
+      ["top: 60px", 60, true],
+      // The end of its group has pushed it under what is pinned above it.
+      ["top: 60px", 40, false],
+      ["bottom: 20px", height - 64, true],
+      ["bottom: 20px", height - 50, false],
+    ] as const) {
+      head.style.cssText = `position: sticky; ${edge}`;
+      for (const el of [head, t])
+        el.getBoundingClientRect = () => ({ top, bottom: top + 44 }) as DOMRect;
+      returnFocus(t);
+      expect(focus, `${edge} at ${top}`).toHaveBeenLastCalledWith({ preventScroll });
+    }
   });
 
   it("does not land in an aria-hidden subtree; released first, it does", () => {
