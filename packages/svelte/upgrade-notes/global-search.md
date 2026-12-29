@@ -8,7 +8,8 @@
 - Decide: replace it where every hit is a page of the app. A list of commands stays a `Dialog` with
   `placement="top"`.
 - Do: `{#snippet command({ iconOnly })}<GlobalSearch {iconOnly} … />{/snippet}`, `onSearch` for the request,
-  `groups` for its answer. Remove your own key listener, or pass `shortcut={false}`.
+  `groups` for its answer. Return the promise of the request, or set `loading`: without either the search
+  says "No results" until the answer is there. Remove your own key listener, or pass `shortcut={false}`.
 - Do: with your own words or packs, add the family `globalSearch`; the shipped `en` and `de` have it.
 - Check: the keys, and at phone width that the cursor is in the field and Cancel leads back to the button.
 

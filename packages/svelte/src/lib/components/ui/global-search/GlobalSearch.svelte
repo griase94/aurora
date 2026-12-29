@@ -190,10 +190,18 @@
 		const mine = ++turn;
 		asked = text;
 		failed = false;
-		const answer = onSearch?.(text);
-		asking = answer instanceof Promise;
-		if (!(answer instanceof Promise)) return;
-		answer.then(
+		asking = false;
+		let answer: void | Promise<unknown>;
+		try {
+			answer = onSearch?.(text);
+		} catch (why) {
+			failed = true;
+			throw why;
+		}
+		// Not every query is a Promise by class: a remote function's has a `then` of its own.
+		if (typeof answer?.then !== "function") return;
+		asking = true;
+		Promise.resolve(answer).then(
 			() => {
 				if (mine === turn) asking = false;
 			},
@@ -226,7 +234,8 @@
 	/** An answer that takes its time says so; a quick one never flashes. */
 	let slow = $state(false);
 	$effect(() => {
-		if (!busy && !pending) return;
+		// Closed, nobody waits: a text not yet asked for is asked when it opens.
+		if (!open || (!busy && !pending)) return;
 		const wait = setTimeout(() => (slow = true), BUSY_DELAY_MS);
 		return () => {
 			clearTimeout(wait);
@@ -263,7 +272,7 @@
 	const sections = $derived.by(() => {
 		let at = 0;
 		const row = (scope: string, hit: GlobalSearchHit, id = hit.id): Row => ({ key: `${scope}:${id}`, id: `${uid}-hit-${at++}`, hit });
-		if (view === "recent") return [{ id: "recent", heading: t.globalSearchRecent, rows: recent.map((hit, i) => row("recent", hit, String(i))) }];
+		if (view === "recent") return [{ id: "recent", heading: t.globalSearchRecent, rows: recent.map((hit, i) => row("recent", hit, recent.findIndex((one) => one.href === hit.href) === i ? hit.href : `${i}:${hit.href}`)) }];
 		if (view === "hits") return found.map((group) => ({ id: group.id, heading: group.heading, rows: group.items.map((hit) => row(group.id, hit)) }));
 		return [];
 	});

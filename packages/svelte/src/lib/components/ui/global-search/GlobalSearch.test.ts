@@ -217,6 +217,38 @@ describe("waiting for an answer", () => {
     expect(unhandled).toHaveBeenCalledOnce();
   });
 
+  it("waits for nothing while it is closed", async () => {
+    render(Host, { value: "berg", onSearch: () => {} });
+    vi.advanceTimersByTime(1000);
+    await tick();
+    expect(field().getAttribute("aria-busy")).toBeNull();
+    field().focus();
+    await type("bergm");
+    await key("Escape");
+    vi.advanceTimersByTime(1000);
+    await tick();
+    expect(slot("-busy")).toBeNull();
+  });
+
+  it("waits for anything with a then, and shows a request that threw", async () => {
+    const onSearch = vi
+      .fn()
+      .mockReturnValueOnce({ then: () => {} })
+      .mockImplementationOnce(() => {
+        throw new Error("offline");
+      });
+    render(Host, { onSearch });
+    field().focus();
+    await type("berg");
+    vi.advanceTimersByTime(150);
+    await tick();
+    expect(slot("-none")).toBeNull();
+    await type("bergm");
+    expect(() => vi.advanceTimersByTime(150)).toThrow("offline");
+    await tick();
+    expect(slot("-error")).not.toBeNull();
+  });
+
   it("does not bring an older search's hits back for other words", async () => {
     render(Host, { groups: GROUPS, onSearch: () => new Promise(() => {}) });
     field().focus();
@@ -275,6 +307,36 @@ describe("following a hit", () => {
     await tick();
     document.documentElement.removeEventListener("click", router);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("with a history entry of its own it closes first, then follows the same link", async () => {
+    const seen: (string | null)[] = [];
+    const reached = (e: Event) => {
+      const link = (e.target as Element).closest("a");
+      if (link && !e.defaultPrevented) seen.push(link.getAttribute("href"));
+    };
+    document.documentElement.addEventListener("click", reached);
+    const onFollow = vi.fn();
+    render(Host, { iconOnly: true, historyEntry: "search", groups: GROUPS, onFollow });
+    await fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    await type("berg");
+    await fireEvent.click(options()[1]!);
+    await tick();
+    document.documentElement.removeEventListener("click", reached);
+    expect(seen).toEqual(["#c2"]);
+    expect(slot("-layer")).toBeNull();
+    expect(onFollow).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the chosen recent entry when the app moves it to the front", async () => {
+    const two = [...RECENT, GROUPS[0]!.items[0]!];
+    const { rerender } = render(Host, { recent: two });
+    field().focus();
+    await tick();
+    await key("ArrowUp");
+    expect(chosen()).toBe("Berger Heating");
+    await rerender({ recent: [two[1]!, two[0]!] });
+    expect(chosen()).toBe("Berger Heating");
   });
 
   it("stays as it is when the hit opens in a new tab", async () => {
