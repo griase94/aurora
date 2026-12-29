@@ -73,6 +73,8 @@ const CONVENTION =
 const ALLOWED: Record<string, string> = {
   "packages/svelte/src/lib/components/ui/money-field/money-paste.ts: betrag":
     "the word itself is looked for in a pasted line",
+  "packages/svelte/src/lib/components/ui/money-field/money-paste.ts: beleg":
+    "the word itself is looked for in a pasted line",
 };
 
 /**

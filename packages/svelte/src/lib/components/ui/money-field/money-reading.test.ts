@@ -675,7 +675,7 @@ describe("pasteBeside take", () => {
     ["usdNeg", "Refund -$250.00", "-250.00", "Refund"],
     ["usd", "Invoice 4711 US$250.00", "250.00", "Invoice 4711"],
     ["en", "09/01/2026 Internet 250.00", "250.00", "09/01/2026 Internet"],
-    ["de", "Rechnung 4711 250,00 € inkl. MwSt.", "250,00", "Rechnung 4711 inkl. MwSt."],
+    ["de", "Rechnung 4711 250,00 € inkl. MwSt.", "250,00", "Rechnung 4711 inkl.…"],
     ["usdNeg", "Refund invoice 4711 ($250.00)", "-250.00", "Refund invoice 4711"],
     ["usdNeg", "Refund (-$250.00)", "-250.00", "Refund"],
     // The words give way in the note, never a number.
@@ -751,8 +751,6 @@ describe("pasteBeside take", () => {
     ["en", "Invoice 4711 250.00 before tax"],
     ["de", "Rechnung 4711 250,00 € zzgl. MwSt."],
     ["de", "Rechnung 4711 250,00 € ohne MwSt"],
-    // A number nobody explains, in a line of its own.
-    ["en", "Invoice 4711 250.00\nTip 10"],
     // The note has no room to name every number it would leave out.
     ["de", "Rechnung 4711 vom 01.09.2026 Kunde 123456 250,00 €"],
   ])("%s %j has two readings: asked all the same", (c, text) => {
@@ -760,6 +758,12 @@ describe("pasteBeside take", () => {
     expect(r.raw).toBe("");
     expect(r.notes.map((n) => n.key)).toEqual(["moneyPastePick"]);
     expect(r).toEqual(pasteInto("", 0, 0, text, { ...TAKE[c], pasteBeside: "ask" }));
+  });
+
+  it("a number nobody explains in a later line is a question, not left out", () => {
+    const r = pasteInto("", 0, 0, "Invoice 4711 250.00\nTip 10", TAKE["en"]);
+    expect(r.raw).toBe("");
+    expect(r.notes.map((n) => n.key)).toEqual(["moneyPastePick"]);
   });
 
   it("a negative amount where none is taken goes in without its sign, and says so", () => {

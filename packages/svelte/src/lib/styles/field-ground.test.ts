@@ -72,10 +72,10 @@ describe("a field's ground", () => {
     expect(rules).toHaveLength(1);
     for (const rule of rules)
       expect(rule).toContain("background-clip: var(--au-field-ground-clip)");
-    // The disabled mark, and the disabled card around it.
+    // The disabled mark, a chosen and disabled `ring`, and the disabled card around them.
     expect(
       css.match(/background: var\(--au-field-disabled-ground\)/g),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
   });
 
   it("no control with a field's edge keeps the card's colour, but the ones nothing is typed into", () => {

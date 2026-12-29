@@ -6,6 +6,8 @@
  * checked at a time), because that substrate is what buys arrow-key navigation
  * and the single tab stop for free.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { describe, it, expect, afterEach, vi } from "vitest";
@@ -155,10 +157,12 @@ describe("OptionGrid — sub line and one column", () => {
       },
     });
     for (const card of container.querySelectorAll("label")) {
-      const text = card.lastElementChild!;
-      expect(text.classList).toContain("min-w-0");
-      expect(text.classList).toContain("[overflow-wrap:anywhere]");
+      expect(card.lastElementChild!.getAttribute("data-choice-part")).toBe("text");
     }
+    const css = readFileSync(resolve("packages/svelte/src/lib/components/ui/radio-group/radio-group.css"), "utf8");
+    const rule = css.match(/\n  \[data-choice-part="text"\] \{[^}]*\}/)![0];
+    expect(rule).toContain("min-inline-size: 0");
+    expect(rule).toContain("overflow-wrap: anywhere");
   });
 
   it("pairs by its own width: no viewport prefix, and no size container that could collapse", () => {
