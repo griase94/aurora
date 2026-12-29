@@ -108,7 +108,7 @@
 </Story>
 
 <Story name="Long words" exportName="LongWords" asChild>
-	<!-- A word longer than its column breaks inside the label; the chevron stays. -->
+	<!-- A word longer than its column breaks at a syllable; the chevron stays. -->
 	<div class="grid w-[min(100%,10rem)] grid-cols-1 gap-4" lang="de">
 		<DrillLink href="#antrag">Aufwandsentschädigungsantrag</DrillLink>
 		<DrillLink href="#zurueck" back tone="ink">Mitgliedschaftsbestätigungen</DrillLink>

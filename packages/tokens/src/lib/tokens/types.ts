@@ -151,6 +151,8 @@ export interface LookAxis {
  * `marks`    how the small mark of a status chip is drawn: the sign alone, in
  *            an outline, or cut out of a filled shape.
  * `status`   whether a status chip draws an edge round its tint.
+ * `pinned`   how a bar that stays while content runs under it ends: the
+ *            content dissolves into it, or a line cuts it.
  * `fields`   which way a field leaves the surface it stands on in Dark: up or
  *            down.
  * `gated`    how a filled button looks while it still waits for something.
@@ -267,6 +269,24 @@ export const LOOK_AXES = {
     },
     default: "plain",
     moreContrast: "edged",
+  },
+  pinned: {
+    attribute: "data-aurora-pinned",
+    does: "How a bar that stays while content runs under it ends: the content dissolves into it, or a line cuts it.",
+    presets: ["fade", "line"],
+    about: {
+      fade: {
+        for: "The default: calm pages, where a bar has the colour of the page and its edge is felt, not seen.",
+        promises:
+          "Content dissolves over the last 24 px, only while something is beneath; no line and no shadow.",
+      },
+      line: {
+        for: "Dense pages, and bars that should read as a place of their own.",
+        promises:
+          "One hairline on the bar's edge, only while something is beneath; content is whole up to it.",
+      },
+    },
+    default: "fade",
   },
   fields: {
     attribute: "data-aurora-fields",

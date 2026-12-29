@@ -462,6 +462,20 @@ describe("ui/dialog — grabber and drag to dismiss", () => {
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "drag" });
   });
 
+  it("resist: the grabber stays without its hint, and a pull never dismisses", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    const onDismiss = vi.fn();
+    await openWith({ content: { onDismiss, dragToDismiss: "resist" } });
+    expect(grabber()!.title).toBe("");
+    expect(grabber()!.hasAttribute("data-resist")).toBe(true);
+    pull(300);
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(content()).toBeTruthy();
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(content()).toBeNull());
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "escape" });
+  });
+
   it("an Esc mid-drag closes with reason escape", async () => {
     stubMedia({ "(width < 40rem)": true });
     const onDismiss = vi.fn();
