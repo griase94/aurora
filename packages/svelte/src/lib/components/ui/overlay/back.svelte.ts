@@ -27,7 +27,7 @@
  * drag and Back arriving together dismiss once and pop history once.
  */
 import type { AuroraRouter } from "../_shared/aurora-router.js";
-import { goBack, onceLanded, TRAVERSAL_MS, underWay, leaving, pushing } from "./traversal.js";
+import { goBack, leaving, onceLanded, pushing, TRAVERSAL_MS, underWay, type Traversal } from "./traversal.js";
 import type { OverlayDismissDetails, OverlayDismissReason } from "./types.js";
 
 /** The two Back props every modal Content forwards. */

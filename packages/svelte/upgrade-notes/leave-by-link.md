@@ -14,6 +14,7 @@
     {
       "components": [
         "bottom-sheet",
+        "date-field",
         "dialog",
         "list-toolbar",
         "overlay",
