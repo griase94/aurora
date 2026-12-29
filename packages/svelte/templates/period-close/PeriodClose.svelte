@@ -39,7 +39,7 @@
 		period: string;
 		/** What has to be true before it is closed. */
 		checks: Check[];
-		/** What came in, then what went out, each with the largest first; ten at most, and what is left over as one "Other". Empty when nothing moved. */
+		/** What came in, then what went out, each with the largest first; ten at most. What does not fit is one "Other" of what came in and one of what went out, both among the ten: a single one for both would make the two sums wrong. Empty when nothing moved. */
 		flows: Flow[];
 		/** What the flows come to. */
 		leftCents: number;
@@ -303,6 +303,10 @@
 	}
 	/** The dialog leaves because its act is gone, and its button with it: `land` is still to come. */
 	let landing = false;
+	/** Where the focus went back to something else than that button, `land` never comes: then the page says the refusal itself. */
+	let late: ReturnType<typeof setTimeout> | undefined;
+	const LANDS_WITHIN_MS = 300;
+	$effect(() => () => clearTimeout(late));
 	$effect(() => {
 		// Another month, or none that could be loaded: whatever was asked is not about what stands here now.
 		if (problem || period !== asked) {
@@ -312,7 +316,15 @@
 		// On its way: a post that waits for its answer keeps its dialog, and its reason.
 		if (!month) return;
 		// The answer has come, somebody else was faster, or the right to do it is gone: there is nothing left to ask.
-		if (untrack(() => (closing && !(ready && mayAct)) || (reopening && !reopenable))) landing = true;
+		if (untrack(() => (closing && !(ready && mayAct)) || (reopening && !reopenable))) {
+			landing = true;
+			clearTimeout(late);
+			late = setTimeout(() => {
+				if (!landing) return;
+				landing = false;
+				say(shell);
+			}, LANDS_WITHIN_MS);
+		}
 		if (!ready || !mayAct) closing = false;
 		if (!reopenable) reopening = false;
 		if (!closed) reasonFor = undefined;

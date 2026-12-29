@@ -16,6 +16,12 @@ import { states } from "../../packages/svelte/templates/form-sectioned/fixtures"
 
 type Props = ComponentProps<typeof FormSectioned>;
 
+const spoken = vi.hoisted(() => [] as string[]);
+vi.mock("../../packages/svelte/src/lib/a11y/announce", async (original) => ({
+  ...(await original<object>()),
+  announce: (message: string) => spoken.push(message),
+}));
+
 const sample = () => states({ go: () => {} });
 const stored = () => sample().default.person as { name: string; note: string };
 const field = (name: string) =>
@@ -34,7 +40,10 @@ function asksOnUnload() {
   return event.defaultPrevented;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  spoken.length = 0;
+});
 
 describe("form-sectioned: when the form counts as unsaved", () => {
   it("does not for a record nobody touched: every way out is open", async () => {
@@ -280,12 +289,17 @@ describe("form-sectioned: whose values the fields hold", () => {
 
 describe("form-sectioned: loading again after a failure", () => {
   const { problem, ...empty } = sample().error!;
+  /** As a browser does it: the pressed button has the focus, and takes it along when it goes. */
+  async function tryAgain() {
+    button("Try again").focus();
+    await fireEvent.click(button("Try again"));
+  }
 
   it("reads the page from its heading once the record is there", async () => {
     const { rerender } = render(FormSectioned, {
       props: { ...empty, problem, onretry: () => {} },
     });
-    await fireEvent.click(button("Try again"));
+    await tryAgain();
     await rerender({ problem: null, loading: true });
     await rerender({ loading: false, person: sample().default!.person });
     const head = screen.getByRole("heading", { level: 1 });
@@ -296,7 +310,7 @@ describe("form-sectioned: loading again after a failure", () => {
     const { rerender } = render(FormSectioned, {
       props: { ...empty, problem, onretry: () => {} },
     });
-    await fireEvent.click(button("Try again"));
+    await tryAgain();
     await rerender({ problem: null, loading: true });
     await rerender({ loading: false, person: undefined });
     const head = screen.getByRole("heading", { level: 1 });
@@ -313,18 +327,40 @@ describe("form-sectioned: loading again after a failure", () => {
         onretry: () => {},
       },
     });
-    await fireEvent.click(button("Try again"));
+    await tryAgain();
     await rerender({ problem: null, loading: true });
     await rerender({ loading: false });
     const head = screen.getByRole("heading", { level: 1 });
     expect(document.activeElement).toBe(head);
   });
 
+  it("reads a second failure from its heading, and says it once", async () => {
+    const { rerender } = render(FormSectioned, {
+      props: { ...empty, problem, onretry: () => {} },
+    });
+    expect(document.activeElement).toBe(document.body);
+    await tryAgain();
+    await rerender({ problem: null, loading: true });
+    await rerender({ loading: false, problem: { ...problem! } });
+    const head = screen.getByRole("heading", { level: 1 });
+    expect(head.textContent).toContain(problem!.title);
+    expect(document.activeElement).toBe(head);
+    expect(spoken).toEqual([problem!.description]);
+    // The same failure once more is news once more.
+    await tryAgain();
+    await rerender({ problem: null, loading: true });
+    await rerender({ loading: false, problem });
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 1 }),
+    );
+    expect(spoken).toHaveLength(2);
+  });
+
   it("takes no focus for a load the reader did not ask for after a second failure", async () => {
     const { rerender } = render(FormSectioned, {
       props: { ...empty, problem, onretry: () => {} },
     });
-    await fireEvent.click(button("Try again"));
+    await tryAgain();
     await rerender({ problem: null, loading: true });
     await rerender({ loading: false, problem: { ...problem! } });
     await rerender({ problem: null, person: sample().default!.person });
@@ -340,7 +376,7 @@ describe("form-sectioned: loading again after a failure", () => {
         onretry: () => {},
       },
     });
-    await fireEvent.click(button("Try again"));
+    await tryAgain();
     await rerender({ problem: null, loading: true });
     await rerender({ loading: false, person: sample().default!.person });
     const head = screen.getByRole("heading", { level: 1 });

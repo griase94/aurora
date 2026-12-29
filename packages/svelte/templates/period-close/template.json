@@ -35,7 +35,7 @@
     },
     {
       "place": "Flow and `leftCents`",
-      "change": "The app's own names for what came in and went out, ten at most, with the rest as one \"Other\" so that the bars add up to the figure they come to. A period that is about hours or pieces takes another `format` on BarList and one unit throughout."
+      "change": "The app's own names for what came in and went out, ten at most. What does not fit becomes one \"Other\" of what came in and one of what went out, both among the ten: a single one for both would make the two sums wrong. A period that is about hours or pieces takes another `format` on BarList and one unit throughout."
     },
     {
       "place": "nameOf, `shiftPeriod` and the PeriodPicker",

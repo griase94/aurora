@@ -185,6 +185,24 @@ describe("period close: what the page may claim", () => {
     expect(props.month!.leftCents).toBe(749_500 - 596_060);
   });
 
+  it("keeps both sums right with an Other for each direction", () => {
+    const { month } = sample().default!;
+    const flows = [
+      ...month!.flows,
+      { id: "other-in", label: "Other", cents: 50_000 },
+      { id: "other-out", label: "Other", cents: -30_000 },
+    ];
+    open("default", {
+      month: { ...month!, flows, leftCents: month!.leftCents + 20_000 },
+    });
+    const [came, went] = screen
+      .getAllByRole("definition")
+      .map((dd) => dd.textContent);
+    expect(came).toBe("€7,995.00");
+    expect(went).toMatch(/^[-−]€6,260\.60$/);
+    expect(screen.getAllByText("Other")).toHaveLength(2);
+  });
+
   it("leads from a reopened month to its bookings, with closing it as the second choice", () => {
     open("reopened");
     const go = screen.getByRole("link", { name: "Go to the bookings" });
@@ -558,6 +576,31 @@ describe("period close: a refusal after the question was given up", () => {
     expect(alerts()).toHaveLength(0);
     await gone();
     expect(spoken).toEqual([refusal.message]);
+  });
+
+  it("is said when the act goes and the focus had come from elsewhere", async () => {
+    const { month, closedMonths } = sample().closed!;
+    const { rerender } = open("closed", { month: undefined });
+    // The dialog opens by itself, over something that is still there when it leaves.
+    const elsewhere = screen
+      .getAllByRole("button")
+      .find((at) => !at.hasAttribute("disabled"))!;
+    elsewhere.focus();
+    const first = {
+      ok: false,
+      act: "reopen",
+      period: "2026-08",
+      message: "The books are being saved.",
+    } as const;
+    await rerender({ month, refusal: first });
+    expect(dialog()).not.toBeNull();
+    const second = { ...first, message: "September was closed just now." };
+    await rerender({
+      refusal: second,
+      closedMonths: [...closedMonths, "2026-09"],
+    });
+    await gone();
+    await waitFor(() => expect(spoken).toEqual([second.message]));
   });
 
   it("is not said again on the way back to the month when the dialog has shown it", async () => {
