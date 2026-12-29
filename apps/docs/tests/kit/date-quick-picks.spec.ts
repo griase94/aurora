@@ -162,6 +162,16 @@ test("in the label's row the chosen word has the ink of every chosen word", asyn
     return [getComputedStyle(el).color, getComputedStyle(probe).color];
   });
   expect(ink).toBe(chosen);
+
+  // In a locked field it is as quiet as the other words.
+  const quiet = await word.evaluate((el) => {
+    const probe = el.appendChild(document.createElement("i"));
+    probe.style.color = "var(--ink-500)";
+    el.closest("button")!.disabled = true;
+    return getComputedStyle(probe).color;
+  });
+  expect(quiet).not.toBe(chosen);
+  await expect(word).toHaveCSS("color", quiet);
 });
 
 // In the placements story, where each has its room: in the form's narrow date
