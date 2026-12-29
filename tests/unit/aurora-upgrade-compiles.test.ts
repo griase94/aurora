@@ -4,7 +4,7 @@
  * `aurora-upgrade check` says which part they cannot build, before the app's
  * build stops in a file nobody there wrote.
  */
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -125,6 +125,14 @@ describe("aurora-upgrade check", () => {
     expect(code).toBe(0);
     expect(said).toContain("Did not try to build Aurora's parts");
     expect(said).toContain("no svelte here");
+  });
+
+  it("says so where the linked package was never built", () => {
+    const app = appWith();
+    renameSync(join(pkgOf(app), "dist"), join(app, "elsewhere"));
+    const { code, said } = check(app, tools);
+    expect(code).toBe(0);
+    expect(said).toContain("the package has no dist");
   });
 
   it("is red, with the versions and the part", () => {

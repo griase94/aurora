@@ -35,7 +35,7 @@
       "now": "It is mixed from the brand tint's source, for most brands a touch lighter in Light and quieter in Dark, and deeper where a row under a pointer looked the same; text on it holds 4.5:1.",
       "keep": {
         "manual": "Write `--au-selected-tint-source: var(--au-selected)` into the generated rule of the brand, or in a rule for the same `data-aurora-brand` after it: that sheet is outside the layers, so a value on `:root` does not reach it.",
-        "find": "\\bcreateBrand\\b|\\bdata-aurora-brand\\b"
+        "find": "\\bcreateBrand\\b|\\bdata-aurora-brand\\b|\\bauroraBrand\\b|\\bbrands/neutral\\b|--au-primary-text\\s*:|(?<![\\w-])brand\\s*[=:]|[{,]\\s*brand\\s*[,}]"
       },
       "design": ["colour", "navigation"]
     }

@@ -63,8 +63,9 @@ an upgrade moves Aurora's own lines and what they require, nothing else.
   component is drawn and set the prop there.
 - **"sets --au-... itself"**: the app already gave that part a look of its own, so the command
   left it alone. Does the file set it for every place the look shows? Then nothing is missing.
-- **"reads at the top of the page only"**: the app gives a name its value further in, in its own
-  markup, and the kept look does not see it there. Write the value to the name the line gives.
+- **"reads at the top of the page only"**: the app gives a name its value further in, and the kept
+  look does not see it there. Does the part show inside? Repeat the declaration the line gives, as it
+  stands, beside the app's own. Does it not? Then `done`.
 - **"calls provideAurora"**: write the setting into what that call is given. A prop on
   `AuroraRoot` would not reach the rest of the app.
 - **"from an upgrade or from the app itself"** after `take`: the app had the same value of its
@@ -117,8 +118,8 @@ looks are all kept should end with "No difference to explain".
 
 1. `offers`, then `show <id>`: a new look can ask something of the code around it.
 2. `take <id>`, and do what the note says. "May hold the new look back" names an older kept look or a
-   value of the app's own that is asked first: where it stands the new look does not show, and the app
-   has two looks of one part. Take that one too, or name the app's value anew.
+   value of the app's own that may be asked first. Look at the screens it is on. Where the new look does
+   not show, the app has two looks of one part: take that one too, or name the app's value anew.
 3. Open the screens that use the component at a phone's and a desktop's width, in Light and
    Dark, before and after. Show the person both pictures: a look is their decision.
 4. `check`, and one commit per look.

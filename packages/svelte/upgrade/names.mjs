@@ -15,33 +15,65 @@ export const setIn = (text) =>
     ),
   );
 
+/** `:root` or a scope that restates a brand or a theme, nothing inside it. */
+const TOP =
+  /^(?:(?::root|html)(?![\w-]).*|(?:\[data-(?:theme|mode|aurora-[\w-]+)[^\]]*\]|\.dark|\.light)+)$/;
+
+/** Whether every part of a selector is the top of the page. @param {string} selector */
+function isTop(selector) {
+  const plain = selector
+    .replace(/^[\s\S]*<style[^>]*>/, "")
+    .replace(/:global\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g, "$1")
+    // A condition on an element says nothing about its place; alone it does.
+    .replace(/(?<=[\w\])]):(?:where|is|not)\((?:[^()]|\([^()]*\))*\)/g, "")
+    .replace(/:(?:where|is)\(([^()]*)\)/g, "$1")
+    .trim();
+  return (
+    /^@theme\b/.test(plain) ||
+    plain.split(",").every((s) =>
+      s
+        .trim()
+        .split(/\s+/)
+        .every((part) => TOP.test(part)),
+    )
+  );
+}
+
+const RULE = /([^{};]*)\{([^{}]*)\}/g;
+const topRules = (/** @type {string} */ css) =>
+  [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(RULE)]
+    .filter(([, selector = ""]) => isTop(selector))
+    .map(([, , body = ""]) => body);
+
+/** The properties a recipe sets for the whole page. @param {string} css */
+export const setAtTheTop = (css) => setIn(topRules(css).join(";"));
+
+/** A file without what it sets for the whole page. @param {string} text */
+export const belowTheTop = (text) =>
+  text.replace(RULE, (rule, selector) => (isTop(selector) ? "" : rule));
+
 /**
- * What the rules of a recipe read at the top of the page, each with the names
- * it goes into. A value set further in does not reach those any more.
+ * What the rules of a recipe read at the top of the page, each with the
+ * declarations it goes into. A value set further in does not reach those any
+ * more.
  * @param {string} css
  */
 export function readAtTheTop(css) {
-  /** @type {Map<string, Set<string>>} */
+  /** @type {Map<string, Map<string, string>>} */
   const out = new Map();
-  for (const [, selector = "", body = ""] of css
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .matchAll(/([^{};]*)\{([^{}]*)\}/g)) {
-    const top = selector
-      .split(",")
-      .every((s) =>
-        /^(:root|html|\[data-(aurora-brand|theme|aurora-[\w-]+)[^\]]*\])+$/.test(
-          s.trim(),
+  for (const line of topRules(css).join(";").split(";")) {
+    const [, into = "", value = ""] =
+      new RegExp(`^\\s*(${NAME})\\s*:([\\s\\S]*)$`).exec(line) ?? [];
+    for (const [, name = ""] of value.matchAll(
+      new RegExp(`var\\(\\s*(${NAME})`, "g"),
+    ))
+      out.set(
+        name,
+        (out.get(name) ?? new Map()).set(
+          into,
+          value.trim().replace(/\s+/g, " "),
         ),
       );
-    if (!top) continue;
-    for (const line of body.split(";")) {
-      const [, into = "", value = ""] =
-        new RegExp(`^\\s*(${NAME})\\s*:([\\s\\S]*)$`).exec(line) ?? [];
-      for (const [, name = ""] of value.matchAll(
-        new RegExp(`var\\(\\s*(${NAME})`, "g"),
-      ))
-        out.set(name, (out.get(name) ?? new Set()).add(into));
-    }
   }
   return out;
 }

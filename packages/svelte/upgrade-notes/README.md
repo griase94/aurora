@@ -100,7 +100,7 @@ names.
   again.
 - `do`: what an app has to change in its own code because of a change of behaviour, where a search
   can name the places. `find` is a regular expression, `what` one sentence. In an app where it
-  finds something, `aurora-upgrade` names every file and line and its `check` stays red until
+  finds something, `aurora-upgrade` names every file and line (scripts in `.mjs` and `.cjs` and config files aside) and its `check` stays red until
   `done <note>.do1`; in any other app it asks nothing, unless some of that app's code is not there to be read. So keep the search narrow, the other way
   round than beside `keep`: it names what has to change, not what may. It stands
   beside `changes`, or alone where nothing looks different. What a codemod can do is a codemod;

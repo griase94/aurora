@@ -60,7 +60,13 @@ import {
   wanted,
   wayToKeep,
 } from "./looks.mjs";
-import { before as standsBefore, readAtTheTop, setIn } from "./names.mjs";
+import {
+  before as standsBefore,
+  belowTheTop,
+  readAtTheTop,
+  setAtTheTop,
+  setIn,
+} from "./names.mjs";
 import {
   ASIDE,
   bare,
@@ -293,8 +299,9 @@ function run(
    * The app's own files that give a custom property a value, the generated
    * stylesheet aside.
    * @param {string} name
+   * @param {(text: string) => string} [part] what of a file counts
    */
-  const setting = (name) => {
+  const setting = (name, part = (text) => text) => {
     // A brand may lie in a package of its own, beside the app. Another app of
     // the repository has values of its own, and kept looks of its own.
     owned ??= ownTexts();
@@ -302,7 +309,9 @@ function run(
     const sets = new RegExp(
       `(?<![\\w-])${name}(?:["'\`]?\\]?\\s*[:=]|["'\`]\\s*,)`,
     );
-    return owned.filter((f) => sets.test(f.text)).map((f) => f.file);
+    return owned
+      .filter((f) => sets.test(f.text) && sets.test(part(f.text)))
+      .map((f) => f.file);
   };
   const ownTexts = () => {
     const code = codeRead();
@@ -331,9 +340,10 @@ function run(
    * The same for a person to look at: the app's pages first, and nothing out
    * of a tool's folder (`.name`), which may hold copies of them.
    * @param {string} name
+   * @param {(text: string) => string} [part]
    */
-  const settingHere = (name) => {
-    const files = setting(name).filter(
+  const settingHere = (name, part) => {
+    const files = setting(name, part).filter(
       (f) => !/(^|\/)\.(?!storybook\/)[^/.]/.test(f),
     );
     const page = (/** @type {string} */ f) => f.startsWith(`${src}/`);
@@ -368,7 +378,7 @@ function run(
 
   /**
    * A recipe that reads a name at the top of the page does not see the value
-   * the app's markup gives it further in.
+   * the app gives it further in. The same declaration, repeated there, does.
    * @param {Look[]} kept
    * @param {ReadonlySet<string>} own the hooks nothing was written for
    * @returns {Todo[]}
@@ -377,19 +387,19 @@ function run(
     kept.flatMap(({ id, keep }) =>
       [...readAtTheTop([keep?.css ?? []].flat().join("\n"))].flatMap(
         ([name, into]) => {
-          const to = [...into].filter((n) => !own.has(n));
+          const to = [...into].filter(([n]) => !own.has(n));
           const where = to.length
-            ? settingHere(name).filter(
+            ? settingHere(name, belowTheTop).filter(
                 (f) =>
-                  f.endsWith(".svelte") &&
-                  !to.every((n) => setting(n).includes(f)),
+                  /\.(svelte|css|scss|less|pcss)$/.test(f) &&
+                  !to.every(([n]) => setting(n).includes(f)),
               )
             : [];
           return where.length
             ? [
                 {
                   id,
-                  text: `${theySet(where)} ${name}, which the kept look reads at the top of the page only: set ${to.join(", ")} there to the same value`,
+                  text: `${theySet(where)} ${name}, which the kept look reads at the top of the page only. Where the part shows there, repeat beside it: ${to.map(([n, value]) => `${n}: ${value};`).join(" ")}`,
                 },
               ]
             : [];
@@ -399,7 +409,8 @@ function run(
 
   /**
    * What leaves a look that was just taken without effect in places: another
-   * look the app keeps, or a value of the app's own.
+   * look the app keeps, or a value of the app's own. Another look counts where
+   * its rule is for the whole page or for a part they share.
    * @param {Look[]} looks
    * @param {Record_["looks"]} state
    */
@@ -407,28 +418,41 @@ function run(
     const kept = all.filter((l) => state[l.id]?.state === "kept");
     /** @type {ReturnType<typeof standsBefore> | null} */
     let over = null;
-    return looks.flatMap(({ id, keep }) => {
-      const names = setIn(
-        [keep?.css ?? [], keep?.manual ?? []].flat().join("\n"),
-      );
-      if (!names.size) return [];
+    return looks.flatMap(({ id, keep, components }) => {
+      const names = setIn([keep?.css ?? []].flat().join("\n"));
+      const told = setIn(keep?.manual ?? "");
+      if (!names.size && !told.size) return [];
       over ??= standsBefore(libraryTexts());
-      const above = new Set(
-        [...names].flatMap((n) => [...(over?.get(n) ?? [])]),
-      );
+      const above = (/** @type {Set<string>} */ of) =>
+        [...of].flatMap((n) => [...(over?.get(n) ?? [])]);
+      const hides = new Set([...names, ...above(names)]);
+      const asked = new Set([...hides, ...told, ...above(told)]);
+      // What the recipe set inside a part alone comes from the page now, as
+      // the new look means it: there the app's own value hides nothing.
+      const whole = new Set([
+        ...setAtTheTop([keep?.css ?? []].flat().join("\n")),
+        ...above(names),
+        ...told,
+        ...above(told),
+      ]);
       return [
         ...kept.flatMap((l) => {
-          const by = [...setIn([l.keep?.css ?? []].flat().join("\n"))].filter(
-            (n) => above.has(n) || names.has(n),
+          const css = [l.keep?.css ?? []].flat().join("\n");
+          const shared = l.components.some((c) => components.includes(c));
+          const by = [...(shared ? setIn(css) : setAtTheTop(css))].filter((n) =>
+            hides.has(n),
           );
           return by.length
             ? [
-                `${id}: the app keeps ${l.id}, which sets ${by.join(", ")}: there the new look does not show. Take that one too, unless it is meant to stay`,
+                `${id}: the app keeps ${l.id}, which sets ${by.join(", ")}. Where the new look does not show, that is why: take that one too, unless it is meant to stay`,
               ]
             : [];
         }),
-        ...[...names, ...above].flatMap((name) => {
-          const where = settingHere(name);
+        ...[...asked].flatMap((name) => {
+          const where = settingHere(
+            name,
+            whole.has(name) ? undefined : belowTheTop,
+          );
           return where.length
             ? [`${id}: ${theySet(where)} ${name} itself: that value stays`]
             : [];
@@ -438,8 +462,8 @@ function run(
   };
   /** The library's code and styles, as the app has them. */
   const libraryTexts = () => {
-    const dir = [join(pkg, "dist"), join(pkg, "src")].find(existsSync);
-    return dir
+    const dir = join(pkg, "dist");
+    return existsSync(dir)
       ? walk(dir)
           .filter(
             (f) =>
@@ -1364,7 +1388,10 @@ function run(
         );
       const { files } = reaching();
       const able = tools && "compile" in tools ? tools : null;
-      const broken = able ? unbuildable(pkg, able, files) : [];
+      const built = existsSync(join(pkg, "dist"));
+      const broken = able && built ? unbuildable(pkg, able, files) : [];
+      if (able && !built)
+        log("Did not try to build Aurora's parts: the package has no dist.");
       if (tools && !able)
         log(
           `Did not try to build Aurora's parts, the app's Svelte did not load: ${/** @type {{ missing: string }} */ (tools).missing}`,
@@ -1372,7 +1399,7 @@ function run(
       if (broken.length)
         log(
           [
-            `Svelte ${able?.version} with esrap ${able?.printer} cannot build these parts of Aurora${files ? ", so the app's build stops too" : "; which of them the app uses could not be told"}:`,
+            `Svelte ${able?.version} with esrap ${able?.printer} cannot build these parts of Aurora${files ? ", and what shows one does not build either" : "; which of them the app uses could not be told"}:`,
             ...broken.map((b) => `  ${b.file}: ${b.why}`),
             "Did the lock file move svelte or esrap beside Aurora? Put them back where they were, or raise Svelte. If neither moved, the fault is the library's: report it.",
           ].join("\n"),

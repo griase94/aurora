@@ -1032,7 +1032,7 @@ describe("what holds a new look back", () => {
     put("src/brand.css", ":root { --old-ground: white; }\n");
     expect(go("apply", "--from", "0.31.0")).toBe(1);
     expect(said()).toContain(
-      "large.1: src/Form.svelte sets --old-ground, which the kept look reads at the top of the page only: set --au-hero-own there to the same value",
+      "large.1: src/Form.svelte sets --old-ground, which the kept look reads at the top of the page only. Where the part shows there, repeat beside it: --au-hero-own: var(--old-ground, var(--au-well));",
     );
     expect(go("check")).toBe(1);
     put(
@@ -1040,6 +1040,70 @@ describe("what holds a new look back", () => {
       page("", '<div class="[--au-hero-own:var(--card)]"></div>'),
     );
     expect(go("check")).toBe(0);
+  });
+
+  it("knows the top of the page in a component and a panel in a stylesheet", () => {
+    put(
+      "src/Form.svelte",
+      page(
+        "",
+        '<style>\n:global(:root) { --old-ground: #222; }\n:global(.dark), :global(html[data-x="1"]) { --old-ground: #111; }\n</style>',
+      ),
+    );
+    put(
+      "src/brand.css",
+      '@theme { --old-ground: white; }\n:root:not([data-x]) { --old-ground: white; }\n@media (width > 1px) { [data-aurora-brand="a"]:where(.dark, [data-aurora-mode="dark"]) { --old-ground: black; } }\n',
+    );
+    expect(go("apply", "--from", "0.31.0")).toBe(0);
+    put("src/panel.css", ".panel { --old-ground: red; }\n");
+    expect(go("check")).toBe(1);
+    expect(said()).toContain("large.1: src/panel.css sets --old-ground,");
+    put("src/panel.css", "html .panel { --old-ground: red; }\n");
+    expect(go("check")).toBe(1);
+  });
+
+  it("leaves out a kept look whose rule is for another part alone", () => {
+    const part = (name: string, css: string) => ({
+      ...look({ css }),
+      components: [name],
+    });
+    const take = (other: string) => {
+      const entries = [
+        {
+          slug: "tabs",
+          title: "Tabs",
+          version: "0.32.0",
+          changes: [part(other, '[data-slot="tabs"] { --press: 1; }')],
+        },
+        {
+          slug: "days",
+          title: "Days",
+          version: "0.33.0",
+          changes: [part("button", '[data-slot="day"] { --press: 0.9; }')],
+        },
+      ];
+      const run = (...argv: string[]) => {
+        out = [];
+        return main(argv, {
+          cwd: app,
+          pkg: installed(),
+          entries: entries as never,
+          version: "0.34.0",
+          log: (l: string) => out.push(l),
+          parse,
+        });
+      };
+      run("apply", "--from", "0.31.0");
+      run("keep", "tabs", "days");
+      return run("take", "days.1");
+    };
+    put("src/brand.css", ":root { --press: 0.5; }\n");
+    expect(take("tabs")).toBe(0);
+    put("src/panel.css", ".panel { --press: 0.5; }\n");
+    expect(take("tabs")).toBe(1);
+    expect(said()).toContain("src/panel.css sets --press itself");
+    expect(take("button")).toBe(1);
+    expect(said()).toContain("the app keeps tabs.1, which sets --press");
   });
 });
 
@@ -1419,8 +1483,22 @@ describe("the searches of the real notes", () => {
     [
       "toast-panel-dark",
       0,
-      ["<Toaster />", '<Toaster face="panel" />', "<Toaster {face} />"],
-      ['<Toaster\n  face="tint"\n/>', "<Toaster face={'quiet'} />", "toast()"],
+      [
+        "<Toaster />",
+        '<Toaster face="panel" />',
+        "<Toaster {face} />",
+        '<Toaster face={quiet ? "quiet" : "panel"} />',
+        '<Toaster face={tint ? "tint" : undefined} />',
+        '<Toaster data-face="tint" />',
+        "<svelte:component this={Toaster} />",
+        "mount(Toaster, { target })",
+      ],
+      [
+        '<Toaster\n  face="tint"\n/>',
+        "<Toaster face={'quiet'} />",
+        "toast()",
+        'import { Toaster, toast } from "@aurora/svelte/toast"',
+      ],
     ],
     [
       "toast-placement",
@@ -1431,8 +1509,16 @@ describe("the searches of the real notes", () => {
     [
       "chosen-label-in-grey-brands",
       0,
-      ['[data-aurora-brand="slate"] {', "createBrand({"],
-      ['<html data-theme="light">'],
+      [
+        '[data-aurora-brand="slate"] {',
+        "createBrand({",
+        '<AuroraRoot brand={{ id: "neutral" }}>',
+        "<AuroraRoot {brand}>",
+        "provideAurora(() => ({ locale, brand: mine }))",
+        "root.dataset.auroraBrand = id",
+        'import "@aurora/tokens/brands/neutral.css"',
+      ],
+      ['<html data-theme="light">', "--brand: red;", "<AuroraRoot>"],
     ],
     [
       "chosen-tint-source",
@@ -1449,8 +1535,27 @@ describe("the searches of the real notes", () => {
     [
       "smart-width",
       0,
-      ['<EmailField width="md" />', "<Field.Root\n  width={narrow}\n>"],
-      ["<EmailField />", '<img width="40" />', "<svg width={size} />"],
+      [
+        '<EmailField width="md" />',
+        "<Field.Root\n  width={narrow}\n>",
+        "<Input {width} />",
+        "<Input\n  oninput={(e) => go(e)}\n  width={w}\n/>",
+        '<Input width="{w}" />',
+        "<Input width={'md'} />",
+        '<Input {...{ width: "md" }} />',
+        "const props = { width: narrow };",
+        "<Eingabe width={w} />",
+        "<p>\n  <ui.Input width={w} />",
+        "<svelte:component this={Input} width={w} />",
+      ],
+      [
+        "<EmailField />",
+        '<img width="40" />',
+        "<svg width={size} />",
+        ".a { width: auto }",
+        ".a { width: 100%; max-width: 20rem; }",
+        "<Icon width={16} />",
+      ],
     ],
     [
       "smart-width",
@@ -1496,6 +1601,18 @@ describe("the searches of the real notes", () => {
         "el.setCustomValidity(ok ? '' : 'invalid')",
         true,
       ],
+      ...[
+        'el.setCustomValidity(\n  "invalid",\n)',
+        'el.setCustomValidity(\n  bad ? "invalid" : "",\n)',
+        'el.setCustomValidity(" ")',
+        'el.setCustomValidity(bad && "invalid" || "")',
+        'el.setCustomValidity(isBad(of(x)) ? "invalid" : "")',
+      ].map((text) => [finds("guard-sentence", 1), text, true] as const),
+      ...[
+        'el.setCustomValidity("")\nconst a = b ? "x" : "y"',
+        'el.setCustomValidity(bad ? t("pickADay") : "")',
+        'el.setCustomValidity(bad ? "Pick a day." : "")',
+      ].map((text) => [finds("guard-sentence", 1), text, false] as const),
       [finds("guard-sentence", 1), 'el.setCustomValidity("")', false],
       [
         finds("guard-sentence", 1),
@@ -1510,6 +1627,11 @@ describe("the searches of the real notes", () => {
       [
         finds("field-style-fields-only"),
         '<div data-field-style="crisp">',
+        true,
+      ],
+      [
+        finds("field-style-fields-only"),
+        'el.dataset.fieldStyle = "crisp"',
         true,
       ],
     ] as const)

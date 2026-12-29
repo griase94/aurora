@@ -17,7 +17,7 @@
 {
   "do": [
     {
-      "find": "data-field-style",
+      "find": "data-field-style|\\bdataset\\.fieldStyle\\b",
       "what": "Replace it on the same element: data-aurora-edges=\"strong\" for crisp, data-aurora-edges=\"quiet\" for flat."
     }
   ]

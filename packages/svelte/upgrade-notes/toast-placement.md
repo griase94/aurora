@@ -71,7 +71,7 @@
       "now": "It stands beside a text that leaves room for it, and under a longer one.",
       "keep": {
         "manual": "In CSS outside any layer: [data-sonner-toaster][data-face=\"panel\"] [data-sonner-toast][data-styled=\"true\"]:has(> [data-icon]) [data-content] { flex-basis: 13rem !important; }",
-        "find": "<Toaster\\b(?![^>]*\\bface=[\"'{]*(?:tint|quiet)\\b)|\\bToaster\\s+as\\b|\\.Toaster\\b"
+        "find": "<Toaster\\b(?![^>]{0,2000}\\sface=(?:\"(?:tint|quiet)\"|'(?:tint|quiet)'|\\{\\s*[\"'`](?:tint|quiet)[\"'`]\\s*\\}))|\\bToaster\\s+as\\b|\\.Toaster\\b|[=(:?]\\s*\\{?\\s*Toaster\\b"
       },
       "story": "components-feedback-toast--faces",
       "design": ["overlays"]
