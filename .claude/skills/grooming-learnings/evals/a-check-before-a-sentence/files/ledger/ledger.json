@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "library": "../..",
+  "apps": [
+    {
+      "id": "moorbook",
+      "path": "apps/moorbook.git",
+      "ref": "main",
+      "src": "src",
+      "names": ["Moorbook"]
+    },
+    {
+      "id": "ciderlane",
+      "path": "apps/ciderlane.git",
+      "ref": "main",
+      "src": "src",
+      "names": ["Ciderlane"]
+    }
+  ]
+}
