@@ -53,18 +53,18 @@
 				date: "2026-09-15",
 				ruling:
 					"Five hand-rolled copies drew the same three dots — two sizes, two glyph dialects, three menu widths.",
-				ref: "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:59",
+				ref: "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:65",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"Kebab ruling: an action that does not exist for this row is NOT rendered — no greyed-out entry. Exception: temporarily locked (Festschreibung).",
-				ref: "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:66",
+				ref: "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:72",
 			},
 			{
 				date: "2026-09-15",
 				ruling: "md:min-h-9 is not decoration: min-h-11 without an md counterpart outranks md:h-9 and makes every kebab 44 px on the desktop.",
-				ref: "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:16",
+				ref: "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:17",
 			},
 		],
 		knownIssues: [],

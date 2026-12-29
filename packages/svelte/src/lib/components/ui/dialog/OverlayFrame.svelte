@@ -110,13 +110,13 @@
 			     utilities to every app visitor's CSS. -->
 			<div class="absolute inset-0 flex flex-col gap-2.5 p-5" aria-hidden="true" data-ghost-page>
 				<div class="flex items-center justify-between gap-4">
-					<div class="h-4 w-2/5 rounded-full" style:background-color="var(--color-ink-700)"></div>
+					<div class="h-4 w-2/5 rounded-full" style:background-color="var(--au-ink-2)"></div>
 					<div class="h-9 w-24 rounded-control bg-primary"></div>
 				</div>
 				{#each [0.55, 0.4, 0.62, 0.48] as w, i (i)}
 					<div class="flex h-12 items-center gap-3 rounded-control bg-card px-4 shadow-elev-1">
 						<div class="h-2.5 rounded-full bg-ink-500" style:width="{w * 60}%"></div>
-						<div class="ms-auto h-2.5 rounded-full" style:width="3.5rem" style:background-color="var(--color-ink-700)"></div>
+						<div class="ms-auto h-2.5 rounded-full" style:width="3.5rem" style:background-color="var(--au-ink-2)"></div>
 					</div>
 				{/each}
 			</div>

@@ -374,7 +374,9 @@
 			min-block-size: 56px;
 			/* A phone's bar and its centre action stand over the page's own cards: a hairline parts the two, and the
 			   action's ring cuts it. A shell takes it away where an action bar rests on this one. */
-			background: linear-gradient(var(--_nav-line, var(--au-bottom-nav-edge, var(--au-edge-hairline))) 0 0) top / 100% 1px no-repeat;
+			background:
+				linear-gradient(var(--_nav-pinned-line, transparent) 0 0) top / 100% var(--_nav-pinned-size, 0px) no-repeat,
+				linear-gradient(var(--_nav-line, var(--au-bottom-nav-edge, var(--au-edge-hairline))) 0 0) top / 100% calc(1px - var(--_nav-pinned-size, 0px)) no-repeat;
 		}
 
 		/* Fitted, the words of the outer cells keep off the window's edge at 320 px. */

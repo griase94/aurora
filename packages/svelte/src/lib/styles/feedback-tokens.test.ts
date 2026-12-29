@@ -240,18 +240,12 @@ import {
   resolveValue,
 } from "../test-support/aurora-tokens.test.helpers";
 
-/** The face's custom properties as a map, with Tailwind's colour aliases mapped to the theme's tokens. */
+/** The face's custom properties as a map. */
 function faceVars(face: ToastFace): Record<string, string> {
   return Object.fromEntries(
     toastFaceStyle(face)
       .split("; ")
-      .map((d) => {
-        const [k, v] = d.split(/:\s(.+)/) as [string, string];
-        return [
-          k,
-          v.replace(/--color-(popover-foreground|popover|border)\b/g, "--$1"),
-        ];
-      }),
+      .map((d) => d.split(/:\s(.+)/).slice(0, 2) as [string, string]),
   );
 }
 

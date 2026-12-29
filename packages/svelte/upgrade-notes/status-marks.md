@@ -10,10 +10,13 @@
   the pill as an icon of its own, so its mark carries `data-mark="custom"`, no longer `"critical"`.
 - The cross says rejected, failed, error. A `critical` pill that says something else, such as
   overdue, names a glyph of its own: `<StatusPill tone="critical" icon={…}>`.
-- Find: `grep -rnE "tone=.?.?critical" src | grep -i pill`, and `grep -rnE "['\"]critical['\"]" src`
-  for a table that gives a status its tone (`overdue: "critical"`), which the first one misses.
-- `grep -rnE "lucide-(circle-check|octagon-alert)" src tests` finds a style or a test on the old glyphs;
-  the mark is `svg[data-glyph="status-sign"]` with `data-tone` now.
+- Find: `grep -rnE -A6 "<[A-Za-z]*(Pill|Chip)\b" src | grep critical` for pills that say critical
+  themselves, also in a wrapper of your own and with the tag on several lines;
+  `grep -rnE "['\"]critical['\"]" src` for a table that gives a status its tone (`overdue: "critical"`).
+- Do: give each that says neither rejected nor failed a glyph of its own.
+- Tests: `grep -rnE "lucide-(circle-check|octagon-alert)|data-mark" src tests`. The mark is
+  `svg[data-glyph="status-sign"]` with `data-tone` now, so a test that expects an old glyph to be
+  absent passes whatever is there. `data-mark` on a pill is as before; on a ProblemFlag see above.
 - Check by eye: a list with paid, declined and overdue records, in Light and Dark.
 
 ```json aurora-entry

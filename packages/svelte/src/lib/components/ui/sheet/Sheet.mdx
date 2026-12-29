@@ -96,6 +96,10 @@ sheet's own colour. Leave out `Sheet.Footer` then, so the sheet has one place fo
 
 <Canvas of={Stories.PinnedFormFooter} sourceState="none" withToolbar={false} />
 
+**An icon beside the title.** `Sheet.Header` takes `icon` with `tone`, or `leading` for a part of your own, as `Dialog.Header` does: a 40px tile at the leading edge, on one line with the title and the X.
+
+<Canvas of={Stories.IconTile} sourceState="none" withToolbar={false} />
+
 **Short window.** In a box lower than 30rem (400 % zoom, a phone on its side) the sheet stamps `data-short` and pins nothing but the X: the whole surface scrolls as one and the footer stands at the end of the content, so a form keeps the height. A `top` or `bottom` sheet may take all but 1rem there, whatever its `size`.
 
 <Canvas of={Stories.ShortWindow} sourceState="none" withToolbar={false} />
@@ -104,7 +108,7 @@ sheet's own colour. Leave out `Sheet.Footer` then, so the sheet has one place fo
 
 **The camera of a phone on its side.** A `start` or `end` sheet lies on the screen's edge; where the camera is, its title, X, fields and buttons keep clear of it (`safe-area-inset-left` and `-right`). Content of your own outside `Sheet.Header`, `Sheet.Body` and `Sheet.Footer` brings its own padding, so it reads the inset itself, and leaves the X the room it moves in by.
 
-**Grabber and drag.** The bottom side wears a grabber across the top of its header, and a pull down on it (96 px or a flick) dismisses with `onDismiss({ reason: "drag" })`. No other side has one. `dragToDismiss={false}` removes it; so do `dismissible={false}`, `pending` and kiosk density. The overlay policy's `grabber` decides which bottom surfaces wear one (`all`, `bottom-sheet` for the BottomSheet preset only, or `none`); the story's control compares them.
+**Grabber and drag.** The bottom side wears a grabber across the top of its header, and a pull down on it (96 px or a flick) dismisses with `onDismiss({ reason: "drag" })`. No other side has one. `dragToDismiss={false}` removes it, for a sheet that holds typed input; `dragToDismiss="resist"` keeps it there as a mark: a pull gives way by a few pixels, springs back and never closes. Also without one: `dismissible={false}` and kiosk density; `pending` hides it. The overlay policy's `grabber` decides which bottom surfaces wear one (`all`, `bottom-sheet` for the BottomSheet preset only, or `none`); the story's control compares them.
 
 <Canvas of={Stories.Drag} />
 
