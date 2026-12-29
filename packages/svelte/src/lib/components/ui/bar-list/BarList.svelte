@@ -387,11 +387,17 @@
 			position: absolute;
 			inset-block: 0;
 			inset-inline: var(--_lead) var(--_trail);
+			container-type: inline-size;
 		}
 		/* Straight at zero, round at the far end. */
 		.fill {
 			position: absolute;
 			inset-block: 0;
+			margin-block: auto;
+			/* Its true length is under the least one: it gets lower too, down to a dot, so
+			   that it does not claim the amount of a bar that really is that short. */
+			--_steep: tan(atan2(var(--_h), var(--_least)));
+			block-size: clamp(min(var(--_least), var(--_h)), var(--_length) * 100cqi * var(--_steep), var(--_h));
 			inset-inline-start: calc(var(--_zero) * 100%);
 			inline-size: max(var(--_least), var(--_length) * 100%);
 			border-start-end-radius: 9999px;
@@ -399,7 +405,7 @@
 			background: var(--_fill);
 			/* The whole ruler moves at once: lengths, and the zero they start from. */
 			transition: var(--dur-base) var(--ease-out);
-			transition-property: inline-size, inset-inline-start, inset-inline-end;
+			transition-property: inline-size, block-size, inset-inline-start, inset-inline-end;
 		}
 		.fill[data-side="below"] {
 			inset-inline: auto calc((1 - var(--_zero)) * 100%);

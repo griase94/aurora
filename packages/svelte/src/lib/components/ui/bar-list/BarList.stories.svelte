@@ -259,6 +259,7 @@
 	{#snippet template()}
 		<div class="flex max-w-md flex-col gap-8">
 			<BarList label="All below zero" items={AREAS_BEFORE.slice(2)} {...read} format={eur} />
+			<BarList label="Short, and too small to draw" items={[COSTS.en[0]!, { id: "short", name: "Materials", amount: -160 }, { id: "less", name: "Food and drink", amount: -1 }]} {...read} format={eur} />
 			<BarList label="Hardly anything below zero" items={[COSTS.en[0]!, { id: "less", name: "Rounding", amount: -1 }]} {...read} format={eur} />
 			<BarList label="Nothing yet" items={AREAS.en.map((b) => ({ ...b, amount: 0 }))} {...read} format={eur} />
 			<BarList label="A figure is missing" items={AREAS.en.map((b, i) => (i === 1 ? { ...b, amount: Number.NaN } : b))} {...read} format={eur} />
