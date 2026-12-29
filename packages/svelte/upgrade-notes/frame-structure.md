@@ -21,7 +21,7 @@
       "now": "What runs beneath a bar fades.",
       "keep": {
         "css": [
-          ":is([data-slot=\"app-shell-topbar\"], [data-slot=\"app-shell-bottom-bar\"], [data-slot=\"app-shell-nav-head\"], [data-slot=\"app-shell-workspace\"], [data-slot=\"app-shell-nav-foot\"]) { --au-pinned-fade-shown: 0; }"
+          ":is([data-slot=\"app-shell-topbar\"], [data-slot=\"app-shell-bottom-bar\"], [data-slot=\"app-shell-nav-head\"], [data-slot=\"app-shell-workspace\"], [data-slot=\"app-shell-nav-foot\"])[data-slot] { --au-pinned-fade-shown: 0; }"
         ]
       },
       "design": ["navigation", "layout"]
@@ -39,7 +39,7 @@
           "[data-slot=\"app-shell\"][data-model] [data-slot=\"app-shell-lead\"] > [data-slot=\"app-shell-home\"] { inline-size: 100%; }",
           "@container app-shell (min-width: 40rem) { [data-slot=\"app-shell\"][data-model=\"top\"] [data-slot=\"app-shell-topbar-row\"] > [data-slot=\"app-shell-lead\"] { flex: none; min-inline-size: 0; } [data-slot=\"app-shell\"][data-model=\"top\"] [data-slot=\"app-shell-lead\"] > [data-slot=\"app-shell-home\"] { inline-size: auto; } }",
           "[data-slot=\"app-shell\"][data-measured] [data-slot=\"app-shell-command\"]:not([data-icon-only]) { justify-content: center; flex: 0 1 36rem; min-inline-size: 0; margin-inline: auto; }",
-          "[data-slot=\"app-shell-menu-button\"] { margin-inline-start: 0; }",
+          "[data-slot=\"app-shell-menu-button\"][data-slot] { margin-inline-start: 0; }",
           "[data-slot=\"app-shell-account\"][data-slot] { margin-inline-end: 0; }"
         ]
       },
@@ -66,8 +66,8 @@
       "now": "Opened by More it comes from the end side, it leaves with a motion, and its scrim fades in with the look of every overlay's.",
       "keep": {
         "css": [
-          "[data-slot=\"app-shell\"][data-drawer-side=\"end\"] [data-slot=\"app-shell-nav-panel\"] { --_drawer-dir: calc(-1 * var(--_inline)); inset-inline: 0 auto; padding-inline: var(--au-app-shell-safe-start, 0px) 0; border-radius: 0; border-start-end-radius: var(--au-radius-surface); border-end-end-radius: var(--au-radius-surface); }",
-          "[data-slot=\"app-shell\"][data-drawer-leaving] [data-slot=\"app-shell-nav-panel\"], [data-slot=\"app-shell\"][data-drawer] [data-slot=\"app-shell-scrim\"] { transition: none; }",
+          "[data-slot=\"app-shell\"][data-drawer-side=\"end\"] [data-slot=\"app-shell-nav-panel\"][data-slot] { --_drawer-dir: calc(-1 * var(--_inline)); inset-inline: 0 auto; padding-inline: var(--au-app-shell-safe-start, 0px) 0; border-radius: 0; border-start-end-radius: var(--au-radius-surface); border-end-end-radius: var(--au-radius-surface); }",
+          "[data-slot=\"app-shell\"][data-drawer-leaving] [data-slot=\"app-shell-nav-panel\"][data-slot], [data-slot=\"app-shell\"][data-drawer] [data-slot=\"app-shell-scrim\"] { transition: none; }",
           "@media (forced-colors: none) { [data-slot=\"app-shell\"][data-drawer] [data-slot=\"app-shell-scrim\"] { background: var(--au-scrim); backdrop-filter: blur(var(--au-scrim-blur, 4px)); } }"
         ]
       },
@@ -80,7 +80,7 @@
       "now": "Only More opens the drawer there.",
       "keep": {
         "css": [
-          "[data-slot=\"app-shell\"][data-model=\"drawer\"] [data-slot=\"app-shell-menu-button\"] { display: inline-grid; }"
+          "[data-slot=\"app-shell\"][data-model=\"drawer\"] [data-slot=\"app-shell-menu-button\"][data-slot] { display: inline-grid; }"
         ]
       },
       "design": ["navigation"]
@@ -92,9 +92,9 @@
       "now": "They take the row height, show a badge and an arrow for a new tab, and the footer links stand apart by room.",
       "keep": {
         "css": [
-          "@media (not (pointer: coarse)) { [data-slot=\"app-shell-top-list\"] a { min-block-size: 2.25rem; } }",
-          ":is([data-slot=\"app-shell-top-badge\"], [data-slot=\"app-shell-top-list\"] a > svg) { display: none; }",
-          "[data-slot=\"app-shell-top-list\"] > li[data-first] { margin-inline-start: 0.5rem; padding-inline-start: 0.5rem; border-inline-start: 1px solid var(--au-app-shell-nav-edge, var(--au-edge-hairline)); }",
+          "@media (not (pointer: coarse)) { [data-slot=\"app-shell-top-list\"][data-slot] a { min-block-size: 2.25rem; } }",
+          ":is([data-slot=\"app-shell-top-badge\"][data-slot], [data-slot=\"app-shell-top-list\"] a > svg) { display: none; }",
+          "[data-slot=\"app-shell-top-list\"][data-slot] > li[data-first] { margin-inline-start: 0.5rem; padding-inline-start: 0.5rem; border-inline-start: 1px solid var(--au-app-shell-nav-edge, var(--au-edge-hairline)); }",
           "@container app-shell (width < 40rem) { [data-slot=\"app-shell-top-nav\"][data-form=\"strip\"] { border-block-start: 1px solid var(--au-app-shell-nav-edge, var(--au-edge-hairline)); } }"
         ]
       },
@@ -107,9 +107,9 @@
       "now": "The buttons press, the skip link has the control corner, and the line takes its time from `--au-dur-loop`.",
       "keep": {
         "css": [
-          ":is([data-slot=\"app-shell-menu-button\"], [data-slot=\"app-shell-close-button\"], [data-slot=\"app-shell-collapse-toggle\"]) { --press-scale: 1; }",
-          ":is([data-slot=\"app-shell-menu-button\"], [data-slot=\"app-shell-close-button\"], [data-slot=\"app-shell-collapse-toggle\"]):active { background: var(--au-app-shell-nav-hover-fill, var(--au-state-hover)); }",
-          "[data-slot=\"app-shell-skip-link\"] { border-radius: 9999px; }",
+          ":is([data-slot=\"app-shell-menu-button\"], [data-slot=\"app-shell-close-button\"], [data-slot=\"app-shell-collapse-toggle\"])[data-slot] { --press-scale: 1; }",
+          ":is([data-slot=\"app-shell-menu-button\"], [data-slot=\"app-shell-close-button\"], [data-slot=\"app-shell-collapse-toggle\"])[data-slot]:active { background: var(--au-app-shell-nav-hover-fill, var(--au-state-hover)); }",
+          "[data-slot=\"app-shell-skip-link\"][data-slot] { border-radius: 9999px; }",
           "[data-slot=\"app-shell-progress\"] > [role=\"progressbar\"] { animation-duration: calc(var(--dur-slow, 400ms) * 3); }"
         ]
       },
@@ -199,7 +199,7 @@
       "now": "It sticks 24 px under it, clear of the fade.",
       "keep": {
         "css": [
-          "[data-page-shell][data-nav] > [data-slot=\"page-shell-column\"] > [data-slot=\"page-shell-nav-area\"] { inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + 1rem); }"
+          "[data-page-shell][data-nav] > [data-slot=\"page-shell-column\"] > [data-slot=\"page-shell-nav-area\"][data-slot] { inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + 1rem); }"
         ]
       },
       "design": ["layout", "navigation"]

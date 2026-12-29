@@ -46,7 +46,7 @@
       "keep": {
         "css": [
           ":root { --overlay-zoom-from: 0.96; --overlay-zoom-to: 0.96; --overlay-rise: 0px; --dur-overlay-scrim: var(--dur-fast); }",
-          ".overlay-scrim-motion, [data-overlay-surface][data-nested-open] { transition-duration: var(--dur-fast); }"
+          ".overlay-scrim-motion.overlay-scrim-motion, [data-overlay-surface][data-nested-open] { transition-duration: var(--dur-fast); }"
         ]
       },
       "design": ["motion", "overlays"]
@@ -58,7 +58,7 @@
       "now": "It has the inner corner, 6 px, and grows from .96.",
       "keep": {
         "css": [
-          "[data-slot=\"tooltip-content\"] { --overlay-anchored-from: inherit; border-radius: 0.5rem; }"
+          "[data-slot=\"tooltip-content\"][data-slot] { --overlay-anchored-from: inherit; border-radius: 0.5rem; }"
         ]
       },
       "design": ["overlays", "motion"]
