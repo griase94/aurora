@@ -293,11 +293,9 @@
     --au-pinned-fade-shown: 0;
   }
 
-  /* ListHead's bar is pinned below 48rem only; past that it says "stuck" while it scrolls away. */
-  @media (width < 48rem) {
-    [data-slot="app-shell"]:has([data-slot="list-head-bar"][data-stuck]) [data-slot="app-shell-topbar"] {
-      --au-pinned-fade-shown: 0;
-    }
+  /* ListHead's line says "stuck" only while it is pinned: in its phone form, under 34rem of the head. */
+  [data-slot="app-shell"]:has([data-slot="list-head-bar"][data-stuck]) [data-slot="app-shell-topbar"] {
+    --au-pinned-fade-shown: 0;
   }
 
   [data-slot="app-shell-topbar-row"] {
@@ -1781,6 +1779,13 @@
      The bar keeps its place below it, and in the tab order: keyboard focus in
      it, or a menu open from it, lifts it back over the line. The page reads the
      edge it pins at from the inset, as it does everywhere. */
+  @container app-shell (width < 40rem) {
+    /* Where a line may take the bar's place: ListHead reads it (bar-place.ts). */
+    [data-slot="app-shell-main"] {
+      --list-head-narrow: 1;
+    }
+  }
+
   @media screen {
     @container app-shell (width < 40rem) {
       [data-slot="app-shell"]:has([data-takes-bar]) [data-slot="app-shell-topbar"]:not(:has(:focus-visible, [aria-expanded="true"])) {

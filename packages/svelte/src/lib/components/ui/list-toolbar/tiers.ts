@@ -16,19 +16,27 @@
  *
  * The tiers are the measured ones from the width probe:
  *
- *   'md'    ≥ 768  — the query row's second line, beside the triggers that
- *                    fold into „+ Filter“ as the room runs out: the one
- *                    primary bulk action of a list (Mitglieder's „Erinnern“,at 768 it hid behind a dot on the ⋯)
+ *   'md'    a head from 34rem of its own width (outside a list's head: a
+ *                    window from 768): the query row's second line, beside the
+ *                    triggers that fold into „+ Filter“ as the room runs out:
+ *                    the one primary bulk action of a list (Mitglieder's
+ *                    „Erinnern“, at 768 it hid behind a dot on the ⋯)
  *   'lg'    ≥ 1024 — the row has 720px; a mid-weight door fits
  *   'xl'    ≥ 1280 — the row has 976px; a second and third word fit
  *   'never' —        an action that is always a menu entry, whatever the
  *                    width. „Auswählen" is the example: a once-a-year action
  *                    with ONE place and one test path is worth more than a
  *                    button that appears at 1280 and vanishes at 1279.
+ *
+ * 'lg' and 'xl' stay steps of the WINDOW: an app chose them by name against
+ * its own shell, and no width of the head gives today's answer at 1024, 1280
+ * and 1440 at once (a page without a shell is 60rem wide at 1024, one beside a
+ * sidebar at 1280 just over that). A head under 34rem holds every action in
+ * its ⋯, whatever the window measures; that is ListHead's doing.
  */
 import type { Component } from "svelte";
 
-/** The width from which an action may claim its inline place. */
+/** The width from which an action may claim its inline place: `md` of the list's head (34rem), `lg` and `xl` of the window. */
 export type ActionTier = "md" | "lg" | "xl" | "never";
 
 export interface ToolbarAction {
@@ -122,12 +130,16 @@ export function downloadName(action: ToolbarAction): string | undefined {
  */
 export function inlineClass(tier: ActionTier): string {
   if (tier === "never") return "hidden";
-  return tier === "xl" ? "max-xl:hidden" : tier === "md" ? "max-md:hidden" : "max-lg:hidden";
+  // In a list's head its own width answers, and container variants sort after the window's.
+  if (tier === "md") return "max-md:hidden @min-[34rem]/list:block";
+  return tier === "xl" ? "max-xl:hidden" : "max-lg:hidden";
 }
 
 /**
  * The mirror of {@link inlineClass}: the class that shows a menu entry
- * exactly where its inline twin is absent.
+ * exactly where its inline twin is absent. The menu is portalled out of the
+ * list's head, so for `md` this knows the window only: ToolbarOverflow leaves
+ * those actions out of the row's menu, where they always stand inline.
  *
  * `inlineClass` and `menuClass` are complements by construction — that is the
  * whole invariant, and `tiers.test.ts` pins it as one over every tier rather

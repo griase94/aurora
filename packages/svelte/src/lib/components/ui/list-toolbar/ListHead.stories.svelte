@@ -143,7 +143,7 @@
 		source: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte",
 		anatomy: [
 			{ n: 1, label: "Hero — h1, meta, the one primary action", selector: '[data-slot="list-head-hero"]' },
-			{ n: 2, label: "Title bar — sticks below md and carries the tools there", selector: '[data-slot="list-head-bar"]' },
+			{ n: 2, label: "Title bar — sticks under 34rem of the head and carries the tools there", selector: '[data-slot="list-head-bar"]' },
 			{ n: 3, label: "Row 1 — lens, search, filter, sort, actions", selector: '[data-slot="toolbar-row"]' },
 			{ n: 4, label: "Row 2 — the state band (ListStateLine)", selector: '[data-slot="list-state"]' },
 			{ n: 5, label: "The list body — rows, empty state, pagination", selector: '[data-slot="list-body"]' },
@@ -159,16 +159,16 @@
 		canon: [
 			{
 				size: "Toolbar control",
-				classes: "TOOLBAR_CONTROL — h-11 md:h-10 rounded-control border-field-edge bg-(--au-field-ground)",
+				classes: "TOOLBAR_CONTROL — h-10 pointer-coarse:h-11 rounded-control border-field-edge bg-(--au-field-ground)",
 				guard: "tests/unit/control-height-canon.test.ts",
 			},
 			{
 				size: "Head primary",
-				classes: 'Button size="md" + PRIMARY_COMPACT — 44 px square below md, h-10 with its word from md',
+				classes: 'Button size="md" + PRIMARY_COMPACT — a square under 34rem of the head, with its word from there',
 				guard: "tests/unit/kit-adoption-guard.test.ts",
 			},
 			{
-				size: "Title bar below md",
+				size: "Title bar under 34rem",
 				classes: "h-11 — 44 px, the touch floor",
 				guard: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
 			},
@@ -384,12 +384,12 @@
      states for `filter` (ListHead.svelte:224-230). -->
 {#snippet filterTrigger(placement: "row" | "bar")}
 	{#if placement === "row"}
-		<button type="button" class="max-md:hidden {TOOLBAR_BUTTON}" onclick={fn()}>
+		<button type="button" class="@max-[34rem]/list:hidden {TOOLBAR_BUTTON}" onclick={fn()}>
 			<SlidersHorizontal class="size-4 shrink-0" aria-hidden="true" />
 			Filter
 		</button>
 	{:else}
-		<Button variant="ghost" size="icon-toolbar" class="md:hidden" aria-label="Filter öffnen" onclick={fn()}>
+		<Button variant="ghost" size="icon-toolbar" class="@min-[34rem]/list:hidden" aria-label="Filter öffnen" onclick={fn()}>
 			<SlidersHorizontal class="size-5" aria-hidden="true" />
 		</Button>
 	{/if}
@@ -703,6 +703,35 @@
 		rail
 		children={listBody}
 	/>
+</Story>
+
+<!--
+	The head asks its own width, not the window's: under 34rem (544 px) it has the
+	phone's form in every window, from there the wide one. Look at it in a wide
+	window: four boxes, two forms.
+-->
+<Story name="Own width" exportName="OwnWidth" asChild>
+	<div class="flex flex-col gap-10">
+		{#each [400, 543, 544, 720] as width (width)}
+			<section>
+				<p class="mb-2 text-meta font-medium text-ink-500">{width} px: {width < 544 ? "the phone's form" : "the wide form"}</p>
+				<div data-testid="own-width-{width}" class="max-w-full" style="width: {width}px">
+					<ListHead
+						title="Mitglieder"
+						meta={metaLine}
+						primary={primaryAction}
+						kpi={kpiStrip}
+						search={SEARCH}
+						lens={lensChips}
+						filter={filterTrigger}
+						sort={sortControl}
+						actions={ACTIONS}
+						children={listBody}
+					/>
+				</div>
+			</section>
+		{/each}
+	</div>
 </Story>
 
 <!--

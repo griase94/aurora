@@ -70,7 +70,7 @@
 	 * literals they hunt for are deliberately not written out above: weakening
 	 * a guard to make room for prose about it is the wrong trade.
 	 *
-	 * Below md the same options open as a `BottomSheet`: a dropdown anchored to
+	 * In the phone's form the same options open as a `BottomSheet`: a dropdown anchored to
 	 * a 44px glyph in the top-right corner of a phone opens over the list it
 	 * is about, and the thumb that has to reach it is at the bottom.
 	 */
@@ -137,8 +137,8 @@
 </script>
 
 {#if placement === 'row'}
-	<!-- ≥ md: dropdown at the glyph. -->
-	<div class="max-md:hidden">
+	<!-- The wide form: dropdown at the glyph. In a list's head the head's width decides, elsewhere the window. -->
+	<div class="max-md:hidden @max-[34rem]/list:hidden @min-[34rem]/list:block">
 	<DropdownMenu.Root>
 		{#if look !== 'glyph'}
 			<DropdownMenu.Trigger
@@ -204,8 +204,8 @@
 {/if}
 
 {#if placement === 'bar'}
-	<!-- < md: the same options as a sheet. -->
-	<div class="md:hidden">
+	<!-- The phone's form: the same options as a sheet. -->
+	<div class="md:hidden @max-[34rem]/list:block @min-[34rem]/list:hidden">
 	<Button
 		variant="ghost"
 		size="icon-toolbar"

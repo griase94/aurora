@@ -44,7 +44,7 @@
 		lead?: Snippet;
 		/** After sort in the row: ListHead's tiered actions and its ⋯. */
 		tools?: Snippet;
-		/** The page's sort control, per placement (“row” from md, “bar” on a phone). */
+		/** The page's sort control, per placement (“row” from 34rem, “bar” on a phone). */
 		sort?: Snippet<[placement: 'row' | 'bar']>;
 		/** Server lists: the last load failed, or the device is offline. */
 		status?: ResultStatus;
@@ -118,10 +118,10 @@
 		 */
 		headCount?: boolean;
 		/**
-		 * A selection mode runs (ListHead's SelectionBar). From md the bar takes
+		 * A selection mode runs (ListHead's SelectionBar). From 34rem the bar takes
 		 * line 1's place (`selectionBar`, Δy 0) while the views, the quick row
 		 * and the ResultLine stay, so the count and the sum stay in sight;
-		 * below md the bar is the phone's foot and the ResultLine steps aside
+		 * under 34rem the bar is the phone's foot and the ResultLine steps aside
 		 * (the head already reads „n ausgewählt“).
 		 */
 		selecting?: boolean;
@@ -141,7 +141,7 @@
 		 */
 		sumUnfiltered?: SumAtRest;
 		/**
-		 * The list's column heads, laid into the ResultLine's band from md
+		 * The list's column heads, laid into the ResultLine's band from 34rem
 		 * (`ResultLine` `heads`): the band is there at rest, so the first
 		 * keystroke or chip moves no row.
 		 */
@@ -173,8 +173,14 @@
 	 * the field and the quick row; Facets the triggers and sort; Full the views
 	 * and the sum), so the layer grows with the data and never per screen.
 	 *
-	 * Width, measured rather than guessed: below md a phone gets the quick
-	 * row, `Filter (n)` and the FilterSheet, with the one-line summary; from md
+	 * Two widths, two containers. `list` answers "phone or not", at 34rem: it is
+	 * this row when it stands alone, and ListHead's root when the head draws the
+	 * row, because the head's title bar then holds the phone's search and the two
+	 * must agree, also beside a rail that makes the row narrower than the head.
+	 * `qr` is always this row: one line or two is a question of its own width.
+	 *
+	 * Width, measured rather than guessed: under 34rem a phone gets the quick
+	 * row, `Filter (n)` and the FilterSheet, with the one-line summary; from 34rem
 	 * the search shares the line with as many triggers as fit (a
 	 * ResizeObserver over the row), the rest fold into `+ Filter`. The server
 	 * render shows the first two primaries, so nothing jumps at hydration.
@@ -428,7 +434,7 @@
 	/** A lead (the lens switch) or tools share the line (a data hook for specs). */
 	const crowded = $derived(!!lead || !!tools);
 	/**
-	 * The search field from md, capped at 22rem on every layout: on two lines
+	 * The search field from 34rem, capped at 22rem on every layout: on two lines
 	 * it grows beside the lead up to the cap; from the one-line width it
 	 * stands at a fixed width that depends on the row's width only (15rem,
 	 * 18rem from 66rem of row, 22rem from 70rem), so typing, a count or a
@@ -439,9 +445,9 @@
 	 * trigger rather than folding away.
 	 */
 	const oneLineField =
-		'md:basis-0 md:max-w-[22rem] @[60rem]/qr:max-w-60 @[60rem]/qr:shrink-0 @[60rem]/qr:basis-60 @[66rem]/qr:max-w-72 @[66rem]/qr:basis-72 @[70rem]/qr:max-w-[22rem] @[70rem]/qr:basis-[22rem]';
+		'@min-[34rem]/list:basis-0 @min-[34rem]/list:max-w-[22rem] @[60rem]/qr:max-w-60 @[60rem]/qr:shrink-0 @[60rem]/qr:basis-60 @[66rem]/qr:max-w-72 @[66rem]/qr:basis-72 @[70rem]/qr:max-w-[22rem] @[70rem]/qr:basis-[22rem]';
 	/**
-	 * The line break that makes two lines, from md up to the one-line width.
+	 * The line break that makes two lines, from 34rem up to the one-line width.
 	 * One width for every row, crowded or not: 60rem of row is a 1280
 	 * laptop with the sidebar open, where the switch, a 15rem field, one
 	 * or two triggers with `+ Filter`, the sort, Erinnern and the ⋯ fit one
@@ -449,7 +455,7 @@
 	 * than about 25rem take a line of their own there. A crowded row used
 	 * to wait for 72rem, so 1280 to 1500 got two lines (tf2 finish review).
 	 */
-	const twoLineBreak = 'md:block @[60rem]/qr:hidden';
+	const twoLineBreak = '@min-[34rem]/list:block @[60rem]/qr:hidden';
 	/** B shows `+ Filter` only while it holds a facet; A and C always have their button. */
 	const showMenu = $derived(anatomy !== 'B' || menuFacets.length > 0);
 	const menuActive = $derived(menuFacets.filter((f) => snap.state.filters[f.key] !== undefined).length);
@@ -519,14 +525,14 @@
 	);
 	/**
 	 * The ResultLine has ONE home at every width: its own band under the
-	 * quick row. From md it used to share the quick row's line while
+	 * quick row. From 34rem it used to share the quick row's line while
 	 * „count · reset · sum“ fit and wrap to a band of its own when it did
 	 * not, so the list jumped 36 px between keystrokes as the words changed
 	 * width. An empty line (unfiltered, the count in the
 	 * head) takes no height, so an unfiltered list keeps no dead band.
 	 */
 	/**
-	 * From md, the active facets the row folded into „+ Filter“: named in
+	 * From 34rem, the active facets the row folded into „+ Filter“: named in
 	 * the ResultLine („· Projekt: Kinderferienprogramm“), because a folded
 	 * value stands on no trigger and „Filter 1“ does not say which. B only: A's chip band and C's tokens name every filter.
 	 * Where the FacetRail docks (≥ 2240) it names every facet itself, so
@@ -551,7 +557,7 @@
 	}
 
 	/**
-	 * Below md the sheet's „Filter (n)“ leads the quick row's line, so a
+	 * Under 34rem the sheet's „Filter (n)“ leads the quick row's line, so a
 	 * phone spends one 44px line on both. With a lead (ListHead's
 	 * Liste/Matrix toggle) it stays in the row beside it.
 	 */
@@ -571,7 +577,7 @@
 	<button
 		bind:this={filterBtn}
 		type="button"
-		class={cn(PILL_HULL, 'md:hidden')}
+		class={cn(PILL_HULL, '@min-[34rem]/list:hidden')}
 		onclick={openSheet}
 		aria-label={nonQuickActive > 0 ? t.filterActive({ label: t.filter, n: nonQuickActive }) : t.filter}
 		data-testid="list-query-filter-button"
@@ -592,22 +598,22 @@
 	{@const opts = facet.kind === 'enum' && facet.options !== 'runtime' ? facet.options : (options[facet.key] ?? [])}
 	{@const fc = counts[facet.key]}
 	{@const legendFilter = qi === 0 && filterInQuick && quickPhone !== 'scroll'}
-	<!-- Below md a selection hides the quick rows: the bar is the phone's
+	<!-- Under 34rem a selection hides the quick rows: the bar is the phone's
 	     foot, and a foot reached before the head's chips is the WCAG 2.4.3
 	     order defect. The head still reads „n ausgewählt“. -->
 	<div
 		class={cn(
 			'flex min-w-0 items-center gap-2',
 			// TF2-quick-phone „legend“ and „wrap“: the label on its own line
-			// below md, the chips take the whole width under it.
-			quickPhone !== 'scroll' && 'max-md:flex-wrap max-md:gap-y-1',
-			selecting && 'max-md:hidden',
+			// under 34rem, the chips take the whole width under it.
+			quickPhone !== 'scroll' && '@max-[34rem]/list:flex-wrap @max-[34rem]/list:gap-y-1',
+			selecting && '@max-[34rem]/list:hidden',
 			inertParts && INERT_LOOK
 		)}
 		inert={inertParts}
 		data-quick-phone={quickPhone}
 	>
-		{#if qi === 0 && filterInQuick && !legendFilter}<div class="shrink-0 md:hidden">{@render filterButton()}</div>{/if}
+		{#if qi === 0 && filterInQuick && !legendFilter}<div class="shrink-0 @min-[34rem]/list:hidden">{@render filterButton()}</div>{/if}
 		<!-- The row names what it asks („Beitrag 2026“, „Status“): the chips
 		     alone said „Offen 1.002“ without saying of what, beside a Matrix of
 		     three years. Visible words for the eye; the radio group
@@ -616,15 +622,15 @@
 		<span
 			class={cn(
 				'shrink-0 text-meta font-semibold whitespace-nowrap text-ink-500',
-				quickPhone !== 'scroll' && (legendFilter ? 'max-md:flex-1' : 'max-md:basis-full')
+				quickPhone !== 'scroll' && (legendFilter ? '@max-[34rem]/list:flex-1' : '@max-[34rem]/list:basis-full')
 			)}
 			aria-hidden="true"
 			data-testid="list-query-quick-label-{facet.key}">{facet.label}</span
 		>
 		<!-- On a phone the sheet's „Filter“ ends the legend's line, so the
 		     legend costs no line of its own (the lone Filter pushed the Inbox's first row 68 px down). -->
-		{#if legendFilter}<div class="shrink-0 md:hidden">{@render filterButton()}</div>{/if}
-		<div class={cn('min-w-0 flex-1', legendFilter && 'max-md:basis-full')} data-testid="list-query-quick-{facet.key}">
+		{#if legendFilter}<div class="shrink-0 @min-[34rem]/list:hidden">{@render filterButton()}</div>{/if}
+		<div class={cn('min-w-0 flex-1', legendFilter && '@max-[34rem]/list:basis-full')} data-testid="list-query-quick-{facet.key}">
 			{#if facet.kind === 'enum' && facet.multiple === false}
 				<!-- „Alle“ is the radio that is on while nothing narrows. row-layout:
 				     at rest by default, so pink belongs to a real pick only and
@@ -668,11 +674,11 @@
 		class={cn(
 			'min-w-0 has-[>[data-slot=result-line][data-empty]]:-mt-2',
 			// A band with nothing to show at this width gives its gap back too.
-			'max-md:has-[>[data-slot=result-line][data-empty-at~=sm]]:-mt-2',
-			'md:max-lg:has-[>[data-slot=result-line][data-empty-at~=md]]:-mt-2',
-			'lg:has-[>[data-slot=result-line][data-empty-at~=lg]]:-mt-2',
+			'@max-[34rem]/list:has-[>[data-slot=result-line][data-empty-at~=sm]]:-mt-2',
+			'@min-[34rem]/list:max-lg:has-[>[data-slot=result-line][data-empty-at~=md]]:-mt-2',
+			'@min-[34rem]/list:lg:has-[>[data-slot=result-line][data-empty-at~=lg]]:-mt-2',
 			rail && 'rail:[&_[data-testid=list-query-folded]]:hidden',
-			selecting && 'max-md:hidden',
+			selecting && '@max-[34rem]/list:hidden',
 			disabled && INERT_LOOK
 		)}
 		inert={disabled}
@@ -713,15 +719,20 @@
 	     never the root: the SelectionBar inside stays usable and its live
 	     count announced while the list reloads. -->
 	<div
-		class={cn('@container/qr flex min-w-0 flex-col gap-2', className)}
+		class={cn(
+			'flex min-w-0 flex-col gap-2 [container-type:inline-size] [container-name:qr_list]',
+			// Drawn by ListHead, the head is the `list` (see above).
+			'[[data-slot=toolbar-row]>&]:[container-name:qr]',
+			className
+		)}
 		data-slot="query-row"
 		data-anatomy={anatomy}
 		data-tier={tier}
 	>
 		{#if showViews}
-			<!-- Below md a selection freezes its scope: the views, like the quick
+			<!-- Under 34rem a selection freezes its scope: the views, like the quick
 			     rows and the filter button, step aside while the foot is up. -->
-			<div class={cn('min-w-0', selecting && 'max-md:hidden', inertParts && INERT_LOOK)} inert={inertParts}>
+			<div class={cn('min-w-0', selecting && '@max-[34rem]/list:hidden', inertParts && INERT_LOOK)} inert={inertParts}>
 				<ViewTabs
 					views={def.views ?? []}
 					custom={customViews}
@@ -746,8 +757,8 @@
 		<!--
 			Line 1, by the row's own width (container queries, so the server
 			render and the client agree and nothing moves at hydration):
-			- below md (phone): ListHead's layout (the field is the title bar's);
-			- md up to the one-line width: two lines, the search beside the lead
+			- under 34rem (phone): ListHead's layout (the field is the title bar's);
+			- 34rem up to the one-line width: two lines, the search beside the lead
 			  on the first, the triggers, `+ Filter`, the sort and the tools on
 			  the second, in tab order (at 768 two triggers truncated to „Mitglieds…“ and the sort stood alone on a line under them);
 			- from the one-line width: one line, the search at a width that
@@ -758,23 +769,23 @@
 			the FacetRail docked (≥ 2240) the triggers live in the rail and the
 			field takes 25rem.
 		-->
-		<!-- From md the SelectionBar and line 1 share one grid cell: the row
+		<!-- From 34rem the SelectionBar and line 1 share one grid cell: the row
 		     stays laid out (invisible, inert) under the bar, so a two-line row
 		     keeps its height and the band below does not move (Δy 0). -->
-		<div class={cn(selecting && selectionBar && 'md:grid')}>
+		<div class={cn(selecting && selectionBar && '@min-[34rem]/list:grid')}>
 		<div
 			bind:this={rowEl}
 			class={cn(
 				// 16px between the search, the filters and the tools, 8px inside each.
-				'relative flex min-w-0 flex-wrap items-center gap-2 md:gap-x-4',
+				'relative flex min-w-0 flex-wrap items-center gap-2 @min-[34rem]/list:gap-x-4',
 				// C's token field grows to two lines: the controls beside it
 				// stay on its FIRST line, never between the lines. One line of
 				// it is as high as they are, 40px with a mouse and 44 on touch.
 				anatomy === 'C' && 'items-start',
-				phoneRowEmpty && 'max-md:hidden',
-				// From md the SelectionBar takes this line; below md it is the
+				phoneRowEmpty && '@max-[34rem]/list:hidden',
+				// From 34rem the SelectionBar takes this line; under 34rem it is the
 				// foot, and the line's scope controls step aside with the rest.
-				selecting && selectionBar && 'max-md:hidden md:invisible md:[grid-area:1/1]',
+				selecting && selectionBar && '@max-[34rem]/list:hidden @min-[34rem]/list:invisible @min-[34rem]/list:[grid-area:1/1]',
 				// The field wears its own disabled look; every other part dims.
 				inertParts && '[&>*:not([data-slot=search-field])]:opacity-50'
 			)}
@@ -791,8 +802,11 @@
 					// line instead of leaving the switch alone on one.
 					lead && 'basis-48',
 					facetsShown && oneLineField,
+					// Before there are facets the field had the line to itself and sent the tools
+					// to one of their own; up to the one-line width they share it.
+					!facetsShown && tools && '@min-[34rem]/list:basis-0 @min-[34rem]/list:max-w-[22rem] @[60rem]/qr:max-w-none @[60rem]/qr:basis-full',
 					rail && 'rail:max-w-[25rem] rail:shrink-0 rail:basis-[25rem]',
-					!phoneSearch && 'max-md:hidden'
+					!phoneSearch && '@max-[34rem]/list:hidden'
 				)}
 				{def}
 				value={snap.draft}
@@ -815,15 +829,15 @@
 			/>
 
 			{#if facetsShown}
-				<!-- Two lines: the search's line ends here (md up to one line). -->
+				<!-- Two lines: the search's line ends here (34rem up to one line). -->
 				<span aria-hidden="true" class={cn('hidden h-0 basis-full', twoLineBreak, rail && 'rail:hidden')}></span>
-				<!-- From md: triggers and the menu (popovers). -->
+				<!-- From 34rem: triggers and the menu (popovers). -->
 				<div
 					bind:this={triggerArea}
 					class={cn(
 						// 11rem holds `+ Filter` and a short trigger: at 1280 a crowded
 						// row with „Erinnern 2026“ still keeps one line.
-						'flex min-w-0 flex-1 basis-44 items-center gap-2 max-md:hidden',
+						'flex min-w-0 flex-1 basis-44 items-center gap-2 @max-[34rem]/list:hidden',
 						rail && 'rail:hidden'
 					)}
 					data-testid="list-query-triggers"
@@ -879,7 +893,7 @@
 					</span>
 				</div>
 
-				<!-- Below md: one button for the sheet (beside the quick row when
+				<!-- Under 34rem: one button for the sheet (beside the quick row when
 				     there is one, see below). -->
 				{#if !filterInQuick}{@render filterButton()}{/if}
 			{/if}
@@ -889,28 +903,29 @@
 				     the page's actions. A pill in this row is a filter. -->
 				<div bind:this={toolsEl} class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
 					{#if sort && facetsShown}
-						<div class="max-md:hidden">{@render sort('row')}</div>
-						<div class="md:hidden">{@render sort('bar')}</div>
+						<div class="@max-[34rem]/list:hidden">{@render sort('row')}</div>
+						<div class="@min-[34rem]/list:hidden">{@render sort('bar')}</div>
 					{/if}
 					{#if tools}<div class="flex min-w-0 items-center gap-2 empty:hidden" data-slot="query-row-tools">{@render tools()}</div>{/if}
 				</div>
 			{/if}
 		</div>
 
-		<!-- Outside line 1's wrapper on purpose: below md the SelectionBar is
+		<!-- Outside line 1's wrapper on purpose: under 34rem the SelectionBar is
 		     position: fixed, and a hidden ancestor would take it along. -->
-		<!-- From md the bar stands in the query row's line (40px, 44 on touch), so the rows
-		     under it do not move when the mode opens (Δy 0). -->
-		{#if selecting && selectionBar}<div class="md:flex md:min-h-11 md:items-center md:self-start md:pointer-fine:min-h-10 md:[grid-area:1/1] md:[&>*]:flex-1">{@render selectionBar()}</div>{/if}
+		<!-- From 34rem the bar stands in the query row's place (40px a line, 44 on touch), so
+		     the rows under it do not move when the mode opens (Δy 0). Over a row of two lines
+		     it stands on their middle: the free room is air on both sides, not an empty line. -->
+		{#if selecting && selectionBar}<div class="@min-[34rem]/list:flex @min-[34rem]/list:min-h-11 @min-[34rem]/list:items-center @min-[34rem]/list:self-center @min-[34rem]/list:pointer-fine:min-h-10 @min-[34rem]/list:[grid-area:1/1] @min-[34rem]/list:[&>*]:flex-1">{@render selectionBar()}</div>{/if}
 		</div>
 
 		{#each parts.quick as facet, qi (facet.key)}{@render quickRow(facet, qi)}{/each}
 
 		{#if facetsShown && items.length > 0 && anatomy === 'A'}
-			<!-- From md the chips (A only: in B every active facet is its own
+			<!-- From 34rem the chips (A only: in B every active facet is its own
 			     trigger, in C a token). The phone reads the same facts as the
 			     ResultLine's summary below. -->
-			<div class={cn('max-md:hidden', inertParts && INERT_LOOK)} inert={inertParts}>
+			<div class={cn('@max-[34rem]/list:hidden', inertParts && INERT_LOOK)} inert={inertParts}>
 				<!-- The ResultLine under it holds the screen's one reset (form A
 				     and B): the band's own would be a second, 37px apart. -->
 				<ActiveFilters {items} onRemove={removeItem} onReset={() => query.reset()} form="band" showReset={!showResult || resultForm === 'C'} />
@@ -918,7 +933,7 @@
 		{/if}
 		{#if facetsShown && items.length > 0 && (!showResult || resultForm === 'C')}
 			<!-- No ResultLine to carry it: the phone's summary stands alone. -->
-			<div class={cn('md:hidden', selecting && 'max-md:hidden', inertParts && INERT_LOOK)} inert={inertParts}>
+			<div class={cn('@min-[34rem]/list:hidden', selecting && '@max-[34rem]/list:hidden', inertParts && INERT_LOOK)} inert={inertParts}>
 				<ActiveFilters {items} onRemove={removeItem} onReset={() => query.reset()} form="summary" onEdit={openSheet} />
 			</div>
 		{/if}
@@ -966,7 +981,7 @@
 	     ⋯ with „Auswählen“). A Verein of seven still draws its Matrix. -->
 	<div class={cn('flex min-w-0 flex-col gap-2', className)} data-slot="query-row" data-tier={tier}>
 		<div
-			class={cn('flex min-w-0 flex-wrap items-center gap-2', selecting && selectionBar && 'md:hidden')}
+			class={cn('flex min-w-0 flex-wrap items-center gap-2', selecting && selectionBar && '@min-[34rem]/list:hidden')}
 			data-testid="list-query-row"
 		>
 			{#if lead}{@render lead()}{/if}

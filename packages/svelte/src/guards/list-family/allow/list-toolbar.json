@@ -1,10 +1,6 @@
 {
   "list-toolbar/ListHead.svelte": {
-    "viewport": 77,
-    "script": 2
-  },
-  "list-toolbar/ListStateLine.svelte": {
-    "viewport": 16
+    "viewport": 3
   },
   "list-toolbar/SortButton.svelte": {
     "viewport": 2
@@ -13,9 +9,9 @@
     "viewport": 9
   },
   "list-toolbar/toolbar-class.ts": {
-    "viewport": 8
+    "viewport": 6
   },
   "list-toolbar/ToolbarOverflow.svelte": {
-    "viewport": 3
+    "viewport": 2
   }
 }

@@ -5,6 +5,7 @@
  * are described ONCE: a test that builds its own `view` is a second reader of
  * the „two options, one target" rule and drifts the moment the rule moves.
  */
+import { vi } from "vitest";
 import Grid from "@lucide/svelte/icons/layout-grid";
 import List from "@lucide/svelte/icons/list";
 import type { ListHeadView } from "./ListHead.svelte";
@@ -34,6 +35,18 @@ export const threeViews = (): ListHeadView => ({
   ],
   glyphs: { list: List, matrix: Grid, karte: Grid },
 });
+
+/**
+ * No layout here: the element that is a pixel wide in the head's wide form
+ * (phone-form.ts) answers what the test says. Without a call every head is
+ * in its phone form. Undone by `vi.restoreAllMocks()`.
+ */
+export const wideHead = (wide: () => boolean = () => true) =>
+  vi
+    .spyOn(HTMLElement.prototype, "offsetWidth", "get")
+    .mockImplementation(function (this: HTMLElement) {
+      return wide() && this.className.includes("/list:w-px") ? 1 : 0;
+    });
 
 export const selection = (over: Partial<BarProps> = {}): BarProps => ({
   count: 3,

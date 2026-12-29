@@ -44,8 +44,13 @@ function action(
  * `max-xl:hidden` (below the breakpoint) and `lg:hidden` / `xl:hidden` (from
  * the breakpoint up). Modelling them here rather than eyeballing the strings
  * is what lets the complement assertion below be a real one.
+ *
+ * The widths are the window's, outside a list's head. Inside one an `md` action
+ * asks the head instead (the `/list` part), and list-head-width.spec.ts holds
+ * that it stands in the row and not in the menu there.
  */
-function hiddenAt(cls: string, width: "base" | "md" | "lg" | "xl"): boolean {
+function hiddenAt(all: string, width: "base" | "md" | "lg" | "xl"): boolean {
+  const cls = all.replace(" @min-[34rem]/list:block", "");
   if (cls === "") return false;
   if (cls === "hidden") return true;
   const order = { base: 0, md: 1, lg: 2, xl: 3 } as const;

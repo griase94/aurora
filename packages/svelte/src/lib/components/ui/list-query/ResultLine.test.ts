@@ -83,7 +83,7 @@ describe("ResultLine — the reading", () => {
     expect(order.indexOf("list-query-reset")).toBeLessThan(order.indexOf("list-query-sum"));
     expect(sum.className).not.toContain("order-");
     expect(reset.className).not.toContain("order-");
-    expect(summary.className).toContain("md:hidden");
+    expect(summary.className).toContain("@min-[34rem]/list:hidden");
     expect(nbsp(summary.textContent)).toContain("ab 50,00 € · Bewirtung");
     expect(screen.getAllByTestId("list-query-summary")).toHaveLength(1);
   });
@@ -327,7 +327,7 @@ describe("ResultLine — a mixed sum with one side zero", () => {
 });
 
 describe("ResultLine — a folded facet is named", () => {
-  it("from md the folded active facets follow the count („· Projekt: …“)", () => {
+  it("from 34rem the folded active facets follow the count („· Projekt: …“)", () => {
     render(ResultLine, {
       props: {
         def,
@@ -339,7 +339,7 @@ describe("ResultLine — a folded facet is named", () => {
     });
     const folded = screen.getByTestId("list-query-folded");
     expect(nbsp(folded.textContent)).toContain("Projekt: Kinderferienprogramm");
-    expect(folded.className).toContain("max-md:hidden");
+    expect(folded.className).toContain("@max-[34rem]/list:hidden");
   });
 });
 
@@ -347,7 +347,7 @@ describe("ResultLine — the band at rest (CLS 0 on the first keystroke)", () =>
   const named = { noun: { one: "Mitglied", many: "Mitglieder" }, sum: { field: "offenCents", label: "unbezahlt" } };
   const heads = createRawSnippet(() => ({ render: () => `<div data-testid="test-heads">Beitrag 2026 · unbezahlt</div>` }));
 
-  it("holds the heads from md and the sum below md when the sum rests below md", () => {
+  it("holds the heads from 34rem and the sum under it when the sum rests at `md`", () => {
     render(ResultLine, {
       props: { form: "B" as const,
         def: named,
@@ -361,8 +361,8 @@ describe("ResultLine — the band at rest (CLS 0 on the first keystroke)", () =>
     const root = document.querySelector('[data-slot="result-line"]')!;
     expect(root.hasAttribute("data-empty")).toBe(false);
     expect(root.getAttribute("data-empty-at")).toBeNull();
-    expect(screen.getByTestId("list-query-sum").className).toContain("md:hidden");
-    expect(screen.getByTestId("list-query-heads").className).toContain("max-md:hidden");
+    expect(screen.getByTestId("list-query-sum").className).toContain("@min-[34rem]/list:hidden");
+    expect(screen.getByTestId("list-query-heads").className).toContain("@max-[34rem]/list:hidden");
     expect(screen.getByTestId("test-heads")).toBeTruthy();
   });
 

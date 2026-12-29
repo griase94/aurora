@@ -7,7 +7,7 @@ import { cleanup, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Harness from "./ListHead.test.svelte";
-import { selection } from "./ListHead.test.fixtures.js";
+import { selection, wideHead } from "./ListHead.test.fixtures.js";
 import { BAR_PLACE_FLAG } from "./bar-place.js";
 
 /** A stand-in for the app shell's markup, its bar 56px tall. */
@@ -26,22 +26,14 @@ function shell({ model = "auto", bottom = true, own = "" } = {}) {
 }
 
 let narrow = true;
-let belowMd = true;
+let phone = true;
 let report: Array<(entries: unknown[]) => void> = [];
 
 beforeEach(() => {
   narrow = true;
-  belowMd = true;
+  phone = true;
   report = [];
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((media: string) => ({
-      media,
-      matches: belowMd && media.includes("48rem"),
-      addEventListener() {},
-      removeEventListener() {},
-    })),
-  );
+  wideHead(() => !phone);
   vi.stubGlobal(
     "IntersectionObserver",
     class {
@@ -76,6 +68,7 @@ afterEach(() => {
   cleanup();
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const line = () => screen.getByTestId("list-head");
@@ -103,7 +96,7 @@ describe("ListHead pinAt", () => {
     expect(takes()).toBe(false);
     expect(line().contains(screen.getByTestId("meta-content"))).toBe(true);
     expect(line().hasAttribute("style")).toBe(false);
-    expect(line().className).toContain("max-md:border-b");
+    expect(line().className).toContain("@max-[34rem]/list:border-b");
     expect(screen.getByTestId("list-head-scope").className).not.toContain(
       BAR_PLACE_FLAG,
     );
@@ -179,7 +172,7 @@ describe("ListHead pinAt", () => {
     expect(takes()).toBe(true);
   });
 
-  it("bar: does nothing without a shell, unpinned, in a wide shell, from md, or over a strip of links", async () => {
+  it("bar: does nothing without a shell, unpinned, in a wide shell, in a head from 34rem, or over a strip of links", async () => {
     await mount({ pinAt: "bar" }, document.body);
     expect(takes()).toBe(false);
     cleanup();
@@ -198,7 +191,7 @@ describe("ListHead pinAt", () => {
     await mount({ pinAt: "bar" }, shell({ model: "top" }).box);
     expect(takes()).toBe(true);
     cleanup();
-    belowMd = false;
+    phone = false;
     await mount({ pinAt: "bar" });
     expect(takes()).toBe(false);
   });

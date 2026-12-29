@@ -4,8 +4,9 @@
 	 * ToolbarOverflow — the ⋯ half of the action budget.
 	 *
 	 * Two triggers, one contract — and they live in DIFFERENT places, which is
-	 * why this takes a `placement` rather than rendering both. From md the ⋯
-	 * belongs at the right end of row 1; below md row 1 is the lens row and the
+	 * why this takes a `placement` rather than rendering both. From 34rem of the
+	 * head (outside one: a 48rem window) the ⋯
+	 * belongs at the right end of row 1; under that row 1 is the lens row and the
 	 * ⋯ belongs in the title bar's tool cluster, 44px from the thumb. So the
 	 * caller renders `'row'` in one slot and `'bar'` in the other, each hidden
 	 * by CSS where the other rules — the shape the reference app's filter bar has used for its two
@@ -13,9 +14,9 @@
 	 * content is portaled, so a `hidden` wrapper would hide the TRIGGER and
 	 * leave the panel where it was.
 	 *
-	 * The two carry DIFFERENT counters on purpose. Below md every
+	 * The two carry DIFFERENT counters on purpose. In the phone's form every
 	 * action is folded away and the number IS the reason to open the menu, so
-	 * the trigger wears the figure („2 warten in der Werkstatt"). From md the
+	 * the trigger wears the figure („2 warten in der Werkstatt"). In the wide one the
 	 * counted action is usually one tier away with its own badge, so a figure
 	 * here would claim the same number twice in one row — the desktop trigger
 	 * gets a plain 8px dot, and only where something counted really is folded
@@ -66,8 +67,10 @@
 	const { router } = aurora;
 	const navigateFromSheet = useNavigateFromSheet();
 
-	const visibility = $derived(overflowClass(actions));
-	const dotClass = $derived(overflowDotClass(actions));
+	/** The row's menu holds no `md` action: wherever the row is drawn, that one stands in it. */
+	const folded = $derived(placement === 'row' ? actions.filter((a) => a.inlineFrom !== 'md') : actions);
+	const visibility = $derived(overflowClass(folded));
+	const dotClass = $derived(overflowDotClass(folded));
 	const total = $derived(overflowCount(actions));
 	/** The phone's dot: a counted action that marks the ⋯ (`marksOverflow`). */
 	const barDot = $derived(markingActions(actions).length > 0);
@@ -111,9 +114,10 @@
 </script>
 
 {#if visibility !== null && placement === 'row'}
-	<!-- ≥ md: dropdown. The wrapper carries the tier visibility and nothing
-	     else, so `hidden` has no display utility to lose against. -->
-	<div class={['max-md:hidden', visibility]}>
+	<!-- The wide form: dropdown. The outer box says which form, the inner one
+	     the tier and nothing else, so no `block` of the first undoes the second. -->
+	<div class="max-md:hidden @max-[34rem]/list:hidden @min-[34rem]/list:block">
+	<div class={visibility}>
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger
 				class={[
@@ -122,7 +126,7 @@
 					// Button's transparent edge won over the edge laid on top of
 					// it (Erinnern bordered, ⋯ not).
 					TOOLBAR_BUTTON,
-					'relative w-11 justify-center px-0 md:w-10 pointer-coarse:w-11'
+					'relative w-10 justify-center px-0 pointer-coarse:w-11'
 				]}
 				data-testid="toolbar-overflow"
 				data-count={total > 0 ? String(total) : undefined}
@@ -142,7 +146,7 @@
 				{/if}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="end" class="w-60" data-testid="toolbar-overflow-menu">
-				{#each actions as action (action.id)}
+				{#each folded as action (action.id)}
 					<DropdownMenu.Item
 						class={menuClass(action.inlineFrom)}
 						data-testid="{action.id}-menu"
@@ -170,12 +174,13 @@
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	</div>
+	</div>
 {/if}
 
 {#if visibility !== null && placement === 'bar'}
-	<!-- < md: bottom sheet. Everything is folded here; the trigger wears the
+	<!-- The phone's form: bottom sheet. Everything is folded here; the trigger wears the
 	     row's dot and the sheet names each count beside its action. -->
-	<div class="md:hidden">
+	<div class="md:hidden @max-[34rem]/list:block @min-[34rem]/list:hidden">
 		<Button
 			variant="ghost"
 			size="icon-toolbar"

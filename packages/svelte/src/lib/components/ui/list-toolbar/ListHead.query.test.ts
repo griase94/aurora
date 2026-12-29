@@ -5,8 +5,10 @@
  * 1440, the sheet at 390) belong to the Handbuch captures and the e2e.
  */
 import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
-import { describe, it, expect, vi, afterEach, beforeEach, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest";
+import { tick } from "svelte";
 import Harness from "./ListHead.query.test.svelte";
+import { wideHead } from "./ListHead.test.fixtures.js";
 import {
   KIT_MEMBERS_DEF,
   memberGet,
@@ -61,7 +63,7 @@ describe("ListHead query — row 1 and the state band", () => {
     d.destroy();
   });
 
-  it("asks the sort snippet for each placement once: the row from md, the bar on a phone", () => {
+  it("asks the sort snippet for each placement once: the row from 34rem, the bar on a phone", () => {
     const d = demo();
     render(Harness, { props: { controller: d.controller, withSort: true } });
     const placements = screen
@@ -74,25 +76,8 @@ describe("ListHead query — row 1 and the state band", () => {
 });
 
 describe("ListHead query — the phone's search mode", () => {
-  // The SearchMode mounts on a phone only (`(width < 48rem)`); happy-dom's
-  // window is a desk, so this block answers the query as a phone would.
-  beforeEach(() => {
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      (media: string) =>
-        ({
-          matches: media.includes("48rem"),
-          media,
-          onchange: null,
-          addEventListener: () => {},
-          removeEventListener: () => {},
-          addListener: () => {},
-          removeListener: () => {},
-          dispatchEvent: () => false,
-        }) as MediaQueryList,
-    );
-  });
-  afterEach(() => vi.restoreAllMocks());
-
+  // The SearchMode mounts in the phone's form only, which a head without a
+  // layout is in (phone-form.ts).
   it("names the trigger after the list and opens the query's own field", async () => {
     const d = demo();
     render(Harness, { props: { controller: d.controller } });
@@ -203,11 +188,16 @@ describe("ListHead query — selection and the rail", () => {
     d.destroy();
   });
 
-  it("below md a selection hides the quick rows, so the foot is not reached before them", () => {
+  it("under 34rem a selection hides the quick rows, so the foot is not reached before them", () => {
     const d = demo("?beitrag=offen");
     render(Harness, { props: { controller: d.controller, selection } });
     const quick = screen.getByTestId("list-query-quick-beitrag");
-    expect(quick.closest(".max-md\\:hidden")).not.toBeNull();
+    const hidden = (el: Element, cls: string) => {
+      for (let p: Element | null = el; p; p = p.parentElement) if (p.classList.contains(cls)) return true;
+      return false;
+    };
+    const [phone, wide] = ["@max-[34rem]/list:hidden", "@min-[34rem]/list:hidden"];
+    expect(hidden(quick, phone)).toBe(true);
     // Nothing focusable that a phone shows stands after the foot in the head.
     const bar = screen.getByTestId("selection-bar");
     const row = bar.closest('[data-slot="query-row"]')!;
@@ -215,7 +205,9 @@ describe("ListHead query — selection and the rail", () => {
       (el) =>
         bar.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING &&
         !bar.contains(el) &&
-        !el.closest(".max-md\\:hidden, .md\\:hidden, [role=dialog]"),
+        !hidden(el, phone) &&
+        !hidden(el, wide) &&
+        !el.closest("[role=dialog]"),
     );
     expect(after.map((el) => el.dataset.testid ?? el.textContent)).toEqual([]);
     d.destroy();
@@ -373,10 +365,12 @@ describe("ListHead query — selection and the rail", () => {
 });
 
 describe("ListHead query — a desk", () => {
-  it("never builds the phone's search field, even on a live term", () => {
-    // happy-dom's window is 1024 wide: `(width < 48rem)` does not match.
+  it("keeps no phone's search field, even on a live term", async () => {
+    wideHead();
     const d = demo("?q=anna");
     render(Harness, { props: { controller: d.controller } });
+    await tick();
+    vi.restoreAllMocks();
     expect(screen.queryByTestId("list-head-search-bar")).toBeNull();
     expect(screen.queryByTestId("list-head-search-input")).toBeNull();
     d.destroy();

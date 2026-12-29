@@ -21,7 +21,7 @@ beforeAll(() => setAuroraFallback(deFallback));
 afterAll(() => setAuroraFallback());
 
 describe("toolbar-class — one control scale", () => {
-  it("every exported geometry is 44px on mobile and 40px from md", () => {
+  it("every exported geometry is 40px with a mouse and 44px under a finger, at every width", () => {
     // …including the Kit row button the row's primary action wears
     // wears: the toolbar scale and the row geometry have to agree
     // or the row breaks.
@@ -30,27 +30,26 @@ describe("toolbar-class — one control scale", () => {
       TOOLBAR_BUTTON,
     ]) {
       // A height, or the Button's minimum height (it wraps at 200 % text).
-      expect(cls).toMatch(/(^|\s)(min-)?h-11(\s|$)/);
-      expect(cls).toMatch(/(^|\s)md:(min-)?h-10(\s|$)/);
+      expect(cls).toMatch(/(^|\s)h-10(\s|$)/);
+      expect(cls).toMatch(/(^|\s)pointer-coarse:h-11(\s|$)/);
+      expect(cls).not.toMatch(/(^|\s)(max-)?(sm|md|lg|xl):(min-)?h-/);
       // One corner: the control radius, as the role or its 10px literal.
       expect(cls).toMatch(/rounded-(\[10px\]|control)(\s|$)/);
     }
   });
 
-  it("pins the EFFECTIVE height at md — a min-height without an md variant wins", () => {
-    // The bug this pins: `min-h-11` (44px) has no md counterpart, so it
-    // outranked `md:h-10` (40px) and every CTA rendered 44px at desktop, 4px
+  it("pins the EFFECTIVE height — a min-height that is not the height wins", () => {
+    // The bug this pins: a `min-h-11` (44px) without a counterpart
+    // outranked the 40px height and every CTA rendered 44px at desktop, 4px
     // taller than the controls beside it. A height class alone is not enough —
-    // whatever sets a min-height at the mobile size must release it at md.
+    // the min-height names the same two steps.
     for (const cls of [
       TOOLBAR_CONTROL,
       TOOLBAR_BUTTON,
     ]) {
-      if (/\bmin-h-11\b/.test(cls)) {
-        expect(cls, `"${cls}" raises min-height at md`).toMatch(
-          /\bmd:min-h-10\b/,
-        );
-      }
+      expect(cls).toMatch(/(^|\s)min-h-10(\s|$)/);
+      expect(cls).toMatch(/(^|\s)pointer-coarse:min-h-11(\s|$)/);
+      expect(cls).not.toMatch(/(^|\s)min-h-11(\s|$)/);
     }
   });
 
@@ -72,12 +71,6 @@ describe("toolbar-class — one control scale", () => {
       const cls = buttonVariants({ variant, size: "icon-toolbar" });
       expect(cls).toMatch(/(^|\s)size-control-md(\s|$)/);
       expect(cls).toContain("[--au-control-h-md:var(--au-control-h-row)]");
-    }
-  });
-
-  it("uses the md breakpoint, never lg", () => {
-    for (const cls of [TOOLBAR_CONTROL, TOOLBAR_BUTTON]) {
-      expect(cls).not.toMatch(/\blg:h-/);
     }
   });
 
