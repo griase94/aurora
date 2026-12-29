@@ -6,6 +6,7 @@
  * is gone without a word. So no recipe is as strong as a rule of the part that
  * sets the same property on the same element, the class Svelte adds counted in.
  * A rule of the part that is stronger is left alone: a state should win.
+ * An element that only a tag or another attribute names is not compared.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -20,6 +21,8 @@ type Strength = [number, number, number];
 type One = {
   text: string;
   strength: Strength;
+  /** The same without the class Svelte adds. */
+  written: Strength;
   /** What the selector's last element is called: its class or slot. */
   on: Set<string>;
   /** `::before`, and everything else that is not the element itself. */
@@ -76,30 +79,35 @@ function names(parts: Node[]): string[] {
 /** The names that say which element it is, not which state it is in. */
 const NAMED = /^\[(?:data-(?:slot|testid)=|role=|data-overlay-surface\])|^\./;
 
-/** Ties that decide nothing, or that are open: the look, a word of the part's rule, why. */
+/**
+ * Ties that decide nothing, or that are open: the look, a word of the selector
+ * of the part's rule, why.
+ */
 const KNOWN: [look: string, rule: string, why: string][] = [
   ["form-rhythm.1", "[data-room-below]", "the recipe leaves this line out"],
-  ["frame-structure.3", "app-shell-", "the link in another container"],
+  ["frame-structure.3", "topbar-row", "the link in the bar, not in the panel"],
+  ["frame-structure.3", '="rail"', "the recipe leaves the rail out"],
   [
     "frame-structure.13",
     ":not([data-measured]",
     "only before the frame has measured itself",
   ],
+  ["heading-rank.3", ":not([data-s='alert']", "every state but the error"],
   ["overlay-edges.1", ":not([data-presentation", "never the same dialog"],
+  ["overlay-edges.2", "data-short", "translate and margin place it there"],
   ["overlay-motion.3", "data-overlay-frame", "the Handbook's still frame"],
-  ["page-frame.1", "data-topbar-align", "a choice the app makes itself"],
   [
     "plain-fields.1",
     '[data-size="hero"]',
     "its next recipe sets the hero size",
   ],
   // Open: which of the two should win there takes a look at the page.
-  [
-    "frame-structure.2",
-    "app-shell",
-    "the bar with a scope, a rail or a search",
-  ],
-  ["frame-structure.12", "data-", "a rail, and the mark drawn as a bar"],
+  ["frame-structure.2", "brand-mark", "the home link without a mark"],
+  ["frame-structure.2", "app-shell-scope", "the bar with a scope"],
+  ["frame-structure.2", '="rail"', "the home link of a rail"],
+  ["frame-structure.2", "app-shell-command", "the search in a wide bar"],
+  ["frame-structure.12", '[data-nav-mark="bar"]', "the mark drawn as a bar"],
+  ["frame-structure.12", '[data-layout="rail"]', "a rail"],
 ];
 
 /** @param scoped whether the rule stands in a component's own style block */
@@ -124,9 +132,11 @@ function rulesOf(css: string, file: string, scoped = false): Rule[] {
               !(p[0]?.type === "PseudoClassSelector" && p[0].name === "global"),
           );
         const last = parts.at(-1) ?? [];
+        const written = sum(parts.flat().map(strength));
         const one: One = {
           text: text(complex),
-          strength: sum([...parts.flat().map(strength), [0, own ? 1 : 0, 0]]),
+          strength: sum([written, [0, own ? 1 : 0, 0]]),
+          written,
           on: new Set(names(last).filter((n) => NAMED.test(n))),
           pseudo: last
             .filter((p) => p.type === "PseudoElementSelector")
@@ -177,7 +187,10 @@ const ties = (css: string, parts = own) =>
           rule.value !== value &&
           rule.one.pseudo === one.pseudo &&
           [...rule.one.on].some((n) => one.on.has(n)) &&
-          order(rule.one.strength, one.strength) === 0,
+          // A selector copied out of a component's style block always loses.
+          [rule.one.strength, rule.one.written].some(
+            (s) => order(s, one.strength) === 0,
+          ),
       )
       .map(
         (rule) =>
@@ -205,6 +218,7 @@ describe("the recipe that keeps a look", () => {
       true,
     );
     expect(ties(".a.a { color: blue }", scoped)).toHaveLength(1);
+    expect(ties(".a { color: blue }", scoped)).toHaveLength(1);
     expect(ties(".a { margin: 1px }", scoped)).toHaveLength(1);
   });
 
@@ -224,7 +238,7 @@ describe("the recipe that keeps a look", () => {
       weak.filter(
         (w) =>
           w.startsWith(`${look}: `) &&
-          w.split(" as strong as ")[1]!.includes(rule),
+          w.split(" as strong as ")[1]!.split(" in ui/")[0]!.includes(rule),
       );
     expect(KNOWN.filter((k) => !known(k).length)).toEqual([]);
     const left = new Set(KNOWN.flatMap(known));

@@ -132,7 +132,8 @@ names.
   decides, and the scope class Svelte adds counts, so make the recipe's selector the more specific one. Where both are equally
   strong the stylesheet that loads last decides, often the part's:
   `tests/unit/upgrade-notes-keep.test.ts` refuses a recipe as strong as a rule of the part that sets
-  the same property on the same element, and keeps a list of the ties that decide nothing.
+  the same property on the same element, and keeps a list of the ties that
+  decide nothing or are still open.
 - `story`: the story that shows the change. `design`: the topics a design document has to read
   again.
 - `do`: what an app has to change in its own code because of a change of behaviour, where a search
