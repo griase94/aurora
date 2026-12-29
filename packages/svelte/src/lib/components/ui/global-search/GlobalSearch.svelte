@@ -57,7 +57,7 @@
 			minLength?: number;
 			/** The first hits for this text are on their way: a few empty rows after a short delay. */
 			loading?: boolean;
-			/** Newer hits are on their way: the ones shown stay, dimmed. */
+			/** Newer hits are on their way: the ones shown stay, and none of them stands ready for Enter. */
 			pending?: boolean;
 			/** The search failed: `true`, or a sentence that says why. */
 			error?: string | true;
@@ -237,10 +237,10 @@
 
 	/* ── The hit under the keys ── */
 	let activeKey = $state<string | null>(null);
-	/** With hits the first one stands ready for Enter; a recent entry is only ever chosen. */
+	/** With hits the first one stands ready for Enter, unless a newer answer takes its time; a recent entry is only ever chosen. */
 	const active = $derived.by(() => {
 		const at = activeKey === null ? -1 : rows.findIndex((row) => row.key === activeKey);
-		return at >= 0 ? at : view === "hits" ? 0 : -1;
+		return at >= 0 ? at : view === "hits" && !slow ? 0 : -1;
 	});
 	const chosen = $derived(activeKey !== null && rows[active]?.key === activeKey);
 
@@ -570,7 +570,7 @@
 			role="listbox"
 			aria-label={label}
 			data-slot="global-search-list"
-			class={cn("flex flex-col gap-2 transition-opacity duration-(--dur-base)", pending && slow && "opacity-70")}
+			class="flex flex-col gap-2"
 		>
 			{#each sections as section, at (section.id)}
 				<div role="group" aria-labelledby="{uid}-group-{at}" data-slot="global-search-group" class="flex flex-col">

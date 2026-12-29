@@ -156,6 +156,18 @@ describe("waiting for an answer", () => {
     expect(onFollow).toHaveBeenCalledWith(GROUPS[0]!.items[1]);
   });
 
+  it("lets no hit stand ready while a newer answer takes its time, but keeps a chosen one", async () => {
+    render(Host, { value: "berg", groups: GROUPS, pending: true });
+    field().focus();
+    await tick();
+    expect(chosen()).toBe("Berger Heating");
+    vi.advanceTimersByTime(1000);
+    await tick();
+    expect(chosen()).toBeUndefined();
+    await key("ArrowDown");
+    expect(chosen()).toBe("Berger Heating");
+  });
+
   it("draws empty rows only when the first answer takes a moment", async () => {
     render(Host, { value: "berg", open: true, loading: true });
     await tick();
