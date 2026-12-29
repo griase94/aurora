@@ -41,7 +41,7 @@
 			value?: string;
 			/** Called with the new text on every keystroke, and with "" when it is cleared. */
 			onValueChange?: (value: string) => void;
-			/** The list, or the phone's search, is open. Bindable. */
+			/** The search is in use: the cursor is in its field, or the phone's form is open. Bindable. */
 			open?: boolean;
 			/** Called with the new value when it opens or closes. */
 			onOpenChange?: (open: boolean) => void;
@@ -49,19 +49,23 @@
 			groups?: readonly GlobalSearchGroup[];
 			/** What the person opened last, shown while the field is empty. The app keeps it; `onFollow` says what to keep. */
 			recent?: readonly GlobalSearchHit[];
-			/** Asks the app for hits: called with the text after a pause in typing, from `minLength` letters on. */
-			onSearch?: (text: string) => void;
+			/**
+			 * Asks the app for hits, while the search is open: called with the text after a pause in typing, from
+			 * `minLength` letters on. Return a promise that settles once `groups` holds the answer: until then the search
+			 * waits, and one that fails shows as a failure. Without a promise, set `loading`.
+			 */
+			onSearch?: (text: string) => void | Promise<unknown>;
 			/** How long that pause is: `short` (default) 150 ms, `long` 400 ms for a slow or costly search, or a number of milliseconds. */
 			searchDelay?: GlobalSearchDelay;
 			/** The first length that is searched; default 2. */
 			minLength?: number;
-			/** The first hits for this text are on their way: a few empty rows after a short delay. */
+			/** An answer is on its way. Not needed where `onSearch` returns a promise. */
 			loading?: boolean;
-			/** Newer hits are on their way: the ones shown stay, and none of them stands ready for Enter. */
+			/** The hits shown are being renewed: they stay, and none of them stands ready for Enter. */
 			pending?: boolean;
 			/** The search failed: `true`, or a sentence that says why. */
 			error?: string | true;
-			/** Called by the failure's retry button; without it no button is shown. */
+			/** Called by the retry button of an `error`; without it there is none. After a promise that failed the button asks `onSearch` again. */
 			onRetry?: () => void;
 			/** Forgets the recent entries; without it there is no button for that. */
 			onRecentClear?: () => void;
@@ -69,7 +73,7 @@
 			onFollow?: (hit: GlobalSearchHit) => void;
 			/** A 44 px button in place of the field, which opens the search over the whole screen: AppShell's `command` slot hands it in on a phone. */
 			iconOnly?: boolean;
-			/** The name the text is sent under when a form surrounds the search: Enter with no hit to follow then submits it, to a page with every hit. */
+			/** The name the text is sent under when a form surrounds the search: Enter with no hit to follow then submits it, to a page with every hit. Not with `iconOnly`, whose field stands outside the form. */
 			name?: string;
 			/** The keys that put the cursor into the field from anywhere on the page; default `["mod", "K"]`. Name a modifier with it. `false` for none. */
 			shortcut?: readonly KbdKey[] | false;
@@ -96,7 +100,7 @@
 	 * (APG combobox with a listbox popup). With `iconOnly` a button opens the
 	 * same search over the screen.
 	 */
-	import { flushSync, untrack } from "svelte";
+	import { flushSync, tick, untrack } from "svelte";
 	import type { Attachment } from "svelte/attachments";
 	import Search from "@lucide/svelte/icons/search";
 	import X from "@lucide/svelte/icons/x";
@@ -160,31 +164,60 @@
 	let focused = $state(false);
 
 	/* ── What the app is asked, and when ── */
-	/** The text changed and the app has not been asked for it yet. */
-	let waiting = $state(false);
-	let timer: ReturnType<typeof setTimeout> | undefined;
 	const typed = $derived(value.trim());
 	const short = $derived(typed.length < Math.max(1, minLength));
+	/** The text the app was asked for last; `null` once the field was emptied. */
+	let asked = $state<string | null>(null);
+	/** Its promise has not settled. */
+	let asking = $state(false);
+	let failed = $state(false);
+	let turn = 0;
+	/** There is no answer yet for the text in the field. */
+	const waiting = $derived(!!onSearch && !short && (asked !== typed || asking));
+	const busy = $derived(waiting || loading);
 
 	function setText(next: string) {
 		const before = value;
 		value = next; // a function binding may refuse: read it back
-		if (value === before) return;
-		onValueChange?.(value);
-		clearTimeout(timer);
+		if (value === before) {
+			if (input) input.value = value;
+			return;
+		}
 		activeKey = null;
-		const text = value.trim();
-		waiting = text.length >= Math.max(1, minLength);
-		if (!waiting) return;
-		timer = setTimeout(
+		onValueChange?.(value);
+	}
+	function ask(text: string) {
+		const mine = ++turn;
+		asked = text;
+		failed = false;
+		const answer = onSearch?.(text);
+		asking = answer instanceof Promise;
+		if (!(answer instanceof Promise)) return;
+		answer.then(
 			() => {
-				waiting = false;
-				onSearch?.(text);
+				if (mine === turn) asking = false;
 			},
-			typeof searchDelay === "number" ? searchDelay : DELAYS[searchDelay],
+			(why) => {
+				if (mine !== turn) return; // aborted for a newer one
+				asking = false;
+				failed = true;
+				throw why; // the app's own reporting still hears of it
+			},
 		);
 	}
-	$effect(() => () => clearTimeout(timer));
+	// Whoever wrote the text, a person or the app: an open search asks for it after the pause.
+	$effect(() => {
+		const text = typed;
+		if (short) {
+			turn++;
+			asked = null;
+			asking = failed = false;
+			return;
+		}
+		if (!open || asked === text) return;
+		const timer = setTimeout(() => ask(text), typeof searchDelay === "number" ? searchDelay : DELAYS[searchDelay]);
+		return () => clearTimeout(timer);
+	});
 	const first = untrack(() => value);
 	$effect(() => {
 		if (input?.form) return onFormReset(input.form, () => value, () => setText(first));
@@ -193,7 +226,7 @@
 	/** An answer that takes its time says so; a quick one never flashes. */
 	let slow = $state(false);
 	$effect(() => {
-		if (!loading && !pending) return;
+		if (!busy && !pending) return;
 		const wait = setTimeout(() => (slow = true), BUSY_DELAY_MS);
 		return () => {
 			clearTimeout(wait);
@@ -203,15 +236,16 @@
 
 	/* ── What stands under the field ── */
 	const found = $derived(groups.filter((group) => group.items.length > 0));
+	let last = $state<View>("none");
 	const now = $derived.by((): View | "wait" => {
 		if (short) return typed === "" && recent.length > 0 ? "recent" : "none";
-		if (waiting) return "wait";
-		if (error) return "error";
+		if ((error || failed) && !waiting) return "error";
+		// Hits shown a moment ago stay; leftovers of an older search do not come back.
+		if (busy) return slow && !(last === "hits" && found.length > 0) ? "loading" : "wait";
 		if (found.length > 0) return "hits";
-		if (loading || pending) return slow ? "loading" : "wait";
+		if (pending) return slow ? "loading" : "wait";
 		return "empty";
 	});
-	let last = $state<View>("none");
 	$effect(() => {
 		if (now !== "wait") last = now;
 	});
@@ -228,8 +262,8 @@
 	}
 	const sections = $derived.by(() => {
 		let at = 0;
-		const row = (scope: string, hit: GlobalSearchHit): Row => ({ key: `${scope}:${hit.id}`, id: `${uid}-hit-${at++}`, hit });
-		if (view === "recent") return [{ id: "recent", heading: t.globalSearchRecent, rows: recent.map((hit) => row("recent", hit)) }];
+		const row = (scope: string, hit: GlobalSearchHit, id = hit.id): Row => ({ key: `${scope}:${id}`, id: `${uid}-hit-${at++}`, hit });
+		if (view === "recent") return [{ id: "recent", heading: t.globalSearchRecent, rows: recent.map((hit, i) => row("recent", hit, String(i))) }];
 		if (view === "hits") return found.map((group) => ({ id: group.id, heading: group.heading, rows: group.items.map((hit) => row(group.id, hit)) }));
 		return [];
 	});
@@ -237,16 +271,21 @@
 
 	/* ── The hit under the keys ── */
 	let activeKey = $state<string | null>(null);
+	/** Who chose it: the keys draw the ring, a pointer the tint alone. */
+	let activeVia = $state<"key" | "pointer">("key");
 	/** With hits the first one stands ready for Enter, unless a newer answer takes its time; a recent entry is only ever chosen. */
 	const active = $derived.by(() => {
 		const at = activeKey === null ? -1 : rows.findIndex((row) => row.key === activeKey);
 		return at >= 0 ? at : view === "hits" && !slow ? 0 : -1;
 	});
 	const chosen = $derived(activeKey !== null && rows[active]?.key === activeKey);
+	/** Enter follows it: a choice, or the first hit of an answer to these very words. */
+	const ready = $derived(active >= 0 && (chosen || (now === "hits" && !pending)));
 
 	function moveTo(index: number) {
 		const row = rows[(index + rows.length) % rows.length];
 		if (!row) return;
+		activeVia = "key";
 		activeKey = row.key;
 		const el = document.getElementById(row.id);
 		if (scroller && el) revealIn(scroller, el, "y", 40);
@@ -278,9 +317,16 @@
 		// Read once: Back is armed per surface, not per render.
 		closeOnBack: untrack(() => closeOnBack),
 		historyEntry: untrack(() => historyEntry),
-		onDismiss: () => {
+		onDismiss: ({ reason }) => {
 			setOpen(false);
-			return !open;
+			if (open) return false;
+			if (reason === "back") {
+				// The same end as Cancel.
+				setText("");
+				activeKey = null;
+				void tick().then(() => trigger?.focus());
+			}
+			return true;
 		},
 	});
 	$effect(() => {
@@ -312,7 +358,8 @@
 			close();
 			if (!iconOnly) input?.blur();
 		};
-		if (!layered || !historyEntry) return leave();
+		// After the press: a router above still has to read the link.
+		if (!layered || !historyEntry) return void setTimeout(leave);
 		// The layer's own history entry goes first, then the link leads on from the page's.
 		e.preventDefault();
 		const copy = link.cloneNode() as HTMLAnchorElement;
@@ -328,7 +375,8 @@
 	}
 
 	function onInputKeydown(e: KeyboardEvent) {
-		if (e.isComposing || e.defaultPrevented) return;
+		// 229: Safari ends a composition with an Enter of its own.
+		if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
 		if (e.key === "ArrowDown" || e.key === "ArrowUp") {
 			if (e.altKey || e.ctrlKey || e.metaKey) return;
 			e.preventDefault();
@@ -338,8 +386,8 @@
 			moveTo(active < 0 ? (down ? 0 : -1) : active + (down ? 1 : -1));
 		} else if (e.key === "Enter") {
 			const row = listed ? rows[active] : undefined;
-			// The first hit of an answer to other words is nobody's choice. A form around the field may still take the key.
-			if (!row || (!chosen && (waiting || loading || pending))) return;
+			// A form around the field may still take the key.
+			if (!row || !ready) return;
 			e.preventDefault();
 			// The link's own click, so a router and a modifier do what they do on every link.
 			document.getElementById(row.id)?.dispatchEvent(
@@ -367,7 +415,7 @@
 	function onRootFocusOut(e: FocusEvent) {
 		if (layered || (e.relatedTarget instanceof Node && ref?.contains(e.relatedTarget))) return;
 		// The window lost focus, not the field: it comes back to an open list.
-		if (document.activeElement === input) return;
+		if (ref?.contains(document.activeElement)) return;
 		close();
 	}
 
@@ -401,10 +449,10 @@
 
 	/* ── Said once per answer ── */
 	const said = $derived.by(() => {
-		if (!open || now === "wait" || pending) return "";
+		if (!open || now === "wait" || busy || pending) return "";
 		if (now === "hits") return t.globalSearchHits({ n: rows.length, count: new Intl.NumberFormat(aurora.locale).format(rows.length) });
 		if (now === "empty") return t.globalSearchNone;
-		if (now === "error") return error === true ? t.globalSearchFailed : (error ?? "");
+		if (now === "error") return typeof error === "string" ? error : t.globalSearchFailed;
 		return "";
 	});
 	$effect(() => {
@@ -444,6 +492,8 @@
 		// Moved out of its tree, so it leaves the page by itself when the whole search goes.
 		if (framed) return () => node.remove();
 		const free = [pushOpenModal(node), hideOutside(node)];
+		// Opened by the app, not by the button.
+		if (!node.contains(document.activeElement)) node.querySelector("input")?.focus();
 		const view = window.visualViewport;
 		const fit = () => {
 			if (!view) return;
@@ -472,7 +522,13 @@
 	}
 </script>
 
-<svelte:window onkeydown={onWindowKeydown} />
+<svelte:window
+	onkeydown={onWindowKeydown}
+	onpointerdown={(e) => {
+		// A list the app opened has no focus to lose.
+		if (expanded && !layered && e.target instanceof Node && !ref?.contains(e.target)) close();
+	}}
+/>
 
 {#snippet field()}
 	<!-- The box is the target of a press; the keyboard's is the input. -->
@@ -495,7 +551,7 @@
 			aria-haspopup="listbox"
 			aria-expanded={listed}
 			aria-controls={listed ? listId : undefined}
-			aria-activedescendant={listed && active >= 0 ? rows[active]?.id : undefined}
+			aria-activedescendant={listed && ready ? rows[active]?.id : undefined}
 			aria-busy={slow ? "true" : undefined}
 			autocomplete="off"
 			autocapitalize="off"
@@ -591,14 +647,18 @@
 						<a
 							id={row.id}
 							role="option"
-							aria-selected={on}
+							aria-selected={on && ready}
 							tabindex="-1"
 							href={row.hit.href}
 							data-slot="global-search-hit"
-							data-active={on ? (chosen ? "chosen" : "ready") : undefined}
-							class="group flex min-h-option items-center gap-3 rounded-inner px-3 py-1.5 text-body text-(--au-ink-1) no-underline select-none data-active:bg-(--au-selected-tint) forced-colors:data-active:forced-color-adjust-none forced-colors:data-active:bg-[Highlight] forced-colors:data-active:text-[HighlightText]"
-							onclick={(e) => follow(e, row.hit)}
-							onmousemove={() => (activeKey = row.key)}
+							data-active={on ? (chosen ? activeVia : "ready") : undefined}
+							class="group flex min-h-option items-center gap-3 rounded-inner px-3 py-1.5 text-body text-(--au-ink-1) no-underline select-none data-[active=key]:focus-ring-inset data-active:bg-(--au-selected-tint) forced-colors:data-active:forced-color-adjust-none forced-colors:data-active:bg-[Highlight] forced-colors:data-active:text-[HighlightText]"
+							onclickcapture={(e) => follow(e, row.hit)}
+							onauxclick={(e) => e.button === 1 && onFollow?.(row.hit)}
+							onmousemove={() => {
+								activeVia = "pointer";
+								activeKey = row.key;
+							}}
 						>
 							{#if Icon}<span class="contents text-(--au-ink-2) group-data-active:text-(--au-selected-text) forced-colors:group-data-active:text-[HighlightText]" aria-hidden="true"><Icon class="size-4 shrink-0" /></span>{/if}
 							<span class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
@@ -624,13 +684,14 @@
 		<p data-slot="global-search-none" class="m-0 px-3 py-3 text-body text-(--au-ink-2)">{t.globalSearchNone}</p>
 	{:else if view === "error"}
 		<div data-slot="global-search-error" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 ps-3 pe-1 py-1.5">
-			<p class="m-0 min-w-0 flex-1 basis-40 text-body text-(--au-ink-1)">{error === true ? t.globalSearchFailed : error}</p>
-			{#if onRetry}
+			<p class="m-0 min-w-0 flex-1 basis-40 text-body text-(--au-ink-1)">{typeof error === "string" ? error : t.globalSearchFailed}</p>
+			{#if onRetry || failed}
 				<Button
 					variant="ghost"
 					size="sm"
 					onclick={() => {
-						onRetry?.();
+						if (failed) ask(typed);
+						else onRetry?.();
 						input?.focus();
 					}}>{common.retry}</Button
 				>
@@ -642,8 +703,8 @@
 <div
 	{...rest}
 	bind:this={ref}
-	role="search"
-	aria-label={label}
+	role={iconOnly ? undefined : "search"}
+	aria-label={iconOnly ? undefined : label}
 	data-slot="global-search"
 	data-state={open ? "open" : "closed"}
 	class={cn("relative min-w-0", iconOnly ? "shrink-0" : "w-full", className)}
@@ -666,6 +727,7 @@
 				bind:this={scroller}
 				data-slot="global-search-panel"
 				data-side={side}
+				tabindex="-1"
 				onmousedown={keepFocus}
 				class="absolute top-[calc(100%+0.375rem)] z-(--au-overlay-layer) max-h-[min(34rem,100dvh_-_var(--au-app-shell-inset-top,3.5rem)_-_1rem)] w-max max-w-[calc(100vw-2rem)] min-w-[max(100%,min(20rem,100vw-2rem))] overflow-y-auto overscroll-contain rounded-surface bg-popover p-1 shadow-elev-3 [contain:inline-size] data-[side=end]:end-0 data-[side=start]:start-0 forced-colors:border forced-colors:border-[CanvasText]"
 			>
@@ -688,7 +750,7 @@
 		class="fixed inset-x-0 top-0 z-(--au-overlay-layer) flex h-dvh max-h-full flex-col bg-(--au-surface) text-(--au-ink-1)"
 		onkeydown={onLayerKeydown}
 	>
-		<div data-slot="global-search-bar" class="flex shrink-0 items-center gap-1 ps-4 pe-1 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] pb-1.5">
+		<div role="search" aria-label={label} data-slot="global-search-bar" class="flex shrink-0 items-center gap-1 ps-4 pe-1 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] pb-1.5">
 			{@render field()}
 			<Button variant="ghost" data-slot="global-search-cancel" onclick={cancel}>{t.globalSearchCancel}</Button>
 		</div>

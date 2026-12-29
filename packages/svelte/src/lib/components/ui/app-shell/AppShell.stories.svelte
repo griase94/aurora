@@ -209,7 +209,6 @@
 	};
 	/** The page an address shows: "/new" is the form over its list, a record is a page of its own. */
 	const under = (url: URL) => url.pathname.replace(/\/new$/, "");
-	let searchOpen = $state(false);
 	let saved = $state(false);
 </script>
 
@@ -259,9 +258,9 @@
 
 {#snippet search(s: AppShellSlotState & { iconOnly: boolean })}
 	{#if s.iconOnly}
-		<Button size="icon" variant="ghost" aria-label="Search" aria-expanded={searchOpen} onclick={() => (searchOpen = !searchOpen)}><Search /></Button>
+		<Button size="icon" variant="ghost" aria-label="Search"><Search /></Button>
 	{:else}
-		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)" onclick={() => (searchOpen = !searchOpen)}><Search />Search jobs, customers</Button>
+		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)"><Search />Search jobs, customers</Button>
 	{/if}
 {/snippet}
 

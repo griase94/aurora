@@ -47,16 +47,16 @@
 	let open = $state(!live);
 	let groups = $state(filled ? find("berg") : []);
 	let recent = $state(RECENT);
-	let loading = $state(held === "loading");
 	let answer: ReturnType<typeof setTimeout> | undefined;
 
 	function search(text: string) {
 		clearTimeout(answer);
-		loading = true;
-		answer = setTimeout(() => {
-			groups = find(text);
-			loading = false;
-		}, 250);
+		return new Promise<void>((done) => {
+			answer = setTimeout(() => {
+				groups = find(text);
+				done();
+			}, 250);
+		});
 	}
 	$effect(() => () => clearTimeout(answer));
 	// The search closes when its place turns narrow or wide; a state held still opens again.
@@ -75,11 +75,11 @@
 	bind:open={keepOpen.get, keepOpen.set}
 	{groups}
 	{recent}
-	{loading}
+	loading={held === "loading"}
 	pending={held === "pending"}
 	error={held === "error" ? true : undefined}
 	onRetry={held === "error" ? () => {} : undefined}
-	onSearch={live || filled ? search : undefined}
+	onSearch={live ? search : undefined}
 	onRecentClear={() => (recent = [])}
 	onFollow={(hit) => (recent = [hit, ...recent.filter((one) => one.id !== hit.id)].slice(0, 5))}
 	placeholder="Search customers, jobs, invoices"

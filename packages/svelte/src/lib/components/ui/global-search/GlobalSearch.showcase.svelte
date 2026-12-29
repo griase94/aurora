@@ -22,7 +22,7 @@
     playground,
     tile,
     codeScript: () =>
-      `import type { GlobalSearchGroup } from "@aurora/svelte/global-search";\n\nlet value = $state("");\nlet groups = $state<GlobalSearchGroup[]>([]);\nconst search = async (text: string) => {\n  groups = await (await fetch(\`/api/search?q=\${encodeURIComponent(text)}\`)).json();\n};`,
+      `import type { GlobalSearchGroup } from "@aurora/svelte/global-search";\n\nlet value = $state("");\nlet groups = $state<GlobalSearchGroup[]>([]);\nlet request: AbortController | undefined;\n\n// The search waits for the promise.\nasync function search(text: string) {\n  request?.abort();\n  const { signal } = (request = new AbortController());\n  const answer = await fetch(\`/api/search?q=\${encodeURIComponent(text)}\`, { signal });\n  if (!answer.ok) throw new Error("The search failed");\n  groups = await answer.json();\n}`,
     code: (a) =>
       `<GlobalSearch${a["iconOnly"] ? " iconOnly" : ""} bind:value {groups} onSearch={search} placeholder="Search customers, jobs, invoices" />`,
     rules: [

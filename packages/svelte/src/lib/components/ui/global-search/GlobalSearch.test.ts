@@ -126,6 +126,20 @@ describe("the list", () => {
     expect(onFollow).toHaveBeenCalledWith(RECENT[0]);
   });
 
+  it("takes recent entries of the same id from two groups", async () => {
+    render(Host, {
+      open: true,
+      recent: [GROUPS[0]!.items[0]!, GROUPS[1]!.items[0]!],
+    });
+    expect(options()).toHaveLength(2);
+  });
+
+  it("closes a list the app opened on a press elsewhere", async () => {
+    render(Host, { open: true, recent: RECENT });
+    await fireEvent.pointerDown(document.querySelector("main")!);
+    expect(options()).toHaveLength(0);
+  });
+
   it("offers to forget the recent entries only where the app can", async () => {
     const onRecentClear = vi.fn();
     const { rerender } = render(Host, { recent: RECENT, open: true });
@@ -140,8 +154,10 @@ describe("the list", () => {
 describe("waiting for an answer", () => {
   it("keeps the hits until there is an answer, and Enter does not follow an old one", async () => {
     const onFollow = vi.fn();
-    const { rerender } = render(Host, { value: "berg", groups: GROUPS, onFollow });
+    const { rerender } = render(Host, { groups: GROUPS, onFollow, onSearch: () => {} });
     field().focus();
+    await type("berg");
+    vi.advanceTimersByTime(150);
     await tick();
     await type("bergm");
     expect(options()).toHaveLength(3);
@@ -160,12 +176,55 @@ describe("waiting for an answer", () => {
     render(Host, { value: "berg", groups: GROUPS, pending: true });
     field().focus();
     await tick();
-    expect(chosen()).toBe("Berger Heating");
+    // Its tint goes only when the answer takes its time; it is no choice before that either.
+    expect(chosen()).toBeUndefined();
+    expect(options()[0]!.dataset["active"]).toBe("ready");
     vi.advanceTimersByTime(1000);
     await tick();
-    expect(chosen()).toBeUndefined();
+    expect(options()[0]!.dataset["active"]).toBeUndefined();
     await key("ArrowDown");
     expect(chosen()).toBe("Berger Heating");
+  });
+
+  it("waits for the promise, keeps the old words' count to itself, and shows a failure", async () => {
+    let settle: { ok: () => void; no: (why: Error) => void } | undefined;
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    const onSearch = vi.fn(
+      () => new Promise<void>((ok, no) => (settle = { ok, no })),
+    );
+    render(Host, { onSearch, value: "zebra" });
+    field().focus();
+    await tick();
+    expect(slot("-none")).toBeNull();
+    vi.advanceTimersByTime(150);
+    await tick();
+    expect(onSearch).toHaveBeenCalledWith("zebra"); // written by the app, asked all the same
+    expect(slot("-none")).toBeNull();
+    settle!.ok();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(slot("-none")).not.toBeNull();
+    await type("zebras");
+    vi.advanceTimersByTime(150);
+    settle!.no(new Error("down"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(slot("-error")?.textContent).toContain("Search failed");
+    await fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onSearch).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+    await new Promise((done) => setTimeout(done, 10));
+    process.off("unhandledRejection", unhandled);
+    expect(unhandled).toHaveBeenCalledOnce();
+  });
+
+  it("does not bring an older search's hits back for other words", async () => {
+    render(Host, { groups: GROUPS, onSearch: () => new Promise(() => {}) });
+    field().focus();
+    await type("zebra");
+    vi.advanceTimersByTime(2000);
+    await tick();
+    expect(options()).toHaveLength(0);
+    expect(slot("-loading")).not.toBeNull();
   });
 
   it("draws empty rows only when the first answer takes a moment", async () => {
@@ -199,8 +258,23 @@ describe("following a hit", () => {
     await key("Enter");
     expect(clicked).toHaveBeenCalledOnce();
     expect(onFollow).toHaveBeenCalledWith(GROUPS[0]!.items[0]);
+    vi.advanceTimersByTime(0);
+    await tick();
     expect(field().value).toBe("");
     expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("closes the phone's form also under a router that takes the click first", async () => {
+    const router = (e: Event) => e.preventDefault();
+    document.documentElement.addEventListener("click", router);
+    render(Host, { iconOnly: true, groups: GROUPS });
+    await fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    await type("berg");
+    await fireEvent.click(options()[0]!);
+    vi.advanceTimersByTime(0);
+    await tick();
+    document.documentElement.removeEventListener("click", router);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("stays as it is when the hit opens in a new tab", async () => {
@@ -283,6 +357,34 @@ describe("the button on a phone", () => {
     expect(document.activeElement).toBe(trigger);
     await fireEvent.click(trigger);
     expect(field().value).toBe("");
+  });
+
+  it("takes the cursor also when the app opens it", async () => {
+    render(Host, { iconOnly: true, open: true });
+    await tick();
+    expect(document.activeElement).toBe(field());
+  });
+
+  it("ends on Back as on Cancel", async () => {
+    class Watcher {
+      static last: Watcher;
+      onclose: ((e: Event) => void) | null = null;
+      constructor() {
+        Watcher.last = this;
+      }
+      destroy() {}
+    }
+    vi.stubGlobal("CloseWatcher", Watcher);
+    render(Host, { iconOnly: true });
+    const trigger = screen.getByRole("button", { name: "Search" });
+    await fireEvent.click(trigger);
+    await type("berg");
+    Watcher.last.onclose!(new Event("close"));
+    await tick();
+    await tick();
+    vi.unstubAllGlobals();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 
   it("keeps Tab inside, and hides the page from a reader", async () => {

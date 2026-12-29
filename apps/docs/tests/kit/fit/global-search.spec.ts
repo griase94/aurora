@@ -99,7 +99,7 @@ test.describe("under a finger", () => {
     await openStory(page, `${SEARCH}--in-app-frame`);
     const trigger = page.getByRole("button", { name: "Search", exact: true });
     const target = (await trigger.boundingBox())!;
-    expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(40);
+    expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
     await trigger.click();
     await expect(slot(page, "-input")).toBeFocused();
     expect(await box(page, "-layer")).toMatchObject({ x: 0, y: 0, ...phone });
@@ -145,6 +145,20 @@ test("the shortcut, the arrows across two groups, and Enter follows the link", a
   expect(await page.title()).toBe("followed /jobs/1042");
   await expect(slot(page, "-panel")).toHaveCount(0);
   await expect(slot(page, "-input")).toHaveValue("");
+});
+
+test("Enter with the modifier opens a new tab too", async ({
+  page,
+  context,
+}) => {
+  await letLinksWork(page);
+  await page.setViewportSize(wide);
+  await openStory(page, `${SEARCH}--hits`);
+  await slot(page, "-input").focus();
+  const opened = context.waitForEvent("page");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await (await opened).waitForURL("**/customers/berger");
+  await expect(slot(page, "-input")).toHaveValue("berg");
 });
 
 test("a click with the modifier opens a new tab and leaves the page and its list", async ({

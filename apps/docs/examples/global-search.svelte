@@ -4,25 +4,16 @@
   let value = $state("");
   let groups = $state<GlobalSearchGroup[]>([]);
   let recent = $state<GlobalSearchHit[]>([]);
-  let loading = $state(false);
-  let failed = $state(false);
   let request: AbortController | undefined;
 
   // The app's own endpoint: it answers with groups of { id, href, title, … }.
+  // The search waits for the promise, and shows it when it fails.
   async function search(text: string) {
     request?.abort();
-    const mine = (request = new AbortController());
-    loading = true;
-    failed = false;
-    try {
-      const answer = await fetch(`/api/search?q=${encodeURIComponent(text)}`, { signal: mine.signal });
-      if (!answer.ok) throw new Error("search failed");
-      groups = await answer.json();
-    } catch {
-      if (mine === request) failed = true;
-    } finally {
-      if (mine === request) loading = false;
-    }
+    const { signal } = (request = new AbortController());
+    const answer = await fetch(`/api/search?q=${encodeURIComponent(text)}`, { signal });
+    if (!answer.ok) throw new Error("The search failed");
+    groups = await answer.json();
   }
 </script>
 
@@ -31,10 +22,7 @@
   bind:value
   {groups}
   {recent}
-  {loading}
-  error={failed ? true : undefined}
   onSearch={search}
-  onRetry={() => search(value.trim())}
   onFollow={(hit) => (recent = [hit, ...recent.filter((one) => one.href !== hit.href)].slice(0, 5))}
   placeholder="Search customers, jobs, invoices"
 />

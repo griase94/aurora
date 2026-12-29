@@ -84,6 +84,7 @@ The `command` snippet says when there is no room for a field. Hand that on as `i
 ```svelte
 <AppShell {items} url={page.url}>
   {#snippet command({ iconOnly })}
+    <!-- `search` returns a promise, as in the example above. -->
     <GlobalSearch {iconOnly} bind:value {groups} onSearch={search} />
   {/snippet}
 </AppShell>
@@ -95,7 +96,7 @@ The `command` snippet says when there is no room for a field. Hand that on as `i
 
 The button opens the search over the whole screen, down to the keyboard, with the cursor in
 the field. "Cancel" closes it and empties the field. Back closes it too, where the browser
-can say so; with `historyEntry` in every browser.
+can say so; with `historyEntry` in every browser. Forward does not open it again.
 
 ### Shortcut
 
@@ -122,8 +123,10 @@ Names of people are personal data: keep the list for one person, and drop it whe
 <Canvas of={Stories.Loading} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Pending} sourceState="none" withToolbar={false} />
 
-`loading` is for a first answer: empty rows, and only when it takes a moment. `pending` is for a
-newer one: the hits stay, a dot in the field says that more is coming, and no hit stands ready. Until there is an answer the list before it stays, so it does
+Return a promise from `onSearch` and the search waits for it; one that fails shows as a failure, with a
+button that asks again. Without a promise, set `loading`. Empty rows come only when an answer takes a
+moment and there are no hits to keep. `pending` is for hits that are renewed without a question: they
+stay, a dot in the field says that more is coming, and none stands ready for Enter. Until there is an answer the list before it stays, so it does
 not blink with every letter, and Enter does not follow a hit of the older words.
 
 ### Nothing found, and failed
@@ -131,7 +134,7 @@ not blink with every letter, and Enter does not follow a hit of the older words.
 <Canvas of={Stories.None} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Failed} sourceState="none" withToolbar={false} />
 
-`error` is `true` for the standard sentence, or a sentence of your own.
+`error` is for a failure the promise does not tell: `true` for the standard sentence, or a sentence of your own.
 
 ### Dark
 
@@ -152,7 +155,7 @@ dots; where the row is very narrow the figure goes under it.
 
 ## 07 Accessibility
 
-**Sets**: a search landmark with a combobox in it. The cursor stays in the field, and the list tells
+**Sets**: a search landmark with a combobox in it, on a phone inside the open search. The cursor stays in the field, and the list tells
 a reader which hit is chosen (`aria-activedescendant`). The hits are real links: a middle click or ⌘
 click opens a new tab. The phone's search is a modal dialog, and Cancel puts the focus back on its button.
 
