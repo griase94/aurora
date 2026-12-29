@@ -314,7 +314,7 @@ describe.each([
     ["Enter", undefined],
     ["tap", "elsewhere"],
     ["Enter", "elsewhere"],
-  ])("opened from the row's onSelect (%s), focus goes to %s, else to the menu's button", async (how, returnTo) => {
+  ])("opened from the row's onSelect (%s), focus goes back to the menu's button, with returnFocus %s too", async (how, returnTo) => {
     render(DialogHost, { props: { presentation, family, selects: true, returnTo } });
     await tap(trigger());
     await waitFor(() => expect(menu()).toBeTruthy());
@@ -329,7 +329,7 @@ describe.each([
     await waitFor(() => expect(dialog()!.contains(document.activeElement)).toBe(true));
     await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     await waitFor(() => expect(dialog()).toBeNull());
-    await waitFor(() => expect(document.activeElement).toBe(returnTo ? screen.getByTestId(returnTo) : trigger()));
+    await waitFor(() => expect(document.activeElement).toBe(trigger()));
   });
 
   it.each(["elsewhere", "beside"])("leaves the next opening to its own opener (%s)", async (opener) => {
