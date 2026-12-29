@@ -12,7 +12,7 @@
 {
   "changes": [
     {
-      "components": ["dialog", "sheet", "dropdown-menu"],
+      "components": ["dialog", "sheet", "dropdown-menu", "overlay"],
       "look": "same",
       "why": "Only what a key or a press does on a menu's row, and where focus goes afterwards."
     }
