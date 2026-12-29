@@ -107,6 +107,8 @@
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { overlayMessages } from '../close-button/messages.js';
 	import { listMessages } from './messages.js';
+	import { handOffFocus, ignoreHeldEnter } from '../_shared/hand-off-focus.js';
+	import { tick, untrack } from 'svelte';
 
 	let {
 		views,
@@ -152,6 +154,27 @@
 		const id = a.dataset.tabId!;
 		onSelect(id === ALL ? null : id);
 	}
+
+	/**
+	 * Save, discard and delete go with what they act on: focus goes to the
+	 * active tab, or to what stands for it in the forms without tabs.
+	 */
+	let rootEl = $state<HTMLElement | null>(null);
+	let changedEl = $state<HTMLButtonElement | null>(null);
+	let addEl = $state<HTMLButtonElement | null>(null);
+	const activeTab = () =>
+		rootEl?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"], [data-testid="list-query-view-menu"], [aria-checked="true"]');
+	const toActiveTab = handOffFocus(activeTab);
+	/** A popover that only closes gives focus back to its own button. */
+	const fromMenu = handOffFocus(() => (changedEl?.isConnected ? false : activeTab()));
+	/**
+	 * A saved form too, unless the save took the button with it. The button is
+	 * read as the form opens: at rest another „+“ stands in for it at once.
+	 */
+	const fromForm = (form: HTMLElement) => {
+		const opener = untrack(() => (menuPane === 'save' ? changedEl : addEl));
+		return handOffFocus(() => (opener?.isConnected ? false : activeTab()))(form);
+	};
 
 	// ── save ───────────────────────────────────────────────────────────────
 	let saveOpen = $state(false);
@@ -232,6 +255,7 @@
 
 {#snippet saveForm()}
 	<form
+		{@attach fromForm}
 		class="flex flex-col gap-3"
 		onsubmit={(e) => {
 			e.preventDefault();
@@ -296,6 +320,7 @@
 				{#snippet child({ props })}
 					<button
 						{...props}
+						bind:this={addEl}
 						type="button"
 						class={cn(
 							'hit-area inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-control px-2 text-body font-medium text-ink-700 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring pointer-fine:min-h-10 pointer-fine:min-w-10',
@@ -336,6 +361,7 @@
 			onblur={() => (confirmDelete = false)}
 			aria-label={confirmDelete ? undefined : t.viewDeleteName(activeCustom.label)}
 			data-testid="list-query-view-delete"
+			{@attach toActiveTab}
 		>
 			{#if confirmDelete}
 				<span class="@3xl/vt:hidden">{t.viewDeleteShort}</span><span class="hidden @3xl/vt:inline">{t.viewDeleteLong(activeCustom.label)}</span>
@@ -352,6 +378,7 @@
 		     ghost button's label ends on the content edge, as „+ Ansicht“ does
 		     at rest, so the bar's right edge does not move between states. -->
 		<div
+			{@attach toActiveTab}
 			class="hidden min-h-11 shrink-0 items-center gap-x-1 pointer-fine:min-h-10 @3xl/vt:flex"
 			data-testid="list-query-view-dirty"
 		>
@@ -369,12 +396,13 @@
 			{/if}
 		</div>
 		<!-- Narrow: one „geändert ▾“ that holds the same offers. -->
-		<div class="flex shrink-0 items-center @3xl/vt:hidden">
+		<div class="flex shrink-0 items-center @3xl/vt:hidden" {@attach toActiveTab}>
 			<Popover.Root bind:open={menuOpen}>
 				<Popover.Trigger>
 					{#snippet child({ props })}
 						<button
 							{...props}
+							bind:this={changedEl}
 							type="button"
 							class="hit-area inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-2 text-body font-medium text-ink-700 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring pointer-fine:min-h-10"
 							aria-label={t.viewChangedMenu(activeLabel)}
@@ -396,7 +424,7 @@
 					{#if menuPane === 'save'}
 						{@render saveForm()}
 					{:else}
-						<div class="flex flex-col">
+						<div class="flex flex-col" {@attach fromMenu}>
 							{#if activeCustom && onSave}
 								<button
 									type="button"
@@ -412,7 +440,11 @@
 								<button
 									type="button"
 									class="flex min-h-11 items-center rounded-inner px-3 text-start text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset pointer-fine:min-h-10"
-									onclick={() => (menuPane = 'save')}
+									onclick={async () => {
+										menuPane = 'save';
+										await tick();
+										document.getElementById(`${uid}-name`)?.focus(); ignoreHeldEnter();
+									}}
 									data-testid="list-query-view-add-menu">{t.viewSaveAsNewMenu}</button
 								>
 							{/if}
@@ -438,7 +470,7 @@
 {#if placement === 'B'}
 	<!-- One bar, one rule: the hairline is the bar's, so it runs under the
 	     tabs and the actions alike and has the same length in every state. -->
-	<div class="@container/vt min-w-0" data-slot="view-tabs" data-placement="B">
+	<div class="@container/vt min-w-0" data-slot="view-tabs" data-placement="B" bind:this={rootEl}>
 		<div
 			class="flex min-w-0 items-end gap-x-3 border-b border-border/60 max-md:gap-x-1"
 			onclickcapture={onClickCapture}
@@ -460,7 +492,7 @@
 		</div>
 	</div>
 {:else if placement === 'A'}
-	<div class="@container/vt flex min-w-0 flex-wrap items-center gap-x-2" data-slot="view-tabs" data-placement="A">
+	<div class="@container/vt flex min-w-0 flex-wrap items-center gap-x-2" data-slot="view-tabs" data-placement="A" bind:this={rootEl}>
 		<Popover.Root bind:open={pickerOpen}>
 			<Popover.Trigger>
 				{#snippet child({ props })}
@@ -510,7 +542,7 @@
 	     scroll in the room left of it; from md they take what they need,
 	     and when they wrap it stays on their FIRST line (hull to hull, 44
 	     and 40px alike), never centred between two. -->
-	<div class="@container/vt flex min-w-0 items-start gap-x-2 [&>:first-child]:min-w-0 [&>:first-child]:flex-[1_1_0%] md:[&>:first-child]:flex-[0_1_auto]" data-slot="view-tabs" data-placement="C">
+	<div class="@container/vt flex min-w-0 items-start gap-x-2 [&>:first-child]:min-w-0 [&>:first-child]:flex-[1_1_0%] md:[&>:first-child]:flex-[0_1_auto]" data-slot="view-tabs" data-placement="C" bind:this={rootEl}>
 		<FilterChips
 			options={all.map((v) => ({ value: v.id === ALL ? '' : v.id, label: v.label }))}
 			active={active ?? ''}
