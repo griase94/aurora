@@ -237,6 +237,7 @@
 			text-underline-offset: 3px;
 		}
 		.date-quick[data-look='label'] .date-quick-pick[aria-pressed='true'] .date-quick-cap {
+			color: var(--au-selected-text);
 			text-decoration: underline 2px;
 			font-weight: 500;
 		}

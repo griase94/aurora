@@ -392,6 +392,23 @@ describe("ListHead — the selection mode", () => {
       expect(screen.getAllByTestId(id).length, id).toBe(1);
   });
 
+  it("hands the phone exit's focus to the head's first tool", async () => {
+    const search = {
+      value: "",
+      placeholder: "Mitglieder suchen",
+      testId: "member-search",
+      onInput: () => {},
+    };
+    const { rerender } = render(Harness, {
+      props: { search, selection: selection() },
+    });
+    screen.getByTestId("selection-exit").focus();
+    await rerender({ selection: null });
+    await tick();
+    await tick();
+    expect(document.activeElement).toBe(screen.getByTestId("list-head-search"));
+  });
+
   it("keeps the lens row while the mode runs — it is the scope of `Alle offenen`", () => {
     const { container } = render(Harness, {
       props: { withLens: true, selection: selection() },

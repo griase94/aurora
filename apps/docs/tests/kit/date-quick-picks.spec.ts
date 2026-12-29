@@ -145,6 +145,25 @@ const card = (page: Page, at: string) =>
     .locator('[data-slot="field-group"]')
     .nth({ line: 0, inside: 2, label: 4 }[at]!);
 
+test("in the label's row the chosen word has the ink of every chosen word", async ({
+  page,
+}) => {
+  await page.goto(
+    `${storyUrl("components-fields-datefield--quick-pick-states")}&args=quickAt:label`,
+    { waitUntil: "load" },
+  );
+  const word = page
+    .locator('[data-look="label"] button[aria-pressed="true"] > span')
+    .first();
+  await word.waitFor();
+  const [ink, chosen] = await word.evaluate((el) => {
+    const probe = el.appendChild(document.createElement("i"));
+    probe.style.color = "var(--au-selected-text)";
+    return [getComputedStyle(el).color, getComputedStyle(probe).color];
+  });
+  expect(ink).toBe(chosen);
+});
+
 // In the placements story, where each has its room: in the form's narrow date
 // column `inside` and `label` would both have given way to the line.
 for (const quickAt of ["line", "inside", "label"])

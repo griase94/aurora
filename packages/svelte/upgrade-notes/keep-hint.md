@@ -3,7 +3,8 @@
 - `keepHint` on `FieldGroup`, `MoneyField`, `DateField`, `EmailField`, `IbanField`, `PostcodeCity` and
   `SmartField`: the hint stays while the field shows an error, which then stands below it. For a hint
   that says how to fill the field in ("Eight characters or more"). `Field.Root` has had it as
-  `keepDescription`.
+  `keepDescription`. A `DateField` with `engine="mask"` does not read it: set it on the `FieldGroup` around, where the
+  field's own error then stands above the hint.
   - Find: hints that say how, `grep -rnE "(hint|description)=" src`. Do: `keepHint` on those fields.
 - `keepHint` on `AuroraRoot` (or in `provideAurora`) keeps the hint of every field; a field's own prop
   goes first.
