@@ -12,9 +12,16 @@ import { describe, it, expect } from "vitest";
 import {
   BAND_FROM_REM,
   BAND_GUTTER_REM,
+  FACT_GAP_REM,
+  FACT_TRACKS,
   STACKED_FROM_REM,
+  TRAIL_SHARE,
+  decideFacts,
   decideRowFit,
+  decideTrail,
   metaLines,
+  placeFacts,
+  type FitFact,
   type FitInput,
   type FitRow,
 } from "./row-fit.js";
@@ -299,5 +306,213 @@ describe("decideRowFit: the share has a floor of one row", () => {
   it("keeps the band for a two-row list with one outlier, not for two", () => {
     expect(decideRowFit(input([wide, short], avail)).band).toBe("on");
     expect(decideRowFit(input([wide, wide], avail)).band).toBe("off");
+  });
+});
+
+describe("decideTrail: the columns of status and amount", () => {
+  const ROW = 800;
+  const CAP = ROW * TRAIL_SHARE;
+
+  it("makes each column as wide as the widest part of the list", () => {
+    const trails = [
+      { status: 70, amount: 52 },
+      { status: 96, amount: 40 },
+      { status: 62, amount: 88 },
+    ];
+    expect(decideTrail(trails, ROW)).toEqual({ status: 96, amount: 88 });
+  });
+
+  it("counts a row with only one of the two, and one without a trail", () => {
+    const trails = [
+      { status: 70, amount: 52 },
+      { status: 96, amount: 0 },
+      { status: 0, amount: 88 },
+      undefined,
+    ];
+    expect(decideTrail(trails, ROW)).toEqual({ status: 96, amount: 88 });
+  });
+
+  it("has no column for a part no row has", () => {
+    expect(decideTrail([{ status: 0, amount: 60 }], ROW)).toEqual({
+      status: null,
+      amount: 60,
+    });
+    expect(decideTrail([{ status: 70, amount: 0 }], ROW)).toEqual({
+      status: 70,
+      amount: null,
+    });
+    expect(decideTrail([undefined], ROW)).toBeNull();
+    expect(decideTrail([], ROW)).toBeNull();
+  });
+
+  it("leaves out a status wider than a quarter of the row", () => {
+    const usual = [
+      { status: 70, amount: 52 },
+      { status: 96, amount: 52 },
+    ];
+    const at = decideTrail([...usual, { status: CAP, amount: 52 }], ROW);
+    expect(at?.status).toBe(CAP);
+    const over = decideTrail([...usual, { status: CAP + 1, amount: 52 }], ROW);
+    expect(over?.status).toBe(96);
+  });
+
+  it("stops at the quarter where every status is wider", () => {
+    const trails = [
+      { status: CAP + 10, amount: 52 },
+      { status: CAP + 90, amount: 52 },
+    ];
+    expect(decideTrail(trails, ROW)?.status).toBe(CAP);
+  });
+
+  it("leaves a list alone once one of its trails is the app's own", () => {
+    expect(decideTrail([{ status: 70, amount: 52 }, "own"], ROW)).toBeNull();
+  });
+
+  it("counts a head's labels, for the columns the rows fill", () => {
+    const head = { status: 80, amount: 120 };
+    expect(decideTrail([{ status: 70, amount: 52 }], ROW, head)).toEqual({
+      status: 80,
+      amount: 120,
+    });
+    expect(decideTrail([{ status: 0, amount: 52 }], ROW, head)).toEqual({
+      status: null,
+      amount: 120,
+    });
+    // One label over a list that has only a status names that status.
+    const one = { status: 0, amount: 90 };
+    expect(decideTrail([{ status: 70, amount: 0 }], ROW, one)).toEqual({
+      status: 90,
+      amount: null,
+    });
+  });
+});
+
+describe("placeFacts: which track a fact stands in", () => {
+  it("counts the facts of a row", () => {
+    expect(placeFacts([{}, {}, {}], [])).toEqual([0, 1, 2]);
+  });
+
+  it("keeps a named fact in its track where the one before it is missing", () => {
+    const names: (string | null)[] = [];
+    const date = { name: "date" };
+    const place = { name: "place" };
+    expect(placeFacts([{}, date, place], names)).toEqual([0, 1, 2]);
+    expect(placeFacts([{}, place], names)).toEqual([0, 2]);
+    expect(names).toEqual([null, "date", "place"]);
+  });
+
+  it("orders names by their first appearance", () => {
+    const names: (string | null)[] = [];
+    placeFacts([{ name: "id" }, { name: "place" }], names);
+    expect(
+      placeFacts([{ name: "id" }, { name: "date" }, { name: "place" }], names),
+    ).toEqual([0, 2, 1]);
+  });
+
+  it("never puts two facts of a row in one track", () => {
+    const names = [null, "date", "place"];
+    expect(placeFacts([{ name: "place" }, {}, {}], names)).toEqual([2, 1, 3]);
+    expect(placeFacts([{ name: "date" }, { name: "date" }], names)).toEqual([
+      1, 2,
+    ]);
+  });
+
+  it("gives a flag the end and no position", () => {
+    expect(placeFacts([{ end: true }, {}, {}], [])).toEqual(["end", 0, 1]);
+  });
+});
+
+describe("decideFacts: the columns of the facts", () => {
+  const facts = (list: (Partial<FitFact> & { full: number })[]): FitRow => ({
+    ...row(200, []),
+    facts: list.map((f) => ({ short: f.full, sphere: false, ...f })),
+  });
+  const decide = (rows: FitRow[], avail: number, head?: FitFact[]) => {
+    const i = input(rows, avail);
+    return decideFacts(i, decideRowFit(i), head);
+  };
+
+  it("makes each track as wide as the widest fact in it", () => {
+    const d = decide([row(200, [80, 60]), row(200, [70, 120, 40])], 900);
+    expect(d?.widths).toEqual([80, 120, 40]);
+    expect(d?.end).toBeNull();
+  });
+
+  it("leaves the name what the tracks and their gaps do not take", () => {
+    const d = decide([row(200, [80, 60]), row(200, [70, 120, 40])], 900)!;
+    const rest = 900 - 240 - 3 * FACT_GAP_REM * ROOT;
+    expect(d.titleFit).toBeLessThan(rest);
+    // Only what rounding the written lengths may take.
+    expect(d.titleFit).toBeGreaterThan(rest - 2);
+  });
+
+  it("keeps the track of a named fact a row does not have", () => {
+    const d = decide(
+      [
+        facts([
+          { full: 50 },
+          { full: 70, name: "date" },
+          { full: 90, name: "place" },
+        ]),
+        facts([{ full: 50 }, { full: 110, name: "place" }]),
+      ],
+      900,
+    );
+    expect(d?.names).toEqual([null, "date", "place"]);
+    expect(d?.widths).toEqual([50, 70, 110]);
+  });
+
+  it("gives the flags a track of their own", () => {
+    const d = decide(
+      [
+        facts([{ full: 50 }, { full: 84, end: true }]),
+        facts([{ full: 60 }, { full: 70 }]),
+      ],
+      900,
+    );
+    expect(d?.widths).toEqual([60, 70]);
+    expect(d?.end).toBe(84);
+  });
+
+  it("falls back for the whole list once the name has less than its floor", () => {
+    // One line holds either row; the tracks need room for both widest facts.
+    const rows = [row(200, [400, 60]), row(200, [60, 400])];
+    // The floor is 10rem, the two tracks 800 and their gaps.
+    const need = 160 + 800 + 2 * FACT_GAP_REM * ROOT;
+    expect(decide(rows, need + 3)).not.toBeNull();
+    expect(decide(rows, need)).toBeNull();
+    expect(decideRowFit(input(rows, need)).band).toBe("on");
+  });
+
+  it("takes the short Sphäre name before it falls back", () => {
+    // The floor of names this short is the names' own width.
+    const rows = [row(100, [300], [260, 80]), row(100, [100, 40])];
+    const full = 100 + 560 + 2 * FACT_GAP_REM * ROOT;
+    expect(decide(rows, full + 3)?.naming).toBe("full");
+    const d = decide(rows, full);
+    expect(d?.naming).toBe("short");
+    expect(d?.widths).toEqual([300, 80]);
+  });
+
+  it("stays away from a stacked list, a full-width line and too many tracks", () => {
+    const rows = [row(200, [80, 60])];
+    const phone = input(rows, 300, { rowWidth: 400 });
+    expect(decideFacts(phone, decideRowFit(phone))).toBeNull();
+    const line = { ...row(200, [80]), lines: [10] };
+    expect(decide([...rows, line], 900)).toBeNull();
+    const many = (n: number) => [row(200, Array<number>(n).fill(20))];
+    expect(decide(many(FACT_TRACKS), 900)).not.toBeNull();
+    expect(decide(many(FACT_TRACKS + 1), 900)).toBeNull();
+    expect(decide([row(200, [])], 900)).toBeNull();
+  });
+
+  it("counts a head's labels, for the tracks the rows fill", () => {
+    const label = (full: number) => ({ full, short: full, sphere: false });
+    const d = decide([row(200, [50, 60])], 900, [
+      label(90),
+      label(20),
+      label(70),
+    ]);
+    expect(d?.widths).toEqual([90, 60]);
   });
 });

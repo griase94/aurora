@@ -53,6 +53,7 @@ import { radioGroupMessagesDe } from "./radio-group.js";
 import { stepperMessagesDe } from "./stepper.js";
 import { switchMessagesDe } from "./switch.js";
 import { tableMessagesDe } from "./table.js";
+import { timeFieldMessagesDe } from "./time-field.js";
 import { toggletipMessagesDe } from "./toggletip.js";
 
 export * from "./chrome.js";
@@ -94,6 +95,7 @@ export { stepperMessagesDe } from "./stepper.js";
 export { switchMessagesDe } from "./switch.js";
 export { tableMessagesDe } from "./table.js";
 export { textareaMessagesDe } from "./textarea.js";
+export { timeFieldMessagesDe } from "./time-field.js";
 export { toggletipMessagesDe } from "./toggletip.js";
 
 /**
@@ -145,6 +147,7 @@ export const de: CompletePack = {
   switch: switchMessagesDe,
   table: tableMessagesDe,
   textarea: textareaMessagesDe,
+  timeField: timeFieldMessagesDe,
   toast: toastMessagesDe,
   toggletip: toggletipMessagesDe,
 };
