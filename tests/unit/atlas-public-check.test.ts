@@ -84,6 +84,22 @@ describe("check-atlas-public", () => {
     expect(r.status).toBe(0);
   });
 
+  it("fails on the build host's variables, and not on the host's name", () => {
+    const leak = run(
+      build(
+        "var e={VITE_VERCEL_GIT_COMMIT_AUTHOR_NAME:`Sam Sample`,PROD:!0};",
+        "handbook/assets/build-abc123.js",
+      ),
+    );
+    expect(leak.status).toBe(1);
+    expect(leak.stderr).toContain(
+      "handbook/assets/build-abc123.js: carries a build host variable",
+    );
+    const prose = run(build('const a="Vercel serves the site";'));
+    expect(prose.stderr).toBe("");
+    expect(prose.status).toBe(0);
+  });
+
   it("passes prefixed references, colours, fragments and code that only looks like a code", () => {
     const r = run(
       build(
