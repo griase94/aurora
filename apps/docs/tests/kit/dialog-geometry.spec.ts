@@ -214,6 +214,31 @@ test("on a phone Cancel and the act share a row and fill it, or stand under each
       expect(button.height).toBeGreaterThanOrEqual(44);
 });
 
+test("a grid or a column an app made of the footer keeps its own widths", async ({
+  page,
+}) => {
+  await open(page, storyUrl(PHONE_FOOTER), 1440, 900);
+  const footer = page
+    .locator(`${SURFACE} [data-slot="dialog-footer"]`)
+    .first();
+  await expect(footer).toHaveAttribute("data-row", "");
+  for (const style of [
+    "display: grid; grid-template-columns: 1fr 1fr",
+    "flex-direction: column-reverse",
+  ]) {
+    await footer.evaluate((el, css) => {
+      el.style.cssText = css;
+    }, style);
+    await expect(footer).not.toHaveAttribute("data-row");
+    const [cancel, act] = await footer.evaluate((el) =>
+      [...el.querySelectorAll("button")].map(
+        (b) => b.getBoundingClientRect().width,
+      ),
+    );
+    expect(Math.abs(cancel! - act!), style).toBeLessThanOrEqual(1);
+  }
+});
+
 test("a long dialog fades where its fields go on, or draws a line there", async ({
   page,
 }) => {

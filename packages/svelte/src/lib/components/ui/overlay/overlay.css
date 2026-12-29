@@ -193,18 +193,30 @@
       [data-presentation="fullscreen"]
     )
     :is([data-slot="sheet-footer"], [data-slot="dialog-footer"]):not([data-equal])
-    > [data-button-size] {
+    > :is([data-button-size], form) {
     flex: 1 1 auto;
+  }
+  /* An act that submits a form of its own fills its place in the row, too. */
+  :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
+      [data-presentation="docked"],
+      [data-presentation="fullscreen"]
+    )
+    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"])
+    > form
+    > [data-button-size]:only-of-type {
+    width: 100%;
   }
   /* Of two, the first takes half the row at most, so an act with a short word
      never looks like the smaller choice. Words that need more keep it, and the
-     row breaks where it did: only what a button grows by is held back.
+     row breaks where it did: only what a button grows by is held back. Only in
+     the footer's own row (`data-row`, stacked-actions.ts), not in a grid or a
+     column an app made of it.
      `!important` because every button carries `max-w-full` as a utility. */
   :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
       [data-presentation="docked"],
       [data-presentation="fullscreen"]
     )
-    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"]):not([data-equal], [data-stacked], [data-layout="stacked"])
+    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"])[data-row]:not([data-equal])
     > [data-button-size]:first-child:nth-last-child(2) {
     min-width: fit-content;
     max-width: calc(50% - var(--spacing)) !important;

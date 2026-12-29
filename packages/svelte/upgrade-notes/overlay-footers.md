@@ -13,7 +13,10 @@
   With `data-aurora-pinned="line"` on the root, set `overlayScrollEdge="line"` too: a Body does not follow the bars.
 - A sticky head of your own inside such a Body: give it `data-pinned-under` and the `stuck` action, or it
   fades with the rows. The heads of `EntityList` and `Table` need nothing.
-- Find: `grep -rnE "(Dialog|Sheet)\.Footer[^>]*(flex-|w-full|class)|(dialog|sheet)-footer" src`.
+- Find: `grep -rnE -A6 "<(Dialog|Sheet|Popover)\.?Footer" src` for a class on the footer or on its buttons;
+  `grep -rnE "(dialog|sheet|popover)-footer" src tests` for styles and tests that reach into one;
+  `grep -rnE "sticky[^\"']*top-" src` for a sticky head of your own in a dialog.
+- Decide: a footer that you made a grid or a column keeps your layout and your widths.
 - Do: take out classes and rules of your own that put these buttons in a row on a phone.
 - A browser test on a touch phone that opens a question from a bar at the lower edge and answers it at once: Cancel
   now stands where the finger was, and a second tap there within 700 ms counts as a double tap, as before. Let the

@@ -6,6 +6,9 @@ import { watchContent } from "./watch-content.js";
  * ending where its own words do. CSS cannot tell that a row has wrapped. A
  * button grows after the lines are broken, so the mark never changes what is
  * measured here.
+ *
+ * `data-row` says that they do share the footer's own row. A layout of the
+ * app's (a grid, a column) has no such row, and keeps its own widths.
  */
 export function stackedActions(footer: HTMLElement): () => void {
   return watchContent(footer, () => {
@@ -16,6 +19,8 @@ export function stackedActions(footer: HTMLElement): () => void {
       if (end > -Infinity && child.offsetTop >= end) stacked = true;
       end = child.offsetTop + child.offsetHeight;
     }
+    const { display, flexDirection } = getComputedStyle(footer);
     footer.toggleAttribute("data-stacked", stacked);
+    footer.toggleAttribute("data-row", !stacked && display === "flex" && flexDirection === "row");
   });
 }
