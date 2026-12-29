@@ -168,9 +168,10 @@ describe.each(SURFACES)("$name", ({ host, opener, surface, beside }) => {
   });
 
   it.each(["touch", "mouse"])("asks once when it opens a question: the answer to it is no second press beside (%s)", async (pointerType) => {
+    let asked: { unmount: () => void } | undefined;
     const onInteractOutside = vi.fn((e: Event) => {
       e.preventDefault();
-      if (onInteractOutside.mock.calls.length === 1) render(DialogHost, { props: { open: true } });
+      if (onInteractOutside.mock.calls.length === 1) asked = render(DialogHost, { props: { open: true } });
     });
     await open({ onInteractOutside });
     const below = find(surface)!;
@@ -182,6 +183,13 @@ describe.each(SURFACES)("$name", ({ host, opener, surface, beside }) => {
     tap(question()!, pointerType);
     await settle();
     expect(onInteractOutside).toHaveBeenCalledTimes(1);
+    expect(below.isConnected).toBe(true);
+    // With the question gone, a new press beside asks again.
+    asked!.unmount();
+    await waitFor(() => expect(question()).toBeUndefined());
+    await settle();
+    tap(beside());
+    await waitFor(() => expect(onInteractOutside).toHaveBeenCalledTimes(2));
     expect(below.isConnected).toBe(true);
   });
 
