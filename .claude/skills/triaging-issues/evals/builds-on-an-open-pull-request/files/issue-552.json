@@ -1,0 +1,18 @@
+{
+  "number": 552,
+  "title": "EntityRow: the people on a record as a row of pictures",
+  "state": "OPEN",
+  "labels": [
+    {
+      "name": "kind:change"
+    },
+    {
+      "name": "state:needs-triage"
+    }
+  ],
+  "createdAt": "2026-12-24T09:12:00Z",
+  "updatedAt": "2026-12-24T09:12:00Z",
+  "url": "https://github.com/example/aurora/issues/552",
+  "comments": [],
+  "body": "## Use case\n\nA list of jobs shows who works on each one. Today a row can name one person; with three or four the names push the title out of the row, and people open every job to see who is on it.\n\n## What was tried\n\nThe names as text under the title: it wraps to two lines on a phone. One Avatar per person in the row's trailing content: they stand side by side and take the room of the amount.\n\n## API sketch\n\n`<EntityRow people={[{ name, href, picture }]} />`. It stands on AvatarGroup (pull request 547), which draws the overlapping pictures and the \"+2\" at the end. EntityRow only gives it the place and the size.\n\n## Breaking for apps\n\nNo. Without `people` a row is as it is now.\n\n## States\n\nNone, one, up to four, more than four (the rest as \"+n\"), a person without a picture (initials).\n\n## Accessibility\n\nEach picture is a link with the person's name. The group is a list named \"People\". Keyboard: Tab goes through the pictures in order, Enter opens one, and the row's own link stays the first stop.\n\n## Decisions for the maintainer\n\n1. Where the pictures stand on a phone: a) on the facts' line, b) under the title.\n\n## Acceptance checks\n\n- Tab reaches every picture in order.\n- A screen reader says how many people there are.\n\n## Size and upgrade notes\n\nSmall once AvatarGroup is there. No upgrade note.\n"
+}
