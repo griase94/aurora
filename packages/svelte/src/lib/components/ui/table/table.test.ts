@@ -527,18 +527,23 @@ describe("a row's look", () => {
       const { getByTestId } = render(Host, { props });
       const row = getByTestId("row-a");
       const seen = [
-        row.hasAttribute("data-hover"),
+        row.getAttribute("data-hover"),
         row.querySelector("th")!.hasAttribute("data-leads"),
       ];
       cleanup();
       return seen;
     };
-    expect(marks({})).toEqual([false, false]);
-    expect(marks({ rowHover: "always" })).toEqual([true, false]);
-    expect(marks({ onRowClick: () => {} })).toEqual([true, false]);
-    expect(marks({ href: "/staff/a" })).toEqual([false, true]);
-    expect(marks({ onAction: () => {} })).toEqual([false, true]);
-    expect(marks({ href: "/staff/a", disabled: true })).toEqual([false, false]);
+    expect(marks({})).toEqual([null, false]);
+    // A reading aid, told apart from a press: it makes no row a touch target.
+    expect(marks({ rowHover: "always" })).toEqual(["always", false]);
+    expect(marks({ onRowClick: () => {} })).toEqual(["", false]);
+    expect(marks({ rowHover: "always", onRowClick: () => {} })).toEqual([
+      "",
+      false,
+    ]);
+    expect(marks({ href: "/staff/a" })).toEqual([null, true]);
+    expect(marks({ onAction: () => {} })).toEqual([null, true]);
+    expect(marks({ href: "/staff/a", disabled: true })).toEqual([null, false]);
   });
 });
 

@@ -134,9 +134,25 @@ control (`data-control-scope="row"` on the cell) keeps that height: with a
 mouse its controls are 32 px, a default button too, with 4 px above and below
 them at the default density. Only a `size="sm"` button keeps a 44 px target
 under a finger on a laptop that also has a mouse: take it for such devices. A compact table's rows with a control are 40 px instead
-of 32. Under a coarse pointer controls are 44 px and rows grow to
-44 px, with a control to 52, as they do at the `touch` density (48 without
-one). Footer rows take the same height as body rows.
+of 32. Footer rows take the same height as body rows.
+
+### Under a finger
+
+The touch height belongs to what can be pressed. Under a coarse pointer a row
+with a link, an action, an `onclick`, a selection or a control in a cell is
+44 px high in every density, and 52 where the table's rows hold a marked
+control. A row that only reads keeps its density's height, 40 px or 32 in a
+compact table, and so do loading, empty and total rows. The head is 44 px only
+where a column sorts or it holds a control. The pointer decides, not the width
+of the window. At the `touch` density a row is 48 px, with a control 52.
+
+<Canvas of={Stories.RowsToRead} sourceState="none" withToolbar={false} />
+
+The table sees a control by its element or role. A click you handle further
+out, on the body say, it cannot see: put the `onclick` on the `Table.Row`. A
+reading row can stand taller too: `--au-table-read-h` on `.au-table`, for every
+table or for one, is the height under a coarse pointer of the rows and the head
+that only read. `var(--au-table-press-height)` makes them as tall as the rest.
 
 The row height is the least: a cell keeps 8 px above and below its content
 (4 px in a compact table), so a second line makes the row taller and never

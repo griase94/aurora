@@ -430,6 +430,10 @@
 			     on `.au-table`, one or all, never on a cell */
 			/*   --au-table-control-gap: the air above and below a row's control
 			     (0.25rem); a length, so zero is `0rem` */
+			/*   --au-table-read-h: under a coarse pointer, the height of what only reads: a
+			     row no press does anything on, and a head without a control. Unset it is
+			     the density's own; `var(--au-table-press-height)` gives every row, and the
+			     head, the touch height. On `.au-table`, one or all */
 			/*   --au-table-inset: the edge to the first and last column's content; read from
 			     any ancestor, so an app or a card sets it once (`var(--inset-card)`) */
 			--au-table-edge: var(--au-table-inset, 1rem);
@@ -441,7 +445,8 @@
 			     the table's box); `100vw`: as wide as its longest name */
 			--au-table-gutter: var(--au-table-pad, 0.75rem);
 			/* What one line, a small status pill included, leaves of the row's height. */
-			--au-table-air: var(--au-table-pad-block, min(0.5rem, calc((var(--au-row-h) - 1.5rem) / 2)));
+			--au-table-press-air: var(--au-table-pad-block, min(0.5rem, calc((var(--au-row-h) - 1.5rem) / 2)));
+			--au-table-air: var(--au-table-press-air);
 			/* Reset on every root: a table in a tinted row's cell is not tinted. */
 			--au-table-row-tint: initial;
 			--au-table-ground: var(--card);
@@ -449,7 +454,9 @@
 			   Unset means the table's ground, read at the head cell. */
 			--au-table-head-ground: initial;
 			/* Whole pixels at any text size, so no hairline blurs. */
-			--au-table-row-height: round(var(--au-row-h), 1px);
+			--au-table-press-height: round(var(--au-row-h), 1px);
+			/* A row's own height; under a coarse pointer one that only reads is lower. */
+			--au-table-row-height: var(--au-table-press-height);
 			--au-table-head-height: round(max(2rem, calc(var(--au-row-h) - 0.25rem)), 1px);
 			--au-table-rule: var(--au-edge-hairline);
 			--au-table-sum-rule: var(--au-ink-4);
@@ -488,7 +495,7 @@
 			> [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > tbody > tr > * > [data-control-scope="row"],
 			> [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > tbody > tr > * > :not([data-slot="table"], table) > [data-control-scope="row"]
 		)) {
-			--au-table-row-height: round(max(var(--au-row-h), calc(var(--au-table-control-h, var(--au-control-h-sm)) + 2 * var(--au-table-control-gap, 0.25rem))), 1px);
+			--au-table-press-height: round(max(var(--au-row-h), calc(var(--au-table-control-h, var(--au-control-h-sm)) + 2 * var(--au-table-control-gap, 0.25rem))), 1px);
 		}
 		/* A marked control takes the table's height for it, at the depths above, so
 		   a row with a button is as high as one without. A default button gives up
@@ -504,6 +511,7 @@
 			--au-button-pad-inline: clamp(0.75rem, calc((var(--au-control-h-row) - 0.5rem) / 2), 1rem);
 		}
 		.au-table[data-kiosk] {
+			--au-table-press-height: 4rem;
 			--au-table-row-height: 4rem;
 			font-size: 1.25rem;
 			line-height: 1.75rem;
@@ -971,8 +979,34 @@
 			}
 		}
 		@media (pointer: coarse) {
-			/* The head is as tall as a row, so its sort buttons are 44 px targets. */
+			/* The touch height belongs to what can be pressed. `--au-row-h` is raised to
+			   2.75rem here in every density, so the height a density has at a desk is
+			   named once more, on its scope: the nearest one counts. */
+			:global(:where([data-aurora-density])) {
+				--au-table-desk-h: 2.5rem;
+			}
+			:global(:where([data-aurora-density="compact"])) {
+				--au-table-desk-h: 2rem;
+			}
 			.au-table {
+				/* A row token above the raised one (the touch density, an app's own)
+				   holds for reading rows too. */
+				--au-table-read-own: min(var(--au-row-h), max(var(--au-table-desk-h, 2.5rem), calc((var(--au-row-h) - 2.75rem) * 99)));
+				--au-table-row-height: round(var(--au-table-read-h, var(--au-table-read-own)), 1px);
+				--au-table-air: var(--au-table-pad-block, min(0.5rem, calc((var(--au-table-read-h, var(--au-table-read-own)) - 1.5rem) / 2)));
+				--au-table-head-height: round(max(2rem, min(var(--au-row-h), var(--au-table-read-h, calc(var(--au-table-read-own) - 0.25rem)))), 1px);
+			}
+			/* What can be pressed: a row the hover band answers for (`data-hover` without
+			   a value: an `onclick`, a selection), one with a link or a control, and a
+			   loading row under a head marked for controls. */
+			.au-table :global(:is(tbody, tfoot) > tr:where([data-hover=""]:not([aria-disabled]), :has([data-control-scope="row"], a[href], button, input:not([type="hidden"]), select, textarea, summary, [contenteditable="true"], [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role^="radio"], [role="slider"], [role="combobox"]))),
+			.au-table :global(thead:has(> tr > [data-control-scope="row"]) ~ tbody > tr[data-slot="table-skeleton-row"]) {
+				--au-table-row-height: var(--au-table-press-height);
+				--au-table-air: var(--au-table-press-air);
+			}
+			/* A head that sorts, or holds a control, is as tall as a row, so its
+			   buttons are 44 px targets. */
+			.au-table :global(thead > tr:has(a[href], button, input:not([type="hidden"]), select, summary, [role="button"], [role="checkbox"])) {
 				--au-table-head-height: round(var(--au-row-h), 1px);
 			}
 			.au-table :global([data-slot="table-sort"]) {

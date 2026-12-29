@@ -38,7 +38,7 @@
 			{ keys: "← → ↑ ↓ in the scroll region", effect: "Scroll the table sideways and, with a height of its own, up and down.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; 2.75rem rows under a coarse pointer; 0.5rem more than the control in rows that hold one (2rem with a mouse, so the row stays as high; 3.25rem under a coarse pointer)", guard: "table.test.ts" },
+			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; under a coarse pointer 2.75rem for a row that can be pressed and a head with a control; 0.5rem more than the control in rows that hold one (2rem with a mouse, so the row stays as high; 3.25rem under a coarse pointer)", guard: "table.test.ts" },
 			{ size: "compact", classes: "rows 2rem, 2.5rem while the rows hold a control (2rem, 4px clear)", guard: "table.test.ts" },
 			{ size: "touch", classes: "rows 3rem, 3.25rem while the rows hold a control", guard: "table.test.ts" },
 			{ size: "kiosk", classes: "rows 4rem, body text 1.25rem", guard: "table.test.ts" },
@@ -54,6 +54,7 @@
 			"--au-table-max-width",
 			"--au-table-control-h",
 			"--au-table-control-gap",
+			"--au-table-read-h",
 			"--au-table-inset",
 			"--au-table-pad",
 			"--au-table-pad-block",
@@ -640,6 +641,74 @@
 		<div class="flex max-w-4xl flex-col gap-6">
 			{@render invoices({ label: "With air" })}
 			{@render invoices({ label: "Without air", padBlock: "0rem" })}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Rows that only read: twelve months with a total, and amounts in groups.
+     Under a coarse pointer they stay as low as at a desk. -->
+<Story name="Rows to read" exportName="RowsToRead" tags={["!dev"]}>
+	{#snippet template()}
+		{@const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((name, i) => ({ name, in: 182_000 + ((i * 37) % 11) * 9_350, out: -(121_500 + ((i * 53) % 7) * 14_200) }))}
+		{@const groups = [
+			{ name: "Rooms", rows: [["Rent", 148_000], ["Power", 21_350], ["Cleaning", 18_900], ["Repairs", 7_240]] },
+			{ name: "Kitchen", rows: [["Produce", 96_410], ["Dry goods", 41_080], ["Drinks", 37_660]] },
+			{ name: "Office", rows: [["Post", 2_115], ["Software", 12_900], ["Insurance", 28_430]] },
+		] as { name: string; rows: [string, number][] }[]}
+		{@const sum = (all: number[]) => figure(all.reduce((a, b) => a + b, 0), { locale: "en-US" })}
+		<div class="flex max-w-xl flex-col gap-6">
+			<Table.Root aria-label="Twelve months">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head label="Month" column="month" />
+						<Table.Head label="In" column="in" numeric />
+						<Table.Head label="Out" column="out" numeric />
+						<Table.Head label="Net" column="net" numeric />
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each months as m (m.name)}
+						<Table.Row>
+							<Table.RowHeader column="month">{m.name}</Table.RowHeader>
+							<Table.Cell column="in">{sum([m.in])}</Table.Cell>
+							<Table.Cell column="out">{sum([m.out])}</Table.Cell>
+							<Table.Cell column="net">{sum([m.in, m.out])}</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+				<Table.Footer>
+					<Table.Row>
+						<Table.RowHeader column="month" />
+						<Table.Cell column="in">{sum(months.map((m) => m.in))}</Table.Cell>
+						<Table.Cell column="out">{sum(months.map((m) => m.out))}</Table.Cell>
+						<Table.Cell column="net">{sum(months.flatMap((m) => [m.in, m.out]))}</Table.Cell>
+					</Table.Row>
+				</Table.Footer>
+			</Table.Root>
+			<Table.Root aria-label="Spending by category">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head label="Category" column="category" />
+						<Table.Head label="Amount" column="cents" numeric />
+					</Table.Row>
+				</Table.Header>
+				{#each groups as group (group.name)}
+					<Table.Body label={group.name}>
+						{#each group.rows as [name, cents] (name)}
+							<Table.Row>
+								<Table.RowHeader column="category">{name}</Table.RowHeader>
+								<Table.Cell column="cents">{sum([cents])}</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				{/each}
+				<Table.Footer>
+					<Table.Row>
+						<Table.RowHeader column="category" />
+						<Table.Cell column="cents">{sum(groups.flatMap((g) => g.rows.map(([, cents]) => cents)))}</Table.Cell>
+					</Table.Row>
+				</Table.Footer>
+			</Table.Root>
 		</div>
 	{/snippet}
 </Story>
