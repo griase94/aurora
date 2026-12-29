@@ -8,24 +8,21 @@
 <!--
 @component
 The button that opens the sheet. Focus returns to it when the sheet closes;
-around a menu's row, to the menu's button.
+around a menu's row that has left, to the menu's button.
 -->
 <script lang="ts">
 	import { Dialog as DialogPrimitive } from "bits-ui";
 	import { getDialogContext } from "../dialog/context.js";
-	import { pressRow, wayBack } from "../dialog/menu-row.js";
-	import { getMenuContext } from "../dropdown-menu/context.js";
+	import { pressRow, refuseRow } from "../overlay/menu-row.js";
 
-	let { ref = $bindable(null), type = "button", onkeydown, ...restProps }: SheetTriggerProps = $props();
+	let { ref = $bindable(null), type = "button", onclick, onkeydown, ...restProps }: SheetTriggerProps = $props();
 
 	const ctx = getDialogContext();
-	const menu = getMenuContext();
 	$effect(() => {
 		if (!ctx) return;
-		const back = wayBack(ref, menu?.trigger);
-		ctx.trigger = back;
+		ctx.trigger = ref;
 		return () => {
-			if (ctx.trigger === back) ctx.trigger = null;
+			if (ctx.trigger === ref) ctx.trigger = null;
 		};
 	});
 </script>
@@ -34,7 +31,10 @@ around a menu's row, to the menu's button.
 	bind:ref
 	data-slot="sheet-trigger"
 	{type}
-	{...restProps as Omit<DialogPrimitive.TriggerProps, "ref" | "type" | "onkeydown">}
+	{...restProps as Omit<DialogPrimitive.TriggerProps, "ref" | "type" | "onclick" | "onkeydown">}
+	onclick={(e: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement }) => {
+		if (!refuseRow(e)) onclick?.(e);
+	}}
 	onkeydown={(e: KeyboardEvent & { currentTarget: EventTarget & HTMLButtonElement }) => {
 		onkeydown?.(e);
 		pressRow(e);

@@ -13,7 +13,7 @@ A button that closes the dialog. Mark the footer's Cancel with
 <script lang="ts">
 	import { Dialog as DialogPrimitive } from "bits-ui";
 	import { getDialogContext } from "./context.js";
-	import { pressRow } from "./menu-row.js";
+	import { pressRow, refuseRow } from "../overlay/menu-row.js";
 
 	let {
 		ref = $bindable(null),
@@ -35,6 +35,7 @@ A button that closes the dialog. Mark the footer's Cancel with
 	{type}
 	{...restProps as Omit<DialogPrimitive.CloseProps, "ref" | "type" | "onclick" | "onkeydown">}
 	onclick={(e: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement }) => {
+		if (refuseRow(e)) return;
 		onclick?.(e);
 		if (e.defaultPrevented || !ctx) return;
 		if (!ctx.attempt(reason)) e.preventDefault();

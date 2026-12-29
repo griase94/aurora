@@ -296,6 +296,51 @@ describe.each([
     }
   });
 
+  it("goes where the app says once the row has left", async () => {
+    render(DialogHost, { props: { presentation, family, returnTo: "elsewhere" } });
+    await tap(trigger());
+    await waitFor(() => expect(menu()).toBeTruthy());
+    await tap(row("Rename"));
+    await waitFor(() => expect(dialog()).toBeTruthy());
+    await gone();
+    await waitFor(() => expect(dialog()!.contains(document.activeElement)).toBe(true));
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(dialog()).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("elsewhere")));
+  });
+
+  it("gives focus back to the row where the menu stays open", async () => {
+    render(DialogHost, { props: { presentation, family, stay: true } });
+    await tap(trigger());
+    await waitFor(() => expect(menu()).toBeTruthy());
+    const rename = row("Rename");
+    rename.focus();
+    await fireEvent.keyDown(rename, { key: "Enter" });
+    await waitFor(() => expect(dialog()).toBeTruthy());
+    await waitFor(() => expect(dialog()!.contains(document.activeElement)).toBe(true));
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(menu()).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(rename));
+  });
+
+  it.each(["tap", "Enter", " "])("does nothing while it is off and says why (%j)", async (how) => {
+    for (const within of [false, true]) {
+      const view = render(DialogHost, { props: { presentation, family, within, locked: true } });
+      if (within) await waitFor(() => expect(dialog()).toBeTruthy());
+      await tap(trigger());
+      await waitFor(() => expect(menu()).toBeTruthy());
+      const off = screen.getByRole("menuitem");
+      expect(off.getAttribute("aria-disabled")).toBe("true");
+      if (how === "tap") await tap(off);
+      else await fireEvent.keyDown(off, { key: how });
+      await new Promise((done) => setTimeout(done, 50));
+      expect(!!dialog() && dialog()!.dataset["state"] === "open").toBe(within);
+      expect(menu()).toBeTruthy();
+      view.unmount();
+    }
+  });
+
   it.each(["tap", "Enter"])("closes that dialog (%s)", async (how) => {
     render(DialogHost, { props: { presentation, family, within: true } });
     await waitFor(() => expect(dialog()).toBeTruthy());
