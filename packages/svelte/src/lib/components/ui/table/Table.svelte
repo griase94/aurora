@@ -634,8 +634,7 @@
 		.au-table :global(tfoot tr) {
 			block-size: var(--au-table-row-height);
 		}
-		.au-table :global([data-align="end"]),
-		.au-table :global([data-numeric]) {
+		.au-table :global([data-align="end"]) {
 			text-align: end;
 		}
 		.au-table :global([data-align="center"]) {
@@ -778,7 +777,7 @@
 		}
 		/* An end-aligned column carries its arrow before the label, so the
 		   label keeps the digits' edge in every sort state. */
-		.au-table :global(:is([data-align="end"], [data-numeric]) [data-slot="table-sort"]) {
+		.au-table :global([data-align="end"] [data-slot="table-sort"]) {
 			flex-direction: row-reverse;
 		}
 		.au-table :global([data-slot="table-sort-icon"]) {

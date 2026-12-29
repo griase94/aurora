@@ -523,6 +523,61 @@ test("a plain table's head is clear, a sticky, pinned or nested one is not", asy
     expect(colour, kind).not.toMatch(/, 0\)$|\/ 0\)$|transparent/);
 });
 
+// Figures stand at the end, and where the column says so at the start (a date).
+test("a figure column stands where its head says, sort button included", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl(`${TITLE}--all-variants`), { waitUntil: "load" });
+  const sort = page.locator('[data-slot="table-sort"]').first();
+  await sort.waitFor();
+  const table = page.locator('table[aria-label="Ledger with totals"]');
+  const seen = await table.evaluate((ledger: HTMLElement) => {
+    /** The room left beside the text of a cell, at its start and its end. */
+    const room = (cell: Element, text: Node = cell) => {
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const t = range.getBoundingClientRect();
+      const c = cell.getBoundingClientRect();
+      const s = getComputedStyle(cell);
+      return [
+        Math.round(t.left - c.left - parseFloat(s.paddingLeft)),
+        Math.round(c.right - t.right - parseFloat(s.paddingRight)),
+      ];
+    };
+    const heads = [...ledger.querySelectorAll("thead th")];
+    const cells = [...ledger.querySelectorAll("tbody tr:nth-child(2) > *")];
+    return [heads[0]!, heads[2]!].map((head, i) => {
+      const cell = cells[i * 2]!;
+      const words = head.querySelector('[data-slot="table-head-label"]')!;
+      const plain = room(head, words);
+      // The same head with the button of a column that sorts.
+      const button = document
+        .querySelector('[data-slot="table-sort"]')!
+        .cloneNode(true) as HTMLElement;
+      words.replaceWith(button);
+      const label = button.querySelector('[data-slot="table-head-label"]')!;
+      const icon = button.querySelector('[data-slot="table-sort-icon"]')!;
+      return {
+        head: plain,
+        cell: room(cell),
+        sort: room(head, label),
+        arrowFirst:
+          icon.getBoundingClientRect().left <
+          label.getBoundingClientRect().left,
+      };
+    });
+  });
+  const [start, end] = seen;
+  for (const part of ["head", "cell", "sort"] as const) {
+    expect(start![part][0], `${part} at the start`).toBeCloseTo(0, 0);
+    expect(end![part][1], `${part} at the end`).toBeCloseTo(0, 0);
+    expect(end![part][0], `${part} at the end`).toBeGreaterThan(5);
+  }
+  expect(start!.head[1]).toBeGreaterThan(5);
+  expect([start!.arrowFirst, end!.arrowFirst]).toEqual([false, true]);
+});
+
 // Rows of real records: tones, the band, two lines, a long pinned name, the gutter.
 const layers = (row: Element) =>
   [...row.children].map((cell) => {
