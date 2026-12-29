@@ -157,7 +157,7 @@
 			return check.unchanged ? "The other people in the file are already here. These rows cannot be taken as they are." : "Each row has something to put right first.";
 		}
 		if (out === 0) return "Nothing is written until you import.";
-		return out === 1 ? "One row cannot, until it is put right. Nothing is written until you import." : `${rowsOf(out)} cannot, until they are put right. Nothing is written until you import.`;
+		return out === 1 ? "One row is left out until it is put right. Nothing is written until you import." : `${rowsOf(out)} are left out until they are put right. Nothing is written until you import.`;
 	});
 
 	/** The rows of the file, counted out: they come to the number a spreadsheet shows. */
