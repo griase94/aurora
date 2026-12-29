@@ -8,7 +8,7 @@ import { unlayer } from "./helpers/unlayer";
 
 const css = unlayer(
   readFileSync("packages/svelte/src/lib/styles/form-fields.css", "utf8"),
-);
+).replace(/\/\*[\s\S]*?\*\//g, "");
 
 const ROLES = [
   "--field-invalid-icon",
@@ -52,6 +52,15 @@ describe.each(ROLES)(
             r.selectors.includes('[data-aurora-mode="system"]'),
         ),
       ).toBe(true);
+    });
+
+    it("starts from Light on a part of the page with its own brand", () => {
+      const light = rules.find((r) => !r.at && r.selectors.includes(":root"));
+      expect(light?.selectors).toEqual([
+        ":root",
+        "[data-aurora-brand]",
+        "[data-theme]",
+      ]);
     });
 
     it("keeps .dark", () => {
