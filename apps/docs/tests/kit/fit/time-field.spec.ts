@@ -144,7 +144,9 @@ test.describe("under a finger", () => {
   }) => {
     await openStory(page, `${TIME}--sizes`);
     await page.getByLabel("Start, 10rem wide").tap();
-    const field = page.locator('[data-slot="time-field"][data-width="sm"]');
+    const field = page.locator('[data-slot="time-field"]', {
+      has: page.getByLabel("Start, 10rem wide"),
+    });
     await expect(
       field.locator('[data-slot="time-field-period"]'),
     ).toBeVisible();

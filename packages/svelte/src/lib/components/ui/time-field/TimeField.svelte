@@ -50,8 +50,8 @@
 		hint?: string;
 		/** Control height on the size map; default `md`. */
 		size?: ControlSize;
-		/** Caps the field's width by its content type; default `full` (the column's width). */
-		width?: FieldWidth;
+		/** Caps the field's width by its content type; default `full` (the column's width). `xs` has no room for a time and its key. */
+		width?: Exclude<FieldWidth, "xs">;
 		/** What an empty press says under this field, in the form's own words ("When does it begin?"). Default: the shared sentence, `smartFieldMessages.required`. */
 		requiredMessage?: string;
 		/** Overrides the component's own words. */
@@ -658,7 +658,6 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	class={cn("time-field flex w-full min-w-0 flex-col gap-[var(--space-label,0.375rem)]", HEIGHT[resolveControlSize(size)], className)}
 	data-slot="time-field"
 	data-switch={half ? "" : undefined}
-	data-width={width}
 	data-tick={ticks ? ticked : undefined}
 	data-tick-play={ticks % 2}
 >
@@ -708,8 +707,11 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 
 	@layer aurora.components {
 		.time-field {
-			container-type: inline-size;
+			container: time-field / inline-size;
 			contain-intrinsic-inline-size: 10rem;
+		}
+		.time-field :global(.time-shell) {
+			container: time-shell / inline-size;
 		}
 		/* A time is written left to right in every script; the frame mirrors. */
 		.time-field :global(.smart-input),
@@ -753,7 +755,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		/* In half a phone's row it keeps the insets of the date beside it. Narrower, insets, clock
 		   and mark give way before "10:30 PM" does; the edge and the line still tell a problem.
 		   The key keeps its 44 px: what it gives up it takes back over the end of the text. */
-		@container (max-width: 9.5rem) {
+		@container time-field (max-width: 9.5rem) {
 			.time-field :global(.time-shell) {
 				--smart-pad-x: 0.5rem;
 				--smart-gap: 0.375rem;
@@ -763,28 +765,14 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 				padding-inline-start: min(0.75rem, 12px);
 			}
 		}
-		@container (max-width: 10.25rem) {
+		/* Measured in the frame, inside its insets: a `width` can make it narrower than its column. */
+		@container time-shell (max-width: 8.625rem) {
 			.time-field :global(.time-shell .smart-status:not([data-s="lock"])) {
 				display: none;
 			}
 		}
-		/* Capped by `width` the frame is narrow in a wide column: the same steps, by name. A phone has no cap. */
-		@media (min-width: 48rem) {
-			.time-field[data-width="xs"] :global(.time-shell) {
-				--smart-pad-x: 0.5rem;
-				--smart-gap: 0.375rem;
-			}
-			.time-field[data-width="xs"] :global(.time-shell .time-trigger) {
-				margin-inline-start: calc(-1 * min(0.75rem, 12px));
-				padding-inline-start: min(0.75rem, 12px);
-			}
-			.time-field:is([data-width="xs"], [data-width="sm"]) :global(.time-shell .smart-status:not([data-s="lock"])),
-			.time-field[data-switch]:is([data-width="xs"], [data-width="sm"]) :global(.time-shell .time-trigger) {
-				display: none;
-			}
-		}
 		/* Half a phone's row holds the time and one key: while AM and PM can be switched, the clock waits. */
-		@container (max-width: 13rem) {
+		@container time-shell (max-width: 11.375rem) {
 			.time-field[data-switch] :global(.time-shell .time-trigger) {
 				display: none;
 			}
