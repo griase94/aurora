@@ -8,9 +8,14 @@
   control, look the same.
 - Two lines in a stretched segment keep 6px to its edge, and beside an `icon` they stand next to it.
 - The active tab of an `underline` strip keeps its rule while it has the focus.
-- Find: `grep -rnE "<SegmentedControl" -A12 src | grep -E "disabled|icon"`.
+- Find: `grep -rnE -A12 "<SegmentedControl|segmented-control" src | grep -E "disabled|icon|fieldset"`, and
+  `grep -rn "<fieldset" src` for a form that is switched off as a whole.
 - Do: take out a lock an app draws into a disabled option itself, or leave it: it stands in for the
   component's.
+- Tests: `grep -rnE -A6 "SegmentedControl|segmented-control|radiogroup" src tests | grep -E "svg|toHaveCSS|getComputedStyle"`.
+  A segment that is off has an `svg` in it now, two of them where the control is stretched
+  (`data-slot="segment-lock"` and `"segment-lock-corner"`, both hidden from assistive technology). Roles and names are
+  as before.
 - Check: a switch with an option that is off, on a phone, and a form while it is being sent.
 
 ```json aurora-entry
@@ -41,7 +46,9 @@
       "look": "changed",
       "was": "The label of a chosen segment that is off was as pale as the others.",
       "now": "It is one step darker (ink-500), so the value can be read.",
-      "keep": { "css": ":root { --segment-on-off-ink: var(--ink-300); }" },
+      "keep": {
+        "css": "[data-slot=\"segmented-control\"] { --segment-on-off-ink: var(--ink-300); }"
+      },
       "story": "components-choice-segmentedcontrol--off",
       "design": ["forms", "status"]
     },
