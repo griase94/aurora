@@ -53,7 +53,7 @@ const TAP_REACH = 16;
 /** A finger that stays down longer than this (ms) does not tap. */
 const TAP_MS = 500;
 /** What a tap presses. */
-const PRESSABLE = "a[href], button, input, label, select, summary, textarea";
+const PRESSABLE = 'a[href], button, input, label, select, summary, textarea, [role^="menuitem"]';
 const pressable = (on: Element | null) => on?.closest<HTMLElement>(PRESSABLE) ?? null;
 
 /** The latest press, and when the run of presses it belongs to began. */
