@@ -136,7 +136,7 @@ the screens it touches, and the pull request says all of it.
 node scripts/aurora-pin.mjs --verify                 # the pinned tarballs match their checksums
 pnpm exec aurora-skills --check                      # the installed skills are this version's
 pnpm exec aurora-codemods --rule <id> --check src     # each rule from step 5: nothing left
-pnpm exec aurora-upgrade check                       # every kept look in place, nothing open
+pnpm exec aurora-upgrade check                       # every kept look in the files (the page: step 6), nothing open
 pnpm exec aurora-context check                       # only with a design-context.json: DESIGN.md is current
 pnpm exec aurora-skills check-screen <files>          # the files this upgrade changed
 ```

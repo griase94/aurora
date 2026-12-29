@@ -104,8 +104,9 @@ names.
   says when each one holds).
   Prove a `keep` on the page before you push, since no check does: put the recipe where the command
   puts it (`css` into `@layer aurora.components`), open the part, and compare size, place and colour
-  with the last release in Light and Dark. A rule there loses against a utility class and against a
-  scoped or more specific rule. Then a hook or `manual` is the honest recipe.
+  with the last release in Light and Dark. Utilities, the component's scoped styles and every later
+  layer win over that layer, whatever the specificity. Against a rule in the same layer raise the
+  specificity; otherwise take a hook, `root`, `prop` or `manual`.
 - `story`: the story that shows the change. `design`: the topics a design document has to read
   again.
 - `codemods`, `regenerate` (`brand-css`, `message-pack`): only what an app must do.
