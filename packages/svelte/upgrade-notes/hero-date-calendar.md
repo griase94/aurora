@@ -11,7 +11,7 @@
   Before, the value and the mark touched.
 - The alert of a large amount and of a large date ends 12 px inside the frame, as in every other field: it stood 2 px
   further out on a phone and 4 px further in on a wide screen, so the marks of one form stood on three lines. In a
-  field narrower than 12rem it stays where it was.
+  field of 12rem or less it ends 10 px inside, for the digits.
 
 ```json aurora-entry
 {
@@ -36,7 +36,7 @@
       "components": ["money-field", "date-field"],
       "look": "changed",
       "was": "The alert of a large amount or date ended 10 px inside the frame on a phone and 16 px on a wide screen.",
-      "now": "It ends 12 px inside, on one line with the alerts of the other fields.",
+      "now": "It ends 12 px inside, on one line with the alerts of the other fields; 10 px in a field of 12rem or less.",
       "keep": {
         "none": "defect",
         "why": "The marks of one form stood on three lines."

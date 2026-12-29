@@ -422,5 +422,13 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 			grid-template-columns: minmax(0, 1fr);
 			margin-block-start: 0.25rem;
 		}
+		/* A suggestion under the first day answers a finger down to here
+		   (form-rhythm.css): the ready periods keep their own ground. */
+		@media (any-pointer: coarse) {
+			.date-range-presets {
+				position: relative;
+				z-index: 1;
+			}
+		}
 	}
 </style>

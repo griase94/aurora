@@ -1320,7 +1320,7 @@
 		<!-- One row that never wraps (the line keeps its 28 px): „Meintest du:
 		     [a] [b]", scrolling sideways on the narrowest phone instead. -->
 		<!-- Under a finger the row's box is at least 44 px tall, also with the lower chips of a close form (padding against a negative margin: the line keeps its 28 px), so the chips' hit area is not clipped by the scroller. -->
-		<div use:scrollEdges class="date-choices flex items-center gap-1.5 overflow-x-auto text-meta whitespace-nowrap text-ink-700 pointer-coarse:-mt-0.5 pointer-coarse:pt-0.5 pointer-coarse:-mb-5 pointer-coarse:pb-5" data-slot="date-field-choices">
+		<div use:scrollEdges class="date-choices flex items-center gap-1.5 overflow-x-auto text-meta whitespace-nowrap text-ink-700 any-pointer-coarse:-mt-[3px] any-pointer-coarse:pt-[3px] any-pointer-coarse:-mb-[17px] any-pointer-coarse:pb-[17px]" data-slot="date-field-choices">
 			<span class="flex-none">{m.choosePrompt}:</span>
 			<SmartSuggestion
 				kind="starters"
@@ -1441,7 +1441,10 @@
 			}
 		}
 		/* The alert ends where every field's does, 12 px inside the frame, so the marks of a form stand
-		   on one line. Not in half a phone's column, where the year needs the room. */
+		   on one line. Half a phone's column keeps 10 px, for the year. */
+		[data-variant='hero'] :global(.date-shell > .smart-status[data-s='alert']:last-child) {
+			margin-inline-end: 0.625rem;
+		}
 		@container (min-width: 12.01rem) {
 			[data-variant='hero'] :global(.date-shell > .smart-status[data-s='alert']:last-child) {
 				margin-inline-end: 0.75rem;
@@ -1660,16 +1663,12 @@
 		}
 		/* Under a finger the chips answer 44 px, over the label below too
 		   (form-rhythm.css). The fade makes a layer of the row, so it is the row
-		   that has to win there. Where the finger is the main pointer it is 44 px
-		   tall, and its empty parts let a tap through. */
+		   that has to win there. It is 44 px tall, and its empty parts let a tap
+		   through. */
 		@media (any-pointer: coarse) {
 			.date-choices {
 				position: relative;
 				z-index: 1;
-			}
-		}
-		@media (pointer: coarse) {
-			.date-choices {
 				pointer-events: none;
 			}
 			.date-choices :global(button) {

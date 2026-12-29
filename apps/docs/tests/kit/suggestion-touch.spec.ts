@@ -1,9 +1,9 @@
 /**
  * A suggestion or a word to press under a field answers 44 px under a finger,
  * and none of it lies on the field above: a press on the frame's lower edge is
- * meant for the field.
+ * meant for the field. What stands below and can be pressed keeps its ground.
  */
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
 test.use({
@@ -62,3 +62,38 @@ for (const [what, story, target] of [
       );
     await expect.poll(reach).toEqual([]);
   });
+
+test("ready periods under a suggestion are pressed, not the suggestion", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-fields-daterangefield--presets"), {
+    waitUntil: "load",
+  });
+  const field = page.locator('[data-slot="date-range-field"]').first();
+  const from = field.locator("input:not([type=hidden])").first();
+  await from.fill("yesterdya");
+  await from.press("Tab");
+  const chip = field.locator(".smart-chip").filter({ visible: true }).first();
+  await chip.waitFor();
+  const periods = field.locator(
+    '[data-slot="date-range-field-presets"] button',
+  );
+  expect(await periods.count()).toBeGreaterThan(1);
+  // How many of them something else covers in their middle.
+  const own = (targets: Locator) => () =>
+    targets.evaluateAll(
+      (all) =>
+        all.filter((el) => {
+          el.scrollIntoView({ block: "center", inline: "center" });
+          const box = el.getBoundingClientRect();
+          return !el.contains(
+            document.elementFromPoint(
+              box.left + box.width / 2,
+              box.top + box.height / 2,
+            ),
+          );
+        }).length,
+    );
+  await expect.poll(own(chip)).toBe(0);
+  await expect.poll(own(periods)).toBe(0);
+});
