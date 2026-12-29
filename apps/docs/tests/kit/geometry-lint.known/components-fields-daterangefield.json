@@ -65,7 +65,6 @@
     "rule": "empty-control",
     "part": "smart-trail > popover-trigger · button",
     "kind": "allow",
-    "reason": "The mark of a refused day stands in the glyph's place; the button still opens the calendar, and its glyph is back under a pointer.",
-    "widths": [768, 1440, 3440]
+    "reason": "The mark of a refused day stands in the glyph's place; the button still opens the calendar, and its glyph is back under a pointer."
   }
 ]
