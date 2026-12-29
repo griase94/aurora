@@ -17,6 +17,7 @@ import {
   overflowDotClass,
   overflowLabel,
   markingActions,
+  rowInlineClass,
   type ActionTier,
   type ToolbarAction,
 } from "./tiers.js";
@@ -44,13 +45,8 @@ function action(
  * `max-xl:hidden` (below the breakpoint) and `lg:hidden` / `xl:hidden` (from
  * the breakpoint up). Modelling them here rather than eyeballing the strings
  * is what lets the complement assertion below be a real one.
- *
- * The widths are the window's, outside a list's head. Inside one an `md` action
- * asks the head instead (the `/list` part), and list-head-width.spec.ts holds
- * that it stands in the row and not in the menu there.
  */
-function hiddenAt(all: string, width: "base" | "md" | "lg" | "xl"): boolean {
-  const cls = all.replace(" @min-[34rem]/list:block", "");
+function hiddenAt(cls: string, width: "base" | "md" | "lg" | "xl"): boolean {
   if (cls === "") return false;
   if (cls === "hidden") return true;
   const order = { base: 0, md: 1, lg: 2, xl: 3 } as const;
@@ -89,6 +85,24 @@ describe("action tiers", () => {
     expect(inlineClass("lg")).toBe("max-lg:hidden");
     expect(inlineClass("xl")).toBe("max-xl:hidden");
     expect(inlineClass("never")).toBe("hidden");
+  });
+});
+
+describe("the exported pair and the head's own row", () => {
+  // An app that builds its own row takes both, and its menu is portalled out of
+  // any head: a head's width in one of them would show an action twice.
+  it("asks the window at every tier, whatever stands around it", () => {
+    for (const tier of TIERS)
+      for (const cls of [inlineClass(tier), menuClass(tier)])
+        expect(cls, tier).not.toContain("@");
+  });
+
+  it("adds the head's width to `md` in the head's row, and to nothing else", () => {
+    expect(rowInlineClass("md")).toBe(
+      `${inlineClass("md")} @min-[34rem]/list:block`,
+    );
+    for (const tier of ["lg", "xl", "never"] as const)
+      expect(rowInlineClass(tier)).toBe(inlineClass(tier));
   });
 });
 

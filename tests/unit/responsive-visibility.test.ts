@@ -33,7 +33,7 @@ describe("responsive visibility of toolbar affordances", () => {
       ),
       "utf8",
     );
-    expect(actions).toContain("inlineClass(action.inlineFrom)");
+    expect(actions).toContain("rowInlineClass(action.inlineFrom)");
     expect(actions).not.toMatch(/class=\{\[TOOLBAR_BUTTON[^}]*hidden/);
   });
 

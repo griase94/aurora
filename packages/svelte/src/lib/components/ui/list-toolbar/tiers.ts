@@ -130,16 +130,26 @@ export function downloadName(action: ToolbarAction): string | undefined {
  */
 export function inlineClass(tier: ActionTier): string {
   if (tier === "never") return "hidden";
-  // In a list's head its own width answers, and container variants sort after the window's.
-  if (tier === "md") return "max-md:hidden @min-[34rem]/list:block";
-  return tier === "xl" ? "max-xl:hidden" : "max-lg:hidden";
+  return tier === "xl" ? "max-xl:hidden" : tier === "md" ? "max-md:hidden" : "max-lg:hidden";
+}
+
+/**
+ * {@link inlineClass} for the row of a list's head, where `md` is 34rem of the
+ * head: a container variant sorts after the window's, so inside a head its own
+ * width answers and outside one the window does. The menu is portalled out of
+ * the head and cannot ask it, so ToolbarOverflow leaves `md` out of the row's
+ * menu: where the row is drawn, that action stands in it.
+ */
+export function rowInlineClass(tier: ActionTier): string {
+  return tier === "md"
+    ? `${inlineClass(tier)} @min-[34rem]/list:block`
+    : inlineClass(tier);
 }
 
 /**
  * The mirror of {@link inlineClass}: the class that shows a menu entry
- * exactly where its inline twin is absent. The menu is portalled out of the
- * list's head, so for `md` this knows the window only: ToolbarOverflow leaves
- * those actions out of the row's menu, where they always stand inline.
+ * exactly where its inline twin is absent. Both ask the window at every tier,
+ * so a row of an app's own holds each action once wherever it stands.
  *
  * `inlineClass` and `menuClass` are complements by construction — that is the
  * whole invariant, and `tiers.test.ts` pins it as one over every tier rather
