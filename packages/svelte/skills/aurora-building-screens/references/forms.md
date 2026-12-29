@@ -5,9 +5,9 @@
 1. **Every control has a label, its errors and its ids wired by the library**, through one of
    two wrappers. Which one depends on the control:
    - `Field.Root` (`@aurora/svelte/field`) for the controls that join a Field: `Input`,
-     `Textarea`, `Select`, `Combobox`, `Checkbox`, `RadioGroup`, `Switch`. The control takes
-     its id, `name`, `required` and the error wiring from the Field; set none of them on the
-     control.
+     `Textarea`, `Select`, `Combobox`, `Checkbox`, `RadioGroup`, `Switch`,
+     `TimeField`. The control takes its id, `name`, `required` and the error wiring from the
+     Field; set none of them on the control.
    - `FieldGroup` (`@aurora/svelte/field-group`) for every other control, the specialised
      fields below included: `label`, `for` (the control's `id`) and `error` go on the group,
      and its `children` snippet hands `describedBy` and `invalid` to the control. The names
@@ -28,6 +28,7 @@
    | The value                                            | The field                                                                              |
    | ---------------------------------------------------- | -------------------------------------------------------------------------------------- |
    | A date                                               | `DateField`: an ISO `YYYY-MM-DD` string, empty for none                                |
+   | A time of day                                        | `TimeField`: an `HH:mm` string, empty for none; `durationFrom` makes it an end         |
    | An amount of money                                   | `MoneyField`: integer minor units in `cents` (`AmountField` only as a form's headline) |
    | A quantity, a rate, a percentage, days or hours      | `NumberField`: `number \| null`, with `unit`, `min`, `max` and `step`                  |
    | An IBAN                                              | `IbanField`                                                                            |

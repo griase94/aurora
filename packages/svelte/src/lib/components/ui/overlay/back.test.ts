@@ -414,6 +414,33 @@ describe("historyEntry: a parent and a child that each own an entry", () => {
     p.child.destroy();
   });
 
+  it("both restored on the child's entry: one Back closes the child only, the next one the parent", () => {
+    const h = historyLikeRouter();
+    h.router.pushState("", { edit: true });
+    h.router.pushState("", { edit: true, discard: true });
+    const closed: string[] = [];
+    const [parent, child] = ["edit", "discard"].map((historyEntry) =>
+      createOverlayBack({
+        router: h.router,
+        historyEntry,
+        onDismiss: () => void closed.push(historyEntry),
+        onRestore: () => {},
+      }),
+    );
+    parent!.start();
+    child!.start();
+    flushSync();
+    h.goBack();
+    expect(closed).toEqual(["discard"]);
+    child!.end();
+    h.goBack();
+    expect(closed).toEqual(["discard", "edit"]);
+    parent!.end();
+    h.land();
+    expect(h.index()).toBe(0);
+    expect(h.back).not.toHaveBeenCalled();
+  });
+
   it("only the child closes: the parent keeps its entry and stays open", () => {
     const p = pair();
     p.child.dismiss("escape");
@@ -646,5 +673,107 @@ describe("CloseWatchers Chromium groups", () => {
     expect(order).toEqual(["child", "child"]);
     parent.destroy();
     child.destroy();
+  });
+});
+
+describe("historyEntry: a navigation that starts from the surface", () => {
+  function setup(onRestore?: () => void) {
+    const h = historyLikeRouter();
+    const ctl = createOverlayBack({ router: h.router, historyEntry: "menu", onDismiss: () => {}, onRestore });
+    ctl.start();
+    flushSync();
+    return { ...h, ctl };
+  }
+
+  it("afterBack waits until the Back of the dismissal has landed", async () => {
+    const { ctl, land, index } = setup();
+    const at: number[] = [];
+    ctl.dismiss("back");
+    ctl.afterBack(() => at.push(index()));
+    expect(at).toEqual([]);
+    land();
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await vi.waitFor(() => expect(at).toEqual([0]));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await new Promise((r) => setTimeout(r));
+    expect(at).toEqual([0]);
+  });
+
+  /** Reloaded with the surface open: the browser's entry holds the key, the router starts without it. */
+  function reloaded(onDismiss: () => boolean | void, onRestore?: () => void, times = 1) {
+    const h = historyLikeRouter();
+    for (let i = 0; i < times; i++) {
+      h.router.pushState("", { menu: true });
+      h.router.replaceState("", {});
+    }
+    const ctl = createOverlayBack({ router: h.router, historyEntry: "menu", onDismiss, onRestore });
+    ctl.start();
+    flushSync();
+    return { ...h, ctl };
+  }
+
+  it.each([
+    ["a surface that reopens", true],
+    ["one that does not", false],
+  ])("after a reload Back closes %s and goes over the entry from before it", (_name, restores) => {
+    const onDismiss = vi.fn();
+    const onRestore = vi.fn();
+    const { ctl, goBack, land, index, back } = reloaded(onDismiss, restores ? onRestore : undefined);
+    expect(index()).toBe(2);
+    goBack();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    ctl.end();
+    expect(back).toHaveBeenCalledTimes(1);
+    land();
+    expect(index()).toBe(0);
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(onRestore).not.toHaveBeenCalled();
+  });
+
+  it("after several reloads one Back goes over every entry they left", () => {
+    const onDismiss = vi.fn();
+    const onRestore = vi.fn();
+    const { ctl, goBack, land, index } = reloaded(onDismiss, onRestore, 3);
+    expect(index()).toBe(4);
+    goBack();
+    ctl.end();
+    land();
+    expect(index()).toBe(0);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onRestore).not.toHaveBeenCalled();
+  });
+
+  it("after a reload a refused Back gives the surface its entry again", () => {
+    const { goBack, index, back } = reloaded(() => false);
+    goBack();
+    expect(index()).toBe(2);
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it("afterBack runs at once without a Back under way, and in the end where a host cancelled it", async () => {
+    const { ctl, cancel } = setup();
+    const next = vi.fn();
+    ctl.afterBack(next);
+    expect(next).toHaveBeenCalledTimes(1);
+    ctl.dismiss("back");
+    cancel();
+    ctl.afterBack(next);
+    expect(next).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(next).toHaveBeenCalledTimes(2), { timeout: 2000 });
+  });
+
+  it.each([
+    ["with onRestore Back from a page opened from code finds the surface again", true, 1],
+    ["without it Back goes over the entry", false, 0],
+  ] as const)("%s", (_name, restores, at) => {
+    const onRestore = vi.fn();
+    const { router, ctl, goBack, land, index } = setup(restores ? onRestore : undefined);
+    router.pushState("/next", {});
+    flushSync();
+    ctl.end();
+    goBack();
+    land();
+    expect(onRestore).toHaveBeenCalledTimes(restores ? 1 : 0);
+    expect(index()).toBe(at);
   });
 });

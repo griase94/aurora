@@ -490,7 +490,7 @@ describe("the face", () => {
     ctx.update({ toastFace: "panel" });
     await settle();
     expect(face()).toBe("panel");
-    expect(list()!.getAttribute("style")).toContain("--success-bg: var(--color-popover)");
+    expect(list()!.getAttribute("style")).toContain("--success-bg: var(--au-surface-overlay)");
   });
 });
 

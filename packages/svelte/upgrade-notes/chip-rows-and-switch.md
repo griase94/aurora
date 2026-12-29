@@ -69,7 +69,8 @@
       "was": "A single row with `bleed` and without `allowFive` ran past the end of its column.",
       "now": "It wraps inside its column; `bleed` acts together with `allowFive`.",
       "keep": {
-        "manual": "Add `allowFive` to a row that should scroll to the screen's edge, or remove `bleed`."
+        "manual": "Add `allowFive` to a row that should scroll to the screen's edge, or remove `bleed`.",
+        "find": "\\bbleed\\b"
       },
       "story": "components-choice-filterchips--wrapped-lines",
       "design": ["lists", "layout"]

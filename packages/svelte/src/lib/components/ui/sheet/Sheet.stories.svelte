@@ -1,6 +1,8 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
+	import Filter from "@lucide/svelte/icons/list-filter";
+	import type { Tone } from "../../../styles/tone.js";
 	import * as Sheet from "./index.js";
 	import { Button } from "../button/index.js";
 	import OverlayFrame from "../dialog/OverlayFrame.svelte";
@@ -110,6 +112,15 @@
 	};
 
 	const GRABBERS: OverlayGrabber[] = ["all", "bottom-sheet", "none"];
+	/** The header with a tile, side by side. */
+	const LEADS: { label: string; side: "start" | "end" | "top" | "bottom"; body?: false; tone?: Tone; description?: string; short?: boolean }[] = [
+		{ label: 'side="end" · title and description', side: "end", description: "Status, customer and period." },
+		{ label: 'side="end" · a title alone', side: "end" },
+		{ label: 'side="start" · no Sheet.Body, the sheet scrolls', side: "start", body: false },
+		{ label: 'side="top" · a title alone', side: "top" },
+		{ label: 'side="bottom" · tone="neutral"', side: "bottom", tone: "neutral", description: "Status, customer and period." },
+		{ label: "A low window · a smaller tile", side: "bottom", description: "Status, customer and period.", short: true },
+	];
 	const SIDES = ["start", "end", "bottom", "top"] as const;
 	const SIZES = ["sm", "md", "lg"] as const;
 	const FIELDS = ["Customer", "Invoice number", "Amount from", "Amount to", "Issued after", "Issued before", "Status", "Payment method", "Notes"];
@@ -249,6 +260,33 @@
 								<Sheet.Footer>
 									<Button size="cta" variant="ghost">إعادة تعيين</Button>
 									<Button size="cta">تطبيق</Button>
+								</Sheet.Footer>
+							</Sheet.Content>
+						</Sheet.Root>
+					{/snippet}
+				</OverlayFrame>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- An icon in a tile beside the title, on every kind of sheet. -->
+<Story name="Icon tile" exportName="IconTile">
+	{#snippet template()}
+		<div class="grid max-w-5xl gap-6 md:grid-cols-2">
+			{#each LEADS as row (row.label)}
+				<OverlayFrame page short={row.short} height={row.short ? "14rem" : "22rem"} label={row.label}>
+					{#snippet children(to)}
+						<Sheet.Root open>
+							<Sheet.Content side={row.side} portal={to}>
+								<Sheet.Header icon={Filter} tone={row.tone}>
+									<Sheet.Title>Filter invoices</Sheet.Title>
+									{#if row.description}<Sheet.Description>{row.description}</Sheet.Description>{/if}
+								</Sheet.Header>
+								{#if row.body !== false}<Sheet.Body class="text-body text-ink-700">Status: open</Sheet.Body>{/if}
+								<Sheet.Footer>
+									<Button size="cta" variant="ghost">Reset</Button>
+									<Button size="cta">Apply</Button>
 								</Sheet.Footer>
 							</Sheet.Content>
 						</Sheet.Root>

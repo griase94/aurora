@@ -62,7 +62,8 @@ export interface EarlyTap {
   /**
    * A press is being handed over, here or by bits-ui. True for one to refuse:
    * it has had its answer, was made before the surface was there, or belongs
-   * to one above that bits-ui does not know yet.
+   * to another surface: one above that bits-ui does not know yet, or the
+   * question that a quick tap beside this one has opened.
    */
   heard(): boolean;
 }
@@ -89,8 +90,10 @@ export function createEarlyTap(press: (click: PointerEvent) => void): EarlyTap {
       const begin = (e: PointerEvent) => {
         due = null;
         const young = newest();
-        over = (e.isTrusted && e.timeStamp < since) || (!!young && young !== node);
-        mine = !over && (young === node || answers(node));
+        mine = !(e.isTrusted && e.timeStamp < since) && (young ? young === node : answers(node));
+        // Also one that another surface answers: bits-ui hands it over here
+        // only as the click it still waits for from a tap beside this one.
+        over = !mine;
       };
       // On the way back up, as bits-ui: a press that something kept to itself is not one beside.
       const down = (e: PointerEvent) => {
