@@ -76,11 +76,11 @@ describe("import: what the file does", () => {
 
   it.each([
     [0, 0, "The file has no rows under its headings."],
-    [1, 0, "Put it right in your file and choose the file again."],
+    [1, 0, "Put the row right in your file and choose the file again."],
     [
       1,
       2,
-      "Put it right in your file and choose the file again. Everyone else in the file is already here.",
+      "Put the row right in your file and choose the file again. Everyone else in the file is already here.",
     ],
     [0, 1, "Everyone in the file is already here, just as the file has them."],
   ])(
@@ -103,7 +103,7 @@ describe("import: what the file does", () => {
     open("unusable", { check: { ...check!, problems } });
     expect(
       screen.queryByText(
-        "Put it right in your file, or download it here, and choose the file again.",
+        "Put the row right in your file, or download it here, and choose the file again.",
       ),
     ).not.toBeNull();
   });

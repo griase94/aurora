@@ -227,6 +227,11 @@ export function states(demo: {
                   ),
                 },
                 {
+                  label: "Home address",
+                  before:
+                    "Wilhelmine-von-Grävenitz-Straße 114, 69115 Heidelberg",
+                },
+                {
                   label: "Second telephone number",
                   after: "+49 6221 555 01988",
                 },

@@ -171,10 +171,10 @@
 		if (total === 0) return "The file has no rows under its headings.";
 		if (writes === 0) {
 			if (out === 0) return "Everyone in the file is already here, just as the file has them.";
-			const way = `Put ${out === 1 ? "it" : "them"} right in your file${check.problems.fileHref ? `, or download ${out === 1 ? "it" : "them"} here,` : ""} and choose the file again.`;
+			const way = `Put the ${out === 1 ? "row" : "rows"} right in your file${check.problems.fileHref ? `, or download ${out === 1 ? "it" : "them"} here,` : ""} and choose the file again.`;
 			return check.unchanged ? `${way} Everyone else in the file is already here.` : way;
 		}
-		if (out === 0) return "Every row can be taken.";
+		if (out === 0) return "There is nothing to put right in this file.";
 		return out === 1 ? "One row cannot be imported until it is put right." : `${rowsOf(out)} cannot be imported until they are put right.`;
 	});
 
@@ -382,14 +382,14 @@
 						From <bdi>{check.fileName}</bdi>. People who are not in it stay as they are.{unused}{writes > 0 && stage === "checked" && !refused ? " Nothing is written until you import." : ""}
 					</p>
 					<!-- The work takes the place of the buttons, at their height: the rows beside and under it stand still. -->
-					<div class="flex flex-col gap-3 @[45rem]:min-h-25">
+					<div class={["flex flex-col gap-3", writes > 0 && "@[45rem]:min-h-25", stage !== "importing" && "@[34rem]:items-end @[45rem]:items-stretch"]}>
 						{#if stage === "importing"}
 							<Progress label="Importing" value={done?.rows ?? null} max={done?.of} readout="of" delay="none" />
 							<p class="text-meta text-pretty text-ink-500">You can leave this page, the import goes on. Everyone is in the list once it is through.</p>
 						{:else if writes > 0}
 							<!-- In one column it is the page's foot, in sight while the rows are read; there is one of it at every width. -->
 							<StickyActionBar desktop="static" staticFrom="@45rem">
-								<form method="POST" action={formActions.import} class="flex flex-col" onsubmit={send("import")}>
+								<form method="POST" action={formActions.import} class="flex flex-col @[34rem]:items-end @[45rem]:items-stretch" onsubmit={send("import")}>
 									<input type="hidden" name="check" value={check.id} />
 									<Button type="submit">Import {people(writes)}</Button>
 								</form>
@@ -436,19 +436,21 @@
 						{#if check.changed.count}
 							<section class={BLOCK} aria-labelledby="{uid}-changed">
 								{@render head(`${uid}-changed`, "Changed", check.changed.count)}
-								<ul role="list" class="@container {ROWS}">
+								<!-- One grid for all of them, so the values stand on the same edges from person to person. -->
+								<div class="@container">
+								<ul role="list" class="{ROWS} grid grid-cols-[fit-content(5.5rem)_minmax(0,1fr)] gap-x-3 @[24rem]:grid-cols-[fit-content(8rem)_minmax(0,1fr)]">
 									{#each check.changed.rows as at, i (at.id)}
-										<li class={[ROW, waits(i, check.changed.rows.length, allChanged) ? "hidden noscript:flex" : "flex"]}>
-											<p class={NAME}><bdi>{at.name}</bdi></p>
+										<li class={["col-span-full grid-cols-subgrid gap-y-1 border-(--hairline) py-3 pe-(--card-pad) not-first:border-t", waits(i, check.changed.rows.length, allChanged) ? "hidden noscript:grid" : "grid"]}>
+											<p class="col-span-full {NAME}"><bdi>{at.name}</bdi></p>
 											<!-- Where the list is wide enough, what stood there has a column, and the new values begin on one edge. -->
-											<dl class="grid grid-cols-[fit-content(8rem)_minmax(0,1fr)] gap-x-3 gap-y-1">
+											<dl class="col-span-full grid grid-cols-subgrid gap-y-1">
 												{#each at.changes as change (change.label)}
-													<div class="col-span-2 grid grid-cols-subgrid text-body">
+													<div class="col-span-full grid grid-cols-subgrid text-body">
 														<dt class="min-w-16 break-words text-ink-500">{change.label}</dt>
-														<dd class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-ink-900 @[34rem]:grid @[34rem]:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+														<dd class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-ink-900 @[28rem]:grid @[28rem]:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] @[34rem]:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
 															{#if change.after === undefined}
 																<del class="min-w-0 break-words text-ink-500">{@render value(change.before ?? "")}</del>
-																<span class="font-medium">removed</span>
+																<span class="font-medium @[28rem]:ps-5.5">removed</span>
 															{:else}
 																<span class="min-w-0 break-words text-ink-500"><span class="sr-only">{FROM}</span>{@render value(change.before ?? "empty")}</span>
 																<span class="inline-flex min-w-0 items-baseline gap-2">
@@ -463,6 +465,7 @@
 										</li>
 									{/each}
 								</ul>
+								</div>
 								{@render rest("changed people", check.changed.rows.length, check.changed.count, allChanged, (all) => (allChanged = all))}
 								{#if check.changed.fileHref}
 									<div><Button variant="outline" href={check.changed.fileHref} download><Download aria-hidden="true" />Download {check.changed.count === 1 ? "this change" : `all ${number(check.changed.count)} changes`}</Button></div>

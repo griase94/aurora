@@ -18,12 +18,18 @@ const page = (state: string) =>
 describe("import: without scripts", () => {
   it("offers the check, and leaves the missing file to the browser", () => {
     const body = page("choose");
-    const check = /<button[^>]*type="submit"[^>]*>/.exec(body)?.[0];
-    expect(check).toBeDefined();
-    expect(check).not.toContain("aria-disabled");
+    // Up to its words: a class may hold a ">" of its own.
+    const check = body.slice(0, body.indexOf("Check the file"));
+    expect(check.slice(check.lastIndexOf("<button"))).toContain(
+      'type="submit"',
+    );
+    expect(check.slice(check.lastIndexOf("<button"))).not.toContain(
+      "aria-disabled",
+    );
     expect(body).not.toContain("Choose a file first.");
-    const input = /<input[^>]*type="file"[^>]*>/.exec(body)?.[0];
-    expect(input).toMatch(/\srequired/);
+    const input = body.slice(body.indexOf("<input"), body.indexOf("</form>"));
+    expect(input).toContain('type="file"');
+    expect(input).toMatch(/\srequired[\s=>]/);
   });
 
   it("holds every row it was given", () => {
