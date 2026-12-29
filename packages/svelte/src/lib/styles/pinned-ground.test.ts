@@ -30,7 +30,7 @@ describe("the colour of pinned chrome", () => {
     const chain =
       "background: var( --au-pinned-fill, var(--au-pinned-ground, var(--_pinned-page, var(--au-surface-raised))) )";
     const paint =
-      "box-shadow: inset 0 0 0 100vmax var(--au-pinned-fill, transparent), var(--au-pinned-lift, 0 0 transparent)";
+      "inset 0 0 0 100vmax var(--au-pinned-fill, transparent), var(--au-pinned-lift, 0 0 transparent)";
     expect(css.split(chain)).toHaveLength(4);
     expect(css.split(paint)).toHaveLength(4);
   });
@@ -52,6 +52,21 @@ describe("the colour of pinned chrome", () => {
       expect(fade).toContain(
         "&:is([data-scrolled], [data-stuck]) { isolation: isolate; }",
       );
+    }
+  });
+
+  it("draws the line of data-aurora-pinned in the row of the bar the mask leaves", () => {
+    for (const [side, edge] of [
+      ["above", "start"],
+      ["below", "end"],
+    ]) {
+      const start = css.indexOf(`@utility pinned-fade-${side} {`);
+      const fade = css.slice(start, css.indexOf("transition:", start));
+      expect(fade).toContain(
+        `border-block-${edge}: max(0px, 1px - var(--au-pinned-fade, 24px) * 99) solid var(--au-pinned-edge, transparent);`,
+      );
+      // In the shadow list a gradient as the fill would take the line with it.
+      expect(fade).not.toContain("0 var(--au-pinned-edge");
     }
   });
 

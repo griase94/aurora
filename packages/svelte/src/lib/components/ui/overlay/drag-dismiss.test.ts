@@ -10,8 +10,10 @@ import {
   DRAG_DISMISS_PX,
   DRAG_FLICK_MIN_PX,
   DRAG_FLICK_PX_PER_MS,
+  DRAG_RESIST_PX,
   dragCommits,
   dragDismiss,
+  dragResistance,
   motionOffset,
   motionOffsetY,
   releaseVelocity,
@@ -32,6 +34,17 @@ describe("dragCommits", () => {
     expect(dragCommits(24, 0.61)).toBe(true);
     expect(dragCommits(24, 0.6)).toBe(false);
     expect(dragCommits(23, 2)).toBe(false);
+  });
+});
+
+describe("dragResistance", () => {
+  it("gives way less and less, and never by 24 px", () => {
+    expect(DRAG_RESIST_PX).toBe(24);
+    expect(dragResistance(0)).toBe(0);
+    expect(dragResistance(-40)).toBe(0);
+    expect(dragResistance(48)).toBe(12);
+    expect(dragResistance(4000)).toBeLessThan(24);
+    expect(dragResistance(4000)).toBeGreaterThan(23);
   });
 });
 
@@ -184,6 +197,48 @@ describe("dragDismiss", () => {
     const slow = rig();
     drag(slow.handle, 140, 200); // 0.1 px/ms
     expect(slow.opts.dismiss).not.toHaveBeenCalled();
+  });
+
+  it("resisting, it gives way, settles back and never dismisses, not even a flick", () => {
+    const { surface, handle, opts } = rig({ resists: () => true });
+    fire(handle, "pointerdown", 100, 1);
+    fire(handle, "pointermove", 148, 10);
+    expect(surface.style.getPropertyValue("translate")).toBe("0 12px");
+    fire(handle, "pointermove", 700, 20);
+    expect(parseFloat(surface.style.getPropertyValue("translate").slice(2))).toBeLessThan(24);
+    fire(handle, "pointerup", 700, 20);
+    expect(opts.dismiss).not.toHaveBeenCalled();
+    expect(opts.refuse).not.toHaveBeenCalled();
+    expect(surface.style.getPropertyValue("translate")).toBe("");
+    expect(surface.style.getPropertyValue("transition")).toContain("--ease-out-expo");
+  });
+
+  it("resisting, a grab on the way back goes on from there and never adds up", () => {
+    const { surface, handle } = rig({ resists: () => true });
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({
+      translate: "0px 18px",
+      transform: "none",
+      transition: "",
+      getPropertyValue: () => "",
+    } as unknown as CSSStyleDeclaration);
+    const at = () => parseFloat(surface.style.getPropertyValue("translate").slice(2));
+    fire(handle, "pointerdown", 100, 1);
+    expect(at()).toBe(18);
+    fire(handle, "pointermove", 101, 10);
+    expect(at()).toBeGreaterThan(18);
+    fire(handle, "pointermove", 900, 20);
+    expect(at()).toBeLessThan(24);
+  });
+
+  it("resisting under reduced motion, a pull moves nothing", () => {
+    const { surface, handle, opts } = rig({ resists: () => true });
+    reduceMotion(surface);
+    fire(handle, "pointerdown", 100, 1);
+    fire(handle, "pointermove", 300, 50);
+    expect(surface.style.getPropertyValue("translate")).toBe("");
+    expect(surface.hasAttribute("data-dragging")).toBe(false);
+    fire(handle, "pointerup", 300, 60);
+    expect(opts.dismiss).not.toHaveBeenCalled();
   });
 
   it("takes a surface mid-transition from where the motion has it", () => {
