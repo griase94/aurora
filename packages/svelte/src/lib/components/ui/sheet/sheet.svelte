@@ -58,6 +58,7 @@ Renders no element: it holds the open state for its Trigger and Content.
 		set trigger(el) {
 			trigger = el;
 		},
+		opener: null,
 		get body() {
 			return body;
 		},

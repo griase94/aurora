@@ -17,7 +17,7 @@
         "css": [
           ":root { --au-app-shell-bar-min: 0rem; }",
           "[data-slot=\"app-shell\"][data-slot][data-slot] [data-slot=\"app-shell-topbar-row\"] { --_page-start-max: 100%; --_main-sb: 0px; }",
-          "[data-slot=\"app-shell\"][data-slot][data-slot] [data-slot=\"app-shell-notice\"] { padding-inline: var(--au-page-pad, var(--page-pad, var(--_gutter))); }",
+          "[data-slot=\"app-shell\"][data-slot][data-slot] [data-slot=\"app-shell-notice\"][data-slot] { padding-inline: var(--au-page-pad, var(--page-pad, var(--_gutter))); }",
           "[data-slot=\"app-shell\"][data-slot][data-slot][data-scroll=\"main\"] [data-slot=\"app-shell-main\"] { scrollbar-gutter: auto; }"
         ]
       },

@@ -65,6 +65,7 @@ nests in it (one scrim, the parent steps back).
 		set trigger(el) {
 			trigger = el;
 		},
+		opener: null,
 		get body() {
 			return body;
 		},

@@ -7,6 +7,6 @@
     "kind": "known",
     "reason": "The two triggers side by side differ in height, 40 and 44 px.",
     "owner": "overlays",
-    "widths": [768, 1440, 3440]
+    "widths": [1440, 3440]
   }
 ]

@@ -12,3 +12,14 @@
   the fields. Both presets are deprecated.
 - Check: a form and a toolbar inside the subtree, in Light and Dark: one line strength per
   row.
+
+```json aurora-entry
+{
+  "do": [
+    {
+      "find": "data-field-style|\\bdataset\\.fieldStyle\\b",
+      "what": "Replace it on the same element: data-aurora-edges=\"strong\" for crisp, data-aurora-edges=\"quiet\" for flat."
+    }
+  ]
+}
+```
