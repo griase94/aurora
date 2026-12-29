@@ -15,6 +15,9 @@
   fades with the rows. The heads of `EntityList` and `Table` need nothing.
 - Find: `grep -rnE "(Dialog|Sheet)\.Footer[^>]*(flex-|w-full|class)|(dialog|sheet)-footer" src`.
 - Do: take out classes and rules of your own that put these buttons in a row on a phone.
+- A browser test on a touch phone that opens a question from a bar at the lower edge and answers it at once: Cancel
+  now stands where the finger was, and a second tap there within 700 ms counts as a double tap, as before. Let the
+  test wait that long.
 - Check: one dialog with two buttons at 390px and at 320px, and a long form scrolled to its middle,
   Light and Dark.
 
