@@ -1,0 +1,226 @@
+{
+  "$schema": "../template.schema.json",
+  "id": "import",
+  "title": "Import from a file",
+  "purpose": "Somebody brings a file of records, sees what it would add and change and which rows cannot be taken, and then imports it.",
+  "status": "beta",
+  "frame": "app",
+  "useWhen": [
+    "Many records come from a spreadsheet or from another program, once or again and again.",
+    "A file can also change records that are here already, so people have to see that before it happens."
+  ],
+  "keywords": [
+    "import",
+    "upload",
+    "file",
+    "csv",
+    "xlsx",
+    "excel",
+    "spreadsheet",
+    "bulk",
+    "migration",
+    "onboarding",
+    "dry run",
+    "preview",
+    "sync",
+    "merge",
+    "duplicates"
+  ],
+  "adapt": [
+    {
+      "place": "\"What the file needs\", and the file field's `accept`",
+      "change": "The app's own headings, each with what finds, fills or replaces it. Say which one finds a record that is here already. The example file has the same headings."
+    },
+    {
+      "place": "ProblemRow, in the server's check",
+      "change": "One sentence for each row that cannot be taken: what is wrong, with the value, and what would be right. The row number is the spreadsheet's own."
+    },
+    {
+      "place": "ChangedRow and NewRow",
+      "change": "The values a reader needs to recognise a record, and every value that changes. The labels are the ones the record's own page uses."
+    },
+    {
+      "place": "`people`, the headings and the button",
+      "change": "The app's word for its records. The button keeps the number: it says how many are written, not how many rows the file has."
+    }
+  ],
+  "notFor": [
+    {
+      "case": "One record with a file attached to it, such as a receipt.",
+      "instead": "public-submission"
+    },
+    {
+      "case": "Working through records one by one, with a decision for each.",
+      "instead": "review-queue"
+    }
+  ],
+  "files": [
+    { "path": "Import.svelte", "role": "screen" },
+    { "path": "fixtures.ts", "role": "fixtures" }
+  ],
+  "entries": [
+    "@aurora/svelte/a11y",
+    "@aurora/svelte/button",
+    "@aurora/svelte/callout",
+    "@aurora/svelte/classes",
+    "@aurora/svelte/context",
+    "@aurora/svelte/drill-link",
+    "@aurora/svelte/entity-row",
+    "@aurora/svelte/facts-table",
+    "@aurora/svelte/field",
+    "@aurora/svelte/file-field",
+    "@aurora/svelte/page-header",
+    "@aurora/svelte/page-shell",
+    "@aurora/svelte/progress",
+    "@aurora/svelte/result"
+  ],
+  "data": [
+    {
+      "prop": "listHref",
+      "type": "string",
+      "required": true,
+      "meaning": "The list the records go into: the way back, and the way on after the import."
+    },
+    {
+      "prop": "newHref",
+      "type": "string",
+      "required": true,
+      "meaning": "This page from its start, for another file."
+    },
+    {
+      "prop": "exampleHref",
+      "type": "string",
+      "meaning": "A small file with the right headings, to fill in or to compare with."
+    },
+    {
+      "prop": "maxBytes",
+      "type": "number",
+      "meaning": "The largest file the server takes; 5 MB where nothing is said. The field turns a larger one away before it is sent."
+    },
+    {
+      "prop": "check",
+      "type": "ImportCheck",
+      "meaning": "What the file would do: how many are new, changed, the same or cannot be taken, with the rows. The counts are of the whole file; of a long list the first 50 rows are enough. Hand over a new one with a refused import, as things stand then."
+    },
+    {
+      "prop": "result",
+      "type": "ImportResult",
+      "meaning": "How many were added and changed. Keep `check` beside it, so the rows that stayed out can still be put right."
+    },
+    {
+      "prop": "pending",
+      "type": "\"check\" | \"import\" | null",
+      "meaning": "The post on its way: set it in `onact`, and keep it until the answer stands on the page. For work that goes on after the answer, keep it until the work has ended."
+    },
+    {
+      "prop": "done",
+      "type": "{ rows: number; of: number } | null",
+      "meaning": "How far the work is; `null` while nobody can say, and the bar then only says that it runs."
+    },
+    {
+      "prop": "refusal",
+      "type": "ImportRefusal | null",
+      "meaning": "The last post that was refused, with why in a sentence. One about the file stands at the file field; one about the import says that nothing was written."
+    },
+    {
+      "prop": "formActions",
+      "type": "Record<ImportAct, string>",
+      "meaning": "Where the two posts go: `file` with the first, `check` (its id) with the second. The server keeps what it checked under that id, writes exactly that or nothing at all, and takes a repeated post as the first one."
+    },
+    {
+      "prop": "onact",
+      "type": "(act: ImportAct, event: SubmitEvent) => void",
+      "meaning": "A post is about to be sent; `event.preventDefault()` takes it over."
+    }
+  ],
+  "states": [
+    {
+      "id": "default",
+      "title": "What the file does",
+      "note": "The counts add up to the rows of the file, and the button says how many are written. Beside it first the rows that stay out, then what changes from what to what, then who is new."
+    },
+    {
+      "id": "choose",
+      "title": "Choose a file",
+      "note": "One field and one button; beside them the headings the file needs, and an example."
+    },
+    {
+      "id": "unreadable",
+      "title": "The file cannot be used",
+      "note": "What is wrong with the file as a whole stands at the field, with what to do about it."
+    },
+    {
+      "id": "checking",
+      "title": "Checking",
+      "note": "How far it is, and that nothing is written yet."
+    },
+    {
+      "id": "clean",
+      "title": "Every row can be taken",
+      "note": "Nothing changes and nothing stays out: only who is new."
+    },
+    {
+      "id": "nothing",
+      "title": "Nothing to import",
+      "note": "Everyone is here already. The one button is for another file."
+    },
+    {
+      "id": "unusable",
+      "title": "No row can be taken",
+      "note": "Every row with its reason, and the same rows as a file to put right."
+    },
+    {
+      "id": "importing",
+      "title": "Importing",
+      "note": "The bar takes the buttons' place, the rows stay. The reader may leave."
+    },
+    {
+      "id": "refused",
+      "title": "Import refused",
+      "note": "Something came in between: nothing was written, and the page shows what the file does now."
+    },
+    {
+      "id": "done",
+      "title": "Imported",
+      "note": "What was written and the way to it; the rows that stayed out are still there."
+    },
+    {
+      "id": "long",
+      "title": "Long content",
+      "note": "A hundred thousand rows with only the first of them on the page, long names, addresses and reasons, a long file name."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "problems",
+      "question": "What happens when some rows cannot be taken?",
+      "default": "The others can be imported, and the page says before and after which rows stay out.",
+      "options": [
+        "The others can be imported",
+        "All or none: the button waits until the file has no such row, for books or anything that has to add up"
+      ]
+    },
+    {
+      "id": "missing",
+      "question": "What about records that are here but not in the file?",
+      "default": "They stay as they are, and the page says so. A file is rarely the whole truth, and a removal nobody asked for is hard to undo."
+    },
+    {
+      "id": "confirm",
+      "question": "Does the import ask once more?",
+      "default": "No. The page is the question: it shows every kind of change, and its button carries the number."
+    },
+    {
+      "id": "columns",
+      "question": "What if the file has other headings?",
+      "default": "The page names the headings it needs and gives an example. An app that takes files from many programs puts a step between the file and the check in which each heading is matched.",
+      "options": ["Fixed headings", "A step to match them"]
+    }
+  ],
+  "gaps": [
+    {
+      "what": "No part shows a value before and after a change.",
+      "standIn": "The screen sets the two in a definition list, with an arrow between them and \"from\" and \"to\" for a screen reader."
+    }
+  ]
+}

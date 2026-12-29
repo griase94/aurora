@@ -1,0 +1,361 @@
+<!--
+	A file in, a look at what it would do, and the act that does it.
+
+	The page keeps one shape through the whole course: the first card says how it
+	stands and has the next step, beside it stands what that is based on. First
+	what the file has to hold, then its rows: those that cannot be taken, what
+	changes from what to what, and who is new.
+
+	Nothing is written until the reader has seen that. The screen fetches
+	nothing and reads no file: checking and importing are posts of their own,
+	and their answer is the page with `check`, `result` or `refusal`.
+-->
+<script lang="ts" module>
+	/** A row that cannot be taken. */
+	export type ProblemRow = {
+		/** The row's number as a spreadsheet shows it: the headings are row 1. */
+		row: number;
+		/** Who it is about, as far as the row says it. */
+		name?: string;
+		/** What is wrong and what would be right, in a sentence. */
+		reason: string;
+	};
+
+	/** Somebody who is here already, with what the file says differently. */
+	export type ChangedRow = {
+		id: string;
+		name: string;
+		/** `before` is missing where nothing stood yet, `after` where the file takes it away. */
+		changes: { label: string; before?: string; after?: string }[];
+	};
+
+	export type NewRow = { id: string; name: string; email: string; role?: string };
+
+	/** What the file would do. Every count is of the whole file; the lists may hold only the first of them. */
+	export type ImportCheck = {
+		/** Posted with the import, so that exactly what was looked at is written. */
+		id: string;
+		fileName: string;
+		added: { count: number; rows: NewRow[] };
+		changed: { count: number; rows: ChangedRow[] };
+		unchanged: number;
+		problems: { count: number; rows: ProblemRow[]; /** The same rows as a file, each with its reason. */ fileHref?: string };
+		/** Headings of the file that nothing is read from. */
+		unusedColumns?: string[];
+	};
+
+	export type ImportAct = "check" | "import";
+
+	/** A post the server refused; why, in a sentence. */
+	export type ImportRefusal = { ok: false; act: ImportAct; message: string };
+
+	/** What the import wrote. */
+	export type ImportResult = { added: number; changed: number };
+</script>
+
+<script lang="ts">
+	import { untrack } from "svelte";
+	import { announce } from "@aurora/svelte/a11y";
+	import { Button } from "@aurora/svelte/button";
+	import { Callout } from "@aurora/svelte/callout";
+	import { CARD_SURFACE } from "@aurora/svelte/classes";
+	import { useAurora } from "@aurora/svelte/context";
+	import { DrillLink } from "@aurora/svelte/drill-link";
+	import { EntityList, EntityRow } from "@aurora/svelte/entity-row";
+	import { FactsRow, FactsTable, type FactRow } from "@aurora/svelte/facts-table";
+	import * as Field from "@aurora/svelte/field";
+	import { FileField } from "@aurora/svelte/file-field";
+	import { PageHeader } from "@aurora/svelte/page-header";
+	import { PageShell } from "@aurora/svelte/page-shell";
+	import { Progress } from "@aurora/svelte/progress";
+	import { Result } from "@aurora/svelte/result";
+	import ArrowRight from "@lucide/svelte/icons/arrow-right";
+
+	let {
+		listHref,
+		newHref,
+		exampleHref,
+		maxBytes = 5 * 1024 * 1024,
+		check,
+		result,
+		pending = null,
+		done = null,
+		refusal = null,
+		formActions = { check: "?/check", import: "?/import" },
+		onact,
+	}: {
+		/** The list the people go into. */
+		listHref: string;
+		/** This page from its start, for another file. */
+		newHref: string;
+		/** A small file with the right headings. */
+		exampleHref?: string;
+		/** The largest file the server takes, in bytes. */
+		maxBytes?: number;
+		/** What the file would do; missing until one has been checked. */
+		check?: ImportCheck;
+		/** What was written, once it is. Hand over `check` with it: the rows that stayed out are still shown. */
+		result?: ImportResult;
+		/** What is on its way: set it in `onact`, and keep it until the answer stands on the page. */
+		pending?: ImportAct | null;
+		/** How many rows are through, of how many; `null` while nobody can say. */
+		done?: { rows: number; of: number } | null;
+		/** The last post that was refused; `null` otherwise. */
+		refusal?: ImportRefusal | null;
+		/** Where the two posts go: `file` with the first, `check` (its id) with the second. */
+		formActions?: Record<ImportAct, string>;
+		/** A post is about to be sent; `event.preventDefault()` takes it over. */
+		onact?: (act: ImportAct, event: SubmitEvent) => void;
+	} = $props();
+
+	const uid = $props.id();
+	const aurora = useAurora();
+
+	/** The state on the left from 52rem of page width, its rows beside it; from 96rem they take two columns where there are two kinds. */
+	const COLUMNS = "grid gap-x-8 gap-y-section @[52rem]:grid-cols-[22rem_minmax(0,1fr)] @[60rem]:grid-cols-[26rem_minmax(0,1fr)]";
+	const BLOCK = "flex min-w-0 flex-col gap-stack";
+	const HEADING = "text-title-s font-semibold text-balance text-ink-900";
+	const CARD = `${CARD_SURFACE} flex flex-col gap-stack p-(--card-pad)`;
+	const ROWS = `${CARD_SURFACE} divide-y divide-(--hairline) px-(--card-pad)`;
+	/** So many rows show what kind they are; the rest is one press away. */
+	const FIRST = 5;
+
+	const number = (n: number) => n.toLocaleString(aurora.locale);
+	const people = (n: number) => (n === 1 ? "1 person" : `${number(n)} people`);
+	const rowsOf = (n: number) => (n === 1 ? "1 row" : `${number(n)} rows`);
+
+	const writes = $derived(check ? check.added.count + check.changed.count : 0);
+	const total = $derived(check ? writes + check.unchanged + check.problems.count : 0);
+
+	type Stage = "choose" | "checking" | "checked" | "importing" | "done";
+	const stage = $derived<Stage>(
+		result ? "done" : pending === "check" ? "checking" : !check ? "choose" : pending === "import" ? "importing" : "checked",
+	);
+
+	const heading = $derived.by(() => {
+		if (stage === "choose") return "Choose a file";
+		if (stage === "checking") return "Checking the file";
+		if (stage === "importing") return `Importing ${people(writes)}`;
+		if (writes > 0) return `${people(writes)} can be imported`;
+		return check?.problems.count ? "No row can be imported" : "Nothing to import";
+	});
+	const meaning = $derived.by(() => {
+		if (!check) return "";
+		const out = check.problems.count;
+		if (writes === 0) {
+			if (out === 0) return "Everyone in the file is already here, just as the file has them.";
+			return check.unchanged ? "The other people in the file are already here. These rows have to be put right first." : "Every row has to be put right first.";
+		}
+		if (out === 0) return "Nothing is written until you import.";
+		return out === 1 ? "One row stays out until it is put right. Nothing is written until you import." : `${rowsOf(out)} stay out until they are put right. Nothing is written until you import.`;
+	});
+
+	/** The rows of the file, counted out: they come to the number a spreadsheet shows. */
+	const counts = $derived<FactRow[]>(
+		check
+			? [
+					{ label: "New", value: number(check.added.count), variant: "num" },
+					{ label: "Changed", value: number(check.changed.count), variant: "num" },
+					{ label: "Already the same", value: number(check.unchanged), variant: "num" },
+					...(check.problems.count ? [{ label: "Stay out", value: number(check.problems.count), variant: "num" } as const] : []),
+					{ label: "Rows in the file", value: number(total), variant: "num", total: true },
+				]
+			: [],
+	);
+
+	let file = $state<File | null>(null);
+	const send = (act: ImportAct) => (event: SubmitEvent) => {
+		if (pending !== null) {
+			event.preventDefault();
+			return;
+		}
+		onact?.(act, event);
+	};
+
+	/** Each step takes the place of the one before, and the button that led to it is gone: the page is read from the new heading. */
+	let title = $state<HTMLElement>();
+	let before = untrack(() => stage);
+	$effect(() => {
+		if (stage === before) return;
+		before = stage;
+		if (stage === "choose") document.getElementById(`${uid}-file`)?.focus();
+		// The Result takes the focus itself.
+		else if (stage !== "done") title?.focus();
+		const refused = untrack(() => refusal);
+		if (refused?.act === "import" && stage === "checked") announce(refused.message, { from: title ?? null });
+	});
+
+	let allAdded = $state(false);
+	let allChanged = $state(false);
+	let allProblems = $state(false);
+	const cut = <T,>(rows: T[], all: boolean) => (all || rows.length <= FIRST + 1 ? rows : rows.slice(0, FIRST));
+</script>
+
+{#snippet head(id: string, words: string, count: number)}
+	<h2 {id} class={HEADING}>{words} <span class="font-normal text-ink-500 tabular-nums">{number(count)}</span></h2>
+{/snippet}
+
+<!-- What a list leaves out: first a press, then, where the file holds more than the page was given, a word about it. -->
+{#snippet rest(given: number, count: number, all: boolean, open: () => void)}
+	{#if !all && given > FIRST + 1}
+		<div><Button variant="outline" onclick={open}>{given === count ? `Show all ${number(count)}` : `Show the first ${number(given)}`}</Button></div>
+	{:else if given < count}
+		<p class="text-meta text-ink-500">These are the first {number(given)} of {number(count)}.</p>
+	{/if}
+{/snippet}
+
+{#snippet problems(of: ImportCheck)}
+	<section class={BLOCK} aria-labelledby="{uid}-problems">
+		{@render head(`${uid}-problems`, stage === "done" ? "Stayed out" : "Stay out", of.problems.count)}
+		<ul class={ROWS}>
+			{#each cut(of.problems.rows, allProblems) as at (at.row)}
+				<li class="flex flex-col gap-1 py-3">
+					<p class="flex flex-wrap items-baseline justify-between gap-x-4 text-body">
+						<span class="min-w-0 font-medium break-words text-ink-900">{at.name ?? "No name"}</span>
+						<span class="text-meta text-ink-500 tabular-nums">Row {number(at.row)}</span>
+					</p>
+					<p class="text-body text-pretty break-words text-ink-700">{at.reason}</p>
+				</li>
+			{/each}
+		</ul>
+		{@render rest(of.problems.rows.length, of.problems.count, allProblems, () => (allProblems = true))}
+		{#if of.problems.fileHref}
+			<div><DrillLink href={of.problems.fileHref} download>Download {of.problems.count === 1 ? "this row" : "these rows"} to put right</DrillLink></div>
+		{/if}
+	</section>
+{/snippet}
+
+<PageShell width="wide">
+	<PageHeader title="Import people" back={{ href: listHref, label: "People" }} />
+
+	<div class={COLUMNS}>
+		<section class={BLOCK} aria-labelledby={stage === "done" ? undefined : `${uid}-title`}>
+			{#if stage !== "done"}
+				<!-- Focused only from the script, to be read: nothing to press, so no ring but in forced colours. -->
+				<h2 bind:this={title} id="{uid}-title" tabindex="-1" class="{HEADING} outline-hidden">{heading}</h2>
+			{/if}
+			<div class={CARD}>
+				{#if result}
+					<Result
+						title="{people(result.added + result.changed)} imported"
+						headingLevel={2}
+						size="sm"
+						align="start"
+						focusTitle
+					>
+						{number(result.added)} new, {number(result.changed)} changed.{#if check?.problems.count}{" "}{check.problems.count === 1 ? "One row" : rowsOf(check.problems.count)} stayed out.{/if}
+						{#snippet actions()}
+							<Button href={listHref}>See all people</Button>
+							<Button variant="secondary" href={newHref}>Import another file</Button>
+						{/snippet}
+					</Result>
+				{:else if stage === "choose"}
+					<form method="POST" enctype="multipart/form-data" action={formActions.check} class="flex flex-col gap-stack" onsubmit={send("check")}>
+						<Field.Root for="{uid}-file" name="file" required error={refusal?.act === "check" ? refusal.message : undefined} errorKey={refusal}>
+							<Field.Label>File with the people</Field.Label>
+							<FileField bind:value={file} accept=".csv,.xlsx" {maxBytes} />
+						</Field.Root>
+						<p class="text-meta text-pretty text-ink-500">You see what the file changes before anything is written.</p>
+						<Button type="submit" size="cta">Check the file</Button>
+					</form>
+				{:else if stage === "checking"}
+					<Progress label="Reading {file?.name ?? 'the file'}" value={done?.rows ?? null} max={done?.of} delay="none" />
+					<p class="text-meta text-pretty text-ink-500">Nothing is written yet.</p>
+				{:else if check}
+					{#if refusal?.act === "import" && stage === "checked"}
+						<!-- Quiet: it is spoken with the heading that takes the focus. -->
+						<Callout role="note" tone="critical" title="Nothing was imported" subtitle={refusal.message} />
+					{/if}
+					{#if stage === "importing"}
+						<Progress label="Writing" value={done?.rows ?? null} max={done?.of} readout="of" delay="none" />
+						<p class="text-meta text-pretty text-ink-500">You can leave this page, the import goes on. If it fails, nothing is written.</p>
+					{:else}
+						<p class="text-body text-pretty text-ink-700">{meaning}</p>
+						<FactsTable rows={counts} />
+						<p class="text-meta text-pretty break-words text-ink-500">
+							From {check.fileName}. People who are not in it stay as they are.{#if check.unusedColumns?.length}{" "}Not used: {new Intl.ListFormat(aurora.locale).format(check.unusedColumns)}.{/if}
+						</p>
+						<div class="flex flex-col gap-3">
+							{#if writes > 0}
+								<form method="POST" action={formActions.import} class="flex flex-col" onsubmit={send("import")}>
+									<input type="hidden" name="check" value={check.id} />
+									<Button type="submit" size="cta">Import {people(writes)}</Button>
+								</form>
+							{/if}
+							<Button size="cta" variant={writes > 0 ? "secondary" : "primary"} href={newHref}>Choose another file</Button>
+						</div>
+					{/if}
+				{/if}
+			</div>
+		</section>
+
+		{#if !check}
+			<section class="{BLOCK} max-w-[40rem]" aria-labelledby="{uid}-needs">
+				<div class="flex flex-col gap-1">
+					<h2 id="{uid}-needs" class={HEADING}>What the file needs</h2>
+					<p class="text-body text-pretty text-ink-700">One row for each person, and these headings in the first row, in any order.</p>
+				</div>
+				<div class="{CARD_SURFACE} px-(--card-pad) py-2">
+					<FactsTable>
+						<FactsRow label="Name" stack="auto" sub="First and last name">Needed</FactsRow>
+						<FactsRow label="Email" stack="auto" sub="Finds people who are already here">Needed</FactsRow>
+						<FactsRow label="Role" stack="auto" sub="Member, reviewer or treasurer">Member if empty</FactsRow>
+						<FactsRow label="Phone" stack="auto" sub="With the country code">Can be empty</FactsRow>
+					</FactsTable>
+				</div>
+				{#if exampleHref}<div><DrillLink href={exampleHref} download>Download an example file</DrillLink></div>{/if}
+			</section>
+		{:else if result}
+			{#if check.problems.count}<div class="max-w-[48rem]">{@render problems(check)}</div>{/if}
+		{:else}
+			{@const left = check.problems.count > 0 || check.changed.count > 0}
+			<div class={["grid content-start items-start gap-x-8 gap-y-section", left && check.added.count > 0 ? "@[96rem]:grid-cols-2" : "max-w-[48rem]"]}>
+				{#if left}
+					<div class="flex min-w-0 flex-col gap-section">
+						{#if check.problems.count}{@render problems(check)}{/if}
+						{#if check.changed.count}
+							<section class={BLOCK} aria-labelledby="{uid}-changed">
+								{@render head(`${uid}-changed`, "Changed", check.changed.count)}
+								<ul class={ROWS}>
+									{#each cut(check.changed.rows, allChanged) as at (at.id)}
+										<li class="flex flex-col gap-1 py-3">
+											<p class="text-body font-medium break-words text-ink-900">{at.name}</p>
+											<dl class="flex flex-col gap-1">
+												{#each at.changes as change (change.label)}
+													<div class="grid grid-cols-[4rem_minmax(0,1fr)] gap-x-3 text-body">
+														<dt class="text-ink-500">{change.label}</dt>
+														<dd class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-ink-900">
+															<span class="min-w-0 break-words text-ink-500"><span class="sr-only">from </span>{change.before ?? "empty"}</span>
+															<span class="inline-flex min-w-0 items-baseline gap-2">
+																<ArrowRight class="size-3.5 shrink-0 translate-y-0.5 text-ink-500 rtl:rotate-180" aria-hidden="true" />
+																<span class="min-w-0 break-words"><span class="sr-only">to </span>{change.after ?? "empty"}</span>
+															</span>
+														</dd>
+													</div>
+												{/each}
+											</dl>
+										</li>
+									{/each}
+								</ul>
+								{@render rest(check.changed.rows.length, check.changed.count, allChanged, () => (allChanged = true))}
+							</section>
+						{/if}
+					</div>
+				{/if}
+				{#if check.added.count}
+					<section class={BLOCK} aria-labelledby="{uid}-added">
+						{@render head(`${uid}-added`, "New", check.added.count)}
+						<EntityList label="New people">
+							{#each cut(check.added.rows, allAdded) as at (at.id)}
+								<EntityRow role="listitem" title={at.name}>
+									{#snippet meta()}<span class="truncate">{at.email}</span>{#if at.role}<span>{at.role}</span>{/if}{/snippet}
+								</EntityRow>
+							{/each}
+						</EntityList>
+						{@render rest(check.added.rows.length, check.added.count, allAdded, () => (allAdded = true))}
+					</section>
+				{/if}
+			</div>
+		{/if}
+	</div>
+</PageShell>
