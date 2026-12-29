@@ -2238,15 +2238,16 @@ describe("plainValue", () => {
 
 describe("the recipe of a mark that moved with its slot", () => {
   it("undoes what the new look set on the slot, not only the size", () => {
-    const read = (path: string) =>
-      readFileSync(join(ROOT, "packages/svelte", path), "utf8");
+    const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
     const slot =
       /\n {2}\.smart-status\[data-s="alert"\] \{([^}]*)\}/.exec(
-        read("src/lib/components/ui/smart-field/smart-field.css"),
+        read(
+          "packages/svelte/src/lib/components/ui/smart-field/smart-field.css",
+        ),
       )?.[1] ?? "";
     const sets = [...slot.matchAll(/^\s*([a-z][a-z-]*):/gm)].map((m) => m[1]);
     const block = /```json aurora-entry\n([\s\S]*?)\n```/.exec(
-      read("upgrade-notes/heading-rank.md"),
+      read("packages/svelte/upgrade-notes/heading-rank.md"),
     )?.[1];
     const recipe = JSON.parse(block ?? "{}")
       .changes[2].keep.css.filter((r: string) => r.includes(".smart-status"))
