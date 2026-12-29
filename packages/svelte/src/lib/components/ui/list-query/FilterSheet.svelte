@@ -472,7 +472,7 @@
 		     sections' edge and the act is as wide as its words. -->
 		<div
 			use:scrollEdge={scrollerEl}
-			onpointerdown={hold}
+			onpointerdown={(e) => e.button === 0 && hold()}
 			role="presentation"
 			class="@container/sheet-foot sticky bottom-0 shrink-0 border-t border-hairline px-(--dialog-pad) pt-3 in-[[data-slot=dialog-content][data-short]]:static in-data-[presentation=centered]:not-data-scrolled:border-transparent"
 			data-slot="sheet-foot"

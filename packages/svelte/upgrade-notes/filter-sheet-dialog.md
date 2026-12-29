@@ -58,18 +58,6 @@
       "design": ["lists"]
     },
     {
-      "components": ["list-query"],
-      "look": "changed",
-      "was": "A date range whose end is before its start said so under its end field only, in three short lines.",
-      "now": "The sentence stands under both fields, as the amounts' does.",
-      "keep": {
-        "none": "defect",
-        "why": "Two facets of one sheet said the same thing in two ways, and the narrow column broke the sentence."
-      },
-      "story": "components-data-display-list-query-facet-bodies--date-range",
-      "design": ["lists"]
-    },
-    {
       "components": ["bottom-sheet"],
       "look": "same",
       "why": "An internal hand-over of portalProps that nothing used any more is gone."
