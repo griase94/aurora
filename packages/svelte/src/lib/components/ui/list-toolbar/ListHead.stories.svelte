@@ -195,13 +195,13 @@
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1211",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1235",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1591",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1619",
 			},
 			{
 				date: "2026-09-28",
@@ -381,7 +381,7 @@
 
 <!-- The filter surface is rendered TWICE with different placements, and the
      caller renders exactly one carrier per placement — the contract `ListHead`
-     states for `filter` (ListHead.svelte:224-232). -->
+     states for `filter` (ListHead.svelte:224-233). -->
 {#snippet filterTrigger(placement: "row" | "bar")}
 	{#if placement === "row"}
 		<button type="button" class={TOOLBAR_BUTTON} onclick={fn()}>
@@ -945,7 +945,7 @@
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:651) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:658) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>
