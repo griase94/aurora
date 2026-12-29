@@ -266,8 +266,8 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 			if (r.time === null || r.problem !== null) return;
 			const before = known;
 			write(r.time);
-			if (known === before) return;
 			if (known === r.time) put(known, true);
+			if (known === before) return;
 			settledValue = known;
 			tell("input");
 			tell("change");
@@ -278,9 +278,10 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	function finish() {
 		if (edited && field) {
 			edited = false;
-			take(readTime(field.getRaw(), rules), true);
-			// Typed in full while a rule still refused it: no rewriting follows that would post the time.
-			if (known && text !== known && field.getRaw() === show(known)) put(known, true);
+			const r = readTime(field.getRaw(), rules);
+			take(r, true);
+			// Typed while a rule still refused it: SmartField posts the text until it is written anew.
+			if (known && r.time === known && text !== known) put(known, true);
 		}
 		tellInput();
 		if (known === settledValue) return;
@@ -767,18 +768,20 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 				display: none;
 			}
 		}
-		/* Capped by `width` the frame is narrow in a wide column: the same steps, by name. */
-		.time-field[data-width="xs"] :global(.time-shell) {
-			--smart-pad-x: 0.5rem;
-			--smart-gap: 0.375rem;
-		}
-		.time-field[data-width="xs"] :global(.time-shell .time-trigger) {
-			margin-inline-start: calc(-1 * min(0.75rem, 12px));
-			padding-inline-start: min(0.75rem, 12px);
-		}
-		.time-field:is([data-width="xs"], [data-width="sm"]) :global(.time-shell .smart-status:not([data-s="lock"])),
-		.time-field[data-switch]:is([data-width="xs"], [data-width="sm"]) :global(.time-shell .time-trigger) {
-			display: none;
+		/* Capped by `width` the frame is narrow in a wide column: the same steps, by name. A phone has no cap. */
+		@media (min-width: 48rem) {
+			.time-field[data-width="xs"] :global(.time-shell) {
+				--smart-pad-x: 0.5rem;
+				--smart-gap: 0.375rem;
+			}
+			.time-field[data-width="xs"] :global(.time-shell .time-trigger) {
+				margin-inline-start: calc(-1 * min(0.75rem, 12px));
+				padding-inline-start: min(0.75rem, 12px);
+			}
+			.time-field:is([data-width="xs"], [data-width="sm"]) :global(.time-shell .smart-status:not([data-s="lock"])),
+			.time-field[data-switch]:is([data-width="xs"], [data-width="sm"]) :global(.time-shell .time-trigger) {
+				display: none;
+			}
 		}
 		/* Half a phone's row holds the time and one key: while AM and PM can be switched, the clock waits. */
 		@container (max-width: 13rem) {

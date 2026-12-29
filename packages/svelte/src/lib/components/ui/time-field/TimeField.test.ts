@@ -491,6 +491,32 @@ describe("rules", () => {
     expect(posted()).toEqual(["07:30"]);
   });
 
+  it("Enter posts it as HH:mm too, before the field has rewritten the text", async () => {
+    const { rerender } = render(Harness, { min: "08:00" });
+    type("730");
+    await rerender({ min: "07:00" });
+    flushSync();
+    let atChange: unknown[] = [];
+    input().addEventListener("change", () => queueMicrotask(() => (atChange = posted())));
+    input().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await task();
+    expect(value()).toBe("07:30");
+    expect(atChange).toEqual(["07:30"]);
+  });
+
+  it("so does a caller that keeps its value while the rule refuses the entry", async () => {
+    const accept = (next: string, before: string) => next || before;
+    const { rerender } = render(Harness, { locale: "en-US", start: "09:00", accept });
+    await rerender({ max: "08:00" });
+    type("9 am");
+    input().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await leave();
+    await rerender({ max: "10:00" });
+    await task();
+    expect(value()).toBe("09:00");
+    expect(posted()).toEqual(["09:00"]);
+  });
+
   it("says its own sentence when it is required and empty", async () => {
     render(Harness, { required: true, requiredMessage: "When does it begin?" });
     input().form!.requestSubmit();

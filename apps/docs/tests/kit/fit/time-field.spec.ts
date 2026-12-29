@@ -139,6 +139,20 @@ test.describe("under a finger", () => {
     await expect(page.getByLabel("Start")).not.toBeFocused();
   });
 
+  test("a width caps nothing on a phone, so the clock stays", async ({
+    page,
+  }) => {
+    await openStory(page, `${TIME}--sizes`);
+    await page.getByLabel("Start, 10rem wide").tap();
+    const field = page.locator('[data-slot="time-field"][data-width="sm"]');
+    await expect(
+      field.locator('[data-slot="time-field-period"]'),
+    ).toBeVisible();
+    await expect(
+      field.locator('[data-slot="time-field-trigger"]'),
+    ).toBeVisible();
+  });
+
   test("a key in the field switches AM and PM", async ({ page }) => {
     await openStory(page, `${TIME}--twelve-hours`);
     const opens = page.getByLabel("Opens");
