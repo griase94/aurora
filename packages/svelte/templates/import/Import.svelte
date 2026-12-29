@@ -447,7 +447,7 @@
 												{#each at.changes as change (change.label)}
 													<div class="col-span-full grid grid-cols-subgrid text-body">
 														<dt class="min-w-16 break-words text-ink-500">{change.label}</dt>
-														<dd class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-ink-900 @[28rem]:grid @[28rem]:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] @[34rem]:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+														<dd class="flex min-w-0 flex-wrap content-start items-baseline gap-x-2 text-ink-900 @[28rem]:grid @[28rem]:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] @[34rem]:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
 															{#if change.after === undefined}
 																<del class="min-w-0 break-words text-ink-500">{@render value(change.before ?? "")}</del>
 																<span class="font-medium @[28rem]:ps-5.5">removed</span>
