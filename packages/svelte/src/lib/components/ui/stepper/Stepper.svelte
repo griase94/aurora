@@ -611,6 +611,8 @@
 			display: flex;
 			flex-direction: column;
 			min-inline-size: 0;
+			/* In a fixed `horizontal` nothing else stops a long word at its column. */
+			max-inline-size: 100%;
 			padding-block-start: calc((1 - var(--_stepper-h)) * max(0px, (var(--_stepper-mark) - var(--_stepper-row)) / 2));
 		}
 		.stepper-label {
@@ -622,8 +624,8 @@
 			/* A label's column can be narrow, so its long words may part from ten letters on. */
 			hyphens: auto;
 			hyphenate-limit-chars: 10 4 4;
-			-webkit-hyphenate-limit-before: 4;
-			-webkit-hyphenate-limit-after: 4;
+			-webkit-hyphenate-limit-before: 5;
+			-webkit-hyphenate-limit-after: 5;
 			text-wrap: pretty;
 		}
 		.stepper-item:is([data-state="upcoming"], [data-state="skipped"]) .stepper-label {
