@@ -49,8 +49,8 @@
       "why": "563300 + 10 %: the largest chunk a page loads from packages/svelte/src/lib/components; one chunk of all datasets was once 1010 KB"
     },
     "dataChunk": {
-      "bytes": 142300,
-      "why": "142300 + 10 %: the largest of the datasets apps/docs/scripts/dataset-chunks.ts keeps apart, the list of who imports what (usage in apps/docs/scripts/kit-gen.ts). It has a row for every export and a path for every importer, so it grows with each part: 114 KB when the limit of 140 KB was written down, 139.4 KB now, 142.3 KB with the changes that wait to land. Most of it came with packages/svelte/src/lib/components/ui/time-field, packages/svelte/src/lib/components/ui/period-picker, packages/svelte/src/lib/components/ui/dropdown-menu and packages/svelte/src/lib/components/ui/popover. Keying it per component is planned: do not raise this number again for the same reason"
+      "limit": 140000,
+      "why": "at most 140000: one dataset of those apps/docs/scripts/dataset-chunks.ts keeps apart; a larger one is keyed per component instead"
     }
   }
 }
