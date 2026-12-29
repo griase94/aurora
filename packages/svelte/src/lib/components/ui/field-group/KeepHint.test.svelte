@@ -7,6 +7,7 @@
 	import { Input } from '../input/index.js';
 	import { MoneyField } from '../money-field/index.js';
 	import { PostcodeCity } from '../postcode-city/index.js';
+	import { TimeField } from '../time-field/index.js';
 	import FieldGroup from './FieldGroup.svelte';
 
 	let {
@@ -21,7 +22,7 @@
 		required = false,
 		hint = 'As printed on the letter.'
 	}: {
-		kind?: 'plain' | 'field' | 'money' | 'money-group' | 'mask-date' | 'pair';
+		kind?: 'plain' | 'field' | 'money' | 'money-group' | 'mask-date' | 'pair' | 'time';
 		app?: boolean;
 		keepHint?: boolean;
 		error?: string;
@@ -57,6 +58,8 @@
 	<FieldGroup label="Amount" for="kh" hint={asSnippet ? markup : hint} {keepHint} error={groupError}>
 		<MoneyField id="kh" {error} />
 	</FieldGroup>
+{:else if kind === 'time'}
+	<TimeField id="kh" aria-label="Time" {hint} {keepHint} {error} />
 {:else if kind === 'mask-date'}
 	<FieldGroup label="Date" for="kh" {hint} {keepHint} {lineRows} error={groupError}>
 		{#snippet children({ describedBy, invalid })}

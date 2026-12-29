@@ -12,8 +12,8 @@
   hyphen and a minus are both taken when typed or pasted, `NumberField` shows the hyphen while it is edited, and the value,
   `bind:text` and what the form sends are unchanged. Without JavaScript a form sends the text as the server wrote it, now
   with U+2212: `parseMoneyText` and `parseNumber` read it, a reading of your own (`Number()`, a pattern) has to take it.
-- Find: `grep -rnE "(toHaveValue|inputValue).*['\"]-[0-9]" tests src` lists tests that read a negative number
-  from a field. Do: expect `−` (U+2212) at rest, or read the value the form sends.
+- Find: `grep -rnE -A6 "(toHaveValue|inputValue|DisplayValue|\.value\b)" tests src | grep -E "['\"/(]-[0-9]"` lists tests that read
+  a negative number from a field. Do: expect `−` (U+2212) at rest, or read the value the form sends.
 - Check: a form with checkboxes on a card and in a dialog, in Dark.
 
 ```json aurora-entry
