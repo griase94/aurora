@@ -66,7 +66,7 @@ Majors:
    an upgrade trap as `packages/svelte/upgrade-notes/<slug>.md`, never a version heading; its
    `Find:` also reaches wrappers, own markup and tests where they apply, as that folder's README lists).
    `node scripts/ci/look-check.mjs` passes, and each entry is true: `was` is what the last
-   release shows, the `keep` recipe brings it back, a `same` look has no visible difference, and
+   release shows, the `keep` recipe brings it back on the page (size, place and colour; a `css` recipe sits in `@layer aurora.components` and loses against a utility or a more specific rule), a `same` look has no visible difference, and
    `none` stands only for a defect, a removed part or accessibility.
 8. **Sizes.** The summary of CI's job `size` says what each entry weighs against main. A
    `Size:` line in the text has to name the real cause: read what the growth is made of, and

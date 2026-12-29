@@ -102,6 +102,10 @@ names.
   beside `css`: the command leaves it out in an app that sets it. `none` with a `why` only for a `defect`, a `removed` part or `accessibility`: the
   upgrade announces it as a difference nobody can turn back (R-KEEP-1 in `../CHARTER.md`
   says when each one holds).
+  Prove a `keep` on the page before you push, since no check does: put the recipe where the command
+  puts it (`css` into `@layer aurora.components`), open the part, and compare size, place and colour
+  with the last release in Light and Dark. A rule there loses against a utility class and against a
+  scoped or more specific rule. Then a hook or `manual` is the honest recipe.
 - `story`: the story that shows the change. `design`: the topics a design document has to read
   again.
 - `codemods`, `regenerate` (`brand-css`, `message-pack`): only what an app must do.

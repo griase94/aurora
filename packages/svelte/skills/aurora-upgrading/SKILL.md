@@ -62,12 +62,12 @@ the screens it touches, and the pull request says all of it.
    ```sh
    pnpm exec aurora-upgrade plan --from <from>    # what changes, what can stay, what cannot
    pnpm exec aurora-upgrade apply --from <from>   # keeps every old look it has a recipe for
-   pnpm exec aurora-upgrade check                 # exit 0 once nothing is left for you
+   pnpm exec aurora-upgrade check                 # exit 0 once nothing is left for you; it reads files, not the page
    ```
    Do what `apply` lists under "Left for you", then `done <id>`; until then `apply` exits 1,
    which is no failure. Take no new look in the upgrade's own commit: `offers` lists them for
    later, one by one. How each command works and what to commit:
-   [keep-the-look.md](references/keep-the-look.md). None of this covers behaviour: that is step 7.
+   [keep-the-look.md](references/keep-the-look.md). It also says how to see on the page that a kept look holds. None of this covers behaviour: that is step 7.
 7. **Triage the behaviour changes**, the notes `plan` lists under "What else changed". Run the
    command it gives: it writes the notes on your app's parts and on the installed skills into a
    file. Read that file to its end, every note; one on the skills can ask something of the app
@@ -88,7 +88,7 @@ the screens it touches, and the pull request says all of it.
 8. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated CSS, a source
    string or a DOM detail the app does not own breaks on every bump: test what a person sees or can do. A toast
    over an open dialog is also spoken through a live region: look for its words inside `[data-slot="toaster"]`.
-   A codemod can miss an old name or value in a test that reads your sources, and step 5 runs on `src` only: search the tests too. A test that caught a real behaviour change stays: the app adapts or, if the library is wrong, step 9.
+   A codemod can miss an old name or value in a test that reads your sources, and step 5 runs on `src` only: search the tests too. A test that needs a page to scroll brings its own room: rows can get shorter. A test that caught a real behaviour change stays: the app adapts or, if the library is wrong, step 9.
 9. **A library defect: workaround with a note.** When the new version is wrong for the app
    and the fix belongs in Aurora, load the skill `aurora-reporting-gaps` (kind `defect`): it
    checks that this is the library's to fix, gives the workaround its one named place and

@@ -97,6 +97,21 @@ pnpm exec aurora-upgrade-scan compare
 - **"Not fully checked"**: the scan could not compare the pictures there, and its exit code
   does not count it. Look at both pictures yourself.
 
+### A kept look is proven on the page
+
+`check` reads files: it is green when the rule, the attribute or the prop is in its place. It cannot
+see that another rule wins. So for each look `apply` kept and the app shows:
+
+1. Open a screen with the part on both sides, in Light and Dark, at a phone's and a desktop's width.
+   The scan's pictures do, where they show the part in the state the note is about (an error, a
+   disabled field, an open menu); a page's `prepare` in `.aurora/surfaces.mjs` brings it there.
+2. Compare what the note names, and the place as well as the size: a rule can bring back a mark's
+   16 px and leave it 2 px off its line.
+3. It does not hold? Read the computed value in the browser to see which rule wins. A rule of the
+   app's own: decide with the person. The recipe itself has no effect, or half of it: a defect of the
+   library (skill `aurora-reporting-gaps`), with a workaround until it is fixed. Never mark it as kept
+   in the pull request because `check` is green.
+
 Take `before` again and the second round goes with it: run `--again` once more. A run whose
 looks are all kept should end with "No difference to explain".
 
@@ -106,4 +121,7 @@ looks are all kept should end with "No difference to explain".
 2. `take <id>`, and do what the note says.
 3. Open the screens that use the component at a phone's and a desktop's width, in Light and
    Dark, before and after. Show the person both pictures: a look is their decision.
-4. `check`, and one commit per look.
+4. Does the part look new everywhere, also beside its neighbours? An older look the app still keeps
+   can set a value the new one reads, and it wins without a word: search `aurora-keep.css` for the
+   part's names, and take that look too or tell the person what stays old.
+5. `check`, and one commit per look.
