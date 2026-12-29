@@ -52,12 +52,12 @@
 				date: "2026-09-09",
 				ruling:
 					"Folded means invisible — the cells are links, and a 0fr fold alone does not take them out of the tab ring.",
-				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:193-211",
+				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:205-219",
 			},
 			{
 				date: "2026-09-10",
 				ruling: "An odd last tile takes the whole row — the rule is the geometry, not a count the caller passes.",
-				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:90-108",
+				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:96-114",
 			},
 		],
 		knownIssues: [
@@ -105,7 +105,7 @@
 {/snippet}
 
 <!-- Three tiles: the last one sits at an odd position AND is last, so it takes
-     the whole row rather than leaving half a row empty (StatCardStrip.svelte:90-108). -->
+     the whole row rather than leaving half a row empty (StatCardStrip.svelte:96-114). -->
 {#snippet three()}
 	<StatCard label="Spenden" value={formatMoney(84_500)} format="money" sub={`Buchungsjahr ${YEAR}`} accentClass="bg-type-spende" />
 	<StatCard label="Bescheinigungen" value="12" format="count" sub="ausgestellt" />
@@ -168,7 +168,7 @@
 
 <!--
 	The rail. The frame is 2240 px on purpose: the rail axis only exists above the
-	`rail` breakpoint (`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:140). Same children,
+	`rail` breakpoint (`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:141). Same children,
 	same DOM — only this container's axis changes.
 -->
 <Story name="Rail from 2240" exportName="Rail" asChild>

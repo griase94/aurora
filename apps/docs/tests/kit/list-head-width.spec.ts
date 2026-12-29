@@ -13,7 +13,8 @@ const SELECTION = `${HEAD}--selection-mode`;
 const IN_SHELL = `${HEAD}--in-shell`;
 const OWN_WIDTH = `${HEAD}--own-width`;
 const QUERY = "components-data-display-list-query-queryrow--playground";
-const QUERY_SELECTION = "components-data-display-list-query-queryrow--selection";
+const QUERY_SELECTION =
+  "components-data-display-list-query-queryrow--selection";
 
 async function open(page: Page, id: string, width: number, height = 900) {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -146,7 +147,8 @@ test("a small tablet has the wide form, in the shell and in a card there", async
     .first()
     .evaluate((head) => {
       const card = document.createElement("div");
-      card.style.cssText = "padding: 16px; background: white; border: 1px solid";
+      card.style.cssText =
+        "padding: 16px; background: white; border: 1px solid";
       head.before(card);
       card.append(head);
     });
@@ -240,7 +242,9 @@ test("text and focus stay in the search while the head crosses 34rem", async ({
 }) => {
   await open(page, QUERY, 1440);
   await box(page, 700);
-  const wide = page.locator('[data-slot="toolbar-row"] [data-slot="search-field"] input');
+  const wide = page.locator(
+    '[data-slot="toolbar-row"] [data-slot="search-field"] input',
+  );
   const narrow = page.locator('[data-testid="list-head-search-bar"] input');
   await wide.click();
   await wide.pressSequentially("Anna");
@@ -273,7 +277,10 @@ test("right to left the act stands at the title line's left end", async ({
   await page.evaluate(() => (document.documentElement.dir = "rtl"));
   await box(page, 544);
   expect(await form(page)).toMatchObject(WIDE);
-  const scope = (await page.getByTestId("list-head-scope").first().boundingBox())!;
+  const scope = (await page
+    .getByTestId("list-head-scope")
+    .first()
+    .boundingBox())!;
   const act = (await page
     .locator('[data-slot="list-head-primary"] button:visible')
     .first()
