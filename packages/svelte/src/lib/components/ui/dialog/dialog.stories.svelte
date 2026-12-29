@@ -62,12 +62,13 @@
 	const EDGES = ["fade", "line", "both"] as const;
 	/** Scrolls the region an element lies in to the middle of its contents. */
 	const toTheMiddle = (node: HTMLElement) => {
-		// After the dialog has put itself back to its top (openAtTop).
-		const late = setTimeout(() => {
+		// `data-opens-at-choice` on it: the dialog does not put this Body back to its top.
+		const sized = new ResizeObserver(() => {
 			const region = node.closest<HTMLElement>("[data-scroll-region]");
 			if (region) region.scrollTop = (region.scrollHeight - region.clientHeight) / 2;
-		}, 100);
-		return () => clearTimeout(late);
+		});
+		sized.observe(node);
+		return () => sized.disconnect();
 	};
 
 	// Every part of the family, in nesting order. A part nothing names directly
@@ -1108,7 +1109,7 @@
 								<Dialog.Content presentation="docked" {scrollEdge} portal={to} class="max-h-[calc(100%-3rem)]">
 									<Dialog.Header><Dialog.Title>Customer details</Dialog.Title></Dialog.Header>
 									<Dialog.Body>
-										<div class="form-rows @container flex flex-col" {@attach toTheMiddle}>
+										<div class="form-rows @container flex flex-col" data-opens-at-choice {@attach toTheMiddle}>
 											{#each FIELDS as label, i (label)}
 												<FieldGroup {label} for="dialog-edge-{scrollEdge}-{i}">
 													{#snippet children({ describedBy })}
