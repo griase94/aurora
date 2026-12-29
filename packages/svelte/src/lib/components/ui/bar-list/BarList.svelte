@@ -405,7 +405,7 @@
 			background: var(--_fill);
 			/* The whole ruler moves at once: lengths, and the zero they start from. */
 			transition: var(--dur-base) var(--ease-out);
-			transition-property: inline-size, block-size, inset-inline-start, inset-inline-end;
+			transition-property: inline-size, inset-inline-start, inset-inline-end;
 		}
 		.fill[data-side="below"] {
 			inset-inline: auto calc((1 - var(--_zero)) * 100%);

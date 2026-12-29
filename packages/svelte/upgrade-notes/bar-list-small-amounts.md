@@ -5,7 +5,7 @@
   amount many times as large. Bars that are drawn at their true length are the same.
 - Find: `grep -rnE "BarList|bar-list" src tests`: the tag, a wrapper of your own, styles and tests.
 - Do: nothing. Texts, roles and `data-*` attributes are the same.
-- Check: a list where one amount is less than a hundredth of the largest.
+- Check: a list with an amount whose bar would be under 3px, such as a thousandth of the largest.
 
 ```json aurora-entry
 {

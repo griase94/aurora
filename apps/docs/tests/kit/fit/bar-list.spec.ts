@@ -125,9 +125,10 @@ for (const text of [100, 200])
     const rows = page
       .getByRole("list", { name: "Short, and too small to draw" })
       .locator('[data-slot="bar-list-item"]');
+    let partSeen = false;
     for (const width of [256, 390, 480, 700]) {
       await setRoom(page, width, text);
-      const [rent, short, tiny] = await rows.evaluateAll((els) =>
+      const [rent, short, between, tiny] = await rows.evaluateAll((els) =>
         els.map((el) => {
           const track = el
             .querySelector('[data-slot="bar-list-track"]')!
@@ -150,7 +151,7 @@ for (const text of [100, 200])
       );
       const at = `${width} px`;
       expect(rent!.height, at).toBeCloseTo(rent!.full, 1);
-      for (const row of [short!, tiny!]) {
+      for (const row of [short!, between!, tiny!]) {
         const want = Math.max(3, Math.min(1, row.real / 3) * row.full);
         expect(Math.abs(row.height - want), at).toBeLessThan(0.6);
         expect(row.width, at).toBeGreaterThanOrEqual(2.99);
@@ -158,7 +159,14 @@ for (const text of [100, 200])
       }
       expect(tiny!.height, at).toBeLessThanOrEqual(3.1);
       expect(short!.height, at).toBeGreaterThan(tiny!.height + 1);
+      // Neither a dot nor full: the height says how little it is.
+      if (between!.real > 1.3 && between!.real < 2.7) {
+        expect(between!.height, at).toBeGreaterThan(tiny!.height + 0.2);
+        expect(between!.height, at).toBeLessThan(short!.height - 0.2);
+        partSeen = true;
+      }
     }
+    expect(partSeen).toBe(true);
   });
 
 test("the result's amount ends on the line of the others", async ({ page }) => {
