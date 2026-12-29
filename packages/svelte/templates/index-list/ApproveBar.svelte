@@ -55,7 +55,7 @@
 	}: ApproveSelection = $props();
 
 	const aurora = useAurora();
-	// Below `md` ListHead's own title line holds the exit, the count and the "all" box.
+	// Below `md` ListHead's own line holds the exit, the count and the "all" box.
 	const wide = new MediaQuery("width >= 48rem", true);
 
 	const amount = $derived(formatMoney(pickedCents, "auto", { locale: aurora.locale, currency: aurora.currency }));
@@ -117,8 +117,8 @@
 			{#snippet gate()}Pick the claims to approve{/snippet}
 		</SelectionBar>
 	{/if}
-	<!-- Always there, and out of sight from medium widths: ListHead looks for the foot once, when picking starts, and
-	     reserves its height from then on, also after a tablet is turned. -->
+	<!-- Always there, and out of sight from medium widths: SelectionBar holds it all there. ListHead reserves its height
+	     while it is the foot, also after a tablet is turned. -->
 	<StickyActionBar desktop="hidden">
 		<div class="flex items-center justify-between gap-4">
 			<div class="flex min-w-0 flex-col items-start gap-1">

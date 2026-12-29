@@ -121,8 +121,9 @@
 		 * A selection mode runs (ListHead's SelectionBar). From 34rem the bar takes
 		 * line 1's place (`selectionBar`, Δy 0) while the views, the quick row
 		 * and the ResultLine stay, so the count and the sum stay in sight;
-		 * under 34rem the bar is the phone's foot and the ResultLine steps aside
-		 * (the head already reads „n ausgewählt“).
+		 * under 34rem the bar is the phone's foot and they step aside (the head
+		 * already reads „n ausgewählt“), unless ListHead's bar says the
+		 * selection itself, in a narrow column of a wide window.
 		 */
 		selecting?: boolean;
 		/** What stands in line 1's place while `selecting` (the SelectionBar). */
@@ -218,6 +219,7 @@
 	} from './row-model.js';
 	import { focusListSearch } from './focus-search.js';
 	import '../_shared/list-forms.css'; // a sort that hides its carriers by the window
+	import { STEPS_ASIDE } from '../_shared/selection-fold.js';
 	import SearchField from './SearchField.svelte';
 	import FacetPopover from './FacetPopover.svelte';
 	import FacetTrigger from './FacetTrigger.svelte';
@@ -599,9 +601,11 @@
 	{@const opts = facet.kind === 'enum' && facet.options !== 'runtime' ? facet.options : (options[facet.key] ?? [])}
 	{@const fc = counts[facet.key]}
 	{@const legendFilter = qi === 0 && filterInQuick && quickPhone !== 'scroll'}
-	<!-- Under 34rem a selection hides the quick rows: the bar is the phone's
-	     foot, and a foot reached before the head's chips is the WCAG 2.4.3
-	     order defect. The head still reads „n ausgewählt“. -->
+	<!-- Under 34rem a selection hides the quick rows where its bar is the
+	     phone's foot: a foot reached before the head's chips is the WCAG 2.4.3
+	     order defect. The head still reads „n ausgewählt“. Under a bar that says
+	     the selection itself they stay (STEPS_ASIDE), without „Filter“, as in the
+	     wide form. -->
 	<div
 		class={cn(
 			// From 34rem the chips may wrap: the label stands on their first line.
@@ -609,13 +613,13 @@
 			// TF2-quick-phone „legend“ and „wrap“: the label on its own line
 			// under 34rem, the chips take the whole width under it.
 			quickPhone !== 'scroll' && '@max-[34rem]/list:flex-wrap @max-[34rem]/list:gap-y-1',
-			selecting && '@max-[34rem]/list:hidden',
+			selecting && STEPS_ASIDE,
 			inertParts && INERT_LOOK
 		)}
 		inert={inertParts}
 		data-quick-phone={quickPhone}
 	>
-		{#if qi === 0 && filterInQuick && !legendFilter}<div class="shrink-0 @min-[34rem]/list:hidden">{@render filterButton()}</div>{/if}
+		{#if qi === 0 && filterInQuick && !legendFilter && !selecting}<div class="shrink-0 @min-[34rem]/list:hidden">{@render filterButton()}</div>{/if}
 		<!-- The row names what it asks („Beitrag 2026“, „Status“): the chips
 		     alone said „Offen 1.002“ without saying of what, beside a Matrix of
 		     three years. Visible words for the eye; the radio group
@@ -631,7 +635,7 @@
 		>
 		<!-- On a phone the sheet's „Filter“ ends the legend's line, so the
 		     legend costs no line of its own (the lone Filter pushed the Inbox's first row 68 px down). -->
-		{#if legendFilter}<div class="shrink-0 @min-[34rem]/list:hidden">{@render filterButton()}</div>{/if}
+		{#if legendFilter && !selecting}<div class="shrink-0 @min-[34rem]/list:hidden">{@render filterButton()}</div>{/if}
 		<div class={cn('min-w-0 flex-1', legendFilter && '@max-[34rem]/list:basis-full')} data-testid="list-query-quick-{facet.key}">
 			{#if facet.kind === 'enum' && facet.multiple === false}
 				<!-- „Alle“ is the radio that is on while nothing narrows. row-layout:
@@ -680,7 +684,7 @@
 			'@min-[34rem]/list:max-lg:has-[>[data-slot=result-line][data-empty-at~=md]]:-mt-2',
 			'@min-[34rem]/list:lg:has-[>[data-slot=result-line][data-empty-at~=lg]]:-mt-2',
 			rail && 'rail:[&_[data-testid=list-query-folded]]:hidden',
-			selecting && '@max-[34rem]/list:hidden',
+			selecting && STEPS_ASIDE,
 			disabled && INERT_LOOK
 		)}
 		inert={disabled}
@@ -734,7 +738,7 @@
 		{#if showViews}
 			<!-- Under 34rem a selection freezes its scope: the views, like the quick
 			     rows and the filter button, step aside while the foot is up. -->
-			<div class={cn('min-w-0', selecting && '@max-[34rem]/list:hidden', inertParts && INERT_LOOK)} inert={inertParts}>
+			<div class={cn('min-w-0', selecting && STEPS_ASIDE, inertParts && INERT_LOOK)} inert={inertParts}>
 				<ViewTabs
 					views={def.views ?? []}
 					custom={customViews}
@@ -935,7 +939,7 @@
 		{/if}
 		{#if facetsShown && items.length > 0 && (!showResult || resultForm === 'C')}
 			<!-- No ResultLine to carry it: the phone's summary stands alone. -->
-			<div class={cn('@min-[34rem]/list:hidden', selecting && '@max-[34rem]/list:hidden', inertParts && INERT_LOOK)} inert={inertParts}>
+			<div class={cn('@min-[34rem]/list:hidden', selecting && STEPS_ASIDE, inertParts && INERT_LOOK)} inert={inertParts}>
 				<ActiveFilters {items} onRemove={removeItem} onReset={() => query.reset()} form="summary" onEdit={openSheet} />
 			</div>
 		{/if}

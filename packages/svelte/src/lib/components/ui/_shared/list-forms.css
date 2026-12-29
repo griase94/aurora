@@ -1,66 +1,67 @@
-/* ── A list's two forms, where a utility cannot say it ────────────────────
+/* ── The carrier of a list's form ─────────────────────────────────────────
    Read by ListHead and QueryRow. Both draw a snippet once per form and show the
    one of the form they have, by their own width (34rem).
 
-   Window queries on purpose: they answer classes and a bar that ask the window. */
+   A snippet that hides its own carrier by the window (`max-md:hidden` on the
+   wide form's, `md:hidden` on the phone's) would leave a head no filter where
+   the two disagree. The slot decides alone: it is not drawn in the other form,
+   and here the class that hides its child is undone, to the display its other
+   classes give it. A plain `hidden` is the app's own word and stays.
+
+   Window queries on purpose: they answer classes that ask the window. */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 @layer utilities {
-  /* A snippet that hides its own carrier by the window (`max-md:hidden` on the
-     wide form's, `md:hidden` on the phone's) would leave a head no filter where
-     the two disagree. The slot decides alone: it is not drawn in the other
-     form, and here the class that hides its child is undone. */
+  [data-form-slot] > * {
+    --_form-display: block;
+  }
+
+  [data-form-slot] > :is(button, a) {
+    --_form-display: inline-flex;
+  }
+
+  [data-form-slot] > [class~="inline-flex"] {
+    --_form-display: inline-flex;
+  }
+
+  [data-form-slot] > [class~="flex"] {
+    --_form-display: flex;
+  }
+
+  [data-form-slot] > [class~="grid"] {
+    --_form-display: grid;
+  }
+
+  [data-form-slot] > [class~="contents"] {
+    --_form-display: contents;
+  }
+
+  /* A display for one side of 48rem is the one the class that hides stood beside. */
+  [data-form-slot] > :is([class~="md:inline-flex"], [class~="max-md:inline-flex"]) {
+    --_form-display: inline-flex;
+  }
+
+  [data-form-slot] > :is([class~="md:flex"], [class~="max-md:flex"]) {
+    --_form-display: flex;
+  }
+
+  [data-form-slot] > :is([class~="md:grid"], [class~="max-md:grid"]) {
+    --_form-display: grid;
+  }
+
+  [data-form-slot] > :is([class~="md:contents"], [class~="max-md:contents"]) {
+    --_form-display: contents;
+  }
+
   @media (width < 48rem) {
-    [data-form-slot="wide"] > [class~="max-md:hidden"]:not([hidden]) {
-      display: block;
-    }
-
-    [data-form-slot="wide"] > [class~="max-md:hidden"]:is(button, a, [class~="inline-flex"]):not([hidden]) {
-      display: inline-flex;
-    }
-
-    [data-form-slot="wide"] > [class~="max-md:hidden"][class~="flex"]:not([hidden]) {
-      display: flex;
+    [data-form-slot="wide"] > [class~="max-md:hidden"]:not([hidden], [class~="hidden"]) {
+      display: var(--_form-display);
     }
   }
 
   @media (width >= 48rem) {
-    [data-form-slot="phone"] > [class~="md:hidden"]:not([hidden]) {
-      display: block;
-    }
-
-    [data-form-slot="phone"] > [class~="md:hidden"]:is(button, a, [class~="inline-flex"]):not([hidden]) {
-      display: inline-flex;
-    }
-
-    [data-form-slot="phone"] > [class~="md:hidden"][class~="flex"]:not([hidden]) {
-      display: flex;
-    }
-  }
-
-  /* ListHead with a selection before script has measured its bar: a
-     StickyActionBar is fixed to a window under 48rem, and there the head's own
-     line takes the title's place in the phone's form. In a wider window the bar
-     stands in the flow with the same controls, and the title stays. */
-  @media (width < 48rem) {
-    @container list (width < 34rem) {
-      [data-list-measure="head"] [data-yields="box"] {
-        display: none;
-      }
-
-      [data-list-measure="head"] [data-yields="rows"] {
-        grid-template-rows: 0fr;
-      }
-
-      [data-list-measure="head"] [data-yields="words"] {
-        visibility: hidden;
-      }
-    }
-  }
-
-  @media (width >= 48rem) {
-    [data-list-measure="head"] [data-yields="line"] {
-      display: none;
+    [data-form-slot="phone"] > [class~="md:hidden"]:not([hidden], [class~="hidden"]) {
+      display: var(--_form-display);
     }
   }
 }

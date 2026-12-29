@@ -8,6 +8,7 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest";
 import { tick } from "svelte";
 import Harness from "./ListHead.query.test.svelte";
+import { STEPS_ASIDE } from "../_shared/selection-fold.js";
 import { wideHead } from "./ListHead.test.fixtures.js";
 import {
   KIT_MEMBERS_DEF,
@@ -193,7 +194,8 @@ describe("ListHead query — selection and the rail", () => {
     render(Harness, { props: { controller: d.controller, selection } });
     const quick = screen.getByTestId("list-query-quick-beitrag");
     const hidden = (el: Element, cls: string) => {
-      for (let p: Element | null = el; p; p = p.parentElement) if (p.classList.contains(cls)) return true;
+      for (let p: Element | null = el; p; p = p.parentElement)
+        if (p.classList.contains(cls) || (cls === phone && p.className.includes(STEPS_ASIDE))) return true;
       return false;
     };
     const [phone, wide] = ["@max-[34rem]/list:hidden", "@min-[34rem]/list:hidden"];

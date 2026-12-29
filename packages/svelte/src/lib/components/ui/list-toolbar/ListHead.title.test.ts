@@ -61,6 +61,23 @@ describe("ListHead hands its title to the shell", () => {
     }
   });
 
+  it("draws the exit where the bar has none, in the flow or not, and not where it has one", async () => {
+    width(true);
+    const props = { title: "Members", bar: true, onTitle: vi.fn() };
+    const view = render(Harness, { props });
+    for (const [inFlow, says] of [
+      [true, false],
+      [false, true],
+      [true, true],
+      [false, false],
+    ] as const) {
+      await view.rerender({ selection: selection({ inFlow, says }) });
+      await vi.waitFor(() =>
+        expect(!!view.queryByTestId("selection-exit")).toBe(!says),
+      );
+    }
+  });
+
   it("keeps it in the phone's form while the selection's bar stands in the flow", async () => {
     width(true);
     const onTitle = vi.fn();

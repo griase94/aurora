@@ -10,6 +10,8 @@
 		gateText: string;
 		/** The bar stands in the flow, as a StickyActionBar does from a 48rem window. */
 		inFlow?: boolean;
+		/** The bar draws its exit, count and „all“ box; left out, in the flow only. */
+		says?: boolean;
 		/** The step from the visible rows to every match, when the page passes one. */
 		scope?: Snippet;
 	}
@@ -26,17 +28,18 @@
 	import { allOpenMixed } from './selection.js';
 
 	let props: BarProps = $props();
+	const says = $derived(props.says ?? !!props.inFlow);
 	const mixed = $derived(allOpenMixed(props));
 	const eur = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 </script>
 
 <!-- No stylesheet here: the phone's foot says itself that it is fixed to the window. -->
 <div data-testid="selection-bar" data-slot="sticky-action-bar" style:position={props.inFlow ? undefined : 'fixed'}>
-	<button type="button" data-testid="bar-cancel" onclick={props.onExit}>x</button>
-	<span data-testid="bar-count">
+	<button type="button" data-testid="bar-cancel" style:display={says ? undefined : 'none'} onclick={props.onExit}>x</button>
+	<span data-testid="bar-count" style:display={says ? undefined : 'none'}>
 		{props.count} ausgewählt{#if props.sumCents !== undefined} · {eur.format(props.sumCents / 100)}{/if}
 	</span>
-	<label>
+	<label style:display={says ? undefined : 'none'}>
 		<input
 			type="checkbox"
 			data-testid="bar-all-open"
