@@ -3,7 +3,8 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { StatusTone as DomainStatusTone } from '../../../styles/tone.js';
-	import { OpenRing, toneIcon, toneStyle, type Tone } from '../_shared/tone.js';
+	import { OpenRing, toneStyle, type Tone } from '../_shared/tone.js';
+	import StatusSign from '../_shared/StatusSign.svelte';
 
 	// Aliased on import and re-exported as an alias: with the plain
 	// `import type { StatusTone } … export type { StatusTone };` pair,
@@ -34,9 +35,9 @@
 	 * Which tones a status chip marks with their icon by default, set in
 	 * ONE place.
 	 *  - `every` (recommended, shipped): every tone that says something wears
-	 *    its own glyph (toneIcon): success the circled check, info the i,
-	 *    warn the triangle, critical the octagon, open the four-dash ring;
-	 *    neutral and brand go bare. One tone, one mark, in every wrapper.
+	 *    its own glyph (StatusSign): success the check, critical the cross,
+	 *    info the i, warn the triangle, open the four-dash ring; neutral and
+	 *    brand go bare. One tone, one mark, in every wrapper.
 	 *  - `needs-someone`: only warn and critical carry a glyph and open its
 	 *    ring; success and info are bare words (a quieter list).
 	 */
@@ -139,8 +140,9 @@
 		// line (leading-tight), and STATUS_PAD centres one line in the pill's height.
 		// Flex, not a grid: in a squeezed table column a grid's label (min-w-0) gives
 		// the pill no least width, and its words break letter by letter.
+		// The share of the tone's edge is the look axis `data-aurora-status`: none by default.
 		status:
-			'items-start rounded-(--au-status-pill-radius,0.875rem) border-(--tone-edge) bg-(--tone-tint) text-(--tone-on-tint) ' +
+			'items-start rounded-(--au-status-pill-radius,0.875rem) border-[color-mix(in_srgb,var(--tone-edge)_var(--au-status-edge,0%),transparent)] bg-(--tone-tint) text-(--tone-on-tint) ' +
 			'[&>:is([data-slot=status-pill-icon],.status-pill-ring)]:h-[1.25em] [&>[data-slot=status-pill-dot]:not(.status-pill-ring)]:mt-[calc((1.25em-0.375rem)/2)]',
 		classification: 'rounded-inner border-transparent bg-(--neutral-tint) text-ink-700',
 		// text-meta: `text-id` sets no size, so md's text-body would survive;
@@ -208,7 +210,7 @@
 		return asked;
 	});
 	/** The tone's own glyph when `icon` is asked for without a snippet. */
-	const ToneMark = $derived(intent === 'status' && mt !== 'neutral' && mt !== 'brand' ? toneIcon[mt] : null);
+	const sign = $derived(intent === 'status' && mt !== 'neutral' && mt !== 'brand' && mt !== 'open' ? mt : null);
 	const solidCount = $derived(intent === 'count' && solid);
 	const toneVars = $derived(toneStyle(tone));
 	const markStyle = $derived(mark ? `background: ${mark}` : undefined);
@@ -236,11 +238,11 @@
 	     and tests read it. The label is a block with its own line box, so
 	     `truncate` can clip (an inline span ignores overflow) and descenders
 	     keep their room at leading-tight. -->
-	{#if lead === 'icon' && (icon || ToneMark)}<span
+	{#if lead === 'icon' && (icon || sign)}<span
 			data-slot="status-pill-icon"
 			data-mark={icon ? 'custom' : mt}
 			class="grid shrink-0 place-items-center"
-			aria-hidden="true">{#if icon}{@render icon()}{:else if ToneMark}<ToneMark />{/if}</span
+			aria-hidden="true">{#if icon}{@render icon()}{:else if sign}<StatusSign tone={sign} />{/if}</span
 		>{:else if lead === 'dot' && ring}<span
 			data-slot="status-pill-dot"
 			data-shape="ring"
@@ -278,9 +280,9 @@
 		/* The open mark is OpenRing at the icon size (SIZE's [&_svg]: 12px at sm,
 		   14px at md), so it lines up with the other tones' glyphs in a column of
 		   chips. Its circle is Lucide's (r 10) and its 2.4-unit stroke draws
-		   1.2 / 1.4px: a hair over the circled glyphs' 1px, which evens out the
-		   ink the four gaps take away, so the ring weighs what the check and the
-		   octagon beside it weigh (3.6 outweighed them). An open status
+		   1.2 / 1.4px: between the 1px of the i's ring, whose ink the four gaps
+		   take away here, and the 1.4 / 1.6px of the bare check and cross, so
+		   the ring weighs what they weigh (3.6 outweighed them). An open status
 		   always lands in this dot slot, with or without `leading="icon"`.
 		   Forced colours paint backgrounds as Canvas, which
 		   would blank a dot and leave an empty gutter: draw the marks in the text
