@@ -24,6 +24,7 @@ export function dialogTrigger(
       if (ctx.trigger === el) ctx.trigger = null;
     };
   });
+  // It stays where the app refuses to open: `open` may be granted later, after an answer.
   const press = () => {
     if (ctx) ctx.opener = ref();
   };
