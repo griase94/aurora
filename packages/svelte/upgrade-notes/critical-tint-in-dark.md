@@ -11,8 +11,10 @@
   `--au-critical-tint` beside it. Find: `grep -rnE "tint-mix([\"']?\s*:|=|[\"'],)" src`.
 - An app that wrote a redder ground by hand for its Dark errors can take it out. Find:
   `grep -rnE "(critical|destructive|deficit)-tint" src`.
-- The CSS below keeps the old ground under `classic`, for the root and for a brand; an element that names `data-aurora-tones`
-  itself keeps the new one. The tile on it has a keep of its own, in the note `feedback-finish`: take both for the old picture.
+- A copy of the old colour outside the stylesheet (a mail, a chart on a canvas, a test that lists resolved values) stays brown.
+  Find: `grep -rniE "#372[01]1e|55, ?3[23], ?(29|30)" src tests`.
+- The CSS below keeps the old ground, and in a rule of its own the old tile, under `classic`, for the root and for a brand; an
+  element that names `data-aurora-tones` itself keeps the new ones.
 - The label of a Callout's `ghost` and `tinted` action is firmer under a pointer and while it is pressed: `ghost` fell to 3.8:1
   there in Light, `tinted` to 4.1:1 in Dark. The action of a toast with `face="tint"` does the same: it fell to
   3.9:1 in Light.
@@ -27,9 +29,20 @@
       "components": ["tokens"],
       "look": "changed",
       "was": "In Dark the ground of an error was a brown (#37211e), close to a warning's.",
-      "now": "It is a dark red (#4b2328), and the icon tile on it a lighter one.",
+      "now": "It is a dark red (#4b2328).",
       "keep": {
         "css": ":is(:root, [data-aurora-brand], [data-theme]):not([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"]) { --au-tones-critical-8: light-dark(#dc2626, #d32f2f); --au-critical-tint: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tint-mix), var(--au-tint-ground))); --au-critical-tint-hover: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint-hover), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 28%, var(--au-tint-ground))); }"
+      },
+      "story": "components-feedback-callout--all-variants",
+      "design": ["colour", "status"]
+    },
+    {
+      "components": ["tokens"],
+      "look": "changed",
+      "was": "In Dark the icon tile of an error was mixed from the red of the fill.",
+      "now": "It is mixed from the lighter red of the text, so it stays in the hue of the new ground.",
+      "keep": {
+        "css": ":where([data-aurora-brand], [data-theme]):not([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"]) { --au-critical-tile: light-dark(color-mix(in oklab, var(--au-critical-fill) 15%, transparent), color-mix(in oklab, var(--au-critical-fill) 32%, transparent)); }"
       },
       "story": "components-feedback-callout--all-variants",
       "design": ["colour", "status"]
