@@ -7,7 +7,7 @@
 		Omit<HTMLAnchorAttributes, 'href' | 'children'>,
 		HTMLAnchorElement
 	> & {
-		/** The in-app route; the press replaces the sheet's history entry with it. */
+		/** The in-app route; Back from there shows the page the sheet was on. */
 		href: string;
 		/** The tile's visible label (12px, at most two balanced lines). */
 		label: string;
@@ -32,7 +32,7 @@
 @component
 One tap target in a bottom sheet's grid: an icon chip over a short label,
 borderless (the sheet is already a surface). It navigates out of the sheet,
-replacing the sheet's history entry.
+whose history entry goes first.
 -->
 <script lang="ts">
 	import { DEV } from 'esm-env';

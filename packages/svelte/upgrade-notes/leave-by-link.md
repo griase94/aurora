@@ -4,7 +4,7 @@
 - `useNavigateFromOverlay()` from `@aurora/svelte/overlay` is the same for a `Dialog` or a `Sheet` with a `historyEntry`. `useNavigateFromSheet` stays, as its older name.
 - A `SheetTile` pressed with Cmd, Ctrl, Shift or Alt opens where the browser puts it, and the sheet stays.
 - A surface that is mounted anew while the Back of its close is still under way stays closed; it opened for a moment.
-- Find: `grep -rnE "useNavigateFromSheet|historyEntry" src`, and there a `goto` that follows a close.
+- Find: `grep -rnE "useNavigateFromSheet|historyEntry|SheetTile" src`, and there a `goto` that follows a close; `grep -rnE "replace(State)?: true" src tests` for a test that expects it from a tile.
 - Do: put `useNavigateFromOverlay()` in the place of that `goto`. A test that expects `goto(href, { replaceState: true })` from a tile expects `goto(href)` a moment later.
 - Check: open such a sheet on a phone, follow a link, go Back once: the page before, with the sheet closed.
 
