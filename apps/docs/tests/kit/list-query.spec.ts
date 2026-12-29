@@ -477,6 +477,40 @@ for (const id of [
   }
 }
 
+test("an offer that brings rows back hands its focus on", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "queryrow--no-results-state");
+  const offer = page
+    .getByTestId("list-query-no-results")
+    .getByRole("button")
+    .first();
+  await offer.focus();
+  await page.keyboard.press("Enter");
+  // The offer goes with the whole answer; focus lands in the rows it brought.
+  await expect(page.getByTestId("list-query-no-results")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => !!document.activeElement?.closest('[data-testid="demo-list"]'),
+      ),
+    )
+    .toBe(true);
+});
+
+test("drilling into a facet of the sheet and back keeps focus in it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "filtersheet--playground");
+  const row = page.locator("[data-drill]").first();
+  await row.focus();
+  await page.keyboard.press("Enter");
+  const back = page.getByTestId("list-query-sheet-back");
+  await expect(back).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(row).toBeFocused();
+});
+
 test("components-data-display-list-query-facettrigger--long-values: a range of large amounts stands whole at 320", async ({
   page,
 }) => {

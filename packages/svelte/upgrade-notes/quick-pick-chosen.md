@@ -14,26 +14,24 @@
     {
       "components": ["date-field"],
       "look": "changed",
-      "was": "The chosen quick pick had the brand's tint, in a grey brand paler than the picks beside it.",
+      "was": "The chosen quick pick under a date had the brand's tint, in a grey brand paler than the picks beside it.",
       "now": "Its ground is a step deeper than theirs, in the brand's ink, and its word is semibold.",
       "why": "In a grey brand nobody could see which day was set.",
       "keep": {
         "css": [
-          "@media (forced-colors: none) { .date-quick:not([data-look=\"label\"]) .date-quick-pick[aria-pressed=\"true\"]:enabled .date-quick-cap { background: var(--au-selected-tint); color: var(--au-selected-text); font-weight: 500; } }",
-          "@media (forced-colors: none) { [data-slot=\"date-calendar-quick\"][aria-pressed=\"true\"] { background: var(--au-selected-tint); color: var(--au-selected-text); font-weight: 500; } }"
+          "@media (forced-colors: none) { .date-quick:not([data-look=\"label\"]) .date-quick-pick[aria-pressed=\"true\"]:enabled .date-quick-cap { background: var(--au-selected-tint); color: var(--au-selected-text); font-weight: 500; } }"
         ]
       },
       "design": ["fields", "colour"]
     },
     {
-      "components": ["period-picker", "_shared"],
+      "components": ["date-field", "period-picker", "_shared"],
       "look": "changed",
-      "was": "The entry for every period, when it is on, had the brand's tint.",
+      "was": "The chosen quick pick in the calendar of a date, and the entry for every period when it is on, had the brand's tint.",
       "now": "Its ground is a step deeper than its neighbour's, in the brand's ink, and its word is semibold.",
       "keep": {
-        "css": [
-          "[data-slot^=\"period-picker-\"].rounded-full[aria-current=\"true\"] { background: var(--au-selected-tint); color: var(--au-selected-text); font-weight: 500; }"
-        ]
+        "manual": "In a stylesheet of the app, outside its layers: @media (forced-colors: none) { [data-slot=\"date-calendar-quick\"][aria-pressed=\"true\"], :is([data-slot=\"period-picker-all\"], [data-slot=\"period-picker-current\"])[aria-current=\"true\"] { background-color: var(--au-selected-tint); color: var(--au-selected-text); font-weight: 500; } }",
+        "find": "\\b(DateField|PeriodPicker)\\b"
       }
     }
   ]

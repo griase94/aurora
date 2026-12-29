@@ -14,7 +14,8 @@
       "now": "It starts as tall as its rows.",
       "why": "The rows say how much text is expected.",
       "keep": {
-        "css": "[data-slot=\"textarea-input\"] { min-height: 5rem; }"
+        "manual": "Take `rows` out where the low field was right. For every one of them, in a stylesheet of the app, outside its layers: [data-slot=\"textarea-input\"]:not([readonly]) { min-height: 5rem; }",
+        "find": "<Textarea\\b[^>]*\\brows="
       },
       "design": ["fields", "forms"]
     }
