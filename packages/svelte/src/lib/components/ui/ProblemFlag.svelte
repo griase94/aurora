@@ -38,6 +38,7 @@
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { StatusPill } from './status-pill/index.js';
+	import StatusSign from './_shared/StatusSign.svelte';
 	import { HYPHENATE } from './_shared/hyphenate.js';
 
 	let {
@@ -51,11 +52,12 @@
 	const resolved = $derived(tone === 'crit' ? 'critical' : tone);
 
 	// The pill IS a StatusPill md (28 tall, text-body), so a flag stands as
-	// tall as the chips beside it and its label is their type step; the
-	// tone's own glyph (octagon blocks, triangle warns) comes from
-	// StatusPill's leading rule. A link wraps the pill and grows its TARGET
-	// to 44 on a coarse pointer (the hit-area recipe), never its drawing, and
-	// ends in the chevron a Checklist's fix link has: a finger sees no hover.
+	// tall as the chips beside it and its label is their type step. The
+	// triangle of `warn` is the pill's own; `critical` brings the octagon,
+	// because the cross a critical pill draws says refused, and a gap is not
+	// a refusal. A link wraps the pill and grows its TARGET to 44 on a coarse
+	// pointer (the hit-area recipe), never its drawing, and ends in the
+	// chevron a Checklist's fix link has: a finger sees no hover.
 
 	/**
 	 * Half the md pill's 28px: a pill at one line and a card's corner at two,
@@ -65,6 +67,8 @@
 	const CORNER = 'rounded-[0.875rem]';
 	const PILL = `${CORNER} ${HYPHENATE}`;
 </script>
+
+{#snippet octagon()}<StatusSign tone="critical" framed />{/snippet}
 
 {#if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied in-app route -->
@@ -80,7 +84,7 @@
 			className
 		)}
 	>
-		<StatusPill tone={resolved} size="md" class={cn(PILL, 'pe-2')}
+		<StatusPill tone={resolved} size="md" icon={resolved === 'critical' ? octagon : undefined} class={cn(PILL, 'pe-2')}
 			><span class="flex items-center gap-0.5"
 				><!-- Not balanced as the pill's own label: the first of two lines
 				     fills the pill, so the chevron follows the words. --><span class="min-w-0 text-wrap">{@render children?.()}</span><ChevronRight class="shrink-0 rtl:-scale-x-100" aria-hidden="true" /></span
@@ -88,5 +92,5 @@
 		>
 	</a>
 {:else}
-	<StatusPill tone={resolved} size="md" class={cn(PILL, className)} data-testid={testId}>{@render children?.()}</StatusPill>
+	<StatusPill tone={resolved} size="md" icon={resolved === 'critical' ? octagon : undefined} class={cn(PILL, className)} data-testid={testId}>{@render children?.()}</StatusPill>
 {/if}

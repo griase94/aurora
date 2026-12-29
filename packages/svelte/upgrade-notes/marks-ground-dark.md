@@ -12,8 +12,8 @@
   hyphen and a minus are both taken when typed or pasted, `NumberField` shows the hyphen while it is edited, and the value,
   `bind:text` and what the form sends are unchanged. Without JavaScript a form sends the text as the server wrote it, now
   with U+2212: `parseMoneyText` and `parseNumber` read it, a reading of your own (`Number()`, a pattern) has to take it.
-- Find: `grep -rnE "(toHaveValue|inputValue).*['\"]-[0-9]" tests src` lists tests that read a negative number
-  from a field. Do: expect `−` (U+2212) at rest, or read the value the form sends.
+- Find: `grep -rnE -A6 "(toHaveValue|inputValue|DisplayValue|\.value\b)" tests src | grep -E "['\"/(]-[0-9]"` lists tests that read
+  a negative number from a field. Do: expect `−` (U+2212) at rest, or read the value the form sends.
 - Check: a form with checkboxes on a card and in a dialog, in Dark.
 
 ```json aurora-entry
@@ -39,11 +39,11 @@
       "why": "The same circle was lighter than a page and darker than a dialog, and the disabled one was the brightest mark of the form.",
       "keep": {
         "css": [
-          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"]:not([data-disabled])[data-state=\"unchecked\"] > [data-slot=\"radio-group-indicator\"], [data-indicator=\"ring\"] [data-slot=\"radio-group-item\"]:not([data-disabled])[data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"] { background: var(--card); } }",
-          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"unchecked\"] > [data-slot=\"radio-group-indicator\"] { background: var(--secondary); } }",
-          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"] { border-color: var(--ink-300); background: var(--ink-300); } }",
-          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"]::after { background: var(--au-on-selected); } }",
-          "[data-layout=\"cards\"] [data-slot=\"radio-group-item\"][data-disabled] { background: var(--secondary); box-shadow: none; }"
+          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"]:not([data-disabled])[data-state=\"unchecked\"] > [data-slot=\"radio-group-indicator\"][data-slot], [data-indicator=\"ring\"] [data-slot=\"radio-group-item\"]:not([data-disabled])[data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"][data-slot] { background: var(--card); } }",
+          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"unchecked\"] > [data-slot=\"radio-group-indicator\"][data-slot] { background: var(--secondary); } }",
+          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"][data-slot][data-slot] { border-color: var(--ink-300); background: var(--ink-300); } }",
+          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"][data-slot]::after { background: var(--au-on-selected); } }",
+          "[data-layout=\"cards\"] [data-slot=\"radio-group-item\"][data-slot][data-disabled] { background: var(--secondary); box-shadow: none; }"
         ]
       },
       "story": "components-fields-field--grounds",
