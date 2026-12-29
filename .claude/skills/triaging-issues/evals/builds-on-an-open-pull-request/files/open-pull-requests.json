@@ -1,0 +1,35 @@
+[
+  {
+    "number": 551,
+    "title": "Table: a caption can stand below the table",
+    "state": "OPEN",
+    "isDraft": false,
+    "headRefName": "table-caption-below",
+    "baseRefName": "main",
+    "mergedAt": null,
+    "url": "https://github.com/example/aurora/pull/551",
+    "body": "## What\n\n`Table.Caption` takes `side=\"bottom\"`.\n"
+  },
+  {
+    "number": 547,
+    "title": "AvatarGroup: several people in the room of two",
+    "state": "OPEN",
+    "isDraft": false,
+    "headRefName": "avatar-group",
+    "baseRefName": "main",
+    "mergedAt": null,
+    "url": "https://github.com/example/aurora/pull/547",
+    "body": "## What\n\nA new part `AvatarGroup`: overlapping pictures, at most `max` of them, the rest as \"+n\".\n\n## Still open\n\nThe order in which the pictures overlap in right-to-left.\n"
+  },
+  {
+    "number": 540,
+    "title": "Handbook: the page of Disclosure says when to use it",
+    "state": "OPEN",
+    "isDraft": true,
+    "headRefName": "disclosure-when-to-use",
+    "baseRefName": "main",
+    "mergedAt": null,
+    "url": "https://github.com/example/aurora/pull/540",
+    "body": "## What\n\nThe chapter \"When to use\" for Disclosure.\n"
+  }
+]

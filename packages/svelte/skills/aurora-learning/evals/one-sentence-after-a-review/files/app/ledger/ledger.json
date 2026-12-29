@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "library": "../../aurora",
+  "apps": [
+    {
+      "id": "desk",
+      "path": "..",
+      "ref": "main",
+      "src": "src",
+      "names": ["Desk"]
+    }
+  ]
+}
