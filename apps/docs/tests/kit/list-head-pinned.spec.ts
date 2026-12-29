@@ -720,20 +720,43 @@ for (const pinAt of ["under-bar", "bar"])
 
 // The room under a cut title is as much as the title would take now.
 for (const scroll of ["document", "main"])
-  test(`${IN_BAR}: a turned phone, another text size or another title while the line is pinned moves no row when it lets go, scroll=${scroll}`, async ({
+  test(`${IN_BAR}: a turned phone, another text size, title or tool while the line is pinned moves no row when it lets go, scroll=${scroll}`, async ({
     page,
   }) => {
     await openBar(page, `scroll:${scroll};${LONG}`, 360);
+    const heightAtRest = async () => {
+      await expect(page.locator(LINE)).not.toHaveAttribute("data-stuck");
+      await settled(page);
+      const { top, bottom } = await box(page, LINE);
+      return bottom - top;
+    };
+    const heading = page.locator(`${LINE} h1`);
+    let before = await heightAtRest();
     for (const [what, change] of [
-      ["width", () => page.setViewportSize({ width: 430, height: 844 })],
+      ["width", () => page.setViewportSize({ width: 480, height: 844 })],
       [
         "text size",
         () =>
           page.evaluate(() => {
-            document.documentElement.style.fontSize = "18px";
+            document.documentElement.style.fontSize = "20px";
           }),
       ],
-      ["title", () => setArgs(page, { title: "Invoices" })],
+      [
+        "title",
+        async () => {
+          await setArgs(page, { title: "Invoices" });
+          await expect(heading).toHaveText("Invoices");
+        },
+      ],
+      [
+        "tools",
+        async () => {
+          await setArgs(page, { primary: true });
+          await expect(
+            page.locator(LINE).getByRole("button", { name: "New invoice" }),
+          ).toBeVisible();
+        },
+      ],
     ] as const) {
       await scrollPage(page, 600);
       await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
@@ -744,10 +767,41 @@ for (const scroll of ["document", "main"])
       await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
       const { onPage } = await rowOf(page);
       await scrollPage(page, 0);
-      await expect(page.locator(LINE)).not.toHaveAttribute("data-stuck");
-      await settled(page);
+      const after = await heightAtRest();
       const moved = Math.abs((await rowOf(page)).onPage - onPage);
       expect(moved, what).toBeLessThanOrEqual(1);
+      // Else the step changed nothing the line has to measure again.
+      expect(Math.abs(after - before), what).toBeGreaterThan(4);
+      before = after;
+    }
+  });
+
+// Whatever an app puts in the line: a tool may be any control. Not a text field:
+// there the browser reveals the caret, which takes no scroll margin.
+for (const pinAt of ["under-bar", "bar"])
+  test(`${IN_BAR}: at 390 focus on any control in the pinned line keeps the place in the list, pinAt=${pinAt}`, async ({
+    page,
+  }) => {
+    await openBar(page, `pinAt:${pinAt}`, 390);
+    await page.locator(LINE).evaluate((line) => {
+      for (const tag of ["select", "summary", "div"]) {
+        const el = document.createElement(tag);
+        if (tag === "div") el.tabIndex = 0;
+        el.dataset["testid"] = `own-${tag}`;
+        el.style.cssText =
+          "position:absolute;inset:0 auto auto 0;inline-size:20px;block-size:20px";
+        const holder =
+          tag === "summary" ? document.createElement("details") : line;
+        if (holder !== line) line.append(holder);
+        holder.append(el);
+      }
+    });
+    const stays = await downTheList(page);
+    for (const tag of ["select", "summary", "div"]) {
+      const own = page.getByTestId(`own-${tag}`);
+      await own.evaluate((el) => (el as HTMLElement).focus());
+      await expect(own).toBeFocused();
+      await stays();
     }
   });
 

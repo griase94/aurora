@@ -3,7 +3,7 @@
  * what its line holds there. Where it then pins is the browser's to prove
  * (list-head-pinned.spec.ts).
  */
-import { cleanup, render, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Harness from "./ListHead.test.svelte";
@@ -212,5 +212,19 @@ describe("ListHead pinAt", () => {
     vi.stubGlobal("innerHeight", 120);
     await mount({ pinAt: "bar" });
     expect(takes()).toBe(false);
+  });
+
+  it("opens the search where the list stands, though the browser reveals the field", async () => {
+    const { box } = shell({ own: "auto" });
+    await mount({ search: { value: "", placeholder: "Name", onInput() {} } }, box);
+    box.scrollTop = 600;
+    // As WebKit does, whatever `preventScroll` says.
+    const focus = vi
+      .spyOn(HTMLInputElement.prototype, "focus")
+      .mockImplementation(() => void (box.scrollTop = 215));
+    await fireEvent.click(screen.getByTestId("list-head-search"));
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(box.scrollTop).toBe(600);
+    focus.mockRestore();
   });
 });

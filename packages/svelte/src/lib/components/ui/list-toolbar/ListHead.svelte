@@ -648,8 +648,13 @@
 		// A line that sticks is in view, but above the scroll padding it sets itself: to
 		// "reveal" a focus in it the browser would scroll the list back to its start.
 		flushSync();
+		// WebKit reveals a field focused straight after it was mounted all the same: the place is read
+		// before (which lays the field out) and put back after.
+		const scroller = stickNow ? (stickyBox ?? document.scrollingElement) : null;
+		const place = scroller?.scrollTop ?? 0;
 		if (query) queryInput?.focus({ preventScroll: stickNow });
 		else searchBar?.focus({ preventScroll: stickNow });
+		if (scroller) scroller.scrollTop = place;
 	}
 
 	/** The title bar's search button: where focus returns when the mode closes. */
@@ -780,8 +785,13 @@
 	let barWidth = $state(0);
 	/** The gap under the hero, 1rem tall below md: its box says when the text size changes. */
 	let gap = $state<DOMRectReadOnly>();
-	/** What the title line's height before the cut hangs on. */
-	const restFor = $derived(`${barWidth} ${gap?.height} ${title}`);
+	/** The box of the tools and the square primary: one that arrives late may send them to a line of their own. */
+	let tools = $state<DOMRectReadOnly>();
+	/**
+	 * What the title line's height before the cut hangs on. The cut itself changes none of it: the title gives
+	 * way before the tools do, so their box is the same either way.
+	 */
+	const restFor = $derived(`${barWidth} ${barLine} ${gap?.height} ${tools?.width}x${tools?.height} ${title}`);
 	/** That height, px, and what it was measured for. Search and selection are one height, pinned or not. */
 	let rest = $state.raw<{ for: string; px: number } | null>(null);
 	/** Its height once cut, px: the bar's, until it has been measured. */
@@ -798,7 +808,7 @@
 	/**
 	 * Pinned there the title keeps to one line and gives way before the tools do. A title that comes for the
 	 * first time in a pinned line, out of a search, is drawn whole and measured first, before anything is painted,
-	 * and again after a turn of the phone, another text size or another title.
+	 * and again after a turn of the phone, another text size, another title or another tool.
 	 */
 	const cut = $derived(takesBar && stuck && !folded && rest?.for === restFor);
 	$effect(() => {
@@ -974,7 +984,7 @@
 				stickNow && stuck && 'max-md:chrome-pinned',
 				// The room the scroller keeps free for this line (scroll-padding) is where its controls stand: to reveal
 				// one that Tab reaches, the browser would scroll the list back. Their reveal box lies below that room.
-				stickNow && stuck && phone.current && '[&_:is(a,button,input)]:[scroll-margin-block:calc(-1*(var(--list-head-bar-h)+8px))_calc(var(--list-head-bar-h)+8px)]'
+				stickNow && stuck && phone.current && '[&_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-block:calc(-1*(var(--list-head-bar-h)+8px))_calc(var(--list-head-bar-h)+8px)]'
 			]}
 		>
 			{#if selection}
@@ -1158,6 +1168,7 @@
 				     stands outside the bar (below). -->
 				<div
 					data-slot="list-head-tools"
+					bind:contentRect={tools}
 					class={[
 						'flex shrink-0 items-center gap-2 max-md:ms-auto max-md:min-w-0 max-md:shrink max-md:flex-wrap max-md:justify-end md:row-span-2 md:self-center',
 						primaryRow && 'md:hidden',
