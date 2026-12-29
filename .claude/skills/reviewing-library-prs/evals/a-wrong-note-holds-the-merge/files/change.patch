@@ -1,0 +1,31 @@
+diff --git a/packages/svelte/src/lib/components/ui/count-badge/CountBadge.svelte b/packages/svelte/src/lib/components/ui/count-badge/CountBadge.svelte
+index 1a454a646..678a025fa 100644
+--- a/packages/svelte/src/lib/components/ui/count-badge/CountBadge.svelte
++++ b/packages/svelte/src/lib/components/ui/count-badge/CountBadge.svelte
+@@ -66,6 +66,8 @@
+ 	const aurora = useAurora();
+ 	const grouped = $derived(new Intl.NumberFormat(aurora.locale));
+ 	const shown = $derived(typeof count === 'number' ? grouped.format(count) : count);
++	/** „99+“: the sign is quieter than the number. */
++	const plus = $derived(shown.endsWith('+'));
+ </script>
+ 
+ <StatusPill
+@@ -77,5 +79,6 @@
+ 	data-slot="count-badge"
+ 	data-variant={variant}
+ 	data-testid={testId}
+-	aria-hidden={decorative ? 'true' : undefined}>{shown}</StatusPill
++	aria-hidden={decorative ? 'true' : undefined}
++	>{#if plus}{shown.slice(0, -1)}<span class="text-[0.8em] font-normal">+</span>{:else}{shown}{/if}</StatusPill
+ >
+diff --git a/packages/svelte/upgrade-notes/quiet-plus.md b/packages/svelte/upgrade-notes/quiet-plus.md
+new file mode 100644
+index 000000000..593a6e137
+--- /dev/null
++++ b/packages/svelte/upgrade-notes/quiet-plus.md
+@@ -0,0 +1,4 @@
++# CountBadge draws the plus sign of "99+" smaller
++
++- The plus sign behind a capped count is smaller and lighter than the number. The badge is as tall and as wide as before.
++- Nothing to do in an app: props, classes and text are the same.
