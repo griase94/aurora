@@ -7,6 +7,6 @@
     "kind": "known",
     "reason": "At the smaller sizes the target is the mark alone.",
     "owner": "overlays",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]
