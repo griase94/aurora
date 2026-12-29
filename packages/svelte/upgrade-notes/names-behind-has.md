@@ -1,0 +1,28 @@
+# Markup of your own that borrows a part's data-slot may need a name more
+
+- In a long list, a few changed rows no longer make the browser look at every row. Some rules of the
+  library go by a class of the part now, or by the row's own markup, instead of the `data-slot`
+  behind a `:has()`. The components look as before: an app that uses them changes nothing.
+- Find: `grep -rnE "data-slot=.(sheet-body|sheet-close-anchor|dialog-header|dialog-close-anchor|list-head-bar|page-shell-column|radio-group-item|field-problem|field-error-icon|button-spinner|table-scroll|app-shell-[a-z-]+)" src`.
+  Do, for markup of your own that carries one of these: use the component, or add a class of the
+  same name beside the `data-slot` (`class="sheet-body"`).
+- Find: `grep -rn "entity-row-grid" src`. A row of your own with `data-phone-layout` keeps its look
+  with the documented markup: name, facts and trail are direct children of the body, in this order.
+  Do: bring another order, or a trail beside the body, into this one.
+- Find: `grep -rnE "<t[dh]\b" src`. A bare cell in a `Table.Row` whose row header is a link draws no
+  part of the focus ring. Do: use `Table.Cell`.
+- Find a class of your own with one of these names, which would style the library's part now:
+  `grep -rnE "\.(sheet-body|dialog-header|table-scroll|page-shell-column|field-problem|radio-group-item|list-head-bar|button-spinner)\b" src`.
+  Do: rename yours.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["_shared"],
+      "look": "same",
+      "why": "The same rules, and their targets have a name of their own."
+    }
+  ]
+}
+```
