@@ -245,6 +245,7 @@
 			content: none;
 		}
 		.date-quick[data-look='label'] .date-quick-pick:disabled .date-quick-cap {
+			color: var(--ink-500);
 			text-decoration: none;
 		}
 		@media (pointer: coarse) {
