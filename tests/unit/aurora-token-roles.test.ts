@@ -100,7 +100,7 @@ describe.each(MODES)(
       const declared = Object.keys(tokens).filter(
         (k) =>
           /^--au-[\w-]+-edge$/.test(k) &&
-          !/^--au-(neutral|field|button|pill|disabled|control|tones-\w+)-edge$/.test(
+          !/^--au-(neutral|field|button|pill|pinned|disabled|control|tones-\w+)-edge$/.test(
             k,
           ) &&
           // A look axis's knob is a share of an edge, not a colour.

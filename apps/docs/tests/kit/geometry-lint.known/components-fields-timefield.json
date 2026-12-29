@@ -1,0 +1,11 @@
+[
+  {
+    "story": "components-fields-timefield--*",
+    "rule": "glyph-centre",
+    "part": "smart-trail > time-field-trigger · button",
+    "max": 7,
+    "kind": "allow",
+    "reason": "Under 9.5rem of its own width the clock stands nearer to the end edge, and its key keeps 44 px by reaching 12 px over the end of the text: the glyph is centred in the room one sees, not in the larger key.",
+    "widths": [320, 390, 768, 1440, 3440]
+  }
+]

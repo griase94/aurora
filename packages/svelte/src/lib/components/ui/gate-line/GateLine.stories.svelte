@@ -190,7 +190,11 @@
 	{@render gateBody(value)}
 {/snippet}
 
-<Story name="Playground" exportName="Playground" args={{ body: gateBody, status: { ok: false, text: "Fehlt noch: Beleg oder Begründung." } }} />
+<Story name="Playground" exportName="Playground" args={{ body: gateBody, status: { ok: false, text: "Fehlt noch: Beleg oder Begründung." } }}>
+	{#snippet template(args)}
+		<div class="max-w-xl"><GateLine {...args} /></div>
+	{/snippet}
+</Story>
 
 <Story name="All variants" exportName="AllVariants" asChild>
 	<div class="flex max-w-xl flex-col gap-6">

@@ -398,7 +398,7 @@
 	{#snippet template(args, ctx)}
 		{@const before = (args as unknown as { ground?: string }).ground === "card"}
 		<div
-			class="grid items-start gap-5 lg:grid-cols-3"
+			class="grid max-w-5xl items-start gap-5 lg:grid-cols-3"
 			data-testid="button-grounds"
 			style:--au-button-secondary-ground={before ? CARD_GROUND["--au-button-secondary-ground"] : undefined}
 			style:--au-button-secondary-ground-hover={before ? CARD_GROUND["--au-button-secondary-ground-hover"] : undefined}
