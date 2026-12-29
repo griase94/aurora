@@ -1,6 +1,7 @@
 <script lang="ts" module>
 	import { cn } from '../../../utils.js';
 	import type { Snippet } from 'svelte';
+	import type { DropdownMenuPresentation } from '../dropdown-menu/index.js';
 
 	/**
 	 * The kebab trigger, as a constant, for the rare menu that cannot use
@@ -35,6 +36,11 @@
 		/** Whether the menu is open; bindable. */
 		open?: boolean;
 		align?: 'start' | 'end';
+		/**
+		 * The form of the menu: `anchored` (default) beside the dots, `auto` as a
+		 * bottom sheet under a finger on a small screen, titled with `label`.
+		 */
+		presentation?: DropdownMenuPresentation;
 		/** Extra classes for the trigger (positioning at the callsite). */
 		class?: string;
 		/** Extra classes for the menu panel. */
@@ -76,6 +82,7 @@
 		items,
 		open = $bindable(false),
 		align = 'end',
+		presentation = 'anchored',
 		class: className,
 		contentClass,
 		'data-testid': testId,
@@ -154,7 +161,7 @@
 	>
 		<EllipsisVertical class="size-icon-md" strokeWidth={1.75} aria-hidden="true" />
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Content {align} class={cn('w-52', contentClass)} data-slot="row-actions-content">
+	<DropdownMenu.Content {align} {presentation} class={cn('w-52', contentClass)} data-slot="row-actions-content">
 		{@render items({ close })}
 	</DropdownMenu.Content>
 </DropdownMenu.Root>

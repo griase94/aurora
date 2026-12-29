@@ -7,7 +7,16 @@
     "kind": "known",
     "reason": "The status glyph stands 1.4 px above the middle of its text.",
     "owner": "fields",
-    "widths": [390, 768, 1440, 3440]
+    "widths": [390, 744, 1024, 1440, 3440]
+  },
+  {
+    "story": "components-fields-moneyfield--rounded",
+    "rule": "touch-target",
+    "part": "money-working > money-show · button",
+    "max": 28,
+    "kind": "allow",
+    "reason": "The area has its 44 px. Its lower end lies on the button 12 px below: between the two a press takes the suggestion and does not send the form.",
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-moneyfield--do-dont",
@@ -16,6 +25,6 @@
     "max": 28,
     "kind": "allow",
     "reason": "The page's own frame round an example ends 12 px under the words and cuts their area; in a form it is 44 px.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]

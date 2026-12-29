@@ -6,7 +6,7 @@
     "max": 9,
     "kind": "allow",
     "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-daterangefield--calendar",
@@ -15,7 +15,7 @@
     "max": 9,
     "kind": "allow",
     "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-daterangefield--calendar",
@@ -24,7 +24,7 @@
     "max": 9,
     "kind": "allow",
     "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-daterangefield--rtl",
@@ -33,7 +33,7 @@
     "max": 9,
     "kind": "allow",
     "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-daterangefield--rtl",
@@ -42,7 +42,7 @@
     "max": 9,
     "kind": "allow",
     "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-daterangefield--rtl",
@@ -51,7 +51,7 @@
     "max": 9,
     "kind": "allow",
     "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-daterangefield--states",

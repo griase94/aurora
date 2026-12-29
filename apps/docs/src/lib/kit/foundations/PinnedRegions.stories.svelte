@@ -3,6 +3,7 @@
 	import { stuck } from "@aurora/svelte/actions";
 	import { Button } from "@aurora/svelte/button";
 	import { scrollEdge } from "@aurora/svelte/sticky-action-bar";
+	import { LOOK_AXES } from "@aurora/tokens/tokens";
 
 	const { Story } = defineMeta({ title: "Foundations/Pinned regions" });
 
@@ -13,6 +14,19 @@
 		{ name: "August", visits: VISITS.slice(16, 24) },
 	];
 </script>
+
+{#snippet scroller(edge: string)}
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<div data-edge-frame={edge} data-aurora-pinned={edge} class="h-96 min-w-0 overflow-y-auto rounded-surface bg-background shadow-elev-1 [--au-pinned-fill:var(--au-surface)]" tabindex="0" role="region" aria-label="Visits, {edge}">
+		<div use:stuck data-bar="head" class="sticky top-0 z-10 flex min-h-14 items-center px-4 chrome-pinned pinned-fade-below">
+			<h3 class="m-0 text-title-s font-semibold text-ink-900">data-aurora-pinned="{edge}"</h3>
+		</div>
+		{@render rows(VISITS.slice(0, 24))}
+		<div use:scrollEdge data-bar="foot" class="sticky bottom-0 z-10 flex justify-end px-4 py-2 chrome-pinned pinned-fade-above">
+			<Button>Plan a visit</Button>
+		</div>
+	</div>
+{/snippet}
 
 {#snippet rows(visits: typeof VISITS)}
 	<ul data-rows class="m-0 flex list-none flex-col gap-3 p-0 px-4 pb-4">
@@ -33,6 +47,22 @@
 			<div use:scrollEdge class="sticky bottom-0 z-10 flex justify-end px-4 py-2 chrome-pinned pinned-fade-above">
 				<Button>Plan a visit</Button>
 			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Opens a little way down, so rows lie under both bars. -->
+<Story
+	name="Fade or line"
+	exportName="Edge"
+	tags={["!dev"]}
+	play={async ({ canvasElement }) => {
+		for (const frame of canvasElement.querySelectorAll<HTMLElement>("[data-edge-frame]")) frame.scrollTop = 210;
+	}}
+>
+	{#snippet template()}
+		<div class="grid w-full gap-6 md:grid-cols-2">
+			{#each LOOK_AXES.pinned.presets as edge (edge)}{@render scroller(edge)}{/each}
 		</div>
 	{/snippet}
 </Story>

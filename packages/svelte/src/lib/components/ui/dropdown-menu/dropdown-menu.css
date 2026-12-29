@@ -8,10 +8,15 @@
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 @layer aurora.components {
-  /* The lead column: 16px and the gap. It is there while one row of the menu
+  /* An icon and the gap behind it: 16px and 8px, in a sheet 20px and 12px. */
+  [role="menu"] {
+    --_icon: calc(var(--spacing) * 4);
+    --_gap: calc(var(--spacing) * 2);
+  }
+  /* The lead column: as wide as both. It is there while one row of the menu
      has an `icon`; every other row then starts its label behind it. */
   [role="menu"]:has([data-slot="dropdown-menu-item-leading"]) {
-    --_lead: calc(var(--spacing) * 6);
+    --_lead: calc(var(--_icon) + var(--_gap));
   }
 
   /* ── A menu taller than its window: the rows dissolve at an edge they go on
@@ -86,7 +91,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: calc(var(--spacing) * 2);
+    gap: var(--_gap, calc(var(--spacing) * 2));
     min-height: calc(var(--spacing) * 9);
     padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
     padding-inline-start: calc(var(--spacing) * 2.5 + var(--_lead, 0px));
@@ -127,7 +132,10 @@
     padding-inline-start: calc(var(--spacing) * 2.5);
   }
   [data-menu-row][data-inset]:not([data-inset="false"]) {
-    padding-inline-start: calc(var(--spacing) * 8.5);
+    padding-inline-start: calc(
+      var(--spacing) * 2.5 + var(--_icon, calc(var(--spacing) * 4)) +
+        var(--_gap, calc(var(--spacing) * 2))
+    );
   }
 
   /* A row with parts: they stand on the label's first line, and the lines
@@ -147,7 +155,7 @@
     display: flex;
     flex: 1 1 auto;
     align-items: center;
-    gap: calc(var(--spacing) * 2);
+    gap: var(--_gap, calc(var(--spacing) * 2));
     min-inline-size: 0;
   }
   [data-slot="dropdown-menu-item-label"],
@@ -166,7 +174,7 @@
     block-size: 1lh;
   }
   [data-slot="dropdown-menu-item-leading"] {
-    inline-size: calc(var(--spacing) * 4);
+    inline-size: var(--_icon, calc(var(--spacing) * 4));
     color: var(--_quiet);
   }
   [data-slot="dropdown-menu-item-leading"] svg {
@@ -185,18 +193,18 @@
 
   /* ── The state of a radio and a checkbox row, at the row's end ── */
   [data-slot="dropdown-menu-radio-item-indicator"] {
-    inline-size: calc(var(--spacing) * 4);
+    inline-size: var(--_icon, calc(var(--spacing) * 4));
     margin-inline-start: auto;
   }
-  /* The kit's checkbox at 16px. Its room is one line of the label. */
+  /* The kit's checkbox at the size of an icon. Its room is one line of the label. */
   [data-slot="dropdown-menu-checkbox-item-indicator"] {
     display: grid;
     flex: none;
     place-items: center;
     box-sizing: border-box;
-    inline-size: calc(var(--spacing) * 4);
-    block-size: calc(var(--spacing) * 4);
-    margin-block: calc((1lh - var(--spacing) * 4) / 2);
+    inline-size: var(--_icon, calc(var(--spacing) * 4));
+    block-size: var(--_icon, calc(var(--spacing) * 4));
+    margin-block: calc((1lh - var(--_icon, calc(var(--spacing) * 4))) / 2);
     margin-inline-start: auto;
     border: var(--au-edges-mark-width, 1.5px) solid var(--control-border);
     border-radius: var(--au-radius-inner);
@@ -238,8 +246,8 @@
     flex-shrink: 0;
   }
   [data-menu-row] svg:not([class*="size-"]) {
-    width: calc(var(--spacing) * 4);
-    height: calc(var(--spacing) * 4);
+    width: var(--_icon, calc(var(--spacing) * 4));
+    height: var(--_icon, calc(var(--spacing) * 4));
   }
 
   [data-menu-row][data-tone="critical"],
@@ -300,6 +308,32 @@
     height: 1px;
     margin: var(--spacing) calc(var(--spacing) * 2.5);
     background-color: var(--hairline);
+  }
+
+  /* ── In a sheet (Content `presentation`) ──
+     Rows for a thumb: 48px, 16px text, 20px icons, on the sheet's own edges:
+     the rows reach 10px past the title's, so labels and title start at one
+     line. The sheet sets the width; a width class on the Content is meant for
+     the menu beside its trigger, which is why it loses here. */
+  [role="menu"][data-presentation="sheet"] {
+    --_icon: calc(var(--spacing) * 5);
+    --_gap: calc(var(--spacing) * 3);
+    --nest-outer: var(--radius-surface);
+    --nest-pad: 0px;
+    display: block;
+    inline-size: auto !important;
+    min-inline-size: 0 !important;
+    max-inline-size: none !important;
+    margin-inline: calc(var(--spacing) * -2.5);
+  }
+  [role="menu"][data-presentation="sheet"] [data-menu-row] {
+    min-height: calc(var(--spacing) * 12);
+    padding-block: calc(var(--spacing) * 2.5);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+  [role="menu"][data-presentation="sheet"] [data-slot="dropdown-menu-label"] {
+    padding-block: calc(var(--spacing) * 3) calc(var(--spacing) * 1.5);
   }
 
   /* Forced colours replace --ink-500 with CanvasText, so a disabled item

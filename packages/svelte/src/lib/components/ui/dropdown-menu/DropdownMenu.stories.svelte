@@ -68,6 +68,11 @@
 				"size": "item",
 				"classes": "36 px, 44 px with a touch screen; corner 9 px, the menu's 14 less its inset of 5; 10 px side padding",
 				"guard": "overlay-canon.test.ts"
+			},
+			{
+				"size": "item in a sheet",
+				"classes": "48 px, 16 px text, 20 px icons; it reaches 10 px past the title on both sides, so the labels start under it",
+				"guard": "menu-sheet.spec.ts"
 			}
 		],
 		"tokens": [
@@ -88,13 +93,15 @@
 		"guards": [
 			"tests/unit/overlay-canon.test.ts",
 			"packages/svelte/src/lib/components/ui/dropdown-menu/dropdown-menu.test.ts",
-			"apps/docs/tests/kit/menu-rows.spec.ts"
+			"packages/svelte/src/lib/components/ui/dropdown-menu/dropdown-menu-sheet.test.ts",
+			"apps/docs/tests/kit/menu-rows.spec.ts",
+			"apps/docs/tests/kit/menu-sheet.spec.ts"
 		],
 		"knownIssues": [
 			{
 				"date": "2026-10-26",
 				"kind": "note",
-				"what": "The primitive itself stays anchored on a phone at any length. A list longer than six (sort options, toolbar overflow, the create menu) switches to a BottomSheet below md at its composition (SortButton, ToolbarOverflow, CreateMenu/CreateSheet); every static menu has at most four items. dropdown-menu-size.test.ts fails a static menu above six and a dynamic one without a phone sheet, so the rule cannot rot.",
+				"what": "By default the menu stays beside its trigger on a phone, at any length. A menu of more than six rows says `presentation=\"auto\"` or has a phone sheet of its own (SortButton, ToolbarOverflow, CreateMenu/CreateSheet). dropdown-menu-size.test.ts fails one that does neither, so the rule cannot rot.",
 				"where": "dropdown-menu-size.test.ts"
 			}
 		],
@@ -119,6 +126,7 @@
 	let columns = $state({ amount: true, project: false, dates: false });
 	let density = $state("comfortable");
 	let pinned = $state(false);
+	let order = $state("newest");
 </script>
 
 {#snippet menu(open = false, inPlace = false)}
@@ -151,6 +159,37 @@
 			</div>
 		{/snippet}
 	</OverlayFrame>
+{/snippet}
+<!-- The same rows in one form of the menu, in a frame as wide as a phone. -->
+{#snippet form(presentation: "anchored" | "sheet", rows: Snippet, height: string)}
+	<div class="w-[390px] max-w-full">
+		<OverlayFrame {height} label={presentation} page={presentation === "sheet"}>
+			{#snippet children(to)}
+				<div class="p-4">
+					<DropdownMenu.Root open>
+						<DropdownMenu.Trigger>{#snippet child({ props })}<Button {...props} variant="secondary">Invoice 2026-031</Button>{/snippet}</DropdownMenu.Trigger>
+						<DropdownMenu.Content {presentation} portalProps={{ to }} {...presentation === "anchored" ? FRAMED : {}}>{@render rows()}</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				</div>
+			{/snippet}
+		</OverlayFrame>
+	</div>
+{/snippet}
+{#snippet sheetRows()}
+	<DropdownMenu.Item icon={Pencil}>Edit</DropdownMenu.Item>
+	<DropdownMenu.Item icon={Copy}>Duplicate</DropdownMenu.Item>
+	<DropdownMenu.Item icon={Mail} disabled description="Add an email address first">Send to the customer</DropdownMenu.Item>
+	<DropdownMenu.Item>Copy the link</DropdownMenu.Item>
+	<DropdownMenu.CheckboxItem bind:checked={pinned}>Keep at the top</DropdownMenu.CheckboxItem>
+	<DropdownMenu.Separator />
+	<DropdownMenu.Item icon={Trash2} tone="critical" description="It leaves every list and report">Delete the invoice</DropdownMenu.Item>
+{/snippet}
+{#snippet orders()}
+	<DropdownMenu.RadioGroup bind:value={order}>
+		{#each [["newest", "Newest first"], ["oldest", "Oldest first"], ["largest", "Largest amount first"], ["smallest", "Smallest amount first"], ["name", "Name, A to Z"], ["due", "Due soonest"], ["paid", "Paid last"], ["project", "By project"]] as [value, label] (value)}
+			<DropdownMenu.RadioItem value={value!}>{label}</DropdownMenu.RadioItem>
+		{/each}
+	</DropdownMenu.RadioGroup>
 {/snippet}
 {#snippet everyRow()}
 	<DropdownMenu.Group>
@@ -235,6 +274,35 @@
 
 <Story name="Rows" exportName="Rows">
 	{#snippet template()}{@render framed(everyRow, "46rem")}{/snippet}
+</Story>
+
+<!-- The same rows in both forms. With `presentation="auto"` a phone gets the
+     sheet by itself; here each is forced, in a frame as wide as a phone. -->
+<Story name="As a sheet" exportName="AsSheet">
+	{#snippet template()}
+		<div class="flex flex-wrap items-start gap-6">
+			{@render form("sheet", sheetRows, "38rem")}
+			{@render form("anchored", sheetRows, "38rem")}
+			<div lang="de" class="contents">{@render form("sheet", longRows, "42rem")}</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Live: a sheet under a finger on a small screen, beside its trigger for a
+     mouse. Two menus of a page, one of them longer than six rows. -->
+<Story name="Auto" exportName="Auto">
+	{#snippet template()}
+		<div class="flex min-h-[24rem] flex-wrap items-start gap-3">
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger aria-label="Actions for invoice 2026-031">{#snippet child({ props })}<Button {...props} variant="secondary">Actions</Button>{/snippet}</DropdownMenu.Trigger>
+				<DropdownMenu.Content presentation="auto">{@render sheetRows()}</DropdownMenu.Content>
+			</DropdownMenu.Root>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>{#snippet child({ props })}<Button {...props} variant="secondary">Sort the invoices</Button>{/snippet}</DropdownMenu.Trigger>
+				<DropdownMenu.Content presentation="auto">{@render orders()}</DropdownMenu.Content>
+			</DropdownMenu.Root>
+		</div>
+	{/snippet}
 </Story>
 
 <Story name="Lead column" exportName="LeadColumn" tags={["!dev"]}>

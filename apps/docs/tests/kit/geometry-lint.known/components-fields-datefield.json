@@ -7,7 +7,7 @@
     "kind": "known",
     "reason": "The calendar glyph in the field is 24 px and has no hit area.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--anatomy",
@@ -16,7 +16,7 @@
     "max": 13,
     "kind": "allow",
     "reason": "The default size stands beside the hero size to name their parts.",
-    "widths": [768, 1440, 3440]
+    "widths": [744, 1024, 1440, 3440]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -24,9 +24,9 @@
     "part": "date-calendar-foot · button",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -35,9 +35,9 @@
     "name": "Friday, September 12, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -46,9 +46,9 @@
     "name": "Friday, September 19, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -57,9 +57,9 @@
     "name": "Friday, September 26, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -68,9 +68,9 @@
     "name": "Friday, September 5, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -79,9 +79,9 @@
     "name": "Monday, September 1, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -90,9 +90,9 @@
     "name": "Monday, September 15, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -101,9 +101,9 @@
     "name": "Monday, September 22, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -112,9 +112,9 @@
     "name": "Monday, September 29, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -123,9 +123,9 @@
     "name": "Monday, September 8, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -134,9 +134,9 @@
     "name": "Saturday, September 13, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -145,9 +145,9 @@
     "name": "Saturday, September 20, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -156,9 +156,9 @@
     "name": "Saturday, September 27, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -167,9 +167,9 @@
     "name": "Saturday, September 6, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -178,9 +178,9 @@
     "name": "Sunday, September 14, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -189,9 +189,9 @@
     "name": "Sunday, September 21, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -200,9 +200,9 @@
     "name": "Sunday, September 28, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -211,9 +211,9 @@
     "name": "Sunday, September 7, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -222,9 +222,9 @@
     "name": "Thursday, September 11, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -233,9 +233,9 @@
     "name": "Thursday, September 18, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -244,9 +244,9 @@
     "name": "Thursday, September 25, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -255,9 +255,9 @@
     "name": "Thursday, September 4, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -266,9 +266,9 @@
     "name": "Tuesday, September 16, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -277,9 +277,9 @@
     "name": "Tuesday, September 2, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -288,9 +288,9 @@
     "name": "Tuesday, September 23, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -299,9 +299,9 @@
     "name": "Tuesday, September 30, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -310,9 +310,9 @@
     "name": "Tuesday, September 9, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -321,9 +321,9 @@
     "name": "Wednesday, September 10, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -332,9 +332,9 @@
     "name": "Wednesday, September 17, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -343,9 +343,9 @@
     "name": "Wednesday, September 24, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -354,9 +354,9 @@
     "name": "Wednesday, September 3, 2025",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -365,9 +365,9 @@
     "name": "Month",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--calendar-keyboard",
@@ -376,9 +376,9 @@
     "name": "Year",
     "max": 9,
     "kind": "known",
-    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "reason": "The calendar in a popover keeps its 36 px rows for a finger too.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-datefield--pair-fit",
