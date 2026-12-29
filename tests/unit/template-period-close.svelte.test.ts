@@ -526,6 +526,27 @@ describe("period close: a post that loads the page", () => {
   });
 });
 
+describe("period close: a refusal after the question was given up", () => {
+  it("is said once, although no dialog is there to show it", async () => {
+    const { rerender } = open("ready");
+    await press(/^Close August/);
+    await fireEvent.click(
+      inDialog().getByRole("button", { name: "Close August" }),
+    );
+    await fireEvent.click(inDialog().getByRole("button", { name: "Cancel" }));
+    await gone();
+    const refusal = {
+      ok: false,
+      act: "close",
+      period: "2026-08",
+      message: "The books are being saved. Try again in a minute.",
+    } as const;
+    await rerender({ refusal });
+    expect(screen.queryByText(refusal.message)).not.toBeNull();
+    expect(spoken).toEqual([refusal.message]);
+  });
+});
+
 describe("period close: loading again", () => {
   it("reads the page from its heading, and says a second failure", async () => {
     const problem = sample().error!.problem!;

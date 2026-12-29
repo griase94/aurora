@@ -288,6 +288,14 @@
 	$effect(() => {
 		if (loading) tried = null;
 	});
+	// The record is there after the reader's own try. The button that was pressed is gone, so the page is read from its heading.
+	$effect(() => {
+		const title = retried && !loading && !problem ? head?.querySelector<HTMLElement>("h1") : null;
+		if (!title) return;
+		retried = false;
+		title.tabIndex = -1;
+		title.focus();
+	});
 	// Without a handler of the app's: the page's own address, fetched afresh, without the mark a form
 	// action left in its query. Not a reload, which after a refused post would offer to send it again.
 	function again() {

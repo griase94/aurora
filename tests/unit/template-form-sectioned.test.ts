@@ -277,3 +277,24 @@ describe("form-sectioned: whose values the fields hold", () => {
     expect(field("name").value).toBe(stored().name);
   });
 });
+
+describe("form-sectioned: loading again after a failure", () => {
+  const { problem, ...empty } = sample().error!;
+
+  it("reads the page from its heading once the record is there", async () => {
+    const { rerender } = render(FormSectioned, {
+      props: { ...empty, problem, onretry: () => {} },
+    });
+    await fireEvent.click(button("Try again"));
+    await rerender({ problem: null, loading: true });
+    await rerender({ loading: false, person: sample().default!.person });
+    const head = screen.getByRole("heading", { level: 1 });
+    expect(document.activeElement).toBe(head);
+  });
+
+  it("leaves the focus alone on a page that loads by itself", async () => {
+    const { rerender } = render(FormSectioned, { props: sample().loading! });
+    await rerender({ loading: false, person: sample().default!.person });
+    expect(document.activeElement).toBe(document.body);
+  });
+});

@@ -39,7 +39,7 @@
 		period: string;
 		/** What has to be true before it is closed. */
 		checks: Check[];
-		/** What came in, then what went out, each with the largest first; ten at most. Empty when nothing moved. */
+		/** What came in, then what went out, each with the largest first; ten at most, and what is left over as one "Other". Empty when nothing moved. */
 		flows: Flow[];
 		/** What the flows come to. */
 		leftCents: number;
@@ -291,6 +291,17 @@
 	}
 	/** The month has stood here once: only the first one can come with a refusal of a post that loaded the page. */
 	let met = false;
+	/** The refusal that was spoken: each one is said once. */
+	let said: CloseRefusal | null = null;
+	function say(from: HTMLElement | null) {
+		if (!refused || refused === said) return;
+		said = refused;
+		announce(refused.message, { from });
+	}
+	$effect(() => {
+		// The dialog was given up before the answer came: the page shows the refusal, and nothing else would say it.
+		if (refused && met && !untrack(() => closing || reopening)) say(shell);
+	});
 	$effect(() => {
 		// Another month, or none that could be loaded: whatever was asked is not about what stands here now.
 		if (problem || period !== asked) {
@@ -320,7 +331,7 @@
 		title.tabIndex = -1;
 		// It shows no ring, so it has to be in sight.
 		title.scrollIntoView({ block: "nearest" });
-		if (refused) announce(refused.message, { from: title });
+		say(title);
 		return title;
 	}
 
