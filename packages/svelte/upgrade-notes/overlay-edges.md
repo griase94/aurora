@@ -41,8 +41,8 @@
       "now": "The X stands on the title's line and on the content's edge.",
       "keep": {
         "css": [
-          "[data-slot=\"sheet-content\"][data-slot][data-slot] [data-slot=\"sheet-close-anchor\"] { inset-block-start: var(--_sheet-top); inset-inline: 0; }",
-          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-side=\"top\"] [data-slot=\"sheet-close-anchor\"] { inset-block-start: calc(var(--_sheet-top) - 1rem); }",
+          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-slot] [data-slot=\"sheet-close-anchor\"] { inset-block-start: var(--_sheet-top); inset-inline: 0; }",
+          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-slot][data-side=\"top\"] [data-slot=\"sheet-close-anchor\"] { inset-block-start: calc(var(--_sheet-top) - 1rem); }",
           "[data-slot=\"sheet-content\"] > .h-13[aria-hidden=\"true\"] { margin-block-end: -0.25rem; }"
         ]
       },

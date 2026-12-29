@@ -47,7 +47,7 @@
       "now": "The icon stands in the control only.",
       "keep": {
         "css": [
-          "[data-slot=\"field\"]:has(> :is([data-slot=\"input\"]:not([data-pending]), [data-slot=\"textarea\"])[data-invalid], > [data-slot=\"combobox-trigger\"][aria-invalid=\"true\"], > * > :is([data-slot=\"input\"]:not([data-pending]), [data-slot=\"textarea\"])[data-invalid], > * > [data-slot=\"combobox-trigger\"][aria-invalid=\"true\"]) > [data-slot=\"field-line\"] [data-slot=\"field-error-icon\"] { display: block; }"
+          "[data-slot=\"field\"]:has(> :is([data-slot=\"input\"]:not([data-pending]), [data-slot=\"textarea\"])[data-invalid], > [data-slot=\"combobox-trigger\"][aria-invalid=\"true\"], > * > :is([data-slot=\"input\"]:not([data-pending]), [data-slot=\"textarea\"])[data-invalid], > * > [data-slot=\"combobox-trigger\"][aria-invalid=\"true\"]) > [data-slot=\"field-line\"] [data-slot=\"field-error-icon\"][data-slot] { display: block; }"
         ]
       },
       "design": ["fields"]

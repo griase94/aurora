@@ -67,7 +67,7 @@
       "keep": {
         "css": [
           "[data-slot=\"app-shell\"][data-drawer-side=\"end\"] [data-slot=\"app-shell-nav-panel\"][data-slot] { --_drawer-dir: calc(-1 * var(--_inline)); inset-inline: 0 auto; padding-inline: var(--au-app-shell-safe-start, 0px) 0; border-radius: 0; border-start-end-radius: var(--au-radius-surface); border-end-end-radius: var(--au-radius-surface); }",
-          "[data-slot=\"app-shell\"][data-drawer-leaving] [data-slot=\"app-shell-nav-panel\"][data-slot], [data-slot=\"app-shell\"][data-drawer] [data-slot=\"app-shell-scrim\"] { transition: none; }",
+          "[data-slot=\"app-shell\"][data-drawer-leaving] [data-slot=\"app-shell-nav-panel\"][data-slot], [data-slot=\"app-shell\"][data-drawer] [data-slot=\"app-shell-scrim\"][data-slot] { transition: none; }",
           "@media (forced-colors: none) { [data-slot=\"app-shell\"][data-drawer] [data-slot=\"app-shell-scrim\"] { background: var(--au-scrim); backdrop-filter: blur(var(--au-scrim-blur, 4px)); } }"
         ]
       },
@@ -110,7 +110,7 @@
           ":is([data-slot=\"app-shell-menu-button\"], [data-slot=\"app-shell-close-button\"], [data-slot=\"app-shell-collapse-toggle\"])[data-slot] { --press-scale: 1; }",
           ":is([data-slot=\"app-shell-menu-button\"], [data-slot=\"app-shell-close-button\"], [data-slot=\"app-shell-collapse-toggle\"])[data-slot]:active { background: var(--au-app-shell-nav-hover-fill, var(--au-state-hover)); }",
           "[data-slot=\"app-shell-skip-link\"][data-slot] { border-radius: 9999px; }",
-          "[data-slot=\"app-shell-progress\"] > [role=\"progressbar\"] { animation-duration: calc(var(--dur-slow, 400ms) * 3); }"
+          "[data-slot=\"app-shell-progress\"][data-slot] > [role=\"progressbar\"] { animation-duration: calc(var(--dur-slow, 400ms) * 3); }"
         ]
       },
       "design": ["navigation", "motion"]
@@ -182,10 +182,10 @@
       "now": "The items stand 12 px apart with 2 px to the label, the ring has the navigation's colour, and the chevron always shows on touch.",
       "keep": {
         "css": [
-          "[data-slot=\"side-nav\"][data-layout=\"rail\"][data-rail-labels=\"always\"] :is([data-slot=\"side-nav-list\"], [data-slot=\"side-nav-foot\"]), [data-slot=\"side-nav\"][data-layout=\"rail\"][data-rail-labels=\"always\"] [data-rail] > [data-slot=\"side-nav-section-list\"] { gap: 2px; }",
-          "[data-slot=\"side-nav\"][data-layout=\"rail\"][data-rail-labels=\"always\"] :is([data-slot=\"side-nav-list\"], [data-slot=\"side-nav-foot\"], [data-slot=\"side-nav-section-list\"]) > [data-rail] > :is([data-slot=\"side-nav-link\"], [data-slot=\"side-nav-toggle\"], [data-slot=\"side-nav-group-label\"]) { gap: 0.25rem; }",
-          "@media (pointer: coarse) { [data-slot=\"side-nav\"][data-layout=\"rail\"][data-rail-labels=\"touch\"] :is([data-slot=\"side-nav-list\"], [data-slot=\"side-nav-foot\"]), [data-slot=\"side-nav\"][data-layout=\"rail\"][data-rail-labels=\"touch\"] [data-rail] > [data-slot=\"side-nav-section-list\"] { gap: 2px; } }",
-          "@media (pointer: coarse) { [data-slot=\"side-nav\"][data-layout=\"rail\"][data-rail-labels=\"touch\"] :is([data-slot=\"side-nav-list\"], [data-slot=\"side-nav-foot\"], [data-slot=\"side-nav-section-list\"]) > [data-rail] > :is([data-slot=\"side-nav-link\"], [data-slot=\"side-nav-toggle\"], [data-slot=\"side-nav-group-label\"]) { gap: 0.25rem; } }",
+          "[data-slot=\"side-nav\"][data-slot][data-layout=\"rail\"][data-rail-labels=\"always\"] :is([data-slot=\"side-nav-list\"], [data-slot=\"side-nav-foot\"]), [data-slot=\"side-nav\"][data-slot][data-layout=\"rail\"][data-rail-labels=\"always\"] [data-rail] > [data-slot=\"side-nav-section-list\"] { gap: 2px; }",
+          "[data-slot=\"side-nav\"][data-slot][data-layout=\"rail\"][data-rail-labels=\"always\"] :is([data-slot=\"side-nav-list\"], [data-slot=\"side-nav-foot\"], [data-slot=\"side-nav-section-list\"]) > [data-rail] > :is([data-slot=\"side-nav-link\"], [data-slot=\"side-nav-toggle\"], [data-slot=\"side-nav-group-label\"]) { gap: 0.25rem; }",
+          "@media (pointer: coarse) { [data-slot=\"side-nav\"][data-slot][data-layout=\"rail\"][data-rail-labels=\"touch\"] :is([data-slot=\"side-nav-list\"], [data-slot=\"side-nav-foot\"]), [data-slot=\"side-nav\"][data-slot][data-layout=\"rail\"][data-rail-labels=\"touch\"] [data-rail] > [data-slot=\"side-nav-section-list\"] { gap: 2px; } }",
+          "@media (pointer: coarse) { [data-slot=\"side-nav\"][data-slot][data-layout=\"rail\"][data-rail-labels=\"touch\"] :is([data-slot=\"side-nav-list\"], [data-slot=\"side-nav-foot\"], [data-slot=\"side-nav-section-list\"]) > [data-rail] > :is([data-slot=\"side-nav-link\"], [data-slot=\"side-nav-toggle\"], [data-slot=\"side-nav-group-label\"]) { gap: 0.25rem; } }",
           "[data-slot=\"side-nav\"][data-layout] [data-slot=\"side-nav-badge\"][data-variant=\"dot\"] { box-shadow: 0 0 0 2px var(--au-surface); }",
           "@media (hover: none) { [data-slot=\"side-nav\"][data-layout] [data-slot=\"side-nav-flyout-title\"]:not(:hover, :focus-visible) > [data-slot=\"side-nav-flyout-chevron\"] { opacity: 0; } }"
         ]

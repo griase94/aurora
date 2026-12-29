@@ -129,8 +129,10 @@ names.
   with the last release in Light and Dark. Utilities, every later layer and styles outside the layers
   win over that layer, whatever the specificity: there take a hook, `root`, `prop` or `manual`. Most
   components write their own style block into the same layer. Against such a rule the specificity
-  decides, and the scope class Svelte adds counts, so make the recipe's selector the more specific one. The same selector on both sides loses
-  where the part's stylesheet loads last; `tests/unit/upgrade-notes-keep.test.ts` refuses it.
+  decides, and the scope class Svelte adds counts, so make the recipe's selector the more specific one. Where both are equally
+  strong the stylesheet that loads last decides, often the part's:
+  `tests/unit/upgrade-notes-keep.test.ts` refuses a recipe as strong as a rule of the part that sets
+  the same property on the same element, and keeps a list of the ties that decide nothing.
 - `story`: the story that shows the change. `design`: the topics a design document has to read
   again.
 - `do`: what an app has to change in its own code because of a change of behaviour, where a search

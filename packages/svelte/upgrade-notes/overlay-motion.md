@@ -46,7 +46,7 @@
       "keep": {
         "css": [
           ":root { --overlay-zoom-from: 0.96; --overlay-zoom-to: 0.96; --overlay-rise: 0px; --dur-overlay-scrim: var(--dur-fast); }",
-          ".overlay-scrim-motion.overlay-scrim-motion, [data-overlay-surface][data-nested-open] { transition-duration: var(--dur-fast); }"
+          ".overlay-scrim-motion.overlay-scrim-motion, [data-overlay-surface][data-nested-open][data-nested-open] { transition-duration: var(--dur-fast); }"
         ]
       },
       "design": ["motion", "overlays"]
