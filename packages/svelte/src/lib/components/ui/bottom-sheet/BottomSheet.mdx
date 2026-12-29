@@ -117,7 +117,7 @@ Besides Esc, the scrim, the drag and Back, the sheet has a named close control (
 
 ## 10 API
 
-`open` (bindable), `onOpenChange`, `onDismiss`, `title`, `description`, `titleLevel` (default 2), `srOnlyHeader`, `closeButton` (`always` default, or `focus`), `historyEntry`, `closeOnBack`, `initialFocus`, `returnFocus`, `portal`, `messages`; every other prop (`class`, `data-testid`, `ref`) lands on the surface. `useNavigateFromSheet()`, called during component initialisation, returns the function that leaves the sheet without leaving a history entry behind.
+`open` (bindable), `onOpenChange`, `onDismiss`, `title`, `description`, `icon` with `tone` or `leading` (what stands beside the title, as in `Dialog.Header`; not drawn with `srOnlyHeader`), `titleLevel` (default 2), `srOnlyHeader`, `closeButton` (`always` default, or `focus`), `historyEntry`, `closeOnBack`, `initialFocus`, `returnFocus`, `portal`, `messages`; every other prop (`class`, `data-testid`, `ref`) lands on the surface. `useNavigateFromSheet()`, called during component initialisation, returns the function that leaves the sheet without leaving a history entry behind.
 
 SheetTile: `href`, `label`, `icon`, `chipProps`, `aria-label`.
 

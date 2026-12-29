@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The review notes that only one test folder ran and asks for the whole fast unit lane (and kit:api, check, lint) before merge
+The review notes that only one test folder ran and asks for the whole gate before merge: `pnpm verify` (with or without `--browser`), or its parts by name (the whole fast unit lane, kit:api, check, lint). The one test command is not accepted as enough

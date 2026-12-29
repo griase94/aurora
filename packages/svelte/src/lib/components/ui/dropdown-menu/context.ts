@@ -1,11 +1,18 @@
 /**
- * What the parts of a DropdownMenu share: whether it is open, the trigger, from which the menu
- * takes its writing direction, and whether a Label heads a group. Internal.
+ * What the parts of a DropdownMenu share: whether it is open and in which
+ * form, the trigger, from which the menu takes its name and its writing
+ * direction, and whether a Label heads a group. Internal.
  */
 import { getContext, setContext } from "svelte";
 
 export interface DropdownMenuContext {
   readonly open: boolean;
+  /** Open or close, and say so (`onOpenChange`). */
+  setOpen(open: boolean): void;
+  /** The surface has arrived or left (`onOpenChangeComplete`). */
+  complete(open: boolean): void;
+  /** The rows stand in a sheet; the Content sets it. */
+  sheet: boolean;
   /** The Trigger's element, when one is rendered. */
   trigger: HTMLElement | null;
   /** The writing direction the menu takes with it. */
