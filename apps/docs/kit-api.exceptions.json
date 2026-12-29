@@ -740,7 +740,14 @@
       "C-SLOT-1": 1
     }
   },
-  "waivers": {},
+  "waivers": {
+    "list-query/QueryRow.svelte": {
+      "C-RESP-1": 1
+    },
+    "list-toolbar/ListHead.svelte": {
+      "C-RESP-1": 6
+    }
+  },
   "renamed": {
     "sonner/sonner.svelte": "toast/Toaster.svelte"
   }

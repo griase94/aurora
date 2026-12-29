@@ -244,11 +244,9 @@
 		 * below does not jump when the mode opens). Under 34rem it is the sticky
 		 * foot, and the title bar becomes „✕ · n ausgewählt · ☑ Alle offenen".
 		 *
-		 * Those three are said once. The head looks whether the bar draws them: a
-		 * SelectionBar always does, a bar of your own where its exit
-		 * (`data-slot="selection-exit"`) or the box with `allOpenLabel` is visible.
-		 * Then the title stays in a narrow head too; else the head draws them, from
-		 * 34rem in row 1.
+		 * The window says who draws those three: under 48rem the head, in the title's
+		 * place or, from 34rem of its own width, in row 1; from 48rem the bar, and the
+		 * title stays.
 		 *
 		 * The lens row survives at both widths. The selection happens INSIDE the
 		 * current filter — „Alle offenen" means all the open ones THIS lens is
@@ -286,6 +284,36 @@
 		children: Snippet;
 		class?: string;
 	}
+
+	/**
+	 * What a mode takes from the head where it has the title's place: `box` is
+	 * away, `rows` folds a band, `words` hides what is folded, `joined` puts the
+	 * list's card under the state band that is its head.
+	 */
+	const FORM = {
+		box: '@max-[34rem]/list:hidden',
+		rows: '@max-[34rem]/list:grid-rows-[0fr]',
+		words: '@max-[34rem]/list:invisible',
+		joined: '@max-[34rem]/list:-mt-4 @max-[34rem]/list:[&>*:first-child]:rounded-t-none'
+	};
+	/** The same for a selection, whose bar is the window's foot under 48rem only; `line` is the head's own line. */
+	const FOOT = {
+		// kit-api-allow C-RESP-1: the foot is fixed to the window
+		box: 'max-md:@max-[34rem]/list:hidden',
+		// kit-api-allow C-RESP-1: the foot is fixed to the window
+		rows: 'max-md:@max-[34rem]/list:grid-rows-[0fr]',
+		// kit-api-allow C-RESP-1: the foot is fixed to the window
+		words: 'max-md:@max-[34rem]/list:invisible',
+		// kit-api-allow C-RESP-1: the foot is fixed to the window
+		line: 'md:hidden',
+		joined:
+			// kit-api-allow C-RESP-1: the foot is fixed to the window
+			'md:@max-[34rem]/list:[[data-list-measure=head]:not(:has([data-slot=selection-dock]))_&]:-mt-4 md:@max-[34rem]/list:[[data-list-measure=head]:not(:has([data-slot=selection-dock]))_&]:[&>*:first-child]:rounded-t-none'
+	};
+	/** A docked bar stands under what follows it in the DOM, so that steps aside in the phone's form at every window. */
+	const DOCKED = '@max-[34rem]/list:[[data-list-measure=head]:has([data-slot=selection-dock])_&]:hidden';
+	// kit-api-allow C-RESP-1: the foot is fixed to the window
+	const PROBE = 'h-0 w-0 @min-[34rem]/list:w-px md:h-px';
 </script>
 
 <script lang="ts" generics="S extends ListHeadSelection = ListHeadSelection">
@@ -359,8 +387,6 @@
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
 	import { overflowClass } from './tiers.js'; import '../_shared/list-measure.css'; // the cap, --au-list-max-width
 	import '../_shared/list-forms.css'; // the carriers of a form
-	import { FOLD, STEPS_ASIDE, type SelectionFold } from '../_shared/selection-fold.js';
-	import { watchSelectionFoot, type SelectionFoot } from './selection-foot.js';
 	import { watchBarPlace } from './bar-place.js';
 	import { watchPhoneForm } from './phone-form.js';
 	import { readPageAnchor } from '../_shared/page-anchor.js';
@@ -524,32 +550,31 @@
 	}
 
 	/**
-	 * What the selection's bar draws and covers, measured at every width of the
-	 * head (selection-foot.ts); `null` until then (the server, the first paint).
-	 *
-	 * A bar that draws the exit, the count and select-all leaves the head its
-	 * title; else the head's own line says them. A foot fixed over the list's end
-	 * is `height` tall: the list reserves that under its last row while the mode
-	 * runs, so the last rows scroll clear of it and their boxes can be reached and
-	 * unticked (WCAG 2.4.11). A docked SelectionBar reserves its own.
+	 * In a phone's window the selection's foot is `fixed` over the list's end:
+	 * the list reserves the foot's measured height under its last row while the
+	 * mode runs, so the last rows scroll clear of it and their boxes can be
+	 * reached and unticked (WCAG 2.4.11). From a 48rem window it reserves nothing.
 	 */
 	let rootEl = $state<HTMLElement | null>(null);
-	let foot = $state.raw<SelectionFoot | null>(null);
-	const footH = $derived(foot?.height ?? 0);
-	const watchFoot = (host: HTMLElement) =>
-		untrack(() => {
-			const stop = watchSelectionFoot(
-				host,
-				() => barSelection?.allOpenLabel ?? '',
-				(now) => {
-					if (now.says !== foot?.says || now.height !== foot?.height) foot = now;
-				}
-			);
-			return () => {
-				stop();
-				foot = null;
-			};
-		});
+	let footH = $state(0);
+	const selecting = $derived(!!selection);
+	$effect(() => {
+		if (!selecting || !handheld || !rootEl || typeof ResizeObserver === 'undefined') return;
+		const bar = rootEl.querySelector<HTMLElement>('[data-slot="sticky-action-bar"]');
+		if (!bar) return;
+		const read = () => {
+			footH = getComputedStyle(bar).position === 'fixed' ? Math.round(bar.getBoundingClientRect().height) : 0;
+		};
+		const ro = new ResizeObserver(read);
+		ro.observe(bar);
+		window.addEventListener('resize', read);
+		read();
+		return () => {
+			ro.disconnect();
+			window.removeEventListener('resize', read);
+			footH = 0;
+		};
+	});
 	const railFacets = $derived(
 		qsnap && query?.rail && atLeast(qsnap.tier, 'facets')
 			? (() => {
@@ -590,11 +615,14 @@
 	let phone = $state(true);
 	let formProbe = $state<HTMLElement | null>(null);
 	/**
-	 * A bar without the exit, the count and select-all (a phone's foot) leaves
-	 * the wide head's line 1 to the head's own line. In the phone form that line
-	 * is the title bar's. One node, in one of the two places.
+	 * Whether the window is under 48rem. The WINDOW alone says who draws a
+	 * selection's exit, count and select-all: under 48rem the head, because the bar
+	 * is the window's foot; from there the bar. Where the head draws them is its own
+	 * width's: the title's place in the phone form, line 1's from 34rem.
 	 */
-	const headInRow = $derived(!phone && foot?.says === false);
+	let handheld = $state(true);
+	/** Until script has measured, both places are there and the stylesheet shows the right one; then one is. */
+	let measured = $state(false);
 	/** The one search field that is drawn: the row's in the wide form, the title bar's in the phone's. */
 	const searchFieldOf = (inBar: boolean) =>
 		rootEl?.querySelector<HTMLInputElement>(
@@ -604,24 +632,33 @@
 		);
 	onMount(() => {
 		if (!formProbe) return;
-		let first = true;
-		return watchPhoneForm(formProbe, (now) => {
-			if (now === phone) return void (first = false);
+		return watchPhoneForm(formProbe, (now, foot) => {
+			handheld = foot;
+			const first = !measured;
+			measured = true;
+			if (now === phone) return;
 			// A box that grows or shrinks past 34rem under a person who types: the
 			// other form's field takes over, with the caret where it was.
 			const field = first ? null : searchFieldOf(phone);
-			first = false;
 			const typing = !!field && document.activeElement === field;
 			const caret = typing ? [field.selectionStart, field.selectionEnd] : null;
+			// So does the other place's exit or select-all, for the one that has the focus.
+			const held = first ? null : heldInSelectionHead();
 			if (typing && now) searchRequested = true;
 			phone = now;
-			if (!typing) return;
+			if (!typing && !held) return;
 			flushSync();
+			if (held) return rootEl?.querySelector<HTMLElement>(held)?.focus({ preventScroll: true });
 			const next = searchFieldOf(now);
 			next?.focus({ preventScroll: true });
 			if (caret) next?.setSelectionRange(caret[0]!, caret[1]!);
 		});
 	});
+	/** The control of the head's selection line that has the focus, as a selector. */
+	function heldInSelectionHead(): string | null {
+		const id = document.activeElement?.closest('[data-slot="selection-head"] [data-testid]')?.getAttribute('data-testid');
+		return id && rootEl?.contains(document.activeElement) ? `[data-slot="selection-head"] [data-testid="${id}"]` : null;
+	}
 
 	/**
 	 * Search is a MODE under 34rem. It is open while the user asked for it OR
@@ -660,16 +697,12 @@
 	 * has narrowed to one row at a time. Folding them is what buys the phone the
 	 * ~90px that puts the first card back above the fold.
 	 *
-	 * They fold where the mode takes the title's line (see SelectionFold):
-	 * not where the selection's bar says it all, and before that is measured by
-	 * the window, so the first paint is right too.
+	 * They fold where the mode takes the title's line: a search in the phone's
+	 * form, a selection there too, but only in a window under 48rem (see
+	 * `handheld`). The stylesheet says it, so the first paint is right.
 	 */
-	const fold = $derived.by((): SelectionFold => {
-		if (!selection) return searchOpen ? 'form' : 'none';
-		if (!SelectionBar) return 'form';
-		return foot === null ? 'window' : foot.says ? 'none' : 'form';
-	});
-	const folded = $derived(fold !== 'none');
+	const fold = $derived(selection ? FOOT : searchOpen ? FORM : null);
+	const folded = $derived(selection ? handheld : searchOpen);
 
 	/**
 	 * The phone's search mode is a history entry of its own (query lists):
@@ -948,7 +981,6 @@
 	style:--list-head-bar-h={phone && stickNow && barHeight ? `${barHeight}px` : undefined}
 	style:--list-head-air={barLine ? `max(0px, (${barLine}px - 2.75rem) / 2)` : undefined}
 	data-has-state={listState ? 'true' : undefined}
-	data-selection-fold={selection ? fold : undefined}
 >
 	<!--
 		THE HERO IS `display: contents` UNDER 34rem, AND THAT IS THE STICKY.
@@ -994,8 +1026,8 @@
 				barLine > 0 && '-mt-(--list-head-air)'
 			]}
 		>
-			<!-- A pixel wide in the wide form, none in the phone's: what script reads (phone-form.ts). -->
-			<div bind:this={formProbe} class="h-px w-0 @min-[34rem]/list:w-px"></div>
+			<!-- A pixel wide in the wide form, a pixel high from a 48rem window: what script reads (phone-form.ts). -->
+			<div bind:this={formProbe} class={PROBE}></div>
 		</div>
 
 		<div
@@ -1036,9 +1068,9 @@
 			]}
 		>
 			{#if selection}
-				<!-- In line 1 of a wide head (`headInRow`), else here for the phone's
-				     form. Nowhere while the bar says the same (`fold`). -->
-				{#if folded && !headInRow}<div class={['flex @min-[34rem]/list:hidden', FOLD[fold].line]}>{@render selectionHead()}</div>{/if}
+				<!-- Here for the phone's form, in line 1 of a wide head (`selectionStand`),
+				     and nowhere from a 48rem window (`handheld`). -->
+				{#if handheld && (phone || !measured)}<div class={['flex @min-[34rem]/list:hidden', FOOT.line]}>{@render selectionHead()}</div>{/if}
 			{:else if searchOpen && phone && query && qsnap && SearchField}
 				<!-- Mounted in the phone's form only: in the wide one it would be a second
 				     field built on the first keystroke (its own suggestions, its own
@@ -1109,7 +1141,7 @@
 			     and the h1 must not leave the page with it (axe
 			     page-has-heading-one): the name stays, for assistive tech only.
 			     From 34rem the visible h1 below is the one. -->
-			{#if title && folded}<h1 class={['sr-only @min-[34rem]/list:hidden', FOLD[fold].line]}>{title}</h1>{/if}
+			{#if title && folded}<h1 class={['sr-only @min-[34rem]/list:hidden', selection && FOOT.line]}>{title}</h1>{/if}
 
 			<!--
 				Under 34rem the title line is a WRAPPING flex row, not a grid („Mitglie…" at 320, „Transaktio…" at 360). The title asks for its
@@ -1124,7 +1156,7 @@
 					primaryRow
 						? '@min-[34rem]/list:grid @min-[34rem]/list:grid-cols-[minmax(0,1fr)] @min-[34rem]/list:items-center'
 						: '@min-[34rem]/list:grid @min-[34rem]/list:grid-cols-[minmax(0,1fr)_auto] @min-[34rem]/list:items-center @min-[34rem]/list:gap-x-4',
-					FOLD[fold].box
+					fold?.box
 				]}
 			>
 				<div
@@ -1168,8 +1200,8 @@
 					{#if hasTools}
 						<!-- Gap 8, pitch 52. `gap-1` measured 48 and the
 						     plate stands on 52 — with 44px targets it is the rhythm that
-						     differs, not the reach. While a selection's bar says it
-						     all the title keeps its line, and these keep their room only:
+						     differs, not the reach. While a selection's bar draws
+						     its controls the title keeps its line, and these keep their room only:
 						     the scope is frozen, as line 1's is in the wide form. -->
 						<div class={['@min-[34rem]/list:hidden flex items-center gap-2', selection && 'invisible']}>
 							{#if search || querySearch}
@@ -1215,7 +1247,7 @@
 						'grid transition-[grid-template-rows,visibility] duration-(--dur-base) ease-(--ease-out)',
 						'motion-reduce:transition-none',
 						'grid-rows-[1fr]',
-						FOLD[fold].rows
+						fold?.rows
 					]}
 				>
 					<!-- The meta WRAPS: a cut ate the last fact, and the last
@@ -1244,7 +1276,7 @@
 					<div
 						class={[
 							'min-h-0 overflow-clip text-pretty',
-							FOLD[fold].words
+							fold?.words
 						]}
 					>
 						<!-- Facts: give each fact its own `data-meta-fact` element and
@@ -1276,7 +1308,7 @@
 				data-primary-placement="row"
 				class={[
 					'flex min-w-0 @max-[34rem]/list:*:mt-3 @max-[34rem]/list:*:w-full @min-[34rem]/list:col-start-2 @min-[34rem]/list:row-start-2 @min-[34rem]/list:items-center @min-[34rem]/list:self-center',
-					FOLD[fold].box
+					fold?.box
 				]}
 			>
 				{@render primary!()}
@@ -1352,12 +1384,12 @@
 						'rail:[&_[data-slot=stat-card-strip]]:flex-col rail:[&_[data-slot=stat-card-strip]>*]:flex-none rail:[&_.kpi-cq]:[container-name:none]',
 					'grid transition-[grid-template-rows,visibility] duration-(--dur-base) ease-(--ease-out) motion-reduce:transition-none',
 					'grid-rows-[1fr]',
-					FOLD[fold].rows
+					fold?.rows
 				]}
 			>
 				<!-- Same fold, same rule: what is folded is out of the tab
 				     ring, and `visibility` is what can say that per width. -->
-				<div class={['min-h-0 min-w-0 overflow-clip', FOLD[fold].words]}>
+				<div class={['min-h-0 min-w-0 overflow-clip', fold?.words]}>
 					{@render kpi()}
 				</div>
 			</div>
@@ -1598,9 +1630,9 @@
 					under it. The comment that stood here claimed the one position
 					was right at both widths. It was reasoned, not measured, and it was wrong.
 				-->
-				{#if SelectionBar}<div class="contents @min-[34rem]/list:flex @min-[34rem]/list:w-full @min-[34rem]/list:min-w-0 @min-[34rem]/list:items-center @min-[34rem]/list:self-center @min-[34rem]/list:[grid-area:1/1] @min-[34rem]/list:[&>*]:flex-1">
+				<div class="contents @min-[34rem]/list:flex @min-[34rem]/list:w-full @min-[34rem]/list:min-w-0 @min-[34rem]/list:items-center @min-[34rem]/list:self-center @min-[34rem]/list:[grid-area:1/1] @min-[34rem]/list:[&>*]:flex-1">
 					{@render selectionStand()}
-				</div>{/if}
+				</div>
 			{/if}
 			{/snippet}
 			{#if selection && !query && selectAll && SelectAllMatching}<SelectAllMatching {...selectAll} />{/if}
@@ -1624,11 +1656,12 @@
 					the mode has frozen.
 
 					So: hidden under 34rem while selecting, in the DOM after the bar at every
-					width. Under a bar that says the selection itself it stays there too: that
-					bar is no foot, and the band says what „all“ means. One `SelectionBar`, one
+					width. From a 48rem window it stays there too: the bar is no foot, and the
+					band says what „all“ means, unless the bar is docked: then its reset would
+					come after a bar it stands above. One `SelectionBar`, one
 					`ListStateLine`, and each width gets the order it needs.
 				-->
-				<div class={['contents', selection && STEPS_ASIDE]}>
+				<div class={['contents', selection && [FOOT.box, DOCKED]]}>
 					<ListStateLine
 						resultCount={listState.resultCount}
 						totalCount={listState.totalCount}
@@ -1650,7 +1683,7 @@
 				data-slot="list-body"
 				class={[
 					'flex min-w-0 flex-col gap-4',
-					listState && FOLD[selection ? fold : 'none'].joined
+					listState && (selection ? FOOT.joined : FORM.joined)
 				]}
 			>
 				{@render children()}
@@ -1667,8 +1700,8 @@
 	{#if selection}
 		<!--
 			The head's own line while the mode is on: in the phone's form it is the
-			title bar (Δy 0), in the wide one it stands in line 1 where the bar is a
-			foot that leaves it out (`headInRow`). Three
+			title bar (Δy 0), in the wide one it stands in line 1 where the bar is the
+			window's foot (`handheld`). Three
 			controls, none of which commits anything: leave, how many, take all
 			the open ones. What WRITES lives in the foot, one node, once.
 
@@ -1740,16 +1773,14 @@
 {/snippet}
 
 {#snippet selectionStand()}
-	<!-- The head's own line where the bar leaves it out, then the bar. Beside a fixed
-	     foot the line has line 1 to itself; over a bar in the flow it is a line of its own. -->
-	<div class={headInRow && footH === 0 ? 'flex min-w-0 flex-col gap-2' : 'contents *:flex-1'}>
-		{#if headInRow}{@render selectionHead()}{/if}
+	<!-- Where the head's own line stands in line 1, the bar's box comes after it: the
+	     bar is the window's foot there, or takes a line of its own. -->
+	<div class="flex min-w-0 flex-col gap-2">
+		{#if handheld && (!phone || !measured)}<div class={['flex @max-[34rem]/list:hidden', FOOT.line]}>{@render selectionHead()}</div>{/if}
 		{#if SelectionBar && barSelection}
-			<div class="contents *:flex-1" data-slot="list-selection-bar" {@attach watchFoot}>
-				<!-- The step to every match lives IN the bar (one band, not two), and
-				     on a phone in its foot, right above the commit it widens. -->
-				<SelectionBar {...barSelection} scope={query && selectAll ? querySelectAll : undefined} />
-			</div>
+			<!-- The step to every match lives IN the bar (one band, not two), and
+			     on a phone in its foot, right above the commit it widens. -->
+			<SelectionBar {...barSelection} scope={query && selectAll ? querySelectAll : undefined} />
 		{/if}
 	</div>
 {/snippet}

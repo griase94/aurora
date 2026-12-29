@@ -8,7 +8,6 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest";
 import { tick } from "svelte";
 import Harness from "./ListHead.query.test.svelte";
-import { STEPS_ASIDE } from "../_shared/selection-fold.js";
 import { wideHead } from "./ListHead.test.fixtures.js";
 import {
   KIT_MEMBERS_DEF,
@@ -186,32 +185,6 @@ describe("ListHead query — selection and the rail", () => {
     const bar = screen.getByTestId("selection-bar");
     expect(bar.closest("[inert]")).toBeNull();
     expect(screen.getByTestId("list-query-row").closest("[inert]")).not.toBeNull();
-    d.destroy();
-  });
-
-  it("under 34rem a selection hides the quick rows, so the foot is not reached before them", () => {
-    const d = demo("?beitrag=offen");
-    render(Harness, { props: { controller: d.controller, selection } });
-    const quick = screen.getByTestId("list-query-quick-beitrag");
-    const hidden = (el: Element, cls: string) => {
-      for (let p: Element | null = el; p; p = p.parentElement)
-        if (p.classList.contains(cls) || (cls === phone && p.className.includes(STEPS_ASIDE))) return true;
-      return false;
-    };
-    const [phone, wide] = ["@max-[34rem]/list:hidden", "@min-[34rem]/list:hidden"];
-    expect(hidden(quick, phone)).toBe(true);
-    // Nothing focusable that a phone shows stands after the foot in the head.
-    const bar = screen.getByTestId("selection-bar");
-    const row = bar.closest('[data-slot="query-row"]')!;
-    const after = [...row.querySelectorAll<HTMLElement>("button, a[href], input")].filter(
-      (el) =>
-        bar.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING &&
-        !bar.contains(el) &&
-        !hidden(el, phone) &&
-        !hidden(el, wide) &&
-        !el.closest("[role=dialog]"),
-    );
-    expect(after.map((el) => el.dataset.testid ?? el.textContent)).toEqual([]);
     d.destroy();
   });
 

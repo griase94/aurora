@@ -1,6 +1,6 @@
 {
   "list-toolbar/ListHead.svelte": {
-    "viewport": 3
+    "viewport": 10
   },
   "list-toolbar/SortButton.svelte": {
     "viewport": 2

@@ -48,6 +48,14 @@ export const wideHead = (wide: () => boolean = () => true) =>
       return wide() && this.className.includes("/list:w-px") ? 1 : 0;
     });
 
+/** The same element is a pixel high in a window from 48rem. Without a call the window is a phone's. */
+export const wideWindow = () =>
+  vi
+    .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+    .mockImplementation(function (this: HTMLElement) {
+      return this.className.includes("md:h-px") ? 1 : 0;
+    });
+
 export const selection = (over: Partial<BarProps> = {}): BarProps => ({
   count: 3,
   allOpenLabel: "Alle offenen (2026)",

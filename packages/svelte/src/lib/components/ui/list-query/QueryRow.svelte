@@ -121,9 +121,8 @@
 		 * A selection mode runs (ListHead's SelectionBar). From 34rem the bar takes
 		 * line 1's place (`selectionBar`, Δy 0) while the views, the quick row
 		 * and the ResultLine stay, so the count and the sum stay in sight;
-		 * under 34rem the bar is the phone's foot and they step aside (the head
-		 * already reads „n ausgewählt“), unless ListHead's bar says the
-		 * selection itself, in a narrow column of a wide window.
+		 * under 34rem they step aside in a window under 48rem, where the bar is
+		 * the phone's foot (the head already reads „n ausgewählt“).
 		 */
 		selecting?: boolean;
 		/** What stands in line 1's place while `selecting` (the SelectionBar). */
@@ -162,6 +161,14 @@
 		errorInBody?: boolean;
 		class?: string;
 	}
+
+	/** Under 34rem of the list a selection's bar is the foot of a window under 48rem: what the head holds steps aside. */
+	// kit-api-allow C-RESP-1: the foot is fixed to the window
+	const FOOT = 'max-md:@max-[34rem]/list:hidden';
+	/** A docked bar comes before these in the DOM and stands under them on the page: no control of theirs stays there. */
+	const DOCKED = '@max-[34rem]/list:[[data-slot=query-row]:has([data-slot=selection-dock])_&]:hidden';
+	const DOCKED_RESET =
+		'@max-[34rem]/list:[[data-slot=query-row]:has([data-slot=selection-dock])_&]:[&_[data-testid=list-query-reset]]:hidden';
 </script>
 
 <script lang="ts" generics="T">
@@ -219,7 +226,6 @@
 	} from './row-model.js';
 	import { focusListSearch } from './focus-search.js';
 	import '../_shared/list-forms.css'; // a sort that hides its carriers by the window
-	import { STEPS_ASIDE } from '../_shared/selection-fold.js';
 	import SearchField from './SearchField.svelte';
 	import FacetPopover from './FacetPopover.svelte';
 	import FacetTrigger from './FacetTrigger.svelte';
@@ -603,9 +609,9 @@
 	{@const legendFilter = qi === 0 && filterInQuick && quickPhone !== 'scroll'}
 	<!-- Under 34rem a selection hides the quick rows where its bar is the
 	     phone's foot: a foot reached before the head's chips is the WCAG 2.4.3
-	     order defect. The head still reads „n ausgewählt“. Under a bar that says
-	     the selection itself they stay (STEPS_ASIDE), without „Filter“, as in the
-	     wide form. -->
+	     order defect. The head still reads „n ausgewählt“. Over a docked bar the
+	     same holds in every window. Under a bar in the flow they stay, 16px below
+	     it, without „Filter“, as in the wide form. -->
 	<div
 		class={cn(
 			// From 34rem the chips may wrap: the label stands on their first line.
@@ -613,7 +619,8 @@
 			// TF2-quick-phone „legend“ and „wrap“: the label on its own line
 			// under 34rem, the chips take the whole width under it.
 			quickPhone !== 'scroll' && '@max-[34rem]/list:flex-wrap @max-[34rem]/list:gap-y-1',
-			selecting && STEPS_ASIDE,
+			selecting && [FOOT, DOCKED],
+			selecting && selectionBar && qi === 0 && '@max-[34rem]/list:mt-2',
 			inertParts && INERT_LOOK
 		)}
 		inert={inertParts}
@@ -684,7 +691,7 @@
 			'@min-[34rem]/list:max-lg:has-[>[data-slot=result-line][data-empty-at~=md]]:-mt-2',
 			'@min-[34rem]/list:lg:has-[>[data-slot=result-line][data-empty-at~=lg]]:-mt-2',
 			rail && 'rail:[&_[data-testid=list-query-folded]]:hidden',
-			selecting && STEPS_ASIDE,
+			selecting && [FOOT, DOCKED_RESET],
 			disabled && INERT_LOOK
 		)}
 		inert={disabled}
@@ -738,7 +745,7 @@
 		{#if showViews}
 			<!-- Under 34rem a selection freezes its scope: the views, like the quick
 			     rows and the filter button, step aside while the foot is up. -->
-			<div class={cn('min-w-0', selecting && STEPS_ASIDE, inertParts && INERT_LOOK)} inert={inertParts}>
+			<div class={cn('min-w-0', selecting && FOOT, inertParts && INERT_LOOK)} inert={inertParts}>
 				<ViewTabs
 					views={def.views ?? []}
 					custom={customViews}
@@ -939,7 +946,7 @@
 		{/if}
 		{#if facetsShown && items.length > 0 && (!showResult || resultForm === 'C')}
 			<!-- No ResultLine to carry it: the phone's summary stands alone. -->
-			<div class={cn('@min-[34rem]/list:hidden', selecting && STEPS_ASIDE, inertParts && INERT_LOOK)} inert={inertParts}>
+			<div class={cn('@min-[34rem]/list:hidden', selecting && [FOOT, DOCKED], inertParts && INERT_LOOK)} inert={inertParts}>
 				<ActiveFilters {items} onRemove={removeItem} onReset={() => query.reset()} form="summary" onEdit={openSheet} />
 			</div>
 		{/if}

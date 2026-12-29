@@ -7,15 +7,18 @@
  * pixel wide from 34rem and nothing wide under it. So script has no number of
  * its own: it hears the stylesheet's answer when that changes, by the head's
  * width or by the text size, and never comes to another one.
+ *
+ * The probe's height answers for the window in the same way: a pixel from
+ * 48rem of it, nothing under it, where a selection's bar is the window's foot.
  */
 export function watchPhoneForm(
   probe: HTMLElement,
-  report: (phone: boolean) => void,
+  report: (phone: boolean, handheld: boolean) => void,
 ): () => void {
   const read = () => {
-    if (probe.offsetWidth > 0) report(false);
     // Not drawn at all (a closed tab, a hidden pane): the last answer stands.
-    else if (probe.getClientRects().length > 0) report(true);
+    if (probe.offsetWidth > 0 || probe.getClientRects().length > 0)
+      report(probe.offsetWidth === 0, probe.offsetHeight === 0);
   };
   read();
   if (typeof ResizeObserver === "undefined") return () => {};
