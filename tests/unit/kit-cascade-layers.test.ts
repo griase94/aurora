@@ -88,6 +88,8 @@ const UTILITY_FILES: Record<string, string> = {
     "composition: the act is a Button drawn as a text act, and the cross takes the band's ink, over their own utilities",
   "packages/svelte/src/lib/components/ui/card/Card.svelte":
     "composition: a ledger list inside a card without an inset drops its own surface utilities, no frame in a frame; a borderless Button in the head is aligned by its words, over its padding utilities",
+  "packages/svelte/src/lib/components/ui/_shared/list-forms.css":
+    "composition: a list head shows the carrier of its own form, over the window class on the snippet's child, and folds for a selection over its own utilities",
   "packages/svelte/src/lib/components/ui/smart-field/smart-field.css":
     "a size variant (pair, hero) over the shell's own base height and text utilities",
   "packages/svelte/src/lib/components/ui/money-field/MoneyField.svelte":

@@ -193,12 +193,11 @@ for (const id of [SELECTION, QUERY_SELECTION])
       await settled(page);
       const s = await selection(page);
       expect([s.exits, s.counts]).toEqual([1, 1]);
-      if (s.fixed) {
-        // The container does not tie a fixed foot to the head's box.
-        expect(s.bottom).toBe(0);
-        expect(s.left).toBe(0);
-        expect(s.width).toBe(width);
-      }
+      // The container does not tie a fixed foot to the head's box.
+      expect(s.fixed).toBe(true);
+      expect(s.bottom).toBe(0);
+      expect(s.left).toBe(0);
+      expect(s.width).toBe(width);
       // The list keeps room for the foot: its last row can stand above it.
       await page.evaluate(() =>
         window.scrollTo(0, document.documentElement.scrollHeight),
@@ -211,8 +210,152 @@ for (const id of [SELECTION, QUERY_SELECTION])
           .getBoundingClientRect();
         return foot.top - last.bottom;
       });
-      if (s.fixed) expect(free).toBeGreaterThanOrEqual(0);
+      expect(free).toBeGreaterThanOrEqual(0);
     });
+
+/** What the selection's bar and the head say, each counted over both. */
+const said = (page: Page) =>
+  page.evaluate(() => {
+    const drawn = (...ids: string[]) =>
+      ids
+        .flatMap((id) => [
+          ...document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`),
+        ])
+        .filter(
+          (el) =>
+            el.getClientRects().length > 0 &&
+            getComputedStyle(el).visibility !== "hidden",
+        ).length;
+    const titles = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-testid="list-head-scope"] h1',
+      ),
+    ].filter((el) => el.getClientRects().length > 0);
+    return {
+      exits: drawn("selection-exit", "members-bulk-cancel"),
+      counts: drawn("selection-count", "members-bulk-count"),
+      all: drawn("selection-all-open", "members-bulk-all-open"),
+      own: drawn("selection-exit"),
+      // One that is for a screen reader only is a pixel wide.
+      titles: titles.map((el) => el.offsetWidth > 1),
+    };
+  });
+
+for (const id of [SELECTION, QUERY_SELECTION]) {
+  test(`${id}: a narrow head in a wide window says the selection once, in its bar, under the title`, async ({
+    page,
+  }) => {
+    await open(page, id, 1440);
+    await box(page, 400);
+    const once = { exits: 1, counts: 1, all: 1 };
+    expect(await said(page)).toEqual({ ...once, own: 0, titles: [true] });
+    // The window alone decides whether the bar is the window's foot.
+    await page.setViewportSize({ width: 767, height: 900 });
+    await settled(page);
+    expect(await said(page)).toEqual({ ...once, own: 1, titles: [false] });
+    await page.setViewportSize({ width: 768, height: 900 });
+    await settled(page);
+    expect(await said(page)).toEqual({ ...once, own: 0, titles: [true] });
+  });
+}
+
+for (const [head, width, form] of [
+  [600, 700, "wide"],
+  [400, 1440, "phone"],
+  [400, 700, "phone"],
+  [600, 1440, "wide"],
+] as const)
+  test(`a filter that hides its carriers by the window is there in a head of ${head} at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, PLAIN, width);
+    const row = page
+      .locator('[data-slot="toolbar-row"]')
+      .getByRole("button", { name: "Filter", includeHidden: true })
+      .first();
+    const bar = page
+      .locator('[data-slot="list-head-tools"]')
+      .getByRole("button", { name: "Filter öffnen", includeHidden: true });
+    await row.evaluate((el) => {
+      el.classList.remove("@max-[34rem]/list:hidden");
+      el.classList.add("max-md:hidden");
+    });
+    await bar.evaluate((el) => {
+      el.classList.remove("@min-[34rem]/list:hidden");
+      el.classList.add("md:hidden");
+    });
+    await box(page, head);
+    const [shown, hidden] = form === "wide" ? [row, bar] : [bar, row];
+    await expect(shown).toBeVisible();
+    await expect(hidden).toBeHidden();
+    // A button keeps its icon and its word on one line.
+    expect(await shown.evaluate((el) => getComputedStyle(el).display)).toMatch(
+      /flex$/,
+    );
+  });
+
+test("the filters' line stands 16px under the search's where the row wraps", async ({
+  page,
+}) => {
+  await open(page, PLAIN, 1440);
+  await box(page, 700);
+  const [find, narrow] = await Promise.all(
+    ["toolbar-row-find", "toolbar-row-narrow"].map(
+      async (slot) =>
+        (await page.locator(`[data-slot="${slot}"]`).boundingBox())!,
+    ),
+  );
+  expect(narrow!.y - (find!.y + find!.height)).toBe(16);
+});
+
+test("the label of a chip row that wraps stands on its first line", async ({
+  page,
+}) => {
+  await open(page, QUERY, 1440);
+  await box(page, 560);
+  const chips = page.locator('[data-testid^="list-query-quick-"] [role="radio"]');
+  const tops = await chips.evaluateAll((all) =>
+    all.map((el) => Math.round(el.getBoundingClientRect().top)),
+  );
+  // Narrower than any app's row, so that it wraps with these words.
+  if (new Set(tops).size === 1) {
+    await page
+      .locator('[data-testid^="list-query-quick-label-"]')
+      .first()
+      .evaluate((el) => (el.style.marginInlineEnd = "300px"));
+  }
+  const middle = async (l: ReturnType<Page["locator"]>) => {
+    const r = (await l.boundingBox())!;
+    return r.y + r.height / 2;
+  };
+  const last = await middle(chips.last());
+  const first = await middle(chips.first());
+  expect(last - first).toBeGreaterThan(20);
+  const label = await middle(
+    page.locator('[data-testid^="list-query-quick-label-"]').first(),
+  );
+  expect(Math.abs(label - first)).toBeLessThanOrEqual(2);
+});
+
+test("the state band beside a rail has the head's form, not one of its own", async ({
+  page,
+}) => {
+  await open(page, `${HEAD}--states`, 1440);
+  const band = page.getByTestId("toolbar-state").first();
+  // A wide head whose band has less room than 34rem, as beside a docked rail.
+  const seen = await band.evaluate((el) => {
+    const head = el.closest<HTMLElement>('[data-testid="list-head-scope"]')!;
+    head.parentElement!.style.width = "700px";
+    head.parentElement!.style.maxWidth = "none";
+    el.parentElement!.style.width = "400px";
+    const edit = el.querySelector('[data-testid="toolbar-state-reset"]')!;
+    return {
+      head: head.getBoundingClientRect().width,
+      height: edit.getBoundingClientRect().height,
+    };
+  });
+  expect(seen).toEqual({ head: 700, height: 32 });
+});
 
 test("the search opens from its button in the phone's form, and closes again", async ({
   page,

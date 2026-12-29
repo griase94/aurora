@@ -100,7 +100,8 @@
 	const mobileText = $derived([countLabel, summaryText, sumLabel].filter(Boolean).join(' · '));
 </script>
 
-<div class="@container/list w-full min-w-0">
+<!-- Phone or not is the head's answer inside one, also beside a rail; alone the line asks its own width. -->
+<div class="@container/list w-full min-w-0 in-data-[list-measure=head]:[container-type:normal] in-data-[list-measure=head]:[container-name:none]">
 <div
 	data-testid="toolbar-state"
 	data-slot="list-state"

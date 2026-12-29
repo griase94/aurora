@@ -86,12 +86,12 @@ page — and where that stands in the source.
 | a page passes children | the list stands under hero, key figures and tools — the order belongs to the Kit, not the page | `ListHead.svelte:321` |
 | `state` is `null` | row 2 does not exist; it is not rendered empty | `ListHead.svelte:237`, `1589` |
 | `state` is set | row 1 still measures the same — everything whose width depends on the filter lives in row 2 | `ListStateLine.svelte:49` |
-| `selection` is set | from 34rem a bar in the flow replaces row 1 with Δy 0; while the bar is a foot fixed to the window, the head's own line (exit, count, all) stands in row 1 instead. Under 34rem that line takes the title bar, and the state band steps aside | `ListHead.svelte:243`, `1025` |
+| `selection` is set | from 34rem a bar in the flow replaces row 1 with Δy 0; while the bar is a foot fixed to the window, the head's own line (exit, count, all) stands in row 1 instead. Under 34rem that line takes the title bar while the bar is fixed or there is none; with a bar in the flow (a narrow head in a wide window) the title stays, and the bar says all three. The state band steps aside | `ListHead.svelte:243`, `1025` |
 | `search.value` (or, with `query`, the draft) is not empty | the search mode is open, even without a click — a link to `?q=` shows the field that explains the short list | `ListHead.svelte:648-652` |
-| the search mode or a selection runs | meta and key figures fold away and are invisible, not just collapsed | `ListHead.svelte:654-660`, `1340-1344` |
+| in the phone's form the search mode or a selection's line has the title's place | meta and key figures fold away and are invisible, not just collapsed | `ListHead.svelte:654-660`, `1340-1344` |
 | `filter` or `sort` is passed | the head calls the snippet twice, with `'row'` and `'bar'`; the caller renders exactly one carrier per placement | `ListHead.svelte:224-234` |
 | `lensFrom="own"` | the lens stands in the DOM AFTER the action group — not moved by `order`, or focus jumps down a line and back | `ListHead.svelte:1541-1557` |
-| the head has a `title` inside an `AppShell` | the shell's top bar shows it once the heading has gone under the bar (`titleInBar`); in the head's phone form not while its own line is pinned, nor in search or selection mode | `ListHead.svelte:877` |
+| the head has a `title` inside an `AppShell` | the shell's top bar shows it once the heading has gone under the bar (`titleInBar`); in the head's phone form not while its own line is pinned, nor while search or a selection has the title's place | `ListHead.svelte:877` |
 | `view` has exactly two options | the phone's form shows the glyph of the view you are NOT in; with three options the segment renders at every width | `ListHead.svelte:906-916` |
 | `actions` holds an entry with `inlineFrom: "never"` | it gets no inline node at all, not one with `display: none` | `ToolbarActions.svelte:22-37` |
 | an action with `href` has `download` (`true`, or the file name) | the link is the browser's: it downloads the file and the client router leaves it alone, inline, in the ⋯ menu and in the phone's sheet, which closes. Without it a route that serves a file is opened as a page. Browsers honour `download` for the page's own origin only: another origin has to answer with `Content-Disposition`, and the phone's sheet then stays open | `ToolbarActions.svelte`, `ToolbarOverflow.svelte` |
@@ -168,10 +168,14 @@ narrow column of a wide window has the phone's.
 - Heights follow the pointer: 44 px under a finger, 40 px with a mouse, in both forms.
 - The head fills its box. In a box that takes its width from its content
   (`w-fit`, `inline-flex`) it has nothing to fill: give that box a width.
-- A `filter` or `sort` of your own hides its carrier by the head's width too:
-  `@max-[34rem]/list:hidden` on the one for `'row'` and
-  `@min-[34rem]/list:hidden` on the one for `'bar'`. With `max-md:hidden` and
-  `md:hidden` neither is reachable in a head from 34rem in a window under 48rem.
+- The head shows the carrier of its own form and hides the other, so a `filter`
+  or `sort` of your own needs no class for that. A `max-md:hidden` or `md:hidden`
+  left on the snippet's outermost element is undone; deeper inside, or as
+  `hidden md:flex`, it still asks the window and can hide the only filter there
+  is. Take it out.
+- A narrow head in a wide window pins its title line in its column. The shell's
+  top bar then draws no soft edge at all, beside that column either: the bar's
+  edge would wash over the pinned title.
 
 <Canvas of={Stories.OwnWidth} sourceState="none" withToolbar={false} />
 

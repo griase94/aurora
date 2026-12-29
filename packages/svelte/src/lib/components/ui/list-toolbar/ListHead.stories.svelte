@@ -384,12 +384,12 @@
      states for `filter` (ListHead.svelte:224-232). -->
 {#snippet filterTrigger(placement: "row" | "bar")}
 	{#if placement === "row"}
-		<button type="button" class="@max-[34rem]/list:hidden {TOOLBAR_BUTTON}" onclick={fn()}>
+		<button type="button" class={TOOLBAR_BUTTON} onclick={fn()}>
 			<SlidersHorizontal class="size-4 shrink-0" aria-hidden="true" />
 			Filter
 		</button>
 	{:else}
-		<Button variant="ghost" size="icon-toolbar" class="@min-[34rem]/list:hidden" aria-label="Filter öffnen" onclick={fn()}>
+		<Button variant="ghost" size="icon-toolbar" aria-label="Filter öffnen" onclick={fn()}>
 			<SlidersHorizontal class="size-5" aria-hidden="true" />
 		</Button>
 	{/if}

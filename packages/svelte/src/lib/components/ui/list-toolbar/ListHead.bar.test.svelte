@@ -8,6 +8,8 @@
 		onCommit: () => void;
 		/** What is missing while `count` is 0. */
 		gateText: string;
+		/** The bar stands in the flow, as a StickyActionBar does from a 48rem window. */
+		inFlow?: boolean;
 		/** The step from the visible rows to every match, when the page passes one. */
 		scope?: Snippet;
 	}
@@ -28,7 +30,8 @@
 	const eur = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 </script>
 
-<div data-testid="selection-bar" data-slot="sticky-action-bar">
+<!-- No stylesheet here: the phone's foot says itself that it is fixed to the window. -->
+<div data-testid="selection-bar" data-slot="sticky-action-bar" style:position={props.inFlow ? undefined : 'fixed'}>
 	<button type="button" data-testid="bar-cancel" onclick={props.onExit}>x</button>
 	<span data-testid="bar-count">
 		{props.count} ausgewählt{#if props.sumCents !== undefined} · {eur.format(props.sumCents / 100)}{/if}

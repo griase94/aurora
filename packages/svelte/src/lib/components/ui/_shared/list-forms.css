@@ -1,0 +1,66 @@
+/* ── A list's two forms, where a utility cannot say it ────────────────────
+   Read by ListHead and QueryRow. Both draw a snippet once per form and show the
+   one of the form they have, by their own width (34rem).
+
+   Window queries on purpose: they answer classes and a bar that ask the window. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer utilities {
+  /* A snippet that hides its own carrier by the window (`max-md:hidden` on the
+     wide form's, `md:hidden` on the phone's) would leave a head no filter where
+     the two disagree. The slot decides alone: it is not drawn in the other
+     form, and here the class that hides its child is undone. */
+  @media (width < 48rem) {
+    [data-form-slot="wide"] > [class~="max-md:hidden"]:not([hidden]) {
+      display: block;
+    }
+
+    [data-form-slot="wide"] > [class~="max-md:hidden"]:is(button, a, [class~="inline-flex"]):not([hidden]) {
+      display: inline-flex;
+    }
+
+    [data-form-slot="wide"] > [class~="max-md:hidden"][class~="flex"]:not([hidden]) {
+      display: flex;
+    }
+  }
+
+  @media (width >= 48rem) {
+    [data-form-slot="phone"] > [class~="md:hidden"]:not([hidden]) {
+      display: block;
+    }
+
+    [data-form-slot="phone"] > [class~="md:hidden"]:is(button, a, [class~="inline-flex"]):not([hidden]) {
+      display: inline-flex;
+    }
+
+    [data-form-slot="phone"] > [class~="md:hidden"][class~="flex"]:not([hidden]) {
+      display: flex;
+    }
+  }
+
+  /* ListHead with a selection before script has measured its bar: a
+     StickyActionBar is fixed to a window under 48rem, and there the head's own
+     line takes the title's place in the phone's form. In a wider window the bar
+     stands in the flow with the same controls, and the title stays. */
+  @media (width < 48rem) {
+    @container list (width < 34rem) {
+      [data-list-measure="head"] [data-yields="box"] {
+        display: none;
+      }
+
+      [data-list-measure="head"] [data-yields="rows"] {
+        grid-template-rows: 0fr;
+      }
+
+      [data-list-measure="head"] [data-yields="words"] {
+        visibility: hidden;
+      }
+    }
+  }
+
+  @media (width >= 48rem) {
+    [data-list-measure="head"] [data-yields="line"] {
+      display: none;
+    }
+  }
+}

@@ -226,8 +226,8 @@
 		 * for the desktop popover in row 1, `'bar'` for the phone's sheet
 		 * trigger in the title bar. The caller renders exactly one carrier per
 		 * placement, so the section content is never in the DOM twice. The head
-		 * hides the tools of the other form; a class of your own that does it
-		 * asks the head's width (`@max-[34rem]/list:hidden`), not the window's.
+		 * shows the carrier of the form it has and hides the other, by its own
+		 * width: neither needs a class for that.
 		 */
 		filter?: Snippet<[placement: 'row' | 'bar']>;
 		/** The sort control, rendered per placement as `filter` is: `'row'` in row 1, `'bar'` in the phone's title bar. */
@@ -352,6 +352,7 @@
 	import ToolbarOverflow from './ToolbarOverflow.svelte';
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
 	import { overflowClass } from './tiers.js'; import '../_shared/list-measure.css'; // the cap, --au-list-max-width
+	import '../_shared/list-forms.css'; // the carriers of a form, and a selection before it is measured
 	import { watchBarPlace } from './bar-place.js';
 	import { watchPhoneForm } from './phone-form.js';
 	import { readPageAnchor } from '../_shared/page-anchor.js';
@@ -523,28 +524,34 @@
 	 * Where the bar is fixed is the bar's business (a StickyActionBar asks the
 	 * window), so it is measured, at every width of the head: 0 is a bar in the
 	 * flow, or none.
+	 *
+	 * `foot` is the same answer for the head's own line. A bar in the flow draws
+	 * the exit, the count and select-all itself, and the head keeps its title: a
+	 * narrow head in a wide window would say all three twice. `null` until it is
+	 * measured (the server, the first paint).
 	 */
 	let rootEl = $state<HTMLElement | null>(null);
 	let footH = $state(0);
+	let foot = $state<'fixed' | 'flow' | 'none' | null>(null);
 	const selecting = $derived(!!selection);
 	$effect(() => {
-		if (!selecting || !rootEl || typeof ResizeObserver === 'undefined') {
-			footH = 0;
-			return;
-		}
-		const foot = rootEl.querySelector<HTMLElement>('[data-slot="sticky-action-bar"]');
-		if (!foot) return;
+		if (!selecting || !rootEl || typeof ResizeObserver === 'undefined') return;
+		const bar = rootEl.querySelector<HTMLElement>('[data-slot="sticky-action-bar"]');
 		const read = () => {
-			footH = getComputedStyle(foot).position === 'fixed' ? Math.round(foot.getBoundingClientRect().height) : 0;
+			const drawn = !!bar && bar.getClientRects().length > 0;
+			const fixed = drawn && getComputedStyle(bar).position === 'fixed';
+			foot = !drawn ? 'none' : fixed ? 'fixed' : 'flow';
+			footH = fixed ? Math.round(bar.getBoundingClientRect().height) : 0;
 		};
 		const ro = new ResizeObserver(read);
-		ro.observe(foot);
+		if (bar) ro.observe(bar);
 		window.addEventListener('resize', read);
 		read();
 		return () => {
 			ro.disconnect();
 			window.removeEventListener('resize', read);
 			footH = 0;
+			foot = null;
 		};
 	});
 	const railFacets = $derived(
@@ -656,8 +663,20 @@
 	 * context for a list you are READING; in search and in selection the question
 	 * has narrowed to one row at a time. Folding them is what buys the phone the
 	 * ~90px that puts the first card back above the fold.
+	 *
+	 * They fold where the mode takes the title's line: `form` in the phone's
+	 * form, `none` where a selection's bar in the flow says it all (see `foot`),
+	 * and `window`, before that is measured, in the phone's form of a window
+	 * under 48rem, where a StickyActionBar is fixed: `yields` hands that one to
+	 * the stylesheet (list-forms.css), so the first paint is right too.
 	 */
-	const folded = $derived(searchOpen || !!selection);
+	const fold = $derived.by((): 'form' | 'window' | 'none' => {
+		if (!selection) return searchOpen ? 'form' : 'none';
+		if (!SelectionBar) return 'form';
+		return foot === null ? 'window' : foot === 'flow' ? 'none' : 'form';
+	});
+	const folded = $derived(fold !== 'none');
+	const yields = (how: 'box' | 'rows' | 'words' | 'line') => (fold === 'window' ? how : undefined);
 
 	/**
 	 * The phone's search mode is a history entry of its own (query lists):
@@ -874,7 +893,7 @@
 	 */
 	const handTitle = handPageTitle();
 	let heading = $state<HTMLElement | null>(null);
-	const namesItself = $derived(phone && ((stickNow && stuck) || searchOpen || !!selection));
+	const namesItself = $derived(phone && ((stickNow && stuck) || folded));
 	let claim: PageTitleClaim | undefined;
 	$effect(() => {
 		if (!handTitle || !heading) return;
@@ -1023,8 +1042,9 @@
 			]}
 		>
 			{#if selection}
-				<!-- In line 1 of a wide head whose foot is fixed (`headInRow`), else here for the phone's form. -->
-				{#if !headInRow}<div class="flex @min-[34rem]/list:hidden">{@render selectionHead()}</div>{/if}
+				<!-- In line 1 of a wide head whose foot is fixed (`headInRow`), else here for the phone's
+				     form. Nowhere while a bar in the flow says the same (`fold`). -->
+				{#if folded && !headInRow}<div class="flex @min-[34rem]/list:hidden" data-yields={yields('line')}>{@render selectionHead()}</div>{/if}
 			{:else if searchOpen && phone && query && qsnap && SearchField}
 				<!-- Mounted in the phone's form only: in the wide one it would be a second
 				     field built on the first keystroke (its own suggestions, its own
@@ -1095,7 +1115,7 @@
 			     and the h1 must not leave the page with it (axe
 			     page-has-heading-one): the name stays, for assistive tech only.
 			     From 34rem the visible h1 below is the one. -->
-			{#if title && (searchOpen || selection)}<h1 class="sr-only @min-[34rem]/list:hidden">{title}</h1>{/if}
+			{#if title && folded}<h1 class="sr-only @min-[34rem]/list:hidden" data-yields={yields('line')}>{title}</h1>{/if}
 
 			<!--
 				Under 34rem the title line is a WRAPPING flex row, not a grid („Mitglie…" at 320, „Transaktio…" at 360). The title asks for its
@@ -1105,12 +1125,13 @@
 				pinned in the bar's place (pinAt="bar"): there it gives way first.
 			-->
 			<div
+				data-yields={yields('box')}
 				class={[
 					'min-w-0 @max-[34rem]/list:flex @max-[34rem]/list:flex-wrap @max-[34rem]/list:items-center @max-[34rem]/list:gap-x-2',
 					primaryRow
 						? '@min-[34rem]/list:grid @min-[34rem]/list:grid-cols-[minmax(0,1fr)] @min-[34rem]/list:items-center'
 						: '@min-[34rem]/list:grid @min-[34rem]/list:grid-cols-[minmax(0,1fr)_auto] @min-[34rem]/list:items-center @min-[34rem]/list:gap-x-4',
-					(searchOpen || selection) && '@max-[34rem]/list:hidden'
+					fold === 'form' && '@max-[34rem]/list:hidden'
 				]}
 			>
 				<div
@@ -1154,8 +1175,10 @@
 					{#if hasTools}
 						<!-- Gap 8, pitch 52. `gap-1` measured 48 and the
 						     plate stands on 52 — with 44px targets it is the rhythm that
-						     differs, not the reach. -->
-						<div class="@min-[34rem]/list:hidden flex items-center gap-2">
+						     differs, not the reach. While a selection's bar stands in the
+						     flow the title keeps its line, and these keep their room only:
+						     the scope is frozen, as line 1's is in the wide form. -->
+						<div class={['@min-[34rem]/list:hidden flex items-center gap-2', selection && 'invisible']}>
 							{#if search || querySearch}
 								<Button
 									bind:ref={searchButton}
@@ -1168,8 +1191,8 @@
 									<Search class="size-5" aria-hidden="true" />
 								</Button>
 							{/if}
-							{#if filter}{@render filter('bar')}{/if}
-							{#if sort}{@render sort('bar')}{/if}
+							{#if filter}<div class="contents" data-form-slot="phone">{@render filter('bar')}</div>{/if}
+							{#if sort}<div class="contents" data-form-slot="phone">{@render sort('bar')}</div>{/if}
 							<ToolbarOverflow {actions} label={overflowLabel} placement="bar" />
 						</div>
 					{/if}
@@ -1194,11 +1217,12 @@
 		{#snippet metaBand()}
 			{#if meta}
 				<div
+					data-yields={yields('rows')}
 					class={[
 						'min-w-0 text-sm text-pretty text-ink-500 @max-[34rem]/list:basis-full @min-[34rem]/list:col-start-1',
 						'grid transition-[grid-template-rows,visibility] duration-(--dur-base) ease-(--ease-out)',
 						'motion-reduce:transition-none',
-						folded ? '@max-[34rem]/list:grid-rows-[0fr]' : 'grid-rows-[1fr]'
+						fold === 'form' ? '@max-[34rem]/list:grid-rows-[0fr]' : 'grid-rows-[1fr]'
 					]}
 				>
 					<!-- The meta WRAPS: a cut ate the last fact, and the last
@@ -1225,9 +1249,10 @@
  — this is that fix, one level up.
 					-->
 					<div
+						data-yields={yields('words')}
 						class={[
 							'min-h-0 overflow-clip text-pretty',
-							folded && '@max-[34rem]/list:invisible'
+							fold === 'form' && '@max-[34rem]/list:invisible'
 						]}
 					>
 						<!-- Facts: give each fact its own `data-meta-fact` element and
@@ -1257,9 +1282,10 @@
 			<div
 				data-slot="list-head-primary"
 				data-primary-placement="row"
+				data-yields={yields('box')}
 				class={[
 					'flex min-w-0 @max-[34rem]/list:*:mt-3 @max-[34rem]/list:*:w-full @min-[34rem]/list:col-start-2 @min-[34rem]/list:row-start-2 @min-[34rem]/list:items-center @min-[34rem]/list:self-center',
-					folded && '@max-[34rem]/list:hidden'
+					fold === 'form' && '@max-[34rem]/list:hidden'
 				]}
 			>
 				{@render primary!()}
@@ -1324,6 +1350,7 @@
 		{/if}
 		{#if kpi}
 			<div
+				data-yields={yields('rows')}
 				class={[
 					'min-w-0',
 					kpiFrom === 'rail' && 'max-rail:hidden',
@@ -1334,12 +1361,12 @@
 					rail &&
 						'rail:[&_[data-slot=stat-card-strip]]:flex-col rail:[&_[data-slot=stat-card-strip]>*]:flex-none rail:[&_.kpi-cq]:[container-name:none]',
 					'grid transition-[grid-template-rows,visibility] duration-(--dur-base) ease-(--ease-out) motion-reduce:transition-none',
-					folded ? '@max-[34rem]/list:grid-rows-[0fr]' : 'grid-rows-[1fr]'
+					fold === 'form' ? '@max-[34rem]/list:grid-rows-[0fr]' : 'grid-rows-[1fr]'
 				]}
 			>
 				<!-- Same fold, same rule: what is folded is out of the tab
 				     ring, and `visibility` is what can say that per width. -->
-				<div class={['min-h-0 min-w-0 overflow-clip', folded && '@max-[34rem]/list:invisible']}>
+				<div data-yields={yields('words')} class={['min-h-0 min-w-0 overflow-clip', fold === 'form' && '@max-[34rem]/list:invisible']}>
 					{@render kpi()}
 				</div>
 			</div>
@@ -1397,7 +1424,8 @@
 					data-testid="toolbar-row"
 					data-slot="toolbar-row"
 					class={[
-						'flex min-w-0 flex-wrap items-center gap-2 @max-[34rem]/list:my-1',
+						// 16px between the search's line and the filters' where they wrap, as in QueryRow.
+						'flex min-w-0 flex-wrap items-center gap-2 @max-[34rem]/list:my-1 @min-[34rem]/list:gap-y-4',
 						// From 34rem the selection STANDS HERE instead, in the row's own cell: the
 						// row keeps its height under it, one line or two, so the list below does
 						// not move when the mode opens (Δy 0). Under 34rem the row keeps its
@@ -1525,13 +1553,13 @@
 						     (`-mr-4`), unclamped. A row scope: it shares this line. -->
 						<div class="flex min-w-0 @min-[34rem]/list:[&>*]:max-w-full" data-slot="toolbar-lens" {...CONTROL_ROW_SCOPE.attrs}>{@render lens()}</div>
 					{/if}
-					{#if filter}{@render filter('row')}{/if}
+					{#if filter}<div class="contents @max-[34rem]/list:hidden" data-form-slot="wide">{@render filter('row')}</div>{/if}
 					<!-- The tools may wrap among themselves (right-aligned) when the
 					     text is large (200%) or the row narrow: they never push
 					     the page sideways (WCAG 1.4.4). At 100% they fit one line. -->
 					<div class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2 @max-[34rem]/list:*:hidden">
 						{#if sort}
-							<div class="contents" data-slot="toolbar-sort" {...CONTROL_ROW_SCOPE.attrs}>{@render sort('row')}</div>
+							<div class="contents" data-slot="toolbar-sort" data-form-slot="wide" {...CONTROL_ROW_SCOPE.attrs}>{@render sort('row')}</div>
 						{/if}
 						<ToolbarActions {actions} />
 						<ToolbarOverflow {actions} label={overflowLabel} placement="row" />
@@ -1730,7 +1758,7 @@
 
 {#snippet rowSort(placement: 'row' | 'bar')}
 	{#if placement === 'row'}
-		<div class="contents" data-slot="toolbar-sort" {...CONTROL_ROW_SCOPE.attrs}>{@render sort?.('row')}</div>
+		<div class="contents" data-slot="toolbar-sort" data-form-slot="wide" {...CONTROL_ROW_SCOPE.attrs}>{@render sort?.('row')}</div>
 	{/if}
 {/snippet}
 

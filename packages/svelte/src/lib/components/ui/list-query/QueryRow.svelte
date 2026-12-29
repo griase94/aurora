@@ -217,6 +217,7 @@
 		unsearchedReason
 	} from './row-model.js';
 	import { focusListSearch } from './focus-search.js';
+	import '../_shared/list-forms.css'; // a sort that hides its carriers by the window
 	import SearchField from './SearchField.svelte';
 	import FacetPopover from './FacetPopover.svelte';
 	import FacetTrigger from './FacetTrigger.svelte';
@@ -603,7 +604,8 @@
 	     order defect. The head still reads „n ausgewählt“. -->
 	<div
 		class={cn(
-			'flex min-w-0 items-center gap-2',
+			// From 34rem the chips may wrap: the label stands on their first line.
+			'flex min-w-0 items-center gap-2 @min-[34rem]/list:items-baseline',
 			// TF2-quick-phone „legend“ and „wrap“: the label on its own line
 			// under 34rem, the chips take the whole width under it.
 			quickPhone !== 'scroll' && '@max-[34rem]/list:flex-wrap @max-[34rem]/list:gap-y-1',
@@ -903,8 +905,8 @@
 				     the page's actions. A pill in this row is a filter. -->
 				<div bind:this={toolsEl} class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
 					{#if sort && facetsShown}
-						<div class="@max-[34rem]/list:hidden">{@render sort('row')}</div>
-						<div class="@min-[34rem]/list:hidden">{@render sort('bar')}</div>
+						<div class="@max-[34rem]/list:hidden" data-form-slot="wide">{@render sort('row')}</div>
+						<div class="@min-[34rem]/list:hidden" data-form-slot="phone">{@render sort('bar')}</div>
 					{/if}
 					{#if tools}<div class="flex min-w-0 items-center gap-2 empty:hidden" data-slot="query-row-tools">{@render tools()}</div>{/if}
 				</div>

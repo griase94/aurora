@@ -60,4 +60,20 @@ describe("ListHead hands its title to the shell", () => {
       cleanup();
     }
   });
+
+  it("keeps it in the phone's form while the selection's bar stands in the flow", async () => {
+    width(true);
+    const onTitle = vi.fn();
+    const props = { title: "Members", bar: true, onTitle };
+    const view = render(Harness, { props });
+    await view.rerender({ selection: selection({ inFlow: true }) });
+    await tick();
+    expect(last(onTitle)).toBe("Members");
+    expect(view.queryByTestId("selection-exit")).toBeNull();
+    await view.rerender({ selection: null });
+    await view.rerender({ selection: selection() });
+    await tick();
+    expect(last(onTitle)).toBeNull();
+    expect(view.queryByTestId("selection-exit")).not.toBeNull();
+  });
 });
