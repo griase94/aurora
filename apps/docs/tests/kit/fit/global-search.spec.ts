@@ -158,7 +158,7 @@ test("a click with the modifier opens a new tab and leaves the page and its list
   await slot(page, "-hit")
     .first()
     .click({ modifiers: ["ControlOrMeta"] });
-  expect((await opened).url()).toContain("/customers/berger");
+  await (await opened).waitForURL("**/customers/berger");
   await expect(slot(page, "-hit").first()).toBeVisible();
   await expect(slot(page, "-input")).toHaveValue("berg");
 });

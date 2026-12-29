@@ -237,8 +237,6 @@
 
 	/* ── The hit under the keys ── */
 	let activeKey = $state<string | null>(null);
-	/** Who chose it: the keys draw the ring, a pointer the tint alone. */
-	let activeVia = $state<"key" | "pointer">("key");
 	/** With hits the first one stands ready for Enter; a recent entry is only ever chosen. */
 	const active = $derived.by(() => {
 		const at = activeKey === null ? -1 : rows.findIndex((row) => row.key === activeKey);
@@ -249,7 +247,6 @@
 	function moveTo(index: number) {
 		const row = rows[(index + rows.length) % rows.length];
 		if (!row) return;
-		activeVia = "key";
 		activeKey = row.key;
 		const el = document.getElementById(row.id);
 		if (scroller && el) revealIn(scroller, el, "y", 40);
@@ -544,7 +541,8 @@
 		{#if shortcut}
 			<!-- It names the keys for the field's description too, so it is only ever out of sight. -->
 			<span id={hintId} class={cn("shrink-0 pe-1", (value || focused || layered) && "sr-only", "pointer-coarse:sr-only")}>
-				<span class="sr-only">{t.globalSearchShortcut} </span><Kbd keys={[...shortcut]} size="sm" />
+				<span class="sr-only">{t.globalSearchShortcut} </span><!-- Named, so the cap keeps no room for the other keyboard: a shift here moves nothing. -->
+				<Kbd keys={[...shortcut]} platform={aurora.platform} size="sm" />
 			</span>
 		{/if}
 	</div>
@@ -558,6 +556,7 @@
 				variant="ghost"
 				size="sm"
 				data-slot="global-search-forget"
+				class="font-normal text-(--au-ink-2)"
 				onclick={() => {
 					onRecentClear?.();
 					input?.focus();
@@ -571,7 +570,7 @@
 			role="listbox"
 			aria-label={label}
 			data-slot="global-search-list"
-			class={cn("flex flex-col gap-2 transition-opacity duration-(--dur-base)", pending && slow && "opacity-60")}
+			class={cn("flex flex-col gap-2 transition-opacity duration-(--dur-base)", pending && slow && "opacity-70")}
 		>
 			{#each sections as section, at (section.id)}
 				<div role="group" aria-labelledby="{uid}-group-{at}" data-slot="global-search-group" class="flex flex-col">
@@ -596,13 +595,10 @@
 							tabindex="-1"
 							href={row.hit.href}
 							data-slot="global-search-hit"
-							data-active={on ? (chosen ? activeVia : "ready") : undefined}
-							class="group flex min-h-option items-center gap-3 rounded-inner px-3 py-1.5 text-body text-(--au-ink-1) no-underline select-none data-active:bg-(--au-selected-tint) data-[active=key]:focus-ring-inset forced-colors:data-active:forced-color-adjust-none forced-colors:data-active:bg-[Highlight] forced-colors:data-active:text-[HighlightText]"
+							data-active={on ? (chosen ? "chosen" : "ready") : undefined}
+							class="group flex min-h-option items-center gap-3 rounded-inner px-3 py-1.5 text-body text-(--au-ink-1) no-underline select-none data-active:bg-(--au-selected-tint) forced-colors:data-active:forced-color-adjust-none forced-colors:data-active:bg-[Highlight] forced-colors:data-active:text-[HighlightText]"
 							onclick={(e) => follow(e, row.hit)}
-							onmousemove={() => {
-								activeVia = "pointer";
-								activeKey = row.key;
-							}}
+							onmousemove={() => (activeKey = row.key)}
 						>
 							{#if Icon}<span class="contents text-(--au-ink-2) group-data-active:text-(--au-selected-text) forced-colors:group-data-active:text-[HighlightText]" aria-hidden="true"><Icon class="size-4 shrink-0" /></span>{/if}
 							<span class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
