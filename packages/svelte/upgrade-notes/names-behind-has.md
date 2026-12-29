@@ -19,7 +19,21 @@
 {
   "changes": [
     {
-      "components": ["_shared"],
+      "components": [
+        "_shared",
+        "app-shell",
+        "banner",
+        "button",
+        "dialog",
+        "field",
+        "hero-field",
+        "list-toolbar",
+        "page-shell",
+        "radio-group",
+        "sheet",
+        "styles",
+        "table"
+      ],
       "look": "same",
       "why": "The same rules, and their targets have a name of their own."
     }
