@@ -153,6 +153,13 @@
 	{#snippet template()}
 		<div class="grid max-w-3xl gap-6 sm:grid-cols-2">
 			<OverlayFrame page label="Open" height="24rem">{#snippet children(to)}{@render framed(to)}{/snippet}</OverlayFrame>
+			<OverlayFrame page label="An icon beside the title (icon, tone)" height="24rem">
+				{#snippet children(to)}
+					<BottomSheet open title="Neu anlegen" description="Was möchtest du erfassen?" icon={Folder} portal={to}>
+						{@render choices()}
+					</BottomSheet>
+				{/snippet}
+			</OverlayFrame>
 			<OverlayFrame page label="Title for screen readers only (srOnlyHeader)" height="24rem">
 				{#snippet children(to)}
 					<BottomSheet open title="Mehr" srOnlyHeader portal={to}>

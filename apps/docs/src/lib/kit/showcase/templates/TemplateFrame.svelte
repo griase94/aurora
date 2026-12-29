@@ -25,6 +25,7 @@
   const SHELL: Record<string, { at: string; scroll?: "main" }> = {
     overview: { at: "/" },
     settings: { at: "/settings/claims" },
+    "period-close": { at: "/ledger" },
     // A pinned form footer rests on the phone's tab bar only where main scrolls.
     "form-sectioned": { at: "/people/p-0031/edit", scroll: "main" },
   };
