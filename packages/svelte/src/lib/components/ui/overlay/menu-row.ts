@@ -5,16 +5,16 @@
  */
 
 const ROW = '[role^="menuitem"]';
-const isRow = (el: unknown): el is HTMLElement => el instanceof HTMLElement && el.matches(ROW);
+/** Whether `el` is a row of a menu. */
+export const isMenuRow = (el: unknown): el is HTMLElement => el instanceof HTMLElement && el.matches(ROW);
 
 /**
- * Enter or Space on a row is its click, as the menu itself has it. bits-ui's
- * Trigger and Close act on the key and cancel it, so the row would never hear
- * of it and its menu would stay open beside the dialog. True when the key has
- * had its answer here.
+ * Enter or Space on a row is its click. bits-ui's Trigger and Close act on
+ * the key and cancel it, so the row would never hear of it and its menu would
+ * stay open beside the dialog. True when the key has had its answer here.
  */
 export function pressRow(e: KeyboardEvent): boolean {
-  if (e.defaultPrevented || (e.key !== "Enter" && e.key !== " ") || !isRow(e.currentTarget)) return false;
+  if (e.defaultPrevented || (e.key !== "Enter" && e.key !== " ") || !isMenuRow(e.currentTarget)) return false;
   e.preventDefault();
   e.currentTarget.click();
   return true;
@@ -22,9 +22,14 @@ export function pressRow(e: KeyboardEvent): boolean {
 
 /** A click on a row that is off does nothing, whoever stands around the row. True when it was one. */
 export function refuseRow(e: MouseEvent): boolean {
-  if (!isRow(e.currentTarget) || e.currentTarget.getAttribute("aria-disabled") !== "true") return false;
+  if (!isMenuRow(e.currentTarget) || e.currentTarget.getAttribute("aria-disabled") !== "true") return false;
   e.preventDefault();
   return true;
+}
+
+/** Whether the row is going away with its menu: still in the page, no place to give focus to. */
+export function rowLeaving(el: Element): boolean {
+  return isMenuRow(el) && !!el.closest('[data-state="closed"]');
 }
 
 const buttons = new WeakMap<Element, () => HTMLElement | null>();
@@ -39,6 +44,6 @@ export function nameMenuButton(menu: Element, button: () => HTMLElement | null):
  * its menu, so a dialog it opened needs another way back; ask while it opens.
  */
 export function menuButtonOf(opener: Element | null): HTMLElement | null {
-  const menu = isRow(opener) ? opener.closest('[role="menu"]') : null;
+  const menu = isMenuRow(opener) ? opener.closest('[role="menu"]') : null;
   return (menu && buttons.get(menu)?.()) ?? null;
 }

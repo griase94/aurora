@@ -12,6 +12,7 @@
 		stay = false,
 		locked = false,
 		returnTo,
+		beside = false,
 	}: {
 		presentation?: DropdownMenuPresentation;
 		within?: boolean;
@@ -22,6 +23,8 @@
 		locked?: boolean;
 		/** The app's own word on where focus goes: a test id. */
 		returnTo?: string;
+		/** A Trigger in the page opens the same dialog. */
+		beside?: boolean;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -51,8 +54,9 @@
 	</DropdownMenu.Root>
 {/snippet}
 
-<button data-testid="elsewhere">Elsewhere</button>
+<button data-testid="elsewhere" onclick={() => (open = true)}>Elsewhere</button>
 <Dialog.Root bind:open>
+	{#if beside}<Dialog.Trigger data-testid="beside">Rename</Dialog.Trigger>{/if}
 	{#if !within}{@render menu()}{/if}
 	<Dialog.Content
 		data-testid="dialog"

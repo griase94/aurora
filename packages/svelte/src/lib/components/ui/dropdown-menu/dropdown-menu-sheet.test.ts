@@ -309,6 +309,30 @@ describe.each([
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("elsewhere")));
   });
 
+  it.each(["elsewhere", "beside"])("leaves the next opening to its own opener (%s)", async (opener) => {
+    render(DialogHost, { props: { presentation, family, beside: opener === "beside" } });
+    const escape = () => fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await tap(trigger());
+    await waitFor(() => expect(menu()).toBeTruthy());
+    await tap(row("Rename"));
+    await waitFor(() => expect(dialog()).toBeTruthy());
+    await gone();
+    await waitFor(() => expect(dialog()!.contains(document.activeElement)).toBe(true));
+    await escape();
+    await waitFor(() => expect(dialog()).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger()));
+
+    // Safari does not focus a button that is pressed: a Trigger is known by its press.
+    const other = screen.getByTestId(opener);
+    if (opener === "elsewhere") other.focus();
+    await fireEvent.click(other);
+    await waitFor(() => expect(dialog()).toBeTruthy());
+    await waitFor(() => expect(dialog()!.contains(document.activeElement)).toBe(true));
+    await escape();
+    await waitFor(() => expect(dialog()).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(other));
+  });
+
   it("gives focus back to the row where the menu stays open", async () => {
     render(DialogHost, { props: { presentation, family, stay: true } });
     await tap(trigger());
