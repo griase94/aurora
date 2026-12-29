@@ -25,7 +25,7 @@
       "design": ["lists", "navigation"]
     },
     {
-      "components": ["app-shell"],
+      "components": ["app-shell", "_shared"],
       "look": "same",
       "why": "The bar draws the title and the arrow as before; each now waits for its own element."
     }
