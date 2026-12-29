@@ -236,9 +236,10 @@ ${MANAGER_FONT_FACES}
     return {
       ...config,
       root: DOCS,
-      // Storybook writes every variable with a public prefix into the preview,
-      // and Vite's default `VITE_` is where Vercel repeats its own: a commit's
-      // author, message, branch and URLs. The Handbook reads STORYBOOK_ only.
+      // `import.meta.env?.["…"]` (handbuch/build.ts) makes Vite inline the whole
+      // env object, and its default prefix `VITE_` is where Vercel repeats its
+      // own variables: a commit's author, message, branch and URLs. The
+      // Handbook reads STORYBOOK_ only.
       envPrefix: "STORYBOOK_",
       plugins: [
         // Before the Svelte CSF plugin reads a stories file (public-elide.ts).

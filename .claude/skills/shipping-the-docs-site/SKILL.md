@@ -75,12 +75,13 @@ never on one site served alone at its own root: base-path bugs exist only in the
 - "The specified Root Directory does not exist" in that log: the project clones another
   repository. Settings, Git shows which.
 - **The build host's variables stay out of the bundle.** Vercel sets its system variables a second
-  time as `VITE_VERCEL_*` (commit author, message, branch, URLs), and Storybook writes every
-  variable with a public prefix into the preview. `envPrefix` in `apps/docs/.storybook/main.ts`
-  admits `STORYBOOK_` alone, and `check-atlas-public.mjs` fails on a leaked one. To reproduce a
-  build that fails only there, set one by hand:
-  `VITE_VERCEL_GIT_COMMIT_MESSAGE=probe pnpm -C apps/docs site:atlas`, in a shallow clone like the
-  host's.
+  time as `VITE_VERCEL_*` (commit author, message, branch, URLs), and Vite inlines the whole env
+  object, every `VITE_` variable with it, wherever code reads `import.meta.env` with a bracket or
+  as a whole. In the Handbook `envPrefix` (`apps/docs/.storybook/main.ts`) admits `STORYBOOK_`
+  alone; the Atlas has no such setting, so read `import.meta.env.DEV` there by its plain name.
+  `check-atlas-public.mjs` fails on a leaked one, but CI sets none. To test for it, run
+  `VITE_VERCEL_GIT_COMMIT_MESSAGE=probe pnpm -C apps/docs site:atlas` in a shallow clone like the
+  host's: green means nothing leaks.
 
 ## Measuring delivery
 
