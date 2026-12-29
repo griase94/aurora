@@ -202,9 +202,7 @@ for (const [name, id] of [
         // It gives way to the commit only: no room is left empty between them.
         const free = await slot(page, "selection-bar").evaluate((bar) => {
           const box = (name: string) =>
-            bar
-              .querySelector(`[data-slot="${name}"]`)
-              ?.getBoundingClientRect();
+            bar.querySelector(`[data-slot="${name}"]`)?.getBoundingClientRect();
           const all = bar
             .querySelector('[data-slot="selection-all"]')
             ?.closest("label")
