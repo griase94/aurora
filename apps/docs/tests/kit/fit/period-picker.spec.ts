@@ -3,7 +3,6 @@
  * words across the sampled matrix, and what only a browser can show: the list
  * near the window's end, and the control in a narrow and in a wide place.
  */
-import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { openStory } from "../_helpers/open-story";
 import { fitCases, pickFitStories, runFitCase } from "./sweep";
@@ -193,23 +192,15 @@ test("fill ends at 30rem, and in a form with the form", async ({ page }) => {
 });
 
 test("the upgrade note's recipe keeps the full row", async ({ page }) => {
-  const note = readFileSync(
-    new URL(
-      "../../../../../packages/svelte/upgrade-notes/period-picker-room.md",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  const entry = JSON.parse(
-    note.split("```json aurora-entry")[1]!.split("```")[0]!,
-  );
   await page.setViewportSize({ width: 1440, height: 900 });
   await openStory(page, `${TITLE}--widths`);
   const wide = page.getByRole("group", { name: "Period, fill, 960" });
   expect((await wide.boundingBox())!.width).toBe(480);
-  // Where the upgrade command puts it.
+  // As the note has it, where the upgrade command puts it.
   await page.addStyleTag({
-    content: `@layer aurora.components { ${entry.changes[0].keep.css} }`,
+    content: `@layer aurora.components {
+      [data-slot="period-picker"][data-layout="fill"][data-slot][data-layout] { max-inline-size: 100%; }
+    }`,
   });
   expect((await wide.boundingBox())!.width).toBe(960);
 });

@@ -7,11 +7,14 @@
 - With `layout="fill"` in a card narrower than about 230px the name takes a line of its own over the two
   steps. Before, "February" could break inside the word. With `look="split"` the name is also set a little
   smaller where the control is narrower than 16rem.
-- Find: `grep -rnE "<PeriodPicker" src`.
+- Find: `grep -rnE "PeriodPicker|period-picker" src tests`: the tag, a wrapper of your own, styles and tests.
+  A tag over several lines shows its `layout` and `contentProps` with `-A8`.
 - Decide: may `layout="fill"` end at 30rem? The recipe below keeps the full row everywhere;
   `class="max-w-none"` does it for one control.
 - Do: where `contentProps` sets a height for the list, or `avoidCollisions: false`, add `min-h-0` to its
   class. The list has a least height now, and without that class it can reach past the window.
+- Tests: names, roles and `data-*` attributes are the same. One that measures the width of a `fill`, or
+  expects the list under the control, can find something else.
 - Check: a picker with `layout="fill"` in a wide page and in a narrow card, and one near the window's end.
 
 ```json aurora-entry
