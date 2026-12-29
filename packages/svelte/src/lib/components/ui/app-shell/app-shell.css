@@ -293,7 +293,9 @@
     --au-pinned-fade-shown: 0;
   }
 
-  /* ListHead's line says "stuck" only while it is pinned: in its phone form, under 34rem of the head. */
+  /* ListHead's line says "stuck" only while it is pinned: in its phone form, under 34rem of the head. In one
+     column of a wide shell that takes the fade from the whole bar: the bar lies over the line, and its fade
+     would wash over the title there. */
   [data-slot="app-shell"]:has([data-slot="list-head-bar"][data-stuck]) [data-slot="app-shell-topbar"] {
     --au-pinned-fade-shown: 0;
   }

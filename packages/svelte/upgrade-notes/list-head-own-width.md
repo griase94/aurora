@@ -15,15 +15,28 @@
 - The controls of the row are 44 px high under a finger and 40 px with a mouse at every width. They were
   44 px in every window under 768 px and 40 px in every wider one, also on a touch tablet.
 - With a selection whose foot is fixed to the window, a head from 34rem keeps its title, and the exit, the
-  count and "select all" stand in the row's place. The title gave way to them before.
+  count and "select all" stand in the row's place. The title gave way to them before. In a narrow head
+  of a window from 768 px the bar stands in the list and says them itself, under the title.
+- Where the search and the filters of a `ListHead` take two lines, 16 px stand between them, not 8. The
+  name of a quick row that wraps stands on its first line, not on its middle.
 - The head and the strip fill their box, also as an item of a flex row. In a box that takes its width
   from its content (`inline-flex`, `w-fit`, `max-content`, an `auto` grid column) they have nothing to
   fill and collapse: give that box a width.
 - Find: `grep -rnE "<(ListHead|QueryRow|StatCardStrip|ResultLine)" src`, and in the snippets you pass to
   `filter`, `sort`, `primary` and `lens`: `grep -rnE "max-md:|\bmd:" src`.
-- Do: in a `filter` or `sort` snippet of your own, `max-md:hidden` becomes `@max-[34rem]/list:hidden` and
-  `md:hidden` becomes `@min-[34rem]/list:hidden`. Left as they are, a head from 544 px in a window under
-  768 px shows no filter at all.
+- The head is a size container now, around your rows too. A container variant without a name (`@lg:`,
+  `@max-md:`) and a `cqi` length in its children resolve against the head where no nearer container
+  stands; before, it was a container further out (without one the variant never applied, and `cqi`
+  was the window). Name the container you mean.
+- In browsers under the app frame's floor (Chrome 129, Firefox 133, Safari 18.4) a size container
+  holds `position: fixed` content: there a fixed element inside the head, a selection's foot too, stands
+  in the head's box and not on the window. Put your own beside the list, not in it.
+- Do: take `max-md:hidden` and `md:hidden` out of a `filter` or `sort` snippet: the head shows the one for
+  its form. On the snippet's outermost element they are harmless now. Deeper inside, or written
+  `hidden md:flex`, they lose the filter twice: in a head from 544 px in a window under 768 px, and in a
+  head under 544 px in a window from 768 px.
+- `inlineClass` and `menuClass` still ask the window at every tier. A row of your own that uses them
+  needs no change, inside a head too.
 - Do: take content widths off the box around a head or a strip, and padding, ground and corners off a
   compact strip's `class`. A test that expects one form sets the width of the list's box, not only the
   window's.
@@ -38,7 +51,7 @@
       "was": "In a window under 768 px the head had the phone's form, however wide it was: icons on a pinned title line, the filters behind one button, the act a full-width bar. In a wider window it had the wide form, however narrow its column.",
       "now": "The head and its query row ask their own width: the phone's form under 544 px, from there the open search, the filters and the sort beside it, the act as wide as its words, and a title line that scrolls away.",
       "keep": {
-        "manual": "No setting asks the window again. A list in a box narrower than 544 px has the phone's form at every window, so the box around it decides. Classes of your own in a `filter` or `sort` snippet ask `@max-[34rem]/list:` and `@min-[34rem]/list:` instead of `max-md:` and `md:`.",
+        "manual": "No setting asks the window again. A list in a box narrower than 544 px has the phone's form at every window, so the box around it decides. A `filter` or `sort` snippet needs no class of its own to show the right control.",
         "find": "<(ListHead|QueryRow)\\b"
       },
       "story": "components-data-display-listhead--own-width",
@@ -77,6 +90,17 @@
         "manual": "No setting moves the line. A head in a box narrower than 544 px has it in the title's place."
       },
       "story": "components-data-display-listhead--selection-mode",
+      "design": ["lists"]
+    },
+    {
+      "components": ["list-toolbar", "list-query"],
+      "look": "changed",
+      "was": "The search and the filters of a list head stood 8 px apart where they take two lines, and the name of a wrapped quick row stood on the middle of its lines.",
+      "now": "They stand 16 px apart, and the name stands on the first line of its chips.",
+      "keep": {
+        "manual": "No setting. A head wide enough for one line looks as before."
+      },
+      "story": "components-data-display-listhead--playground",
       "design": ["lists"]
     }
   ]
