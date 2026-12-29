@@ -25,7 +25,10 @@ import {
   looksOf,
   removeImport,
 } from "../../packages/svelte/upgrade/looks.mjs";
-import { belowTheTop } from "../../packages/svelte/upgrade/names.mjs";
+import {
+  belowTheTop,
+  readAtTheTop,
+} from "../../packages/svelte/upgrade/names.mjs";
 import {
   createSites,
   plainValue,
@@ -1072,6 +1075,15 @@ describe("what holds a new look back", () => {
     ["@layer a { :root { @media (width > 1px) { --z: 1 } } }", ""],
     ["@theme { --z: 1; @keyframes a { from { --y: 1 } } }", ""],
     ['.a::after { content: "}"; --z: 1 }', 'content: "}";--z: 1'],
+    ["*, ::before, ::after { --z: 1 }", ""],
+    ["@utility panel { --z: 1; }", "--z: 1"],
+    ["@mixin p { --z: 1; }", "--z: 1"],
+    [".p-#{$i} { --z: #{$ink}; }", "--z: #{$ink}"],
+    [".p { --z: 1", "--z: 1"],
+    [
+      '.a { content: "x;\n --y: 1; } .p { --z: 1 }',
+      'content: "x;\n --y: 1;--z: 1',
+    ],
     ["html>.panel { --z: 1 }", "--z: 1"],
     [":root>body, html { --z: 1 }", "--z: 1"],
     [":root .panel { --z: 1; &.dark { --y: 1 } }", "--z: 1;--y: 1"],
@@ -1109,6 +1121,18 @@ describe("what holds a new look back", () => {
     expect(said()).toContain(
       "repeat beside it: --scrim: var(--ink); (as in :root) --line: var(--ink); --scrim: none var(--ink); (as in .dark)",
     );
+  });
+
+  it("tells the modes apart where each reads a name of its own", () => {
+    const [read] = readAtTheTop(
+      ":root { --scrim: var(--ink-1); } .dark { --scrim: var(--ink-3); }",
+    ).get("--ink-3")!;
+    expect(read).toEqual({
+      into: "--scrim",
+      value: "var(--ink-3)",
+      rule: ".dark",
+      modes: true,
+    });
   });
 
   it("names the app's value for a name the library never gives one", () => {

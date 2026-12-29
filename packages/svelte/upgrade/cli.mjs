@@ -380,7 +380,7 @@ function run(
   /**
    * Declarations as a person writes them again; where one name has a value
    * per mode, each with its rule.
-   * @param {{ into: string, value: string, rule: string }[]} all
+   * @param {{ into: string, value: string, rule: string, modes: boolean }[]} all
    */
   const repeated = (all) => {
     /** @type {Map<string, typeof all>} */
@@ -389,10 +389,9 @@ function run(
       const line = `${d.into}: ${d.value};`;
       values.set(line, [...(values.get(line) ?? []), d]);
     }
-    const names = [...values.values()].map(([d]) => d?.into);
     return [...values]
       .map(([line, [d, ...more]]) =>
-        names.filter((n) => n === d?.into).length > 1
+        d?.modes
           ? `${line} (as in ${[d, ...more].map((x) => x?.rule).join(" and in ")})`
           : line,
       )

@@ -66,7 +66,7 @@ const SCOPE =
  * @returns {boolean}
  */
 function isPage(one, above) {
-  if (/^\*(?:::?[\w-]+)?$/.test(one)) return true;
+  if (/^(?:\*|(?=::))(?:::?[\w-]+)?$/.test(one)) return true;
   if (/^(?::root|html)(?![\w-])/.test(one)) return true;
   if (/^&/.test(one)) return above;
   const wrap = /^:(?:global|where|is)(?=\()/.exec(one)?.[0].length;
@@ -89,6 +89,7 @@ function isPage(one, above) {
 }
 /** @param {string} selector @param {boolean} above @returns {boolean} */
 const isTop = (selector, above) =>
+  selector.trim() !== "" &&
   cut(selector, /,/).every((s) =>
     cut(s, /[\s>+~]/).every((one) => isPage(one, above)),
   );
@@ -121,7 +122,16 @@ function declarations(css) {
       part += c + text.charAt(++i);
       continue;
     }
-    if (quote) quote = c === quote ? "" : quote;
+    // What a preprocessor fills in is part of the value or the name.
+    if (!quote && c === "#" && text[i + 1] === "{") {
+      const end = text.indexOf("}", i);
+      if (end < 0) break;
+      part += text.slice(i, end + 1);
+      i = end;
+      continue;
+    }
+    // A string ends with its line, closed or not.
+    if (quote) quote = c === quote || c === "\n" ? "" : quote;
     else if (c === '"' || c === "'") quote = c;
     else if (c === "(") depth++;
     else if (c === ")") depth = Math.max(0, depth - 1);
@@ -144,6 +154,8 @@ function declarations(css) {
         blocks.push({ rule, top, inside, skip: true });
       else if (/^@theme\b/.test(rule))
         blocks.push({ rule, top: true, inside: true });
+      else if (/^@(?:utility|mixin)\b/.test(rule))
+        blocks.push({ rule: named, top: false, inside: true });
       else if (/^@/.test(rule))
         blocks.push({
           rule: /^@layer\b/.test(rule) ? around : named,
@@ -165,6 +177,7 @@ function declarations(css) {
     }
     part += c;
   }
+  say();
   return out;
 }
 
@@ -190,12 +203,14 @@ export function belowTheTop(text, file) {
       .filter((d) => !d.top)
       .map((d) => d.text)
       .join(";");
-  return /\.svelte$/.test(file)
-    ? text.replace(
-        /(<style\b[^>]*>)([\s\S]*?)(?=<\/style>)/g,
-        (_, tag, css) => tag + below(css),
-      )
-    : below(text);
+  if (/\.(?:css|scss|less|pcss)$/.test(file)) return below(text);
+  if (!file.endsWith(".svelte")) return text;
+  const from = text.lastIndexOf("<style");
+  const css = text.indexOf(">", from) + 1;
+  const to = text.indexOf("</style>", css);
+  return from < 0 || !css || to < 0
+    ? text
+    : text.slice(0, css) + below(text.slice(css, to)) + text.slice(to);
 }
 
 /**
@@ -205,17 +220,21 @@ export function belowTheTop(text, file) {
  * @param {string} css
  */
 export function readAtTheTop(css) {
-  /** @type {Map<string, { into: string, value: string, rule: string }[]>} */
+  /** @type {Map<string, { into: string, value: string, rule: string, modes: boolean }[]>} */
   const out = new Map();
-  for (const { text, rule } of topOf(css)) {
-    const [, into = "", value = ""] =
+  const all = topOf(css).flatMap(({ text, rule }) => {
+    const [, into, value = ""] =
       new RegExp(`^(${NAME})\\s*:([\\s\\S]*)$`).exec(text) ?? [];
+    return into
+      ? [{ into, value: value.trim().replace(/\s+/g, " "), rule }]
+      : [];
+  });
+  for (const { into, value, rule } of all) {
+    // One name with another value in another mode.
+    const modes = all.some((d) => d.into === into && d.value !== value);
     const read = value.matchAll(new RegExp(`var\\(\\s*(${NAME})`, "g"));
     for (const name of new Set([...read].map(([, n = ""]) => n)))
-      out.set(name, [
-        ...(out.get(name) ?? []),
-        { into, value: value.trim().replace(/\s+/g, " "), rule },
-      ]);
+      out.set(name, [...(out.get(name) ?? []), { into, value, rule, modes }]);
   }
   return out;
 }
