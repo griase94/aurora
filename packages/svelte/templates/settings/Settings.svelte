@@ -233,12 +233,12 @@
 	};
 
 	let shell = $state<HTMLElement | null>(null);
-	/** The failure the reader has pressed "Try again" on; `undefined` while nobody has. */
-	let tried = $state.raw<object | null | undefined>();
+	/** The failure the reader has pressed "Try again" on, or that it loads since; `undefined` while nobody has. */
+	let tried = $state.raw<object | "loading" | null | undefined>();
 	$effect(() => {
 		if (tried === undefined) return;
 		// It loads: whatever comes then is news, the same failure once more included.
-		if (!rules && !problem) tried = null;
+		if (!rules && !problem) tried = "loading";
 		if ((!rules && !problem) || problem === tried) return;
 		tried = undefined;
 		// The button that was pressed is gone, so the page is read from its heading.

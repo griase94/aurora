@@ -261,7 +261,7 @@
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
-			goodWhy="At zero the commit is disabled and the gate says what is missing, in the place of the count. The person knows what to do next."
+			goodWhy="At zero the commit waits and the gate says what is missing, in the place of the count. The person knows what to do next."
 			badWhy="A bar at zero that hides itself or shows a dead commit with no reason leaves the person guessing why nothing happens."
 		>
 			{#snippet good()}
