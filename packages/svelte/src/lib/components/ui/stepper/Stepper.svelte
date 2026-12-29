@@ -667,6 +667,15 @@
 			-webkit-hyphenate-limit-before: 6;
 			-webkit-hyphenate-limit-after: 6;
 		}
+		/* Fixed side by side in columns under 9rem even a short word has to part:
+		   at a syllable, with its hyphen, before it is cut anywhere. */
+		@container stepper (max-width: 36rem) {
+			.stepper[data-orientation="horizontal"] :is(.stepper-label, .stepper-status, .stepper-description) {
+				hyphenate-limit-chars: 5 2 2;
+				-webkit-hyphenate-limit-before: 2;
+				-webkit-hyphenate-limit-after: 2;
+			}
+		}
 		.stepper-status {
 			font-weight: 500;
 		}

@@ -118,4 +118,12 @@ test("fixed side by side on a phone, no word leaves its column", async ({
     });
   expect(over.length).toBe(4);
   for (const by of over) expect(by).toBeLessThanOrEqual(0.5);
+  // There a short word parts at a syllable before it is cut anywhere; with room it stays whole.
+  const label = page
+    .getByLabel("Jahresabschluss, immer nebeneinander")
+    .locator(".stepper-label")
+    .first();
+  await expect(label).toHaveCSS("hyphenate-limit-chars", "5 2 2");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(label).toHaveCSS("hyphenate-limit-chars", "10 4 4");
 });

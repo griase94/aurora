@@ -4,7 +4,7 @@
   step's label from ten. Before, "anything" could end a line as "any-". Safari counts the letters on
   each side of the hyphen instead: six, in a label five.
 - With `orientation="horizontal"` a word wider than its column breaks there instead of running into the
-  next step.
+  next step. In a container up to 36rem its short words may part too, at a syllable.
 - Find: `grep -rnE "<(Stepper|Delta)" src`.
 - Do: nothing.
 - Check: a step with a description at 390px.
