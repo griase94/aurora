@@ -176,6 +176,16 @@
 		return out === 1 ? "One row cannot be imported until it is put right." : `${rowsOf(out)} cannot be imported until they are put right.`;
 	});
 
+	const outcome = $derived.by(() => {
+		if (!result) return "";
+		const out = check?.problems.count ?? 0;
+		const wrote = `${number(result.added)} new, ${number(result.changed)} changed.`;
+		return out === 0 ? wrote : `${wrote} ${out === 1 ? "One row was" : `${rowsOf(out)} were`} not imported.`;
+	});
+	const unused = $derived(check?.unusedColumns?.length ? ` Not used: ${new Intl.ListFormat(aurora.locale).format(check.unusedColumns)}.` : "");
+	/** For a reader who does not see the arrow; the space is part of it, or the word runs into the value. */
+	const FROM = "from ";
+	const TO = "to ";
 	const removed = $derived(check?.changed.removed ?? 0);
 
 	/** The rows of the file, counted out: they come to the number a spreadsheet shows. Where nothing can be written, only the kinds there are. */
@@ -326,7 +336,7 @@
 						align="start"
 						focusTitle
 					>
-						{number(result.added)} new, {number(result.changed)} changed.{#if check?.problems.count}{" "}{check.problems.count === 1 ? "One row" : rowsOf(check.problems.count)} {check.problems.count === 1 ? "was" : "were"} not imported.{/if}
+						{outcome}
 						{#snippet actions()}
 							<Button href={listHref}>See all people</Button>
 							<Button variant="secondary" href={newHref}>Import another file</Button>
@@ -353,11 +363,11 @@
 					{#if refused?.act === "import"}{@render nothing(refused.message)}{/if}
 					<div class="flex gap-2">
 						{#if writes === 0 && check.problems.count === 0 && total > 0}<CircleCheckBig class="mt-0.5 size-4 shrink-0 text-severity-success-text" aria-hidden="true" />{/if}
-						<p class="min-w-0 text-body text-pretty text-ink-700">{meaning}{#if removed}{" "}<span class="font-medium text-ink-900">{removed === 1 ? "One value is removed" : `${number(removed)} values are removed`}, see Changed.</span>{/if}</p>
+						<p class="min-w-0 text-body text-pretty text-ink-700">{meaning} {#if removed}<span class="font-medium text-ink-900">{removed === 1 ? "One value is removed" : `${number(removed)} values are removed`}, see Changed.</span>{/if}</p>
 					</div>
 					<FactsTable rows={counts} />
 					<p class="text-meta text-pretty break-words text-ink-500">
-						From <bdi>{check.fileName}</bdi>. People who are not in it stay as they are.{#if check.unusedColumns?.length}{" "}Not used: {new Intl.ListFormat(aurora.locale).format(check.unusedColumns)}.{/if}{#if writes > 0 && stage === "checked" && !refused}{" "}Nothing is written until you import.{/if}
+						From <bdi>{check.fileName}</bdi>. People who are not in it stay as they are.{unused}{writes > 0 && stage === "checked" && !refused ? " Nothing is written until you import." : ""}
 					</p>
 					<!-- The work takes the place of the buttons, at their height: the rows beside and under it stand still. -->
 					<div class="flex flex-col gap-3 @[45rem]:min-h-25">
@@ -428,10 +438,10 @@
 																<del class="min-w-0 break-words text-ink-500">{@render value(change.before ?? "")}</del>
 																<span class="font-medium">removed</span>
 															{:else}
-																<span class="min-w-0 break-words text-ink-500"><span class="sr-only">{"from "}</span>{@render value(change.before ?? "empty")}</span>
+																<span class="min-w-0 break-words text-ink-500"><span class="sr-only">{FROM}</span>{@render value(change.before ?? "empty")}</span>
 																<span class="inline-flex min-w-0 items-baseline gap-2">
 																	<ArrowRight class="size-3.5 shrink-0 translate-y-0.5 text-ink-500 rtl:rotate-180" aria-hidden="true" />
-																	<span class="min-w-0 break-words"><span class="sr-only">{"to "}</span>{@render value(change.after)}</span>
+																	<span class="min-w-0 break-words"><span class="sr-only">{TO}</span>{@render value(change.after)}</span>
 																</span>
 															{/if}
 														</dd>

@@ -250,13 +250,13 @@ describe("import: its course", () => {
     open("choose");
     const file = document.querySelector<HTMLInputElement>("input[type=file]")!;
     expect(file.name).toBe("file");
-    expect(file.form!.method).toBe("post");
+    expect(file.form!.method.toLowerCase()).toBe("post");
     expect(file.form!.enctype).toBe("multipart/form-data");
     expect(file.form!.getAttribute("action")).toBe("?/check");
     cleanup();
     open("default");
     const form = button("Import 16 people").closest("form")!;
-    expect(form.method).toBe("post");
+    expect(form.method.toLowerCase()).toBe("post");
     expect(form.getAttribute("action")).toBe("?/import");
   });
 
