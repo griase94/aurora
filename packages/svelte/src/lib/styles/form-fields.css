@@ -100,7 +100,7 @@
  * `data-aurora-mode="dark"`, and `data-aurora-mode="system"` while the OS
  * prefers dark. --segment-track and --segment-track-edge below use the same
  * three. The token sheet goes Dark only on an element that carries
- * `data-aurora-brand` or `data-theme`. A Light `[data-theme]` island inside a
+ * `data-aurora-brand` or `data-theme`. A Light part inside a
  * Dark page matches the Light rule on itself and resolves its own Light value.
  */
   :root,
