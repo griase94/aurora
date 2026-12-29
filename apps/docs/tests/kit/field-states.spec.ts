@@ -243,7 +243,7 @@ for (const width of [390, 1440])
         waitUntil: "load",
       });
       const alert =
-        '.smart-shell > .smart-status[data-s="alert"]:last-child svg, [data-slot="hero-invalid-icon"]';
+        '.smart-shell > .smart-status[data-s="alert"]:last-child .smart-alert svg, [data-slot="hero-invalid-icon"]';
       await page.locator(alert).first().waitFor({ state: "attached" });
       // A mark that has just come shakes: asked until it stands.
       const insets = () =>
