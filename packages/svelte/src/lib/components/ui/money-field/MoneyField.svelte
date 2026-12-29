@@ -1726,7 +1726,9 @@
 		.money-field[data-size='hero'][data-currency='lead'] .money-lead {
 			padding-inline-start: calc(var(--money-inset, 0rem) * var(--field-box, 1) + var(--money-sign-room, 0em));
 		}
-		/* The € and the alert after it, at HERO_SUFFIX's insets. */
+		/* The € at HERO_SUFFIX's insets. The alert after it ends where every field's does, 12 px
+		   inside the frame, so the marks of a form stand on one line; in half a phone's column
+		   it stays at the figure's inset, for its digits. */
 		.money-field[data-size='hero'] :global(.smart-trail) {
 			padding-right: 0.625rem;
 		}
@@ -1736,12 +1738,14 @@
 		.money-field[data-size='hero'] :global(.smart-shell:has(.smart-status[data-s='alert']) .smart-trail) {
 			padding-right: 0.375rem;
 		}
+		@container (min-width: 12.01rem) {
+			.money-field[data-size='hero'] :global(.smart-status[data-s='alert']) {
+				margin-inline-end: 0.75rem;
+			}
+		}
 		@media (min-width: 40rem) {
 			.money-field[data-size='hero'] :global(.smart-trail) {
 				padding-right: 1rem;
-			}
-			.money-field[data-size='hero'] :global(.smart-status[data-s='alert']) {
-				margin-inline-end: 1rem;
 			}
 			.money-field[data-size='hero'] :global(.smart-shell:has(.smart-status[data-s='alert']) .smart-trail) {
 				padding-right: 0.5rem;

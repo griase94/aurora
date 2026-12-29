@@ -226,6 +226,44 @@ test("the error mark of a smart field is the plain field's: 16 px, 12 px from th
   }
 });
 
+for (const width of [390, 1440])
+  test(`at ${width} px the error marks of plain, large amount and large date fields end on one line`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const story of [
+      "components-fields-fieldgroup--form-rhythm&args=says:errors",
+      "components-fields-amountfield--states",
+      "components-fields-moneyfield--states",
+      "components-fields-datefield--smart-states",
+      "components-fields-datefield--more-states",
+    ]) {
+      const [id, args] = story.split("&");
+      await page.goto(`${storyUrl(id!)}${args ? `&${args}` : ""}`, {
+        waitUntil: "load",
+      });
+      const alert =
+        '.smart-shell > .smart-status[data-s="alert"]:last-child svg, [data-slot="hero-invalid-icon"]';
+      await page.locator(alert).first().waitFor({ state: "attached" });
+      const insets = await page.locator(alert).evaluateAll((marks) =>
+        marks.flatMap((mark) => {
+          let frame = mark.parentElement;
+          while (
+            frame &&
+            getComputedStyle(frame).borderInlineEndWidth !== "1px"
+          )
+            frame = frame.parentElement;
+          const box = frame!.getBoundingClientRect();
+          // Half a phone's column keeps the room for the figure.
+          return box.width < 194
+            ? []
+            : [Math.round(box.right - 1 - mark.getBoundingClientRect().right)];
+        }),
+      );
+      expect([...new Set(insets)], story).toEqual([12]);
+    }
+  });
+
 test("a disabled or read-only field shows no example, an empty open one does", async ({
   page,
 }) => {

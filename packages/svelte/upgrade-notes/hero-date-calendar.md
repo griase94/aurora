@@ -9,6 +9,9 @@
 - In a page that reads from right to left, the check, the alert and the lock of a smart field (amount, date, email,
   IBAN) keep their 8 px from the value, not from the edge, and the figure of a large read-only field keeps them too.
   Before, the value and the mark touched.
+- The alert of a large amount and of a large date ends 12 px inside the frame, as in every other field: it stood 2 px
+  further out on a phone and 4 px further in on a wide screen, so the marks of one form stood on three lines. In a
+  field narrower than 12rem it stays where it was.
 
 ```json aurora-entry
 {
@@ -26,6 +29,17 @@
       "keep": {
         "none": "defect",
         "why": "The gap was set for one writing direction only."
+      },
+      "design": ["forms"]
+    },
+    {
+      "components": ["money-field", "date-field"],
+      "look": "changed",
+      "was": "The alert of a large amount or date ended 10 px inside the frame on a phone and 16 px on a wide screen.",
+      "now": "It ends 12 px inside, on one line with the alerts of the other fields.",
+      "keep": {
+        "none": "defect",
+        "why": "The marks of one form stood on three lines."
       },
       "design": ["forms"]
     }

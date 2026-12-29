@@ -1440,6 +1440,13 @@
 				margin-inline-end: 1rem;
 			}
 		}
+		/* The alert ends where every field's does, 12 px inside the frame, so the marks of a form stand
+		   on one line. Not in half a phone's column, where the year needs the room. */
+		@container (min-width: 12.01rem) {
+			[data-variant='hero'] :global(.date-shell > .smart-status[data-s='alert']:last-child) {
+				margin-inline-end: 0.75rem;
+			}
+		}
 		/* Read-only the last part is the lock, which stands first: the figure
 		   keeps the inset at its own end, and gives it up with the box. */
 		[data-variant='hero'] :global(.date-shell:has(> .smart-status[data-s='lock']) .smart-slot) {
