@@ -57,7 +57,8 @@ export const NO_KEEP = ["defect", "removed", "accessibility"];
  *   story?: string,
  *   design?: string[],
  * }} Change
- * @typedef {{ changes?: Change[], codemods?: string[], regenerate?: string[], silent?: true, skills?: true }} Entry
+ * @typedef {{ find: string, what: string }} Task
+ * @typedef {{ changes?: Change[], do?: Task[], codemods?: string[], regenerate?: string[], silent?: true, skills?: true }} Entry
  */
 
 const BLOCK = /^```json aurora-entry[ \t]*\n([\s\S]*?)^```[ \t]*$/gm;
@@ -318,6 +319,32 @@ function keepProblems(keep) {
 }
 
 /**
+ * @param {unknown} task
+ * @returns {string[]}
+ */
+function taskProblems(task) {
+  if (!isRecord(task)) return ['is not { "find", "what" }'];
+  /** @type {string[]} */
+  const out = [];
+  const odd = unknownKeys(task, ["find", "what"]);
+  if (odd.length) out.push(`unknown ${odd.join(", ")}`);
+  if (!isText(task["what"]))
+    out.push('"what" is a sentence that says what to do at each place');
+  let finds = isText(task["find"]);
+  try {
+    // One that matches nothing at all would ask every app.
+    finds &&= !new RegExp(String(task["find"])).test("");
+  } catch {
+    finds = false;
+  }
+  if (!finds)
+    out.push(
+      '"find" is a regular expression for the places in an app that have to change',
+    );
+  return out;
+}
+
+/**
  * Why a parsed block is not an entry; empty when it is one.
  * @param {unknown} entry
  * @param {{ components?: ReadonlySet<string>, codemods?: ReadonlySet<string> }} [known]
@@ -329,6 +356,7 @@ export function entryProblems(entry, known = {}) {
   const out = [];
   const odd = unknownKeys(entry, [
     "changes",
+    "do",
     "codemods",
     "regenerate",
     "silent",
@@ -343,7 +371,9 @@ export function entryProblems(entry, known = {}) {
     return out;
   }
   const changes = entry["changes"];
-  if (!Array.isArray(changes) || !changes.length)
+  if (!("changes" in entry) && "do" in entry) {
+    // A change of behaviour alone: no part of the library looks different.
+  } else if (!Array.isArray(changes) || !changes.length)
     out.push('"changes" is not a list with at least one change');
   else
     changes.forEach((c, i) => {
@@ -383,6 +413,15 @@ export function entryProblems(entry, known = {}) {
       if ("design" in c && !isList(c["design"], TOPICS))
         fail(`"design" takes ${TOPICS.join(", ")}`);
     });
+  if ("do" in entry) {
+    const tasks = entry["do"];
+    if (!Array.isArray(tasks) || !tasks.length)
+      out.push('"do" is not a list with at least one { "find", "what" }');
+    else
+      tasks.forEach((t, i) => {
+        for (const why of taskProblems(t)) out.push(`do ${i + 1}: ${why}`);
+      });
+  }
   if ("codemods" in entry) {
     if (!isList(entry["codemods"])) out.push('"codemods" is not a list');
     else
@@ -396,6 +435,7 @@ export function entryProblems(entry, known = {}) {
     "silent" in entry &&
     (entry["silent"] !== true ||
       "codemods" in entry ||
+      "do" in entry ||
       "regenerate" in entry ||
       (Array.isArray(changes) && changes.some((c) => c?.look !== "same")))
   )

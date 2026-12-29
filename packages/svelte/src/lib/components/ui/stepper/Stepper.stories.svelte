@@ -338,6 +338,7 @@
 			<AuroraRoot locale="de-DE" messages={de} class="flex flex-col gap-10">
 				<Stepper aria-label="Jahresabschluss" items={GERMAN} value="c" />
 				<Stepper aria-label="Jahresabschluss, drei Schritte" items={GERMAN.slice(0, 3)} value="b" getState={(s) => (s.value === "b" ? "blocked" : undefined)} />
+				<Stepper aria-label="Jahresabschluss, immer nebeneinander" orientation="horizontal" items={GERMAN.slice(0, 4)} value="b" />
 				<Stepper aria-label="Jahresabschluss, Balken" layout="bar" items={GERMAN.slice(0, 4)} value="d" />
 			</AuroraRoot>
 		</div>
