@@ -76,8 +76,8 @@
 			row: 'selection-bar-row flex flex-wrap items-center gap-x-3 gap-y-2',
 			/**
 			 * On one line the lead gives way before the commit wraps: it asks for
-			 * 16rem at most, grows to its content, and never goes under the count and
-			 * the longest word of the rest. So a commit whose words grow with the
+			 * 16rem at most, grows to its content, and never goes under the count (up
+			 * to 14rem of it) and the longest word of the rest. So a commit whose words grow with the
 			 * first tap stays where it is.
 			 */
 			lead: 'flex min-w-0 items-center gap-2 @[34rem]/sel:min-w-min @[34rem]/sel:max-w-max @[34rem]/sel:flex-[1_1_16rem]',
@@ -86,12 +86,20 @@
 			 * The empty strut (::before) asks for 6.5rem, so the count keeps a stable
 			 * width while there is room; it is not a minimum, so a narrow bar still
 			 * shrinks the cell (min-w-0, a 0-to-1fr track) instead of overflowing.
+			 * On one line the unseen ::after says the count's words once more, cut at
+			 * 14rem: that is the least the cell takes, so the count of an ordinary
+			 * bar is never cut and a sentence of one does not push the commit off.
 			 */
 			status:
-				'grid min-w-0 grid-cols-[minmax(0,1fr)] items-center before:col-start-1 before:row-start-1 before:w-[6.5rem] before:max-w-full @[34rem]/sel:min-w-min @[34rem]/sel:shrink-[99] @[34rem]/sel:grid-cols-[minmax(min-content,1fr)]',
-			/** Never cut on one line, up to a maximum there: an app's own sentence of a count ends in „…“, not outside the bar. */
+				'grid min-w-0 grid-cols-[minmax(0,1fr)] items-center before:col-start-1 before:row-start-1 before:w-[6.5rem] before:max-w-full @[34rem]/sel:min-w-min @[34rem]/sel:shrink-[99] @[34rem]/sel:grid-cols-[minmax(min-content,1fr)] @[34rem]/sel:after:invisible @[34rem]/sel:after:col-start-1 @[34rem]/sel:after:row-start-1 @[34rem]/sel:after:h-0 @[34rem]/sel:after:max-w-56 @[34rem]/sel:after:overflow-hidden @[34rem]/sel:after:font-semibold @[34rem]/sel:after:whitespace-nowrap @[34rem]/sel:after:tabular-nums @[34rem]/sel:after:content-[attr(data-count-label)]',
+			/**
+			 * As wide as its words while there is room; an app's own sentence of a
+			 * count ends in „…“, not outside the bar. On one line it is clamped, not
+			 * `nowrap`: words that may break ask for no least width of their own, so
+			 * the cell's ::after alone sets it.
+			 */
 			count:
-				'col-start-1 row-start-1 min-w-0 truncate font-semibold tabular-nums text-ink-900 transition-opacity duration-(--dur-fast) motion-reduce:transition-none @min-[34rem]/sel:max-w-56 @min-[60rem]/sel:max-w-none',
+				'col-start-1 row-start-1 min-w-0 truncate font-semibold tabular-nums text-ink-900 transition-opacity duration-(--dur-fast) motion-reduce:transition-none @[34rem]/sel:line-clamp-1 @[34rem]/sel:wrap-anywhere @[34rem]/sel:whitespace-normal',
 			gate: 'col-start-1 row-start-1 min-w-0 text-(length:--selection-bar-text,0.8125rem) leading-tight text-pretty text-ink-500 transition-opacity duration-(--dur-fast) motion-reduce:transition-none',
 			/** In a narrow bar it takes the rest of its line, so a page's own buttons can fill it (`flex-1`). */
 			extra: 'flex min-w-0 flex-wrap items-center gap-2 @max-[34rem]/sel:grow',
@@ -189,7 +197,7 @@
 		placement?: SelectionBarPlacement;
 		/** The Button variant of the commit action. */
 		commitVariant?: ButtonVariant;
-		/** Overrides the provided pack's count phrase (default "3 selected"). */
+		/** Overrides the provided pack's count phrase (default "3 selected"). Put the number first: a long phrase is cut at its end when room is short. A sum belongs in `extra`. */
 		countLabel?: (n: number) => string;
 		/** Overrides the provided pack's exit name (default "Exit selection"). */
 		exitLabel?: string;
@@ -406,7 +414,7 @@
 				>
 					<X />
 				</Button>
-				<span class={s.status()} data-slot="selection-status">
+				<span class={s.status()} data-slot="selection-status" data-count-label={msg.countLabel(shown)}>
 					<!-- Heard even while the gate covers it: opacity, not visibility. -->
 					<span
 						bind:this={countEl}

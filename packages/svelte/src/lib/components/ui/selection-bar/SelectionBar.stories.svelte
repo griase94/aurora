@@ -140,6 +140,12 @@
 	</div>
 </Story>
 
+<!-- An app's own sentence of a count: whole while there is room, the number first. -->
+<Story tags={["!dev"]} name="Long count" exportName="LongCount" asChild>
+	<SelectionBar count={12} countLabel={(n) => `${n} of 1,482 members selected and ready`} commitLabel="Mark 12 as paid" commitVariant="success" escape={false} oncommit={fn()} onexit={fn()}
+		selectAll={{ checked: false, indeterminate: true, label: "All", onchange: fn() }} />
+</Story>
+
 <Story tags={["!dev"]} name="Gate 0 → 1 at one width (stable height)" exportName="Gate0To1AtOneWidthStableHeight" asChild>
 	<div class="flex w-[570px] max-w-full flex-col gap-3 rounded-xl bg-muted/60 p-3">
 		<SelectionBar count={0} commitLabel="Als erstattet markieren" commitVariant="success" {gate} escape={false} oncommit={fn()} onexit={fn()}
@@ -192,6 +198,9 @@
 </Story>
 <Story name="Dock at end" exportName="DockEnd" asChild>
 	<SelectionBarDock at="end" />
+</Story>
+<Story tags={["!dev"]} name="Dock long count" exportName="DockLongCount" asChild>
+	<SelectionBarDock at="middle" countLabel={(n) => `${n} of 1,482 members selected and ready`} />
 </Story>
 <Story name="Dock leaving" exportName="DockLeaving" asChild>
 	<SelectionBarDock at="middle" leaving />
