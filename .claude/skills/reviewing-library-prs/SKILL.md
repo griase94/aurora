@@ -26,8 +26,9 @@ follow the code and try to break it:
 - **Does it do what the body says?** Take each claim of What and Changelog and find the lines
   that make it true. A claim without lines is a finding, and so is a change the body leaves out.
 - **What does a caller get who changes nothing?** Defaults, order of props, emitted events,
-  the DOM a test or a selector hangs on. Where that DOM changed, the upgrade note names the
-  queries that find something else now; "nothing to do in an app" is a claim to check like any other.
+  the DOM a test or a selector hangs on. Where a likely query (text, role, name, a
+  `data-*` attribute) finds something else now, the upgrade note names it; "nothing to do in an app"
+  is a claim to check like any other.
 - **The inputs nobody typed in:** empty, null, one, very many, very long, a second open instance,
   disabled, read-only, right to left, no JavaScript yet, a slow or failed answer.
 - **What stays behind:** a listener, timer, observer or focus after close, unmount or a fast
@@ -68,9 +69,10 @@ Majors:
    `Find:` also reaches wrappers, own markup and tests where they apply, as that folder's README lists).
    `node scripts/ci/look-check.mjs` passes, and each entry is true: `was` is what the last
    release shows, the `keep` recipe brings it back on the page (size, place and colour; a `css` recipe sits in `@layer aurora.components` and loses against utilities and scoped styles), a `same` look has no visible difference, and
-   `none` stands only for a defect, a removed part or accessibility. A note that is wrong or leaves
-   out work holds the merge. It is no follow-up: a release can go out before the correction, and
-   apps read the note that shipped.
+   `none` stands only for a defect, a removed part or accessibility.
+   **A wrong note holds the merge:** one that says something untrue about what an app gets or has
+   to do, or leaves out work. It is no follow-up, because a release can go out before the
+   correction, and apps read the note that shipped.
 8. **Sizes.** The summary of CI's job `size` says what each entry weighs against main. A
    `Size:` line in the text has to name the real cause: read what the growth is made of, and
    ask whether an accident is in it (a part needed only on opening that now loads at once). Growth a

@@ -41,15 +41,15 @@ version. Never rename a released note: the pack would list it again under the ne
   these finds now:
   - a search for a whole text. Testing Library's `getByText` compares one element at a time, so a
     value that stands in two elements now is not found any more;
-  - a search by role, accessible name or label, and a selector for a tag, a class or a `data-*`
-    attribute;
-  - a snapshot of the markup;
+  - a search by role, accessible name or label, and a selector for a `data-*` attribute, or for a
+    tag or class an app has reason to use;
   - a test that expects something to be absent. Once its query finds nothing any more, it passes
     whether the thing is there or not: nothing turns red, and only the note can tell.
 
   Where one of them answers differently, the note says so with its `Find:` and a query that works on
   the new markup, tried against the component. Where only tests change, write that the app's code
-  needs no change and its tests may.
+  needs no change and its tests may. Such a note is not `silent`. A snapshot changes with any markup
+  and is no reason for a note by itself; name it where the note has something else to say.
 
 - No version anywhere: neither the title nor the body names one. The version of a note is the
   lowest release tag that contains the commit that added its file; a note in no release yet
