@@ -2,7 +2,7 @@
   {
     "story": "components-fields-daterangefield--calendar",
     "rule": "touch-target",
-    "part": "date-calendar-foot · button",
+    "part": "date-range-calendar-demo > date-calendar-foot · button",
     "max": 9,
     "kind": "allow",
     "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
@@ -11,7 +11,7 @@
   {
     "story": "components-fields-daterangefield--calendar",
     "rule": "touch-target",
-    "part": "select",
+    "part": "date-range-calendar-demo · select",
     "max": 9,
     "kind": "allow",
     "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
@@ -20,7 +20,7 @@
   {
     "story": "components-fields-daterangefield--calendar",
     "rule": "touch-target",
-    "part": "div[role=button]",
+    "part": "date-range-calendar-demo · div[role=button]",
     "max": 9,
     "kind": "allow",
     "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
@@ -29,7 +29,7 @@
   {
     "story": "components-fields-daterangefield--rtl",
     "rule": "touch-target",
-    "part": "date-calendar-foot · button",
+    "part": "date-range-calendar-demo > date-calendar-foot · button",
     "max": 9,
     "kind": "allow",
     "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
@@ -38,7 +38,7 @@
   {
     "story": "components-fields-daterangefield--rtl",
     "rule": "touch-target",
-    "part": "select",
+    "part": "date-range-calendar-demo · select",
     "max": 9,
     "kind": "allow",
     "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",
@@ -47,7 +47,7 @@
   {
     "story": "components-fields-daterangefield--rtl",
     "rule": "touch-target",
-    "part": "div[role=button]",
+    "part": "date-range-calendar-demo · div[role=button]",
     "max": 9,
     "kind": "allow",
     "reason": "A still of the calendar as it opens beside a mouse; a finger gets the sheet with days of 44 px.",

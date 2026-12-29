@@ -245,22 +245,30 @@ for (const width of [390, 1440])
       const alert =
         '.smart-shell > .smart-status[data-s="alert"]:last-child svg, [data-slot="hero-invalid-icon"]';
       await page.locator(alert).first().waitFor({ state: "attached" });
-      const insets = await page.locator(alert).evaluateAll((marks) =>
-        marks.flatMap((mark) => {
-          let frame = mark.parentElement;
-          while (
-            frame &&
-            getComputedStyle(frame).borderInlineEndWidth !== "1px"
-          )
-            frame = frame.parentElement;
-          const box = frame!.getBoundingClientRect();
-          // Half a phone's column keeps the room for the figure.
-          return box.width < 194
-            ? []
-            : [Math.round(box.right - 1 - mark.getBoundingClientRect().right)];
-        }),
-      );
-      expect([...new Set(insets)], story).toEqual([12]);
+      // A mark that has just come shakes: asked until it stands.
+      const insets = () =>
+        page.locator(alert).evaluateAll((marks) => [
+          ...new Set(
+            marks.flatMap((mark) => {
+              let frame = mark.parentElement;
+              while (
+                frame &&
+                getComputedStyle(frame).borderInlineEndWidth !== "1px"
+              )
+                frame = frame.parentElement;
+              const box = frame!.getBoundingClientRect();
+              // Half a phone's column keeps the room for the figure.
+              return box.width < 194
+                ? []
+                : [
+                    Math.round(
+                      box.right - 1 - mark.getBoundingClientRect().right,
+                    ),
+                  ];
+            }),
+          ),
+        ]);
+      await expect.poll(insets, story).toEqual([12]);
     }
   });
 

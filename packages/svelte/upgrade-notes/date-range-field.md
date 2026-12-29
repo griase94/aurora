@@ -11,7 +11,7 @@
   goes around it.
 - Two dates side by side with `size="pair"`, read-only on a phone, show their year now; it was cut there.
 - `readDateRangeForm` reads an end typed without its year (a page without JavaScript posts the text) as the first such day
-  after the start: `28.12.2026` and `3.1.` is a period over the new year. It read each text by itself, from today.
+  after the start: from a day in late December to `3.1.` is a period over the new year. It read each text by itself, from today.
 - Check: the action on the server still tests the order of the two days.
 
 ```json aurora-entry
