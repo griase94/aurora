@@ -974,7 +974,7 @@
 				stickNow && stuck && 'max-md:chrome-pinned',
 				// The room the scroller keeps free for this line (scroll-padding) is where its controls stand: to reveal
 				// one that Tab reaches, the browser would scroll the list back. Their reveal box lies below that room.
-				stickNow && stuck && 'max-md:[&_:is(a,button,input)]:[scroll-margin-block:calc(-1*(var(--list-head-bar-h)+8px))_calc(var(--list-head-bar-h)+8px)]'
+				stickNow && stuck && phone.current && '[&_:is(a,button,input)]:[scroll-margin-block:calc(-1*(var(--list-head-bar-h)+8px))_calc(var(--list-head-bar-h)+8px)]'
 			]}
 		>
 			{#if selection}
