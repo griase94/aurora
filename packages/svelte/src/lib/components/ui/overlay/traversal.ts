@@ -46,7 +46,7 @@ export function onceLanded(router: AuroraRouter, next: () => void): void {
   // A task later, when the host's router has read the entry it landed on.
   const arrived = () => void setTimeout(run);
   // A host that cancelled the traversal sends no popstate.
-  const timer = setTimeout(run, TRAVERSAL_MS);
+  const timer = setTimeout(run, TRAVERSAL_MS + 50);
   function run(): void {
     clearTimeout(timer);
     window.removeEventListener("popstate", arrived);
@@ -70,14 +70,14 @@ export const leaving = (router: AuroraRouter): boolean => links.has(router);
  * alone. Pressed twice, the last link counts.
  */
 export function leaveSurface(router: AuroraRouter, href: string): void {
-  if (!links.has(router)) {
-    if (router.historyIndex() === null || !router.hasShallowEntry()) return void router.goto(href);
-    onceLanded(router, () => {
-      const to = links.get(router)!;
-      links.delete(router);
-      void router.goto(to);
-    });
-  }
+  // On its way already: the entry has gone or is going, one more Back would leave the page.
+  if (links.has(router)) return void links.set(router, href);
+  if (router.historyIndex() === null || !router.hasShallowEntry()) return void router.goto(href);
   links.set(router, href);
+  onceLanded(router, () => {
+    const to = links.get(router)!;
+    links.delete(router);
+    void router.goto(to);
+  });
   popEntry(router);
 }

@@ -792,6 +792,16 @@ describe("historyEntry: a navigation that starts from the surface", () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
+  it("pressed again just as the Back lands, it does not go Back off the page", async () => {
+    const { router, back, land, index } = setup();
+    leaveSurface(router, "/one");
+    arrive(land);
+    leaveSurface(router, "/two");
+    await vi.waitFor(() => expect(router.url.pathname).toBe("/two"));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(index()).toBe(0);
+  });
+
   it("a link opens the page at once where no entry lies on top", () => {
     const { router, back } = historyLikeRouter();
     leaveSurface(router, "/next");
