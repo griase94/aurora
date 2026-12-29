@@ -283,7 +283,7 @@
      line in the middle, so first lines beside each other stay on one height. */
   [data-layout="cards"]
     > [data-slot="radio-group-items"]:has([data-slot="radio-group-label"]:only-child)
-    > [data-slot="radio-group-item"] {
+    > .radio-group-item {
     --_inset: max(0.75rem, calc((var(--_card) - max(1lh, var(--au-radio-size))) / 2));
   }
   [data-layout="cards"] [data-slot="radio-group-label"] {

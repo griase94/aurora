@@ -835,7 +835,7 @@
 			bind:clientHeight={barHeight}
 			data-stuck={stuck ? 'true' : undefined}
 			class={[
-				'flex min-w-0 flex-col md:col-start-1',
+				'list-head-bar flex min-w-0 flex-col md:col-start-1',
 				// z-30, and the scale says why. The shell
 				// reads: 10 in-card affordances · 20 a card's own controls, above
 				// its `absolute inset-0` link · 30 shell chrome that STICKS

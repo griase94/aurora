@@ -141,6 +141,10 @@ describe("a sheet as a build may write it", () => {
       '.x::before{content:"/*"}.a:has(.b)>*{top:0}.y::before{content:"*/"}',
     ],
     ["an apostrophe in a comment", "/* don't */.a:has(.b)>*{top:0}/* it's */"],
+    [
+      "a class with escaped quotes",
+      String.raw`.before\:content-\[\"\"\]:before{content:""}.z{content:"q"}.a:has(.b)>*{top:0}`,
+    ],
   ])("is read: %s", (_, css) => {
     expect(wideHasTargets(css)).toHaveLength(1);
   });
@@ -168,16 +172,18 @@ describe("the script", () => {
     expect(r.code).toBe(0);
   });
 
-  it("reports a target with a shared name and passes", () => {
+  it("fails for a target with a shared name", () => {
     const r = run({ "a.css": ".a:has(.b) [data-slot=c]{top:0}" });
-    expect(r.out).toContain("a.css: 1\n    .a:has(.b) [data-slot=c]");
-    expect(r.code).toBe(0);
+    expect(r.out).toContain("✗ assets/a.css: .a:has(.b) [data-slot=c]\n");
+    expect(r.code).toBe(1);
   });
 
-  it("fails for a nameless target beside a reported one", () => {
-    const r = run({ "a.css": ".a:has(.b) [data-slot=c],.a:has(.b)>*{top:0}" });
-    expect(r.out).toContain("a.css: 1\n    .a:has(.b) [data-slot=c]");
-    expect(r.code).toBe(1);
+  it("passes the known ones, and says how many", () => {
+    const r = run({
+      "a.css": ".sbdocs .docs-story:has([data-kit-bare])>div{top:0}",
+    });
+    expect(r.out).toContain("1 known without");
+    expect(r.code).toBe(0);
   });
 
   it("names the file and the selector", () => {

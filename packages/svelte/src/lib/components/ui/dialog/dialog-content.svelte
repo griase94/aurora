@@ -509,7 +509,7 @@ through `onDismiss`), and returns focus to the trigger.
 					     sticky there too, at the place dialog.css gives it. -->
 					<div
 						data-slot="dialog-close-anchor"
-						class="pointer-events-none z-20 h-0 {pres.short && resolved === 'fullscreen'
+						class="dialog-close-anchor pointer-events-none z-20 h-0 {pres.short && resolved === 'fullscreen'
 							? 'sticky'
 							: 'absolute inset-x-0 top-0'} [.grid>&]:sticky [.grid>&]:inset-x-auto [.grid>&]:top-[calc(-1*var(--dialog-pad,0px))] [.grid>&]:col-start-1 [.grid>&]:row-start-1 [.grid>&]:-mx-(--dialog-pad) [.grid>&]:-mt-(--dialog-pad) [.grid>&]:self-start"
 					>

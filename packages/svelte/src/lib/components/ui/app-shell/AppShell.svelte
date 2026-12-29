@@ -876,8 +876,8 @@
 {#snippet homeLink(state: AppShellSlotState, inBar = false, away = false)}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (homeHref, NavItem.href) -->
 	<!-- A mark alone is narrower than a finger: hit-area is 44 px there and changes no look. -->
-	<a data-slot="app-shell-home" class="hit-area" href={home} inert={away} aria-label={t.home({ name: aurora.brand?.name })}>
-		{#if inBar}<span data-slot="app-shell-brand">{@render mark(state)}</span>{:else}{@render mark(state)}{/if}
+	<a data-slot="app-shell-home" class="app-shell-home hit-area" href={home} inert={away} aria-label={t.home({ name: aurora.brand?.name })}>
+		{#if inBar}<span data-slot="app-shell-brand" class="app-shell-brand">{@render mark(state)}</span>{:else}{@render mark(state)}{/if}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
@@ -1026,13 +1026,13 @@
 			</div>
 		{/if}
 
-		<div data-slot="app-shell-column" inert={drawerOpen} style:--au-page-width-custom={pageWidth}>
-			<header data-slot="app-shell-topbar" class="pinned-fade-below" data-scrolled={pageEdges.before ? "" : undefined} bind:this={topEl}>
+		<div data-slot="app-shell-column" class="app-shell-column" inert={drawerOpen} style:--au-page-width-custom={pageWidth}>
+			<header data-slot="app-shell-topbar" class="app-shell-topbar pinned-fade-below" data-scrolled={pageEdges.before ? "" : undefined} bind:this={topEl}>
 				<div bind:this={rowEl} data-slot="app-shell-topbar-row" data-tight={tight ? "" : undefined}>
 					{#if navigation !== "top"}
 						<button
 							type="button"
-							class="press-scale"
+							class="app-shell-menu-button press-scale"
 							data-slot="app-shell-menu-button"
 							aria-label={t.menu}
 							aria-haspopup="dialog"
@@ -1048,6 +1048,7 @@
 						     words, with a title in the bar or without. -->
 						<div
 							data-slot="app-shell-lead"
+							class="app-shell-lead"
 							data-back={backShown ? (mode === "drawer" ? "after-menu" : "first") : undefined}
 							data-alone={backShown && fits === "arrow" ? "" : undefined}
 							onfocusin={(e) => (homeHeld = (e.target as Element).closest('[data-slot="app-shell-home"]') !== null)}
@@ -1058,7 +1059,7 @@
 								<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
 								<a
 									data-slot="app-shell-back"
-									class="press-scale"
+									class="app-shell-back press-scale"
 									href={way.href}
 									aria-hidden="true"
 									tabindex="-1"
@@ -1074,6 +1075,7 @@
 								<div
 									bind:this={titleEl}
 									data-slot="app-shell-title"
+									class="app-shell-title"
 									data-title={pageTitle}
 									data-shown={titleShown ? "" : undefined}
 									aria-hidden="true"
@@ -1114,6 +1116,7 @@
 				bind:this={mainEl}
 				id={mainId}
 				data-slot="app-shell-main"
+				class="app-shell-main"
 				data-continues={pageEdges.after ? "" : undefined}
 				tabindex={scroll === "main" ? 0 : -1}
 				aria-busy={pendingShown ? "true" : undefined}
@@ -1130,7 +1133,7 @@
 		{#if barCapable && bottomItems}
 			<div
 				data-slot="app-shell-bottom-bar"
-				class="pinned-fade-above"
+				class="app-shell-bottom-bar pinned-fade-above"
 				data-scrolled={pageEdges.after ? "" : undefined}
 				bind:this={barEl}
 				data-hidden={kbHidden ? "" : undefined}

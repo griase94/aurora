@@ -191,7 +191,7 @@ describe("ui/dialog — the header's leading part", () => {
       "dialog-title",
       "dialog-description",
     ]);
-    expect(header().className).toBe("flex flex-col gap-1.5");
+    expect(header().className).toBe("dialog-header flex flex-col gap-1.5");
   });
 
   it("an icon stands in a toned tile hidden from assistive technology, before the text", async () => {

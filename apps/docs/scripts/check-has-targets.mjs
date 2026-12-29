@@ -17,9 +17,9 @@
 // itself is none, and neither is one with a `+` or a `~` right behind it: that
 // restyles siblings only.
 //
-// A second list is a report and fails nothing yet: rules that can restyle a whole
-// long list when a few of its rows change (on a list of 200 rows where five change:
-// 6,311 elements a time, 370 without these rules). Two kinds:
+// A second kind fails as well: rules that can restyle a whole long list when a few of
+// its rows change (on a list of 200 rows where five change: 6,311 elements a time, 370
+// without these rules). Each hides behind the others: one is enough. Two shapes:
 // - Behind a `:has()` the target has only a tag or a `[data-slot=…]` for a name, and
 //   most elements have those. A class or an id helps, wherever it stands in the
 //   target; another attribute only in front of the `[data-slot]`, because Chromium
@@ -28,6 +28,7 @@
 // - The same, or no name at all, behind a `+` or a `~`: in a list the siblings are
 //   the list.
 // A class that all parts of a row share can cost as much; this check cannot see that.
+// The few that stay are in KNOWN, each with its reason.
 //
 // The shapes in tests/unit/kit-has-targets.test.ts were measured in Chromium, those of
 // the first list on a page of 2,000 elements, most of the second on one of 6,200.
@@ -143,10 +144,16 @@ function isWide(selector, strict, asked = false) {
 /** Every selector of `css` with a `:has()`, in full: a nested rule's with its parents'. */
 function askingSelectors(css) {
   const text = css
-    // Out with the comments; in a quoted value no sign means anything.
+    // Out with the comments; in a quoted value no sign means anything. An escape
+    // outside one passes as it is: Tailwind writes `content-[""]` as `\"\"`.
     .replace(
-      /\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'/g,
-      (s) => (s.startsWith("/*") ? "" : s.replace(/[^\w"' -]/g, "_")),
+      /\\[\s\S]|\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'/g,
+      (s) =>
+        s.startsWith("\\")
+          ? s
+          : s.startsWith("/*")
+            ? ""
+            : s.replace(/[^\w"' -]/g, "_"),
     )
     .replace(/\s+/g, " ");
   const found = new Set();
@@ -192,6 +199,17 @@ export function sharedHasTargets(css) {
   );
 }
 
+/** The rules of the second kind that stay, by how the built selector begins. */
+const KNOWN = [
+  // The Handbook's own pages; no app loads these.
+  ".sbdocs ",
+  ".dark .docblock-argstable ",
+  // What follows a checkbox row stands a pitch away (form-rhythm.css), whatever it
+  // is: any part of a form can follow, so there is no name to ask for.
+  ":is([data-slot=fieldset],.form-rows)>:is([data-slot=checkbox-row],",
+];
+const isKnown = (selector) => KNOWN.some((start) => selector.startsWith(start));
+
 function main() {
   const here = dirname(fileURLToPath(import.meta.url));
   const root = resolve(process.argv[2] ?? join(here, "../storybook-static"));
@@ -216,21 +234,22 @@ function main() {
         `✗ ${relative(root, file)}: ${selector}\n  a target that names nothing behind a :has() lets any change restyle the whole page: name the target, or ask without :has() (apps/docs/scripts/check-has-targets.mjs)`,
       );
     }
+  let known = 0;
+  for (const [file, css] of all)
+    for (const selector of new Set(sharedHasTargets(css))) {
+      if (isKnown(selector)) {
+        known++;
+        continue;
+      }
+      bad++;
+      console.error(
+        `✗ ${relative(root, file)}: ${selector}\n  in a long list this can restyle every row when a few change: behind the :has() the target has only a tag, a [data-slot] or a place behind a sibling for a name. Name it by a class, or by an attribute of its own in front of the [data-slot] (apps/docs/scripts/check-has-targets.mjs)`,
+      );
+    }
   if (!bad)
     console.log(
-      `✓ :has(): every target behind one has a name (${asking} selectors in ${files.length} CSS files)`,
+      `✓ :has(): every target behind one has a name of its own (${asking} selectors in ${files.length} CSS files, ${known} known without)`,
     );
-  const shared = all
-    .map(([file, css]) => [file, [...new Set(sharedHasTargets(css))]])
-    .filter(([, selectors]) => selectors.length);
-  if (shared.length)
-    console.log(
-      "\n! :has(): a report, no failure. In a long list each selector below can restyle every row when a few change: its target has no name of its own, only a tag, a [data-slot] or a place behind a sibling. In a new rule, name the target by a class, or by an attribute of its own in front of the [data-slot]:",
-    );
-  for (const [file, selectors] of shared) {
-    console.log(`  ${relative(root, file)}: ${selectors.length}`);
-    for (const selector of selectors) console.log(`    ${selector}`);
-  }
   process.exit(bad ? 1 : 0);
 }
 

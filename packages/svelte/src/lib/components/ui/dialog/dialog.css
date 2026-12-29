@@ -169,7 +169,7 @@
       > [data-slot="dialog-body"],
       > .contents > [data-slot="dialog-body"]
     )
-    [data-slot="dialog-header"] {
+    .dialog-header {
     margin-block-end: -1rem;
     padding-block-end: 1rem;
   }
@@ -178,7 +178,7 @@
       > [data-slot="dialog-body"],
       > .contents > [data-slot="dialog-body"]
     )
-    [data-slot="dialog-header"] {
+    .dialog-header {
     min-height: calc(4.5rem - var(--_dialog-top));
   }
 
@@ -205,7 +205,7 @@
   [data-slot="dialog-content"][data-short]:not([data-presentation="fullscreen"]):has(
       > [data-slot="dialog-header"] [data-slot="confirm-dialog-badge"]
     )
-    > [data-slot="dialog-close-anchor"] {
+    > .dialog-close-anchor {
     translate: none;
   }
   /* Sticky at the surface's top edge; its margins give back the row and the

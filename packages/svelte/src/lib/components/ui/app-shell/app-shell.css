@@ -289,13 +289,13 @@
   /* A head stuck right under the bar is opaque and brings its own fade: the
      bar's would wash over it. An app marks a sticky head of its own with
      data-pinned-under. A table in its own box has its head there, not here. */
-  [data-slot="app-shell"]:has(:is([data-slot="entity-list-header"], [data-pinned-under], [data-takes-bar])[data-stuck], [data-head-stuck]:not([data-scroll="own"])) [data-slot="app-shell-topbar"] {
+  [data-slot="app-shell"]:has(:is([data-slot="entity-list-header"], [data-pinned-under], [data-takes-bar])[data-stuck], [data-head-stuck]:not([data-scroll="own"])) .app-shell-topbar {
     --au-pinned-fade-shown: 0;
   }
 
   /* ListHead's bar is pinned below 48rem only; past that it says "stuck" while it scrolls away. */
   @media (width < 48rem) {
-    [data-slot="app-shell"]:has([data-slot="list-head-bar"][data-stuck]) [data-slot="app-shell-topbar"] {
+    [data-slot="app-shell"]:has([data-slot="list-head-bar"][data-stuck]) .app-shell-topbar {
       --au-pinned-fade-shown: 0;
     }
   }
@@ -527,12 +527,12 @@
   }
 
   /* The mark alone: "‹ Name" would read as the way back to the start page. BrandMark draws it where it is narrow. */
-  [data-slot="app-shell-lead"][data-back]:not(:has(> [data-shown])) > [data-slot="app-shell-home"]:has([data-slot="brand-mark"]) {
+  [data-slot="app-shell-lead"][data-back]:not(:has(> [data-shown])) > .app-shell-home:has([data-slot="brand-mark"]) {
     inline-size: min(100%, 4rem);
   }
 
   /* The brand fades out where it stood, under the arrow. */
-  [data-slot="app-shell-lead"][data-back]:has(> [data-shown]) > [data-slot="app-shell-home"]:not(:focus-visible) {
+  [data-slot="app-shell-lead"][data-back]:has(> [data-shown]) > .app-shell-home:not(:focus-visible) {
     grid-column: 1 / -1;
   }
 
@@ -541,13 +541,13 @@
     transition: opacity var(--dur-fast) var(--ease-out);
   }
 
-  [data-slot="app-shell-lead"]:has(> [data-shown]) > [data-slot="app-shell-home"] {
+  [data-slot="app-shell-lead"]:has(> [data-shown]) > .app-shell-home {
     opacity: 0;
     transition-duration: var(--dur-instant);
   }
 
   /* Who stands on the home link by keyboard sees it: the title steps back meanwhile. */
-  [data-slot="app-shell-lead"]:has(> [data-shown]) > [data-slot="app-shell-home"]:focus-visible {
+  [data-slot="app-shell-lead"]:has(> [data-shown]) > .app-shell-home:focus-visible {
     opacity: 1;
   }
 
@@ -611,7 +611,7 @@
 
   /* As wide as what stands in it, but from nothing: a long title takes the free room and never a second row. The
      shell in front: the sidebar's own rule for the lead further down would leave the title no width. */
-  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] {
+  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead {
     --_lead-w: var(--_brand-w);
     grid-template-columns: var(--_back-w) minmax(0, auto);
     flex: 1 1 0;
@@ -620,21 +620,21 @@
     margin-inline-end: 0.25rem;
   }
 
-  [data-slot="app-shell"]:not([data-model="top"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has([data-slot="brand-mark-name"]) {
+  [data-slot="app-shell"]:not([data-model="top"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:has([data-slot="brand-mark-name"]) {
     --_lead-w: var(--au-app-shell-brand-width, 14rem);
   }
 
-  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has(> [data-slot="app-shell-title"][data-shown]) {
+  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:has(> [data-slot="app-shell-title"][data-shown]) {
     /* Over the room of a written brand, which is hidden now. */
     --_lead-w: max-content !important;
   }
 
-  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] {
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > .app-shell-home {
     inline-size: 100%;
     min-inline-size: min-content;
   }
 
-  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-title"] {
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > .app-shell-title {
     max-inline-size: 0;
     transition:
       opacity var(--dur-fast) var(--ease-out),
@@ -642,23 +642,23 @@
       max-inline-size var(--dur-fast) var(--ease-out);
   }
 
-  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-title"][data-shown] {
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > .app-shell-title[data-shown] {
     max-inline-size: min(100%, 45cqi);
   }
 
-  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has(> [data-shown]) > [data-slot="app-shell-home"]:not(:focus-visible) {
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has(> [data-shown]) > .app-shell-home:not(:focus-visible) {
     min-inline-size: 0;
     max-inline-size: 0;
     overflow: clip;
   }
 
   /* The arrow alone before a scope: every pixel is the scope's. The brand's link is still the keyboard's. */
-  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-alone]:not(:has(> [data-slot="app-shell-home"]:focus-visible)) {
+  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead[data-alone]:not(:has(> [data-slot="app-shell-home"]:focus-visible)) {
     max-inline-size: var(--_back-w) !important;
     margin-inline-end: -0.5rem;
   }
 
-  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-alone] > [data-slot="app-shell-home"]:not(:focus-visible) {
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-alone] > .app-shell-home:not(:focus-visible) {
     min-inline-size: 0;
     max-inline-size: 0;
     overflow: clip;
@@ -690,28 +690,28 @@
       overflow-x: clip;
     }
 
-    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-alone] {
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead[data-alone] {
       max-inline-size: var(--_back-w) !important;
       margin-inline-end: -0.5rem;
     }
 
-    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-alone] > [data-slot="app-shell-home"]:focus-visible {
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-alone] > .app-shell-home:focus-visible {
       grid-column: 1 / -1;
       min-inline-size: 0;
     }
 
-    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-alone]:has(> [data-slot="app-shell-home"]:focus-visible) > [data-slot="app-shell-back"] {
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-alone]:has(> [data-slot="app-shell-home"]:focus-visible) > .app-shell-back {
       visibility: hidden;
     }
   }
 
   /* A brand of the app's own beside the arrow ends where its link ends, never over the scope: as on a phone. */
   @container app-shell (min-width: 40rem) {
-    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-back]:not(:has([data-slot="brand-mark"])) > [data-slot="app-shell-home"] {
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-back]:not(:has([data-slot="brand-mark"])) > .app-shell-home {
       min-inline-size: 0;
     }
 
-    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-back]:not(:has([data-slot="brand-mark"])) > [data-slot="app-shell-home"] > [data-slot="app-shell-brand"] {
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-back]:not(:has([data-slot="brand-mark"])) > [data-slot="app-shell-home"] > .app-shell-brand {
       display: flex;
       flex: 1 1 auto;
       align-items: center;
@@ -722,39 +722,39 @@
   }
 
   /* The arrow, the mark and the scope: right after each other, at every width. In `sidebar` the brand is in the panel. */
-  [data-slot="app-shell"]:not([data-model="sidebar"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-back]:not(:has(> [data-shown])):has([data-slot="brand-mark"]) {
+  [data-slot="app-shell"]:not([data-model="sidebar"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead[data-back]:not(:has(> [data-shown])):has([data-slot="brand-mark"]) {
     --_lead-w: max-content !important;
   }
 
-  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-back]:not(:has(> [data-shown])) > [data-slot="app-shell-home"]:has([data-slot="brand-mark"]) {
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"][data-back]:not(:has(> [data-shown])) > .app-shell-home:has([data-slot="brand-mark"]) {
     inline-size: min-content;
   }
 
   /* A phone's bar has no room for the wordmark beside a scope: the mark alone, and the scope right after it. */
   @container app-shell (width < 30rem) {
-    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has([data-slot="brand-mark"]) {
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:has([data-slot="brand-mark"]) {
       --_lead-w: max-content !important;
     }
 
-    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"]:has([data-slot="brand-mark"]) {
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > .app-shell-home:has([data-slot="brand-mark"]) {
       inline-size: min-content;
     }
   }
 
   /* A brand of the app's own is as wide as it is drawn, and the scope stands right after it. */
-  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:not(:has([data-slot="brand-mark"])) {
+  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has([data-slot="brand-mark"])) {
     --_lead-w: max-content;
   }
 
   /* Nothing before it: the control's word stands on the column's edge, its padding outside. By the model and the
      width, not by the form the script reports: the server draws the desktop's form on a phone too. */
-  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown])) > [data-slot="app-shell-lead"] {
+  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown])) > .app-shell-lead {
     --_lead-w: var(--_back-w);
     margin-inline-end: var(--_lead-end, calc(-0.25rem - var(--au-app-shell-scope-inset, 0.75rem)));
   }
 
   @container app-shell (min-width: 40rem) {
-    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown])) > [data-slot="app-shell-lead"] {
+    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown])) > .app-shell-lead {
       --_lead-w: var(--_back-w);
       margin-inline-end: var(--_lead-end, calc(-0.25rem - var(--au-app-shell-scope-inset, 0.75rem)));
     }
@@ -762,19 +762,19 @@
 
   /* Beside links the brand keeps its width here too. */
   @container app-shell (min-width: 40rem) {
-    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] {
+    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead {
       flex: 0 0 auto;
       inline-size: var(--_lead-w);
     }
   }
 
   /* The finger's area around a mark alone reaches 8 px to both sides: the menu button keeps its own. */
-  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-menu-button"] {
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-menu-button {
     margin-inline-end: 0.25rem;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-title"] {
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > .app-shell-title {
       transition: opacity var(--dur-fast) var(--ease-out);
     }
   }
@@ -821,7 +821,7 @@
      brings it back. Last the scope gives way, down to a finger's width. */
   @container app-shell (width < 40rem) {
     /* A mark's width at least, also around a narrower brand: a lead without it says there is no room. */
-    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]::after {
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead::after {
       grid-area: 1 / 2;
       inline-size: 1.75rem;
       block-size: 0;
@@ -829,26 +829,26 @@
       content: "";
     }
 
-    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has(> [data-slot="app-shell-home"]:focus-visible) {
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:has(> [data-slot="app-shell-home"]:focus-visible) {
       min-inline-size: calc(var(--_back-w) + 1.75rem);
     }
 
-    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] {
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > .app-shell-home {
       min-inline-size: 0;
       max-inline-size: max(0px, (100% - 1.7rem) * 999);
     }
 
-    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"]:focus-visible {
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > .app-shell-home:focus-visible {
       min-inline-size: 1.75rem;
       max-inline-size: none;
     }
 
     /* The finger's area goes with it. */
-    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"]::after {
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > .app-shell-home::after {
       max-inline-size: calc(100% * 99);
     }
 
-    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] > [data-slot="app-shell-brand"] {
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] > .app-shell-brand {
       display: flex;
       flex: 1 1 auto;
       align-items: center;
@@ -875,7 +875,7 @@
 
   /* Beside the slim rail of `sidebar` a phone's bar has no room for a title and a scope: the scope stays where it is. */
   @container app-shell (width < 30rem) {
-    [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] {
+    [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead {
       max-inline-size: var(--_back-w) !important;
       margin-inline-end: var(--_lead-end, calc(-0.25rem - var(--au-app-shell-scope-inset, 0.75rem)));
     }
@@ -1212,7 +1212,7 @@
 
   /* An action bar, a form footer or a selection dock resting on the bar is
      opaque: the bar's fade would wash over its buttons. */
-  [data-slot="app-shell"]:has([data-slot="app-shell-main"] :is([data-slot="sticky-action-bar"], [data-sticky-footer], [data-slot="selection-dock"][data-open])) [data-slot="app-shell-bottom-bar"] {
+  [data-slot="app-shell"]:has([data-slot="app-shell-main"] :is([data-slot="sticky-action-bar"], [data-sticky-footer], [data-slot="selection-dock"][data-open])) .app-shell-bottom-bar {
     --_nav-line: transparent;
     --_nav-pinned-line: transparent;
     --au-pinned-fade-shown: 0;
@@ -1793,29 +1793,29 @@
      edge it pins at from the inset, as it does everywhere. */
   @media screen {
     @container app-shell (width < 40rem) {
-      [data-slot="app-shell"]:has([data-takes-bar]) [data-slot="app-shell-topbar"]:not(:has(:focus-visible, [aria-expanded="true"])) {
+      [data-slot="app-shell"]:has([data-takes-bar]) .app-shell-topbar:not(:has(:focus-visible, [aria-expanded="true"])) {
         /* Under the line's layer (30, chrome of the page that sticks), over the rows. */
         z-index: 29;
       }
 
-      [data-slot="app-shell"]:has([data-takes-bar]) [data-slot="app-shell-main"] {
+      [data-slot="app-shell"]:has([data-takes-bar]) .app-shell-main {
         --au-app-shell-inset-top: calc(var(--_banner-h, 0px) + var(--_safe-top));
       }
 
       /* The bar's own height: html's inset is the bar and the banner over it. */
-      [data-slot="app-shell"]:has([data-takes-bar]) [data-slot="app-shell-column"] {
+      [data-slot="app-shell"]:has([data-takes-bar]) .app-shell-column {
         --_under: calc(var(--au-app-shell-inset-top, 3.5rem) - var(--_banner-h, 0px));
       }
 
       /* Main starts under the bar in this mode. For the line to reach the bar's
          row main runs beneath it, and starts with as much empty room. */
-      [data-slot="app-shell"][data-scroll="main"]:has([data-takes-bar]) [data-slot="app-shell-main"] {
+      [data-slot="app-shell"][data-scroll="main"]:has([data-takes-bar]) .app-shell-main {
         --au-app-shell-inset-top: var(--_safe-top);
         margin-block-start: calc(-1 * var(--_under));
         scroll-padding-block-start: calc(var(--_under) + max(0.5rem, var(--au-pinned-fade, 24px)));
       }
 
-      [data-slot="app-shell"][data-scroll="main"]:has([data-takes-bar]) [data-slot="app-shell-main"]::before {
+      [data-slot="app-shell"][data-scroll="main"]:has([data-takes-bar]) .app-shell-main::before {
         content: "";
         display: block;
         block-size: var(--_under);

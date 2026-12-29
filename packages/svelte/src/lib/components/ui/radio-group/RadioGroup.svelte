@@ -254,6 +254,7 @@
 			{@const text = item ? undefined : (getDescription(it) ?? reason)}
 			<label
 				data-slot="radio-group-item"
+				class="radio-group-item"
 				data-state={checked ? "checked" : "unchecked"}
 				data-disabled={itemOff ? "" : undefined}
 				data-wide={getWide?.(it) ? "" : undefined}

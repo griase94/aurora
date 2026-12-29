@@ -390,6 +390,7 @@
 		<div
 			{@attach measure}
 			data-slot="table-scroll"
+			class="table-scroll"
 			style:--au-table-box={box === undefined ? undefined : `${box}px`}
 			role={region ? "region" : undefined}
 			tabindex={region ? 0 : undefined}
@@ -865,7 +866,7 @@
 		/* Keyboard focus rings the whole row, not the link. Painted by the cells
 		   (an outline on a row does not paint in WebKit): top and bottom on
 		   each, the sides on the first and the last. */
-		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td)) {
+		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > [data-row-cell]) {
 			--au-table-focus-start: 0 0;
 			--au-table-focus-end: 0 0;
 			box-shadow:
@@ -874,18 +875,18 @@
 				inset var(--au-table-focus-start) var(--ring),
 				inset var(--au-table-focus-end) var(--ring);
 		}
-		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):first-child) {
+		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > [data-row-cell]:first-child) {
 			--au-table-focus-start: 2px 0;
 		}
-		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):last-child) {
+		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > [data-row-cell]:last-child) {
 			--au-table-focus-end: -2px 0;
 		}
-		:global([dir="rtl"]) .au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):first-child),
-		.au-table:global([dir="rtl"]) :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):first-child) {
+		:global([dir="rtl"]) .au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > [data-row-cell]:first-child),
+		.au-table:global([dir="rtl"]) :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > [data-row-cell]:first-child) {
 			--au-table-focus-start: -2px 0;
 		}
-		:global([dir="rtl"]) .au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):last-child),
-		.au-table:global([dir="rtl"]) :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):last-child) {
+		:global([dir="rtl"]) .au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > [data-row-cell]:last-child),
+		.au-table:global([dir="rtl"]) :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > [data-row-cell]:last-child) {
 			--au-table-focus-end: 2px 0;
 		}
 
@@ -1109,10 +1110,10 @@
 		/* The scroll fade, on a side that holds no pinned column: a mask on the
 		   scroller, so the rows fade with their own grounds (a current row's
 		   tint, the hover band) instead of under a band of the table's ground. */
-		.au-table[data-overflow-start]:not(:has(:global([data-pin="start"]))) [data-slot="table-scroll"] {
+		.au-table[data-overflow-start]:not(:has(:global([data-pin="start"]))) .table-scroll {
 			--au-table-fade-start: 1.5rem;
 		}
-		.au-table[data-overflow-end]:not(:has(:global([data-pin="end"]))) [data-slot="table-scroll"] {
+		.au-table[data-overflow-end]:not(:has(:global([data-pin="end"]))) .table-scroll {
 			--au-table-fade-end: 1.5rem;
 		}
 		.au-table:is([data-overflow-start], [data-overflow-end]) [data-slot="table-scroll"] {

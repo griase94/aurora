@@ -54,8 +54,19 @@
         auto minmax(0, 1fr)
         minmax(var(--_row-act, auto), auto);
       grid-template-areas: "lead body act";
+    }
 
-      > [data-slot="entity-row-body"] {
+    /* The same rows, asked by the body in the path and not by a `:has()`: behind
+     * one, a target that names nothing (`> *`, `:first-child`) makes Chromium
+     * restyle the whole page for every element that comes or goes anywhere on
+     * it, and one named by its `data-slot` alone every row of a long list when a
+     * few change. A row an app writes itself needs no new name this way.
+     * (The body's slot counts twice, as heavy as the question was.) */
+    [data-slot="entity-row-grid"]:is(
+        [data-phone-layout="compact"],
+        [data-phone-layout="status-first"]
+      ):not([data-row-head]) {
+      > [data-slot="entity-row-body"][data-slot] {
         grid-area: body;
         align-self: stretch;
         display: flex;
@@ -67,30 +78,35 @@
         row-gap: 0.125rem;
       }
       /* The line break between the name and the facts. */
-      > [data-slot="entity-row-body"]::before {
+      > [data-slot="entity-row-body"][data-slot]::before {
         content: "";
         order: -2;
         flex: 0 0 100%;
       }
-      [data-slot="entity-row-title"] {
+      > [data-slot="entity-row-body"] [data-slot="entity-row-title"] {
         order: -4;
         align-self: baseline;
         flex: 1 1 min-content;
       }
       /* A name on one line gives way to the amount, not the other way round. */
-      [data-slot="entity-row-title"]:has(> .truncate) {
+      > [data-slot="entity-row-body"]
+        [data-slot="entity-row-title"]:has(> .truncate) {
         flex-basis: 7rem;
       }
       /* So its own width cannot be asked: outside a measuring list the
        * Sphäre takes its short name, as on any meta under 19rem. */
-      [data-meta-sphere]:not([data-sphere-names] *) > [data-sphere-full] {
+      > [data-slot="entity-row-body"]
+        [data-meta-sphere]:not([data-sphere-names] *)
+        > [data-sphere-full] {
         position: absolute;
         width: 1px;
         height: 1px;
         overflow: hidden;
         clip-path: inset(50%);
       }
-      [data-meta-sphere]:not([data-sphere-names] *) > [data-sphere-short] {
+      > [data-slot="entity-row-body"]
+        [data-meta-sphere]:not([data-sphere-names] *)
+        > [data-sphere-short] {
         position: static;
         width: auto;
         height: auto;
@@ -101,33 +117,26 @@
        * box. Not where the app hides the trail (`hidden`, `max-md:hidden`):
        * its utilities decide there, and a box they show stands beside the
        * name as one part. `overflow-hidden` hides nothing. */
-      [data-slot="entity-row-trail"] {
+      > [data-slot="entity-row-body"] [data-slot="entity-row-trail"] {
         display: contents;
         order: -3;
       }
-      [data-slot="entity-row-trail"]:not(
-        [class~="hidden"],
-        [class~="hidden!"],
-        [class*=":hidden"],
-        [class*="!hidden"]
-      ) {
+      > [data-slot="entity-row-body"]
+        [data-slot="entity-row-trail"]:not(
+          [class~="hidden"],
+          [class~="hidden!"],
+          [class*=":hidden"],
+          [class*="!hidden"]
+        ) {
         display: contents !important;
       }
       /* A pill whose mark is a drawing has its baseline at the drawing's foot:
        * two pills on one line would stand 3px apart. */
-      [data-slot="entity-row-trail"]
+      > [data-slot="entity-row-body"]
+        [data-slot="entity-row-trail"]
         > :is([data-slot="status-pill"], [data-slot="badge"]) {
         align-self: center;
       }
-    }
-
-    /* The same rows, asked by the body in the path. These targets name nothing
-     * (`> *`, `:first-child`): behind a `:has()` they make Chromium restyle
-     * the whole page for every element that comes or goes anywhere on it. */
-    [data-slot="entity-row-grid"]:is(
-        [data-phone-layout="compact"],
-        [data-phone-layout="status-first"]
-      ):not([data-row-head]) {
       /* Which words may be hyphenated: those too long for the room beside a
        * five-figure amount, in a row with a tile and an action. CSS cannot
        * ask whether a word fits, so the row's width decides, in letters: 13
@@ -242,21 +251,27 @@
      * So here the facts keep their box, and the pills stand beside or under it. */
     [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="compact"]:not(
         [data-row-head]
-      ):has(> [data-slot="entity-row-body"]):has(
-        [data-slot="entity-row-trail"] > :nth-child(3)
-      )
-      > [data-slot="entity-row-body"] {
-      justify-content: flex-end;
-
-      > [data-slot="entity-row-meta"] {
+      ) {
+      > [data-slot="entity-row-body"]:has(
+          > [data-slot="entity-row-trail"] > :nth-child(3)
+        ) {
+        justify-content: flex-end;
+      }
+      /* The question on the target itself: on the body it would restyle the
+       * list (above). */
+      > [data-slot="entity-row-body"]
+        > [data-slot="entity-row-meta"]:has(
+          ~ [data-slot="entity-row-trail"] > :nth-child(3)
+        ) {
         display: flex;
         flex: 1 1 auto;
         align-self: center;
         margin: 0;
         margin-inline-end: 0.75rem;
-      }
-      > [data-slot="entity-row-meta"]::after {
-        content: none;
+
+        &::after {
+          content: none;
+        }
       }
     }
 
@@ -327,7 +342,10 @@
       }
     }
 
-    /* One line of text (no meta, one part at most): everything centred on it. */
+    /* One line of text (no meta, one part at most): everything centred on it.
+     * A standing beside the name makes a second line. Each part asks for
+     * itself; the lead and the action hear it from the row
+     * (`--_row-side`, rows-selection.css). */
     [data-slot="entity-row-grid"]:is(
         [data-phone-layout="compact"],
         [data-phone-layout="status-first"]
@@ -336,20 +354,48 @@
       ):not(:has([data-slot="entity-row-trail"] > :nth-child(2))):not(
         [data-trailing-kind="standing"]:has([data-slot="entity-row-trail"])
       ) {
-      > [data-slot="entity-row-body"] {
+      --_row-side: center;
+      --_row-side-y: none;
+    }
+    [data-slot="entity-row-grid"]:is(
+        [data-phone-layout="compact"],
+        [data-phone-layout="status-first"]
+      ):not([data-row-head]) {
+      &:not([data-trailing-kind="standing"])
+        > [data-slot="entity-row-body"]:not(
+          :has(
+            > [data-slot="entity-row-meta"],
+            > [data-slot="entity-row-trail"] > :nth-child(2)
+          )
+        ),
+      > [data-slot="entity-row-body"]:not(
+          :has(
+            > :is([data-slot="entity-row-meta"], [data-slot="entity-row-trail"])
+          )
+        ) {
         align-content: stretch;
         align-items: center;
+
+        &::before {
+          display: none;
+        }
       }
       /* As tall as the row, so the ledger's hairline keeps its top edge. */
-      [data-slot="entity-row-title"] {
+      &:not([data-trailing-kind="standing"])
+        > [data-slot="entity-row-body"]
+        > [data-slot="entity-row-title"]:not(
+          :has(
+            ~ [data-slot="entity-row-meta"],
+            ~ [data-slot="entity-row-trail"] > :nth-child(2)
+          )
+        ),
+      > [data-slot="entity-row-body"][data-slot]
+        > [data-slot="entity-row-title"]:not(
+          :has(
+            ~ :is([data-slot="entity-row-meta"], [data-slot="entity-row-trail"])
+          )
+        ) {
         align-self: stretch;
-      }
-      > [data-slot="entity-row-body"]::before {
-        display: none;
-      }
-      > :is([data-slot="entity-row-lead"], [data-slot="entity-row-act"]) {
-        align-self: center;
-        translate: none;
       }
     }
   }
