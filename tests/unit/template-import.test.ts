@@ -46,6 +46,7 @@ const section = (name: string | RegExp) =>
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   spoken.length = 0;
 });
 
@@ -299,7 +300,7 @@ describe("import: its course", () => {
     await choose();
     await rerender({ pending: "check" });
     await rerender({ pending: null });
-    expect(document.body.textContent).toContain("peop");
+    expect(document.body.textContent).toContain("Replace");
     expect(button("Check the file").getAttribute("aria-disabled")).not.toBe(
       "true",
     );
@@ -317,7 +318,6 @@ describe("import: its course", () => {
     now += 10_001;
     await fireEvent.submit(form);
     expect(acts).toEqual(["import", "import"]);
-    vi.restoreAllMocks();
   });
 
   it("works as plain posts", () => {

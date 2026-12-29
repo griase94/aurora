@@ -127,7 +127,7 @@
 	const COLUMNS = "grid gap-x-8 gap-y-section @[45rem]:grid-cols-[18rem_minmax(0,1fr)] @[52rem]:grid-cols-[22rem_minmax(0,1fr)] @[60rem]:grid-cols-[26rem_minmax(0,1fr)]";
 	/** The state and its button stay beside the rows while those are read: under the app's bar, or, higher than the window, with its end in sight. */
 	const STAYS =
-		"@[45rem]:sticky @[45rem]:top-[min(var(--au-app-shell-inset-top,0px)+1.5rem,100dvh-var(--state-height)-1.5rem)] @[45rem]:self-start";
+		"@[45rem]:sticky @[45rem]:top-[min(var(--au-app-shell-inset-top,0px)+1.5rem,100dvh-var(--au-app-shell-inset-bottom,0px)-var(--state-height)-1.5rem)] @[45rem]:self-start";
 	let stateHeight = $state(0);
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
 	const HEADING = "text-title-s font-semibold text-balance text-ink-900";
