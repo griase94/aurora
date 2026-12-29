@@ -73,6 +73,42 @@ test("the list opens at the chosen time, on the screen", async ({ page }) => {
   await expect(list).toHaveCount(0);
 });
 
+test("capped by its width in a wide column, the time still shows whole", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openStory(page, `${TIME}--sizes`);
+  const input = page.getByLabel("Start, 10rem wide");
+  await expect(input).toHaveValue("10:30 PM");
+  const { frame, cut } = await input.evaluate((el: HTMLInputElement) => ({
+    frame: el.closest('[data-slot="smart-shell"]')!.getBoundingClientRect()
+      .width,
+    cut: el.scrollWidth > el.clientWidth,
+  }));
+  expect(frame).toBeCloseTo(160, 0);
+  expect(cut).toBe(false);
+});
+
+test("in forced colours the open list has one edge", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openStory(page, `${TIME}--overview`);
+  await page.getByRole("button", { name: "Choose a time" }).click();
+  await expect(page.getByRole("listbox")).toBeFocused();
+  const edges = await page
+    .locator('[data-slot="popover-content"]')
+    .evaluate((el) => {
+      const drawn = (style: string, width: string) =>
+        style !== "none" && parseFloat(width) > 0;
+      const s = getComputedStyle(el);
+      return [
+        drawn(s.borderTopStyle, s.borderTopWidth),
+        drawn(s.outlineStyle, s.outlineWidth),
+      ].filter(Boolean).length;
+    });
+  expect(edges).toBe(1);
+});
+
 test("one press on an offered neighbour takes it", async ({ page }) => {
   await openStory(page, `${TIME}--bounds`);
   const slot = page.getByLabel("Slot");

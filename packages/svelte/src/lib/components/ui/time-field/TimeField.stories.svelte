@@ -194,6 +194,11 @@
 		<div class="flex max-w-60 flex-col gap-4">
 			{#each SIZES as size (size)}<TimeField value="09:30" {size} aria-label="Start, {size}" />{/each}
 		</div>
+		<!-- A cap needs a column at least a quarter wider. -->
+		<div class="mt-6 flex w-[28rem] max-w-full flex-col gap-4">
+			<TimeField value="22:30" hourCycle={12} width="sm" aria-label="Start, 10rem wide" />
+			<TimeField value="22:30" hourCycle={12} width="md" aria-label="Start, 20rem wide" />
+		</div>
 	{/snippet}
 </Story>
 

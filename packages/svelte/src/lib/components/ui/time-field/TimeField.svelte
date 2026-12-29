@@ -2,7 +2,7 @@
 	import type { HTMLInputAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
 	import type { HourCycle } from "../../../engines/date/hour-cycle.js";
-	import type { ControlSize } from "../_shared/control-size.js";
+	import type { ControlSize, FieldWidth } from "../_shared/control-size.js";
 	import type { TimeFieldMessages } from "./messages.js";
 	import type { TimeFieldChoices } from "./time-options.js";
 
@@ -50,6 +50,10 @@
 		hint?: string;
 		/** Control height on the size map; default `md`. */
 		size?: ControlSize;
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
+		/** What an empty press says under this field, in the form's own words ("When does it begin?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		/** Overrides the component's own words. */
 		messages?: Partial<TimeFieldMessages>;
 	};
@@ -120,6 +124,8 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		error,
 		hint,
 		size,
+		width,
+		requiredMessage,
 		messages,
 		placeholder,
 		class: className,
@@ -177,6 +183,8 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		edited = false;
 		refused = "";
 		field?.reseed(show(time), { keep });
+		// A time a rule refuses comes back as its text, and the form posts `text`.
+		text = time;
 	}
 
 	$effect(() => {
@@ -200,8 +208,11 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 			const raw = field?.getRaw();
 			if (!raw) return;
 			const time = readTime(raw, before).time;
-			const text = time ? show(time) : raw;
-			if (text !== raw) field?.reseed(text, { keep: true });
+			const written = time ? show(time) : raw;
+			if (written === raw) return;
+			field?.reseed(written, { keep: true });
+			// As in `put`: the time the field holds is what the form posts.
+			if (time && time === known) text = time;
 		});
 	});
 
@@ -268,6 +279,8 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		if (edited && field) {
 			edited = false;
 			take(readTime(field.getRaw(), rules), true);
+			// Typed in full while a rule still refused it: no rewriting follows that would post the time.
+			if (known && text !== known && field.getRaw() === show(known)) put(known, true);
 		}
 		tellInput();
 		if (known === settledValue) return;
@@ -644,6 +657,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 	class={cn("time-field flex w-full min-w-0 flex-col gap-[var(--space-label,0.375rem)]", HEIGHT[resolveControlSize(size)], className)}
 	data-slot="time-field"
 	data-switch={half ? "" : undefined}
+	data-width={width}
 	data-tick={ticks ? ticked : undefined}
 	data-tick-play={ticks % 2}
 >
@@ -657,6 +671,8 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		{validate}
 		bind:value={text}
 		{required}
+		{requiredMessage}
+		{width}
 		{disabled}
 		{readonly}
 		{error}
@@ -750,6 +766,19 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 			.time-field :global(.time-shell .smart-status:not([data-s="lock"])) {
 				display: none;
 			}
+		}
+		/* Capped by `width` the frame is narrow in a wide column: the same steps, by name. */
+		.time-field[data-width="xs"] :global(.time-shell) {
+			--smart-pad-x: 0.5rem;
+			--smart-gap: 0.375rem;
+		}
+		.time-field[data-width="xs"] :global(.time-shell .time-trigger) {
+			margin-inline-start: calc(-1 * min(0.75rem, 12px));
+			padding-inline-start: min(0.75rem, 12px);
+		}
+		.time-field:is([data-width="xs"], [data-width="sm"]) :global(.time-shell .smart-status:not([data-s="lock"])),
+		.time-field[data-switch]:is([data-width="xs"], [data-width="sm"]) :global(.time-shell .time-trigger) {
+			display: none;
 		}
 		/* Half a phone's row holds the time and one key: while AM and PM can be switched, the clock waits. */
 		@container (max-width: 13rem) {

@@ -451,6 +451,53 @@ describe("rules", () => {
     expect(value()).toBe("07:30");
   });
 
+  it("a time the field holds is posted as HH:mm, however it came to stand there while a rule refuses it", async () => {
+    // A reset puts it back first, and the bound follows a render later.
+    const { component, rerender } = render(Harness, { locale: "en-US", start: "09:00", max: "10:00" });
+    component.set("07:00");
+    await rerender({ max: "08:00" });
+    await task();
+    component.reset();
+    await task();
+    flushSync();
+    expect(value()).toBe("09:00");
+    expect(input().value).toBe("9:00 AM");
+    expect(posted(), "refused").toEqual(["09:00"]);
+    await rerender({ max: "10:00" });
+    await task();
+    expect(posted(), "and allowed again").toEqual(["09:00"]);
+    // From outside.
+    await rerender({ max: "08:00" });
+    component.set("09:30");
+    await task();
+    expect(input().value).toBe("9:30 AM");
+    expect(posted()).toEqual(["09:30"]);
+    // Another clock.
+    await rerender({ hourCycle: 24 });
+    await task();
+    await rerender({ hourCycle: 12 });
+    await task();
+    expect(input().value).toBe("9:30 AM");
+    expect(posted()).toEqual(["09:30"]);
+  });
+
+  it("a time typed in full is posted as HH:mm when its rule moved before the field was left", async () => {
+    const { rerender } = render(Harness, { locale: "en-US", min: "08:00" });
+    type("7:30 AM");
+    await rerender({ min: "07:00" });
+    flushSync();
+    await leave();
+    expect(value()).toBe("07:30");
+    expect(posted()).toEqual(["07:30"]);
+  });
+
+  it("says its own sentence when it is required and empty", async () => {
+    render(Harness, { required: true, requiredMessage: "When does it begin?" });
+    input().form!.requestSubmit();
+    await task();
+    expect(line()).toContain("When does it begin?");
+  });
+
   it("names the bound", async () => {
     render(Harness, { min: "08:00" });
     type("730");
