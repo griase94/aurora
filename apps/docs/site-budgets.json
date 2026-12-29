@@ -27,8 +27,8 @@
       "why": "at most 16: apps/docs/src/lib/kit/showcase/frame.html loads 12 files; before it had an entry of its own it loaded 64"
     },
     "frameCss": {
-      "limit": 68000,
-      "why": "at most 68000: apps/docs/src/lib/kit/showcase/frame.html measured 64.8 KB, the app's own sheet, which a specimen needs whole"
+      "bytes": 68000,
+      "why": "68000 + 10 %: apps/docs/src/lib/kit/showcase/frame.html loads the app's own sheet, which a specimen needs whole, so it grows with every component's styles: up from 64.7 KB, 2.2 of the 3.3 KB by the fields' new ground and states (packages/tokens/src/lib/core.css, packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte, packages/svelte/src/lib/components/ui/select/select.svelte) and the form footer's gaps (packages/svelte/src/lib/components/ui/FormFooter.svelte)"
     }
   },
   "handbook": {
