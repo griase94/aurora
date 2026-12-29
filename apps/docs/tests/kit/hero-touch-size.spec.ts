@@ -81,10 +81,71 @@ test("a paired date holds 16 px on a touch screen when a long sum fits the Betra
         placeholder: px(input, "::placeholder"),
       };
     });
-  const s = await sizes();
   // The Betrag fits its long figure under the floor (its own touch-floor
-  // rule); the date does not follow it there, so iOS never zooms into it.
-  expect(s.money).toBeLessThan(16);
+  // rule); the date does not follow it there, so iOS never zooms into it. In a
+  // half this narrow it is smaller at rest, so its year is not cut.
+  expect((await sizes()).money).toBeLessThan(16);
+  await pair.locator('[data-testid="date-field-input"]').click();
+  const s = await sizes();
   expect(s.date).toBeGreaterThanOrEqual(16);
   expect(s.placeholder).toBeGreaterThanOrEqual(16);
 });
+
+test("a date in half of a 320 px card shows its year, and takes 16 px under a finger", async ({
+  page,
+}) => {
+  await page.goto(
+    `${storyUrl("components-fields-amountfield--overview")}&kit-bare=1`,
+    { waitUntil: "load" },
+  );
+  await page.locator("#storybook-root").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const pair = page.locator('[data-slot="hero-pair"]').first();
+  await pair.evaluate((el) => {
+    const box = (el as HTMLElement).style;
+    box.width = "258px";
+    box.maxWidth = "258px";
+    // The layout "always": the default gives a phone one column.
+    (el.firstElementChild as HTMLElement).style.gridTemplateColumns =
+      "repeat(2, minmax(0, 1fr))";
+  });
+  const date = pair.locator('[data-testid="date-field-input"]');
+  await date.fill("12.10.2026");
+  await date.blur();
+  await page.waitForTimeout(300);
+  const at = () =>
+    date.evaluate((el: HTMLInputElement) => ({
+      cut: el.scrollWidth - el.clientWidth,
+      px: parseFloat(getComputedStyle(el).fontSize),
+    }));
+  const rest = await at();
+  expect(rest.cut).toBeLessThanOrEqual(0);
+  expect(rest.px, "the pair stands side by side").toBeLessThan(16);
+  await date.focus();
+  expect((await at()).px).toBeGreaterThanOrEqual(16);
+});
+
+for (const { width, half } of [
+  { width: 390, half: 128 },
+  { width: 1440, half: 152 },
+])
+  test(`the mask's large date shows whole in ${half} px at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      `${storyUrl("components-fields-datefield--playground")}&args=engine:mask;size:hero`,
+      { waitUntil: "load" },
+    );
+    const date = page.locator(
+      '[data-hero-shell] [data-testid="date-field-input"]',
+    );
+    await date.fill("12.10.2026");
+    await date.blur();
+    await page.evaluate(() => document.fonts.ready);
+    const cut = await date.evaluate((el: HTMLInputElement, w) => {
+      (el.closest("[data-hero-shell]") as HTMLElement).style.width = `${w}px`;
+      return el.scrollWidth - el.clientWidth;
+    }, half);
+    expect(cut).toBeLessThanOrEqual(0);
+  });

@@ -48,6 +48,8 @@
 		error?: string;
 		/** A quiet line under a field that stands alone; in a FieldGroup or a Field, theirs. */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. In a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		/** Control height on the size map; default `md`. */
 		size?: ControlSize;
 		/** Caps the field's width by its content type; default `full` (the column's width). `xs` has no room for a time and its key. */
@@ -123,6 +125,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		invalid,
 		error,
 		hint,
+		keepHint,
 		size,
 		width,
 		requiredMessage,
@@ -677,6 +680,7 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		{readonly}
 		{error}
 		{hint}
+		{keepHint}
 		label={own["aria-label"] || (own["aria-labelledby"] && fieldName) || undefined}
 		invalid={wrong}
 		placeholder={placeholder ?? t.placeholder}
