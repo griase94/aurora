@@ -17,7 +17,7 @@
 	 *
 	 * Tokens read through the severity utilities: --sev-warn-text,
 	 * --sev-warn-tint, --sev-success-text, --sev-success-tint. The corner is
-	 * the field corner (--field-radius, else the brand's --radius-lg), so the
+	 * the field corner (--field-radius, else the brand's --au-radius-control), so the
 	 * line keeps the shape of the fields above it in every brand; in
 	 * the reference app that is the same 10px as before.
 	 *
@@ -32,7 +32,7 @@
 			variants: {
 				grammar: {
 					meta: 'text-meta font-medium',
-					chip: 'rounded-(--field-radius,var(--radius-lg)) border px-3 py-2 text-meta font-semibold'
+					chip: 'rounded-(--field-radius,var(--au-radius-control)) border px-3 py-2 text-meta font-semibold'
 				},
 				ok: { true: '', false: '' },
 				caution: { true: '', false: '' }

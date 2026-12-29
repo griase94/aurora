@@ -398,6 +398,17 @@ describe("ui/sheet — grabber", () => {
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "drag" });
   });
 
+  it("resist: the grabber stays without its hint, and a pull never dismisses", async () => {
+    const onDismiss = vi.fn();
+    await openWith({ content: { side: "bottom", dragToDismiss: "resist", onDismiss } });
+    const el = grabber()!;
+    expect(el.title).toBe("");
+    for (const [type, y] of [["pointerdown", 10], ["pointermove", 200], ["pointerup", 200]] as const)
+      el.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 7, clientY: y }));
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(content()).toBeTruthy();
+  });
+
   it("a pull a controlled open refuses settles back: the sheet stays, onDismiss saw the drag", async () => {
     const onDismiss = vi.fn();
     await openWith({ refuseClose: true, content: { side: "bottom", onDismiss } });

@@ -58,6 +58,8 @@
 		onNavOpenChange?: (open: boolean) => void;
 		/** The system's Back closes the open drawer instead of leaving the page, where the browser has a CloseWatcher (Chromium, so Android). Off by default. Read once. */
 		navCloseOnBack?: boolean;
+		/** The open drawer owns a history entry under this key, through the Aurora router: Back closes it in every browser, an iPhone's swipe included. A link inside gives the entry back before it leads on, and Forward or a reload does not open the drawer again. Off by default. Read once. */
+		navHistoryEntry?: string;
 		/** A navigation is in flight: after a short delay a thin line under the top bar and `aria-busy` on main. */
 		pending?: boolean;
 		/** `document` (default) scrolls the page; `main` makes main the scroll container, with the bottom bar in flow under it. */
@@ -205,6 +207,7 @@
 		navOpen = $bindable(false),
 		onNavOpenChange,
 		navCloseOnBack = false,
+		navHistoryEntry,
 		pending = false,
 		scroll = "document",
 		samePage,
@@ -384,6 +387,7 @@
 		router: aurora.router,
 		// Read once: Back is armed per surface, not per render.
 		closeOnBack: untrack(() => navCloseOnBack),
+		historyEntry: untrack(() => navHistoryEntry),
 		onDismiss: () => {
 			setNavOpen(false);
 			// A binding that refuses keeps the drawer open, and Back armed.
@@ -453,7 +457,28 @@
 		// A link that opens elsewhere, or a press something inside has used, leaves the drawer as it is.
 		if (!drawerOpen || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		const link = (e.target as Element).closest?.<HTMLAnchorElement>("a[href]");
-		if (link && /^(_self)?$/i.test(link.getAttribute("target") ?? "")) setNavOpen(false);
+		if (!link || !/^(_self)?$/i.test(link.getAttribute("target") ?? "")) return;
+		if (!navHistoryEntry || !back.open || link.hasAttribute("download")) return setNavOpen(false);
+		// A binding that refuses has been told: the link leads on, the drawer stays.
+		if (!back.dismiss("back")) return;
+		// The drawer's entry goes first, then the link leads on from the page's own. What stands around it hears that press.
+		e.preventDefault();
+		e.stopPropagation();
+		back.afterBack(() => follow(link));
+	}
+	/** Follow a link once more through the host's router: by a copy, so that the app's own listeners on it run once. */
+	function follow(link: HTMLAnchorElement) {
+		const copy = link.cloneNode() as HTMLAnchorElement;
+		copy.removeAttribute("id");
+		copy.hidden = true;
+		// SvelteKit reads its options from the elements around a link too.
+		for (let at = link.parentElement; at && at !== panel; at = at.parentElement)
+			for (const { name, value } of at.attributes)
+				if (name.startsWith("data-sveltekit-") && !copy.hasAttribute(name)) copy.setAttribute(name, value);
+		// Right in the panel: what stands between it and the link has heard the press, and may be gone with the drawer.
+		(panel ?? document.body).append(copy);
+		copy.click();
+		copy.remove();
 	}
 
 	/* ── The panel's head and foot stand still: each fades while rows run beneath ── */

@@ -7,7 +7,7 @@
     "kind": "known",
     "reason": "A link that is the whole value is 16 to 19 px high.",
     "owner": "data",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-data-display-factstable--anatomy",
