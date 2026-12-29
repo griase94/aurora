@@ -28,7 +28,7 @@
   ],
   "adapt": [
     {
-      "place": "\"What the file needs\", and the file field's `accept`",
+      "place": "HEADINGS, and the file field's `accept`",
       "change": "The app's own headings, each with what finds, fills or replaces it. Say which one finds a record that is here already. The example file has the same headings."
     },
     {
@@ -64,7 +64,6 @@
     "@aurora/svelte/callout",
     "@aurora/svelte/classes",
     "@aurora/svelte/context",
-    "@aurora/svelte/drill-link",
     "@aurora/svelte/entity-row",
     "@aurora/svelte/facts-table",
     "@aurora/svelte/field",
@@ -105,7 +104,7 @@
     {
       "prop": "result",
       "type": "ImportResult",
-      "meaning": "How many were added and changed. Keep `check` beside it, so the rows that stayed out can still be put right."
+      "meaning": "How many were added and changed. Keep `check` beside it, so the rows that could not be taken can still be put right."
     },
     {
       "prop": "pending",
@@ -137,7 +136,7 @@
     {
       "id": "default",
       "title": "What the file does",
-      "note": "The counts add up to the rows of the file, and the button says how many are written. Beside it first the rows that stay out, then what changes from what to what, then who is new."
+      "note": "The counts add up to the rows of the file, and the button says how many are written. Beside it first the rows that cannot be taken, then what changes from what to what, then who is new."
     },
     {
       "id": "choose",
@@ -157,7 +156,7 @@
     {
       "id": "clean",
       "title": "Every row can be taken",
-      "note": "Nothing changes and nothing stays out: only who is new."
+      "note": "Nobody is changed and no row is left: only who is new."
     },
     {
       "id": "nothing",
@@ -182,7 +181,7 @@
     {
       "id": "done",
       "title": "Imported",
-      "note": "What was written and the way to it; the rows that stayed out are still there."
+      "note": "What was written and the way to it; the rows that could not be taken are still there."
     },
     {
       "id": "long",
@@ -194,7 +193,7 @@
     {
       "id": "problems",
       "question": "What happens when some rows cannot be taken?",
-      "default": "The others can be imported, and the page says before and after which rows stay out.",
+      "default": "The others can be imported, and the page says before and after which ones are left out.",
       "options": [
         "The others can be imported",
         "All or none: the button waits until the file has no such row, for books or anything that has to add up"

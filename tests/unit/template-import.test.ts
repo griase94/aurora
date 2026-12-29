@@ -1,7 +1,7 @@
 /**
  * The import's rules: nothing is written before the reader has seen what the
  * file does, the button says how many are written, every step is read from its
- * own heading, and the rows that stay out are never lost. The Atlas swaps
+ * own heading, and the rows that cannot be taken are never lost. The Atlas swaps
  * whole states and cannot show a sequence of props, so these tests rerender
  * the mounted screen the way a route's form actions do.
  */
@@ -51,7 +51,7 @@ afterEach(() => {
 
 describe("import: what the file does", () => {
   it.each([
-    ["choose", "Choose a file"],
+    ["choose", "Start with a file"],
     ["checking", "Checking the file"],
     ["default", "16 people can be imported"],
     ["nothing", "Nothing to import"],
@@ -97,9 +97,13 @@ describe("import: what the file does", () => {
     open("default");
     const rows = () => section(/^New/).getAllByRole("listitem");
     expect(rows()).toHaveLength(5);
-    await fireEvent.click(button("Show all 12"));
+    const more = button("Show all 12");
+    more.focus();
+    await fireEvent.click(more);
     expect(rows()).toHaveLength(12);
-    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toBe(button("Show fewer"));
+    await fireEvent.click(more);
+    expect(rows()).toHaveLength(5);
   });
 
   it("says that it holds only the first rows of a large file", async () => {
@@ -159,9 +163,9 @@ describe("import: its course", () => {
     expect(document.activeElement).toBe(field);
   });
 
-  it("keeps the rows that stayed out", () => {
+  it("keeps the rows that could not be taken", () => {
     open("done");
-    const out = section(/^Stayed out/);
+    const out = section(/^Not imported/);
     expect(out.getAllByRole("listitem")).toHaveLength(3);
     expect(
       out.getByRole("link", { name: "Download these rows to put right" }),

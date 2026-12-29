@@ -211,13 +211,13 @@ export function states(demo: {
           count: 216,
           fileHref: "#rows-to-put-right.csv",
           rows: [
+            ...check.problems.rows,
             {
               row: 10_482,
               name: "Maximiliane Ottilie von Hohenfels-Wintersteiger",
               reason:
                 "The same email address stands in row 214 with another name. An address belongs to one person: give one of the two rows an address of its own, or take one of them out.",
             },
-            ...check.problems.rows,
           ],
         },
         unusedColumns: [

@@ -60,9 +60,8 @@
 	import { Callout } from "@aurora/svelte/callout";
 	import { CARD_SURFACE } from "@aurora/svelte/classes";
 	import { useAurora } from "@aurora/svelte/context";
-	import { DrillLink } from "@aurora/svelte/drill-link";
 	import { EntityList, EntityRow } from "@aurora/svelte/entity-row";
-	import { FactsRow, FactsTable, type FactRow } from "@aurora/svelte/facts-table";
+	import { FactsTable, type FactRow } from "@aurora/svelte/facts-table";
 	import * as Field from "@aurora/svelte/field";
 	import { FileField } from "@aurora/svelte/file-field";
 	import { PageHeader } from "@aurora/svelte/page-header";
@@ -70,6 +69,7 @@
 	import { Progress } from "@aurora/svelte/progress";
 	import { Result } from "@aurora/svelte/result";
 	import ArrowRight from "@lucide/svelte/icons/arrow-right";
+	import Download from "@lucide/svelte/icons/download";
 
 	let {
 		listHref,
@@ -116,7 +116,17 @@
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
 	const HEADING = "text-title-s font-semibold text-balance text-ink-900";
 	const CARD = `${CARD_SURFACE} flex flex-col gap-stack p-(--card-pad)`;
-	const ROWS = `${CARD_SURFACE} divide-y divide-(--hairline) px-(--card-pad)`;
+	/** Rows of more than a name and a line of facts, drawn as an EntityList draws its own: the line starts with the text and runs to the edge. */
+	const ROWS = `${CARD_SURFACE} divide-y divide-(--hairline) ps-(--card-pad)`;
+	const ROW = "flex flex-col gap-1 py-3 pe-(--card-pad)";
+	const NAME = "min-w-0 text-lead font-medium break-words text-ink-900";
+	/** The headings the server reads, and what each one is for. */
+	const HEADINGS = [
+		{ name: "Name", needed: true, about: "First and last name." },
+		{ name: "Email", needed: true, about: "Finds people who are already here, so they are changed and not added twice." },
+		{ name: "Role", needed: false, about: "Member, Reviewer or Treasurer. New people without one become members." },
+		{ name: "Phone", needed: false, about: "With the country code. An empty one takes away the number that is here." },
+	];
 	/** So many rows show what kind they are; the rest is one press away. */
 	const FIRST = 5;
 
@@ -133,7 +143,7 @@
 	);
 
 	const heading = $derived.by(() => {
-		if (stage === "choose") return "Choose a file";
+		if (stage === "choose") return "Start with a file";
 		if (stage === "checking") return "Checking the file";
 		if (stage === "importing") return `Importing ${people(writes)}`;
 		if (writes > 0) return `${people(writes)} can be imported`;
@@ -144,10 +154,10 @@
 		const out = check.problems.count;
 		if (writes === 0) {
 			if (out === 0) return "Everyone in the file is already here, just as the file has them.";
-			return check.unchanged ? "The other people in the file are already here. These rows have to be put right first." : "Every row has to be put right first.";
+			return check.unchanged ? "The other people in the file are already here. These rows cannot be taken as they are." : "Each row has something to put right first.";
 		}
 		if (out === 0) return "Nothing is written until you import.";
-		return out === 1 ? "One row stays out until it is put right. Nothing is written until you import." : `${rowsOf(out)} stay out until they are put right. Nothing is written until you import.`;
+		return out === 1 ? "One row cannot, until it is put right. Nothing is written until you import." : `${rowsOf(out)} cannot, until they are put right. Nothing is written until you import.`;
 	});
 
 	/** The rows of the file, counted out: they come to the number a spreadsheet shows. */
@@ -157,7 +167,7 @@
 					{ label: "New", value: number(check.added.count), variant: "num" },
 					{ label: "Changed", value: number(check.changed.count), variant: "num" },
 					{ label: "Already the same", value: number(check.unchanged), variant: "num" },
-					...(check.problems.count ? [{ label: "Stay out", value: number(check.problems.count), variant: "num" } as const] : []),
+					...(check.problems.count ? [{ label: "Cannot be imported", value: number(check.problems.count), variant: "num" } as const] : []),
 					{ label: "Rows in the file", value: number(total), variant: "num", total: true },
 				]
 			: [],
@@ -188,6 +198,8 @@
 	let allAdded = $state(false);
 	let allChanged = $state(false);
 	let allProblems = $state(false);
+	/** An address may break before its domain, never at a letter where a line happens to end. */
+	const pieces = (value: string) => value.split(/(?=@)/);
 	const cut = <T,>(rows: T[], all: boolean) => (all || rows.length <= FIRST + 1 ? rows : rows.slice(0, FIRST));
 </script>
 
@@ -196,31 +208,37 @@
 {/snippet}
 
 <!-- What a list leaves out: first a press, then, where the file holds more than the page was given, a word about it. -->
-{#snippet rest(given: number, count: number, all: boolean, open: () => void)}
-	{#if !all && given > FIRST + 1}
-		<div><Button variant="outline" onclick={open}>{given === count ? `Show all ${number(count)}` : `Show the first ${number(given)}`}</Button></div>
-	{:else if given < count}
+{#snippet rest(given: number, count: number, all: boolean, set: (all: boolean) => void)}
+	{@const more = given > FIRST + 1}
+	{#if given < count && (all || !more)}
 		<p class="text-meta text-ink-500">These are the first {number(given)} of {number(count)}.</p>
+	{/if}
+	{#if more}
+		<!-- One button for both ways, so the focus keeps its place. -->
+		<div><Button variant="outline" onclick={() => set(!all)}>{all ? "Show fewer" : given === count ? `Show all ${number(count)}` : `Show the first ${number(given)}`}</Button></div>
 	{/if}
 {/snippet}
 
+<!-- The parts of a value that is too long for its line stand under each other. -->
+{#snippet value(words: string)}{#each pieces(words) as piece, i (i)}{#if i > 0}<wbr />{/if}{piece}{/each}{/snippet}
+
 {#snippet problems(of: ImportCheck)}
 	<section class={BLOCK} aria-labelledby="{uid}-problems">
-		{@render head(`${uid}-problems`, stage === "done" ? "Stayed out" : "Stay out", of.problems.count)}
+		{@render head(`${uid}-problems`, stage === "done" ? "Not imported" : "Cannot be imported", of.problems.count)}
 		<ul class={ROWS}>
 			{#each cut(of.problems.rows, allProblems) as at (at.row)}
-				<li class="flex flex-col gap-1 py-3">
-					<p class="flex flex-wrap items-baseline justify-between gap-x-4 text-body">
-						<span class="min-w-0 font-medium break-words text-ink-900">{at.name ?? "No name"}</span>
+				<li class={ROW}>
+					<p class="flex flex-wrap items-baseline justify-between gap-x-4">
+						<span class={NAME}>{at.name ?? "No name"}</span>
 						<span class="text-meta text-ink-500 tabular-nums">Row {number(at.row)}</span>
 					</p>
 					<p class="text-body text-pretty break-words text-ink-700">{at.reason}</p>
 				</li>
 			{/each}
 		</ul>
-		{@render rest(of.problems.rows.length, of.problems.count, allProblems, () => (allProblems = true))}
+		{@render rest(of.problems.rows.length, of.problems.count, allProblems, (all) => (allProblems = all))}
 		{#if of.problems.fileHref}
-			<div><DrillLink href={of.problems.fileHref} download>Download {of.problems.count === 1 ? "this row" : "these rows"} to put right</DrillLink></div>
+			<div><Button variant="outline" href={of.problems.fileHref} download><Download aria-hidden="true" />Download {of.problems.count === 1 ? "this row" : "these rows"} to put right</Button></div>
 		{/if}
 	</section>
 {/snippet}
@@ -243,7 +261,7 @@
 						align="start"
 						focusTitle
 					>
-						{number(result.added)} new, {number(result.changed)} changed.{#if check?.problems.count}{" "}{check.problems.count === 1 ? "One row" : rowsOf(check.problems.count)} stayed out.{/if}
+						{number(result.added)} new, {number(result.changed)} changed.{#if check?.problems.count}{" "}{check.problems.count === 1 ? "One row" : rowsOf(check.problems.count)} could not be taken.{/if}
 						{#snippet actions()}
 							<Button href={listHref}>See all people</Button>
 							<Button variant="secondary" href={newHref}>Import another file</Button>
@@ -295,15 +313,18 @@
 					<h2 id="{uid}-needs" class={HEADING}>What the file needs</h2>
 					<p class="text-body text-pretty text-ink-700">One row for each person, and these headings in the first row, in any order.</p>
 				</div>
-				<div class="{CARD_SURFACE} px-(--card-pad) py-2">
-					<FactsTable>
-						<FactsRow label="Name" stack="auto" sub="First and last name">Needed</FactsRow>
-						<FactsRow label="Email" stack="auto" sub="Finds people who are already here">Needed</FactsRow>
-						<FactsRow label="Role" stack="auto" sub="Member, reviewer or treasurer">Member if empty</FactsRow>
-						<FactsRow label="Phone" stack="auto" sub="With the country code">Can be empty</FactsRow>
-					</FactsTable>
-				</div>
-				{#if exampleHref}<div><DrillLink href={exampleHref} download>Download an example file</DrillLink></div>{/if}
+				<ul class={ROWS}>
+					{#each HEADINGS as column (column.name)}
+						<li class={ROW}>
+							<p class="flex flex-wrap items-baseline justify-between gap-x-4">
+								<span class={NAME}>{column.name}</span>
+								<span class="text-meta text-ink-500">{column.needed ? "Needed" : "Can be empty"}</span>
+							</p>
+							<p class="text-body text-pretty text-ink-700">{column.about}</p>
+						</li>
+					{/each}
+				</ul>
+				{#if exampleHref}<div><Button variant="outline" href={exampleHref} download><Download aria-hidden="true" />Download an example file</Button></div>{/if}
 			</section>
 		{:else if result}
 			{#if check.problems.count}<div class="max-w-[48rem]">{@render problems(check)}</div>{/if}
@@ -318,17 +339,17 @@
 								{@render head(`${uid}-changed`, "Changed", check.changed.count)}
 								<ul class={ROWS}>
 									{#each cut(check.changed.rows, allChanged) as at (at.id)}
-										<li class="flex flex-col gap-1 py-3">
-											<p class="text-body font-medium break-words text-ink-900">{at.name}</p>
+										<li class={ROW}>
+											<p class={NAME}>{at.name}</p>
 											<dl class="flex flex-col gap-1">
 												{#each at.changes as change (change.label)}
 													<div class="grid grid-cols-[4rem_minmax(0,1fr)] gap-x-3 text-body">
 														<dt class="text-ink-500">{change.label}</dt>
 														<dd class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-ink-900">
-															<span class="min-w-0 break-words text-ink-500"><span class="sr-only">from </span>{change.before ?? "empty"}</span>
+															<span class="min-w-0 break-words text-ink-500"><span class="sr-only">{"from "}</span>{@render value(change.before ?? "empty")}</span>
 															<span class="inline-flex min-w-0 items-baseline gap-2">
 																<ArrowRight class="size-3.5 shrink-0 translate-y-0.5 text-ink-500 rtl:rotate-180" aria-hidden="true" />
-																<span class="min-w-0 break-words"><span class="sr-only">to </span>{change.after ?? "empty"}</span>
+																<span class="min-w-0 break-words"><span class="sr-only">{"to "}</span>{@render value(change.after ?? "empty")}</span>
 															</span>
 														</dd>
 													</div>
@@ -337,7 +358,7 @@
 										</li>
 									{/each}
 								</ul>
-								{@render rest(check.changed.rows.length, check.changed.count, allChanged, () => (allChanged = true))}
+								{@render rest(check.changed.rows.length, check.changed.count, allChanged, (all) => (allChanged = all))}
 							</section>
 						{/if}
 					</div>
@@ -352,7 +373,7 @@
 								</EntityRow>
 							{/each}
 						</EntityList>
-						{@render rest(check.added.rows.length, check.added.count, allAdded, () => (allAdded = true))}
+						{@render rest(check.added.rows.length, check.added.count, allAdded, (all) => (allAdded = all))}
 					</section>
 				{/if}
 			</div>
