@@ -751,12 +751,34 @@ export const lintGeometry = async ({
         const b = rect(other);
         return x < b.left || x > b.right || y < b.top || y > b.bottom;
       };
+      // Farther out, a point that lies on another control's box is that
+      // control's press, whoever answers it. A surface behind both is not one.
+      const others = [...document.querySelectorAll(CONTROL)]
+        .filter((o) => o !== el && !o.contains(el) && !el.contains(o))
+        .map(rect)
+        .filter(
+          (b) =>
+            b.width > 1 &&
+            b.height > 1 &&
+            !(
+              b.left <= r.left &&
+              b.right >= r.right &&
+              b.top <= r.top &&
+              b.bottom >= r.bottom
+            ),
+        );
+      const taken = (x: number, y: number) =>
+        others.some(
+          (b) => x > b.left && x < b.right && y > b.top && y < b.bottom,
+        );
       const h = 21;
       const takes = (dx: number, dy: number) => {
         const [x, y] = [c.x + dx, c.y + dy];
         const at = document.elementFromPoint(x, y);
         // What a neighbour's area shares counts beside the middle only.
-        return mine(at) || (Math.hypot(dx, dy) <= h && shared(at, x, y));
+        return Math.hypot(dx, dy) <= h
+          ? mine(at) || shared(at, x, y)
+          : mine(at) && !taken(x, y);
       };
       const reach = (dx: number, dy: number) => {
         let n = 0;

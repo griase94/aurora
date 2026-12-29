@@ -44,25 +44,5 @@
     "reason": "The home link is empty: the story gives the shell no brand.",
     "owner": "data",
     "widths": [744, 1024]
-  },
-  {
-    "story": "components-data-display-listhead--*",
-    "rule": "page-overflow",
-    "part": "list-head-hero > list-head-bar · div",
-    "max": 9,
-    "kind": "known",
-    "reason": "The pinned head reaches 8 px past the window of a small tablet.",
-    "owner": "data",
-    "widths": [744]
-  },
-  {
-    "story": "components-data-display-listhead--*",
-    "rule": "touch-target",
-    "part": "list-state · button",
-    "max": 13,
-    "kind": "known",
-    "reason": "The button that resets the filters is 32 px high on a tablet.",
-    "owner": "data",
-    "widths": [1024]
   }
 ]

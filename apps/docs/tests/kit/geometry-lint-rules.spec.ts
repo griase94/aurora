@@ -291,6 +291,15 @@ const CASES: Case[] = [
     keeps: "",
   },
   {
+    rule: "touch-target",
+    name: "a hit area to one side that lies on the button beside it, or clear of it",
+    touch: true,
+    page: (part) =>
+      `<style>.b{position:relative;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0}.b svg{width:12px;height:12px}.b::before{content:"";position:absolute;inset:-10px -4px -10px -16px}.a{position:relative;width:96px;height:24px;padding:0;border:0}.a::before{content:"";position:absolute;inset:-10px 0}</style><div style="display:flex;align-items:center;${part}"><button class="a">Ansehen</button><button class="b" aria-label="Schließen">${GLYPH}</button></div>`,
+    breaks: "gap:4px",
+    keeps: "gap:16px",
+  },
+  {
     rule: "pinned-gap",
     name: "rows that go by in a gap above a bar",
     page: (part) =>

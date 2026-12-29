@@ -5,7 +5,7 @@
     "part": "facet-trigger > facet-trigger-clear · button",
     "max": 21,
     "kind": "known",
-    "reason": "The filter button is 34 px high and has no hit area, its × 24 px.",
+    "reason": "The × that clears the filter is 24 px wide; its hit area shares its width with the filter button beside it.",
     "owner": "data",
     "widths": [320, 390, 744, 1024]
   }
