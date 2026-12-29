@@ -188,6 +188,8 @@ function underWay(router: AuroraRouter): Traversal | null {
 function goBack(router: AuroraRouter, from: number, key?: string): Traversal {
   const traversal = { from, at: performance.now(), key };
   latest.set(router, traversal);
+  // Landed, it is over: the next entry may get the same index.
+  window.addEventListener("popstate", () => latest.get(router) === traversal && latest.delete(router), { once: true });
   history.back();
   return traversal;
 }
@@ -301,6 +303,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   }
   function push(): void {
     if (!key) return;
+    latest.delete(router);
     router.pushState("", { ...router.state, [key]: true });
     own();
     madeIndex = pushedIndex;
