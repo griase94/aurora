@@ -54,6 +54,19 @@ describe("returnFocus", () => {
     expect(document.body.hasAttribute("tabindex")).toBe(false);
   });
 
+  it("does not scroll the page for a trigger in sight in pinned chrome, unless told to", () => {
+    document.body.innerHTML = `<div style="position: sticky"><button id="t">More</button></div>`;
+    const t = document.getElementById("t")!;
+    const focus = vi.spyOn(t, "focus");
+    returnFocus(t);
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: false });
+    t.parentElement!.setAttribute("data-stuck", "");
+    returnFocus(t);
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    returnFocus(t, { preventScroll: false });
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: false });
+  });
+
   it("does not land in an aria-hidden subtree; released first, it does", () => {
     document.body.innerHTML = `<main id="m"><button id="t">Open</button></main><div id="portal"></div>`;
     const t = document.getElementById("t")!;

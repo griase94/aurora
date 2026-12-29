@@ -166,14 +166,18 @@ describe("handOffFocus", () => {
   });
 
   it("does not reveal a target that stands in sight in pinned chrome", async () => {
-    for (const [top, position, shown] of [
-      [10, "sticky", 0],
-      [10, "static", 1],
-      [-10, "sticky", 1],
+    for (const [top, position, stuck, shown] of [
+      [10, "sticky", true, 0],
+      // At rest, or pinned sideways only, as a table's first column.
+      [10, "sticky", false, 1],
+      // A head that says it is past its line but has let go of it.
+      [10, "static", true, 1],
+      [-10, "sticky", true, 1],
     ] as const) {
       const after = () => named("After");
       const { rerender, unmount } = render(Host, { props: { prefer: after } });
       after().style.position = position;
+      after().toggleAttribute("data-stuck", stuck);
       after().getBoundingClientRect = () => ({ top, bottom: top + 44 }) as DOMRect;
       const show = vi.fn();
       after().scrollIntoView = show;

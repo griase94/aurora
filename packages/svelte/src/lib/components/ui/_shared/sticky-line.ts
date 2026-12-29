@@ -17,19 +17,20 @@ export function scrollParent(node: Element): Element | null {
 }
 
 /**
- * Whether `el` stands whole in the window inside sticky chrome. Pinned chrome
+ * Whether `el` stands whole in the window inside chrome that is pinned over the
+ * page right now: sticky, and `data-stuck` (`use:stuck`, ListHead). Such chrome
  * keeps the page's scroll padding free for itself, so a browser asked to reveal
  * something in it, a focus included, scrolls the page back to where the chrome
  * rests. There is nothing to reveal. Inside a box of the chrome that scrolls by
- * itself there may be.
+ * itself there may be, and a cell pinned sideways may lie under the chrome.
  */
 export function inPinnedSight(el: Element): boolean {
+  const pinned = el.closest("[data-stuck]");
+  // ListHead's line says so too where it does not pin.
+  if (!pinned || getComputedStyle(pinned).position !== "sticky") return false;
   const { top, bottom } = el.getBoundingClientRect();
   if (top < 0 || bottom > window.innerHeight) return false;
-  let pinned: Element | null = el;
-  while (pinned && getComputedStyle(pinned).position !== "sticky")
-    pinned = pinned.parentElement;
-  return !!pinned && scrollParent(el) === scrollParent(pinned);
+  return scrollParent(el) === scrollParent(pinned);
 }
 
 /**

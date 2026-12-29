@@ -152,14 +152,15 @@ describe("SearchField — the Esc ladder", () => {
   });
 
   it("takes focus back without scrolling the page only in a pinned line", async () => {
-    for (const position of ["sticky", "static"]) {
+    for (const stuck of [true, false]) {
       const { container, unmount } = render(SearchField, {
         props: { def: KIT_MEMBERS_DEF, value: "anna", onValueChange: () => {} },
       });
-      container.style.position = position;
+      container.style.position = "sticky";
+      container.toggleAttribute("data-stuck", stuck);
       const focus = vi.spyOn(screen.getByTestId("list-query-search"), "focus");
       await fireEvent.click(screen.getByTestId("list-query-search-clear"));
-      expect(focus).toHaveBeenLastCalledWith({ preventScroll: position === "sticky" });
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: stuck });
       unmount();
     }
   });
