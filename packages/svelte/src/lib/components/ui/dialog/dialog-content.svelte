@@ -54,8 +54,11 @@
 			 * down on it dismisses (`onDismiss({ reason: "drag" })`). Default
 			 * `true`; never under `dismissible={false}`, kiosk density or the
 			 * fullscreen presentation.
+			 * `false`: no grabber and no pull, for a dialog that holds typed input.
+			 * `"resist"`: the grabber stays and a pull never closes; the dialog
+			 * gives way by a few pixels and springs back.
 			 */
-			dragToDismiss?: boolean;
+			dragToDismiss?: boolean | "resist";
 			/** Where focus lands on open; default `auto` (a field under a fine pointer, the title under a coarse one). */
 			initialFocus?: OverlayInitialFocus;
 			/** Where focus returns on close when the trigger is gone, disabled or hidden (a deleted row); default the trigger. */
@@ -394,6 +397,7 @@ through `onDismiss`), and returns focus to the trigger.
 	const drag = dragDismiss({
 		handle: '[data-slot="dialog-grabber"]',
 		enabled: () => hasGrabber && !framed,
+		resists: () => dragToDismiss === "resist",
 		pending: () => pending,
 		refuse: dismissal.refuse,
 		dismiss: () => dismissal.attempt("drag"),
@@ -493,7 +497,12 @@ through `onDismiss`), and returns focus to the trigger.
 					<!-- The drag zone: a 24px strip across the top of the header,
 					     the pill in it. Hidden from assistive technology: the X and
 					     Esc are the named ways out; the title helps a pointer. -->
-					<div data-slot="dialog-grabber" aria-hidden="true" title={t.dragHandle}>
+					<div
+						data-slot="dialog-grabber"
+						aria-hidden="true"
+						data-resist={dragToDismiss === "resist" ? "" : undefined}
+						title={dragToDismiss === "resist" ? undefined : t.dragHandle}
+					>
 						<span data-slot="dialog-grabber-pill"></span>
 					</div>
 				{/if}
