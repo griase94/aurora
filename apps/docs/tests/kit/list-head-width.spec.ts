@@ -313,7 +313,9 @@ test("the label of a chip row that wraps stands on its first line", async ({
 }) => {
   await open(page, QUERY, 1440);
   await box(page, 560);
-  const chips = page.locator('[data-testid^="list-query-quick-"] [role="radio"]');
+  const chips = page.locator(
+    '[data-testid^="list-query-quick-"] [role="radio"]',
+  );
   const tops = await chips.evaluateAll((all) =>
     all.map((el) => Math.round(el.getBoundingClientRect().top)),
   );
