@@ -42,10 +42,13 @@
 		hint,
 		hintSnippet,
 		hinted,
+		kept,
 		hold = false,
 		reserve = true,
 		slot = 'field-hint',
 		roomBelow = false,
+		restFloor = true,
+		movesHint = false,
 		overflow = LINE_OVERFLOW
 	}: {
 		id: string;
@@ -58,6 +61,8 @@
 		hintSnippet?: Snippet;
 		/** The field has a hint that comes with `content` (default: `hint` or `hintSnippet` is given): the gap below it stays whole, whatever stands in its place. */
 		hinted?: boolean;
+		/** The hint that stays beside a problem the person asked for (`keepHint`): in its place under the field, the problem below it. Give it at rest too, so it is one element that never fades. */
+		kept?: string | Snippet;
 		hold?: boolean;
 		/** Rows to reserve (true = 1, false/0 = none) so a voice appearing never moves the page. */
 		reserve?: boolean | number;
@@ -68,6 +73,10 @@
 		 * the line draws into that row's room (the resting row steps aside).
 		 */
 		roomBelow?: boolean;
+		/** A voice keeps at least the height of the hint it replaces; off while that hint stands elsewhere. */
+		restFloor?: boolean;
+		/** The caller draws the hint elsewhere beside a problem (`PostcodeCity`): it changes places without a fade, so it never blinks or stands there twice. */
+		movesHint?: boolean;
 		/** What a sentence that does not fit even in its short form does. */
 		overflow?: LineOverflow;
 	} = $props();
@@ -103,8 +112,10 @@
 	const OUT_MS = 110;
 	const IN_MS = 140;
 
+	/** The kept hint stands for itself: no voice speaks (a field on its own sends its hint as one, under this key). */
+	const hinting = $derived(!!kept && (!content || content.key === 'hint'));
 	const shown = $derived<FieldLineContent | null>(
-		content ??
+		hinting ? null : content ??
 			(hintSnippet
 				? { key: 'hint:snippet', tone: 'idle', snippet: hintSnippet }
 				: hint
@@ -118,6 +129,11 @@
 	 * under it.
 	 */
 	const problemNow = $derived(shown?.tone === 'critical' || shown?.tone === 'warn');
+	/** The hint is back, all of it at once: a sentence still fading under it would push the form down for that moment. */
+	const hintNow = $derived(hinting || (movesHint && !!shown?.key.startsWith('hint')));
+	/** Only beside a sentence that may take a row (`grow`): what comes while someone types moves nothing, so it takes the hint's place. */
+	const beside = $derived(!!kept && problemNow && !!shown?.grow && !shown.snippet);
+	const keptNow = $derived(hinting || beside);
 
 	// A held sentence that does not fit its rows first steps to its short
 	// form; one that does not fit even then grows the line (line-overflow
@@ -211,7 +227,7 @@
 	// The ruling is that sentences fit one line in the narrowest field they
 	// ship in (lineRows for two).
 	let clamped = $state(false);
-	/** How far a chip row may draw below the line's own rows, px: in a form, the room before the next label. */
+	/** How far a chip row may draw below the line's own rows, px: into the room before the next label. */
 	const CHIP_ROOM = 9;
 	$effect(() => {
 		void shown;
@@ -243,9 +259,8 @@
 				}
 				return bottom;
 			};
-			const room = getComputedStyle(node).getPropertyValue('--_form-rows') ? CHIP_ROOM : 0;
 			const over = shown?.snippet
-				? !roomBelow && !!cell && drawnBottom() > node.getBoundingClientRect().bottom + room + 1
+				? !roomBelow && !!cell && drawnBottom() > node.getBoundingClientRect().bottom + CHIP_ROOM + 1
 				: !!span && span.scrollHeight > span.clientHeight + 1;
 			if (over && !shown?.snippet && shown?.short && !useShort) {
 				useShort = true;
@@ -306,7 +321,7 @@
 	 */
 	let restH = $state(0);
 	/** A voice speaks: neither the hint nor the field's resting row. */
-	const speaking = $derived(!!content && content.key !== REST_KEY);
+	const speaking = $derived(!hinting && !!content && content.key !== REST_KEY);
 	/**
 	 * The line holds the field's resting row, or a voice that took its place:
 	 * chips keep the whole gap to the next label, and that does not change
@@ -314,6 +329,8 @@
 	 */
 	let restIsRow = $state(false);
 	const roomy = $derived(content?.key === REST_KEY || restIsRow);
+	/** The resting row left the line for a row of its own below: its height went along, and the sentence stands close to it. */
+	const restLeft = $derived(roomBelow && restIsRow);
 	$effect(() => {
 		if (!speaking && !held) restIsRow = content?.key === REST_KEY;
 	});
@@ -325,7 +342,11 @@
 			// A voice that is still fading out is no part of the rest: a chip row
 			// that had just gone kept its height under the next sentence.
 			restH = cells.some((c) => c.inert)
-				? Math.max(reservedHeight(node), ...cells.filter((c) => !c.inert).map((c) => c.getBoundingClientRect().height))
+				? Math.max(
+						reservedHeight(node),
+						node.querySelector(':scope > .smart-line-kept')?.getBoundingClientRect().height ?? 0,
+						...cells.filter((c) => !c.inert).map((c) => c.getBoundingClientRect().height)
+					)
 				: node.getBoundingClientRect().height;
 		};
 		read();
@@ -357,6 +378,8 @@
 	 * focus.
 	 */
 	let heldAtFocus = 0;
+	/** What the line never goes under while it is held: that height, or its rows alone while the hint stands elsewhere. */
+	let heldFloor = 0;
 	/** Until then the line is shrinking back (its min-height transition): no ratchet reads that box. */
 	let settlingUntil = 0;
 	$effect(() => {
@@ -369,14 +392,14 @@
 		const giveBack = () => {
 			clearTimeout(t);
 			t = setTimeout(() => {
-				if (!held || held <= heldAtFocus + 0.5) return;
+				if (!held || held <= heldFloor + 0.5) return;
 				// Measured without the hold and without the min-height transition
 				// (it would report the old height for its whole run).
 				const { minHeight: mh, height: hh, transition: tr } = node.style;
 				node.style.transition = 'none';
 				node.style.minHeight = '';
 				node.style.height = '';
-				const next = Math.max(node.getBoundingClientRect().height, heldAtFocus);
+				const next = Math.max(node.getBoundingClientRect().height, heldFloor);
 				node.style.minHeight = mh;
 				node.style.height = hh;
 				void node.offsetHeight;
@@ -429,9 +452,24 @@
 		// A re-measure (a resize, a still driven again) never ratchets a
 		// transient reflow into the held height: a full-page capture once left
 		// the Smart-states rows open at 64-92 px instead of 28.
+		// A hint that moved out of the line takes its rows along, and brings
+		// them back.
+		const hintInside = restFloor;
+		const rowLeft = restLeft;
 		untrack(() => {
-			held = held ? Math.max(held, reserved()) : Math.max(h(), reserved());
-			heldAtFocus = held;
+			if (rowLeft) {
+				// The sentence alone: the box may still be on its way down from the row.
+				const live = node.querySelectorAll<HTMLElement>(':scope > .smart-line-cell:not([inert])');
+				held = Math.max(live[live.length - 1]?.getBoundingClientRect().height ?? 0, reserved());
+				heldAtFocus = held;
+			} else if (hintInside) {
+				held = held ? Math.max(held, heldAtFocus, reserved()) : Math.max(h(), reserved());
+				heldAtFocus = held;
+			} else {
+				if (!held) heldAtFocus = Math.max(h(), restH);
+				held = reserved();
+			}
+			heldFloor = held;
 			fit();
 		});
 		if (typeof ResizeObserver === 'undefined') return;
@@ -469,22 +507,30 @@
 	data-reserve={rows || undefined}
 	data-rest={shown?.key === REST_KEY ? '' : undefined}
 	data-hint={(hinted ?? !!(hint || hintSnippet)) ? '' : undefined}
-	data-silent={shown ? undefined : ''}
+	data-silent={shown || keptNow ? undefined : ''}
 	data-roomy={roomy ? '' : undefined}
 	data-room-below={roomBelow ? (shown?.snippet ? 'chips' : 'text') : undefined}
 	data-hold={held && !grow ? '' : undefined}
+	data-beside={beside ? '' : undefined}
 	class="smart-line"
 	style:--smart-line-rows={rows || undefined}
 	style:--smart-line-fit={fitRows}
-	style:min-height={held ? `${held}px` : speaking && restH ? `${restH}px` : undefined}
+	style:min-height={held ? `${held}px` : speaking && restFloor && restH && !restLeft ? `${restH}px` : undefined}
 	style:height={held && !grow ? `${held}px` : undefined}
 >
+	{#if keptNow}
+		<div class="smart-line-kept">
+			{#if typeof kept === 'function'}{@render kept()}{:else}<p class="smart-line-text" data-tone="idle">
+					<span>{kept}</span>
+				</p>{/if}
+		</div>
+	{/if}
 	{#key shown?.key ?? ''}
 		<div
 			class="smart-line-cell"
 			data-chips={shown?.snippet && shown.key !== REST_KEY && shown.snippet !== hintSnippet ? '' : undefined}
-			in:fade={{ duration: dur(IN_MS), delay: problemNow ? 0 : dur(OUT_MS) }}
-			out:exit={{ duration: problemNow ? 0 : dur(OUT_MS) }}
+			in:fade={{ duration: hintNow ? 0 : dur(IN_MS), delay: problemNow || hintNow ? 0 : dur(OUT_MS) }}
+			out:exit={{ duration: problemNow || hintNow || movesHint ? 0 : dur(OUT_MS) }}
 			onintrostart={(e) => {
 				// A reversed outro (the same voice back within its fade) brings THIS
 				// cell back: it must be readable and clickable again.
@@ -526,7 +572,7 @@
 			line-height: var(--text-meta--line-height);
 			transition: min-height var(--dur-fast) var(--ease-out);
 		}
-		/* One chip row; in a form what its pitch leaves (form-rhythm.css). */
+		/* What the pitch leaves (form-rhythm.css; without that sheet one chip row). */
 		.smart-line {
 			--smart-line-min: var(--_line-min, 1.75rem);
 			/* A row beyond the first, where the line keeps room for a sentence at
@@ -575,9 +621,19 @@
 			line-clamp: var(--smart-line-fit, 1);
 			overflow: hidden;
 		}
-		.smart-line-cell {
+		.smart-line-cell,
+		.smart-line-kept {
 			grid-area: 1 / 1;
 			min-width: 0;
+		}
+		.smart-line:has(> .smart-line-kept) {
+			align-content: start;
+		}
+		.smart-line-kept ~ .smart-line-cell {
+			grid-row: 2;
+		}
+		.smart-line-kept ~ .smart-line-cell:has(> *) {
+			margin-top: var(--space-label, 0.375rem);
 		}
 		.smart-line-text[data-emphasis] {
 			color: var(--ink-700);
@@ -591,7 +647,7 @@
 			   control, level with every sibling field's hint in the same form row;
 			   the reserve (one chip row) stays below it. */
 			padding-top: var(--smart-line-pad, 0);
-			max-width: 70ch;
+			max-width: var(--au-field-line-width, 60ch);
 			color: var(--ink-500);
 			text-wrap: pretty;
 			/* A one-sentence line never needs it, and auto splits codes („IB-ANs"). */

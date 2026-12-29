@@ -598,8 +598,8 @@ test("forced colours: a smart field's chips and × keep a button edge", async ({
 });
 
 // Forced-color-adjust is inherited, so the check's bloom
-// fill survived on the Canvas plate and swallowed its tick.
-test("forced colours: a check badge on a paired date is a Canvas plate with a CanvasText tick", async ({
+// fill survived on Canvas and swallowed its tick.
+test("forced colours: the check of a paired date is a CanvasText tick on Canvas", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });

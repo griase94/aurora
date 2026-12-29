@@ -7,27 +7,23 @@
 
 <!--
 @component
-The button that opens the sheet. Focus returns to it when the sheet closes.
+The button that opens the sheet. Focus returns to it when the sheet closes;
+around a menu's row that has left, to the menu's button. Where several open one
+sheet, to the one that was pressed.
 -->
 <script lang="ts">
 	import { Dialog as DialogPrimitive } from "bits-ui";
-	import { getDialogContext } from "../dialog/context.js";
+	import { dialogTrigger } from "../dialog/trigger.svelte.js";
 
-	let { ref = $bindable(null), type = "button", ...restProps }: SheetTriggerProps = $props();
+	let { ref = $bindable(null), type = "button", onclick, onkeydown, ...restProps }: SheetTriggerProps = $props();
 
-	const ctx = getDialogContext();
-	$effect(() => {
-		if (!ctx) return;
-		ctx.trigger = ref;
-		return () => {
-			if (ctx.trigger === ref) ctx.trigger = null;
-		};
-	});
+	const press = dialogTrigger(() => ref, () => ({ onclick, onkeydown }));
 </script>
 
 <DialogPrimitive.Trigger
 	bind:ref
 	data-slot="sheet-trigger"
 	{type}
-	{...restProps as Omit<DialogPrimitive.TriggerProps, "ref" | "type">}
+	{...restProps as Omit<DialogPrimitive.TriggerProps, "ref" | "type" | "onclick" | "onkeydown">}
+	{...press}
 />

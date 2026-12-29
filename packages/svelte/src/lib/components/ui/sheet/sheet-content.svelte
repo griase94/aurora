@@ -149,6 +149,7 @@ and returns focus to the trigger.
 	import { getScopeBox, lockScopeScroll } from "../overlay/scope.svelte.js";
 	import { hideOutside, ignoreToasterPress, refusePress } from "../overlay/hide-outside.js";
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
+	import { menuButtonOf, rowLeaving } from "../overlay/menu-row.js";
 	import { createDismissal } from "../overlay/dismissal.svelte.js";
 	import { pushOpenModal } from "../overlay/modal-stack.js";
 	import { watchArrival } from "../overlay/arrival.svelte.js";
@@ -287,6 +288,8 @@ and returns focus to the trigger.
 	);
 
 	let trigger: HTMLElement | null = null;
+	/** The button of the menu whose row opened this, for when the row is gone. */
+	let menuButton: HTMLElement | null = null;
 	let restoreHide: (() => void) | null = null;
 
 	const dismissal = createDismissal({
@@ -406,7 +409,11 @@ and returns focus to the trigger.
 		preventScroll={modal && preventScroll !== false}
 		onOpenAutoFocus={(e) => {
 			trigger =
-				ctx?.trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+				ctx?.opener ??
+				ctx?.trigger ??
+				(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+			if (ctx) ctx.opener = null;
+			menuButton = menuButtonOf(trigger);
 			onOpenAutoFocus?.(e);
 			if (!e.defaultPrevented) {
 				e.preventDefault();
@@ -423,7 +430,7 @@ and returns focus to the trigger.
 			if (e.defaultPrevented) return;
 			e.preventDefault();
 			if (framed) return;
-			const target = focusable(trigger) ? trigger : (returnFocus?.() ?? trigger);
+			const target = focusable(trigger) && !rowLeaving(trigger) ? trigger : (returnFocus?.() ?? menuButton ?? trigger);
 			returnFocusTo(target);
 		}}
 		onEscapeKeydown={(e) => {

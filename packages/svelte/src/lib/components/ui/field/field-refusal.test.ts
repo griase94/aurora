@@ -110,6 +110,12 @@ describe("a key the control refuses", () => {
     expect(f.described()).toBe(`${HELP} ${REASON}`);
   });
 
+  it("takes the place of a description only the app keeps: that word is about errors", () => {
+    const f = setup({ description: HELP, app: true });
+    f.key("x");
+    expect(f.described()).toBe(REASON);
+  });
+
   it("uses the room a form keeps under a field with nothing to say", () => {
     // `data-line` is what the form's rhythm reads.
     const f = setup();
