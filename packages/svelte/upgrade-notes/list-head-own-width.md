@@ -14,9 +14,15 @@
   `sumUnfiltered="md"` means that width; `"lg"` still asks the window.
 - The controls of the row are 44 px high under a finger and 40 px with a mouse at every width. They were
   44 px in every window under 768 px and 40 px in every wider one, also on a touch tablet.
-- With a selection whose foot is fixed to the window, a head from 34rem keeps its title, and the exit, the
-  count and "select all" stand in the row's place. The title gave way to them before. In a narrow head
-  of a window from 768 px the bar stands in the list and says them itself, under the title.
+- With a selection the exit, the count and "select all" are drawn once, by the bar or by the head. The
+  head looks at the bar in use: a `SelectionBar` draws them always, a bar of your own while its exit or the
+  box with `allOpenLabel` is visible. Then the title stays, in a narrow head too, and so do the views, the
+  quick rows and the result line. A bar that leaves them out (a `StickyActionBar` whose controls are
+  `max-md:hidden`, on a phone) gets the head's own line: from 34rem in the row's place, under the title,
+  and in a narrower head in the title's place.
+- Do: give the exit in a selection bar of your own `data-slot="selection-exit"`, so that it is known while
+  the bar has no "select all" too. A bar without a mark and without that box counts as drawing them in a
+  window from 768 px.
 - Where the search and the filters of a `ListHead` take two lines, 16 px stand between them, not 8. The
   name of a quick row that wraps stands on its first line, not on its middle.
 - The head and the strip fill their box, also as an item of a flex row. In a box that takes its width
@@ -84,10 +90,10 @@
     {
       "components": ["list-toolbar"],
       "look": "changed",
-      "was": "With rows selected and the bar fixed to the foot of the window, the exit, the count and select-all took the title's place.",
-      "now": "They do so in the phone's form only. In a head from 544 px the title stays, and they stand in the place of the search and the filters.",
+      "was": "With rows selected in a window under 768 px, the exit, the count and select-all took the title's place.",
+      "now": "They do so in the phone's form only, and only where the bar does not draw them. In a head from 544 px the title stays, and they stand in the place of the search and the filters. Where the bar draws them, as in a narrow column of a wide window, the title and the result line stay.",
       "keep": {
-        "manual": "No setting moves the line. A head in a box narrower than 544 px has it in the title's place."
+        "manual": "No setting moves the line. A head in a box narrower than 544 px has it in the title's place while the bar leaves the three out."
       },
       "story": "components-data-display-listhead--selection-mode",
       "design": ["lists"]
