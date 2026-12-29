@@ -109,6 +109,7 @@
 	import { revealIn } from "../_shared/reveal.js";
 	import { ANNOUNCE_DEBOUNCE_MS, BUSY_DELAY_MS } from "../_shared/timing.js";
 	import { Button } from "../button/index.js";
+	import { IconButton } from "../icon-button/index.js";
 	import { Kbd } from "../kbd/index.js";
 	import { createOverlayBack, framedOverlays, hideOutside, openModals, pushOpenModal, useOverlayPortal } from "../overlay/index.js";
 	import { Skeleton } from "../skeleton/index.js";
@@ -660,7 +661,7 @@
 	}}
 >
 	{#if iconOnly}
-		<Button bind:ref={trigger} variant="ghost" size="icon" aria-label={label} aria-haspopup="dialog" aria-expanded={open} data-slot="global-search-trigger" onclick={openLayer}><Search /></Button>
+		<IconButton bind:ref={trigger} icon={Search} aria-label={label} aria-haspopup="dialog" aria-expanded={open} onclick={openLayer} />
 	{:else}
 		{@render field()}
 		{#if expanded}
@@ -679,7 +680,6 @@
 </div>
 
 {#if layered}
-	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<div
 		bind:this={layer}
 		{@attach mount}
@@ -689,7 +689,7 @@
 		tabindex="-1"
 		data-slot="global-search-layer"
 		data-framed={framed ? "" : undefined}
-		class="fixed inset-x-0 top-0 z-(--au-overlay-layer) flex h-dvh max-h-full flex-col bg-(--au-surface) text-(--au-ink-1) outline-none"
+		class="fixed inset-x-0 top-0 z-(--au-overlay-layer) flex h-dvh max-h-full flex-col bg-(--au-surface) text-(--au-ink-1)"
 		onkeydown={onLayerKeydown}
 	>
 		<div data-slot="global-search-bar" class="flex shrink-0 items-center gap-1 ps-4 pe-1 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] pb-1.5">
@@ -709,8 +709,13 @@
 {/if}
 
 <style>
-	/* The page under the phone's search stands still. */
-	:global(html:has([data-slot="global-search-layer"]:not([data-framed]))) {
-		overflow: hidden;
+	/* The layer order comes first: without it this file could fix it wrong. */
+	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+	@layer aurora.components {
+		/* The page under the phone's search stands still. */
+		:global(html:has([data-slot="global-search-layer"]:not([data-framed]))) {
+			overflow: hidden;
+		}
 	}
 </style>

@@ -45,7 +45,7 @@
   {#key `${a.show} ${a.iconOnly}`}
     {#if a.iconOnly}
       <div class="w-[24rem] max-w-full">
-        <OverlayFrame height="32rem">{#snippet children()}<Demo state={a.show as never} iconOnly shortcut={false} />{/snippet}</OverlayFrame>
+        <OverlayFrame height="32rem"><Demo state={a.show as never} iconOnly shortcut={false} /></OverlayFrame>
       </div>
     {:else}
       <div class="h-[32rem] w-[26rem] max-w-full"><Demo state={a.show as never} shortcut={false} /></div>

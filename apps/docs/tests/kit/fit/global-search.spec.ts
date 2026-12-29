@@ -5,6 +5,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { letLinksWork, openStory } from "../_helpers/open-story";
+import { sampledMatrix } from "./matrix";
 import { fitCases, pickFitStories, runFitCase } from "./sweep";
 
 const SEARCH = "components-page-frames-globalsearch";
@@ -13,6 +14,8 @@ for (const c of fitCases(
   "global-search",
   [...new Set([`${SEARCH}--long-content`, ...pickFitStories([SEARCH])])],
   {
+    // The list is never under 20rem, so in a narrower box it stands out over its neighbours.
+    cells: sampledMatrix().filter((cell) => cell.container >= 20),
     parts: [
       '[data-slot="global-search-hit"]',
       '[data-slot="global-search-field"]',
@@ -33,12 +36,21 @@ const wide = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
 
 for (const width of [700, 744, 1024, 1440, 3440])
-  test(`${width} px: the list hangs from the field, inside the window and over everything`, async ({
+  test(`${width} px: the list stands inside the window and over everything`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await openStory(page, `${SEARCH}--hits`);
-    if ((await slot(page, "-layer").count()) > 0) return; // the phone's form
+    if (width < 832) {
+      // The bar has no room for a field: the search has the window.
+      expect(await box(page, "-layer")).toMatchObject({
+        x: 0,
+        y: 0,
+        width,
+        height: 900,
+      });
+      return;
+    }
     const field = await box(page, "-field");
     const list = await box(page, "-panel");
     expect(list.width).toBeGreaterThanOrEqual(Math.max(field.width, 320) - 1);
@@ -77,29 +89,33 @@ test("a low window: the list ends inside it and scrolls the chosen hit into view
   expect(at.y + at.height).toBeLessThanOrEqual(list.y + list.height + 1);
 });
 
-test("a phone: the button opens the whole screen with the cursor in the field, Cancel leads back", async ({
-  page,
-}) => {
-  await page.setViewportSize(phone);
-  await openStory(page, `${SEARCH}--in-app-frame`);
-  const trigger = slot(page, "-trigger");
-  const target = (await trigger.boundingBox())!;
-  expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(40);
-  await trigger.click();
-  await expect(slot(page, "-input")).toBeFocused();
-  expect(await box(page, "-layer")).toMatchObject({ x: 0, y: 0, ...phone });
-  // The field stands where a phone does not zoom in on it.
-  const size = await slot(page, "-input").evaluate((el) =>
-    parseFloat(getComputedStyle(el).fontSize),
-  );
-  expect(size).toBeGreaterThanOrEqual(16);
-  await page.keyboard.type("berg");
-  await expect(slot(page, "-hit").first()).toBeVisible();
-  const row = (await slot(page, "-hit").first().boundingBox())!;
-  expect(row.height).toBeGreaterThanOrEqual(44);
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(slot(page, "-layer")).toHaveCount(0);
-  await expect(trigger).toBeFocused();
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("a phone: the button opens the whole screen with the cursor in the field, Cancel leads back", async ({
+    page,
+  }) => {
+    await page.setViewportSize(phone);
+    await openStory(page, `${SEARCH}--in-app-frame`);
+    const trigger = page.getByRole("button", { name: "Search", exact: true });
+    const target = (await trigger.boundingBox())!;
+    expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(40);
+    await trigger.click();
+    await expect(slot(page, "-input")).toBeFocused();
+    expect(await box(page, "-layer")).toMatchObject({ x: 0, y: 0, ...phone });
+    // The field stands where a phone does not zoom in on it.
+    const size = await slot(page, "-input").evaluate((el) =>
+      parseFloat(getComputedStyle(el).fontSize),
+    );
+    expect(size).toBeGreaterThanOrEqual(16);
+    await page.keyboard.type("berg");
+    await expect(slot(page, "-hit").first()).toBeVisible();
+    const row = (await slot(page, "-hit").first().boundingBox())!;
+    expect(row.height).toBeGreaterThanOrEqual(44);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(slot(page, "-layer")).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
 });
 
 test("the shortcut, the arrows across two groups, and Enter follows the link", async ({
@@ -107,7 +123,10 @@ test("the shortcut, the arrows across two groups, and Enter follows the link", a
 }) => {
   await page.setViewportSize(wide);
   await openStory(page, `${SEARCH}--in-app-frame`);
-  await page.keyboard.press("ControlOrMeta+k");
+  const apple = await page
+    .locator('[data-slot="kbd"][data-platform="apple"]')
+    .count();
+  await page.keyboard.press(apple ? "Meta+k" : "Control+k");
   await expect(slot(page, "-input")).toBeFocused();
   await expect(slot(page, "-heading")).toHaveText(/Recent/);
   await page.keyboard.type("berg");

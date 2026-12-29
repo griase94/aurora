@@ -59,6 +59,8 @@
 		}, 250);
 	}
 	$effect(() => () => clearTimeout(answer));
+	// The search closes when its place turns narrow or wide; a state held still opens again.
+	const keepOpen = { get: () => open, set: (next: boolean) => (open = next || !live) };
 </script>
 
 <!-- The sample's links stay on the page; on a phone they stand outside this part of the tree. -->
@@ -70,7 +72,7 @@
 
 <GlobalSearch
 	bind:value
-	bind:open
+	bind:open={keepOpen.get, keepOpen.set}
 	{groups}
 	{recent}
 	{loading}

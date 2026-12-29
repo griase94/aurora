@@ -16,7 +16,7 @@
 	const kit: KitParameters = {
 		importLine: 'import { GlobalSearch } from "@aurora/svelte/global-search";',
 		status: "unverified",
-		purpose: "Find one thing anywhere in the app, by a few letters, and go to its page.",
+		purpose: "Find any one thing of an application by a few letters, and go to its page.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/global-search/GlobalSearch.svelte",
 		anatomy: [
@@ -27,10 +27,10 @@
 			{ n: 5, label: "Figure", selector: '[data-slot="global-search-figure"]' },
 		],
 		keymap: [
-			{ keys: "⌘K / Ctrl K", effect: "Puts the cursor into the field from anywhere on the page.", provenBy: "Keyboard" },
-			{ keys: "Arrow down / up", effect: "Goes through the hits, across the groups, and round at the end.", provenBy: "Keyboard" },
+			{ keys: "⌘K / Ctrl+K", effect: "Puts the cursor into the field from anywhere on the page.", provenBy: "Keyboard" },
+			{ keys: "↓ / ↑", effect: "Goes through the hits, across the groups, and round at the end.", provenBy: "Keyboard" },
 			{ keys: "Enter", effect: "Follows the chosen hit, or the first one. With ⌘ or Ctrl in a new tab.", provenBy: "Keyboard" },
-			{ keys: "Escape", effect: "Closes the list and keeps the text; again, empties the text; again, leaves the field.", provenBy: "Keyboard" },
+			{ keys: "Esc", effect: "Closes the list and keeps the text; again, empties the text; again, leaves the field.", provenBy: "Keyboard" },
 		],
 		canon: [
 			{ size: "field", classes: "h-control-md, as wide as its place", guard: "one height with the controls beside it" },
@@ -47,7 +47,7 @@
 			"--au-selected-text",
 			"--au-surface",
 		],
-		related: ["Components/Page frames/AppShell", "Components/Lists/SearchField", "Components/Fields/Combobox"],
+		related: ["Components/Page frames/AppShell", "Components/Data display/List query/SearchField", "Components/Fields/Combobox"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/global-search/GlobalSearch.test.ts",
 			"apps/docs/tests/kit/fit/global-search.spec.ts",
@@ -98,7 +98,7 @@
 			items={FIELD_NAV}
 			bottomItems={["dashboard", "jobs", "schedule"]}
 			url={fieldUrl("/jobs/open")}
-			onclick={(e) => (e.target as Element).closest("a[href]") && e.preventDefault()}
+			onclick={(e) => !e.metaKey && !e.ctrlKey && (e.target as Element).closest("a[href]") && e.preventDefault()}
 		>
 			{#snippet command({ iconOnly })}<Demo {iconOnly} state={held} />{/snippet}
 			<PageShell>
@@ -117,7 +117,7 @@
 	{#if viewMode === "docs"}
 		<div style="inline-size: {width ? `${width}px` : '100%'}; max-inline-size: 100%">
 			<OverlayFrame height="36rem">
-				{#snippet children()}<div class="h-full overflow-auto">{@render shell(held)}</div>{/snippet}
+				<div class="h-full overflow-auto">{@render shell(held)}</div>
 			</OverlayFrame>
 		</div>
 	{:else}
@@ -156,7 +156,7 @@
 	{/snippet}
 </Story>
 
-<Story name="In the app frame" exportName="InAppFrame">
+<Story name="In AppShell" exportName="InAppFrame">
 	{#snippet template(_args, ctx)}{@render framed(ctx.viewMode, "live")}{/snippet}
 </Story>
 
@@ -205,7 +205,8 @@
 	tags={["!dev"]}
 	play={async ({ canvas, userEvent, step }) => {
 		const field = canvas.getByRole("combobox");
-		const apple = /mac|iphone|ipad/i.test(navigator.platform);
+		// The keys the field shows.
+		const apple = document.querySelector('[data-slot="kbd"]')?.getAttribute("data-platform") === "apple";
 		await step("the shortcut puts the cursor into the field", async () => {
 			await userEvent.keyboard(apple ? "{Meta>}k{/Meta}" : "{Control>}k{/Control}");
 			await expect(field).toHaveFocus();
