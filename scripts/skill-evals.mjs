@@ -127,9 +127,13 @@ export const cut = (/** @type {string} */ text, max = CUT) => {
  * tools that live in it can.
  * @param {string} cwd @param {string[]} hidden
  */
-const settings = (cwd, hidden) =>
+export const settings = (cwd, hidden) =>
   JSON.stringify({
     autoMemoryEnabled: false,
+    // `--setting-sources project` alone lets them in when the copy lies in a folder its owner trusts
+    claudeMdExcludes: [
+      `${process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude")}/**`,
+    ],
     sandbox: {
       enabled: true,
       autoAllowBashIfSandboxed: true,

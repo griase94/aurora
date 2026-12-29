@@ -12,7 +12,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LEFT_OUT, loadTasks } from "./agent-tasks.mjs";
@@ -27,11 +27,18 @@ import {
   trouble,
   unfinished,
   guarded,
+  settings,
   cut,
 } from "./skill-evals.mjs";
 
 const skills = loadSkills();
 const cases = loadCases();
+
+it("keeps the machine owner's own instructions out of a session", () => {
+  const { claudeMdExcludes } = JSON.parse(settings("/copy", []));
+  const home = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
+  expect(claudeMdExcludes).toEqual([`${home}/**`]);
+});
 
 describe("the cases beside the skills", () => {
   it("every skill has one, with a prompt, an outcome and criteria", () => {
