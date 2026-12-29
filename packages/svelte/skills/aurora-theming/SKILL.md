@@ -66,11 +66,10 @@ workaround, and report it (the skill `aurora-reporting-gaps`), so the default ca
 
 What stays the library's on every rung: a component's own classes and CSS, the status tones
 (critical, warning, info and success mean the same in every brand; the `tones` axis picks the
-set they come from), and the roles components
-read (`--au-surface`, `--au-field-edge`, …). A role is a formula over knobs and brand slots;
-set the knob or the slot and the role follows, in every brand and both modes. A role set by
-hand is pinned: it stops following the presets, and a person who asks their system for more
-contrast no longer gets it there.
+set they come from), and the roles components read (`--au-surface`, `--au-field-edge`, …). A
+role is a formula over knobs and brand slots; set the knob or the slot and the role follows, in
+every brand and both modes. A role set by hand is pinned: it stops following the presets, and a
+person who asks their system for more contrast no longer gets it there.
 
 ## 3. Set it
 
