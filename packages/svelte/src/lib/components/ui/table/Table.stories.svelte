@@ -8,7 +8,7 @@
 	import { Switch } from "@aurora/svelte/switch";
 	import { CONTROL_ROW_SCOPE } from "@aurora/svelte/density";
 	import type { Density } from "@aurora/svelte/density";
-	import type { TableBodyState, TableRowHover, TableRowTone, TableSort, TableVariant } from "@aurora/svelte/table";
+	import type { TableBodyState, TableRowHover, TableRowTone, TableRowUse, TableSort, TableVariant } from "@aurora/svelte/table";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -38,13 +38,14 @@
 			{ keys: "← → ↑ ↓ in the scroll region", effect: "Scroll the table sideways and, with a height of its own, up and down.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; under a coarse pointer 2.75rem for a row that can be pressed and a head with a control; 0.5rem more than the control in rows that hold one (2rem with a mouse, so the row stays as high; 3.25rem under a coarse pointer)", guard: "table.test.ts" },
+			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; under a coarse pointer 2.75rem for the rows of a table with anything to press, and for a head with a control; 0.5rem more than the control in rows that hold one (2rem with a mouse, so the row stays as high; 3.25rem under a coarse pointer)", guard: "table.test.ts" },
 			{ size: "compact", classes: "rows 2rem, 2.5rem while the rows hold a control (2rem, 4px clear)", guard: "table.test.ts" },
 			{ size: "touch", classes: "rows 3rem, 3.25rem while the rows hold a control", guard: "table.test.ts" },
 			{ size: "kiosk", classes: "rows 4rem, body text 1.25rem", guard: "table.test.ts" },
 		],
 		tokens: [
 			"--au-row-h",
+			"--au-row-read-h",
 			"--au-current-fill",
 			"--au-state-hover",
 			"--au-edge-hairline",
@@ -76,9 +77,10 @@
 			density: { control: "inline-radio", options: ["comfortable", "compact", "touch", "kiosk"] },
 			stickyHead: { control: "boolean" },
 			rowHover: { control: "inline-radio", options: ["auto", "always"] },
+			rowUse: { control: "inline-radio", options: ["auto", "read", "press"] },
 			pending: { control: "boolean" },
 		},
-		args: { rowHover: "auto", variant: "surface", density: "comfortable", stickyHead: false, pending: false },
+		args: { rowHover: "auto", rowUse: "auto", variant: "surface", density: "comfortable", stickyHead: false, pending: false },
 	});
 
 	type StaffOptions = {
@@ -91,6 +93,7 @@
 		error?: string | true;
 		stickyHead?: boolean;
 		rowHover?: TableRowHover;
+		rowUse?: TableRowUse;
 		actions?: boolean;
 		pin?: boolean;
 		current?: string;
@@ -125,6 +128,7 @@
 		onRetry={o.error ? () => {} : undefined}
 		stickyHead={o.stickyHead}
 		rowHover={o.rowHover}
+		rowUse={o.rowUse}
 		bind:sort
 		style={o.style}
 		class={o.class}
@@ -232,7 +236,7 @@
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
-		{@render staff({ variant: args.variant, density: args.density, stickyHead: args.stickyHead, rowHover: args.rowHover, pending: args.pending, actions: true })}
+		{@render staff({ variant: args.variant, density: args.density, stickyHead: args.stickyHead, rowHover: args.rowHover, rowUse: args.rowUse, pending: args.pending, actions: true })}
 	{/snippet}
 </Story>
 
@@ -709,6 +713,21 @@
 					</Table.Row>
 				</Table.Footer>
 			</Table.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- The same table while it loads, empty and filled: no height changes when
+     the rows arrive, because the reading one says what its rows are for. -->
+<Story name="Loading and filled" exportName="LoadingAndFilled" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-4xl flex-col gap-6">
+			{#each ["loading", "empty", "ready"] as const as state (state)}
+				{@render staff({ label: `To read, ${state}`, state, rowUse: "read" })}
+			{/each}
+			{#each ["loading", "empty", "ready"] as const as state (state)}
+				{@render staff({ label: `To open, ${state}`, state, onAction: () => {} })}
+			{/each}
 		</div>
 	{/snippet}
 </Story>

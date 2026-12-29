@@ -1,19 +1,20 @@
-# Under a finger, table rows that only read keep the height they have at a desk
+# Under a finger, a Table that only reads keeps the row height it has at a desk
 
-- Under a coarse pointer every `Table` row was 44 px high, in every density. Now only a row that can be pressed is:
-  one with a link, an action, an `onclick`, a selection or a control in a cell (52 px where the table's rows hold a
-  marked control, as before). A row that only reads is 40 px, in a compact table 32, and so are loading, empty and
-  total rows. The head is 44 px only where a column sorts or it holds a control. With a mouse nothing changes.
-- The table sees a control by its element or role, and a press by `onclick` or `aria-selected` on the `Table.Row`. It
-  does not see a click handled further out or on a `<tr>` of your own.
-- Skeleton rows of a table whose rows are links are 4 px lower each than the rows that follow; a head marked with
-  `data-control-scope="row"` still reserves the height of controls.
+- Under a coarse pointer every `Table` row was 44 px high, in every density. Now a table decides it for all its rows: with
+  one link, action, `onclick`, selection or control in a row they all stay at 44 px (52 where the rows hold a marked
+  control). In a table that only reads, rows are 40 px, compact 32, loading, empty and total rows too.
+- The head goes by itself: 44 px where a column sorts or it holds a control, else 36, compact 32. With a mouse nothing
+  changes, and at the `touch` density rows stay at 48 px.
+- A table looks at its rows when they arrive and takes 44 px until then. New: `rowUse="read"` on `Table.Root` says it
+  before, `rowUse="press"` holds the touch height. New token: `--au-row-read-h`, the row height of a density without a finger.
+- The table does not see a click handled further out, on the body or by a listener added in code.
 - `rowHover="always"` writes `data-hover="always"` on rows a press does nothing on; it was empty.
 - `--au-table-read-h` on `.au-table`, for every table or for one, is the height of what only reads.
-  `.au-table { --au-table-read-h: var(--au-table-press-height); }` brings the earlier height back.
-- Find: `grep -rn "<Table.Root" src`, and `grep -rnE "data-hover|<tr[^>]* on" src`.
-- Decide: move a click handled outside the row onto its `Table.Row`, or keep the height for that table.
-- Check: a table of figures and one whose rows open something, on a phone.
+- Find: `grep -rn "<Table.Root" src`; for the state, `grep -rn "<Table.Body" src | grep "state"`, and
+  `grep -rnE "data-hover|<Table.Body[^>]* on" src`.
+- Do: `rowUse="read"` on a table that loads, or comes from the server, and only reads: else its rows get lower
+  once they are there. `rowUse="press"` where the click is handled outside the row.
+- Check: a table of figures and one whose rows open something, on a phone, also while they load.
 
 ```json aurora-entry
 {
@@ -22,7 +23,7 @@
       "components": ["table"],
       "look": "changed",
       "was": "Under a finger every row and every head was at least 44 px high, in every density.",
-      "now": "Rows and heads nobody can press keep their density's height, 40 px or 32 compact, the head 36 or 32; what can be pressed stays at 44.",
+      "now": "The rows of a table nothing can be pressed in, and a head without a control, keep their density's height: rows 40 px or 32 compact, the head 36 or 32.",
       "keep": {
         "css": ".au-table { --au-table-read-h: var(--au-table-press-height); }"
       },

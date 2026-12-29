@@ -1,6 +1,6 @@
 /**
- * Under a finger only what can be pressed takes a touch height: a row that
- * reads keeps its density's height, and so does a head without a control.
+ * Under a finger only what can be pressed takes a touch height. A table decides
+ * it once for all its rows; its head goes by itself.
  * Emulated at 390 with a coarse pointer; the pointer decides, not the width.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -97,70 +97,67 @@ test.describe("table rows under a finger", () => {
     expect((await heights(page, "Twelve months")).body[0]).toBe(56);
   });
 
-  test("a row that opens, selects or holds a control is 44 px", async ({
-    page,
-  }) => {
-    await open(page, "row-hover");
+  test("one press in a table holds all its rows at 44 px", async ({ page }) => {
     for (const density of ["comfortable", "compact"]) {
-      const action = await heights(page, "Rows that lead somewhere", density);
-      expect(action.body, density).toEqual(all(44, action.body));
       const reading = density === "compact" ? 32 : 40;
-      // The band on every row is a reading aid and makes no row a target.
-      for (const name of ["Rows to read", "Always"]) {
-        const h = await heights(page, name, density);
-        expect(h.body, `${name}, ${density}`).toEqual(all(reading, h.body));
-      }
-      // Beside a reading row a row with a button, a field or a press grows alone.
-      const rows = await page
-        .locator('table[aria-label="Rows to read"] tbody tr')
-        .evaluateAll((trs) => {
-          const marks: ((tr: Element) => () => void)[] = [
-            (tr) => {
-              const b = document.createElement("button");
-              tr.querySelector("td")!.append(b);
-              return () => b.remove();
-            },
-            (tr) => {
-              const i = document.createElement("input");
-              i.type = "hidden";
-              tr.querySelector("td")!.append(i);
-              return () => i.remove();
-            },
-            (tr) => {
-              tr.setAttribute("data-hover", "");
-              return () => tr.removeAttribute("data-hover");
-            },
-          ];
-          return marks.map((mark) => {
-            const undo = mark(trs[0]!);
-            const seen = trs.map((tr) =>
+      for (const [what, height] of [
+        ["button", 44],
+        ["link", 44],
+        ["press", 44],
+        ["hidden input", reading],
+      ] as const) {
+        await open(page, "row-hover");
+        // The band on every row is a reading aid and makes no row a target.
+        for (const name of ["Rows to read", "Always"]) {
+          const h = await heights(page, name, density);
+          expect(h.body, `${name}, ${density}`).toEqual(all(reading, h.body));
+        }
+        // It holds in the first frame that shows the control.
+        const next = await page
+          .locator('table[aria-label="Rows to read"]')
+          .evaluate(async (table, kind) => {
+            const row = table.querySelector("tbody tr:last-child")!;
+            if (kind === "press") row.setAttribute("data-hover", "");
+            else
+              row
+                .querySelector("td")!
+                .insertAdjacentHTML(
+                  "beforeend",
+                  kind === "button"
+                    ? "<button></button>"
+                    : kind === "link"
+                      ? '<a href="#x"></a>'
+                      : '<input type="hidden">',
+                );
+            await new Promise((r) => requestAnimationFrame(r));
+            return [...table.querySelectorAll("tbody tr")].map((tr) =>
               Math.round(tr.getBoundingClientRect().height),
             );
-            undo();
-            return seen;
-          });
-        });
-      const only = (h: number) => [h, reading, reading];
-      expect(rows, density).toEqual([only(44), only(reading), only(44)]);
+          }, what);
+        expect(next, `${what}, ${density}`).toEqual(all(height, next));
+      }
+      const action = await heights(page, "Rows that lead somewhere", density);
+      expect(action.body, density).toEqual(all(44, action.body));
     }
-  });
-
-  test("a linked row is 44 px, a disabled one reads", async ({ page }) => {
-    await open(page, "row-tones");
-    const linked = await heights(page, "Invoices by state");
-    for (const h of linked.body) expect(h).toBeGreaterThanOrEqual(44);
+    // A disabled row among rows that open is as high as they are.
     await open(page, "states");
     const h = await heights(page, "Current and disabled rows");
-    expect(h.body).toEqual([44, 44, 44, 40]);
+    expect(h.body).toEqual([44, 44, 44, 44]);
   });
 
-  test("loading and empty rows read; a marked head reserves the control's height", async ({
-    page,
-  }) => {
-    await open(page, "states");
-    const loading = await heights(page, "Loading");
-    expect(loading.body).toEqual(all(40, loading.body));
-    expect((await heights(page, "Empty")).body).toEqual([120]);
+  test("loading, empty and filled have one height", async ({ page }) => {
+    await open(page, "loading-and-filled");
+    for (const [kind, row] of [
+      ["To read", 40],
+      ["To open", 44],
+    ] as const) {
+      const loading = await heights(page, `${kind}, loading`);
+      expect(loading.body, kind).toEqual(Array(5).fill(row));
+      expect(await heights(page, `${kind}, ready`), kind).toEqual(loading);
+      const empty = await heights(page, `${kind}, empty`);
+      expect(empty.body, kind).toEqual([3 * row]);
+      expect(empty.head, kind).toEqual(loading.head);
+    }
     await open(page, "row-controls", "&args=loading:!true");
     const reserved = await heights(page, "Staff this week");
     expect(reserved.body).toEqual(all(52, reserved.body));
@@ -198,11 +195,8 @@ test.describe("table rows under a finger", () => {
           `${name}, ${density}`,
         ).toEqual(all(44, [...h.head, ...h.body, ...h.foot]));
       }
-    // In a table with controls every row had the control's height.
     await open(page, "row-controls");
     await page.addStyleTag({ content });
-    const rows = page.locator('table[aria-label="Staff this week"] tbody tr');
-    await rows.first().evaluate((tr) => tr.lastElementChild!.remove());
     const h = await heights(page, "Staff this week");
     expect(h.body).toEqual(all(52, h.body));
     expect(h.head).toEqual([44]);

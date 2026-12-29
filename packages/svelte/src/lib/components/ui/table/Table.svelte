@@ -7,6 +7,7 @@
 	import type {
 		TableJustify,
 		TableRowHover,
+		TableRowUse,
 		TableSort,
 		TableVariant,
 	} from "./types.js";
@@ -38,6 +39,15 @@
 		 * that is one cell across the table never takes it.
 		 */
 		rowHover?: TableRowHover;
+		/**
+		 * What the rows are for, which sets their height under a coarse
+		 * pointer. `read`: nothing in them can be pressed, they keep the
+		 * density's height. `press`: they are 44 px targets. `auto` (default)
+		 * looks once the rows are there, and takes 44 px until then: say it
+		 * for a table that loads or comes from the server, so nothing moves.
+		 * A row that can be pressed after all lifts a `read` table.
+		 */
+		rowUse?: TableRowUse;
 		/**
 		 * Where the table stands when `--au-table-max-width` caps it; default
 		 * `center` for `surface`, `start` for `plain`, under its card's title.
@@ -81,6 +91,7 @@
 		type TableRootContext,
 	} from "./context.js";
 	import { tableMessages } from "./messages.js";
+	import { watchRows } from "./row-use.js";
 	import type { TableBodyState, TableColumnFacts } from "./types.js";
 
 	let {
@@ -92,6 +103,7 @@
 		onSortChange,
 		stickyHead = false,
 		rowHover = "auto",
+		rowUse = "auto",
 		justify,
 		pending = false,
 		error,
@@ -236,6 +248,13 @@
 		return () => clearTimeout(id);
 	});
 
+	let seen = $state<"read" | "press">();
+	/** The rows only read, all of them: one press anywhere holds every row at 44 px. */
+	const reads = $derived(
+		seen !== "press" &&
+			(rowUse === "read" || (rowUse === "auto" && seen === "read")),
+	);
+
 	/**
 	 * How the scroller holds the table, measured after mount:
 	 *  - `fit`: it fits; nothing scrolls, so a sticky head sticks to the page;
@@ -365,6 +384,7 @@
 	data-justify={justify ?? (variant === "plain" ? undefined : "center")}
 	data-scroll={scroll}
 	data-gutter={gutter}
+	data-row-use={reads ? "read" : undefined}
 	data-sticky-head={stickyHead ? "" : undefined}
 	data-head-stuck={headStuck ? "" : undefined}
 	data-overflow-start={overflowStart ? "" : undefined}
@@ -399,6 +419,7 @@
 			<div data-slot="table-track">
 				<span data-slot="table-sentinel" data-edge="start" aria-hidden="true"></span>
 				<table
+					{@attach (table: HTMLTableElement) => watchRows(table, (use) => (seen = use))}
 					aria-label={ariaLabel}
 					aria-labelledby={ariaLabelledby}
 					aria-busy={pending || loading ? "true" : undefined}
@@ -430,9 +451,9 @@
 			     on `.au-table`, one or all, never on a cell */
 			/*   --au-table-control-gap: the air above and below a row's control
 			     (0.25rem); a length, so zero is `0rem` */
-			/*   --au-table-read-h: under a coarse pointer, the height of what only reads: a
-			     row no press does anything on, and a head without a control. Unset it is
-			     the density's own; `var(--au-table-press-height)` gives every row, and the
+			/*   --au-table-read-h: under a coarse pointer, the height of what only reads: the
+			     rows of a table nothing can be pressed in, and a head without a control.
+			     Unset it is `--au-row-read-h`; `var(--au-table-press-height)` gives every row, and the
 			     head, the touch height. On `.au-table`, one or all */
 			/*   --au-table-inset: the edge to the first and last column's content; read from
 			     any ancestor, so an app or a card sets it once (`var(--inset-card)`) */
@@ -455,7 +476,7 @@
 			--au-table-head-ground: initial;
 			/* Whole pixels at any text size, so no hairline blurs. */
 			--au-table-press-height: round(var(--au-row-h), 1px);
-			/* A row's own height; under a coarse pointer one that only reads is lower. */
+			/* A row's own height; under a coarse pointer those that only read are lower. */
 			--au-table-row-height: var(--au-table-press-height);
 			--au-table-head-height: round(max(2rem, calc(var(--au-row-h) - 0.25rem)), 1px);
 			--au-table-rule: var(--au-edge-hairline);
@@ -979,30 +1000,17 @@
 			}
 		}
 		@media (pointer: coarse) {
-			/* The touch height belongs to what can be pressed. `--au-row-h` is raised to
-			   2.75rem here in every density, so the height a density has at a desk is
-			   named once more, on its scope: the nearest one counts. */
-			:global(:where([data-aurora-density])) {
-				--au-table-desk-h: 2.5rem;
-			}
-			:global(:where([data-aurora-density="compact"])) {
-				--au-table-desk-h: 2rem;
-			}
+			/* The touch height belongs to what can be pressed. A row token above the
+			   touch height, an app's own say, holds for what only reads too. */
 			.au-table {
-				/* A row token above the raised one (the touch density, an app's own)
-				   holds for reading rows too. */
-				--au-table-read-own: min(var(--au-row-h), max(var(--au-table-desk-h, 2.5rem), calc((var(--au-row-h) - 2.75rem) * 99)));
-				--au-table-row-height: round(var(--au-table-read-h, var(--au-table-read-own)), 1px);
-				--au-table-air: var(--au-table-pad-block, min(0.5rem, calc((var(--au-table-read-h, var(--au-table-read-own)) - 1.5rem) / 2)));
+				--au-table-read-own: min(var(--au-row-h), max(var(--au-row-read-h, var(--au-row-h)), calc((var(--au-row-h) - var(--au-hit-min)) * 99)));
 				--au-table-head-height: round(max(2rem, min(var(--au-row-h), var(--au-table-read-h, calc(var(--au-table-read-own) - 0.25rem)))), 1px);
 			}
-			/* What can be pressed: a row the hover band answers for (`data-hover` without
-			   a value: an `onclick`, a selection), one with a link or a control, and a
-			   loading row under a head marked for controls. */
-			.au-table :global(:is(tbody, tfoot) > tr:where([data-hover=""]:not([aria-disabled]), :has([data-control-scope="row"], a[href], button, input:not([type="hidden"]), select, textarea, summary, [contenteditable="true"], [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role^="radio"], [role="slider"], [role="combobox"]))),
-			.au-table :global(thead:has(> tr > [data-control-scope="row"]) ~ tbody > tr[data-slot="table-skeleton-row"]) {
-				--au-table-row-height: var(--au-table-press-height);
-				--au-table-air: var(--au-table-press-air);
+			/* The table says it, never the rows one by one (`row-use.ts`): a `:has()`
+			   over the rows would be asked again with every change in them. */
+			.au-table[data-row-use="read"]:not([data-kiosk]) {
+				--au-table-row-height: round(var(--au-table-read-h, var(--au-table-read-own)), 1px);
+				--au-table-air: var(--au-table-pad-block, min(0.5rem, calc((var(--au-table-read-h, var(--au-table-read-own)) - 1.5rem) / 2)));
 			}
 			/* A head that sorts, or holds a control, is as tall as a row, so its
 			   buttons are 44 px targets. */

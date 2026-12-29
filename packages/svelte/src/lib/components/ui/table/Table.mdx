@@ -138,21 +138,34 @@ of 32. Footer rows take the same height as body rows.
 
 ### Under a finger
 
-The touch height belongs to what can be pressed. Under a coarse pointer a row
-with a link, an action, an `onclick`, a selection or a control in a cell is
-44 px high in every density, and 52 where the table's rows hold a marked
-control. A row that only reads keeps its density's height, 40 px or 32 in a
-compact table, and so do loading, empty and total rows. The head is 44 px only
-where a column sorts or it holds a control. The pointer decides, not the width
-of the window. At the `touch` density a row is 48 px, with a control 52.
+The touch height belongs to what can be pressed, and a table decides it once
+for all its rows. Under a coarse pointer, if one row has anything to press (a
+link, an action, an `onclick`, a selection, a control in a cell), every row is
+44 px high in every density, and 52 where the rows hold a marked control. In a
+table that only reads, the rows keep the density's height (`--au-row-read-h`:
+40 px, compact 32, `touch` 48), loading, empty and total rows too. The head
+goes by itself: 44 px where a column sorts or it holds a control, else its
+density's height. The pointer decides, not the width of the window.
 
 <Canvas of={Stories.RowsToRead} sourceState="none" withToolbar={false} />
 
-The table sees a control by its element or role. A click you handle further
-out, on the body say, it cannot see: put the `onclick` on the `Table.Row`. A
-reading row can stand taller too: `--au-table-read-h` on `.au-table`, for every
-table or for one, is the height under a coarse pointer of the rows and the head
-that only read. `var(--au-table-press-height)` makes them as tall as the rest.
+A table looks at its rows when they arrive, so most need nothing. Before that
+it cannot know, and takes the touch height. Say what the rows are for where
+that would show:
+
+| The table                                          | `rowUse`  |
+| -------------------------------------------------- | --------- |
+| loads, or comes from the server, and only reads    | `read`    |
+| loads, and its rows can be pressed                 | nothing   |
+| takes clicks further out, on the body say          | `press`   |
+
+<Canvas of={Stories.LoadingAndFilled} sourceState="none" withToolbar={false} />
+
+A `read` table in which something can be pressed after all goes to 44 px. Once
+a table has found a press it keeps the height, so a filter never moves the
+rows. `--au-table-read-h` on `.au-table`, for every table or for one, is the
+height under a coarse pointer of the rows and the head that only read;
+`var(--au-table-press-height)` makes them as tall as the rest.
 
 The row height is the least: a cell keeps 8 px above and below its content
 (4 px in a compact table), so a second line makes the row taller and never

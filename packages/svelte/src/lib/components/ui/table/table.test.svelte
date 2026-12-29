@@ -12,6 +12,7 @@
 		TableJustify,
 		TableRowHover,
 		TableRowTone,
+		TableRowUse,
 		TableSort,
 		TableVariant,
 		TableWrap,
@@ -43,6 +44,8 @@
 		variant,
 		justify,
 		rowHover,
+		rowUse,
+		innerControl = true,
 		tone,
 		onRowClick,
 		nameWrap,
@@ -50,6 +53,8 @@
 		variant?: TableVariant;
 		justify?: TableJustify;
 		rowHover?: TableRowHover;
+		rowUse?: TableRowUse;
+		innerControl?: boolean;
 		tone?: TableRowTone;
 		onRowClick?: () => void;
 		nameWrap?: TableWrap;
@@ -100,7 +105,7 @@
 					<Table.Cell column="hours" align={cellAlign} data-testid="hours-{row.id}" />
 				{/if}
 				<Table.Cell {opensRow} data-testid="actions-{row.id}">
-					<button type="button" data-testid="inner-{row.id}">Edit</button>
+					{#if innerControl}<button type="button" data-testid="inner-{row.id}">Edit</button>{/if}
 				</Table.Cell>
 			</Table.Row>
 		{/each}
@@ -125,6 +130,7 @@
 		{variant}
 		{justify}
 		{rowHover}
+		{rowUse}
 		{pending}
 		{error}
 		{onRetry}
@@ -139,6 +145,7 @@
 		{variant}
 		{justify}
 		{rowHover}
+		{rowUse}
 		{pending}
 		{error}
 		{onRetry}

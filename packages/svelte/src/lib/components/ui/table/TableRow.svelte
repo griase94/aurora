@@ -63,7 +63,7 @@
 	const table = useTable();
 	// A press on the row does something; a row header's link or action, and a
 	// checkbox or radio in the row, are seen by the stylesheet. `always` is the
-	// band as a reading aid: under a coarse pointer such a row keeps a low height.
+	// band as a reading aid, no press (`row-use.ts` tells them apart).
 	const hover = $derived(
 		!!rest.onclick || rest["aria-selected"] != null
 			? ""

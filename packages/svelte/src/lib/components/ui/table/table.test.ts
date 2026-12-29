@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import {
   afterEach,
@@ -544,6 +544,73 @@ describe("a row's look", () => {
     expect(marks({ href: "/staff/a" })).toEqual([null, true]);
     expect(marks({ onAction: () => {} })).toEqual([null, true]);
     expect(marks({ href: "/staff/a", disabled: true })).toEqual([null, false]);
+  });
+});
+
+describe("what the rows are for", () => {
+  const coarse = (matches: boolean) =>
+    vi.stubGlobal("matchMedia", () => ({
+      matches,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+  afterEach(() => vi.unstubAllGlobals());
+  const reading = { innerControl: false };
+
+  it("is looked at: one press anywhere counts for the whole table", async () => {
+    coarse(true);
+    for (const [props, use] of [
+      [{ ...reading }, "read"],
+      [{ ...reading, rowHover: "always" }, "read"],
+      [{}, undefined],
+      [{ ...reading, href: "/staff/a" }, undefined],
+      [{ ...reading, onAction: () => {} }, undefined],
+      [{ ...reading, onRowClick: () => {} }, undefined],
+      [{ ...reading, rowUse: "press" }, undefined],
+      // Said wrongly: a press that is there wins.
+      [{ rowUse: "read" }, undefined],
+    ] as const) {
+      const { getByTestId } = render(Host, { props });
+      await tick();
+      expect(getByTestId("table").dataset["rowUse"], JSON.stringify(props)).toBe(use);
+      cleanup();
+    }
+  });
+
+  it("is said before the rows are known, and kept when they reload", async () => {
+    coarse(true);
+    const { getByTestId, rerender } = render(Host, {
+      props: { ...reading, state: "loading" },
+    });
+    const use = () => getByTestId("table").dataset["rowUse"];
+    await tick();
+    expect(use()).toBeUndefined();
+    await rerender({ rowUse: "read" });
+    expect(use()).toBe("read");
+    await rerender({ rowUse: "auto", state: "ready" });
+    await waitFor(() => expect(use()).toBe("read"));
+    await rerender({ state: "loading" });
+    await tick();
+    expect(use()).toBe("read");
+  });
+
+  it("keeps the touch height once a press was there", async () => {
+    coarse(true);
+    const { getByTestId, rerender } = render(Host, { props: reading });
+    const use = () => getByTestId("table").dataset["rowUse"];
+    await waitFor(() => expect(use()).toBe("read"));
+    await rerender({ innerControl: true });
+    await waitFor(() => expect(use()).toBeUndefined());
+    await rerender({ innerControl: false });
+    await tick();
+    expect(use()).toBeUndefined();
+  });
+
+  it("is not looked at under a mouse", async () => {
+    coarse(false);
+    const { getByTestId } = render(Host, { props: reading });
+    await tick();
+    expect(getByTestId("table").hasAttribute("data-row-use")).toBe(false);
   });
 });
 
