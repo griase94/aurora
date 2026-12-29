@@ -53,7 +53,7 @@
       "why": "Fields under each other start and end on one line.",
       "keep": {
         "manual": "Where the exact width matters, write it on the field: style=\"--au-field-width: 20rem\" in place of width=\"md\".",
-        "find": "(?<![\\w-])width(?<!<[a-z][\\w-]*\\s[^<>]{0,400}width)\\s*=\\s*[\"'`{]+(?!\\d)|\\{\\s*width\\s*[,}]|(?<![\\w-])width\\s*:\\s*(?:[\"'`](?!\\d)|(?!(?:auto|number|string)\\b)[A-Za-z_$][\\w$.]*\\s*[,}])"
+        "find": "(?<![\\w-])width(?<!<[a-z][\\w-]*\\s[^<>]{0,400}width)\\s*=\\s*(?:[\"'`](?!\\d)|\\{(?!\\s*[\"'`]?\\d+(?:px|%)?[\"'`]?\\s*\\})|(?:xs|sm|md|lg)\\b)|[{,]\\s*width\\s*[,}]|(?<![\\w-])width[\"']?\\s*:\\s*(?![\"'`]?\\d|(?:auto|number|string|inherit|initial|unset|min|max|fit|clamp|calc|var|env|theme|attr|stretch|revert)\\b)[\\w$\"'`(]"
       },
       "design": ["forms", "fields"]
     },

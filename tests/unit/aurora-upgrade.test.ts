@@ -25,6 +25,7 @@ import {
   looksOf,
   removeImport,
 } from "../../packages/svelte/upgrade/looks.mjs";
+import { belowTheTop } from "../../packages/svelte/upgrade/names.mjs";
 import {
   createSites,
   plainValue,
@@ -1062,6 +1063,116 @@ describe("what holds a new look back", () => {
     expect(go("check")).toBe(1);
   });
 
+  it.each([
+    [":root, :host { --z: 1 }", ""],
+    ["* { --z: 1 }", ""],
+    ["html:has(.a .b) { --z: 1 }", ""],
+    ['[data-aurora-brand="a b"], .dark { --z: 1 }', ""],
+    [":root { --y: 1; @variant dark { --z: 1 } &.dark { --x: 1; } }", ""],
+    ["@layer a { :root { @media (width > 1px) { --z: 1 } } }", ""],
+    ["@theme { --z: 1; @keyframes a { from { --y: 1 } } }", ""],
+    ['.a::after { content: "}"; --z: 1 }', 'content: "}";--z: 1'],
+    ["html>.panel { --z: 1 }", "--z: 1"],
+    [":root>body, html { --z: 1 }", "--z: 1"],
+    [":root .panel { --z: 1; &.dark { --y: 1 } }", "--z: 1;--y: 1"],
+    [".panel { .dark & { --z: 1 } [data-theme] { --y: 1 } }", "--z: 1;--y: 1"],
+    [':where([data-theme="a"] .b) { --z: 1 }', "--z: 1"],
+  ])("tells the top of the page from a part of it: %s", (css, below) => {
+    expect(belowTheTop(css, "a.css")).toBe(below);
+  });
+
+  it("leaves the markup of a component alone", () => {
+    const markup = '<p style="--z: 1">it\'s</p>\n';
+    expect(
+      belowTheTop(
+        `${markup}<style>\n:global(:root) { --z: 2 }\n.a { --y: 1 }\n</style>\n`,
+        "A.svelte",
+      ),
+    ).toBe(`${markup}<style>--y: 1</style>\n`);
+  });
+
+  it("gives a declaration with its rule where the modes differ", () => {
+    const modes = [
+      {
+        slug: "scrim",
+        title: "Scrim",
+        version: "0.32.0",
+        changes: [
+          look({
+            css: ":root { --scrim: var(--ink); --line: var(--ink); } .dark { --scrim: none var(--ink); }",
+          }),
+        ],
+      },
+    ];
+    put("src/panel.css", ".panel { --ink: red; }\n");
+    expect(runWith(modes, "apply", "--from", "0.31.0")).toBe(1);
+    expect(said()).toContain(
+      "repeat beside it: --scrim: var(--ink); (as in :root) --line: var(--ink); --scrim: none var(--ink); (as in .dark)",
+    );
+  });
+
+  it("names the app's value for a name the library never gives one", () => {
+    const pkg = installed();
+    put(
+      "node_modules/@aurora/svelte/dist/nav.css",
+      ":root { --own: 1px; }\n.nav { a: var(--slot, 2px); b: var(--own, 3px); c: var(--core, 1); }\n",
+    );
+    put(
+      "node_modules/@aurora/tokens/dist/core.css",
+      "@theme { --core: 4px; }\n",
+    );
+    put("src/brand.css", ":root { --slot: 7px; --own: 7px; --core: 7px; }\n");
+    const entries = [
+      {
+        slug: "nav",
+        title: "Nav",
+        version: "0.32.0",
+        changes: [look({ css: ".nav { --slot: 1; --own: 1; --core: 1; }" })],
+      },
+    ];
+    const run = (...argv: string[]) => {
+      out = [];
+      return main(argv, {
+        cwd: app,
+        pkg,
+        entries: entries as never,
+        version: "0.34.0",
+        log: (l: string) => out.push(l),
+        parse,
+      });
+    };
+    run("apply", "--from", "0.31.0");
+    expect(run("take", "nav.1")).toBe(1);
+    expect(said()).toContain("src/brand.css sets --slot itself");
+    expect(said()).not.toMatch(/sets --(own|core)/);
+  });
+
+  it("names a kept look of another part where the new one is for the page", () => {
+    const entries = [
+      {
+        slug: "days",
+        title: "Days",
+        version: "0.32.0",
+        changes: [
+          {
+            ...look({ css: ".day { --edge: 1; }" }),
+            components: ["tabs"],
+          },
+        ],
+      },
+      {
+        slug: "edge",
+        title: "Edge",
+        version: "0.33.0",
+        changes: [look({ css: ":root { --edge: 2; }" })],
+      },
+    ];
+    runWith(entries, "apply", "--from", "0.31.0");
+    runWith(entries, "keep", "days", "edge");
+    expect(runWith(entries, "take", "edge.1")).toBe(1);
+    expect(said()).toContain("the app keeps days.1, which sets --edge");
+  });
+
   it("leaves out a kept look whose rule is for another part alone", () => {
     const part = (name: string, css: string) => ({
       ...look({ css }),
@@ -1547,6 +1658,13 @@ describe("the searches of the real notes", () => {
         "<Eingabe width={w} />",
         "<p>\n  <ui.Input width={w} />",
         "<svelte:component this={Input} width={w} />",
+        "<Input width=md />",
+        '<Input width={100 > n ? "sm" : "md"} />',
+        'const a = { width: narrow ? "sm" : "md" };',
+        "const a = { width: SIZES[k] };",
+        "const a = { width: w as FieldWidth };",
+        'const a = { "width": "md" };',
+        "const a = { id, width };",
       ],
       [
         "<EmailField />",
@@ -1554,6 +1672,8 @@ describe("the searches of the real notes", () => {
         "<svg width={size} />",
         ".a { width: auto }",
         ".a { width: 100%; max-width: 20rem; }",
+        ".a { width: min(100%, 20rem); width: var(--w) }",
+        '<Icon width={"16px"} />',
         "<Icon width={16} />",
       ],
     ],

@@ -42,7 +42,8 @@ it `take` leaves them in the code as the app's own. Other places than `src/app.c
 names: a look of a part the app does not show, by itself or inside another, is not on this list
 and nothing is written for it; it is named in one line as nothing to change for. So is a look that
 another kept look answers. Where that is not certain, it asks. The lines that name a file and a
-value come first.
+value come first. When the app's main brought new files, run `plan` again: a look it lists that was
+"nothing to change for" before comes back with `keep <id>`.
 
 `check` also builds every part of Aurora the app uses, with the app's own Svelte and its default
 options, and names the one that does not build. It says so when it could not try. Did the lock file move `svelte` or `esrap` beside Aurora? Put them back;

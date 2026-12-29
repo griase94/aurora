@@ -66,6 +66,7 @@ import {
   readAtTheTop,
   setAtTheTop,
   setIn,
+  unset,
 } from "./names.mjs";
 import {
   ASIDE,
@@ -299,7 +300,7 @@ function run(
    * The app's own files that give a custom property a value, the generated
    * stylesheet aside.
    * @param {string} name
-   * @param {(text: string) => string} [part] what of a file counts
+   * @param {(text: string, file: string) => string} [part] what of a file counts
    */
   const setting = (name, part = (text) => text) => {
     // A brand may lie in a package of its own, beside the app. Another app of
@@ -310,7 +311,7 @@ function run(
       `(?<![\\w-])${name}(?:["'\`]?\\]?\\s*[:=]|["'\`]\\s*,)`,
     );
     return owned
-      .filter((f) => sets.test(f.text) && sets.test(part(f.text)))
+      .filter((f) => sets.test(f.text) && sets.test(part(f.text, f.file)))
       .map((f) => f.file);
   };
   const ownTexts = () => {
@@ -340,7 +341,7 @@ function run(
    * The same for a person to look at: the app's pages first, and nothing out
    * of a tool's folder (`.name`), which may hold copies of them.
    * @param {string} name
-   * @param {(text: string) => string} [part]
+   * @param {(text: string, file: string) => string} [part]
    */
   const settingHere = (name, part) => {
     const files = setting(name, part).filter(
@@ -377,6 +378,27 @@ function run(
   };
 
   /**
+   * Declarations as a person writes them again; where one name has a value
+   * per mode, each with its rule.
+   * @param {{ into: string, value: string, rule: string }[]} all
+   */
+  const repeated = (all) => {
+    /** @type {Map<string, typeof all>} */
+    const values = new Map();
+    for (const d of all) {
+      const line = `${d.into}: ${d.value};`;
+      values.set(line, [...(values.get(line) ?? []), d]);
+    }
+    const names = [...values.values()].map(([d]) => d?.into);
+    return [...values]
+      .map(([line, [d, ...more]]) =>
+        names.filter((n) => n === d?.into).length > 1
+          ? `${line} (as in ${[d, ...more].map((x) => x?.rule).join(" and in ")})`
+          : line,
+      )
+      .join(" ");
+  };
+  /**
    * A recipe that reads a name at the top of the page does not see the value
    * the app gives it further in. The same declaration, repeated there, does.
    * @param {Look[]} kept
@@ -387,19 +409,19 @@ function run(
     kept.flatMap(({ id, keep }) =>
       [...readAtTheTop([keep?.css ?? []].flat().join("\n"))].flatMap(
         ([name, into]) => {
-          const to = [...into].filter(([n]) => !own.has(n));
+          const to = into.filter((d) => !own.has(d.into));
           const where = to.length
             ? settingHere(name, belowTheTop).filter(
                 (f) =>
                   /\.(svelte|css|scss|less|pcss)$/.test(f) &&
-                  !to.every(([n]) => setting(n).includes(f)),
+                  !to.every((d) => setting(d.into).includes(f)),
               )
             : [];
           return where.length
             ? [
                 {
                   id,
-                  text: `${theySet(where)} ${name}, which the kept look reads at the top of the page only. Where the part shows there, repeat beside it: ${to.map(([n, value]) => `${n}: ${value};`).join(" ")}`,
+                  text: `${theySet(where)} ${name}, which the kept look reads at the top of the page only. Where the part shows there, repeat beside it: ${repeated(to)}`,
                 },
               ]
             : [];
@@ -416,31 +438,44 @@ function run(
    */
   const heldBack = (looks, state) => {
     const kept = all.filter((l) => state[l.id]?.state === "kept");
+    const cssOf = (/** @type {Look["keep"]} */ keep) =>
+      [keep?.css ?? []].flat().join("\n");
     /** @type {ReturnType<typeof standsBefore> | null} */
     let over = null;
+    /** @type {ReturnType<typeof unset>} */
+    let free = new Set();
     return looks.flatMap(({ id, keep, components }) => {
-      const names = setIn([keep?.css ?? []].flat().join("\n"));
+      const names = setIn(cssOf(keep));
       const told = setIn(keep?.manual ?? "");
       if (!names.size && !told.size) return [];
-      over ??= standsBefore(libraryTexts());
+      if (!over) {
+        const texts = libraryTexts();
+        over = standsBefore(texts.map((f) => f.text));
+        free = unset(
+          texts.map((f) => f.text),
+          [...texts, ...tokenTexts()]
+            .filter((f) => f.file.endsWith(".css"))
+            .map((f) => f.text),
+        );
+      }
       const above = (/** @type {Set<string>} */ of) =>
         [...of].flatMap((n) => [...(over?.get(n) ?? [])]);
       const hides = new Set([...names, ...above(names)]);
       const asked = new Set([...hides, ...told, ...above(told)]);
-      // What the recipe set inside a part alone comes from the page now, as
-      // the new look means it: there the app's own value hides nothing.
-      const whole = new Set([
-        ...setAtTheTop([keep?.css ?? []].flat().join("\n")),
-        ...above(names),
-        ...told,
-        ...above(told),
-      ]);
+      const page = setAtTheTop(cssOf(keep));
+      const wide = new Set([...page, ...above(page)]);
+      // What the recipe set inside a part alone, and the library sets for the
+      // page, comes from there now, as the new look means it: the app's own
+      // value at the top hides nothing.
+      const own = (/** @type {string} */ name) =>
+        wide.has(name) || !names.has(name) || free.has(name);
       return [
         ...kept.flatMap((l) => {
-          const css = [l.keep?.css ?? []].flat().join("\n");
+          const css = cssOf(l.keep);
+          const top = setAtTheTop(css);
           const shared = l.components.some((c) => components.includes(c));
-          const by = [...(shared ? setIn(css) : setAtTheTop(css))].filter((n) =>
-            hides.has(n),
+          const by = [...setIn(css)].filter(
+            (n) => hides.has(n) && (shared || top.has(n) || wide.has(n)),
           );
           return by.length
             ? [
@@ -449,10 +484,7 @@ function run(
             : [];
         }),
         ...[...asked].flatMap((name) => {
-          const where = settingHere(
-            name,
-            whole.has(name) ? undefined : belowTheTop,
-          );
+          const where = settingHere(name, own(name) ? undefined : belowTheTop);
           return where.length
             ? [`${id}: ${theySet(where)} ${name} itself: that value stays`]
             : [];
@@ -471,7 +503,19 @@ function run(
               !/\.d\.ts$/.test(f) &&
               !ASIDE.test(f),
           )
-          .map((f) => bare(textOf(f)))
+          .map((file) => ({ file, text: bare(textOf(file)) }))
+      : [];
+  };
+  /** The stylesheets of the tokens, wherever they are installed. */
+  const tokenTexts = () => {
+    const beside = [pkg, existsSync(pkg) ? realpathSync(pkg) : pkg].map((p) =>
+      join(dirname(p), "tokens", "dist"),
+    );
+    const dir = beside.find(existsSync);
+    return dir
+      ? walk(dir)
+          .filter((f) => f.endsWith(".css"))
+          .map((file) => ({ file, text: textOf(file) }))
       : [];
   };
 
