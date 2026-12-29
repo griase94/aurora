@@ -3,7 +3,9 @@ import Root from "./dropdown-menu.svelte";
 import CheckboxItem, {
   type DropdownMenuCheckboxItemProps,
 } from "./dropdown-menu-checkbox-item.svelte";
-import Content from "./dropdown-menu-content.svelte";
+import Content, {
+  type DropdownMenuPresentation,
+} from "./dropdown-menu-content.svelte";
 import Group, {
   type DropdownMenuGroupProps,
 } from "./dropdown-menu-group.svelte";
@@ -40,7 +42,11 @@ export {
   Trigger,
 };
 
-export type { DropdownMenuCheckboxItemProps, DropdownMenuGroupProps };
+export type {
+  DropdownMenuCheckboxItemProps,
+  DropdownMenuGroupProps,
+  DropdownMenuPresentation,
+};
 export type DropdownMenuProps = ComponentProps<typeof Root>;
 export type DropdownMenuContentProps = ComponentProps<typeof Content>;
 export type DropdownMenuPortalProps = ComponentProps<typeof Portal>;
