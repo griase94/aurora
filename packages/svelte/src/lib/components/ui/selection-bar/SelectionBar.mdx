@@ -28,7 +28,7 @@ its colour (`commitVariant`).
 ### Rules
 
 - Give the bar exactly one commit, worded by the page: „2 als erstattet markieren“, not „OK“.
-- At zero, keep the commit disabled and say what is missing in `gate`.
+- At zero the commit waits; say what is missing in `gate`.
 - Put page-owned controls (a date, a reason) in `extra`; the bar never grows a second commit.
 - Let Escape leave selection mode; set `escape={false}` only where the page already owns the key.
 
@@ -41,7 +41,7 @@ its colour (`commitVariant`).
 The root is a labelled `role="group"`, not a toolbar: plain Tab order, no
 roving focus. The exit (✕) and Escape leave selection mode; Escape is left
 alone inside a dialog, menu, listbox, combobox, any editable field or another
-SelectionBar, and while submitting the ✕ is disabled too. The count sits in a
+SelectionBar, and while submitting the ✕ and „select all“ are disabled too. The count sits in a
 polite status region. The gate takes the count's place in the same grid cell,
 so the cell is as wide as the wider of the two in every state and the first
 tap never re-wraps the bar.
@@ -95,7 +95,7 @@ Below `md` the commit is a full-width 44 px row in both placements.
 
 ## 05 States
 
-- **Gated at zero:** the commit is disabled and `gate` says what is missing, linked by `aria-describedby`.
+- **Gated at zero:** the commit refuses, stays in the tab order, and `gate` says what is missing, linked by `aria-describedby`.
 - **Mixed select-all:** the select-all box shows the mixed state while some rows are selected.
 - **Submitting:** `submitting` makes the commit busy and disabled (Button `loading`).
 
