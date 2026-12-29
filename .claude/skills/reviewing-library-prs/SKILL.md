@@ -68,7 +68,7 @@ Majors:
    an upgrade trap as `packages/svelte/upgrade-notes/<slug>.md`, never a version heading; its
    `Find:` also reaches wrappers, own markup and tests where they apply, as that folder's README lists).
    `node scripts/ci/look-check.mjs` passes, and each entry is true: `was` is what the last
-   release shows, the `keep` recipe brings it back on the page (size, place and colour; a `css` recipe sits in `@layer aurora.components` and loses against utilities and scoped styles), a `same` look has no visible difference, and
+   release shows, the `keep` recipe brings it back on the page (size, place and colour; a `css` recipe sits in `@layer aurora.components`: utilities, later layers and unlayered styles always win over it, a rule in the same layer only when it is more specific), a `same` look has no visible difference, and
    `none` stands only for a defect, a removed part or accessibility.
    **A wrong note holds the merge:** one that says something untrue about what an app gets or has
    to do, or leaves out work. It is no follow-up, because a release can go out before the
