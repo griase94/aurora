@@ -62,6 +62,7 @@
 </script>
 
 <script lang="ts">
+	import { onMount } from "svelte";
 	import { announce } from "@aurora/svelte/a11y";
 	import { Button } from "@aurora/svelte/button";
 	import { Callout } from "@aurora/svelte/callout";
@@ -124,15 +125,16 @@
 
 	/** The state on the left from 45rem of page width, its rows beside it; from 96rem they take two columns where there are two kinds. */
 	const COLUMNS = "grid gap-x-8 gap-y-section @[45rem]:grid-cols-[18rem_minmax(0,1fr)] @[52rem]:grid-cols-[22rem_minmax(0,1fr)] @[60rem]:grid-cols-[26rem_minmax(0,1fr)]";
-	/** The state and its button stay beside the rows while those are read, where the window is high enough for the whole card. */
+	/** The state and its button stay beside the rows while those are read: under the app's bar, or, higher than the window, with its end in sight. */
 	const STAYS =
-		"@[45rem]:self-start @[45rem]:[@media(min-height:46rem)]:sticky @[45rem]:[@media(min-height:46rem)]:top-[calc(var(--au-app-shell-inset-top,0px)+1.5rem)]";
+		"@[45rem]:sticky @[45rem]:top-[min(var(--au-app-shell-inset-top,0px)+1.5rem,100dvh-var(--state-height)-1.5rem)] @[45rem]:self-start";
+	let stateHeight = $state(0);
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
 	const HEADING = "text-title-s font-semibold text-balance text-ink-900";
 	const CARD = `${CARD_SURFACE} flex flex-col gap-stack p-(--card-pad)`;
 	/** Rows of more than a name and a line of facts, drawn as an EntityList draws its own: the line starts with the text and runs to the edge. */
-	const ROWS = `${CARD_SURFACE} divide-y divide-(--hairline) ps-(--card-pad)`;
-	const ROW = "flex-col gap-1 py-3 pe-(--card-pad)";
+	const ROWS = `${CARD_SURFACE} ps-(--card-pad)`;
+	const ROW = "flex-col gap-1 border-(--hairline) py-3 pe-(--card-pad) not-first:border-t";
 	const NAME = "min-w-0 text-lead font-medium break-words text-ink-900";
 	/** The headings the server reads, and what each one is for. */
 	const HEADINGS = [
@@ -169,7 +171,7 @@
 		if (total === 0) return "The file has no rows under its headings.";
 		if (writes === 0) {
 			if (out === 0) return "Everyone in the file is already here, just as the file has them.";
-			const way = `Put ${out === 1 ? "it" : "them"} right in your file${check.problems.fileHref ? ", or download them here," : ""} and choose the file again.`;
+			const way = `Put ${out === 1 ? "it" : "them"} right in your file${check.problems.fileHref ? `, or download ${out === 1 ? "it" : "them"} here,` : ""} and choose the file again.`;
 			return check.unchanged ? `${way} Everyone else in the file is already here.` : way;
 		}
 		if (out === 0) return "Every row can be taken.";
@@ -205,15 +207,23 @@
 	const refused = $derived(refusal && refusal !== past && pending === null && !result ? refusal : null);
 
 	let file = $state<File | null>(null);
+	/** The page runs its script: only then can the button know that no file is chosen. Before, the field's own check stops the form. */
+	let awake = $state(false);
+	onMount(() => {
+		awake = true;
+	});
+	const gated = $derived(awake && !file);
 	/**
 	 * No press counts before this moment: a second one was meant for the first. A post that loads the page holds the next
-	 * one until the page has gone; one that an app takes over without `pending`, for a moment.
+	 * one for longer, but not for good: the reader may have stopped it. One that an app takes over without `pending`, for a moment.
 	 */
 	let quietUntil = 0;
 	const AFTER_A_POST_MS = 2_000;
+	const WHILE_THE_PAGE_LOADS_MS = 10_000;
 	$effect(() => {
 		// The answer is there, or `pending` says from here on when the next post may go.
-		void [check, refusal, pending, result];
+		// Another file is another try.
+		void [check, refusal, pending, result, file];
 		quietUntil = 0;
 	});
 	const send = (act: ImportAct) => (event: SubmitEvent) => {
@@ -223,7 +233,7 @@
 		}
 		past = refusal;
 		onact?.(act, event);
-		if (pending === null) quietUntil = event.defaultPrevented ? performance.now() + AFTER_A_POST_MS : Infinity;
+		if (pending === null) quietUntil = performance.now() + (event.defaultPrevented ? AFTER_A_POST_MS : WHILE_THE_PAGE_LOADS_MS);
 	};
 
 	/**
@@ -233,12 +243,14 @@
 	let stood: Stage | undefined;
 	let told: ImportRefusal | null = null;
 	$effect(() => {
-		const moved = stood !== undefined && stage !== stood;
+		const from = stood;
+		const moved = from !== undefined && stage !== from;
 		const news = refused !== null && refused !== told;
 		stood = stage;
 		if (news) told = refused;
 		if (!moved && !news) return;
-		if (stage === "choose" && refused?.act !== "check") file = null;
+		// Another file starts with an empty field; a check that came to nothing keeps the one it was about.
+		if (stage === "choose" && from !== "checking" && refused?.act !== "check") file = null;
 		// The Result takes the focus itself.
 		if (stage === "done") return;
 		if (refused?.act === "check" && stage === "choose") {
@@ -247,7 +259,7 @@
 		}
 		const title = document.getElementById(`${uid}-title`);
 		title?.focus();
-		if (news && refused) announce(refused.message, { from: title });
+		if (news && refused) announce(`Nothing was imported. ${refused.message}`, { from: title });
 	});
 
 	let allAdded = $state(false);
@@ -320,8 +332,8 @@
 	<PageHeader title="Import people" back={{ href: listHref, label: "People" }} />
 
 	<!-- In one column the last rows can scroll out from under the pinned button. -->
-	<div class={[COLUMNS, stage === "checked" && writes > 0 && "pb-20 @[45rem]:pb-0"]}>
-		<section class="{BLOCK} {STAYS}" aria-labelledby={stage === "done" ? undefined : `${uid}-title`}>
+	<div class={[COLUMNS, stage === "checked" && writes > 0 && "pb-[calc(6rem+var(--fab-overhang,0px))] @[45rem]:pb-0"]}>
+		<section bind:clientHeight={stateHeight} style:--state-height="{stateHeight}px" class="{BLOCK} {STAYS}" aria-labelledby={stage === "done" ? undefined : `${uid}-title`}>
 			{#if stage !== "done"}
 				<!-- Focused only from the script, to be read: nothing to press, so no ring but in forced colours. -->
 				<!-- A new element for every step: one that has the focus already would not be read again. -->
@@ -352,8 +364,8 @@
 						</Field.Root>
 						<p class="text-meta text-pretty text-ink-500">You see what the file changes before anything is written.</p>
 						<div class="flex flex-col gap-1.5">
-							<Button type="submit" gated={!file} aria-describedby={file ? undefined : `${uid}-why`} onclick={() => { if (!file) document.getElementById(`${uid}-file`)?.focus(); }}>Check the file</Button>
-							{#if !file}<GateReason id="{uid}-why" live={false}>Choose a file first.</GateReason>{/if}
+							<Button type="submit" {gated} aria-describedby={gated ? `${uid}-why` : undefined} onclick={() => { if (gated) document.getElementById(`${uid}-file`)?.focus(); }}>Check the file</Button>
+							{#if gated}<GateReason id="{uid}-why" live={false}>Choose a file first.</GateReason>{/if}
 						</div>
 					</form>
 				{:else if stage === "checking"}
@@ -383,7 +395,7 @@
 								</form>
 							</StickyActionBar>
 							<Button variant="secondary" href={newHref}>Choose another file</Button>
-						{:else if check.problems.count}
+						{:else if check.problems.count || total === 0}
 							<Button href={newHref}>Choose another file</Button>
 						{:else}
 							<Button href={listHref}>See all people</Button>

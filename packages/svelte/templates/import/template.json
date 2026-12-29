@@ -173,7 +173,7 @@
     {
       "id": "importing",
       "title": "Importing",
-      "note": "The bar takes the buttons' place, and nothing else moves. The reader may leave."
+      "note": "The bar takes the buttons' place, and the rows beside the card stand still. The reader may leave."
     },
     {
       "id": "refused",

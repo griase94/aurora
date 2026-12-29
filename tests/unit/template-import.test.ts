@@ -93,6 +93,30 @@ describe("import: what the file does", () => {
     },
   );
 
+  it("speaks of one row to download in the singular", () => {
+    const { check } = sample().unusable!;
+    const problems = {
+      ...check!.problems,
+      count: 1,
+      rows: check!.problems.rows.slice(0, 1),
+    };
+    open("unusable", { check: { ...check!, problems } });
+    expect(
+      screen.queryByText(
+        "Put it right in your file, or download it here, and choose the file again.",
+      ),
+    ).not.toBeNull();
+  });
+
+  it("asks for another file where this one has no rows", () => {
+    const { check } = sample().nothing!;
+    open("nothing", { check: { ...check!, unchanged: 0 } });
+    expect(screen.queryByRole("link", { name: "See all people" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Choose another file" }),
+    ).not.toBeNull();
+  });
+
   it("counts every row of the file once", () => {
     open("default");
     const total = screen.getByText("Rows in the file").closest("div")!;
@@ -193,12 +217,15 @@ describe("import: its course", () => {
     await rerender({ pending: null, done: null });
     const { refusal } = sample().refused!;
     await rerender({ refusal });
-    expect(spoken).toEqual([refusal!.message]);
+    expect(spoken).toEqual([`Nothing was imported. ${refusal!.message}`]);
     await rerender({ pending: "import" });
     await rerender({ pending: null });
     expect(spoken).toHaveLength(1);
     await rerender({ refusal: { ...refusal!, message: "Once more." } });
-    expect(spoken).toEqual([refusal!.message, "Once more."]);
+    expect(spoken).toEqual([
+      `Nothing was imported. ${refusal!.message}`,
+      "Nothing was imported. Once more.",
+    ]);
   });
 
   it("does not show an answered refusal again", async () => {
@@ -214,7 +241,7 @@ describe("import: its course", () => {
   it("reads a page that a refused post has loaded from what was refused", () => {
     const { props } = open("refused");
     expect(document.activeElement).toBe(step());
-    expect(spoken).toEqual([props.refusal!.message]);
+    expect(spoken).toEqual([`Nothing was imported. ${props.refusal!.message}`]);
     cleanup();
     open("unreadable");
     expect(document.activeElement).toBe(
@@ -227,7 +254,7 @@ describe("import: its course", () => {
     open("choose", { refusal });
     expect(screen.queryByText("Nothing was imported")).not.toBeNull();
     expect(screen.queryByText(refusal!.message)).not.toBeNull();
-    expect(spoken).toEqual([refusal!.message]);
+    expect(spoken).toEqual([`Nothing was imported. ${refusal!.message}`]);
   });
 
   it("starts afresh for another file", async () => {
@@ -244,6 +271,53 @@ describe("import: its course", () => {
     expect(document.body.textContent).not.toContain("Replace");
     await rerender({ check: { ...sample().default!.check!, id: "next" } });
     expect(button("Show all 12 new people")).not.toBeNull();
+  });
+
+  /** Puts a file into the field, as the browser's picker does. */
+  async function choose() {
+    const input = document.querySelector<HTMLInputElement>("input[type=file]")!;
+    const file = new File(["Name,Email"], "people.csv", { type: "text/csv" });
+    await fireEvent.change(input, { target: { files: [file] } });
+  }
+
+  it("waits for a file, and leads to the field until there is one", async () => {
+    const { posts } = open("choose");
+    const check = button("Check the file");
+    expect(check.getAttribute("aria-disabled")).toBe("true");
+    await fireEvent.click(check);
+    expect(posts).toHaveLength(0);
+    expect(document.activeElement).toBe(
+      document.querySelector("input[type=file]"),
+    );
+    await choose();
+    expect(check.getAttribute("aria-disabled")).not.toBe("true");
+    expect(screen.queryByText("Choose a file first.")).toBeNull();
+  });
+
+  it("keeps the file when the check came to nothing", async () => {
+    const { rerender } = open("choose");
+    await choose();
+    await rerender({ pending: "check" });
+    await rerender({ pending: null });
+    expect(document.body.textContent).toContain("peop");
+    expect(button("Check the file").getAttribute("aria-disabled")).not.toBe(
+      "true",
+    );
+  });
+
+  it("takes a press again when a post that was to load the page never did", async () => {
+    let now = performance.now();
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const acts: string[] = [];
+    open("default", { onact: (act) => acts.push(act) });
+    const form = button("Import 16 people").closest("form")!;
+    await fireEvent.submit(form);
+    await fireEvent.submit(form);
+    expect(acts).toEqual(["import"]);
+    now += 10_001;
+    await fireEvent.submit(form);
+    expect(acts).toEqual(["import", "import"]);
+    vi.restoreAllMocks();
   });
 
   it("works as plain posts", () => {
@@ -265,7 +339,7 @@ describe("import: its course", () => {
     const { check, refusal } = sample().refused!;
     await rerender({ pending: null, check, refusal });
     expect(document.activeElement).toBe(step());
-    expect(spoken).toEqual([refusal!.message]);
+    expect(spoken).toEqual([`Nothing was imported. ${refusal!.message}`]);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(button("Import 16 people")).not.toBeNull();
   });
