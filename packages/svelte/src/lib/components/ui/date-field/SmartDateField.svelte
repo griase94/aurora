@@ -1320,7 +1320,7 @@
 		<!-- One row that never wraps (the line keeps its 28 px): „Meintest du:
 		     [a] [b]", scrolling sideways on the narrowest phone instead. -->
 		<!-- Under a finger the row's box is at least 44 px tall, also with the lower chips of a close form (padding against a negative margin: the line keeps its 28 px), so the chips' hit area is not clipped by the scroller. -->
-		<div use:scrollEdges class="date-choices flex items-center gap-1.5 overflow-x-auto text-meta whitespace-nowrap text-ink-700 pointer-coarse:-my-2.5 pointer-coarse:py-2.5" data-slot="date-field-choices">
+		<div use:scrollEdges class="date-choices flex items-center gap-1.5 overflow-x-auto text-meta whitespace-nowrap text-ink-700 pointer-coarse:-mt-0.5 pointer-coarse:pt-0.5 pointer-coarse:-mb-5 pointer-coarse:pb-5" data-slot="date-field-choices">
 			<span class="flex-none">{m.choosePrompt}:</span>
 			<SmartSuggestion
 				kind="starters"

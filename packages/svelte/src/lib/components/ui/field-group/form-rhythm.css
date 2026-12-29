@@ -241,11 +241,13 @@
     margin-block-end: max(-1 * var(--_form-gap, 0rem), -0.625rem);
   }
   /* Under a finger a chip or a word to press answers 44 px (`hit-area`). At a
-     close pitch that reaches a few pixels over the next label, which comes
-     later in the page and would take them. */
+     close pitch that reaches over the next label, which comes later in the
+     page and would take it. The room is all below: above stands the field's
+     own frame, and a press on its lower edge is meant for the field. */
   @media (any-pointer: coarse) {
     [data-chips] .hit-area {
       z-index: 1;
+      --hit-shift: 0.625rem;
     }
   }
   /* The resting row under a sentence: close to it. */
