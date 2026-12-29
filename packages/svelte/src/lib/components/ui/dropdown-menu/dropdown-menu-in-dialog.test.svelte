@@ -13,6 +13,7 @@
 		locked = false,
 		returnTo,
 		beside = false,
+		selects = false,
 	}: {
 		presentation?: DropdownMenuPresentation;
 		within?: boolean;
@@ -25,6 +26,8 @@
 		returnTo?: string;
 		/** A Trigger in the page opens the same dialog. */
 		beside?: boolean;
+		/** The row opens the dialog from its `onSelect`, without a Trigger. */
+		selects?: boolean;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -45,6 +48,8 @@
 				<Dialog.Close>
 					{#snippet child({ props })}<DropdownMenu.Item {...props} {...off}>Leave</DropdownMenu.Item>{/snippet}
 				</Dialog.Close>
+			{:else if selects}
+				<DropdownMenu.Item onSelect={() => (open = true)}>Rename</DropdownMenu.Item>
 			{:else}
 				<Dialog.Trigger>
 					{#snippet child({ props })}<DropdownMenu.Item {...props} {...off} closeOnSelect={!stay}>Rename</DropdownMenu.Item>{/snippet}

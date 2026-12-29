@@ -309,6 +309,29 @@ describe.each([
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("elsewhere")));
   });
 
+  it.each([
+    ["tap", undefined],
+    ["Enter", undefined],
+    ["tap", "elsewhere"],
+    ["Enter", "elsewhere"],
+  ])("opened from the row's onSelect (%s), focus goes to %s, else to the menu's button", async (how, returnTo) => {
+    render(DialogHost, { props: { presentation, family, selects: true, returnTo } });
+    await tap(trigger());
+    await waitFor(() => expect(menu()).toBeTruthy());
+    const rename = row("Rename");
+    if (how === "tap") await tap(rename);
+    else {
+      rename.focus();
+      await fireEvent.keyDown(rename, { key: how });
+    }
+    await waitFor(() => expect(dialog()).toBeTruthy());
+    await gone();
+    await waitFor(() => expect(dialog()!.contains(document.activeElement)).toBe(true));
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(dialog()).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(returnTo ? screen.getByTestId(returnTo) : trigger()));
+  });
+
   it.each(["elsewhere", "beside"])("leaves the next opening to its own opener (%s)", async (opener) => {
     render(DialogHost, { props: { presentation, family, beside: opener === "beside" } });
     const escape = () => fireEvent.keyDown(document.activeElement!, { key: "Escape" });
