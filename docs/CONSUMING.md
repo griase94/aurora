@@ -136,7 +136,7 @@ the codemods:
 ```sh
 pnpm exec aurora-upgrade plan --from <version>    # what changes, what can stay, what cannot
 pnpm exec aurora-upgrade apply --from <version>   # put the old looks in place
-pnpm exec aurora-upgrade check                    # CI: exit 1 while a kept look is missing or work is left
+pnpm exec aurora-upgrade check                    # CI: exit 1 while a kept look is missing, work is left, or a part does not build
 pnpm exec aurora-upgrade offers                   # the new looks the app holds back
 pnpm exec aurora-upgrade take <id>                # use one of them
 ```

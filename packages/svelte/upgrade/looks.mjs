@@ -15,8 +15,9 @@
 /**
  * @typedef {{ css?: string | string[], hooks?: string[], root?: Record<string, string>, prop?: { component: string, name: string, value: string, unless?: string[] }, manual?: string, find?: string, settledBy?: string, settledUnless?: string, none?: string, why?: string }} Keep
  * @typedef {{ components: string[], look: string, was?: string, now?: string, why?: string, keep?: Keep, story?: string, design?: string[] }} Change
- * @typedef {{ slug: string, title: string, version: string, body?: string, changes?: Change[], codemods?: string[], regenerate?: string[], silent?: boolean, skills?: boolean }} Entry
- * @typedef {Change & { id: string, title: string, version: string }} Look
+ * @typedef {{ slug: string, title: string, version: string, body?: string, changes?: Change[], do?: { find: string, what: string }[], codemods?: string[], regenerate?: string[], silent?: boolean, skills?: boolean }} Entry
+ * @typedef {Change & { id: string, title: string, version: string, task?: true }} Look
+ *   `task`: no look, but something an app has to change in its own code
  * @typedef {"kept" | "taken" | "open" | "settled"} State
  * @typedef {{ component: string, name: string, value: string, files: Record<string, number>, lost?: number }} Written
  *   a prop the command set, at how many places per file, and how many of them
@@ -103,6 +104,29 @@ export function looksOf(entries) {
 }
 
 /**
+ * What some notes ask an app to change in its own code. It is held like a look
+ * only a person can keep: open where the search finds a place, until `done`.
+ * @param {Entry[]} entries
+ * @returns {Look[]}
+ */
+export function tasksOf(entries) {
+  return entries.flatMap((e) =>
+    (e.do ?? []).map(({ find, what }, i) => ({
+      components: [],
+      look: "task",
+      task: /** @type {const} */ (true),
+      keep: { manual: what, find },
+      id: `${e.slug}.do${i + 1}`,
+      title: e.title,
+      version: e.version,
+    })),
+  );
+}
+
+/** The note an id belongs to. @param {string} id */
+export const slugOf = (id) => id.replace(/\.(?:do)?\d+$/, "");
+
+/**
  * How a look can stay: `recipe` a command applies it, `manual` a person does,
  * `none` it cannot.
  * @param {Look} look
@@ -114,12 +138,12 @@ export function wayToKeep({ keep }) {
 }
 
 /**
- * The ids a word names: one change, or every change of a note.
+ * The ids a word names: one change or task, or all of a note.
  * @param {Look[]} looks
  * @param {string} word
  */
 export const matching = (looks, word) =>
-  looks.filter((l) => l.id === word || l.id.replace(/\.\d+$/, "") === word);
+  looks.filter((l) => l.id === word || slugOf(l.id) === word);
 
 /** @param {string | string[]} css */
 const cssText = (css) => (Array.isArray(css) ? css.join("\n") : css).trim();

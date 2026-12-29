@@ -7,6 +7,6 @@
     "kind": "known",
     "reason": "The link in the sheet is 20 px high.",
     "owner": "overlays",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]

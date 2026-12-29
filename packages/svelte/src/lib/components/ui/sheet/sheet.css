@@ -243,7 +243,7 @@
   [data-slot="sheet-content"]:is([data-presentation="docked"], [data-side="start"][data-size="sm"], [data-side="end"][data-size="sm"])
     [data-slot="sheet-footer"]
     > [data-button-size][data-variant="ghost"] {
-    background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
+    background-color: color-mix(in oklab, var(--au-ink-1) 6%, transparent);
   }
 
   /* ── the X: its centre on the title's first line, its edge on the
@@ -335,15 +335,15 @@
     width: 2.25rem;
     height: 0.25rem;
     border-radius: 9999px;
-    background-color: var(--color-ink-300);
+    background-color: var(--au-ink-4);
     transition: opacity var(--dur-fast) var(--ease-out);
   }
   :where(.dark, [data-aurora-mode="dark"]) [data-slot="sheet-grabber-pill"] {
-    background-color: var(--color-ink-500);
+    background-color: var(--au-ink-3);
   }
   @media (prefers-color-scheme: dark) {
     :where([data-aurora-mode="system"]) [data-slot="sheet-grabber-pill"] {
-      background-color: var(--color-ink-500);
+      background-color: var(--au-ink-3);
     }
   }
   /* In flight the grabber hides; a pull on its strip still refuses. */

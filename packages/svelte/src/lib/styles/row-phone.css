@@ -8,8 +8,10 @@
  * and the body the layout needs; an app's own row on the same grid writes both.
  *
  * - The name has the whole line up to the amount and wraps between words. A
- *   word that does not fit there sends the amount to the next line; only a
- *   word longer than the row breaks inside itself.
+ *   word that does not fit there is hyphenated, so that the amount keeps its
+ *   place on the first line. Where the browser has no dictionary for the
+ *   page's `lang` (or the page names none), such a word stays whole and sends
+ *   the amount to the next line; one longer than the row breaks inside itself.
  * - The facts wrap between two facts, and the status stands at the end of
  *   their last line, under the amount; where it does not fit there it takes a
  *   line of its own. It never wraps inside its pill to make room, so it costs
@@ -126,18 +128,21 @@
         [data-phone-layout="compact"],
         [data-phone-layout="status-first"]
       ):not([data-row-head]) {
-      /* A word that fits the row is not hyphenated: it would pass for narrow
-       * and keep the amount beside its half. EntityRow marks a name with a
-       * word that may be longer than the row (22 letters), which would break
-       * bare otherwise. Safari knows no limit for the whole word, only the
+      /* Which words may be hyphenated: those too long for the room beside a
+       * five-figure amount, in a row with a tile and an action. CSS cannot
+       * ask whether a word fits, so the row's width decides, in letters: 13
+       * here, 16 from 22rem (a phone of 390px), 20 from 24rem (below). A
+       * shorter word stays whole, or it would be split only to fill a line.
+       * EntityRow names the step of the longest word (`data-long-word`,
+       * phone-layout.ts). Safari knows no limit for the whole word, only the
        * two for its parts, so the mark decides and the limits refine it.
        * `!important`: these are utilities. */
       > [data-slot="entity-row-body"]
         [data-slot="entity-row-title"]
         > :first-child {
-        hyphenate-limit-chars: 22 8 6 !important;
-        -webkit-hyphenate-limit-before: 8 !important;
-        -webkit-hyphenate-limit-after: 6 !important;
+        hyphenate-limit-chars: 13 6 5 !important;
+        -webkit-hyphenate-limit-before: 6 !important;
+        -webkit-hyphenate-limit-after: 5 !important;
       }
       &:not([data-long-word])
         > [data-slot="entity-row-body"]
@@ -345,6 +350,45 @@
       > :is([data-slot="entity-row-lead"], [data-slot="entity-row-act"]) {
         align-self: center;
         translate: none;
+      }
+    }
+  }
+
+  @container (22rem <= width < 30rem) {
+    [data-slot="entity-row-grid"]:is(
+        [data-phone-layout="compact"],
+        [data-phone-layout="status-first"]
+      ):not([data-row-head]) {
+      > [data-slot="entity-row-body"]
+        [data-slot="entity-row-title"]
+        > :first-child {
+        hyphenate-limit-chars: 16 8 6 !important;
+        -webkit-hyphenate-limit-before: 8 !important;
+        -webkit-hyphenate-limit-after: 6 !important;
+      }
+      &[data-long-word="13"]
+        > [data-slot="entity-row-body"]
+        [data-slot="entity-row-title"]
+        > :first-child {
+        hyphens: manual !important;
+      }
+    }
+  }
+  @container (24rem <= width < 30rem) {
+    [data-slot="entity-row-grid"]:is(
+        [data-phone-layout="compact"],
+        [data-phone-layout="status-first"]
+      ):not([data-row-head]) {
+      > [data-slot="entity-row-body"]
+        [data-slot="entity-row-title"]
+        > :first-child {
+        hyphenate-limit-chars: 20 8 6 !important;
+      }
+      &[data-long-word="16"]
+        > [data-slot="entity-row-body"]
+        [data-slot="entity-row-title"]
+        > :first-child {
+        hyphens: manual !important;
       }
     }
   }

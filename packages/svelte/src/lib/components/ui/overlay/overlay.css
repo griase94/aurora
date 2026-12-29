@@ -251,7 +251,7 @@
   }
   :is([data-slot="dialog-footer"], [data-slot="sheet-footer"], [data-slot="popover-footer"])[data-stacked]
     > [data-button-size][data-variant="ghost"] {
-    background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
+    background-color: color-mix(in oklab, var(--au-ink-1) 6%, transparent);
   }
 
   /* ── nesting: the parent steps back ──────────────────────────────────── */

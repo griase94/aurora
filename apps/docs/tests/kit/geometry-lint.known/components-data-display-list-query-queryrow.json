@@ -7,7 +7,7 @@
     "max": 7,
     "kind": "allow",
     "reason": "A short first tab starts on the edge of the title above it; the rest of its 44 px is hit area.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-data-display-list-query-queryrow--*",
@@ -27,6 +27,6 @@
     "kind": "known",
     "reason": "The page size is chosen with segments of 30 px.",
     "owner": "data",
-    "widths": [390]
+    "widths": [390, 744, 1024]
   }
 ]

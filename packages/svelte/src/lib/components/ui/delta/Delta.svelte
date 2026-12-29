@@ -241,7 +241,11 @@
 		.delta-period {
 			min-inline-size: 0;
 			overflow-wrap: break-word;
+			/* As in _shared/hyphenate.ts: only long compounds. */
 			hyphens: auto;
+			hyphenate-limit-chars: 14 5 5;
+			-webkit-hyphenate-limit-before: 6;
+			-webkit-hyphenate-limit-after: 6;
 		}
 	}
 
