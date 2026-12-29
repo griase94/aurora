@@ -23,6 +23,34 @@ version. Never rename a released note: the pack would list it again under the ne
 
 - The first line is `# <what changes for an app>`, then a blank line, then the body. No other
   line starts with `#` outside a code fence.
+- `Find:` leads to every way an app reaches the part, because a site it misses is lost without a
+  word. Go through these and name a search for each that applies:
+  - the component's tag, and a class or prop on it that the change answers. One wide expression
+    (every `*Field` tag with a `bg-` class) is better than one that also asks for a second class;
+  - a wrapper of the app's own that sets a hook the change reads or replaces (`--au-<part>-…`);
+  - markup of the app's own that stands in for the part (`data-slot="…"`). Does the new look need
+    an attribute the component sets by itself? Then the note names it as something such markup sets;
+  - a test that reads the old name or value out of a source file. Codemods
+    often miss it; search the test folders too, not only `src`.
+
+  Before you push, try each search on a tag you made up for it, once on one line and once split over
+  several (`grep -A6`).
+
+- "Nothing to do in an app" is a claim about the app's tests too. Before you write it, or mark a
+  note `silent`, compare the markup of the last release with the new one and ask what each of
+  these finds now:
+  - a search for a whole text. Testing Library's `getByText` compares one element at a time, so a
+    value that stands in two elements now is not found any more;
+  - a search by role, accessible name or label, and a selector for a `data-*` attribute, or for a
+    tag or class an app has reason to use;
+  - a test that expects something to be absent. Once its query finds nothing any more, it passes
+    whether the thing is there or not: nothing turns red, and only the note can tell.
+
+  Where one of them answers differently, the note says so with its `Find:` and a query that works on
+  the new markup, tried against the component. Where only tests change, write that the app's code
+  needs no change and its tests may. Such a note is not `silent`. A snapshot changes with any markup
+  and is no reason for a note by itself; name it where the note has something else to say.
+
 - No version anywhere: neither the title nor the body names one. The version of a note is the
   lowest release tag that contains the commit that added its file; a note in no release yet
   is listed as `Unreleased`.
@@ -96,6 +124,12 @@ names.
   beside `css`: the command leaves it out in an app that sets it. `none` with a `why` only for a `defect`, a `removed` part or `accessibility`: the
   upgrade announces it as a difference nobody can turn back (R-KEEP-1 in `../CHARTER.md`
   says when each one holds).
+  Prove a `keep` on the page before you push, since no check does: put the recipe where the command
+  puts it (`css` into `@layer aurora.components`), open the part, and compare size, place and colour
+  with the last release in Light and Dark. Utilities, every later layer and styles outside the layers
+  win over that layer, whatever the specificity: there take a hook, `root`, `prop` or `manual`. Most
+  components write their own style block into the same layer. Against such a rule the specificity
+  decides, and the scope class Svelte adds counts, so make the recipe's selector the more specific one.
 - `story`: the story that shows the change. `design`: the topics a design document has to read
   again.
 - `do`: what an app has to change in its own code because of a change of behaviour, where a search

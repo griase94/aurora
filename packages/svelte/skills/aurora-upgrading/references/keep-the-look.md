@@ -113,7 +113,25 @@ pnpm exec aurora-upgrade-scan compare
   does not count it. Look at both pictures yourself.
 
 Take `before` again and the second round goes with it: run `--again` once more. A run whose
-looks are all kept should end with "No difference to explain".
+looks are all kept should end with "No difference to explain", on the pages and states it shows.
+
+### A kept look is proven on the page
+
+`check` reads files: it is green when the rule, the attribute or the prop is in its place, and it
+never looks again at a look you kept by hand. It cannot see that another rule wins.
+
+1. On the scanned pages a kept look that fails stands under "Not announced". Read that list with this
+   in mind before you blame the app.
+2. List the kept looks (`offers`, and those you kept by hand) whose part, or whose state (an error, a disabled
+   field, an open menu), no picture shows. Give each a page in `.aurora/surfaces.mjs` whose `prepare`
+   brings the state up, with `viewport: true` for anything open, and shoot both sides with `--only <name>`.
+   Or open the two builds by hand, in Light and Dark, on a phone's and a desktop's width.
+3. Compare the place as well as the size: a rule can bring back a mark's 16 px and leave it 2 px
+   off its line.
+4. It does not hold? Read in the browser which rule wins. A rule of the app's own: the person decides.
+   A recipe without effect, or with half of it, is a defect of the library (skill `aurora-reporting-gaps`):
+   the workaround goes into the app's own stylesheet, never into `aurora-keep.css`, and leaves when the
+   look is taken. The pull request calls a look kept only once the page showed it.
 
 ## Later: take an improvement
 
@@ -123,4 +141,8 @@ looks are all kept should end with "No difference to explain".
    not show, the app has two looks of one part: take that one too, or name the app's value anew.
 3. Open the screens that use the component at a phone's and a desktop's width, in Light and
    Dark, before and after. Show the person both pictures: a look is their decision.
-4. `check`, and one commit per look.
+4. Does the part look new everywhere, also beside its neighbours? An older look the app still keeps
+   can set a value the new one reads, and it wins without a word. Run `offers` again: it names the parts
+   of every look still kept. Read in the browser which `--au-…` the part's rules use, and search
+   `aurora-keep.css` and the app's own styles for them. Show the person an older look that wins; they decide.
+5. `check`, and one commit per look.
