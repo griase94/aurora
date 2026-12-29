@@ -39,7 +39,7 @@
 		period: string;
 		/** What has to be true before it is closed. */
 		checks: Check[];
-		/** What came in, then what went out, each with the largest first; ten at most. Empty when nothing moved. */
+		/** What came in, then what went out, each with the largest first; ten at most. What does not fit is one "Other" of what came in and one of what went out, both among the ten: a single one for both would make the two sums wrong. Empty when nothing moved. */
 		flows: Flow[];
 		/** What the flows come to. */
 		leftCents: number;
@@ -276,6 +276,7 @@
 
 	function ask(act: Act) {
 		past = refusal;
+		landing = false;
 		reasonMissing = false;
 		asked = period;
 		// Asked anew, so the page a post was to lead to has not come.
@@ -291,6 +292,21 @@
 	}
 	/** The month has stood here once: only the first one can come with a refusal of a post that loaded the page. */
 	let met = false;
+	/** The refusal the open dialog has shown, and with that said. It keeps it on its way out, and takes no new one then. */
+	let shown = $state.raw<CloseRefusal | null>(null);
+	/** The refusal the page has said. Each one is said once, here or in the dialog. */
+	let said: CloseRefusal | null = null;
+	function say(from: HTMLElement | null) {
+		if (!refused || refused === said || refused === shown) return;
+		said = refused;
+		announce(refused.message, { from });
+	}
+	/** The dialog leaves because its act is gone, and its button with it: `land` is still to come. */
+	let landing = false;
+	/** Where the focus went back to something else than that button, `land` never comes: then the page says the refusal itself. */
+	let late: ReturnType<typeof setTimeout> | undefined;
+	const LANDS_WITHIN_MS = 300;
+	$effect(() => () => clearTimeout(late));
 	$effect(() => {
 		// Another month, or none that could be loaded: whatever was asked is not about what stands here now.
 		if (problem || period !== asked) {
@@ -300,6 +316,15 @@
 		// On its way: a post that waits for its answer keeps its dialog, and its reason.
 		if (!month) return;
 		// The answer has come, somebody else was faster, or the right to do it is gone: there is nothing left to ask.
+		if (untrack(() => (closing && !(ready && mayAct)) || (reopening && !reopenable))) {
+			landing = true;
+			clearTimeout(late);
+			late = setTimeout(() => {
+				if (!landing) return;
+				landing = false;
+				say(shell);
+			}, LANDS_WITHIN_MS);
+		}
 		if (!ready || !mayAct) closing = false;
 		if (!reopenable) reopening = false;
 		if (!closed) reasonFor = undefined;
@@ -313,14 +338,22 @@
 			reopening = true;
 		} else if (arrived) untrack(land)?.focus();
 	});
+	// After the effect above, so a dialog that has nothing left to ask counts as closed.
+	$effect(() => {
+		if (!refused) return;
+		if (untrack(() => closing || reopening)) shown = refused;
+		// The dialog was given up before the answer came: nothing else would say it.
+		else if (!landing) untrack(() => say(shell));
+	});
 	/** After an act the button that opened the dialog is gone: the heading says what came of it. */
 	function land() {
+		landing = false;
 		const title = answer ?? shell?.querySelector<HTMLElement>("h1") ?? null;
 		if (!title) return null;
 		title.tabIndex = -1;
 		// It shows no ring, so it has to be in sight.
 		title.scrollIntoView({ block: "nearest" });
-		if (refused) announce(refused.message, { from: title });
+		say(title);
 		return title;
 	}
 
@@ -424,7 +457,7 @@
 					<!-- It only gets the focus from the script, to be read: nothing to press, so no ring but in forced colours. -->
 					<h2 bind:this={answer} id="{uid}-answer" class="{HEADING} outline-hidden">{verdict}</h2>
 					{#if refused}
-						<!-- Quiet: a refusal is spoken with the heading that takes the focus, or in the dialog. -->
+						<!-- Quiet: a refusal is spoken in the dialog, with the heading that takes the focus, or by itself once the dialog was given up. -->
 						<Callout role="note" tone="critical" title={refused.act === "close" ? `${name} was not closed` : `${name} was not reopened`} subtitle={refused.message} />
 					{/if}
 					<div class={CARD}>
@@ -535,7 +568,7 @@
 	confirmLabel="Close {askedName}"
 	closeOnConfirm={false}
 	pending={pending === "close"}
-	error={refused?.act === "close" ? refused.message : undefined}
+	error={refused?.act === "close" && refused === shown ? refused.message : undefined}
 	onConfirm={() => {
 		// On its way out it can still be pressed, over another month.
 		if (closing && asked === month?.period) closeForm?.requestSubmit();
@@ -552,7 +585,7 @@
 		</Dialog.Header>
 		<Dialog.Body>
 			<div class="flex flex-col gap-stack">
-				{#if refused?.act === "reopen"}<Callout tone="critical" title="{askedName} was not reopened" subtitle={refused.message} />{/if}
+				{#if refused?.act === "reopen" && refused === shown}<Callout tone="critical" title="{askedName} was not reopened" subtitle={refused.message} />{/if}
 				<form id="{uid}-reopen" method="POST" action={actionOf("reopen")} novalidate onsubmit={send("reopen")}>
 					<input type="hidden" name="period" value={asked} />
 					<Field.Root for="{uid}-reason" name="reason" required description="Everyone who works on the month reads this." error={reasonMissing && !reason.trim() ? "Say why it has to be open again." : undefined}>
