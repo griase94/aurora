@@ -218,7 +218,6 @@ export const DENSITY_PENDING: ReadonlySet<string> = new Set<string>([
   "list-toolbar/ListStateLine.svelte",
   "list-toolbar/SearchMode.svelte",
   "pagination/pagination.svelte",
-  "selection-bar/SelectionBar.svelte",
   "stat-card/StatCardStrip.svelte",
 ]);
 const TONE_SET = new Set<string>(TONES);

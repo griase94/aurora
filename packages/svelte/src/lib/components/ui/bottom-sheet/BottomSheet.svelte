@@ -126,7 +126,7 @@ use `Sheet side="bottom"`.
 	import SheetContent from '../sheet/sheet-content.svelte';
 	import { setSheetPreset } from '../sheet/preset.js';
 	import { warnOnce } from '../dialog/context.js';
-	import { closeOverRouterEntry, takePortalProps } from './legacy.js';
+	import { closeOverRouterEntry } from './legacy.js';
 
 	let {
 		ref = $bindable(null),
@@ -155,7 +155,6 @@ use `Sheet side="bottom"`.
 		...restProps
 	}: BottomSheetProps = $props();
 
-	const passedPortalProps = takePortalProps();
 	const { router } = useAurora();
 
 	if (DEV) {
@@ -179,7 +178,7 @@ use `Sheet side="bottom"`.
 		closeButton ?? (legacyDismissMode === 'focus' ? 'focus' : 'always'),
 	);
 	// Handed to Sheet.Content as it is: a selector `to` resolves when the sheet opens.
-	const legacyPortalProps = $derived(portal !== undefined ? undefined : (portalProps ?? passedPortalProps?.()));
+	const legacyPortalProps = $derived(portal !== undefined ? undefined : portalProps);
 
 	/** The old dismissal: Back over the caller's entry, once. */
 	function legacyClose(): void {

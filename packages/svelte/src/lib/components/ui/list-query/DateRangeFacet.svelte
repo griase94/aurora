@@ -16,7 +16,7 @@
 	 */
 	import FilterChips from '../FilterChips.svelte';
 	import { DateField } from '../date-field/index.js';
-	import { FieldGroup } from '../field-group/index.js';
+	import { FieldGroup, formRhythmAttrs } from '../field-group/index.js';
 	import { presetFor, resolveDatePresets } from './date-presets.js';
 	import type { FacetBodyProps } from './facet-body.js';
 	import { monthNames } from '../../../engines/date/locale.js';
@@ -134,8 +134,10 @@
 	<!-- One pair rule for every Von/Bis (here and in
 	     MoneyRangeFacet): side by side from 18rem of body, stacked below.
 	     A date and its calendar button need about 140px; at 22rem the dates
-	     stacked while the amounts under them sat two-up. -->
-	<div class="grid min-w-0 gap-3 @[18rem]:grid-cols-2" data-slot="range-pair">
+	     stacked while the amounts under them sat two-up.
+	     `form-rows` at the tight rhythm: a DateField alone keeps a chip row
+	     free under itself, in a tight form a row opens when a field speaks. -->
+	<div class="form-rows grid min-w-0 gap-3 @[18rem]:grid-cols-2" {...formRhythmAttrs('tight')} data-slot="range-pair">
 		<FieldGroup label={t.from} for="{idPrefix}-von">
 			{#snippet children({ describedBy })}
 				<DateField

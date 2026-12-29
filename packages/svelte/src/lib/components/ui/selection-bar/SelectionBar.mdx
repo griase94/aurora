@@ -43,8 +43,32 @@ roving focus. The exit (✕) and Escape leave selection mode; Escape is left
 alone inside a dialog, menu, listbox, combobox, any editable field or another
 SelectionBar, and while submitting the ✕ and „select all“ are disabled too. The count sits in a
 polite status region. The gate takes the count's place in the same grid cell,
-so the cell is as wide as the wider of the two in every state and the first
-tap never re-wraps the bar.
+so the cell is as wide as the wider of the two in every state, and the gate's and
+select-all's words wrap in place before the commit leaves the line: the first tap
+does not re-wrap the bar while the commit's words fit beside them.
+
+The bar arranges itself by its own width, not the window's, in both placements:
+
+| The bar is …      | Arrangement                                                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| under 34rem wide  | exit, count and select-all on the first line, the commit on a full-width 44 px line of its own                                                |
+| from 34rem        | one line, the commit as wide as its words at the end; it wraps only when the content does not fit, and the commit keeps its width             |
+| from 100rem       | the same line, with the commit right after the content, so a very wide bar does not part the two                                              |
+
+It fills the box it stands in, also as an item of a flex row. A box that takes its
+own width from its content (`inline-flex`, `w-fit`) needs one set, and the bar's own
+`class` takes no content width: `w-fit`, `w-max`, `inline-flex`, or `w-auto` in such a box,
+collapse it. `class` styles the frame, not the row that holds the parts.
+
+A popover opened from `extra` belongs in a portal or the top layer: the bar is a container,
+and some browsers place a fixed box on it instead of the window. To let your own buttons in
+`extra` fill their line in a narrow bar, give each `class="@max-[34rem]/sel:flex-1"`.
+
+<Canvas of={Stories.OwnWidth} sourceState="none" withToolbar={false} />
+
+Long words beside select-all and the page's own controls wrap; nothing runs out of the bar.
+
+<Canvas of={Stories.LongWords} sourceState="none" withToolbar={false} />
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -74,8 +98,8 @@ tap never re-wraps the bar.
 
 `placement="inline"` sits in the flow, for example in place of a list head.
 `placement="dock"` is fixed to the window and stands at one place from the
-moment it appears until it leaves, whatever the scroll position. Below `md`
-it is a flush bar on the bottom edge, full width; from `md` a card on a
+moment it appears until it leaves, whatever the scroll position. In a window
+under 40rem it is a flush bar on the bottom edge, full width; from 40rem a card on a
 page-coloured ground that runs to the window's edge, as wide as the list
 column it stands in up to `--au-selection-bar-dock-max` (default 48rem). The fill is
 opaque, with no blur; while rows run beneath it they fade into its edge.
@@ -88,7 +112,7 @@ The ✕ and Escape set `open` to false (bind it) before they call
 `onOpenChange(false)` and `onexit`. Focus inside the dock when it closes
 goes back to where it was before it entered the dock, or else to the last
 control before the dock's place in the flow.
-Below `md` the commit is a full-width 44 px row in both placements.
+What stands in the card answers to the card's width: a card under 34rem is stacked.
 `commitVariant` is the page's colour for the commit: `default`, `safe` or `danger`.
 
 <Canvas of={Stories.Dock} sourceState="none" withToolbar={false} />
@@ -111,7 +135,8 @@ state clears the selection after a moment.
 
 ## 06 Sizes & canon
 
-Nothing to size: the commit is a `cta` Button, 44 px at every width.
+Nothing to size: the commit is a `cta` Button, 44 px at every width. The exit and
+select-all follow the pointer, not a width: 44 px under a finger, 32 px with a mouse.
 
 <KitCanon />
 
@@ -153,7 +178,7 @@ and a prop (`label`, `countLabel`, `exitLabel`) still overrides one string.
 
 Two optional hooks are not Aurora tokens: a page sets them to restyle the bar.
 `--selection-bar-bg` is the bar's surface (default: opaque `--au-surface-raised`;
-in the dock it is the flush bar's fill below `md` and the card's from `md`) and
+in the dock it is the flush bar's fill and, from a 40rem window, the card's) and
 `--selection-bar-text` its secondary text size (default 0.8125rem). They are
 documented with the family partial, `styles/rows-selection.css`.
 
@@ -167,9 +192,9 @@ set already):
   in its bottom padding, so the chrome below must paint above the dock
   (the sticky layer, later in the document).
 - `--au-selection-bar-dock-inset-start`: where the dock's ground starts
-  from `md`. A shell with a sidebar sets it to the sidebar's current width;
+  in a window from 40rem. A shell with a sidebar sets it to the sidebar's current width;
   default 0, the window's edge.
-- `--au-selection-bar-dock-max`: the card's widest from `md` (default 48rem).
+- `--au-selection-bar-dock-max`: the card's widest (default 48rem).
 - `--au-selection-bar-dock-h` (written): on the document root, the height of
   the tallest dock shown (0 while none is), removed with the last dock.
 

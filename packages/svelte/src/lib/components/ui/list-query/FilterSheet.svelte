@@ -16,7 +16,7 @@
 		def: ListQueryDef;
 		/** The committed state the sheet opens on. */
 		committed: ListQueryState;
-		/** BottomSheet's open contract: a getter, and how to close without history. */
+		/** The open state as a getter: the caller owns it, and the history entry behind it. */
 		isOpen: () => boolean;
 		/** Called when the sheet closes without applying. */
 		onclose?: () => void;
@@ -50,8 +50,14 @@
 		exclude?: readonly string[];
 		/** Open straight into one entity facet's picker. */
 		openFacet?: string | null;
+		/**
+		 * Where it opens: `auto` (default) is a bottom sheet in a window under
+		 * 40rem and a centred dialog from there; `docked` is the bottom sheet at
+		 * every width, 40rem wide at most.
+		 */
+		presentation?: 'auto' | 'docked';
 		portalProps?: BottomSheetProps['portalProps'];
-		/** Props for the sheet's content element, such as a test id. */
+		/** Props for the overlay's content element (Dialog.Content), such as a test id or `returnFocus`. */
 		contentProps?: BottomSheetProps['contentProps'];
 		/**
 		 * The sheet's testid: by default data-testid="list-query-sheet", or a
@@ -63,7 +69,14 @@
 
 <script lang="ts">
 	/**
-	 * FilterSheet: the phone host for the facet bodies, one section per facet.
+	 * FilterSheet: the facet bodies in one overlay, one section per facet.
+	 *
+	 * One surface, two places: a Dialog that docks at the bottom edge in a
+	 * window under 40rem and stands centred, 30rem wide, from there. The
+	 * overlay family decides (`overlayPresentation().compact`, read by
+	 * Dialog.Content), and everything here follows the `data-presentation` it
+	 * stamps. A tablet turned while it is open keeps the element, and with it
+	 * the draft, the drilled facet, half-typed text and the focus.
 	 *
 	 * It batches: changes collect in a draft and nothing moves behind the
 	 * sheet until „N Treffer anzeigen“ (real-time result flicker under a
@@ -77,20 +90,22 @@
 	 * live outside: the draft, the reset and „Zurücksetzen“'s enabled state
 	 * see only the sheet's own facets, while the live count still applies the
 	 * quick row's committed values, because the list will.
-	 * BottomSheet brings the rest: shallow
-	 * routing so Back closes it, focus trapped while open and returned to
-	 * `Filter (n)`, the spring, a visible close button, the safe area.
+	 * Dialog brings the rest: focus trapped while open and returned to
+	 * `Filter (n)`, the spring, a visible close button, the grabber where it
+	 * is docked. The open state is the caller's (`isOpen`): with a history
+	 * entry behind it, closing goes Back over that entry.
 	 */
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import { BottomSheet } from '../bottom-sheet/index.js';
-	import { closeOverRouterEntry, passPortalProps } from '../bottom-sheet/legacy.js';
+	import * as Dialog from '../dialog/index.js';
+	import { closeOverRouterEntry } from '../bottom-sheet/legacy.js';
 	import { useAurora } from '../_shared/aurora-context.js';
 	import { Button } from '../button/index.js';
+	import { scrollEdge } from '../sticky-action-bar/edges.js';
 	import { cn } from '../../../utils.js';
 	import FacetBody from './FacetBody.svelte';
 	import { facetValueLabel, formatCount } from './labels.js';
-	import { tick } from 'svelte'; import { ignoreHeldEnter } from '../_shared/hand-off-focus.js';
+	import { tick, untrack } from 'svelte'; import { ignoreHeldEnter } from '../_shared/hand-off-focus.js';
 	import { useListFormat } from './use-list-format.js';
 
 	let {
@@ -107,6 +122,7 @@
 		ctx,
 		exclude = [],
 		openFacet = null,
+		presentation = 'auto',
 		portalProps,
 		contentProps,
 		testId = 'list-query-sheet',
@@ -116,9 +132,18 @@
 	const t = lf.messages;
 
 	const { router } = useAurora();
-	passPortalProps(() => portalProps);
 	const uid = $props.id();
 	const open = $derived(isOpen());
+	/** A selector's element, kept past the close: a new target would remount the surface and cut its exit off. */
+	let found: HTMLElement | undefined;
+	/** Dialog's `portal` for the old shape; a selector is looked up when it opens. */
+	const portal = $derived.by(() => {
+		if (portalProps?.disabled) return null;
+		const to = portalProps?.to;
+		if (typeof to !== 'string') return to ?? undefined;
+		if (open && typeof document !== 'undefined') found = document.querySelector<HTMLElement>(to) ?? undefined;
+		return found;
+	});
 	const facets = $derived(def.facets.filter((f) => !exclude.includes(f.key)));
 
 	/** The sheet's own share of a filter set: the quick row's facets left out. */
@@ -131,10 +156,18 @@
 	let draft = $state<Record<string, FacetValue>>({});
 	let drilled = $state<string | null>(null);
 	let wasOpen = false;
+	/** The sections scrolled under the header: a hairline marks its edge. */
+	let scrolled = $state(false);
+	/** The largest count seen since it opened, and whether counts are requests: what the centred button keeps room for. */
+	let most = $state(0);
+	let asked = $state(false);
 	$effect.pre(() => {
 		if (open && !wasOpen) {
 			draft = own(committed.filters);
 			drilled = openFacet;
+			scrolled = false;
+			most = 0;
+			asked = false;
 		}
 		wasOpen = open;
 	});
@@ -150,9 +183,6 @@
 	const dirtyCount = $derived(Object.keys(draft).length);
 	/** The chips' counts for the draft where the list can say them, else the committed ones. */
 	const counts = $derived((open && countsFor?.(draftState)) || committedCounts);
-
-	/** The sections scrolled under the header: a hairline marks its edge. */
-	let scrolled = $state(false);
 
 	// ── live count ─────────────────────────────────────────────────────────
 	/** A number, `pending` while a request runs, or `unknown` (no count, or it failed). */
@@ -174,12 +204,16 @@
 		}
 		if (typeof r === 'number') {
 			hits = r;
+			seen(r);
 			return;
 		}
 		hits = 'pending';
+		asked = true;
 		r.then(
 			(n) => {
-				if (mine === ticket) hits = n;
+				if (mine !== ticket) return;
+				hits = n;
+				seen(n);
 			},
 			() => {
 				if (mine === ticket) hits = 'unknown';
@@ -187,17 +221,29 @@
 		);
 	});
 
+	function seen(n: number) {
+		most = Math.max(untrack(() => most), n);
+	}
+
 	/** "Show 37 results" in its three runs: [lead, noun, tail]. */
 	const showRuns = (n: number) => t.showHits({ n, count: formatCount(n, lf.locale) });
+	const wordsOf = (n: number) => ((r) => `${r[0]} ${r[1]}${r[2]}`)(showRuns(n));
+	const noHits = $derived(t.hits({ n: 0, count: formatCount(0, lf.locale) }));
 	const applyLabel = $derived(
 		hits === 'pending'
 			? t.countingHits
 			: hits === 'unknown'
 				? t.show
 				: hits === 0
-					? t.hits({ n: 0, count: formatCount(0, lf.locale) })
-					: ((r) => `${r[0]} ${r[1]}${r[2]}`)(showRuns(hits))
+					? noHits
+					: wordsOf(hits)
 	);
+	/**
+	 * Every line the button may say while this is open, one per row: centred it
+	 * is as wide as the widest, so no tick of the count moves it. Three digits
+	 * at least; a larger count widens it once.
+	 */
+	const reserve = $derived([wordsOf(Math.max(most, 888)), noHits, ...(asked ? [t.countingHits] : [])].join('\n'));
 	/**
 	 * The apply button's runs: the noun is what a narrow foot drops ("Show
 	 * 2,000"), never the count.
@@ -218,7 +264,8 @@
 	}
 
 	const current = $derived(drilled ? facets.find((f) => f.key === drilled) ?? null : null);
-	let sectionsEl = $state<HTMLElement | null>(null);
+	/** What scrolls now: the sections, or the drilled facet. */
+	let scrollerEl = $state<HTMLElement | null>(null);
 
 	/**
 	 * Opening focuses the sheet itself (its title and description are read),
@@ -242,6 +289,7 @@
 	async function drill(key: string) {
 		paneMin = rootEl ? Math.round(rootEl.getBoundingClientRect().height) : null;
 		drilled = key;
+		scrolled = false;
 		await tick();
 		backEl?.focus({ preventScroll: true }); ignoreHeldEnter();
 	}
@@ -249,35 +297,93 @@
 		if (!drilled) paneMin = null;
 	});
 
-	function back() {
+	async function back() {
 		const key = drilled;
 		drilled = null;
-		queueMicrotask(() => sectionsEl?.querySelector<HTMLButtonElement>(`[data-drill="${key}"]`)?.focus());
+		scrolled = false;
+		await tick();
+		rootEl?.querySelector<HTMLButtonElement>(`[data-drill="${key}"]`)?.focus();
 	}
+
+	/**
+	 * A press on the foot takes the focus from a field, and a refusal that
+	 * opens its row then would move the act away between press and release.
+	 * The height waits until the press has had its click.
+	 */
+	let held = $state<number | null>(null);
+	let release: ReturnType<typeof setTimeout> | undefined;
+	function hold() {
+		clearTimeout(release);
+		held = rootEl ? rootEl.getBoundingClientRect().height : null;
+	}
+	function letGo() {
+		if (held === null) return;
+		clearTimeout(release);
+		// A finger's click follows its release.
+		release = setTimeout(() => (held = null), 350);
+	}
+	$effect(() => () => clearTimeout(release));
+
+	/**
+	 * Docked it is BottomSheet to the pixel: its header padding (the X follows
+	 * the title), its height, its foot. Centred, Dialog's own measures stand.
+	 */
+	const SURFACE = cn(
+		'data-[presentation=centered]:max-w-120 data-[presentation=docked]:mx-auto data-[presentation=docked]:max-w-160',
+		// By the box it stands in: an OverlayScope can be lower than the window.
+		'data-[presentation=centered]:not-data-short:not-data-keyboard:max-h-[calc(100%-4rem)]',
+		'data-[presentation=centered]:data-short:not-data-keyboard:max-h-[calc(100%-2rem)]',
+		'data-[presentation=docked]:[--dialog-pad:1.25rem] data-[presentation=docked]:pt-6 data-[presentation=docked]:pb-0',
+		'data-[presentation=docked]:not-data-short:not-data-keyboard:max-h-[min(85%,calc(100%-3rem))]',
+		'data-[presentation=docked]:data-short:gap-4',
+		'data-[presentation=docked]:not-data-short:[&>[data-slot=dialog-close-anchor]]:translate-y-1',
+		'data-[presentation=docked]:data-short:[&>[data-slot=dialog-close-anchor]]:translate-none'
+	);
+	const WORDS = 'hyphens-auto [hyphenate-limit-chars:10_4_4]';
+	/** The room `reserve` asks for, as text only the layout sees. */
+	const RESERVED = cn(
+		'in-data-[presentation=centered]:after:block in-data-[presentation=centered]:after:h-0',
+		'in-data-[presentation=centered]:after:overflow-hidden in-data-[presentation=centered]:after:whitespace-pre',
+		"in-data-[presentation=centered]:after:content-[attr(data-reserve)_/_'']"
+	);
 </script>
 
-<BottomSheet
+<!-- A turned tablet, a keyboard that takes height off the window: the height kept for the drilled pane was the other window's. -->
+<svelte:window onresize={() => paneMin && (paneMin = null)} onpointerup={letGo} onpointercancel={letGo} />
+
+<Dialog.Root
 	{open}
 	onOpenChange={(next) => {
 		if (!next && isOpen()) closeOverRouterEntry(router, onclose);
 	}}
+>
+<Dialog.Content
+	{presentation}
 	closeOnBack={false}
-	title={current ? current.label : t.filters}
-	description={t.sheetDescription}
 	data-testid={testId}
 	initialFocus="none"
+	{portal}
 	{...contentProps}
+	class={cn(SURFACE, contentProps?.['class'] as string | undefined)}
 >
-	<!-- In a low window the whole sheet scrolls, so nothing in it does. -->
+	<Dialog.Header>
+		<Dialog.Title class={cn(WORDS, 'in-[[data-slot=dialog-content][data-presentation=docked]]:text-title-s!')}>{current ? current.label : t.filters}</Dialog.Title>
+		<Dialog.Description class={cn('text-meta text-ink-500', WORDS)}>{t.sheetDescription}</Dialog.Description>
+	</Dialog.Header>
+	<Dialog.Body class="gap-0 px-0 in-data-[presentation=docked]:mb-0 in-data-[presentation=docked]:pb-[max(env(safe-area-inset-bottom),1rem)]">
+	<!-- In a low window the whole sheet scrolls, so nothing in it does. The
+	     height kept for a drilled pane goes while the keyboard is open: the
+	     surface is lower then, and the foot would lie over the rows. -->
 	<div
 		bind:this={rootEl}
-		class="flex max-h-[min(78dvh,44rem)] min-h-0 flex-col in-[[data-slot=sheet-content][data-short]]:max-h-none"
-		style:min-height={drilled && paneMin ? `${paneMin}px` : undefined}
+		class="flex max-h-[min(78dvh,44rem)] h-[var(--held,auto)] min-h-[var(--pane-min,0px)] flex-col in-data-keyboard:min-h-0 in-[[data-slot=dialog-content][data-short]]:h-auto in-[[data-slot=dialog-content][data-short]]:max-h-none"
+		style:--pane-min={drilled && paneMin ? `${paneMin}px` : undefined}
+		style:--held={held ? `${held}px` : undefined}
 	>
 		<!-- The header's edge, once the sections scroll under it (chips slid under the subtitle with nothing between them). -->
 		<div aria-hidden="true" class={cn('h-px shrink-0 transition-colors duration-(--dur-fast)', scrolled ? 'bg-hairline' : 'bg-transparent')} data-testid="list-query-sheet-edge"></div>
 		{#if current}
-			<div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=sheet-content][data-short]]:overflow-visible px-5 pt-3 pb-4" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
+			<div bind:this={scrollerEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=dialog-content][data-short]]:overflow-visible px-(--dialog-pad) pt-3 pb-4 in-data-[presentation=centered]:pt-1" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
 				<button
 					bind:this={backEl}
 					type="button"
@@ -285,7 +391,7 @@
 					onclick={back}
 					data-testid="list-query-sheet-back"
 				>
-					<ChevronLeft class="size-4" aria-hidden="true" strokeWidth={2} />
+					<ChevronLeft class="size-4 rtl:-scale-x-100" aria-hidden="true" strokeWidth={2} />
 					{t.allFilters}
 				</button>
 				<FacetBody
@@ -301,14 +407,14 @@
 				/>
 			</div>
 		{:else}
-			<div bind:this={sectionsEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=sheet-content][data-short]]:overflow-visible px-5 pt-2 pb-4" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
+			<div bind:this={scrollerEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=dialog-content][data-short]]:overflow-visible px-(--dialog-pad) pt-2 pb-4 in-data-[presentation=centered]:pt-1 in-data-[presentation=centered]:pb-0" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
 				{#each facets as facet, i (facet.key)}
 					{@const v = draft[facet.key]}
 					<!-- A flag's own row already says its words („Beleg fehlt“): it
 					     gets no heading, its group is named instead. -->
 					<div
 						role="group"
-						class={cn('py-4', i > 0 && 'border-t border-hairline')}
+						class={cn('py-4', i > 0 ? 'border-t border-hairline' : 'in-data-[presentation=centered]:pt-0')}
 						aria-labelledby={facet.kind === 'flag' ? undefined : `${uid}-${facet.key}-h`}
 						aria-label={facet.kind === 'flag' ? facet.label : undefined}
 						data-slot="sheet-section"
@@ -319,7 +425,7 @@
 							<button
 								type="button"
 								data-drill={facet.key}
-								class="flex min-h-11 w-full items-center gap-3 rounded-control text-left focus-visible:focus-ring"
+								class="flex min-h-11 w-full items-center gap-3 rounded-control text-start focus-visible:focus-ring"
 								onclick={() => drill(facet.key)}
 							>
 								<span class="min-w-0 flex-1">
@@ -328,7 +434,7 @@
 										{v ? facetValueLabel(facet, v, options, lf) : t.all}
 									</span>
 								</span>
-								<ChevronRight class="size-4 shrink-0 text-ink-500" aria-hidden="true" strokeWidth={2} />
+								<ChevronRight class="size-4 shrink-0 text-ink-500 rtl:-scale-x-100" aria-hidden="true" strokeWidth={2} />
 							</button>
 						{:else}
 							{#if facet.kind !== 'flag'}
@@ -354,20 +460,28 @@
 		     them is clipped with its section instead of escaping the scroll
 		     box to its static place over the footer.) -->
 		<!-- The footer stays put while the sections scroll, above the home
-		     indicator (BottomSheet pads the safe area under it). No fill of its
+		     indicator (the Body pads the safe area under it). No fill of its
 		     own: it stands on the sheet's surface, which differs from the page
-		     in Dark (a `bg-background` foot read as a black band). -->
+		     in Dark (a `bg-background` foot read as a black band). Centred, its
+		     line shows only while sections run on under it. -->
 		<!-- Side by side down to a 320 phone: below 21rem of content the
 		     primary drops its word „Treffer“ („2.000 anzeigen“), so the reset
 		     keeps its word („Zurücksetzen“; a lone ↺ read as „undo“) beside it and the sections keep their height (at 320 the stacked pair took 125 of 640 px). Only below 15rem (large
 		     text) do they stack, the reset above the count. DOM order is
-		     reading order at both shapes. -->
-		<div class="@container/sheet-foot shrink-0 border-t border-hairline px-5 pt-3" data-slot="sheet-foot">
+		     reading order at both shapes. Centred, the reset starts on the
+		     sections' edge and the act is as wide as its words. -->
+		<div
+			use:scrollEdge={scrollerEl}
+			onpointerdown={(e) => e.button === 0 && hold()}
+			role="presentation"
+			class="@container/sheet-foot sticky bottom-0 shrink-0 border-t border-hairline px-(--dialog-pad) pt-3 in-[[data-slot=dialog-content][data-short]]:static in-data-[presentation=centered]:not-data-scrolled:border-transparent"
+			data-slot="sheet-foot"
+		>
 			<div class="flex items-center gap-3 @max-[15rem]/sheet-foot:flex-col @max-[15rem]/sheet-foot:items-stretch @max-[15rem]/sheet-foot:gap-2">
 				<Button
 					variant="ghost"
 					size="cta"
-					class="shrink-0 px-3"
+					class="shrink-0 px-3 in-data-[presentation=centered]:-ms-3"
 					disabled={dirtyCount === 0}
 					onclick={() => (draft = {})}
 					data-testid="list-query-sheet-reset"
@@ -376,18 +490,20 @@
 				</Button>
 				<Button
 					size="cta"
-					class="min-w-0 flex-1 whitespace-nowrap"
+					class="min-w-0 flex-1 whitespace-nowrap in-data-[presentation=centered]:ms-auto in-data-[presentation=centered]:flex-initial"
 					onclick={apply}
 					aria-live="polite"
 					data-testid="list-query-sheet-apply"
 				>
 					{#if counted}
-						<span class="min-w-0 truncate tabular-nums">{counted[0]}<span class="@max-[21rem]/sheet-foot:hidden">&nbsp;{counted[1]}</span>{counted[2]}</span>
+						<span class={cn('min-w-0 truncate tabular-nums', RESERVED)} data-reserve={reserve}>{counted[0]}<span class="@max-[21rem]/sheet-foot:hidden">&nbsp;{counted[1]}</span>{counted[2]}</span>
 					{:else}
-						<span class="min-w-0 truncate tabular-nums">{applyLabel}</span>
+						<span class={cn('min-w-0 truncate tabular-nums', RESERVED)} data-reserve={reserve}>{applyLabel}</span>
 					{/if}
 				</Button>
 			</div>
 		</div>
 	</div>
-</BottomSheet>
+	</Dialog.Body>
+</Dialog.Content>
+</Dialog.Root>

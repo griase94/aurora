@@ -173,12 +173,13 @@
 			</div>
 		{/snippet}
 	</FieldGroup>
-	<!-- The sentences span both columns (the Bis column alone broke „Bis ist
-	     kleiner als Von …“ into three lines), each still tied to its own
-	     field. A region that is always there, so a sentence is announced as it
-	     appears; empty, it gives the grid's row gap back. The fields draw the
-	     invalid icon themselves (FIELD_CLASS). -->
-	<div aria-live="polite" class="min-w-0 empty:-mt-3 @[16rem]:col-span-2">{#if minError}<p
+</div>
+<!-- The sentences stand under both columns (the Bis column alone broke „Bis
+     ist kleiner als Von …“ into three lines), each still tied to its own
+     field. A region that is always there, so a sentence is announced as it
+     appears; outside the grid, whose row gap an empty row would still take.
+     The fields draw the invalid icon themselves (FIELD_CLASS). -->
+<div aria-live="polite" class="min-w-0 not-empty:mt-3">{#if minError}<p
 				id="{idPrefix}-min-error"
 				data-slot="field-error"
 				class="max-w-[70ch] text-meta text-balance text-severity-critical-text"
@@ -187,5 +188,4 @@
 				data-slot="field-error"
 				class="max-w-[70ch] text-meta text-balance text-severity-critical-text"
 			>{maxError}</p>{/if}</div>
-</div>
 </div>

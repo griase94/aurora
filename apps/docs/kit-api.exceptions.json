@@ -481,7 +481,6 @@
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 1,
       "C-SLOT-1": 1,
       "C-TESTID-1": 1
     },
@@ -676,7 +675,7 @@
     },
     "selection-bar/SelectionBar.svelte": {
       "C-CALLBACK-1": 2,
-      "C-RESP-1": 9,
+      "C-RESP-1": 1,
       "C-ROOT-1": 1,
       "C-ROOT-3": 1
     },

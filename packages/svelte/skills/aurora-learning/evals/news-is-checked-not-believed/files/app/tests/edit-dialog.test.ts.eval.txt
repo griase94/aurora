@@ -1,0 +1,14 @@
+import { render, screen } from "@testing-library/svelte";
+import userEvent from "@testing-library/user-event";
+import { expect, it, vi } from "vitest";
+import EditDialog from "../src/lib/EditDialog.svelte";
+
+const order = { customer: "Corner Cafe", day: "2027-01-04", note: "" };
+
+it("saves the note", async () => {
+  const onsave = vi.fn();
+  render(EditDialog, { props: { open: true, order, onsave } });
+  await userEvent.type(screen.getByLabelText("Note for the bakery"), "Sliced");
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(onsave).toHaveBeenCalledWith({ ...order, note: "Sliced" });
+});
