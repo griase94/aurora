@@ -127,13 +127,14 @@ describe("a download action", () => {
     back.mockRestore();
   });
 
-  it("sheet: a page still goes through the router, in place of the sheet's entry", async () => {
+  it("sheet: a page still goes through the router, once the sheet's entry has gone", async () => {
     render(ToolbarOverflow, {
       props: { actions: [file()], label: "More", placement: "bar" },
     });
     await fireEvent.click(screen.getByTestId("list-head-overflow"));
     const item = await screen.findByTestId("export-menu");
     expect(await follows(item)).toBe(false);
-    expect(goto).toHaveBeenCalledWith("/export/list.csv", { replaceState: true });
+    await waitFor(() => expect(goto).toHaveBeenCalledExactlyOnceWith("/export/list.csv"));
+    await waitFor(() => expect(screen.queryByTestId("export-menu")).toBeNull());
   });
 });

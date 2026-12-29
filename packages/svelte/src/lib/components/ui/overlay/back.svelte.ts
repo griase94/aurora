@@ -159,6 +159,53 @@ function backTaken(serial: number): boolean {
  */
 const TRAVERSAL_MS = 1000;
 
+/** Run `next` once the `history.back()` under way has landed, or the host has cancelled it. */
+function onceLanded(next: () => void): void {
+  // A task later, when the host's router has read the entry it landed on.
+  const arrived = () => void setTimeout(run);
+  // A host that cancelled the traversal sends no popstate.
+  const timer = setTimeout(run, TRAVERSAL_MS);
+  function run(): void {
+    clearTimeout(timer);
+    window.removeEventListener("popstate", arrived);
+    next();
+  }
+  window.addEventListener("popstate", arrived, { once: true });
+}
+
+/** A `history.back()` over the entry at index `from`, which `key` stands for. */
+type Traversal = { from: number; at: number; key?: string };
+/**
+ * The latest one per router. One entry is gone over once, whoever asks: the
+ * surface that closes, one mounted anew in its place, a link out of it.
+ */
+const latest = new WeakMap<AuroraRouter, Traversal>();
+function underWay(router: AuroraRouter): Traversal | null {
+  const last = latest.get(router);
+  const pending = last && performance.now() - last.at < TRAVERSAL_MS && router.historyIndex() === last.from;
+  return pending ? last : null;
+}
+function goBack(router: AuroraRouter, from: number, key?: string): Traversal {
+  const traversal = { from, at: performance.now(), key };
+  latest.set(router, traversal);
+  history.back();
+  return traversal;
+}
+
+/**
+ * Follow `href` out of an open surface. Its history entry goes first, by a
+ * Back that closes it, and the page is added after the one the surface stood
+ * on. Replaced by the page instead, that entry would leave SvelteKit with two
+ * pages it takes for one: Back would change the address alone.
+ */
+export function leaveSurface(router: AuroraRouter, href: string): void {
+  const follow = () => void router.goto(href);
+  const from = router.historyIndex();
+  if (from === null || !router.hasShallowEntry()) return follow();
+  onceLanded(follow);
+  if (!underWay(router)) goBack(router, from);
+}
+
 /** Create the Back controller of one surface. */
 export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   const { router, historyEntry: key, closeOnBack = true } = options;
@@ -185,7 +232,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
    * lands later (popstate) or, when the host cancels the traversal, never.
    * Until it lands the router still shows our entry: not one to restore.
    */
-  let popping: { from: number; at: number } | null = null;
+  let popping: Traversal | null = null;
 
   /**
    * The index of our entry when the surface closed with other entries on top
@@ -204,6 +251,10 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   const left = (from: number) => !present() || (router.historyIndex() ?? -1) < from;
   /** Whether the surface owns an entry the browser's Back can reach. */
   const inHistory = () => !!key && router.historyIndex() !== null;
+
+  // Mounted anew before the Back of the instance before it has landed: not an entry to restore.
+  const before = underWay(router);
+  if (key && before?.key === key && present()) popping = before;
 
   let startedAt: number | null = null;
   const cycle: Cycle = {
@@ -267,10 +318,8 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     if (landing() || !present()) return;
     const index = router.historyIndex();
     if (index !== null && index === pushedIndex) {
-      if (router.hasShallowEntry()) {
-        popping = { from: index, at: performance.now() };
-        history.back();
-      } else stale = index; // Not there yet: Back now would leave the page.
+      if (router.hasShallowEntry()) popping = underWay(router) ?? goBack(router, index, key);
+      else stale = index; // Not there yet: Back now would leave the page.
     } else {
       // Another entry is on top: only that one can be cleared now, ours below
       // still carries the key.
@@ -294,8 +343,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     if (reached && !router.hasShallowEntry()) return true;
     stale = null;
     if (!reached) return false;
-    popping = { from: index!, at: performance.now() };
-    history.back();
+    popping = goBack(router, index!, key);
     return true;
   }
 
@@ -413,16 +461,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     },
     afterBack(next) {
       if (!popping || !landing() || left(popping.from)) return next();
-      // A task later, when the host's router has read the entry it landed on.
-      const arrived = () => void setTimeout(run);
-      // A host that cancelled the traversal sends no popstate.
-      const timer = setTimeout(run, TRAVERSAL_MS);
-      function run(): void {
-        clearTimeout(timer);
-        window.removeEventListener("popstate", arrived);
-        next();
-      }
-      window.addEventListener("popstate", arrived, { once: true });
+      onceLanded(next);
     },
     restored: ours,
     destroy() {

@@ -243,6 +243,10 @@ the close):
 `closeOnBack` (default `true`) arms the platform Back where the browser has a
 CloseWatcher. `historyEntry="<key>"` makes the dialog own a shallow history
 entry through the Aurora router instead, so Back closes it in every browser.
+Navigate out of such a dialog with `useNavigateFromOverlay()` from
+`@aurora/svelte/overlay`, called during component initialisation: the function
+it returns lets the entry go and then opens the page, so Back from there shows
+this page with the dialog closed. A `goto` of your own races with that entry.
 To keep a dialog open (unsaved changes), call `preventDefault()` in
 `onEscapeKeydown` or `onInteractOutside`, or bind `open` with a function binding.
 

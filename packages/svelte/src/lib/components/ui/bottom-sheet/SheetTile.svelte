@@ -38,7 +38,7 @@ replacing the sheet's history entry.
 	import { DEV } from 'esm-env';
 	import { cn } from '../../../utils.js';
 	import { warnOnce } from '../dialog/context.js';
-	import { useNavigateFromSheet } from './BottomSheet.svelte';
+	import { useNavigateFromOverlay } from '../overlay/navigate.js';
 
 	let {
 		ref = $bindable(null),
@@ -63,7 +63,7 @@ replacing the sheet's history entry.
 	}
 
 	const name = $derived(restProps['aria-label'] ?? ariaLabel);
-	const navigateFromSheet = useNavigateFromSheet();
+	const navigateFromSheet = useNavigateFromOverlay();
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- static in-app routes -->
@@ -80,7 +80,8 @@ replacing the sheet's history entry.
 	aria-label={name}
 	onclick={(e) => {
 		onclick?.(e);
-		if (e.defaultPrevented) return;
+		// With a modifier key it opens elsewhere, and the sheet stays.
+		if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();
 		navigateFromSheet(href);
 	}}
