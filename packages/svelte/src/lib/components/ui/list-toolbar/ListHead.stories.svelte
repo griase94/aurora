@@ -195,13 +195,13 @@
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1213",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1224",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1577",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1589",
 			},
 			{
 				date: "2026-09-28",
@@ -291,7 +291,7 @@
 		gateText: "Nichts ausgewählt",
 	};
 
-	// "In the bar's place": the invoices of the made-up field-service app, by month.
+	// "In bar's place": the invoices of the made-up field-service app, by month.
 	const INVOICES_URL = new URL("https://example.com/invoices");
 	const INVOICES = ["December 2026", "November 2026", "October 2026"].map((month, m) => ({
 		month,
@@ -310,7 +310,7 @@
 </script>
 
 <script lang="ts">
-	/** The story "In the bar's place" is live: its search, its sort and its selection. */
+	/** The story "In bar's place" is live: its search, its sort and its selection. */
 	let invoiceTerm = $state("");
 	let invoiceSort = $state("newest");
 	let picking = $state(false);
@@ -834,7 +834,7 @@
 	`banner` puts the app's band above the bar, `listed` off is a page without the list.
 -->
 <Story
-	name="In the bar's place"
+	name="In bar's place"
 	exportName="InBarPlace"
 	parameters={{ layout: "fullscreen" }}
 	argTypes={{ pinAt: { control: "inline-radio", options: ["under-bar", "bar"] }, scroll: { control: "inline-radio", options: ["document", "main"] }, heads: { control: "inline-radio", options: ["months", "columns"] }, navigation: { control: "inline-radio", options: ["auto", "top"] }, selection: { control: "boolean" }, banner: { control: "boolean" }, listed: { control: "boolean" } } as never}
