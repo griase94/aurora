@@ -25,7 +25,7 @@ describe("@aurora/svelte/sonner (deprecated)", () => {
     expect(sonner.toasterStacking("deck", true)).toEqual({});
     expect(sonner.toasterStacking("responsive", true)).toEqual({ expand: true, visibleToasts: 3, gap: 14 });
     expect(sonner.toasterStacking("responsive", false)).toMatchObject({ expand: false });
-    expect(sonner.toastFaceStyle("quiet")).toContain("--success-bg: var(--color-popover)");
+    expect(sonner.toastFaceStyle("quiet")).toContain("--success-bg: var(--au-surface-overlay)");
     expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();
   });

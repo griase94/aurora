@@ -215,7 +215,9 @@ test.describe("Toast: the undo action and the face", () => {
           getComputedStyle(s ? el.querySelector(s)! : el).backgroundColor,
         selector,
       );
-    expect(await bg()).toBe(await tokenColour(page, "var(--color-popover)"));
+    expect(await bg()).toBe(
+      await tokenColour(page, "var(--au-surface-overlay)"),
+    );
     expect(await bg("[data-icon]")).toBe(
       await tokenColour(page, "var(--sev-critical-tile)"),
     );
