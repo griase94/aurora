@@ -2,6 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { within } from "storybook/test";
 	import FilterChips from "./FilterChips.svelte";
+	import { Button } from "./button";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
@@ -54,7 +55,6 @@
 			"--pill-count",
 			"--pill-count-on",
 			"--pill-count-on-ink",
-			"--c-pill-elev",
 		],
 		related: ["Components/Choice/SegmentedControl", "Components/Choice/Tabs", "Components/Choice/OptionGrid", "Components/Choice/TogglePill", "Components/Choice/MultiselectChip"],
 		guards: [
@@ -73,7 +73,7 @@
 				date: "2026-09-15",
 				kind: "note",
 				what: "`allowFive` is not named for what it does. It means „this row may be longer than its box“, and two of the three callers have nothing to do with five. Renaming it is polish, not a condition — the source says so itself.",
-				where: "packages/svelte/src/lib/components/ui/FilterChips.svelte:78-80",
+				where: "packages/svelte/src/lib/components/ui/FilterChips.svelte:79-81",
 			},
 		],
 		history: [
@@ -272,7 +272,7 @@
 				type="button"
 				id="removable-filter-trigger"
 				onclick={() => (aktiv = AKTIV)}
-				class="inline-flex h-control-row items-center gap-1.5 rounded-control border border-field-edge bg-card px-3 text-body font-medium text-ink-700 hover:border-field-edge-hover focus-visible:focus-ring"
+				class="hit-area relative inline-flex h-control-row items-center gap-1.5 rounded-control border border-field-edge bg-card px-3 text-body font-medium text-ink-700 hover:border-field-edge-hover focus-visible:focus-ring"
 				>Filter</button
 			>
 			<FilterChips
@@ -321,6 +321,41 @@
 				]}
 				onRemove={() => {}}
 			/>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- The row asks its own width: one line that scrolls under 34rem, lines that
+     wrap from there; in a toolbar it is as wide as its chips. -->
+<Story name="Own width" exportName="OwnWidth" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-8">
+			{#each [["25rem", "w-[25rem]"], ["34rem", "w-[34rem]"]] as const as [name, width] (name)}
+				<div class={["flex max-w-full flex-col gap-2", width]} data-box={name}>
+					<p class="text-meta text-ink-500">{name}</p>
+					<FilterChips allowFive paramName="own-{name}" testIdPrefix="own-{name}" ariaLabel="Mitgliedsart, {name}" options={OPTIONS} active="" />
+				</div>
+			{/each}
+			<div class="flex flex-col gap-2" data-box="toolbar">
+				<p class="text-meta text-ink-500">In a toolbar</p>
+				<div class="flex items-start gap-3">
+					<div class="flex min-w-0">
+						<FilterChips
+							allowFive
+							paramName="own-toolbar"
+							testIdPrefix="own-toolbar"
+							ariaLabel="Status, in a toolbar"
+							options={[
+								{ value: "", label: "Alle", count: 42 },
+								{ value: "offen", label: "Offen", count: 12 },
+								{ value: "bezahlt", label: "Bezahlt", count: 28 }
+							]}
+							active=""
+						/>
+					</div>
+					<Button emphasis="secondary" class="shrink-0">Export</Button>
+				</div>
+			</div>
 		</div>
 	{/snippet}
 </Story>

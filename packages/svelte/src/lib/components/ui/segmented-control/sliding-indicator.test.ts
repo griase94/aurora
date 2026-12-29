@@ -140,6 +140,20 @@ describe("overflowFade", () => {
     expect(t.dataset.overflow).toBe("start");
   });
 
+  it("with a line of its own, the line's clearance is no reason to overflow, and the track's padding is not counted twice", () => {
+    const range = (max: number) => {
+      const t = strip(300 + max, 300);
+      t.style.paddingInlineEnd = "4px";
+      t.innerHTML = '<div class="line" style="padding-inline-end: 40px"></div>';
+      overflowFade(t, { line: ".line" });
+      return t.dataset.overflow;
+    };
+    // 40px of clearance, 4 of them over the track's padding: 36 are none of the items'.
+    expect(range(36)).toBeUndefined();
+    expect(range(37)).toBeUndefined();
+    expect(range(38)).toBe("end");
+  });
+
   it("right to left, scrollLeft runs to minus the range and start stays the first item's edge", () => {
     const t = strip(500, 300);
     t.style.direction = "rtl";
