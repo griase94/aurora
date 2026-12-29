@@ -85,8 +85,10 @@ hover colour with it. `fold` hides the label visually under a
 
 <Canvas of={Stories.Forms} sourceState="none" withToolbar={false} />
 
-A word longer than its column breaks inside the label, so the link never runs
-out of a narrow card.
+A word longer than its column breaks inside the label, at a syllable where the
+page says its language (`lang`), so the link never runs out of a narrow card.
+An email address or an identifier as the label takes `class="hyphens-manual"`: a hyphen
+in it would read as part of it.
 
 <Canvas of={Stories.LongWords} sourceState="none" withToolbar={false} />
 

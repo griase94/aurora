@@ -207,6 +207,11 @@ Under an open modal the toasts stay in the accessibility tree. VoiceOver ignores
 live regions outside a modal, so while one is open the Toaster speaks a toast's
 title and description from inside it, and the list itself is silent.
 
+**In a browser test** those spoken words are a second copy in the page for a
+moment, also just after the modal has closed, and a search across the page finds
+both. Look for a toast inside the Toaster:
+`page.locator('[data-slot="toaster"]').getByText("Payment booked")`.
+
 <KitKnownGaps />
 
 ## 08 Content & voice
