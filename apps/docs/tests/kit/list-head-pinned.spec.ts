@@ -55,8 +55,9 @@ const box = (page: Page, selector: string) =>
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
     });
 
-// At 700 the page is a sheet under a higher bar, and the head still pins.
-for (const width of [320, 390, 700, 744]) {
+// At 690 the page is a sheet beside the rail and under a higher bar, and the
+// head, just under 34rem wide there, still has the phone's form and pins.
+for (const width of [320, 390, 690]) {
   test(`${IN_SHELL}: the head rests under the shell's bar at ${width}`, async ({
     page,
   }) => {
@@ -110,7 +111,8 @@ test(`${IN_SHELL}: a row focused backwards is not behind the head at 390`, async
   expect(kept).toBeGreaterThanOrEqual(head.bottom);
 });
 
-for (const width of [768, 1440, 3440]) {
+// From 34rem of its own width the head is not the phone's: a small tablet too.
+for (const width of [700, 744, 768, 1440, 3440]) {
   test(`${IN_SHELL}: the head scrolls away and no row stands behind the bar at ${width}`, async ({
     page,
   }) => {
@@ -119,6 +121,10 @@ for (const width of [768, 1440, 3440]) {
     const shell = await box(page, '[data-slot="app-shell-topbar"]');
     const head = await box(page, '[data-slot="list-head-bar"]');
     expect(head.bottom).toBeLessThan(shell.bottom);
+    // Not pinned, so it does not say "stuck": the bar above keeps its fade.
+    await expect(
+      page.locator('[data-slot="list-head-bar"][data-stuck]'),
+    ).toHaveCount(0);
     expect(await rowTextIn(page, 0, shell.bottom)).toEqual([]);
   });
 }
@@ -803,10 +809,10 @@ test(`${IN_BAR}: at 390 search and selection leave the line where it is`, async 
   await stays();
 });
 
-test(`${IN_BAR}: at 700 the line rests under the bar, with its meta`, async ({
+test(`${IN_BAR}: at 690 the line rests under the bar, with its meta`, async ({
   page,
 }) => {
-  await openBar(page, "", 700);
+  await openBar(page, "", 690);
   await scrollPage(page, 600);
   await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
   await expect(page.locator(LINE)).not.toHaveAttribute("data-takes-bar");

@@ -1,0 +1,349 @@
+/**
+ * The list head and the query row leave the phone's form by their own width
+ * (34rem, 544px at the default text size), what is fixed to the window by the
+ * window, targets by the pointer. Measured, because the unit tests have no
+ * layout.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+const HEAD = "components-data-display-listhead";
+const PLAIN = `${HEAD}--playground`;
+const SELECTION = `${HEAD}--selection-mode`;
+const IN_SHELL = `${HEAD}--in-shell`;
+const OWN_WIDTH = `${HEAD}--own-width`;
+const QUERY = "components-data-display-list-query-queryrow--playground";
+const QUERY_SELECTION = "components-data-display-list-query-queryrow--selection";
+
+async function open(page: Page, id: string, width: number, height = 900) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height });
+  await page.goto(storyUrl(id), { waitUntil: "load" });
+  await page.getByTestId("list-head-scope").first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** Gives the box the head stands in a width of its own. */
+async function box(page: Page, px: number) {
+  await page
+    .getByTestId("list-head-scope")
+    .first()
+    .evaluate((head, width) => {
+      const parent = head.parentElement!;
+      parent.style.boxSizing = "content-box";
+      parent.style.maxWidth = "none";
+      parent.style.width = `${width}px`;
+    }, px);
+  await settled(page);
+}
+
+/** The observer has answered, and what it changed is painted. */
+const settled = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        ),
+      ),
+  );
+
+/** Which form the first head wears, read from what is drawn. */
+function form(page: Page, root = '[data-testid="list-head-scope"]') {
+  return page
+    .locator(root)
+    .first()
+    .evaluate((scope) => {
+      const drawn = (selector: string) =>
+        [...scope.querySelectorAll<HTMLElement>(selector)].filter(
+          (el) =>
+            el.getClientRects().length > 0 &&
+            getComputedStyle(el).visibility !== "hidden",
+        );
+      const act = drawn('[data-slot="list-head-primary"] button')[0];
+      const { width, left, right } = scope.getBoundingClientRect();
+      // The reset's words end on the edge: its box may stand 8px past it.
+      const out = drawn(
+        'button:not([data-testid="toolbar-state-reset"]), input',
+      ).map((el) => {
+        const r = el.getBoundingClientRect();
+        return Math.max(left - r.left, r.right - right);
+      });
+      return {
+        width,
+        searchButton: drawn('[data-testid="list-head-search"]').length,
+        fields: drawn(
+          '[data-testid="member-search"], [data-slot="search-field"]',
+        ).length,
+        phoneSort: drawn('[data-testid="list-head-sort"]').length,
+        folded: drawn('[data-testid="kpi-strip-summary"]').length,
+        act: act ? act.getBoundingClientRect().width / width : null,
+        filterButton: drawn('[data-testid="list-query-filter-button"]').length,
+        triggers: drawn('[data-testid="list-query-triggers"]').length,
+        overflow: Math.round(Math.max(0, ...out)),
+      };
+    });
+}
+
+const PHONE = { searchButton: 1, fields: 0 };
+const WIDE = { searchButton: 0, fields: 1, phoneSort: 0, folded: 0 };
+
+for (const [px, expected] of [
+  [400, PHONE],
+  [543, PHONE],
+  [544, WIDE],
+  [720, WIDE],
+] as const) {
+  test(`a head of ${px}px in a wide window is ${expected === PHONE ? "a phone's" : "the wide one"}`, async ({
+    page,
+  }) => {
+    await open(page, PLAIN, 1440);
+    await box(page, px);
+    const head = await form(page);
+    expect(head.width).toBe(px);
+    expect(head).toMatchObject(expected);
+    expect(head.overflow).toBeLessThanOrEqual(0);
+    // The act is as wide as its words at the title's end, or the whole line.
+    if (expected === PHONE) expect(head.act).toBeGreaterThan(0.95);
+    else expect(head.act).toBeLessThan(0.4);
+  });
+
+  test(`head and query row agree at ${px}px`, async ({ page }) => {
+    await open(page, QUERY, 1440);
+    await box(page, px);
+    const head = await form(page);
+    expect(head).toMatchObject(expected);
+    // The facets: behind one button, or as triggers. Never both, never neither.
+    expect([head.filterButton, head.triggers]).toEqual(
+      expected === PHONE ? [1, 0] : [0, 1],
+    );
+    expect(head.overflow).toBeLessThanOrEqual(0);
+  });
+}
+
+test("every head of a page asks its own width", async ({ page }) => {
+  await open(page, OWN_WIDTH, 1440);
+  for (const px of [400, 543, 544, 720]) {
+    const head = await form(
+      page,
+      `[data-testid="own-width-${px}"] [data-testid="list-head-scope"]`,
+    );
+    expect(head).toMatchObject(px < 544 ? PHONE : WIDE);
+  }
+});
+
+test("a small tablet has the wide form, in the shell and in a card there", async ({
+  page,
+}) => {
+  await open(page, IN_SHELL, 744);
+  const inShell = await form(page);
+  expect(inShell.width).toBeLessThan(744 - 80);
+  expect(inShell).toMatchObject({ ...WIDE });
+  expect(inShell.act).toBeLessThan(0.4);
+
+  await page
+    .getByTestId("list-head-scope")
+    .first()
+    .evaluate((head) => {
+      const card = document.createElement("div");
+      card.style.cssText = "padding: 16px; background: white; border: 1px solid";
+      head.before(card);
+      card.append(head);
+    });
+  await settled(page);
+  const inCard = await form(page);
+  expect(inCard.width).toBe(inShell.width - 34);
+  expect(inCard).toMatchObject(WIDE);
+});
+
+/** The selection's line, its bar, and whether the two leave no hole. */
+function selection(page: Page) {
+  return page.evaluate(() => {
+    const drawn = (selector: string) =>
+      [...document.querySelectorAll<HTMLElement>(selector)].filter(
+        (el) =>
+          el.getClientRects().length > 0 &&
+          getComputedStyle(el).visibility !== "hidden",
+      );
+    const foot = drawn('[data-slot="sticky-action-bar"]')[0]!;
+    const r = foot.getBoundingClientRect();
+    return {
+      exits: drawn('[data-testid="selection-exit"]').length,
+      counts: drawn('[data-testid="selection-count"]').length,
+      fixed: getComputedStyle(foot).position === "fixed",
+      /** What it keeps free under itself is its own rule (a bar below it). */
+      bottom: Math.round(
+        innerHeight - r.bottom - parseFloat(getComputedStyle(foot).bottom),
+      ),
+      left: Math.round(r.left),
+      width: Math.round(r.width),
+      titles: drawn('[data-testid="list-head-scope"] h1').length,
+    };
+  });
+}
+
+for (const id of [SELECTION, QUERY_SELECTION])
+  for (const width of [390, 640, 744, 767])
+    test(`${id}: one line for the selection, and its foot on the window at ${width}`, async ({
+      page,
+    }) => {
+      await open(page, id, width);
+      await settled(page);
+      const s = await selection(page);
+      expect([s.exits, s.counts]).toEqual([1, 1]);
+      if (s.fixed) {
+        // The container does not tie a fixed foot to the head's box.
+        expect(s.bottom).toBe(0);
+        expect(s.left).toBe(0);
+        expect(s.width).toBe(width);
+      }
+      // The list keeps room for the foot: its last row can stand above it.
+      await page.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight),
+      );
+      const free = await page.evaluate(() => {
+        const rows = document.querySelectorAll('[data-slot="entity-row"]');
+        const last = rows[rows.length - 1]!.getBoundingClientRect();
+        const foot = document
+          .querySelector('[data-slot="sticky-action-bar"]')!
+          .getBoundingClientRect();
+        return foot.top - last.bottom;
+      });
+      if (s.fixed) expect(free).toBeGreaterThanOrEqual(0);
+    });
+
+test("the search opens from its button in the phone's form, and closes again", async ({
+  page,
+}) => {
+  await open(page, QUERY, 1440);
+  await box(page, 543);
+  await page.getByTestId("list-head-search").click();
+  const field = page.locator('[data-testid="list-head-search-bar"] input');
+  await expect(field).toBeFocused();
+  expect((await form(page)).overflow).toBeLessThanOrEqual(0);
+  await page.getByTestId("list-head-search-cancel").click();
+  await expect(page.getByTestId("list-head-search")).toBeVisible();
+  await expect(field).toHaveCount(0);
+
+  // From 34rem the field stands there: nothing opens, nothing moves.
+  await box(page, 544);
+  const wide = page.locator('[data-slot="search-field"] input');
+  const before = await wide.boundingBox();
+  await wide.click();
+  await expect(wide).toBeFocused();
+  expect(await wide.boundingBox()).toEqual(before);
+  await expect(page.getByTestId("list-head-search")).toBeHidden();
+});
+
+test("text and focus stay in the search while the head crosses 34rem", async ({
+  page,
+}) => {
+  await open(page, QUERY, 1440);
+  await box(page, 700);
+  const wide = page.locator('[data-slot="toolbar-row"] [data-slot="search-field"] input');
+  const narrow = page.locator('[data-testid="list-head-search-bar"] input');
+  await wide.click();
+  await wide.pressSequentially("Anna");
+  await box(page, 420);
+  await expect(narrow).toBeFocused();
+  await expect(narrow).toHaveValue("Anna");
+  await page.keyboard.type(" E");
+  await box(page, 700);
+  await expect(wide).toBeFocused();
+  await expect(wide).toHaveValue("Anna E");
+});
+
+test("text at 200 % brings the phone's form to a wider head", async ({
+  page,
+}) => {
+  await open(page, PLAIN, 1440);
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  await box(page, 1087);
+  expect(await form(page)).toMatchObject(PHONE);
+  await box(page, 1088);
+  const wide = await form(page);
+  expect(wide).toMatchObject(WIDE);
+  expect(wide.overflow).toBeLessThanOrEqual(0);
+});
+
+test("right to left the act stands at the title line's left end", async ({
+  page,
+}) => {
+  await open(page, PLAIN, 1440);
+  await page.evaluate(() => (document.documentElement.dir = "rtl"));
+  await box(page, 544);
+  expect(await form(page)).toMatchObject(WIDE);
+  const scope = (await page.getByTestId("list-head-scope").first().boundingBox())!;
+  const act = (await page
+    .locator('[data-slot="list-head-primary"] button:visible')
+    .first()
+    .boundingBox())!;
+  expect(act.x - scope.x).toBeLessThanOrEqual(1);
+});
+
+test("the pinned line is the phone form's: from 34rem the head scrolls away", async ({
+  page,
+}) => {
+  await open(page, IN_SHELL, 1440);
+  const bar = page.locator('[data-slot="list-head-bar"]').first();
+  const position = () => bar.evaluate((el) => getComputedStyle(el).position);
+  await box(page, 543);
+  await expect.poll(position).toBe("sticky");
+  await box(page, 544);
+  await expect.poll(position).not.toBe("sticky");
+});
+
+test("a phone on its side: the wide form, nothing pinned, no sideways scroll", async ({
+  page,
+}) => {
+  await open(page, QUERY, 844, 390);
+  expect(await form(page)).toMatchObject(WIDE);
+  await page.locator('[data-slot="search-field"] input').click();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+for (const width of [320, 390, 544, 744])
+  for (const id of [PLAIN, SELECTION, QUERY, QUERY_SELECTION])
+    test(`${id}: no sideways scroll at ${width}`, async ({ page }) => {
+      await open(page, id, width);
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        ),
+      ).toBe(0);
+    });
+
+/** The controls of line 1 that a finger or a mouse aims at. */
+const heights = (page: Page) =>
+  page
+    .locator(
+      '[data-slot="toolbar-row"] :is([data-testid="member-search"], [data-testid="member-sort"], [data-testid="toolbar-overflow"]):visible',
+    )
+    .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
+
+test("with a mouse a tool is 40px high at every width", async ({ page }) => {
+  await open(page, PLAIN, 1440);
+  for (const px of [544, 1200]) {
+    await box(page, px);
+    const seen = await heights(page);
+    expect(seen.length).toBeGreaterThan(1);
+    expect(new Set(seen)).toEqual(new Set([40]));
+  }
+});
+
+test.describe("touch", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("with a finger a tool is at least 44px high at every width", async ({
+    page,
+  }) => {
+    for (const width of [744, 1180]) {
+      await open(page, PLAIN, width);
+      const seen = await heights(page);
+      expect(seen.length).toBeGreaterThan(1);
+      expect(Math.min(...seen)).toBeGreaterThanOrEqual(44);
+    }
+  });
+});
