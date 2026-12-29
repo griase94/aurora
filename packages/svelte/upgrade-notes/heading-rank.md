@@ -53,7 +53,8 @@
       "keep": {
         "css": [
           ".smart-alert.smart-alert { place-items: center; }",
-          ".smart-alert.smart-alert svg { width: 0.875rem; height: 0.875rem; }"
+          ".smart-alert.smart-alert svg { width: 0.875rem; height: 0.875rem; }",
+          ".smart-status.smart-status[data-s=\"alert\"] { translate: none; }"
         ]
       },
       "design": ["fields"]

@@ -83,7 +83,8 @@ names.
   stands in the note's text; `aurora-upgrade` prints it with the notes a person reads.
 - `keep`: the first of these that brings the old look back exactly: `css` (custom properties, or
   rules of the component's own stylesheet; the command puts them in the layer `aurora.components`,
-  so they do not reach a look made of utility classes), `root` (`data-aurora-*` attributes on
+  so they do not reach a look made of utility classes; they undo every property the new look
+  added, on the parts around it too, so measure where a mark stands and not only its size), `root` (`data-aurora-*` attributes on
   `<html>`), `prop` (`component`, `name`, `value`, set where a call site does not set it; `unless`
   lists other props that already imply a value, such as a deprecated `variant`), `manual` (what a
   person does; `find` beside it is a regular expression for the places in an app, and an app

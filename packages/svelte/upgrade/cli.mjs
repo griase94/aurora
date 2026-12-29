@@ -438,7 +438,7 @@ function run(
   };
   /** The library's code and styles, as the app has them. */
   const libraryTexts = () => {
-    const dir = ["dist", "src"].map((d) => join(pkg, d)).find(existsSync);
+    const dir = [join(pkg, "dist"), join(pkg, "src")].find(existsSync);
     return dir
       ? walk(dir)
           .filter(
