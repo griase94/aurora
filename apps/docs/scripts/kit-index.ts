@@ -2624,7 +2624,11 @@ function layerOf(
   return "core";
 }
 
-/** The main .svelte of a target when no story names one. */
+/** Says `@kit-internal` in its first lines: a part of a component or a helper, nothing to import. */
+const kitInternal = (file: string): boolean =>
+  readFileSync(file, "utf8").slice(0, 600).includes("@kit-internal");
+
+/** The main .svelte of a target when no story names one; an internal part is it only where nothing else is there. */
 function mainFile(target: string): string | null {
   const abs = join(REPO, target);
   if (target.endsWith(".svelte")) return existsSync(abs) ? target : null;
@@ -2639,6 +2643,7 @@ function mainFile(target: string): string | null {
     files.find(
       (f) => basename(f, ".svelte").toLowerCase() === basename(target),
     ) ??
+    files.find((f) => !kitInternal(join(abs, f))) ??
     files[0];
   return hit ? `${target}/${hit}` : null;
 }
@@ -2734,14 +2739,7 @@ export function onlyKitInternal(dir: string): boolean {
       f.endsWith(".svelte") &&
       !/\.(test|stories|showcase|demo)\.svelte$/.test(f),
   );
-  return (
-    files.length > 0 &&
-    files.every((f) =>
-      readFileSync(join(dir, f), "utf8")
-        .slice(0, 600)
-        .includes("@kit-internal"),
-    )
-  );
+  return files.length > 0 && files.every((f) => kitInternal(join(dir, f)));
 }
 
 /** A component whose source opens with a `@deprecated` JSDoc: it keeps working and is not for new code. */

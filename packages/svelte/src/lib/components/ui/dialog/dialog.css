@@ -115,7 +115,18 @@
   [data-slot="dialog-content"][data-presentation="fullscreen"] [data-slot="dialog-header"] {
     flex-shrink: 0;
     min-height: calc(3.5rem - var(--_dialog-top));
-    padding-block-start: 0.25rem;
+    padding-block-start: calc(0.25rem - var(--_head-rise, 0px));
+  }
+  /* A tile that shares its line with nothing taller fills the bar: the 4px above it go. */
+  [data-slot="dialog-content"][data-presentation="fullscreen"]:not([data-short]):is(
+      [data-head-lead="alone"],
+      [data-head-lead="under"]
+    ) {
+    --_head-rise: 0.25rem;
+  }
+  /* The compact header's title is smaller. */
+  [data-slot="dialog-content"][data-short] {
+    --_head-line: calc(var(--text-lead, 0.9375rem) * var(--text-lead--line-height, 1.45));
   }
   /* Header at the top, a Body fills and scrolls, the footer at the block
      end (Dialog.Content makes fullscreen a flex column): the auto margin
@@ -174,15 +185,20 @@
   /* ── the X: its centre on the title's first line ────────────────────────
      CLOSE_PLACEMENT fits a surface that pads its title 20px (centred: 24px)
      from the top. The fullscreen bar starts below the safe area, the compact
-     header 12px down with a smaller title: there the X moves with the line. */
+     header 12px down with a smaller title: there the X moves with the line, and
+     so it does where a tile beside a title alone moves that line down
+     (`--_head-drop`, overlay.css). */
+  [data-slot="dialog-content"] [data-slot="dialog-close-anchor"] {
+    translate: 0 var(--_head-drop, 0px);
+  }
   [data-slot="dialog-content"][data-presentation="fullscreen"] [data-slot="dialog-close-anchor"] {
-    translate: 0 calc(var(--_dialog-top) - 1rem);
+    translate: 0 calc(var(--_dialog-top) - 1rem + var(--_head-drop, 0px) - var(--_head-rise, 0px));
   }
   [data-slot="dialog-content"][data-short] [data-slot="dialog-close-anchor"] {
-    translate: 0 -0.5625rem;
+    translate: 0 calc(var(--_head-drop, 0px) - 0.5625rem);
   }
   [data-slot="dialog-content"][data-short][data-presentation="docked"] [data-slot="dialog-close-anchor"] {
-    translate: 0 -0.3125rem;
+    translate: 0 calc(var(--_head-drop, 0px) - 0.3125rem);
   }
   /* A ConfirmDialog's line is the badge's centre: it starts at the same padding
      and is as tall as the X, so there is nothing to move. */
@@ -198,7 +214,7 @@
     flex-shrink: 0;
     inset-block-start: calc(-1 * var(--_dialog-top));
     margin: calc(-1 * var(--_dialog-top)) calc(-1 * var(--dialog-pad)) calc(var(--_dialog-top) - 0.75rem);
-    translate: 0 calc(var(--_dialog-top) - 1.3125rem);
+    translate: 0 calc(var(--_dialog-top) - 1.3125rem + var(--_head-drop, 0px));
   }
 
   /* Where the surface itself scrolls (no Body, or a short window) text passes
@@ -304,6 +320,10 @@
   }
   [data-slot="dialog-content"][data-dragging] [data-slot="dialog-grabber"] {
     cursor: grabbing;
+  }
+  /* A grabber that only gives way promises no drag. */
+  [data-slot="dialog-content"] [data-slot="dialog-grabber"][data-resist] {
+    cursor: default;
   }
   [data-slot="dialog-content"] [data-slot="dialog-grabber-pill"] {
     width: 2.25rem;

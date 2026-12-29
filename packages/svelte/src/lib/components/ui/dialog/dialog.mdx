@@ -181,10 +181,19 @@ the refuse motion without an announcement. `onDismiss` reports every refused
 attempt, so the app can ask whether to discard, and Back stays armed (its
 history entry too). The dialog asks the controlled `open` by setting it to
 `false`, so `onOpenChange(false)` fires on every attempt as well: ask in one of
-the two, not both. `dragToDismiss={false}` removes it from one dialog; the overlay policy's
-grabber rule (`all` by default, `bottom-sheet`, `none`) sets it for the family.
+the two, not both. The overlay policy's grabber rule (`all` by default,
+`bottom-sheet`, `none`) sets it for the family.
+
+A dialog that holds typed input is never pulled away. `dragToDismiss={false}`
+removes the grabber from it. `dragToDismiss="resist"` keeps the grabber as the
+mark of a surface that comes from the bottom edge: a pull moves the dialog by
+less than 24 px, less the further the finger goes, and it springs back; nothing
+closes. Under reduced motion the pull is ignored. To ask before the input is
+lost instead, leave dragging on and refuse the close as described above.
 
 <Canvas of={Stories.Drag} />
+
+<Canvas of={Stories.DragChoices} sourceState="none" withToolbar={false} />
 
 **Nesting.** Render the confirm inside the parent's Content: one scrim shows,
 the parent steps back (`data-nested-open`), and Esc closes one layer at a time.
@@ -279,6 +288,25 @@ level; the corner is the overlay corner knob. ConfirmDialog's `wide` is
 <KitCanon />
 
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+**An icon beside the title.** `Dialog.Header` takes an `icon`, a component
+reference, and draws it in a 40px tile at the leading edge, for an app where the
+kind of thing (a customer, a project, a payment) has a mark of its own. `tone`
+colours the tile, `brand` by default; `--au-overlay-head-tile` and
+`--au-overlay-head-tile-ink` on the header set a colour of your own. The square
+tile says what kind of thing this is; the round badge of a `ConfirmDialog` says
+how serious the question is. So a form's dialog takes no `warn` or `critical`
+for the colour alone. `leading` puts a part of yours there
+instead, such as an avatar up to 40px. The icon is decorative, the title names
+the dialog. One line runs through the tile, the title and the X: beside a title
+alone the title's first line stands on the tile's middle, beside a title and a
+description the tile stands on the middle of the two, and a long text never pulls
+it down. In a low window the tile is 32px. Where larger text leaves the title
+less than 10rem, the text goes under the tile and the X stands on the tile's
+line. `Sheet.Header` and `BottomSheet`
+take the same three props.
+
+<Canvas of={Stories.IconTile} sourceState="none" withToolbar={false} />
 
 Right to left, the X moves to the inline-end corner and the footer reads from
 the right.
@@ -382,6 +410,8 @@ Custom properties a host may set on or above the dialog:
 | `--dialog-pad`                    | 1.5rem (1.25rem docked)  | padding; the footer and body bleed to the edges by it |
 | `--overlay-radius`                | the surface radius       | corner of a centred dialog                          |
 | `--overlay-radius-docked`         | the surface radius       | top corners of a docked dialog                      |
+| `--au-overlay-head-tile`          | 18 % of the tone         | ground of the icon's tile in a header               |
+| `--au-overlay-head-tile-ink`      | the tone's ink on it     | its icon                                            |
 | `--au-overlay-scrim`              | 55 % of `--au-scrim`     | the scrim colour, for overlays alone                |
 | `--au-overlay-scrim-blur`         | 6px (8px Dark)           | the scrim's blur; 0 under reduced transparency      |
 | `--au-overlay-behind-scale`       | 0.98                     | how far a parent steps back while a nested one is open |
