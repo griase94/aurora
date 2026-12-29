@@ -21,7 +21,11 @@
   the label broke into two lines inside its chip. In a gate narrower than 22rem the options' icons are left out.
 - An `Input`, a `Textarea` or any other text field that is disabled or read-only does not show its placeholder: an example
   there reads as a value. This is a rule in `base.css`, so an app's own inputs follow it.
+  - Find: a `readonly` input that opens a picker and says so in its placeholder, `grep -rnE "readonly" src --include="*.svelte"`.
+    Its prompt is gone.
   - Show it as before: `--au-locked-placeholder: 1` on the app or on a part of it.
+- `smartSubmitGuard`: where the page answers a refused submit with something above the fields (an `ErrorSummary`), the field
+  that takes the focus is scrolled back into view, to the middle of the window. An app that scrolls there itself can drop it.
 - Check: number fields, dates and amounts at 320 px and in two columns on a phone; disabled forms.
 
 ```json aurora-entry
