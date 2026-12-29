@@ -234,9 +234,10 @@ for (const width of [390, 1440])
     for (const story of [
       "components-fields-fieldgroup--form-rhythm&args=says:errors",
       "components-fields-amountfield--states",
-      "components-fields-moneyfield--states",
+      "components-fields-moneyfield--states-sheet",
+      "components-fields-moneyfield--hero-state-matrix",
       "components-fields-datefield--smart-states",
-      "components-fields-datefield--more-states",
+      "components-fields-datefield--states",
     ]) {
       const [id, args] = story.split("&");
       await page.goto(`${storyUrl(id!)}${args ? `&${args}` : ""}`, {
