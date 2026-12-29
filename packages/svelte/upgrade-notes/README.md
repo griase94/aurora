@@ -60,6 +60,12 @@ names.
       "why": "A comment became a constant."
     }
   ],
+  "do": [
+    {
+      "find": "\\bparseThing\\b",
+      "what": "Show the field's error where the answer is \"malformed\"."
+    }
+  ],
   "codemods": ["<rule id>"],
   "regenerate": ["brand-css"]
 }
@@ -77,7 +83,8 @@ names.
   stands in the note's text; `aurora-upgrade` prints it with the notes a person reads.
 - `keep`: the first of these that brings the old look back exactly: `css` (custom properties, or
   rules of the component's own stylesheet; the command puts them in the layer `aurora.components`,
-  so they do not reach a look made of utility classes), `root` (`data-aurora-*` attributes on
+  so they do not reach a look made of utility classes; they undo every property the new look
+  added, on the parts around it too, so measure where a mark stands and not only its size), `root` (`data-aurora-*` attributes on
   `<html>`), `prop` (`component`, `name`, `value`, set where a call site does not set it; `unless`
   lists other props that already imply a value, such as a deprecated `variant`), `manual` (what a
   person does; `find` beside it is a regular expression for the places in an app, and an app
@@ -91,5 +98,12 @@ names.
   says when each one holds).
 - `story`: the story that shows the change. `design`: the topics a design document has to read
   again.
+- `do`: what an app has to change in its own code because of a change of behaviour, where a search
+  can name the places. `find` is a regular expression, `what` one sentence. In an app where it
+  finds something, `aurora-upgrade` names every file and line (scripts in `.mjs` and `.cjs` and config files aside) and its `check` stays red until
+  `done <note>.do1`; in any other app it asks nothing, unless some of that app's code is not there to be read. So keep the search narrow, the other way
+  round than beside `keep`: it names what has to change, not what may. It stands
+  beside `changes`, or alone where nothing looks different. What a codemod can do is a codemod;
+  what only some places need, and no search can tell which, stays in the text.
 - `codemods`, `regenerate` (`brand-css`, `message-pack`): only what an app must do.
 - `scripts/upgrade-entries.mjs` holds the format.
