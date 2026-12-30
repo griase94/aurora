@@ -468,8 +468,10 @@ describe("a linked row", () => {
     expect(link.target).toBe("_blank");
     expect(link.rel).toBe("noopener");
     expect(link.getAttribute("data-sveltekit-preload-data")).toBe("tap");
-    for (const own of ["id", "title", "aria-label", "class"])
+    for (const own of ["id", "title", "aria-label"])
       expect(link.hasAttribute(own), own).toBe(false);
+    // Its own name only, not the header link's classes.
+    expect(link.className).toBe("table-cell-link");
     await fireEvent.click(link);
     expect(onclick).toHaveBeenCalledOnce();
   });

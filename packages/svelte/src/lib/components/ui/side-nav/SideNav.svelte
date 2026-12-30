@@ -581,14 +581,14 @@
 {#snippet list(entries: NavItem[], depth: number)}
 	{#each entries as it, index (it.id)}
 		{#if it.kind === "section"}
-			<li data-slot="side-nav-section" class="side-nav-section" data-rail={rail && depth === 0 ? "" : undefined}>
+			<li data-slot="side-nav-section" data-rail={rail && depth === 0 ? "" : undefined} class="side-nav-section">
 				<span data-slot="side-nav-section-label" id={sectionId(it)}>{spokenLabel(it.label)}</span>
 				<ul data-slot="side-nav-section-list" aria-labelledby={sectionId(it)}>
 					{@render list(it.children ?? [], depth)}
 				</ul>
 			</li>
 		{:else}
-			<li data-slot="side-nav-item" class="side-nav-item" data-rail={rail && depth === 0 ? "" : undefined}>
+			<li data-slot="side-nav-item" data-rail={rail && depth === 0 ? "" : undefined} class="side-nav-item">
 				{#if rail && depth === 0}
 					{@render railItem(it, index)}
 				{:else}
