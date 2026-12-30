@@ -14,7 +14,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/svelte";
-import type { ComponentProps } from "svelte";
+import { flushSync, type ComponentProps } from "svelte";
 import { posted } from "../../packages/svelte/src/lib/test-support/posted.test.helpers";
 import Import from "../../packages/svelte/templates/import/Import.svelte";
 import { states } from "../../packages/svelte/templates/import/fixtures";
@@ -330,7 +330,11 @@ describe("import: its course", () => {
       const { rerender } = open(state);
       await rerender({ onact: () => void rerender({ pending: act }) });
       const form = document.querySelector("form")!;
-      await fireEvent.submit(form);
+      form.dispatchEvent(
+        new Event("submit", { bubbles: true, cancelable: true }),
+      );
+      // What the page has become when the browser reads the form: `fireEvent` would come back later.
+      flushSync();
       expect(form.isConnected).toBe(true);
       await waitFor(() => expect(step().textContent).toBe(words));
       expect(form.isConnected).toBe(false);
