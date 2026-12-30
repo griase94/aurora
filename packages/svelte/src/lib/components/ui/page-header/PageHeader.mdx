@@ -90,8 +90,8 @@ moves under a title too long to share its line.
 
 A page that starts with its content, such as an overview whose first figure
 should not move down for a title line, sets `titlePlacement="bar"`. Inside an
-AppShell the top bar then shows the title from the first moment on, whatever the
-shell's `titleInBar` says for the other pages, and the brand steps back for it.
+AppShell the top bar then shows the title at rest, before any scroll, whatever
+the shell's `titleInBar` says for the other pages, and the brand steps back for it.
 
 ```svelte
 <AppShell {items}>
@@ -108,10 +108,15 @@ tabs stay, and a header with nothing else takes no room, nor a gap in a column.
 On paper there is no bar, and the title is drawn.
 
 Where no bar takes the title it is drawn as with `"page"`: without an AppShell
-around the page, with `titleInBar="never"` or `navigation="top"`, in a
-`navigation="sidebar"` shell below 30rem that has a `scope`, and for a pane's
-header (`headingLevel` from 2). Do not hide the header with a class of the app's
+around the page, with `titleInBar="never"` or `navigation="top"`, and for a pane's
+header (`headingLevel` from 2). One case waits for the width, which a server does
+not know: in a `navigation="sidebar"` shell below 30rem that has a `scope` the
+page draws the title once the shell has measured itself. Do not hide the header with a class of the app's
 own: that hides its actions as well, and the bar still waits for a scroll.
+
+The title keeps the bar beside a drawn one, such as a list's under it or a
+sheet's. Of two headers that both ask for the bar the later one has it, and the
+other draws its title.
 
 The [AppShell page](?path=/docs/components-page-frames-appshell--docs) shows it under “Title in bar”.
 

@@ -19,7 +19,7 @@
 		title?: string;
 		/** The level of the title's heading: 1 for a page, 2 for a pane's header inside a split layout. Default 1. */
 		headingLevel?: HeadingLevel;
-		/** Where the title of a page (`headingLevel` 1) stands: `page` (default) in the header, or `bar` in the top bar of the AppShell around it only, from the first moment on. The heading stays in the page for screen readers and the rest of the header stays in sight. Where no bar takes a title (no shell, `titleInBar="never"`, `navigation="top"`, a `sidebar` shell below 30rem with a `scope`) it is drawn as with `page`. */
+		/** Where the title of a page (`headingLevel` 1) stands: `page` (default) in the header, or `bar` in the top bar of the AppShell around it only, at rest too. The heading stays in the page for screen readers and the rest of the header stays in sight. Where no bar takes a title (no shell, `titleInBar="never"`, `navigation="top"`) it is drawn as with `page`; also in a `sidebar` shell below 30rem with a `scope`, once the shell has measured itself. */
 		titlePlacement?: PageHeaderTitlePlacement;
 		/** One or two sentences under the title: what the page is for. */
 		description?: string;
@@ -100,8 +100,11 @@
 
 	/* The page's own title, not a pane's, goes to the bar of the app shell around it, and its way back with it. */
 	const handTitle = handPageTitle();
-	/** The bar alone shows the title. Asked of the shell, so no page is left without a name in sight. */
-	const barOnly = $derived(titlePlacement === "bar" && headingLevel === 1 && title !== undefined && !!handTitle?.takesTitle());
+	/** The title is meant for the bar alone, and the shell's bar takes one. */
+	const forBar = $derived(titlePlacement === "bar" && headingLevel === 1 && title !== undefined && !!handTitle?.takesTitle());
+	/** Another header's bar-only title came later and has the bar: this one is drawn, so no page is without a name in sight. */
+	let barLost = $state(false);
+	const barOnly = $derived(forBar && !barLost);
 	/** The largest box that holds nothing but the heading then: it takes no room, nor a gap around it. */
 	const away = $derived.by(() => {
 		if (!barOnly) return undefined;
@@ -125,7 +128,7 @@
 	let claim: PageTitleClaim | undefined;
 	$effect(() => {
 		if (!handTitle || !watched || headingLevel !== 1) return;
-		claim = handTitle(watched, ...untrack(() => [title ?? "", wayBack, barOnly] as const));
+		claim = handTitle(watched, ...untrack(() => [title ?? "", wayBack, forBar] as const), (has) => (barLost = !has));
 		return () => {
 			claim?.leave();
 			claim = undefined;
@@ -134,7 +137,7 @@
 	$effect(() => {
 		const words = title ?? "";
 		const way = wayBack;
-		const only = barOnly;
+		const only = forBar;
 		claim?.rename(words, way, only);
 	});
 </script>

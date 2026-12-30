@@ -50,8 +50,13 @@ export interface HandPageTitle {
     title: string,
     back?: PageBack,
     barOnly?: boolean,
+    /** Hears whether this title has the bar, at once and when it changes: one that lost it to another bar-only title draws itself. */
+    onBar?: (has: boolean) => void,
   ): PageTitleClaim;
-  /** Whether the bar has a place for a title: only then may a page leave its own out. Reactive, and right on the server. */
+  /**
+   * Whether the bar has a place for a title: only then may a page leave its own out. Reactive. A server can answer too,
+   * but knows no width: a narrow `sidebar` shell with a scope says no once it has measured itself.
+   */
   takesTitle: () => boolean;
 }
 
@@ -59,7 +64,9 @@ const KEY = Symbol("aurora-page-title");
 
 /**
  * The shell's side: `set` gets the heading that came last and, apart from it,
- * the way back that came last, each null when none is left. During a page change
+ * the way back that came last, each null when none is left. A title that stands
+ * in the bar only goes before every drawn one, whichever came last, because
+ * nothing else names its page; the arrow is then its page's own. During a page change
  * the next page may come before the last one leaves, so a page only ever takes
  * back its own. A header without a title hands over its back link alone, which
  * is no heading; a heading without a way back leaves the way of another one.
@@ -68,25 +75,45 @@ export function providePageTitle(
   set: (heading: PageHeading | null, way: PageWay | null) => void,
   takesTitle: () => boolean = () => true,
 ): void {
-  const claims: { heading: PageHeading; way: PageWay | null }[] = [];
+  const claims: {
+    heading: PageHeading;
+    way: PageWay | null;
+    onBar?: (has: boolean) => void;
+    has?: boolean;
+  }[] = [];
   /** A heading that is not drawn goes under nothing: there the link itself is watched. */
   const wayOf = (el: HTMLElement, back?: PageBack, barOnly?: boolean) =>
     back ? { ...back, under: barOnly ? back.el : el } : null;
-  const tell = () =>
+  const untitled = ({ heading, way }: (typeof claims)[number]) =>
+    heading.el === way?.el;
+  const tell = () => {
+    const only = claims.findLast(({ heading }) => heading.barOnly);
+    // Beside a bar-only title the arrow is its own, or that of a header without a title, never another title's.
+    const way = only
+      ? (only.way ?? claims.findLast(untitled)?.way)
+      : claims.findLast((claim) => claim.way)?.way;
     set(
-      claims.findLast(({ heading, way }) => heading.el !== way?.el)?.heading ??
-        null,
-      claims.findLast(({ way }) => way)?.way ?? null,
+      (only ?? claims.findLast((claim) => !untitled(claim)))?.heading ?? null,
+      way ?? null,
     );
+    for (const claim of claims) {
+      const has = !claim.heading.barOnly || claim === only;
+      if (claim.has === has) continue;
+      claim.has = has;
+      claim.onBar?.(has);
+    }
+  };
   const hand = (
     el: HTMLElement,
     title: string,
     back?: PageBack,
     barOnly = false,
+    onBar?: (has: boolean) => void,
   ): PageTitleClaim => {
     const mine: (typeof claims)[number] = {
       heading: { el, title, barOnly },
       way: wayOf(el, back, barOnly),
+      onBar,
     };
     claims.push(mine);
     tell();

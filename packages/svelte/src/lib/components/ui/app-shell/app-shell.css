@@ -628,7 +628,8 @@
     transition-duration: var(--dur-instant);
   }
 
-  /* Who stands on the home link by keyboard sees it: the title steps back meanwhile. */
+  /* Who stands on the home link by keyboard sees it: the title steps back meanwhile. That holds for a page's only name
+     too (titlePlacement="bar"), because what has the focus must be seen. */
   [data-slot="app-shell-lead"]:has(> [data-shown]) > .app-shell-home:focus-visible {
     opacity: 1;
   }
@@ -798,14 +799,14 @@
   /* end of twins */
 
   /* The title is the page's only name (titlePlacement="bar" on its header), so it never leaves the bar: with a scope
-     beside it, it keeps up to 6rem, the search gets narrower first, then the scope, down to a finger's width. On a
-     phone, where there is no field, title and scope give way together. */
+     beside it, it keeps up to 6rem, the search gets narrower first, then the scope, down to a finger's width, and
+     only then the title, on a narrow phone. The weights are that order: 10000, 100, 1. */
   [data-slot="app-shell"] [data-slot="app-shell-topbar-row"][data-title-only]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead {
     flex: 1 1 calc(var(--_back-w) + 6rem);
   }
 
   [data-slot="app-shell"] [data-slot="app-shell-topbar-row"][data-title-only] > [data-slot="app-shell-scope"] {
-    flex: 100 1 5rem;
+    flex: 100 100 5rem;
     min-inline-size: var(--au-hit-min);
     max-inline-size: max-content;
   }
@@ -820,7 +821,7 @@
   }
 
   [data-slot="app-shell-topbar-row"][data-title-only]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-command:not([data-icon-only]) {
-    flex-shrink: 100;
+    flex-shrink: 10000;
   }
 
   /* On a desktop the row would take a second line before the search gave way. */

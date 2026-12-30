@@ -389,6 +389,66 @@ describe("AppShell in the browser", () => {
         expect(title()!.hasAttribute("data-shown")).toBe(true);
       });
 
+      it("keeps the bar beside a drawn title, whichever came first", async () => {
+        const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Overview", titlePlacement: "bar" } });
+        await tick();
+        const inBar = (words: string) => {
+          expect(title()!.dataset.title).toBe(words);
+          expect(title()!.hasAttribute("data-shown")).toBe(true);
+          expect(drawn(words)).toBe(false);
+        };
+        await rerender({ nextTitle: "Details" });
+        flushSync();
+        inBar("Overview");
+        expect(drawn("Details")).toBe(true);
+        // The other order: the drawn one was there first.
+        await rerender({ title: undefined, nextTitle: undefined });
+        await rerender({ title: "Jobs", titlePlacement: "page" });
+        await rerender({ nextTitle: "Reports", nextPlacement: "bar" });
+        flushSync();
+        inBar("Reports");
+        expect(drawn("Jobs")).toBe(true);
+        // Once it leaves, the drawn one has the bar again, from its own top.
+        await rerender({ nextTitle: undefined });
+        flushSync();
+        expect(title()!.dataset.title).toBe("Jobs");
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+      });
+
+      it("of two the later one has the bar, and the other is drawn until it has it again", async () => {
+        const { rerender } = render(Host, {
+          props: { items: ITEMS, url: at("/"), title: "Overview", titlePlacement: "bar", nextTitle: "Reports", nextPlacement: "bar" },
+        });
+        await tick();
+        flushSync();
+        expect(title()!.dataset.title).toBe("Reports");
+        expect([drawn("Overview"), drawn("Reports")]).toEqual([true, false]);
+        await rerender({ nextPlacement: "page" });
+        flushSync();
+        expect(title()!.dataset.title).toBe("Overview");
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+        expect([drawn("Overview"), drawn("Reports")]).toEqual([false, true]);
+        await rerender({ nextPlacement: "bar" });
+        flushSync();
+        await rerender({ nextTitle: undefined });
+        flushSync();
+        expect(title()!.dataset.title).toBe("Overview");
+        expect(drawn("Overview")).toBe(false);
+      });
+
+      it("stays while another heading of the page holds its own title out of the bar", async () => {
+        const { rerender } = render(Host, {
+          props: { items: ITEMS, url: at("/"), title: "Members", held: false, nextTitle: "Overview", nextPlacement: "bar" },
+        });
+        await tick();
+        for (const held of [true, false, true]) {
+          await rerender({ held });
+          flushSync();
+          expect(title()!.dataset.title).toBe("Overview");
+          expect(title()!.hasAttribute("data-shown")).toBe(true);
+        }
+      });
+
       it("changes places with a drawn title, also when the next page comes first, and never shows the brand between two of its kind", async () => {
         const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Overview", titlePlacement: "bar" } });
         await tick();
@@ -485,6 +545,18 @@ describe("AppShell in the browser", () => {
         sayOf(LINK, 200);
         expect(arrow()).toBeNull();
         expect(title()!.hasAttribute("data-shown")).toBe(true);
+        // A drawn header that comes later brings neither its title nor its way.
+        await rerender({ nextTitle: "Details", nextBack: { href: "/other", label: "Other" } });
+        await measure();
+        sayOf(LINK, 20);
+        expect(title()!.dataset.title).toBe("Overview");
+        expect(arrow()!.getAttribute("href")).toBe("/jobs");
+        await rerender({ back: undefined });
+        await measure();
+        expect(arrow()).toBeNull();
+        expect(live()).toHaveLength(0);
+        await rerender({ nextTitle: undefined, nextBack: undefined, back: BACK });
+        await measure();
         // Drawn again, its heading is what both wait for.
         await rerender({ titlePlacement: "page" });
         await measure();

@@ -103,7 +103,7 @@
 		mainRef?: HTMLElement | null;
 		/** When the top bar shows the title of the page's PageHeader or ListHead: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell (`railFrom`), `scrolled` from there. A PageHeader with `titlePlacement="bar"` stands there at rest with every value but `never`, and is cut rather than left out. Beside a `scope` a `sidebar` shell below 30rem shows none, and between there and 64rem a title that would leave the scope less than 9rem stays out, with every value. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
 		titleInBar?: AppShellTitleInBar;
-		/** An arrow back in the top bar, before the title or the brand: `never` (default), or `scrolled`, once the heading of the page's PageHeader has gone under the bar. It leads where the header's `back` leads, or the parent of a trail that is narrow enough to be one link; a page without either has none. Not with `navigation="top"`. */
+		/** An arrow back in the top bar, before the title or the brand: `never` (default), or `scrolled`, once the heading of the page's PageHeader has gone under the bar, or its back link where the header has no title or `titlePlacement="bar"`. It leads where the header's `back` leads, or the parent of a trail that is narrow enough to be one link; a page without either has none. Not with `navigation="top"`. */
 		backInBar?: AppShellBackInBar;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;

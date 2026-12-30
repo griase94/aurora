@@ -35,6 +35,7 @@
 		titlePlacement,
 		headingLevel,
 		nextPlacement,
+		nextBack,
 		about,
 		navCloseOnBack,
 		navHistoryEntry,
@@ -78,6 +79,7 @@
 		/** Where the title of the first page stands, and of the second. */
 		titlePlacement?: 'page' | 'bar';
 		nextPlacement?: 'page' | 'bar';
+		nextBack?: { href: string; label: string };
 		/** The level of the first page's heading. */
 		headingLevel?: 1 | 2;
 		/** The bar's scope; an empty text is a slot that renders nothing. */
@@ -111,6 +113,6 @@
 	{#snippet banner(state)}<span data-testid="banner" data-layout={state.layout}>b</span>{#if bannerTitle}<PageHeader title={bannerTitle} />{/if}{/snippet}
 	{#snippet notice(state)}<span data-testid="notice" data-layout={state.layout}>n</span>{/snippet}
 	{#if held !== undefined}{#if back}<PageHeader {back} />{/if}<HeldTitle title={title ?? ""} {held} />{:else if title !== undefined || back}<PageHeader {title} {titlePlacement} {headingLevel} {back} backProps={{ onclick: onBack }} />{/if}
-	{#if nextTitle !== undefined}<PageHeader title={nextTitle} titlePlacement={nextPlacement} />{/if}
+	{#if nextTitle !== undefined}<PageHeader title={nextTitle} titlePlacement={nextPlacement} back={nextBack} />{/if}
 	<label>Name<input data-testid="field" /></label>
 </AppShell>
