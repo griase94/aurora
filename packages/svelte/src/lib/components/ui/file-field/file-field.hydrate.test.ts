@@ -70,10 +70,10 @@ it.each(["group", "field", "none"])("a file refused as the page wakes up says wh
   target.remove();
 });
 
-it.each(["group", "field"])("a file chosen before the page woke up answers the server's error (%s)", async (around) => {
+it.each(["group", "field", "none"])("a file chosen before the page woke up is told to the form once it is awake (%s)", async (around) => {
   const props = { around, error: "This file cannot be read." };
   const { target, input } = served(props);
-  expect(target.textContent).toContain(props.error);
+  if (around !== "none") expect(target.textContent).toContain(props.error);
   const list = new DataTransfer();
   list.items.add(new File(["x"], "early.pdf", { type: "application/pdf" }));
   input.files = list.files;
@@ -84,7 +84,8 @@ it.each(["group", "field"])("a file chosen before the page woke up answers the s
   await vi.waitFor(() => expect(heard).toHaveBeenCalledOnce());
   flushSync();
   expect(input.files![0]!.name).toBe("early.pdf");
-  await vi.waitFor(() => expect(input.getAttribute("aria-invalid")).not.toBe("true"));
+  // A Field drops the server's error on any edit; a FieldGroup keeps it for the server to answer.
+  if (around === "field") await vi.waitFor(() => expect(input.getAttribute("aria-invalid")).not.toBe("true"));
   void unmount(app);
   target.remove();
 });

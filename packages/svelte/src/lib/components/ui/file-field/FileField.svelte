@@ -313,7 +313,7 @@ browser's validation reach. Joins the nearest Field.
 			known.stored = kept;
 			// Read-only: only this script keeps the picker shut.
 			if (early.length && !file && !closed())
-				// The field around drops an error about the file before, and listens only once it is awake itself.
+				// The Field around drops an error about the file before, and listens only once it is awake itself.
 				void take(early).then(async (done) => {
 					if (!done) return;
 					await tick();
