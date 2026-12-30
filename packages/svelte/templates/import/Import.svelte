@@ -36,7 +36,7 @@
 		/** Posted with the import, so that exactly what was looked at is written. */
 		id: string;
 		fileName: string;
-		added: { count: number; rows: NewRow[] };
+		added: { count: number; rows: NewRow[]; /** Everyone new as a file, for more of them than the page holds. */ fileHref?: string };
 		changed: {
 			count: number;
 			/** Those that lose a value first: nobody should have to look for them. */
@@ -108,7 +108,7 @@
 		check?: ImportCheck;
 		/** What was written, once it is. Hand over `check` with it: the rows that stayed out are still shown. */
 		result?: ImportResult;
-		/** What is on its way: set it in `onact`, and keep it until the answer stands on the page. */
+		/** What is on its way: set it in `onact`, whether or not you take the post over, and keep it until the answer stands on the page. */
 		pending?: ImportAct | null;
 		/** How many rows are through, of how many; `null` while nobody can say. */
 		done?: { rows: number; of: number } | null;
@@ -150,12 +150,17 @@
 	const people = (n: number) => (n === 1 ? "1 person" : `${number(n)} people`);
 	const rowsOf = (n: number) => (n === 1 ? "1 row" : `${number(n)} rows`);
 
+	/** A post the browser sends itself is under way. It leaves out a form that is no longer in the page, so the form stays until it has been read. */
+	let sending = $state(false);
+	/** The post the page shows as on its way. */
+	const under = $derived(sending ? null : pending);
+
 	const writes = $derived(check ? check.added.count + check.changed.count : 0);
 	const total = $derived(check ? writes + check.unchanged + check.problems.count : 0);
 
 	type Stage = "choose" | "checking" | "checked" | "importing" | "done";
 	const stage = $derived<Stage>(
-		result ? "done" : pending === "check" ? "checking" : !check ? "choose" : pending === "import" ? "importing" : "checked",
+		result ? "done" : under === "check" ? "checking" : !check ? "choose" : under === "import" ? "importing" : "checked",
 	);
 
 	const heading = $derived.by(() => {
@@ -233,6 +238,11 @@
 		}
 		past = refusal;
 		onact?.(act, event);
+		if (!event.defaultPrevented) {
+			sending = true;
+			// The browser reads the form right after this event, before the next task.
+			setTimeout(() => (sending = false));
+		}
 		if (pending === null) quietUntil = performance.now() + (event.defaultPrevented ? AFTER_A_POST_MS : WHILE_THE_PAGE_LOADS_MS);
 	};
 
@@ -485,6 +495,9 @@
 							{/each}
 						</EntityList>
 						{@render rest("new people", check.added.rows.length, check.added.count, allAdded, (all) => (allAdded = all))}
+						{#if check.added.fileHref}
+							<div><Button variant="outline" href={check.added.fileHref} download><Download aria-hidden="true" />Download {check.added.count === 1 ? "this person" : `all ${number(check.added.count)} new people`}</Button></div>
+						{/if}
 					</section>
 				{/if}
 			</div>

@@ -200,6 +200,7 @@ export function states(demo: {
           "2026-09-14 export of all members and volunteers from the old administration, corrected, final version.xlsx",
         added: {
           count: 12_408,
+          fileHref: "#all-new-people.csv",
           rows: [
             {
               id: "long-1",

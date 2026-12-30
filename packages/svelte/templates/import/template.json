@@ -96,12 +96,12 @@
     {
       "prop": "maxBytes",
       "type": "number",
-      "meaning": "The largest file the server takes; 5 MB where nothing is said. The field turns a larger one away before it is sent."
+      "meaning": "The largest file the server takes; 5 MB where nothing is said. The field turns a larger one away before it is sent, which protects nothing: the server checks the size and the type itself."
     },
     {
       "prop": "check",
       "type": "ImportCheck",
-      "meaning": "What the file would do: how many are new, changed, the same or cannot be taken, with the rows. The counts are of the whole file; of a long list the first 50 rows are enough, of the changes those that lose a value first, with `removed` as the count of such values and `fileHref` for all of them. Hand over a new one with a refused import, as things stand then."
+      "meaning": "What the file would do: how many are new, changed, the same or cannot be taken, with the rows. The counts are of the whole file; of a long list the first 50 rows are enough, of the changes those that lose a value first, with `removed` as the count of such values. Give each list that is cut its `fileHref`: nobody can look over what is neither on the page nor in a file. Hand over a new one with a refused import, as things stand then."
     },
     {
       "prop": "result",
@@ -111,7 +111,7 @@
     {
       "prop": "pending",
       "type": "\"check\" | \"import\" | null",
-      "meaning": "The post on its way: set it in `onact`, and keep it until the answer stands on the page. For work that goes on after the answer, keep it until the work has ended."
+      "meaning": "The post on its way: set it in `onact`, whether or not you take the post over, and keep it until the answer stands on the page. While it is \"import\" the page says that the reader may leave and the import goes on: run it apart from the request, or change that sentence. For work that goes on after the answer, keep it until the work has ended."
     },
     {
       "prop": "done",
@@ -121,12 +121,12 @@
     {
       "prop": "refusal",
       "type": "ImportRefusal | null",
-      "meaning": "The last post that was refused, with why in a sentence. One about the file stands at the file field; one about the import says that nothing was written, over the new `check`, or over the file field where what was checked is gone."
+      "meaning": "The last post that was refused, with why in a sentence. One about the file stands at the file field; one about the import says that nothing was written, over the new `check`, or over the file field where what was checked is gone. A refused file stays in its field only where the app takes the posts over; after a page load it has to be chosen again."
     },
     {
       "prop": "formActions",
       "type": "Record<ImportAct, string>",
-      "meaning": "Where the two posts go: `file` with the first, `check` (its id) with the second. The server keeps what it checked under that id, writes exactly that or nothing at all, and takes a repeated post as the first one."
+      "meaning": "Where the two posts go: `file` with the first, `check` (its id) with the second. The server keeps what it checked under that id for the person who sent the file, takes the id from nobody else, writes exactly that or nothing at all, and takes a repeated post as the first one."
     },
     {
       "prop": "onact",

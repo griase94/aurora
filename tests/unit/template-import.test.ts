@@ -320,6 +320,23 @@ describe("import: its course", () => {
     expect(acts).toEqual(["import", "import"]);
   });
 
+  it.each([
+    ["choose", "check", "Checking the file"],
+    ["default", "import", "Importing 16 people"],
+  ] as const)(
+    "keeps the form until the browser has sent it: %s",
+    async (state, act, words) => {
+      // `pending` is set, and the post is left to the browser: it sends no form that has left the page.
+      const { rerender } = open(state);
+      await rerender({ onact: () => void rerender({ pending: act }) });
+      const form = document.querySelector("form")!;
+      await fireEvent.submit(form);
+      expect(form.isConnected).toBe(true);
+      await waitFor(() => expect(step().textContent).toBe(words));
+      expect(form.isConnected).toBe(false);
+    },
+  );
+
   it("works as plain posts", () => {
     open("choose");
     const file = document.querySelector<HTMLInputElement>("input[type=file]")!;
