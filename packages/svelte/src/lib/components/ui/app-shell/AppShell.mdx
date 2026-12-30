@@ -62,11 +62,14 @@ longer one counts as `md`, a shorter one as `sm`: parts of the page, such as
 `ListHead` and `StickyActionBar`, leave their phone form at a 48rem window.
 Everything of a phone moves with it: the bottom bar and its `action`, the menu
 button, `titleInBar="phone"`, a line with `data-takes-bar`, `sheet` as `blend`,
-the search as an icon, the page gutter and the insets. Use `md` where a small
+the search as an icon and the insets. The page's gutter does not: it goes by the page's own width. Use `md` where a small
 tablet held upright should keep the bar under the thumb and the page the whole
 width. At or above `sidebarFrom` there is no rail: the bar goes on to `railFrom`,
 then the sidebar follows. Where this page says "phone" or "below 40rem" of the
 shell, it means below `railFrom`.
+
+`md` is made for `auto` with `bottomItems`. With `sidebar` a shell under 48rem gets the slim rail
+without words, where `sm` shows the sidebar with them.
 
 What asks the window keeps its own width: from a 40rem window `SelectionBar`'s dock is
 a card, and it stands above the bottom bar. Shells in one another take the same

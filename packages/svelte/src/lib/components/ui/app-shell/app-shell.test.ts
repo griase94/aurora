@@ -167,7 +167,11 @@ describe("AppShell on the server", () => {
   });
 
   it("keeps its container-query thresholds equal to the nav model's", () => {
-    const css = readFileSync(new URL("./app-shell.css", import.meta.url), "utf8");
+    const sheet = readFileSync(new URL("./app-shell.css", import.meta.url), "utf8");
+    // The gutter alone goes by 40rem itself: it follows the shell's width, not the navigation's form.
+    const gutter = /@container app-shell \(min-width: 40rem\) \{\s*\[data-slot="app-shell-frame"\] \{\s*--_gutter: 1\.5rem;\s*\}\s*\}/g;
+    expect(sheet.match(gutter)).toHaveLength(1);
+    const css = sheet.replace(gutter, "");
     const from = (name: string) => new Set([...css.matchAll(new RegExp(`@container ${name} \\(min-width: ([\\d.]+rem)\\)`, "g"))].map((m) => m[1]));
     expect(from("app-shell")).toEqual(new Set([NAV_WIDTHS.topLinks, NAV_WIDTHS.sidebarLg, NAV_WIDTHS.sidebar]));
     // A phone's width goes by the names of railFrom, on both sides of it, and by no other.

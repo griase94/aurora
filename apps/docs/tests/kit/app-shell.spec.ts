@@ -1945,7 +1945,13 @@ test("railFrom=md keeps the whole phone form to 48rem", async ({ page }) => {
         parseFloat(await rootVar(page, "--au-app-shell-inset-bottom")) - height,
       ),
     ).toBeLessThanOrEqual(1);
-    expect(await pad()).toBe("16px");
+    // The page's gutter goes by its own width, and the bar's with it.
+    expect(await pad()).toBe("24px");
+    expect(
+      (await slot(page, "app-shell-topbar")
+        .locator('[data-slot="brand-mark"]')
+        .boundingBox())!.x,
+    ).toBeCloseTo(24, 0);
     // `sheet` is `blend` here: no ground beside the page.
     await expect(slot(page, "app-shell-column")).toHaveCSS(
       "padding-inline-end",
