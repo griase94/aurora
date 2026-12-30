@@ -454,8 +454,8 @@
 						<Skeleton shape="block" class="h-11 w-full @[30rem]:w-44 @[30rem]:self-end" label={null} />
 					</div>
 				{:else}
-					<!-- It only gets the focus from the script, to be read: nothing to press, so no ring but in forced colours. -->
-					<h2 bind:this={answer} id="{uid}-answer" class="{HEADING} outline-hidden">{verdict}</h2>
+					<!-- It only gets the focus from the script, to be read. -->
+					<h2 bind:this={answer} id="{uid}-answer" class={HEADING}>{verdict}</h2>
 					{#if refused}
 						<!-- Quiet: a refusal is spoken in the dialog, with the heading that takes the focus, or by itself once the dialog was given up. -->
 						<Callout role="note" tone="critical" title={refused.act === "close" ? `${name} was not closed` : `${name} was not reopened`} subtitle={refused.message} />

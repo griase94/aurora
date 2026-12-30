@@ -149,12 +149,14 @@
 	 * place for every claim. The action bar names that width as well. From 96rem what comes next has a column of its own,
 	 * beside the claim with its name and its amount.
 	 */
-	const PAGE = "@[96rem]:grid @[96rem]:grid-cols-[minmax(0,1fr)_24rem] @[96rem]:gap-x-10";
+	const PAGE = "@[96rem]:grid @[96rem]:grid-cols-[minmax(0,1fr)_24rem] @[96rem]:grid-rows-[auto_1fr] @[96rem]:gap-x-8";
 	const CLAIM =
-		"grid gap-x-10 gap-y-8 @[60rem]:grid-cols-[minmax(0,1fr)_22rem] @[60rem]:grid-rows-[auto_1fr] @[60rem]:gap-y-stack-loose @[96rem]:grid-cols-[minmax(0,1fr)_24rem]";
+		"grid gap-8 @[60rem]:grid-cols-[minmax(0,1fr)_22rem] @[60rem]:grid-rows-[auto_1fr] @[60rem]:gap-y-stack-loose @[96rem]:grid-cols-[minmax(0,1fr)_24rem]";
 	const DECISION = "@[60rem]:col-start-2 @[60rem]:row-start-1";
 	const FACTS = "@[60rem]:col-start-2 @[60rem]:row-start-2";
-	const NEXT = "hidden pt-10 @[96rem]:flex";
+	/** The head over the claim, and the claim: with what comes next beside it, two rows that column shares, so its heading stands on the line of the others. */
+	const FRONT = "min-w-0 @[96rem]:row-span-2 @[96rem]:grid @[96rem]:grid-cols-[minmax(0,1fr)] @[96rem]:grid-rows-subgrid";
+	const NEXT = "hidden @[96rem]:col-start-2 @[96rem]:row-start-2 @[96rem]:flex";
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
 	const HEADING = "text-title-s font-semibold text-ink-900";
 
@@ -450,7 +452,7 @@
 	{#if loading}
 		<h1 class="sr-only">Review claims</h1>
 		<div class={PAGE}>
-			<div class="min-w-0">
+			<div class={FRONT}>
 				<PageHeader {back}>
 					{#snippet trailing()}<Skeleton shape="block" class="h-15 w-48 md:h-7.5 md:w-64" label="Loading the next claim" />{/snippet}
 					{#snippet figure()}<Skeleton shape="block" class="h-7.5 w-20" label={null} />{/snippet}
@@ -464,7 +466,8 @@
 						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton shape="block" class="h-104 w-full" label={null} /></div>
 					</div>
 					{@render outline(FACTS, 5)}
-					<div class={DECISION}>
+					<div class="{BLOCK} {DECISION}">
+						<Skeleton class="hidden w-24 @[60rem]:block" label={null} />
 						<StickyActionBar desktop="static" staticFrom="@60rem" reserve>
 							<div class="grid grid-cols-3 gap-3">
 								{#each { length: 3 } as _, i (i)}<Skeleton shape="block" class="h-11" label={null} />{/each}
@@ -505,19 +508,21 @@
 		{/if}
 	{:else}
 		<div class={next.length > 0 ? PAGE : undefined}>
-			<div class="relative min-w-0">
-				{@render before()}
-				<PageHeader title={claim.what} {back}>
-					{#snippet figure()}<Money valueInCents={claim.amountCents} class="font-semibold" />{/snippet}
-					{#snippet meta()}
-						<!-- Where one stands comes first: it is the one fact that changes with every press. -->
-						<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
-							<span class="font-medium text-ink-900 tabular-nums">{number(position)} of {number(total)}</span>
-							<IdChip value={claim.reference} />
-							<span>{claim.claimant.name} · <span class="whitespace-nowrap">sent {day(claim.sentAt)}</span></span>
-						</span>
-					{/snippet}
-				</PageHeader>
+			<div class={next.length > 0 ? FRONT : "min-w-0"}>
+				<div class="relative">
+					{@render before()}
+					<PageHeader title={claim.what} {back}>
+						{#snippet figure()}<Money valueInCents={claim.amountCents} class="font-semibold" />{/snippet}
+						{#snippet meta()}
+							<!-- Where one stands comes first: it is the one fact that changes with every press. -->
+							<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+								<span class="font-medium text-ink-900 tabular-nums">{number(position)} of {number(total)}</span>
+								<IdChip value={claim.reference} />
+								<span>{claim.claimant.name} · <span class="whitespace-nowrap">sent {day(claim.sentAt)}</span></span>
+							</span>
+						{/snippet}
+					</PageHeader>
+				</div>
 
 				<div class={CLAIM}>
 					<div class="flex min-w-0 flex-col gap-8 @[60rem]:row-span-2">
@@ -548,7 +553,7 @@
 								<a {href} class="{CARD_SURFACE} flex flex-col overflow-clip focus-visible:focus-ring">
 									{#if previewUrl}
 										<span class="grid place-items-center bg-muted p-(--card-pad)">
-											<img src={previewUrl} alt={alt ?? name} class="max-h-[60svh] w-auto max-w-full object-contain @[60rem]:max-h-[70svh]" />
+											<img src={previewUrl} alt={alt ?? name} class="max-h-[60svh] w-auto max-w-full rounded-control @[60rem]:max-h-[70svh]" />
 										</span>
 									{/if}
 									<span class="flex items-center gap-3 px-(--card-pad) py-3">
@@ -576,15 +581,17 @@
 					</section>
 
 					<!-- Last in the claim: the page's pinned foot, until its own column appears and it stands there. -->
-					<div class={DECISION}>
+					<section class="{BLOCK} {DECISION}" aria-labelledby="{uid}-decision">
+						<!-- Its heading stands on one line with the receipt's, so the buttons start where the receipt does. In the pinned foot there is no line to keep. -->
+						<h2 id="{uid}-decision" class="hidden {HEADING} @[60rem]:block">{decides ? "Your decision" : "Go on"}</h2>
 						<StickyActionBar desktop="static" staticFrom="@60rem" reserve>
 							<!-- The buttons belong to one claim: with the next one they are new, so nothing hands the focus back to an old press. -->
 							{#key claim.reference}
 								{#if decides}
-									<div class="grid grid-cols-[auto_1fr_1fr] gap-3 md:flex md:justify-end @[60rem]:grid">
+									<div class="grid grid-cols-3 gap-3 md:flex md:justify-end @[60rem]:grid">
 										<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid">
 											{@render about(claim.reference)}
-											<Button type="submit" variant="ghost" pending={pending === "later"}>Later</Button>
+											<Button type="submit" variant="secondary" pending={pending === "later"}>Later</Button>
 										</form>
 										<Button bind:ref={returnButton} variant="secondary" disabled={pending !== null} onclick={() => ask()}>Return</Button>
 										<form bind:this={approval} method="POST" action={formActions.approve} onsubmit={send("approve", claim.reference)} class="grid">
@@ -602,7 +609,7 @@
 								{/if}
 							{/key}
 						</StickyActionBar>
-					</div>
+					</section>
 				</div>
 			</div>
 

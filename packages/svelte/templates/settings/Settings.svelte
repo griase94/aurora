@@ -313,16 +313,16 @@
 	<div
 		class={[
 			"grid min-h-11 items-center gap-x-4 py-2.5",
-			changes ? "grid-cols-[minmax(0,1fr)_auto] @[40rem]:grid-cols-[minmax(0,1fr)_auto_auto]" : "@[40rem]:grid-cols-[minmax(0,1fr)_auto]",
+			changes ? "grid-cols-[minmax(0,1fr)_auto] @[34rem]:grid-cols-[minmax(0,1fr)_auto_auto]" : "@[34rem]:grid-cols-[minmax(0,1fr)_auto]",
 		]}
 	>
 		<div class="col-start-1 row-start-1 flex min-w-0 flex-col gap-0.5">
 			<p class="text-lead text-ink-900">{name}</p>
 			<p class="text-meta text-pretty text-ink-500">{description}</p>
 		</div>
-		<p id={id && `${id}-value`} class="col-start-1 row-start-2 mt-1 text-body font-medium text-ink-900 tabular-nums @[40rem]:col-start-2 @[40rem]:row-start-1 @[40rem]:mt-0 @[40rem]:max-w-44 @[40rem]:text-end @[40rem]:text-balance">{reads}</p>
+		<p id={id && `${id}-value`} class="col-start-1 row-start-2 mt-1 text-body font-medium text-ink-900 tabular-nums @[34rem]:col-start-2 @[34rem]:row-start-1 @[34rem]:mt-0 @[34rem]:max-w-44 @[34rem]:text-end @[34rem]:text-balance">{reads}</p>
 		{#if rule && changes}
-			<Button id="{id}-change" class="col-start-2 row-span-2 row-start-1 @[40rem]:col-start-3 @[40rem]:row-span-1" size="sm" variant="secondary" aria-label="Change: {name}" aria-describedby="{id}-value" onclick={() => change(rule)}>Change</Button>
+			<Button id="{id}-change" class="col-start-2 row-span-2 row-start-1 @[34rem]:col-start-3 @[34rem]:row-span-1" size="sm" variant="secondary" aria-label="Change: {name}" aria-describedby="{id}-value" onclick={() => change(rule)}>Change</Button>
 		{/if}
 	</div>
 {/snippet}
@@ -349,7 +349,7 @@
 									<div class="flex flex-1 flex-col gap-1.5">
 										<Skeleton class="w-40" label={null} />
 										<Skeleton lineRole="meta" class="w-full max-w-72" label={null} />
-										<Skeleton lineRole="meta" class="w-20 @[40rem]:hidden" label={null} />
+										<Skeleton lineRole="meta" class="w-20 @[34rem]:hidden" label={null} />
 									</div>
 									<Skeleton shape="block" class="h-6 w-11 rounded-full" label={null} />
 								</div>

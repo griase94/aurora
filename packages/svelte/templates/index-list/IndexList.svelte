@@ -345,7 +345,7 @@
 				{/snippet}
 			</EmptyState>
 		{:else if rows.length > 0}
-			<EntityList label="Claims">
+			<EntityList label="Claims" facts="columns">
 				{#each rows as claim (claim.id)}
 					{@const on = selecting && chosen.includes(claim)}
 					{#snippet box()}
@@ -371,8 +371,8 @@
 							<!-- Who and when lead: that is what people look a claim up by. -->
 							<span><Highlight text={claim.person} {tokens} /></span>
 							<span class="tabular-nums">{day(claim.submittedAt)}</span>
-							<!-- On a phone the status ends this line, so the reference comes only when someone searches: it may be what they typed. The row's name says it to a screen reader at every width. -->
-							<IdChip value={claim.reference} class={tokens.length > 0 ? undefined : "max-[30rem]:hidden"} />
+							<!-- The reference comes where the three facts fit one line, below that only when someone searches: it may be what they typed. The row's name says it to a screen reader at every width. -->
+							<IdChip value={claim.reference} class={tokens.length > 0 ? undefined : "@max-[44rem]:hidden"} />
 						{/snippet}
 						{#snippet trailing()}
 							{@const state = CLAIM_STATUS[claim.status]}

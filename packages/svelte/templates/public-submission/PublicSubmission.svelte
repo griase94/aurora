@@ -220,7 +220,7 @@
 	</p>
 {/snippet}
 
-<!-- The form with its aside from 56rem; one column of 34rem, in the middle, where it stands alone. The confirmation gives the second more room, for what was sent. -->
+<!-- The form with its aside from 56rem; one column of 34rem, in the middle, where it stands alone, and the frame's mark and links with it. The confirmation gives the second more room, for what was sent. -->
 <div class="@container">
 	{#if received}
 		<CopyAnnouncer bind:this={announcer} />
@@ -262,7 +262,7 @@
 		</div>
 	{:else if closed}
 		<!-- A shut door, said plainly: the reason is the heading, and it says when the door opens again. -->
-		<div class="mx-auto flex max-w-[34rem] flex-col gap-stack-loose">
+		<div class="mx-auto flex max-w-[34rem] flex-col gap-stack-loose @4xl:mx-0">
 			<header class="flex flex-col gap-stack-tight">
 				<h1 class="text-display font-semibold text-balance text-ink-900">{closed.title}</h1>
 				<p class="text-lead text-pretty text-ink-700">{closed.description}</p>
@@ -270,7 +270,8 @@
 			<div><Button variant="secondary" href="mailto:{contact}">Write to us</Button></div>
 		</div>
 	{:else}
-		<div class="grid gap-x-16 gap-y-section @4xl:grid-cols-[minmax(0,34rem)_minmax(0,20rem)] @4xl:justify-between">
+		<!-- The two titles stand on one baseline. -->
+		<div class="grid gap-x-16 gap-y-section @4xl:grid-cols-[minmax(0,34rem)_minmax(0,20rem)] @4xl:items-baseline @4xl:justify-between">
 			<div class="mx-auto flex w-full max-w-[34rem] min-w-0 flex-col gap-stack-loose @4xl:mx-0 @4xl:gap-section">
 				<header class="flex flex-col gap-stack-tight">
 					<h1 class="text-display font-semibold text-balance text-ink-900">Claim an expense</h1>
@@ -363,7 +364,7 @@
 					</form>
 			</div>
 
-			<aside class="hidden flex-col gap-stack-loose @4xl:flex @4xl:pt-2" aria-labelledby="claim-steps">
+			<aside class="hidden flex-col gap-stack-loose @4xl:flex" aria-labelledby="claim-steps">
 				<div class="flex flex-col gap-stack">
 					<h2 id="claim-steps" class="text-title-s font-semibold text-ink-900">What happens next</h2>
 					{@render steps(false)}
