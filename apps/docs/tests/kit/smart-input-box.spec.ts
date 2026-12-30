@@ -85,12 +85,13 @@ for (const width of [390, 1440])
             plain.padStart,
             plain.padEnd,
           ]);
-          // An unseen mark keeps its box: a completion flies from it.
-          expect(b.mark).toBeGreaterThan(10);
           return b;
         };
         await expect(async () => void (await same())).toPass({ timeout: 5000 });
         const rest = await same();
+        // An unseen mark at the edge keeps its box: a completion flies from it.
+        if (!name.startsWith("TimeField"))
+          expect(rest.mark).toBeGreaterThan(10);
         await input.focus();
         await same();
         // The IBAN's country key comes with its registry, a moment after the focus.

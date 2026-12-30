@@ -436,18 +436,17 @@
      scrolled 4 px while the ABC key was hidden on a fine pointer). */
     overflow: hidden;
   }
-  /* With no trail an empty status leaves the row and waits in its own place at
+  /* At the edge with no trail an empty status leaves the row and waits in its own place at
    the edge: the input ends where a plain one does, and with it what a browser
    extension places by its box (a password manager's icon). A ring that goes
    still fades out there, and the mark keeps the box a completion flies from. */
-  .smart-shell:not([data-trail]) > .smart-status[data-s="none"] {
+  .smart-shell:not([data-trail], [data-status-at])
+    > .smart-status[data-s="none"] {
     position: absolute;
     inset-inline-end: calc(var(--smart-pad-x, 0.75rem) * var(--field-box, 1));
     top: 50%;
     translate: 0 -50%;
-    width: 1.125rem;
     margin: 0;
-    overflow: visible;
     pointer-events: none;
   }
   /* A shown status sits right against the trail. Only a shown one: an empty
