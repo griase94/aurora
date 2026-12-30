@@ -17,6 +17,7 @@
     keywords: ["money", "amount", "betrag", "euro", "cents", "currency", "geld", "hero"],
     stage: { mode: "inline", width: "narrow" },
     controls: {
+      size: { type: "select", options: ["hero", "strong", "field"], default: "hero" },
       direction: { type: "select", options: ["out", "in", "gift", "neutral"], default: "out" },
       sign: { type: "select", options: ["none", "minus", "plus"], default: "none" },
       value: { type: "text", default: "23,80" },
@@ -25,7 +26,7 @@
     },
     playground,
     code: (a) =>
-      `<FieldGroup label="Betrag" for="betrag"${a["invalid"] ? ' error="Gib einen Betrag über 0 € ein."' : ""}>\n  {#snippet children({ describedBy, invalid })}\n    <AmountField id="betrag" name="betragCents"${a["direction"] !== "neutral" ? ` direction="${a["direction"] ?? "out"}"` : ""}${a["sign"] && a["sign"] !== "none" ? ` sign="${a["sign"]}"` : ""} value="${a["value"] ?? "23,80"}" aria-describedby={describedBy} aria-invalid={invalid}${a["disabled"] ? " disabled" : ""} onchange={(cents) => (betragCents = cents)} />\n  {/snippet}\n</FieldGroup>`,
+      `<FieldGroup label="Betrag" for="betrag"${a["invalid"] ? ' error="Gib einen Betrag über 0 € ein."' : ""}>\n  {#snippet children({ describedBy, invalid })}\n    <AmountField id="betrag" name="betragCents"${a["size"] && a["size"] !== "hero" ? ` size="${a["size"]}"` : ""}${a["direction"] !== "neutral" ? ` direction="${a["direction"] ?? "out"}"` : ""}${a["sign"] && a["sign"] !== "none" ? ` sign="${a["sign"]}"` : ""} value="${a["value"] ?? "23,80"}" aria-describedby={describedBy} aria-invalid={invalid}${a["disabled"] ? " disabled" : ""} onchange={(cents) => (betragCents = cents)} />\n  {/snippet}\n</FieldGroup>`,
     codeScript: () => `import { FieldGroup } from "@aurora/svelte/field-group";\nlet betragCents = $state<number | null>(2380);`,
     demos: [
       {
@@ -67,10 +68,11 @@
   <div class="w-full {CARD_SURFACE} p-4">
     <FieldGroup label="Betrag" for={id} error={a.invalid ? "Gib einen Betrag über 0 € ein." : undefined}>
       {#snippet children({ describedBy, invalid })}
-        {#key String(a.value) + a.direction}
+        {#key `${a.value}-${a.direction}-${a.size}`}
           <AmountField
             {id}
             name="betragCents"
+            size={a.size as never}
             direction={a.direction as never}
             sign={a.sign as never}
             value={String(a.value ?? "")}

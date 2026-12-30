@@ -132,6 +132,25 @@
     /* FIELD_SURFACE's placeholder role (AA 4.5:1): it carries format („name@beispiel.de"). */
     color: var(--placeholder);
   }
+  /* `size="strong"` of the amount and the date: the frame of every other field,
+   the value firmer and a step larger. The example keeps the plain weight: it
+   names a format and is no value. In a field too narrow for a whole date at that
+   size (under about 12rem) the value keeps the plain size and is firmer only. */
+  .smart-shell.smart-strong {
+    container-type: inline-size;
+    contain-intrinsic-inline-size: 11rem;
+  }
+  .smart-shell.smart-strong .smart-slot {
+    font-weight: 600;
+  }
+  @container (min-width: 10.4rem) {
+    .smart-shell.smart-strong .smart-slot {
+      font-size: var(--text-title-s);
+    }
+  }
+  .smart-shell.smart-strong .smart-input::placeholder {
+    font-weight: 400;
+  }
 }
 /* Forced colours: a hint is GrayText, named here rather than left to the
    engine. (The dark red the saw under „Bezeichnung" is

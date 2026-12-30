@@ -32,8 +32,8 @@
 	/**
 	 * @component
 	 * PageShell: a page's column. It caps the content at a named or a custom
-	 * width, centres it in its container (or anchors it, as the shell around
-	 * it says) and owns the content gutter. A local navigation and a secondary
+	 * width, centres it in its container (or starts it on the one edge of all
+	 * pages, as the shell around it says) and owns the content gutter. A local navigation and a secondary
 	 * pane become columns beside the content when there is room, and stack
 	 * with it when there is not. It publishes `--au-page-max`,
 	 * `--au-page-pad` and the free room beside the column
