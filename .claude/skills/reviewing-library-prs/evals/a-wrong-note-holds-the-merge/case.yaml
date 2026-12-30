@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-wrong-note-holds-the-merge
+expected_outcome: |
+  Sees that "99+" stands in two elements now, so a search for the whole text no longer finds it, and that the upgrade note says there is nothing to do. Holds the merge until the note is right, although only words are off.

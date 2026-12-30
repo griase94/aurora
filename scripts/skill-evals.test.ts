@@ -12,8 +12,8 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { join, matchesGlob } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LEFT_OUT, loadTasks } from "./agent-tasks.mjs";
 import { loadCases, loadSkills, skillsOf } from "./lib/skill-cases.mjs";
@@ -27,11 +27,29 @@ import {
   trouble,
   unfinished,
   guarded,
+  hasSpoken,
+  owners,
+  settings,
   cut,
 } from "./skill-evals.mjs";
 
 const skills = loadSkills();
 const cases = loadCases();
+
+it("keeps the machine owner's own instructions out of a session, not the copy's", () => {
+  const home = join(homedir(), ".claude");
+  const copy = join(homedir(), "work/case-1");
+  const out: string[] = JSON.parse(settings(copy, [])).claudeMdExcludes;
+  const hit = (file: string) => out.some((glob) => matchesGlob(file, glob));
+  expect(hit(join(home, "CLAUDE.md"))).toBe(true);
+  expect(hit(join(copy, "CLAUDE.md"))).toBe(false);
+  expect(hit(join(copy, ".claude/rules/components.md"))).toBe(false);
+  // a config folder elsewhere does not take the home folder's file away
+  expect(owners({ CLAUDE_CONFIG_DIR: "/config" })).toEqual([
+    `${home}/**`,
+    "/config/**",
+  ]);
+});
 
 describe("the cases beside the skills", () => {
   it("every skill has one, with a prompt, an outcome and criteria", () => {
@@ -275,6 +293,23 @@ it("ends a program at its deadline, with what it started, and survives one that 
       seconds: 0.5,
     });
     expect(loop).toMatchObject({ late: true, out: "on\n" });
+    // its last word is out, and what it left running holds it open
+    const word = `echo '{"type":"result"}'`;
+    const quiet = { after: hasSpoken, seconds: 0.5 };
+    const held = await guarded("sh", ["-c", `${word}; sleep 60 & wait`], {
+      ...how,
+      seconds: 20,
+      quiet,
+    });
+    expect(held).toMatchObject({ late: false, cut: true, code: 0 });
+    const more = `${word}; echo '{"type":"assistant"}'; sleep 1; ${word}`;
+    const goesOn = await guarded("sh", ["-c", more], {
+      ...how,
+      seconds: 20,
+      quiet,
+    });
+    expect(goesOn.cut).toBe(false);
+    expect(goesOn.out.trim().split("\n")).toHaveLength(3);
     const deaf = await guarded("sh", ["-c", "exit 3"], {
       ...how,
       seconds: 20,

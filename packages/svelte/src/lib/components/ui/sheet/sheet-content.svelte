@@ -6,6 +6,7 @@
 	import type { OverlayDismissDetails, OverlayInitialFocus } from "../overlay/types.js";
 	import type { OverlayMessages } from "../close-button/messages.js";
 	import type { Density } from "../density/index.js";
+	import type { OverlayScrollEdge } from "../overlay/footer-looks.js";
 	import type { SheetLegacySide, SheetSide, SheetSize } from "./side.js";
 
 	/**
@@ -58,6 +59,11 @@
 			 * gives way by a few pixels and springs back.
 			 */
 			dragToDismiss?: boolean | "resist";
+			/**
+			 * What says that the contents go on under the pinned header and footer: `fade`, `line` (a
+			 * hairline) or `both`. Default: the app's `overlayScrollEdge`, else `fade`.
+			 */
+			scrollEdge?: OverlayScrollEdge;
 			/** Where focus lands on open; default `auto` (a field under a fine pointer, the title under a coarse one). */
 			initialFocus?: OverlayInitialFocus;
 			/** Where focus returns on close when the trigger is gone, disabled or hidden; default the trigger. */
@@ -156,6 +162,7 @@ and returns focus to the trigger.
 	import { createEarlyTap, pressInside } from "../overlay/early-tap.js";
 	import { createOpeningPress } from "../overlay/opening-press.js";
 	import { useOverlayPolicy } from "../overlay/policy.js";
+	import { OVERLAY_SCROLL_EDGE } from "../overlay/footer-looks.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
 	import { surfaceScrolled } from "../overlay/surface-scrolled.js";
 	import { getDialogContext, setInDialogContent, warnOnce } from "../dialog/context.js";
@@ -182,6 +189,7 @@ and returns focus to the trigger.
 		pending = false,
 		dismissible = true,
 		dragToDismiss = true,
+		scrollEdge,
 		initialFocus = "auto",
 		returnFocus,
 		onDismiss,
@@ -262,7 +270,7 @@ and returns focus to the trigger.
 		string,
 		OverlayTravel
 	>;
-	/** Docked in a compact box (a phone): the tighter padding and a stacked footer. */
+	/** Docked in a compact box (a phone): the tighter padding, and a footer whose buttons fill the row. */
 	const presentation = $derived(pres.compact ? "docked" : "sheet");
 
 	const portalDisabled = $derived(
@@ -469,6 +477,7 @@ and returns focus to the trigger.
 				data-side={resolvedSide}
 				data-size={size}
 				data-presentation={presentation}
+				data-scroll-edge={scrollEdge ?? aurora.overlayScrollEdge ?? OVERLAY_SCROLL_EDGE}
 				data-short={pres.short ? "" : undefined}
 				data-has-close={hasClose ? "" : undefined}
 				data-pending={pending && dismissible ? "" : undefined}

@@ -112,9 +112,9 @@ sheet's own colour. Leave out `Sheet.Footer` then, so the sheet has one place fo
 
 <Canvas of={Stories.Drag} />
 
-**Back.** While open, Back closes the sheet instead of leaving the page (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet owns a shallow history entry under that key: Back pops it, and a dismissal by Esc, the scrim, the X or a drag pops it once. Pass `closeOnBack={false}` when the caller still owns the history entry.
+**Back.** While open, Back closes the sheet instead of leaving the page (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet owns a shallow history entry under that key: Back pops it, and a dismissal by Esc, the scrim, the X or a drag pops it once. Navigate out of such a sheet with `useNavigateFromOverlay()` from `@aurora/svelte/overlay`: it lets the entry go and then opens the page, so Back from there shows this page with the sheet closed. Pass `closeOnBack={false}` when the caller still owns the history entry.
 
-**Presentation.** The surface stamps `data-presentation`: `docked` in a compact box (a phone: the tighter padding and a footer stacked full width), `sheet` otherwise. A sheet inside an OverlayScope reads the scope's box, not the window's.
+**Presentation.** The surface stamps `data-presentation`: `docked` in a compact box (a phone: the tighter padding, and a footer whose buttons fill the row), `sheet` otherwise. A sheet inside an OverlayScope reads the scope's box, not the window's.
 
 **Dismissal.** Esc, the scrim, the X, Back and (bottom side) the drag each report through `onDismiss` with their reason, once per open cycle (once per attempt while a controlled `open` refuses the close), before `onOpenChange(false)`. `pending` refuses all of them while a save is in flight; `dismissible={false}` makes a sheet that must be answered, with no X and no grabber. A controlled `open` that stays true (unsaved input) refuses too: the sheet plays the refuse motion without an announcement, stays open with Back armed (its history entry too), and the next attempt reports `onDismiss` again. What can refuse is a function binding (`bind:open={get, set}` whose setter keeps it true), or a `bind:open` that `onOpenChange` sets back at once. A one-way `open={x}` cannot: Svelte writes a local override and the sheet closes.
 
@@ -142,11 +142,13 @@ An exact size goes through `--au-sheet-size`.
 <Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
 
 Header and footer pad 20px, 24px from `sm`. The footer sticks to the sheet's
-bottom edge, actions in reading order with the act last (stacked full width on
-a phone, one right-aligned row from `sm`, stacked again where the row is too
-short), and raises its hairline only while
-content continues under it. Without a footer the body's last stretch fades
-instead, until its end is reached. In a side sheet of size `sm`, as narrow as a phone,
+bottom edge, actions in reading order with the act last: one end-aligned row,
+on a phone filled from edge to edge, and where the words do not fit a line
+each. `layout="stacked"` on `Sheet.Footer` gives each a line on a phone from
+the start; an app says it once with `overlayActions` on `AuroraRoot`. While
+contents go on under the header or the footer they fade towards it, until
+their end is reached; `scrollEdge="line"` on `Sheet.Content` draws a hairline
+instead, `both` the two together (`overlayScrollEdge` for an app). In a side sheet of size `sm`, as narrow as a phone,
 the buttons fill the row and stack where two do not fit.
 
 ## 07 Accessibility

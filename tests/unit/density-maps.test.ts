@@ -58,6 +58,7 @@ describe("the density map", () => {
         "au-control-h-xl",
         "au-control-h-row",
         "au-row-h",
+        "au-row-read-h",
         "au-option-h",
         "au-row-floor",
         "au-row-pad-y",

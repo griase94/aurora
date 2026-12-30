@@ -547,6 +547,9 @@
     "--au-row-pad-y": {
       "source": "core.css"
     },
+    "--au-row-read-h": {
+      "source": "core.css"
+    },
     "--au-scrim": {
       "source": "brands/default.css"
     },

@@ -1,0 +1,23 @@
+Customers Berger Heating Harbour Road 12, Millbrook Bergmann & Sons Mill Street 4, Ashford Jobs Boiler service Berger Heating, job 1042 12 May Replace the circulation pump in the north wing Bergmann & Sons, job 1047 14 MayInvoices Invoice 2026-118 Berger Heating, paid €1,284.50 Invoice 2026-121 Bergmann & Sons, open €412.00 Customers Berger Heating Harbour Road 12 Bergmann & Sons Mill Street 4 Actions Delete Berger Heating Export the list Abbrechen Zuletzt Verlauf leeren Zuletzt North Dairy Station Street 30, Millbrook Boiler service Berger Heating, job 1042 12 May Invoice 2026-121 Bergmann & Sons, open €412.00
+--
+aria-label=Suche
+aria-label=Suche
+placeholder=Search customers, jobs, invoices
+aria-label=Leeren
+aria-label=Suche
+aria-label=Suche
+aria-label=Suche
+placeholder=Suche
+aria-label=Leeren
+aria-label=Suche
+aria-label=Suche
+aria-label=Suche
+placeholder=Suche
+aria-label=Leeren
+aria-label=Suche
+aria-label=Suche
+aria-label=Suche
+aria-label=Suche
+aria-label=Suche
+placeholder=Search customers, jobs, invoices
+aria-label=Suche

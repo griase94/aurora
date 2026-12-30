@@ -141,7 +141,7 @@
     padding-bottom: max(env(safe-area-inset-bottom), 1rem);
   }
 
-  /* ── header: the hairline while a Body scrolls under it ─────────────────
+  /* ── header: the hairline while a Body scrolls under it (`scrollEdge`) ──
      A layer of its own, so a field that passes never covers the line. The
      line reaches the dialog's sides like the footer's; the header does not,
      so a caller's padding on it counts from the text's edge. */
@@ -155,7 +155,7 @@
     inset-inline: calc(-1 * var(--dialog-pad));
     inset-block-end: -1px;
     block-size: 1px;
-    background-color: var(--hairline);
+    background-color: var(--_scroll-line, var(--hairline));
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--dur-fast) var(--ease-out);
@@ -266,8 +266,7 @@
   }
 
   /* ── footer ───────────────────────────────────────────────────────────
-     Centred: one row, end-aligned. Docked and fullscreen: stacked full width.
-     Wherever they stand above each other the act is at the bottom. */
+     One row, end-aligned; docked and fullscreen: overlay.css. */
   [data-slot="dialog-content"] [data-slot="dialog-footer"] {
     flex-direction: row;
     flex-wrap: wrap;
@@ -277,18 +276,8 @@
     border-end-start-radius: var(--overlay-radius);
     border-end-end-radius: var(--overlay-radius);
   }
-  [data-slot="dialog-content"][data-presentation="centered"] [data-slot="dialog-footer"][data-equal] > * {
+  [data-slot="dialog-content"] [data-slot="dialog-footer"][data-equal] > * {
     flex: 1 1 10rem;
-  }
-  [data-slot="dialog-content"]:is([data-presentation="docked"], [data-presentation="fullscreen"])
-    [data-slot="dialog-footer"] {
-    flex-direction: column;
-    flex-wrap: nowrap;
-  }
-  [data-slot="dialog-content"]:is([data-presentation="docked"], [data-presentation="fullscreen"])
-    [data-slot="dialog-footer"]
-    > [data-button-size] {
-    width: 100%;
   }
   /* The docked Cancel rests on a faint neutral well, so its 44px bounds
      show; neutral ink, never the brand's tint (a second action must not
@@ -349,9 +338,9 @@
   /* ── short viewport (data-short: block size under 30rem) ────────────────
      Nothing pinned but the X: the whole surface scrolls as one, so a reader
      at 400 % zoom gets the height for the form. The header compacts, the
-     footer stands at the end of the content and takes one row when its
-     buttons fit, else it stacks as on a tall phone, the act last; the
-     description is never hidden. */
+     footer stands at the end of the content, in one row whatever its
+     `layout`, broken where its buttons do not fit; the description is never
+     hidden. */
   [data-slot="dialog-content"][data-short] {
     --dialog-pad: 1rem;
     padding-block-start: 0.75rem;
@@ -382,17 +371,6 @@
   }
   [data-slot="dialog-content"][data-presentation="docked"][data-short][data-keyboard] {
     max-height: calc(var(--vv-h) - 1rem);
-  }
-  [data-slot="dialog-content"][data-short]:is([data-presentation="docked"], [data-presentation="fullscreen"])
-    [data-slot="dialog-footer"] {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-  [data-slot="dialog-content"][data-short]:is([data-presentation="docked"], [data-presentation="fullscreen"])
-    [data-slot="dialog-footer"]
-    > [data-button-size] {
-    width: auto;
-    flex: 1 1 auto;
   }
 
   /* Forced colours drop every shadow: the surface's edge is its transparent

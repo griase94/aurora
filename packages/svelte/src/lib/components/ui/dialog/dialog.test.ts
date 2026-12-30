@@ -26,7 +26,12 @@ import { describe, it, expect, afterEach, beforeAll, afterAll } from "vitest";
 import { createRawSnippet } from "svelte";
 import Building from "@lucide/svelte/icons/building-2";
 import Harness from "./dialog.test.svelte";
-import { setAuroraFallback } from "../_shared/aurora-context.js";
+import {
+  AURORA_CONTEXT_KEY,
+  createAuroraContext,
+  setAuroraFallback,
+  type AuroraContextInput,
+} from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
 
 // These tests pin the German copy of the reference configuration.
@@ -230,6 +235,31 @@ describe("ui/dialog — density", () => {
     expect(
       document.querySelector("[data-overlay-scrim]")!.getAttribute("data-aurora-density"),
     ).toBe("touch");
+  });
+
+  it("takes the footer's layout and the scroll edge from the app, and a dialog's own wins", async () => {
+    const looks = async (
+      app: AuroraContextInput,
+      content_: Record<string, unknown> = {},
+    ) => {
+      render(Harness, {
+        props: { footer: true, content: content_ },
+        context: new Map([[AURORA_CONTEXT_KEY, createAuroraContext(app)]]),
+      });
+      await fireEvent.click(screen.getByTestId("dialog-opener"));
+      await waitFor(() => expect(content()).toBeTruthy());
+      const footer = content()!.querySelector('[data-slot="dialog-footer"]')!;
+      const found = [
+        footer.getAttribute("data-layout"),
+        content()!.getAttribute("data-scroll-edge"),
+      ];
+      cleanup();
+      return found;
+    };
+    expect(await looks({})).toEqual(["inline", "fade"]);
+    const app = { overlayActions: "stacked", overlayScrollEdge: "line" } as const;
+    expect(await looks(app)).toEqual(["stacked", "line"]);
+    expect(await looks(app, { scrollEdge: "both" })).toEqual(["stacked", "both"]);
   });
 
   it("never docks under kiosk density", async () => {

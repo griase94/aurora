@@ -27,6 +27,7 @@
  * drag and Back arriving together dismiss once and pop history once.
  */
 import type { AuroraRouter } from "../_shared/aurora-router.js";
+import { goBack, leaving, onceLanded, owners, pushing, TRAVERSAL_MS, underWay, type Traversal } from "./traversal.js";
 import type { OverlayDismissDetails, OverlayDismissReason } from "./types.js";
 
 /** The two Back props every modal Content forwards. */
@@ -153,12 +154,6 @@ function backTaken(serial: number): boolean {
   return false;
 }
 
-/**
- * How long (ms) after `history.back()` the entry's disappearance is still that
- * traversal landing. Later, a host cancelled it and the person went Back.
- */
-const TRAVERSAL_MS = 1000;
-
 /** Create the Back controller of one surface. */
 export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   const { router, historyEntry: key, closeOnBack = true } = options;
@@ -185,7 +180,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
    * lands later (popstate) or, when the host cancels the traversal, never.
    * Until it lands the router still shows our entry: not one to restore.
    */
-  let popping: { from: number; at: number } | null = null;
+  let popping: Traversal | null = null;
 
   /**
    * The index of our entry when the surface closed with other entries on top
@@ -202,8 +197,14 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   const landing = () => !!popping && performance.now() - popping.at < TRAVERSAL_MS;
   /** Our entry has been left: the traversal landed below it. */
   const left = (from: number) => !present() || (router.historyIndex() ?? -1) < from;
+  /** Our entry for a link out of the surface (`leaveSurface`). */
+  const ownEntry = (of: AuroraRouter) => (of === router && pushed ? pushedIndex : null);
   /** Whether the surface owns an entry the browser's Back can reach. */
   const inHistory = () => !!key && router.historyIndex() !== null;
+
+  // Mounted anew before the Back of the instance before it has landed: not an entry to restore.
+  const before = underWay(router);
+  if (key && before && (before.key === key || leaving(router)) && present()) popping = before;
 
   let startedAt: number | null = null;
   const cycle: Cycle = {
@@ -250,6 +251,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   }
   function push(): void {
     if (!key) return;
+    pushing(router);
     router.pushState("", { ...router.state, [key]: true });
     own();
     madeIndex = pushedIndex;
@@ -267,10 +269,8 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     if (landing() || !present()) return;
     const index = router.historyIndex();
     if (index !== null && index === pushedIndex) {
-      if (router.hasShallowEntry()) {
-        popping = { from: index, at: performance.now() };
-        history.back();
-      } else stale = index; // Not there yet: Back now would leave the page.
+      if (router.hasShallowEntry()) popping = underWay(router) ?? goBack(router, index, key);
+      else stale = index; // Not there yet: Back now would leave the page.
     } else {
       // Another entry is on top: only that one can be cleared now, ours below
       // still carries the key.
@@ -294,8 +294,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     if (reached && !router.hasShallowEntry()) return true;
     stale = null;
     if (!reached) return false;
-    popping = { from: index!, at: performance.now() };
-    history.back();
+    popping = goBack(router, index!, key);
     return true;
   }
 
@@ -305,8 +304,8 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     const ok = options.onDismiss({ reason }) !== false;
     if (!ok) {
       dismissed = false;
-      // Back already left our entry: put it back.
-      if (reason === "back" && key && (!pushed || !present())) push();
+      // Back already left our entry: put it back, unless a link leads out of the page.
+      if (reason === "back" && key && !leaving(router) && (!pushed || !present())) push();
       rearm();
       return false;
     }
@@ -319,6 +318,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     if (open && !dismissed) arm();
   }
   function leave(): void {
+    owners.delete(ownEntry);
     const i = cycles.indexOf(cycle);
     if (i < 0) return;
     cycles.splice(i, 1);
@@ -387,6 +387,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
       startedAt = router.historyIndex();
       if (cycles.length === 0) window.addEventListener("popstate", landAll);
       cycles.push(cycle);
+      if (key) owners.add(ownEntry);
       if (key || !closeOnBack) syncCycles();
       if (key) {
         stale = null;
@@ -413,16 +414,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     },
     afterBack(next) {
       if (!popping || !landing() || left(popping.from)) return next();
-      // A task later, when the host's router has read the entry it landed on.
-      const arrived = () => void setTimeout(run);
-      // A host that cancelled the traversal sends no popstate.
-      const timer = setTimeout(run, TRAVERSAL_MS);
-      function run(): void {
-        clearTimeout(timer);
-        window.removeEventListener("popstate", arrived);
-        next();
-      }
-      window.addEventListener("popstate", arrived, { once: true });
+      onceLanded(router, next);
     },
     restored: ours,
     destroy() {
