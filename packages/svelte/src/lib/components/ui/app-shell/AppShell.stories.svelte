@@ -209,7 +209,6 @@
 	};
 	/** The page an address shows: "/new" is the form over its list, a record is a page of its own. */
 	const under = (url: URL) => url.pathname.replace(/\/new$/, "");
-	let searchOpen = $state(false);
 	let saved = $state(false);
 </script>
 
@@ -259,9 +258,9 @@
 
 {#snippet search(s: AppShellSlotState & { iconOnly: boolean })}
 	{#if s.iconOnly}
-		<Button size="icon" variant="ghost" aria-label="Search" aria-expanded={searchOpen} onclick={() => (searchOpen = !searchOpen)}><Search /></Button>
+		<Button size="icon" variant="ghost" aria-label="Search"><Search /></Button>
 	{:else}
-		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)" onclick={() => (searchOpen = !searchOpen)}><Search />Search jobs, customers</Button>
+		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)"><Search />Search jobs, customers</Button>
 	{/if}
 {/snippet}
 
@@ -627,22 +626,6 @@
 			{#snippet good()}{@render mini("do", true)}{/snippet}
 			{#snippet bad()}{@render mini("dont", false)}{/snippet}
 		</DoDont>
-	{/snippet}
-</Story>
-
-<Story name="Phone search" exportName="PhoneSearchTop" tags={["!dev"]}>
-	{#snippet template(_args, ctx)}
-		{#snippet body()}
-			{@render app("search", "/schedule")}
-			{#if searchOpen}
-				<!-- A stand-in for the command palette: it opens at the top, under the search button. -->
-				<div data-search-panel class="fixed inset-x-2 top-2 z-[var(--au-overlay-layer,50)] rounded-xl bg-(--au-surface-raised) p-3 shadow-(--au-elev-4)">
-					<input aria-label="Search" placeholder="Search jobs, customers" class="h-11 w-full rounded-lg border border-(--au-edge-input) bg-(--au-surface) px-3 text-(--au-ink-1)" />
-					<Button variant="ghost" class="mt-2" onclick={() => (searchOpen = false)}>Close</Button>
-				</div>
-			{/if}
-		{/snippet}
-		{@render box(ctx.viewMode, 390, body)}
 	{/snippet}
 </Story>
 
