@@ -1,9 +1,10 @@
 # The edge of a selected row and the brand's dot show in every generated brand
 
-- These are drawn from one colour, `--au-primary-mix-source`: the edge and wash of a selected card row; what has the tone
-  `brand` (the dot of a StatusPill, the bar of a BarList, a Meter or a StackedMeter, the sign of a Result, the edge of a
-  Callout, a Banner or a Badge); the edge of a chosen filter with the look `tint` and of the tinted action in a BottomNav;
-  and the text highlight.
+- These are drawn from one colour, `--au-primary-mix-source`: the edge and wash of a selected card row; the dot, the bar or the
+  sign of what has the tone `brand` (StatusPill, a PeriodPicker's status, BarList, Meter, StackedMeter, Result); the icon tile in the head of a
+  Dialog, a Sheet or a BottomSheet that names no tone; the edge of a `brand` Callout with `container="edge"` and of a `brand` Banner; the
+  edge of a filter that is set in a QueryRow and of a locked chip that is on; the tinted action in a BottomNav; and the
+  text highlight.
 - In a brand made with `createBrand` that colour stands 3:1 off the card now, in both modes; where the brand's own colour
   does not, it is a step of its ramp. A yellow or a lime (`#facc15`, `#a3e635`) takes one in Light, a navy, a slate or a
   deep red (`#1e3a8a`, `#475569`, `#b91c1c`) in Dark. An edge is a share of that colour and stays quieter.
@@ -24,13 +25,17 @@
         "styles",
         "entity-row",
         "status-pill",
+        "period-picker",
         "bar-list",
         "meter",
         "result",
+        "dialog",
+        "sheet",
+        "bottom-sheet",
         "callout",
         "banner",
-        "badge",
-        "filter-chips",
+        "list-query",
+        "toggle-pill",
         "bottom-nav"
       ],
       "look": "changed",
