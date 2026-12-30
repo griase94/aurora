@@ -580,7 +580,7 @@ const PART_WORDS =
   /(mwst|ust|steuer|davon|netto|(?<!\p{L})net|vat|tax|rabatt|skonto)[^\p{L}\d]*$/iu;
 /** The same right behind the number: `19,00 MwSt`, and what is still to come: `250,00 € zzgl. MwSt.`. */
 const PART_BEHIND =
-  /^[^\p{L}\d]*(mwst|ust|steuer|netto|net|vat|tax|rabatt|skonto|excl|excluding|exkl|exklusive|zzgl|zuz\p{L}{1,2}glich|plus|(?:before|ohne|ex)\s(?:mwst|ust|steuern?|vat|tax(?:es)?))(?!\p{L})/iu;
+  /^[^\p{L}\d]*(mwst|ust|steuer|netto|net|vat|tax|rabatt|skonto|excl|excluding|exkl|exklusive|zzgl|zuz(?:ü|ue)glich|plus|(?:before|ohne|ex)\s(?:mwst|ust|steuern?|vat|tax(?:es)?))(?!\p{L})/iu;
 /** A count beside an amount, or a price for one: `3 x`, `x 3`, `3 Brezen à`. */
 const COUNT = /\d\s?[x×*](?!\p{L})|(?<!\p{L})[x×*]\s?\d|(?<!\p{L})[à@](?!\p{L})/iu;
 
