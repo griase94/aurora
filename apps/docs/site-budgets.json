@@ -27,8 +27,8 @@
       "why": "at most 16: apps/docs/src/lib/kit/showcase/frame.html loads 12 files; before it had an entry of its own it loaded 64"
     },
     "frameCss": {
-      "bytes": 68000,
-      "why": "68000 + 10 %: apps/docs/src/lib/kit/showcase/frame.html loads the app's own sheet, which a specimen needs whole, so it grows with every component's styles: up from 64.7 KB, 2.2 of the 3.3 KB by the fields' new ground and states (packages/tokens/src/lib/core.css, packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte, packages/svelte/src/lib/components/ui/select/select.svelte) and the form footer's gaps (packages/svelte/src/lib/components/ui/FormFooter.svelte)"
+      "bytes": 74815,
+      "why": "74815 + 10 %: apps/docs/src/lib/kit/showcase/frame.html loads the app's own sheet, which a specimen needs whole, so it grows with every component's styles: up from 68000, about 2.8 of the 6.8 KB by the tokens (packages/tokens/src/lib/aurora.css, packages/tokens/src/lib/core.css), the rest by the utility classes in the components' markup, the last 80 bytes by the bubble with a segment's reason (packages/svelte/src/lib/components/ui/segmented-control/segment-class.ts)"
     }
   },
   "handbook": {

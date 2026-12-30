@@ -26,7 +26,7 @@
 <div class="flex flex-col items-start gap-5" data-testid="language-switch">
 	<SegmentedControl
 		aria-label="Language"
-		options={[
+		items={[
 			{ value: 'en', label: 'English' },
 			{ value: 'de', label: 'Deutsch' }
 		]}
