@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { claimThemeColor, type ThemeColorClaim } from "./theme-color.js";
 
 const tags = () => [...document.head.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content);
@@ -90,6 +90,42 @@ describe("the page's theme-color", () => {
     await frame();
     expect(tags()).toEqual(["#28323c"]);
     document.documentElement.classList.toggle("dark");
+  });
+
+  it("lets the page grow for two frames after a switch where Safari paints strips, and only there", async () => {
+    const { body } = document;
+    const bar = band("rgb(10, 20, 30)");
+    const grown: string[] = [];
+    const seen = new MutationObserver(() => grown.push(body.style.paddingBottom));
+    seen.observe(body, { attributes: true });
+    const turn = async (fill: string) => {
+      bar.style.background = fill;
+      document.documentElement.classList.toggle("dark");
+      await frame();
+      await frame();
+      await frame();
+    };
+    try {
+      for (const strips of [false, true]) {
+        vi.stubGlobal("CSS", { supports: (name: string) => strips && name === "-webkit-touch-callout" });
+        body.style.paddingBottom = "4px";
+        const release = await claim({ color: "none", bar });
+        await frame();
+        grown.length = 0;
+        // A change that leaves the fills alone asks for nothing.
+        await turn(bar.style.background);
+        expect(grown).toEqual([]);
+        await turn(strips ? "rgb(1, 1, 1)" : "rgb(2, 2, 2)");
+        expect(grown.some((value) => value.includes("1px"))).toBe(strips);
+        expect(body.style.paddingBottom).toBe("4px");
+        release();
+        releases = [];
+      }
+    } finally {
+      seen.disconnect();
+      vi.unstubAllGlobals();
+      body.style.paddingBottom = "";
+    }
   });
 
   it("follows a band that changes its look at the same height", async () => {
