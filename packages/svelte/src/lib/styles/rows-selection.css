@@ -17,7 +17,7 @@
  * island inside a Tag page gets Nacht values):
  *   --row-hover     resting tint while hovered         (default: --muted)
  *   --row-press     tint while pressed                 (default: --muted + 7% ink)
- *   --row-selected  wash of a selected row             (default: 6% --brand-vivid)
+ *   --row-selected  wash of a selected row             (default: 6% --au-primary-mix-source)
  *   --row-inset-x / --row-inset-y / --row-radius       geometry of the shape
  *   --row-surface   the surface the rows sit on: the gap colour between a
  *                   selected row's edge and its focus ring (default: --card)
@@ -103,10 +103,10 @@
     opacity: 1;
     background: var(
       --row-selected,
-      color-mix(in oklab, var(--brand-vivid) 6%, transparent)
+      color-mix(in oklab, var(--au-primary-mix-source) 6%, transparent)
     );
     box-shadow: inset 0 0 0 1px
-      color-mix(in oklab, var(--brand-vivid) 45%, transparent);
+      color-mix(in oklab, var(--au-primary-mix-source) 45%, transparent);
   }
 
   /* Inside a ledger (an EntityList ledger, a `data-ledger` box) the shape is
@@ -166,7 +166,8 @@
     ):is(:focus-visible, :has(:focus-visible))::before {
     box-shadow:
       inset 0 0 0 2px var(--row-surface, var(--card)),
-      inset 0 0 0 3px color-mix(in oklab, var(--brand-vivid) 60%, transparent),
+      inset 0 0 0 3px
+        color-mix(in oklab, var(--au-primary-mix-source) 60%, transparent),
       0 0 0 2px var(--ring);
   }
 

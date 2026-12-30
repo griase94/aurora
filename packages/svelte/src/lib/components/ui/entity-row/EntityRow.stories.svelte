@@ -192,7 +192,7 @@
 
 {#snippet leading()}
 	<span
-		class="grid size-9 place-items-center rounded-full text-xs font-semibold text-white [background-image:var(--gradient-brand-strong)]"
+		class="grid size-9 place-items-center rounded-full text-xs font-semibold text-primary-foreground [background-image:var(--gradient-brand-strong)]"
 		aria-hidden="true">AH</span
 	>
 {/snippet}

@@ -272,7 +272,7 @@ describe("rows-selection.css", () => {
       expect(layers).toHaveLength(3);
       expect(layers[0]).toBe("inset 0 0 0 2px var(--row-surface, var(--card))");
       expect(layers[1]).toMatch(
-        /^inset 0 0 0 3px color-mix\(in oklab, var\(--brand-vivid\)/,
+        /^inset 0 0 0 3px color-mix\(in oklab, var\(--au-primary-mix-source\)/,
       );
       expect(layers[2]).toBe("0 0 0 2px var(--ring)");
     });
