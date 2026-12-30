@@ -118,8 +118,8 @@ the server HTML is already wired.
 		() => errorKey,
 	);
 
-	/** The submit guard's word about the native control inside; the caller's error goes first. */
-	const guard = guardProblem(() => ref);
+	/** The submit guard's word about the native control inside; the caller's error goes first, unless the word answers what the person just did. */
+	const guard = guardProblem(() => ref, { answered: () => errors.dismiss() });
 	/** Why the control inside refused a key, or changed a value. */
 	const refusal = fieldRefusal(() => ref);
 

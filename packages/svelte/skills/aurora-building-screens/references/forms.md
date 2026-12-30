@@ -5,7 +5,7 @@
 1. **Every control has a label, its errors and its ids wired by the library**, through one of
    two wrappers. Which one depends on the control:
    - `Field.Root` (`@aurora/svelte/field`) for the controls that join a Field: `Input`,
-     `Textarea`, `Select`, `Combobox`, `Checkbox`, `RadioGroup`, `Switch`,
+     `Textarea`, `Select`, `Combobox`, `Checkbox`, `RadioGroup`, `Switch`, `FileField`,
      `TimeField`. The control takes its id, `name`, `required` and the error wiring from the
      Field; set none of them on the control.
    - `FieldGroup` (`@aurora/svelte/field-group`) for every other control, the specialised
@@ -36,6 +36,7 @@
    | An IBAN                                              | `IbanField`                                                                            |
    | An email address                                     | `EmailField`                                                                           |
    | A postcode with its town                             | `PostcodeCity`: one row that labels both halves itself, so no wrapper goes around it   |
+   | One file (a photo, a PDF)                            | `FileField`: one `File`; `stored` for one the server has                               |
    | A structured value of the app's own (a code, a mask) | `SmartField`, the shell the library's smart fields are built on                        |
 
    A number is not an `Input` with `type="number"` or `inputmode="decimal"`: `NumberField`
