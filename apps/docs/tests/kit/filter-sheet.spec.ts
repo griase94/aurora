@@ -12,6 +12,7 @@ const MANY = `${FAMILY}--in-the-page`;
 const FEW = `${FAMILY}--few-facets`;
 const SCOPED = `${FAMILY}--in-a-scope`;
 const DOCKED = `${FAMILY}--docked`;
+const OWN = `${FAMILY}--own-size`;
 
 const trigger = (page: Page) => page.getByTestId("filter-sheet-demo-open");
 const sheet = (page: Page) => page.getByTestId("list-query-sheet");
@@ -208,45 +209,18 @@ test("many facets scroll inside at 744 x 500, the foot in sight, its line only w
   await expect(foot(page)).toBeInViewport({ ratio: 1 });
 });
 
-test("no line is kept free under the date and the amount fields", async ({
-  page,
-}) => {
+test("no line is kept free under the amount fields", async ({ page }) => {
   await open(page, MANY, 744, 1133);
-  for (const key of ["eingereicht", "betrag"]) {
-    const gap = await page
-      .getByTestId(`list-query-sheet-section-${key}`)
-      .evaluate((section) => {
-        const pair = section.querySelector('[data-slot="range-pair"]')!;
-        const fields = [...pair.querySelectorAll("input")].map(
-          (el) =>
-            (
-              el.closest('[data-slot="date-field"], .relative') ?? el
-            ).getBoundingClientRect().bottom,
-        );
-        return section.getBoundingClientRect().bottom - Math.max(...fields);
-      });
-    // The section's own 16px, and what a form at this rhythm leaves.
-    expect(gap, key).toBeLessThanOrEqual(26);
-  }
-  // A refusal opens the row it needs, inside its section.
-  const section = page.getByTestId("list-query-sheet-section-eingereicht");
-  const rest = (await section.boundingBox())!.height;
-  const [from, to] = [
-    section.locator("input").first(),
-    section.locator("input").nth(1),
-  ];
-  await from.fill("31.10.2026");
-  await from.press("Tab");
-  await to.fill("01.10.2026");
-  await to.press("Tab");
-  const refusal = section.locator('[data-slot="field-error"]');
-  await expect(refusal).toBeVisible();
-  const [box, line] = [
-    (await section.boundingBox())!,
-    (await refusal.boundingBox())!,
-  ];
-  expect(box.height).toBeGreaterThan(rest);
-  expect(line.y + line.height).toBeLessThan(box.y + box.height);
+  const gap = await page
+    .getByTestId("list-query-sheet-section-betrag")
+    .evaluate((section) => {
+      const fields = [
+        ...section.querySelectorAll('[data-slot="range-pair"] input'),
+      ].map((el) => el.getBoundingClientRect().bottom);
+      return section.getBoundingClientRect().bottom - Math.max(...fields);
+    });
+  // The section's own 16px, and what a field at this rhythm leaves.
+  expect(gap).toBeLessThanOrEqual(20);
 });
 
 /** iOS Safari's keyboard: the visual viewport shrinks, the window does not. */
@@ -330,6 +304,72 @@ test("in a scope lower than the window the header and the act stay inside it", a
   });
   expect(m.top).toBeGreaterThanOrEqual(31);
   expect(m.bottom).toBeGreaterThanOrEqual(31);
+});
+
+for (const [width, presentation] of [
+  [390, "docked"],
+  [744, "centered"],
+] as const)
+  test(`a caller's max-h-96 max-w-96 is the size, ${presentation}`, async ({
+    page,
+  }) => {
+    await open(page, OWN, width);
+    await expect(sheet(page)).toHaveAttribute(
+      "data-presentation",
+      presentation,
+    );
+    const b = (await sheet(page).boundingBox())!;
+    expect([b.width, b.height]).toEqual([384, 384]);
+    await expect(foot(page)).toBeInViewport({ ratio: 1 });
+  });
+
+for (const [width, height, size] of [
+  // Docked: 85% of the window. Centred: all but 4rem.
+  [390, 700, [390, 595]],
+  [744, 700, [480, 636]],
+  // Under 30rem of height: all but 1rem, all but 2rem.
+  [390, 440, [390, 424]],
+  [744, 440, [480, 408]],
+] as const)
+  test(`many facets take ${size.join(" x ")} of a ${width} x ${height} window`, async ({
+    page,
+  }) => {
+    await open(page, MANY, width, height);
+    const b = (await sheet(page).boundingBox())!;
+    expect([b.width, b.height]).toEqual([...size]);
+  });
+
+test("docked in a scope lower than the window it leaves 1rem of the scope, the title and the X in reach", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await page.goto(storyUrl(SCOPED), { waitUntil: "load" });
+  await page.locator("[data-overlay-scope]").evaluate((el: HTMLElement) => {
+    el.style.width = "400px";
+    el.style.height = "400px";
+  });
+  await trigger(page).click();
+  await expect(sheet(page)).toHaveAttribute("data-presentation", "docked");
+  await expect(sheet(page)).toHaveAttribute("data-short", "");
+  await expect(apply(page)).toHaveText(/\d/);
+  const top = () =>
+    sheet(page).evaluate(
+      (el) =>
+        el.getBoundingClientRect().top -
+        el.closest("[data-overlay-scope]")!.getBoundingClientRect().top,
+    );
+  await expect.poll(top).toBe(16);
+  await page.locator("[data-overlay-close]").click();
+  await expect(sheet(page)).toHaveCount(0);
+});
+
+test("a centred dialog around it does not change the docked sheet's parts", async ({
+  page,
+}) => {
+  await open(page, DOCKED, 744);
+  const before = (await apply(page).boundingBox())!.width;
+  await page.evaluate(() => (document.body.dataset.presentation = "centered"));
+  expect((await apply(page).boundingBox())!.width).toBe(before);
 });
 
 test("a press on the act counts although the field it leaves opens an error row", async ({

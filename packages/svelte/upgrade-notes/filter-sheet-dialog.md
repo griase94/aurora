@@ -5,19 +5,21 @@
   wide, with its button as wide as its words. Under 40rem it looks as before, except in the `kiosk`
   density, where it is centred at every width, as every dialog is.
 - To keep the bottom sheet: `sheetPresentation="docked"` on a `QueryRow` (in the `query` object of a
-  `ListHead` too), `presentation="docked"` on a `FilterSheet` of your own.
-- It is a `Dialog` at both widths, no longer a `BottomSheet`: its surface, title, description and
-  scrim are `data-slot="dialog-content"`, `dialog-title`, `dialog-description` and `dialog-overlay`
-  (they were `sheet-…`), and `data-presentation` says `docked` or `centered`. `data-side` and
+  `ListHead` too), `presentation="docked"` on a `FilterSheet` of your own. In the `kiosk` density
+  neither has an effect: a dialog there is always centred.
+- It is a `Dialog` at both widths, no longer a `BottomSheet`: its surface, header, title, description,
+  body and scrim are `data-slot="dialog-content"`, `dialog-header`, `dialog-title`,
+  `dialog-description`, `dialog-body` and `dialog-overlay` (they were `sheet-…`), and `data-presentation` says `docked` or `centered`. `data-side` and
   `data-preset` are gone, the grabber is `dialog-grabber`, the X stands in `dialog-close-anchor` with
   `data-overlay-close="dialog"`, and `--au-sheet-size` and `--sheet-pad` no longer reach it
   (`--dialog-pad` is the inset now). The test ids, `sheet-section` and `sheet-foot` stay.
 - `contentProps` go to `Dialog.Content`. What only `BottomSheet` knew (`closeButton`, `srOnlyHeader`,
-  `titleLevel`, `description`) has no effect there. A `title` was the heading and is a plain tooltip
+  `titleLevel`, `description`, and the header's tile: `icon`, `tone`, `leading`) has no effect there:
+  take it out. A `title` was the heading and is a plain tooltip
   now; `size` no longer changes the height or the width: use a `max-h-*` or `max-w-*` class.
-- The date and the amount fields of a facet no longer keep an empty line under them, in the sheet, the
-  popover and the `FacetRail`: a refusal opens its row when it speaks.
-- Find: `grep -rnE "<(FilterSheet|QueryRow)" src`, and in styles and tests
+- The amount fields of a facet no longer keep 12 px empty under them, in the sheet, the popover and the
+  `FacetRail`: a refusal opens its row when it speaks.
+- Find: `grep -rnE "<(FilterSheet|QueryRow|ListHead)" src`, and in styles and tests
   `grep -rnE "sheet-(content|title|description|overlay|header|body|grabber|close-anchor)" src tests e2e` and
   `grep -rnE "data-side|data-preset|data-overlay-close=.?.sheet|--au-sheet-size|--sheet-pad" src tests e2e`.
 - Do: where such a selector means the filter sheet, use its test id or the `dialog-…` name. A test that
@@ -39,7 +41,7 @@
           "name": "sheetPresentation",
           "value": "docked"
         },
-        "manual": "Set presentation=\"docked\" on a FilterSheet of your own, and sheetPresentation: \"docked\" in the query object of a ListHead. Selectors that reach into the sheet by a sheet-… slot need the dialog-… name either way.",
+        "manual": "Set presentation=\"docked\" on a FilterSheet of your own, and sheetPresentation: \"docked\" in the query object of a ListHead. In the kiosk density nothing brings the bottom sheet back: every dialog is centred there. Selectors that reach into the sheet by a sheet-… slot need the dialog-… name either way.",
         "find": "<(FilterSheet|QueryRow|ListHead)|list-query-sheet|sheet-(content|title|description|overlay|header|body|grabber|close-anchor)|data-side|data-preset|data-overlay-close=.?.sheet|--au-sheet-size|--sheet-pad"
       },
       "story": "components-data-display-list-query-filtersheet--docked",
@@ -48,13 +50,13 @@
     {
       "components": ["list-query"],
       "look": "changed",
-      "was": "Under the date fields of a facet 34 px stood empty, and 12 px under its amount fields.",
+      "was": "Under the amount fields of a facet 12 px stood empty.",
       "now": "Nothing is kept free: a refusal opens its row when it speaks.",
       "keep": {
         "none": "defect",
         "why": "The room was kept for a line that is almost never there and read as a hole between two facets."
       },
-      "story": "components-data-display-list-query-facet-bodies--playground",
+      "story": "components-data-display-list-query-facet-bodies--money",
       "design": ["lists"]
     },
     {

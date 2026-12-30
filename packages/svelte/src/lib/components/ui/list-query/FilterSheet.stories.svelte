@@ -158,6 +158,14 @@
 	{/snippet}
 </Story>
 
+<!-- A size of your own: a `max-w-*` or `max-h-*` class in `contentProps`
+     replaces the sheet's, docked and centred. -->
+<Story name="Own size" exportName="OwnSize">
+	{#snippet template()}
+		<AuroraRoot router={historyRouter()}><FilterSheetDemo contentProps={{ class: "max-h-96 max-w-96" }} /></AuroraRoot>
+	{/snippet}
+</Story>
+
 <!-- In an OverlayScope lower than the window: its box decides the place and
      the height, so the header and the act stay inside it. -->
 <Story name="In a scope" exportName="InAScope">
