@@ -27,7 +27,7 @@
  * drag and Back arriving together dismiss once and pop history once.
  */
 import type { AuroraRouter } from "../_shared/aurora-router.js";
-import { goBack, leaving, onceLanded, pushing, TRAVERSAL_MS, underWay, type Traversal } from "./traversal.js";
+import { goBack, leaving, onceLanded, owners, pushing, TRAVERSAL_MS, underWay, type Traversal } from "./traversal.js";
 import type { OverlayDismissDetails, OverlayDismissReason } from "./types.js";
 
 /** The two Back props every modal Content forwards. */
@@ -197,6 +197,8 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   const landing = () => !!popping && performance.now() - popping.at < TRAVERSAL_MS;
   /** Our entry has been left: the traversal landed below it. */
   const left = (from: number) => !present() || (router.historyIndex() ?? -1) < from;
+  /** Our entry for a link out of the surface (`leaveSurface`). */
+  const ownEntry = (of: AuroraRouter) => (of === router && pushed ? pushedIndex : null);
   /** Whether the surface owns an entry the browser's Back can reach. */
   const inHistory = () => !!key && router.historyIndex() !== null;
 
@@ -316,6 +318,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     if (open && !dismissed) arm();
   }
   function leave(): void {
+    owners.delete(ownEntry);
     const i = cycles.indexOf(cycle);
     if (i < 0) return;
     cycles.splice(i, 1);
@@ -384,6 +387,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
       startedAt = router.historyIndex();
       if (cycles.length === 0) window.addEventListener("popstate", landAll);
       cycles.push(cycle);
+      if (key) owners.add(ownEntry);
       if (key || !closeOnBack) syncCycles();
       if (key) {
         stale = null;

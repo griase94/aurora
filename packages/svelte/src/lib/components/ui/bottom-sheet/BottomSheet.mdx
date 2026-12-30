@@ -78,7 +78,7 @@ Choices that do not fit scroll under the title: the title, the grabber and the X
 
 It stamps `data-presentation` like Sheet: `docked` in a compact box (a phone), `sheet` otherwise.
 
-**Back and `historyEntry`.** While open, Back closes the sheet (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet pushes a shallow history entry under that key on open; Back pops it, and Esc, the scrim, the X or a drag pop it once. A `SheetTile` leads out of the sheet as a link should: the entry goes, the page opens, and Back from there shows this page with the sheet closed. For a control of your own `useNavigateFromSheet()` does the same.
+**Back and `historyEntry`.** While open, Back closes the sheet (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet pushes a shallow history entry under that key on open; Back pops it, and Esc, the scrim, the X or a drag pop it once. A `SheetTile` leads out of the sheet as a link should: the entry goes, the page opens, and Back from there shows this page with the sheet closed. For a control of your own `useNavigateFromSheet()` does the same. An entry the app pushed itself, for a sheet that opens by a flag in the router's state, stays: Back returns to the page with that sheet open. Give the sheet a `historyEntry` instead.
 
 <Canvas of={Stories.HistoryEntry} />
 

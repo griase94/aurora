@@ -57,22 +57,32 @@ export function onceLanded(router: AuroraRouter, next: () => void): void {
   window.addEventListener("popstate", arrived, { once: true });
 }
 
+/** The entries open surfaces own: each answers with the index of its own, or null. */
+export const owners = new Set<(router: AuroraRouter) => number | null>();
+/**
+ * Whether the entry on top belongs to an open surface. State alone does not say so: a page that has called
+ * `replaceState` with state carries some in its own entry, and Back over that one leaves the page.
+ */
+const owned = (router: AuroraRouter): boolean => [...owners].some((own) => own(router) === router.historyIndex());
+
 /** The page a link leads to, until its surface's entry has gone. */
 const links = new WeakMap<AuroraRouter, string>();
 /** Whether a link is on its way out of the page: a surface that refuses to close is left all the same. */
 export const leaving = (router: AuroraRouter): boolean => links.has(router);
 
 /**
- * Follow `href` out of an open surface. The shallow entry on top goes first,
+ * Follow `href` out of an open surface. The entry it owns on top goes first,
  * by a Back that closes the surface, and the page is added after the one the
- * surface stood on. Replaced by the page instead, that entry would leave
+ * surface stood on. `mine` says that the caller pushed the entry on top itself
+ * (a sheet that opens by a router flag). Any other entry stays. Replaced by the page instead, that entry would leave
  * SvelteKit with two pages it takes for one: Back would change the address
  * alone. Pressed twice, the last link counts.
  */
-export function leaveSurface(router: AuroraRouter, href: string): void {
+export function leaveSurface(router: AuroraRouter, href: string, mine = false): void {
   // On its way already: the entry has gone or is going, one more Back would leave the page.
   if (links.has(router)) return void links.set(router, href);
-  if (router.historyIndex() === null || !router.hasShallowEntry()) return void router.goto(href);
+  const goes = underWay(router) || (router.hasShallowEntry() && (mine || owned(router)));
+  if (router.historyIndex() === null || !goes) return void router.goto(href);
   links.set(router, href);
   onceLanded(router, () => {
     const to = links.get(router)!;

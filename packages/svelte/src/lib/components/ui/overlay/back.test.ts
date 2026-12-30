@@ -802,6 +802,48 @@ describe("historyEntry: a navigation that starts from the surface", () => {
     expect(index()).toBe(0);
   });
 
+  it("a link never goes Back over the page's own entry, whatever state that carries", () => {
+    const { router, back } = historyLikeRouter();
+    // A page that has called `replaceState` with state: its router reports a shallow entry there too.
+    router.replaceState("", { step: 2 });
+    router.hasShallowEntry = () => Object.keys(router.state).length > 0;
+    const plain = createOverlayBack({ router, onDismiss: () => {} });
+    plain.start();
+    leaveSurface(router, "/next");
+    expect(router.url.pathname).toBe("/next");
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it("an entry the app pushed stays, unless the caller says that it is its own", async () => {
+    const { router, back, land } = historyLikeRouter();
+    router.pushState("", { flag: true });
+    leaveSurface(router, "/next");
+    expect(router.url.pathname).toBe("/next");
+    expect(back).not.toHaveBeenCalled();
+    leaveSurface(router, "/own", true);
+    expect(back).toHaveBeenCalledTimes(1);
+    arrive(land);
+    await vi.waitFor(() => expect(router.url.pathname).toBe("/own"));
+  });
+
+  it("over a second surface a link goes over the upper one's entry alone", async () => {
+    const { router, back, land, index } = historyLikeRouter();
+    const lower = vi.fn();
+    const upper = vi.fn();
+    const sheet = createOverlayBack({ router, historyEntry: "sheet", onDismiss: lower });
+    const dialog = createOverlayBack({ router, historyEntry: "dialog", onDismiss: upper });
+    sheet.start();
+    dialog.start();
+    flushSync();
+    leaveSurface(router, "/next");
+    arrive(land);
+    await vi.waitFor(() => expect(router.url.pathname).toBe("/next"));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(index()).toBe(1);
+    expect(upper).toHaveBeenCalledExactlyOnceWith({ reason: "back" });
+    expect(lower).not.toHaveBeenCalled();
+  });
+
   it("a link opens the page at once where no entry lies on top", () => {
     const { router, back } = historyLikeRouter();
     leaveSurface(router, "/next");

@@ -51,3 +51,45 @@ for (const [name, opener, role] of [
     await back(page);
     await expect(page).toHaveURL(/\/router$/);
   });
+
+test("a page with state in its own entry is not gone over: the link opens, and Back shows it", async ({
+  page,
+}) => {
+  await page.goto("router");
+  await page.goto("leave");
+  await page.getByRole("button", { name: "Mark" }).click();
+  await expect(page.getByText("Marked")).toBeVisible();
+  // Kit 3 answers for the coming entry before it has written it.
+  await page.waitForFunction(() =>
+    JSON.stringify(history.state).includes("marked"),
+  );
+  await page.getByRole("button", { name: "Plain" }).click();
+  await surface(page).getByRole("link", { name: "Next" }).click();
+  await expect(heading(page)).toHaveText("Next page");
+
+  await back(page);
+  await expect(page).toHaveURL(/\/leave$/);
+  await expect(heading(page)).toHaveText("First page");
+  await expect(surface(page)).toHaveCount(0);
+  await back(page);
+  await expect(page).toHaveURL(/\/router$/);
+});
+
+test("a link out of a dialog over a sheet: Back shows the page with the sheet open", async ({
+  page,
+}) => {
+  await page.goto("leave");
+  await page.getByRole("button", { name: "Create" }).click();
+  await surface(page).getByRole("button", { name: "Edit too" }).click();
+  await expect(page.getByRole("dialog", { name: "Edit" })).toBeVisible();
+  await page
+    .getByRole("dialog", { name: "Edit" })
+    .getByRole("button", { name: "Next" })
+    .click();
+  await expect(heading(page)).toHaveText("Next page");
+
+  await back(page);
+  await expect(page).toHaveURL(/\/leave$/);
+  await expect(page.getByRole("dialog", { name: "Create" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Edit" })).toHaveCount(0);
+});

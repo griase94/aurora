@@ -31,7 +31,7 @@
 	import { Button } from '../button/index.js';
 	import { CountBadge } from '../count-badge/index.js';
 	import { BottomSheet } from '../bottom-sheet/index.js';
-	import { useNavigateFromOverlay } from '../overlay/navigate.js';
+	import { leaveSurface } from '../overlay/traversal.js';
 	import { closeRouterFlag } from '../bottom-sheet/legacy.js';
 	import * as DropdownMenu from '../dropdown-menu/index.js';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
@@ -65,7 +65,6 @@
 
 	const aurora = useAurora();
 	const { router } = aurora;
-	const navigateFromSheet = useNavigateFromOverlay();
 
 	const visibility = $derived(overflowClass(actions));
 	const dotClass = $derived(overflowDotClass(actions));
@@ -106,8 +105,10 @@
 			setTimeout(() => closeRouterFlag(router, 'listHeadOverflow'), 0);
 			return;
 		}
+		// With a modifier key it opens elsewhere, and the sheet stays.
+		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();
-		navigateFromSheet(action.href!);
+		leaveSurface(router, action.href!, sheetOpen);
 	}
 </script>
 
