@@ -483,6 +483,7 @@
 			--au-table-air: var(--au-table-press-air);
 			/* Reset on every root: a table in a tinted row's cell is not tinted. */
 			--au-table-row-tint: initial;
+			--au-table-row-hover: initial;
 			--au-table-ground: var(--card);
 			/* Reset on every root, so a table inside another's cell keeps its own.
 			   Unset means the table's ground, read at the head cell. */
@@ -985,6 +986,8 @@
 		}
 		.au-table :global(tr[data-tone="critical"]:not([data-current])) {
 			--au-table-row-tint: var(--au-critical-tint);
+			/* In Dark the band over this tint takes a critical label to 4.3:1; the tint's own hover ground holds it. */
+			--au-table-row-hover: light-dark(var(--au-state-hover), var(--au-critical-tint-hover));
 		}
 		.au-table :global(tr[data-tone="info"]:not([data-current])) {
 			--au-table-row-tint: var(--au-info-tint);
@@ -1011,7 +1014,7 @@
 			   The row hands the band to its cells in a variable, like the ring above. */
 			.au-table :global(tbody tr:where([data-slot="table-row"]):where([data-hover], :has(> [data-leads], > * > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover) {
 				--_row-band:
-					linear-gradient(var(--au-state-hover), var(--au-state-hover)),
+					linear-gradient(var(--au-table-row-hover, var(--au-state-hover)), var(--au-table-row-hover, var(--au-state-hover))),
 					linear-gradient(var(--au-table-row-tint, transparent), var(--au-table-row-tint, transparent));
 			}
 			.au-table :global(tbody tr[data-current]:not([aria-disabled]):hover > :is(th, td)) {

@@ -39,7 +39,7 @@
 	 *   the accessible name („Status: Offen, Geprüft. Filter ändern“), and the
 	 *   × is its own button („Status-Filter entfernen“).
 	 * - Active tone is facet-trigger tone (`data-tone`): pink fill, the brand tint with a
-	 *   Rose Ink label, or Lilac Mist with ink. In forced colours every active
+	 *   Rose Ink label (under `data-aurora-chosen="tint"` both are a chosen pill), or Lilac Mist with ink. In forced colours every active
 	 *   trigger draws a 2px Highlight edge; its value text is the second cue,
 	 *   so the state never rests on a fill alone.
 	 */
@@ -48,6 +48,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { cn } from '../../../utils.js';
 	import { TRIGGER_TONE } from './knobs.js';
+	import { PILL_ON_LOOK, PILL_SET } from '../pill-class.js';
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { listMessages } from './messages.js';
 
@@ -76,8 +77,9 @@
 	 */
 	const TONE: Record<TriggerTone | 'off', string> = {
 		off: 'bg-card text-ink-700 shadow-(--pill-edge-ring) hover:bg-(--pill-fill-hover) hover:text-ink-900',
-		a: 'bg-(image:--pill-fill-on) text-primary-foreground shadow-(--glow-brand)',
-		b: 'bg-brand-tint text-(--au-selected-text) inset-ring inset-ring-brand-edge hover:bg-brand-tint-hover',
+		// The ring of its two buttons lies on the Highlight ground there.
+		a: `${PILL_ON_LOOK} forced-colors:[--focus-forced:HighlightText]`,
+		b: PILL_SET,
 		c: 'bg-secondary text-ink-900 shadow-(--pill-edge-ring) hover:bg-(--pill-fill-press)'
 	};
 </script>
@@ -90,7 +92,8 @@
 >
 	<span
 		class={cn(
-			'inline-flex min-h-[34px] max-w-full min-w-0 items-center rounded-full text-body font-semibold pointer-fine:min-h-[30px]',
+			// `relative isolate` as on every pill: a chosen look's fill is a layer inside it.
+			'relative isolate inline-flex min-h-[34px] max-w-full min-w-0 items-center rounded-full text-body font-semibold pointer-fine:min-h-[30px]',
 			'motion-safe:transition-[background-color,box-shadow,color] motion-safe:duration-(--dur-fast)',
 			// Forced colours: every capsule gets a system edge (both states, so
 			// the box never shifts); the active one a 2px Highlight edge.

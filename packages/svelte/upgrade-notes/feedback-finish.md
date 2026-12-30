@@ -102,7 +102,7 @@
       "was": "In Dark the critical tile was 1.13:1 against its tint, the weakest of all tones.",
       "now": "It is 1.36:1, a step like info's and success's; Light is unchanged.",
       "keep": {
-        "css": ":where([data-aurora-brand], [data-theme]) { --au-critical-tile: color-mix(in oklab, var(--au-critical-fill) 15%, transparent); }"
+        "css": ":where([data-aurora-brand], [data-theme]):not([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"], :is([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"]) *), [data-aurora-tones=\"classic\"] { --au-critical-tile: color-mix(in oklab, var(--au-critical-fill) 15%, transparent); }"
       },
       "story": "components-feedback-callout--states",
       "design": ["colour"]

@@ -100,15 +100,15 @@ take the first of these that does the job, in ONE place (a named constant, helpe
 3. for a kind of control Aurora does not have at all (a signature, a seat plan, a file upload), one of
    the app's own: it works with the keyboard alone, has a label, posts under a native `name`;
 4. for a `defect` that hides or breaks something, one CSS rule. A look you miss is no defect;
-5. nothing: the screen goes without that piece and the hand-back says so. A screen that is no use
-   without it is the person's decision, with the gap's page beside it.
+5. nothing: the screen goes without that piece and the hand-back says so. A screen that is no use without it is the
+   person's decision, with the gap's page beside it. A look they asked for and no setting gives (a striped list, a round
+   button) is their decision too: paint nothing, and ask in the hand-back whether to go without or to report the gap.
 
 A copy of a part's markup and a basic part of the app's own "until then" are never on the list.
 
 ## If this skill misled you
 
-One line in `.aurora/skill-notes.md`: the skill, the Aurora version, what it said or left
-out, what was right. `aurora-upgrading` offers these notes to the person at the next bump.
+One line in `.aurora/skill-notes.md`: the skill, the Aurora version, what it said or left out, what was right. `aurora-upgrading` offers these notes to the person at the next bump.
 
 ## Check your work
 

@@ -14,6 +14,7 @@ import { copyMessagesEn } from "../../components/ui/copy-field/messages.js";
 import { textareaMessagesEn } from "../../components/ui/textarea/messages.js";
 import { dateChromeMessagesEn } from "../../components/ui/date-field/date-chrome.js";
 import { dateMessagesEn } from "../../components/ui/date-field/smart-date.js";
+import { dateRangeFieldMessagesEn } from "../../components/ui/date-range-field/messages.js";
 import { deltaMessagesEn } from "../../components/ui/delta/messages.js";
 import { emailMessagesEn } from "../../components/ui/email-field/email-messages.js";
 import { disclosureMessagesEn } from "../../components/ui/disclosure/messages.js";
@@ -66,6 +67,7 @@ export const en: CompletePack = {
   copy: copyMessagesEn,
   date: dateMessagesEn,
   dateChrome: dateChromeMessagesEn,
+  dateRangeField: dateRangeFieldMessagesEn,
   delta: deltaMessagesEn,
   email: emailMessagesEn,
   disclosure: disclosureMessagesEn,

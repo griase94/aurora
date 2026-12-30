@@ -122,9 +122,8 @@ const FROZEN_VALUES: Record<string, string> = {
 // kit base tokens (e.g. `--color-severity-critical: var(--sev-critical)` with
 // `--sev-critical: #dc2626`). Both board reviewers proved the RESOLVED values
 // are byte-identical, so the freeze guarantee is intact — the guard just has
-// to resolve one var() level against the base tokens declared in the SAME
-// light block (exactly what the reviewer scripts do) instead of matching the
-// literal text. This keeps it watching the real colour values while tolerating
+// to follow the var() chain through the tokens of the SAME light block
+// instead of matching the literal text. This keeps it watching the real colour values while tolerating
 // the alias architecture.
 
 // The token maps come from the token list (helpers/aurora-tokens.ts): every
@@ -135,14 +134,14 @@ const FROZEN_VALUES: Record<string, string> = {
 const LIGHT_TOKENS = LIGHT;
 
 /**
- * Resolve a token's value, following a single `var(--base)` alias level to the
- * base token. Composite values pass through.
+ * Resolve a token's value, following `var(--base)` references to the token
+ * that holds the value (a role, its primitive, the knob of a look axis).
+ * Composite values pass through.
  */
 function resolveToken(name: string): string | undefined {
   const raw = LIGHT_TOKENS[name];
-  if (raw === undefined) return undefined;
-  const alias = raw.match(/^var\((--[\w-]+)\)$/);
-  return alias ? LIGHT_TOKENS[alias[1]!] : raw;
+  const alias = raw?.match(/^var\((--[\w-]+)\)$/);
+  return alias ? resolveToken(alias[1]!) : raw;
 }
 
 // Names only (values are Aurora-chosen or composite).
@@ -203,7 +202,7 @@ describe("aurora.css token contract (names are law)", () => {
   });
 
   it.each(Object.entries(FROZEN_VALUES))(
-    "%s resolves to the frozen value %s (following one alias level)",
+    "%s resolves to the frozen value %s (following its references)",
     (name, value) => {
       // The token must be declared in the light block …
       expect(LIGHT_TOKENS[name], `${name} is not declared`).toBeDefined();
