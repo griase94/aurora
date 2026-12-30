@@ -130,7 +130,12 @@ test("the lock in the corner ends above the letters of a line that needs the who
         part.getBoundingClientRect(),
       );
       const pen = document.createElement("canvas").getContext("2d")!;
-      pen.font = getComputedStyle(button).font;
+      // Part by part: the shorthand is empty where a font feature is set, and
+      // the canvas then measures in its own 10px font.
+      const { fontWeight, fontSize, fontFamily } = getComputedStyle(button);
+      pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+      if (!pen.font.includes(fontSize))
+        throw new Error(`the canvas did not take the font: ${pen.font}`);
       const t = pen.measureText("l");
       const top =
         letter.top + t.fontBoundingBoxAscent - t.actualBoundingBoxAscent;
