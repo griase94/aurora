@@ -1,0 +1,229 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./FileField.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+One field that holds one file. It asks for the file, works on it, shows what it
+holds and lets go of it. While it waits, a dashed area says that a file can be
+dropped there; once it has one, it is a row among the other fields. A native
+file input posts the file, so the form works like any other.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Put it in a `FieldGroup` or a `Field.Root`: they bring the label, the hint and the error.
+- Set `accept` and `maxBytes`: a dropped file is held to them too, and the field names them itself. A `split` has no room for that line; where it matters, say it in the hint.
+- Give the hint what no limit can say: "The date and the amount must be readable."
+- Check the file again on the server: `accept` and `maxBytes` help a person, they protect nothing.
+- Show a file the server already has as `stored`. Its removal goes with the form under `removedName`, or at once through `onStoredChange`.
+- Compress or scan in `prepare`; the field shows the progress and the form waits.
+
+## 02 Anatomy
+
+The place at the start, the words and the actions keep their positions in every
+state. The input is not drawn. Over an empty field it is the whole target, so a
+press and the keyboard are the browser's own; once the field holds a file it steps
+back, and the row's two buttons act.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+`preview` replaces the picture or the glyph at the start. `head` adds a line above
+the row, inside the frame; a file dropped on it counts too.
+
+<Canvas of={Stories.Parts} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- One document that belongs to a form: a receipt, a ticket, a signed page.
+- A photo taken on the spot: `capture` offers the camera under a finger.
+
+**No**
+
+- Several files in one field: it takes one. Give each document its own field.
+
+**Ask first**
+
+- Is the file worked on before it is sent? Then pass `prepare`, and `maxBytes` holds for the result.
+- Can the record already have a file? Then pass it as `stored`, so nobody uploads it twice.
+- Is the file the whole point of the page? Then `layout="stage"` gives it a tall target.
+- Must nothing in the form move when a file comes? Then `variant="quiet"`: it is as high empty as filled.
+
+**Also called**
+
+- file upload, attachment, drop zone, file picker, photo upload
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+`variant` says how the field asks for a file.
+
+- `dropzone`, the default: a dashed area on the ground it stands on, what fits in its middle and
+  the buttons across its width. Under a mouse it says that a file can be dropped there. Under a
+  finger, where nobody drags a file, it says nothing of it and shows the picker, and with `capture`
+  the camera. With a file it is a row of 96 px in the frame of every field, never higher than the
+  empty area.
+- `quiet`: the frame of every field from the start, as high empty as filled, so nothing below it moves.
+
+Name one for the whole app with `fileFieldVariant` on `AuroraRoot`; a field's own `variant` wins.
+
+<Canvas of={Stories.Variants} sourceState="none" withToolbar={false} />
+
+`layout` says how the parts of the empty field stand. The default, `auto`, needs no setting: a
+`dropzone` is a `stack`, and a `quiet` field answers to its own width, `split` under 24rem and `row`
+from there. Any layout goes with either variant.
+
+- `stack`: what fits over the buttons. Two buttons share the line where both have room, else each takes one.
+- `row`: one line. From 30rem it shows a button, below that the line itself is the target.
+- `split`: whole parts to press, with no button inside, and what fits under the words. With `capture`, a finger gets two halves, the camera and the picker; under 24rem those say no more than that, so say in the hint what fits.
+- `stage`: the same, tall, for a column of its own.
+
+A file, once there, is a row in every layout: its picture or glyph fills the frame's
+height, 44 px in `row`, 72 in `stack` and `split` and 174 in `stage`. The frame stays as high as
+it was, but for a `stack`, which is 96 px then. A `stack` or `split` under 20.5rem (22rem with an error) keeps 44 px, so the name has room; a `stage` under 22rem puts the picture above the name. From 28rem of its own
+width the field says "Replace"; below that a glyph stands for the word.
+
+<Canvas of={Stories.Layouts} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+`data-state` is `empty`, `over`, `busy`, `filled` or `refused`. A file that does not
+fit is turned away with its reason, once it is chosen or dropped and not while it is dragged: the wrong type, too large, empty or not
+readable, more than one at once, or what `prepare` could not do. The file held
+before stays, and the sentence says so. The reason stands where the field's error stands,
+and an older error of the form gives way to it. The form, and an `onchange` of your own,
+hear `input` and `change` only for a file the field took and for a removal.
+
+The mark of an invalid field stands at its end, before the buttons there; an empty
+`stack`, `split` or `stage` has it in the top corner. A `stack` that shows nothing but its buttons
+has it over them.
+
+Read-only is one line of 64 px in every layout, in the read-only look of every field.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+While `prepare` runs, the form does not submit: the input says that the file is
+not ready. A form reset brings the first state back, a removed `stored` file too. What
+the page writes to `value` or `stored` meanwhile is newer: the work stops, and a refusal goes.
+
+<Canvas of={Stories.InAForm} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.InField} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+The field fills its column; a Field's `width` caps it. It works from 288 px, the
+column of a 320 px screen. The camera and the words about dropping follow the
+pointer, not the width.
+
+A file name keeps its own direction: a Latin name reads from the left in a page that reads
+from the right, and a Hebrew one from the right in any page.
+
+<Canvas of={Stories.Direction} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** the native file input as the field's control: it takes the label, `required`,
+`aria-invalid` and a description of what fits. The buttons name the file they act
+on ("Remove receipt-march.pdf"). A new file and a refusal are spoken once. Removing a
+file, or a button that goes with its state, gives the focus back to the input. Around a
+file the frame is a group with the field's name, described by its error, so its buttons
+say where they stand. A read-only field keeps its input in the tab order: it reads the
+file and opens nothing.
+
+**Expects** a label, from the field around it or as `aria-label`.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The label names the document ("Receipt"), never the act ("Upload").
+- The hint says in a person's words what makes the file useful; a row derives its own short line from `accept` and `maxBytes`.
+- A refusal names the file and what would fit. "Try it again" stands only where that can help.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`value` is bindable and paired with `onValueChange`, which fires for a file the field
+took and for a removal, never for one it refused. Replacing a `stored` file sets
+`value` and leaves `stored` as it is: removing the new file shows the stored one again.
+
+`accept` is held against the type the system reports and the type the file's ending stands
+for: Windows calls a CSV an Excel sheet. When one of the accepted types has no short name,
+the field names none of them; say in the hint what fits.
+
+### A stored file and the save
+
+A removed file and a kept one post the same: an empty file, as every empty file input does
+(`size` is 0). `removedName` tells them apart. The form then posts `true` under that name
+while the file is removed and no new one is chosen. A page that loads the same data again
+in between leaves it removed.
+
+A form reset brings the removed file back and calls `onStoredChange` with it, until the page
+writes `stored`. SvelteKit resets a form after a successful save, then loads the page's data
+again. Take `stored` from that data, and the save ends the story:
+
+```svelte
+<script lang="ts">
+  import { enhance } from "$app/forms";
+  import { FileField } from "@aurora/svelte/file-field";
+
+  let { data } = $props();
+</script>
+
+<form method="POST" enctype="multipart/form-data" use:enhance>
+  <FileField
+    aria-label="Receipt"
+    name="receipt"
+    stored={data.receipt}
+    removedName="receiptRemoved"
+  />
+  <button>Save</button>
+</form>
+```
+
+A page that keeps the stored file in a state of its own does one of two things after the save.
+It calls `update({ reset: false })` in `enhance`, which leaves the removed file away, or it
+renders the field in a `{#key}` that changes with each save, which also forgets the file for
+a later reset.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+The frame wears the fields' own edge and ground: `--au-field-edge` and `--au-field-ground`. An
+empty `dropzone` has the edge alone, dashed.
+Read-only takes `--au-field-edge-readonly` and
+`--au-field-readonly-ground`, and `data-aurora-readonly` picks its look here too.
+
+<KitTokens />
+
+<KitMaintainer>
+
+The empty input lies over the frame at opacity 0 instead of being forwarded to by a
+button: the press then works before hydration, and a picker opened by the browser
+itself needs no user activation passed on by script. Without JavaScript the native control
+shows itself, below a stored file too, and the buttons that need script are gone.
+
+</KitMaintainer>

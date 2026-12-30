@@ -65,6 +65,7 @@
 		overlayScrollEdge,
 		dateQuickAt,
 		numberSteppers,
+		fileFieldVariant,
 		formRhythm,
 		keepHint,
 		toastFace,
@@ -75,6 +76,7 @@
 		...rest
 	}: AuroraRootProps = $props();
 
+	// `satisfies` names every setting: one that is a prop and never handed on would do nothing.
 	const aurora = provideAurora(() => ({
 		locale,
 		currency,
@@ -100,6 +102,7 @@
 		overlayScrollEdge,
 		dateQuickAt,
 		numberSteppers,
+		fileFieldVariant,
 		formRhythm,
 		keepHint,
 		toastFace,
@@ -107,7 +110,7 @@
 		platform,
 		userAgent,
 		portal,
-	}));
+	}) satisfies Record<keyof AuroraContextInput, unknown>);
 
 	const brandId = $derived(aurora.brand?.id);
 	// A brand or theme scope restates its colours for its own mode, so it cannot inherit one.

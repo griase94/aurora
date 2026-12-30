@@ -16,9 +16,11 @@ afterAll(() => server?.dispose());
 afterEach(() => vi.unstubAllGlobals());
 
 it.each([
-  [{ innerControl: false }, undefined],
-  [{ innerControl: false, rowUse: "read" }, "read"],
-] as const)("under a finger, %o", async (props, use) => {
+  [{ innerControl: false }, undefined, undefined],
+  [{ innerControl: false, rowUse: "read" }, "read", "read"],
+  // Said wrongly: the press in its rows is found as the browser takes over.
+  [{ rowUse: "read" }, "read", undefined],
+] as const)("under a finger, %o", async (props, drawn, use) => {
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
     addEventListener() {},
@@ -28,7 +30,7 @@ it.each([
   document.body.append(target);
   target.innerHTML = server.render(props);
   const root = target.querySelector<HTMLElement>('[data-slot="table"]')!;
-  expect(root.dataset["rowUse"]).toBe(use);
+  expect(root.dataset["rowUse"]).toBe(drawn);
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const app = hydrate(Host, { target, props });
   flushSync();

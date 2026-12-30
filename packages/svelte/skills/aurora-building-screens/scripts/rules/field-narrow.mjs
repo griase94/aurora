@@ -12,6 +12,7 @@ const FIELDS = [
   "SelectTrigger",
   "Combobox",
   "DateField",
+  "FileField",
   "MoneyField",
   "NumberField",
   "EmailField",
