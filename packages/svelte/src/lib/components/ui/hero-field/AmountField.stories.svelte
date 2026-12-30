@@ -132,7 +132,7 @@
 	{/snippet}
 </Story>
 
-<Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
+<Story name="All variants" exportName="AllVariants" tags={["!dev"]} globals={{ locale: "de" }}>
 	{#snippet template()}
 		<!-- The direction is the one axis: it colours the figure, the sign and
 		     the €, never the edge. -->
@@ -190,7 +190,7 @@
 	{/snippet}
 </Story>
 
-<Story name="States" exportName="States" tags={["!dev"]}>
+<Story name="States" exportName="States" tags={["!dev"]} globals={{ locale: "de" }}>
 	{#snippet template()}
 		<!--
 			Invalid shows the red edge, the alert icon after the €, and the
@@ -280,6 +280,52 @@
 			<FieldGroup label="Betrag" for="amount-keyboard">
 				{#snippet children({ describedBy })}
 					<AmountField id="amount-keyboard" name="betrag" direction="out" sign="minus" aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="More states" exportName="MoreStates" tags={["!dev"]} globals={{ locale: "de" }}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-full sm:w-80 flex-col">
+			<FieldGroup label="Betrag" for="{ctx.id}-big">
+				{#snippet children({ describedBy })}
+					<AmountField id="{ctx.id}-big" name="betrag" value="1.234.567,89" direction="out" sign="minus" aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Gebucht" for="{ctx.id}-locked">
+				{#snippet children({ describedBy })}
+					<AmountField id="{ctx.id}-locked" name="gebucht" value="42,80" direction="out" sign="minus" readonly aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Gebucht am" for="{ctx.id}-locked-date">
+				{#snippet children({ describedBy })}
+					<DateField id="{ctx.id}-locked-date" size="hero" name="datum" value="2026-07-26" readonly aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Gebühr" for="{ctx.id}-locked-field">
+				{#snippet children({ describedBy })}
+					<AmountField id="{ctx.id}-locked-field" name="gebuehr" size="field" value="1,20" readonly aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Symbol first" exportName="SymbolFirst" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-full sm:w-80 flex-col" lang="en">
+			{#each [["Amount", "12.50", "en-GB", "GBP"], ["A long amount", "1,234,567.89", "en-GB", "GBP"], ["Written in Switzerland", "1250.00", "de-CH", "CHF"], ["Not filled in", "", "en-GB", "GBP"]] as [label, value, locale, currency], i (label)}
+				<FieldGroup {label} for="{ctx.id}-{i}">
+					{#snippet children({ describedBy })}
+						<AmountField id="{ctx.id}-{i}" name="amount-{i}" {value} {locale} {currency} direction="out" sign="minus" aria-describedby={describedBy} />
+					{/snippet}
+				</FieldGroup>
+			{/each}
+			<FieldGroup label="No direction, no sign" for="{ctx.id}-plain">
+				{#snippet children({ describedBy })}
+					<AmountField id="{ctx.id}-plain" name="amount-plain" value="1234.50" locale="en-GB" currency="GBP" aria-describedby={describedBy} />
 				{/snippet}
 			</FieldGroup>
 		</div>

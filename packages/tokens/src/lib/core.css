@@ -1066,7 +1066,7 @@
     /* the gap between the sections of a page or form */
     --au-section-gap: 1.5rem;
     /* the gap between two fields of one form group, wider from 48rem; a field's own line (hint, status, error) opens its row, and stands inside the gap from 2rem on */
-    --au-form-row-gap: 1rem;
+    --au-form-row-gap: 0.75rem;
   }
 
   @media (pointer: coarse) {
@@ -1099,7 +1099,7 @@
     --au-row-pad-y: 0.5rem;
     --au-card-pad: 1.5rem;
     --au-section-gap: 1.5rem;
-    --au-form-row-gap: 1rem;
+    --au-form-row-gap: 0.75rem;
   }
 
   @media (pointer: coarse) {
@@ -1128,7 +1128,7 @@
     --au-row-pad-y: 0.375rem;
     --au-card-pad: 1rem;
     --au-section-gap: 1rem;
-    --au-form-row-gap: 1rem;
+    --au-form-row-gap: 0.75rem;
   }
 
   @media (pointer: coarse) {
@@ -1138,6 +1138,12 @@
       --au-row-h: 2.75rem;
       --au-option-h: 2.75rem;
       --au-row-floor: 2.75rem;
+    }
+  }
+
+  @media (width >= 48rem) {
+    :where([data-aurora-density="compact"]) {
+      --au-form-row-gap: 1rem;
     }
   }
 
@@ -1151,7 +1157,7 @@
     --au-row-pad-y: 0.625rem;
     --au-card-pad: 1rem;
     --au-section-gap: 1.5rem;
-    --au-form-row-gap: 1rem;
+    --au-form-row-gap: 0.75rem;
   }
 
   @media (width >= 48rem) {
@@ -1170,7 +1176,7 @@
     --au-row-pad-y: 0.5rem;
     --au-card-pad: 1.5rem;
     --au-section-gap: 1.5rem;
-    --au-form-row-gap: 1rem;
+    --au-form-row-gap: 0.75rem;
   }
 
   @media (pointer: coarse) {

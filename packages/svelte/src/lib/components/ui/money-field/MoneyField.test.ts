@@ -151,6 +151,21 @@ describe("the € at the hairline", () => {
   });
 });
 
+describe("the symbol of the hero", () => {
+  const drawn = (props: Record<string, unknown>) => {
+    const { container } = render(Harness, { props: { size: "hero", ...props } });
+    const root = container.querySelector<HTMLElement>("[data-slot=money-field]")!;
+    return [root.dataset["currency"], root.style.getPropertyValue("--money-symbol")];
+  };
+  it("stands where the locale writes it, as in the default size", () => {
+    expect(drawn({ locale: "de-DE" })).toEqual(["edge", ""]);
+    expect(drawn({ locale: "en-GB" })).toEqual(["lead", '"€"']);
+  });
+  it('currencyPlace="edge" keeps it at the trailing edge', () => {
+    expect(drawn({ locale: "en-GB", currencyPlace: "edge" })).toEqual(["edge", ""]);
+  });
+});
+
 describe("the sum", () => {
   it("shows the live sum while typing and never announces it", () => {
     const { container } = render(Harness);

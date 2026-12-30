@@ -139,8 +139,8 @@
 		/** Operator glyphs in the input: as typed (default) or `× : −`. */
 		glyphs?: 'typed' | 'math';
 		/**
-		 * Default size: the symbol where the locale writes it, at the formatter's
-		 * gap (default), or at the trailing edge.
+		 * The symbol where the locale writes it (default), at the formatter's gap in the
+		 * default size, or always at the trailing edge.
 		 */
 		currencyPlace?: 'hairline' | 'edge';
 		/** Hero skins: a CSS colour for the value, sign, symbol and edge (`var(--type-ausgabe)`). */
@@ -225,6 +225,8 @@
 		invalid?: boolean;
 		/** Standalone only (inside a FieldGroup, the group's). */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		/** Names the field when it stands on its own, outside a FieldGroup. */
 		label?: string;
 		/** Message overrides for this field, merged over the defaults of its message pack. */
@@ -323,6 +325,7 @@
 		describedBy,
 		invalid = false,
 		hint,
+		keepHint,
 		label,
 		messages,
 		onstate,
@@ -943,9 +946,10 @@
 	});
 	const example = $derived(placeholder ?? formatAmountRaw(0, cfg));
 	// `lead`: the locale writes the symbol first (£12.50) and the field shows it
-	// there; `hairline`: it hugs the value from behind; `edge`: trailing edge.
+	// there; `hairline`: it hugs the value from behind; `edge`: trailing edge,
+	// where the hero has a symbol that follows its figure.
 	const place = $derived<'lead' | 'hairline' | 'edge'>(
-		size === 'hero' || currencyPlace === 'edge' ? 'edge' : parts.currencyFirst ? 'lead' : 'hairline'
+		currencyPlace === 'edge' ? 'edge' : parts.currencyFirst ? 'lead' : size === 'hero' ? 'edge' : 'hairline'
 	);
 	const ghost = $derived(
 		place === 'edge'
@@ -1142,9 +1146,7 @@
 		<span class="money-was" data-slot="money-was">{ghostWorking} =</span>
 	{/if}
 	{#if place === 'lead'}
-		<span class="money-lead" data-slot="money-currency" style:--money-gap-w={parts.gap ? '0.2em' : '0'}
-			>{symbol}</span
-		>
+		<span class="money-lead" data-slot="money-currency">{symbol}</span>
 	{/if}
 {/snippet}
 
@@ -1265,6 +1267,8 @@
 	style:--money-sign-dim={composingSignDim}
 	data-sign-place={size === 'hero' && sign !== 'none' ? signPlace : undefined}
 	style:--money-sign-glyph={sign === 'minus' ? '"−"' : sign === 'plus' ? '"+"' : undefined}
+	style:--money-gap-w={place === 'lead' ? (parts.gap ? '0.2em' : size === 'hero' ? '0.0625em' : '0') : undefined}
+	style:--money-symbol={size === 'hero' && place === 'lead' ? JSON.stringify(symbol) : undefined}
 	style:--money-accent={disabled ? undefined : question ? 'var(--st-open-ink)' : accent}
 	data-pending={question ? '' : undefined}
 >
@@ -1287,11 +1291,12 @@
 		{enterkeyhint}
 		{invalid}
 		{hint}
+		{keepHint}
 		{label}
 		{ghost}
 		ghostKind="struct"
 		ghostInFit
-		placeholder={place === 'edge' ? example : undefined}
+		placeholder={!readonly && (place === 'edge' || size === 'hero') ? example : undefined}
 		inputmode={phoneSums === 'text' && calcOn ? 'text' : 'decimal'}
 		autocomplete="transaction-amount"
 		autocapitalize="off"
@@ -1387,7 +1392,7 @@
 			margin-left: 0.5rem;
 		}
 		.money-lead {
-			padding-right: var(--money-gap-w, 0);
+			padding-inline-end: var(--money-gap-w, 0);
 			color: var(--ink-700);
 		}
 		/* Disabled: the symbol dims with the amount (the shell paints the figure
@@ -1405,7 +1410,8 @@
 		@media (forced-colors: active) {
 			.money-field:has(:global(input:disabled)) :global(.smart-ghost[data-kind='struct']),
 			.money-field:has(:global(input:disabled)) .money-cur,
-			.money-field:has(:global(input:disabled)) .money-lead {
+			.money-field:has(:global(input:disabled)) .money-lead,
+			.money-field:has(:global(input:disabled)) :global(.smart-overlay > .smart-sizer::before) {
 				color: GrayText;
 			}
 		}
@@ -1646,27 +1652,32 @@
 		.money-field[data-size='hero'] :global(.smart-shell[data-money-crowded] [data-slot='smart-status']) {
 			display: none;
 		}
+		/* The figure's size, once for the figure and for the € beside it: a
+		   narrow column takes it down a role. */
+		.money-field[data-size='hero'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+			--money-figure: clamp(1.125rem, 8cqi, 1.5rem);
+		}
 		.money-field[data-size='hero'] :global(.smart-slot) {
-			font-size: var(--money-fit, clamp(1.125rem, 8cqi, 1.5rem));
+			font-size: var(--money-fit, var(--money-figure));
 			font-weight: 700;
 			line-height: 1;
 			letter-spacing: -0.01em;
 			color: var(--money-accent, var(--foreground));
 		}
 		@container (max-width: 10.5rem) {
-			.money-field[data-size='hero'] :global(.smart-slot) {
-				font-size: var(--money-fit, var(--text-lead));
+			.money-field[data-size='hero'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+				--money-figure: var(--text-lead);
 			}
 		}
 		@container (max-width: 9rem) {
-			.money-field[data-size='hero'] :global(.smart-slot) {
-				font-size: var(--money-fit, var(--text-body));
+			.money-field[data-size='hero'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+				--money-figure: var(--text-body);
 			}
 		}
 		@media (min-width: 40rem) {
 			@container (max-width: 12rem) {
-				.money-field[data-size='hero'] :global(.smart-slot) {
-					font-size: var(--money-fit, var(--text-lead));
+				.money-field[data-size='hero'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+					--money-figure: var(--text-lead);
 				}
 			}
 		}
@@ -1674,19 +1685,19 @@
 		   16 px (iOS zooms into a focused input under it); the fit still takes a
 		   figure that does not fit below it. */
 		@container (max-width: 10.5rem) {
-			.money-field[data-size='hero'][data-touch-size='role'] :global(.smart-slot) {
-				font-size: var(--money-fit, max(1rem, var(--text-lead)));
+			.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+				--money-figure: max(1rem, var(--text-lead));
 			}
 		}
 		@container (max-width: 9rem) {
-			.money-field[data-size='hero'][data-touch-size='role'] :global(.smart-slot) {
-				font-size: var(--money-fit, max(1rem, var(--text-body)));
+			.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+				--money-figure: max(1rem, var(--text-body));
 			}
 		}
 		@media (min-width: 40rem) {
 			@container (max-width: 12rem) {
-				.money-field[data-size='hero'][data-touch-size='role'] :global(.smart-slot) {
-					font-size: var(--money-fit, max(1rem, var(--text-lead)));
+				.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+					--money-figure: max(1rem, var(--text-lead));
 				}
 			}
 		}
@@ -1697,9 +1708,23 @@
 			font-weight: 600;
 			font-size: clamp(0.9375rem, 8cqi, 1.5rem);
 		}
-		/* No sign: the figure keeps HERO_INPUT's 16px inset. */
-		.money-field[data-size='hero']:not([data-signed]) :global(.smart-slot) {
-			padding-left: calc(1rem * var(--field-box, 1));
+		/* No sign box: the figure keeps HERO_INPUT's 16px inset, and a sign beside
+		   the figure (`hug`) has its room there. A margin, not a padding: the
+		   overlay fills the slot's padding too, so it counted as wider than the
+		   input and no figure ever fitted. A leading symbol stands before the
+		   slot and takes the inset itself. */
+		.money-field[data-size='hero']:not([data-signed]) {
+			--money-inset: 1rem;
+		}
+		.money-field[data-size='hero'][data-sign-place='hug'] {
+			--money-inset: 1rem;
+			--money-sign-room: 0.95em;
+		}
+		.money-field[data-size='hero']:not([data-currency='lead']) :global(.smart-slot) {
+			margin-inline-start: calc(var(--money-inset, 0rem) * var(--field-box, 1) + var(--money-sign-room, 0em));
+		}
+		.money-field[data-size='hero'][data-currency='lead'] .money-lead {
+			padding-inline-start: calc(var(--money-inset, 0rem) * var(--field-box, 1) + var(--money-sign-room, 0em));
 		}
 		/* The € and the alert after it, at HERO_SUFFIX's insets. */
 		.money-field[data-size='hero'] :global(.smart-trail) {
@@ -1749,9 +1774,17 @@
 			--money-step-dur: 440ms;
 			--money-land-dur: 420ms;
 		}
+		/* No € behind the figure: the room is the trail's inset, or the slot ends
+		   past the frame and a scroller around the form moves sideways. */
+		.money-field[data-size='hero'][data-currency='lead'] {
+			--money-room: 0.625rem;
+		}
 		@media (min-width: 40rem) {
 			.money-field[data-size='hero'] {
 				--money-room: 1.1rem;
+			}
+			.money-field[data-size='hero'][data-currency='lead'] {
+				--money-room: 1rem;
 			}
 		}
 		.money-field[data-size='hero'] :global(.smart-input),
@@ -1774,12 +1807,12 @@
 		/* The € stands on the figure's baseline, as AmountField's does: both are
 		   centred boxes, so the smaller € sat ~3 px high. Inter's baseline lies
 		   0.36 em below a centred box's middle, so the € drops by that share of
-		   the size difference (the figure's clamp, repeated here). */
+		   the size difference. It is never larger than its figure. */
 		.money-field[data-size='hero'] .money-cur {
 			position: relative;
-			top: calc((clamp(1.125rem, 8cqi, 1.5rem) - 1em) * 0.36);
+			top: calc((var(--money-fit, var(--money-figure)) - 1em) * 0.36);
 			padding-left: 0.25rem;
-			font-size: var(--text-title-s);
+			font-size: min(var(--text-title-s), var(--money-fit, var(--money-figure)));
 			font-weight: 700;
 			color: var(--money-accent, var(--ink-700));
 		}
@@ -1790,6 +1823,74 @@
 		}
 		.money-field[data-size='hero'] .money-plus {
 			margin-left: 0.25rem;
+		}
+		/* No € behind the figure to dip out of its way: the refused glyph's room stays free. */
+		.money-field[data-size='hero'][data-currency='lead'] .money-plus {
+			margin-inline-start: var(--money-room);
+		}
+		/* A symbol before the figure (£1,250.00): the two are right-aligned as one
+		   unit, on one line and in one size. The flow keeps its room (.money-lead),
+		   the overlay draws it where the text begins, over an example too. That
+		   place is left of the overlay's box once a long amount fills it, so the
+		   overlay does not clip while the text fits. While the overlay cannot be
+		   trusted (the text scrolls, a composition runs) the symbol in the flow
+		   shows instead, as at the default size. */
+		.money-field[data-size='hero'] .money-lead {
+			font-size: var(--money-fit, var(--money-figure));
+			font-weight: 700;
+			letter-spacing: -0.01em;
+			color: var(--money-accent, var(--ink-700));
+		}
+		.money-field[data-size='hero'][data-currency='lead']
+			:global(.smart-shell[data-fits]:not([data-composing]):has(.smart-overlay) .money-lead) {
+			visibility: hidden;
+		}
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell[data-fits] .smart-overlay),
+		.money-field[data-size='hero'][data-sign-place='hug'] :global(.smart-shell[data-fits] .smart-overlay) {
+			overflow: visible;
+		}
+		.money-field[data-size='hero'][data-currency='lead']
+			:global(.smart-overlay:not(.smart-popline) > .smart-sizer) {
+			position: relative;
+			min-height: 1lh;
+		}
+		.money-field[data-size='hero'][data-currency='lead']
+			:global(.smart-shell[data-fits]:not([data-composing]) .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
+			content: var(--money-symbol);
+			position: absolute;
+			/* A number runs left to right in every script, its symbol and sign first. */
+			direction: ltr;
+			inset-inline-end: 100%;
+			padding-inline-end: var(--money-gap-w);
+			visibility: visible;
+			color: var(--money-accent, var(--ink-700));
+		}
+		.money-field[data-size='hero'][data-currency='lead']:has(:global(input:disabled))
+			:global(.smart-shell .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
+			color: var(--ink-500);
+		}
+		.money-field[data-size='hero'][data-currency='lead']
+			:global(.money-shell[data-popping] .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
+			animation: money-tint var(--money-step-dur) var(--ease-out);
+		}
+		/* Before the page wakes up there is no overlay: symbol and figure stand at
+		   the end as one unit, where they stay. The room before them is the
+		   lead's, so a boxed sign keeps its place at the start. */
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .smart-lead) {
+			flex: 1 0 auto;
+		}
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .money-lead) {
+			margin-inline-start: auto;
+		}
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .smart-slot) {
+			flex: 0 1 auto;
+		}
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .smart-input) {
+			width: auto;
+			field-sizing: content;
+		}
+		.money-field[data-size='hero'] :global(.smart-ghost[data-kind='struct']) {
+			font-weight: 600;
 		}
 		.money-sign {
 			margin-right: 0.375rem;
@@ -2056,18 +2157,26 @@
 		.money-field[data-sign-place='hug']:not([data-empty]) :global(.smart-overlay > .smart-sizer::before) {
 			content: var(--money-sign-glyph);
 			position: absolute;
-			right: 100%;
-			padding-right: 0.3em;
+			direction: ltr;
+			inset-inline-end: 100%;
+			padding-inline-end: 0.3em;
 			visibility: visible;
 			font-weight: 600;
 			color: var(--money-accent, var(--ink-700));
+		}
+		/* As specific as the rule that draws a leading symbol (above), which says no sign. */
+		.money-field[data-sign-place='hug'][data-size='hero'][data-currency='lead']:not([data-empty])
+			:global(.smart-shell[data-fits]:not([data-composing]) .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
+			content: var(--money-sign-glyph) var(--money-symbol);
 		}
 		.money-field[data-sign-place='hug'][data-composing-now][data-composing-look^='edge']
 			:global(.smart-overlay > .smart-sizer::before) {
 			opacity: var(--money-sign-dim, 0.75);
 		}
 		.money-field[data-sign-place='hug'][data-composing-now][data-composing-look='line']
-			:global(.smart-overlay > .smart-sizer::before) {
+			:global(.smart-overlay > .smart-sizer::before),
+		.money-field[data-size='hero'][data-currency='lead'][data-composing-now][data-composing-look='line']
+			:global(.smart-shell[data-fits]:not([data-composing]) .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
 			content: none;
 		}
 	}

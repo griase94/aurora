@@ -145,6 +145,8 @@
 		timing?: Partial<TimingOptions>;
 		/** Static hint when the field stands alone (inside a FieldGroup, the group's). */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		placeholder?: string;
 		/** Server / form error: shown at once, gone on the next edit. */
 		error?: string;
@@ -254,6 +256,7 @@
 		seededCheck = DATE_SEEDED_CHECK,
 		timing,
 		hint,
+		keepHint,
 		placeholder,
 		error,
 		messages,
@@ -400,8 +403,8 @@
 	});
 	/**
 	 * A paired date in half a phone column (137 px at 360, 152 at 390) has no
-	 * room for a status beside the calendar: the status rides on the glyph,
-	 * so the date keeps its 92 px of text.
+	 * room for a status beside the calendar: the status takes the glyph's
+	 * place while it shows, so the date keeps its 92 px of text.
 	 */
 	/** A late web font or a text-spacing change measures the badge rule again. */
 	let metricsTick = $state(0);
@@ -472,7 +475,7 @@
 		// The figure sets its gap to 0; only a missing value falls back.
 		const gapPx = parseFloat(sh.columnGap);
 		const gap = Number.isNaN(gapPx) ? 8 : gapPx;
-		// The calendar alone: a badge riding on it must not change the room the
+		// The calendar alone: a status in its place must not change the room the
 		// rule measures, or the rule depends on its own last answer. So the
 		// trigger is measured with its margins, never the slot it sits in.
 		const leadGlyph = variant === 'hero' ? shell.querySelector<HTMLElement>('.smart-lead > *') : null;
@@ -956,11 +959,12 @@
 	function takePick(iso: string) {
 		const active = document.activeElement;
 		takeDay(iso);
-		if (!coarse) return;
 		// The date is whole: under a finger the keypad has nothing left to do.
-		if (active === input) input?.blur();
-		// Activated from the pick itself (a screen reader on a phone), and the row
-		// went elsewhere with it: the calendar's button beside the date takes the focus.
+		if (active === input) {
+			if (coarse) input?.blur();
+		}
+		// Activated from the pick itself (a key, a screen reader on a phone), and the
+		// row went elsewhere with it: the calendar's button beside the date takes the focus.
 		else void tick().then(() => active && !active.isConnected && triggerEl?.focus());
 	}
 	$effect(() => {
@@ -1207,7 +1211,7 @@
 			aria-pressed={lettersOn}
 			aria-label={m.lettersKey}
 			data-slot="date-field-letters"
-			class="hit-area grid h-7 min-w-9 place-items-center rounded-inner px-1.5 text-meta font-semibold text-placeholder transition-colors hover:bg-(--_field-plate) hover:text-ink-900 focus-visible:focus-ring aria-pressed:bg-(--_field-plate) aria-pressed:text-ink-900 disabled:text-ink-300"
+			class="hit-area ms-1 grid h-7 min-w-9 place-items-center rounded-inner px-1.5 text-meta font-semibold text-placeholder transition-colors hover:bg-(--_field-plate) hover:text-ink-900 focus-visible:focus-ring aria-pressed:bg-(--_field-plate) aria-pressed:text-ink-900 disabled:text-ink-300"
 			>Abc</button
 		>
 	{/if}
@@ -1239,9 +1243,10 @@
 					// value beside it). The glyph stands at its LEADING edge, 2 px in,
 					// so its centre is the Betrag sign's, 12 px past the margin.
 					// A half column takes the 24 px box back (the CSS below).
-					'date-figure-trigger size-6 min-w-[min(2.75rem,44px)] items-center justify-items-start ps-0.5 ml-1.5 mr-0.5 text-ink-500 enabled:hover:text-ink-900 sm:ml-3.5 sm:mr-2'
+					'date-figure-trigger size-6 min-w-[min(2.75rem,44px)] items-center justify-items-start ps-0.5 ml-1.5 mr-0.5 sm:ml-3.5 sm:mr-2'
 				: // 44 px at any text size: one that grows with the text takes the year from the date.
-					'date-trigger h-full w-[min(2.75rem,44px)] focus-visible:outline-offset-[-2px]! text-ink-500 enabled:hover:text-ink-900 pointer-coarse:text-ink-700'
+					// The focus ring stands 5 px in, clear of the field's edge and of a status beside it.
+					'date-trigger h-full w-(--smart-glyph-zone) focus-visible:outline-offset-[-5px]!'
 		)}
 		onselect={takeDay}
 	/>
@@ -1284,8 +1289,8 @@
 	{#if choices}
 		<!-- One row that never wraps (the line keeps its 28 px): „Meintest du:
 		     [a] [b]", scrolling sideways on the narrowest phone instead. -->
-		<!-- Under a finger the row's box is 44 px tall (padding against a negative margin: the line keeps its 28 px), so the chips' hit area is not clipped by the scroller. -->
-		<div use:scrollEdges class="date-choices flex items-center gap-1.5 overflow-x-auto text-meta whitespace-nowrap text-ink-700 pointer-coarse:-my-2 pointer-coarse:py-2" data-slot="date-field-choices">
+		<!-- Under a finger the row's box is at least 44 px tall, also with the lower chips of a close form (padding against a negative margin: the line keeps its 28 px), so the chips' hit area is not clipped by the scroller. -->
+		<div use:scrollEdges class="date-choices flex items-center gap-1.5 overflow-x-auto text-meta whitespace-nowrap text-ink-700 pointer-coarse:-my-2.5 pointer-coarse:py-2.5" data-slot="date-field-choices">
 			<span class="flex-none">{m.choosePrompt}:</span>
 			<SmartSuggestion
 				kind="starters"
@@ -1338,6 +1343,7 @@
 		{error}
 		placeholder={placeholder ?? datePlaceholder(m, order)}
 		{hint}
+		{keepHint}
 		label={label ?? ariaLabel}
 		size={variant === 'hero' ? 'hero' : size === 'pair' ? 'pair' : 'default'}
 		{width}
@@ -1417,6 +1423,59 @@
 		   tall as the shell, flush with its trailing edge, the glyph centred 22 px
 		   in; the text box ends a pixel past it, as the mask's pr-11 does. Only
 		   where the trail keeps the edge (a status that sits at the edge). */
+		:global(.date-shell) {
+			--smart-glyph-zone: min(2.75rem, 44px);
+		}
+		/* `badge`: the calendar's glyph gives its place to the status while one
+		   shows, and takes it back under a pointer, with the keyboard's focus and
+		   while the calendar is open. A check confirms while the person is in the
+		   field; at rest the calendar is worth more. */
+		:global(.date-shell :is(.smart-trail, .smart-lead)) {
+			--_glyph: 1;
+		}
+		:global(.date-shell :is(.smart-trail, .smart-lead):has(> .smart-status:not([data-s='none'], [data-s='check']))),
+		:global(.date-shell:where(:has(input:focus)) :is(.smart-trail, .smart-lead):has(> .smart-status[data-s='check'])) {
+			--_glyph: 0;
+		}
+		:global(
+			.date-shell
+				:is(.smart-trail, .smart-lead):has(
+					> :is(.date-trigger, .date-figure-trigger):is(:focus-visible, [aria-expanded='true'])
+				)
+		) {
+			--_glyph: 1;
+		}
+		/* A finger leaves `:hover` behind after a tap. */
+		@media (hover: hover) {
+			:global(
+				.date-shell
+					:is(.smart-trail, .smart-lead):has(> :is(.date-trigger, .date-figure-trigger):is(:hover, :focus-visible))
+			) {
+				--_glyph: 1;
+			}
+		}
+		:global(.date-shell :is(.date-trigger, .date-figure-trigger, [data-slot='date-field-glyph']) svg),
+		:global(.date-shell :is(.smart-trail, .smart-lead) > .smart-status) {
+			opacity: var(--_glyph);
+			transition: opacity var(--dur-fast) var(--ease-out);
+		}
+		:global(.date-shell :is(.smart-trail, .smart-lead) > .smart-status) {
+			opacity: calc(1 - var(--_glyph));
+		}
+		/* A figure's calendar leads: 2 px into its box (the glyph is 20 px, a status 18). */
+		[data-variant='hero'] :global(.date-shell .smart-lead) {
+			--smart-glyph-start: 0.5625rem;
+		}
+		@media (min-width: 40rem) {
+			[data-variant='hero'] :global(.date-shell .smart-lead) {
+				--smart-glyph-start: 1.0625rem;
+			}
+			@container (max-width: 12rem) {
+				[data-variant='hero'] :global(.date-shell .smart-lead) {
+					--smart-glyph-start: 0.5625rem;
+				}
+			}
+		}
 		:global(.date-shell[data-status-at] .smart-trail) {
 			align-self: stretch;
 			margin-block: -1px;
@@ -1436,8 +1495,8 @@
 			color: var(--foreground);
 		}
 		/* The figure steps like the mask's (HERO_INPUT): 24 → 18 → 15 px, and
-		   where a status would cost the date its room it rides on the calendar
-		   glyph as a badge, so „12.10.2026" never clips beside a Betrag in half a
+		   where a status would cost the date its room it takes the calendar
+		   glyph's place, so „12.10.2026" never clips beside a Betrag in half a
 		   390 phone. The shell is its own container, so
 		   these steps reach its parts, never the shell itself. */
 		@container (max-width: 10.5rem) {
@@ -1498,11 +1557,13 @@
 			[data-pair] :global(.date-shell) {
 				--smart-pad-x: 0.625rem;
 				--smart-gap: 0.375rem;
+				--smart-glyph-zone: min(2.25rem, 36px);
 			}
 		}
 		@container (max-width: 9rem) {
 			[data-pair] :global(.date-shell) {
 				--smart-pad-x: 0.5rem;
+				--smart-glyph-zone: min(2rem, 32px);
 			}
 		}
 		@container (max-width: 8.75rem) {
@@ -1513,6 +1574,24 @@
 		@container (max-width: 8.25rem) {
 			[data-pair] :global(.date-shell .smart-slot) {
 				font-size: var(--text-body);
+			}
+		}
+		/* Under a finger the chips answer 44 px, over the label below too
+		   (form-rhythm.css). The fade makes a layer of the row, so it is the row
+		   that has to win there. Where the finger is the main pointer it is 44 px
+		   tall, and its empty parts let a tap through. */
+		@media (any-pointer: coarse) {
+			.date-choices {
+				position: relative;
+				z-index: 1;
+			}
+		}
+		@media (pointer: coarse) {
+			.date-choices {
+				pointer-events: none;
+			}
+			.date-choices :global(button) {
+				pointer-events: auto;
 			}
 		}
 		/* A row that scrolls fades at the edge that has more. */
@@ -1561,7 +1640,6 @@
 			padding-inline: 0;
 		}
 		[data-variant='hero'] :global(.date-shell:not(:has(input:disabled))) {
-			/* The badge's halo takes the figure's own surface. */
 			--field-bg: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground)));
 			background: var(--field-bg);
 			background-clip: var(--au-field-ground-clip);
@@ -1590,17 +1668,6 @@
 				[data-variant='hero'] :global(.date-shell .smart-lead > button) {
 					margin-inline: 0.375rem 0.125rem;
 				}
-			}
-		}
-		/* DateFieldCore's PAIR_TRIGGER: the zone narrows to 36, then 32 px, at any text size. */
-		@container (max-width: 11rem) {
-			[data-pair] :global(.date-shell .date-trigger) {
-				width: min(2.25rem, 36px);
-			}
-		}
-		@container (max-width: 9rem) {
-			[data-pair] :global(.date-shell .date-trigger) {
-				width: min(2rem, 32px);
 			}
 		}
 	}

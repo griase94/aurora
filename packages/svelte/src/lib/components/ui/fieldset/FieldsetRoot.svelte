@@ -43,7 +43,7 @@
 		/**
 		 * The pitch of the fields inside, frame to next label: `auto`, `dense`, `tight`,
 		 * `snug`, `regular` or `roomy`. Default: the nearest scope's, the app's `formRhythm`
-		 * or a density's (`compact` starts at tight, every other at `auto`).
+		 * else `auto` (at most tight in a `compact` density).
 		 */
 		rhythm?: FormRhythm;
 		/** The `Fieldset.Legend` and the Fields. */
@@ -165,11 +165,11 @@ inside; its description and error sit under the Legend and describe the group.
 	<!-- The group's own line, read before its parts. -->
 	<div data-slot="fieldset-line" data-empty={description || errors.messages.length ? undefined : ""}>
 		{#if typeof description === "string"}
-			<p id={descriptionId} data-slot="fieldset-description" class="max-w-[70ch] text-ink-500 text-pretty {variant === 'section' ? 'text-body' : 'text-meta'}">
+			<p id={descriptionId} data-slot="fieldset-description" class="max-w-(--au-field-line-width,60ch) text-ink-500 text-pretty {variant === 'section' ? 'text-body' : 'text-meta'}">
 				{description}
 			</p>
 		{:else if description}
-			<div id={descriptionId} data-slot="fieldset-description" class="max-w-[70ch] text-ink-500 text-pretty {variant === 'section' ? 'text-body' : 'text-meta'}">
+			<div id={descriptionId} data-slot="fieldset-description" class="max-w-(--au-field-line-width,60ch) text-ink-500 text-pretty {variant === 'section' ? 'text-body' : 'text-meta'}">
 				{@render description()}
 			</div>
 		{/if}
@@ -179,7 +179,7 @@ inside; its description and error sit under the Legend and describe the group.
 			data-slot="fieldset-error-live"
 		>
 			{#each errors.messages as message, i (i)}
-				<p data-slot="fieldset-error" class="flex max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text">
+				<p data-slot="fieldset-error" class="flex max-w-(--au-field-line-width,60ch) items-start gap-1.5 text-meta text-severity-critical-text">
 					<CircleAlertIcon class="mt-px size-3.5 flex-none" aria-hidden="true" /><span class="text-balance">{message}</span>
 				</p>
 			{/each}

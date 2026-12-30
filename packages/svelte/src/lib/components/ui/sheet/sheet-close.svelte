@@ -13,6 +13,7 @@ A button that closes the sheet. Mark the footer's Cancel with
 <script lang="ts">
 	import { Dialog as DialogPrimitive } from "bits-ui";
 	import { getDialogContext } from "../dialog/context.js";
+	import { pressRow, refuseRow } from "../overlay/menu-row.js";
 
 	let {
 		ref = $bindable(null),
@@ -34,12 +35,14 @@ A button that closes the sheet. Mark the footer's Cancel with
 	{type}
 	{...restProps as Omit<DialogPrimitive.CloseProps, "ref" | "type" | "onclick" | "onkeydown">}
 	onclick={(e: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement }) => {
+		if (refuseRow(e)) return;
 		onclick?.(e);
 		if (e.defaultPrevented || !ctx) return;
 		if (!ctx.attempt(reason)) e.preventDefault();
 	}}
 	onkeydown={(e: KeyboardEvent & { currentTarget: EventTarget & HTMLButtonElement }) => {
 		onkeydown?.(e);
+		if (pressRow(e)) return;
 		if (e.defaultPrevented || !ctx || (e.key !== "Enter" && e.key !== " ")) return;
 		if (!ctx.attempt(reason)) e.preventDefault();
 	}}

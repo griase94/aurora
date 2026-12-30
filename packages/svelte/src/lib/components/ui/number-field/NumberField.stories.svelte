@@ -142,9 +142,13 @@
 
 <Story name="Narrow and long" exportName="Narrow" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="flex w-44 flex-col gap-3">
-			<NumberField value={1234567.891} min={0} unit="kWh" aria-label="Power used" />
-			<NumberField value={1234567.891} min={0} unit="kWh" steppers="split" aria-label="Power used, split" />
+		<div class="flex flex-wrap items-start gap-6">
+			{#each ["w-64", "w-44", "w-32"] as column (column)}
+				<div class="flex {column} flex-col gap-3">
+					<NumberField value={1234567.891} min={0} unit="kWh" aria-label="Power used, {column}" />
+					<NumberField value={1234567.891} min={0} unit="kWh" steppers="split" aria-label="Power used, split, {column}" />
+				</div>
+			{/each}
 		</div>
 	{/snippet}
 </Story>
@@ -154,6 +158,29 @@
 		<div dir="rtl" class="flex flex-wrap gap-6">
 			<NumberField value={-12.5} max={24} unit="h" steppers="trailing" aria-label="Hours" />
 			<NumberField value={-12.5} max={24} unit="h" steppers="split" aria-label="Hours, split" />
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-full sm:w-80 flex-col">
+			<Field.Root for="{ctx.id}-empty">
+				<Field.Label>Seed packets</Field.Label>
+				<NumberField value={null} min={0} />
+			</Field.Root>
+			<Field.Root for="{ctx.id}-min">
+				<Field.Label>Hours, at the minimum</Field.Label>
+				<NumberField value={0} min={0} max={24} unit="h" />
+			</Field.Root>
+			<Field.Root for="{ctx.id}-max">
+				<Field.Label>Hours, at the maximum</Field.Label>
+				<NumberField value={24} min={0} max={24} unit="h" />
+			</Field.Root>
+			<Field.Root for="{ctx.id}-negative">
+				<Field.Label>Stock correction</Field.Label>
+				<NumberField value={-12.5} unit="kg" />
+			</Field.Root>
 		</div>
 	{/snippet}
 </Story>
