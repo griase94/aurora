@@ -18,7 +18,7 @@ live — including GateLine's, which handed its track over to this primitive.
 
 ## 02 Anatomy
 
-A track with segments, a `radiogroup` (`segmented-control.svelte:424`, `423`).
+A track with segments, a `radiogroup` (`segmented-control.svelte:419`, `418`).
 Two views of the same data are not values: they are `Tabs variant="segmented"`,
 the same track as a tablist.
 
@@ -213,7 +213,7 @@ focuses even when the value does not change (Home on the already-first option),
 because the tab stop has to end up under the finger that just asked for it.
 Before, the arrow keys moved the SELECTION while DOM focus stayed on the old
 button — which `tabindex` then set to −1, so the ring sat on an unselected,
-unreachable segment (`segmented-control.svelte:353-357`).
+unreachable segment (`segmented-control.svelte:354-358`).
 
 **Expects** an `aria-label`, `aria-labelledby` or a Field's label. A nameless
 radio group only says „radio group“; in development it warns.
