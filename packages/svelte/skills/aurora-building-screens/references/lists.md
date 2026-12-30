@@ -83,6 +83,16 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
 - A row that opens a record is a real link (`<a href>`), so middle-click and "open in new
   tab" work on the whole row.
 - Numbers align on their end edge in tabular figures; a total row sits under its column.
+- A table whose rows are only read says so: `<Table.Root rowUse="read">`. Under a finger rows
+  are touch targets by default (`rowUse="press"`, at least 44 px), and the table cannot know
+  that yours hold nothing to press. With `read` they keep the density's height (40 px, compact
+  32, `touch` 48), also while they load. A sortable head does not count: it keeps its own
+  touch height.
+  - Leave the default where any row holds a link, an action, a selection, an `onclick` or a
+    control. One found in a `read` table takes all its rows back to the touch height.
+  - Leave it too where the table cannot see the handler, or the target stays low: on markup of
+    your own (`<span onclick>` in a cell, a raw `<tr>`), on `Table.Body` or further out, or
+    added in code (`use:`, `{@attach}`, `addEventListener`).
 - Names may be cut on a phone; the status and the amount stay whole.
 
 ## Empty and no-results states

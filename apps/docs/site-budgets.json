@@ -11,8 +11,8 @@
       "why": "at most 25000: room for each specimen past that count (packages/svelte/src/lib/components); of 94 measured, the largest was 21.6 KB"
     },
     "cssShare": {
-      "bytes": 24900,
-      "why": "24900 + 10 %: up from 23500. Atlas's own styles are as they were; the components' sheets it loads beside the kit's grew, most of all packages/svelte/src/lib/components/ui/stepper/Stepper.svelte, packages/svelte/src/lib/components/ui/app-shell/app-shell.css and packages/svelte/src/lib/components/ui/field-group/form-rhythm.css"
+      "bytes": 27415,
+      "why": "27415 + 10 %: up from 24900, which main had used up to 0.3 KB. Those 0.3 KB are the utility classes of a new screen template, packages/svelte/templates/import, which Atlas shows: measured with and without it. Of the 2.2 KB before it about half are the sheets packages/svelte/src/lib/components/ui/button/button.css and packages/svelte/src/lib/components/ui/segmented-control/segmented-control.css, which Atlas loads beside the kit's; the rest are utility classes that only the templates (packages/svelte/templates) and the specimens use"
     },
     "initialJs": {
       "bytes": 250027,
@@ -27,8 +27,8 @@
       "why": "at most 16: apps/docs/src/lib/kit/showcase/frame.html loads 12 files; before it had an entry of its own it loaded 64"
     },
     "frameCss": {
-      "bytes": 68000,
-      "why": "68000 + 10 %: apps/docs/src/lib/kit/showcase/frame.html loads the app's own sheet, which a specimen needs whole, so it grows with every component's styles: up from 64.7 KB, 2.2 of the 3.3 KB by the fields' new ground and states (packages/tokens/src/lib/core.css, packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte, packages/svelte/src/lib/components/ui/select/select.svelte) and the form footer's gaps (packages/svelte/src/lib/components/ui/FormFooter.svelte)"
+      "bytes": 75311,
+      "why": "75311 + 10 %: apps/docs/src/lib/kit/showcase/frame.html loads the app's own sheet, which a specimen needs whole, so it grows with every component's styles: up from 74815, by the tints computed once more for data-aurora-plane, so that they lie below an overlay in Dark (packages/tokens/src/lib/tokens/core.ts). The 74815 were up from 68000, about 2.8 of the 6.8 KB by the tokens (packages/tokens/src/lib/aurora.css, packages/tokens/src/lib/core.css), the rest by the utility classes in the components' markup, the last 80 bytes by the bubble with a segment's reason (packages/svelte/src/lib/components/ui/segmented-control/segment-class.ts)"
     }
   },
   "handbook": {
@@ -37,8 +37,8 @@
       "why": "at most 20000: apps/docs/.storybook/manager.ts normally brings none; seven inlined fonts once made it 293 KB"
     },
     "previewCss": {
-      "bytes": 459149,
-      "why": "459149 + 10 %: up from 436 KB. The last 23 KB are the values of data-aurora-tones for every status tone, in Light and in Dark and once more for a part of a page (packages/tokens/src/lib/tokens/core.ts, types.ts). Before that packages/svelte/templates/record-detail joined the folders apps/docs/.storybook/preview.css scans (about 1 KB), and 5 KB were the looks of a press: packages/svelte/src/lib/components/ui/button/button.svelte (about 2 KB: the neutral look has a ground of its own at rest, hovered and disabled, the warn and link looks a pressed state), packages/svelte/src/lib/components/ui/drill-link/DrillLink.svelte (1.4 KB) and their tokens in packages/tokens/src/lib/tokens/core.ts. It was 455 KB while the whole repository was scanned"
+      "bytes": 509906,
+      "why": "509906 + 10 %: up from 459149. The last 6 KB are the tints computed once more for data-aurora-plane, so that they lie below an overlay in Dark (packages/tokens/src/lib/tokens/core.ts): every tint role again, each with the fallback the build writes for color-mix. The 43 KB before it came since that measure within its room, most of them from packages/svelte/src/lib/components/ui/file-field/file-field.css, packages/svelte/src/lib/styles, packages/svelte/src/lib/components/ui/overlay/overlay.css and packages/svelte/src/lib/components/ui/banner/Banner.svelte. Before that came 23 KB for the values of data-aurora-tones for every status tone, in Light and in Dark and once more for a part of a page (packages/tokens/src/lib/tokens/core.ts, types.ts). Earlier packages/svelte/templates/record-detail joined the folders apps/docs/.storybook/preview.css scans (about 1 KB), and 5 KB were the looks of a press: packages/svelte/src/lib/components/ui/button/button.svelte (about 2 KB: the neutral look has a ground of its own at rest, hovered and disabled, the warn and link looks a pressed state), packages/svelte/src/lib/components/ui/drill-link/DrillLink.svelte (1.4 KB) and their tokens in packages/tokens/src/lib/tokens/core.ts. It was 455 KB while the whole repository was scanned"
     },
     "previewJs": {
       "bytes": 949100,

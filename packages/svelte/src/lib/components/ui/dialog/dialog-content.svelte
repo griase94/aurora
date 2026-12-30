@@ -475,14 +475,16 @@ through `onDismiss`), and returns focus to the trigger.
 			// DOM, so it is the first tab stop) that shares the first row
 			// with the next child; a `display: contents` form hands its own
 			// first child to the grid instead.
-			"[&.grid>[data-slot=dialog-close-anchor]+*]:row-start-1 [&.grid>[data-slot=dialog-close-anchor]+*]:col-start-1",
-			"[&.grid>[data-slot=dialog-close-anchor]+.contents>:first-child]:row-start-1 [&.grid>[data-slot=dialog-close-anchor]+.contents>:first-child]:col-start-1",
+			"[&.grid>.dialog-close-anchor+*]:row-start-1 [&.grid>.dialog-close-anchor+*]:col-start-1",
+			"[&.grid>.dialog-close-anchor+.contents>:first-child]:row-start-1 [&.grid>.dialog-close-anchor+.contents>:first-child]:col-start-1",
 			className
 		)}
 		{...restProps as Omit<DialogPrimitive.ContentProps, "ref" | "class" | "child" | "children">}
 	>
 		{#snippet child({ props })}
+			<!-- Fullscreen the dialog is the page: without the light film of its step a tint in a well would be its own ground. -->
 			<div
+				data-aurora-plane={resolved === "fullscreen" ? "page" : "overlay"}
 				{...props}
 				{@attach framed ? undefined : keyboardEdge}
 				{@attach surfaceScrolled}
@@ -525,7 +527,7 @@ through `onDismiss`), and returns focus to the trigger.
 					     sticky there too, at the place dialog.css gives it. -->
 					<div
 						data-slot="dialog-close-anchor"
-						class="pointer-events-none z-20 h-0 {pres.short && resolved === 'fullscreen'
+						class="dialog-close-anchor pointer-events-none z-20 h-0 {pres.short && resolved === 'fullscreen'
 							? 'sticky'
 							: 'absolute inset-x-0 top-0'} [.grid>&]:sticky [.grid>&]:inset-x-auto [.grid>&]:top-[calc(-1*var(--dialog-pad,0px))] [.grid>&]:col-start-1 [.grid>&]:row-start-1 [.grid>&]:-mx-(--dialog-pad) [.grid>&]:-mt-(--dialog-pad) [.grid>&]:self-start"
 					>

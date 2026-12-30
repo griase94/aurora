@@ -9,7 +9,7 @@
   `either` of the two (default). `ResultLine`, `ListStateLine` and `ViewTabs` inside a head or a query row
   follow it; outside one they ask the window, as before.
 - To keep a part as it was: `narrowBy="window"`. The window alone decides, the wide form takes as many lines
-  as it needs, and the part is no size container: what this note says of the box, its `class` and its
+  as it needs, and a head and a compact strip are no size containers: what this note says of their box, `class` and
   children is not so there. What holds at every value says so.
 - With a selection a head in its phone form shows no views and no quick rows, now in a narrow column of a
   wide window too: the bar stands under the title and the figures, with the count of the list under it.
@@ -27,22 +27,23 @@
 - Unless `narrowBy="window"`: the `class` of a `StatCardStrip` lands on the box around the cards in
   `density="compact"` too, so it places the strip and no longer styles the card inside. To style the card,
   write for the child: `*:p-4 *:bg-muted`.
-- Unless `narrowBy="window"`: the head, the query row and the strip fill their box, also as an item of a
-  flex row. In a box that takes its width from its content (`inline-flex`, `w-fit`, `max-content`, an `auto`
-  grid column) they have nothing to fill and collapse: give that box a width.
+- Unless `narrowBy="window"`: the head and a strip in `density="compact"` fill their box, also as an item
+  of a flex row. In a box that takes its width from its content (`inline-flex`, `w-fit`, `max-content`, an
+  `auto` grid column) they have nothing to fill and collapse: give that box a width. A query row and a strip
+  of cards needed one before, and need it at every value.
 - Find: `grep -rnE "<(ListHead|QueryRow|StatCardStrip)" src`, and in the snippets you pass to `filter`,
   `sort`, `primary` and `lens`: `grep -rnE "max-md:|\bmd:" src`.
 - Unless `narrowBy="window"`: the head is a size container now, around your rows too. A container variant
   without a name (`@lg:`, `@max-md:`) and a `cqi` length in its children resolve against the head where no
   nearer container stands; before, it was a container further out (without one the variant never applied,
-  and `cqi` was the window). Name the container you mean, on a box around the part: `@container/name` in the
-  `class` of a head, a query row or a strip loses to the part's own name.
+  and `cqi` was the window). Name the container you mean, on a box around the part, never in the `class` of a
+  head, a query row or a strip: the part names its own container there.
 - In browsers under the app frame's floor (Chrome 129, Firefox 133, Safari 18.4) a size container holds
   `position: fixed` content: there a fixed element inside the head, a selection's foot too, stands in the
   head's box and not on the window. Put your own beside the list, not in it.
 - Do: take `max-md:hidden` and `md:hidden` out of a `filter` or `sort` snippet: the head shows the one for
-  its form. On the snippet's outermost element they are harmless now. Deeper inside, or written `hidden
-md:flex`, they lose the filter in a head under 544 px in a wider window, and with `narrowBy="self"` in a
+  its form. On the snippet's outermost element they are harmless now. Deeper inside, or written
+  `hidden md:flex`, they lose the filter in a head under 544 px in a wider window, and with `narrowBy="self"` in a
   head from 544 px in a window under 768 px. A class that has to know the form asks `list-phone:` or
   `list-wide:`, two variants of the library's stylesheet.
 - `inlineClass` and `menuClass` still ask the window at every tier. A row of your own that uses them needs

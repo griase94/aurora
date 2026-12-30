@@ -53,6 +53,7 @@ The hero is the same field on the AmountField anatomy:
 
 - Every amount a person types: an expense, an income row, a fee, a refund.
 - `calculate={false}` where a sum makes no sense (a unit price).
+- `size="strong"` for the amount a form is about, among fields that matter as well.
 - `size="hero"` for the one amount a step is about; the product maps the booking kind
   (ausgabe, einnahme, spende) to `accent` and `sign`.
 
@@ -67,7 +68,8 @@ The hero is the same field on the AmountField anatomy:
 - Do people add up receipts while they type? Then keep `calculate`; turn it off for a unit
   price.
 - Can the amount be a refund? Then `allowNegative`.
-- Is it the one amount of the step? Then `size="hero"`, with `accent` and `sign` for its
+- Does the amount only need a little more weight than its neighbours? Then `size="strong"`.
+- Is it the one amount of the step, with little else around it? Then `size="hero"`, with `accent` and `sign` for its
   direction.
 - Is there a limit? Then `min` and `max`, both in cents.
 
@@ -79,15 +81,45 @@ The hero is the same field on the AmountField anatomy:
 
 ## 04 Variants
 
-Two sizes of one field. `default` is the 44px form canon; `hero` is the amount figure on the
+Three sizes of one field. `default` is the 44px form canon; `strong` is the same field, as tall and
+inset as every other, with the figure at 18px and weight 600, in ink and without a sign; `hero` is the amount figure on the
 AmountField anatomy (56px on the hero ground, see AmountField, the figure at weight 700 stepping down with
 the container, the € in `text-title-s`, the sign in its 24px box). There is one money anatomy:
 AmountField and MoneyField's hero draw the same figure.
+
+`strong` keeps a form at one height: beside a DateField with `size="strong"` the amount and the date
+stand out by a firmer, slightly larger figure alone. Under 12rem of width the figure keeps the plain size and is
+only firmer, so it takes no more room than the plain one. `hero` makes the row 56px tall with a figure of up to 24px, so it belongs in a
+step that has little else.
+
+<Canvas of={Stories.SizesInForm} />
 
 An amount needs little room: `width="sm"` (10rem) fits one in a wide column. Choose `md` where
 people add up sums in the field. The messages keep the column.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+**Where the field asks** is a choice of the form. `pasteBeside` is for a paste with other numbers
+beside its one amount (`Invoice 4711 €250.00`): `ask`, the default, takes nothing and offers the
+amount as a chip; `take` takes it and says in the line what it left out, for a form people fill from
+invoices all day. It takes the amount only where every other number says what it is: a date, or the
+number of an invoice, an order or a customer (`Invoice 4711`, `invoice no. 12`, `#12`). Everything else is
+asked either way: two readings (`48.90 of which 7.81`), a number nobody explains (`Room 214 $80.00`),
+an amount without its cents or the currency, one in another currency, a tax or a net amount, an amount
+in another line, or more numbers than the line has room to name. The server reads
+the same with `moneyConfig({ pasteBeside: "take" })`.
+
+<Canvas of={Stories.PasteBeside} />
+
+`groupCut` is for a grouped amount cut by a deletion (`1,234.00` without its last four characters):
+`digits`, the default, keeps the digits and sets the groups anew (`123`); `ask` leaves the text
+(`1,23`) and offers both readings, €123.00 and €1.23. Until one is taken there is no amount, and a
+submit waits. The question leaves with the text: `text`, and what a form posts past the submit guard,
+is `1,23?`. A field seeded with that asks again, and `parseMoneyText` answers it on the server as it
+answers a German `1,234`: `minor: null`, the verdict `partial` and both readings in `eval.ambiguous`.
+Store and pass that text on as it is: `€1,23?` reads as an amount again.
+
+<Canvas of={Stories.GroupCut} />
 
 The hero takes its role's colour and sign: Ausgabe „−“, Einnahme and Spende „+“.
 

@@ -18,6 +18,7 @@
 		facets = 'many',
 		latencyMs = 0,
 		presentation,
+		contentProps,
 		portalTo
 	}: {
 		/** `many`: every facet of the list; `few`: an entity, an amount and a flag. */
@@ -26,6 +27,8 @@
 		latencyMs?: number;
 		/** FilterSheet's own. */
 		presentation?: 'auto' | 'docked';
+		/** FilterSheet's own. */
+		contentProps?: Record<string, unknown>;
 		/** A selector the sheet is portalled to. */
 		portalTo?: string;
 	} = $props();
@@ -77,5 +80,6 @@
 	{ctx}
 	{exclude}
 	{presentation}
+	{contentProps}
 	portalProps={portalTo ? { to: portalTo } : undefined}
 />

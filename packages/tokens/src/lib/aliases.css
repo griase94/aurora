@@ -192,6 +192,15 @@
   }
 
   /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-plane]) {
+    --brand-tint: var(--au-primary-tint); /* old */
+    --brand-tint-hover: var(--au-primary-tint-hover); /* old */
+    --sev-info-tint: var(--au-info-tint); /* old */
+    --neutral-tint: var(--au-neutral-tint); /* old */
+    --open-tint: var(--au-open-tint); /* old */
+  }
+
+  /* The old names of the roles an axis scope restates. */
   :where([data-aurora-chosen]) {
     --pill-count-on: var(--au-pill-count-on); /* old */
     --pill-count-on-ink: var(--au-pill-count-on-ink); /* old */
@@ -208,12 +217,8 @@
     --crit-text: var(--au-critical-text); /* old */
     --color-severity-critical-text: var(--au-critical-text); /* old */
     --sev-critical-hover: var(--au-critical-fill-hover); /* old */
-    --sev-critical-tint: var(--au-critical-tint); /* old */
-    --destructive-tint: var(--au-critical-tint); /* old */
-    --dataviz-deficit-tint: var(--au-critical-tint); /* old */
     --sev-critical-on-tint: var(--au-critical-on-tint); /* old */
     --sev-critical-edge: var(--au-critical-edge); /* old */
-    --destructive-tint-hover: var(--au-critical-tint-hover); /* old */
     --sev-critical-tile: var(--au-critical-tile); /* old */
     --sev-warn: var(--au-warn-fill); /* old */
     --color-severity-warn: var(--au-warn-fill); /* old */
@@ -222,7 +227,6 @@
     --color-severity-warn-text: var(--au-warn-text); /* old */
     --sev-warn-accent: var(--au-warn-mark); /* old */
     --color-severity-warn-accent: var(--au-warn-mark); /* old */
-    --sev-warn-tint: var(--au-warn-tint); /* old */
     --sev-warn-on-tint: var(--au-warn-on-tint); /* old */
     --sev-warn-edge: var(--au-warn-edge); /* old */
     --sev-warn-tile: var(--au-warn-tile); /* old */
@@ -235,10 +239,19 @@
     --einnahme-ink-aa: var(--au-success-text); /* old */
     --einnahme-strong: var(--au-success-text); /* old */
     --sev-success: var(--au-success-mark); /* old */
-    --positive-tint: var(--au-success-tint); /* old */
-    --sev-success-tint: var(--au-success-tint); /* old */
     --sev-success-on-tint: var(--au-success-on-tint); /* old */
     --sev-success-edge: var(--au-success-edge); /* old */
     --sev-success-tile: var(--au-success-tile); /* old */
+  }
+
+  /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-plane], [data-aurora-tones]) {
+    --sev-critical-tint: var(--au-critical-tint); /* old */
+    --destructive-tint: var(--au-critical-tint); /* old */
+    --dataviz-deficit-tint: var(--au-critical-tint); /* old */
+    --destructive-tint-hover: var(--au-critical-tint-hover); /* old */
+    --sev-warn-tint: var(--au-warn-tint); /* old */
+    --positive-tint: var(--au-success-tint); /* old */
+    --sev-success-tint: var(--au-success-tint); /* old */
   }
 }

@@ -71,6 +71,7 @@
 		TimingOptions,
 		Validation
 	} from '../smart-field/index.js';
+	import type { MoneyGroupCut, MoneyPasteBeside } from './money-expr.js';
 	import type { MoneyMessages } from './money-messages.js';
 	import type { MoneyParsed } from './money-mask.js';
 
@@ -85,6 +86,8 @@
 		cents?: number | null;
 		/**
 		 * `$bindable`. The text as typed (`12,50+3,20`), for drafts and display.
+		 * While `groupCut` asks, the amount in question ends in a `?` (`1,23?`), and a field seeded
+		 * with that asks again.
 		 * A seed is read like a paste, never as minor units: `"12"` is 12,00.
 		 * When both are given, `cents` wins.
 		 */
@@ -105,6 +108,19 @@
 		max?: number;
 		/** Expressions on/off (a unit price may want plain numbers). Default true. */
 		calculate?: boolean;
+		/**
+		 * A paste with other numbers beside its one amount (`Invoice 4711 250.00`): `ask` (default)
+		 * takes nothing and offers the amount as a chip; `take` takes the amount and says in the line
+		 * what it left out, where every other number is a date or a reference (`Invoice 4711`, `#12`).
+		 * Every other text (`48.90 of which 7.81`, `Room 214 $80.00`) is asked about either way.
+		 */
+		pasteBeside?: MoneyPasteBeside;
+		/**
+		 * A grouped amount cut by a deletion (`1,234.00` without its last four characters): `digits`
+		 * (default) keeps the digits and sets the groups anew (`123`); `ask` leaves the text (`1,23`)
+		 * and offers both readings as chips (123.00 and 1.23). Until one is taken there is no amount.
+		 */
+		groupCut?: MoneyGroupCut;
 		/** The `＋` key on coarse pointers. Default true. */
 		plusKey?: boolean;
 		/**
@@ -207,8 +223,12 @@
 		ringAtRest?: boolean;
 		/** The foundation's timing switches (`{ problemAtRest: false }`: on leave only). */
 		timing?: Partial<TimingOptions>;
-		/** `default` is a regular form field; `hero` is the large amount figure of an entry form. */
-		size?: 'default' | 'hero';
+		/**
+		 * `default` is a regular form field; `strong` is the same field, as tall and
+		 * inset as every other, with a firmer and slightly larger figure, for the one
+		 * amount a form is about; `hero` is the large amount figure of an entry form.
+		 */
+		size?: 'default' | 'strong' | 'hero';
 		/** Caps the field's width by its content type; default `full` (the column's width). */
 		width?: FieldWidth;
 		required?: boolean;
@@ -266,7 +286,7 @@
 	import { onFormReset } from '../_shared/form-reset.js';
 	import { warnNoCurrency } from '../money/no-currency.js';
 	import { DEV } from 'esm-env';
-	import { evaluateMoney, formatAmountRaw, isOp, moneyConfig, type MoneySettled } from './money-expr.js';
+	import { evaluateMoney, formatAmountRaw, isOp, markCuts, moneyConfig, readCuts, recallCuts, type MoneySettled } from './money-expr.js';
 	import { createMoneyMask, validateMoney } from './money-mask.js';
 	import {
 		MONEY_COMPOSING,
@@ -291,6 +311,8 @@
 		min,
 		max,
 		calculate = true,
+		pasteBeside = 'ask',
+		groupCut = 'digits',
 		plusKey = true,
 		phoneSums = 'key',
 		touch,
@@ -356,9 +378,18 @@
 	const coarse = $derived(touch ?? coarseMq);
 	// No sums where the keyboard has no +.
 	const calcOn = $derived(calculate && !(phoneSums === 'off' && coarse));
-	const cfg = $derived(
-		moneyConfig({ locale, currency, allowNegative, calculate: calcOn, min, max })
-	);
+	/**
+	 * What a deletion has cut inside a group (`groupCut="ask"`), read together with the text it left.
+	 * The same text typed anew is no question (`retyped`), until an undo brings the cut one back.
+	 */
+	const cuts = new Set<string>();
+	const retyped = new Set<string>();
+	const cfg = $derived({
+		...moneyConfig({ locale, currency, allowNegative, calculate: calcOn, min, max, pasteBeside }),
+		groupCut,
+		cuts,
+		retyped
+	});
 	/** An amount as a sentence shows it: `24,60 €` with the formatter's gap. */
 	const fmt = (minor: number) =>
 		plain ? formatPlainAmount(minor, { locale }) : joinMoneyParts(moneyParts(minor, { currency, locale }));
@@ -447,9 +478,12 @@
 		});
 	});
 
-	let raw = $state(untrack(() => (cents != null ? formatAmountRaw(BigInt(cents), cfg) : (text ?? ''))));
 	/** What the page handed in, for a form that is gone by the time its reset is done. */
-	const start = untrack(() => ({ cents: cents ?? null, text: raw }));
+	const start = untrack(() => ({
+		cents: cents ?? null,
+		text: cents != null ? formatAmountRaw(BigInt(cents), cfg) : (text ?? '')
+	}));
+	let raw = $state(untrack(() => readCuts(start.text, cfg) ?? start.text));
 	let lastNotified: number | null | undefined = undefined;
 
 	/**
@@ -538,9 +572,11 @@
 			lastCentsOut = c;
 			cents = c;
 		}
-		if (raw !== lastTextOut) {
-			lastTextOut = raw;
-			text = raw;
+		// A question about a cut group goes out with the text it is about.
+		const out = markCuts(raw, cfg);
+		if (out !== lastTextOut) {
+			lastTextOut = out;
+			text = out;
 		}
 		if (c !== lastNotified) {
 			if (lastNotified !== undefined) oncents?.(c);
@@ -609,7 +645,7 @@
 	const ghostWorking = $derived(
 		afterLeave === 'ghost' && showSettled && settled?.expression ? settled.expression : null
 	);
-	// The `1,234` question: both readings as chips, asked at once.
+	// The `1,234` question, and that of a cut group: both readings as chips, asked at once.
 	const ambiguity = $derived(raw ? evaluateMoney(raw, cfg).ambiguous : null);
 	// A pasted line with several amounts: nothing went in; which one?
 	let ask = $state<{
@@ -673,7 +709,7 @@
 						take: () => takeChoice(c)
 					}))
 				}
-			: ambiguity && !readonly
+			: ambiguity && !readonly && !disabled
 				? {
 						lead: m.moneyAmbiguous.lead,
 						amounts: [ambiguity.thousands, ambiguity.decimal].map((r) => ({
@@ -1192,7 +1228,8 @@
 			<span class="money-ask-lead">{question.lead}</span>
 			{#each question.amounts as a, i (a.label)}
 				{@const last = i === question.amounts.length - 1}
-				<!-- The comma and the question mark belong to their chip: no gap.
+				{@const mark = last ? m.moneyAmbiguous.tail : i < question.amounts.length - 2 ? ',' : ''}
+				<!-- The comma and the question mark stay with their chip.
 				     „oder" travels with the last chip, so a narrow row never leaves
 				     it alone on a line of its own. -->
 				<span class="money-chip-unit"
@@ -1203,9 +1240,7 @@
 						value={a.label}
 						messages={{ acceptCompletion: sm.acceptCorrection }}
 						onaccept={a.take}
-					/><span aria-hidden="true"
-						>{last ? m.moneyAmbiguous.tail : i < question.amounts.length - 2 ? ',' : ''}</span
-					></span
+					/>{#if mark}<span class="money-ask-mark" aria-hidden="true">{mark}</span>{/if}</span
 				>
 			{/each}
 		</span>
@@ -1279,13 +1314,17 @@
 		{id}
 		{name}
 		{mask}
+		onhistory={() => {
+			recallCuts(cfg);
+			return false;
+		}}
 		{validate}
 		{required}
 		{requiredMessage}
 		{disabled}
 		{readonly}
 		{error}
-		{size}
+		size={size === 'hero' ? 'hero' : 'default'}
 		{width}
 		fit={false}
 		{enterkeyhint}
@@ -1321,7 +1360,7 @@
 		{ringAtRest}
 		{timing}
 		{onleave}
-		class="money-shell"
+		class={size === 'strong' ? 'money-shell smart-strong' : 'money-shell'}
 		data-testid={testId}
 	/>
 	<!-- The currency's name, read with the field's description; never on its
@@ -1373,6 +1412,33 @@
 		.money-field[data-currency='hairline'] :global(.money-shell[data-composing] .money-cur),
 		.money-field[data-currency='edge'] .money-cur {
 			display: inline-block;
+		}
+
+		/* `strong`: the symbol outside the overlay takes the figure's size (smart-field.css). */
+		.money-field[data-size='strong']:not([data-empty]) :is(.money-lead, .money-cur) {
+			font-weight: 600;
+		}
+		@container (min-width: 10.4rem) {
+			.money-field[data-size='strong'] :is(.money-lead, .money-cur) {
+				font-size: var(--text-title-s);
+			}
+		}
+
+		/* With the symbol in front or in the overlay, and the ＋ key only under a
+		   finger, nothing stands behind the amount: the trail goes and an empty
+		   status leaves the row, so the input ends where a plain one does. */
+		.money-field[data-currency='lead']:not([data-plus], [data-size='hero']) :global(.smart-trail),
+		.money-field[data-currency='hairline']:not([data-plus], [data-size='hero'])
+			:global(.money-shell[data-fits]:not([data-composing]) .smart-trail) {
+			display: none;
+		}
+		.money-field:not([data-charge='none'], [data-plus], [data-size='hero'], [data-currency='edge'])
+			:global(.smart-status[data-s='none']) {
+			position: absolute;
+			inset-inline-end: calc(var(--smart-pad-x, 0.75rem) * var(--field-box, 1));
+			inset-block: 0;
+			margin: auto 0;
+			pointer-events: none;
 		}
 
 		/* The leading symbol (£12.50): it hugs the value at the locale's gap. */
@@ -1971,9 +2037,13 @@
 			font-variant-numeric: tabular-nums;
 		}
 		/* The lead stays whole on its row; only a lead longer than a whole row
-		   (enlarged text in a narrow column) wraps inside itself (WCAG 1.4.10). */
+		   (enlarged text in a narrow column) wraps inside itself (WCAG 1.4.10).
+		   Its box is a chip row's (SmartSuggestion: 2 px and a chip of 24), so a
+		   lead alone on its row keeps the pitch of the pills under it. */
 		.money-ask-lead {
 			min-width: 0;
+			padding-top: 0.125rem;
+			line-height: 1.5rem;
 		}
 		/* The working wraps before it gives way: the sentence takes a row of its
 		   own and only a formula longer than a whole row ends in the ellipsis. */
@@ -2002,20 +2072,33 @@
 		.money-ask {
 			font-size: var(--text-body);
 			align-items: baseline;
+			/* A word's space on both sides of a pill, as in SmartSuggestion's
+			   question. Rows stand 28 px apart: 8 px between two pills, as many as
+			   from the frame to the first one. */
+			column-gap: 0.25rem;
+			row-gap: 0.125rem;
+		}
+		/* Under a finger the rows part until each pill has its 44 px (hit-area)
+		   for itself: a row is 2 px and a chip of 24. One row stays where it is. */
+		@media (any-pointer: coarse) {
+			.money-ask {
+				row-gap: max(0.125rem, var(--hit-min, 44px) - 0.125rem - var(--smart-chip-h, 1.5rem));
+			}
 		}
 		.money-chip-unit {
 			display: inline-flex;
 			align-items: baseline;
 			white-space: nowrap;
 		}
-		/* The „?" or „," touches the pill, as after SmartSuggestion's correction
-		   chip: a sixteenth of a rem past the box takes back the glyph's bearing
-		   and the round end's hairline. */
-		.money-chip-unit > span:last-child {
-			margin-inline-start: -0.0625rem;
+		.money-ask-mark {
+			margin-inline-start: 0.25rem;
 		}
 		.money-ask-or {
-			margin-inline-end: 0.375rem;
+			margin-inline-end: 0.25rem;
+		}
+		/* On its own edge, clear of the words, as SmartSuggestion's question has it. */
+		.money-chip-unit :global(.smart-chip:focus-visible) {
+			outline-offset: -2px;
 		}
 		.money-keep {
 			flex: none;

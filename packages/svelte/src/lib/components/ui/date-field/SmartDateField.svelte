@@ -85,9 +85,10 @@
 		/**
 		 * `field` = the 44 px form canon, `row` = the toolbar canon, `pair` = the
 		 * field grammar at the hero shell's 56 px, for a date that shares a row
-		 * with an amount (compact only; DateField's `size="hero"` default).
+		 * with an amount (compact only; DateField's `size="hero"` default),
+		 * `strong` = `field` with a firmer and slightly larger date.
 		 */
-		size?: 'field' | 'row' | 'pair';
+		size?: 'field' | 'strong' | 'row' | 'pair';
 		/** Caps the field's width by its content type; default `full` (the column's width). */
 		width?: FieldWidth;
 		/**
@@ -1320,7 +1321,7 @@
 		<!-- One row that never wraps (the line keeps its 28 px): „Meintest du:
 		     [a] [b]", scrolling sideways on the narrowest phone instead. -->
 		<!-- Under a finger the row's box is at least 44 px tall, also with the lower chips of a close form (padding against a negative margin: the line keeps its 28 px), so the chips' hit area is not clipped by the scroller. -->
-		<div use:scrollEdges class="date-choices flex items-center gap-1.5 overflow-x-auto text-meta whitespace-nowrap text-ink-700 any-pointer-coarse:-mt-[3px] any-pointer-coarse:pt-[3px] any-pointer-coarse:-mb-[17px] any-pointer-coarse:pb-[17px]" data-slot="date-field-choices">
+		<div use:scrollEdges class="date-choices flex items-baseline gap-1 overflow-x-auto text-body whitespace-nowrap text-ink-700 any-pointer-coarse:-mt-[3px] any-pointer-coarse:pt-[3px] any-pointer-coarse:-mb-[17px] any-pointer-coarse:pb-[17px]" data-slot="date-field-choices">
 			<span class="flex-none">{m.choosePrompt}:</span>
 			<SmartSuggestion
 				kind="starters"
@@ -1413,7 +1414,7 @@
 		{seededCheck}
 		{timing}
 		data-testid={inputTestId}
-		class={cn(size === 'row' && variant === 'compact' && '[--au-control-h-md:var(--au-control-h-row)]', 'date-shell', className)}
+		class={cn(size === 'row' && variant === 'compact' && '[--au-control-h-md:var(--au-control-h-row)]', size === 'strong' && variant === 'compact' && 'smart-strong', 'date-shell', className)}
 	/>
 
 	{#if wordsHint}<span id={formatHintId} class="sr-only">{m.formatHint}</span>{/if}

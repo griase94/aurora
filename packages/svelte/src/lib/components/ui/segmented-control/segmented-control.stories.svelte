@@ -2,6 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import SegmentedControl from "./segmented-control.svelte";
 	import { Tabs, tabId, tabPanelId } from "../tabs/index.js";
+	import * as Field from "../field/index.js";
 	import ListIcon from "@lucide/svelte/icons/list";
 	import LayoutGridIcon from "@lucide/svelte/icons/layout-grid";
 	import LockIcon from "@lucide/svelte/icons/lock";
@@ -41,6 +42,17 @@
 		{ value: "2026", label: "2026" },
 	];
 
+	const LIEFERUNG = [
+		{ value: "post", label: "Post" },
+		{ value: "abholung", label: "Abholung" },
+		{ value: "bote", label: "Bote", disabled: "Boten fahren erst ab März" },
+	];
+	const GLYPHEN = { liste: ListIcon, karten: LayoutGridIcon };
+	const ANSICHTEN = [
+		{ value: "liste", label: "Liste" },
+		{ value: "karten", label: "Karten" },
+	] as const;
+
 	const IMPORT_LINE = 'import { SegmentedControl } from "@aurora/svelte/segmented-control";';
 
 	const kit: KitParameters = {
@@ -57,6 +69,8 @@
 		keymap: [
 			{ keys: "→ / ↓", effect: "Next selectable segment; skips disabled ones, wraps at the end. A segment that is off with a reason takes the focus, not the selection.", provenBy: "Keyboard" },
 			{ keys: "← / ↑", effect: "Previous selectable segment, with the same wrap.", provenBy: "Keyboard" },
+			{ keys: "→ / ←", effect: "Onto a segment that is off with a reason: it takes the focus, shows the reason and is not chosen.", provenBy: "InAForm" },
+			{ keys: "Esc", effect: "Closes the shown reason, and nothing around the control.", provenBy: "InAForm" },
 			{ keys: "Home", effect: "First selectable segment — focuses even when it was already selected.", provenBy: "Keyboard" },
 			{ keys: "End", effect: "Last selectable segment.", provenBy: "Keyboard" },
 			{ keys: "Tab", effect: "ONE stop for the whole group (roving tabindex), under the focus while it is inside.", provenBy: "Keyboard" },
@@ -72,6 +86,7 @@
 			"--segment-track",
 			"--segment-track-edge",
 			"--segment-chip-edge",
+			"--segment-chip-ground",
 			"--card",
 			"--elev-1",
 			"--au-selected-text",
@@ -130,7 +145,15 @@
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
-		<SegmentedControl {...args} options={JAHRE} value={spielwieseWert} onValueChange={(v) => (spielwieseWert = v)} />
+		<SegmentedControl
+			size={args.size}
+			iconOnly={args.iconOnly}
+			stretch={args.stretch}
+			aria-label={args["aria-label"]}
+			items={JAHRE}
+			value={spielwieseWert}
+			onValueChange={(v) => (spielwieseWert = v)}
+		/>
 	{/snippet}
 </Story>
 
@@ -138,7 +161,7 @@
 	{#snippet template(_args, ctx)}
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
-				<SegmentedControl aria-label="Beitragsjahr" options={JAHRE} value="2026" />
+				<SegmentedControl aria-label="Beitragsjahr" items={JAHRE} value="2026" />
 			{/snippet}
 		</Stage>
 	{/snippet}
@@ -148,7 +171,7 @@
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
-				<SegmentedControl aria-label="Beitragsjahr" options={JAHRE} value="2026" />
+				<SegmentedControl aria-label="Beitragsjahr" items={JAHRE} value="2026" />
 			{/snippet}
 		</Anatomy>
 	{/snippet}
@@ -167,10 +190,8 @@ Stacked, the stretch track takes the card. -->
 					<SegmentedControl
 						iconOnly
 						aria-label="Ansicht"
-						options={[
-							{ value: "liste", label: "Liste", icon: listGlyph },
-							{ value: "karten", label: "Karten", icon: kartenGlyph },
-						]}
+						items={ANSICHTEN}
+						getIcon={(a) => GLYPHEN[a.value]}
 						value="liste"
 					/>
 				{:else}
@@ -185,7 +206,7 @@ Stacked, the stretch track takes the card. -->
 							size={layout === "row" || layout === "sm" || layout === "field" ? layout : "md"}
 							stretch={layout === "md stretch"}
 							aria-label="Beitragsjahr ({layout})"
-							options={JAHRE.map((o) => (o.disabled ? { ...o, icon: lockGlyph } : o))}
+							items={JAHRE.map((o) => (o.disabled ? { ...o, icon: lockGlyph } : o))}
 							value="2026"
 						/>
 					</div>
@@ -207,22 +228,22 @@ Stacked, the stretch track takes the card. -->
 <Story name="Sizes" exportName="Sizes" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex w-full max-w-(--au-page-width-list) flex-col items-start gap-6">
-			<SegmentedControl aria-label="Ansicht, md" options={ANSICHT} value="offen" />
+			<SegmentedControl aria-label="Ansicht, md" items={ANSICHT} value="offen" />
 			<div class="flex w-full flex-wrap items-center gap-2" {...CONTROL_ROW_SCOPE.attrs}>
-				<SegmentedControl size="row" aria-label="Ansicht, row" options={ANSICHT} value="offen" />
+				<SegmentedControl size="row" aria-label="Ansicht, row" items={ANSICHT} value="offen" />
 				<Button variant="outline">Exportieren</Button>
 				<Input class="w-48" type="search" aria-label="Suchen" placeholder="Suchen" />
 			</div>
 			<!-- With nothing said, the row scope does it. -->
 			<div class="flex w-full flex-wrap items-center gap-2" {...CONTROL_ROW_SCOPE.attrs}>
-				<SegmentedControl aria-label="Ansicht, in einer Zeile" options={ANSICHT} value="offen" />
+				<SegmentedControl aria-label="Ansicht, in einer Zeile" items={ANSICHT} value="offen" />
 				<Tabs variant="segmented" layout="hug" aria-label="Reiter, in einer Zeile" tabs={reiter("zeile")} value="offen-zeile" />
 				{@render panels("zeile")}
 				<Button variant="outline">Exportieren</Button>
 			</div>
-			<SegmentedControl size="sm" aria-label="Ansicht, sm" options={ANSICHT} value="offen" />
+			<SegmentedControl size="sm" aria-label="Ansicht, sm" items={ANSICHT} value="offen" />
 			<div class="flex w-full flex-wrap items-center gap-2">
-				<SegmentedControl size="field" aria-label="Ansicht, field" options={ANSICHT} value="offen" />
+				<SegmentedControl size="field" aria-label="Ansicht, field" items={ANSICHT} value="offen" />
 				<Input class="w-48" aria-label="Betrag" placeholder="Betrag" />
 			</div>
 		</div>
@@ -240,9 +261,9 @@ Stacked, the stretch track takes the card. -->
 				look === "ink" && "[--segment-on-ink:var(--foreground)] [--segment-on-weight:500]",
 			]}
 		>
-			<SegmentedControl {chip} aria-label="Ansicht, so breit wie ihre Wörter" options={ANSICHT} value="offen" />
+			<SegmentedControl {chip} aria-label="Ansicht, so breit wie ihre Wörter" items={ANSICHT} value="offen" />
 			<div class="w-full max-w-md">
-				<SegmentedControl {chip} stretch aria-label="Ansicht, über die Breite" options={ANSICHT} value="offen" />
+				<SegmentedControl {chip} stretch aria-label="Ansicht, über die Breite" items={ANSICHT} value="offen" />
 			</div>
 		</div>
 	{/snippet}
@@ -253,11 +274,11 @@ Stacked, the stretch track takes the card. -->
 <Story name="Long words" exportName="LongWords" tags={["!dev"]}>
 	{#snippet template()}
 		<div lang="de" class="flex w-full max-w-[22.375rem] flex-col gap-4" data-long-words>
-			<SegmentedControl stretch aria-label="Ansicht" options={ANSICHT} value="offen" />
+			<SegmentedControl stretch aria-label="Ansicht" items={ANSICHT} value="offen" />
 			<SegmentedControl
 				stretch
 				aria-label="Turnus"
-				options={[
+				items={[
 					{ value: "monat", label: "Monatlich" },
 					{ value: "quartal", label: "Vierteljährlich" },
 					{ value: "jahr", label: "Jährlich" },
@@ -269,7 +290,7 @@ Stacked, the stretch track takes the card. -->
 				<SegmentedControl
 					stretch
 					aria-label="Turnus in einer Leiste"
-					options={[
+					items={[
 						{ value: "monat", label: "Monatlich" },
 						{ value: "quartal", label: "Vierteljährlich" },
 						{ value: "jahr", label: "Jährlich" },
@@ -280,13 +301,25 @@ Stacked, the stretch track takes the card. -->
 			<SegmentedControl
 				stretch
 				aria-label="Beleg"
-				options={[
+				items={[
 					{ value: "zuwendung", label: "Zuwendungsbestätigung" },
 					{ value: "aufwand", label: "Aufwandsentschädigung" },
 					{ value: "keiner", label: "Keiner" },
 				]}
 				value="zuwendung"
 			/>
+			<!-- Two lines beside an icon: both stand together in the middle. -->
+			<div class="max-w-64">
+				<SegmentedControl
+					stretch
+					aria-label="Ansicht mit Zeichen"
+					items={[
+						{ value: "liste", label: "Liste mit Beträgen", icon: listSmall },
+						{ value: "karte", label: "Karte mit Orten", icon: tilesSmall },
+					]}
+					value="liste"
+				/>
+			</div>
 		</div>
 	{/snippet}
 </Story>
@@ -296,12 +329,12 @@ Stacked, the stretch track takes the card. -->
 <Story name="View switch" exportName="ViewSwitch" tags={["!dev"]}>
 	{#snippet template()}
 		<div data-view-switch class="grid w-full max-w-(--au-page-width-list) justify-items-start gap-4">
-			<SegmentedControl variant="lens" class="w-full sm:w-auto" aria-label="Ansicht über der Liste" options={ANSICHT} value="offen" />
+			<SegmentedControl variant="lens" class="w-full sm:w-auto" aria-label="Ansicht über der Liste" items={ANSICHT} value="offen" />
 			<SegmentedControl
 				variant="lens"
 				class="w-full sm:w-auto"
 				aria-label="Drei Ansichten"
-				options={[
+				items={[
 					{ value: "offen", label: "Noch zu prüfen" },
 					{ value: "fertig", label: "Überwiesen" },
 					{ value: "nein", label: "Abgelehnt" },
@@ -317,15 +350,15 @@ Stacked, the stretch track takes the card. -->
 <Story name="The look before" exportName="TheLookBefore" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="look-before flex w-full max-w-(--au-page-width-list) flex-col items-start gap-4">
-			<SegmentedControl aria-label="Ansicht" options={ANSICHT} value="offen" />
+			<SegmentedControl aria-label="Ansicht" items={ANSICHT} value="offen" />
 			<div class="w-full max-w-md">
-				<SegmentedControl stretch aria-label="Ansicht, gestreckt" options={ANSICHT} value="offen" />
+				<SegmentedControl stretch aria-label="Ansicht, gestreckt" items={ANSICHT} value="offen" />
 			</div>
 			<div class="w-full max-w-md">
-				<SegmentedControl variant="field" aria-label="Ansicht, Feld" options={ANSICHT} value="offen" />
+				<SegmentedControl variant="field" aria-label="Ansicht, Feld" items={ANSICHT} value="offen" />
 			</div>
 			<div class="w-full max-w-md">
-				<SegmentedControl variant="gate" aria-label="Ansicht, Weiche" options={ANSICHT} value="offen" />
+				<SegmentedControl variant="gate" aria-label="Ansicht, Weiche" items={ANSICHT} value="offen" />
 			</div>
 			<div class="w-full max-w-md">
 				<Tabs variant="segmented" aria-label="Ansicht, Reiter" tabs={reiter("voll")} value="offen-voll" />
@@ -334,10 +367,10 @@ Stacked, the stretch track takes the card. -->
 			<Tabs variant="segmented" layout="hug" aria-label="Ansicht, schmale Reiter" tabs={reiter("hug")} value="offen-hug" />
 			{@render panels("hug")}
 			<div class="w-full">
-				<SegmentedControl variant="lens" class="w-full sm:w-auto" aria-label="Ansicht, über der Liste" options={ANSICHT} value="offen" />
+				<SegmentedControl variant="lens" class="w-full sm:w-auto" aria-label="Ansicht, über der Liste" items={ANSICHT} value="offen" />
 			</div>
 			<div class="flex w-full flex-wrap items-center gap-2" {...CONTROL_ROW_SCOPE.attrs}>
-				<SegmentedControl aria-label="Ansicht, in einer Zeile" options={ANSICHT} value="offen" />
+				<SegmentedControl aria-label="Ansicht, in einer Zeile" items={ANSICHT} value="offen" />
 				<Button variant="outline">Exportieren</Button>
 			</div>
 		</div>
@@ -351,34 +384,75 @@ Stacked, the stretch track takes the card. -->
 			rule="`focusIndex` skips a disabled selected segment and a value that matches no option; otherwise the group would have no tab stop at all."
 			ruleSource="segmented-control.svelte, focusIndex"
 		>
-			{#snippet specimen()}
+			{#snippet specimen(state)}
 				<div lang="de" class="flex flex-col gap-3">
-					<SegmentedControl
+					<SegmentedControl disabled={state === "gesperrt"}
 						aria-label="Beitragsjahr – 2024 ist festgeschrieben"
-						options={JAHRE.map((o) => (o.disabled ? { ...o, icon: lockGlyph } : o))}
+						items={JAHRE.map((o) => (o.disabled ? { ...o, icon: lockGlyph } : o))}
 						value="2026"
 					/>
-					<SegmentedControl
+					<SegmentedControl disabled={state === "gesperrt"}
 						stretch
 						aria-label="Bezahlt von – Vereinskonto gesperrt"
-						options={[
+						items={[
 							{ value: "verein", label: "Vereinskonto", disabled: true },
 							{ value: "privat", label: "Privat verauslagt" },
 						]}
 						value="privat"
 					/>
-					<SegmentedControl
+					<SegmentedControl disabled={state === "gesperrt"}
 						stretch
 						aria-label="Art der Bestätigung – Sammelbestätigung mit Grund gesperrt"
-						options={[
+						items={[
 							{ value: "einzel", label: "Einzelbestätigung" },
 							{ value: "sammel", label: "Sammelbestätigung", disabled: "Erst ab der zweiten Zuwendung im Jahr" },
 						]}
 						value="einzel"
 					/>
+					<SegmentedControl disabled={state === "gesperrt"} aria-label="Lieferung" items={LIEFERUNG} value="post" />
+					<SegmentedControl disabled={state === "gesperrt"} readonly aria-label="Lieferung, nur lesen" items={LIEFERUNG} value="post" />
+					<SegmentedControl disabled={state === "gesperrt"} invalid aria-label="Lieferung, ohne Antwort" items={LIEFERUNG} value={null} />
 				</div>
 			{/snippet}
 		</StatesRow>
+	{/snippet}
+</Story>
+
+<!-- Off in three amounts: one segment, all of it, and for the second in which the form round it is sent. -->
+<Story name="Off" exportName="Off" tags={["!dev"]}>
+	{#snippet template()}
+		<div lang="de" class="flex w-[21rem] max-w-full flex-col gap-4">
+			{#each [
+				{ name: "Ein Segment", off: false, fieldset: false },
+				{ name: "Alles", off: true, fieldset: false },
+				{ name: "Alles, durch das Formular", off: false, fieldset: true },
+			] as specimen (specimen.name)}
+				<fieldset disabled={specimen.fieldset} class="flex min-w-0 flex-col gap-2 rounded-card bg-card p-4" data-testid="off-{specimen.fieldset ? "fieldset" : specimen.off ? "all" : "one"}">
+					<p class="text-meta text-ink-500">{specimen.name}</p>
+					<SegmentedControl
+						stretch
+						disabled={specimen.off}
+						aria-label="Bezahlt von, {specimen.name}"
+						items={[
+							{ value: "privat", label: "Privat" },
+							{ value: "verein", label: "Vereinskonto", disabled: !specimen.off && !specimen.fieldset },
+						]}
+						value="privat"
+					/>
+					<SegmentedControl
+						stretch
+						disabled={specimen.off}
+						aria-label="Turnus, {specimen.name}"
+						items={[
+							{ value: "monat", label: "Monatlich" },
+							{ value: "quartal", label: "Vierteljährlich", disabled: !specimen.off && !specimen.fieldset },
+							{ value: "jahr", label: "Jährlich" },
+						]}
+						value="monat"
+					/>
+				</fieldset>
+			{/each}
+		</div>
 	{/snippet}
 </Story>
 
@@ -433,10 +507,10 @@ Stacked, the stretch track takes the card. -->
 }}>
 	{#snippet template()}
 		<div class="flex flex-col items-start gap-3">
-			<SegmentedControl aria-label="Beitragsjahr" options={JAHRE} value={tastaturWert} onValueChange={(v) => (tastaturWert = v)} />
+			<SegmentedControl aria-label="Beitragsjahr" items={JAHRE} value={tastaturWert} onValueChange={(v) => (tastaturWert = v)} />
 			<SegmentedControl
 				aria-label="Zeitraum"
-				options={[
+				items={[
 					{ value: "monat", label: "Monat" },
 					{ value: "quartal", label: "Quartal", disabled: "Erst ab April" },
 					{ value: "jahr", label: "Jahr" },
@@ -444,6 +518,41 @@ Stacked, the stretch track takes the card. -->
 				value="monat"
 			/>
 		</div>
+	{/snippet}
+</Story>
+
+<Story name="In a form" exportName="InAForm" play={async ({ canvas, userEvent }) => {
+	const form = canvas.getByRole<HTMLFormElement>("form", { name: "Lieferung" });
+	const sent = () => new FormData(form).get("lieferung");
+	const bote = canvas.getByRole("radio", { name: "Bote" });
+	if (form.checkValidity() || sent() !== null) throw new Error("An unanswered required choice must stop the form");
+
+	// Focus goes onto the segment that is off, its reason shows, nothing is chosen.
+	await userEvent.click(canvas.getByRole("radio", { name: "Abholung" }));
+	await userEvent.keyboard("{ArrowRight}");
+	if (document.activeElement !== bote || sent() !== "abholung") {
+		throw new Error("The arrow must focus the segment with a reason and choose nothing");
+	}
+	const reason = canvas.getByRole("radiogroup").querySelector('[data-slot="segment-reason-bubble"]')!;
+	if (!reason.matches(":popover-open") || reason.textContent !== "Boten fahren erst ab März") {
+		throw new Error("The focused segment must show its reason");
+	}
+	await userEvent.keyboard("{Escape}");
+	if (reason.matches(":popover-open") || document.activeElement !== bote) {
+		throw new Error("Escape must close the reason and leave the focus");
+	}
+}}>
+	{#snippet template()}
+		<form aria-label="Lieferung" class="flex w-full max-w-md flex-col items-start gap-form-row" onsubmit={(e) => e.preventDefault()}>
+			<Field.Root name="lieferung" required description="Du kannst sie später noch ändern." class="w-full">
+				<Field.Label>Lieferung</Field.Label>
+				<SegmentedControl size="field" stretch items={LIEFERUNG} />
+			</Field.Root>
+			<div class="flex gap-2">
+				<Button type="submit">Speichern</Button>
+				<Button type="reset" variant="outline">Zurücksetzen</Button>
+			</div>
+		</form>
 	{/snippet}
 </Story>
 
@@ -457,7 +566,7 @@ Stacked, the stretch track takes the card. -->
 				<SegmentedControl
 					stretch
 					aria-label="Spendenart"
-					options={[
+					items={[
 						{ value: "geld", label: "Geldspende" },
 						{ value: "sach", label: "Sachspende" },
 					]}
@@ -467,7 +576,7 @@ Stacked, the stretch track takes the card. -->
 			{#snippet bad()}
 				<SegmentedControl
 					aria-label="Ansicht"
-					options={[
+					items={[
 						{ value: "offen", label: "Offene" },
 						{ value: "alle", label: "Alle Buchungen" },
 					]}
@@ -483,8 +592,8 @@ Stacked, the stretch track takes the card. -->
 <!-- A festgeschrieben year carries the lock, as YearSwitcher draws it: the
      disabled ink alone (ink-300 against ink-500) was not a cue. -->
 {#snippet lockGlyph(value: string)}<LockIcon class="size-3.5" aria-hidden="true" data-for={value} />{/snippet}
-{#snippet listGlyph(value: string)}<ListIcon aria-hidden="true" data-for={value} />{/snippet}
-{#snippet kartenGlyph(value: string)}<LayoutGridIcon aria-hidden="true" data-for={value} />{/snippet}
+{#snippet listSmall(value: string)}<ListIcon class="size-4" aria-hidden="true" data-for={value} />{/snippet}
+{#snippet tilesSmall(value: string)}<LayoutGridIcon class="size-4" aria-hidden="true" data-for={value} />{/snippet}
 
 <style>
 	:global(.look-before) {

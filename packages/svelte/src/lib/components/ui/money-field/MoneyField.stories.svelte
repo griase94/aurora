@@ -5,6 +5,9 @@
 	import type { KitParameters } from "$kit/kit-parameters";
 	import { MoneyField } from "./index.js";
 	import { FieldGroup } from "../field-group/index.js";
+	import { DateField } from "../date-field/index.js";
+	import { HeroPair } from "../hero-field/index.js";
+	import { Input } from "../input/index.js";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
@@ -20,6 +23,8 @@
 	}
 	import { HAIRLINE } from "../../../engines/money/format.js";
 	import Demo from "./MoneyField.demo.svelte";
+	import Reading from "./MoneyReading.demo.svelte";
+	import type { MoneyGroupCut, MoneyPasteBeside } from "./money-expr.js";
 	import SmartStill from "../smart-field/SmartStill.svelte";
 
 	const IMPORT_LINE = 'import { MoneyField } from "@aurora/svelte/money-field";';
@@ -49,6 +54,7 @@
 		],
 		canon: [
 			{ size: "default", classes: "FIELD_SHELL_CLASS: h-11 min-h-11 (flat 44, the field canon)", guard: "packages/svelte/src/lib/components/ui/field-class/field-class.test.ts" },
+			{ size: "strong", classes: "the default's box, the figure at text-title-s 600 (the plain size under 12rem)", guard: "packages/svelte/src/lib/components/ui/hero-field/strong-size.test.ts" },
 			{ size: "hero", classes: "AmountField's anatomy: 56px on the fields' ground, the well on a card, figure clamp(1.125rem, 8cqi, 1.5rem) 700, € text-title-s 700", guard: "packages/svelte/src/lib/components/ui/money-field/MoneyField.test.ts" },
 		],
 		tokens: ["--field-edge", "--field-edge-hover", "--ring", "--primary-text", "--ink-500", "--placeholder", "--sev-success-text", "--sev-success-tint", "--sev-critical-accent", "--sev-critical-text", "--sev-warn-text", "--au-field-ground", "--au-field-hero-well", "--ink-700", "--secondary", "--type-ausgabe"],
@@ -84,15 +90,17 @@
 		globals: { locale: "de" },
 		component: MoneyField,
 		tags: ["status:unverified"],
-		parameters: { kit, controls: { include: ["size", "calculate", "afterLeave", "currencyPlace", "sign", "disabled", "readonly"] } },
+		parameters: { kit, controls: { include: ["size", "calculate", "pasteBeside", "groupCut", "afterLeave", "currencyPlace", "sign", "disabled", "readonly"] } },
 		argTypes: {
 			composingLook: { control: "inline-radio", options: ["stick", "edge", "edge-dim", "line"], description: "While a sum is typed: where the € and the hero sign go. Default edge.", table: { defaultValue: { summary: "MONEY_COMPOSING" } } },
 			signPlace: { control: "inline-radio", options: ["box", "hug"], description: "Hero: the sign in its box at the leading edge, or hugging the figure. Default box.", table: { defaultValue: { summary: "MONEY_SIGN_PLACE" } } },
 			sumInk: { control: "inline-radio", options: ["quiet", "strong"], description: "The live sum's ink in the line while a sum is typed. Default strong.", table: { defaultValue: { summary: "MONEY_SUM_INK" } } },
 			sumPlace: { control: "inline-radio", options: ["start", "end", "end-body"], description: "Hero: where the live sum and the working stand in the line. Default end.", table: { defaultValue: { summary: "MONEY_SUM_PLACE" } } },
 			heroTap: { control: "inline-radio", options: ["end", "select"], description: "Hero: a tap beside a filled figure puts the caret after it, or selects it. Default end.", table: { defaultValue: { summary: "MONEY_HERO_TAP" } } },
-			size: { control: "inline-radio", options: ["default", "hero"], description: "`default` the 44px field, `hero` the amount figure on AmountField's anatomy." },
+			size: { control: "inline-radio", options: ["default", "strong", "hero"], description: "`default` the 44px field, `strong` the same field with a firmer, slightly larger figure, `hero` the amount figure on AmountField's anatomy." },
 			calculate: { control: "boolean", description: "Sums on or off (a unit price may want plain numbers)." },
+			pasteBeside: { control: "inline-radio", options: ["ask", "take"], description: "A paste with other numbers beside its one amount: offer the amount, or take it and say what was left out.", table: { defaultValue: { summary: '"ask"' } } },
+			groupCut: { control: "inline-radio", options: ["digits", "ask"], description: "A grouped amount cut by a deletion: keep the digits, or leave the text and offer both readings.", table: { defaultValue: { summary: '"digits"' } } },
 			phoneSums: { control: "inline-radio", options: ["key", "text", "off"], description: "How sums are typed on a phone.", table: { defaultValue: { summary: '"key"' } } },
 			afterLeave: { control: "inline-radio", options: ["result", "expression", "ghost"], description: "What a sum shows after leave.", table: { defaultValue: { summary: '"result"' } } },
 			currencyPlace: { control: "inline-radio", options: ["hairline", "edge"], description: "The € at the hairline or at the edge.", table: { defaultValue: { summary: '"hairline"' } } },
@@ -102,7 +110,7 @@
 			readonly: { control: "boolean" },
 			enterkeyhint: SMART_NATIVE_ARG_TYPES.enterkeyhint,
 		},
-		args: { id: "moneyfield-playground", name: "betrag", size: "default", calculate: true, phoneSums: "key", afterLeave: "result", currencyPlace: "hairline", sign: "none", composingLook: "edge", signPlace: "box", sumInk: "strong", sumPlace: "end", heroTap: "end", problemLook: "red", disabled: false, readonly: false },
+		args: { id: "moneyfield-playground", name: "betrag", size: "default", calculate: true, pasteBeside: "ask", groupCut: "digits", phoneSums: "key", afterLeave: "result", currencyPlace: "hairline", sign: "none", composingLook: "edge", signPlace: "box", sumInk: "strong", sumPlace: "end", heroTap: "end", problemLook: "red", disabled: false, readonly: false },
 	});
 
 	const lineOf = (root: HTMLElement, id: string) =>
@@ -287,6 +295,26 @@
 </Story>
 
 <Story
+	name="Number beside amount"
+	exportName="PasteBeside"
+	globals={{ locale: "en" }}
+	args={{ pasteBeside: "ask" }}
+	parameters={{ controls: { include: ["pasteBeside"] } }}
+>
+	{#snippet template(args)}<Reading topic="beside" pasteBeside={args.pasteBeside as MoneyPasteBeside} />{/snippet}
+</Story>
+
+<Story
+	name="A cut group"
+	exportName="GroupCut"
+	globals={{ locale: "en" }}
+	args={{ groupCut: "ask" }}
+	parameters={{ controls: { include: ["groupCut"] } }}
+>
+	{#snippet template(args)}<Reading topic="cut" groupCut={args.groupCut as MoneyGroupCut} />{/snippet}
+</Story>
+
+<Story
 	name="Paste rounds"
 	exportName="PasteRounded"
 	play={async ({ canvas, canvasElement }) => {
@@ -329,6 +357,43 @@
 	}}
 >
 	{#snippet template()}<Demo show="english" />{/snippet}
+</Story>
+
+<!-- The same short form in the three sizes: what the amount and the date weigh
+     beside the plain fields around them. -->
+<Story name="Sizes in form" exportName="SizesInForm">
+	{#snippet template()}
+		<div class="grid w-full max-w-6xl gap-10 lg:grid-cols-3">
+			{#each ["strong", "default", "hero"] as const as size (size)}
+				{@const id = nextId()}
+				<div class="form-rows flex min-w-0 flex-col" data-size-sample={size}>
+					<p class="m-0 text-meta text-ink-700">size="{size}"</p>
+					<FieldGroup label="Description" for="{id}-what">
+						{#snippet children({ describedBy })}
+							<Input id="{id}-what" name="what" value="Tea and biscuits" aria-describedby={describedBy} />
+						{/snippet}
+					</FieldGroup>
+					<HeroPair>
+						<FieldGroup label="Amount" for="{id}-amount">
+							{#snippet children({ describedBy, invalid })}
+								<MoneyField id="{id}-amount" name="amount" {size} cents={2460} {describedBy} {invalid} />
+							{/snippet}
+						</FieldGroup>
+						<FieldGroup label="Date" for="{id}-date">
+							{#snippet children({ describedBy })}
+								<DateField id="{id}-date" name="date" size={size === "default" ? "field" : size} value="2026-05-14" aria-describedby={describedBy} />
+							{/snippet}
+						</FieldGroup>
+					</HeroPair>
+					<FieldGroup label="Note" for="{id}-note">
+						{#snippet children({ describedBy })}
+							<Input id="{id}-note" name="note" value="Paid in cash" aria-describedby={describedBy} />
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
 </Story>
 
 <Story name="Plain amount" exportName="NoCalculate">
@@ -457,13 +522,13 @@
 
 <Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
 	{#snippet template()}
-		<VariantMatrix variants={["default", "hero"]} sizes={[]} stackOnPhone>
+		<VariantMatrix variants={["default", "strong", "hero"]} sizes={[]} stackOnPhone>
 			{#snippet cell(v)}
 				{@const id = nextId()}
 				<div lang="de" style:width="min(22rem, 100vw - 5rem)">
 					<FieldGroup label="Betrag" for={id}>
 						{#snippet children({ describedBy, invalid })}
-							<MoneyField {id} name="moneyfield" size={v as "default" | "hero"} cents={2460} {describedBy} {invalid} />
+							<MoneyField {id} name="moneyfield" size={v as "default" | "strong" | "hero"} cents={2460} {describedBy} {invalid} />
 						{/snippet}
 					</FieldGroup>
 				</div>

@@ -375,7 +375,7 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 			.date-range-halves > :global(.date-range-half > :first-child) {
 				align-self: end;
 			}
-			.date-range-halves > :global(.date-range-half > * + *) {
+			.date-range-halves > :global(.date-range-half > :where(:not(:first-child))) {
 				margin-block-start: var(--space-label, 0.375rem);
 			}
 		}
@@ -415,6 +415,10 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 			.date-range-halves[data-presets] > :global(.date-range-half) {
 				--_form-gap: 0.575rem;
 			}
+		}
+		/* The pill of a suggestion belongs to the field: 8 px under its frame, 12 px over them. */
+		.date-range-halves[data-presets] :global([data-chips]:has(.smart-chip)) {
+			--_form-gap: -0.3rem;
 		}
 		/* A grid, so the row can scroll in it and its margins stay inside. */
 		.date-range-presets {

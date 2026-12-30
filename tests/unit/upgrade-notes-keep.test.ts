@@ -65,7 +65,10 @@ function strength(part: Node): Strength {
 
 function names(parts: Node[]): string[] {
   return parts.flatMap((p) => {
-    if (p.type === "ClassSelector") return [`.${p.name}`];
+    // A part may carry its slot's name as a class as well (`app-shell-lead`), for
+    // the rules behind a `:has()`: the same element by either name.
+    if (p.type === "ClassSelector")
+      return [`.${p.name}`, `[data-slot=${p.name}]`];
     if (p.type === "AttributeSelector")
       return [`[${p.name}${p["value"] ? `=${String(p["value"])}` : ""}]`];
     if (
@@ -99,6 +102,16 @@ const KNOWN: [look: string, rule: string, why: string][] = [
     "only before the frame has measured itself",
   ],
   ["heading-rank.3", ":not([data-s='alert']", "every state but the error"],
+  [
+    "nav-subitem-height.1",
+    '[data-subitem-height="row"]',
+    "never the same height",
+  ],
+  [
+    "nav-subitem-height.1",
+    '[data-subitem-height="custom"]',
+    "never the same height",
+  ],
   ["overlay-edges.1", ":not([data-presentation", "never the same dialog"],
   ["overlay-edges.2", "data-short", "translate and margin place it there"],
   ["overlay-motion.3", "data-overlay-frame", "the Handbook's still frame"],
@@ -107,13 +120,6 @@ const KNOWN: [look: string, rule: string, why: string][] = [
     '[data-size="hero"]',
     "its next recipe sets the hero size",
   ],
-  // Open: which of the two should win there takes a look at the page.
-  ["frame-structure.2", "brand-mark", "the home link without a mark"],
-  ["frame-structure.2", "app-shell-scope", "the bar with a scope"],
-  ["frame-structure.2", '="rail"', "the home link of a rail"],
-  ["frame-structure.2", "app-shell-command", "the search in a wide bar"],
-  ["frame-structure.12", '[data-nav-mark="bar"]', "the mark drawn as a bar"],
-  ["frame-structure.12", '[data-layout="rail"]', "a rail"],
 ];
 
 /** @param scoped whether the rule stands in a component's own style block */

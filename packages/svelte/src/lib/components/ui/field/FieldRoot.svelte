@@ -118,8 +118,8 @@ the server HTML is already wired.
 		() => errorKey,
 	);
 
-	/** The submit guard's word about the native control inside; the caller's error goes first. */
-	const guard = guardProblem(() => ref);
+	/** The submit guard's word about the native control inside; the caller's error goes first, unless the word answers what the person just did. */
+	const guard = guardProblem(() => ref, { answered: () => errors.dismiss() });
 	/** Why the control inside refused a key, or changed a value. */
 	const refusal = fieldRefusal(() => ref);
 
@@ -275,7 +275,7 @@ the server HTML is already wired.
 
 {#snippet sentence(message: string)}
 	<p data-slot="field-error" class="flex max-w-(--au-field-line-width,60ch) items-start gap-1.5 text-meta text-severity-critical-text">
-		<CircleAlertIcon data-slot="field-error-icon" class="mt-px size-3.5 flex-none" aria-hidden="true" /><span
+		<CircleAlertIcon data-slot="field-error-icon" class="field-error-icon mt-px size-3.5 flex-none" aria-hidden="true" /><span
 			class="text-balance">{message}</span
 		>
 	</p>
@@ -330,7 +330,7 @@ the server HTML is already wired.
 		</div>
 		<!-- Outside the live region: the guard, or the control, has already spoken this sentence. -->
 		{#if problem !== null}
-			<div id={errorId} data-slot="field-problem">{@render sentence(problem)}</div>
+			<div id={errorId} data-slot="field-problem" class="field-problem">{@render sentence(problem)}</div>
 		{:else if refused !== null}
 			<p id={refusalId} data-slot="field-refusal" class="max-w-(--au-field-line-width,60ch) text-meta text-balance text-ink-700">
 				{refused}

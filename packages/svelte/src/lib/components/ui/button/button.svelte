@@ -858,9 +858,9 @@
 	<!-- The busy mark: it has no box at rest. While busy it takes the place of
 	     the caller's first icon when one follows directly (that icon steps
 	     aside, button.css), else it steps in before the label. -->
-	<span data-slot="button-spinner" aria-hidden="true">
+	<span data-slot="button-spinner" class="button-spinner" aria-hidden="true">
 		{#if pending}
-			<LoaderCircle class="motion-safe:animate-spin motion-reduce:animate-pulse" />
+			<LoaderCircle class="button-spinner-mark motion-safe:animate-spin motion-reduce:animate-pulse" />
 		{/if}
 	</span>
 {/snippet}

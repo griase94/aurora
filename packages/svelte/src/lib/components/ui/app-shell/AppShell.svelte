@@ -96,7 +96,7 @@
 		mainId?: string;
 		/** The main landmark, for code that scrolls or measures; with `scroll="main"` it is the page's scroller. Bindable, read only. */
 		mainRef?: HTMLElement | null;
-		/** When the top bar shows the title of the page's PageHeader or ListHead: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell, `scrolled` from there. Beside a `scope` a `sidebar` shell below 30rem shows none. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
+		/** When the top bar shows the title of the page's PageHeader or ListHead: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell, `scrolled` from there. Beside a `scope` a `sidebar` shell below 30rem shows none, and between 40rem and 64rem a title that would leave the scope less than 9rem stays out, with every value. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
 		titleInBar?: AppShellTitleInBar;
 		/** An arrow back in the top bar, before the title or the brand: `never` (default), or `scrolled`, once the heading of the page's PageHeader has gone under the bar. It leads where the header's `back` leads, or the parent of a trail that is narrow enough to be one link; a page without either has none. Not with `navigation="top"`. */
 		backInBar?: AppShellBackInBar;
@@ -114,7 +114,9 @@
 		scope?: Snippet<[AppShellSlotState & { compact: boolean }]>;
 		/** Draws an item of the sidebar, the rail and the drawer: SideNav's `item` snippet. */
 		navItem?: Snippet<[NavItem, NavItemState]>;
-		/** The top bar's search trigger; `iconOnly` asks for a 44px icon button (phone widths). */
+		/** From which width of the shell the top bar's search has room for a field: `tablet` (default) from 40rem, where a phone ends (beside a docked sidebar from 52rem), `wide` from 52rem, or a length in rem or px, which counts once the shell has measured itself. Below it `command` is told `iconOnly`. */
+		commandFieldFrom?: "tablet" | "wide" | (string & {});
+		/** The top bar's search; `iconOnly` asks for a 44px icon button, where the bar has no room for a field. */
 		command?: Snippet<[AppShellSlotState & { iconOnly: boolean }]>;
 		/** The top bar's trailing actions; render at most `actionsMax`. */
 		actions?: Snippet<[AppShellSlotState]>;
@@ -135,6 +137,8 @@
 	const TITLE_MIN_REM = 6;
 	/** Nor may the arrow leave a scope beside it less than this, three or four letters and its chevron. */
 	const SCOPE_MIN_REM = 5;
+	/** On a tablet a title may not leave it less than this: a name cut shorter no longer says whose page it is, and the title stands on the page as well. */
+	const SCOPE_NAMED_REM = 9;
 	/** The brand's mark. */
 	const MARK_REM = 1.75;
 	/** Below this shell the stylesheet gives a `sidebar` bar's title no width beside a scope. */
@@ -203,6 +207,7 @@
 		homeHref,
 		sidebarCollapsed = $bindable(false),
 		sidebarFrom = "xl",
+		commandFieldFrom = "tablet",
 		onSidebarCollapsedChange,
 		navOpen = $bindable(false),
 		onNavOpenChange,
@@ -326,7 +331,22 @@
 	const navLayout = $derived<ShellSlotLayout>(mode === "sidebar" ? "sidebar" : mode === "rail" ? "rail" : "drawer");
 	const sideLayout = $derived(mode === "sidebar" ? "expanded" : mode === "rail" ? "rail" : "drawer");
 	const maxActions = $derived(width === null ? 2 : actionsAt(width, rootFont));
-	const iconOnly = $derived(width !== null && width < parseFloat(NAV_WIDTHS.railWide) * rootFont);
+	/** Where the search becomes a field. Beside a docked sidebar a small tablet's bar is a phone's, so there it waits as `wide` does. */
+	const commandFrom = $derived(
+		navWidthPx(commandFieldFrom) !== null
+			? "custom"
+			: commandFieldFrom === "wide" || (navigation === "sidebar" && !sidebarCollapsed) || (width !== null && mode === "sidebar")
+				? "wide"
+				: "tablet",
+	);
+	$effect(() => {
+		if (DEV && commandFrom !== "custom" && commandFieldFrom !== "tablet" && commandFieldFrom !== "wide")
+			console.warn(`AppShell: commandFieldFrom="${commandFieldFrom}" is not "tablet", "wide" or a length in rem or px; the field starts at 40rem.`);
+	});
+	const commandPx = $derived(
+		commandFrom === "custom" ? navWidthPx(commandFieldFrom, rootFont)! : parseFloat(commandFrom === "wide" ? NAV_WIDTHS.railWide : NAV_WIDTHS.rail) * rootFont,
+	);
+	const iconOnly = $derived(width !== null && width < commandPx);
 	const topState = $derived<AppShellSlotState>({ mode, layout: "topbar", actionsMax: maxActions });
 	const navState = $derived<AppShellSlotState>({ mode, layout: navLayout, actionsMax: maxActions });
 	const barShown = $derived(barCapable && (mode === "bottom" || (mode === "top" && phone)));
@@ -762,25 +782,29 @@
 	 */
 	let fits = $state<"both" | "title" | "arrow" | "rest">("both");
 	const backShown = $derived(wayUp && (fits === "both" || fits === "arrow"));
-	const titleShown = $derived(titleDue && !(wayUp && fits === "arrow"));
+	/** Where the stylesheet keeps the bar on one line and the scope ends in dots: 40rem to 64rem. */
+	const tablet = $derived(width !== null && !phone && width < parseFloat(NAV_WIDTHS.sidebarLg) * rootFont);
+	/** On a tablet a title leaves whole where it would cut the scope beside it to a stump. */
+	let titleFits = $state(true);
+	const titleShown = $derived(titleDue && titleFits && !(wayUp && fits === "arrow"));
 	/** The arrow alone beside a scope that can get narrower. `top` keeps its links and wraps. */
 	let besideScope = $state(false);
 	const tight = $derived(backShown && fits === "arrow" && besideScope && navigation !== "top");
 	let rowEl = $state<HTMLElement | null>(null);
 	let titleEl = $state<HTMLElement | null>(null);
-	/** The width a scope takes when nothing presses on it: asked in one go, so nothing is drawn in between. */
-	function wholeWidth(el: HTMLElement) {
-		const kept = el.style.flexShrink;
-		el.style.flexShrink = "0";
+	/** The width a part takes when nothing presses on it: asked in one go, so nothing is drawn in between. */
+	function wholeWidth(el: HTMLElement, property: "flex" | "flexShrink", free: string) {
+		const kept = el.style[property];
+		el.style[property] = free;
 		const width = el.getBoundingClientRect().width;
-		el.style.flexShrink = kept;
+		el.style[property] = kept;
 		return width;
 	}
 	/**
 	 * Asks the stretch from the lead's start to the controls at the end: the row less what those take, not where they
-	 * stand, because from a tablet's width on they go to a second line when the start asks for too much. So the
+	 * stand, because large text on a phone sends them to a second line when the start asks for too much. So the
 	 * stretch is the same whatever stands in it, and the answer never depends on the one before, nor on a title that
-	 * still grows.
+	 * still grows. The search counts with its whole width for the same reason: a full bar narrows it.
 	 */
 	function roomAtStart(row: HTMLElement, words: HTMLElement | null): typeof fits {
 		const drawn = [...row.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.getClientRects().length > 0);
@@ -797,22 +821,25 @@
 		const after = drawn.slice(lead + (scopeEl ? 2 : 1)).reduce((sum, el, i) => {
 			const own = getComputedStyle(el);
 			const margins = (i > 0 ? parseFloat(own.marginInlineStart) || 0 : 0) + (parseFloat(own.marginInlineEnd) || 0);
-			return sum + el.getBoundingClientRect().width + margins + gap;
+			const wide = el.dataset.slot === "app-shell-command" ? wholeWidth(el, "flexShrink", "0") : el.getBoundingClientRect().width;
+			return sum + wide + margins + gap;
 		}, 0);
 		const whole = rtl ? start.right - edge.left - parseFloat(style.paddingLeft) : edge.right - parseFloat(style.paddingRight) - start.left;
 		const stretch = whole - after;
 		// The arrow's column in the stylesheet (--_back-w): after a menu button its target stands whole inside the bar.
 		const arrow = (mode === "drawer" ? 3 : 2) * rootFont;
 		const quarter = 0.25 * rootFont;
-		const named = scopeEl ? wholeWidth(scopeEl) : 0;
-		const room = stretch - (scopeEl ? named + gap + quarter : 0);
+		const named = scopeEl ? wholeWidth(scopeEl, "flex", "none") : 0;
+		// On a tablet the scope ends in dots beside a title, down to where it still names something.
+		const beside = (scopeWidth: number) => stretch - (scopeEl ? scopeWidth + gap + quarter : 0);
 		// The stylesheet's own rule: there the title has no width beside a scope.
 		const title = scopeEl && navigation === "sidebar" && width !== null && width < SCOPE_ALONE_REM * rootFont ? null : words;
 		if (title) {
 			const holds = (left: number) => left >= TITLE_MIN_REM * rootFont || title.scrollWidth <= left;
+			const room = beside(tablet ? Math.min(named, SCOPE_NAMED_REM * rootFont) : named);
 			if (holds(room - arrow)) return "both";
 			if (holds(room)) return "title";
-		} else if (room - arrow >= MARK_REM * rootFont) return "both";
+		} else if (beside(named) - arrow >= MARK_REM * rootFont) return "both";
 		if (!scopeEl) return "arrow";
 		// Its target and the arrow's meet: an arrow that left the scope a letter would cost more than it gives. Where
 		// the scope does not get narrower (`top`, and text so large that a phone's row wraps) it needs its whole width.
@@ -825,10 +852,15 @@
 		const words = titleDue ? titleEl : null;
 		// Everything that puts another part into the row, or other words into the title.
 		void [pageTitle, rootFont, iconOnly, maxActions, scope, command, actions, account, navigation, mode];
-		if (!row || !wayUp || typeof ResizeObserver === "undefined") return;
+		if (!row || !(wayUp || (words && scope)) || typeof ResizeObserver === "undefined") {
+			// Nobody asks for the room from here on: a title left out beside a scope comes back when the scope has gone.
+			titleFits = true;
+			return;
+		}
 		const ask = () => {
 			besideScope = (row.querySelector(':scope > [data-slot="app-shell-scope"]')?.getClientRects().length ?? 0) > 0;
 			fits = roomAtStart(row, words);
+			titleFits = !(tablet && besideScope && (fits === "arrow" || fits === "rest"));
 		};
 		ask();
 		const ro = new ResizeObserver(ask);
@@ -898,8 +930,8 @@
 {#snippet homeLink(state: AppShellSlotState, inBar = false, away = false)}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (homeHref, NavItem.href) -->
 	<!-- A mark alone is narrower than a finger: hit-area is 44 px there and changes no look. -->
-	<a data-slot="app-shell-home" class="hit-area" href={home} inert={away} aria-label={t.home({ name: aurora.brand?.name })}>
-		{#if inBar}<span data-slot="app-shell-brand">{@render mark(state)}</span>{:else}{@render mark(state)}{/if}
+	<a data-slot="app-shell-home" class="app-shell-home hit-area" href={home} inert={away} aria-label={t.home({ name: aurora.brand?.name })}>
+		{#if inBar}<span class="app-shell-brand" data-slot="app-shell-brand"><span class="app-shell-brand-parts">{@render mark(state)}</span></span>{:else}{@render mark(state)}{/if}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
@@ -954,6 +986,7 @@
 	data-drawer-leaving={leaving ? "" : undefined}
 	data-drawer-side={barShown ? "end" : "start"}
 	data-sidebar-from={sidebarAt}
+	data-command-from={commandFrom}
 	data-sidebar-fits={sidebarFits ? "" : undefined}
 	data-banner={bannerH > 0 ? "" : undefined}
 	data-short={short ? "" : undefined}
@@ -1048,13 +1081,13 @@
 			</div>
 		{/if}
 
-		<div data-slot="app-shell-column" inert={drawerOpen} style:--au-page-width-custom={pageWidth}>
-			<header data-slot="app-shell-topbar" class="pinned-fade-below" data-scrolled={pageEdges.before ? "" : undefined} bind:this={topEl}>
+		<div data-slot="app-shell-column" class="app-shell-column" inert={drawerOpen} style:--au-page-width-custom={pageWidth}>
+			<header data-slot="app-shell-topbar" class="app-shell-topbar pinned-fade-below" data-scrolled={pageEdges.before ? "" : undefined} bind:this={topEl}>
 				<div bind:this={rowEl} data-slot="app-shell-topbar-row" data-tight={tight ? "" : undefined}>
 					{#if navigation !== "top"}
 						<button
 							type="button"
-							class="press-scale"
+							class="app-shell-menu-button press-scale"
 							data-slot="app-shell-menu-button"
 							aria-label={t.menu}
 							aria-haspopup="dialog"
@@ -1070,6 +1103,7 @@
 						     words, with a title in the bar or without. -->
 						<div
 							data-slot="app-shell-lead"
+							class="app-shell-lead"
 							data-back={backShown ? (mode === "drawer" ? "after-menu" : "first") : undefined}
 							data-alone={backShown && fits === "arrow" ? "" : undefined}
 							onfocusin={(e) => (homeHeld = (e.target as Element).closest('[data-slot="app-shell-home"]') !== null)}
@@ -1080,7 +1114,7 @@
 								<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
 								<a
 									data-slot="app-shell-back"
-									class="press-scale"
+									class="app-shell-back press-scale"
 									href={way.href}
 									aria-hidden="true"
 									tabindex="-1"
@@ -1096,6 +1130,7 @@
 								<div
 									bind:this={titleEl}
 									data-slot="app-shell-title"
+									class="app-shell-title"
 									data-title={pageTitle}
 									data-shown={titleShown ? "" : undefined}
 									aria-hidden="true"
@@ -1113,12 +1148,12 @@
 						{@render topNav("inline")}
 					{/if}
 					{#if command}
-						<div data-slot="app-shell-command" data-icon-only={iconOnly ? "" : undefined}>
+						<div data-slot="app-shell-command" class="app-shell-command" data-icon-only={iconOnly ? "" : undefined}>
 							{@render command({ ...topState, iconOnly })}
 						</div>
 					{/if}
 					{#if actions}
-						<div data-slot="app-shell-actions">{@render actions(topState)}</div>
+						<div data-slot="app-shell-actions" class="app-shell-actions">{@render actions(topState)}</div>
 					{/if}
 					{#if account}
 						<div data-slot="app-shell-account" data-layout="topbar">{@render account(topState)}</div>
@@ -1136,6 +1171,7 @@
 				bind:this={mainEl}
 				id={mainId}
 				data-slot="app-shell-main"
+				class="app-shell-main"
 				data-continues={pageEdges.after ? "" : undefined}
 				tabindex={scroll === "main" ? 0 : -1}
 				aria-busy={pendingShown ? "true" : undefined}
@@ -1152,7 +1188,7 @@
 		{#if barCapable && bottomItems}
 			<div
 				data-slot="app-shell-bottom-bar"
-				class="pinned-fade-above"
+				class="app-shell-bottom-bar pinned-fade-above"
 				data-scrolled={pageEdges.after ? "" : undefined}
 				bind:this={barEl}
 				data-hidden={kbHidden ? "" : undefined}

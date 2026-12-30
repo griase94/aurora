@@ -84,13 +84,13 @@ page — and where that stands in the source.
 | When | then | Source |
 | --- | --- | --- |
 | a page passes children | the list stands under hero, key figures and tools — the order belongs to the Kit, not the page | `ListHead.svelte:366` |
-| `state` is `null` | row 2 does not exist; it is not rendered empty | `ListHead.svelte:238`, `1685` |
+| `state` is `null` | row 2 does not exist; it is not rendered empty | `ListHead.svelte:238`, `1686` |
 | `state` is set | row 1 still measures the same — everything whose width depends on the filter lives in row 2 | `ListStateLine.svelte:49` |
 | `selection` is set | in a window under 48rem the head draws the exit, the count and select-all, from there the bar does, in the title's place (with `narrowBy="self"` a head in its wide form has them in row 1). From 48rem the title stays, and the bar has row 1 (Δy 0 in the wide form). In the phone form the views and the quick rows step aside in every window: a selection freezes its scope. The state band steps aside where the bar is the window's foot under a head in its phone form, and there over a docked bar | `ListHead.svelte:244`, `1106` |
 | `search.value` (or, with `query`, the draft) is not empty | the search mode is open, even without a click — a link to `?q=` shows the field that explains the short list | `ListHead.svelte:704-708` |
 | in the phone's form the search mode or a selection's line has the title's place | meta and key figures fold away and are invisible, not just collapsed | `ListHead.svelte:710-721`, `1426-1430` |
 | `filter` or `sort` is passed | the head calls the snippet twice, with `'row'` and `'bar'`; the caller renders exactly one carrier per placement | `ListHead.svelte:225-236` |
-| `lensFrom="own"` | the lens stands in the DOM AFTER the action group — not moved by `order`, or focus jumps down a line and back | `ListHead.svelte:1628-1643` |
+| `lensFrom="own"` | the lens stands in the DOM AFTER the action group — not moved by `order`, or focus jumps down a line and back | `ListHead.svelte:1629-1644` |
 | the head has a `title` inside an `AppShell` | the shell's top bar shows it once the heading has gone under the bar (`titleInBar`); in the head's phone form not while its own line is pinned, nor while search or a selection has the title's place | `ListHead.svelte:952` |
 | `view` has exactly two options | the phone's form shows the glyph of the view you are NOT in; with three options the segment renders at every width | `ListHead.svelte:981-991` |
 | `actions` holds an entry with `inlineFrom: "never"` | it gets no inline node at all, not one with `display: none` | `ToolbarActions.svelte:22-37` |
@@ -100,7 +100,7 @@ page — and where that stands in the source.
 | `query.rail` is set | the FacetRail docks in the rail column from 2240 px; the row keeps only its search | `ListHead.svelte:457` |
 | `kpi` with `query.rail` | the key figures stand above the docked facets in the same rail column (`rail:grid-rows-[auto_1fr]`), the facets stick under them; `kpiFrom="rail"` hides the strip below 2240 px when the page shows its own key figures there (the Inbox's QueueCockpit beside the list from lg) | `ListHead.svelte:1375-1390` |
 | the filter sheet closes (X, Esc, scrim) | it leaves through `history.back()` while its own history entry is current, so one Back after it leaves the page and no stale entry stays behind | `ListHead.svelte` |
-| `selectAll` is set with `selection` and `query` | ONE control owns „all“: the bar's box (and the phone's in the title bar) becomes the list family's `allHits` (“All 37 results”; German „Alle 37 Treffer“), checked for every match (five of five ticked counts), mixed for some, disabled at zero, scoped to the filtered set; the status region names the scope (“All results (Fees 2026: Open) are selected.”) | `ListHead.svelte:494-521`, `1835-1837` |
+| `selectAll` is set with `selection` and `query` | ONE control owns „all“: the bar's box (and the phone's in the title bar) becomes the list family's `allHits` (“All 37 results”; German „Alle 37 Treffer“), checked for every match (five of five ticked counts), mixed for some, disabled at zero, scoped to the filtered set; the status region names the scope (“All results (Fees 2026: Open) are selected.”) | `ListHead.svelte:494-521`, `1836-1838` |
 
 **Deprecated aliases (until the next major version).** `search` and `ListStateLine` stay for the
 lists that have not moved to `list-query` yet. A list on `list-query` passes
@@ -189,8 +189,8 @@ inside that one is not supported.
 - The head fills its box. In a box that takes its width from its content
   (`w-fit`, `inline-flex`) it has nothing to fill: give that box a width. Only with
   `narrowBy="window"` is it as wide as its content.
-- `class` carries no container name: `@container/name` on the head, a query row or a strip
-  loses to the part's own. Put it on a box around the part.
+- Put no `@container/name` in the `class` of a head, a query row or a strip: the part names
+  its own container there. Put it on a box around the part.
 - The head shows the carrier of its own form and hides the other, so a `filter`
   or `sort` of your own needs no class for that. A `max-md:hidden` or `md:hidden`
   left on the snippet's outermost element is undone; deeper inside, or as
@@ -206,6 +206,8 @@ inside that one is not supported.
   edge would wash over the pinned title.
 
 <Canvas of={Stories.OwnWidth} sourceState="none" withToolbar={false} />
+
+The head with and without its optional parts:
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
@@ -247,7 +249,7 @@ filtering is a keystroke, and „3 von 20“ is the only feedback a screen reade
 gets from it (`ListStateLine.svelte:118`, `134`, `134`). The phone's view toggle
 deliberately carries NO `aria-pressed`: its picture shows where you are not —
 „pressed“ on top of that would be two contradictions in one button
-(`ListHead.svelte:1539-1545`).
+(`ListHead.svelte:1540-1546`).
 
 **Expects** — the caller names search, filter, sort and every action
 (`search.ariaLabel`, `action.ariaLabel`); the head builds the name of the ⋯ menu

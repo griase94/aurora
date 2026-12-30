@@ -35,7 +35,7 @@ navigation finds every section of a long form. The fieldset's description and er
 <legend
 	bind:this={ref}
 	data-slot="fieldset-legend"
-	class={cn(section ? LOOK[fieldset?.heading ?? "title"] : "text-body font-medium", className)}
+	class={cn("fieldset-legend", section ? LOOK[fieldset?.heading ?? "title"] : "text-body font-medium", className)}
 	{...rest}
 >
 	{#if section}

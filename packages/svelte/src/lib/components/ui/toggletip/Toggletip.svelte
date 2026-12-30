@@ -76,7 +76,6 @@
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { resolveControlSize } from "../_shared/control-size.js";
 	import { tabGoesOn } from "../_shared/focus-exit.js";
-	import InfoMark from "../_shared/InfoMark.svelte";
 	import { OVERLAY_ANCHORED } from "../overlay-motion/index.js";
 	import { framedOverlays, useOverlayPortal } from "../overlay/index.js";
 	import { toggletipMessages } from "./messages.js";
@@ -117,8 +116,21 @@
 	/** A docs specimen is a picture: it neither closes nor takes focus back. */
 	const framed = framedOverlays();
 	const scale = $derived(resolveControlSize(size));
-	/** The glyph by trigger size, even like the circle, so it centres on whole pixels. */
-	const GLYPH = { sm: 12, md: 14, lg: 16, xl: 22 } as const;
+	/** The i as in text, with a foot and a small flag, on the grid of the 20px circle. */
+	const LETTER = { dot: [9.9, 6.05, 1.11], stem: "M8.45 9.05h1.65v5.1M8.3 14.2h3.6", stroke: 1.38 } as const;
+	/**
+	 * The glyph by trigger size: its box is even like the circle, so it centres on
+	 * whole pixels, and `view` is the part of the circle's grid the box shows. At
+	 * 16px the same letter has coordinates of its own, on that circle's pixels:
+	 * scaled down, its flag and foot would blur into the dot and the stem.
+	 */
+	const GLYPH = {
+		sm: { px: 12, view: "2 2 12 12", dot: [8, 5, 1], stem: "M6.75 7.5H8v4M6.5 11.5h3", stroke: 1.25 },
+		md: { px: 14, view: "3 3 14 14", ...LETTER },
+		lg: { px: 16, view: "3.333 3.333 13.333 13.333", ...LETTER },
+		xl: { px: 22, view: "3.125 3.125 13.75 13.75", ...LETTER },
+	} as const;
+	const glyph = $derived(GLYPH[scale]);
 
 	const PHYSICAL = {
 		top: { ltr: "top", rtl: "top" },
@@ -265,7 +277,10 @@
 						class="hit-area [--hit-min:var(--au-hit-min,44px)] focus-visible:focus-ring"
 					>
 						<!-- Inline, so a field's rule for the icons in its slots leaves it. -->
-						<InfoMark size={GLYPH[scale]} strokeWidth={3.25} style="width: {GLYPH[scale]}px; height: {GLYPH[scale]}px" />
+						<svg data-glyph="info-letter" viewBox={glyph.view} fill="none" aria-hidden="true" style="width: {glyph.px}px; height: {glyph.px}px">
+							<circle cx={glyph.dot[0]} cy={glyph.dot[1]} r={glyph.dot[2]} fill="currentColor" />
+							<path d={glyph.stem} stroke="currentColor" stroke-width={glyph.stroke} stroke-linecap="round" stroke-linejoin="round" />
+						</svg>
 					</button>
 				{/if}
 			{/snippet}
@@ -286,6 +301,7 @@
 				{#snippet child({ wrapperProps, props, open: shown })}
 					<div {...wrapperProps}>
 						<div
+							data-aurora-plane="overlay"
 							{...props}
 							{...contentRest}
 							bind:this={contentEl}

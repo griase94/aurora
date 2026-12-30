@@ -14,6 +14,8 @@
 		progress?: number;
 		/** The canonical value (valid / unusual): what is posted and emitted. */
 		canonical?: string;
+		/** What is posted and emitted while there is no canonical value. Default: the text as typed. */
+		draft?: string;
 		parsed?: V | null;
 		/** The problem sentence, shown when timing says a problem shows. */
 		problem?: string;
@@ -288,11 +290,11 @@
 		/**
 		 * Where the status sits beside a `trail`:
 		 * `edge` (default): the status is the trailing edge, its slot
-		 * always reserved; `inside`: the trail keeps the edge, the status sits
+		 * reserved there while a trail stands; `inside`: the trail keeps the edge, the status sits
 		 * just inside it and takes no room while it shows nothing; `badge`: the
 		 * status stands in the place of the trail's glyph while it shows.
-		 * Without a trail, `inside` keeps the status at the edge, collapsed
-		 * while empty, and `badge` takes the lead's place (the date's figure,
+		 * Without a trail an empty status takes no room, so the input ends where a
+		 * plain one does; `inside` keeps the status at the edge too, and `badge` takes the lead's place (the date's figure,
 		 * whose calendar leads), or keeps the edge when there is no lead either.
 		 * @studio
 		 */
@@ -797,9 +799,12 @@
 		);
 	}
 
+	/** What `value` carries for this text: the canonical value when valid or unusual, else the text. */
+	const outOf = (v: Validation<V>, r: string) =>
+		((v.verdict === 'valid' || v.verdict === 'unusual') && v.canonical != null ? v.canonical : v.draft) ?? r;
+
 	function emit(v: Validation<V>, r: string) {
-		const out =
-			(v.verdict === 'valid' || v.verdict === 'unusual') && v.canonical != null ? v.canonical : r;
+		const out = outOf(v, r);
 		lastEmitted = out;
 		// After the field's own edit only `lastEmitted` gates a re-seed: a parent
 		// that sets the first value back (a form reset) is heard.
@@ -1927,10 +1932,7 @@
 		const next = validate(r.raw);
 		// The value follows the text (canonical when valid or unusual, else the
 		// raw text), unreported: the next edit compares against what is shown.
-		const out =
-			(next.verdict === 'valid' || next.verdict === 'unusual') && next.canonical != null
-				? next.canonical
-				: r.raw;
+		const out = outOf(next, r.raw);
 		lastEmitted = out;
 		lastSeed = undefined;
 		value = out;
@@ -1961,7 +1963,8 @@
 
 	// Server-render the value attribute only; the client never writes it
 	// (the AusIdField rule: a hydrating browser would reset what was typed).
-	const ssrValue = BROWSER ? {} : { value: seed.display };
+	// A draft goes out as it is posted: without JavaScript nobody else says it.
+	const ssrValue = BROWSER ? {} : { value: seedResult.draft ?? seed.display };
 	// A completion is an offer, so a read-only field has none; the unit after a
 	// value belongs to it and stays („12,50 €").
 	const ghostShown = $derived(!!ghost && !composing && (!readonly || (ghostInFit && raw !== '')));
@@ -2015,7 +2018,8 @@
 
 {#snippet statusMark()}
 	<!-- The status ALWAYS sits at the trailing edge (owner decision, 08.10): its slot
-	     never follows the text, so the ring, the check and the „?" stay put. -->
+	     never follows the text, so the ring, the check and the „?" stay put. While it
+	     shows nothing it takes no room (smart-field.css). -->
 	<span
 		bind:this={statusEl}
 		class="smart-status"
@@ -2053,6 +2057,7 @@
 	data-smart-for={id}
 	data-size={size}
 	data-status-at={statusAt === 'edge' ? undefined : statusAt}
+	data-trail={trail ? '' : undefined}
 	data-state={stateName}
 	data-tone={shellTone}
 	data-fits={fits || undefined}

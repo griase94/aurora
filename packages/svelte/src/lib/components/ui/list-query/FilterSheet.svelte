@@ -329,22 +329,32 @@
 	 * the title), its height, its foot. Centred, Dialog's own measures stand.
 	 */
 	const SURFACE = cn(
-		'data-[presentation=centered]:max-w-120 data-[presentation=docked]:mx-auto data-[presentation=docked]:max-w-160',
-		// By the box it stands in: an OverlayScope can be lower than the window.
-		'data-[presentation=centered]:not-data-short:not-data-keyboard:max-h-[calc(100%-4rem)]',
-		'data-[presentation=centered]:data-short:not-data-keyboard:max-h-[calc(100%-2rem)]',
+		// Its parts ask this group for the place, never a dialog around it.
+		'group/filters',
+		// The size in plain utilities, so a caller's `max-w-*` or `max-h-*` replaces them; the variants set the numbers only.
+		'[--filters-w:30rem] max-w-[var(--filters-w)] data-[presentation=docked]:mx-auto data-[presentation=docked]:[--filters-w:40rem]',
+		// By the box it stands in (an OverlayScope can be lower than the window) and by what the keyboard leaves.
+		'[--filters-gap:4rem] max-h-[calc(min(100%,var(--vv-h,100%))-var(--filters-gap))]',
+		'data-short:[--filters-gap:2rem] data-keyboard:[--filters-gap:2rem]',
+		'data-[presentation=docked]:[--filters-gap:max(3rem,15%)]',
+		'data-[presentation=docked]:data-keyboard:not-data-short:[--filters-gap:3rem]',
+		'data-[presentation=docked]:data-short:[--filters-gap:1rem]',
 		'data-[presentation=docked]:[--dialog-pad:1.25rem] data-[presentation=docked]:pt-6 data-[presentation=docked]:pb-0',
-		'data-[presentation=docked]:not-data-short:not-data-keyboard:max-h-[min(85%,calc(100%-3rem))]',
 		'data-[presentation=docked]:data-short:gap-4',
 		'data-[presentation=docked]:not-data-short:[&>[data-slot=dialog-close-anchor]]:translate-y-1',
 		'data-[presentation=docked]:data-short:[&>[data-slot=dialog-close-anchor]]:translate-none'
 	);
+	/** What only the old BottomSheet knew: taken back, or it would stand on the element as an attribute. */
+	const SHEET_ONLY = {
+		icon: undefined, tone: undefined, leading: undefined, closeButton: undefined,
+		srOnlyHeader: undefined, titleLevel: undefined, description: undefined
+	};
 	const WORDS = 'hyphens-auto [hyphenate-limit-chars:10_4_4]';
 	/** The room `reserve` asks for, as text only the layout sees. */
 	const RESERVED = cn(
-		'in-data-[presentation=centered]:after:block in-data-[presentation=centered]:after:h-0',
-		'in-data-[presentation=centered]:after:overflow-hidden in-data-[presentation=centered]:after:whitespace-pre',
-		"in-data-[presentation=centered]:after:content-[attr(data-reserve)_/_'']"
+		'group-data-[presentation=centered]/filters:after:block group-data-[presentation=centered]/filters:after:h-0',
+		'group-data-[presentation=centered]/filters:after:overflow-hidden group-data-[presentation=centered]/filters:after:whitespace-pre',
+		"group-data-[presentation=centered]/filters:after:content-[attr(data-reserve)_/_'']"
 	);
 </script>
 
@@ -364,13 +374,14 @@
 	initialFocus="none"
 	{portal}
 	{...contentProps}
+	{...SHEET_ONLY}
 	class={cn(SURFACE, contentProps?.['class'] as string | undefined)}
 >
 	<Dialog.Header>
-		<Dialog.Title class={cn(WORDS, 'in-[[data-slot=dialog-content][data-presentation=docked]]:text-title-s!')}>{current ? current.label : t.filters}</Dialog.Title>
+		<Dialog.Title class={cn(WORDS, 'group-data-[presentation=docked]/filters:text-title-s!')}>{current ? current.label : t.filters}</Dialog.Title>
 		<Dialog.Description class={WORDS}>{t.sheetDescription}</Dialog.Description>
 	</Dialog.Header>
-	<Dialog.Body class="gap-0 px-0 in-data-[presentation=docked]:mb-0 in-data-[presentation=docked]:pb-[max(env(safe-area-inset-bottom),1rem)]">
+	<Dialog.Body class="gap-0 px-0 group-data-[presentation=docked]/filters:mb-0 group-data-[presentation=docked]/filters:pb-[max(env(safe-area-inset-bottom),1rem)]">
 	<!-- In a low window the whole sheet scrolls, so nothing in it does. The
 	     height kept for a drilled pane goes while the keyboard is open: the
 	     surface is lower then, and the foot would lie over the rows. -->
@@ -383,7 +394,7 @@
 		<!-- The header's edge, once the sections scroll under it (chips slid under the subtitle with nothing between them). -->
 		<div aria-hidden="true" class={cn('h-px shrink-0 transition-colors duration-(--dur-fast)', scrolled ? 'bg-hairline' : 'bg-transparent')} data-testid="list-query-sheet-edge"></div>
 		{#if current}
-			<div bind:this={scrollerEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=dialog-content][data-short]]:overflow-visible px-(--dialog-pad) pt-3 pb-4 in-data-[presentation=centered]:pt-1" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
+			<div bind:this={scrollerEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=dialog-content][data-short]]:overflow-visible px-(--dialog-pad) pt-3 pb-4 group-data-[presentation=centered]/filters:pt-1" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
 				<button
 					bind:this={backEl}
 					type="button"
@@ -407,14 +418,14 @@
 				/>
 			</div>
 		{:else}
-			<div bind:this={scrollerEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=dialog-content][data-short]]:overflow-visible px-(--dialog-pad) pt-2 pb-4 in-data-[presentation=centered]:pt-1 in-data-[presentation=centered]:pb-0" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
+			<div bind:this={scrollerEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=dialog-content][data-short]]:overflow-visible px-(--dialog-pad) pt-2 pb-4 group-data-[presentation=centered]/filters:pt-1 group-data-[presentation=centered]/filters:pb-0" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
 				{#each facets as facet, i (facet.key)}
 					{@const v = draft[facet.key]}
 					<!-- A flag's own row already says its words („Beleg fehlt“): it
 					     gets no heading, its group is named instead. -->
 					<div
 						role="group"
-						class={cn('py-4', i > 0 ? 'border-t border-hairline' : 'in-data-[presentation=centered]:pt-0')}
+						class={cn('py-4', i > 0 ? 'border-t border-hairline' : 'group-data-[presentation=centered]/filters:pt-0')}
 						aria-labelledby={facet.kind === 'flag' ? undefined : `${uid}-${facet.key}-h`}
 						aria-label={facet.kind === 'flag' ? facet.label : undefined}
 						data-slot="sheet-section"
@@ -474,14 +485,14 @@
 			use:scrollEdge={scrollerEl}
 			onpointerdown={(e) => e.button === 0 && hold()}
 			role="presentation"
-			class="@container/sheet-foot sticky bottom-0 shrink-0 border-t border-hairline px-(--dialog-pad) pt-3 in-[[data-slot=dialog-content][data-short]]:static in-data-[presentation=centered]:not-data-scrolled:border-transparent"
+			class="@container/sheet-foot sticky bottom-0 shrink-0 border-t border-hairline px-(--dialog-pad) pt-3 in-[[data-slot=dialog-content][data-short]]:static group-data-[presentation=centered]/filters:not-data-scrolled:border-transparent"
 			data-slot="sheet-foot"
 		>
 			<div class="flex items-center gap-3 @max-[15rem]/sheet-foot:flex-col @max-[15rem]/sheet-foot:items-stretch @max-[15rem]/sheet-foot:gap-2">
 				<Button
 					variant="ghost"
 					size="cta"
-					class="shrink-0 px-3 in-data-[presentation=centered]:-ms-3"
+					class="shrink-0 px-3 group-data-[presentation=centered]/filters:-ms-3"
 					disabled={dirtyCount === 0}
 					onclick={() => (draft = {})}
 					data-testid="list-query-sheet-reset"
@@ -490,7 +501,7 @@
 				</Button>
 				<Button
 					size="cta"
-					class="min-w-0 flex-1 whitespace-nowrap in-data-[presentation=centered]:ms-auto in-data-[presentation=centered]:flex-initial"
+					class="min-w-0 flex-1 whitespace-nowrap group-data-[presentation=centered]/filters:ms-auto group-data-[presentation=centered]/filters:flex-initial"
 					onclick={apply}
 					aria-live="polite"
 					data-testid="list-query-sheet-apply"

@@ -5,9 +5,9 @@
 1. **Every control has a label, its errors and its ids wired by the library**, through one of
    two wrappers. Which one depends on the control:
    - `Field.Root` (`@aurora/svelte/field`) for the controls that join a Field: `Input`,
-     `Textarea`, `Select`, `Combobox`, `Checkbox`, `RadioGroup`, `Switch`,
-     `TimeField`. The control takes its id, `name`, `required` and the error wiring from the
-     Field; set none of them on the control.
+     `Textarea`, `Select`, `Combobox`, `Checkbox`, `RadioGroup`, `SegmentedControl`,
+     `Switch`, `FileField`, `TimeField`. The control takes its id, `name`, `required` and the
+     error wiring from the Field; set none of them on the control.
    - `FieldGroup` (`@aurora/svelte/field-group`) for every other control, the specialised
      fields below included: `label`, `for` (the control's `id`) and `error` go on the group,
      and its `children` snippet hands `describedBy` and `invalid` to the control. The names
@@ -36,6 +36,7 @@
    | An IBAN                                              | `IbanField`                                                                            |
    | An email address                                     | `EmailField`                                                                           |
    | A postcode with its town                             | `PostcodeCity`: one row that labels both halves itself, so no wrapper goes around it   |
+   | One file (a photo, a PDF)                            | `FileField`: one `File`; `stored` for one the server has                               |
    | A structured value of the app's own (a code, a mask) | `SmartField`, the shell the library's smart fields are built on                        |
 
    A number is not an `Input` with `type="number"` or `inputmode="decimal"`: `NumberField`
@@ -51,7 +52,8 @@
    field's `onStateChange` before it saves. Digits that are a
    name and not an amount (a phone number, a membership number) stay an `Input`. Two rarer
    cases have a page of their own: the one headline amount of an entry form (`AmountField`
-   beside a `DateField` with `size="hero"`, both in a `HeroPair`), and an obligation with two
+   beside a `DateField` with `size="hero"`, both in a `HeroPair`; among other fields
+   `size="strong"` on both keeps their height and only firms the figure), and an obligation with two
    ways through, such as a receipt or a reason for going without one (`GateLine`).
 
 3. **The fields of a form stand at one pitch**, from a field's frame to the next label.

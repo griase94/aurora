@@ -465,6 +465,7 @@ and returns focus to the trigger.
 	>
 		{#snippet child({ props })}
 			<div
+				data-aurora-plane="overlay"
 				{...props}
 				{@attach framed ? undefined : keyboardEdge}
 				{@attach surfaceScrolled}
@@ -501,7 +502,7 @@ and returns focus to the trigger.
 					<!-- First in the DOM (the X is the first tab stop), pinned to the
 					     inline-end corner on the title line; sheet.css places it, and
 					     keeps it there where the surface itself scrolls. -->
-					<div data-slot="sheet-close-anchor" class="pointer-events-none z-20 h-0">
+					<div data-slot="sheet-close-anchor" class="sheet-close-anchor pointer-events-none z-20 h-0">
 						<DialogPrimitive.Close
 							onclick={(e: MouseEvent) => {
 								if (!dismissal.attempt("close-button")) e.preventDefault();

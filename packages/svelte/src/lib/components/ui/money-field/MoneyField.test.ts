@@ -21,6 +21,8 @@ import { HAIRLINE } from "../../../engines/money/format.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
 import { smartSubmitGuard } from "../smart-field/index.js";
+import { moneyConfig } from "./money-expr.js";
+import { parseMoneyText } from "./money-paste.js";
 
 // These tests pin the German copy of the reference configuration.
 beforeAll(() => setAuroraFallback(deFallback));
@@ -1196,5 +1198,316 @@ describe("refusal timing", () => {
     );
     await new Promise((r) => setTimeout(r, 1000));
     expect(line(container).textContent).not.toContain("Nachkommastellen");
+  });
+});
+
+/** Delete raw characters from..to of a plain amount in one act. */
+function deleteRange(from: number, to: number) {
+  const input = field();
+  input.focus();
+  input.setSelectionRange(from, to);
+  input.dispatchEvent(
+    new InputEvent("beforeinput", {
+      inputType: "deleteContentBackward",
+      cancelable: true,
+    }),
+  );
+  flushSync();
+}
+
+function undoKey(shiftKey = false) {
+  field().dispatchEvent(
+    new KeyboardEvent("keydown", { key: "z", metaKey: true, shiftKey, cancelable: true }),
+  );
+  flushSync();
+}
+
+const askChips = (c: HTMLElement) => [
+  ...c.querySelectorAll<HTMLButtonElement>("[data-slot=money-ask] [data-smart-chip]"),
+];
+const send = async () => {
+  await fireEvent.click(screen.getByTestId("go"));
+  await settle();
+};
+
+describe("pasteBeside: a paste with other numbers beside its amount", () => {
+  const LEFT_OUT = "„Rechnung 4711“ haben wir weggelassen.";
+
+  it("take: the amount goes in, the line says what stayed out, and it is sent", async () => {
+    const { container } = render(Harness, { props: { pasteBeside: "take" } });
+    paste("Rechnung 4711 250,00 €");
+    expect(field().value).toBe("250,00");
+    expect(out("value")).toBe("25000");
+    expect(askChips(container)).toHaveLength(0);
+    expect(line(container).textContent).toContain(LEFT_OUT);
+    await leave();
+    expect(field().value).toBe("250,00");
+    await send();
+    expect(out("posted")).toBe("25000");
+  });
+
+  it("take: one undo brings back what the paste replaced", () => {
+    render(Harness, { props: { pasteBeside: "take", initialCents: 1250 } });
+    field().focus();
+    field().setSelectionRange(0, field().value.length);
+    paste("Rechnung 4711 250,00 €");
+    expect(field().value).toBe("250,00");
+    undoKey();
+    expect(field().value).toBe("12,50");
+    expect(out("value")).toBe("1250");
+  });
+
+  it("ask: a selected amount stays until the chip replaces it", async () => {
+    const { container } = render(Harness, {
+      props: { pasteBeside: "ask", initialCents: 1250 },
+    });
+    field().focus();
+    field().setSelectionRange(0, field().value.length);
+    paste("Rechnung 4711 250,00 €");
+    expect(field().value).toBe("12,50");
+    await fireEvent.click(askChips(container)[0]!);
+    await settle();
+    expect(field().value).toBe("250,00");
+  });
+
+  it.each(["ask", "take"] as const)("%s: two amounts are a question", async (pasteBeside) => {
+    const { container } = render(Harness, { props: { pasteBeside } });
+    paste("48,90 davon 7,81");
+    expect(field().value).toBe("");
+    expect(askChips(container).map((c) => c.textContent?.trim())).toEqual([
+      `48,90${EUR}`,
+      `7,81${EUR}`,
+    ]);
+    await send();
+    expect(out("posts")).toBe("0");
+  });
+
+  it("take in en-US", () => {
+    render(Harness, {
+      props: { pasteBeside: "take", locale: "en-US", currency: "USD" },
+    });
+    paste("Invoice 4711 $1,250.00");
+    expect(field().value).toBe("1,250.00");
+    expect(out("value")).toBe("125000");
+  });
+
+  it.each([{ disabled: true }, { readonly: true }])(
+    "take: what was taken stays while the field is %o",
+    async (state) => {
+      const { container, rerender } = render(Harness, { props: { pasteBeside: "take" } });
+      paste("Rechnung 4711 250,00 €");
+      await rerender(state);
+      await settle();
+      expect(field().value).toBe("250,00");
+      expect(askChips(container)).toHaveLength(0);
+    },
+  );
+});
+
+describe("groupCut: a deletion inside a group", () => {
+  const ask = { groupCut: "ask", initialCents: 123400 } as const;
+
+  it("digits: the digits stay, and nobody is asked", () => {
+    const { container } = render(Harness, {
+      props: { groupCut: "digits", initialCents: 123400 },
+    });
+    deleteRange(4, 8);
+    expect(field().value).toBe("123");
+    expect(out("value")).toBe("12300");
+    expect(askChips(container)).toHaveLength(0);
+  });
+
+  it.each([
+    [0, "123,00", "12300"],
+    [1, "1,23", "123"],
+  ])("ask: the text stays, and chip %i makes it %s", async (chip, text, cents) => {
+    const { container } = render(Harness, { props: ask });
+    deleteRange(4, 8);
+    expect(field().value).toBe("1.23");
+    expect(out("value")).toBe("");
+    expect(askChips(container).map((c) => c.textContent?.trim())).toEqual([
+      `123,00${EUR}`,
+      `1,23${EUR}`,
+    ]);
+    await vi.waitFor(() =>
+      expect(spoken).toContain(`Meintest du 123,00${EUR} oder 1,23${EUR}?`),
+    );
+    await fireEvent.click(askChips(container)[chip]!);
+    await settle();
+    expect(field().value).toBe(text);
+    expect(out("value")).toBe(cents);
+    await vi.waitFor(() => expect(askChips(container)).toHaveLength(0));
+  });
+
+  it("ask: a leave decides nothing, and a submit waits for the answer", async () => {
+    const { container } = render(Harness, { props: { ...ask, required: false } });
+    deleteRange(4, 8);
+    await leave();
+    expect(field().value).toBe("1.23");
+    expect(askChips(container)).toHaveLength(2);
+    await send();
+    await send();
+    expect(out("posts")).toBe("0");
+    await fireEvent.click(askChips(container)[0]!);
+    await settle();
+    await send();
+    expect(out("posted")).toBe("12300");
+  });
+
+  it("ask: undo ends the question, redo asks it again", async () => {
+    const { container } = render(Harness, { props: ask });
+    deleteRange(4, 8);
+    undoKey();
+    expect(field().value).toBe("1.234,00");
+    expect(out("value")).toBe("123400");
+    await vi.waitFor(() => expect(askChips(container)).toHaveLength(0));
+    undoKey(true);
+    expect(field().value).toBe("1.23");
+    expect(out("value")).toBe("");
+    await vi.waitFor(() => expect(askChips(container)).toHaveLength(2));
+  });
+
+  it.each([
+    ["emptied first", (el: HTMLInputElement) => deleteRange(0, el.value.length)],
+    ["answered first", () => fireEvent.click(askChips(document.body)[1]!)],
+  ])("ask: the same text typed anew is an amount, %s", async (_, before) => {
+    const { container } = render(Harness, { props: ask });
+    deleteRange(4, 8);
+    await before(field());
+    await settle();
+    deleteRange(0, field().value.length);
+    typeChars("1.23");
+    expect(field().value).toBe("1.23");
+    expect(out("text")).not.toContain("?");
+    expect(out("value")).toBe("123");
+    await vi.waitFor(() => expect(askChips(container)).toHaveLength(0));
+    // Back to the text that was cut: its question is open again.
+    for (let i = 0; i < 9 && field().value !== "1.234,00"; i++) undoKey();
+    expect(field().value).toBe("1.234,00");
+    undoKey(true);
+    expect(field().value).toBe("1.23");
+    expect(out("value")).toBe("");
+  });
+
+  it("ask: a paste over all of it is the new amount", () => {
+    render(Harness, { props: ask });
+    deleteRange(4, 8);
+    field().setSelectionRange(0, 4);
+    paste("250,00");
+    expect(field().value).toBe("250,00");
+    expect(out("value")).toBe("25000");
+  });
+
+  it("ask: a paste over a part of the amount asks about what is left of it", async () => {
+    const { container } = render(Harness, { props: ask });
+    field().focus();
+    field().setSelectionRange(4, 8);
+    paste("250,00");
+    // The question goes out with the text it is about.
+    expect(out("text")).toBe("1.23?+250,00");
+    expect(out("value")).toBe("");
+    await fireEvent.click(askChips(container)[0]!);
+    await settle();
+    expect(out("text")).toBe("123,00+250,00");
+    expect(out("value")).toBe("37300");
+  });
+
+  it("ask in en-US", () => {
+    const { container } = render(Harness, {
+      props: { ...ask, locale: "en-US", currency: "USD" },
+    });
+    deleteRange(4, 8);
+    expect(field().value).toBe("1,23");
+    expect(askChips(container).map((c) => c.textContent?.replace(/[^\d.,]/g, ""))).toEqual([
+      "123.00",
+      "1.23",
+    ]);
+  });
+
+  it.each([{ disabled: true }, { readonly: true }])(
+    "ask: nobody is asked while the field is %o",
+    async (state) => {
+      const { container, rerender } = render(Harness, { props: ask });
+      deleteRange(4, 8);
+      expect(askChips(container)).toHaveLength(2);
+      await rerender(state);
+      await settle();
+      await vi.waitFor(() => expect(askChips(container)).toHaveLength(0));
+      expect(field().value).toBe("1.23");
+      expect(out("value")).toBe("");
+    },
+  );
+
+  /** What the form posts without its submit guard; happy-dom fires no `formdata` of its own. */
+  const formEntry = () => {
+    const form = field().form!;
+    const formData = new FormData(form);
+    const ev = new Event("formdata");
+    Object.defineProperty(ev, "formData", { value: formData });
+    form.dispatchEvent(ev);
+    return String(formData.get("betragCents"));
+  };
+
+  it.each([{}, { readonly: true }])(
+    "ask: a post past the open question is no amount for the server (%o)",
+    async (state) => {
+      const { rerender } = render(Harness, { props: ask });
+      deleteRange(4, 8);
+      await rerender(state);
+      await settle();
+      expect(formEntry()).toBe("1.23?");
+      expect(parseMoneyText(formEntry(), moneyConfig())).toMatchObject({
+        minor: null,
+        eval: { verdict: "partial" },
+      });
+    },
+  );
+
+  it.each(["ask", "digits"] as const)(
+    "a field seeded with a text that is in question asks again (%s)",
+    async (groupCut) => {
+      const { container } = render(Harness, { props: { groupCut, initialText: "1.23?" } });
+      await settle();
+      expect(field().value).toBe("1.23");
+      expect(out("value")).toBe("");
+      expect(out("text")).toBe("1.23?");
+      expect(askChips(container)).toHaveLength(2);
+      await fireEvent.click(askChips(container)[0]!);
+      await settle();
+      expect(out("value")).toBe("12300");
+      expect(out("text")).toBe("123,00");
+    },
+  );
+
+  it("ask: the question stays when the field no longer asks about new cuts", async () => {
+    const { container, rerender } = render(Harness, { props: ask });
+    deleteRange(4, 8);
+    await rerender({ groupCut: "digits" });
+    await settle();
+    expect(field().value).toBe("1.23");
+    expect(out("value")).toBe("");
+    expect(askChips(container)).toHaveLength(2);
+  });
+
+  it("ask: undo behind an amount from outside brings the text back with its question", async () => {
+    const { container } = render(Harness, { props: ask });
+    deleteRange(4, 8);
+    await fireEvent.click(askChips(container)[0]!);
+    await settle();
+    await fireEvent.click(screen.getByTestId("seed"));
+    await settle();
+    undoKey();
+    expect(field().value).toBe("1.23");
+    expect(out("value")).toBe("");
+    await vi.waitFor(() => expect(askChips(container)).toHaveLength(2));
+  });
+
+  it("ask: an amount from outside starts afresh", async () => {
+    const { container } = render(Harness, { props: ask });
+    deleteRange(4, 8);
+    await fireEvent.click(screen.getByTestId("seed"));
+    await settle();
+    expect(field().value).toBe("50,00");
+    await vi.waitFor(() => expect(askChips(container)).toHaveLength(0));
   });
 });

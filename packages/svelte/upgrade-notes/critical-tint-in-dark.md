@@ -13,8 +13,9 @@
   `grep -rnE "(critical|destructive|deficit)-tint" src`.
 - A copy of the old colour outside the stylesheet (a mail, a chart on a canvas, a test that lists resolved values) stays brown.
   Find: `grep -rniE "#372[01]1e|55, ?3[23], ?(29|30)" src tests`.
-- The CSS below keeps the old ground, and in a rule of its own the old tile, wherever `classic` holds: on the root, on a brand and on
-  an element that names it. A part under `pop` or `custom` has the new ones.
+- The CSS below keeps the old ground, and in a rule of its own the old tile, on the root, on a brand and on every element
+  that names `classic`. A part under `pop` or `custom` has the new ones, a brand inside it too, unless that brand names
+  `classic` itself. The held menu row and the hovered table row below change with the old ground as well; both stay readable on it.
 - The label of a Callout's `ghost` and `tinted` action is firmer under a pointer and while it is pressed: `ghost` fell to 3.8:1
   there in Light, `tinted` to 4.1:1 in Dark. The action of a toast with `face="tint"` does the same: it fell to
   3.9:1 in Light.
@@ -33,7 +34,7 @@
       "was": "In Dark the ground of an error was a brown (#37211e), close to a warning's.",
       "now": "It is a dark red (#4b2328).",
       "keep": {
-        "css": ":is(:root, [data-aurora-brand], [data-theme]):not([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"], :is([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"]) *), [data-aurora-tones=\"classic\"] { --au-tones-critical-8: light-dark(#dc2626, #d32f2f); --au-critical-tint: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tint-mix), var(--au-tint-ground))); --au-critical-tint-hover: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint-hover), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 28%, var(--au-tint-ground))); }"
+        "css": ":is(:root, [data-aurora-brand], [data-theme]):not([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"], :is([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"]) *), [data-aurora-tones=\"classic\"] { --au-tones-critical-8: light-dark(#dc2626, #d32f2f); --_critical-share: var(--au-tint-mix); --_critical-share-hover: 28%; --au-critical-tint: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint), var(--au-tint-plane)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tint-mix), var(--au-tint-plane))); --au-critical-tint-hover: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint-hover), var(--au-tint-plane)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 28%, var(--au-tint-plane))); } :is([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"]) { --_critical-share: 24%; --_critical-share-hover: 30%; } [data-aurora-plane]:not([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"], [data-aurora-tones=\"classic\"]) { --au-critical-tint: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint), var(--au-tint-plane)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--_critical-share, 24%), var(--au-tint-plane))); --au-critical-tint-hover: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint-hover), var(--au-tint-plane)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--_critical-share-hover, 30%), var(--au-tint-plane))); }"
       },
       "story": "components-feedback-callout--all-variants",
       "design": ["colour", "status"]

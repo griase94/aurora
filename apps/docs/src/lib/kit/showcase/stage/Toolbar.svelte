@@ -99,7 +99,7 @@
     aria-label={t("stage.view")}
     value={view}
     onValueChange={(v) => set("view", v === "single" ? undefined : v)}
-    options={[
+    items={[
       { value: "single", label: t("stage.view.single") },
       { value: "split", label: t("stage.view.split") },
     ]}
@@ -114,7 +114,7 @@
       aria-label={t("stage.vp")}
       value={vp}
       onValueChange={(v) => set("vp", v === "fluid" ? undefined : v)}
-      options={[
+      items={[
         { value: "fluid", label: t("stage.vp.fluid"), disabled: frameOnly },
         { value: "390", label: "390" },
         { value: "768", label: "768", disabled: !fits768 && vp !== "768" },

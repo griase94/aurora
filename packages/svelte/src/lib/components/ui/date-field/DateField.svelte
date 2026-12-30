@@ -1,7 +1,7 @@
 <!--
-	DateField — the ONE date field. Two sizes of one control:
+	DateField — the ONE date field. The sizes of one control:
 
-	- `size="field"` (default) and `size="row"`: the compact 44px form control
+	- `size="field"` (default), `size="strong"` and `size="row"`: the compact 44px form control
 	  (`row` takes the row height of its scope, 40px in a toolbar). Everyday dates in member
 	  forms, settings, dialogs and rows. Pinned testid `datefield-input`.
 	- `size="hero"`: the date that shares a row with a Betrag in an entry
@@ -100,8 +100,12 @@
 		DateFieldCoreProps,
 		'variant' | 'inputTestId' | 'wrapperTestId' | 'size'
 	> & {
-		/** `field` (default, 44px), `row` (the row height of its scope: 40px, 44 under a finger) or `hero` (the date beside an amount). */
-		size?: 'field' | 'row' | 'hero';
+		/**
+		 * `field` (default, 44px), `strong` (the same field with a firmer and slightly larger date,
+		 * beside a MoneyField `size="strong"`), `row` (the row height of its scope: 40px, 44 under a
+		 * finger) or `hero` (the large date beside a large amount).
+		 */
+		size?: 'field' | 'strong' | 'row' | 'hero';
 		/**
 		 * `size="hero"` only: `figure` (the amount's twin) or `field` (the
 		 * field grammar at 56px). Defaults to `HERO_DATE_ANATOMY`; set it only to
@@ -202,7 +206,7 @@
 
 </script>
 
-{#snippet smartField(variant: 'compact' | 'hero', smartSize: 'field' | 'row' | 'pair', inputTestId: string, wrapperTestId: string | undefined = undefined)}
+{#snippet smartField(variant: 'compact' | 'hero', smartSize: 'field' | 'strong' | 'row' | 'pair', inputTestId: string, wrapperTestId: string | undefined = undefined)}
 	<SmartDateField
 		name={props.name}
 		bind:value

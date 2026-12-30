@@ -157,7 +157,7 @@ Ink on paper, one brand colour for the act, and tones that are kept for judgemen
 
 - **Surfaces** (`--au-surface`, `-raised`, `-overlay`, `-sunken`): page, card, what floats, and the well inside a card.
 - **Ink** (`--au-ink-1` to `--au-ink-4`): strong text, body, quiet text, marks. Step 3 is the floor for text; step 4 is for icons and separators only.
-- **Edges**: `--au-edge-hairline` rings a surface and parts rows; `--au-edge-rule` is the firmer line above a total; `--au-field-edge` and `--au-button-edge` follow the app's edges setting; `--au-control-edge` draws a checkbox, radio or switch at 3:1 in every setting.
+- **Edges**: `--au-edge-hairline` rings a surface and parts rows; `--au-edge-rule` is the firmer line above a total; `--au-field-edge` and `--au-button-edge` follow the app's edges setting; `--au-control-edge` draws a checkbox, radio or switch at 3:1 in every setting, and, dashed, the area that waits for a file.
 
 Dark is chosen, not inverted: every value that differs has a Dark half in the token files.
 
@@ -167,7 +167,7 @@ Dark is chosen, not inverted: every value that differs has a Dark half in the to
 
 **The Never Colour Alone Rule.** A status has a word or a glyph, a selection a check, a fill or a weight, a field in error a message.
 
-**The One Tint Rule.** Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint. The status tones are the exception: in Light the tints, edges and tiles of critical, warn and success have shares of their own on the tones axis (`--au-tones-<tone>-tint`, `-edge`, `-tile`). In Dark critical takes a larger share of a cooler red, so an error never reads as a warning.
+**The One Tint Rule.** Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground` (read through `--au-tint-plane`); hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint. On an overlay in Dark the ground is a darker step of it, without colour like the ground itself: the overlay is lighter than a card, so a tint lies in it like a well (`data-aurora-plane`, set by the overlays themselves). The status tones are the exception: in Light the tints, edges and tiles of critical, warn and success have shares of their own on the tones axis (`--au-tones-<tone>-tint`, `-edge`, `-tile`). In Dark critical takes a larger share of a cooler red, so an error never reads as a warning.
 
 Contrast pairs and swatches: [Foundations/Color](apps/docs/src/lib/kit/foundations/Color.mdx). Charts: [dataviz.md](docs/design/kit/dataviz.md).
 
@@ -200,7 +200,7 @@ Samples: [Foundations/Typography](apps/docs/src/lib/kit/foundations/Typography.m
 
 The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap`: 12px on a phone and 20px from 768px by default, 16px there in the compact density, or the form rhythm the app names. A form in a dialog or a sheet that names none is no wider than 16px from 768px. A hint keeps 16px below itself, or the whole gap where that is less. A one-line error stands inside a gap of 32px or more and moves nothing; in a closer form it opens a row of its own. A pinned action bar spans the window and keeps its actions on the page's column: the last one ends where the page's content ends, at 390 as at 3440px. A top bar keeps at least the list's measure, so the navigation stays where it is from page to page.
 
-A page has a measure. `PageShell` names four: `form` (40rem), `list` (75rem), `wide` (105rem) and `full` (150rem). A side pane adds its own width; the content does not stretch. A component answers to the width of its container, not to the window.
+A page has a measure. `PageShell` names four: `form` (40rem), `list` (75rem), `wide` (105rem) and `full` (150rem). A side pane adds its own width; the content does not stretch. Beside a navigation every page starts on one edge, worked out from the list's measure, and its own measure moves only its end. A component answers to the width of its container, not to the window.
 
 **Look at a page at 390, 744, 1024, 1440 and 3440px, each in Light and in Dark:** a phone, a small and a large tablet, a laptop, a very wide window. A component also holds at 320px without sideways scroll. The phone layout ends at 40rem of the window, and for a part inside a page at 34rem of its own width: beyond that a dialog is centred and acts are as wide as their words. Some parts still wait for 48rem (the action bar, the head of a list, the gap between fields) and move with their next change. A target's size follows the pointer, not the width.
 

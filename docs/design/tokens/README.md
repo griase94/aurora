@@ -89,8 +89,9 @@ field. Tailwind: `bg-skeleton`.
 **Pink budget, measured.** White on `--primary` was 3.61:1 on the vivid pink and is
 5.04:1 on `--primary-strong`. As text that fill measures 3.53:1 on the Dark
 card, so text uses `--primary-text` (a unit guard bans a bare `text-primary`)
-and decorative tints, glows and the selected-row wash use `--brand-vivid`,
-which keeps the P3 lift. `::selection` (`--highlight`) keeps the vivid tint
+and decorative tints and glows use `--brand-vivid`, which keeps the P3 lift. The
+selected row mixes from `--au-primary-mix-source`: the same colour, or a step of its
+ramp where that does not stand 3:1 off the card. `::selection` (`--highlight`) keeps the vivid tint
 (Einnahme 2.94:1); it is a component exemption in the pair table until it moves to the
 `-text` role.
 

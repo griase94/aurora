@@ -64,7 +64,7 @@
 		lineage: "kit-original",
 		anatomy: [
 			{ n: 1, label: "The gate — framed card with a gradient, 14 px radius", selector: '[data-slot="gate-line"]' },
-			{ n: 2, label: "The segment track — the shared SegmentedControl (variant gate); the keyboard lives there", selector: '[data-slot="segmented-control"]' },
+			{ n: 2, label: "The segment track — the shared SegmentedControl (stretch); the keyboard lives there", selector: '[data-slot="segmented-control"]' },
 			{ n: 3, label: "The body — the caller renders the branch for the current value", selector: '[data-slot="gate-line"] > div:last-child' },
 			{ n: 4, label: "The readout — exactly ONE FormGateLine, never a copy of it", selector: '[data-slot="gate-readout"]' },
 		],
@@ -77,7 +77,7 @@
 			{ size: "Gate", classes: "overflow-hidden rounded-surface border border-border", guard: "GateLine.test.ts" },
 			{
 				size: "Segment",
-				classes: "SegmentedControl variant=\"gate\" (its canon lives on that page)",
+				classes: "SegmentedControl stretch (its canon lives on that page)",
 				guard: "no guard of its own — segmented-control.test.ts pins the gate segment's ink and single focus ring, not its height",
 			},
 			{
@@ -87,6 +87,7 @@
 			},
 		],
 		tokens: [
+			"--segment-chip-ground",
 			"--card",
 			"--secondary",
 			"--border",
@@ -116,7 +117,7 @@
 				date: "2026-09-08",
 				ruling:
 					"One readout, not two: the copy in the same barrel had the same colours, 1 px less radius, 4 px more height and no state icon at all.",
-				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:132",
+				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:133",
 			},
 		],
 		knownIssues: [],

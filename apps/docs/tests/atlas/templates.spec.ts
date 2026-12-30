@@ -136,7 +136,6 @@ test("a press without a receipt leads to it, before the confirmation below it", 
   await form.getByRole("button", { name: "Send claim" }).click();
   const missing = said(form, "claim-proof", "Add the receipt.");
   await expect(missing).toBeVisible();
-  // The part one sees has the focus, not the file input behind it.
   await expect(form.locator("#claim-proof")).toBeFocused();
   await form.locator('input[type="file"]').setInputFiles({
     name: "receipt.pdf",
@@ -173,19 +172,19 @@ test("the server's word on a receipt goes with that file, and the next one start
   const form = screen(page);
   // Under the field; the summary on top says it too, and keeps saying it.
   const refusal = form
-    .locator('[data-slot="field-group"]:has(#claim-proof)')
+    .locator('[data-slot="field"]:has(#claim-proof)')
     .getByText("We could not read this file.", { exact: false });
   await expect(refusal).toBeVisible();
   await form.getByRole("button", { name: /^Remove / }).click();
-  await expect(form.getByText("Add the receipt again.")).toBeVisible();
   await expect(refusal).toHaveCount(0);
   await form.locator('input[type="file"]').setInputFiles({
     name: "receipt.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("made up"),
   });
-  await expect(form.getByText("receipt.pdf")).toBeVisible();
-  await expect(form.getByText("Add the receipt again.")).toHaveCount(0);
+  await expect(form.locator('[data-slot="file-field-name"]')).toContainText(
+    "receipt.pdf",
+  );
   // The old file's refusal does not come back on the new one.
   await expect(refusal).toHaveCount(0);
 });

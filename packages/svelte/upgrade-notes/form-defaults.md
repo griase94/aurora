@@ -62,7 +62,7 @@
       "keep": {
         "css": [
           ":is([data-slot=\"fieldset\"], .form-rows) > [data-slot=\"checkbox-row\"][data-slot] { margin-block: 0; }",
-          ":is([data-slot=\"fieldset\"], .form-rows) > [data-slot=\"fieldset\"][data-variant=\"group\"][data-variant]:not(:has([data-slot=\"field-label\"], [data-slot=\"field-group\"])) + :not([data-slot=\"checkbox-row\"], [data-slot=\"fieldset-line\"], [data-slot=\"field\"]:not(:has([data-slot=\"field-label\"]))) { margin-block-start: 0; }"
+          ":is([data-slot=\"fieldset\"], .form-rows) > [data-slot=\"fieldset\"][data-variant=\"group\"][data-variant]:not(:has([data-slot=\"field-label\"], [data-slot=\"field-group\"])) { margin-block-end: 0; }"
         ]
       },
       "design": ["forms", "fields"]

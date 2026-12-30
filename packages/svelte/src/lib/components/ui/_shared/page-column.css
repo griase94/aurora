@@ -14,12 +14,15 @@
      --au-page-width-form (40rem)   --au-page-width-list (75rem)
      --au-page-width-wide (105rem)  --au-page-width-full (150rem)
      --au-page-nav-width (14rem)    --au-page-aside-width (20rem)
+     --au-page-width-anchor (the list width, 75rem): beside a navigation every
+       page starts where a page of this width does, whatever its own width
      --au-page-gutter-max (8rem): the most free room before an anchored column
      --au-page-top: the room above the page (1.5rem, 2rem from 48rem; less under a bar on the page's ground)
    Published on the column and on the shell's parts:
      --au-page-pad: the content gutter
      --au-page-max: the column's cap, gutter included: the width's cap plus the
-       side tracks that are columns at this container width
+       side tracks that are columns at this container width. Anchored, a page
+       that is wider than the frame less its start on both sides ends before it
    Published on the column, for a part inside it that spans the window
    (StickyActionBar):
      --au-page-room-start, --au-page-room-end: the free room beside the column,
@@ -28,6 +31,13 @@
        pane beside it counts as room
    A custom width arrives inline as --au-page-width-custom. */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+/* The room above the page: registered, so a bare 0 is a length too in the sums below. */
+@property --_page-above {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 0px;
+}
 
 /* Registered, so the column's own container measures them and a part deep in the
    page, in a query container of its own, reads the finished number. A custom
@@ -43,8 +53,16 @@
   initial-value: 0px;
 }
 
+/* The width's cap. A keyword (auto, none, max-content) is no length: then this one holds, so the page has no cap and
+   the sums below stay sums. */
+@property --_page-cap {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 100000px;
+}
+
 @layer aurora.components {
-  :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+  :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where(.app-shell-topbar, .app-shell-main)) {
     --_page-cap: var(--au-page-width-list, 75rem);
     --_page-nav: 0rem;
     --_page-aside: 0rem;
@@ -52,44 +70,44 @@
     --au-page-max: calc(var(--_page-cap) + var(--_page-nav) + var(--_page-aside));
   }
 
-  :is([data-page-shell][data-width="form"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="form"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+  :is([data-page-shell][data-width="form"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="form"]) > :where(.app-shell-topbar, .app-shell-main)) {
     --_page-cap: var(--au-page-width-form, 40rem);
   }
 
-  :is([data-page-shell][data-width="wide"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="wide"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+  :is([data-page-shell][data-width="wide"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="wide"]) > :where(.app-shell-topbar, .app-shell-main)) {
     --_page-cap: var(--au-page-width-wide, 105rem);
   }
 
-  :is([data-page-shell][data-width="full"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="full"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+  :is([data-page-shell][data-width="full"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="full"]) > :where(.app-shell-topbar, .app-shell-main)) {
     --_page-cap: var(--au-page-width-full, 150rem);
   }
 
   /* The shell's parts learn a custom width after hydration; until then they
      follow the list cap. */
-  :is([data-page-shell][data-width="custom"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="custom"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+  :is([data-page-shell][data-width="custom"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="custom"]) > :where(.app-shell-topbar, .app-shell-main)) {
     --_page-cap: var(--au-page-width-custom, var(--au-page-width-list, 75rem));
   }
 
   @container page-frame (min-width: 40rem) {
-    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where(.app-shell-topbar, .app-shell-main)) {
       --au-page-pad: 1.5rem;
     }
   }
 
   @container page-frame (min-width: 56rem) {
-    :is([data-page-shell][data-nav] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-nav]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+    :is([data-page-shell][data-nav] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-nav]) > :where(.app-shell-topbar, .app-shell-main)) {
       --_page-nav: calc(var(--au-page-nav-width, 14rem) + 2rem);
     }
   }
 
   @container page-frame (min-width: 64rem) {
-    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where(.app-shell-topbar, .app-shell-main)) {
       --au-page-pad: 2rem;
     }
   }
 
   @container page-frame (min-width: 72rem) {
-    :is([data-page-shell][data-aside] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-aside]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+    :is([data-page-shell][data-aside] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-aside]) > :where(.app-shell-topbar, .app-shell-main)) {
       --_page-aside: calc(var(--au-page-aside-width, 20rem) + 2rem);
     }
   }
@@ -97,29 +115,40 @@
   /* A list that docks its rail (ListHead) needs the wide cap. ListHead docks by
      the window's width (its `rail:` breakpoint), so this asks the window too. */
   @media (min-width: 140rem) {
-    :is([data-page-shell][data-width="list"]:has([data-list-rail]) > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="list"] [data-list-rail]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+    :is([data-page-shell][data-width="list"]:has([data-list-rail]) > .page-shell-column, [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="list"] [data-list-rail]) > :where(.app-shell-topbar, .app-shell-main)) {
       --_page-cap: var(--au-page-width-wide, 105rem);
     }
   }
 
-  /* Where the column stands: centred, or with the free room before it capped,
-     so the rest gathers at the end. The page and the bars inherit the cap. */
+  /* Where the column stands: centred by its own width, or with the free room
+     before it worked out from one width for the whole app and capped, so every
+     page starts on one edge and the rest gathers at the end. The page and the
+     bars inherit both. */
+  [data-slot="app-shell"] {
+    /* A shell inside another one, such as a preview, answers for itself. */
+    --_page-start-max: initial;
+    --_page-line: initial;
+  }
+
   [data-slot="app-shell"]:is([data-page-anchor="anchored"], [data-page-anchor="rail"]) {
     --_page-start-max: var(--au-page-gutter-max, 8rem);
+    --_page-line: var(--au-page-width-anchor, var(--au-page-width-list, 75rem));
   }
 
   /* Without a PageShell the page is a frame of the app's own, and that centres itself: the bar's start stays
      over it, until the app names the cap its frame keeps. */
   [data-slot="app-shell"]:is([data-page-anchor="anchored"], [data-page-anchor="rail"]):not(:has([data-slot="page-shell"])) {
     --_page-start-max: var(--au-page-gutter-max, 100%);
+    --_page-line: initial;
   }
 
   /* ── PageShell's column ── */
   [data-page-shell] > [data-slot="page-shell-column"] {
     /* The margins below as lengths: 100cqi is the page frame's width, on a sheet the sheet's, whose edges a
        bar pinned by the shell starts from. A main that scrolls holds the scrollbar. */
-    --_room-start: calc(min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2)));
-    --_room-end: calc(max(0px, 100cqi - var(--au-page-max)) - min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2)) + var(--_main-sb, 0px));
+    --_room-start: calc(min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--_page-line, var(--au-page-max))) / 2)));
+    --_room-end: calc(100cqi - var(--_room-start) - min(var(--au-page-max), 100cqi - 2 * var(--_room-start)) + var(--_main-sb, 0px));
+    --_page-start: min(var(--_page-start-max, 100%), max(0px, (100% - var(--_page-line, var(--au-page-max))) / 2));
     --au-page-room-start: var(--_room-start);
     --au-page-room-end: var(--_room-end);
     box-sizing: border-box;
@@ -128,11 +157,15 @@
     align-items: start;
     gap: 1.5rem 2rem;
     inline-size: 100%;
-    max-inline-size: var(--au-page-max);
-    margin-inline: min(var(--_page-start-max, 100%), max(0px, (100% - var(--au-page-max)) / 2)) auto;
+    /* The start is the same on every page; a wide one ends as far before the frame's end at the latest. */
+    max-inline-size: min(var(--au-page-max), 100% - 2 * var(--_page-start));
+    margin-inline: var(--_page-start) auto;
     padding-inline: max(var(--au-page-pad), var(--au-app-shell-safe-start, 0px)) max(var(--au-page-pad), var(--au-app-shell-safe-end, 0px));
     /* A shell whose bar shares the page's ground hands in less room (--_page-top): the bar is part of it. */
-    padding-block: var(--au-page-top, var(--_page-top, 1.5rem)) 1.5rem;
+    --_page-above: var(--au-page-top, var(--_page-top, 1.5rem));
+    padding-block: var(--_page-above) 1.5rem;
+    /* What the first line of the page may stand out into, a little air kept (PageHeader's actions, the navigation). */
+    --_page-air: max(0px, var(--_page-above) - 0.25rem);
   }
 
   [data-slot="page-shell-column"] > * {
@@ -159,16 +192,10 @@
     margin-block-end: 1rem;
   }
 
-  /* Wider than a phone the disclosure is as wide as a list of links, not as the page. */
-  @container page-frame (34rem <= width < 56rem) {
-    [data-slot="page-shell-nav-area"] {
-      max-inline-size: max(20rem, var(--au-page-nav-width, 14rem));
-    }
-  }
-
   @container page-frame (min-width: 48rem) {
     [data-page-shell] > [data-slot="page-shell-column"] {
-      padding-block: var(--au-page-top, var(--_page-top-wide, 2rem)) 3rem;
+      --_page-above: var(--au-page-top, var(--_page-top-wide, 2rem));
+      padding-block: var(--_page-above) 3rem;
     }
   }
 
@@ -200,10 +227,19 @@
       margin-block: 0;
     }
 
-    /* A navigation taller than the space under the top bar scrolls by itself. */
+    /* The first entry stands on the line of the page's title (1.875rem, PageHeader), whatever a row's height.
+       A navigation that starts with a section's name, or with markup of the app's own, starts where the page does. */
+    [data-page-shell][data-nav] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"]:has(> [data-slot="page-shell-nav"] > .side-nav:first-child > [data-slot="side-nav-list"] > .side-nav-item:first-child) {
+      --_nav-lift: max(-1 * var(--_page-air), (1.875rem - var(--au-row-h)) / 2);
+      margin-block-start: var(--_nav-lift);
+    }
+
+    /* A navigation taller than the space under the top bar scrolls by itself. It is held no lower than it stands
+       at rest: under a bar on the page's ground that is less than the fade, and it would leave the title's line.
+       Scrolled there, the upper edge of a first entry stands in the fade; its words stay clear. */
     [data-page-shell][data-nav] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"] {
       position: sticky;
-      inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + max(1rem, var(--au-pinned-fade, 24px)));
+      inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + min(max(1rem, var(--au-pinned-fade, 24px)), var(--_page-above) + var(--_nav-lift, 0px)));
       max-block-size: calc(
         var(--_page-view, 100dvh - var(--au-app-shell-inset-top, 0px) - var(--au-app-shell-inset-bottom, 0px)) - 2rem
       );

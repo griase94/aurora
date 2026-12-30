@@ -7,8 +7,6 @@
 	or the receipt of a claim, which the confirmation replaces the form with.
 -->
 <script lang="ts" module>
-	import type { ChosenFile } from "./ProofField.svelte";
-
 	/** What the form posts, and what a refused post hands back so nothing is typed twice. */
 	export type ClaimValues = {
 		what: string;
@@ -60,6 +58,7 @@
 	import { FieldGroup } from "@aurora/svelte/field-group";
 	import { ErrorSummary } from "@aurora/svelte/field-messages";
 	import * as Fieldset from "@aurora/svelte/fieldset";
+	import { FileField } from "@aurora/svelte/file-field";
 	import { HeroPair } from "@aurora/svelte/hero-field";
 	import { FormFooter } from "@aurora/svelte/form-footer";
 	import { IbanField } from "@aurora/svelte/iban-field";
@@ -69,7 +68,6 @@
 	import { Result } from "@aurora/svelte/result";
 	import { Stepper } from "@aurora/svelte/stepper";
 	import WifiOff from "@lucide/svelte/icons/wifi-off";
-	import ProofField from "./ProofField.svelte";
 
 	let {
 		form = null,
@@ -90,11 +88,12 @@
 		/** Values to start from: a draft kept on the device, a link that prefills. */
 		values?: Partial<ClaimValues>;
 		/**
-		 * A receipt the form already holds. Only for an enhanced form that kept the
-		 * page, and with it the file input: after a full-page post the input is
-		 * empty, and the receipt has to be chosen again.
+		 * A receipt to start with: one kept on the device with the draft, or shared
+		 * with the app. Read once, like `values`: load it before the screen mounts,
+		 * and hold it to the field's types and size yourself. A form that posts without leaving the page keeps the chosen
+		 * one by itself; after a full page load it has to be chosen again.
 		 */
-		proof?: ChosenFile | null;
+		proof?: File | null;
 		/** A post is on its way. */
 		submitting?: boolean;
 		/** The device is offline: the form stays usable, sending waits. */
@@ -127,7 +126,7 @@
 	let email = $state(start.email ?? "");
 	let iban = $state(start.iban ?? "");
 	let consent = $state(start.consent ?? false);
-	let chosen = $state<ChosenFile | null>(untrack(() => proof));
+	let receipt = $state<File | null>(untrack(() => proof));
 
 	/** Every field in the form's order: its control's id and its label. */
 	const FIELDS: { key: ClaimField; id: string; label: string }[] = [
@@ -146,8 +145,8 @@
 	// answered by the fields: the smart fields' submit guard stops it, every
 	// field that is empty or malformed says so in its own line, and focus moves
 	// to the first of them. What a field asks for is said in this form's words:
-	// the plain inputs, the receipt and the confirmation carry them as their
-	// inputs' own validity, the smart fields take them as `requiredMessage`.
+	// the plain inputs and the confirmation carry them as their inputs' own
+	// validity, the smart fields and the receipt's field take them as `requiredMessage`.
 	let whatInput = $state<HTMLInputElement | null>(null);
 	let nameInput = $state<HTMLInputElement | null>(null);
 	let consentBox = $state<HTMLInputElement | null>(null);
@@ -160,6 +159,8 @@
 		if (!offline) heldOffline = false;
 	});
 	const errors = $derived<Partial<Record<ClaimField, string>>>(refused?.errors ?? {});
+	/** What the receipt's field asks for while it is empty, under it and on a press; a line of the server's own about the file comes first. */
+	const askForProof = $derived(refused ? "Add the receipt again." : "Add the receipt.");
 
 	/** Runs once every field has passed. */
 	function submit(event: SubmitEvent) {
@@ -309,7 +310,11 @@
 									{/snippet}
 								</FieldGroup>
 							</HeroPair>
-							<ProofField id="claim-proof" label={label("proof")} required bind:chosen error={refused?.errors.proof} errorKey={form} missing={refused ? "Add the receipt again." : undefined} hint="A photo or a PDF, up to 10 MB." />
+							<!-- A page that came back without the file it was sent says so at once, not on the next press. -->
+							<Field.Root for="claim-proof" name="proof" required requiredMessage={askForProof} description="The date and the total must be readable." error={errors.proof ?? (refused && !receipt ? askForProof : undefined)} errorKey={form}>
+								<Field.Label>{label("proof")}</Field.Label>
+								<FileField bind:value={receipt} accept="image/*,application/pdf" maxBytes={10 * 1024 * 1024} capture />
+							</Field.Root>
 						</Fieldset.Root>
 
 						<Fieldset.Root variant="section" description="Who we pay, and where the confirmation goes.">

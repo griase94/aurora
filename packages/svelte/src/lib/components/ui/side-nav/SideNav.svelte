@@ -465,6 +465,7 @@
 			<button
 				type="button"
 				data-slot="side-nav-toggle"
+				class="side-nav-toggle"
 				data-state={open ? "open" : "closed"}
 				aria-expanded={open}
 				aria-controls={childrenId(it)}
@@ -478,6 +479,7 @@
 		<button
 			type="button"
 			data-slot="side-nav-toggle"
+			class="side-nav-toggle"
 			data-row=""
 			data-state={open ? "open" : "closed"}
 			data-in-trail={st.inTrail ? "" : undefined}
@@ -513,6 +515,7 @@
 			type="button"
 			id={triggerId(it)}
 			data-slot="side-nav-toggle"
+			class="side-nav-toggle"
 			data-state={open ? "open" : "closed"}
 			data-in-trail={trailIds.has(it.id) ? "" : undefined}
 			aria-current={groupCurrent(it, open)}
@@ -530,6 +533,7 @@
 			data-slot="side-nav-flyout"
 			id={flyoutId(it)}
 			hidden={!open}
+			data-aurora-plane="overlay"
 			onkeydown={(e) => onPanelKeydown(it, e)}
 			onfocusout={(e) => onFocusOut(it, e)}
 			onpointerenter={() => clearTimeout(closeTimer)}
@@ -578,14 +582,14 @@
 {#snippet list(entries: NavItem[], depth: number)}
 	{#each entries as it, index (it.id)}
 		{#if it.kind === "section"}
-			<li data-slot="side-nav-section" data-rail={rail && depth === 0 ? "" : undefined}>
+			<li data-slot="side-nav-section" data-rail={rail && depth === 0 ? "" : undefined} class="side-nav-section">
 				<span data-slot="side-nav-section-label" id={sectionId(it)}>{spokenLabel(it.label)}</span>
 				<ul data-slot="side-nav-section-list" aria-labelledby={sectionId(it)}>
 					{@render list(it.children ?? [], depth)}
 				</ul>
 			</li>
 		{:else}
-			<li data-slot="side-nav-item" data-rail={rail && depth === 0 ? "" : undefined}>
+			<li data-slot="side-nav-item" data-rail={rail && depth === 0 ? "" : undefined} class="side-nav-item">
 				{#if rail && depth === 0}
 					{@render railItem(it, index)}
 				{:else}
@@ -692,11 +696,11 @@
 		}
 
 		/* ── Sections ── */
-		[data-slot="side-nav-section"] + [data-slot="side-nav-section"],
-		[data-slot="side-nav-item"] + [data-slot="side-nav-section"] {
+		.side-nav-section + [data-slot="side-nav-section"],
+		.side-nav-item + [data-slot="side-nav-section"] {
 			margin-block-start: 1.5rem;
 		}
-		[data-slot="side-nav-section"] + [data-slot="side-nav-item"] {
+		.side-nav-section + [data-slot="side-nav-item"] {
 			margin-block-start: 1.5rem;
 		}
 		[data-slot="side-nav-section-label"] {
@@ -904,7 +908,7 @@
 			transition: background-color var(--dur-fast) var(--ease-out);
 			-webkit-tap-highlight-color: transparent;
 		}
-		[data-current] + [data-slot="side-nav-toggle"] {
+		[data-current] + .side-nav-toggle {
 			color: var(--_active-ink);
 		}
 		[data-slot="side-nav-chevron"] {
@@ -1240,8 +1244,12 @@
 		[data-slot="side-nav-flyout"][hidden] {
 			display: none;
 		}
+		/* The tint again, on the flyout's own plane: the list's is mixed for the panel. */
+		.side-nav[data-nav-mark="tint"] [data-slot="side-nav-flyout"] {
+			--_active: var(--au-app-shell-nav-active-fill, var(--au-selected-tint));
+		}
 		/* In Dark the sunken surface is the overlay's own shade: a layer over it reads on both. */
-		[data-nav-mark="ink"] [data-slot="side-nav-flyout"] {
+		.side-nav[data-nav-mark="ink"] [data-slot="side-nav-flyout"] {
 			--_active: var(--au-app-shell-nav-active-fill, var(--au-state-press));
 		}
 		[data-slot="side-nav-flyout-title"] {

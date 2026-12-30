@@ -398,6 +398,7 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
      toaster for the overlays: an open modal keeps it in the accessibility
      tree and pressable, so a toast's action still runs. -->
 <div
+	data-aurora-plane={face === "tint" ? undefined : "overlay"}
 	{...restProps}
 	bind:this={ref}
 	data-slot="toaster"

@@ -187,12 +187,23 @@ describe("FilterSheet by the window's width", () => {
         count: () => 1,
         ctx,
         portalProps: { to: "#filter-host" },
-        contentProps: { "data-testid": "own", class: "max-w-96" },
+        contentProps: {
+          "data-testid": "own",
+          class: "max-w-96 max-h-96",
+          icon: () => {},
+          tone: "brand",
+          leading: () => {},
+          closeButton: "focus",
+          description: "Old",
+        },
       },
     });
     const dialog = await screen.findByTestId("own");
     expect(host.contains(dialog)).toBe(true);
-    expect(dialog.className).toContain("max-w-96");
+    // The caller's size replaces the sheet's own.
+    expect(dialog.className.split(" ").filter((c) => /^max-[wh]-/.test(c))).toEqual(["max-w-96", "max-h-96"]);
+    for (const name of ["icon", "tone", "leading", "closebutton", "description"])
+      expect(dialog.hasAttribute(name), name).toBe(false);
     await fireEvent.click(dialog.querySelector("[data-overlay-close]")!);
     expect(onclose).toHaveBeenCalledOnce();
     host.remove();

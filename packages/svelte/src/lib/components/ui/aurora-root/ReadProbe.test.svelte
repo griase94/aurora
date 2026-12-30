@@ -7,6 +7,6 @@
 	let { onContext }: { onContext: (c: AuroraContext) => void } = $props();
 </script>
 
-<AuroraRoot locale="de-DE" platform="apple" tabsVariant="soft" segmentChip="plain">
+<AuroraRoot locale="de-DE" platform="apple" tabsVariant="soft" segmentChip="plain" choiceCardVariant="ring">
 	<ContextReader {onContext} />
 </AuroraRoot>

@@ -18,7 +18,7 @@ live — including GateLine's, which handed its track over to this primitive.
 
 ## 02 Anatomy
 
-A track with segments, a `radiogroup` (`segmented-control.svelte:272`, `271`).
+A track with segments, a `radiogroup` (`segmented-control.svelte:419`, `418`).
 Two views of the same data are not values: they are `Tabs variant="segmented"`,
 the same track as a tablist.
 
@@ -28,7 +28,7 @@ selected segment then changed literally nothing on screen. Screenshots focused
 and at rest were byte-identical, the only such tab stop measured anywhere in
 the app (WCAG 2.4.7). `focus-ring-inset`, because the segment sits flush
 inside the track: an outset outline would run into its neighbour
-(`segment-class.ts:200-206`).
+(`segment-class.ts:221-227`).
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -74,7 +74,11 @@ with buttons, a search or chips; `sm` for dense inline use; `field` for one
 line with an input), `iconOnly` (glyph
 segments; the `label` becomes the accessible name **and** the `title`, since a
 glyph with neither is a control only its author can read) and `stretch` (the
-segments share a form row's width).
+segments share a form row's width). `field` is a height with a name of its own, not a step of
+the size scale: `md` steps down to a toolbar's 40, and a form's inputs do not.
+
+An icon component goes through `getIcon={(item) => …}` and is drawn at 16px. An item's `icon` is
+a snippet, for a glyph with a size or a colour of its own.
 
 The old `variant` prop still works as a deprecated alias until the next major
 version: `default` is `md`, `gate` and `field` are `md` + `stretch`, `icons` is
@@ -84,14 +88,14 @@ version: `default` is `md`, `gate` and `field` are `md` + `stretch`, `icons` is
 
 The selected chip **slides** to its new place (`translate`, `--dur-fast`,
 `--ease-out`); under reduced motion it swaps at once and the ink cross-fades.
-It is the card colour with `elev-1` on a recessed well (`--segment-track`), so
-it rises out of the track in Dark as well as Light. Its ink is Rose Ink
+It is the card colour in Light and the overlay surface in Dark, with `elev-1`, on
+a recessed well (`--segment-track`), so it rises out of the track in both. Its ink is Rose Ink
 (`--au-selected-text`, the active nav item's ink) at 600. A hairline runs round it
 on top of the faint one `elev-1` draws, so its edge is about twice as strong.
 `chip="plain"` leaves one control the faint one alone, `segmentChip="plain"` on
 `AuroraRoot` every control, segmented Tabs and `GateLine` too.
 An app that wants another look sets the hooks below on the root, on the track
-or on anything round it. Nothing declares them. `plain` does not read
+or on anything round it. On a control that can be used nothing declares them. `plain` does not read
 `--segment-chip-edge`; `edged` does, so while the page sets that hook, it draws
 the page's edge.
 
@@ -106,6 +110,10 @@ the page's edge.
 | `--segment-on-ink` | ink of the chosen label | `var(--au-selected-text)` | every size |
 | `--segment-on-weight` | weight of the chosen label | `600` | every size |
 | `--segment-chip-edge` | 1 px edge of the chosen chip | `var(--hairline)`; not read with `chip="plain"` | every size |
+| `--segment-on-off-ink` | ink of the chosen label while it is off | `var(--ink-500)` | every size |
+| `--segment-lock-room` | room a stretched segment asks for beside its longest word when it has a lock | `1.3125rem` | stretched, every size |
+| `--segment-chip` | ground of the chosen chip | `var(--card)`, in Dark `var(--au-surface-overlay)` (`--segment-chip-ground`) | every size |
+| `--segment-chip-shadow` | its shadow | `var(--au-elev-1)` | every size |
 
 Segmented Tabs read the same hooks. Set back to the compact look, a control
 that stands alone reads like one in a line:
@@ -122,13 +130,33 @@ The case that counts on this page is the **disabled** segment. `focusIndex`
 skips it twice over: when `value` points at a disabled option, and when `value`
 matches no option at all. Without that the group would have zero tab stops and
 be unreachable by keyboard — a `tabindex="0"` on a disabled button is not a tab
-stop. A disabled segment is `ink-300` text, never an opacity step.
+stop. A disabled segment is `ink-300` text behind a lock, never an opacity step.
+The lock is the component's own; an option with an `icon` keeps that one, a glyph
+alone gets none, a control whose options are all off gets none either, and in a stretched segment whose longest word needs all the room
+a smaller one stands in the corner. The chosen segment keeps its place when it is
+off, in `ink-500`.
 
-`disabled: true` takes a segment out of reach. `disabled: "Closed since March"`
-says why: the segment keeps `aria-disabled`, the arrow keys stop on it without
-choosing it, a screen reader reads the reason and a pointer sees it as the
-tooltip, after the label where only a glyph shows. A finger sees neither, so
-where the reason matters it also stands beside the switch.
+`disabled` on the control takes all of it out of reach: the well gives its ground
+back and keeps a hairline, and the chosen chip lies flat in it. All options off
+look the same. A `<fieldset disabled>` around the control does not: that is a form
+being sent, so the switch stays as it stands and only its labels turn grey, the
+chosen one less. The lock says that
+a segment is off by itself, so it does not come and go with the whole: a control
+keeps its width while its form is being sent. With `disabled` no key stops on an
+option, so a reason of its own is not told: say beside the control why. Where each option is off with a reason, the keys still stop on them.
+
+<Canvas of={Stories.Off} sourceState="none" withToolbar={false} />
+
+`disabled: true` says nothing about why. Give the reason instead of `true`
+(`disabled: "The year is closed"`, or `getDisabled`): the segment stays reachable
+with the arrow keys, is `aria-disabled`, cannot be chosen, and its reason is read
+after its name and shown above it on hover and keyboard focus, after a tap too. The
+control has one bubble for all its reasons, in the top layer, so no scroll parent or
+card clips it; without room above it goes below the segment. The focused segment wins
+over the hovered one. Escape closes the bubble and nothing around the control.
+
+`readonly` dashes the track's edge, lays the chip flat and keeps the answer: the arrow keys move the focus alone. `invalid` draws it in
+the fields' red.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
@@ -154,6 +182,23 @@ the hit area and the chosen segment.
 
 <KitCanon />
 
+### In a form
+
+Give it a `name` and it submits the chosen value, or nothing while none is chosen.
+`required` stops a native submit until then. A chosen segment that is off is not
+submitted and does not answer `required`. A form reset brings the first value
+back. A visually hidden native checkbox does this work; without a `name`, `required`
+or a Field it is not there. Where a smart field's submit guard checks the form and no
+Field stands around, the guard's sentence stands under the track.
+
+Inside a `Field.Root` it needs no name of its own: the label names the group and
+focuses it, the description and the error describe it. Take `size="field"`, so it
+stands as tall as the inputs. With an `aria-label` or `aria-labelledby` of its own and
+no `name` it does not join the Field: the unit beside an amount leaves the Field's
+name, label and error to the Input.
+
+<Canvas of={Stories.InAForm} sourceState="none" withToolbar={false} />
+
 ## 07 Accessibility
 
 **Sets** `role="radiogroup"` with `aria-checked` per segment (the deprecated
@@ -162,14 +207,16 @@ the hit area and the chosen segment.
 **Sets** the roving tab stop: exactly **one** stop for the whole group, under
 the focus while the focus is in it, else on the chosen segment.
 
-**Focus first, then selection.** A radio group moves both or neither. The code
+**Focus first, then selection.** A radio group moves both or neither, except onto
+a segment that is off with a reason: it takes the focus alone. The code
 focuses even when the value does not change (Home on the already-first option),
 because the tab stop has to end up under the finger that just asked for it.
 Before, the arrow keys moved the SELECTION while DOM focus stayed on the old
 button — which `tabindex` then set to −1, so the ring sat on an unselected,
-unreachable segment (`segmented-control.svelte:202-207`).
+unreachable segment (`segmented-control.svelte:354-358`).
 
-**Expects** an `aria-label`. A nameless radio group only says „radio group“.
+**Expects** an `aria-label`, `aria-labelledby` or a Field's label. A nameless
+radio group only says „radio group“; in development it warns.
 
 The Keyboard story proves every row of the keymap table one by one, including
 the two a naive rebuild gets wrong: that Tab lands on the **selected** segment,
@@ -187,13 +234,14 @@ choice stays, and Tab leaves the group from there.
   Geldspende buchen“.
 - As short as possible — the track shares its width. In a stretched track the
   segments are equally wide until a word needs more: that segment takes the room
-  the others leave over. A longer label takes a second line. Where the track is
+  the others leave over. A longer label takes a second line, and an `icon` stands
+  beside both. Where the track is
   too narrow for all words, those of 14 letters and more are divided, by the
   rules of the page's `lang`; a label without such a word is never hyphenated.
   Give a stretched track a parent with a width of its own: in a table cell or an
   `auto` column it shrinks further than its words.
 - The `aria-label` is the question: „Beitragsjahr“, „Spendenart“, „Bezahlt von“.
-- With `icons` the `label` is the whole accessible name and must therefore
+- With `iconOnly` the `label` is the whole accessible name and must therefore
   stand on its own.
 
 <Canvas of={Stories.LongWords} sourceState="none" withToolbar={false} />
@@ -207,10 +255,15 @@ choice stays, and Tab leaves the group from there.
 ## 10 API
 
 The one value API of the selection family: `value` is bindable and
-`onValueChange` reports each new value; `onChange` and `ariaLabel` are
-deprecated aliases until the next major version (native `aria-label` through the rest props).
+`onValueChange` reports each new value. `items` takes any shape with `getKey` and
+`getLabel`. `options`, `onChange`, `ariaLabel` and `variant` are deprecated aliases of
+`items`, `onValueChange`, `aria-label` and the three knobs; the codemod
+`choice-controls` rewrites them.
 
-`SegmentedOption.icon` is a `Snippet<[string]>` and receives the option's value,
+Style the chosen segment by `aria-checked="true"`. `data-state` is still `on` and
+`off` here, where the other choice controls say `checked` and `unchecked`.
+
+`SegmentedOption.icon` is a `Snippet<[string]>` and receives the item's value,
 so one shared snippet can serve several segments. `SegmentedOption.testId`
 lands as `data-testid` on the segment button.
 

@@ -16,14 +16,16 @@
     stage: { mode: "inline", width: "narrow" },
     controls: {
       cents: { type: "number", default: 2460, min: 0, step: 1, label: { en: "the amount in cents", de: "der Betrag in Cent" } },
-      size: { type: "select", options: ["default", "hero"], default: "default" },
+      size: { type: "select", options: ["default", "strong", "hero"], default: "default" },
       calculate: { type: "boolean", default: true, label: { en: "sums (12,40 + 8,20)", de: "Summen (12,40 + 8,20)" } },
+      pasteBeside: { type: "select", options: ["ask", "take"], default: "ask", label: { en: "a number beside a pasted amount", de: "eine Zahl neben einem eingefügten Betrag" } },
+      groupCut: { type: "select", options: ["digits", "ask"], default: "digits", label: { en: "a deletion inside a group", de: "Löschen in einer Tausendergruppe" } },
       readonly: { type: "boolean", default: false },
       disabled: { type: "boolean", default: false },
     },
     playground,
     code: (a) =>
-      `<FieldGroup label="Betrag" for="betrag">\n  {#snippet children({ describedBy, invalid })}\n    <MoneyField id="betrag" name="betrag" cents={${Number(a["cents"] ?? 2460)}}${a["size"] && a["size"] !== "default" ? ` size="${a["size"]}"` : ""}${a["calculate"] === false ? " calculate={false}" : ""}${a["readonly"] ? " readonly" : ""}${a["disabled"] ? " disabled" : ""} oncents={(c) => (betrag = c)} {describedBy} {invalid} />\n  {/snippet}\n</FieldGroup>`,
+      `<FieldGroup label="Betrag" for="betrag">\n  {#snippet children({ describedBy, invalid })}\n    <MoneyField id="betrag" name="betrag" cents={${Number(a["cents"] ?? 2460)}}${a["size"] && a["size"] !== "default" ? ` size="${a["size"]}"` : ""}${a["calculate"] === false ? " calculate={false}" : ""}${a["pasteBeside"] === "take" ? ' pasteBeside="take"' : ""}${a["groupCut"] === "ask" ? ' groupCut="ask"' : ""}${a["readonly"] ? " readonly" : ""}${a["disabled"] ? " disabled" : ""} oncents={(c) => (betrag = c)} {describedBy} {invalid} />\n  {/snippet}\n</FieldGroup>`,
     codeScript: (a) =>
       `import { FieldGroup } from "@aurora/svelte/field-group";\n// Integer cents, never a float.\nlet betrag = $state<number | null>(${Number(a["cents"] ?? 2460)});`,
     a11y: {
@@ -49,6 +51,8 @@
             cents={Number(a.cents ?? 2460)}
             size={a.size as never}
             calculate={a.calculate !== false}
+            pasteBeside={a.pasteBeside as never}
+            groupCut={a.groupCut as never}
             readonly={Boolean(a.readonly)}
             disabled={Boolean(a.disabled)}
             {describedBy}

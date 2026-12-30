@@ -92,7 +92,7 @@
           aria-label={t("p.compose.width")}
           value={view}
           onValueChange={(v) => setQuery({ vp: v === "390" ? undefined : v })}
-          options={[
+          items={[
             { value: "390", label: t("p.compose.phone") },
             { value: "desk", label: t("p.compose.desk") },
           ]}

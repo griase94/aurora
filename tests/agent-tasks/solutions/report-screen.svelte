@@ -3,8 +3,6 @@
 	leaves with a reference. `form` is the form action's answer.
 -->
 <script lang="ts" module>
-	import type { ChosenFile } from "./ProofField.svelte";
-
 	/** What the form posts, and what a refused post hands back so nothing is typed twice. */
 	export type ReportValues = {
 		tool: string;
@@ -35,25 +33,25 @@
 </script>
 
 <script lang="ts">
-	import { tick, untrack } from "svelte";
+	import { untrack } from "svelte";
 	import { Button } from "@aurora/svelte/button";
 	import { CopyAnnouncer, CopyField } from "@aurora/svelte/copy-field";
 	import { DateField } from "@aurora/svelte/date-field";
 	import { EmailField } from "@aurora/svelte/email-field";
 	import { FactsTable, type FactRow } from "@aurora/svelte/facts-table";
+	import * as Field from "@aurora/svelte/field";
 	import { FieldGroup } from "@aurora/svelte/field-group";
 	import { ErrorSummary } from "@aurora/svelte/field-messages";
 	import * as Fieldset from "@aurora/svelte/fieldset";
+	import { FileField } from "@aurora/svelte/file-field";
 	import { FormFooter } from "@aurora/svelte/form-footer";
 	import { formatMoney } from "@aurora/svelte/money-display";
 	import { MoneyField } from "@aurora/svelte/money-field";
-	import { smartSubmitGuard } from "@aurora/svelte/smart-field";
 	import { Select } from "@aurora/svelte/select";
 	import { useAurora } from "@aurora/svelte/context";
 	import { formatInstant } from "@aurora/svelte/date";
 	import { TOOLS } from "$lib/loans";
 	import CircleCheck from "@lucide/svelte/icons/circle-check";
-	import ProofField from "./ProofField.svelte";
 
 	let {
 		form = null,
@@ -72,7 +70,7 @@
 	let date = $state(start.date ?? "");
 	let cost = $state<number | null>(start.cost ?? null);
 	let email = $state(start.email ?? "");
-	let chosen = $state<ChosenFile | null>(null);
+	let photo = $state<File | null>(null);
 
 	/** Every field in the form's order: its control's id and its label. */
 	const FIELDS: { key: ReportField; id: string; label: string }[] = [
@@ -84,26 +82,10 @@
 	];
 	const label = (key: ReportField) => FIELDS.find((f) => f.key === key)!.label;
 
-	// A press with something missing is answered by the fields; the guard cannot
-	// speak for the photo, so the screen does, on the same press.
-	let formEl: HTMLFormElement | undefined = $state();
-	let pressed = $state(false);
-	$effect(() => {
-		if (!formEl) return;
-		return smartSubmitGuard(formEl).subscribe(() => (pressed = true));
-	});
+	// A press with something missing is answered by the fields.
 	const errors = $derived<Partial<Record<ReportField, string>>>({ ...refused?.errors });
-	// The photo's own sentence while there is none. A page that comes back
-	// refused cannot bring the file with it: say so at once, not on the next press.
-	const photoMissing = $derived(chosen ? undefined : refused ? "Add the photo again." : pressed ? "Add a photo." : undefined);
-
-	function submit(event: SubmitEvent) {
-		pressed = true;
-		if (chosen) return;
-		event.preventDefault();
-		// The sentence first, then focus: the control is then read with it.
-		void tick().then(() => document.getElementById("report-photo")?.focus());
-	}
+	/** What the photo's field asks for, under it and on a press. */
+	const askForPhoto = $derived(refused ? "Add the photo again." : "Add a photo.");
 
 	// The summary is the server's answer: it lists what a refused post names.
 	const summary = $derived(
@@ -167,7 +149,7 @@
 				<p class="text-lead text-pretty text-ink-700">Something broke while you had it? Tell us which tool and add a photo. We answer by email.</p>
 			</header>
 
-			<form bind:this={formEl} method="POST" enctype="multipart/form-data" novalidate class="flex flex-col gap-stack-loose" onsubmit={submit}>
+			<form method="POST" enctype="multipart/form-data" novalidate class="flex flex-col gap-stack-loose">
 				<!-- Always mounted (it speaks for the fields), and out of the column's layout until it has something to list. -->
 				<ErrorSummary class="contents" items={summary} focusOnMount announceKey={form} />
 				<Fieldset.Root variant="section">
@@ -190,7 +172,11 @@
 							<MoneyField id="report-cost" name="cost" required bind:cents={cost} {describedBy} {invalid} />
 						{/snippet}
 					</FieldGroup>
-					<ProofField id="report-photo" name="photo" label={label("photo")} required bind:chosen error={refused?.errors.photo} errorKey={form} missing={photoMissing} hint="Up to 10 MB." accept="image/*" chooseLabel="Add photo" />
+					<!-- A page that comes back refused cannot bring the file with it: it says so at once, not on the next press. -->
+					<Field.Root for="report-photo" name="photo" required requiredMessage={askForPhoto} error={errors.photo ?? (refused && !photo ? askForPhoto : undefined)} errorKey={form}>
+						<Field.Label>{label("photo")}</Field.Label>
+						<FileField bind:value={photo} accept="image/*" maxBytes={10 * 1024 * 1024} capture />
+					</Field.Root>
 				</Fieldset.Root>
 				<Fieldset.Root variant="section" description="Where our answer goes.">
 					<Fieldset.Legend>You</Fieldset.Legend>

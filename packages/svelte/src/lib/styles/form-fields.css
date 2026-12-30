@@ -5,9 +5,9 @@
  * WIRING: imported once from src/app.css, after the token layer (@aurora/tokens).
  * It holds only the opt-in presets; the defaults live in the theme.
  *
- * CUSTOM PROPERTIES ONLY. No selector here reaches into a component: a preset
- * is a set of role values that FIELD_CLASS (ui/field-class) and FormSection
- * read. A brand theme overrides the same roles in its own layer.
+ * CUSTOM PROPERTIES ONLY. A preset is a set of role values that FIELD_CLASS (ui/field-class)
+ * and FormSection read; a brand theme overrides the same roles in its own layer. One selector
+ * names a component, a SegmentedControl that is off, and sets that control's roles.
  *
  * ── Field roles ───────────────────────────────────────────────────────────
  *   --field-edge        border at rest; FIELD_CLASS reads it (border-field-edge)
@@ -98,8 +98,8 @@
  *
  * Dark follows the token sheet's three switches (aurora.css): `.dark`,
  * `data-aurora-mode="dark"`, and `data-aurora-mode="system"` while the OS
- * prefers dark. --segment-track and --segment-track-edge below use the same
- * three. The token sheet goes Dark only on an element that carries
+ * prefers dark. --segment-track, --segment-track-edge and --segment-chip-ground
+ * below use the same three. The token sheet goes Dark only on an element that carries
  * `data-aurora-brand` or `data-theme`. A Light part inside a
  * Dark page matches the Light rule on itself and resolves its own Light value.
  */
@@ -164,8 +164,8 @@
 
   /*
  * --segment-track — the recessed well of a SegmentedControl or a segmented
- * Tabs track (ui/segmented-control/segment-class.ts). The selected chip is the
- * card with elev-1, so the well has to sit BELOW the card in both modes: the
+ * Tabs track (ui/segmented-control/segment-class.ts). The selected chip
+ * (`--segment-chip-ground` below) carries elev-1, so the well has to sit BELOW the card in both modes: the
  * quiet fill in Light, the page ground in Dark (where --secondary is lighter
  * than the card and a card chip on it read as a hole). A role on the theme
  * roots rather than a `dark:` utility, so a Light island inside a Dark page
@@ -213,5 +213,48 @@
     [data-theme][data-aurora-mode="system"] {
       --segment-track-edge: rgb(255 255 255 / 0.12);
     }
+  }
+
+  /*
+   * --segment-chip-ground — the ground of the chosen segment in Dark, where the
+   * app sets no `--segment-chip`: the overlay surface, two steps above the well.
+   * The card is one step above it, and on a phone in a bright room the chip was
+   * told from its track by the label alone. On a dialog the chip is a shade below
+   * the dialog, which has a film of light on the same surface; the well there is
+   * still the page's ground, so the chip stands out from it as it does on a card.
+   * In Light it is unset, and the chip takes the card's colour where it lies.
+   */
+  :root,
+  [data-aurora-brand],
+  [data-theme] {
+    --segment-chip-ground: initial;
+  }
+  .dark,
+  [data-theme].dark,
+  [data-aurora-mode="dark"],
+  [data-theme][data-aurora-mode="dark"] {
+    --segment-chip-ground: var(--au-surface-overlay);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-aurora-mode="system"],
+    [data-theme][data-aurora-mode="system"] {
+      --segment-chip-ground: var(--au-surface-overlay);
+    }
+  }
+
+  /*
+   * A SegmentedControl that is off as a whole, by its `disabled` or by all its
+   * options. The well gives its ground back and keeps a hairline, as a secondary
+   * button that is off does; the chosen chip stays in its place, flat, on the
+   * ground of what is off. Not by a <fieldset disabled> around it: that is a form
+   * being sent, for a second, and a switch that turns its grounds over twice
+   * would be the loudest thing on the page. `:where()`: one selector of the app
+   * sets any of the four back.
+   */
+  [data-slot="segmented-control"]:where([data-disabled]) {
+    --segment-track: transparent;
+    --segment-track-edge: var(--au-edge-hairline);
+    --segment-chip: var(--au-disabled-fill);
+    --segment-chip-shadow: 0 0 transparent;
   }
 }
