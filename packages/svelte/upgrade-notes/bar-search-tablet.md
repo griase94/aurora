@@ -13,7 +13,8 @@
 - With `navigation="drawer"` a brand of your own beside a scope is cut at its end where the row is short, on a desktop too;
   before, it lay over the scope there. Where the row has the room it is as wide as before. One name with
   `truncate`, as the snippet's only element or after an `<svg>`, ends in dots; any other brand is cut without them. Put every
-  word of the name in that element: bare text beside it makes the brand wider than before.
+  word of the name in that element: bare text beside it makes the brand wider than before. Words that wrap can make
+  the bar taller below about 44rem, and while the link has the focus after the brand has left: `truncate` keeps one line.
 - What a `brand` snippet draws in the bar now stands in one more box, `.app-shell-brand-parts`. Find:
   `grep -rn "app-shell-brand" src`, tests too, and take a `>` after `[data-slot="app-shell-brand"]` out.
 - Between 40rem and 64rem a scope that is a button or a link is cut at its own edge, as on a phone: a dot that hangs over its side does not show.
