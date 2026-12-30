@@ -4,7 +4,7 @@
   dialog was hardly set off from it. On an overlay a tint is mixed into the page's ground now and lies there like a well. Text
   on it gains contrast. Light does not change, nor does a tint on a page or a card.
 - Dialog, ConfirmDialog, Sheet, BottomSheet, Popover, DropdownMenu, Combobox, Toggletip, the search field's suggestions, the
-  flyout of a navigation rail and the toasts do it themselves, with the new attribute `data-aurora-plane="overlay"`. A toast
+  panel of GlobalSearch, the flyout of a navigation rail and the toasts do it themselves, with the new attribute `data-aurora-plane="overlay"`. A toast
   with the `tint` face stays as it is.
 - The phone drawer of an AppShell is the sidebar over the page: in Dark it has the sidebar's own ground now, without the light
   step of an overlay, so the row of the current page shows in it as it does in the sidebar.
@@ -35,6 +35,7 @@
         "toast",
         "side-nav",
         "list-query",
+        "global-search",
         "delta"
       ],
       "look": "changed",
