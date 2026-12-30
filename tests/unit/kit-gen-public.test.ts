@@ -39,6 +39,16 @@ beforeAll(() => {
     });
 }, 180_000);
 
+it("the usage data holds components, and the functions a story asks for by name", () => {
+  const names = read<{ component: string }[]>(plain, "kit-usage").map(
+    (r) => r.component,
+  );
+  expect(names).toEqual(
+    expect.arrayContaining(["Button", "undoToast", "formatMoney"]),
+  );
+  expect(names).not.toContain("useMessages");
+});
+
 describe("kit:gen in public mode", () => {
   it("changes no chooser row", () => {
     for (const name of ["kit-choose", "kit-choose-missing"])

@@ -2,6 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { FieldGroup } from "./index.js";
 	import { Input } from "../input/index.js";
+	import { MoneyField } from "../money-field/index.js";
 	import { Textarea } from "../textarea/index.js";
 	import AmountField from "../hero-field/AmountField.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -62,7 +63,7 @@
 		argTypes: {
 			label: { control: "text" },
 			required: { control: "boolean", description: "Mirrors the control's own `required`; draws nothing (the optional field is the one that gets marked)." },
-			optional: { control: "boolean", description: "Renders the word „optional“ beside the label, where an error cannot replace it — FieldGroup.svelte:432." },
+			optional: { control: "boolean", description: "Renders the word „optional“ beside the label, where an error cannot replace it — FieldGroup.svelte:503." },
 			hint: { control: "text" },
 			error: { control: "text", description: "Replaces the hint while it is present." },
 		},
@@ -109,7 +110,7 @@
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
-				<div class="flex w-72 max-w-full flex-col gap-4">
+				<div class="form-rows flex w-72 max-w-full flex-col">
 					<FieldGroup label="Verwendungszweck" for="anat-vz" required error="Sag kurz, wofür das Geld ist.">
 						{#snippet children({ describedBy, invalid })}
 							<Input id="anat-vz" placeholder="Beitrag 2026" required aria-describedby={describedBy} aria-invalid={invalid} />
@@ -158,7 +159,7 @@
 		<StatesRow
 			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig"]}
 			rule="The error replaces the hint rather than stacking under it: two lines of small print under a red-bordered field is where people stop reading."
-			ruleSource="FieldGroup.svelte:126-127"
+			ruleSource="FieldGroup.svelte:134-137"
 		>
 			{#snippet specimen(state)}
 				<div class="w-60">
@@ -217,8 +218,8 @@
 	exportName="FormRhythm"
 	args={{ formRhythm: "auto", says: "hints" }}
 	argTypes={{
-		formRhythm: { control: "inline-radio", options: [...FORM_RHYTHMS], description: "From a field's frame to the next label: `auto` follows the screen (`tight` on a phone, `snug` from 768 px), `dense` 10 px, `tight` 16 px and `snug` 20 px (a sentence moves the form), `regular` 32 px (a one-line sentence fits), `roomy` 40 px." },
-		says: { control: "inline-radio", options: ["nothing", "hints", "errors"], description: "What the fields say. A hint keeps 16 px below it; from `regular` on an error where nothing stood moves nothing." },
+		formRhythm: { control: "inline-radio", options: [...FORM_RHYTHMS], description: "From a field's frame to the next label: `auto` follows the screen (`dense` on a phone, `snug` from 768 px), `dense` 12 px, `tight` 16 px and `snug` 20 px (a sentence moves the form), `regular` 32 px (a one-line sentence fits), `roomy` 40 px." },
+		says: { control: "inline-radio", options: ["nothing", "hints", "errors"], description: "What the fields say. A hint keeps the whole gap below it, 16 px at most; from `regular` on an error where nothing stood moves nothing." },
 	}}
 >
 	{#snippet template(args)}
@@ -239,6 +240,51 @@
 			disabled={Boolean((args as { disabled?: boolean }).disabled)}
 			rhythm={(args as { formRhythm?: FormRhythm }).formRhythm}
 		/>
+	{/snippet}
+</Story>
+
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="@container w-[30rem] max-w-full">
+			<div class="form-rows flex flex-col">
+				<FieldGroup label="Konto" for="{ctx.id}-off">
+					{#snippet children({ describedBy, invalid })}
+						<Input id="{ctx.id}-off" disabled value="Vereinskonto" aria-describedby={describedBy} aria-invalid={invalid} />
+					{/snippet}
+				</FieldGroup>
+				<FieldGroup label="Belegnummer" for="{ctx.id}-locked">
+					{#snippet children({ describedBy, invalid })}
+						<Input id="{ctx.id}-locked" readonly value="2026-014" aria-describedby={describedBy} aria-invalid={invalid} />
+					{/snippet}
+				</FieldGroup>
+				<div class="form-rows grid gap-x-4 @min-[24rem]:grid-cols-2">
+					<FieldGroup label="Vorname" for="{ctx.id}-first">
+						{#snippet children({ describedBy, invalid })}
+							<Input id="{ctx.id}-first" value="Marlene" aria-describedby={describedBy} aria-invalid={invalid} />
+						{/snippet}
+					</FieldGroup>
+					<FieldGroup label="Nachname" for="{ctx.id}-last" error="Gib deinen Nachnamen ein.">
+						{#snippet children({ describedBy, invalid })}
+							<Input id="{ctx.id}-last" aria-describedby={describedBy} aria-invalid={invalid} />
+						{/snippet}
+					</FieldGroup>
+				</div>
+				<FieldGroup
+					label="Passwort"
+					for="{ctx.id}-password"
+					hint="Acht Zeichen oder mehr, eines davon eine Ziffer."
+					keepHint
+					error="Da fehlt noch eine Ziffer."
+				>
+					{#snippet children({ describedBy, invalid })}
+						<Input id="{ctx.id}-password" type="password" value="wolkenbruch" autocomplete="new-password" aria-describedby={describedBy} aria-invalid={invalid} />
+					{/snippet}
+				</FieldGroup>
+				<FieldGroup label="Kaution" for="{ctx.id}-deposit" hint="Mindestens 50 Euro, wie im Mietvertrag." keepHint>
+					<MoneyField id="{ctx.id}-deposit" cents={2000} error="20 Euro sind zu wenig." />
+				</FieldGroup>
+			</div>
+		</div>
 	{/snippet}
 </Story>
 

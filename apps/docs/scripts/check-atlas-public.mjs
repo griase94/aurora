@@ -80,6 +80,12 @@ const PRIVATE = privateConfig();
 const NAMES = [
   ["a private name", new RegExp(namesSource(PRIVATE.names))],
   ...PRIVATE.denylist.map(({ id, re }) => [`a private name (${id})`, re]),
+  // The host copies its system variables under the bundler's public prefix
+  // (`VITE_VERCEL_GIT_COMMIT_AUTHOR_NAME`): a commit's author, message and
+  // branch. `envPrefix` in .storybook/main.ts and atlas-config.ts keeps them
+  // out. A plain read of one variable is inlined as its value, without the
+  // name: CI's `site` job sets one to `build-host-probe`, looked for here.
+  ["a build host variable", /VERCEL_[A-Z][A-Z_]*|build-host-probe/],
 ];
 
 /** Files the walk does not read as text: images, fonts, archives, media. */

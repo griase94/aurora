@@ -103,7 +103,7 @@ test("a little below zero is seen where zero is at the start", async ({
   page,
 }) => {
   await openStory(page, `${BARS}--edges`);
-  const list = page.locator('[data-slot="bar-list"]').nth(1);
+  const list = page.getByRole("list", { name: "Hardly anything below zero" });
   const track = (await list
     .locator('[data-slot="bar-list-track"]')
     .last()
@@ -116,6 +116,58 @@ test("a little below zero is seen where zero is at the start", async ({
   expect(fill.x).toBeGreaterThanOrEqual(track.x - 0.1);
   expect(fill.x + fill.width).toBeLessThan(track.x + 4);
 });
+
+for (const text of [100, 200])
+  test(`a bar too short to be true is lower than one that is, at ${text} % text`, async ({
+    page,
+  }) => {
+    await openStory(page, `${BARS}--edges`);
+    const rows = page
+      .getByRole("list", { name: "Short, and too small to draw" })
+      .locator('[data-slot="bar-list-item"]');
+    let partSeen = false;
+    for (const width of [256, 390, 480, 700]) {
+      await setRoom(page, width, text);
+      const [rent, short, between, tiny] = await rows.evaluateAll((els) =>
+        els.map((el) => {
+          const track = el
+            .querySelector('[data-slot="bar-list-track"]')!
+            .getBoundingClientRect();
+          const fill = el
+            .querySelector('[data-slot="bar-list-fill"]')!
+            .getBoundingClientRect();
+          const share = parseFloat(
+            (el as HTMLElement).style.getPropertyValue("--_length"),
+          );
+          return {
+            // How long the bar would be without a least length.
+            real: share * el.querySelector(".scale")!.clientWidth,
+            height: fill.height,
+            width: fill.width,
+            full: track.height,
+            off: fill.top + fill.height / 2 - (track.top + track.height / 2),
+          };
+        }),
+      );
+      const at = `${width} px`;
+      expect(rent!.height, at).toBeCloseTo(rent!.full, 1);
+      for (const row of [short!, between!, tiny!]) {
+        const want = Math.max(3, Math.min(1, row.real / 3) * row.full);
+        expect(Math.abs(row.height - want), at).toBeLessThan(0.6);
+        expect(row.width, at).toBeGreaterThanOrEqual(2.99);
+        expect(Math.abs(row.off), at).toBeLessThan(0.6);
+      }
+      expect(tiny!.height, at).toBeLessThanOrEqual(3.1);
+      expect(short!.height, at).toBeGreaterThan(tiny!.height + 1);
+      // Neither a dot nor full: the height says how little it is.
+      if (between!.real > 1.3 && between!.real < 2.7) {
+        expect(between!.height, at).toBeGreaterThan(tiny!.height + 0.2);
+        expect(between!.height, at).toBeLessThan(short!.height - 0.2);
+        partSeen = true;
+      }
+    }
+    expect(partSeen).toBe(true);
+  });
 
 test("the result's amount ends on the line of the others", async ({ page }) => {
   await openStory(page, `${BARS}--two-amounts`);
@@ -215,4 +267,23 @@ test("it stops at 40rem and stands at the start", async ({ page }) => {
     .locator('[data-slot="bar-list"]')
     .evaluate((el) => el.parentElement!.getBoundingClientRect().left);
   expect(Math.abs(box.x - start)).toBeLessThan(0.5);
+});
+
+test("the upgrade note's recipe keeps every bar as high as its track", async ({
+  page,
+}) => {
+  await openStory(page, `${BARS}--edges`);
+  const heights = () =>
+    page
+      .getByRole("list", { name: "Short, and too small to draw" })
+      .locator('[data-slot="bar-list-fill"]')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+  expect(Math.min(...(await heights()))).toBeLessThan(4);
+  // As the note has it, where the upgrade command puts it.
+  await page.addStyleTag({
+    content: `@layer aurora.components {
+      [data-slot="bar-list"] [data-slot="bar-list-fill"][data-side] { block-size: auto; }
+    }`,
+  });
+  for (const height of await heights()) expect(height).toBeCloseTo(8, 1);
 });

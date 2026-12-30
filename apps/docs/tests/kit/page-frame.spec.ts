@@ -587,6 +587,19 @@ test("below 56rem the local nav is a disclosure that opens in place", async ({
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(nav).toBeVisible();
+  // As wide as the content on a phone, a list's width from 34rem of the page, open and closed alike.
+  const widths = (px: number) =>
+    frame.evaluate((el, px) => {
+      const shell = el.querySelector<HTMLElement>("[data-page-shell]")!;
+      shell.style.inlineSize = `${px}px`;
+      const w = (slot: string) =>
+        el
+          .querySelector(`[data-slot="page-shell-${slot}"]`)!
+          .getBoundingClientRect().width;
+      return [w("nav-toggle"), w("nav"), w("content")];
+    }, px);
+  expect(await widths(543)).toEqual([511, 511, 511]);
+  expect(await widths(544)).toEqual([320, 320, 512]);
   // From 56rem the nav is a column and the disclosure is gone.
   const wide = page.getByTestId("nav-columns");
   await expect(

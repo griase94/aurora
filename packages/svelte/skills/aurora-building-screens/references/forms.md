@@ -57,8 +57,8 @@
    `form-rows` on the element that stacks the fields, beside `flex flex-col` or `grid`, and
    no `gap-*`: the class sets the gap the pitch counts on. Without one of the two, each
    field keeps its own height and the rows drift. The pitch has a name and the app chooses
-   it once. `auto`, the default, follows the screen: `tight` on a phone, `snug` from 768 px
-   on; inside a Dialog or Sheet it is `dense` on a phone and `tight` from 640 px on, so
+   it once. `auto`, the default, follows the screen: `dense` (12 px) on a phone, `snug` from
+   768 px on; inside a Dialog or Sheet it is `dense` on a phone and `tight` from there, so
    leave the rhythm out there. All of these keep little room, and a sentence under a field,
    a hint or an error, moves the rows below it. At `regular` and `roomy` that line fits
    inside the pitch, so nothing moves when it appears. An app that wants another pitch than
@@ -78,14 +78,17 @@
    how to fix it. A refusal that belongs to no field goes to `FormFooter`'s `nonFieldError`;
    a form with a footer of its own shows it as a `Callout` (`@aurora/svelte/callout`,
    `tone="critical"`, `role="alert"`) above the submit, cleared on the next submit. An input
-   error gets no toast, not even beside the field's.
+   error gets no toast, not even beside the field's. The error takes the hint's place. Where
+   the hint says how to fill the field in (a password's rules, where the number stands on the
+   card), the field takes `keepHint` (`keepDescription` on `Field.Root`) and shows both; a
+   hint that says what the value is for does not.
 6. **The submit stays enabled.** `FormFooter`'s `missing` names the empty required fields
    instead of disabling the button; `submitting` shows the busy state. Each gap is
    `{ label, target }`, the target the id of its control: a press while something is
    missing moves focus there instead of submitting.
 7. **Secondary actions** go into `FormFooter`'s `secondary` snippet, before the submit. On a
-   phone the footer stacks with the submit on top (the default `layout="stack"`), and every
-   control in it is as wide as the buttons. A `sticky` footer lays the two side by side
+   phone the footer stacks them, the submit at the bottom next to the thumb, as in a dialog
+   (the default `layout="stack"`), and every control in it is as wide as the buttons. A `sticky` footer lays the two side by side
    instead (its default `layout="inline"`).
    A submit that stands alone fills the footer up to a form's width by itself: give it no
    width class.

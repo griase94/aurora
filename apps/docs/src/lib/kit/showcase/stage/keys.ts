@@ -34,6 +34,9 @@ export const KEY_WORDS = [
   "Shift+↓",
   "⌘Z",
   "Ctrl+Z",
+  // The search over a whole app.
+  "⌘K",
+  "Ctrl+K",
   "⌘⇧Z",
   "Ctrl+Shift+Z",
   "Paste",

@@ -33,7 +33,7 @@ sidebar on a desktop, from the same panel.
 | a bottom bar on phones, "New" in the centre   | `bottomItems` and the `action` snippet       |
 | a sidebar that never becomes a drawer         | `navigation="sidebar"`                       |
 | two to six links in the top bar               | `navigation="top"`                           |
-| search that opens at the top on a phone       | the `command` snippet (`iconOnly` on phones) |
+| search over the whole app                     | a `GlobalSearch` in the `command` snippet, with its `iconOnly` |
 | preferences or an account card under the tree | the `navFoot` snippet; `data-nav-row` on a `ghost` Button makes it one more row |
 | an organisation name under the brand          | the `workspace` snippet                      |
 | an embedded host with its own height          | `scroll="main"`                              |
@@ -147,7 +147,8 @@ width; main has no inline padding.
   class="truncate">Northern Harbour</span><ChevronDown /></Button>`, so it ends in
   dots. When the page's title comes into the bar the
   scope moves behind it. Where it has to stand still, keep the title out of the
-  bar with `titleInBar="never"`; `phone` holds it still below a 40rem shell only.
+  bar with `titleInBar="never"`; `phone` holds it still below a 40rem shell only,
+  and not on a list whose `ListHead` has a title: its pinned line sends the bar's away.
   A `sidebar` shell below 30rem has no room for both and shows the scope alone.
 - **Search opens at the top.** On a phone the `command` slot is a 44 px icon
   button in the top bar (`iconOnly`); the palette it opens is its own
@@ -159,7 +160,6 @@ width; main has no inline padding.
   drawer; the drawer is the navigation panel itself, never a second tree.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
-<Canvas of={Stories.PhoneSearchTop} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Scope} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
@@ -232,8 +232,10 @@ full light is for pages that leave their one act to the bar.
   withToolbar={false}
 />
 
-The title in the bar comes from the `PageHeader` in the page; there is nothing
-to pass. It is one line, cut with an ellipsis, at the start of the bar: beside a
+The title in the bar comes from the `PageHeader` or the `ListHead` in the page;
+there is nothing to pass. On a phone a list's own line names it while it is
+pinned, and in search and selection mode the line is about something else: the
+bar shows no title meanwhile. It is one line, cut with an ellipsis, at the start of the bar: beside a
 sidebar in the free room, on a phone in the place of the brand, which steps
 back meanwhile. Nothing after it in the bar moves, unless a `scope` stands
 there, which follows the title. The heading stays the heading:
@@ -249,7 +251,10 @@ gone under the bar, for people who read a long record to its end and go back to
 the list. There is nothing to pass here either: it leads where the `PageHeader`'s
 `back` leads. A trail (`breadcrumbs`) has an arrow only where it is narrow enough
 to be one link. A page without a way back has none, and in a header without a
-title the arrow comes when the back link itself has gone under the bar.
+title the arrow comes when the back link itself has gone under the bar. Such a
+header may stand above a `ListHead` that names the page: the bar takes the title
+from the list and the way back from the header, and the arrow stays while the
+list's own line holds the title.
 
 A press on it is a press on the link of the page, with every handler on that
 link; a middle click opens the address. Keyboard and screen reader meet the one

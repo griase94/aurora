@@ -1436,6 +1436,11 @@
     z-index: var(--_z-drawer);
   }
 
+  /* An open search hangs its list from the bar, over what is pinned below. */
+  [data-slot="app-shell-topbar"]:has([data-slot="global-search"][data-state="open"]) {
+    z-index: var(--_z-drawer);
+  }
+
   [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-home"],
   [data-slot="app-shell"][data-model="sidebar"] :is([data-slot="app-shell-close-button"], [data-slot="app-shell-scrim"]) {
     display: none;
@@ -1899,6 +1904,11 @@
       --_shell-panel: var(--_bar);
       --_neutral-mark: light-dark(var(--au-surface-raised), var(--au-surface-sunken));
       border-inline-end-color: var(--au-app-shell-nav-edge, transparent);
+    }
+
+    /* The mark of the current link keeps 8px from the sheet: what the strip's height leaves under it, and the rest here. */
+    [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-top-nav"][data-form="strip"] {
+      padding-block-end: calc(0.5rem - (var(--au-hit-min) - var(--au-control-h-row)) / 2);
     }
 
     /* The top links lie on the ground too: their neutral mark takes the panel's. */

@@ -13,13 +13,15 @@
   `grep -rnE "(critical|destructive|deficit)-tint" src`.
 - A copy of the old colour outside the stylesheet (a mail, a chart on a canvas, a test that lists resolved values) stays brown.
   Find: `grep -rniE "#372[01]1e|55, ?3[23], ?(29|30)" src tests`.
-- The CSS below keeps the old ground, and in a rule of its own the old tile, under `classic`, for the root and for a brand; an
-  element that names `data-aurora-tones` itself keeps the new ones.
+- The CSS below keeps the old ground, and in a rule of its own the old tile, wherever `classic` holds: on the root, on a brand and on
+  an element that names it. A part under `pop` or `custom` has the new ones.
 - The label of a Callout's `ghost` and `tinted` action is firmer under a pointer and while it is pressed: `ghost` fell to 3.8:1
   there in Light, `tinted` to 4.1:1 in Dark. The action of a toast with `face="tint"` does the same: it fell to
   3.9:1 in Light.
 - In Dark a held `secondary` button with `tone="critical"` steps darker, not towards its label: on the new ground that step left the
   label at 4.3:1.
+- For the same reason, in Dark only: a held critical row of a menu steps darker, and a critical `Table` row under a pointer takes
+  the tint's own hover ground. Both labels had fallen to 4.2:1.
 - Check in Dark: an error beside a warning, a declined status in a list, and an error beside a chosen option.
 
 ```json aurora-entry
@@ -31,7 +33,7 @@
       "was": "In Dark the ground of an error was a brown (#37211e), close to a warning's.",
       "now": "It is a dark red (#4b2328).",
       "keep": {
-        "css": ":is(:root, [data-aurora-brand], [data-theme]):not([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"]) { --au-tones-critical-8: light-dark(#dc2626, #d32f2f); --au-critical-tint: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tint-mix), var(--au-tint-ground))); --au-critical-tint-hover: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint-hover), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 28%, var(--au-tint-ground))); }"
+        "css": ":is(:root, [data-aurora-brand], [data-theme]):not([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"], :is([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"]) *), [data-aurora-tones=\"classic\"] { --au-tones-critical-8: light-dark(#dc2626, #d32f2f); --au-critical-tint: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tint-mix), var(--au-tint-ground))); --au-critical-tint-hover: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint-hover), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 28%, var(--au-tint-ground))); }"
       },
       "story": "components-feedback-callout--all-variants",
       "design": ["colour", "status"]
@@ -42,7 +44,7 @@
       "was": "In Dark the icon tile of an error was mixed from the red of the fill.",
       "now": "It is mixed from the lighter red of the text, so it stays in the hue of the new ground.",
       "keep": {
-        "css": ":where([data-aurora-brand], [data-theme]):not([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"]) { --au-critical-tile: light-dark(color-mix(in oklab, var(--au-critical-fill) 15%, transparent), color-mix(in oklab, var(--au-critical-fill) 32%, transparent)); }"
+        "css": ":where([data-aurora-brand], [data-theme]):not([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"], :is([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"]) *), [data-aurora-tones=\"classic\"] { --au-critical-tile: light-dark(color-mix(in oklab, var(--au-critical-fill) 15%, transparent), color-mix(in oklab, var(--au-critical-fill) 32%, transparent)); }"
       },
       "story": "components-feedback-callout--all-variants",
       "design": ["colour", "status"]
@@ -79,6 +81,28 @@
         "why": "On the new ground the label fell to 4.3:1 while held."
       },
       "design": ["buttons"]
+    },
+    {
+      "components": ["dropdown-menu"],
+      "look": "changed",
+      "was": "In Dark a held critical row of a menu got a step lighter.",
+      "now": "It gets a step darker, and its label keeps 5.6:1.",
+      "keep": {
+        "none": "accessibility",
+        "why": "On the new ground the label fell to 4.2:1 while held."
+      },
+      "design": ["overlays"]
+    },
+    {
+      "components": ["table"],
+      "look": "changed",
+      "was": "In Dark a critical row under a pointer got the light band of every row over its tint.",
+      "now": "It takes the tint's own hover ground, and critical text on it keeps 4.7:1.",
+      "keep": {
+        "none": "accessibility",
+        "why": "On the new ground critical text fell to 4.2:1 under a pointer."
+      },
+      "design": ["lists"]
     }
   ]
 }

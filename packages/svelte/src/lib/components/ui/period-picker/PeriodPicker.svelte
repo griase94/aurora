@@ -406,7 +406,7 @@
 			`var(--bits-popover-content-available-height, 100dvh) - ${HEAD} - ${foot} - 0.25rem - ${OPTION} / 2, ${OPTION}), 8 * ${OPTION}))`,
 	);
 
-	const FOOT_ENTRY = `${QUICK_PILL} min-h-(--au-option-h) aria-[current=true]:bg-(--au-selected-tint) aria-[current=true]:text-(--au-selected-text) forced-colors:aria-[current=true]:border-2`;
+	const FOOT_ENTRY = `${QUICK_PILL} min-h-(--au-option-h) forced-colors:aria-[current=true]:border-2`;
 
 	const cellOf = (period: string) =>
 		grid?.querySelector<HTMLElement>(`[data-period="${period}"]`) ?? null;
@@ -628,6 +628,7 @@
 		<a
 			data-slot={to === null ? "period-picker-all" : "period-picker-current"}
 			class={FOOT_ENTRY}
+			data-label={text}
 			aria-current={selected ? "true" : undefined}
 			href={getHref(to)}
 			onclick={(e) => choose(e, to)}>{text}</a
@@ -638,6 +639,7 @@
 			type="button"
 			data-slot={to === null ? "period-picker-all" : "period-picker-current"}
 			class={FOOT_ENTRY}
+			data-label={text}
 			aria-current={selected ? "true" : undefined}
 			onclick={(e) => choose(e, to)}>{text}</button
 		>
@@ -703,6 +705,7 @@
 					bind:this={grid}
 					data-slot="period-picker-grid"
 					data-unit={unit}
+					data-opens-at-choice={unit === "year" ? "" : undefined}
 					class="grid-box"
 					role="grid"
 					tabindex="-1"

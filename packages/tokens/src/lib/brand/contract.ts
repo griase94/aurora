@@ -189,8 +189,11 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
 ];
 
 /** The ground of a pair in words, its film included: `--a under --b`. */
-export const groundName = (p: Pick<ContrastPair, "bg" | "film">): string =>
-  p.film ? `--${p.bg} under --${p.film}` : `--${p.bg}`;
+export const groundName = (
+  p: Pick<PairResult, "bg" | "film" | "tones">,
+): string =>
+  (p.film ? `--${p.bg} under --${p.film}` : `--${p.bg}`) +
+  (p.tones ? ` under data-aurora-tones="${p.tones}"` : "");
 
 /**
  * Pairs of the contract that today's palette (the default brand, and the

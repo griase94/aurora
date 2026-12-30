@@ -45,6 +45,8 @@ const scopedTabs = (page: Page) =>
     has: page.getByRole("tablist", { name: "Reiter, in einer Zeile" }),
   });
 
+const gate = (page: Page) => page.getByRole("radiogroup").first();
+
 test.describe("with a mouse at 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -70,6 +72,13 @@ test.describe("with a mouse at 1440", () => {
       expect(await height(inRow(page)), `row at ${width}`).toBe(40);
       expect(await height(scopedTabs(page)), `Tabs at ${width}`).toBe(40);
     }
+  });
+
+  test("a gate is a segmented control standing alone: 40 in 50", async ({
+    page,
+  }) => {
+    await open(page, GATE);
+    expect(await heights(gate(page))).toEqual({ track: 50, segment: 40 });
   });
 
   test("a view switch above a list: 40 in 50, as wide as its words", async ({
@@ -141,6 +150,7 @@ test.describe("under a finger at 390", () => {
     page,
   }) => {
     await open(page, GATE);
+    expect(await heights(gate(page))).toEqual({ track: 54, segment: 44 });
     const label = page
       .getByRole("radio", { name: "Verzicht begründen" })
       .first()

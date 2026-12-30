@@ -8,7 +8,7 @@
   `--au-glow-brand` goes on as before. The fill and the glow now lie on a layer inside the pill
   (`::before`), so a rule or a class of an app that paints over a chosen pill has to reach that
   layer: `before:bg-none`, or `::before` in the selector. Find:
-  `grep -rnE -A6 "<(FilterChips|TogglePill|FacetTrigger)\b|filter-chip|facet-trigger|pill-fill-on" src | grep -E "bg-|background|shadow"`.
+  `grep -rnE -A6 "<(FilterChips|TogglePill|FacetTrigger)\b|filter-chip|facet-trigger|pill-fill-on" src tests | grep -E "bg-|background|shadow"`.
 - Every pill now stacks as a layer of its own. An app's sticky bar that pills scroll under needs a
   `z-index`, if it has none. Find: `grep -rnE -A6 "\bsticky\b" src`.
 - Tests: `grep -rnE -A6 "getComputedStyle|toHaveCSS" src tests | grep -iE "background-?image|box-?shadow|color"`.
@@ -16,6 +16,8 @@
   the pill itself has neither, so a test that expects them absent passes in any state. The
   label's colour is the same, but a browser writes it as `color(srgb 1 1 1)`, no longer
   `rgb(255, 255, 255)`. Roles, names and `aria-checked` are as before.
+- In forced colours a set filter trigger of tone `a` is Highlight with HighlightText now, as a chosen pill is; it kept its
+  gradient there.
 - Decide: where several filters are on at once, or a chosen pill stands beside the page's primary
   button, look at `tint`. Set it for the whole app, on the root element. In a brand made with
   `createBrand` write the stylesheet again first: before that, its label can measure under 4.5:1.

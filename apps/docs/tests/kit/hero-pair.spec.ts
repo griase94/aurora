@@ -134,7 +134,7 @@ test("in a form a stacked pair keeps the form's gap", async ({ page }) => {
   expect(await gap(null)).toBe("12px");
   expect(await gap("tight")).toBe("16px");
   expect(await gap("regular")).toBe("16px");
-  expect(await gap("dense")).toBe("10px");
+  expect(await gap("dense")).toBe("12px");
 });
 
 test("the date follows the Betrag when a long sum makes the Betrag step down", async ({
@@ -243,3 +243,188 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+test("the calendar hangs under the date's frame and stays in the row", async ({
+  page,
+}) => {
+  const button = page
+    .locator('[data-slot="hero-pair"] [aria-haspopup="dialog"]')
+    .first();
+  const calendar = page.getByTestId("date-field-popover");
+  /** The open calendar against the date's frame and the pair, once it has stopped moving. */
+  const place = async () => {
+    await calendar.getByTestId("date-calendar").waitFor();
+    await calendar.evaluate((el) =>
+      Promise.all(el.getAnimations().map((a) => a.finished)),
+    );
+    const box = (await calendar.boundingBox())!;
+    const pair = page.locator('[data-slot="hero-pair"]').first();
+    const date = (await pair
+      .locator(".smart-shell, [data-hero-shell]")
+      .last()
+      .boundingBox())!;
+    const row = (await pair.boundingBox())!;
+    return {
+      below: box.y - (date.y + date.height),
+      pastStart: row.x - box.x,
+      pastEnd: box.x + box.width - (row.x + row.width),
+      fromStart: box.x - date.x,
+    };
+  };
+
+  // Beside the amount the date is narrower than the calendar: from its start
+  // edge the calendar would run past the row, so it shares the end edge.
+  await open(page, 1440);
+  await button.click();
+  const beside = await place();
+  expect(beside.below).toBeGreaterThanOrEqual(4);
+  expect(beside.pastStart).toBeLessThanOrEqual(1);
+  expect(beside.pastEnd).toBeLessThanOrEqual(1);
+
+  // In a column of its own the figure's calendar starts where the field does,
+  // opened by a key too.
+  await open(page, 390);
+  await button.focus();
+  await page.keyboard.press("Enter");
+  const stacked = await place();
+  expect(stacked.below).toBeGreaterThanOrEqual(4);
+  expect(Math.abs(stacked.fromStart)).toBeLessThanOrEqual(1);
+});
+
+test("a day from the calendar and a press in the date leave the focus in the date", async ({
+  page,
+}) => {
+  await open(page, 1440);
+  const pair = page.locator('[data-slot="hero-pair"]').first();
+  const button = pair.locator('[aria-haspopup="dialog"]').first();
+  const input = pair.getByTestId("date-field-input").first();
+  const calendar = page.getByTestId("date-field-popover");
+  await button.click();
+  await calendar
+    .getByTestId(/^date-calendar-day-/)
+    .first()
+    .waitFor();
+  await calendar
+    .locator(
+      '[data-testid^="date-calendar-day-"]:not([data-outside-month]):not([data-disabled])',
+    )
+    .first()
+    .click();
+  await expect(calendar).toBeHidden();
+  await expect(input).toBeFocused();
+
+  // The calendar hangs on the whole field, and a press in its text closes it.
+  await button.click();
+  await calendar.waitFor();
+  await input.click();
+  await expect(calendar).toBeHidden();
+  await expect(input).toBeFocused();
+});
+
+test("before the page wakes up a leading symbol and its figure stand where they stay", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(storyUrl("components-fields-amountfield--symbol-first"), {
+    waitUntil: "load",
+  });
+  await page.evaluate(() => document.fonts.ready);
+  const shells = page.locator(".smart-shell");
+  await expect(shells).toHaveCount(5);
+  // The markup the server sends has no overlay yet.
+  const moved = await shells.evaluateAll((all) =>
+    all
+      .filter((shell) => shell.querySelector("input")!.value)
+      .map((shell) => {
+        const input = shell.querySelector("input")!;
+        const overlay = shell.querySelector(".smart-overlay")!;
+        const awake = overlay
+          .querySelector(".smart-sizer")!
+          .getBoundingClientRect().left;
+        overlay.remove();
+        const asleep =
+          input.getBoundingClientRect().left +
+          parseFloat(getComputedStyle(input).paddingLeft);
+        return Math.abs(asleep - awake);
+      }),
+  );
+  expect(moved).toHaveLength(4);
+  for (const px of moved) expect(px).toBeLessThanOrEqual(2);
+});
+
+test("a symbol before a large amount stays between the sign and the figure", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(storyUrl("components-fields-amountfield--symbol-first"), {
+    waitUntil: "load",
+  });
+  await page.evaluate(() => document.fonts.ready);
+  /**
+   * Free room before the drawn symbol (from the sign, or from the inset of a field
+   * without one), and which of the two symbols shows.
+   */
+  const read = () =>
+    page.locator(".smart-shell").evaluateAll((shells) =>
+      shells.map((shell) => {
+        const sizer = shell.querySelector(".smart-overlay > .smart-sizer")!;
+        const drawn = getComputedStyle(sizer, "::before");
+        const flow = shell.querySelector(".money-lead")!;
+        const sign = shell.querySelector(".money-sign");
+        const inset = shell.getBoundingClientRect().left + 16;
+        return {
+          fits: shell.hasAttribute("data-fits"),
+          drawn: drawn.content !== "none",
+          clipped:
+            getComputedStyle(sizer.parentElement!).overflowX !== "visible",
+          room:
+            sizer.getBoundingClientRect().left -
+            (parseFloat(drawn.width) + parseFloat(drawn.paddingRight)) -
+            (sign?.getBoundingClientRect().right ?? inset),
+          flow: getComputedStyle(flow).visibility === "visible",
+          // The slot stays in the frame, or a scroller around the form moves sideways.
+          inside:
+            shell.querySelector(".smart-slot")!.getBoundingClientRect().right <=
+            shell.getBoundingClientRect().right,
+        };
+      }),
+    );
+  await expect.poll(async () => (await read()).length).toBe(5);
+  for (const field of await read()) {
+    expect(field).toMatchObject({
+      fits: true,
+      drawn: true,
+      clipped: false,
+      flow: false,
+      inside: true,
+    });
+    expect(field.room).toBeGreaterThanOrEqual(-1);
+  }
+
+  // The sign beside the figure instead of at the start: both are drawn, the sign first.
+  const beside = await page
+    .locator(".money-field")
+    .first()
+    .evaluate((el) => {
+      const place = el.getAttribute("data-sign-place");
+      el.setAttribute("data-sign-place", "hug");
+      const drawn = getComputedStyle(
+        el.querySelector(".smart-overlay > .smart-sizer")!,
+        "::before",
+      ).content;
+      if (place) el.setAttribute("data-sign-place", place);
+      else el.removeAttribute("data-sign-place");
+      return drawn;
+    });
+  // One string or two: browsers write the computed list either way.
+  expect(beside.replace(/["\s]/g, "")).toBe("−£");
+
+  // Longer than the field: the text scrolls, and the symbol waits before it.
+  const input = page.locator(".smart-input").first();
+  await input.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("1234567.89+7654321.01+1234567.89+7654321.01");
+  await expect
+    .poll(async () => (await read())[0])
+    .toMatchObject({ fits: false, drawn: false, flow: true });
+});
