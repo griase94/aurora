@@ -3889,6 +3889,213 @@ test("beside links in the bar there is no arrow", async ({ page }) => {
   await expect(arrow(page)).toHaveCount(0);
 });
 
+// ── A title that stands in the bar only (PageHeader's titlePlacement) ──
+const TITLE_IN_BAR = "components-page-frames-appshell--title-in-bar";
+
+async function openOverview(page: Page, width: number, args = "") {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height: 800 });
+  await page.goto(`${storyUrl(TITLE_IN_BAR)}&args=${args}`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await shellWide(page, width, 800);
+}
+
+/** How far the page's content starts below its column's upper edge, and how large the heading is drawn. */
+const pageStart = (page: Page) =>
+  page.evaluate(() => {
+    const content = document.querySelector('[data-testid="content"]')!;
+    const column = content.parentElement!;
+    const heading = document.querySelector("main h1")!;
+    const hidden = heading.closest(".away");
+    return {
+      gap:
+        content.getBoundingClientRect().top -
+        column.getBoundingClientRect().top -
+        parseFloat(getComputedStyle(column).paddingTop),
+      headings: [...document.querySelectorAll("h1")].map((el) =>
+        el.textContent!.trim(),
+      ),
+      line: (hidden ?? heading).getBoundingClientRect().height,
+      wide: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+
+for (const width of [390, 1440])
+  test(`at ${width} px a title placed in the bar shows at rest, and the page starts with its content`, async ({
+    page,
+  }) => {
+    await openOverview(page, width);
+    const title = slot(page, "app-shell-title");
+    await expect(title).toHaveAttribute("data-shown", "");
+    await expect(title).toHaveAttribute("data-title", "Overview");
+    const at = await pageStart(page);
+    expect(at.headings).toEqual(["Overview"]);
+    expect(at.gap).toBeCloseTo(0, 0);
+    expect(at.line).toBeLessThanOrEqual(1);
+    expect(at.wide).toBeLessThanOrEqual(0);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Overview" }),
+    ).toHaveCount(1);
+    // In a column with a gap the header asks for none.
+    await page.locator('[data-testid="content"]').evaluate((el) => {
+      el.parentElement!.style.cssText +=
+        ";display:flex;flex-direction:column;gap:2rem";
+    });
+    expect((await pageStart(page)).gap).toBeCloseTo(0, 0);
+    // A page beside it draws its title, and the bar has it once it is scrolled.
+    const nav = slot(
+      page,
+      width === 390 ? "bottom-nav" : "app-shell-nav-panel",
+    );
+    await nav.locator('a[href="/schedule"]').first().click();
+    await expect(page.locator("main h1")).toHaveText("Jobs");
+    await expect(title).not.toHaveAttribute("data-shown");
+    expect(
+      (await page.locator("main h1").boundingBox())!.height,
+    ).toBeGreaterThan(20);
+    await scrollRecord(page, 400);
+    await expect(title).toHaveAttribute("data-shown", "");
+    await expect(title).toHaveAttribute("data-title", "Jobs");
+    await nav.locator('a[href="/"]:visible').last().click();
+    await expect(title).toHaveAttribute("data-title", "Overview");
+    await expect(title).toHaveAttribute("data-shown", "");
+  });
+
+for (const args of ["titleInBar:never", "navigation:top"])
+  test(`a title placed in the bar is drawn on the page where the bar takes none: ${args}`, async ({
+    page,
+  }) => {
+    await openOverview(page, 1200, args);
+    await expect(slot(page, "app-shell-title")).toHaveCount(0);
+    const at = await pageStart(page);
+    expect(at.line).toBeGreaterThan(20);
+    expect(at.gap).toBeGreaterThan(at.line);
+  });
+
+test("a title placed in the bar is drawn without a shell around the page", async ({
+  page,
+}) => {
+  await page.goto(
+    `${storyUrl("components-page-frames-pageheader--playground")}&args=titlePlacement:bar;headingLevel:1`,
+    { waitUntil: "load" },
+  );
+  const heading = page.getByRole("heading", { level: 1, name: "Job 1042" });
+  expect((await heading.boundingBox())!.height).toBeGreaterThan(20);
+});
+
+test("a title placed in the bar moves to the page where a narrow sidebar shell shows the scope alone", async ({
+  page,
+}) => {
+  await openOverview(page, 480, "navigation:sidebar;about:year");
+  const title = slot(page, "app-shell-title");
+  await expect(title).toHaveAttribute("data-shown", "");
+  expect((await title.boundingBox())!.width).toBeGreaterThan(30);
+  await shellWide(page, 479, 800);
+  await expect
+    .poll(async () => (await pageStart(page)).line)
+    .toBeGreaterThan(20);
+  await shellWide(page, 480, 800);
+  await expect
+    .poll(async () => (await pageStart(page)).line)
+    .toBeLessThanOrEqual(1);
+  // A scope that renders nothing leaves the bar to the title.
+  await openOverview(page, 390, "navigation:sidebar;about:empty");
+  await expect(title).toHaveAttribute("data-shown", "");
+  expect((await title.boundingBox())!.width).toBeGreaterThan(30);
+  expect((await pageStart(page)).line).toBeLessThanOrEqual(1);
+});
+
+for (const navigation of ["auto", "drawer", "sidebar"])
+  test(`a long title placed in the bar stays beside a long scope, on one line and at rest: ${navigation}`, async ({
+    page,
+  }) => {
+    await openOverview(
+      page,
+      1200,
+      `navigation:${navigation};about:client;longTitle:!true;bottomBar:!false`,
+    );
+    const title = slot(page, "app-shell-title");
+    for (const width of [
+      1200, 1024, 1023, 960, 832, 744, 700, 640, 639, 560, 480, 390, 320,
+    ]) {
+      if (navigation === "sidebar" && width < 480) continue;
+      await shellWide(page, width, 800);
+      await expect(title, `${width} px`).toHaveAttribute("data-shown", "");
+      const read = () =>
+        slot(page, "app-shell-topbar-row").evaluate((row) => {
+          const parts = [...row.children]
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.width > 0);
+          return {
+            lines: new Set(parts.map((r) => Math.round(r.top + r.height / 2)))
+              .size,
+            clash: parts.some(
+              (r, at) =>
+                r.right >
+                (parts[at + 1]?.left ?? row.getBoundingClientRect().right) + 1,
+            ),
+          };
+        });
+      await expect
+        .poll(read, `${width} px`)
+        .toEqual({ lines: 1, clash: false });
+      const box = (await title.boundingBox())!;
+      expect(box.width, `the title at ${width} px`).toBeGreaterThanOrEqual(
+        width >= 640 ? 90 : 24,
+      );
+      const scope = (await slot(page, "app-shell-scope").boundingBox())!;
+      expect(scope.width, `the scope at ${width} px`).toBeGreaterThanOrEqual(
+        43,
+      );
+      // Nothing goes on moving.
+      await page.waitForTimeout(100);
+      expect((await title.boundingBox())!, `${width} px`).toEqual(box);
+    }
+  });
+
+for (const about of ["none", "client"])
+  test(`under a title placed in the bar the arrow waits for the back link, and the title stays: scope ${about}`, async ({
+    page,
+  }) => {
+    await openOverview(
+      page,
+      about === "none" ? 390 : 700,
+      `way:!true;backInBar:scrolled;about:${about};longTitle:!${about === "client"}`,
+    );
+    const title = slot(page, "app-shell-title");
+    await expect(title).toHaveAttribute("data-shown", "");
+    await expect(arrow(page)).toHaveCount(0);
+    await scrollRecord(page, 300);
+    if (about === "none") await expect(arrow(page)).toBeVisible();
+    else await page.waitForTimeout(200);
+    await expect(title).toHaveAttribute("data-shown", "");
+    await scrollRecord(page, 0);
+    await expect(arrow(page)).toHaveCount(0);
+    await expect(title).toHaveAttribute("data-shown", "");
+  });
+
+test("a header whose title stands in the bar keeps its actions, at the page's start", async ({
+  page,
+}) => {
+  await openOverview(page, 1200, "extras:!true");
+  const at = await page.evaluate(() => {
+    const top = (el: Element) => el.getBoundingClientRect().top;
+    const header = document.querySelector('[data-slot="page-header"]')!;
+    return {
+      actions: top(
+        header.querySelector('[data-slot="page-header-actions"] button')!,
+      ),
+      header: top(header),
+    };
+  });
+  expect(at.actions).toBeCloseTo(at.header, 0);
+  await expect(
+    slot(page, "page-header-actions").getByRole("button", { name: "New job" }),
+  ).toBeVisible();
+});
+
 // ── What the pages are about (scope) ──
 const SCOPE = "components-page-frames-appshell--scope";
 
