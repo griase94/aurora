@@ -672,7 +672,8 @@
   /* On a tablet the row is one line, and the field grows with it, beside a rail or no panel to its whole width at
      64rem. Where the parts do not
      fit, the brand leaves first (below), a title is cut to 6rem (TITLE_MIN_REM), the scope ends in dots down to 5rem
-     (SCOPE_MIN_REM), and the search gives way last. */
+     (SCOPE_MIN_REM), and the search gives way last. Beside links the brand keeps its width, and from 56rem the search
+     gives way before them. */
   @container app-shell (40rem <= width < 64rem) {
     /* Until `top` is measured its links are the row's second line. */
     [data-slot="app-shell"]:is(:not([data-model="top"]), [data-measured]) [data-slot="app-shell-topbar-row"] {
@@ -909,8 +910,8 @@
     }
   }
 
-  /* A tablet's bar has a brand only beside the menu button, its link no wider than on a desktop; beside links it keeps
-     its width. */
+  /* A tablet's bar has a brand only beside the menu button: BrandMark no wider than on a desktop, a brand of the app's
+     own as wide as it is where the row has the room. Beside links it keeps its width. */
   @container app-shell (40rem <= width < 64rem) {
     [data-slot="app-shell"]:not([data-model="drawer"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead::after {
       content: none;
@@ -920,7 +921,13 @@
       max-inline-size: min(var(--_home-w), max(0px, (100% - 1.7rem) * 999));
     }
 
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has([data-slot="brand-mark"])) > .app-shell-home:not(:focus-visible) {
+      justify-self: start;
+      max-inline-size: max(0px, (100% - 1.7rem) * 999);
+    }
+
     [data-slot="app-shell"]:not([data-model="drawer"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead > .app-shell-home:not(:focus-visible) {
+      min-inline-size: min-content;
       max-inline-size: var(--_home-w);
     }
   }

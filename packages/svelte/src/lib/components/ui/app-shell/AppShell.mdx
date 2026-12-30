@@ -161,6 +161,9 @@ width; main has no inline padding.
 - **One line on a tablet.** From 40rem to 64rem, where the parts of the bar do not
   fit, the brand leaves first, then the title is cut. Beside a scope the title stays
   out where it would leave the scope less than 9rem. The search gives way last.
+  With `navigation="top"` the brand keeps its width and the scope is cut; from 56rem,
+  where the links stand in the row, the search narrows to 10rem before they do, and
+  the scope keeps its width.
 - **Render at most `actionsMax` actions** (1 below a 26rem shell, 2 from
   there). The shell never counts or moves children: put what does not fit
   into the account menu.

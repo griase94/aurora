@@ -33,6 +33,22 @@ async function fixedBox(page: Page) {
   });
 }
 
+/**
+ * Makes the shell itself this wide. Its steps go by its own width, which a
+ * classic scrollbar or a reserved gutter keeps under the window's.
+ */
+async function shellWide(page: Page, width: number, height = 700) {
+  const missing = async () =>
+    width -
+    (await page
+      .locator('[data-slot="app-shell"]')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().width)));
+  await page.setViewportSize({ width, height });
+  const gutter = await missing();
+  if (gutter) await page.setViewportSize({ width: width + gutter, height });
+  await expect.poll(missing, `the shell at ${width} px`).toBe(0);
+}
+
 const OVERVIEW = "components-page-frames-appshell--overview";
 const RTL = "components-page-frames-appshell--rtl";
 const SCROLL_MAIN = "components-page-frames-appshell--scroll-main";
@@ -1001,7 +1017,7 @@ for (const args of [
     await expect(shell(page)).toHaveAttribute("data-measured", "");
     const docked = args.includes("sidebar");
     for (const width of [639, 640, 700, 744, 800, 831, 832, 896, 960, 1008]) {
-      await page.setViewportSize({ width, height: 700 });
+      await shellWide(page, width);
       const field = width >= (docked ? 832 : 640);
       const read = () =>
         slot(page, "app-shell-topbar-row").evaluate((row) => {
@@ -1043,6 +1059,77 @@ for (const args of [
     }
   });
 
+for (const navigation of ["drawer", "top"])
+  test(`on a tablet a brand of the app's own is whole where the row has the room: ${navigation}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 700 });
+    await page.goto(`${storyUrl(SCOPE)}&args=navigation:${navigation}`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    const read = () =>
+      slot(page, "app-shell-topbar-row").evaluate((row) => {
+        const home = row
+          .querySelector('[data-slot="app-shell-home"]')!
+          .getBoundingClientRect();
+        const next = row
+          .querySelector('[data-slot="app-shell-scope"] button')!
+          .getBoundingClientRect();
+        return { wide: home.width, gap: next.left - home.right };
+      });
+    for (const [name, widths] of [
+      ["Fieldwork north", [832, 960, 1023]],
+      ["Fieldwork of the northern district", [1023]],
+    ] as const) {
+      await page.setViewportSize({ width: 1200, height: 700 });
+      await ownBrand(page, name);
+      const whole = (await read()).wide;
+      expect(whole).toBeGreaterThan(132);
+      for (const width of widths) {
+        await shellWide(page, width);
+        await expect
+          .poll(async () => {
+            const { wide, gap } = await read();
+            return [Math.round(wide - whole), Math.round(gap)];
+          }, `${name} at ${width} px`)
+          .toEqual([0, 8]);
+      }
+    }
+    // Where the room ends it is cut, and never lies over the scope.
+    for (const width of [900, 744, 640]) {
+      await shellWide(page, width);
+      await expect
+        .poll(async () => Math.round((await read()).gap), `${width} px`)
+        .toBe(8);
+    }
+  });
+
+test("on a tablet the search grows with the bar", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await page.goto(`${storyUrl(SCOPE)}&args=navigation:drawer`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  for (const [width, wide] of [
+    [744, 224],
+    [832, 300],
+    [960, 384],
+    [1023, 384],
+  ] as const) {
+    await shellWide(page, width);
+    await expect
+      .poll(
+        async () =>
+          Math.round(
+            (await slot(page, "app-shell-command").boundingBox())!.width,
+          ),
+        `${width} px`,
+      )
+      .toBe(wide);
+  }
+});
+
 test("beside links the scope keeps its width, because the links scroll", async ({
   page,
 }) => {
@@ -1056,7 +1143,7 @@ test("beside links the scope keeps its width, because the links scroll", async (
   const whole = await wide();
   expect(whole).toBeGreaterThan(200);
   for (const width of [1023, 960, 896]) {
-    await page.setViewportSize({ width, height: 700 });
+    await shellWide(page, width);
     await expect.poll(wide, `${width} px`).toBe(whole);
   }
 });
@@ -1070,6 +1157,7 @@ test("a title left out beside a scope comes back when the scope has gone", async
     "titleInBar:always;backInBar:never;longTitle:!true;scoped:!true",
     false,
   );
+  await shellWide(page, 650, 800);
   const title = slot(page, "app-shell-title");
   await expect(title).not.toHaveAttribute("data-shown");
   await page.evaluate(
@@ -1100,6 +1188,7 @@ test("on a tablet a title leaves whole before it cuts the scope to a stump", asy
       { waitUntil: "load" },
     );
     await expect(shell(page)).toHaveAttribute("data-measured", "");
+    await shellWide(page, width);
     await page.waitForTimeout(300);
     return {
       title: await slot(page, "app-shell-title").evaluate((el) =>
@@ -1208,7 +1297,7 @@ test("an app can keep the search an icon on a small tablet", async ({
   });
   const command = slot(page, "app-shell-command");
   await expect(command).toHaveAttribute("data-icon-only", "");
-  await page.setViewportSize({ width: 832, height: 700 });
+  await shellWide(page, 832);
   await expect(command).not.toHaveAttribute("data-icon-only");
 });
 

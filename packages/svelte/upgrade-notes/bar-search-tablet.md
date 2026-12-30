@@ -7,8 +7,11 @@
   nothing changes: there a long scope can still send the search to a second line.
 - Between 40rem and 64rem the bar stays on one line. Where its parts do not fit, the brand leaves first, then the title is
   cut to 6rem, then the scope ends in dots, and the search gives way last. Before, a long scope sent the search to a second
-  line. In a `top` bar from 56rem on the scope keeps its width, because the links scroll. A title that would leave the
+  line. With `navigation="top"` the brand keeps its width and the scope is cut; from 56rem on, where the links stand in the
+  row, the search narrows to 10rem before they do, and the scope keeps its width. A title that would leave the
   scope less than 9rem stays out of the bar, also with `titleInBar="always"`.
+- There a brand of your own beside a scope is as wide as it is while the row has the room, and is then cut at its end; before,
+  it lay over the scope.
 - There a scope that is a button or a link is cut at its own edge, as on a phone: a dot that hangs over its side does not show.
 - Find: `grep -rnE "iconOnly|--au-app-shell-command-width" src`. Look for a `command` snippet that draws a button with
   words in place of a field, and for a width of your own: it now counts from 40rem on.
