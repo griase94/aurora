@@ -13,27 +13,27 @@
   // variant the severity picks, success only where the outcome is good news.
   const CASES: Record<string, { title: string; consequence: string; label: string; typed?: string; trigger: "critical-subtle" | "warn-subtle" | "secondary" }> = {
     critical: {
-      title: "Mitglied pseudonymisieren?",
-      consequence: "Name und Adresse von Bernd werden unumkehrbar ersetzt. Seine Buchungen bleiben erhalten.",
-      label: "Bernd pseudonymisieren",
+      title: "Anonymise this member?",
+      consequence: "Bernd's name and address are replaced for good. His entries are kept.",
+      label: "Anonymise Bernd",
       typed: "BERND",
       trigger: "critical-subtle",
     },
     warn: {
-      title: "Alle Geräte abmelden?",
-      consequence: "Du wirst überall abgemeldet, auch auf diesem Gerät. Anmelden geht danach wie gewohnt per Mail.",
-      label: "Alle Geräte abmelden",
+      title: "Sign out of all devices?",
+      consequence: "You are signed out everywhere, on this device too. Signing in afterwards works by email as usual.",
+      label: "Sign out of all devices",
       trigger: "warn-subtle",
     },
     success: {
-      title: "Beitrag als bezahlt markieren?",
-      consequence: "Der Beitrag 2026 von Sepp gilt dann als eingegangen, 69,00 € auf dem Vereinskonto.",
-      label: "Als bezahlt markieren",
+      title: "Mark the fee as paid?",
+      consequence: "Sepp's 2026 fee then counts as received, €69.00 in the club account.",
+      label: "Mark as paid",
       trigger: "secondary",
     },
   };
 
-  const REFUSED = "Das Jahr 2026 ist inzwischen festgeschrieben. Lad die Seite neu.";
+  const REFUSED = "The year 2026 has been locked in the meantime. Reload the page.";
 
   export const entry: ShowcaseEntry = {
     id: "confirm-dialog",
@@ -61,7 +61,7 @@
       const c = CASES[out]!;
       const sev = out === "critical" ? "" : `\n  severity="warn"`;
       const variant = out === "success" ? `\n  confirmVariant="success"` : "";
-      return `<ConfirmDialog\n  bind:open\n  title="${c.title}"\n  consequence="${c.consequence}"${sev}${variant}\n  confirmLabel="${c.label}"${a["requireTyped"] ? `\n  requireTyped="${c.typed ?? "ABMELDEN"}"` : ""}${a["pending"] ? "\n  pending" : ""}${a["failed"] ? `\n  error="${REFUSED}"` : ""}\n  onConfirm={() => {}}\n/>`;
+      return `<ConfirmDialog\n  bind:open\n  title="${c.title}"\n  consequence="${c.consequence}"${sev}${variant}\n  confirmLabel="${c.label}"${a["requireTyped"] ? `\n  requireTyped="${c.typed ?? "SIGN OUT"}"` : ""}${a["pending"] ? "\n  pending" : ""}${a["failed"] ? `\n  error="${REFUSED}"` : ""}\n  onConfirm={() => {}}\n/>`;
     },
     codeScript: () => `let open = $state(true);`,
     rules: [
@@ -69,12 +69,12 @@
         good: goodVerb,
         bad: badOk,
         goodWhy: { en: "The confirm repeats the verb and the object; cancel is the quiet, safe way out.", de: "Bestätigen wiederholt Verb und Gegenstand; Abbrechen ist der leise, sichere Ausweg." },
-        badWhy: { en: "'Ja' under a consequence nobody reads: the destructive step becomes a reflex.", de: "„Ja“ unter einer Folge, die niemand liest: der zerstörerische Schritt wird zum Reflex." },
+        badWhy: { en: "'Yes' under a consequence nobody reads: the destructive step becomes a reflex.", de: "„Yes“ unter einer Folge, die niemand liest: der zerstörerische Schritt wird zum Reflex." },
       },
       {
         good: goodTyped,
         bad: badTyped,
-        goodWhy: { en: "Irreversible and personal (pseudonymise a member): ask for the name to be typed.", de: "Unumkehrbar und persönlich (ein Mitglied pseudonymisieren): den Namen tippen lassen." },
+        goodWhy: { en: "Irreversible and personal (anonymise a member): ask for the name to be typed.", de: "Unumkehrbar und persönlich (ein Mitglied anonymisieren): den Namen tippen lassen." },
         badWhy: { en: "A typed phrase for an ordinary delete: friction where none is earned.", de: "Ein getippter Satz für ein gewöhnliches Löschen: Reibung, wo keine verdient ist." },
       },
     ],
@@ -102,7 +102,7 @@
           severity={out === "critical" ? "critical" : "warn"}
           confirmVariant={out === "success" ? "success" : undefined}
           confirmLabel={c.label}
-          requireTyped={a.requireTyped ? (c.typed ?? "ABMELDEN") : undefined}
+          requireTyped={a.requireTyped ? (c.typed ?? "SIGN OUT") : undefined}
           pending={Boolean(a.pending)}
           error={a.failed ? REFUSED : undefined}
           closeOnConfirm={false}
@@ -117,9 +117,9 @@
     {#snippet children(to)}
       <ConfirmDialog
         open
-        title="Mitglied pseudonymisieren?"
-        consequence="Name und Adresse von Bernd werden unumkehrbar ersetzt. Seine Buchungen bleiben erhalten."
-        confirmLabel="Bernd pseudonymisieren"
+        title="Anonymise this member?"
+        consequence="Bernd's name and address are replaced for good. His entries are kept."
+        confirmLabel="Anonymise Bernd"
         onConfirm={() => {}}
         portalProps={{ to }}
         contentProps={FRAMED}
@@ -127,12 +127,12 @@
     {/snippet}
   </OverlayFrame>
 {/snippet}
-{#snippet goodVerb()}<div class="flex flex-wrap gap-2"><Button variant="ghost">Abbrechen</Button><Button variant="critical">Rechnung stornieren</Button></div>{/snippet}
-{#snippet badOk()}<div class="flex flex-wrap gap-2"><Button variant="secondary">Nein</Button><Button variant="critical">Ja</Button></div>{/snippet}
-{#snippet goodTyped()}<Button variant="critical-subtle">Mitglied pseudonymisieren…</Button>{/snippet}
+{#snippet goodVerb()}<div class="flex flex-wrap gap-2"><Button variant="ghost">Cancel</Button><Button variant="critical">Void the invoice</Button></div>{/snippet}
+{#snippet badOk()}<div class="flex flex-wrap gap-2"><Button variant="secondary">No</Button><Button variant="critical">Yes</Button></div>{/snippet}
+{#snippet goodTyped()}<Button variant="critical-subtle">Anonymise member…</Button>{/snippet}
 {#snippet badTyped()}
   <div class="flex w-64 flex-col gap-2 {CARD_SURFACE} p-4">
-    <span class="text-body font-semibold text-ink-900">Entwurf löschen?</span>
-    <Input placeholder="Zum Bestätigen LÖSCHEN tippen" aria-label="Bestätigung" />
+    <span class="text-body font-semibold text-ink-900">Delete the draft?</span>
+    <Input placeholder="Type DELETE to confirm" aria-label="Confirmation" />
   </div>
 {/snippet}

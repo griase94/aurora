@@ -317,7 +317,7 @@ test("in a low window the rows dissolve at the edge they go on under", async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 240 });
   await page.goto(storyUrl(`${ID}--playground`), { waitUntil: "load" });
-  await page.getByRole("button", { name: "Aktionen" }).focus();
+  await page.getByRole("button", { name: "Actions" }).focus();
   await page.keyboard.press("Enter");
   const menu = page.locator(MENU);
   await expect(menu).toHaveAttribute("data-more", "");
@@ -365,7 +365,7 @@ for (const theme of ["Light", "Dark"] as const)
       content: `${MENU}.bare::before, ${MENU}.bare::after { content: none !important }
         ${MENU} { scrollbar-width: none }`,
     });
-    await page.getByRole("button", { name: "Aktionen" }).click();
+    await page.getByRole("button", { name: "Actions" }).click();
     const menu = page.locator(MENU);
     await expect(menu).toHaveAttribute("data-more", "");
     await page.mouse.move(900, 100);
@@ -467,7 +467,7 @@ test("a row reached by key stands clear of the fades of a low menu", async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 200 });
   await page.goto(storyUrl(`${ID}--playground`), { waitUntil: "load" });
-  await page.getByRole("button", { name: "Aktionen" }).focus();
+  await page.getByRole("button", { name: "Actions" }).focus();
   await page.keyboard.press("Enter");
   const menu = page.locator(MENU);
   await expect(menu).toHaveAttribute("data-more", "");

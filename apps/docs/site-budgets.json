@@ -2,9 +2,9 @@
   "about": "The docs site's size budgets, as CI's checks measure them, in bytes (frameFiles counts files). `bytes` is a baseline: the budget is it plus 10 % room. `limit` is a fixed budget. Every `why` begins with what the entry holds and names the file or folder the bytes come from, so an entry cannot change without its reason being edited too; whether that is true is for the review. Rule: apps/docs/scripts/site-budgets.mjs.",
   "atlas": {
     "singleShare": {
-      "bytes": 4971420,
-      "specimens": 104,
-      "why": "4971420 + 10 %, 104 specimens: up from 4220600 with 91. Atlas carries every component and template whole. New since then, by the size of their sources: packages/svelte/src/lib/components/ui/period-picker/PeriodPicker.svelte, packages/svelte/src/lib/components/ui/global-search/GlobalSearch.svelte, packages/svelte/src/lib/components/ui/time-field/TimeField.svelte, packages/svelte/src/lib/components/ui/date-range-field/DateRangeField.svelte, packages/svelte/src/lib/components/ui/file-field/FileField.svelte with its file-field.css, packages/svelte/src/lib/components/ui/bar-list/BarList.svelte, packages/svelte/src/lib/components/ui/result/Result.svelte, packages/svelte/src/lib/components/ui/disclosure/Disclosure.svelte and the templates packages/svelte/templates/review-queue, packages/svelte/templates/period-close and packages/svelte/templates/settings; the most grown is packages/svelte/src/lib/components/ui/app-shell/app-shell.css"
+      "bytes": 4922100,
+      "specimens": 102,
+      "why": "4922100 + 10 %, 102 specimens: up from 4220600 with 91. The last 37 KB are the values of data-aurora-tones for every status tone, in Light and Dark and once more for a part of a page: Atlas carries them in the kit's sheet (packages/tokens/src/lib/aurora.css) and in the token list its Tokens page reads (packages/tokens/src/lib/tokens/core.ts). The rest are components that are new or grew since, among them packages/svelte/src/lib/components/ui/global-search and packages/svelte/src/lib/components/ui/time-field"
     },
     "perSpecimen": {
       "limit": 25000,
@@ -37,8 +37,8 @@
       "why": "at most 20000: apps/docs/.storybook/manager.ts normally brings none; seven inlined fonts once made it 293 KB"
     },
     "previewCss": {
-      "bytes": 480320,
-      "why": "480320 + 10 %: up from 435795. The preview loads the sheet of every component, and what was added to them, most first: packages/svelte/src/lib/components/ui/file-field/file-field.css (24 KB of source without comments: the empty zone, the chosen file and its failure, each at its own widths), packages/svelte/src/lib/components/ui/overlay/overlay.css (7 KB), packages/svelte/src/lib/components/ui/app-shell/app-shell.css (6 KB), packages/svelte/src/lib/styles/rows-selection.css (4 KB), packages/tokens/src/lib/core.css (4 KB) and packages/svelte/src/lib/styles/row-phone.css (3 KB)"
+      "bytes": 459149,
+      "why": "459149 + 10 %: up from 436 KB. The last 23 KB are the values of data-aurora-tones for every status tone, in Light and in Dark and once more for a part of a page (packages/tokens/src/lib/tokens/core.ts, types.ts). Before that packages/svelte/templates/record-detail joined the folders apps/docs/.storybook/preview.css scans (about 1 KB), and 5 KB were the looks of a press: packages/svelte/src/lib/components/ui/button/button.svelte (about 2 KB: the neutral look has a ground of its own at rest, hovered and disabled, the warn and link looks a pressed state), packages/svelte/src/lib/components/ui/drill-link/DrillLink.svelte (1.4 KB) and their tokens in packages/tokens/src/lib/tokens/core.ts. It was 455 KB while the whole repository was scanned"
     },
     "previewJs": {
       "bytes": 949100,
