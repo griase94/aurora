@@ -1,13 +1,13 @@
 # The arrow of a link and the signs of a checklist stand on their lines
 
 - The arrow after a DrillLink, and after a QuietAction, which is built on it, ended 5 px before the end of the
-  link, so a link at the end of a heading line stopped short of the edge of the card under it. The arrow ends on that edge now, and the link takes 4 px
-  less room: what follows it in a row stands 4 px nearer.
+  link, so a link at the end of a heading line stopped short of the edge of the card under it. The arrow ends on
+  that edge now, and the link is 4 px narrower: what follows it in a row stands 4 px nearer.
 - In a Checklist the signs stood 3 px under the middle of the label's first line, and rows were 2 px in from the
   text above and below them on both sides. The signs stand on the middle now, the rows start and end with the text
-  around them, and the arrow of a fix link ends there too.
+  around them, and the arrow of a fix link ends there too; it stands in a box of its own.
 - Find: `grep -rnE -A6 "<(DrillLink|QuietAction|Checklist)" src` for a margin, a padding or a gap that made up for it;
-  `grep -rnE "drill-link-chevron|ck-ic|ck-item" src tests` for styles and tests that reach into the parts.
+  `grep -rnE "drill-link-chevron|ck-ic|ck-item|ck-fix" src tests` for styles and tests that reach into the parts.
 - Do: take such a correction out. Without one there is nothing to do.
 - Check: a heading line that ends with a link over a card, and a checklist in a card. A screenshot of either is
   written again.
