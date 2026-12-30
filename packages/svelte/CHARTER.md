@@ -1952,15 +1952,35 @@ or below a floating bar. Chrome that stays put while content scrolls under
 it (a bottom action bar, the selection dock, a stuck list head, column head
 or table head) is opaque: its fill is a surface token
 (`--au-surface-raised`, or the page's `--au-surface` for the ground around a
-floating card), with no `backdrop-filter`, no hairline and no shadow on the
-edge content runs under. A floating card on that opaque ground may keep its
-own ring and shadow: nothing runs under it. Content fades into the chrome's
-colour over its last stretch instead: the shared ramp (`pinned-fade-above`,
-`pinned-fade-below`, eased stops over `--au-pinned-fade`), or a component's
-own gradient on the same stops, shown only while content is beneath
-(`data-scrolled`, `data-stuck`, or a component's documented stuck attribute
-such as the Table's `data-head-stuck`). A sticky head reserves its 1px edge
-at rest, so sticking moves no row.
+floating card), with no `backdrop-filter` and no shadow on the edge content
+runs under. A floating card on that opaque ground may keep its own ring and
+shadow: nothing runs under it.
+
+The edge itself has two forms, and the app chooses which one its bars wear; a
+component never decides it, and draws no line of its own there. By default
+content fades into the chrome's colour over its last stretch: the shared ramp
+(`pinned-fade-above`, `pinned-fade-below`, eased stops over
+`--au-pinned-fade`). With `data-aurora-pinned="line"` on the root, or on any
+element around a bar, a hairline parts the two instead. `custom` takes the
+app's own `--au-pinned-fade` or, with that fade at 0, its own
+`--au-pinned-line`. A component that paints its own gradient uses the same
+stops and follows the same choice. The edge is drawn only while content is
+beneath (`data-scrolled`, `data-stuck`, or a component's documented stuck
+attribute such as the Table's `data-head-stuck`). Where bars stand on each
+other, only the last one before the content draws it; a head of your own under
+another bar says so with `data-pinned-under`. A sticky head reserves its 1px
+edge at rest, so sticking moves no row.
+
+Three places differ:
+
+- A phone's bottom bar has a hairline of its own, at rest too, because it
+  stands over the page's own cards. It has none while another bar rests on
+  it, and with `line` the app's line takes its place while content is beneath.
+- The body of a dialog or a sheet does not follow `data-aurora-pinned`: its
+  contents fade towards the header and the footer unless the app
+  (`overlayScrollEdge`) or that one surface (`scrollEdge`) asks for a line or
+  both. Without a footer under it, the body always fades at its lower end.
+- A Table's pinned totals keep the line that marks a sum.
 
 Inside an overlay the fill is what that surface paints: the surface states
 its colour as `--au-pinned-ground` and the step of its level as
