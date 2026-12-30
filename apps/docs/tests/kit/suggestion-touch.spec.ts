@@ -94,6 +94,17 @@ test("ready periods under a suggestion are pressed, not the suggestion", async (
           );
         }).length,
     );
+  // The pill, without its clear border, stands clear of them too.
+  const pill = await chip.evaluate(
+    (el) =>
+      el.getBoundingClientRect().bottom -
+      parseFloat(getComputedStyle(el).borderBottomWidth),
+  );
+  const cap = await periods
+    .locator("span")
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().top);
+  expect(cap - pill).toBeGreaterThanOrEqual(3.5);
   await expect.poll(own(chip)).toBe(0);
   await expect.poll(own(periods)).toBe(0);
 });
