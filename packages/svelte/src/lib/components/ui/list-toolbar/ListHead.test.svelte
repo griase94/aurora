@@ -32,7 +32,9 @@
 		actions = [],
 		state = null,
 		rail = false,
-		primaryPlacement
+		primaryPlacement,
+		sticky,
+		pinAt
 	}: {
 		title?: string;
 		withTitle?: boolean;
@@ -51,6 +53,8 @@
 		state?: ListHeadState | null;
 		rail?: boolean;
 		primaryPlacement?: 'row' | 'square';
+		sticky?: boolean;
+		pinAt?: 'under-bar' | 'bar';
 	} = $props();
 </script>
 
@@ -78,6 +82,8 @@
 	meta={withMeta ? metaSnippet : undefined}
 	primary={withPrimary ? primarySnippet : undefined}
 	{primaryPlacement}
+	{sticky}
+	{pinAt}
 	kpi={withKpi ? kpiSnippet : undefined}
 	lens={withLens ? lensSnippet : undefined}
 	{lensFrom}

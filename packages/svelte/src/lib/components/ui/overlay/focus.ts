@@ -9,6 +9,7 @@
  * subtree that is still `aria-hidden`.
  */
 
+import { inPinnedSight } from "../_shared/sticky-line.js";
 import { focusCameHome } from "./key-run.js";
 
 /** The page itself: what has focus when nothing on it does. */
@@ -44,7 +45,8 @@ export function focusFallback(root?: Document): HTMLElement | null {
  * Return focus to `trigger`, or to the fallback (`[data-focus-fallback]`,
  * then `main`) when the trigger is gone, disabled or hidden. An element
  * that is not focusable on its own (`main`) gets `tabindex="-1"` first.
- * Where nothing had focus before, the page does not scroll for it either.
+ * Where nothing had focus before, the page does not scroll for it either, nor
+ * for a target in sight in pinned chrome, such as a scrolled list's title line.
  * Returns the element that took focus, or `null` (focus left alone; never
  * moved to `body`).
  */
@@ -56,7 +58,7 @@ export function returnFocus(
   if (!target) return null;
   if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
   target.focus({
-    preventScroll: options.preventScroll ?? (!!trigger && isPage(trigger)),
+    preventScroll: options.preventScroll ?? ((!!trigger && isPage(trigger)) || inPinnedSight(target)),
   });
   if (target.ownerDocument.activeElement !== target) return null;
   focusCameHome(target);
