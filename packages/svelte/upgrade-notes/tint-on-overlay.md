@@ -4,11 +4,11 @@
   dialog was hardly set off from it. On an overlay a tint is mixed into a darker ground now and lies there like a well, in its
   own hue. Text on it gains contrast. Light does not change, nor does a tint on a page or
   on a card of the page.
-- A card inside an overlay is part of it: its tints lie below it too, darker than the card, where they were lighter. An error
-  pill stands off such a card by 1.1:1 instead of 1.3:1, a chosen row by 1.04:1 instead of 1.2:1. Do, for the tints of a card on the page:
-  `data-aurora-plane="page"` on the card. Find the cards in your dialogs and sheets:
-  `grep -rlE "(Dialog|Sheet)\.Content|<(BottomSheet|Popover)" src | xargs grep -nHE "CARD_SURFACE|bg-card|surface-raised"`,
-  and look into the components they show.
+- A card inside an overlay is part of it, so its tints are the deeper ones too and stand off it less than before: an error pill by
+  1.1:1 instead of 1.3:1, a chosen row by 1.04:1 instead of 1.2:1. Do, for the tints of a card on the page:
+  `data-aurora-plane="page"` on the card. A tint role the app sets itself needs the rule below there too. Find the overlays,
+  and look in them and in the components they show for a card (`CARD_SURFACE`, `bg-card`, `var(--card)`, StatCard):
+  `grep -rlE "(Dialog|Sheet|Popover)\.?Content|<(BottomSheet|ConfirmDialog|Popover)" src`.
 - The grounds of a balance and of a chart (`--au-figure-*-tint`, `--au-chart-*-tint`) are fixed colours in Dark and stay as they are on
   an overlay.
 - Dialog, ConfirmDialog, Sheet, BottomSheet, Popover, DropdownMenu, Combobox, Toggletip, the search field's suggestions, the

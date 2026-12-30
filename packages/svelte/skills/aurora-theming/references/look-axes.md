@@ -336,7 +336,7 @@ look when it opens moves everything below.
   `light-dark(<light>, <dark>)`. A rule of its own for Dark is not enough: the overlay matches the
   first rule itself and keeps the Light tint.
 - A tint of the app's own is mixed into `--au-tint-plane`, and declared for `[data-aurora-plane]` too.
-- A card inside an overlay is still inside it: its tints are wells too, darker than the card. `data-aurora-plane="page"`
+- A card inside an overlay is still inside it: its tints are the deeper ones too and stand off the card less. `data-aurora-plane="page"`
   on the card gives it the page's tints.
 - The grounds of a balance and of a chart (`--au-figure-*-tint`, `--au-chart-*-tint`) are fixed in Dark and do not follow the axis.
 
