@@ -57,7 +57,9 @@ paint. The thresholds are the navigation model's (`NAV_WIDTHS`).
 | 75rem and wider             | sidebar (rail when `sidebarCollapsed`)                   | sidebar (or rail)    | drawer               | links in the top bar                 |
 
 `railFrom` moves the 40rem, where the phone form ends, for every `navigation`: `sm`
-(default) is 40rem, `md` is 48rem, or give a length in rem or px from 40rem up.
+(default) is 40rem, `md` is 48rem, or give a length in rem or px between the two. A
+longer one counts as `md`, a shorter one as `sm`: parts of the page, such as
+`ListHead` and `StickyActionBar`, leave their phone form at a 48rem window.
 Everything of a phone moves with it: the bottom bar and its `action`, the menu
 button, `titleInBar="phone"`, a line with `data-takes-bar`, `sheet` as `blend`,
 the search as an icon, the page gutter and the insets. Use `md` where a small
@@ -65,6 +67,10 @@ tablet held upright should keep the bar under the thumb and the page the whole
 width. At or above `sidebarFrom` there is no rail: the bar goes on to `railFrom`,
 then the sidebar follows. Where this page says "phone" or "below 40rem" of the
 shell, it means below `railFrom`.
+
+What asks the window keeps its own width: from a 40rem window `SelectionBar`'s dock is
+a card, and it stands above the bottom bar. Shells in one another take the same
+`railFrom`, because a container query finds the nearest shell with the name it asks for.
 
 <Canvas of={Stories.RailFrom} sourceState="none" withToolbar={false} />
 
