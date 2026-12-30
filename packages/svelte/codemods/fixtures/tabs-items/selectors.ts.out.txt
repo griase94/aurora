@@ -1,0 +1,4 @@
+const strip = page.locator('[data-slot^="tabs-"]');
+const tab = page.locator('[role="tab"][data-state="on"]');
+const segment = page.locator('[data-slot="segmented-control"] [data-state="on"]');
+const cls = "data-[slot=tabs]:mt-4";

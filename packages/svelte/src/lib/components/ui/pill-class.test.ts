@@ -38,7 +38,9 @@ describe("pill geometry", () => {
 
   it("the capsule is 34 → 30 and never wraps", () => {
     expect(PILL_CAP).toContain("h-[34px]");
-    expect(PILL_CAP).toContain("md:h-[30px]");
+    // By the pointer: at 744 and 1024 a finger gets the taller capsule.
+    expect(PILL_CAP).toContain("pointer-fine:h-[30px]");
+    expect(PILL_CAP).not.toMatch(/(^|\s)(sm|md|lg):h-/);
     expect(PILL_CAP).toContain("whitespace-nowrap");
     // Start padding is the primitive's, end padding is the caller's — it
     // depends on whether a counter follows.
@@ -94,7 +96,7 @@ describe("pill surfaces", () => {
   });
 });
 
-describe("pillCountClass — four branches", () => {
+describe("pillCountClass: at rest, chosen and quiet, with and without a zero", () => {
   it("inactive with a count: recessed grey, ink digit, no ring", () => {
     const c = pillCountClass(false, false);
     expect(c).toContain("bg-(--pill-count)");
@@ -127,13 +129,31 @@ describe("pillCountClass — four branches", () => {
     expect(c).not.toMatch(/\bwhite\b|rgb\(255/);
   });
 
-  it("the geometry is shared by all four", () => {
+  it("chosen but quiet: ink on the light well, never the fill's colours", () => {
+    const some = pillCountClass(true, false, true);
+    expect(some).toContain("bg-(--pill-count)");
+    expect(some).toContain("text-ink-900");
+    const none = pillCountClass(true, true, true);
+    expect(none).toContain("text-ink-700");
+    expect(none).toContain("shadow-(--pill-edge-ring)");
+    for (const c of [some, none]) {
+      expect(c).not.toContain("--pill-count-on");
+      expect(c).not.toContain("primary-foreground");
+      // The chip paints the Highlight pair itself, and its counter inverts it.
+      expect(c).toContain("forced-colors:text-[Highlight");
+    }
+    // Quiet is a look of a chosen pill: at rest it changes nothing.
+    expect(pillCountClass(false, true, true)).toBe(pillCountClass(false, true));
+  });
+
+  it("the geometry is shared by all of them", () => {
     expect(PILL_COUNT).toContain("h-[19px]");
     expect(PILL_COUNT).toContain("min-w-[22px]");
     expect(PILL_COUNT).toContain("tabular-nums");
     for (const active of [true, false]) {
       for (const zero of [true, false]) {
         expect(pillCountClass(active, zero)).not.toContain("h-[");
+        expect(pillCountClass(active, zero, true)).not.toContain("h-[");
       }
     }
   });

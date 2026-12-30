@@ -23,11 +23,12 @@ the summary appears only once a submit was refused.
 
 ## 02 Anatomy
 
-- **Box**: the critical tint with its edge and on-tint ink, the alert icon
-  once, at the heading. It is a focus target (`tabindex="-1"`) for a page
+- **Box**: the critical tint with its edge, the tone's octagon once, at the
+  heading, which wears the critical ink. It is a focus target (`tabindex="-1"`) for a page
   that comes back from a full-page post (`focusOnMount`).
-- **Row**: one block link per gap. Only the field name is underlined, so
-  eight rows do not read as a wall of red rules; the underline keeps the row
+- **Row**: one block link per gap. Only the field name is underlined and in
+  the critical ink, the sentence is in the body ink, so eight rows do not read
+  as a wall of red; the underline keeps the row
   a link in forced colours.
 - **Status line**: a visually hidden `role="status"`, always mounted, written
   when the list appears and on every new refusal (`announceKey`), never while
@@ -75,7 +76,7 @@ applies once the summary shows.
 ## 06 Sizes & canon
 
 A row is 24px tall for a mouse, 4px from the next, and 44px under a coarse
-pointer.
+pointer, with a hairline of the box's edge between two rows.
 
 <KitCanon />
 
@@ -91,7 +92,7 @@ line but drops its own live region (FieldGroup, BelegUpload), so a refusal is
 announced once, here.
 
 **Jumps without a flight.** A row focuses its target and scrolls it to the
-centre, smoothly unless the person asked for reduced motion. `onjump`
+centre, smoothly unless the person asked for reduced motion. `onJump`
 replaces the default for a target that has to be revealed first (a
 collapsed block).
 
@@ -109,7 +110,7 @@ passt’s“. Each row's label is the field's name on screen, never a column nam
 and its sentence names the recovery („Gib einen Betrag über 0,00 € ein.“).
 A row says exactly what its field says, in the field's tone: while an edit
 forgives a smart field's problem (neutral edge, a countdown on its line), the
-row says that countdown in neutral ink (`quiet`) and keeps its place, so the
+row says that countdown, its name in neutral ink too (`quiet`), and keeps its place, so the
 summary never flags what the field does not and the form never moves under
 the caret.
 
@@ -138,11 +139,14 @@ A message set with `setCustomValidity` is said as it is. Two ways out:
   for that press; your handler then runs and judges the form itself. With
   `data-guard="off"` a NumberField still holds one press after it dropped an
   entry that was no number.
-- `smartSubmitGuard(form).gaps()` lists the smart fields still open (`label` and
-  `jump`; a native control that is missing is not in it) and `subscribe(cb)`
-  fires after every guarded submit attempt and when a held suggestion lapses,
-  so the summary can be fed from the guard instead of a handler. Read the guard
-  while a smart field is mounted in the form.
+- `smartSubmitGuard(form).gaps()` lists every control that stops the form, smart
+  or native, in document order, each with its `key`, `label`, `message` and
+  `target`: the summary's `items` as they are. `subscribe(cb)` fires after every
+  guarded submit attempt, after a press on a gated `FormFooter` and when a held
+  suggestion lapses, and hands `cb` which it was (`"blocked"`, `"soft-stopped"`,
+  `"passed"`, `"lapsed"`), so the summary can be fed from the guard instead of a
+  handler. Read the guard while a smart field is mounted in the form. The page of
+  FormFooter has the whole example, with rows that go once their field is filled.
 
 <KitProps of={Stories} />
 

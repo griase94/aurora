@@ -7,7 +7,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -17,7 +17,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -27,7 +27,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -37,7 +37,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -47,7 +47,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -57,7 +57,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -67,7 +67,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -77,7 +77,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -87,7 +87,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -97,7 +97,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -107,7 +107,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -117,7 +117,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -127,7 +127,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -137,7 +137,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -147,7 +147,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -157,7 +157,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -167,7 +167,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -177,7 +177,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -187,7 +187,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -197,7 +197,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -207,7 +207,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -217,7 +217,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -227,7 +227,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -237,7 +237,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -247,7 +247,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -257,7 +257,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -267,7 +267,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -277,7 +277,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -287,7 +287,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -297,7 +297,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -307,7 +307,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -317,7 +317,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -327,7 +327,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -337,7 +337,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -347,7 +347,7 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "start-api-charter--*",
@@ -357,6 +357,6 @@
     "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   }
 ]

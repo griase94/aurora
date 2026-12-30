@@ -186,10 +186,10 @@ export const GLOSSARY: Term[] = [
 ];
 
 /**
- * Aurora ships no chart component yet: the figures a dashboard shows are its
- * stat cards, so the chart words lead there.
+ * The one chart Aurora ships is the sparkline; the figures a dashboard shows
+ * are its stat cards, so the chart words lead there as well.
  */
-const CHARTS = ["stat-card", "stat-card-strip"];
+const CHARTS = ["sparkline", "stat-card", "stat-card-strip"];
 
 /**
  * Job words that point at a component, for ⌘K (English source). Every id is
@@ -198,15 +198,18 @@ const CHARTS = ["stat-card", "stat-card-strip"];
  */
 export const JOB_WORDS: Record<string, string[]> = {
   empty: ["empty-state"],
+  expired: ["result"],
+  outcome: ["result", "result-balance"],
+  result: ["result", "result-balance"],
   menu: ["dropdown-menu", "row-actions-menu"],
-  search: ["query-row", "list-head", "combobox"],
+  search: ["query-row", "list-head", "global-search", "combobox"],
   error: ["error-summary", "callout", "problem-flag"],
   confirm: ["confirm-dialog", "inline-confirm", "dialog", "button"],
   delete: ["confirm-dialog", "inline-confirm", "button"],
   toast: ["toaster"],
   notification: ["toaster", "callout"],
   alert: ["callout", "confirm-dialog"],
-  banner: ["callout"],
+  banner: ["banner", "callout"],
   modal: ["dialog", "confirm-dialog"],
   drawer: ["sheet", "bottom-sheet"],
   panel: ["sheet", "bottom-sheet"],
@@ -214,6 +217,10 @@ export const JOB_WORDS: Record<string, string[]> = {
   amount: ["amount-field", "money-field"],
   date: ["date-field", "date-calendar", "date-picker"],
   calendar: ["date-calendar", "date-picker"],
+  time: ["time-field"],
+  clock: ["time-field"],
+  hour: ["time-field"],
+  uhrzeit: ["time-field"],
   table: ["facts-table"],
   list: ["list-head", "entity-list", "entity-row"],
   row: ["entity-row", "query-row"],
@@ -228,13 +235,28 @@ export const JOB_WORDS: Record<string, string[]> = {
   status: ["status-pill", "connection-status", "timeline"],
   history: ["timeline"],
   timeline: ["timeline"],
+  steps: ["stepper"],
   chart: CHARTS,
-  kpi: ["stat-card", "stat-card-strip"],
+  kpi: ["stat-card", "stat-card-strip", "delta"],
+  trend: ["sparkline", "delta"],
+  change: ["delta"],
   // Every chart answers to the words people type for one.
   graph: CHARTS,
   plot: CHARTS,
   viz: CHARTS,
   dataviz: CHARTS,
+  allowance: ["meter"],
+  bars: ["bar-list", "stacked-meter"],
+  breakdown: ["stacked-meter"],
+  compare: ["bar-list"],
+  comparison: ["bar-list"],
+  gauge: ["meter"],
+  limit: ["meter"],
+  meter: ["meter", "stacked-meter"],
+  progress: ["progress", "meter", "stepper"],
+  quota: ["meter"],
+  ranking: ["bar-list"],
+  usage: ["meter"],
   loading: ["skeleton", "button"],
   spinner: ["button"],
   busy: ["button"],

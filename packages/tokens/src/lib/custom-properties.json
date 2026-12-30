@@ -43,10 +43,22 @@
     "--au-button-primary-shift": {
       "source": "core.css"
     },
+    "--au-button-secondary-edge-off": {
+      "source": "core.css"
+    },
     "--au-button-secondary-elev": {
       "source": "core.css"
     },
     "--au-button-secondary-face": {
+      "source": "core.css"
+    },
+    "--au-button-secondary-ground": {
+      "source": "core.css"
+    },
+    "--au-button-secondary-ground-hover": {
+      "source": "core.css"
+    },
+    "--au-button-secondary-ground-off": {
       "source": "core.css"
     },
     "--au-button-secondary-press": {
@@ -253,13 +265,31 @@
     "--au-field-edge-strong": {
       "source": "brands/default.css"
     },
+    "--au-field-ground": {
+      "source": "core.css"
+    },
+    "--au-field-ground-clip": {
+      "source": "core.css"
+    },
     "--au-field-h": {
+      "source": "core.css"
+    },
+    "--au-field-hero-well": {
       "source": "core.css"
     },
     "--au-field-placeholder": {
       "source": "core.css"
     },
     "--au-field-readonly-ground": {
+      "source": "core.css"
+    },
+    "--au-fields-clip": {
+      "source": "core.css"
+    },
+    "--au-fields-layer": {
+      "source": "core.css"
+    },
+    "--au-fields-white": {
       "source": "core.css"
     },
     "--au-focus-ring": {
@@ -269,6 +299,12 @@
       "source": "brands/default.css"
     },
     "--au-form-row-gap": {
+      "source": "core.css"
+    },
+    "--au-gated-edge": {
+      "source": "core.css"
+    },
+    "--au-gated-ground": {
       "source": "core.css"
     },
     "--au-glow-brand": {
@@ -334,6 +370,12 @@
     "--au-ink-4": {
       "source": "brands/default.css"
     },
+    "--au-marks-fill": {
+      "source": "core.css"
+    },
+    "--au-marks-frame": {
+      "source": "core.css"
+    },
     "--au-neutral-edge": {
       "source": "core.css"
     },
@@ -385,7 +427,13 @@
     "--au-pill-fill-press": {
       "source": "core.css"
     },
+    "--au-pinned-edge": {
+      "source": "core.css"
+    },
     "--au-pinned-fade": {
+      "source": "core.css"
+    },
+    "--au-pinned-line": {
       "source": "core.css"
     },
     "--au-pinned-shade": {
@@ -499,6 +547,9 @@
     "--au-row-pad-y": {
       "source": "core.css"
     },
+    "--au-row-read-h": {
+      "source": "core.css"
+    },
     "--au-scrim": {
       "source": "brands/default.css"
     },
@@ -515,10 +566,13 @@
       "source": "core.css"
     },
     "--au-selected-text": {
-      "source": "core.css"
+      "source": "brands/default.css"
     },
     "--au-selected-tint": {
       "source": "core.css"
+    },
+    "--au-selected-tint-source": {
+      "source": "brands/default.css"
     },
     "--au-selection": {
       "source": "brands/default.css"
@@ -542,6 +596,9 @@
       "source": "core.css"
     },
     "--au-state-press-mix": {
+      "source": "core.css"
+    },
+    "--au-status-edge": {
       "source": "core.css"
     },
     "--au-success-edge": {

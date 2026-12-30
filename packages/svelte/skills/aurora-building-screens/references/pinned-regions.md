@@ -11,13 +11,16 @@ The rule is `R-PINNED-1` in the package's `CHARTER.md`; this is what it means fo
 1. **Opaque.** The region paints a surface token: `bg-card` (`--au-surface-raised`) for the
    chrome, `bg-background` (`--au-surface`) for the page ground around a floating card. No
    alpha (`bg-background/80`), no `backdrop-blur`, no glass: text scrolling underneath a
-   translucent bar is unreadable and looks broken.
-2. **A clean edge and a fade.** No shadow on the edge content runs under, and no line of your
-   own; a floating card on an opaque ground may keep its own ring and shadow, since nothing
-   runs under it. The content's last stretch fades into the region's colour while content is
-   beneath (`data-scrolled`, `data-stuck`), with the library's utilities (see "Shared
-   utilities"; from 0.27). An app may choose a hairline instead of the fade, for all its bars
-   at once: never both, and none at rest.
+   translucent bar is unreadable and looks broken. A person who asks for glass hears that reason first.
+   They still want it: build it, and put `aurora-check-ignore pin-translucent: <what they decided>` on the
+   line before: the check skips the line, and a reviewer reads what was decided. No answer yet: build it
+   opaque and say so in the hand-back.
+2. **A clean edge and a fade.** No shadow on the edge content runs under, and no hairline of
+   your own; a floating card on an opaque ground may keep its own ring and shadow, since
+   nothing runs under it. The content's last stretch fades into the region's colour while
+   content is beneath (`data-scrolled`, `data-stuck`), with the library's utilities (see
+   "Shared utilities"; from 0.27). An app that wants a line instead says so once for all its
+   bars, with `data-aurora-pinned="line"`: leave it where you find it.
 3. **Flush with the scroller's true edge.** A sticky element in a padded scroller sticks
    inside the padding: `top: 0` leaves a gap through which rows show. Use
    `top: calc(-1 * <the scroller's padding-top>)` or remove the padding at that edge, so the
@@ -57,7 +60,9 @@ The rule is `R-PINNED-1` in the package's `CHARTER.md`; this is what it means fo
 Popover the colour of that surface, on Dark too; `--au-pinned-fill` names another one, or the
 gradient of the page under it, such as `var(--au-shell-ground)`);
 `pinned-fade-above` and `pinned-fade-below` draw the fade over `--au-pinned-fade`, shown while
-the host carries `data-scrolled` or `data-stuck`. The library's own bars (`StickyActionBar`,
+the host carries `data-scrolled` or `data-stuck`. With `data-aurora-pinned="line"` on the root,
+or on any element around a bar, the same classes draw a hairline instead of the fade; add no line
+of your own. The library's own bars (`StickyActionBar`,
 the sticky `ListHead`, EntityList's column head, the Table's sticky head, the docked
 `SelectionBar`) use them; build a new pinned region of your own with them rather than a fade
 of your own.
@@ -77,13 +82,14 @@ for the step of that level (`var(--elev-4-surface)`).
   import { stuck } from "@aurora/svelte/actions";
 </script>
 
-<!-- the scroller pads 1.5rem; the head cancels it so it sits on the true edge -->
+<!-- the scroller pads 1.5rem; the head cancels it so it sits on the true edge. `use:stuck`
+     counts the padding itself; an `offset` of your own is measured from the scroller's edge. -->
 <main class="overflow-y-auto p-6 [scroll-padding-top:4rem]">
   <!-- chrome-pinned paints the head opaque, here in the page's own colour; the rows fade
        into it (pinned-fade-below) while the head is stuck. No line, no shadow. -->
   <header
     class="chrome-pinned pinned-fade-below sticky -top-6 z-10 -mx-6 px-6 py-3 [--au-pinned-fill:var(--background)]"
-    use:stuck={{ offset: -24 }}
+    use:stuck
   >
     <h1>Entries</h1>
   </header>

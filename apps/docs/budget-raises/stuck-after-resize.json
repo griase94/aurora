@@ -1,6 +1,0 @@
-{
-  "why": "use:stuck reads its edge again when the window changes its size, so a head keeps the right state when a phone is turned.",
-  "entries": {
-    "actions": 131
-  }
-}

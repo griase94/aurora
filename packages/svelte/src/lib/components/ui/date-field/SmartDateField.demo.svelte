@@ -54,7 +54,7 @@
 </script>
 
 {#snippet belegForm(lang: 'de' | 'en')}
-	<form class="flex w-full max-w-[420px] flex-col gap-4" onsubmit={submit} {lang}>
+	<form class="form-rows flex w-full max-w-[420px] flex-col" onsubmit={submit} {lang}>
 		<FieldGroup
 			label={lang === 'en' ? 'Receipt date' : 'Belegdatum'}
 			for="sd-beleg"
@@ -162,7 +162,7 @@
 {:else if show === 'english'}
 	{@render belegForm('en')}
 {:else if show === 'frist'}
-	<form class="flex w-full max-w-[420px] flex-col gap-4" onsubmit={submit} lang="de">
+	<form class="form-rows flex w-full max-w-[420px] flex-col" onsubmit={submit} lang="de">
 		<FieldGroup label="Zahlungsfrist" for="sd-frist" hint="Bis wann soll die Rechnung bezahlt sein?">
 			{#snippet children({ describedBy, invalid })}
 				<SmartDateField {today}
@@ -181,13 +181,13 @@
 		<output class="text-meta text-ink-500" data-testid="sd-sent">{sent ? `POST datum=${sent}` : ''}</output>
 	</form>
 {:else if show === 'hero'}
-	<form class="flex w-full max-w-[520px] flex-col gap-4" onsubmit={submit} lang="de">
+	<form class="form-rows flex w-full max-w-[520px] flex-col" onsubmit={submit} lang="de">
 		<!-- The Betrag first, as in the entry modal: the real AmountField hero
 		     beside the date's figure anatomy. -->
 		<HeroPair>
 			<FieldGroup label="Betrag" for="sd-betrag">
 				{#snippet children({ describedBy })}
-					<AmountField id="sd-betrag" name="betrag" value="42,80" type="ausgabe" sign="minus" aria-describedby={describedBy} />
+					<AmountField id="sd-betrag" name="betrag" value="42,80" direction="out" sign="minus" aria-describedby={describedBy} />
 				{/snippet}
 			</FieldGroup>
 			<FieldGroup label="Wann?" for="sd-hero">

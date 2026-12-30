@@ -50,6 +50,13 @@ describe("BottomNav on the server", () => {
     expect(tagWith(html({ url: at("/") }), "data-cell", "more")).toContain('aria-label="More, 2 new"');
   });
 
+  it("shows the first letter of an item without an icon instead of dropping it", () => {
+    const items = ITEMS.map((item) => (item.id === "jobs" ? { ...item, icon: undefined } : item));
+    const out = html({ url: at("/"), items });
+    expect(out).toMatch(/href="\/jobs".*?data-slot="bottom-nav-initial"[^>]*>J</s);
+    expect(out.match(/bottom-nav-initial/g)).toHaveLength(1);
+  });
+
   it("caps a badge at 99+ and speaks the exact count in the cell's name", () => {
     const out = html({ url: at("/") });
     expect(out).toMatch(/data-variant="count" data-tone="critical"[^>]*>99\+</);
@@ -62,7 +69,7 @@ describe("BottomNav on the server", () => {
     const out = html({ url: at("/"), bottomItems: ["home", "jobs", "schedule", "invoices", "reports"], action });
     const cells = [...out.matchAll(/data-cell="([^"]+)"|data-slot="bottom-nav-action"/g)].map((m) => m[1] ?? "action");
     expect(cells).toEqual(["home", "jobs", "action", "schedule", "more"]);
-    expect(out).toContain("grid-template-columns: repeat(2, minmax(0, 1fr)) auto repeat(2, minmax(0, 1fr))");
+    expect(out).toContain("grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)");
     expect(out).toContain("data-has-action");
   });
 
@@ -81,6 +88,34 @@ describe("BottomNav on the server", () => {
     expect(html({ url: at("/"), actionLook: "tint" })).not.toContain("data-action-look");
   });
 
+  it("gives the action a form with its word, and draws raised as seated there", () => {
+    expect(html({ url: at("/"), action })).toMatch(/<nav[^>]*data-action-content="icon"/);
+    const items = ITEMS.filter((it) => it.id === "home" || it.id === "schedule");
+    const two = { url: at("/"), items, bottomItems: ["home", "schedule"], action, actionContent: "label" };
+    for (const actionLook of [undefined, "raised", "seated"]) {
+      const out = html({ ...two, actionLook });
+      expect(out).toMatch(/<nav[^>]*data-action-look="seated"/);
+      expect(out).toMatch(/<nav[^>]*data-action-content="label"/);
+    }
+    expect(html({ ...two, actionLook: "tint" })).toMatch(/<nav[^>]*data-action-look="tint"/);
+    // Beside more cells there is no room for the word: the icon alone, as without the prop.
+    const full = html({ url: at("/"), action, actionContent: "label" });
+    expect(full).toMatch(/<nav[^>]*data-action-look="tint" data-action-content="icon" data-action-word="hidden"/);
+    expect(html({ url: at("/"), actionContent: "label" })).not.toContain("data-action-content");
+  });
+
+  it("two places beside an action stand on its two sides, without a More", () => {
+    const items = ITEMS.filter((it) => it.id === "home" || it.id === "schedule");
+    const out = html({ url: at("/"), items, bottomItems: ["home", "schedule"], action });
+    const cells = [...out.matchAll(/data-cell="([^"]+)"|data-slot="bottom-nav-action"/g)].map((m) => m[1] ?? "action");
+    expect(cells).toEqual(["home", "action", "schedule"]);
+  });
+
+  it("cells share the bar equally unless they are asked to fit their words", () => {
+    expect(html({ url: at("/") })).toMatch(/<nav[^>]*data-cells="equal"/);
+    expect(html({ url: at("/"), cells: "fit" })).toMatch(/<nav[^>]*data-cells="fit"/);
+  });
+
   it("shows a short label and keeps the full one as the cell's name", () => {
     const items = ITEMS.map((it) => (it.id === "schedule" ? { ...it, label: "Work schedule", shortLabel: "Schedule" } : it));
     const out = html({ url: at("/"), items });
@@ -92,7 +127,7 @@ describe("BottomNav on the server", () => {
   it("shares the width equally without an action", () => {
     const out = html({ url: at("/"), bottomItems: ["home", "jobs", "schedule", "invoices", "reports"], items: ITEMS.slice(0, 5) });
     expect(out).not.toContain('data-cell="more"');
-    expect(out).toContain("grid-template-columns: repeat(5, minmax(0, 1fr))");
+    expect(out).toContain("grid-template-columns: minmax(0, 1fr)");
   });
 
   it("hides every label together below the bar-labels width, by one container rule on the bar", () => {

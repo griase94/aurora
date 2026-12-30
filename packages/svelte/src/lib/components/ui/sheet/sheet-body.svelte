@@ -12,12 +12,14 @@
 <!--
 @component
 The sheet's one scroll region, on the sheet's inline padding, its groups
-20px apart. When it overflows and holds nothing focusable, it takes focus
-itself (a named region), so a keyboard can scroll it.
+16px apart, as in a Dialog. When it overflows and holds nothing focusable, it
+takes focus itself (a named region), so a keyboard can scroll it.
 -->
 <script lang="ts">
 	import { cn } from "../../../utils.js";
 	import { getDialogContext } from "../dialog/context.js";
+	import { moreAbove, moreBelow } from "../overlay/more-below.js";
+	import { watchContent } from "../overlay/watch-content.js";
 
 	let { ref = $bindable(null), class: className, children, ...restProps }: SheetBodyProps = $props();
 
@@ -33,7 +35,8 @@ itself (a named region), so a keyboard can scroll it.
 		};
 	});
 
-	// The header draws its hairline while content runs under it; the body
+	// The header learns that content runs under it, and the body how much
+	// lies beyond each of its edges (overlay.css fades it there); it
 	// becomes a focusable region while it overflows with nothing to focus.
 	$effect(() => {
 		const el = ref;
@@ -41,6 +44,8 @@ itself (a named region), so a keyboard can scroll it.
 		const update = () => {
 			const header = ctx?.header;
 			if (header) header.toggleAttribute("data-scrolled", el.scrollTop > 0);
+			moreBelow(el);
+			moreAbove(el);
 			const overflows = el.scrollHeight > el.clientHeight + 1;
 			const focusable = el.querySelector(
 				'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]',
@@ -50,11 +55,10 @@ itself (a named region), so a keyboard can scroll it.
 		};
 		update();
 		el.addEventListener("scroll", update, { passive: true });
-		const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-		ro?.observe(el);
+		const unwatch = watchContent(el, update);
 		return () => {
 			el.removeEventListener("scroll", update);
-			ro?.disconnect();
+			unwatch();
 		};
 	});
 </script>
@@ -69,7 +73,13 @@ itself (a named region), so a keyboard can scroll it.
 	tabindex={focusRegion ? 0 : undefined}
 	role={focusRegion ? "region" : undefined}
 	aria-labelledby={focusRegion ? titleId : undefined}
-	class={cn("isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain", className)}
+	class={cn(
+		"isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain scroll-pt-8 scroll-pb-16",
+		// Short window: the whole surface scrolls as one, the Body with it; it
+		// still fills a tall side sheet, so the footer stands at the end.
+		"in-[[data-slot=sheet-content][data-short]]:flex-[1_0_auto] in-[[data-slot=sheet-content][data-short]]:min-h-auto in-[[data-slot=sheet-content][data-short]]:overflow-visible",
+		className
+	)}
 	{...restProps}
 >
 	{@render children?.()}

@@ -26,6 +26,10 @@ const ROUTES = [
   "#/t/index-list",
   "#/t/record-detail",
   "#/t/form-sectioned",
+  "#/t/overview",
+  "#/t/period-close",
+  "#/t/review-queue",
+  "#/t/settings",
 ];
 const VIEWPORTS = [
   { width: 1440, height: 900 },

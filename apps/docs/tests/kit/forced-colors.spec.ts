@@ -290,19 +290,17 @@ test("forced colours: the Combobox's active option and its list keep a cue", asy
     const other = document.querySelector<HTMLElement>(
       '[data-slot="combobox-item"]:not([data-active])',
     )!;
-    const list = document.querySelector<HTMLElement>(
-      '[data-slot="combobox-content"]',
-    )!;
     return {
       activeAdjust: getComputedStyle(active).forcedColorAdjust,
       activeBg: getComputedStyle(active).backgroundColor,
       otherBg: getComputedStyle(other).backgroundColor,
-      listBorder: Number.parseFloat(getComputedStyle(list).borderTopWidth),
     };
   });
   expect(result.activeAdjust).toBe("none");
   expect(result.activeBg).not.toBe(result.otherBg);
-  expect(result.listBorder).toBeGreaterThanOrEqual(1);
+  const list = await outlineOf(page, '[data-slot="combobox-content"]');
+  expect(list.style).toBe("solid");
+  expect(list.width).toBeGreaterThanOrEqual(1);
 });
 
 test("forced colours: the calendar tells the selected day and today from the rest", async ({
@@ -333,15 +331,11 @@ test("forced colours: the calendar tells the selected day and today from the res
         d.hasAttribute("data-cal-today") && !d.hasAttribute("data-selected"),
     );
     const cs = (el: HTMLElement) => getComputedStyle(el);
-    const popover = document.querySelector<HTMLElement>(
-      '[data-testid="date-field-popover"]',
-    )!;
     return {
       selectedBg: cs(selected).backgroundColor,
       plainBg: cs(plain).backgroundColor,
       plainBorder: cs(plain).borderTopColor,
       todayBorder: today ? cs(today).borderTopColor : null,
-      popoverBorder: Number.parseFloat(cs(popover).borderTopWidth),
     };
   });
   expect(result.selectedBg).not.toBe(result.plainBg);
@@ -349,7 +343,19 @@ test("forced colours: the calendar tells the selected day and today from the res
   expect(result.plainBorder).toBe(result.plainBg);
   if (result.todayBorder)
     expect(result.todayBorder).not.toBe(result.plainBorder);
-  expect(result.popoverBorder).toBeGreaterThanOrEqual(1);
+  const popover = await outlineOf(page, '[data-testid="date-field-popover"]');
+  expect(popover.style).toBe("solid");
+  expect(popover.width).toBeGreaterThanOrEqual(1);
+});
+
+// The shadow that draws a tooltip's edge is dropped there.
+test("forced colours: an open tooltip keeps an edge", async ({ page }) => {
+  await open(page, "components-overlays-tooltip--states");
+  const bubble = '[data-slot="tooltip-content"]';
+  await page.locator(bubble).first().waitFor();
+  const edge = await outlineOf(page, bubble);
+  expect(edge.style).toBe("solid");
+  expect(edge.width).toBeGreaterThanOrEqual(1);
 });
 
 // Forced colours paint every --ink-500 as CanvasText, so a
@@ -359,17 +365,17 @@ test("forced colours: disabled menu items, plain and radio, read GrayText", asyn
   page,
 }) => {
   await open(page, "components-overlays-dropdownmenu--states");
-  const item = page.locator('[data-slot="dropdown-menu-item"][data-disabled]');
+  const item = page.locator('[data-slot="dropdown-menu-item"][data-locked]');
   await item.first().waitFor();
   const colours = await page.evaluate(() => {
     const plain = document.querySelector<HTMLElement>(
-      '[data-slot="dropdown-menu-item"][data-disabled]',
+      '[data-slot="dropdown-menu-item"][data-locked]',
     )!;
     const radio = plain.cloneNode(true) as HTMLElement;
     radio.setAttribute("data-slot", "dropdown-menu-radio-item");
     plain.after(radio);
     const enabled = document.querySelector<HTMLElement>(
-      '[data-slot="dropdown-menu-item"]:not([data-disabled])',
+      '[data-slot="dropdown-menu-item"]:not([data-locked])',
     )!;
     const c = (el: Element) => getComputedStyle(el).color;
     return {
@@ -521,7 +527,7 @@ test("forced colours: a disabled menu item paints GrayText, not the enabled ink"
 }) => {
   await open(page, "components-overlays-dropdownmenu--states");
   const item = page
-    .locator('[data-slot="dropdown-menu-item"][data-disabled]')
+    .locator('[data-slot="dropdown-menu-item"][data-locked]')
     .first();
   await item.waitFor();
   expect(await item.evaluate((el) => getComputedStyle(el).color)).toBe(
@@ -592,8 +598,8 @@ test("forced colours: a smart field's chips and × keep a button edge", async ({
 });
 
 // Forced-color-adjust is inherited, so the check's bloom
-// fill survived on the Canvas plate and swallowed its tick.
-test("forced colours: a check badge on a paired date is a Canvas plate with a CanvasText tick", async ({
+// fill survived on Canvas and swallowed its tick.
+test("forced colours: the check of a paired date is a CanvasText tick on Canvas", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });

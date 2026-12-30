@@ -2,6 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { fn, waitFor } from "storybook/test";
 	import SelectionBar from "./SelectionBar.svelte";
+	import { Button } from "../button/index.js";
 	import { Checkbox } from "../checkbox/index.js";
 	import SelectionBarMessagesProvider from "./SelectionBarMessagesProvider.svelte";
 	import SelectionBarDock from "./SelectionBarDock.demo.svelte";
@@ -109,6 +110,49 @@
 
 <Story name="Submitting" args={{ submitting: true }} />
 
+<Story
+	name="Own width"
+	exportName="OwnWidth"
+	parameters={{ docs: { description: { story: "The bar asks its own width, not the window's: under 34rem (544px) the commit takes a line of its own, from there everything stands on one." } } }}
+	asChild
+>
+	<div class="flex flex-col gap-6">
+		{#each [400, 543, 544, 720] as width (width)}
+			<div class="flex max-w-full flex-col gap-2" style:width="{width}px" data-own-width={width}>
+				<span class="text-meta text-ink-500">{width}px</span>
+				<SelectionBar count={2} commitLabel="Mark 2 as paid" commitVariant="success" label="Selection, {width}px" escape={false} oncommit={fn()} onexit={fn()}
+					selectAll={{ checked: false, indeterminate: true, label: "All 12", onchange: fn() }} />
+			</div>
+		{/each}
+	</div>
+</Story>
+
+<!-- Long words beside everything the bar can hold: it wraps, nothing runs out of it. -->
+<Story tags={["!dev"]} name="Long words" exportName="LongWords" asChild>
+	<div lang="de">
+		<SelectionBar count={0} commitLabel="Als erstattet markieren" commitVariant="success" {gate} escape={false} oncommit={fn()} onexit={fn()}
+			selectAll={{ checked: false, indeterminate: false, label: "Alle Auslagen", onchange: fn() }}>
+			{#snippet extra()}
+				<Button size="sm" variant="outline" class="@max-[34rem]/sel:flex-1">Erstattungsdatum</Button>
+				<Button size="sm" variant="outline" class="@max-[34rem]/sel:flex-1">Zahlungserinnerung</Button>
+			{/snippet}
+		</SelectionBar>
+	</div>
+</Story>
+
+<!-- An app's own sentence of a count: whole while there is room, the number first. `docked` shows it in the dock. -->
+<Story tags={["!dev"]} name="Long count" exportName="LongCount" argTypes={{ docked: { type: "boolean" } } as never} args={{ docked: false } as never}>
+	{#snippet template(args)}
+		{@const sentence = (n: number) => `${n} of 1,482 members selected and ready`}
+		{#if (args as { docked?: boolean }).docked}
+			<SelectionBarDock at="middle" countLabel={sentence} />
+		{:else}
+			<SelectionBar count={12} countLabel={sentence} commitLabel="Mark 12 as paid" commitVariant="success" escape={false} oncommit={fn()} onexit={fn()}
+				selectAll={{ checked: false, indeterminate: true, label: "All", onchange: fn() }} />
+		{/if}
+	{/snippet}
+</Story>
+
 <Story tags={["!dev"]} name="Gate 0 → 1 at one width (stable height)" exportName="Gate0To1AtOneWidthStableHeight" asChild>
 	<div class="flex w-[570px] max-w-full flex-col gap-3 rounded-xl bg-muted/60 p-3">
 		<SelectionBar count={0} commitLabel="Als erstattet markieren" commitVariant="success" {gate} escape={false} oncommit={fn()} onexit={fn()}
@@ -194,8 +238,8 @@
 			<Checkbox
 				checked={sel.has(i.id)}
 				onchange={(e) => ((e.currentTarget as HTMLInputElement).checked ? sel.add(i.id) : sel.delete(i.id))}
-				labelClass="row-interactive min-h-12 w-full gap-3 px-3"
-				contentClass="flex flex-1 items-center justify-between"
+				class="row-interactive min-h-12 w-full gap-3 px-3"
+				labelProps={{ class: "flex flex-1 items-center justify-between" }}
 			>
 				<span class="text-sm text-ink-900">{i.t}</span>
 				<span class="text-sm font-semibold tabular-nums text-ink-900">{i.c}</span>
@@ -244,15 +288,18 @@
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
-				<SelectionBar
-					count={2}
-					commitLabel="2 als erstattet markieren"
-					commitVariant="success"
-					escape={false}
-					oncommit={fn()}
-					onexit={fn()}
-					selectAll={{ checked: false, indeterminate: true, label: "Alle", onchange: fn() }}
-				/>
+				<!-- The host is as wide as its specimen, and the bar takes its width from its box. -->
+				<div class="w-[44rem] max-w-full">
+					<SelectionBar
+						count={2}
+						commitLabel="2 als erstattet markieren"
+						commitVariant="success"
+						escape={false}
+						oncommit={fn()}
+						onexit={fn()}
+						selectAll={{ checked: false, indeterminate: true, label: "Alle", onchange: fn() }}
+					/>
+				</div>
 			{/snippet}
 		</Anatomy>
 	{/snippet}
@@ -261,7 +308,7 @@
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
-			goodWhy="At zero the commit is disabled and the gate says what is missing, in the place of the count. The person knows what to do next."
+			goodWhy="At zero the commit waits and the gate says what is missing, in the place of the count. The person knows what to do next."
 			badWhy="A bar at zero that hides itself or shows a dead commit with no reason leaves the person guessing why nothing happens."
 		>
 			{#snippet good()}

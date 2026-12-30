@@ -30,7 +30,7 @@
 		source: "packages/svelte/src/lib/components/ui/hero-field/AmountField.svelte",
 		anatomy: [
 			{ n: 1, label: "Shell: MoneyField's hero, 56px like the hero DateField beside it", selector: '[data-slot="amount-field"] [data-slot="money-field"]' },
-			{ n: 2, label: "Value: right-aligned tabular figure in the booking type's accent", selector: '[data-testid="amount-field-input"]' },
+			{ n: 2, label: "Value: right-aligned tabular figure in the direction's accent", selector: '[data-testid="amount-field-input"]' },
 		],
 		keymap: [
 			{ keys: "0–9 , .", effect: "Types the amount; both separators work, a third decimal is refused at the caret with its reason („Cent ist Cent“).", provenBy: "Keyboard" },
@@ -39,7 +39,7 @@
 		canon: [
 			{ size: "only", classes: "HERO_WRAP min-h-14 @container; value clamp(18px, 8cqi, 24px), tabular 700", guard: "packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts" },
 		],
-		tokens: ["--field-edge", "--field-edge-hover", "--au-surface-raised", "--au-surface-hero", "--type-ausgabe", "--einnahme-ink-aa", "--type-spende", "--sev-critical-accent", "--ring"],
+		tokens: ["--field-edge", "--field-edge-hover", "--au-field-ground", "--au-field-hero-well", "--type-ausgabe", "--einnahme-ink-aa", "--type-spende", "--sev-critical-accent", "--ring"],
 		related: ["Components/Fields/DateField", "Components/Fields/FieldGroup", "Components/Fields/Input"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts",
@@ -75,11 +75,11 @@
 		tags: ["status:unverified"],
 		parameters: { kit },
 		argTypes: {
-			type: { control: "select", options: ["ausgabe", "einnahme", "spende"], description: "The booking type: colours the figure, the sign and the €." },
+			direction: { control: "select", options: ["out", "in", "gift", "neutral"], description: "Which way the money goes: colours the figure, the sign and the €; `neutral` is ink." },
 			sign: { control: "select", options: ["none", "minus", "plus"] },
 			disabled: { control: "boolean" },
 		},
-		args: { name: "betrag", value: "42,80", type: "ausgabe", sign: "minus", disabled: false },
+		args: { name: "betrag", value: "42,80", direction: "out", sign: "minus", disabled: false },
 	});
 </script>
 
@@ -102,7 +102,7 @@
 				<HeroPair class="w-full max-w-md">
 					<FieldGroup label="Betrag" for="amount-stage">
 						{#snippet children({ describedBy })}
-							<AmountField id="amount-stage" name="betrag" value="42,80" sign="minus" aria-describedby={describedBy} />
+							<AmountField id="amount-stage" name="betrag" direction="out" value="42,80" sign="minus" aria-describedby={describedBy} />
 						{/snippet}
 					</FieldGroup>
 					<FieldGroup label="Datum" for="amount-stage-datum">
@@ -123,7 +123,7 @@
 				<div class="w-56 max-w-full">
 					<FieldGroup label="Betrag" for="amount-anatomy">
 						{#snippet children({ describedBy })}
-							<AmountField id="amount-anatomy" name="betrag" value="1.234,50" sign="minus" aria-describedby={describedBy} />
+							<AmountField id="amount-anatomy" name="betrag" direction="out" value="1.234,50" sign="minus" aria-describedby={describedBy} />
 						{/snippet}
 					</FieldGroup>
 				</div>
@@ -132,11 +132,11 @@
 	{/snippet}
 </Story>
 
-<Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
+<Story name="All variants" exportName="AllVariants" tags={["!dev"]} globals={{ locale: "de" }}>
 	{#snippet template()}
-		<!-- The booking type is the one axis: it colours the figure, the sign and
+		<!-- The direction is the one axis: it colours the figure, the sign and
 		     the €, never the edge. -->
-		<VariantMatrix variants={["ausgabe", "einnahme", "spende"]} sizes={[]}>
+		<VariantMatrix variants={["out", "in", "gift", "neutral"]} sizes={[]}>
 			{#snippet cell(v)}
 				{@const id = nextId()}
 				<!-- An explicit width on the cell: a matrix cell is shrink-to-fit,
@@ -150,9 +150,9 @@
 							<AmountField
 								{id}
 								name="betrag"
-								value={v === "spende" ? "250,00" : "42,80"}
-								type={v as "ausgabe" | "einnahme" | "spende"}
-								sign={v === "ausgabe" ? "minus" : "plus"}
+								value={v === "gift" ? "250,00" : "42,80"}
+								direction={v as "out" | "in" | "gift" | "neutral"}
+								sign={v === "neutral" ? "none" : v === "out" ? "minus" : "plus"}
 								aria-describedby={describedBy}
 							/>
 						{/snippet}
@@ -169,13 +169,13 @@
 	<FieldGroup label="Amount" for={id}>
 		{#snippet hint()}
 			{#if indicator}
-				<SignCaption type="ausgabe" {indicator} />
+				<SignCaption direction="out" {indicator} />
 			{:else}
-				<span class="sr-only">{signCaptionText("ausgabe")}</span>
+				<span class="sr-only">{signCaptionText("out")}</span>
 			{/if}
 		{/snippet}
 		{#snippet children({ describedBy })}
-			<AmountField {id} name="betrag" sign="minus" aria-describedby={describedBy} />
+			<AmountField {id} name="betrag" direction="out" sign="minus" aria-describedby={describedBy} />
 		{/snippet}
 	</FieldGroup>
 {/snippet}
@@ -190,7 +190,7 @@
 	{/snippet}
 </Story>
 
-<Story name="States" exportName="States" tags={["!dev"]}>
+<Story name="States" exportName="States" tags={["!dev"]} globals={{ locale: "de" }}>
 	{#snippet template()}
 		<!--
 			Invalid shows the red edge, the alert icon after the €, and the
@@ -205,15 +205,12 @@
 			{#snippet specimen(state)}
 				{@const id = nextId()}
 				{@const invalid = state === "ungueltig" || state === "fokus-ungueltig"}
-				<!-- The shell is w-56; the FieldGroup around it is as wide as its
-				     sentence, so the message uses the row instead of wrapping
-				     inside the field's width. -->
-				<div class="max-w-full">
+				<div class="w-72 max-w-full">
 					<FieldGroup label="Betrag" for={id} error={invalid ? "Gib einen Betrag über 0,00 € ein." : undefined}>
 						{#snippet children({ describedBy, invalid: inv })}
 							<AmountField
+								direction="out"
 								{id}
-								class="w-56 max-w-full"
 								name="betrag"
 								value={state === "ruhe" || state === "hover" || invalid ? "" : "42,80"}
 								sign="minus"
@@ -234,7 +231,7 @@
 	<HeroPair class="w-full">
 		<FieldGroup label="Betrag" for={id}>
 			{#snippet children({ describedBy })}
-				<AmountField {id} name="betrag" sign="minus" aria-describedby={describedBy} />
+				<AmountField {id} name="betrag" direction="out" sign="minus" aria-describedby={describedBy} />
 			{/snippet}
 		</FieldGroup>
 		<FieldGroup label="Datum" for={`${id}-datum`}>
@@ -282,7 +279,53 @@
 		<div class="w-56 max-w-full">
 			<FieldGroup label="Betrag" for="amount-keyboard">
 				{#snippet children({ describedBy })}
-					<AmountField id="amount-keyboard" name="betrag" sign="minus" aria-describedby={describedBy} />
+					<AmountField id="amount-keyboard" name="betrag" direction="out" sign="minus" aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="More states" exportName="MoreStates" tags={["!dev"]} globals={{ locale: "de" }}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-full sm:w-80 flex-col">
+			<FieldGroup label="Betrag" for="{ctx.id}-big">
+				{#snippet children({ describedBy })}
+					<AmountField id="{ctx.id}-big" name="betrag" value="1.234.567,89" direction="out" sign="minus" aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Gebucht" for="{ctx.id}-locked">
+				{#snippet children({ describedBy })}
+					<AmountField id="{ctx.id}-locked" name="gebucht" value="42,80" direction="out" sign="minus" readonly aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Gebucht am" for="{ctx.id}-locked-date">
+				{#snippet children({ describedBy })}
+					<DateField id="{ctx.id}-locked-date" size="hero" name="datum" value="2026-07-26" readonly aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Gebühr" for="{ctx.id}-locked-field">
+				{#snippet children({ describedBy })}
+					<AmountField id="{ctx.id}-locked-field" name="gebuehr" size="field" value="1,20" readonly aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Symbol first" exportName="SymbolFirst" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-full sm:w-80 flex-col" lang="en">
+			{#each [["Amount", "12.50", "en-GB", "GBP"], ["A long amount", "1,234,567.89", "en-GB", "GBP"], ["Written in Switzerland", "1250.00", "de-CH", "CHF"], ["Not filled in", "", "en-GB", "GBP"]] as [label, value, locale, currency], i (label)}
+				<FieldGroup {label} for="{ctx.id}-{i}">
+					{#snippet children({ describedBy })}
+						<AmountField id="{ctx.id}-{i}" name="amount-{i}" {value} {locale} {currency} direction="out" sign="minus" aria-describedby={describedBy} />
+					{/snippet}
+				</FieldGroup>
+			{/each}
+			<FieldGroup label="No direction, no sign" for="{ctx.id}-plain">
+				{#snippet children({ describedBy })}
+					<AmountField id="{ctx.id}-plain" name="amount-plain" value="1234.50" locale="en-GB" currency="GBP" aria-describedby={describedBy} />
 				{/snippet}
 			</FieldGroup>
 		</div>
@@ -292,14 +335,14 @@
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
-			goodWhy="The Betrag is the figure of an entry form: big, right-aligned, tabular, coloured by the booking type, and it hands the action integer cents."
+			goodWhy="The Betrag is the figure of an entry form: big, right-aligned, tabular, coloured by its direction, and it hands the action integer cents."
 			badWhy="A plain number input takes 12.345, rounds or rejects it in the browser's own words, and leaves the action to parse a float."
 		>
 			{#snippet good()}
 				<div class="w-56 max-w-full">
 					<FieldGroup label="Betrag" for="amount-good">
 						{#snippet children({ describedBy })}
-							<AmountField id="amount-good" name="betrag" value="42,80" sign="minus" aria-describedby={describedBy} />
+							<AmountField id="amount-good" name="betrag" direction="out" value="42,80" sign="minus" aria-describedby={describedBy} />
 						{/snippet}
 					</FieldGroup>
 				</div>
@@ -314,7 +357,7 @@
 								step="0.01"
 								value="42.8"
 								aria-describedby={describedBy}
-								class="h-11 w-full rounded-control border border-field-edge bg-card px-3 text-base md:pointer-fine:text-lead"
+								class="h-11 w-full rounded-control border border-field-edge bg-(--au-field-ground) px-3 text-base md:pointer-fine:text-lead"
 							/>
 						{/snippet}
 					</FieldGroup>

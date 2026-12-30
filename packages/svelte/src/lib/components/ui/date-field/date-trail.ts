@@ -11,10 +11,12 @@
  *  - `inside`: the calendar keeps the trailing edge; the status sits just
  *    inside it, where the mask draws its alert, and takes no room while it
  *    shows nothing.
- *  - `badge`: the calendar keeps the edge; the status rides small on the
- *    glyph's corner.
+ *  - `badge`: one place for both. While the status shows it stands where the
+ *    calendar's glyph does; the glyph is back under a pointer, with the
+ *    keyboard's focus and while the calendar is open, and a check gives way to
+ *    it once the field is left. The button stays what it is.
  *
- * A paired date in a half column (narrower than 11rem) always uses the badge,
+ * A paired date in a half column (narrower than 11rem) always uses `badge`,
  * so the date keeps its 92 px of text.
  */
 export type DateStatusAt = "edge" | "inside" | "badge";
@@ -32,5 +34,16 @@ export const DATE_STATUS_AT: DateStatusAt = "inside";
  */
 export const DATE_SEEDED_CHECK = false;
 
-/** Below this width a paired date's status rides on the calendar (rem → px at 16). */
+/** Below this width a paired date's status takes the calendar glyph's place (rem → px at 16). */
 export const PAIR_BADGE_BELOW_PX = 176;
+
+/**
+ * Where the calendar of the large date (`size="hero"`) stands. `start`: before
+ * the figure, as the sign stands before an amount beside it. `end`: at the edge
+ * where every other date field has it, for a form whose large date stands above
+ * plain ones.
+ */
+export type HeroCalendarAt = "start" | "end";
+
+/** The shipped side of the large date's calendar. */
+export const HERO_CALENDAR_AT: HeroCalendarAt = "start";

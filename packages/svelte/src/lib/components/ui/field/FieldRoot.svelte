@@ -14,6 +14,8 @@
 		/** Form name handed to the control. */
 		name?: string;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("Which street?"), in a form with a submit guard. Default: the shared sentence, `smartFieldMessages.required`, or the control's own. */
+		requiredMessage?: string;
 		/** Also inherited from the nearest Fieldset or `provideFieldDefaults`; a disabled one above wins over `false` here. */
 		disabled?: boolean;
 		readonly?: boolean;
@@ -21,7 +23,7 @@
 		invalid?: boolean;
 		/** Quiet help under the control; a snippet for rich content (a link). */
 		description?: string | Snippet;
-		/** Keep the description visible while an error shows (password rules). Default false: the error replaces it. */
+		/** The description stays while an error shows, which then stands below it: for one that says how to fill the field in (password rules). Default: what `AuroraRoot keepHint` says, else the error takes its place. */
 		keepDescription?: boolean;
 		/** The message; a list renders one line per entry. Non-empty makes the field invalid. */
 		error?: string | readonly string[] | null;
@@ -64,8 +66,9 @@ the server HTML is already wired.
 	import { onDestroy, untrack } from "svelte";
 	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
 	import { cn } from "../../../utils.js";
-	import { FIELD_WIDTHS } from "../_shared/control-size.js";
+	import { useAurora } from "../_shared/aurora-context.js";
 	import { fieldRefusal } from "../_shared/field-refusal.svelte.js";
+	import { fieldWidthKnob } from "../_shared/control-size.js";
 	import { guardProblem } from "../_shared/guard-problem.svelte.js";
 	import { formHasSummary } from "../field-messages/jump.js";
 	import {
@@ -85,11 +88,12 @@ the server HTML is already wired.
 		for: forId,
 		name,
 		required = false,
+		requiredMessage,
 		disabled,
 		readonly = false,
 		invalid: invalidProp = false,
 		description,
-		keepDescription = false,
+		keepDescription,
 		error,
 		errorKey,
 		labelable = true,
@@ -108,6 +112,7 @@ the server HTML is already wired.
 	const refusalId = `${uid}-refusal`;
 
 	const defaults = readDefaults();
+	const aurora = useAurora();
 	const errors = errorState(
 		() => error,
 		() => errorKey,
@@ -127,7 +132,10 @@ the server HTML is already wired.
 	const invalid = $derived(invalidProp || failing);
 	// No error: the field stays valid, and what makes it invalid goes first.
 	const refused = $derived(failing ? null : refusal.reason);
-	const descriptionShown = $derived(!!description && ((!failing && refused === null) || keepDescription));
+	// The app's word is about an error: a refused key comes while someone types, and a
+	// row for it would move what stands below.
+	const keeps = $derived(keepDescription ?? (failing && !!aurora.keepHint));
+	const descriptionShown = $derived(!!description && ((!failing && refused === null) || keeps));
 	const lineEmpty = $derived(!descriptionShown && !failing && refused === null);
 
 	// The controls that joined, in order; the first holds the slot. A later
@@ -152,11 +160,23 @@ the server HTML is already wired.
 		"aria-labelledby": named ? undefined : labelId,
 	});
 
+	// How many labels are rendered. Read through a function, not a derived: the
+	// server would keep a derived's first answer.
+	let labels = $state(0);
+	const renderedLabelId = () => (labels > 0 ? labelId : undefined);
+
 	setFieldContext({
 		get controlId() {
 			return controlId;
 		},
 		labelId,
+		get renderedLabelId() {
+			return renderedLabelId();
+		},
+		addLabel() {
+			untrack(() => (labels += 1));
+			return () => (labels -= 1);
+		},
 		get labelable() {
 			return named;
 		},
@@ -226,6 +246,9 @@ the server HTML is already wired.
 				get required() {
 					return flag("required", required);
 				},
+				get labelId() {
+					return active() ? renderedLabelId() : undefined;
+				},
 			};
 		},
 		focusControl() {
@@ -242,15 +265,16 @@ the server HTML is already wired.
 	});
 
 	const summaryOwned = $derived(formHasSummary(ref));
+	const knob = $derived(fieldWidthKnob(width));
 	const style = $derived(
-		[width && width !== "full" && `--au-field-width: ${FIELD_WIDTHS[width]}`, rest.style]
+		[knob && `--au-field-width: ${knob}`, rest.style]
 			.filter(Boolean)
 			.join("; ") || undefined,
 	);
 </script>
 
 {#snippet sentence(message: string)}
-	<p data-slot="field-error" class="flex max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text">
+	<p data-slot="field-error" class="flex max-w-(--au-field-line-width,60ch) items-start gap-1.5 text-meta text-severity-critical-text">
 		<CircleAlertIcon data-slot="field-error-icon" class="mt-px size-3.5 flex-none" aria-hidden="true" /><span
 			class="text-balance">{message}</span
 		>
@@ -267,6 +291,7 @@ the server HTML is already wired.
 	data-invalid={invalid ? "" : undefined}
 	data-disabled={resolvedDisabled ? "" : undefined}
 	data-required={required ? "" : undefined}
+	data-required-message={requiredMessage || undefined}
 	data-readonly={readonly ? "" : undefined}
 	class={cn(className)}
 	{...rest}
@@ -283,12 +308,12 @@ the server HTML is already wired.
 			<p
 				id={descriptionId}
 				data-slot="field-description"
-				class="max-w-[70ch] text-meta text-ink-500 {description.length <= 100 ? 'text-balance' : 'text-pretty'}"
+				class="max-w-(--au-field-line-width,60ch) text-meta text-ink-500 {description.length <= 100 ? 'text-balance' : 'text-pretty'}"
 			>
 				{description}
 			</p>
 		{:else if descriptionShown && typeof description === "function"}
-			<div id={descriptionId} data-slot="field-description" class="max-w-[70ch] text-meta text-ink-500 text-pretty">
+			<div id={descriptionId} data-slot="field-description" class="max-w-(--au-field-line-width,60ch) text-meta text-ink-500 text-pretty">
 				{@render description()}
 			</div>
 		{/if}
@@ -307,7 +332,7 @@ the server HTML is already wired.
 		{#if problem !== null}
 			<div id={errorId} data-slot="field-problem">{@render sentence(problem)}</div>
 		{:else if refused !== null}
-			<p id={refusalId} data-slot="field-refusal" class="max-w-[70ch] text-meta text-balance text-ink-700">
+			<p id={refusalId} data-slot="field-refusal" class="max-w-(--au-field-line-width,60ch) text-meta text-balance text-ink-700">
 				{refused}
 			</p>
 		{/if}

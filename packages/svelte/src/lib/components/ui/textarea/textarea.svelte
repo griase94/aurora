@@ -31,7 +31,7 @@
 
 	const FRAME = [
 		"group/textarea relative flex flex-col w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text",
-		"rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
+		"rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] text-foreground transition-[border-color] duration-(--dur-fast)",
 		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:not-has-[textarea:user-invalid]:border-field-edge-hover",
 		"data-invalid:border-severity-critical-accent forced-colors:data-invalid:border-2",
 		"has-[textarea:user-invalid]:border-severity-critical-accent",
@@ -50,7 +50,8 @@
 	};
 
 	const INNER = [
-		"block w-full min-h-20 border-0 bg-transparent px-(--ta-px) py-2.5 leading-relaxed outline-none",
+		// A field sized to its content ignores the native `rows`: the least height carries it.
+		"block w-full min-h-[max(5rem,var(--_rows,0)_*_1lh_+_1.25rem)] border-0 bg-transparent px-(--ta-px) py-2.5 leading-relaxed outline-none",
 		"[font-size:inherit] [color:inherit] [overflow-wrap:anywhere]",
 		"placeholder:text-placeholder forced-colors:placeholder:text-[GrayText] disabled:cursor-not-allowed",
 		// Where the browser can size a field to its content, the field grows with its text up to
@@ -63,7 +64,7 @@
 
 	/** The insets and the least height with the box, the text alone without; at the end the lock's room. */
 	const READONLY = [
-		"ps-[calc(var(--ta-px)*var(--au-readonly-box,1))] py-[calc(0.625rem*var(--au-readonly-box,1))] min-h-[calc(5rem*var(--au-readonly-box,1))]",
+		"ps-[calc(var(--ta-px)*var(--au-readonly-box,1))] py-[calc(0.625rem*var(--au-readonly-box,1))] min-h-[calc(max(5rem,var(--_rows,0)_*_1lh_+_1.25rem)*var(--au-readonly-box,1))]",
 		"pe-[calc(2.25rem*var(--au-readonly-lock,1)_+_var(--ta-px)*var(--au-readonly-box,1)*(1_-_var(--au-readonly-lock,1)))]",
 	].join(" ");
 </script>
@@ -80,7 +81,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	import CircleAlert from "@lucide/svelte/icons/circle-alert";
 	import { cn } from "../../../utils.js";
 	import FieldLock from "../_shared/FieldLock.svelte";
-	import { FIELD_WIDTHS, resolveControlSize } from "../_shared/control-size.js";
+	import { fieldWidthKnob, resolveControlSize } from "../_shared/control-size.js";
 	import { joinField } from "../field/join.js";
 	import { messageKey } from "../_shared/message-key.js";
 	import { textareaMessagesEn } from "./messages.js";
@@ -203,7 +204,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 	class={cn(FRAME, SIZE[sz], frameProps?.class, className)}
 	style={[frameProps?.style, style].filter(Boolean).join("; ") || undefined}
 	hidden={hidden ?? frameProps?.hidden}
-	style:--au-field-width={width && width !== "full" ? FIELD_WIDTHS[width] : undefined}
+	style:--au-field-width={fieldWidthKnob(width)}
 	onmousedown={handleFrameDown}
 >
 	<textarea
@@ -216,6 +217,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		{...restProps}
 		{...nativeDefault}
 		{...field?.attrs}
+		style:--_rows={restProps.rows}
 	></textarea>
 	{#if inv || locked}
 		<span
@@ -235,7 +237,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 					? "text-severity-critical-text"
 					: count >= limit * 0.9
 						? "text-severity-warn-text"
-						: "text-ink-500"}>{m.count({ count, limit })}</span
+						: "text-placeholder"}>{m.count({ count, limit })}</span
 			>
 			<span data-slot="textarea-announcer" role="status" class="sr-only">{said}</span>
 		</div>

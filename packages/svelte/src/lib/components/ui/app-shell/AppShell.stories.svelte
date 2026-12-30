@@ -2,6 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
 	import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
+	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import Plus from "@lucide/svelte/icons/plus";
 	import Search from "@lucide/svelte/icons/search";
 	import Bell from "@lucide/svelte/icons/bell";
@@ -9,8 +10,11 @@
 	import { AppShell } from "@aurora/svelte/app-shell";
 	import { stuck } from "@aurora/svelte/actions";
 	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
+	import { Banner } from "@aurora/svelte/banner";
 	import { Button } from "@aurora/svelte/button";
+	import * as Dialog from "@aurora/svelte/dialog";
 	import { Input } from "@aurora/svelte/input";
+	import { PageHeader } from "@aurora/svelte/page-header";
 	import { PageShell } from "@aurora/svelte/page-shell";
 	import { SelectionBar } from "@aurora/svelte/selection-bar";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
@@ -104,12 +108,13 @@
 
 	/** Four top-level links without children, for navigation="top". */
 	const TOP_NAV: NavItem[] = [
-		{ id: "dashboard", label: "Dashboard", href: "/", match: "exact" },
+		{ id: "dashboard", label: "Dashboard", href: "/", match: "exact" as const },
 		{ id: "jobs", label: "Jobs", href: "/jobs" },
 		{ id: "schedule", label: "Schedule", href: "/schedule" },
 		{ id: "invoices", label: "Invoices", href: "/invoices" },
-		{ id: "help", label: "Help", href: "/help", placement: "footer" },
-	];
+		{ id: "help", label: "Help", href: "/help", placement: "footer" as const },
+		// The top bar shows words alone; the phone's bottom bar draws the icons.
+	].map((item) => ({ ...item, icon: FIELD_NAV.find((other) => other.id === item.id)?.icon }));
 
 	/** The knobs of the stories that ask how the frame looks: the page it holds and a second brand. */
 	const PAGE_KNOBS = {
@@ -138,6 +143,19 @@
 		{ value: "never", note: "The bar keeps the brand; the page has its heading." },
 		{ value: "always", note: "Also at rest, where it stands above the heading." },
 	] as const;
+	const BACK_IN_BAR = [
+		{ value: "never", note: "The way back stays in the page, above its title." },
+		{ value: "scrolled", note: "An arrow before the title, once the heading has gone under the bar." },
+	] as const;
+	const BACK_KNOBS = {
+		backInBar: { control: "inline-radio", options: ["never", "scrolled"] },
+		way: { control: "inline-radio", options: ["back", "trail", "untitled"] },
+		bottomBar: { control: "boolean" },
+		scoped: { control: "boolean" },
+		longTitle: { control: "boolean" },
+		navigation: { control: "inline-radio", options: ["auto", "sidebar", "drawer", "top"] },
+		scroll: { control: "inline-radio", options: ["document", "main"] },
+	};
 	const PAGE_ANCHORS = [
 		{ value: "rail", note: "Near the navigation, and a list docks its key figures beside its rows." },
 		{ value: "anchored", note: "Near the navigation; the free room gathers at the end." },
@@ -152,7 +170,7 @@
 	const PHONE_SCROLLED = { ...PHONE, label: "Phone, 390 px, scrolled", args: { scrolled: true } };
 	const DESKTOP_SCROLLED = { ...DESKTOP, label: "Desktop, 1200 px, scrolled", args: { scrolled: true } };
 	const SCROLLED_KNOB = { scrolled: { control: "boolean" } };
-	const BAR_TITLE_KNOB = { titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always"] } };
+	const BAR_TITLE_KNOB = { titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] } };
 	const PAGE_ANCHOR_KNOB = { pageAnchor: { control: "inline-radio", options: ["rail", "anchored", "centred"] } };
 	/** The record page pins its own action on the bar: the centre action gives way. */
 	const PHONE_PINNED = { ...PHONE, label: "Phone, 390 px, the page pins its own action", args: { page: "record", pinned: true } };
@@ -189,7 +207,8 @@
 		e.preventDefault();
 		pages[key] = fieldUrl(href);
 	};
-	let searchOpen = $state(false);
+	/** The page an address shows: "/new" is the form over its list, a record is a page of its own. */
+	const under = (url: URL) => url.pathname.replace(/\/new$/, "");
 	let saved = $state(false);
 </script>
 
@@ -216,7 +235,7 @@
 			<Input data-stand-in-field type="search" name="job" autocomplete="off" />
 		</label>
 	{/if}
-	<div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+	<div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-3">
 		{#each Array.from({ length: 30 }, (_, i) => i + 1) as n (n)}
 			<div class="rounded-xl bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">
 				<p class="font-medium text-(--au-ink-1)">Job {1040 + n}</p>
@@ -239,9 +258,9 @@
 
 {#snippet search(s: AppShellSlotState & { iconOnly: boolean })}
 	{#if s.iconOnly}
-		<Button size="icon" variant="ghost" aria-label="Search" aria-expanded={searchOpen} onclick={() => (searchOpen = !searchOpen)}><Search /></Button>
+		<Button size="icon" variant="ghost" aria-label="Search"><Search /></Button>
 	{:else}
-		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)" onclick={() => (searchOpen = !searchOpen)}><Search />Search jobs, customers</Button>
+		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)"><Search />Search jobs, customers</Button>
 	{/if}
 {/snippet}
 
@@ -258,11 +277,23 @@
 	</Button>
 {/snippet}
 
+{#snippet year()}
+	<Button variant="ghost" class="px-3 text-(--au-ink-2) tabular-nums" aria-label="Year 2026, change">2026<ChevronDown /></Button>
+{/snippet}
+
+<!-- A long name stands in an element of its own, which ends in dots where the bar is narrow. -->
+{#snippet client()}
+	<Button variant="ghost" class="px-3 text-(--au-ink-2)" aria-label="Client Northern Harbour Holdings, change"><span class="truncate">Northern Harbour Holdings</span><ChevronDown /></Button>
+{/snippet}
+
+<!-- A page without a year: the slot renders nothing and takes no room. -->
+{#snippet noScope()}{/snippet}
+
 {#snippet foot(s: AppShellSlotState)}
 	{#if s.layout === "rail"}
 		<Button size="icon" variant="ghost" aria-label="Preferences"><SlidersHorizontal /></Button>
 	{:else}
-		<Button variant="ghost" class="justify-start"><SlidersHorizontal />Preferences</Button>
+		<Button variant="ghost" data-nav-row><SlidersHorizontal />Preferences</Button>
 	{/if}
 {/snippet}
 
@@ -293,13 +324,13 @@
 	</AppShell>
 {/snippet}
 
-<Story name="Playground" exportName="Playground">
+<Story name="Playground" exportName="Playground" argTypes={{ bottomBar: { type: "boolean", table: { disable: true } }, bottomCells: { control: "inline-radio", options: ["equal", "fit"] } } as never} args={{ bottomBar: true, bottomCells: "equal" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		{#snippet body()}
 			<AppShell
 				items={FIELD_NAV}
-				bottomItems={BOTTOM}
+				bottomItems={a.bottomBar === false ? undefined : BOTTOM}
 				url={pageOf("playground", "/jobs/open")}
 				navigation={a.navigation as never}
 				sidebarFrom={a.sidebarFrom as string}
@@ -309,6 +340,7 @@
 				subitemHeight={a.subitemHeight as string}
 				frame={a.frame as never}
 				actionLook={a.actionLook as never}
+				bottomCells={a.bottomCells as never}
 				onclick={follow("playground")}
 				action={newJob}
 				command={search}
@@ -341,6 +373,8 @@
 		theme={String(theme)}
 		scrolled={a.scrolled === true}
 		pinned={a.pinned === true}
+		way={a.way as "trail" | "back" | "untitled" | undefined}
+		longTitle={a.longTitle === true}
 		{look}
 	/>
 {/snippet}
@@ -426,6 +460,34 @@
 	{/snippet}
 </Story>
 
+<!-- One quiet control at the bar's start says what the pages are about; the title stands before it once the bar shows one. -->
+<Story name="Scope" exportName="Scope" argTypes={{ bottomBar: { type: "boolean" }, navigation: { control: "inline-radio", options: ["auto", "drawer", "sidebar", "top"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, about: { control: "inline-radio", options: ["year", "client"] } } as never} args={{ bottomBar: true, navigation: "auto", page: "jobs", titleInBar: "scrolled", about: "year" } as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={a.bottomBar === false ? undefined : BOTTOM}
+				url={pageOf("scope", "/jobs/open")}
+				navigation={a.navigation as never}
+				titleInBar={a.titleInBar as never}
+				onclick={follow("scope")}
+				action={newJob}
+				scope={a.page === "settings" ? noScope : a.about === "client" ? client : year}
+				command={search}
+				actions={bell}
+				account={me}
+			>
+				<PageShell width={a.page === "form" ? "form" : undefined}>
+					<PageHeader title={a.page === "settings" ? "Settings" : a.page === "long" ? "Jobs of every technician this week" : "Jobs"} />
+					<div class="flex flex-col gap-4">{@render jobs("Open", false)}</div>
+				</PageShell>
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
 <Story name="Bar title" exportName="BarTitle" argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB, ...BAR_TITLE_KNOB } as never} args={{ ...PAGE_ARGS, page: "record", scrolled: true, titleInBar: "scrolled" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
@@ -442,6 +504,40 @@
 			options={BAR_TITLES}
 			screens={[PHONE_SCROLLED, { ...PHONE, label: "Phone, 390 px, at rest" }, DESKTOP_SCROLLED]}
 			args={{ page: String(a.page), brand: String(a.brand), scrolled: false }}
+			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
+		/>
+	{/snippet}
+</Story>
+
+<Story
+	name="Back in bar"
+	exportName="BackInBar"
+	argTypes={{ brand: PAGE_KNOBS.brand, ...SCROLLED_KNOB, ...BAR_TITLE_KNOB, ...BACK_KNOBS } as never}
+	args={{ page: "record", brand: "aurora", scrolled: true, titleInBar: "scrolled", backInBar: "scrolled", way: "back", bottomBar: true, scoped: false, longTitle: false, navigation: "auto", scroll: "document" } as never}
+>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{@render demo(a, ctx.globals.theme, {
+			titleInBar: a.titleInBar as never,
+			backInBar: a.backInBar as never,
+			navigation: a.navigation as never,
+			scroll: a.scroll as never,
+			scope: a.scoped === true ? client : undefined,
+			...(a.bottomBar === false ? { bottomItems: undefined } : {}),
+		})}
+	{/snippet}
+</Story>
+
+<Story name="Back in bar compared" exportName="BackInBarCompared" tags={["!dev"]} argTypes={{ brand: PAGE_KNOBS.brand } as never} args={{ brand: "aurora" } as never} parameters={{ layout: "padded" }}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="backInBar"
+			options={BACK_IN_BAR}
+			screens={[PHONE_SCROLLED, DESKTOP_SCROLLED]}
+			args={{ brand: String(a.brand), scrolled: false }}
 			theme={ctx.globals.theme as KitTheme}
 			ask={ctx.viewMode === "docs"}
 		/>
@@ -533,22 +629,6 @@
 	{/snippet}
 </Story>
 
-<Story name="Phone search" exportName="PhoneSearchTop" tags={["!dev"]}>
-	{#snippet template(_args, ctx)}
-		{#snippet body()}
-			{@render app("search", "/schedule")}
-			{#if searchOpen}
-				<!-- A stand-in for the command palette: it opens at the top, under the search button. -->
-				<div data-search-panel class="fixed inset-x-2 top-2 z-[var(--au-overlay-layer,50)] rounded-xl bg-(--au-surface-raised) p-3 shadow-(--au-elev-4)">
-					<input aria-label="Search" placeholder="Search jobs, customers" class="h-11 w-full rounded-lg border border-(--au-edge-input) bg-(--au-surface) px-3 text-(--au-ink-1)" />
-					<Button variant="ghost" class="mt-2" onclick={() => (searchOpen = false)}>Close</Button>
-				</div>
-			{/if}
-		{/snippet}
-		{@render box(ctx.viewMode, 390, body)}
-	{/snippet}
-</Story>
-
 <Story name="Tablet rail" exportName="Tablet" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		{#snippet body()}{@render app("tablet", "/customers")}{/snippet}
@@ -597,13 +677,52 @@
 				<!-- Positioned text at the end of main: the scroller must hold it, or the document scrolls too. -->
 				<p class="sr-only" data-scroll-end>End of job 1041.</p>
 				<!-- One pair of buttons: a phone's foot, and from md the end of the page. -->
-				<StickyActionBar desktop="static">
-					<div class="flex gap-2 md:mx-auto md:max-w-(--page-max,1200px) md:justify-end md:px-(--page-pad,1rem) md:pb-6">
-						<Button variant="outline" class="max-md:flex-1">Cancel</Button>
-						<Button class="max-md:flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
-					</div>
+				<StickyActionBar desktop="static" class="[--au-page-pad:var(--page-pad,1rem)] md:mx-auto md:max-w-(--page-max,1200px) md:px-(--page-pad,1rem) md:pb-6">
+					{#snippet actions()}
+						<Button variant="outline">Cancel</Button>
+						<Button onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
+					{/snippet}
 				</StickyActionBar>
 			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 390, body)}
+	{/snippet}
+</Story>
+
+<!-- Two routes, each with the list of its own: "New job" has an address and opens over the list. -->
+<Story name="Same page" exportName="SamePage" tags={["!dev"]} argTypes={{ joined: { control: "boolean" } } as never} args={{ joined: true } as never}>
+	{#snippet template(args, ctx)}
+		{@const url = pageOf("same-page", "/jobs/open")}
+		{@const close = () => (pages["same-page"] = fieldUrl("/jobs/open"))}
+		{#snippet openForm()}
+			<Button size="icon" href="/jobs/open/new" aria-label="New job"><Plus /></Button>
+		{/snippet}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={BOTTOM}
+				{url}
+				scroll="main"
+				samePage={(args as { joined?: boolean }).joined === false ? undefined : (from, to) => under(from) === under(to)}
+				onclick={follow("same-page")}
+				actions={openForm}
+				account={me}
+			>
+				{#key url.pathname}{@render standIn("Open jobs", false)}{/key}
+			</AppShell>
+			<Dialog.Root bind:open={() => url.pathname.endsWith("/new"), (open) => { if (!open) close(); }}>
+				<Dialog.Content>
+					<Dialog.Header>
+						<Dialog.Title>New job</Dialog.Title>
+						<Dialog.Description>The list behind it stands where it stood.</Dialog.Description>
+					</Dialog.Header>
+					<label class="flex flex-col gap-1 text-sm text-(--au-ink-2)">Unit<Input name="unit" autocomplete="off" /></label>
+					<Dialog.Footer>
+						<Button variant="outline" onclick={close}>Cancel</Button>
+						<Button onclick={close}>Save job</Button>
+					</Dialog.Footer>
+				</Dialog.Content>
+			</Dialog.Root>
 		{/snippet}
 		{@render box(ctx.viewMode, 390, body)}
 	{/snippet}
@@ -663,7 +782,7 @@
 		{#snippet body()}
 			<AppShell items={FIELD_NAV} bottomItems={BOTTOM} url={pageOf("banner", "/")} onclick={follow("banner")} action={newJob} account={me}>
 				{#snippet banner()}
-					<div class="bg-(--au-warn-tint) px-4 pt-[calc(0.5rem+var(--au-app-shell-safe-top,0px))] pb-2 text-sm text-(--au-warn-on-tint)">You are offline. Changes are kept and sent when the connection returns.</div>
+					<Banner tone="warn">You are offline. Changes are kept and sent when the connection returns.</Banner>
 				{/snippet}
 				{#snippet notice()}
 					<div class="rounded-lg bg-(--au-info-tint) px-4 py-3 text-sm text-(--au-info-on-tint)">A new version of the schedule view is available.</div>

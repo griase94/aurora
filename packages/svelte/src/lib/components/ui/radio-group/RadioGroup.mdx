@@ -62,8 +62,10 @@ shows the reason as its description.
 `layout="list"` (the default) is a column of rows, or a wrapping line with
 `orientation="horizontal"`. `layout="cards"` is a grid of cards that fills the
 column: one column below 28rem of the group's width, two from there, three from
-48rem when there are more than four items (`columns` caps it). `getWide` makes an
-item span the whole row, such as a catch-all "Other".
+48rem when there are more than four items. From 64rem three or four cards stand in
+one row, and seven or more in rows of four (nine in three rows of three). With one
+wide card at the end, the cards above it stand in rows of three. `columns` sets a number of your own. `getWide` makes an item
+span the whole row, such as a catch-all "Other".
 
 <Canvas of={Stories.Layouts} sourceState="none" withToolbar={false} />
 
@@ -72,8 +74,8 @@ item span the whole row, such as a catch-all "Other".
 The chosen radio is a filled disc with a light dot, the language of the filled
 Checkbox; the empty circle's edge is 1.5 px, the checkbox's too, and 2 px under
 `data-aurora-edges="strong"`. Required shows nothing until submit; then the browser and the form's
-summary say "Choose one option". Invalid marks the empty indicators and the card
-edges and shows the error under the group. Read-only keeps the answer at full
+summary say "Choose one option." Invalid marks the empty indicators and the card
+edges and shows the error under the group, behind an alert icon. Read-only keeps the answer at full
 strength, draws the other indicators dashed, and stays one tab stop.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
@@ -86,6 +88,14 @@ Combobox. A `value` you write in your own `onreset` stays.
 <Canvas of={Stories.Reset} sourceState="none" withToolbar={false} />
 
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+Labels over three lines.
+
+<Canvas of={Stories.MoreStates} sourceState="none" withToolbar={false} />
+
+Right to left, the marks and descriptions mirror with the text.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 

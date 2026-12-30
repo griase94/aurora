@@ -1,12 +1,15 @@
 <script lang="ts" module>
 	import type { Snippet } from "svelte";
-	import type { HTMLAttributes } from "svelte/elements";
+	import type { HTMLAnchorAttributes, HTMLAttributes } from "svelte/elements";
 	import type { HeadingLevel, WithElementRef } from "../../../utils.js";
 	import type { BreadcrumbItem } from "../../../nav/index.js";
 	import type { PageHeaderMessages } from "./messages.js";
 
 	/** Where the actions go in a narrow header: under the title and its facts, or one icon button on the title line. */
 	export type PageHeaderActionsLayout = "row" | "icon";
+
+	/** What the leading part stands beside: the middle of the title and all that wraps under it, or the title's first line. */
+	export type PageHeaderLeadingAlign = "center" | "first-line";
 
 	export type PageHeaderProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "title" | "children">> & {
 		/** The page's name in the heading; omit it when a hero further down owns the heading. */
@@ -17,10 +20,14 @@
 		description?: string;
 		/** The way back: `href` of the parent page and `label`, its name ("Jobs"), spoken as "Back to Jobs". An empty label reads "Back". */
 		back?: { href: string; label: string };
+		/** Attributes and handlers for the back link of `back`: an `onclick` that returns to the list as it was, a test id. */
+		backProps?: Omit<HTMLAnchorAttributes, "href" | "children">;
 		/** The trail from the root to this page; shown from a 40rem header, below it as a back link to the parent. Wins over `back`. */
 		breadcrumbs?: BreadcrumbItem[];
 		/** Before the title: an avatar or an icon tile. The description and the facts start under the title, beside it. */
 		leading?: Snippet;
+		/** Where the leading part stands: `center` (default) in the middle of the title and its pill, and at the top beside a description or facts; `first-line` on the title's first line, however many lines follow. */
+		leadingAlign?: PageHeaderLeadingAlign;
 		/** After the title, a status pill; it moves under a title too long to share the line. */
 		trailing?: Snippet;
 		/** The record's one number (an amount, a balance), at the end of the title line in the title's size and on its baseline; it moves under a title it cannot share the line with. Say what it is for people who cannot see the page. */
@@ -55,8 +62,8 @@
 	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import { cn } from "../../../utils.js";
 	import { useMessages } from "../_shared/aurora-context.js";
-	import { handPageTitle, type PageTitleClaim } from "../_shared/page-title.js";
-	import Breadcrumbs from "../breadcrumbs/Breadcrumbs.svelte";
+	import { handPageTitle, type PageBack, type PageTitleClaim } from "../_shared/page-title.js";
+	import Breadcrumbs, { trailParent } from "../breadcrumbs/Breadcrumbs.svelte";
 	import { pageHeaderMessages } from "./messages.js";
 
 	let {
@@ -66,8 +73,10 @@
 		headingLevel = 1,
 		description,
 		back,
+		backProps,
 		breadcrumbs,
 		leading,
+		leadingAlign = "center",
 		trailing,
 		figure,
 		meta,
@@ -83,13 +92,23 @@
 	const hasTitleLine = $derived(title !== undefined || !!leading || !!trailing || !!figure);
 	const hasText = $derived(hasTitleLine || !!description || !!meta);
 
-	/* The page's own title, not a pane's, goes to the bar of the app shell around it. */
+	/* The page's own title, not a pane's, goes to the bar of the app shell around it, and its way back with it. */
 	const handTitle = handPageTitle();
 	let heading = $state<HTMLElement | null>(null);
+	let backLink = $state<HTMLElement | null>(null);
+	let trail = $state<HTMLElement | null>(null);
+	/** A trail has one way back only while it is narrow: its link is in the page all the time, and drawn then. */
+	const wayBack = $derived.by((): PageBack | undefined => {
+		const href = hasCrumbs ? trailParent(breadcrumbs!)?.href : back?.href;
+		const el = hasCrumbs ? trail?.querySelector<HTMLElement>('[data-slot="breadcrumbs-back"]') : backLink;
+		return el && href !== undefined ? { el, href } : undefined;
+	});
+	/** What the shell watches: the heading, or without one the link back. */
+	const watched = $derived(heading ?? wayBack?.el ?? null);
 	let claim: PageTitleClaim | undefined;
 	$effect(() => {
-		if (!handTitle || !heading || headingLevel !== 1) return;
-		claim = handTitle(heading, untrack(() => title ?? ""));
+		if (!handTitle || !watched || headingLevel !== 1) return;
+		claim = handTitle(watched, ...untrack(() => [title ?? "", wayBack] as const));
 		return () => {
 			claim?.leave();
 			claim = undefined;
@@ -97,7 +116,8 @@
 	});
 	$effect(() => {
 		const words = title ?? "";
-		claim?.rename(words);
+		const way = wayBack;
+		claim?.rename(words, way);
 	});
 </script>
 
@@ -114,20 +134,23 @@
 	bind:this={ref}
 	data-slot="page-header"
 	data-actions-layout={actionsLayout}
+	data-leading-align={leading ? leadingAlign : undefined}
 	data-heading-level={headingLevel}
 	class={cn("page-header", className)}
 	{...rest}
 >
 	{#if hasCrumbs}
-		<Breadcrumbs items={breadcrumbs!} class="page-header-trail" />
+		<Breadcrumbs bind:ref={trail} items={breadcrumbs!} class="page-header-trail" />
 	{:else if back}
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
 		<a
-			data-slot="page-header-back"
-			class="back"
-			href={back.href}
+			bind:this={backLink}
 			aria-label={back.label ? t.backTo({ label: back.label }) : undefined}
 			title={back.label.length >= LONG_LABEL ? back.label : undefined}
+			{...backProps}
+			data-slot="page-header-back"
+			class={cn("back", backProps?.class)}
+			href={back.href}
 		>
 			<ChevronLeft aria-hidden="true" class="back-chevron" />
 			<span class="back-label">{back.label || t.back}</span>
@@ -279,7 +302,7 @@
 			flex: 1 1 0;
 			flex-wrap: wrap;
 			align-items: center;
-			gap: 0.25rem 0.75rem;
+			gap: var(--au-page-header-pill-gap, 0.25rem) 0.75rem;
 			min-inline-size: 0;
 		}
 
@@ -316,6 +339,24 @@
 			display: flex;
 			flex: none;
 			align-items: center;
+		}
+
+		/* On the title's first line, however many lines the title has and however tall the part is: an unseen piece of
+		   title text in the part's middle lends it that line's baseline. */
+		[data-leading-align="first-line"] .title-line {
+			align-items: baseline;
+		}
+
+		[data-leading-align="first-line"] .leading {
+			min-block-size: var(--_band, 0px);
+		}
+
+		[data-leading-align="first-line"] .leading::before {
+			content: "\200b";
+			inline-size: 0;
+			font-size: 1.5rem;
+			font-weight: 600;
+			line-height: 1.25;
 		}
 
 		/* Longer than its line, a pill gives way instead of running under the actions. */
@@ -419,6 +460,16 @@
 			.with-leading > .description,
 			.with-leading > .meta {
 				grid-column: 2;
+			}
+
+			[data-leading-align="first-line"] .with-leading > .title-line > .leading,
+			[data-leading-align="first-line"] .with-leading > .title-line > .title-group,
+			[data-leading-align="first-line"] .with-leading > .title-line > .figure-line {
+				align-self: baseline;
+			}
+
+			[data-leading-align="first-line"] .with-leading > .title-line > .leading {
+				min-block-size: var(--_band, 0px);
 			}
 		}
 

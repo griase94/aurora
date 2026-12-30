@@ -25,7 +25,7 @@ function draw(props: Partial<TabsProps> = {}, input?: AuroraContextInput) {
   const strip = container.querySelector<HTMLElement>('[role="tablist"]')!;
   return {
     strip,
-    frame: strip.closest<HTMLElement>('[data-slot^="tabs-"]')!,
+    frame: strip.closest<HTMLElement>('[data-slot="tabs"]')!,
     look: strip.dataset["variant"],
     on: screen.getByRole("tab", { selected: true }),
     all: screen.getAllByRole("tab"),

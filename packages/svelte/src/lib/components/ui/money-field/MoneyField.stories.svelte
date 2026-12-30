@@ -51,12 +51,13 @@
 			{ size: "default", classes: "FIELD_SHELL_CLASS: h-11 min-h-11 (flat 44, the field canon)", guard: "packages/svelte/src/lib/components/ui/field-class/field-class.test.ts" },
 			{ size: "hero", classes: "AmountField's anatomy: 56px on the fields' ground, the well on a card, figure clamp(1.125rem, 8cqi, 1.5rem) 700, € text-title-s 700", guard: "packages/svelte/src/lib/components/ui/money-field/MoneyField.test.ts" },
 		],
-		tokens: ["--field-edge", "--field-edge-hover", "--ring", "--primary-text", "--ink-500", "--placeholder", "--sev-success-text", "--sev-success-tint", "--sev-critical-accent", "--sev-critical-text", "--sev-warn-text", "--au-surface-raised", "--au-surface-hero", "--ink-700", "--secondary", "--type-ausgabe"],
+		tokens: ["--field-edge", "--field-edge-hover", "--ring", "--primary-text", "--ink-500", "--placeholder", "--sev-success-text", "--sev-success-tint", "--sev-critical-accent", "--sev-critical-text", "--sev-warn-text", "--au-field-ground", "--au-field-hero-well", "--ink-700", "--secondary", "--type-ausgabe"],
 		related: ["Components/Fields/SmartField", "Components/Fields/FieldGroup", "Components/Data display/Money"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/money-field/money-expr.test.ts",
 			"packages/svelte/src/lib/components/ui/money-field/money-paste.test.ts",
 			"packages/svelte/src/lib/components/ui/money-field/money-mask.test.ts",
+			"packages/svelte/src/lib/components/ui/money-field/money-reading.test.ts",
 			"packages/svelte/src/lib/components/ui/money-field/MoneyField.test.ts",
 		],
 		history: [
@@ -438,7 +439,7 @@
 				{ n: 1, label: "Sign box (24 px, the role's glyph)", selector: '[data-slot="money-sign"]' },
 				{ n: 2, label: "Figure (weight 700, steps down with the field)", selector: ".smart-overlay > .smart-sizer" },
 				{ n: 3, label: "€ on the figure's baseline", selector: '[data-slot="money-currency-edge"]' },
-				{ n: 4, label: "Hero ground (--au-surface-raised; on a card --au-surface-hero)", selector: '[data-slot="smart-shell"]' },
+				{ n: 4, label: "Hero ground (--au-field-ground; on a card --au-field-hero-well)", selector: '[data-slot="smart-shell"]' },
 			]}
 		>
 			{#snippet specimen()}
@@ -556,6 +557,23 @@
 	{/snippet}
 </Story>
 
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div lang="de" class="form-rows flex w-full sm:w-80 flex-col">
+			<FieldGroup label="Betrag" for="{ctx.id}-big">
+				{#snippet children({ describedBy, invalid })}
+					<MoneyField id="{ctx.id}-big" name="betrag" size="hero" sign="minus" accent="var(--type-ausgabe)" cents={123456789} {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Korrekturbuchung" for="{ctx.id}-negative">
+				{#snippet children({ describedBy, invalid })}
+					<MoneyField id="{ctx.id}-negative" name="korrektur" allowNegative cents={-4250} {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
@@ -583,7 +601,7 @@
 								step="0.01"
 								value="24.6"
 								aria-describedby={describedBy}
-								class="h-11 w-full rounded-control border border-field-edge bg-card px-3 text-base md:pointer-fine:text-lead"
+								class="h-11 w-full rounded-control border border-field-edge bg-(--au-field-ground) px-3 text-base md:pointer-fine:text-lead"
 							/>
 						{/snippet}
 					</FieldGroup>

@@ -24,6 +24,9 @@
     padding: var(--dialog-pad);
     box-shadow: var(--elev-4);
     overflow-y: auto;
+    /* Where the surface scrolls itself, a field that takes focus stops below
+       the X. */
+    scroll-padding-block-start: 3.5rem;
     overscroll-behavior: contain;
   }
   [data-slot="dialog-content"][data-size="sm"] {
@@ -112,7 +115,18 @@
   [data-slot="dialog-content"][data-presentation="fullscreen"] [data-slot="dialog-header"] {
     flex-shrink: 0;
     min-height: calc(3.5rem - var(--_dialog-top));
-    padding-block-start: 0.25rem;
+    padding-block-start: calc(0.25rem - var(--_head-rise, 0px));
+  }
+  /* A tile that shares its line with nothing taller fills the bar: the 4px above it go. */
+  [data-slot="dialog-content"][data-presentation="fullscreen"]:not([data-short]):is(
+      [data-head-lead="alone"],
+      [data-head-lead="under"]
+    ) {
+    --_head-rise: 0.25rem;
+  }
+  /* The compact header's title is smaller. */
+  [data-slot="dialog-content"][data-short] {
+    --_head-line: calc(var(--text-lead, 0.9375rem) * var(--text-lead--line-height, 1.45));
   }
   /* Header at the top, a Body fills and scrolls, the footer at the block
      end (Dialog.Content makes fullscreen a flex column): the auto margin
@@ -127,7 +141,7 @@
     padding-bottom: max(env(safe-area-inset-bottom), 1rem);
   }
 
-  /* ── header: the hairline while a Body scrolls under it ─────────────────
+  /* ── header: the hairline while a Body scrolls under it (`scrollEdge`) ──
      A layer of its own, so a field that passes never covers the line. The
      line reaches the dialog's sides like the footer's; the header does not,
      so a caller's padding on it counts from the text's edge. */
@@ -141,7 +155,7 @@
     inset-inline: calc(-1 * var(--dialog-pad));
     inset-block-end: -1px;
     block-size: 1px;
-    background-color: var(--hairline);
+    background-color: var(--_scroll-line, var(--hairline));
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--dur-fast) var(--ease-out);
@@ -171,15 +185,28 @@
   /* ── the X: its centre on the title's first line ────────────────────────
      CLOSE_PLACEMENT fits a surface that pads its title 20px (centred: 24px)
      from the top. The fullscreen bar starts below the safe area, the compact
-     header 12px down with a smaller title: there the X moves with the line. */
+     header 12px down with a smaller title: there the X moves with the line, and
+     so it does where a tile beside a title alone moves that line down
+     (`--_head-drop`, overlay.css). */
+  [data-slot="dialog-content"] [data-slot="dialog-close-anchor"] {
+    translate: 0 var(--_head-drop, 0px);
+  }
   [data-slot="dialog-content"][data-presentation="fullscreen"] [data-slot="dialog-close-anchor"] {
-    translate: 0 calc(var(--_dialog-top) - 1rem);
+    translate: 0 calc(var(--_dialog-top) - 1rem + var(--_head-drop, 0px) - var(--_head-rise, 0px));
   }
   [data-slot="dialog-content"][data-short] [data-slot="dialog-close-anchor"] {
-    translate: 0 -0.5625rem;
+    translate: 0 calc(var(--_head-drop, 0px) - 0.5625rem);
   }
   [data-slot="dialog-content"][data-short][data-presentation="docked"] [data-slot="dialog-close-anchor"] {
-    translate: 0 -0.3125rem;
+    translate: 0 calc(var(--_head-drop, 0px) - 0.3125rem);
+  }
+  /* A ConfirmDialog's line is the badge's centre: it starts at the same padding
+     and is as tall as the X, so there is nothing to move. */
+  [data-slot="dialog-content"][data-short]:not([data-presentation="fullscreen"]):has(
+      > [data-slot="dialog-header"] [data-slot="confirm-dialog-badge"]
+    )
+    > [data-slot="dialog-close-anchor"] {
+    translate: none;
   }
   /* Sticky at the surface's top edge; its margins give back the row and the
      12px gap a flex child takes. */
@@ -187,7 +214,38 @@
     flex-shrink: 0;
     inset-block-start: calc(-1 * var(--_dialog-top));
     margin: calc(-1 * var(--_dialog-top)) calc(-1 * var(--dialog-pad)) calc(var(--_dialog-top) - 0.75rem);
-    translate: 0 calc(var(--_dialog-top) - 1.3125rem);
+    translate: 0 calc(var(--_dialog-top) - 1.3125rem + var(--_head-drop, 0px));
+  }
+
+  /* Where the surface itself scrolls (no Body, or a short window) text passes
+     under the X: from then on it stands on a plate of the surface's colour,
+     its step in Dark included, so no line shows through it. The edge and the
+     small drop keep it apart from a field behind it, whose own way to clear
+     it would look the same. */
+  [data-slot="dialog-content"][data-scrolled] > [data-slot="dialog-close-anchor"] {
+    background-color: inherit;
+  }
+  [data-slot="dialog-content"][data-scrolled] > [data-slot="dialog-close-anchor"]::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.75rem;
+    inset-inline-end: 0.5rem;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border-radius: var(--radius-control);
+    background-color: inherit;
+    box-shadow:
+      inset 0 0 0 1px var(--au-edge),
+      var(--au-elev-1-drop),
+      var(--au-pinned-lift);
+    /* Forced colours drop the shadows and paint this. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+  }
+  [data-slot="dialog-content"][data-presentation="centered"]
+    > [data-slot="dialog-close-anchor"]::before {
+    inset-block-start: 1rem;
+    inset-inline-end: 0.75rem;
   }
 
   /* ── a Body with no footer under it scrolls to the surface's edge ────── */
@@ -208,29 +266,18 @@
   }
 
   /* ── footer ───────────────────────────────────────────────────────────
-     Centred: one row, end-aligned, the act wraps above the rest. Docked and
-     fullscreen: stacked full width, the act at the bottom nearest the thumb. */
+     One row, end-aligned; docked and fullscreen: overlay.css. */
   [data-slot="dialog-content"] [data-slot="dialog-footer"] {
     flex-direction: row;
-    flex-wrap: wrap-reverse;
+    flex-wrap: wrap;
     justify-content: flex-end;
   }
   [data-slot="dialog-content"][data-presentation="centered"] [data-slot="dialog-footer"] {
     border-end-start-radius: var(--overlay-radius);
     border-end-end-radius: var(--overlay-radius);
   }
-  [data-slot="dialog-content"][data-presentation="centered"] [data-slot="dialog-footer"][data-equal] > * {
+  [data-slot="dialog-content"] [data-slot="dialog-footer"][data-equal] > * {
     flex: 1 1 10rem;
-  }
-  [data-slot="dialog-content"]:is([data-presentation="docked"], [data-presentation="fullscreen"])
-    [data-slot="dialog-footer"] {
-    flex-direction: column;
-    flex-wrap: nowrap;
-  }
-  [data-slot="dialog-content"]:is([data-presentation="docked"], [data-presentation="fullscreen"])
-    [data-slot="dialog-footer"]
-    > [data-button-size] {
-    width: 100%;
   }
   /* The docked Cancel rests on a faint neutral well, so its 44px bounds
      show; neutral ink, never the brand's tint (a second action must not
@@ -238,7 +285,7 @@
   [data-slot="dialog-content"]:is([data-presentation="docked"], [data-presentation="fullscreen"])
     [data-slot="dialog-footer"]
     > [data-button-size][data-variant="ghost"] {
-    background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
+    background-color: color-mix(in oklab, var(--au-ink-1) 6%, transparent);
   }
   /* ── grabber: docked only, the drag zone across the top of the header ──
      A 24px strip spanning the surface's top edge, the 36 x 4 pill 8px from
@@ -263,20 +310,24 @@
   [data-slot="dialog-content"][data-dragging] [data-slot="dialog-grabber"] {
     cursor: grabbing;
   }
+  /* A grabber that only gives way promises no drag. */
+  [data-slot="dialog-content"] [data-slot="dialog-grabber"][data-resist] {
+    cursor: default;
+  }
   [data-slot="dialog-content"] [data-slot="dialog-grabber-pill"] {
     width: 2.25rem;
     height: 0.25rem;
     border-radius: 9999px;
-    background-color: var(--color-ink-300);
+    background-color: var(--au-ink-4);
     transition: opacity var(--dur-fast) var(--ease-out);
   }
   /* Dark: one step deeper, so it still reads on the raised surface. */
   :where(.dark, [data-aurora-mode="dark"]) [data-slot="dialog-grabber-pill"] {
-    background-color: var(--color-ink-500);
+    background-color: var(--au-ink-3);
   }
   @media (prefers-color-scheme: dark) {
     :where([data-aurora-mode="system"]) [data-slot="dialog-grabber-pill"] {
-      background-color: var(--color-ink-500);
+      background-color: var(--au-ink-3);
     }
   }
   /* In flight the grabber hides; a pull on its strip still refuses. */
@@ -287,8 +338,9 @@
   /* ── short viewport (data-short: block size under 30rem) ────────────────
      Nothing pinned but the X: the whole surface scrolls as one, so a reader
      at 400 % zoom gets the height for the form. The header compacts, the
-     footer stands at the end of the content and takes one row when its
-     buttons fit; the description is never hidden. */
+     footer stands at the end of the content, in one row whatever its
+     `layout`, broken where its buttons do not fit; the description is never
+     hidden. */
   [data-slot="dialog-content"][data-short] {
     --dialog-pad: 1rem;
     padding-block-start: 0.75rem;
@@ -319,17 +371,6 @@
   }
   [data-slot="dialog-content"][data-presentation="docked"][data-short][data-keyboard] {
     max-height: calc(var(--vv-h) - 1rem);
-  }
-  [data-slot="dialog-content"][data-short]:is([data-presentation="docked"], [data-presentation="fullscreen"])
-    [data-slot="dialog-footer"] {
-    flex-direction: row;
-    flex-wrap: wrap-reverse;
-  }
-  [data-slot="dialog-content"][data-short]:is([data-presentation="docked"], [data-presentation="fullscreen"])
-    [data-slot="dialog-footer"]
-    > [data-button-size] {
-    width: auto;
-    flex: 1 1 auto;
   }
 
   /* Forced colours drop every shadow: the surface's edge is its transparent

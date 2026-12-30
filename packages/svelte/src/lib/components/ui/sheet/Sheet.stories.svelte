@@ -1,6 +1,8 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
+	import Filter from "@lucide/svelte/icons/list-filter";
+	import type { Tone } from "../../../styles/tone.js";
 	import * as Sheet from "./index.js";
 	import { Button } from "../button/index.js";
 	import OverlayFrame from "../dialog/OverlayFrame.svelte";
@@ -110,6 +112,15 @@
 	};
 
 	const GRABBERS: OverlayGrabber[] = ["all", "bottom-sheet", "none"];
+	/** The header with a tile, side by side. */
+	const LEADS: { label: string; side: "start" | "end" | "top" | "bottom"; body?: false; tone?: Tone; description?: string; short?: boolean }[] = [
+		{ label: 'side="end" · title and description', side: "end", description: "Status, customer and period." },
+		{ label: 'side="end" · a title alone', side: "end" },
+		{ label: 'side="start" · no Sheet.Body, the sheet scrolls', side: "start", body: false },
+		{ label: 'side="top" · a title alone', side: "top" },
+		{ label: 'side="bottom" · tone="neutral"', side: "bottom", tone: "neutral", description: "Status, customer and period." },
+		{ label: "A low window · a smaller tile", side: "bottom", description: "Status, customer and period.", short: true },
+	];
 	const SIDES = ["start", "end", "bottom", "top"] as const;
 	const SIZES = ["sm", "md", "lg"] as const;
 	const FIELDS = ["Customer", "Invoice number", "Amount from", "Amount to", "Issued after", "Issued before", "Status", "Payment method", "Notes"];
@@ -152,15 +163,15 @@
 		<Sheet.Content {side} {size} portal={to}>
 			<Sheet.Header>
 				<Sheet.Title>{title}</Sheet.Title>
-				<Sheet.Description>Status, Sphäre und Zeitraum der Ausgaben.</Sheet.Description>
+				<Sheet.Description>Status, category and period of the expenses.</Sheet.Description>
 			</Sheet.Header>
 			<Sheet.Body class="text-body text-ink-700">
-				<span>Status: offen, in Prüfung</span>
-				<span>Sphäre: ideeller Bereich</span>
+				<span>Status: open, in review</span>
+				<span>Category: travel</span>
 			</Sheet.Body>
 			<Sheet.Footer>
-				<Button size="cta" variant="ghost">Zurücksetzen</Button>
-				<Button size="cta">Filter anwenden</Button>
+				<Button size="cta" variant="ghost">Reset</Button>
+				<Button size="cta">Apply filters</Button>
 			</Sheet.Footer>
 		</Sheet.Content>
 	</Sheet.Root>
@@ -168,18 +179,18 @@
 
 <!-- Framed: the sheet opens inside its frame, as tall as a short phone. -->
 {#snippet overview()}
-	<OverlayFrame height="26rem">{#snippet children(to)}{@render panel(to, "end")}{/snippet}</OverlayFrame>
+	<OverlayFrame page height="26rem">{#snippet children(to)}{@render panel(to, "end")}{/snippet}</OverlayFrame>
 {/snippet}
 {#snippet anatomy()}
-	<OverlayFrame height="26rem">{#snippet children(to)}{@render panel(to, "start")}{/snippet}</OverlayFrame>
+	<OverlayFrame page height="26rem">{#snippet children(to)}{@render panel(to, "start")}{/snippet}</OverlayFrame>
 {/snippet}
 {#snippet dodont()}
 	<DoDont
 		goodWhy="A sheet holds a task beside the page: the filters stay next to the list they change."
 		badWhy="A one-line question in a full-height sheet: the person reads a wall of empty panel for one sentence. That is a ConfirmDialog."
 	>
-		{#snippet good()}<span class="text-body text-ink-700">Filter, Details einer Buchung, ein längeres Formular</span>{/snippet}
-		{#snippet bad()}<span class="text-body text-ink-700">„Wirklich löschen?“ in einem Sheet</span>{/snippet}
+		{#snippet good()}<span class="text-body text-ink-700">Filters, the details of an invoice, a longer form</span>{/snippet}
+		{#snippet bad()}<span class="text-body text-ink-700">„Really delete?“ in a sheet</span>{/snippet}
 	</DoDont>
 {/snippet}
 
@@ -190,21 +201,24 @@
 			<Sheet.Content side="end">
 				<Sheet.Header>
 					<Sheet.Title>Filter</Sheet.Title>
-					<Sheet.Description>Status, Sphäre und Zeitraum der Ausgaben.</Sheet.Description>
+					<Sheet.Description>Status, category and period of the expenses.</Sheet.Description>
 				</Sheet.Header>
 				<!-- Sheet.Body is the one scroll region; the footer hands it its
 				     clearance, so a field reached with Tab is never under the footer. -->
 				<Sheet.Body>
-					<FieldGroup label="Betrag ab" for="sheet-pg-from">
-						{#snippet children({ describedBy })}<Input id="sheet-pg-from" class="w-32 tabular-nums" inputmode="decimal" aria-describedby={describedBy} />{/snippet}
-					</FieldGroup>
-					<FieldGroup label="Betrag bis" for="sheet-pg-to">
-						{#snippet children({ describedBy })}<Input id="sheet-pg-to" class="w-32 tabular-nums" inputmode="decimal" aria-describedby={describedBy} />{/snippet}
-					</FieldGroup>
+					<!-- A range is one row: both ends share its width. -->
+					<div class="grid grid-cols-2 gap-3">
+						<FieldGroup label="Amount from" for="sheet-pg-from">
+							{#snippet children({ describedBy })}<Input id="sheet-pg-from" class="w-full tabular-nums" inputmode="decimal" aria-describedby={describedBy} />{/snippet}
+						</FieldGroup>
+						<FieldGroup label="Amount to" for="sheet-pg-to">
+							{#snippet children({ describedBy })}<Input id="sheet-pg-to" class="w-full tabular-nums" inputmode="decimal" aria-describedby={describedBy} />{/snippet}
+						</FieldGroup>
+					</div>
 				</Sheet.Body>
 				<Sheet.Footer>
-					<Button variant="ghost" size="cta" onclick={() => (playgroundOpen = false)}>Zurücksetzen</Button>
-					<Button size="cta" onclick={() => (playgroundOpen = false)}>Filter anwenden</Button>
+					<Button variant="ghost" size="cta" onclick={() => (playgroundOpen = false)}>Reset</Button>
+					<Button size="cta" onclick={() => (playgroundOpen = false)}>Apply filters</Button>
 				</Sheet.Footer>
 			</Sheet.Content>
 		</Sheet.Root>
@@ -218,7 +232,7 @@
 	{#snippet template()}
 		<div class="grid max-w-5xl gap-6 md:grid-cols-2">
 			{#each SIDES as side (side)}
-				<OverlayFrame label={`side="${side}"`} height="22rem">
+				<OverlayFrame page label={`side="${side}"`} height="22rem">
 					{#snippet children(to)}{@render panel(to, side, "md", `Filter (${side})`)}{/snippet}
 				</OverlayFrame>
 			{/each}
@@ -232,7 +246,7 @@
 	{#snippet template()}
 		<div dir="rtl" class="grid max-w-5xl gap-6 md:grid-cols-2">
 			{#each ["start", "end"] as const as side (side)}
-				<OverlayFrame label={`dir=rtl · side="${side}"`} height="22rem">
+				<OverlayFrame page label={`dir=rtl · side="${side}"`} height="22rem">
 					{#snippet children(to)}
 						<Sheet.Root open>
 							<Sheet.Content {side} portal={to}>
@@ -256,18 +270,47 @@
 	{/snippet}
 </Story>
 
+<!-- An icon in a tile beside the title, on every kind of sheet. -->
+<Story name="Icon tile" exportName="IconTile">
+	{#snippet template()}
+		<div class="grid max-w-5xl gap-6 md:grid-cols-2">
+			{#each LEADS as row (row.label)}
+				<OverlayFrame page short={row.short} height={row.short ? "14rem" : "22rem"} label={row.label}>
+					{#snippet children(to)}
+						<Sheet.Root open>
+							<Sheet.Content side={row.side} portal={to}>
+								<Sheet.Header icon={Filter} tone={row.tone}>
+									<Sheet.Title>Filter invoices</Sheet.Title>
+									{#if row.description}<Sheet.Description>{row.description}</Sheet.Description>{/if}
+								</Sheet.Header>
+								{#if row.body !== false}<Sheet.Body class="text-body text-ink-700">Status: open</Sheet.Body>{/if}
+								<Sheet.Footer>
+									<Button size="cta" variant="ghost">Reset</Button>
+									<Button size="cta">Apply</Button>
+								</Sheet.Footer>
+							</Sheet.Content>
+						</Sheet.Root>
+					{/snippet}
+				</OverlayFrame>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <!-- The three sizes: an inline size on start and end, a block size cap on top
-     and bottom. Never wider or taller than the box minus 3rem. -->
+     and bottom. Never wider or taller than the box minus 3rem. The bottom
+     frames are tall enough for the caps to show: under 30rem a sheet is
+     short and may take all but 1rem. -->
 <Story name="Sizes" exportName="Sizes">
 	{#snippet template()}
 		<div class="flex max-w-5xl flex-col gap-6">
 			{#each SIZES as size (size)}
-				<OverlayFrame label={`side="end" size="${size}"`} height="20rem">
+				<OverlayFrame page label={`side="end" size="${size}"`} height="26rem">
 					{#snippet children(to)}{@render panel(to, "end", size, `Filter (end, ${size})`)}{/snippet}
 				</OverlayFrame>
 			{/each}
 			{#each SIZES as size (size)}
-				<OverlayFrame label={`side="bottom" size="${size}"`} height="24rem">
+				<OverlayFrame page label={`side="bottom" size="${size}"`} height="32rem">
 					{#snippet children(to)}{@render panel(to, "bottom", size, `Filter (bottom, ${size})`)}{/snippet}
 				</OverlayFrame>
 			{/each}
@@ -279,7 +322,7 @@
      pinned. -->
 <Story name="Long form" exportName="LongForm">
 	{#snippet template()}
-		<OverlayFrame height="min(32rem, calc(100dvh - 4rem))" label="Sheet.Body scrolls; header, X and footer stay in place">
+		<OverlayFrame page short height="min(32rem, calc(100dvh - 4rem))" label="Sheet.Body scrolls; header, X and footer stay in place">
 			{#snippet children(to)}
 				<Sheet.Root open>
 					<Sheet.Content side="end" size="lg" portal={to}>
@@ -307,11 +350,54 @@
 	{/snippet}
 </Story>
 
+<!-- Short window: a box under 30rem tall (400 % zoom, a phone on its side).
+     Nothing pinned but the X; the footer stands at the end of the content. -->
+<Story name="Short window" exportName="ShortWindow">
+	{#snippet template()}
+		<div class="flex max-w-5xl flex-col gap-6">
+			<p class="text-meta text-ink-500">Every frame is 16rem tall: under 30rem the sheet stamps <code>data-short</code> and the whole surface scrolls as one.</p>
+			{#each [
+				{ label: "20rem x 16rem box: side=end, docked", width: "20rem", side: "end" },
+				{ label: "20rem x 16rem box: side=bottom, docked", width: "20rem", side: "bottom" },
+				{ label: "44rem x 16rem box: side=end", width: "44rem", side: "end" },
+			] as const as row (row.label)}
+				<div style:width="min(100%, {row.width})">
+					<OverlayFrame page short height="16rem" label={row.label}>
+						{#snippet children(to)}
+							<Sheet.Root open>
+								<Sheet.Content side={row.side} portal={to}>
+									<Sheet.Header>
+										<Sheet.Title>Filter invoices</Sheet.Title>
+										<Sheet.Description>The title scrolls away, the X stays.</Sheet.Description>
+									</Sheet.Header>
+									<Sheet.Body>
+										{#each FIELDS.slice(0, 3) as label, i (label)}
+											<FieldGroup {label} for="sheet-short-{row.width}-{row.side}-{i}">
+												{#snippet children({ describedBy })}
+													<Input id="sheet-short-{row.width}-{row.side}-{i}" class="w-full" aria-describedby={describedBy} />
+												{/snippet}
+											</FieldGroup>
+										{/each}
+									</Sheet.Body>
+									<Sheet.Footer>
+										<Button variant="ghost" size="cta">Reset</Button>
+										<Button size="cta">Show 12 invoices</Button>
+									</Sheet.Footer>
+								</Sheet.Content>
+							</Sheet.Root>
+						{/snippet}
+					</OverlayFrame>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <!-- A form that brings its own footer: pinned in the Body, on the sheet's
      colour, and the fields dissolve into it. -->
 <Story name="Pinned form footer" exportName="PinnedFormFooter">
 	{#snippet template()}
-		<OverlayFrame height="min(32rem, calc(100dvh - 4rem))" label="FormFooter sticky inside Sheet.Body">
+		<OverlayFrame page short height="min(32rem, calc(100dvh - 4rem))" label="FormFooter sticky inside Sheet.Body">
 			{#snippet children(to)}
 				<Sheet.Root open>
 					<Sheet.Content side="end" size="lg" portal={to}>
@@ -320,7 +406,7 @@
 							<Sheet.Description>The form keeps its own submit in view.</Sheet.Description>
 						</Sheet.Header>
 						<Sheet.Body>
-							<form class="flex flex-col gap-5" onsubmit={(event) => event.preventDefault()}>
+							<form class="flex flex-col gap-4" onsubmit={(event) => event.preventDefault()}>
 								{#each FIELDS as label, i (label)}
 									<FieldGroup {label} for="sheet-form-{i}">
 										{#snippet children({ describedBy })}
@@ -348,7 +434,7 @@
 				{ label: "pending · the X is aria-disabled, the grabber hidden", pending: true, dismissible: true },
 				{ label: "dismissible={false} · no X, no grabber", pending: false, dismissible: false },
 			] as row (row.label)}
-				<OverlayFrame label={row.label} height="22rem">
+				<OverlayFrame page label={row.label} height="22rem">
 					{#snippet children(to)}
 						<Sheet.Root open>
 							<Sheet.Content side="bottom" pending={row.pending} dismissible={row.dismissible} portal={to}>
@@ -472,7 +558,7 @@
 				<Sheet.Body>
 					<Input aria-label="Customer" />
 				</Sheet.Body>
-				<Sheet.Footer><Button size="cta">Filter anwenden</Button></Sheet.Footer>
+				<Sheet.Footer><Button size="cta">Apply filters</Button></Sheet.Footer>
 			</Sheet.Content>
 		</Sheet.Root>
 	{/snippet}

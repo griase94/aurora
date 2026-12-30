@@ -4,14 +4,16 @@
 	import * as Table from "@aurora/svelte/table";
 	import { StatusPill } from "@aurora/svelte/status-pill";
 	import { Button } from "@aurora/svelte/button";
+	import { Checkbox } from "@aurora/svelte/checkbox";
+	import { Switch } from "@aurora/svelte/switch";
 	import { CONTROL_ROW_SCOPE } from "@aurora/svelte/density";
 	import type { Density } from "@aurora/svelte/density";
-	import type { TableBodyState, TableSort, TableVariant } from "@aurora/svelte/table";
+	import type { TableBodyState, TableRowHover, TableRowTone, TableRowUse, TableSort, TableVariant } from "@aurora/svelte/table";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
-	import { LEDGER, STAFF, clock, figure, type StaffRow } from "$kit/fixtures/table";
+	import { INVOICES, LEDGER, QUARTERS, STAFF, clock, figure, type StaffRow } from "$kit/fixtures/table";
 
 	const kit: KitParameters = {
 		importLine: 'import * as Table from "@aurora/svelte/table";',
@@ -36,13 +38,14 @@
 			{ keys: "← → ↑ ↓ in the scroll region", effect: "Scroll the table sideways and, with a height of its own, up and down.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; 2.75rem rows under a coarse pointer; 0.5rem more than the control in rows that hold one (3rem at this density)", guard: "table.test.ts" },
-			{ size: "compact", classes: "rows 2rem, 2.5rem while the rows hold a control (a default button stands 1px clear)", guard: "table.test.ts" },
+			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; under a coarse pointer 2.75rem for the rows of a table with anything to press, and for a head with a control; 0.5rem more than the control in rows that hold one (2rem with a mouse, so the row stays as high; 3.25rem under a coarse pointer)", guard: "table.test.ts" },
+			{ size: "compact", classes: "rows 2rem, 2.5rem while the rows hold a control (2rem, 4px clear)", guard: "table.test.ts" },
 			{ size: "touch", classes: "rows 3rem, 3.25rem while the rows hold a control", guard: "table.test.ts" },
 			{ size: "kiosk", classes: "rows 4rem, body text 1.25rem", guard: "table.test.ts" },
 		],
 		tokens: [
 			"--au-row-h",
+			"--au-row-read-h",
 			"--au-current-fill",
 			"--au-state-hover",
 			"--au-edge-hairline",
@@ -50,8 +53,13 @@
 			"--au-table-sticky-bottom",
 			"--au-table-max-height",
 			"--au-table-max-width",
+			"--au-table-control-h",
 			"--au-table-control-gap",
+			"--au-table-read-h",
 			"--au-table-inset",
+			"--au-table-pad",
+			"--au-table-pad-block",
+			"--au-table-pin-max",
 		],
 		related: ["Components/Data display/EntityList", "Components/Data display/FactsTable"],
 		guards: ["packages/svelte/src/lib/components/ui/table/table.test.ts"],
@@ -68,9 +76,11 @@
 			variant: { control: "inline-radio", options: ["surface", "plain"] },
 			density: { control: "inline-radio", options: ["comfortable", "compact", "touch", "kiosk"] },
 			stickyHead: { control: "boolean" },
+			rowHover: { control: "inline-radio", options: ["auto", "always"] },
+			rowUse: { control: "inline-radio", options: ["auto", "read", "press"] },
 			pending: { control: "boolean" },
 		},
-		args: { variant: "surface", density: "comfortable", stickyHead: false, pending: false },
+		args: { rowHover: "auto", rowUse: "auto", variant: "surface", density: "comfortable", stickyHead: false, pending: false },
 	});
 
 	type StaffOptions = {
@@ -82,8 +92,9 @@
 		pending?: boolean;
 		error?: string | true;
 		stickyHead?: boolean;
+		rowHover?: TableRowHover;
+		rowUse?: TableRowUse;
 		actions?: boolean;
-		actionSize?: "sm";
 		pin?: boolean;
 		current?: string;
 		disabled?: string;
@@ -116,6 +127,8 @@
 		error={o.error}
 		onRetry={o.error ? () => {} : undefined}
 		stickyHead={o.stickyHead}
+		rowHover={o.rowHover}
+		rowUse={o.rowUse}
 		bind:sort
 		style={o.style}
 		class={o.class}
@@ -141,7 +154,7 @@
 					<Table.Cell column="minutes">{clock(row.minutes)}</Table.Cell>
 					{#if o.actions}
 						<Table.Cell class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}>
-							<Button variant="secondary" size={o.actionSize}>Edit</Button>
+							<Button variant="secondary">Edit</Button>
 						</Table.Cell>
 					{/if}
 				</Table.Row>
@@ -223,19 +236,17 @@
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
-		{@render staff({ variant: args.variant, density: args.density, stickyHead: args.stickyHead, pending: args.pending, actions: true })}
+		{@render staff({ variant: args.variant, density: args.density, stickyHead: args.stickyHead, rowHover: args.rowHover, rowUse: args.rowUse, pending: args.pending, actions: true })}
 	{/snippet}
 </Story>
 
-<!-- The room a row gives its control, as three looks. `small` also takes the
-     dense button: the default size keeps its padding and stays taller than 32 px.
-     Its row height follows the small control: under a coarse pointer the control
-     is 44 px and the row 52. -->
+<!-- The room a row gives its control, as three looks. Under a coarse pointer
+     every control is 44 px and the row 52, `flush` 44. -->
 <Story
 	name="Row controls"
 	exportName="RowControls"
-	argTypes={{ controls: { control: "inline-radio", options: ["clear", "small", "flush"], description: "`clear` (default): 40 px controls in 48 px rows. `small`: 32 px controls in 40 px rows. `flush`: 40 px controls in 40 px rows." }, loading: { control: "boolean", description: "Skeleton rows, at the height the marked head reserves." } } as never}
-	args={{ controls: "clear", loading: false } as never}
+	argTypes={{ controls: { control: "inline-radio", options: ["small", "clear", "flush"], description: "`small` (default): 32 px controls in 40 px rows. `clear`: 40 px controls in 48 px rows. `flush`: 40 px controls in 40 px rows." }, loading: { control: "boolean", description: "Skeleton rows, at the height the marked head reserves." } } as never}
+	args={{ controls: "small", loading: false } as never}
 >
 	{#snippet template(args)}
 		{@const knobs = args as unknown as { controls?: string; loading?: boolean }}
@@ -248,8 +259,7 @@
 				pending: args.pending,
 				state: knobs.loading ? "loading" : undefined,
 				actions: true,
-				actionSize: look === "small" ? "sm" : undefined,
-				style: look === "small" ? "--au-control-h-row: var(--au-control-h-sm)" : look === "flush" ? "--au-table-control-gap: 0rem" : undefined,
+				style: look === "clear" ? "--au-table-control-h: var(--au-control-h-row)" : look === "flush" ? "--au-table-control-h: var(--au-control-h-row); --au-table-control-gap: 0rem" : undefined,
 			})}
 		</div>
 	{/snippet}
@@ -544,6 +554,269 @@
 			<div style="container-type: inline-size; inline-size: 40rem; max-inline-size: 100%">
 				{@render staff({ label: "In 40rem", rows: STAFF.slice(0, 3), actions: true })}
 			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Invoices with a second line in a cell, long names and an exception per
+     tone; the status says in words what the tint repeats. -->
+{#snippet invoices(o: { label: string; pin?: boolean; toned?: boolean; linked?: boolean; padBlock?: string; variant?: TableVariant })}
+	<Table.Root aria-label={o.label} variant={o.variant} style={o.padBlock ? `--au-table-pad-block: ${o.padBlock}` : undefined}>
+		<Table.Header>
+			<Table.Row>
+				<Table.Head label="Customer" column="customer" pin={o.pin ? "start" : undefined} />
+				<Table.Head label="Invoice" column="number" wrap="truncate-middle" />
+				<Table.Head label="Status" column="status" wrap="nowrap" />
+				<Table.Head label="Amount" column="cents" numeric />
+			</Table.Row>
+		</Table.Header>
+		<Table.Body>
+			{#each INVOICES as row (row.id)}
+				<Table.Row tone={o.toned ? (row.tone as TableRowTone | undefined) : undefined} current={o.toned && row.id === "i7"} data-testid={row.id}>
+					<Table.RowHeader column="customer" href={o.linked ? `#${row.id}` : undefined}>{row.customer}</Table.RowHeader>
+					<Table.Cell column="number">{row.number}</Table.Cell>
+					<Table.Cell column="status">{row.status}<br /><span class="text-meta text-ink-500">{row.detail}</span></Table.Cell>
+					<Table.Cell column="cents">{figure(row.cents, { locale: "de-DE" })}</Table.Cell>
+				</Table.Row>
+			{/each}
+		</Table.Body>
+	</Table.Root>
+{/snippet}
+
+<Story name="Row tones" exportName="RowTones" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-6">
+			{@render invoices({ label: "Invoices by state", toned: true, linked: true, pin: true })}
+			<div class="rounded-surface bg-card p-4 shadow-elev-1">
+				{@render invoices({ label: "Invoices on a card", toned: true, variant: "plain" })}
+			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- The band answers the pointer where a press does something. -->
+<Story name="Row hover" exportName="RowHover" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-4xl flex-col gap-6">
+			{@render staff({ label: "Rows that lead somewhere", rows: STAFF.slice(0, 3), onAction: () => {} })}
+			{@render staff({ label: "Rows to read", rows: STAFF.slice(0, 3) })}
+			{@render staff({ label: "Always", rows: STAFF.slice(0, 3), rowHover: "always" })}
+			<Table.Root aria-label="A row that holds a form" rowHover="always">
+				<Table.Header>
+					<Table.Row><Table.Head label="Name" /><Table.Head label="Role" /></Table.Row>
+				</Table.Header>
+				<Table.Body>
+					<Table.Row><Table.RowHeader>Ada Brook</Table.RowHeader><Table.Cell>Manager</Table.Cell></Table.Row>
+					<Table.Row data-testid="form-row">
+						<Table.Cell colspan={2}><label class="flex items-center gap-2">Role <input class="min-w-0 flex-1 rounded-control border border-hairline px-3 min-h-11" value="Cook" /></label></Table.Cell>
+					</Table.Row>
+				</Table.Body>
+			</Table.Root>
+			<Table.Root aria-label="Rows to select">
+				<Table.Header>
+					<Table.Row><Table.Head label="Select" /><Table.Head label="Name" /></Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each STAFF.slice(0, 2) as row (row.id)}
+						<Table.Row data-testid="select-row">
+							<Table.Cell class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}><Checkbox aria-label="Select {row.name}" /></Table.Cell>
+							<Table.RowHeader>{row.name}</Table.RowHeader>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+			<Table.Root aria-label="Rows with a switch">
+				<Table.Header>
+					<Table.Row><Table.Head label="Name" /><Table.Head label="Active" /></Table.Row>
+				</Table.Header>
+				<Table.Body>
+					<Table.Row data-testid="switch-row">
+						<Table.RowHeader>Ada Brook</Table.RowHeader>
+						<Table.Cell class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}><Switch aria-label="Ada Brook is active" checked /></Table.Cell>
+					</Table.Row>
+				</Table.Body>
+			</Table.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Two lines in a cell" exportName="TwoLines" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-4xl flex-col gap-6">
+			{@render invoices({ label: "With air" })}
+			{@render invoices({ label: "Without air", padBlock: "0rem" })}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Rows that only read: twelve months with a total, and amounts in groups.
+     Under a coarse pointer they stay as low as at a desk. -->
+<Story name="Rows to read" exportName="RowsToRead" tags={["!dev"]}>
+	{#snippet template()}
+		{@const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((name, i) => ({ name, in: 182_000 + ((i * 37) % 11) * 9_350, out: -(121_500 + ((i * 53) % 7) * 14_200) }))}
+		{@const groups = [
+			{ name: "Rooms", rows: [["Rent", 148_000], ["Power", 21_350], ["Cleaning", 18_900], ["Repairs", 7_240]] },
+			{ name: "Kitchen", rows: [["Produce", 96_410], ["Dry goods", 41_080], ["Drinks", 37_660]] },
+			{ name: "Office", rows: [["Post", 2_115], ["Software", 12_900], ["Insurance", 28_430]] },
+		] as { name: string; rows: [string, number][] }[]}
+		{@const sum = (all: number[]) => figure(all.reduce((a, b) => a + b, 0), { locale: "en-US" })}
+		<div class="flex max-w-xl flex-col gap-6">
+			<Table.Root aria-label="Twelve months">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head label="Month" column="month" />
+						<Table.Head label="In" column="in" numeric />
+						<Table.Head label="Out" column="out" numeric />
+						<Table.Head label="Net" column="net" numeric />
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each months as m (m.name)}
+						<Table.Row>
+							<Table.RowHeader column="month">{m.name}</Table.RowHeader>
+							<Table.Cell column="in">{sum([m.in])}</Table.Cell>
+							<Table.Cell column="out">{sum([m.out])}</Table.Cell>
+							<Table.Cell column="net">{sum([m.in, m.out])}</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+				<Table.Footer>
+					<Table.Row>
+						<Table.RowHeader column="month" />
+						<Table.Cell column="in">{sum(months.map((m) => m.in))}</Table.Cell>
+						<Table.Cell column="out">{sum(months.map((m) => m.out))}</Table.Cell>
+						<Table.Cell column="net">{sum(months.flatMap((m) => [m.in, m.out]))}</Table.Cell>
+					</Table.Row>
+				</Table.Footer>
+			</Table.Root>
+			<Table.Root aria-label="Spending by category">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head label="Category" column="category" />
+						<Table.Head label="Amount" column="cents" numeric />
+					</Table.Row>
+				</Table.Header>
+				{#each groups as group (group.name)}
+					<Table.Body label={group.name}>
+						{#each group.rows as [name, cents] (name)}
+							<Table.Row>
+								<Table.RowHeader column="category">{name}</Table.RowHeader>
+								<Table.Cell column="cents">{sum([cents])}</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				{/each}
+				<Table.Footer>
+					<Table.Row>
+						<Table.RowHeader column="category" />
+						<Table.Cell column="cents">{sum(groups.flatMap((g) => g.rows.map(([, cents]) => cents)))}</Table.Cell>
+					</Table.Row>
+				</Table.Footer>
+			</Table.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- The same table while it loads, empty and filled: no height changes when
+     the rows arrive, because the reading one says what its rows are for. -->
+<Story name="Loading and filled" exportName="LoadingAndFilled" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-4xl flex-col gap-6">
+			{#each ["loading", "empty", "ready"] as const as state (state)}
+				{@render staff({ label: `To read, ${state}`, state, rowUse: "read" })}
+			{/each}
+			{#each ["loading", "empty", "ready"] as const as state (state)}
+				{@render staff({ label: `To open, ${state}`, state, onAction: () => {} })}
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Three amounts beside a short name: the gutter follows the table's width. -->
+{#snippet quarters(label: string)}
+	<Table.Root aria-label={label} variant="plain">
+		<Table.Header>
+			<Table.Row>
+				<Table.Head label="Month" column="month" />
+				<Table.Head label="In" column="in" numeric />
+				<Table.Head label="Out" column="out" numeric />
+				<Table.Head label="Net" column="net" numeric />
+			</Table.Row>
+		</Table.Header>
+		<Table.Body>
+			{#each QUARTERS as row (row.month)}
+				<Table.Row>
+					<Table.RowHeader column="month">{row.month}</Table.RowHeader>
+					<Table.Cell column="in">{figure(row.in, { locale: "de-DE" })}</Table.Cell>
+					<Table.Cell column="out">{figure(row.out, { locale: "de-DE" })}</Table.Cell>
+					<Table.Cell column="net">{figure(row.in + row.out, { locale: "de-DE" })}</Table.Cell>
+				</Table.Row>
+			{/each}
+		</Table.Body>
+	</Table.Root>
+{/snippet}
+
+<Story name="Figures on a phone" exportName="FiguresOnAPhone" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-6">
+			{#each [["Wide", "40rem"], ["Phone", "358px"], ["Small phone", "288px"]] as [label, width] (label)}
+				<div data-testid="figures" class="max-w-full rounded-surface bg-card shadow-elev-1" style="inline-size: {width}">
+					{@render quarters(label ?? "")}
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Pinned, long names" exportName="PinnedLongNames" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-6">
+			{@render invoices({ label: "Long names, pinned", pin: true })}
+			<Table.Root aria-label="Imports by key">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head label="Key" column="key" pin="start" wrap="truncate-middle" />
+						<Table.Head label="Customer" column="customer" wrap="nowrap" />
+						<Table.Head label="Amount" column="cents" numeric />
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each INVOICES.slice(0, 3) as row (row.id)}
+						<Table.Row>
+							<Table.RowHeader column="key"><code>import_export_2026_{row.number}</code></Table.RowHeader>
+							<Table.Cell column="customer">{row.customer}</Table.Cell>
+							<Table.Cell column="cents">{figure(row.cents, { locale: "de-DE" })}</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A few columns on a wide card: capped at their content, under the title. -->
+<Story name="Few columns in a wide card" exportName="FewColumns" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-6">
+			{#each [undefined, "center"] as const as justify (justify ?? "start")}
+				<div data-testid="wide-card" class="rounded-surface bg-card py-4 shadow-elev-1">
+					<h2 class="m-0 px-4 pb-2 text-lead font-semibold text-ink-900">Hours by area</h2>
+					<Table.Root aria-label="Hours by area, {justify ?? 'start'}" variant="plain" {justify} style="--au-table-max-width: max-content">
+						<Table.Header>
+							<Table.Row><Table.Head label="Area" column="area" /><Table.Head label="Lead" column="lead" /><Table.Head label="Hours" column="hours" numeric /></Table.Row>
+						</Table.Header>
+						<Table.Body>
+							{#each STAFF.slice(0, 5) as row (row.id)}
+								<Table.Row>
+									<Table.RowHeader column="area">{row.area}</Table.RowHeader>
+									<Table.Cell column="lead">{row.name}</Table.Cell>
+									<Table.Cell column="hours">{clock(row.minutes)}</Table.Cell>
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
+				</div>
+			{/each}
 		</div>
 	{/snippet}
 </Story>

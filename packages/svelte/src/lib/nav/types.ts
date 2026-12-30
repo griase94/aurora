@@ -15,13 +15,17 @@ export type NavBadgeTone = Tone;
 export interface NavItem {
   /** Unique within the whole tree. */
   id: string;
-  /** The visible text. */
+  /**
+   * The visible text. A soft hyphen (U+00AD) in it is the one place where the
+   * word may break, in a rail or a narrow panel; it is left out of the
+   * accessible name.
+   */
   label: string;
   /** A shorter word for the bottom bar, where a cell has room for about ten letters; best one taken from the label, which stays the accessible name. */
   shortLabel?: string;
   /** Where the item goes. A parent without an href only toggles its children. */
   href?: string;
-  /** The icon, shown in the rail and the bottom bar. */
+  /** The icon, shown in the rail and the bottom bar; without one both show the label's first letter. */
   icon?: Component;
   /** `"section"` is a labelled heading: never a link, never current. Default `"link"`. */
   kind?: "link" | "section";

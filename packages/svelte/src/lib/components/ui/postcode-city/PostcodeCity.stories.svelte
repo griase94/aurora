@@ -66,7 +66,7 @@
 			{
 				date: "2026-10-30",
 				kind: "note",
-				what: "The line under the row reserves a chip's height (28 px) so a PLZ with several towns never moves the action. A plain sentence („aus der PLZ“) sits at the top of that reserve and a chip row's words at its middle, so the words drop about 8 px when one town becomes several; the action stays put. Centring plain lines would move every smart field's hint, so it is kept as the reserve's cost.",
+				what: "In a form at the pitch `regular`, and with `--au-field-line-room`, the line under the row keeps room for a chip row, so a PLZ with several towns never moves the action. A plain sentence („aus der PLZ“) sits at the top of that reserve and a chip row's words at its middle, so the words drop about 8 px when one town becomes several; the action stays put. Centring plain lines would move every smart field's hint, so it is kept as the reserve's cost.",
 				where: "packages/svelte/src/lib/components/ui/field-group/FieldLine.svelte",
 			},
 			{
@@ -84,7 +84,7 @@
 			{
 				date: "2026-10-29",
 				what: "The Ort's list opens downward only: near the bottom of a short viewport its last towns need a scroll of the page (max-height: seven and a half rows, at most 50vh), it does not flip above the field.",
-				where: "packages/svelte/src/lib/components/ui/postcode-city/PostcodeCityTown.svelte:915",
+				where: "packages/svelte/src/lib/components/ui/postcode-city/PostcodeCityTown.svelte:916",
 			},
 		],
 		history: [
@@ -336,7 +336,7 @@
 		await expect(btnTop(canvasElement)).toBe(before);
 	}}
 >
-	{#snippet template()}<Demo width={288} />{/snippet}
+	{#snippet template()}<Demo width={288} rhythm="regular" />{/snippet}
 </Story>
 
 <Story
@@ -348,7 +348,7 @@
 		await noShift(canvasElement, "24594");
 	}}
 >
-	{#snippet template()}<Demo width={358} />{/snippet}
+	{#snippet template()}<Demo width={358} rhythm="regular" />{/snippet}
 </Story>
 
 <Story
@@ -360,7 +360,7 @@
 		await noShift(canvasElement, "24594");
 	}}
 >
-	{#snippet template()}<Demo />{/snippet}
+	{#snippet template()}<Demo rhythm="regular" />{/snippet}
 </Story>
 
 <Story
@@ -392,7 +392,7 @@
 		}
 	}}
 >
-	{#snippet template()}<Demo width={288} />{/snippet}
+	{#snippet template()}<Demo width={288} rhythm="regular" />{/snippet}
 </Story>
 
 <Story
@@ -472,7 +472,7 @@
 		await expect(top(button)).toBe(before);
 	}}
 >
-	{#snippet template()}<Demo width={358} />{/snippet}
+	{#snippet template()}<Demo width={358} rhythm="regular" />{/snippet}
 </Story>
 
 <Story
@@ -659,6 +659,15 @@
 	{/snippet}
 </Story>
 
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div lang="de" class="w-[26rem] max-w-full">
+			<!-- A resolver that never answers holds the loading state. -->
+			<PostcodeCity idPrefix="{ctx.id}-loading" postcode="80331" resolvePostcode={() => new Promise<never>(() => {})} />
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
@@ -674,11 +683,11 @@
 				<div lang="de" class="grid w-[34rem] max-w-full grid-cols-[6rem_1fr] gap-3">
 					<label class="flex flex-col gap-1.5 text-body font-medium text-ink-700">
 						PLZ
-						<input value="8033" class="h-11 rounded-control border border-field-edge bg-card px-3 text-base font-normal text-foreground md:pointer-fine:text-lead" />
+						<input value="8033" class="h-11 rounded-control border border-field-edge bg-(--au-field-ground) px-3 text-base font-normal text-foreground md:pointer-fine:text-lead" />
 					</label>
 					<label class="flex flex-col gap-1.5 text-body font-medium text-ink-700">
 						Ort
-						<input value="Muenchen" class="h-11 rounded-control border border-field-edge bg-card px-3 text-base font-normal text-foreground md:pointer-fine:text-lead" />
+						<input value="Muenchen" class="h-11 rounded-control border border-field-edge bg-(--au-field-ground) px-3 text-base font-normal text-foreground md:pointer-fine:text-lead" />
 					</label>
 				</div>
 			{/snippet}

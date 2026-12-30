@@ -1,0 +1,9 @@
+.bar [data-slot="tabs"] {
+  gap: 0;
+}
+.bar [data-slot="tabs-underline"] {
+  border: 0;
+}
+.bar [data-slot="tabs-scroll"] {
+  display: none;
+}

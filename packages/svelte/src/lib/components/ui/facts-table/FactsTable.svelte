@@ -73,7 +73,7 @@
 	export interface FactsTableProps {
 		/** The rows to show, each a label with its value. */
 		rows?: FactRow[];
-		/** Label-column width (kit default 150px). */
+		/** Label-column width (kit default 150px): a length, a percentage, or `max-content` for as wide as each label. */
 		labelWidth?: string;
 		class?: string;
 		'data-testid'?: string;
@@ -123,6 +123,13 @@
 
 	const tabular = (v: FactVariant) => v === 'num' || v === 'amount' || v === 'date' || v === 'iban';
 
+	/** The pieces of an address up to its „@", and those of its domain. */
+	const emailRuns = (email: string) => {
+		const parts = emailBreakParts(email);
+		const at = parts.findIndex((part) => part.endsWith('@')) + 1;
+		return { before: at > 0 ? parts.slice(0, at) : parts, domain: at > 0 ? parts.slice(at) : [] };
+	};
+
 	/**
 	 * An IBAN that fits beside its label stays there: a masked one („DE89 ••••
 	 * 3000", 14 characters) fits a phone's ruler, so only a whole IBAN moves
@@ -134,6 +141,8 @@
 	/** Rows that stack before 20rem take none of the narrow table's column rule. */
 	const stacksEarly = (row: FactRow) => ibanStacks(row) || row.block === 'auto';
 </script>
+
+{#snippet runs(parts: string[])}{#each parts as part, pi (pi)}{#if pi > 0}<wbr />{/if}{part}{/each}{/snippet}
 
 {#snippet partsOf(parts: FactPart[])}
 	{#each parts as part, pi (pi)}{#if part.href}<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- caller-supplied in-app route --><a
@@ -175,8 +184,9 @@
 					ibanStacks(row) && '@max-[26rem]:gap-1 @max-[26rem]:[--kv-cols:minmax(0,1fr)]',
 					row.block === 'auto' && '@max-[32rem]:gap-1 @max-[32rem]:[--kv-cols:minmax(0,1fr)]',
 					// A narrow table (a 320 phone): the label takes what it needs up to its
-					// share, and only this row's value competes with it.
-					narrow && '@min-[15rem]:@max-[20rem]:[--kv-cols:fit-content(var(--facts-lbl))_minmax(min-content,1fr)]',
+					// share, and only this row's value competes with it. The share is a
+					// registered copy (see the style below).
+					narrow && '[--facts-fit:var(--facts-lbl)] @min-[15rem]:@max-[20rem]:[--kv-cols:fit-content(var(--facts-fit))_minmax(min-content,1fr)]',
 					// Too narrow for label and value side by side (a phone at a
 					// raised text size; the threshold is in rem, so it moves with
 					// the text): every row stacks, the value under its label. Not
@@ -234,9 +244,15 @@
 							>{/each}
 					{:else if variant === 'email'}
 						<!-- An address breaks at its seams, after the „@" and before a
-						     „.", never inside a word („…@dev.loca / l" at 200 % text). -->
-						<span class="[overflow-wrap:anywhere]"
-							>{#each emailBreakParts(String(row.value)) as part, pi (pi)}{#if pi > 0}<wbr />{/if}{part}{/each}</span
+						     „.", never inside a word („…@dev.loca / l" at 200 % text).
+						     The domain is a box of its own, so it goes to the next line
+						     whole; only one that is wider than the line breaks itself. An
+						     address reads from left to right also in a right-to-left page,
+						     where the box would else stand before the „@". -->
+						{@const { before, domain } = emailRuns(String(row.value))}
+						<span dir="ltr" class="[overflow-wrap:anywhere]"
+							>{@render runs(before)}{#if domain.length > 0}<wbr /><span class="inline-block max-w-full">{@render runs(domain)}</span
+								>{/if}</span
 						>
 					{:else if row.parts}
 						{@render partsOf(row.parts)}
@@ -252,6 +268,16 @@
 
 <style>
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+	/* The most a label takes in a narrow table. Registered as a length, because
+	   `fit-content()` takes nothing else: a `labelWidth` that is a keyword
+	   (`max-content`, `auto`) falls back to the whole row, so the label takes what it
+	   needs, and the row keeps its two columns. */
+	@property --facts-fit {
+		syntax: "<length-percentage>";
+		inherits: false;
+		initial-value: 100%;
+	}
 
 	/* A composition, in `utilities` (packages/svelte/src/lib/styles/layers.ts): the ID face
 	   sets 500; an IBAN on the ruler takes the ruler's weight, and the scoped

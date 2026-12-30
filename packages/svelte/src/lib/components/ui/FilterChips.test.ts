@@ -113,6 +113,24 @@ describe("FilterChips", () => {
     expect(visual).toContain("text-ink-900");
   });
 
+  it("the counter of a quiet „Alle“ is ink too, and its zero can be seen", () => {
+    for (const count of [118, 0]) {
+      const { container } = render(FilterChips, {
+        props: {
+          options: [{ value: "", label: "Alle", count, selectedLook: "quiet" }, ...OPTIONS.filter((o) => o.value !== "")],
+          active: "",
+          onSelect: () => {},
+        },
+      });
+      const badge = container.querySelector('[data-testid$="-alle"] > span > span:last-child')!;
+      expect(badge.textContent).toBe(String(count));
+      expect(badge.className).toContain(count ? "text-ink-900" : "text-ink-700");
+      expect(badge.className).not.toContain("primary-foreground");
+      expect(badge.className).not.toContain("--pill-count-on");
+      cleanup();
+    }
+  });
+
   it("active chip: brand fill, white label, aria-checked", () => {
     render(FilterChips, {
       props: { options: OPTIONS, active: "ausgaben", paramName: "typ" },
@@ -143,11 +161,10 @@ describe("FilterChips", () => {
       props: { options: OPTIONS, active: "", paramName: "typ" },
     });
     const quiet = container.querySelector('[role="radiogroup"]')!;
-    expect(quiet.className).toContain("scroll-x-quiet");
-    expect(quiet.className).not.toContain("scroll-hint-x");
-    expect(quiet.className).not.toContain("mask-image");
-    // A row that is not a scroller wraps at 390 instead of clipping a chip.
-    expect(quiet.className).toContain("max-sm:flex-wrap");
+    expect(quiet.className).not.toMatch(/scroll-(x|hint)|mask-image/);
+    // A row that is not a scroller wraps at every width instead of clipping a chip.
+    expect(quiet.classList).toContain("flex-wrap");
+    expect(quiet.className).not.toContain("sm:");
     unmount();
 
     const five = render(FilterChips, {
@@ -164,20 +181,25 @@ describe("FilterChips", () => {
     expect(hinted.className).toContain("data-[overflow=start]:[mask-image:");
     expect(hinted.className).toContain("data-[overflow=end]:[mask-image:");
     expect(hinted.className).not.toContain("scroll-hint-x");
-    expect(hinted.className).not.toContain("max-sm:flex-wrap");
+    // Its own width decides whether it scrolls: no query of the window.
+    expect(hinted.outerHTML).not.toMatch(/(max-)?(sm|md):/);
+    expect(hinted.children).toHaveLength(1);
+    expect(hinted.firstElementChild!.children).toHaveLength(OPTIONS.length);
   });
 
-  it("bleed is opt-in and runs the row to the pane's TRAILING edge", () => {
-    const { container } = render(FilterChips, {
-      props: { options: OPTIONS, active: "", paramName: "typ", bleed: true },
-    });
-    const row = container.querySelector('[role="radiogroup"]')!;
-    expect(row.className).toContain("-mr-4");
-    // Trailing edge only: a leading bleed would pull the first chip under
-    // whatever precedes the row (on Mitgliedern, the view toggle).
-    expect(row.className).not.toContain("-ml-4");
-    expect(row.className).not.toContain("-mx-4");
-    expect(row.className).toContain("snap-x");
+  it("bleed runs a scrolling row under a phone's gutter at the END edge, and leaves a wrapping one in its column", () => {
+    const row = (allowFive: boolean) =>
+      render(FilterChips, {
+        props: { options: OPTIONS, active: "", paramName: "typ", bleed: true, allowFive },
+      }).container.querySelector('[role="radiogroup"]')!.className;
+    const scrolls = row(true);
+    expect(scrolls.split(" ")).toContain("max-sm:-me-4");
+    expect(scrolls).toContain("snap-x");
+    // The end edge only: a leading bleed would pull the first chip under
+    // whatever precedes the row.
+    expect(scrolls).not.toMatch(/-m[lsx]-4/);
+    // A wrapped row starts on the line of what stands above it.
+    expect(row(false)).not.toMatch(/(^| )(-?m[lrsex]|p[lrsex])-/);
   });
 
   it('countsFrom="md" hides the badge AND the padding it occupies', () => {
@@ -194,7 +216,8 @@ describe("FilterChips", () => {
     const cap = container.querySelector('[role="radio"] > span')!;
     expect(cap.className).toContain("pe-1.5");
     expect(cap.className).toContain("max-md:pe-[13px]");
-    expect(cap.querySelector("span")!.className).toContain("max-md:hidden");
+    // The label, then the counter.
+    expect(cap.lastElementChild!.className).toContain("max-md:hidden");
   });
 
   it("a zero counter renders as an outline, active and inactive", () => {
@@ -220,7 +243,7 @@ describe("FilterChips", () => {
     });
 
     const badgeOf = (testId: string) =>
-      container.querySelector(`[data-testid="${testId}"] > span > span`);
+      container.querySelector(`[data-testid="${testId}"] > span > span:last-child`);
 
     // Active + zero: no shield, white digit on the fill, hairline ring.
     const active = badgeOf("filter-chip-abgelehnt");
@@ -248,7 +271,7 @@ describe("FilterChips", () => {
       },
     });
     const quiet = second.container.querySelector(
-      '[data-testid="filter-chip-abgelehnt"] > span > span',
+      '[data-testid="filter-chip-abgelehnt"] > span > span:last-child',
     );
     expect(quiet, "the inactive zero chip rendered a badge").toBeTruthy();
     expect(quiet!.textContent).toBe("0");
@@ -384,30 +407,22 @@ describe("FilterChips absorbs TogglePill and MultiselectChip", () => {
     { value: "fest", label: "Festgeschrieben", disabled: true },
   ];
 
-  it("the scroller's clearance is the fade width, composed without editing a constant", () => {
-    const { container } = render(FilterChips, {
-      props: {
-        options: OPTIONS,
-        active: "",
-        paramName: "typ",
-        allowFive: true,
-      },
-    });
-    const row = container.querySelector('[role="radiogroup"]')!;
-    const tokens = row.className.split(/\s+/);
-    expect(tokens).toContain("max-sm:pe-10");
-    expect(tokens).toContain("max-sm:scroll-pe-10");
-    expect(tokens).not.toContain("max-sm:pr-6");
-  });
-
-  it("a scrolling row that bleeds keeps the fade's end padding", () => {
-    const { container } = render(FilterChips, {
-      props: { options: OPTIONS, active: "", paramName: "typ", allowFive: true, bleed: true },
-    });
-    const tokens = container.querySelector('[role="radiogroup"]')!.className.split(/\s+/);
-    expect(tokens).toEqual(expect.arrayContaining(["max-sm:pe-10", "max-sm:-me-4", "overscroll-x-contain"]));
-    // A physical padding is emitted after a logical one and would win.
-    expect(tokens).not.toContain("max-sm:pr-4");
+  it("the clearance behind the last chip is the fade's width, and only an overflowing row has it", () => {
+    for (const bleed of [false, true]) {
+      const { container, unmount } = render(FilterChips, {
+        props: { options: OPTIONS, active: "", paramName: "typ", allowFive: true, bleed },
+      });
+      const row = container.querySelector('[role="radiogroup"]')!;
+      const tokens = row.className.split(/\s+/);
+      // 2.5rem like the fade, and taken back: it never feeds the row's own width.
+      expect(tokens).toEqual(expect.arrayContaining(["pe-1", "data-[overflow]:scroll-pe-10"]));
+      expect(row.firstElementChild!.className.split(/\s+/)).toEqual(
+        expect.arrayContaining(["group-data-[overflow]/chips:pe-10", "group-data-[overflow]/chips:-me-10"]),
+      );
+      expect(tokens.includes("max-sm:-me-4")).toBe(bleed);
+      expect(tokens).not.toContain("-me-4");
+      unmount();
+    }
   });
 
   it("multiple: independent toggles with the one value API; reset once one is on", async () => {
@@ -503,6 +518,42 @@ describe("FilterChips absorbs TogglePill and MultiselectChip", () => {
     });
     const group = container.querySelector('[role="group"]') as HTMLElement;
     expect(group.style.gridTemplateColumns).toBe("repeat(4, minmax(0, 1fr))");
+  });
+
+  it("a held Enter on the reset does not press what takes the focus", async () => {
+    const next = document.createElement("button");
+    document.body.append(next);
+    render(FilterChips, {
+      props: {
+        mode: "removable",
+        items: [
+          { key: "a", label: "Status", value: "Offen" },
+          { key: "b", label: "Jahr", value: "2026" },
+        ],
+        onRemove: () => {},
+        onReset: () => {},
+        ariaLabel: "Aktive Filter",
+        testIdPrefix: "f",
+      },
+    });
+    const press = (el: Element, type: string, repeat = false) => {
+      const e = new KeyboardEvent(type, { key: "Enter", repeat, bubbles: true, cancelable: true });
+      el.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    // A menu's trigger opens on the keydown, prevented or not.
+    const heard = vi.fn();
+    next.addEventListener("keydown", heard);
+    expect(press(screen.getByTestId("f-reset"), "keydown")).toBe(false);
+    expect(press(next, "keydown", true)).toBe(true);
+    // Another key that goes up ends nothing.
+    next.dispatchEvent(new KeyboardEvent("keyup", { key: "Tab", bubbles: true }));
+    expect(press(next, "keydown", true)).toBe(true);
+    expect(heard).not.toHaveBeenCalled();
+    press(next, "keyup");
+    expect(press(next, "keydown", true)).toBe(false);
+    expect(heard).toHaveBeenCalledOnce();
+    next.remove();
   });
 
   it("removable: one chip per active filter; reset from two chips on", async () => {

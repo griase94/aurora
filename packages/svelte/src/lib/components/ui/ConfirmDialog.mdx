@@ -23,7 +23,7 @@ return and phone docking along.
 | ------------------------------------------- | ---------------------------------------------- |
 | confirm an act that cannot be undone        | `<ConfirmDialog confirmLabel="…">`             |
 | confirm an irreversible bulk act or erasure | `requireTyped="<phrase>"`                      |
-| confirm a good, final act („bezahlt“)       | `confirmVariant="success"`                     |
+| confirm a good, final act („paid“)          | `confirmVariant="success"`                     |
 | offer the safe way on, risk as a link       | `confirmVariant="primary"`                     |
 | show the facts the act touches              | `content` with a FactsTable, `wide` if a table |
 
@@ -33,13 +33,13 @@ return and phone docking along.
 
 ### Rules
 
-- Name the act and its object in `confirmLabel`: „Mitglied löschen“, never „OK“ or „Bestätigen“.
+- Name the act and its object in `confirmLabel`: „Delete member“, never „OK“ or „Confirm“.
 - Write `consequence` as what is different afterwards, in present tense.
 - Use `requireTyped` only for irreversible bulk acts and for erasing a person's data.
 - Prefer undo over confirm whenever the act can be reversed (Patterns/Confirm).
 
 ```svelte
-<ConfirmDialog bind:open title="Beitrag stornieren?" consequence="Die Zahlung wird aus der EÜR genommen." confirmLabel="Beitrag stornieren" onConfirm={storno} />
+<ConfirmDialog bind:open title="Void this fee?" consequence="The payment is taken out of the accounts." confirmLabel="Void fee" onConfirm={voidFee} />
 ```
 
 ## 02 Anatomy
@@ -82,22 +82,22 @@ One rule: `severity` picks the act, `confirmVariant` overrides it, and the
 badge wears the act's tone, so badge and button never argue. Pass
 `confirmVariant` only for a good and final outcome, or `primary` when the act
 is the safe way on and the risky choice is a link in `content` (the portal's
-leave guard: „Entwurf behalten und gehen“ beside „Entwurf verwerfen und
-gehen“); then the badge keeps the severity's tone.
+leave guard: „Keep draft and leave“ beside „Discard draft and
+leave“); then the badge keeps the severity's tone.
 
-| `severity`                      | Act (`confirmVariant` unset) | Badge          | For                                                                           |
-| ------------------------------- | ---------------------------- | -------------- | ----------------------------------------------------------------------------- |
-| `critical` (default)            | `critical`, the solid fill   | red triangle   | irreversible: stornieren, endgültig löschen, pseudonymisieren, festschreiben  |
-| `warn`                          | `warn-subtle`, the warn tint | amber triangle | recoverable but worth a beat: alle Geräte abmelden, a delete nothing hangs on |
-| any, `confirmVariant="success"` | `success`                    | green check    | good and final: als bezahlt markieren                                         |
-| any, `confirmVariant="primary"` | `primary`, the duo           | severity's     | the safe way on, with the risky choice as a link: Formular verlassen          |
+| `severity`                      | Act (`confirmVariant` unset) | Badge          | For                                                                                 |
+| ------------------------------- | ---------------------------- | -------------- | ----------------------------------------------------------------------------------- |
+| `critical` (default)            | `critical`, the solid fill   | red triangle   | irreversible: voiding, deleting for good, anonymising, locking a year               |
+| `warn`                          | `warn-subtle`, the warn tint | amber triangle | recoverable but worth a beat: signing out of all devices, a delete nothing hangs on |
+| any, `confirmVariant="success"` | `success`                    | green check    | good and final: marking as paid                                                     |
+| any, `confirmVariant="primary"` | `primary`, the duo           | severity's     | the safe way on, with the risky choice as a link: leaving a form                    |
 
 ## 05 States
 
 The badge wears the act's tone (chapter 04), so a green confirm never sits
 under a red triangle. With `requireTyped` the act is `gated` (focusable,
 announced, refusing) until the phrase matches, and its description points at
-the hint „Gib „X“ genau so ein.“ A click on the gated act moves focus into the
+the hint „Type “X” exactly as shown.“ A click on the gated act moves focus into the
 field.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
@@ -133,21 +133,58 @@ A promise that never settles leaves no way out, so give the request a time limit
 />
 ```
 
+**A reason to type.** Put the field in `content` and keep its text in the page's
+state. Esc and Cancel close at once, so the text has to be there again on the
+next opening: empty it when the act has worked, not when the dialog opens or
+closes. Only the word of `requireTyped` is asked for anew each time.
+
+```svelte
+<script lang="ts">
+  // One reason per file, kept while the page is open.
+  let reasons = $state<Record<string, string>>({});
+</script>
+
+<!-- aurora-check-ignore dialog-unsaved: the reason is there again on the next opening -->
+<ConfirmDialog
+  bind:open
+  title="Delete the file?"
+  consequence="The file is gone for good; the reason stays in the history."
+  confirmLabel="Delete file"
+  onConfirm={async () => {
+    const failed = await remove(file.id, reasons[file.id]);
+    if (failed) return { error: failed };
+    delete reasons[file.id];
+  }}
+>
+  {#snippet content()}
+    <FieldGroup label="Reason" for="reason">
+      <Textarea id="reason" bind:value={reasons[file.id]} />
+    </FieldGroup>
+  {/snippet}
+</ConfirmDialog>
+```
+
 An act the dialog cannot see end, such as a form post, sets the same states from
 outside: `pending` while it runs, `error` when it failed, and
 `closeOnConfirm={false}` so that the caller closes the dialog.
+
+<Canvas
+  of={Stories.PendingAndLongWords}
+  sourceState="none"
+  withToolbar={false}
+/>
 
 <Canvas of={Stories.Failure} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
-| Part    | Value                                                                                                                      |
-| ------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Width   | 520px (Dialog `md`); `wide` takes 640px (`lg`) for a table or a list                                                       |
-| Phone   | docks to the bottom edge below `sm`, the act last, nearest the thumb                                                       |
-| Buttons | both `md` (44px at every width) with 20px sides; Abbrechen is `ghost`, beside a warning's tinted act `secondary`           |
-| Footer  | Dialog.Footer's default: right-aligned from `sm`, Abbrechen first, the act last; never `equal` (that is for two peer acts) |
-| Badge   | 32px round, the tone's tint and on-tint ink                                                                                |
+| Part    | Value                                                                                                                   |
+| ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Width   | 520px (Dialog `md`); `wide` takes 640px (`lg`) for a table or a list                                                    |
+| Phone   | docks to the bottom edge below `sm`, Cancel and the act side by side                                                    |
+| Buttons | both `md` (44px at every width) with 20px sides; Cancel is `ghost`, beside a warning's tinted act `secondary`           |
+| Footer  | Dialog.Footer's default: right-aligned from `sm`, Cancel first, the act last; never `equal` (that is for two peer acts) |
+| Badge   | 32px round, the tone's tint and on-tint ink                                                                             |
 
 ## 07 Accessibility
 
@@ -158,14 +195,28 @@ field in it, the one of `requireTyped` or one of your own in `content`, the
 focus is on the field instead: filling it in is the next step. With
 `requireTyped` nothing can be confirmed before the word matches; Tab reaches the
 gated act too, which then says what unlocks it. Esc cancels and returns focus to
-the trigger. On a phone the act sits last, nearest the thumb; a double tap on the
+the trigger. On a phone it stands beside the act, near the thumb; a double tap on the
 button that opened the dialog does not answer it, even where the act lands under
 the finger.
 
-The dialog opens with focus on the way back, so a second Enter never confirms;
-with `requireTyped` it opens in the field. Leave it there: neither needs a focus
-call of your own. To name the way back, pass `messages={{ cancel: "Keep the
-invoice" }}`.
+Leave the first focus there: on the way back a second Enter never confirms, and
+neither case needs a focus call of your own. Where a screen has a reason for
+another one, `contentProps={{ initialFocus: () => node }}` names it (Dialog's own
+prop); never the act.
+
+The way back says „Cancel“. Name it where the dialog asks about
+leaving something, so the person reads what stays:
+
+```svelte
+<ConfirmDialog
+  bind:open
+  title="Discard the draft?"
+  consequence="What you typed is deleted."
+  confirmLabel="Discard draft"
+  messages={{ cancel: "Keep editing" }}
+  onConfirm={discard}
+/>
+```
 
 <KitKeymap />
 
@@ -173,10 +224,10 @@ invoice" }}`.
 
 ## 08 Content & voice
 
-- Title as a question: „Beitrag stornieren?“
-- Consequence in present tense and concrete: „Die Zahlung wird aus der EÜR genommen.“
-- No „Sind Sie sicher?“: it is always the same question and says nothing.
-- The typed field: „Zur Bestätigung eingeben“, hint „Gib „X“ genau so ein.“
+- Title as a question: „Void this fee?“
+- Consequence in present tense and concrete: „The payment is taken out of the accounts.“
+- No „Are you sure?“: it is always the same question and says nothing.
+- The typed field: „Type to confirm“, hint „Type “X” exactly as shown.“
 
 ## 09 Playground
 

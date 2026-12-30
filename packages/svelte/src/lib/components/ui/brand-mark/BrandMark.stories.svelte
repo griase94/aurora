@@ -142,11 +142,11 @@
 
 <Story name="Rail" exportName="Rail" tags={["!dev"]}>
 	{#snippet template()}
-		<!-- A 4rem rail: the square mark, the monogram of a logo without one, the monogram of a brand without a logo. The last parent hugs its content. -->
-		<div class="flex gap-6">
+		<!-- A 4rem rail with its 28px mark in the middle: the square mark, the monogram of a logo without one, the monogram of a brand without a logo. The last parent hugs its content. -->
+		<div class="flex items-center gap-6">
 			{#each [["mark", FIELD_BRAND], ["no-mark", FIELD_BRAND_NO_MARK], ["no-logo", FIELD_BRAND_PLAIN]] as const as [id, brand] (id)}
 				<AuroraRoot {brand}>
-					<div data-rail={id} class="w-16"><BrandMark /></div>
+					<div data-rail={id} class="w-16 px-4.5 py-2"><BrandMark /></div>
 				</AuroraRoot>
 			{/each}
 			<AuroraRoot brand={FIELD_BRAND}>
@@ -185,9 +185,8 @@
 
 <Story name="RTL" exportName="Rtl" tags={["!dev"]}>
 	{#snippet template()}
-		<div dir="rtl">
-			<AuroraRoot brand={FIELD_BRAND_PLAIN}><BrandMark /></AuroraRoot>
-		</div>
+		<!-- The direction comes from the locale: a `dir` around the root is overruled. -->
+		<AuroraRoot brand={FIELD_BRAND_PLAIN} locale="ar"><BrandMark /></AuroraRoot>
 	{/snippet}
 </Story>
 

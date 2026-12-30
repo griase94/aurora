@@ -132,6 +132,8 @@
 		messages?: Partial<ListMessages>;
 		/**
 		 * The page's h1, on the title line that sticks while the list scrolls.
+		 * Inside an AppShell the top bar shows it once the heading has gone under the bar, but on a
+		 * phone not while this head's own line is pinned. Leave it out in a dialog or a second list.
 		 * Omit it when the page already has its own header and h1: the head then
 		 * renders no heading at all (the page owns its h1) and the rest of the
 		 * head lays out as before.
@@ -313,6 +315,7 @@
 	import { flushSync, onMount, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { useAurora } from '../_shared/aurora-context.js';
+	import { popEntry } from '../overlay/traversal.js';
 	import Search from '@lucide/svelte/icons/search';
 	import { Button } from '../button/index.js';
 	import { SegmentedControl } from '../segmented-control/index.js';
@@ -322,17 +325,19 @@
 	import ListStateLine from './ListStateLine.svelte';
 	import SearchMode from './SearchMode.svelte';
 	import { allOpenMixed } from './selection.js';
-	import { formatListAmount } from '../list-query/labels.js';
-	import { formatCount } from '../list-query/labels.js';
+	import { activeFilterItems, formatCount, formatListAmount } from '../list-query/labels.js';
 	import { useListFormat } from '../list-query/use-list-format.js';
+	import { closeRouterFlag } from '../bottom-sheet/legacy.js';
 	import ToolbarActions from './ToolbarActions.svelte';
 	import ToolbarOverflow from './ToolbarOverflow.svelte';
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
-	import { overflowClass } from './tiers.js';
+	import { overflowClass } from './tiers.js'; import '../_shared/list-measure.css'; // the cap, --au-list-max-width
 	import { readPageAnchor } from '../_shared/page-anchor.js';
+	import { stickyLine } from '../_shared/sticky-line.js';
+	import { handPageTitle, type PageTitleClaim } from '../_shared/page-title.js';
 	import { acceptSuggestion, deadFacets, offersChoice, rowFacets } from '../list-query/row-model.js';
 	import { atLeast } from '../list-query/tier.js';
-	import { activeFilterItems } from '../list-query/labels.js';
+	import { handOffFocus } from '../_shared/hand-off-focus.js';
 	import { FILTER_ROW } from '../list-query/knobs.js';
 	import { SUGGEST_MAX_PHONE } from '../list-query/suggest.js';
 	import type { ListQuerySnapshot } from '../list-query/controller.js';
@@ -449,16 +454,18 @@
 	/**
 	 * The phone's title bar sticks over the list: a control that takes focus
 	 * by Shift+Tab must scroll clear of it, not under it (WCAG 2.4.11). While the bar sticks (below md) its scroller gets a
-	 * `scroll-padding-top` of the bar's height, and its own value back after.
+	 * `scroll-padding-top` down to the bar's lower edge, and its own value back after.
 	 */
 	$effect(() => {
+		void stickyBox; // the box may change on resize, and the scroller with it
 		if (!stickNow || !sentinel || barHeight <= 0 || typeof window === 'undefined') return;
 		const scroller = scrollerOf(sentinel);
 		const mq = window.matchMedia('(max-width: 47.99rem)');
 		const prev = scroller.style.scrollPaddingTop;
 		const h = barHeight;
+		const top = scroller === document.documentElement ? 'var(--au-app-shell-inset-top, 0px)' : '0px';
 		const apply = () => {
-			scroller.style.scrollPaddingTop = mq.matches ? `${h + 8}px` : prev;
+			scroller.style.scrollPaddingTop = mq.matches ? `calc(${top} + ${h + 8}px)` : prev;
 		};
 		apply();
 		mq.addEventListener('change', apply);
@@ -467,6 +474,17 @@
 			scroller.style.scrollPaddingTop = prev;
 		};
 	});
+
+	/**
+	 * The box the bar sticks in, null for the page. `overflow: hidden` makes one
+	 * too (a rounded card, a dialog's body), though nobody scrolls it.
+	 */
+	function stickyBoxOf(el: HTMLElement): HTMLElement | null {
+		for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+			if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowY)) return p;
+		}
+		return null;
+	}
 
 	/** The nearest scrolling ancestor (AdminShell's <main>), else the page. */
 	function scrollerOf(el: HTMLElement): HTMLElement {
@@ -556,9 +574,11 @@
 		open: () => router.pushState('', { ...router.state, listQuerySheet: true }),
 		// Back over the sheet's own entry, as SortButton and ToolbarOverflow
 		// close theirs: rewriting it left a dead „sheet closed“ entry, so the
-		// first Back after a dismiss did nothing.
+		// first Back after a dismiss did nothing. Until the router has added
+		// that entry, Back would leave the page.
 		close: () => {
-			if (router.state.listQuerySheet === true) history.back();
+			if (router.state.listQuerySheet !== true) return;
+			closeRouterFlag(router, 'listQuerySheet');
 		}
 	};
 
@@ -622,7 +642,7 @@
 		if (query && searchEntry !== null && historyIndex() === searchEntry) {
 			searchEntry = null;
 			searchRequested = false;
-			history.back();
+			popEntry(router);
 			flushSync();
 			searchButton?.focus();
 			return;
@@ -649,19 +669,55 @@
 	 * observation, not a runtime layout measurement, which stays ruled out (mask, tiers
 	 * and overflow stay static classes).
 	 *
-	 * The observer's root is the SCROLLER, not the viewport. Against the
-	 * viewport the sentinel stays „intersecting" while it slides up behind the
-	 * 56px topbar, so the glass arrived some 80px of scroll after the bar
-	 * actually began to cover something.
+	 * The observer's root is the box the bar sticks in, less its padding and what
+	 * is pinned over its top (`--list-head-top`), so the sentinel leaves it at the moment
+	 * the bar comes to rest under an app shell's bar. Against the window it
+	 * stayed „intersecting" behind that bar, and the fill arrived late or never.
 	 */
 	let sentinel = $state<HTMLElement | null>(null);
 	let stuck = $state(false);
-	// The bar's height, published as --list-head-h below md (where it sticks)
-	// so a MonthGroup head pins right under it instead of sliding beneath.
+	/**
+	 * The box the head sticks in when that is not the page: the shell's bar is
+	 * not over it, so nothing of its height is kept free there. The server
+	 * assumes the page.
+	 */
+	let stickyBox = $state.raw<HTMLElement | null>(null);
+	/** What the shell has pinned over the head, in px: the sentinel's scroll margin carries it. */
+	let pinTop = $state(0);
+	/** The padding of the box the head sticks in: a sticky `top` counts from inside it. */
+	let boxPad = $state(0);
+	onMount(() => {
+		// Asked again on resize: a pane may scroll by itself from md up only.
+		const read = () => (stickyBox = sentinel && stickyBoxOf(sentinel));
+		read();
+		window.addEventListener('resize', read);
+		return () => window.removeEventListener('resize', read);
+	});
+	$effect(() => {
+		const el = sentinel;
+		const box = stickyBox;
+		if (!el) return;
+		const read = () => {
+			pinTop = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+			boxPad = box ? stickyLine(el, 'top', box) : 0;
+		};
+		read();
+		// The shell writes its measured inset on the root element: a banner that comes or goes.
+		const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(read);
+		mo?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+		window.addEventListener('resize', read);
+		return () => {
+			mo?.disconnect();
+			window.removeEventListener('resize', read);
+		};
+	});
+	// Where a head of the list below may pin (a MonthGroup's, EntityList's
+	// columns), published as --list-head-h: under the shell's bar at every
+	// width, and under this bar too where it sticks (below md).
 	let barHeight = $state(0);
 	/**
 	 * The phone's fixed chrome, the sticky title bar and the selection's
-	 * foot together, may take at most 40 % of the window; past that the bar
+	 * foot together, may take at most 40 % of the window under the shell's bar; past that the bar
 	 * scrolls with the page like any heading. At 200 % text the selection
 	 * head and foot took two thirds of an 844px phone; WCAG 1.4.10
 	 * advises against sticky chrome that eats the reflowed viewport. At
@@ -674,15 +730,43 @@
 		window.addEventListener('resize', read);
 		return () => window.removeEventListener('resize', read);
 	});
-	const stickNow = $derived(sticky && !(viewH > 0 && barHeight + footH > viewH * 0.4));
-	onMount(() => {
+	const stickNow = $derived(sticky && !(viewH > 0 && barHeight + footH > (viewH - pinTop) * 0.4));
+	$effect(() => {
 		if (!sentinel || typeof IntersectionObserver === 'undefined') return;
 		const io = new IntersectionObserver(([entry]) => (stuck = !entry!.isIntersecting), {
-			root: sentinel.closest('#main-content') ?? null,
-			threshold: 1
+			root: stickyBox ?? document,
+			rootMargin: `${-(pinTop + boxPad)}px 0px 0px 0px`
 		});
 		io.observe(sentinel);
 		return () => io.disconnect();
+	});
+
+	/*
+	 * The shell's bar names the list once this heading has gone under it, as it
+	 * does for PageHeader's. Below md this head names it itself while its line is
+	 * pinned, and in search and selection the line is about something else: then
+	 * the bar has no title, not even with `titleInBar="always"`.
+	 */
+	const handTitle = handPageTitle();
+	let heading = $state<HTMLElement | null>(null);
+	const namesItself = $derived(phone.current && ((stickNow && stuck) || searchOpen || !!selection));
+	let claim: PageTitleClaim | undefined;
+	$effect(() => {
+		if (!handTitle || !heading) return;
+		claim = handTitle(heading, untrack(() => title ?? ''));
+		return () => {
+			claim?.leave();
+			claim = undefined;
+		};
+	});
+	$effect(() => {
+		const words = title ?? '';
+		claim?.rename(words);
+	});
+	$effect(() => {
+		void heading; // a new heading is a new claim
+		const held = namesItself;
+		claim?.hold(held);
 	});
 
 	const hasTools = $derived(
@@ -725,10 +809,12 @@
 
 <div
 	bind:this={rootEl}
-	data-testid="list-head-scope"
+	data-testid="list-head-scope" data-list-measure="head"
 	class={[
 		'flex min-w-0 flex-col',
-		stickNow && 'max-md:[--list-head-h:var(--list-head-bar-h,0px)]',
+		'[--list-head-h:var(--list-head-top)]',
+		stickyBox ? '[--list-head-top:0px]' : '[--list-head-top:var(--au-app-shell-inset-top,0px)]',
+		stickNow && 'max-md:[--list-head-h:calc(var(--list-head-top)+var(--list-head-bar-h,0px))]',
 		className
 	]}
 	style:--list-head-bar-h={stickNow && barHeight ? `${barHeight}px` : undefined}
@@ -769,7 +855,11 @@
 	>
 
 		<!-- The sentinel that tells the bar whether it is over content. -->
-		<div bind:this={sentinel} aria-hidden="true" class="h-px w-full shrink-0 md:col-span-2"></div>
+		<div
+			bind:this={sentinel}
+			aria-hidden="true"
+			class="h-px w-full shrink-0 scroll-mt-(--list-head-top) md:col-span-2"
+		></div>
 
 		<div
 			data-testid="list-head"
@@ -788,12 +878,12 @@
 				// `invoice-card-kebab` while the bar was stuck. It is sticking
 				// shell chrome, so it belongs on the Topbar's tier, not the
 				// cards'.
-				sticky && 'max-md:-mx-4 max-md:px-4 sm:max-md:-mx-6 sm:max-md:px-6',
-				stickNow && 'max-md:sticky max-md:top-0 max-md:z-30',
+				sticky && 'max-md:-mx-[var(--au-page-pad,var(--page-pad,1rem))] max-md:px-[var(--au-page-pad,var(--page-pad,1rem))]', // the page's own gutter, never past the window
+				stickNow && 'max-md:sticky max-md:top-(--list-head-top) max-md:z-30',
 				// Pinned chrome below md: opaque, no line, no blur. The 1px edge is
 				// reserved at rest (transparent), so sticking moves no row by a
-				// pixel; the rows fade into the bar while they run beneath it.
-				stickNow && 'max-md:border-b border-transparent max-md:pinned-fade-below',
+				// pixel, and `data-aurora-pinned="line"` draws its line on it; the rows fade into the bar while they run beneath it.
+				stickNow && 'max-md:border-b border-transparent max-md:pinned-fade-below [--_pinned-border:1px]',
 				stickNow && stuck && 'max-md:chrome-pinned'
 			]}
 		>
@@ -823,7 +913,7 @@
 						size="icon-toolbar"
 						data-testid="selection-exit"
 						aria-label={t.endSelection}
-						onclick={selection.onExit}
+						onclick={selection.onExit} {@attach handOffFocus()}
 					>
 						<X class="size-5" aria-hidden="true" />
 					</Button>
@@ -855,7 +945,7 @@
 							onchange={barSelection!.onToggleAllOpen}
 							disabled={barSelection!.allOpenDisabled}
 							data-testid="selection-all-open"
-							labelClass="min-h-11 min-w-0 max-w-full px-1 text-sm leading-tight font-medium text-balance text-ink-700"
+							class="min-h-11 min-w-0 max-w-full px-1 text-sm leading-tight font-medium text-balance text-ink-700"
 						>
 							{barSelection!.allOpenLabel}
 						</Checkbox>
@@ -956,6 +1046,7 @@
 					     name in the accessible tree twice („Ausgaben Ausgaben"). -->
 					{#if title}
 						<h1
+							bind:this={heading}
 							class="text-display font-semibold text-balance text-ink-900 hyphens-auto [hyphenate-limit-chars:12_6_4] [overflow-wrap:break-word] max-[22.5rem]:text-title-s"
 						>
 							{title}

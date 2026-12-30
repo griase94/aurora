@@ -21,6 +21,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { AGENT_FILES } from "./agent-files.mjs";
 import { loadRules } from "./atlas-public-rules.mjs";
 import { namesSource, privateConfig } from "./private-names.mjs";
 
@@ -79,6 +80,12 @@ const PRIVATE = privateConfig();
 const NAMES = [
   ["a private name", new RegExp(namesSource(PRIVATE.names))],
   ...PRIVATE.denylist.map(({ id, re }) => [`a private name (${id})`, re]),
+  // The host copies its system variables under the bundler's public prefix
+  // (`VITE_VERCEL_GIT_COMMIT_AUTHOR_NAME`): a commit's author, message and
+  // branch. `envPrefix` in .storybook/main.ts and atlas-config.ts keeps them
+  // out. A plain read of one variable is inlined as its value, without the
+  // name: CI's `site` job sets one to `build-host-probe`, looked for here.
+  ["a build host variable", /VERCEL_[A-Z][A-Z_]*|build-host-probe/],
 ];
 
 /** Files the walk does not read as text: images, fonts, archives, media. */
@@ -312,16 +319,17 @@ function* walk(dir) {
 
 /**
  * The files of the composed site that are not the Atlas's own: the Handbook
- * (handbook/) and the agent index at the root (kit.json, llms*.txt, the c/
- * and p/ pages, kit-atlas.json). A dated known gap is public there (the
+ * (handbook/) and the agent index at the root (AGENT_FILES, the c/ and p/
+ * pages, kit-atlas.json). A dated known gap is public there (the
  * Handbook's Known gaps block shows it, and kit.json gives it to agents);
  * the Atlas's own bundle has no use for one, so there it is a leak.
  */
-const AGENT_INDEX =
-  /^(?:kit\.json|kit-atlas\.json|llms(?:-full)?\.txt|[cp]\/[^/]+\.md)$/;
+const AGENT_INDEX = [...AGENT_FILES, "kit-atlas.json"];
+const AGENT_PAGE = /^[cp]\/[^/]+\.md$/;
 const notAtlas = (rel) =>
   rel.split(sep)[0] === "handbook" ||
-  AGENT_INDEX.test(rel.split(sep).join("/"));
+  AGENT_INDEX.includes(rel) ||
+  AGENT_PAGE.test(rel.split(sep).join("/"));
 
 const problems = [];
 if (!existsSync(DIR)) {

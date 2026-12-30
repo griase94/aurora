@@ -1,7 +1,11 @@
 /** The Combobox inside a Field: the wiring every other field control gets. */
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { loadPopoverSurface } from "../popover/load-surface.svelte.js";
+
+// The list's surface loads once the page runs; here it is there from the start.
+beforeAll(() => loadPopoverSurface());
 
 vi.mock("../../../a11y/announce", () => ({ announce: () => {} }));
 import { smartSubmitGuard } from "../smart-field/submit-guard.js";
@@ -180,6 +184,15 @@ describe("Combobox: required", () => {
     expect(event.defaultPrevented).toBe(true);
     expect(problem).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toBe(trigger(container));
+  });
+
+  it.each([
+    [{}, "Kind"],
+    [{ "aria-label": "Category" }, "Category"],
+  ])("the guard's list of gaps calls it by its name (%j)", (own, name) => {
+    const { container } = render(Harness, { props: { root: { required: true }, own, initial: [] } });
+    const [gap] = smartSubmitGuard(container.querySelector("form")!).gaps();
+    expect(gap!.label).toBe(name);
   });
 
   it("is not there while the field is optional", () => {

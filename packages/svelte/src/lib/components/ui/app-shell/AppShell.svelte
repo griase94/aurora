@@ -2,8 +2,9 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
-	import type { NavItem, NavMark, NavMode, NavSubitemHeight, ShellSlotLayout } from "../../../nav/index.js";
-	import type { BottomNavActionVariant } from "../bottom-nav/index.js";
+	import type { NavItem, NavItemState, NavMark, NavMode, NavSubitemHeight, ShellSlotLayout } from "../../../nav/index.js";
+	import type { BottomNavActionContent, BottomNavActionVariant, BottomNavCells } from "../bottom-nav/index.js";
+	import type { SideNavLabelRoom, SideNavRailBadge } from "../side-nav/index.js";
 	import type { PageAnchor } from "../_shared/page-anchor.js";
 	import type { AppShellMessages } from "./messages.js";
 
@@ -15,7 +16,9 @@
 	export type AppShellFrame = "blend" | "tone" | "sheet";
 
 	/** When the top bar shows the page's title. */
-	export type AppShellTitleInBar = "scrolled" | "never" | "always";
+	export type AppShellTitleInBar = "scrolled" | "never" | "always" | "phone";
+	/** When the top bar shows the page's way back. */
+	export type AppShellBackInBar = "never" | "scrolled";
 
 	/** What every slot snippet of the shell receives, so each slot can adapt to the shell's form. */
 	export interface AppShellSlotState {
@@ -30,7 +33,7 @@
 	export type AppShellProps = WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, "children">> & {
 		/** The navigation tree; one source for the sidebar, the rail, the drawer, the bottom bar and the top links. */
 		items: NavItem[];
-		/** The ids of 3 to 5 items for the phone's bottom bar; unset, the phone gets the drawer behind a menu button. */
+		/** The ids of 2 to 5 items for the phone's bottom bar; unset, the phone gets the drawer behind a menu button. */
 		bottomItems?: string[];
 		/** The page the navigation marks as current. Default: the URL of the Aurora context's router. */
 		url?: URL;
@@ -38,7 +41,7 @@
 		 * `auto` (default) follows the shell's width: below 40rem the bottom bar
 		 * (with `bottomItems`) or the drawer, then the rail, from 75rem
 		 * (`sidebarFrom`) the sidebar. `sidebar` never becomes a drawer, `drawer` always is one,
-		 * `top` shows 3 to 6 top-level links in the top bar.
+		 * `top` shows 2 to 6 top-level links in the top bar.
 		 */
 		navigation?: AppShellNavigation;
 		/** Where the brand links to. Default: the href of the first top-level item. */
@@ -53,26 +56,50 @@
 		navOpen?: boolean;
 		/** Called with the new value when the drawer opens or closes. */
 		onNavOpenChange?: (open: boolean) => void;
+		/** The system's Back closes the open drawer instead of leaving the page, where the browser has a CloseWatcher (Chromium, so Android). Off by default. Read once. */
+		navCloseOnBack?: boolean;
+		/** The open drawer owns a history entry under this key, through the Aurora router: Back closes it in every browser, an iPhone's swipe included. A link inside gives the entry back before it leads on, and Forward or a reload does not open the drawer again. Off by default. Read once. */
+		navHistoryEntry?: string;
 		/** A navigation is in flight: after a short delay a thin line under the top bar and `aria-busy` on main. */
 		pending?: boolean;
 		/** `document` (default) scrolls the page; `main` makes main the scroll container, with the bottom bar in flow under it. */
 		scroll?: "document" | "main";
+		/** With `scroll="main"`: whether two addresses show the same page to the eye, such as a list and the route of a dialog over it; main then keeps its place from one path to the other. Default: the paths are equal. Back and Forward return to the place of their entry whatever it says. */
+		samePage?: (from: URL, to: URL) => boolean;
 		/** Where the page column stands on a very wide main area: `rail` (default) near the navigation, and lists dock their key figures, `anchored` near it without them, or `centred`, the default with `navigation="top"`, where nothing stands at the start. The top bar follows. */
 		pageAnchor?: PageAnchor;
 		/** Where the top bar's controls stand: `split` (default) what is at its start on the page column's edge, the search, the actions and the account in the frame's corner, so they stand still on every page; `column`, the default with `navigation="top"`, both on the page column's edges; `window` both on the shell's. */
 		topbarAlign?: "split" | "column" | "window";
 		/** When the rail shows labels under its icons: `always` (default), `touch` or `never`. */
 		railLabels?: "always" | "touch" | "never";
+		/** How the rail shows an item's badge: `dot` (default) a dot, `count` the number on the icon's corner, as the bottom bar does. */
+		railBadge?: SideNavRailBadge;
+		/** How many lines a label of the sidebar takes: `steady` (default) as many as its bolder, current form needs, so nothing moves when the page changes, `fit` as many as the word needs as it stands. */
+		navLabelRoom?: SideNavLabelRoom;
+		/** The ids of the navigation's groups the user opened, in the sidebar and the drawer alike. Bindable; persist it in the app if wanted. */
+		openGroups?: string[];
+		/** Called with the new ids when the user opens or closes a group. */
+		onOpenGroupsChange?: (ids: string[]) => void;
 		/** How the current item is marked, the same in the sidebar, the rail, the drawer, the bottom bar and the top links: `tint` (default) a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the edge. */
 		navMark?: NavMark;
 		/** How tall the items under a parent are with a mouse, in the sidebar, the drawer and a rail's flyout: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Where the pointer is a finger never less than 44 px. */
 		subitemHeight?: NavSubitemHeight | (string & {});
 		/** How the bars meet the page: `sheet` (default) the page is a raised sheet on the app's ground, `tone` a frame around a slightly tinted page, `blend` they are the page's own edge. Below a 40rem shell `sheet` is `blend`. */
 		frame?: AppShellFrame;
-		/** How the bottom bar's centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. While the page has a primary button or pins an action of its own, every look wears the tint. */
+		/** How the bottom bar's centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. While the page has a primary button or pins an action of its own, every look wears the tint. With `actionContent="label"` the default is `seated`. */
 		actionLook?: BottomNavActionVariant;
-		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, or `always`. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
+		/** What the bottom bar's centre action shows: `icon` (default) a circle with the icon alone, `label` a 44 px pill with icon and word, for an area with two places; beside more cells the icon stands alone. */
+		actionContent?: BottomNavActionContent;
+		/** How the cells of the bottom bar share it: `equal` (default), a long word is cut, or `fit`, equal until a word needs more room. */
+		bottomCells?: BottomNavCells;
+		/** The id of the main landmark, for links and tests of the app's own. Default: a generated one. */
+		mainId?: string;
+		/** The main landmark, for code that scrolls or measures; with `scroll="main"` it is the page's scroller. Bindable, read only. */
+		mainRef?: HTMLElement | null;
+		/** When the top bar shows the title of the page's PageHeader or ListHead: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell, `scrolled` from there. Beside a `scope` a `sidebar` shell below 30rem shows none. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
 		titleInBar?: AppShellTitleInBar;
+		/** An arrow back in the top bar, before the title or the brand: `never` (default), or `scrolled`, once the heading of the page's PageHeader has gone under the bar. It leads where the header's `back` leads, or the parent of a trail that is narrow enough to be one link; a page without either has none. Not with `navigation="top"`. */
+		backInBar?: AppShellBackInBar;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
 		/** Bands that must stay visible, above the top bar and part of the sticky stack (offline, a stage bar). */
@@ -83,6 +110,10 @@
 		brand?: Snippet<[AppShellSlotState]>;
 		/** Under the brand in the navigation panel: a workspace switcher or an organisation name. */
 		workspace?: Snippet<[AppShellSlotState]>;
+		/** One quiet control at the start of the top bar that says what the pages are about: a year, a client, a project. It stands right after the brand or the title, and alone on the page column's edge beside a docked navigation; `compact` is true below a 26rem shell. Give it an element: where it renders none it takes no room. Put a long name in an element with `truncate`: on a phone the control can get as narrow as a finger. */
+		scope?: Snippet<[AppShellSlotState & { compact: boolean }]>;
+		/** Draws an item of the sidebar, the rail and the drawer: SideNav's `item` snippet. */
+		navItem?: Snippet<[NavItem, NavItemState]>;
 		/** The top bar's search trigger; `iconOnly` asks for a 44px icon button (phone widths). */
 		command?: Snippet<[AppShellSlotState & { iconOnly: boolean }]>;
 		/** The top bar's trailing actions; render at most `actionsMax`. */
@@ -99,6 +130,15 @@
 
 	/** The width the server assumes: the shell renders its desktop form until it can measure. */
 	const SSR_WIDTH = 1280;
+
+	/** Cut shorter than this beside the way back, a title gets the arrow's room: a press on it scrolls to the page's own link. Where that is still too little the arrow stands alone. */
+	const TITLE_MIN_REM = 6;
+	/** Nor may the arrow leave a scope beside it less than this, three or four letters and its chevron. */
+	const SCOPE_MIN_REM = 5;
+	/** The brand's mark. */
+	const MARK_REM = 1.75;
+	/** Below this shell the stylesheet gives a `sidebar` bar's title no width beside a scope. */
+	const SCOPE_ALONE_REM = 30;
 
 	/** The href of the first item that has one, depth first. */
 	function firstHref(items: readonly NavItem[]): string | undefined {
@@ -125,6 +165,7 @@
 	import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
 	import Menu from "@lucide/svelte/icons/menu";
 	import X from "@lucide/svelte/icons/x";
+	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import PanelLeftClose from "@lucide/svelte/icons/panel-left-close";
 	import PanelLeftOpen from "@lucide/svelte/icons/panel-left-open";
 	import { cn } from "../../../utils.js";
@@ -134,15 +175,17 @@
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { providePageAnchor } from "../_shared/page-anchor.js";
 	import { providePageColumn } from "../_shared/page-column.js";
-	import { providePageTitle, watchUnder, type PageHeading } from "../_shared/page-title.js";
+	import { providePageTitle, watchUnder, type PageHeading, type PageWay } from "../_shared/page-title.js";
 	import { navBadgeStyle, navBadgeText } from "../_shared/nav-badge.js";
 	import { revealIn } from "../_shared/reveal.js";
+	import { spokenLabel } from "../_shared/soft-label.js";
 	import { BUSY_DELAY_MS } from "../_shared/timing.js";
 	import { SideNav } from "../side-nav/index.js";
 	import { sideNavMessages } from "../side-nav/messages.js";
 	import { BottomNav } from "../bottom-nav/index.js";
 	import { BrandMark } from "../brand-mark/index.js";
 	import { appShellMessages } from "./messages.js";
+	import { createOverlayBack } from "../overlay/back.svelte.js";
 	import { claimInsets, editable, keyboardHeld, keyboardOpen, type InsetClaim } from "./shell-state.js";
 	import { restoreScroll, scrollerOf, scrollMemory, watchEdges, watchEntries, type ScrollEdges } from "./scroll-state.js";
 	import { DRAWER_EXIT_MS, KEYBOARD_SETTLE_MS } from "./timing.js";
@@ -163,21 +206,35 @@
 		onSidebarCollapsedChange,
 		navOpen = $bindable(false),
 		onNavOpenChange,
+		navCloseOnBack = false,
+		navHistoryEntry,
 		pending = false,
 		scroll = "document",
+		samePage,
 		pageAnchor,
 		topbarAlign,
 		railLabels = "always",
+		railBadge = "dot",
+		navLabelRoom = "steady",
+		openGroups = $bindable([]),
+		onOpenGroupsChange,
 		navMark = "tint",
 		subitemHeight = "compact",
 		frame = "sheet",
-		actionLook = "tint",
+		actionLook,
+		actionContent = "icon",
+		bottomCells = "equal",
+		mainId: mainIdProp,
+		mainRef: mainEl = $bindable(null),
 		titleInBar = "scrolled",
+		backInBar = "never",
 		messages,
 		banner,
 		notice,
 		brand,
 		workspace,
+		scope,
+		navItem,
 		command,
 		actions,
 		account,
@@ -188,7 +245,7 @@
 	}: AppShellProps = $props();
 
 	const uid = $props.id();
-	const mainId = `${uid}-main`;
+	const mainId = $derived(mainIdProp ?? `${uid}-main`);
 	const navId = `${uid}-nav`;
 	const t = useMessages(appShellMessages, () => messages);
 	/** The words a link adds for its badge and its new tab, the same as in the side navigation. */
@@ -203,7 +260,12 @@
 	providePageColumn((width) => (pageWidth = width));
 	/** The page's own heading, for its title in the top bar. */
 	let heading = $state.raw<PageHeading | null>(null);
-	providePageTitle((next) => (heading = next));
+	/** Its way back, for the arrow: another header's than the title's where a list names the page. */
+	let pageWay = $state.raw<PageWay | null>(null);
+	providePageTitle((title, back) => {
+		heading = title;
+		pageWay = back;
+	});
 
 	const page = $derived(url ?? aurora.router.url);
 	const match = $derived(matchNav(items, page));
@@ -219,6 +281,8 @@
 	let rootFont = $state(16);
 	let bannerH = $state(0);
 	let topH = $state(0);
+	/** What the top bar's row takes beyond one line. */
+	let wrapH = $state(0);
 	let barH = $state(0);
 	let tabbarH = $state(0);
 	let liftH = $state(0);
@@ -301,8 +365,8 @@
 	$effect(() => {
 		if (!DEV || navigation !== "top") return;
 		const n = topMain.length;
-		if (n < 3 || n > 6)
-			console.warn(`AppShell: navigation="top" expects 3 to 6 top-level links, got ${n}.`);
+		if (n < 2 || n > 6)
+			console.warn(`AppShell: navigation="top" expects 2 to 6 top-level links, got ${n}.`);
 		if (items.some((it) => it.children?.length))
 			console.warn('AppShell: navigation="top" ignores children; each top-level item links by its own href.');
 	});
@@ -317,6 +381,25 @@
 		sidebarCollapsed = !sidebarCollapsed;
 		onSidebarCollapsedChange?.(sidebarCollapsed);
 	}
+
+	/* ── Back closes the open drawer, by the rules of every modal surface ── */
+	const back = createOverlayBack({
+		router: aurora.router,
+		// Read once: Back is armed per surface, not per render.
+		closeOnBack: untrack(() => navCloseOnBack),
+		historyEntry: untrack(() => navHistoryEntry),
+		onDismiss: () => {
+			setNavOpen(false);
+			// A binding that refuses keeps the drawer open, and Back armed.
+			return !navOpen;
+		},
+	});
+	$effect(() => {
+		if (!drawerOpen) return;
+		untrack(() => back.start());
+		return () => back.end();
+	});
+	$effect(() => () => back.destroy());
 
 	// Leaving the drawer's widths closes it, so the binding never says "open" for a closed panel.
 	$effect(() => {
@@ -374,7 +457,28 @@
 		// A link that opens elsewhere, or a press something inside has used, leaves the drawer as it is.
 		if (!drawerOpen || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		const link = (e.target as Element).closest?.<HTMLAnchorElement>("a[href]");
-		if (link && /^(_self)?$/i.test(link.getAttribute("target") ?? "")) setNavOpen(false);
+		if (!link || !/^(_self)?$/i.test(link.getAttribute("target") ?? "")) return;
+		if (!navHistoryEntry || !back.open || link.hasAttribute("download")) return setNavOpen(false);
+		// A binding that refuses has been told: the link leads on, the drawer stays.
+		if (!back.dismiss("back")) return;
+		// The drawer's entry goes first, then the link leads on from the page's own. What stands around it hears that press.
+		e.preventDefault();
+		e.stopPropagation();
+		back.afterBack(() => follow(link));
+	}
+	/** Follow a link once more through the host's router: by a copy, so that the app's own listeners on it run once. */
+	function follow(link: HTMLAnchorElement) {
+		const copy = link.cloneNode() as HTMLAnchorElement;
+		copy.removeAttribute("id");
+		copy.hidden = true;
+		// SvelteKit reads its options from the elements around a link too.
+		for (let at = link.parentElement; at && at !== panel; at = at.parentElement)
+			for (const { name, value } of at.attributes)
+				if (name.startsWith("data-sveltekit-") && !copy.hasAttribute(name)) copy.setAttribute(name, value);
+		// Right in the panel: what stands between it and the link has heard the press, and may be gone with the drawer.
+		(panel ?? document.body).append(copy);
+		copy.click();
+		copy.remove();
 	}
 
 	/* ── The panel's head and foot stand still: each fades while rows run beneath ── */
@@ -401,7 +505,6 @@
 
 	/* ── On-screen keyboard: the bottom bar steps aside while a field in main has focus ── */
 	let settle: ReturnType<typeof setTimeout> | undefined;
-	let mainEl = $state<HTMLElement | null>(null);
 	/** The keyboard was seen open since the field took focus. */
 	let kbSeen = false;
 	/**
@@ -492,6 +595,7 @@
 		const el = mainEl;
 		if (!mainScrolls || !el) return;
 		const mine = (memory ??= scrollMemory());
+		mine.begin(el.scrollTop);
 		const onScroll = () => {
 			if (!holding) mine.save(el.scrollTop);
 		};
@@ -514,7 +618,8 @@
 		lastPage = now;
 		if (!last || last.href === now.href || !mainScrolls || !memory || !mainEl) return;
 		letGo?.();
-		const top = memory.turn(last.path === now.path, mainEl.scrollTop);
+		const same = untrack(() => samePage)?.(new URL(last.href), new URL(now.href));
+		const top = memory.turn(last.path === now.path, mainEl.scrollTop, same);
 		if (top !== null) letGo = restoreScroll(mainEl, top, (on) => (holding = on));
 	});
 
@@ -533,6 +638,7 @@
 			width = root.getBoundingClientRect().width;
 			bannerH = bannerEl?.getBoundingClientRect().height ?? 0;
 			topH = topEl?.getBoundingClientRect().height ?? 0;
+			wrapH = rowEl ? Math.max(0, rowEl.getBoundingClientRect().height - (parseFloat(getComputedStyle(rowEl).minBlockSize) || 0)) : 0;
 			// The raised centre action stands above the bar: the bottom inset
 			// clears its top edge too, so the page's last line is not under it.
 			const bar = barEl?.getBoundingClientRect();
@@ -555,6 +661,7 @@
 		// The centre action comes and goes with its snippet, and stands higher or lower with its look: measure again then.
 		void action;
 		void actionLook;
+		void actionContent;
 		void frame;
 		const ro = new ResizeObserver(measure);
 		for (const el of [root, bannerEl, topEl, barEl, panel, scroller]) if (el) ro.observe(el);
@@ -590,20 +697,155 @@
 	const pageTitle = $derived(heading?.title ?? "");
 	/** Derived, so new words for the same heading do not start the watch again. */
 	const headingEl = $derived(heading?.el ?? null);
+	/** The page names itself in sight. The watch starts anew after it: a heading drawn again out of sight reports nothing. */
+	const headingHeld = $derived(!!heading?.held);
 	/** The heading has gone under the bar. */
 	let headingUnder = $state(false);
-	const titleShown = $derived(barTitled && pageTitle !== "" && (titleInBar === "always" || headingUnder));
+	/** The title stands in the bar at rest too. */
+	const titleStays = $derived(titleInBar === "always" || (titleInBar === "phone" && phone));
+	/** Its turn has come; beside an arrow the room decides whether it is drawn. */
+	const titleDue = $derived(barTitled && pageTitle !== "" && !headingHeld && (titleStays || headingUnder));
 	/** Derived for the same reason: the watch depends on the answer, not on every new prop. */
-	const titleWaits = $derived(barTitled && titleInBar !== "always");
-	let watched: HTMLElement | null = null;
+	const titleWaits = $derived(barTitled && !titleStays);
+	const barBacked = $derived(backInBar === "scrolled" && navigation !== "top");
+	/**
+	 * How far down a heading counts as under the bar. Main starts under the bar; a scrolling document runs beneath
+	 * it. With a way back it is the bar at one line: the arrow can spare the row its second line, and a line that moved
+	 * with it would let the heading out again.
+	 */
+	const underFrom = $derived(mainScrolls ? 0 : insetTop - (barBacked && !short ? wrapH : 0));
+	/** The page's way back, for the arrow in the bar. */
+	const way = $derived(barBacked ? pageWay : null);
+	const wayEl = $derived(way?.el ?? null);
+	/** A wide trail has more than one way: its single link is in the page, not drawn. */
+	let wayDrawn = $state(false);
+	/** What the title waits for, and what the arrow waits for: often the same heading, and then one watch. */
+	const titleMark = $derived(titleWaits && !headingHeld ? headingEl : null);
+	const wayMark = $derived(way?.under ?? null);
+	/** The arrow's own heading, or its link, has gone under the bar. */
+	let wayUnder = $state(false);
+	let titleWatched: HTMLElement | null = null;
+	let wayWatched: HTMLElement | null = null;
 	$effect(() => {
-		const el = headingEl;
-		if (el !== watched) headingUnder = false;
-		watched = el;
-		if (!el || !ref || !titleWaits) return;
-		// Main starts under the bar; a scrolling document runs beneath it.
-		return watchUnder(el, mainScrolls ? mainEl : scrollerOf(ref), mainScrolls ? 0 : insetTop, (under) => (headingUnder = under));
+		const [forTitle, forWay] = [titleMark, wayMark];
+		if (forTitle !== titleWatched) headingUnder = false;
+		if (forWay !== wayWatched) wayUnder = false;
+		titleWatched = forTitle;
+		wayWatched = forWay;
+		if (!ref) return;
+		// A link that is drawn only now has gone under the bar unseen: the watch asks anew.
+		if (forWay && forWay === wayEl) void wayDrawn;
+		const scroller = mainScrolls ? mainEl : scrollerOf(ref);
+		const marks = new Set([forTitle, forWay].filter((el) => el !== null));
+		const ends = [...marks].map((el) =>
+			watchUnder(el, scroller, underFrom, (under) => {
+				if (el === forTitle) headingUnder = under;
+				if (el === forWay) wayUnder = under;
+			}),
+		);
+		return () => ends.forEach((end) => end());
 	});
+
+	/* ── The page's way back in the top bar (backInBar) ── */
+	$effect(() => {
+		const el = wayEl;
+		wayDrawn = false;
+		if (!el || typeof ResizeObserver === "undefined") return;
+		const ro = new ResizeObserver(() => (wayDrawn = el.getClientRects().length > 0));
+		ro.observe(el);
+		return () => ro.disconnect();
+	});
+	const wayUp = $derived(way !== null && wayDrawn && wayUnder);
+	/**
+	 * What the bar's start has room for: `both` the arrow and what stands there anyway, `title` the title without the
+	 * arrow, `arrow` the arrow without the title or the brand, `rest` the bar as it is without an arrow.
+	 */
+	let fits = $state<"both" | "title" | "arrow" | "rest">("both");
+	const backShown = $derived(wayUp && (fits === "both" || fits === "arrow"));
+	const titleShown = $derived(titleDue && !(wayUp && fits === "arrow"));
+	/** The arrow alone beside a scope that can get narrower. `top` keeps its links and wraps. */
+	let besideScope = $state(false);
+	const tight = $derived(backShown && fits === "arrow" && besideScope && navigation !== "top");
+	let rowEl = $state<HTMLElement | null>(null);
+	let titleEl = $state<HTMLElement | null>(null);
+	/** The width a scope takes when nothing presses on it: asked in one go, so nothing is drawn in between. */
+	function wholeWidth(el: HTMLElement) {
+		const kept = el.style.flexShrink;
+		el.style.flexShrink = "0";
+		const width = el.getBoundingClientRect().width;
+		el.style.flexShrink = kept;
+		return width;
+	}
+	/**
+	 * Asks the stretch from the lead's start to the controls at the end: the row less what those take, not where they
+	 * stand, because from a tablet's width on they go to a second line when the start asks for too much. So the
+	 * stretch is the same whatever stands in it, and the answer never depends on the one before, nor on a title that
+	 * still grows.
+	 */
+	function roomAtStart(row: HTMLElement, words: HTMLElement | null): typeof fits {
+		const drawn = [...row.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.getClientRects().length > 0);
+		const lead = drawn.findIndex((el) => el.dataset.slot === "app-shell-lead");
+		const scopeEl = drawn[lead + 1]?.dataset.slot === "app-shell-scope" ? drawn[lead + 1]! : null;
+		// A row that is not laid out yet has nothing to say, and beside a brand alone the arrow always has room.
+		if (lead < 0 || row.clientWidth === 0 || (!scopeEl && !words)) return "both";
+		const style = getComputedStyle(row);
+		const rtl = style.direction === "rtl";
+		const gap = parseFloat(style.columnGap) || 0;
+		const edge = row.getBoundingClientRect();
+		const start = drawn[lead]!.getBoundingClientRect();
+		// The first of them holds the free room before it as its margin: that one is not counted.
+		const after = drawn.slice(lead + (scopeEl ? 2 : 1)).reduce((sum, el, i) => {
+			const own = getComputedStyle(el);
+			const margins = (i > 0 ? parseFloat(own.marginInlineStart) || 0 : 0) + (parseFloat(own.marginInlineEnd) || 0);
+			return sum + el.getBoundingClientRect().width + margins + gap;
+		}, 0);
+		const whole = rtl ? start.right - edge.left - parseFloat(style.paddingLeft) : edge.right - parseFloat(style.paddingRight) - start.left;
+		const stretch = whole - after;
+		// The arrow's column in the stylesheet (--_back-w): after a menu button its target stands whole inside the bar.
+		const arrow = (mode === "drawer" ? 3 : 2) * rootFont;
+		const quarter = 0.25 * rootFont;
+		const named = scopeEl ? wholeWidth(scopeEl) : 0;
+		const room = stretch - (scopeEl ? named + gap + quarter : 0);
+		// The stylesheet's own rule: there the title has no width beside a scope.
+		const title = scopeEl && navigation === "sidebar" && width !== null && width < SCOPE_ALONE_REM * rootFont ? null : words;
+		if (title) {
+			const holds = (left: number) => left >= TITLE_MIN_REM * rootFont || title.scrollWidth <= left;
+			if (holds(room - arrow)) return "both";
+			if (holds(room)) return "title";
+		} else if (room - arrow >= MARK_REM * rootFont) return "both";
+		if (!scopeEl) return "arrow";
+		// Its target and the arrow's meet: an arrow that left the scope a letter would cost more than it gives. Where
+		// the scope does not get narrower (`top`, and text so large that a phone's row wraps) it needs its whole width.
+		const gives = width !== null && width >= 40 * rootFont ? navigation !== "top" : style.flexWrap === "nowrap";
+		const least = gives ? Math.min(named, SCOPE_MIN_REM * rootFont) : named;
+		return stretch - arrow + quarter >= least ? "arrow" : "rest";
+	}
+	$effect(() => {
+		const row = rowEl;
+		const words = titleDue ? titleEl : null;
+		// Everything that puts another part into the row, or other words into the title.
+		void [pageTitle, rootFont, iconOnly, maxActions, scope, command, actions, account, navigation, mode];
+		if (!row || !wayUp || typeof ResizeObserver === "undefined") return;
+		const ask = () => {
+			besideScope = (row.querySelector(':scope > [data-slot="app-shell-scope"]')?.getClientRects().length ?? 0) > 0;
+			fits = roomAtStart(row, words);
+		};
+		ask();
+		const ro = new ResizeObserver(ask);
+		for (const el of [row, ...row.children]) ro.observe(el);
+		return () => ro.disconnect();
+	});
+	/** A plain press is a press on the page's own link, with every handler on it and around it; the others use the address. */
+	function pressBack(e: MouseEvent) {
+		if (!wayEl || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		e.preventDefault();
+		wayEl.click();
+	}
+	/** The arrow is hidden from the keyboard, so a press with any button leaves the focus where it is. */
+	function keepFocus(e: MouseEvent) {
+		e.preventDefault();
+	}
+
 	/** The brand's link in the top bar holds focus: it must not turn inert under it. */
 	let homeHeld = $state(false);
 	/** When the window itself loses focus the link stays the active element, and gets its focus back later. */
@@ -613,6 +855,8 @@
 	function scrollToTop() {
 		const scroller = (mainScrolls ? mainEl : ref && scrollerOf(ref)) ?? document.scrollingElement;
 		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		// Main may still be held at the place Back returned to: the press goes before it.
+		letGo?.();
 		scroller?.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 	}
 
@@ -647,10 +891,15 @@
 	{#if action}{@render action(navState)}{/if}
 {/snippet}
 
-{#snippet homeLink(state: AppShellSlotState, away = false)}
+{#snippet mark(state: AppShellSlotState)}
+	{#if brand}{@render brand(state)}{:else}<BrandMark variant={state.layout === "rail" ? "mark" : "auto"} />{/if}
+{/snippet}
+
+{#snippet homeLink(state: AppShellSlotState, inBar = false, away = false)}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (homeHref, NavItem.href) -->
-	<a data-slot="app-shell-home" href={home} inert={away} aria-label={t.home({ name: aurora.brand?.name })}>
-		{#if brand}{@render brand(state)}{:else}<BrandMark variant={state.layout === "rail" ? "mark" : "auto"} />{/if}
+	<!-- A mark alone is narrower than a finger: hit-area is 44 px there and changes no look. -->
+	<a data-slot="app-shell-home" class="hit-area" href={home} inert={away} aria-label={t.home({ name: aurora.brand?.name })}>
+		{#if inBar}<span data-slot="app-shell-brand">{@render mark(state)}</span>{:else}{@render mark(state)}{/if}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
@@ -666,7 +915,7 @@
 		target={it.external ? "_blank" : undefined}
 		rel={it.external ? "noopener noreferrer" : undefined}
 	>
-		<span data-slot="app-shell-top-label" data-label={it.label}><span>{it.label}</span></span>
+		<span data-slot="app-shell-top-label" data-label={spokenLabel(it.label)}><span>{spokenLabel(it.label)}</span></span>
 		{#if badge}
 			<span data-slot="app-shell-top-badge" data-tone={badge.tone} style={navBadgeStyle(badge.tone)} aria-hidden="true">{navBadgeText(badge.count)}</span>
 			<span class="sr-only"> {linkWords.badge({ count: badge.count, meaning: badge.label })}</span>
@@ -772,7 +1021,7 @@
 				{#if workspace}
 					<div data-slot="app-shell-workspace" class="pinned-fade-below" data-scrolled={navEdges.before ? "" : undefined}>{@render workspace(navState)}</div>
 				{/if}
-				<SideNav bind:ref={navEl} {items} url={page} layout={sideLayout} railLabels={labels} {navMark} {subitemHeight} aria-label={t.nav} />
+				<SideNav bind:ref={navEl} {items} url={page} layout={sideLayout} railLabels={labels} {railBadge} labelRoom={navLabelRoom} item={navItem} bind:openGroups {onOpenGroupsChange} {navMark} {subitemHeight} aria-label={t.nav} />
 				{#if navFoot || collapsible}
 				<div
 					data-slot="app-shell-nav-foot"
@@ -801,7 +1050,7 @@
 
 		<div data-slot="app-shell-column" inert={drawerOpen} style:--au-page-width-custom={pageWidth}>
 			<header data-slot="app-shell-topbar" class="pinned-fade-below" data-scrolled={pageEdges.before ? "" : undefined} bind:this={topEl}>
-				<div data-slot="app-shell-topbar-row">
+				<div bind:this={rowEl} data-slot="app-shell-topbar-row" data-tight={tight ? "" : undefined}>
 					{#if navigation !== "top"}
 						<button
 							type="button"
@@ -816,22 +1065,49 @@
 							<Menu aria-hidden="true" />
 						</button>
 					{/if}
-					{#if barTitled}
-						<!-- One place for the brand and the title: whichever shows, nothing beside it moves. -->
-						<div data-slot="app-shell-lead" onfocusin={() => (homeHeld = true)} onfocusout={onLeadFocusOut}>
-							{@render homeLink(topState, titleShown && !homeHeld)}
+					{#if barTitled || barBacked || scope}
+						<!-- One place for the brand and the title: whichever shows, nothing beside it moves. A scope stands by its
+						     words, with a title in the bar or without. -->
+						<div
+							data-slot="app-shell-lead"
+							data-back={backShown ? (mode === "drawer" ? "after-menu" : "first") : undefined}
+							data-alone={backShown && fits === "arrow" ? "" : undefined}
+							onfocusin={(e) => (homeHeld = (e.target as Element).closest('[data-slot="app-shell-home"]') !== null)}
+							onfocusout={onLeadFocusOut}
+						>
+							<!-- A pointer's shortcut to the link of the page, which stays the one a keyboard and a screen reader meet. -->
+							{#if backShown && way}
+								<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
+								<a
+									data-slot="app-shell-back"
+									class="press-scale"
+									href={way.href}
+									aria-hidden="true"
+									tabindex="-1"
+									onmousedown={keepFocus}
+									onclick={pressBack}
+								><ChevronLeft /></a>
+								<!-- eslint-enable svelte/no-navigation-without-resolve -->
+							{/if}
+							{@render homeLink(topState, true, titleShown && !homeHeld)}
 							<!-- A picture of the heading, which stays the heading: hidden from a screen reader, its words drawn by
 							     the stylesheet so a search on the page finds them once. The press is a pointer's shortcut. -->
-							<div
-								data-slot="app-shell-title"
-								data-title={pageTitle}
-								data-shown={titleShown ? "" : undefined}
-								aria-hidden="true"
-								onclick={scrollToTop}
-							></div>
+							{#if barTitled}
+								<div
+									bind:this={titleEl}
+									data-slot="app-shell-title"
+									data-title={pageTitle}
+									data-shown={titleShown ? "" : undefined}
+									aria-hidden="true"
+									onclick={scrollToTop}
+								></div>
+							{/if}
 						</div>
 					{:else}
-						{@render homeLink(topState)}
+						{@render homeLink(topState, true)}
+					{/if}
+					{#if scope}
+						<div data-slot="app-shell-scope">{@render scope({ ...topState, compact: maxActions === 1 })}</div>
 					{/if}
 					{#if navigation === "top" && topInline}
 						{@render topNav("inline")}
@@ -888,6 +1164,8 @@
 					url={page}
 					{navMark}
 					{actionLook}
+					{actionContent}
+					cells={bottomCells}
 					hasExtra={!!navFoot || !!workspace}
 					moreOpen={drawerOpen}
 					moreControls={navId}

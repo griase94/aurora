@@ -15,10 +15,10 @@ const gapButtons = () =>
   [...document.querySelectorAll<HTMLButtonElement>('[data-slot="form-gate-gap"]')];
 
 // The chip grammar is GateReason's chip: the field corner (--field-radius,
-// else --radius-lg), the meta type role and the warn tone's own tint, edge
+// else --au-radius-control), the meta type role and the warn tone's own tint, edge
 // and text tokens (no alpha mix), so option B is one chip in the kit.
 const CHIP_BASE =
-  "flex items-start gap-1.5 rounded-(--field-radius,var(--radius-lg)) border px-3 py-2 text-meta font-semibold";
+  "flex items-start gap-1.5 rounded-(--field-radius,var(--au-radius-control)) border px-3 py-2 text-meta font-semibold";
 const CHIP_MISSING =
   "border-severity-warn-edge bg-severity-warn-tint text-severity-warn-text";
 
@@ -99,7 +99,7 @@ describe("FormGateLine — chip grammar", () => {
   it("names no literal corner: the radius follows the field role and the brand", () => {
     render(FormGateLine, { props: { ok: false, text: "x", grammar: "chip" } });
     expect(line().className).not.toContain("rounded-[");
-    expect(line().className).toContain("rounded-(--field-radius,var(--radius-lg))");
+    expect(line().className).toContain("rounded-(--field-radius,var(--au-radius-control))");
   });
 
   it("missing: byte-identical classes, amber, polite status", () => {
@@ -178,7 +178,35 @@ describe("FormGateLine — count mode", () => {
     expect(line().textContent!.trim()).toBe("2 still open — A / B");
   });
 
-  it("calls onjump(index) on click", async () => {
+  it("a gap with a target puts focus on its field by itself", async () => {
+    document.body.insertAdjacentHTML("beforeend", '<input id="fgl-iban" />');
+    const gaps = [
+      { label: "Amount", target: "fgl-amount" },
+      { label: "IBAN", target: "fgl-iban" },
+    ];
+    const { rerender } = render(FormGateLine, { props: { gaps } });
+    expect(gapButtons().map((b) => b.textContent)).toEqual(["Amount", "IBAN"]);
+    await fireEvent.click(gapButtons()[1]!);
+    const field = document.getElementById("fgl-iban")!;
+    expect(document.activeElement).toBe(field);
+    // A page that has to show the field first jumps itself.
+    const onJump = vi.fn();
+    await rerender({ gaps, onJump });
+    gapButtons()[1]!.focus();
+    await fireEvent.click(gapButtons()[1]!);
+    expect(onJump).toHaveBeenCalledWith(1);
+    expect(document.activeElement).not.toBe(field);
+    field.remove();
+  });
+
+  it("calls onJump(index) for gaps that are only names", async () => {
+    const onJump = vi.fn();
+    render(FormGateLine, { props: { gaps: ["A", "B", "C", "D"], onJump } });
+    await fireEvent.click(gapButtons()[2]!);
+    expect(onJump).toHaveBeenCalledWith(2);
+  });
+
+  it("calls the old name onjump(index) on click", async () => {
     const onjump = vi.fn();
     render(FormGateLine, { props: { gaps: ["A", "B", "C", "D"], onjump } });
     await fireEvent.click(gapButtons()[2]!);
@@ -249,6 +277,8 @@ describe("FormGateLine — wrapped hit areas", () => {
     for (const b of gapButtons()) expect(b.className).toBe(GATE_GAP_CLASS);
     expect(GATE_GAP_CLASS).toContain("after:-z-2");
     expect(GATE_GAP_CLASS).toContain("after:-inset-y-3.5");
+    // A short name („IBAN“) still offers a finger 44 px across.
+    expect(GATE_GAP_CLASS).toContain("after:w-[max(100%_+_0.5rem,2.75rem)]");
     expect(GATE_GAP_CLASS).toContain("before:-z-1");
     // ::before reaches exactly half the row gap below: rows split at the middle.
     expect(GATE_GAP_CLASS).toContain("before:-bottom-[calc(var(--gate-row-gap)/2)]");

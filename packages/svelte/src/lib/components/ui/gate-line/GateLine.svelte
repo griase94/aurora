@@ -43,6 +43,11 @@
 		/** Selected segment value (bindable). */
 		value: string;
 		/** Called with the chosen option's value. */
+		onValueChange?: (value: string) => void;
+		/**
+		 * The old name of `onValueChange`.
+		 * @deprecated Use `onValueChange`.
+		 */
 		onChange?: (value: string) => void;
 		/** Segment options. Required: both callers pass their own. */
 		options: GateOption[];
@@ -63,6 +68,7 @@
 		label,
 		required: _required = false,
 		value = $bindable(),
+		onValueChange,
 		onChange,
 		options,
 		pending,
@@ -75,6 +81,7 @@
 	function choose(v: string) {
 		if (v === value) return;
 		value = v;
+		onValueChange?.(v);
 		onChange?.(v);
 	}
 </script>
@@ -103,14 +110,20 @@
 	     keyboard lives. This used to be a hand-rolled radiogroup with neither
 	     `onkeydown` nor `tabindex`: every option was its own tab stop and no
 	     arrow key did anything. -->
-	<SegmentedControl
-		variant="gate"
-		class="mx-4 mt-1.5"
-		ariaLabel={label}
-		{options}
-		{value}
-		onChange={choose}
-	/>
+	<!-- The options share one row, equally wide, while each says its label on one
+	     line. Where one cannot, the row wraps and what stands alone in a line fills
+	     it, never a label of two lines squeezed into a chip. A narrow gate gives up
+	     the icons first. A wrapped option is as tall as one in a single row. -->
+	<div class="@container mx-4 mt-1.5 [contain-intrinsic-inline-size:16rem]" style:--_share="calc(100% / {options.length} - 0.25rem)">
+		<SegmentedControl
+			variant="gate"
+			class="flex-wrap [&>button]:min-w-fit [&>button]:basis-(--_share) @max-[22rem]:[&>button>svg]:hidden"
+			ariaLabel={label}
+			{options}
+			{value}
+			onValueChange={choose}
+		/>
+	</div>
 
 	<!-- body: caller renders the branch for the current value -->
 	<div class="px-4 pt-3.5 pb-4">

@@ -211,6 +211,30 @@ describe("kitUnits", () => {
     expect(u).toMatchObject({ mode: "units", titles: [], specs: [] });
   });
 
+  it("takes a screen template to the page that shows it, and to none when only the Atlas does", () => {
+    const at = "packages/svelte/templates";
+    const screens = {
+      [`${at}/shown/Shown.svelte`]: `<script>\n\timport { Leaf } from "@aurora/svelte/leaf";\n\timport { rows } from "./fixtures.js";\n</script>`,
+      [`${at}/shown/fixtures.ts`]: "export const rows = [];",
+      [`${at}/shown/template.json`]: "{}",
+      [`${at}/other/Other.svelte`]: "<p>the Atlas shows this</p>",
+      [`${KIT}/patterns/Shown.stories.svelte`]: stories("Patterns/Shown", [
+        "../../../../../../packages/svelte/templates/shown/Shown.svelte",
+      ]),
+    };
+    for (const part of ["Shown.svelte", "fixtures.ts"])
+      expect(picked(units([`${at}/shown/${part}`], screens)), part).toContain(
+        "Patterns/Shown",
+      );
+    // The screen's parts reach the page too, as they reach any other.
+    expect(picked(units([`${UI}/leaf/Leaf.svelte`], screens))).toContain(
+      "Patterns/Shown",
+    );
+    expect(
+      units([`${at}/shown/template.json`, `${at}/other/Other.svelte`], screens),
+    ).toMatchObject({ mode: "units", titles: [], specs: [] });
+  });
+
   it("takes a type to the page of the component that takes it, and no further", () => {
     expect(picked(units([`${UI}/leaf/types.ts`]))).toEqual([
       "Components/Leaf",

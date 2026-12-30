@@ -13,6 +13,7 @@
 		muted = false,
 		truncate = false,
 		chevron,
+		withMeta = true,
 		withTrailing = false,
 		trailingClass,
 		phoneLayout,
@@ -27,6 +28,7 @@
 		muted?: boolean;
 		truncate?: boolean;
 		chevron?: boolean;
+		withMeta?: boolean;
 		withTrailing?: boolean;
 		trailingClass?: string;
 		phoneLayout?: EntityRowPhoneLayout;
@@ -38,6 +40,10 @@
 
 {#snippet act()}
 	<button data-testid="row-action">kebab</button>
+{/snippet}
+
+{#snippet facts()}
+	<span data-testid="row-meta">meta line</span>
 {/snippet}
 
 <!-- `actions` is passed only when asked for: a passed snippet IS a row with
@@ -52,14 +58,12 @@
 		{chevron}
 		{trailingClass}
 		{phoneLayout}
+		meta={withMeta ? facts : undefined}
 		actions={withActions ? act : undefined}
 		data-testid="row-under-test"
 	>
 		{#snippet leading()}
 			<div data-testid="row-leading">A</div>
-		{/snippet}
-		{#snippet meta()}
-			<span data-testid="row-meta">meta line</span>
 		{/snippet}
 		{#snippet trailing()}
 			{#if withTrailing}

@@ -51,7 +51,16 @@ Roles, by family:
   `--au-primary-tint-source` (the tints) and `--au-primary-mix-source` (the
   edge and the text highlight); a generated brand takes both from its ramp's
   solid step, so a white or pale seed in Light and a dark one in Dark still
-  give a tint, an edge and a highlight that show.
+  give a tint, an edge and a highlight that show. The tint of a chosen thing
+  has a source of its own, `--au-selected-tint-source`: by default the chosen
+  fill in Light and the brand tint's source in Dark, where a pink fill mixed
+  that dark turns brown; in a generated brand the brand tint's source in both,
+  because that one is solved until the ink on it holds 4.5:1. In a mode where
+  that tint is hardly told apart from a row under a pointer the source is a step
+  further on the brand's ramp, in a brand with hardly any hue `--au-ink-3`. Its label is
+  `--au-selected-text`: the brand's text ink, or `--au-ink-1` in a generated
+  brand where that ink is nearly grey and would be paler than the labels that
+  are not chosen.
 - **Status tones**, fixed across brands: `--au-{critical|warn|info|success}`
   with `-mark`, `-text`, `-tint`, `-on-tint`, `-edge`, `-tile`, and
   `-fill`/`-on-fill` for all four (warn's on-fill is dark ink: white
@@ -95,6 +104,11 @@ the element that declares it. To move a token for a subtree, set the
   --card: var(--au-surface-raised); /* until the aliases are removed */
 }
 ```
+
+A role made from another one resolves on the brand scope, so it does not follow
+such a move: a field in that part keeps its white ground in Light
+(`--au-field-ground`, made from `--au-surface-raised`). Set the role there too
+where it should follow; in Dark it is a layer and follows any surface.
 
 ## 2 · Modes
 
@@ -169,6 +183,8 @@ names only what it changes.
   [data-aurora-brand="kranich"] {
     --au-identity: #0f766e;
     --au-primary-fill: #0f766e;
+    /* The button's second colour and the tints mix from it: left out, it stays Aurora's magenta. */
+    --au-primary-partner: var(--au-primary-fill);
     --au-primary-text: light-dark(#0f766e, #5eead4);
   }
 }
@@ -434,6 +450,66 @@ before the axis.
 axis scope cannot tell which mode it is in. A shadow layer that differs by mode
 writes the difference inside the value, as `light-dark()`.
 
+### `marks`: how a status pill draws its sign
+
+| `data-aurora-marks` | What it is for |
+| --- | --- |
+| `plain` | the default: the check and the cross stand alone, the pill is their frame; the i keeps its ring, the warning its triangle |
+| `outline` | the circled glyphs a Callout draws |
+| `solid` | filled shapes with the sign cut out: found from across the room, loud in a long list |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | plain | outline | solid | What it is |
+| --- | --- | --- | --- | --- |
+| `--au-marks-frame` | 0 | 1 | 1 | 1 frames the check and the cross; a filled mark always has its shape |
+| `--au-marks-fill` | 0 | 0 | 1 | 1 fills the shape and cuts the sign out |
+
+At 12px a circle and the sign in it are two pixels apart, so the circled check,
+the i and the octagon look like one ring with a speck. Under `plain` every tone
+has an outline of its own. The axis reaches the StatusPill and what is built on
+it; a Callout, a toast and a medallion are larger and keep their glyphs, and a
+pill with an `icon` of its own keeps that.
+
+### `status`: whether a status pill has an edge
+
+| `data-aurora-status` | What it is for |
+| --- | --- |
+| `plain` | the default: a soft fill and nothing round it, quieter than the names and amounts beside it |
+| `edged` | a hairline in the tone, for pills on a card or a row with a colour of its own; also what `prefers-contrast: more` takes |
+| `custom` | nothing is set: the element sets the knob itself |
+
+| Knob | plain | edged | What it is |
+| --- | --- | --- | --- |
+| `--au-status-edge` | 0% | 100% | the share of its tone's edge a status pill draws |
+
+The edge is drawn in the pill's border, which is there in both, so the choice
+moves nothing. A ProblemFlag is a status pill and follows. A Callout is not on
+this axis: it is a block of the page, and its `container` and tone say whether it
+has an edge. Nor is a filter pill: its edge is all that makes it a shape at rest.
+
+### `gated`: how a filled button waits
+
+| `data-aurora-gated` | What it is for |
+| --- | --- |
+| `tint` | the default: a pale ground and a label in the act's own colour, the same recipe for primary, critical, success and a fill of the caller's |
+| `outline` | a dashed edge and a label in the act's colour, no ground: the button is a place still to be filled |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | tint | outline | What it is |
+| --- | --- | --- | --- |
+| `--au-gated-ground` | 100% | 0% | the share of the pale ground |
+| `--au-gated-edge` | 0% | 100% | the share of the dashed edge |
+
+The recipe is in `button.css`, not in a role, because the act's colour can be
+the caller's (`--au-button-fill`): 14 % of it in the card in Light, 26 % in
+Dark, and a label of 70 % and 45 % of it in the ink. The label keeps 4.5:1 in
+both looks on the card, the muted ground and an overlay. A bordered button is
+not on the axis: it waits on half the neutral ground with the neutral edge, and one
+with a tone keeps 40 % of it in its quiet label. A ghost waits with a quiet label.
+
+A dashed edge is also the sign of a drop zone. In a form with an upload field
+keep `tint`.
+
 ### `readonly`: what a read-only field keeps of the editable one
 
 | `data-aurora-readonly` | What it is for |
@@ -469,17 +545,61 @@ the sign of an amount. An amount too wide for its field shows no lock. In `plain
 the figure starts where the label starts; a browser without
 `field-sizing: content` indents it there.
 
+### `pinned`: how a pinned bar ends
+
+| `data-aurora-pinned` | What it is for |
+| --- | --- |
+| `fade` | the default: content dissolves into the bar; for calm pages, where bar and page have one colour |
+| `line` | a hairline on the bar's edge, the content whole up to it; for dense pages, and bars that read as a place of their own |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | fade | line | What it is |
+| --- | --- | --- | --- |
+| `--au-pinned-fade` | 24px | 0px | how far content dissolves before it reaches the bar |
+| `--au-pinned-line` | 0% | 12% | the share of the ink in the line, `--au-pinned-edge` |
+
+The bar is opaque in both, and an edge shows only while something is beneath it.
+The line lies in the last row of the bar and is 1px high without a fade, gone
+with one: a bar has the fade or this line. A phone's bottom bar shows a
+hairline with the fade as well: its own, or this one while something is beneath;
+it has none while an action bar rests on it. In the app frame the bars follow
+the attribute as well; on a sheet the line runs along the sheet's upper edge.
+Two fades are no bar's and stay in every
+preset: where the sheet ends at its round lower corners, and over a page's line
+(`data-takes-bar`) on its way into the top bar's place. In forced colours the
+line is a border in the system's text colour.
+
 **Forced colours.** Every scope is `boxed` with its lock, a custom one too
 (`packages/svelte/src/lib/styles/form-fields.css`). `prefers-contrast: more`
 does not touch the axis.
 
 **Not on the axis.** A checkbox, a radio and a switch keep their dashed edge.
-CopyField is no read-only field. A native `<select>` has no read-only state and
-stays as it is.
+CopyField is no read-only field. A bare native `<select>` has no read-only state
+and stays as it is; the `Select` component has one and follows the axis.
 
 A brand that still pins `--au-field-edge-readonly` (see `edges`) keeps that edge
 colour on its own element in `plain` too; it does not show, because the edge has
 no width there.
+
+### `fields`: which way a field leaves its surface in Dark
+
+| `data-aurora-fields` | What it is for |
+| --- | --- |
+| `raised` | the default: page, card, field and button are steps that each get lighter |
+| `recessed` | a field is a well in its surface and the buttons lie over it; on the bare page the step is small and the edge carries the field |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | raised | recessed | What it is |
+| --- | --- | --- | --- |
+| `--au-fields-white` | 100% | 0% | the layer over the surface: white, or black |
+| `--au-fields-layer` | 5% | 44% | how much of that layer lies there |
+| `--au-fields-clip` | `border-box` | `padding-box` | where the ground ends; the edge stays off a black layer, which would dim it |
+
+The ground is a layer and not a colour, so a field needs not know what it stands on.
+In Light every field is white; `recessed` changes only what lies under its edge. On a dialog, the lightest
+surface, the quiet words of a field would fall below 4.5:1 over the white layer, so
+`--au-field-placeholder` is a little lighter than the third ink in Dark, and everything
+quiet that is read inside a field takes it.
 
 ## 5 · The rule
 

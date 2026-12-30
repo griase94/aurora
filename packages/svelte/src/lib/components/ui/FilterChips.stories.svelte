@@ -2,6 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { within } from "storybook/test";
 	import FilterChips from "./FilterChips.svelte";
+	import { Button } from "./button";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
@@ -41,8 +42,8 @@
 		canon: [
 			{
 				size: "Hull",
-				classes: "min-h-11 md:min-h-10",
-				guard: "control-height-canon.test.ts — 44 px on a phone, 40 from md",
+				classes: "min-h-11 pointer-fine:min-h-10",
+				guard: "control-height-canon.test.ts — 44 px under a finger, 40 under a mouse",
 			},
 		],
 		tokens: [
@@ -54,7 +55,6 @@
 			"--pill-count",
 			"--pill-count-on",
 			"--pill-count-on-ink",
-			"--c-pill-elev",
 		],
 		related: ["Components/Choice/SegmentedControl", "Components/Choice/Tabs", "Components/Choice/OptionGrid", "Components/Choice/TogglePill", "Components/Choice/MultiselectChip"],
 		guards: [
@@ -66,14 +66,14 @@
 			{
 				kind: "note",
 				date: "2026-09-15",
-				what: "The counter has no hook of its own in the DOM — the anatomy can only show it through the capsule. The component gets no attribute for it: a data-slot just for this page would be documentation in production code.",
-				where: "packages/svelte/src/lib/components/ui/FilterChips.svelte:650-653",
+				what: "The counter carries `data-slot=\"chip-count\"`: a scrolling row's fade reads where a chip's words end and never leaves a number standing without them.",
+				where: "packages/svelte/src/lib/components/ui/FilterChips.svelte:663-666",
 			},
 			{
 				date: "2026-09-15",
 				kind: "note",
 				what: "`allowFive` is not named for what it does. It means „this row may be longer than its box“, and two of the three callers have nothing to do with five. Renaming it is polish, not a condition — the source says so itself.",
-				where: "packages/svelte/src/lib/components/ui/FilterChips.svelte:78-80",
+				where: "packages/svelte/src/lib/components/ui/FilterChips.svelte:79-81",
 			},
 		],
 		history: [
@@ -180,6 +180,27 @@
 	args={{ allowFive: true, active: "foerdermitglied", options: OPTIONS }}
 />
 
+<!-- `selectedLook: 'quiet'` on "Alle": it is chosen and narrows nothing, so it is ink, its counter included. -->
+<Story name="Quiet all" exportName="QuietAll">
+	{#snippet template()}
+		<div class="flex flex-col gap-4">
+			{#each [118, 0] as total (total)}
+				<FilterChips
+					ariaLabel={total ? 'Status' : 'Status, an empty list'}
+					testIdPrefix="quiet-{total}"
+					options={[
+						{ value: '', label: 'Alle', count: total, selectedLook: 'quiet' },
+						{ value: 'offen', label: 'Offen', count: total ? 12 : 0 },
+						{ value: 'bezahlt', label: 'Bezahlt', count: total ? 106 : 0 }
+					]}
+					active=""
+					onSelect={() => {}}
+				/>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <!-- The absorbed modes keep their own state here, the way a page holds it. -->
 <Story
 	name="Multiple"
@@ -251,7 +272,7 @@
 				type="button"
 				id="removable-filter-trigger"
 				onclick={() => (aktiv = AKTIV)}
-				class="inline-flex h-11 items-center gap-1.5 rounded-control border border-field-edge bg-card px-3 text-body font-medium text-ink-700 hover:border-field-edge-hover focus-visible:focus-ring md:h-10"
+				class="hit-area relative inline-flex h-control-row items-center gap-1.5 rounded-control border border-field-edge bg-card px-3 text-body font-medium text-ink-700 hover:border-field-edge-hover focus-visible:focus-ring"
 				>Filter</button
 			>
 			<FilterChips
@@ -266,11 +287,109 @@
 	{/snippet}
 </Story>
 
+<Story name="Long labels" exportName="LongLabels" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- A chip never grows past its row: the label ends in "…", the counter and
+		     the × stay whole, and a tooltip holds the words of a cut label. A chip that
+		     fits is never cut, whatever the share of its label (the last row). -->
+		<div class="grid w-[min(100%,14rem)] gap-6" lang="de">
+			<FilterChips
+				paramName="art"
+				active="aufwand"
+				ariaLabel="Art"
+				options={[
+					{ value: "", label: "Alle", count: 1701 },
+					{ value: "aufwand", label: "Aufwandsentschädigungsanträge", count: 1234 },
+				]}
+			/>
+			<FilterChips
+				mode="multiple"
+				layout="grid"
+				columns={3}
+				ariaLabel="Monate"
+				options={["Januar", "September", "November"].map((label) => ({ value: label, label }))}
+				value={["September"]}
+			/>
+			<FilterChips
+				mode="removable"
+				ariaLabel="Aktive Filter"
+				items={[
+					{ key: "a", label: "Mitgliedschaftsart", value: "Fördermitgliedschaft auf Lebenszeit" },
+					{ key: "b", label: "Rechnungsempfängeranschrift" },
+					{ key: "c", label: "Zahlungsart", value: "Bar" },
+					{ key: "d", label: "Suche", value: "Protokoll der Mitgliederversammlung" },
+				]}
+				onRemove={() => {}}
+			/>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- The row asks its own width: one line that scrolls under 34rem, lines that
+     wrap from there; in a toolbar it is as wide as its chips. -->
+<Story name="Own width" exportName="OwnWidth" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-8">
+			{#each [["25rem", "w-[25rem]"], ["34rem", "w-[34rem]"]] as const as [name, width] (name)}
+				<div class={["flex max-w-full flex-col gap-2", width]} data-box={name}>
+					<p class="text-meta text-ink-500">{name}</p>
+					<FilterChips allowFive paramName="own-{name}" testIdPrefix="own-{name}" ariaLabel="Mitgliedsart, {name}" options={OPTIONS} active="" />
+				</div>
+			{/each}
+			<div class="flex flex-col gap-2" data-box="toolbar">
+				<p class="text-meta text-ink-500">In a toolbar</p>
+				<div class="flex items-start gap-3">
+					<div class="flex min-w-0">
+						<FilterChips
+							allowFive
+							paramName="own-toolbar"
+							testIdPrefix="own-toolbar"
+							ariaLabel="Status, in a toolbar"
+							options={[
+								{ value: "", label: "Alle", count: 42 },
+								{ value: "offen", label: "Offen", count: 12 },
+								{ value: "bezahlt", label: "Bezahlt", count: 28 }
+							]}
+							active=""
+						/>
+					</div>
+					<Button emphasis="secondary" class="shrink-0">Export</Button>
+				</div>
+			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Wrapped lines, as they ship and with the hook that puts the wider gap back. -->
+<Story name="Wrapped lines" exportName="WrappedLines" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-8" lang="de">
+			{#each [["Default", undefined], ["--au-filter-chips-row-gap: 0.5rem", "0.5rem"]] as const as [name, gap] (name)}
+				<div class="flex max-w-[20rem] flex-col gap-2" style:--au-filter-chips-row-gap={gap} data-row-gap={gap ?? "default"}>
+					<p class="text-meta text-ink-500">{name}</p>
+					<FilterChips
+						mode="multiple"
+						ariaLabel={`Status, ${name}`}
+						value={["offen"]}
+						options={[
+							{ value: "offen", label: "Offen", count: 12 },
+							{ value: "bezahlt", label: "Bezahlt", count: 48 },
+							{ value: "gemahnt", label: "Gemahnt", count: 3 },
+							{ value: "storniert", label: "Storniert", count: 1 },
+							{ value: "entwurf", label: "Entwurf", count: 2 }
+						]}
+					/>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="States" exportName="States">
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "hover", "fokus"]}
-			rule="The 44px hull (`min-h-11`, `md:min-h-10`) takes the focus and the capsule draws it (`group-focus-visible/chip:focus-ring`): a 2px outline, 2px off."
+			rule="The 44px hull (40px under a mouse) takes the focus and the capsule draws it (`group-focus-visible/chip:focus-ring`): a 2px outline, 2px off."
 			ruleSource="pill-class.ts, PILL_HULL and PILL_CAP"
 		>
 			{#snippet specimen()}
@@ -377,5 +496,35 @@
 				/>
 			{/snippet}
 		</DoDont>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex w-80 max-w-full flex-col gap-4">
+			<FilterChips
+				ariaLabel="الحالة"
+				testIdPrefix="rtl-chip"
+				active="open"
+				onSelect={() => {}}
+				options={[
+					{ value: "", label: "الكل", count: 42 },
+					{ value: "open", label: "مفتوحة", count: 12 },
+					{ value: "paid", label: "مدفوعة", count: 30 },
+				]}
+			/>
+			<FilterChips
+				mode="removable"
+				ariaLabel="عوامل التصفية"
+				testIdPrefix="rtl-removable-chip"
+				resetLabel="إعادة ضبط الكل"
+				items={[
+					{ key: "status", label: "الحالة", value: "مفتوحة" },
+					{ key: "month", label: "الشهر", value: "آذار" },
+				]}
+				onRemove={() => {}}
+				onReset={() => {}}
+			/>
+		</div>
 	{/snippet}
 </Story>

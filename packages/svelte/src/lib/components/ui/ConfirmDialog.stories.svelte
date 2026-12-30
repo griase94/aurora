@@ -6,6 +6,9 @@
 	import { FactsTable } from "./facts-table/index.js";
 	import { formatMoney } from "./money/money.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
+
+	/** The examples are English, so their amounts are written that way, too. */
+	const EN = { locale: "en-GB" };
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
@@ -31,7 +34,7 @@
 			{ keys: "Tab", effect: "Reaches the gated act too, which then names what unlocks it.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "Buttons", classes: "md with 20px sides: Abbrechen ghost, the act critical or success", guard: "guardrails.test.ts" },
+			{ size: "Buttons", classes: "md with 20px sides: Cancel ghost, the act critical or success", guard: "guardrails.test.ts" },
 		],
 		tokens: ["--sev-critical", "--sev-critical-tint", "--sev-critical-on-tint", "--sev-warn-tint", "--sev-warn-on-tint", "--sev-success-tint", "--sev-success-on-tint", "--c-off"],
 		related: ["Patterns/Confirm", "Components/Overlays/Dialog", "Components/Actions/InlineConfirm"],
@@ -44,7 +47,7 @@
 			{
 				date: "2026-10-26",
 				ruling:
-					"confirmLabel is required (verb + object). requireTyped (typedConfirm aliases it) keeps the act gated, never disabled, until the phrase matches; „Zur Bestätigung eingeben“ / „Gib „X“ genau so ein.“ The variants are critical and success; on a phone the dialog docks.",
+					"confirmLabel is required (verb + object). requireTyped (typedConfirm aliases it) keeps the act gated, never disabled, until the phrase matches; „Type to confirm“ / „Type “X” exactly as shown.“ The variants are critical and success; on a phone the dialog docks.",
 				ref: "ConfirmDialog.svelte",
 			},
 			{
@@ -84,10 +87,10 @@
 {#snippet storno(to?: HTMLElement)}
 	<ConfirmDialog
 		open
-		title="Beitrag stornieren?"
-		subtitle="Anna Huber · Buchungsjahr 2026"
-		consequence="Die Zahlung wird aus der EÜR genommen. Der Vorgang bleibt im Verlauf sichtbar."
-		confirmLabel="Beitrag stornieren"
+		title="Void this fee?"
+		subtitle="Anna Huber · financial year 2026"
+		consequence="The payment is taken out of the accounts. The entry stays visible in the history."
+		confirmLabel="Void fee"
 		onConfirm={fn()}
 		portalProps={to ? { to } : undefined}
 		contentProps={to ? FRAMED : undefined}
@@ -160,7 +163,7 @@
 			{#snippet specimen()}
 				<!-- Framed and fitted: the frame is the surface's height plus the
 				     scrim, so the whole confirm shows at every width. -->
-				<OverlayFrame fit height="12rem">
+				<OverlayFrame page fit height="12rem">
 					{#snippet children(to)}{@render storno(to)}{/snippet}
 				</OverlayFrame>
 			{/snippet}
@@ -173,15 +176,15 @@
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
 				<!-- Room for the pins, from the viewport, so 200 % text does not double it. -->
-				<div class="px-[clamp(0.5rem,6vw,2.5rem)]"><OverlayFrame fit height="27rem">
+				<div class="px-[clamp(0.5rem,6vw,2.5rem)]"><OverlayFrame page fit height="27rem">
 					{#snippet children(to)}
 						<ConfirmDialog
 							open
-							title="Person pseudo&shy;nymi&shy;sieren?"
-							subtitle="Unwiderruflich · Art. 17 DSGVO"
-							consequence="Name, Anschrift, E-Mail und IBAN werden durch Platzhalter ersetzt."
+							title="Anonymise this person?"
+							subtitle="Cannot be undone · Art. 17 GDPR"
+							consequence="Name, address, email and IBAN are replaced with placeholders."
 							requireTyped="anna.huber@example.org"
-							confirmLabel="Person pseudonymisieren"
+							confirmLabel="Anonymise person"
 							onConfirm={fn()}
 							portalProps={{ to }}
 							contentProps={FRAMED}
@@ -198,32 +201,32 @@
 <Story name="States" exportName="States">
 	{#snippet template()}
 		<div class="grid max-w-5xl gap-6 lg:grid-cols-2">
-			<OverlayFrame label="critical · cannot be undone" height="20rem">
+			<OverlayFrame page label="critical · cannot be undone" fit height="20rem">
 				{#snippet children(to)}{@render storno(to)}{/snippet}
 			</OverlayFrame>
-			<OverlayFrame label="warn · recoverable, still worth a beat" height="20rem">
+			<OverlayFrame page label="warn · recoverable, still worth a beat" fit height="20rem">
 				{#snippet children(to)}
 					<ConfirmDialog
 						open
 						severity="warn"
-						title="Überall abmelden?"
-						consequence="Alle Geräte werden abgemeldet, auch dieses. Melde dich danach einfach neu an."
-						confirmLabel="Alle Geräte abmelden"
+						title="Sign out everywhere?"
+						consequence="Every device is signed out, this one too. Just sign in again afterwards."
+						confirmLabel="Sign out of all devices"
 						onConfirm={fn()}
 						portalProps={{ to }}
 						contentProps={FRAMED}
 					/>
 				{/snippet}
 			</OverlayFrame>
-			<OverlayFrame label="success · good and final" height="20rem">
+			<OverlayFrame page label="success · good and final" fit height="20rem">
 				{#snippet children(to)}
 					<ConfirmDialog
 						open
 						severity="warn"
 						confirmVariant="success"
-						title="Rechnung als bezahlt markieren?"
-						consequence="Die Rechnung RE-2026-031 gilt danach als beglichen und verschwindet aus den offenen Posten."
-						confirmLabel="Als bezahlt markieren"
+						title="Mark the invoice as paid?"
+						consequence="Invoice 2026-031 then counts as settled and leaves the list of open items."
+						confirmLabel="Mark as paid"
 						onConfirm={fn()}
 						portalProps={{ to }}
 						contentProps={FRAMED}
@@ -232,16 +235,16 @@
 			</OverlayFrame>
 			<!-- `wide` because it carries the year's four figures, as the app's
 			     Festschreibung does (jahresabschluss/+page.svelte). -->
-			<OverlayFrame label="requireTyped · gated until the phrase matches" fit height="28rem">
+			<OverlayFrame page label="requireTyped · gated until the phrase matches" fit height="28rem">
 				{#snippet children(to)}
 					<ConfirmDialog
 						open
 						wide
-						title="Buchungsjahr 2025 festschreiben?"
-						consequence="Danach lässt sich an den Buchungen des Jahres nichts mehr ändern (GoBD)."
+						title="Lock financial year 2025?"
+						consequence="After that, nothing in the year's entries can be changed."
 						requireTyped="2025"
 						bind:typedValue={typed}
-						confirmLabel="2025 festschreiben"
+						confirmLabel="Lock 2025"
 						onConfirm={fn()}
 						portalProps={{ to }}
 						contentProps={FRAMED}
@@ -249,10 +252,10 @@
 						{#snippet content()}
 							<FactsTable
 								rows={[
-									{ label: "Buchungen geschützt", value: "214", variant: "num" },
-									{ label: "Einnahmen", value: formatMoney(1_842_350), variant: "amount", tone: "einnahme" },
-									{ label: "Ausgaben", value: formatMoney(1_296_040), variant: "amount", tone: "ausgabe" },
-									{ label: "Überschuss", value: formatMoney(546_310), variant: "amount" },
+									{ label: "Entries locked", value: "214", variant: "num" },
+									{ label: "Income", value: formatMoney(1_842_350, "auto", EN), variant: "amount", tone: "einnahme" },
+									{ label: "Expenses", value: formatMoney(1_296_040, "auto", EN), variant: "amount", tone: "ausgabe" },
+									{ label: "Surplus", value: formatMoney(546_310, "auto", EN), variant: "amount" },
 								]}
 							/>
 						{/snippet}
@@ -263,11 +266,77 @@
 	{/snippet}
 </Story>
 
+<!-- An act in flight, a safe way forward (`primary`), and the longest words of a
+     title and an act. -->
+<Story name="Pending, long words" exportName="PendingAndLongWords">
+	{#snippet template()}
+		<div lang="de" class="grid max-w-5xl grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
+			<OverlayFrame page label="pending · nothing dismisses it until the act ends" fit height="20rem">
+				{#snippet children(to)}
+					<ConfirmDialog
+						open
+						pending
+						title="Beitrag stornieren?"
+						subtitle="Anna Huber · Buchungsjahr 2026"
+						consequence="Die Zahlung wird aus der EÜR genommen. Der Vorgang bleibt im Verlauf sichtbar."
+						confirmLabel="Beitrag stornieren"
+						onConfirm={fn()}
+						portalProps={{ to }}
+						contentProps={FRAMED}
+					/>
+				{/snippet}
+			</OverlayFrame>
+			<OverlayFrame page label="confirmVariant=&quot;primary&quot; · the safe way forward" fit height="20rem">
+				{#snippet children(to)}
+					<ConfirmDialog
+						open
+						severity="warn"
+						confirmVariant="primary"
+						title="Entwurf übernehmen?"
+						consequence="Der Entwurf ersetzt die Angaben, die du gerade eingegeben hast."
+						confirmLabel="Entwurf übernehmen"
+						onConfirm={fn()}
+						portalProps={{ to }}
+						contentProps={FRAMED}
+					/>
+				{/snippet}
+			</OverlayFrame>
+			<OverlayFrame page label="A long title and a long act" fit height="20rem">
+				{#snippet children(to)}
+					<ConfirmDialog
+						open
+						title="Buchungsjahr 2025 unwiderruflich festschreiben?"
+						consequence="Danach lässt sich an den Buchungen des Jahres nichts mehr ändern."
+						confirmLabel="Buchungsjahr 2025 unwiderruflich festschreiben"
+						onConfirm={fn()}
+						portalProps={{ to }}
+						contentProps={FRAMED}
+					/>
+				{/snippet}
+			</OverlayFrame>
+			<OverlayFrame page label="Two long words · the tinted act beside a button" fit height="20rem">
+				{#snippet children(to)}
+					<ConfirmDialog
+						open
+						severity="warn"
+						title="Zahlungserinnerung an alle Mitglieder senden?"
+						consequence="Drei Mitglieder haben den Beitrag für 2026 noch nicht überwiesen."
+						confirmLabel="Zahlungserinnerung an alle Mitglieder senden"
+						onConfirm={fn()}
+						portalProps={{ to }}
+						contentProps={FRAMED}
+					/>
+				{/snippet}
+			</OverlayFrame>
+		</div>
+	{/snippet}
+</Story>
+
 <Story
 	name="Keyboard"
 	exportName="Keyboard"
 	play={async ({ canvas, userEvent }) => {
-		await userEvent.click(canvas.getByRole("button", { name: "Festschreiben…" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Lock year…" }));
 		// Wait on the dialog itself, never on the clock: open, and its initial
 		// focus landed inside (a loaded machine moves it a frame later).
 		const dialog = await waitFor(
@@ -297,13 +366,13 @@
 	}}
 >
 	{#snippet template()}
-		<Button variant="critical-subtle" onclick={() => (keyboardOpen = true)}>Festschreiben…</Button>
+		<Button variant="critical-subtle" onclick={() => (keyboardOpen = true)}>Lock year…</Button>
 		<ConfirmDialog
 			bind:open={keyboardOpen}
-			title="Buchungsjahr 2025 festschreiben?"
-			consequence="Danach lässt sich an den Buchungen des Jahres nichts mehr ändern."
+			title="Lock financial year 2025?"
+			consequence="After that, nothing in the year's entries can be changed."
 			requireTyped="2025"
-			confirmLabel="2025 festschreiben"
+			confirmLabel="Lock 2025"
 			onConfirm={fn()}
 		/>
 	{/snippet}
@@ -313,18 +382,18 @@
 	{#snippet template()}
 		<DoDont
 			goodWhy="The button names the act and its object; the sentence above says what is different afterwards."
-			badWhy="„Bestätigen“ confirms nothing in particular, so the reader has to reconstruct what they agree to."
+			badWhy="„Confirm“ confirms nothing in particular, so the reader has to reconstruct what they agree to."
 		>
 			{#snippet good()}
 				<div class="flex gap-2">
-					<Button variant="ghost" size="cta">Abbrechen</Button>
-					<Button variant="critical" size="cta">Mitglied löschen</Button>
+					<Button variant="ghost" size="cta">Cancel</Button>
+					<Button variant="critical" size="cta">Delete member</Button>
 				</div>
 			{/snippet}
 			{#snippet bad()}
 				<div class="flex gap-2">
-					<Button variant="ghost" size="cta">Nein</Button>
-					<Button variant="critical" size="cta">Bestätigen</Button>
+					<Button variant="ghost" size="cta">No</Button>
+					<Button variant="critical" size="cta">Confirm</Button>
 				</div>
 			{/snippet}
 		</DoDont>

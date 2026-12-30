@@ -27,10 +27,12 @@
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { cn } from '../../../utils.js';
+	import { QUICK_PILL } from '../_shared/quick-pill.js';
 	import type { BoundMessage } from '../../../engines/date/input.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	import { quickTestKey, resolveQuicks, type DateQuick } from './quick-picks.js';
 	import { dateChromeMessages, type DateChromeMessages } from './date-chrome.js';
+	import { getDateRangeMarks, markedPeriod } from './date-range-marks.js';
 
 	export interface DateCalendarProps {
 		/** Selected ISO date, or "" for none. */
@@ -77,6 +79,25 @@
 			return undefined;
 		}
 	}
+
+	/* The band of a period (DateRangeField) lies behind the days and closes the
+	   2 px between them. Forced colours drop its fill: there it is two lines. */
+	const BAND = [
+		'isolate before:pointer-events-none before:absolute before:inset-y-px before:-z-1 before:bg-(--au-selected-tint)',
+		'forced-colors:before:forced-color-adjust-none forced-colors:before:border-y-2 forced-colors:before:border-[Highlight] forced-colors:before:bg-[Canvas]'
+	].join(' ');
+	/* The day in use lies over its neighbours: the band of the next cell and of
+	   the week below would cover its focus ring, and the words of a refused day. */
+	const RAISED = 'has-[:focus-visible]:z-1 hover:z-1';
+	/** The end the other field holds, as the calendar's own chosen day. */
+	const OTHER_END = [
+		'border-primary-strong bg-primary-strong font-bold text-primary-foreground not-data-unavailable:not-data-selected:hover:bg-primary-strong data-cal-today:not-data-selected:border-primary-strong',
+		'forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]',
+		'forced-colors:not-data-unavailable:not-data-selected:hover:bg-[Highlight]',
+		'forced-colors:data-cal-today:not-data-selected:border-[Highlight]'
+	].join(' ');
+	const ON_BAND =
+		'forced-colors:border-transparent forced-colors:bg-transparent forced-colors:not-data-unavailable:not-data-selected:hover:bg-transparent';
 </script>
 
 <script lang="ts">
@@ -116,13 +137,50 @@
 
 	const selected = $derived(toCalendarDate(value));
 
+	/** One half of a period: the other end, and what the days between look like. */
+	const marks = getDateRangeMarks();
+	const uid = $props.id();
+	const period = $derived(markedPeriod(marks, value));
+	/** The day at the other end; a last day that was refused, being before the first, ends no period. */
+	const otherEnd = $derived(marks?.half === 'from' && value && !period ? '' : (marks?.other ?? ''));
+	/** The day under a mouse: the band runs up to it while the other end is known. */
+	let pointed = $state('');
+	const band = $derived(markedPeriod(marks, pointed) ?? period);
+
+	function bandClass(iso: string, column: number): string | undefined {
+		if (!marks) return undefined;
+		if (!band || band.start === band.end || iso < band.start || iso > band.end) return RAISED;
+		return cn(
+			BAND,
+			RAISED,
+			iso === band.start || column === 0 ? 'before:start-0 before:rounded-s-control' : 'before:-start-px',
+			iso === band.end || column === 6 ? 'before:end-0 before:rounded-e-control' : 'before:-end-px'
+		);
+	}
+	function dayClass(iso: string): string | undefined {
+		if (!marks) return undefined;
+		if (iso === otherEnd && iso !== value) return OTHER_END;
+		return band && iso >= band.start && iso <= band.end ? ON_BAND : undefined;
+	}
+	/** What a screen reader hears after the date: the ids of the words below the grid. */
+	function dayWords(iso: string): string | undefined {
+		if (!marks) return undefined;
+		const own = iso === value && period !== null;
+		const other = iso === otherEnd;
+		if (own || other) {
+			const start = marks.half === 'from' ? own : other;
+			const end = marks.half === 'from' ? other : own;
+			return [start && `${uid}-start`, end && `${uid}-end`].filter(Boolean).join(' ');
+		}
+		return period && iso > period.start && iso < period.end ? `${uid}-inside` : undefined;
+	}
+
 	// The visible month, captured ONCE on purpose: this component is mounted
 	// fresh every time the picker opens, so "seed from the value, else Berlin
 	// today" is exactly right, and after that the month belongs to whoever is
 	// navigating it. `untrack` says that out loud instead of leaving a warning.
-	let placeholder = $state<CalendarDate>(
-		untrack(() => toCalendarDate(value) ?? toCalendarDate(openAt) ?? parseDate(todayIso))
-	);
+	const opened = untrack(() => toCalendarDate(value) ?? toCalendarDate(openAt) ?? parseDate(todayIso));
+	let placeholder = $state<CalendarDate>(opened);
 
 	/** The sentence for a day the bounds exclude — empty until one is touched. */
 	let note = $state('');
@@ -138,12 +196,10 @@
 		for (let y = Math.min(lo, hi); y <= Math.max(lo, hi); y += 1) span.push(y);
 		// The selected year must always be reachable, even when it sits outside
 		// the caller's range — otherwise the select cannot show the current value.
-		const selectedYear = selected?.year;
-		if (selectedYear !== undefined && !span.includes(selectedYear)) {
-			span.push(selectedYear);
-			span.sort((a, b) => a - b);
-		}
-		return span;
+		// So must the year the calendar opened in.
+		for (const year of [selected?.year, opened.year])
+			if (year !== undefined && !span.includes(year)) span.push(year);
+		return span.sort((a, b) => a - b);
 	});
 
 	function isUnavailable(date: { toString(): string }): boolean {
@@ -277,10 +333,12 @@
 			type="button"
 			onclick={() => chooseQuick(pick.iso)}
 			aria-pressed={pick.iso === value}
+			data-slot="date-calendar-quick"
 			data-testid="date-calendar-quick-{quickTestKey(pick.key)}"
+			data-label={pick.label}
 			class={cn(
 				controlH,
-				'flex items-center rounded-full bg-secondary px-3.5 text-body font-medium text-ink-700 transition-colors hover:text-ink-900 duration-(--dur-fast) aria-pressed:bg-(--au-selected-tint) aria-pressed:text-(--au-selected-text) focus-visible:focus-ring press-scale forced-colors:border'
+				QUICK_PILL
 			)}
 		>
 			{pick.label}
@@ -320,7 +378,11 @@
 		class="flex flex-col"
 	>
 		{#snippet children({ months, weekdays })}
-			<div class={cn('flex items-center gap-2', cellPx === 44 ? 'mb-3' : 'mb-2.5')}>
+			<!-- Narrower than 17rem (a sheet at 320 px) the row gives up its own air,
+			     never a month's name: closer gaps, smaller chevrons, slimmer step
+			     buttons whose target stays 44 px. -->
+			<div class={cn('@container [contain-intrinsic-inline-size:18.25rem]', cellPx === 44 ? 'mb-3' : 'mb-2.5')}>
+			<div class="flex items-center gap-2 @max-[17rem]:gap-1">
 				<!--
 					`child` on purpose: bits-ui sets its own English `aria-label`
 					("Previous"/"Next") on the default button and wins over ours, so a
@@ -335,7 +397,7 @@
 							aria-label={messages.prevMonth}
 							class={cn(
 								controlH,
-								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-card text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-secondary focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+								'hit-area grid aspect-square flex-none place-items-center rounded-control border border-button-edge @max-[17rem]:aspect-auto @max-[17rem]:w-9 bg-(--au-button-secondary-ground) text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-(--au-button-secondary-ground-hover) focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
 							)}
 						>
 							<ChevronLeftIcon class="size-4 rtl:-scale-x-100" />
@@ -369,11 +431,11 @@
 						data-testid="date-calendar-month"
 						class={cn(
 							controlH,
-							'w-full min-w-0 appearance-none rounded-control border border-field-edge bg-card pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold text-ink-900 focus-visible:focus-ring'
+							'w-full min-w-0 appearance-none rounded-control border border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] [&_option]:bg-popover pe-6 ps-2 @max-[17rem]:pe-5 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold text-ink-900 focus-visible:focus-ring'
 						)}
 					/>
 					<ChevronDownIcon
-						class="pointer-events-none absolute top-1/2 end-1.5 size-4 -translate-y-1/2 text-ink-500"
+						class="pointer-events-none absolute top-1/2 end-1.5 size-4 -translate-y-1/2 text-ink-500 @max-[17rem]:end-1 @max-[17rem]:size-3.5"
 						aria-hidden="true"
 					/>
 				</span>
@@ -384,11 +446,11 @@
 						data-testid="date-calendar-year"
 						class={cn(
 							controlH,
-							'w-[calc(4ch+2.25rem)] flex-none appearance-none rounded-control border border-field-edge bg-card pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold tabular-nums text-ink-900 focus-visible:focus-ring'
+							'w-[calc(4ch+2.25rem)] @max-[17rem]:w-[calc(4ch+2rem)] flex-none appearance-none rounded-control border border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] [&_option]:bg-popover pe-6 ps-2 @max-[17rem]:pe-5 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold tabular-nums text-ink-900 focus-visible:focus-ring'
 						)}
 					/>
 					<ChevronDownIcon
-						class="pointer-events-none absolute top-1/2 end-1.5 size-4 -translate-y-1/2 text-ink-500"
+						class="pointer-events-none absolute top-1/2 end-1.5 size-4 -translate-y-1/2 text-ink-500 @max-[17rem]:end-1 @max-[17rem]:size-3.5"
 						aria-hidden="true"
 					/>
 				</span>
@@ -407,13 +469,14 @@
 							aria-label={messages.nextMonth}
 							class={cn(
 								controlH,
-								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-card text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-secondary focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+								'hit-area grid aspect-square flex-none place-items-center rounded-control border border-button-edge @max-[17rem]:aspect-auto @max-[17rem]:w-9 bg-(--au-button-secondary-ground) text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-(--au-button-secondary-ground-hover) focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
 							)}
 						>
 							<ChevronRightIcon class="size-4 rtl:-scale-x-100" />
 						</button>
 					{/snippet}
 				</Calendar.NextButton>
+			</div>
 			</div>
 
 			{#each months as month (month.value.toString())}
@@ -429,15 +492,21 @@
 							{/each}
 						</Calendar.GridRow>
 					</Calendar.GridHead>
-					<Calendar.GridBody>
+					<Calendar.GridBody onpointerleave={marks ? () => (pointed = '') : undefined}>
 						{#each month.weeks as week, weekIndex (weekIndex)}
 							<Calendar.GridRow class="grid grid-cols-7 gap-[2px]">
-								{#each week as date (date.toString())}
-									<Calendar.Cell {date} month={month.value} class="group relative p-0 text-center">
+								{#each week as date, column (date.toString())}
+									<Calendar.Cell {date} month={month.value} class={cn('group relative p-0 text-center', bandClass(date.toString(), column))}>
 										<Calendar.Day
 											onclick={() => explain(date.toString())}
 											onfocus={() => explain(date.toString())}
 											onkeydown={(e: KeyboardEvent) => pageKey(e, date)}
+											onpointerenter={marks
+												? (e: PointerEvent) => {
+														if (e.pointerType === 'mouse') pointed = isUnavailable(date) ? '' : date.toString();
+													}
+												: undefined}
+											aria-describedby={month.value.month === date.month ? dayWords(date.toString()) : undefined}
 											data-testid="date-calendar-day-{date.toString()}"
 											data-cal-today={date.toString() === todayIso ? '' : undefined}
 											aria-hidden={month.value.month !== date.month ? 'true' : undefined}
@@ -456,6 +525,10 @@
 												'not-data-unavailable:not-data-selected:hover:bg-secondary',
 												'data-selected:border-primary-strong data-selected:bg-primary-strong data-selected:font-bold data-selected:text-primary-foreground',
 												'data-cal-today:not-data-selected:border-ink-500',
+												// Chosen and out of bounds: the fill keeps its figure. Chosen in the
+												// neighbouring month: as quiet as the days around it.
+												'data-selected:data-unavailable:text-primary-foreground',
+												'data-selected:data-[outside-month]:border-transparent data-selected:data-[outside-month]:bg-transparent data-selected:data-[outside-month]:font-normal data-selected:data-[outside-month]:text-ink-300',
 												'focus-visible:focus-ring',
 												// Forced colours replace every fill and edge, and a transparent
 												// border is still painted: all 42 days became identical boxes,
@@ -464,10 +537,13 @@
 												// Canvas edge at rest, CanvasText for today, Highlight for the
 												// selection, GrayText for days that cannot be picked.
 												'forced-colors:forced-color-adjust-none forced-colors:border-[Canvas] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]',
-												'forced-colors:not-data-unavailable:hover:border-[Highlight]',
+												'forced-colors:not-data-unavailable:hover:border-[Highlight] forced-colors:not-data-unavailable:not-data-selected:hover:bg-[Canvas]',
 												'forced-colors:data-[outside-month]:text-[GrayText] forced-colors:data-unavailable:text-[GrayText]',
 												'forced-colors:data-cal-today:not-data-selected:border-[CanvasText]',
-												'forced-colors:data-selected:border-[Highlight] forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText]'
+												'forced-colors:data-selected:border-[Highlight] forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText]',
+												'forced-colors:data-selected:data-unavailable:text-[HighlightText]',
+												'forced-colors:data-selected:data-[outside-month]:border-[Canvas] forced-colors:data-selected:data-[outside-month]:bg-[Canvas] forced-colors:data-selected:data-[outside-month]:text-[GrayText]',
+												month.value.month === date.month && dayClass(date.toString())
 											)}
 										/>
 										{#if isUnavailable(date)}
@@ -500,6 +576,12 @@
 			{/each}
 		{/snippet}
 	</Calendar.Root>
+
+	{#if marks}
+		<span id="{uid}-start" hidden>{marks.words.start}</span>
+		<span id="{uid}-end" hidden>{marks.words.end}</span>
+		<span id="{uid}-inside" hidden>{marks.words.inside}</span>
+	{/if}
 
 	<!--
 		The note line. Its height is RESERVED, so speaking does not resize the
@@ -535,7 +617,7 @@
 				data-testid="date-calendar-clear"
 				class={cn(
 					controlH,
-					'flex items-center rounded-full border border-button-edge bg-background px-3.5 text-body font-semibold text-ink-700 transition-colors duration-(--dur-fast) hover:bg-secondary hover:text-ink-900 focus-visible:focus-ring'
+					'flex items-center rounded-full border border-button-edge bg-(--au-button-secondary-ground) px-3.5 text-body font-semibold text-ink-700 transition-colors duration-(--dur-fast) hover:bg-(--au-button-secondary-ground-hover) hover:text-ink-900 focus-visible:focus-ring'
 				)}
 			>
 				{messages.clearDate}

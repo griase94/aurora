@@ -13,8 +13,11 @@ Three receipts, one field. Type `12,50 + 3,20 + 8,90` and the line keeps the sum
 „Aus 12,50 + 3,20 + 8,90 gerechnet · Rechenweg zeigen“. `3 × 4,50` just works, `10 : 3` says it
 rounded, and a third decimal, a letter or a leading minus is refused with its reason, never
 dropped. Paste from anywhere: a bank statement, a spreadsheet column, a list in one line
-(summed); when a pasted `1,234` could mean two amounts, the field asks instead of picking.
-Built on SmartField.
+(summed). The field never guesses: where a pasted `1,234` could mean two amounts, or a number
+stands beside the amount (`Rechnung 4711 250,00 €`), it asks; `0.250` could be 0,25 or 250 and is
+refused. A paste that asks changes nothing: the question stands until it is answered, the text is
+edited or another paste follows, in place of any other sentence of the field, and the first submit
+stops at it once (a field that cannot be sent without the answer waits for it). Built on SmartField.
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
@@ -81,6 +84,9 @@ AmountField anatomy (56px on the hero ground, see AmountField, the figure at wei
 the container, the € in `text-title-s`, the sign in its 24px box). There is one money anatomy:
 AmountField and MoneyField's hero draw the same figure.
 
+An amount needs little room: `width="sm"` (10rem) fits one in a wide column. Choose `md` where
+people add up sums in the field. The messages keep the column.
+
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
 The hero takes its role's colour and sign: Ausgabe „−“, Einnahme and Spende „+“.
@@ -123,6 +129,10 @@ The states sheet: default and hero, every role, and the resting states a page ca
 
 <Canvas of={Stories.StatesSheet} sourceState="none" withToolbar={false} />
 
+A seven-digit amount on the hero, and a negative amount where `allowNegative` is on.
+
+<Canvas of={Stories.MoreStates} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
 <KitCanon />
@@ -164,7 +174,9 @@ Money is integer cents. `cents` (number or null) is the only money channel: seed
 with it, read it back from it. `text` is what the person typed, for drafts. A digits-only text
 is never read as minor units (`"12"` is 12,00). Forms receive integer cents under `name`
 through `formdata`; without JS the typed text is posted and the server reads it with
-`parseMoneyText` from `money-paste.ts`: same rules, same module.
+`parseMoneyText` from `money-paste.ts`: same rules, same module. A text without one clear reading
+comes back with `minor: null`, the verdict `malformed` and the text itself in `raw`; only a blank
+one is `empty`.
 
 <KitProps of={Stories} />
 

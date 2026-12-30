@@ -120,7 +120,7 @@
 			aria-hidden="true"
 			data-slot="money-range-currency"
 			class={cn(
-				'pointer-events-none absolute inset-y-0 grid place-items-center text-body text-ink-500',
+				'pointer-events-none absolute inset-y-0 grid place-items-center text-body text-placeholder',
 				money.mark.first ? 'left-3' : 'right-3 peer-aria-invalid:right-9'
 			)}>{money.mark.text}</span
 		>
@@ -181,11 +181,11 @@
 	<div aria-live="polite" class="min-w-0 empty:-mt-3 @[16rem]:col-span-2">{#if minError}<p
 				id="{idPrefix}-min-error"
 				data-slot="field-error"
-				class="max-w-[70ch] text-meta text-balance text-severity-critical-text"
+				class="max-w-(--au-field-line-width,60ch) text-meta text-balance text-severity-critical-text"
 			>{minError}</p>{/if}{#if maxError}<p
 				id="{idPrefix}-max-error"
 				data-slot="field-error"
-				class="max-w-[70ch] text-meta text-balance text-severity-critical-text"
+				class="max-w-(--au-field-line-width,60ch) text-meta text-balance text-severity-critical-text"
 			>{maxError}</p>{/if}</div>
 </div>
 </div>

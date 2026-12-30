@@ -26,12 +26,13 @@
 	 * `page`: a quiet page drawn under the overlay, so its scrim dims a page
 	 * the way it does in the app. Without one the scrim lies on an empty
 	 * ground and reads as a grey slab (Atlas's wall tiles).
+	 *
+	 * `short`: the frame shows a low window, so an overlay in a frame under
+	 * 30rem takes its form for one. Without it a low frame is a cut-out.
 	 */
 	import type { Snippet } from "svelte";
 	import OverlayScope from "../overlay/OverlayScope.svelte";
 	import { setFramedOverlays } from "../overlay/framed.js";
-
-	setFramedOverlays();
 
 	let {
 		children,
@@ -40,6 +41,7 @@
 		fit = false,
 		motion = false,
 		page = false,
+		short = false,
 	}: {
 		children: Snippet<[HTMLElement]>;
 		height?: string;
@@ -47,7 +49,14 @@
 		fit?: boolean;
 		motion?: boolean;
 		page?: boolean;
+		short?: boolean;
 	} = $props();
+
+	setFramedOverlays({
+		get short() {
+			return short;
+		},
+	});
 
 	const SURFACE = '[data-slot="dialog-content"], [data-slot="sheet-content"][data-side="bottom"], [data-slot="sheet-content"][data-side="top"]';
 	const SCRIM_PX = 48;
@@ -101,13 +110,13 @@
 			     utilities to every app visitor's CSS. -->
 			<div class="absolute inset-0 flex flex-col gap-2.5 p-5" aria-hidden="true" data-ghost-page>
 				<div class="flex items-center justify-between gap-4">
-					<div class="h-4 w-2/5 rounded-full" style:background-color="var(--color-ink-700)"></div>
+					<div class="h-4 w-2/5 rounded-full" style:background-color="var(--au-ink-2)"></div>
 					<div class="h-9 w-24 rounded-control bg-primary"></div>
 				</div>
 				{#each [0.55, 0.4, 0.62, 0.48] as w, i (i)}
 					<div class="flex h-12 items-center gap-3 rounded-control bg-card px-4 shadow-elev-1">
 						<div class="h-2.5 rounded-full bg-ink-500" style:width="{w * 60}%"></div>
-						<div class="ml-auto h-2.5 rounded-full" style:width="3.5rem" style:background-color="var(--color-ink-700)"></div>
+						<div class="ms-auto h-2.5 rounded-full" style:width="3.5rem" style:background-color="var(--au-ink-2)"></div>
 					</div>
 				{/each}
 			</div>

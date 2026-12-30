@@ -286,6 +286,59 @@ Components/Fields/Field, chapter 05.
 <main data-aurora-readonly="plain">…</main>
 ```
 
+### Marks of a status
+
+`data-aurora-marks` sets how the small mark of a status pill is drawn. `plain`,
+the default, lets the check and the cross stand alone; `outline` circles them;
+`solid` fills the shape and cuts the sign out; `custom` sets `--au-marks-frame`
+and `--au-marks-fill` (0 or 1) itself. All three side by side: StatusPill,
+chapter 04.
+
+```html
+<html data-aurora-brand="aurora" data-aurora-marks="solid">
+  …
+</html>
+```
+
+### The edge of a status
+
+`data-aurora-status` sets whether a status pill draws an edge round its tint.
+`plain`, the default, draws none; `edged` draws a hairline in the tone, and it
+is what `prefers-contrast: more` takes; `custom` sets the share itself in
+`--au-status-edge`. Both side by side: StatusPill, chapter 04.
+
+### The edge of a pinned bar
+
+`data-aurora-pinned` says how a bar ends while content runs under it. `fade`,
+the default, lets the content dissolve; `line` cuts it with a hairline; `custom`
+sets `--au-pinned-fade` and `--au-pinned-line` itself. Both side by side:
+Foundations/Pinned regions.
+
+### Fields in Dark
+
+`data-aurora-fields` sets which way a field leaves the surface it stands on in Dark.
+`raised`, the default, is one step lighter; `recessed` is one step darker, a well with the
+buttons over it; `custom` sets `--au-fields-white` and `--au-fields-layer` itself, and
+`--au-fields-clip: padding-box` with a dark layer. In Light every field is white. On a page, a card and a dialog: Components/Fields/Field, chapter 05.
+
+```html
+<html data-aurora-fields="recessed"></html>
+```
+
+### Waiting buttons
+
+`data-aurora-gated` sets how a filled button looks while it still waits for
+something. `tint`, the default, is a pale ground with a label in the act's own
+colour; `outline` is a dashed edge without a ground; `custom` sets
+`--au-gated-ground` and `--au-gated-edge` (0% to 100%) itself. Both looks side
+by side: Components/Actions/Button, chapter 05.
+
+```html
+<html data-aurora-brand="aurora" data-aurora-gated="outline">
+  …
+</html>
+```
+
 ## Make a brand
 
 A brand is custom properties only, under `[data-aurora-brand="<id>"]`. The
@@ -299,6 +352,8 @@ By hand:
   [data-aurora-brand="kranich"] {
     --au-identity: #0f766e;
     --au-primary-fill: #0f766e;
+    /* The button's second colour and the tints mix from it: left out, it stays Aurora's magenta. */
+    --au-primary-partner: var(--au-primary-fill);
     --au-primary-text: light-dark(#0f766e, #5eead4);
   }
 }

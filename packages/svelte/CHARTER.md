@@ -1442,11 +1442,30 @@ its minimum width, and the component renders without horizontal overflow at
 320 px. Viewport queries are for page chrome and for portalled overlays
 positioned against the viewport; those carry a waiver with the reason.
 
+A part of a page has one phone width: it leaves its phone form, the
+arrangement drawn for a phone held upright, from 34rem of its own width
+(`@min-[34rem]:`). A small tablet beside a navigation rail is past it, in a
+card too. Smaller and larger steps are free where the content asks for them (a
+pair of buttons, a table) and are never named after a device. The width decides
+the arrangement, the pointer the size of a target. Exceptions, each in one
+place:
+
+- The list family takes its widths from the scale in `list-query/layout.ts`; the
+  band for its phone form is `LIST_BANDS.compact`.
+- An overlay asks `overlayPresentation()` and has no query of its own:
+  `compact` (the window under 40rem, or the box of an `OverlayScope`) for a
+  dialog or a sheet, `sheet` for a surface with an anchor.
+- The app frame switches at 40rem of its own width.
+
+A component older than this rule moves to it with its next change of layout.
+
 Do:
 
 ```svelte
 <div class="@container/facts">
-	<dl class="grid @md/facts:grid-cols-2 pointer-coarse:min-h-11"></dl>
+	<dl
+		class="grid @min-[34rem]/facts:grid-cols-2 pointer-coarse:min-h-11"
+	></dl>
 </div>
 ```
 
@@ -1937,16 +1956,23 @@ floating card), with no `backdrop-filter` and no shadow on the edge content
 runs under. A floating card on that opaque ground may keep its own ring and
 shadow: nothing runs under it.
 
-The edge itself has two forms, and which one a bar wears is the app's choice,
+The edge itself has two forms, and which one bars wear is the app's choice,
 never a component's. By default content fades into the chrome's colour over
 its last stretch: the shared ramp (`pinned-fade-above`, `pinned-fade-below`,
 eased stops over `--au-pinned-fade`), or a component's own gradient on the
-same stops. Or a hairline parts the two. One of them, never both, and only
-while content is beneath (`data-scrolled`, `data-stuck`, or a component's
-documented stuck attribute such as the Table's `data-head-stuck`): at rest a
-bar has no edge. Where bars stand on each other, only the last one before the
-content draws it. A sticky head reserves its 1px edge at rest, so sticking
-moves no row.
+same stops. With `data-aurora-pinned="line"` on the root, or on any element
+around a bar, a hairline parts the two instead; `custom` takes the app's own
+`--au-pinned-fade` or `--au-pinned-line`. The edge is drawn only while
+content is beneath (`data-scrolled`, `data-stuck`, or a component's
+documented stuck attribute such as the Table's `data-head-stuck`). Where bars
+stand on each other, only the last one before the content draws it. A sticky
+head reserves its 1px edge at rest, so sticking moves no row.
+
+Two places answer for themselves. A phone's bottom bar has a hairline beside
+its fade, because it stands over the page's own cards; it drops the line
+while another bar rests on it. In a dialog or a sheet the contents fade under
+the header and the footer whatever the app's bars end with; an app changes
+that there alone (`overlayScrollEdge`).
 
 Inside an overlay the fill is what that surface paints: the surface states
 its colour as `--au-pinned-ground` and the step of its level as
@@ -1986,6 +2012,38 @@ Don't:
 >
 	{@render children()}
 </div>
+```
+
+### R-CENTRE-1: An icon alone in its box stands in the middle
+
+An icon that is the only thing in a box of its own (the tile of a notice, an
+icon button, a close button) stands in the centre of that box, on both axes, at
+every size and density. The box centres it: `grid place-items-center`, or flex
+with both axes centred. The icon carries no margin, no offset and no nudge by
+eye, which is right at one size and wrong at the next. A theme hook that moves
+the icon to the first line (`--au-toast-icon-align: start`) is the app's choice;
+the default is the middle.
+
+A browser spec measures it on the All variants stories
+(`apps/docs/tests/kit/icon-centre.spec.ts`, half a pixel of tolerance). A
+component whose icon box shows in no such story adds the story that draws it,
+and the box's name, to the spec's list.
+
+Do:
+
+```svelte
+<span class="grid size-8 place-items-center rounded-control">
+	<Icon class="size-4" aria-hidden="true" />
+</span>
+```
+
+Don't:
+
+```svelte
+<!-- Right at 32px, off the middle as soon as the box has another size. -->
+<span class="block size-8 rounded-control pointer-coarse:size-11">
+	<Icon class="relative top-2 left-2 size-4" aria-hidden="true" />
+</span>
 ```
 
 ### R-MSG-1: Messages take named arguments and plural through Intl
@@ -2103,20 +2161,57 @@ The same idea has the same prop name on every component:
 Do:
 
 ```svelte
-<FormField label="IBAN" description="Without spaces">
-	<IbanField />
-</FormField>
-<Card.Title headingLevel={3}>Payouts</Card.Title>
+<Checkbox description="To your own address">Send a copy</Checkbox>
+<Card title="Payouts" headingLevel={3} />
 ```
 
 Don't:
 
 ```svelte
-<FormField label="IBAN" hint="Without spaces">
-	<IbanField />
-</FormField>
-<Card.Title level={3} as="h3">Payouts</Card.Title>
+<Checkbox hint="To your own address">Send a copy</Checkbox>
+<Card title="Payouts" level={3} as="h3" />
 ```
+
+### R-NAMES-2: Names are English
+
+Every name in the code is an English word: a component, a prop and its
+values, a variant, a token, a `data-*` attribute, a `data-slot`, an id, a
+story and its export, a file, a test, and the keys and ids of sample data. A
+value is copied into every app that uses it, where somebody has to read it
+who may not know the language it came from, and renaming it later takes a
+codemod.
+
+What a person reads on the screen is no name: it comes from the message packs
+and may be in any language. Data of a language (the words a parser accepts, a
+country's rules) is no name either. When a request, a design or a decision names
+a thing in another language, translate the name; the wording it came with may
+only be text a person reads, from a message pack or from the caller.
+
+Names older than this rule go with the change that replaces them, the old one
+deprecated beside the new (C-DEPRECATED-1).
+
+Do:
+
+```svelte
+<script lang="ts" module>
+	export type PanelEdge = "none" | "soft" | "strong";
+</script>
+
+<Tabs tabs={[{ id: "large", label: "Große Beträge" }]} />
+```
+
+Don't:
+
+```svelte
+<script lang="ts" module>
+	export type PanelEdge = "ohne" | "zart" | "kraeftig";
+</script>
+
+<Tabs tabs={[{ id: "gross", label: "Große Beträge" }]} />
+```
+
+Review reads every added name. A unit test knows a short list of words that
+slipped in before: a tripwire, not a language check.
 
 ### R-PRESET-1: A range gets named values and a custom one
 
@@ -2146,7 +2241,12 @@ component:
 - `tint` is a pale ground in the colour of the thing, `edged` a ground with
   a line round it;
 - `outline` is a line without a ground, `solid` a filled shape;
-- `custom` sets nothing: the element brings its own values.
+- `custom` is the word on a look axis (`data-aurora-…`): it sets nothing, and
+  the element brings its own values. A prop has no such word: it takes the
+  value itself (`duration={20_000}`).
+
+A name a release already has (`variant="default"`) stays: it goes only the way
+a deprecated name goes (R-SEMVER-1).
 
 Where another rule closes a vocabulary (`size`, `tone`, `variant`, motion),
 that rule wins: the prop takes its names only, and a custom value there is a
@@ -2207,6 +2307,88 @@ type Props = {
   /** Which of the two looks to draw. */
   problemStyle?: "red" | "amber";
 };
+```
+
+### R-KEEP-1: A new look is offered, the old one stays
+
+An app that moves to a new version keeps the look it has, apart from the three
+cases below. A pull request that changes how a component looks says in its
+upgrade note how an app keeps the old look (`keep`: a token, an attribute, a
+prop, or what a person does). `aurora-upgrade` puts in place what a command can
+and lists the rest. The app then takes the new look when its owner chooses to.
+
+Only three changes may come without a way back (`keep.none`, with a `why`):
+
+- **`defect`**: the old look was a fault. Nobody chose it, and it is not what
+  the component's docs promise. A look that is only less pretty is no defect.
+- **`accessibility`**: the old look kept someone from reading or operating the
+  part: contrast, target size, focus, motion. The `why` names the requirement.
+- **`removed`**: the part is gone, and nothing is left to look the old way.
+
+An upgrade shows these before everything else, in a list of their own. The CI
+check "Look rule" refuses a changed look that has neither a way back nor one of
+the three. Whether the reason fits its case is for the review.
+
+Do:
+
+```json
+{
+  "components": ["toast"],
+  "look": "changed",
+  "was": "The icon stood at the first line of a long message.",
+  "now": "The icon stands in the middle of the message.",
+  "keep": {
+    "css": ":root { --au-toast-icon-align: start; }"
+  }
+}
+```
+
+Don't:
+
+```json
+{
+  "components": ["toast"],
+  "look": "changed",
+  "was": "The icon stood at the first line of a long message.",
+  "now": "The icon stands in the middle of the message.",
+  "keep": { "none": "defect", "why": "It looks better in the middle." }
+}
+```
+
+### R-LIFETIME-1: A named value stays while it is wanted or used
+
+A named value of a look (a prop's, a look axis's) stays in the API while one of
+these is true:
+
+- the maintainer decided to keep it as a choice;
+- a consuming app uses it: it sets the value, keeps it through its upgrade
+  record (`.aurora/looks.json`), or sets nothing where the value is the default
+  of the version it has.
+
+Any other value is marked as deprecated in its prop's description first, and
+goes together with others in a cleanup release (R-SEMVER-1), after the
+maintainer has seen the list. What an app uses is looked up in the app, never
+remembered. A value that lost a comparison and that an app still uses gets its
+way back first (R-KEEP-1): the app keeps its look, or takes the new one, and the
+value goes after that.
+
+A look that no app ever had needs no way back: an upgrade note describes the
+look of the last release, not one that came and went between two.
+
+Do:
+
+```ts
+type Props = {
+  /** Where the icon stands. `"middle"` is deprecated: use `"lead"`. */
+  place?: "lead" | "middle";
+};
+```
+
+Don't:
+
+```ts
+// "top" and "below" came from a comparison, nobody sets them
+type Place = "lead" | "middle" | "top" | "below";
 ```
 
 ## What this changes in the planned APIs

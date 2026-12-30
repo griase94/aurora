@@ -26,14 +26,14 @@ Its offsets come from what the shell publishes, `--tabbar-h` and `--fab-overhang
 - Pick `desktop`: `hidden` when the header has the actions, `inset` for a bar, `static` for an inline row.
 - With `static`, set `staticFrom` to the width at which the page has a place for the row, so the bar never stands at the end of the page in between.
 - Never hand-build a fixed bottom bar.
-- Lay the count and the commit out in a wrapping row, so they stack at 320 and at 200 % text instead of clipping the commit (a fixed bar cannot scroll); on a phone the commit grows to the bar's width:
+- Give the buttons in `actions` and the count beside them as children. The bar lays them out by its own width: a thumb's wide target on a phone, as wide as their words from 34rem on. Give the buttons no width of their own:
 
 ```svelte
 <StickyActionBar desktop="inset">
-  <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-    <span class="text-meta whitespace-nowrap text-ink-700">3 ausgewählt</span>
-    <Button variant="success" class="max-w-full max-md:grow"><Check />Als bezahlt markieren</Button>
-  </div>
+  3 ausgewählt
+  {#snippet actions()}
+    <Button variant="success"><Check />Als bezahlt markieren</Button>
+  {/snippet}
 </StickyActionBar>
 ```
 
@@ -73,11 +73,26 @@ One bar. The tab bar's centre button pokes `--fab-overhang` above the tab bar; t
 
 On a phone it sits above the tab bar. With the software keyboard open (iOS does not resize the layout viewport), it sits on the keyboard instead and drops the tab bar offset, which the keyboard covers. At the end of the content nothing is beneath it and the fade is gone; while content continues under it, the content fades into the bar. From `md` it hides, starts beside the sidebar, or turns into an inline row.
 
+### The arrangement
+
+With `actions` the bar arranges its content, and the width it has for it decides (its own, less its gutters), not the window's:
+
+- **Below 34rem**, a phone and a narrow column alike, the buttons fill the line. A short count stays beside them while the line has room for both, else it has the line above.
+- **From 34rem**, a tablet beside the rail too, each button is as wide as its words and they stand at the end; the count or status takes the room before them.
+
+Give the buttons themselves: a form or a wrapper in `actions` would grow in their place. Without `actions` the bar draws its children as they are and the arrangement is yours: for a form around the buttons, or a grid of equal ones.
+
+A bar with `actions` does not take its width from them. In the flow of a flex row (`desktop="static"`) give it the room it should have, such as `class="flex-1"`; without it the bar is 15rem wide.
+
+<Canvas of={Stories.ByWidth} sourceState="none" withToolbar={false} />
+
 ### Beside the navigation
 
 The bar is opaque and stands on the navigation's layer. Under an `AppShell` its box starts where the navigation ends, as soon as the shell has measured itself: a rail keeps its foot, and with the links in the top bar the bar starts at the window's edge. There is nothing to set. In an app with a sidebar of its own the box runs from edge to edge, below that sidebar; set `--sidebar-w-collapsed` (from `md`) and `--sidebar-w` (from `lg`) to its widths and the bar's content clears them and the sidebar's 1px edge.
 
-Its gutter is the page column's: inside a `PageShell` it reads `--au-page-pad`, so the last action ends where the page's content ends; anywhere else it is `1rem`. A `px-*` class on the bar still wins. In a window wider than the column's cap the bar goes on across the page: there the actions belong in the page header, or in the flow with `desktop="static"`.
+### On the page's column
+
+Inside a `PageShell` the bar spans the window and its actions keep to the page's column: it reads the column's gutter (`--au-page-pad`) and the free room beside it (`--au-page-room-start`, `--au-page-room-end`). So the last action ends where the page's content ends, on a form page of 40rem and in a window 3440 px wide alike, whether the column is centred or anchored, and beside a side pane or a local navigation too. Anywhere else the gutter is `1rem` and there is no room to keep. For a gutter of your own set `--au-page-pad` on the bar; to let the actions run to the window's edge, set both rooms to `0px` on it. A `px-*` class replaces both sides on a phone, but from `md` up only the end: a bar that stays pinned keeps its start clear of the sidebar. Give the bar itself no `max-w-*` or `mx-auto`: its ground has to span the window.
 
 Where the page is a sheet (`frame="sheet"`), the bar stands on the sheet: it has the sheet's colour and lower corners, and draws the piece of the sheet's line it covers.
 
@@ -101,7 +116,7 @@ A page with a side column wants its actions in that column, and only once the co
     <main>…</main>
     <aside>
       <StickyActionBar desktop="static" staticFrom="@64rem" reserve>
-        <Button variant="success">Als bezahlt markieren</Button>
+        {#snippet actions()}<Button variant="success">Als bezahlt markieren</Button>{/snippet}
       </StickyActionBar>
     </aside>
   </div>
@@ -136,7 +151,7 @@ It is in the reading order after the page content, so Tab reaches it last. Nothi
 
 ## 10 API
 
-`desktop` (`hidden` default, `inset`, `static`), `staticFrom` (`md` default, `@45rem`, `@60rem`, `@64rem`) and `inFlow` (both for `desktop="static"` only), `reserve` (default `false`), `class`, `data-testid`. The two actions it uses, `aboveKeyboard` and `scrollEdge`, are exported for any other bottom-pinned bar.
+`actions` (the buttons, laid out by the bar) and `children` (a count or a status beside them; without `actions` the whole content), `desktop` (`hidden` default, `inset`, `static`), `staticFrom` (`md` default, `@45rem`, `@60rem`, `@64rem`) and `inFlow` (both for `desktop="static"` only), `reserve` (default `false`), `class`, `data-testid`. The two actions it uses, `aboveKeyboard` and `scrollEdge`, are exported for any other bottom-pinned bar.
 
 <KitProps of={Stories.Playground} />
 

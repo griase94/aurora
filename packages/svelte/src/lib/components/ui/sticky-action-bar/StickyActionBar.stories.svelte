@@ -28,6 +28,16 @@
 				"n": 1,
 				"label": "The bar: offsets from the shell tokens",
 				"selector": "[data-slot=\"sticky-action-bar\"]"
+			},
+			{
+				"n": 2,
+				"label": "children beside actions: a count or a short status, at the start",
+				"selector": "[data-slot=\"sticky-action-bar-note\"]"
+			},
+			{
+				"n": 3,
+				"label": "actions: the whole width on a phone, as wide as their words at the end from 34rem of the bar",
+				"selector": "[data-slot=\"sticky-action-bar-actions\"]"
 			}
 		],
 		"keymap": [
@@ -54,6 +64,8 @@
 			"--fab-overhang",
 			"--au-app-shell-inset-start",
 			"--au-page-pad",
+			"--au-page-room-start",
+			"--au-page-room-end",
 			"--sidebar-w",
 			"--sidebar-w-collapsed",
 			"--kb-inset",
@@ -89,9 +101,14 @@
 		{ value: "page", note: "The bar takes the page column's gutter: its last action ends where the content ends." },
 		{ value: "fixed", note: "A gutter of 1rem at every width, as it was." },
 	] as const;
+	const ENDS = [
+		{ value: "column", note: "The actions end where the page's content ends, at every width." },
+		{ value: "window", note: "The actions end at the window's edge, as it was: far from the content on a wide screen." },
+	] as const;
 	/** With the rail and with the sidebar; drawn whole, because the question is where the bar starts and ends. */
 	const TABLET = { label: "Tablet, 820 px, beside the rail", width: 820, height: 620, whole: true };
 	const DESKTOP = { label: "Desktop, 1280 px, beside the sidebar", width: 1280, height: 720, whole: true };
+	const WIDE = { label: "Wide, 1920 px, a page of 75rem", width: 1920, height: 720, whole: true };
 
 	const { Story } = defineMeta({
 		title: "Components/Page frames/StickyActionBar",
@@ -101,15 +118,9 @@
 	});
 </script>
 
-{#snippet commit()}
-	<!-- The bar's composition: the count and the commit share a line while
-	     they fit and wrap onto two when they do not (320, 200 % text); the
-	     commit never grows past the bar and wraps its own label instead. -->
-	<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-		<span class="text-meta whitespace-nowrap text-ink-700">3 ausgewählt</span>
-		<Button variant="success" class="max-w-full max-md:grow"><Check />Als bezahlt markieren</Button>
-	</div>
-{/snippet}
+<!-- The bar lays the two out: they share a line while they fit and take two when they do not (320, 200 % text). -->
+{#snippet count()}3 ausgewählt{/snippet}
+{#snippet commit()}<Button variant="success"><Check />Als bezahlt markieren</Button>{/snippet}
 {#snippet page(desktop: "hidden" | "inset" | "static" = "inset")}
 	<!-- A phone-height page: the frame contains the fixed bar (contain), the
 	     list scrolls in its own scroller under it, so the bar reads that
@@ -121,8 +132,8 @@
 		<div class="h-full overflow-y-auto">
 			{#if desktop === "static"}
 				<!-- static: from md the same actions are the page's toolbar row. -->
-				<StickyActionBar {desktop} class="md:border-b md:border-hairline md:bg-card md:px-4 md:py-3">
-					{@render commit()}
+				<StickyActionBar {desktop} actions={commit} class="md:border-b md:border-hairline md:bg-card md:px-4 md:py-3">
+					{@render count()}
 				</StickyActionBar>
 			{/if}
 			<div class="flex flex-col gap-2 p-4 pb-24 {desktop === 'static' ? 'md:pb-4' : ''}">
@@ -131,7 +142,7 @@
 				{/each}
 			</div>
 			{#if desktop !== "static"}
-				<StickyActionBar {desktop}>{@render commit()}</StickyActionBar>
+				<StickyActionBar {desktop} actions={commit}>{@render count()}</StickyActionBar>
 			{/if}
 		</div>
 	</div>
@@ -152,20 +163,24 @@
 					</div>
 					<div data-testid="beside-side" class="flex min-w-0 flex-col gap-3">
 						<div class="text-body rounded-control bg-card px-3 py-2.5 text-ink-700 shadow-elev-1">Rechnung Muster 1 · offen</div>
-						<StickyActionBar desktop="static" staticFrom="@64rem" reserve>
-							<Button variant="success" class="w-full max-w-full"><Check />Als bezahlt markieren</Button>
-						</StickyActionBar>
+						<StickyActionBar desktop="static" staticFrom="@64rem" reserve actions={commit} />
 					</div>
 				</div>
 			</div>
 		</div>
 	</div>
 {/snippet}
+{#snippet visitStatus()}14 of 14 steps done{/snippet}
+{#snippet visitActions()}
+	<Button variant="outline">Reschedule</Button>
+	<Button>Complete visit</Button>
+{/snippet}
+{#snippet visitCommit()}<Button>Complete visit</Button>{/snippet}
 {#snippet overview()}{@render page()}{/snippet}
 {#snippet anatomy()}
 	<!-- In flow and narrower than the page, so its pin has room beside it. -->
-	<StickyActionBar desktop="static" class="static max-w-sm">
-		{@render commit()}
+	<StickyActionBar desktop="static" actions={commit} class="static max-w-sm">
+		{@render count()}
 	</StickyActionBar>
 {/snippet}
 {#snippet dodont()}
@@ -196,6 +211,38 @@
 	{#snippet template()}<div class="sm:p-4">{@render besideContent()}</div>{/snippet}
 </Story>
 
+<!-- The bar's own width decides, whatever the window: 543 px is the last width of the phone form, 544 px (34rem) the first of the other. -->
+<Story name="Its own width" exportName="ByWidth">
+	{#snippet template()}
+		<div class="flex flex-col gap-6 p-4">
+			{#each [320, 400, 543, 544, 700] as width (width)}
+				<figure class="m-0 flex flex-col gap-2">
+					<figcaption class="text-meta text-ink-500">{width} px</figcaption>
+					<div class="w-fit max-w-full rounded-surface bg-card p-4 shadow-elev-1">
+						<div data-testid="own-{width}" class="flex flex-col gap-4" style="inline-size: {width}px; max-inline-size: 100%">
+							<StickyActionBar desktop="static" inFlow actions={visitCommit} />
+							<StickyActionBar desktop="static" inFlow actions={visitActions} children={visitStatus} />
+						</div>
+					</div>
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+{#snippet visitNav()}
+	<ul class="flex flex-col gap-1 text-sm text-(--au-ink-2)">
+		{#each ["Steps", "Parts", "Photos"] as part (part)}<li class="rounded-control px-3 py-2">{part}</li>{/each}
+	</ul>
+{/snippet}
+
+{#snippet visitAside()}
+	<div data-testid="shell-aside" class="rounded-surface bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">
+		<p class="font-semibold text-(--au-ink-1)">Customer</p>
+		<p class="mt-1">Imani Rookwood, ground floor</p>
+	</div>
+{/snippet}
+
 <!-- A whole page in the shell: the shell says where its navigation ends, and the bar starts there. -->
 <Story
 	name="App shell"
@@ -205,18 +252,24 @@
 		desktop: { control: "inline-radio", options: ["inset", "hidden", "static"] },
 		staticFrom: { control: "inline-radio", options: ["md", "45rem", "60rem", "64rem"], if: { arg: "desktop", eq: "static" } },
 		navigation: { control: "inline-radio", options: ["auto", "sidebar", "top"] },
-		scroll: { control: "inline-radio", options: ["document", "main"] },
 		sidebarFrom: { control: "inline-radio", options: ["lg", "xl"] },
 		collapsed: { control: "boolean" },
+		page: { control: "inline-radio", options: ["form", "list", "wide", "full"] },
+		anchor: { control: "inline-radio", options: ["auto", "centred", "anchored"], description: "Where the column stands; auto is the shell's own choice." },
 		gutter: { control: "inline-radio", options: ["page", "fixed"] },
+		ends: { control: "inline-radio", options: ["column", "window"] },
+		beside: { control: "inline-radio", options: ["none", "aside", "nav", "both"], description: "What stands beside the content: a side pane, a local navigation." },
+		status: { control: "boolean", description: "A line at the start of the bar." },
+		scroll: { control: "inline-radio", options: ["document", "main"] },
+		frame: { control: "inline-radio", options: ["sheet", "tone", "blend"] },
 	} as never}
-	args={{ desktop: "inset", staticFrom: "md", navigation: "auto", scroll: "document", sidebarFrom: "xl", collapsed: false, gutter: "page" } as never}
+	args={{ desktop: "inset", staticFrom: "md", navigation: "auto", sidebarFrom: "xl", collapsed: false, page: "list", anchor: "auto", gutter: "page", ends: "column", beside: "none", status: false, scroll: "document", frame: "sheet" } as never}
 >
 	{#snippet template(args)}
 		{@const a = args as Record<string, unknown>}
 		<AuroraRoot brand={FIELD_BRAND} locale="en" currency="EUR">
-			<AppShell items={a.navigation === "top" ? TOP_NAV : FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={fieldUrl("/jobs/open")} navigation={a.navigation as never} scroll={a.scroll as never} sidebarFrom={a.sidebarFrom as string} sidebarCollapsed={a.collapsed as boolean}>
-				<PageShell>
+			<AppShell items={a.navigation === "top" ? TOP_NAV : FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={fieldUrl("/jobs/open")} navigation={a.navigation as never} sidebarFrom={a.sidebarFrom as string} sidebarCollapsed={a.collapsed as boolean} pageAnchor={(a.anchor === "auto" ? undefined : a.anchor) as never} frame={a.frame as never} scroll={a.scroll as never}>
+				<PageShell width={a.page as never} nav={a.beside === "nav" || a.beside === "both" ? visitNav : undefined} aside={a.beside === "aside" || a.beside === "both" ? visitAside : undefined}>
 					<h1 class="text-xl font-semibold text-(--au-ink-1)">Boiler service, unit 4</h1>
 					<div data-testid="shell-content" class="mt-4 flex flex-col gap-3">
 						{#each Array.from({ length: 14 }, (_, i) => i + 1) as n (n)}
@@ -226,12 +279,7 @@
 						{/each}
 					</div>
 					<!-- A URL's args take no "@": the container widths are named without it here. -->
-					<StickyActionBar desktop={a.desktop as never} staticFrom={a.desktop !== "static" ? undefined : a.staticFrom === "md" ? "md" : (`@${a.staticFrom}` as never)} reserve class={a.gutter === "fixed" ? "[--au-page-pad:1rem]" : undefined}>
-						<div class="flex flex-wrap justify-end gap-3">
-							<Button variant="outline" class="max-md:grow">Reschedule</Button>
-							<Button class="max-md:grow">Complete visit</Button>
-						</div>
-					</StickyActionBar>
+					<StickyActionBar desktop={a.desktop as never} staticFrom={a.desktop !== "static" ? undefined : a.staticFrom === "md" ? "md" : (`@${a.staticFrom}` as never)} reserve class={[a.gutter === "fixed" && "[--au-page-pad:1rem]", a.ends === "window" && "[--au-page-room-start:0px] [--au-page-room-end:0px]"].filter(Boolean).join(" ")} actions={visitActions} children={a.status ? visitStatus : undefined} />
 				</PageShell>
 			</AppShell>
 		</AuroraRoot>
@@ -240,14 +288,24 @@
 
 <Story name="App shell compared" exportName="InAppShellCompared" tags={["!dev"]} parameters={{ layout: "padded" }}>
 	{#snippet template(_args, ctx)}
-		<LookCompare
-			storyId={ctx.id.replace(/-compared$/, "")}
-			arg="gutter"
-			options={GUTTERS}
-			screens={[TABLET, DESKTOP]}
-			theme={ctx.globals.theme as KitTheme}
-			ask={ctx.viewMode === "docs"}
-		/>
+		<div class="flex flex-col gap-10">
+			<LookCompare
+				storyId={ctx.id.replace(/-compared$/, "")}
+				arg="gutter"
+				options={GUTTERS}
+				screens={[TABLET, DESKTOP]}
+				theme={ctx.globals.theme as KitTheme}
+				ask={ctx.viewMode === "docs"}
+			/>
+			<LookCompare
+				storyId={ctx.id.replace(/-compared$/, "")}
+				arg="ends"
+				options={ENDS}
+				screens={[WIDE]}
+				theme={ctx.globals.theme as KitTheme}
+				ask={ctx.viewMode === "docs"}
+			/>
+		</div>
 	{/snippet}
 </Story>
 

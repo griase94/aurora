@@ -48,7 +48,7 @@
 <Story name="Offline" exportName="Offline">
 	{#snippet template()}
 		<div class="flex h-14 max-w-md items-center gap-3 rounded-lg bg-card px-3 shadow-(--shadow-card-edge)">
-			<span class="min-w-0 flex-1 truncate text-base font-semibold">Auslagen</span>
+			<span class="min-w-0 flex-1 truncate text-base font-semibold">Expenses</span>
 			<ConnectionStatus online={false} />
 		</div>
 	{/snippet}
@@ -70,18 +70,39 @@
 </Story>
 
 <!-- Reconnect: toggle the simulated network. Going offline settles for 1s
-     (flaps never show); coming back shows „Wieder online“ for 2s, then nothing. -->
+     (flaps never show); coming back shows „Back online“ for 2s, then nothing. -->
 <Story name="Reconnect" exportName="Reconnect">
 	{#snippet template()}
 		<div class="flex max-w-md flex-col gap-3">
 			<div class="flex h-14 items-center gap-3 rounded-lg bg-card px-3 shadow-(--shadow-card-edge)">
-				<span class="min-w-0 flex-1 truncate text-base font-semibold">Auslagen</span>
+				<span class="min-w-0 flex-1 truncate text-base font-semibold">Expenses</span>
 				<ConnectionStatus online={net} />
 			</div>
 			<label class="flex items-center gap-2 text-sm text-ink-700">
 				<input type="checkbox" bind:checked={net} class="size-4" />
 				Simulated network online
 			</label>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Long content" exportName="LongContent" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="w-48 max-w-full" lang="de">
+			<ConnectionStatus online={false} label="Keine Verbindung zum Vereinsserver" />
+		</div>
+		<!-- A long title gives way, the pill never does. -->
+		<div class="mt-4 flex w-80 max-w-full items-center gap-3" lang="de" data-testid="header">
+			<span class="truncate text-base font-semibold">Zuwendungsbestätigungen für das laufende Jahr</span>
+			<ConnectionStatus online={false} label="Offline" />
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar">
+			<ConnectionStatus online={false} label="غير متصل" message="ستُحفظ تغييراتك عند عودة الاتصال." />
 		</div>
 	{/snippet}
 </Story>

@@ -1,17 +1,28 @@
 /**
  * FormFooter `secondary`: rendered before the submit, owned layout per `layout`,
- * never disabled by the submit's busy state or the gate, and no change at all
- * without it.
+ * never disabled by the submit's busy state or the gate; without it the submit
+ * and its reason have no such row.
  */
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen } from "@testing-library/svelte";
 import Harness from "./FormFooter.secondary.test.svelte";
+import * as announcer from "../../a11y/announce.js";
 
 afterEach(() => cleanup());
 
 const actions = () => screen.getByTestId("form-footer-actions");
 
 describe("FormFooter secondary", () => {
+  it("speaks the word it shows when the submit starts", async () => {
+    const announce = vi.spyOn(announcer, "announce").mockImplementation(() => {});
+    const { rerender } = render(Harness, { props: { submitting: false } });
+    const submit = screen.getByRole("button", { name: "Speichern" });
+    submit.focus();
+    await rerender({ submitting: true });
+    expect(announce.mock.calls.map((c) => c[0])).toEqual([submit.textContent!.trim()]);
+    announce.mockRestore();
+  });
+
   it("renders the secondary before the submit in DOM (and so Tab) order", () => {
     render(Harness);
     const cancel = screen.getByRole("button", { name: "Abbrechen" });
@@ -39,23 +50,59 @@ describe("FormFooter secondary", () => {
     const footer = screen.getByTestId("form-footer");
     expect(footer.querySelector("[data-slot='form-footer-secondary']")).toBeNull();
     expect(footer.querySelectorAll("button")).toHaveLength(1);
-    expect(footer.innerHTML).not.toContain("@container");
-    expect(footer.innerHTML).toContain("sm:flex-row");
+    // The one button follows the form's own width too, never the window's.
+    expect(footer.querySelector(".\\@container")).not.toBeNull();
+    expect(footer.innerHTML).not.toContain("sm:flex-row");
+  });
+
+  it.each([
+    [undefined, false, "fill"],
+    [undefined, true, "fill"],
+    ["fill", false, "fill"],
+    ["label", false, "label"],
+    ["label", true, "label"],
+  ] as const)("a submit alone, submitWidth=%s, sticky=%s: %s", (submitWidth, sticky, expected) => {
+    render(Harness, {
+      props: { withSecondary: false, sticky, submitWidth, missing: ["Betrag"] },
+    });
+    const row = screen.getByTestId("form-footer").querySelector("[data-submit-width]")!;
+    expect(row.getAttribute("data-submit-width")).toBe(expected);
+    const submit = screen.getByRole("button", { name: "Speichern" });
+    const reason = screen.getByTestId("form-footer-missing");
+    expect(submit.getAttribute("aria-describedby")).toBe(reason.id);
+    // Filled, what is missing is a line above the button; as wide as its label, beside it.
+    const reasonFirst = !!(
+      reason.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    expect(reasonFirst).toBe(expected === "fill");
+    expect(row.className.includes("@md:flex-row")).toBe(expected === "label");
+    expect(submit.className.includes("var(--_fill)")).toBe(expected === "fill");
+  });
+
+  it("with a secondary `submitWidth` changes nothing", () => {
+    render(Harness, { props: { missing: ["Betrag"] } });
+    const before = screen.getByTestId("form-footer").innerHTML;
+    cleanup();
+    render(Harness, { props: { missing: ["Betrag"], submitWidth: "label" } });
+    const strip = (html: string) => html.replace(/(id|aria-describedby)="[^"]*"/g, "");
+    expect(strip(screen.getByTestId("form-footer").innerHTML)).toBe(strip(before));
   });
 
   it.each([
     ["inline", "inline", false],
     ["stack", "stack", true],
-    ["stack-reverse", "stack-reverse", true],
+    // The old name of the one order there is.
+    ["stack-reverse", "stack", true],
   ] as const)("layout=%s sets data-layout and its classes", (layout, attr, stacks) => {
     render(Harness, { props: { layout } });
     const row = actions();
     expect(row.getAttribute("data-layout")).toBe(attr);
     expect(row.className.includes("@md:flex-row")).toBe(stacks);
     const submit = screen.getByRole("button", { name: "Speichern" });
-    expect(submit.className.includes("order-1")).toBe(layout === "stack");
+    // The buttons stand in the order Tab reaches them, the submit last; only the reason moves, above both.
     const secondary = row.querySelector("[data-slot='form-footer-secondary']")!;
-    expect(secondary.className.includes("order-3")).toBe(layout === "stack");
+    for (const el of [submit, secondary]) expect(el.className).not.toMatch(/\border-/);
+    expect(row.querySelector("[aria-live]")!.classList.contains("order-first")).toBe(true);
   });
 
   it("defaults to stack", () => {
@@ -66,7 +113,7 @@ describe("FormFooter secondary", () => {
   it.each([
     [undefined, "inline"],
     ["stack", "stack"],
-    ["stack-reverse", "stack-reverse"],
+    ["stack-reverse", "stack"],
   ] as const)("sticky with layout=%s lays out %s", (layout, attr) => {
     render(Harness, { props: { sticky: true, layout } });
     expect(actions().getAttribute("data-layout")).toBe(attr);

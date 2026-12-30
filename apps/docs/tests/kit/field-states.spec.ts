@@ -112,6 +112,35 @@ for (const dir of ["ltr", "rtl"] as const) {
   });
 }
 
+test("a unit after the text ends on the inset the text begins on, a button reaches into it", async ({
+  page,
+}) => {
+  await open(page, "components-fields-input--long-content");
+  const trailing = page.locator('[data-slot="input-trailing"]').first();
+  const ends = () =>
+    trailing.evaluate((el) => {
+      const frame = el.parentElement!.getBoundingClientRect();
+      const text = el
+        .parentElement!.querySelector("input")!
+        .getBoundingClientRect();
+      return {
+        start: text.left - frame.left,
+        end: frame.right - el.getBoundingClientRect().right,
+      };
+    });
+  const unit = await ends();
+  expect(unit.end).toBeCloseTo(unit.start, 0);
+  await trailing.evaluate((el) =>
+    el.replaceChildren(
+      Object.assign(document.createElement("button"), {
+        type: "button",
+        textContent: "x",
+      }),
+    ),
+  );
+  expect((await ends()).end).toBeCloseTo(unit.end - 8, 0);
+});
+
 test("an empty ErrorSummary takes no room in a form", async ({ page }) => {
   await open(page, "components-feedback-errorsummary--before-refusal");
   for (const layout of ["flex", "grid", "block"]) {
@@ -127,6 +156,161 @@ test("an empty ErrorSummary takes no room in a form", async ({ page }) => {
     );
     expect(withOne, layout).toBeCloseTo(without!, 1);
   }
+});
+
+test("an ErrorSummary's rows are 44px targets that read as one list", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await open(page, "components-feedback-errorsummary--all-variants");
+  const rows = await page
+    .locator('[data-slot="error-summary-link"]')
+    .evaluateAll((links) =>
+      links.map((link) => {
+        const box = link.getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(link);
+        const lines = text.getBoundingClientRect();
+        const line = parseFloat(getComputedStyle(link).lineHeight);
+        // The glyphs' box is lower than the line: half the difference each side.
+        const rest = (line - (text.getClientRects()[0]?.height ?? line)) / 2;
+        return {
+          wraps: lines.height > line * 1.5,
+          height: box.height,
+          above: lines.top - rest - box.top,
+          below: box.bottom - lines.bottom - rest,
+        };
+      }),
+    );
+  expect(rows.some((row) => row.wraps)).toBe(true);
+  expect(rows.some((row) => !row.wraps)).toBe(true);
+  for (const row of rows) {
+    expect(row.height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(row.above - row.below)).toBeLessThanOrEqual(1);
+  }
+  await context.close();
+});
+
+test("the error mark of a smart field is the plain field's: 16 px, 12 px from the edge", async ({
+  page,
+}) => {
+  await page.goto(
+    `${storyUrl("components-fields-fieldgroup--form-rhythm")}&args=says:errors`,
+    { waitUntil: "load" },
+  );
+  const mark = page.locator('.smart-status[data-s="alert"] .smart-alert svg');
+  await mark.first().waitFor();
+  // The mask's own calendar keeps the edge of a date: the mark is a badge there.
+  const marks = await page.evaluate(() =>
+    [...document.querySelectorAll('.smart-status[data-s="alert"]')]
+      .filter((status) => !status.closest(".smart-trail, [data-status-at]"))
+      .map((status) => {
+        const svg = status
+          .querySelector(".smart-alert svg")!
+          .getBoundingClientRect();
+        const shell = status
+          .closest('[data-slot="smart-shell"]')!
+          .getBoundingClientRect();
+        return { size: svg.width, inset: shell.right - 1 - svg.right };
+      }),
+  );
+  expect(marks.length).toBeGreaterThan(0);
+  for (const { size, inset } of marks) {
+    expect(size).toBeCloseTo(16, 0);
+    expect(inset).toBeCloseTo(12, 0);
+  }
+});
+
+for (const width of [390, 1440])
+  test(`at ${width} px the error marks of plain, large amount and large date fields end on one line`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const story of [
+      "components-fields-fieldgroup--form-rhythm&args=says:errors",
+      "components-fields-amountfield--states",
+      "components-fields-moneyfield--states-sheet",
+      "components-fields-moneyfield--hero-state-matrix",
+      "components-fields-datefield--smart-states",
+      "components-fields-datefield--states",
+    ]) {
+      const [id, args] = story.split("&");
+      await page.goto(`${storyUrl(id!)}${args ? `&${args}` : ""}`, {
+        waitUntil: "load",
+      });
+      const alert =
+        '.smart-shell > .smart-status[data-s="alert"]:last-child .smart-alert svg, [data-slot="hero-invalid-icon"]';
+      await page.locator(alert).first().waitFor({ state: "attached" });
+      // A mark that has just come shakes: asked until it stands.
+      const insets = () =>
+        page.locator(alert).evaluateAll((marks) => [
+          ...new Set(
+            marks.flatMap((mark) => {
+              let frame = mark.parentElement;
+              while (
+                frame &&
+                getComputedStyle(frame).borderInlineEndWidth !== "1px"
+              )
+                frame = frame.parentElement;
+              const box = frame!.getBoundingClientRect();
+              // Half a phone's column keeps the room for the figure.
+              return box.width < 194
+                ? []
+                : [
+                    Math.round(
+                      box.right - 1 - mark.getBoundingClientRect().right,
+                    ),
+                  ];
+            }),
+          ),
+        ]);
+      await expect.poll(insets, story).toEqual([12]);
+    }
+  });
+
+test("a disabled or read-only field shows no example, an empty open one does", async ({
+  page,
+}) => {
+  await open(page, "components-fields-input--states");
+  const shown = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLInputElement>("input[placeholder]")].map(
+      (el) => ({
+        locked: el.disabled || el.readOnly,
+        shows: getComputedStyle(el, "::placeholder").opacity !== "0",
+      }),
+    ),
+  );
+  expect(shown.some((field) => field.locked)).toBe(true);
+  expect(shown.some((field) => !field.locked)).toBe(true);
+  for (const { locked, shows } of shown) expect(shows).toBe(!locked);
+});
+
+test("a text longer than its field ends in an ellipsis, plain and smart", async ({
+  page,
+}) => {
+  await open(page, "components-fields-input--long-content");
+  const fields = page.getByTestId("input-long").locator("input");
+  const cut = await fields.evaluateAll((all) =>
+    all.map((el) => ({
+      long: el.scrollWidth > el.clientWidth,
+      end: getComputedStyle(el).textOverflow,
+    })),
+  );
+  expect(cut.filter((field) => field.long).length).toBeGreaterThan(3);
+  for (const { end } of cut) expect(end).toBe("ellipsis");
+
+  await open(page, "components-fields-emailfield--playground");
+  const smart = page.locator(".smart-shell:not([data-numeric]) .smart-input");
+  await smart
+    .first()
+    .fill("foerderverein.der.grundschule.am.lindenplatz@example.org");
+  await smart.first().blur();
+  await expect(smart.first()).toHaveCSS("text-overflow", "ellipsis");
 });
 
 test("a pinned form footer has no line and no shadow; the form fades into it", async ({
@@ -170,7 +354,7 @@ async function grounds(page: Page) {
     };
     const probe = document.createElement("div");
     document.querySelector('[data-ground="card"]')!.append(probe);
-    probe.style.background = "var(--au-surface-hero)";
+    probe.style.background = "var(--au-field-hero-well)";
     const well = ground(probe);
     probe.remove();
     return {
@@ -192,7 +376,9 @@ for (const theme of ["Light", "Dark"] as const) {
     });
     await page.locator('[data-ground="tinted"] .smart-shell').first().waitFor();
     const g = await grounds(page);
-    expect(g.well).not.toBe(g.page.plain);
+    // In Dark every field is a step off its surface, so the well is that ground.
+    if (theme === "Light") expect(g.well).not.toBe(g.page.plain);
+    else expect(g.well).toBe(g.page.plain);
     for (const at of [g.page, g.tinted, g.dark]) {
       expect(at.amount).toBe(at.plain);
       expect(at.date).toBe(at.plain);
@@ -203,6 +389,25 @@ for (const theme of ["Light", "Dark"] as const) {
     if (theme === "Light") expect(g.dark.plain).not.toBe(g.card.plain);
   });
 }
+
+test("data-aurora-fields in a card turns a hero field with the plain ones, Dark", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-fields-amountfield--grounds", "Dark"), {
+    waitUntil: "load",
+  });
+  await page.locator('[data-ground="card"] .smart-shell').first().waitFor();
+  const before = await grounds(page);
+  await page.evaluate(() => {
+    for (const field of document.querySelectorAll('[data-ground="card"] > *'))
+      field.setAttribute("data-aurora-fields", "recessed");
+  });
+  const after = await grounds(page);
+  expect(after.card.plain).not.toBe(before.card.plain);
+  expect(after.card.amount).toBe(after.card.plain);
+  expect(after.card.date).toBe(after.card.plain);
+  expect(after.page.amount).toBe(before.page.amount);
+});
 
 test("--au-field-hero-surface is the hero fields' colour on the page and on a card", async ({
   page,

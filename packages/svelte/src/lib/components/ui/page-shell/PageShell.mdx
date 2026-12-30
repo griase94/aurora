@@ -50,7 +50,15 @@ when there is room and stack with it when there is not.
 
 A root that is the size container, the column inside it with the gutter, then
 the local navigation, the content and the side pane. The column publishes its
-cap as `--au-page-max` and its gutter as `--au-page-pad` to everything in it.
+cap as `--au-page-max`, its gutter as `--au-page-pad` and the free room beside
+it as `--au-page-room-start` and `--au-page-room-end` to everything in it, so a
+part that spans the window can keep its content on the column. In the page's
+content the rooms reach to the content itself: a local navigation or a side pane
+that stands beside it counts as room, so an act ends under what it acts on. The
+rooms are those of the nearest `PageShell`: put such a part in the page's own,
+not in a smaller one nested in it. A page `width` in per cent is a share of
+another box in such a part: write it in `cqi` (`width="90cqi"`), a share of the
+page frame everywhere.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -137,7 +145,8 @@ column stops at `--au-page-gutter-max` (8rem) and the rest gathers at the end;
 
 Below a 56rem container the local navigation folds into one 44 px
 disclosure button above the content, labelled with `navLabel` (the current
-section). Opening it shows the same navigation in place; following a link in
+section). Up to 34rem it is as wide as the content, from there on 20rem at most, or `--au-page-nav-width` where that is more.
+Opening it shows the same navigation in place; following a link in
 it, or any other page change, closes it again. From 56rem the navigation is a
 14rem start column (a SideNav in it wears the neutral `ink` mark) that stays in view and scrolls by itself when it is taller
 than the window. The side pane stands under the content, in the content's

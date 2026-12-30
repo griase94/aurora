@@ -36,7 +36,7 @@
  *   --au-field-hero-ground
  *                       the ground of the hero-size fields (AmountField, the
  *                       hero MoneyField and DateField; fallback
- *                       --au-surface-raised, every field's ground). Set below
+ *                       --au-field-ground, every field's ground). Set below
  *                       by the surfaces that are a card.
  *
  * Nothing here names a product concept.
@@ -65,22 +65,34 @@
 
 /* ── Who stands on a card ────────────────────────────────────────────────
  * A hero-size field wears the ground of every other field, except on a card,
- * where it is the brand's shallow well (--au-surface-hero, made for a white
- * card; on a tinted page it sits a hair from the wash and reads as disabled).
+ * where it is --au-field-hero-well: in Light the brand's shallow well
+ * (--au-surface-hero, made for a white card; on a tinted page it sits a hair
+ * from the wash and reads as disabled), in Dark every field's ground.
  * The one list of surfaces that are a card: everything on the elevation ladder
  * by class, and the overlays, whose stylesheets draw their elevation
  * themselves. The value inherits, so the nearest surface decides. Another box
  * says it is a card with
- *   --au-field-hero-ground: var(--au-surface-hero);
+ *   --au-field-hero-ground: var(--au-field-hero-well);
  * and a tinted part of a card gives it back with `initial`, as the quiet fills
  * do here: the well on a well would vanish. A brand scope starts over too, or
  * a Light card would hand its Light well to a Dark island inside it. Order
  * decides on one element: a scope that is itself a card is a card.
  * --au-field-hero-surface, the app's own colour, beats all of it and is
- * declared nowhere, so a field can tell that an app set it. */
+ * declared nowhere, so a field can tell that an app set it.
+ * --_field-on is the surface itself, for what has to close under a field's
+ * ground where that is a layer (the plate of a smart field's status mark). An
+ * overlay's includes the film its elevation lays over it in Dark
+ * (--au-elev-3-surface, --au-elev-4-surface).
+ * --_field-plate is the ground of a small button in a field, under the pointer
+ * or pressed: a layer in Dark, so it is lighter than the field on any surface. */
 @layer aurora.tokens {
   :where([data-aurora-brand], [data-theme]) {
     --au-field-hero-ground: initial;
+    --_field-on: var(--au-surface);
+    --_field-plate: light-dark(
+      var(--secondary),
+      color-mix(in srgb, var(--au-ref-white) 10%, transparent)
+    );
   }
   :where(
     .shadow-elev-1,
@@ -91,10 +103,57 @@
     [data-slot="sheet-content"],
     [data-slot="popover-content"]
   ) {
-    --au-field-hero-ground: var(--au-surface-hero);
+    --au-field-hero-ground: var(--au-field-hero-well);
+    --_field-on: var(--au-surface-raised);
+  }
+  :where(.shadow-elev-3, [data-slot="popover-content"]) {
+    --_field-on: light-dark(
+      var(--au-surface-overlay),
+      color-mix(in srgb, #fff 6%, var(--au-surface-overlay))
+    );
+  }
+  :where(
+    .shadow-elev-4,
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"]
+  ) {
+    --_field-on: light-dark(
+      var(--au-surface-overlay),
+      color-mix(in srgb, #fff 6%, var(--au-surface-overlay))
+    );
   }
   :where(.bg-muted, .bg-accent, .bg-secondary, .bg-wash) {
     --au-field-hero-ground: initial;
+    --_field-on: var(--au-surface-sunken);
+  }
+  /* A scope of `data-aurora-fields` in a card restates the well, and with it
+     the hero ground, which came down from the card with the card's value. Not
+     on a quiet fill in that card, where a hero field has the plain ground. */
+  :where(
+      .shadow-elev-1,
+      .shadow-elev-2,
+      .shadow-elev-3,
+      .shadow-elev-4,
+      [data-slot="dialog-content"],
+      [data-slot="sheet-content"],
+      [data-slot="popover-content"]
+    )
+    :where([data-aurora-fields]):where(
+      :not(
+        :where(
+            .shadow-elev-1,
+            .shadow-elev-2,
+            .shadow-elev-3,
+            .shadow-elev-4,
+            [data-slot="dialog-content"],
+            [data-slot="sheet-content"],
+            [data-slot="popover-content"]
+          )
+          :where(.bg-muted, .bg-accent, .bg-secondary, .bg-wash)
+          *
+      )
+    ) {
+    --au-field-hero-ground: var(--au-field-hero-well);
   }
 }
 
@@ -190,10 +249,19 @@
 /* ── chrome-pinned, pinned-fade-above, pinned-fade-below ────────────────
  * Chrome that stays put while content runs under it (a bottom action bar,
  * the selection dock, a stuck list head or column head). Nothing is ever
- * readable through it: the fill is opaque, with no blur, no hairline and no
- * shadow. Instead the content dissolves into the chrome's colour over its
+ * readable through it: the fill is opaque, with no blur and no shadow. The
+ * content dissolves into the chrome's colour over its
  * last stretch (`--au-pinned-fade`, 24px), on a ramp with eased stops so the
  * edge reads as a dissolve and not as a band.
+ *
+ * `data-aurora-pinned="line"` on any element around the bar, or on it, ends it
+ * with a hairline instead: the fade is 0 and the mask leaves the one row of
+ * the bar at its edge, where the line (`--au-pinned-edge`) is drawn. It is a
+ * border, 1px wide without a fade and 0 with one, so a fade never has a line. No
+ * shadow: that list is invalid as a whole when the fill is a gradient. The bar
+ * itself shows under it, with the step of a Dark overlay. A bar with a border of
+ * its own at that edge says how high it is (`--_pinned-border`), and the line
+ * stands on it, not above it.
  *
  * The ramp shows only while content is beneath: the pseudo element is
  * transparent until its host carries `data-scrolled` (scrollEdge) or
@@ -227,6 +295,19 @@
  * bar pins, for one that stands above or below another bar, and
  * `--au-pinned-offset-x` how far from its left edge the bar starts, for one
  * beside a rail. */
+
+/* A length wherever it is set: an app's bare 0 counts as 0px. And a share of
+ * the ink: what is no percentage is dropped, and takes no background with it. */
+@property --au-pinned-fade {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 24px;
+}
+@property --au-pinned-line {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
 @utility chrome-pinned {
   /* Sorted like a colour: an app's own `bg-*` class still wins. */
   --tw-sort: background-color;
@@ -259,7 +340,10 @@
     content: "";
     position: absolute;
     inset-inline: 0;
-    inset-block: calc(-1 * var(--au-pinned-fade, 24px)) 0;
+    inset-block: calc(
+        -1 * max(var(--au-pinned-fade, 24px), var(--_pinned-border, 0px))
+      )
+      0;
     z-index: -1;
     pointer-events: none;
     opacity: 0;
@@ -270,6 +354,9 @@
     background-position: calc(-1 * var(--au-pinned-offset-x, 0px))
       var(--_pinned-y, calc(-1 * var(--au-pinned-offset, 0px)));
     background-size: 100vw 100dvh;
+    border-block-start: max(0px, 1px - var(--au-pinned-fade, 24px) * 99) solid
+      var(--au-pinned-edge, transparent);
+    background-clip: padding-box;
     box-shadow:
       inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
       var(--au-pinned-lift, 0 0 transparent);
@@ -283,6 +370,9 @@
       )
       0 0 / 100% calc(var(--au-pinned-fade, 24px) + 1px) no-repeat;
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
+    @media (forced-colors: active) {
+      border-block-start-color: CanvasText;
+    }
     @media (width >= 48rem) {
       @supports not (-webkit-touch-callout: none) {
         background-attachment: fixed;
@@ -302,7 +392,8 @@
     content: "";
     position: absolute;
     inset-inline: 0;
-    inset-block: 0 calc(-1 * var(--au-pinned-fade, 24px));
+    inset-block: 0
+      calc(-1 * max(var(--au-pinned-fade, 24px), var(--_pinned-border, 0px)));
     z-index: -1;
     pointer-events: none;
     opacity: 0;
@@ -313,6 +404,9 @@
     background-position: calc(-1 * var(--au-pinned-offset-x, 0px))
       var(--_pinned-y, calc(-1 * var(--au-pinned-offset, 0px)));
     background-size: 100vw 100dvh;
+    border-block-end: max(0px, 1px - var(--au-pinned-fade, 24px) * 99) solid
+      var(--au-pinned-edge, transparent);
+    background-clip: padding-box;
     box-shadow:
       inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
       var(--au-pinned-lift, 0 0 transparent);
@@ -326,6 +420,9 @@
       )
       0 100% / 100% calc(var(--au-pinned-fade, 24px) + 1px) no-repeat;
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
+    @media (forced-colors: active) {
+      border-block-end-color: CanvasText;
+    }
     @media (width >= 48rem) {
       @supports not (-webkit-touch-callout: none) {
         background-attachment: fixed;

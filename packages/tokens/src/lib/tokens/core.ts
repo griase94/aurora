@@ -96,11 +96,11 @@ const size = (
   extra: Pick<Extra, "coarse" | "wide" | "density"> = {},
 ) => core(group, name, value, description, { type: "dimension", ...extra });
 
-/** A knob of a look axis: a plain number per preset, the default's as its own. */
+/** A knob of a look axis: a plain number or a keyword per preset, the default's as its own. */
 const knob = <A extends LookAxisName>(
   axis: A,
   name: string,
-  type: "percentage" | "dimension" | "number",
+  type: "percentage" | "dimension" | "number" | "keyword",
   presets: Readonly<Record<LookPreset<A>, string>>,
   description: string,
 ) =>
@@ -224,8 +224,11 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "Fields",
     "au-field-placeholder",
     "var(--au-ink-3)",
-    "input placeholder (>= 4.5:1 on card and amount surface)",
-    { aliases: ["placeholder"] },
+    "placeholder, ghost and quiet words in a field (>= 4.5:1 on a card; a little lighter in Dark, for a field in a dialog)",
+    {
+      dark: "color-mix(in srgb, var(--au-ink-3) 75%, var(--au-ink-2))",
+      aliases: ["placeholder"],
+    },
   ),
   // The field edge is a share of the brand's strong edge, and the app picks
   // the share (data-aurora-edges). --au-control-edge has no such share: the
@@ -252,11 +255,38 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "read-only field edge: quieter than the field at rest in every edges preset, none without the box",
     { aliases: ["field-edge-readonly"] },
   ),
+  // White is the only ground a Light field needs: page, card and dialog are
+  // white too and the edge carries it. In Dark they are three steps, so the
+  // field is one step off whichever it stands on: a layer, not a colour. Which
+  // way is the app's (data-aurora-fields). A scope of the axis cannot tell its
+  // mode, so both modes stand in one value.
+  core(
+    "Fields",
+    "au-field-ground",
+    "light-dark(var(--au-surface-raised), color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) var(--au-fields-white), var(--au-ref-black)) var(--au-fields-layer), transparent))",
+    "ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step up, or down",
+  ),
+  // A border paints over the element's own ground. Over a dark layer it would
+  // lose a tenth of its contrast, and `strong` its 3:1; over a light one it
+  // gains.
+  core(
+    "Fields",
+    "au-field-ground-clip",
+    "var(--au-fields-clip)",
+    "how far a field's ground reaches: under its edge, or up to it, so the edge lies on the surface around the field",
+    { type: "keyword" },
+  ),
+  core(
+    "Fields",
+    "au-field-hero-well",
+    "light-dark(var(--au-surface-hero), var(--au-field-ground))",
+    "ground of a hero-size field on a card: the brand's shallow well in Light, every field's ground in Dark",
+  ),
   core(
     "Fields",
     "au-field-readonly-ground",
-    "color-mix(in srgb, var(--au-surface-raised) calc(var(--au-readonly-box) * 100%), transparent)",
-    "read-only field ground: the card of an editable field, none without the box",
+    "color-mix(in srgb, var(--au-field-ground) calc(var(--au-readonly-box) * 100%), transparent)",
+    "read-only field ground: the ground of an editable field, none without the box",
   ),
 
   // ── Look axes: the knobs a preset sets, per axis (LOOK_AXES) ──
@@ -330,6 +360,82 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     { plain: "0", boxed: "1" },
     "readonly: 1 draws the lock at the inline end of a read-only field, 0 leaves it out",
   ),
+  knob(
+    "marks",
+    "au-marks-frame",
+    "number",
+    { plain: "0", outline: "1", solid: "1" },
+    "marks: 1 frames the check and the cross of a status pill, 0 lets them stand alone",
+  ),
+  knob(
+    "marks",
+    "au-marks-fill",
+    "number",
+    { plain: "0", outline: "0", solid: "1" },
+    "marks: 1 fills the shape of a status pill's mark and cuts the sign out, 0 draws lines",
+  ),
+  knob(
+    "status",
+    "au-status-edge",
+    "percentage",
+    { plain: "0%", edged: "100%" },
+    "status: the share of its tone's edge a status pill draws",
+  ),
+  knob(
+    "pinned",
+    "au-pinned-fade",
+    "dimension",
+    { fade: "24px", line: "0px" },
+    "pinned: how far content dissolves before it reaches a pinned bar",
+  ),
+  knob(
+    "pinned",
+    "au-pinned-line",
+    "percentage",
+    { fade: "0%", line: "12%" },
+    "pinned: the share of the ink in the line on a pinned bar's edge; seen only without a fade",
+  ),
+  core(
+    "Edges",
+    "au-pinned-edge",
+    "color-mix(in srgb, var(--au-ink-1) var(--au-pinned-line), transparent)",
+    "the line on a pinned bar's edge, drawn while content runs under it",
+  ),
+  knob(
+    "fields",
+    "au-fields-white",
+    "percentage",
+    { recessed: "0%", raised: "100%" },
+    "fields: the layer of a Dark field's ground, white at 100%, black at 0%",
+  ),
+  knob(
+    "fields",
+    "au-fields-layer",
+    "percentage",
+    { recessed: "44%", raised: "5%" },
+    "fields: how much of that layer lies over the surface",
+  ),
+  knob(
+    "fields",
+    "au-fields-clip",
+    "keyword",
+    { recessed: "padding-box", raised: "border-box" },
+    "fields: where the ground ends; padding-box keeps the edge off a black layer, which would dim it",
+  ),
+  knob(
+    "gated",
+    "au-gated-ground",
+    "percentage",
+    { outline: "0%", tint: "100%" },
+    "gated: the share of the pale ground a filled button waits on",
+  ),
+  knob(
+    "gated",
+    "au-gated-edge",
+    "percentage",
+    { outline: "100%", tint: "0%" },
+    "gated: the share of the dashed edge a filled button waits with",
+  ),
   core(
     "Edges",
     "au-edge-rule",
@@ -340,13 +446,6 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     type: "dimension",
     aliases: ["blur-glass"],
   }),
-  core(
-    "Surfaces",
-    "au-pinned-fade",
-    "24px",
-    "how far content fades into pinned chrome (the pinned-fade ramp)",
-    { type: "dimension" },
-  ),
   core(
     "Surfaces",
     "au-pinned-shade",
@@ -418,14 +517,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Selected",
     "au-selected-tint",
-    tint("au-selected"),
-    "quiet ground of a selected row, option card or day range",
-  ),
-  core(
-    "Selected",
-    "au-selected-text",
-    "var(--au-primary-text)",
-    "text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card)",
+    tint("au-selected-tint-source"),
+    "quiet ground of a selected row, option card or day range (its ink holds >= 4.5:1 on it)",
   ),
   core(
     "Selected",
@@ -558,6 +651,15 @@ export const CORE_TOKENS: readonly TokenDef[] = [
       },
     },
   ),
+  size(
+    "Density",
+    "au-row-read-h",
+    "2.5rem",
+    "a table row nobody can press: the same under every pointer",
+    {
+      density: { compact: { value: "2rem" }, touch: { value: "3rem" } },
+    },
+  ),
   size("Density", "au-option-h", "2.25rem", "a listbox option or a menu item", {
     coarse: "2.75rem",
     density: {
@@ -609,9 +711,12 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   size(
     "Density",
     "au-form-row-gap",
-    "1rem",
+    "0.75rem",
     "the gap between two fields of one form group, wider from 48rem; a field's own line (hint, status, error) opens its row, and stands inside the gap from 2rem on",
-    { wide: "1.25rem", density: { compact: { value: "1rem" } } },
+    {
+      wide: "1.25rem",
+      density: { compact: { value: "0.75rem", wide: "1rem" } },
+    },
   ),
   size(
     "Density",
@@ -640,6 +745,36 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "au-button-edge",
     share("au-field-edge-strong", "au-edges-action"),
     "edge of a neutral outline button (the secondary Button, a toolbar button): as firm as the field beside it, with a knob of its own",
+    { tier: "comp" },
+  ),
+  // In Dark a page, a card and a dialog are three steps, so a button is a layer
+  // that lies one step above whichever it stands on, not a colour of its own.
+  core(
+    "Button",
+    "au-button-secondary-ground",
+    "var(--au-surface-raised)",
+    "ground of a neutral button (the secondary Button, a toolbar button): the card's white in Light, in Dark a layer one step above any surface",
+    { tier: "comp", dark: white(9) },
+  ),
+  core(
+    "Button",
+    "au-button-secondary-ground-hover",
+    "color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%)",
+    "the same button under a pointer; a Button with its menu open wears it too",
+    { tier: "comp", dark: white(12) },
+  ),
+  core(
+    "Button",
+    "au-button-secondary-ground-off",
+    "transparent",
+    "ground of a secondary button that is disabled, a toned one too: none, so it does not read as one under a pointer",
+    { tier: "comp" },
+  ),
+  core(
+    "Button",
+    "au-button-secondary-edge-off",
+    "var(--au-edge)",
+    "edge of a secondary button that is disabled: the hairline of a divider",
     { tier: "comp" },
   ),
   // The depth of the other buttons (data-aurora-depth). The primary is not on
@@ -839,9 +974,9 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Critical",
     "au-critical-edge",
-    edge("au-critical-fill"),
-    "edge of a critical surface",
-    { aliases: ["sev-critical-edge"] },
+    edge("au-critical-mark"),
+    "edge of a critical surface, mixed from the mark; Dark takes a larger share, so it is as firm as the other tones",
+    { dark: edge("au-critical-mark", 46), aliases: ["sev-critical-edge"] },
   ),
   core(
     "Critical",
@@ -853,12 +988,14 @@ export const CORE_TOKENS: readonly TokenDef[] = [
       aliases: ["destructive-tint-hover"],
     },
   ),
+  // Dark takes more of the tone: its red is darker than the marks the other
+  // tones mix from, so at their share the loudest tile stepped the least.
   core(
     "Critical",
     "au-critical-tile",
     tile("au-critical-fill"),
     "critical icon tile, one step deeper than its ground",
-    { aliases: ["sev-critical-tile"] },
+    { dark: tile("au-critical-fill", 32), aliases: ["sev-critical-tile"] },
   ),
 
   // ── Warn ──
@@ -905,9 +1042,10 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Warn",
     "au-warn-edge",
-    edge("au-warn-fill", 45),
-    "edge of a warn surface",
+    edge("au-warn-fill", 60),
+    "edge of a warn surface; amber is light, so Light takes a larger share of it",
     {
+      dark: edge("au-warn-fill", 45),
       aliases: ["sev-warn-edge"],
     },
   ),
@@ -1124,9 +1262,9 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "loading placeholder block (bg-skeleton): ink at alpha, so it composes over whatever ground it sits on",
     { aliases: ["skeleton"] },
   ),
-  core("Loading", "au-skeleton-mix", "7%", "the ink share in the skeleton", {
+  core("Loading", "au-skeleton-mix", "13%", "the ink share in the skeleton", {
     type: "percentage",
-    dark: "8%",
+    dark: "10%",
     aliases: ["skeleton-mix"],
   }),
 

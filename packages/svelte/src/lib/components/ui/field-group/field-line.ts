@@ -100,8 +100,11 @@ export function restPlace(
 
 export interface FieldLineHost {
   readonly forId: string;
+  /** The id of the line as it stands now: what the control is described by. */
   readonly hintId: string;
   readonly errorId: string;
+  /** What an empty press says, where the field has no words of its own. Optional for hosts. */
+  readonly requiredMessage?: string | undefined;
   /** Take over the line; returns the release function. */
   claim(): () => void;
   set(content: FieldLineContent | null): void;
@@ -132,6 +135,8 @@ export interface FieldLineHost {
   atRest?(content: Snippet | null): void;
   /** The line has a hint of its own, so a resting row stands after it. */
   readonly hinted?: boolean;
+  /** The id of a hint that stays beside an error in a paragraph of its own (`keepHint`), for a control that shows its own error: it goes on pointing at the hint. */
+  readonly keptHintId?: string | undefined;
   /**
    * Rendered at the end of the label's row; null removes it. Absent where the
    * row is taken (the group has an `aside` of its own).

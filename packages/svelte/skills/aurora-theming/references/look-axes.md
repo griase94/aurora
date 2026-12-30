@@ -9,14 +9,14 @@ axis works in every brand, in Light and Dark.
 
 - **The nearest one wins.** The attribute goes on any element; everything below follows it
   until an element further in carries the attribute again.
-- **A preset is a set of knobs**, plain numbers (`--au-<axis>-…`). Components read roles
+- **A preset is a set of knobs**, plain numbers or a keyword (`--au-<axis>-…`). Components read roles
   (`--au-field-edge`), and a role is a formula over the knobs and the brand's slots. Set the
   preset or the knobs; never the role.
 - **`custom` sets nothing.** The element sets the knobs itself, inline or in its own CSS, and
   everything below inherits them. A knob it leaves out keeps the value of the scope around
   it, or the default preset's where there is none. Write a plain number, never a `var()`.
 - **More contrast overrides.** Where an axis names a preset for `prefers-contrast: more`
-  (`edges` does), every scope of it takes that preset then, a custom scope too, and over
+  (`edges` and `status` do), every scope of it takes that preset then, a custom scope too, and over
   inline knobs. The person asked their system for it; an app does not undo it.
 - **A brand that sets a role pins it.** A hand-written brand that sets `--au-field-edge`
   itself keeps that exact edge on its own element, whatever the axis says there. A brand
@@ -25,7 +25,10 @@ axis works in every brand, in Light and Dark.
 ## Reading an axis from the installed version
 
 `aurora.css` in the tokens package is the whole token list in one file: the roles, the
-knobs, the presets and the default brand. Everything below reads that one file.
+knobs, the presets and the default brand. Everything below reads that one file. No
+`node_modules/@aurora/tokens`? The app installs only `@aurora/svelte`, and the package lies beside
+it: `ls "$(realpath node_modules/@aurora/svelte)"/../aurora-tokens/dist/aurora.css`, or with npm
+`ls node_modules/*/aurora-tokens/dist/aurora.css`. Put that path into the commands.
 
 The presets:
 
@@ -116,6 +119,62 @@ by the outline alone sets `strong` on its root.
 - `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
 - On the root it goes on `<html>` or `<body>`, so that dialogs and menus get it too.
 
+## `marks`: how a status pill draws its sign
+
+`data-aurora-marks`
+
+| Preset    | What it is for                                                          | What it promises                                                                 |
+| --------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `plain`   | the default: the check and the cross stand alone, the pill is the frame | every tone has an outline of its own at 12px: told apart without colour          |
+| `outline` | pills that should wear the circled glyphs of a Callout                  | the check, the i and the octagon are close to one ring at 12px; the word tells   |
+| `solid`   | few pills on a page, a state found from across the room                 | filled shapes with the sign cut out, at the contrast of the text; loud in a list |
+| `custom`  | a look no preset reaches                                                | nothing: the element sets the knobs itself                                       |
+
+| Knob               | What it is                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `--au-marks-frame` | `1` frames the check and the cross, `0` leaves them alone; a filled mark always has its shape |
+| `--au-marks-fill`  | `1` fills the shape and cuts the sign out, `0` draws lines                                    |
+
+- It reaches the StatusPill and what is built on it. A Callout, a toast and a medallion keep
+  their glyphs, and so does a pill with an `icon` of its own.
+
+## `status`: whether a status pill has an edge
+
+`data-aurora-status`
+
+| Preset   | What it is for                                                 | What it promises                                                                                                  |
+| -------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `plain`  | the default: a soft fill and nothing round it, quiet in a list | the word keeps 4.5:1 on its tint and every tone its mark; on a strongly coloured ground they alone tell the state |
+| `edged`  | pills on a card or a row with a colour of its own              | a hairline in the tone round every status pill; what `prefers-contrast: more` takes                               |
+| `custom` | a look no preset reaches                                       | nothing: the element sets the knob itself                                                                         |
+
+| Knob               | What it is                                       |
+| ------------------ | ------------------------------------------------ |
+| `--au-status-edge` | the share of its tone's edge a status pill draws |
+
+- The pill has the same size in both. The axis does not reach a Callout, whose container and tone decide about its edge, nor a filter pill, whose edge is its shape at rest.
+
+## `gated`: how a filled button looks while it still waits
+
+`data-aurora-gated`
+
+| Preset    | What it is for                                                                          | What it promises                                                                                   |
+| --------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `tint`    | the default: a pale ground and a label in the act's own colour                          | the label keeps 4.5:1 in Light and Dark; the solid button of a view is the one that can be pressed |
+| `outline` | a step where the waiting button is a place still to be filled: a dashed edge, no ground | the label keeps 4.5:1 on the card, the muted ground and an overlay                                 |
+| `custom`  | a look no preset reaches                                                                | nothing: the element sets the knobs itself                                                         |
+
+| Knob                | What it is                                              |
+| ------------------- | ------------------------------------------------------- |
+| `--au-gated-ground` | the share of the pale ground a filled button waits on   |
+| `--au-gated-edge`   | the share of the dashed edge a filled button waits with |
+
+- It is the look of `<Button gated>` with a fill: primary, critical, success and a fill of
+  the app's own. A bordered button waits on the neutral ground and its label turns quiet;
+  critical and warn keep a hint of their tone in it. A ghost waits with the quiet label alone.
+- A dashed edge is also the sign of a drop zone: in a form with an upload field keep `tint`.
+- Neither look replaces the reason. A waiting button always has a `GateReason` beside it.
+
 ## `readonly`: what a field that cannot be changed keeps of the editable one
 
 `data-aurora-readonly`
@@ -136,9 +195,8 @@ look when it opens moves everything below.
 | `--au-readonly-box`  | `1` keeps the box: edge, ground, insets and control height; `0` leaves the line of text |
 | `--au-readonly-lock` | `1` draws the lock; `0` leaves it out                                                   |
 
-- Every field kind follows it: the plain fields, the smart fields, dates and large amounts.
-  Select has no read-only state, and a checkbox, a radio or a switch keeps its dashed mark in
-  every preset.
+- Every field kind follows it: the plain fields, the smart fields, dates, large amounts and a
+  locked `Select`. A checkbox, a radio or a switch keeps its dashed mark in every preset.
 - An invalid field shows its box, the red edge and the alert in every preset.
 - The axis names no preset for `prefers-contrast: more`: `edges` already gives the box its
   full line there. Forced colours (Windows High Contrast) always show the box and the lock.
@@ -155,3 +213,78 @@ look when it opens moves everything below.
   --au-readonly-lock: 0;
 }
 ```
+
+## `pinned`: how a bar ends while content runs under it
+
+`data-aurora-pinned`
+
+| Preset   | What it is for                                                 | What it promises                                                                               |
+| -------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `fade`   | the default: calm pages, where bar and page have one colour    | content dissolves over the last 24 px, only while something is beneath; no line and no shadow  |
+| `line`   | dense pages, and bars that should read as a place of their own | one hairline on the bar's edge, only while something is beneath; the content is whole up to it |
+| `custom` | a shorter fade, a firmer line                                  | nothing: the element sets the knobs itself                                                     |
+
+| Knob               | What it is                                                                  |
+| ------------------ | --------------------------------------------------------------------------- |
+| `--au-pinned-fade` | a length: how far content dissolves before it reaches the bar               |
+| `--au-pinned-line` | the share of the ink in the line; seen only where `--au-pinned-fade` is 0px |
+
+- Set it once, on the root. Two edges in one app read as two kinds of bar.
+- The bar stays opaque in every preset: nothing is readable under it, whatever its edge.
+- A phone's bottom bar shows a hairline in every preset, beside the fade too: it stands over the
+  page's own cards. It has none while an action bar rests on it.
+- It reaches every bar of the library and every bar of your own that wears `pinned-fade-above`
+  or `pinned-fade-below`.
+- Two fades are no bar's and stay: where a sheet (`frame="sheet"`) ends at its round lower
+  corners, and over a page's line on its way into the top bar's place.
+- A line of your own on such a bar (`border-b`) is there at rest too. Remove it and take `line`.
+
+## `fields`: which way a field leaves its surface in Dark
+
+`data-aurora-fields`
+
+| Preset     | What it is for                                                    | What it promises                                                                                     |
+| ---------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `raised`   | the default: page, card, field and button each get lighter        | one step above the page, a card and a dialog alike; value and placeholder keep 4.5:1 on all of them  |
+| `recessed` | a field as a well in its surface, with the buttons raised over it | one step below a card or a dialog; on the bare page the step is small and the edge carries the field |
+| `custom`   | a deeper or a fainter step                                        | nothing: the element sets the knobs itself, and the app checks the contrast of its text              |
+
+| Knob                | What it is                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| `--au-fields-white` | the layer over the surface: white at `100%`, black at `0%`                               |
+| `--au-fields-layer` | how much of that layer lies there                                                        |
+| `--au-fields-clip`  | where the ground ends: `border-box`, or `padding-box` so that a black layer dims no edge |
+
+- In Light every field is white and its edge carries it. `recessed` lets the edge lie on the surface
+  around the field there too, hardly to be seen.
+- One value for a whole app, on `<html>`: two in one form read as two kinds of field.
+- A disabled field has no ground of its own in Dark, in every preset.
+- `recessed` on a bare page is told by its edge alone. Where forms stand there, set
+  `data-aurora-edges="strong"` with it, or put the form on a card.
+
+```html
+<html data-aurora-fields="recessed"></html>
+```
+
+## A setting nobody has chosen yet
+
+It is in the app so that work can go on, and the person's answer is still to come. After a few
+weeks nobody can tell it from a decision, so it says so itself, in a comment beside it, and is
+not written down as a decision anywhere:
+
+```html
+<!-- aurora-open: quieter field outlines everywhere?; other value: regular -->
+<html data-aurora-brand="aurora" data-aurora-edges="quiet"></html>
+```
+
+- One line, beginning `aurora-open: <question>; other value: <value>` in any file, so that
+  `grep -rn "aurora-open:" src` lists what is open. No names of people: visitors can read the
+  comments in `src/app.html`.
+- Your hand-back asks the question. Once it is answered, set the chosen value and replace the
+  comment with the reason.
+
+## A part in another mode
+
+A light sheet of paper on a dark page is a scope of its own: the element carries its brand
+attribute again and its own `data-aurora-mode`. `color-scheme` alone switches nothing in a
+production build.

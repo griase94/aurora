@@ -372,6 +372,18 @@
 	{/snippet}
 </Story>
 
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div lang="de" class="form-rows flex w-full sm:w-80 flex-col">
+			<FieldGroup label="E-Mail-Adresse" for="{ctx.id}-long">
+				{#snippet children({ describedBy, invalid })}
+					<EmailField id="{ctx.id}-long" name="email" value="marlene.haberl.kassenpruefung@obstbauverein-lindenplatz.example.org" {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
@@ -396,7 +408,7 @@
 								type="email"
 								value="julia.berger@gmial.com"
 								aria-describedby={describedBy}
-								class="h-11 w-full rounded-control border border-field-edge bg-card px-3 text-base md:pointer-fine:text-lead"
+								class="h-11 w-full rounded-control border border-field-edge bg-(--au-field-ground) px-3 text-base md:pointer-fine:text-lead"
 							/>
 						{/snippet}
 					</FieldGroup>

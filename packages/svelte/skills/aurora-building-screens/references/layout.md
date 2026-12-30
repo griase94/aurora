@@ -14,8 +14,10 @@
 ## Responsive
 
 - Components respond to their **container**, not the viewport (C-RESP-1): give a region
-  `@container` and use `@sm:`/`@md:` container variants inside it. A viewport breakpoint
-  (`md:`) is right only for the page frame itself.
+  `@container` and leave its phone arrangement from 34rem of its own width,
+  `@min-[34rem]:`. Beside a rail or in a card a region is narrower than the window. Other
+  steps (`@sm:`, `@md:`) follow from what the region holds. A viewport breakpoint (`md:`) is
+  right only for the page frame itself.
 - Touch targets grow to 44 px on coarse pointers: Aurora's controls do this themselves with
   `pointer-coarse:`; give your own hit areas the same.
 - Density is the app's choice (`AuroraRoot density="compact|comfortable|touch|kiosk"`); a
@@ -46,6 +48,9 @@ neither a max-width nor a title row of its own.
   its `nav` and `aside` snippets; they stand beside the content when there is room and
   stack with it when there is not. A public page without a shell takes it too. A full-bleed
   page (a map, a board) leaves it out, and so does anything inside a dialog or a sheet.
+  Without it, ListHead, EntityList and StatCardStrip (only these) stop at 105rem and
+  stand in the middle; `--au-list-max-width` sets another length, or `none`, and
+  `--au-list-center: 0` keeps them to the start edge.
 - **`PageHeader`** (`@aurora/svelte/page-header`) is the top of the page: `title` (the
   page's `h1`), a `description`, one primary action in the `actions` snippet with the rest
   in a menu, local `tabs` that carry an `href`. A page one level down gets

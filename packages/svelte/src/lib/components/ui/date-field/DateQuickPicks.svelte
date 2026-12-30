@@ -80,7 +80,7 @@
 			data-smart-chip=""
 			data-testid={testIdPrefix ? `${testIdPrefix}-${testIdKey(pick.key)}` : undefined}
 			class="group/quick date-quick-pick press-scale rounded-full focus-visible:outline-none"
-			><span class="date-quick-cap rounded-full group-focus-visible/quick:focus-ring">{pick.label}</span></button
+			><span class="date-quick-cap rounded-full group-focus-visible/quick:focus-ring" data-label={pick.label}>{pick.label}</span></button
 		>
 	{/each}
 </div>
@@ -111,20 +111,22 @@
 			overflow-x: auto;
 			scrollbar-width: none;
 		}
-		/* Will the frame take them? What a frame needs for its placeholder, its
-		   calendar and two picks, measured on the row's box, which is as wide. */
+		/* Will the frame take them? What a frame needs for its format, a mark, its
+		   calendar and two picks, measured on the row's box, which is as wide: half
+		   way between today / yesterday in English and in German, 0.75rem apart from
+		   either. Only the browser knows it to the pixel (SmartDateField). */
 		@media (width >= 48rem) {
 			.date-quick[data-pending] {
 				display: none;
 			}
-			@container (width < 19rem) {
+			@container (width < 21.5rem) {
 				.date-quick[data-pending] {
 					display: flex;
 					margin-block: calc(var(--date-quick-margin) + var(--_quick-start, 0rem))
 						calc(var(--date-quick-margin) + var(--_quick-end, 0rem));
 				}
 			}
-			@container (width < 26rem) {
+			@container (width < 24.5rem) {
 				.date-quick[data-pending='hero'] {
 					display: flex;
 					margin-block: calc(var(--date-quick-margin) + var(--_quick-start, 0rem))
@@ -162,7 +164,9 @@
 		}
 		.date-quick-cap {
 			display: inline-flex;
+			flex-direction: column;
 			align-items: center;
+			justify-content: center;
 			height: min(1.625rem, var(--date-quick-row));
 			padding-inline: 0.625rem;
 			background: color-mix(in oklab, var(--ink-900) 7%, transparent);
@@ -174,12 +178,28 @@
 				background-color var(--dur-fast) var(--ease-out),
 				color var(--dur-fast) var(--ease-out);
 		}
-		/* The field's own day, in the roles of every chosen option. Tint and
-		   text, no edge: the value itself stands right above it, and a ring
-		   around a small chip reads as focus. */
+		/* Every word keeps the room of its chosen, bolder self: a hidden twin of
+		   no height, so the pick beside it stays put. */
+		.date-quick-cap::after {
+			content: attr(data-label) / '';
+			height: 0;
+			overflow: hidden;
+			visibility: hidden;
+			font-weight: 600;
+			pointer-events: none;
+			user-select: none;
+		}
+		/* The field's own day: a step deeper than its neighbours, which have a
+		   ground of their own. In a grey brand the tint of a chosen thing is paler
+		   than they are, so the ground is twice their share, in the brand's ink; a
+		   fifth of the page's ink in it holds the word at 4.5:1. No edge: the value
+		   itself stands right above it, and a ring around a small chip reads as
+		   focus. */
 		.date-quick-pick[aria-pressed='true'] .date-quick-cap {
-			background: var(--au-selected-tint);
-			color: var(--au-selected-text);
+			--_on: color-mix(in oklab, var(--au-selected-text) 80%, var(--ink-900));
+			background: color-mix(in oklab, var(--_on) 16%, transparent);
+			color: var(--_on);
+			font-weight: 600;
 		}
 		.date-quick-pick:disabled {
 			cursor: not-allowed;
@@ -217,9 +237,15 @@
 			text-underline-offset: 3px;
 		}
 		.date-quick[data-look='label'] .date-quick-pick[aria-pressed='true'] .date-quick-cap {
+			color: var(--au-selected-text);
 			text-decoration: underline 2px;
+			font-weight: 500;
+		}
+		.date-quick[data-look='label'] .date-quick-cap::after {
+			content: none;
 		}
 		.date-quick[data-look='label'] .date-quick-pick:disabled .date-quick-cap {
+			color: var(--ink-500);
 			text-decoration: none;
 		}
 		@media (pointer: coarse) {

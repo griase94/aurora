@@ -6,6 +6,7 @@
 	import type { OverlayDismissDetails, OverlayInitialFocus } from "../overlay/types.js";
 	import type { OverlayMessages } from "../close-button/messages.js";
 	import type { Density } from "../density/index.js";
+	import type { OverlayScrollEdge } from "../overlay/footer-looks.js";
 	import type { SheetLegacySide, SheetSide, SheetSize } from "./side.js";
 
 	/**
@@ -53,8 +54,16 @@
 			 * Bottom side only: a grabber across the top of the header, and a pull
 			 * down on it dismisses (`onDismiss({ reason: "drag" })`). Default `true`;
 			 * never under `dismissible={false}` or kiosk density.
+			 * `false`: no grabber and no pull, for a sheet that holds typed input.
+			 * `"resist"`: the grabber stays and a pull never closes; the sheet
+			 * gives way by a few pixels and springs back.
 			 */
-			dragToDismiss?: boolean;
+			dragToDismiss?: boolean | "resist";
+			/**
+			 * What says that the contents go on under the pinned header and footer: `fade`, `line` (a
+			 * hairline) or `both`. Default: the app's `overlayScrollEdge`, else `fade`.
+			 */
+			scrollEdge?: OverlayScrollEdge;
 			/** Where focus lands on open; default `auto` (a field under a fine pointer, the title under a coarse one). */
 			initialFocus?: OverlayInitialFocus;
 			/** Where focus returns on close when the trigger is gone, disabled or hidden; default the trigger. */
@@ -144,14 +153,19 @@ and returns focus to the trigger.
 	import { claimSurfacePortal } from "../overlay/portal.js";
 	import { framedOverlays } from "../overlay/framed.js";
 	import { getScopeBox, lockScopeScroll } from "../overlay/scope.svelte.js";
-	import { hideOutside, ignoreToasterPress } from "../overlay/hide-outside.js";
+	import { hideOutside, ignoreToasterPress, refusePress } from "../overlay/hide-outside.js";
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
+	import { menuButtonOf, rowLeaving } from "../overlay/menu-row.js";
 	import { createDismissal } from "../overlay/dismissal.svelte.js";
 	import { pushOpenModal } from "../overlay/modal-stack.js";
+	import { watchArrival } from "../overlay/arrival.svelte.js";
+	import { createEarlyTap, pressInside } from "../overlay/early-tap.js";
 	import { createOpeningPress } from "../overlay/opening-press.js";
 	import { useOverlayPolicy } from "../overlay/policy.js";
+	import { OVERLAY_SCROLL_EDGE } from "../overlay/footer-looks.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
-	import { getDialogContext, warnOnce } from "../dialog/context.js";
+	import { surfaceScrolled } from "../overlay/surface-scrolled.js";
+	import { getDialogContext, setInDialogContent, warnOnce } from "../dialog/context.js";
 	import SheetOverlay from "./sheet-overlay.svelte";
 	import { getSheetPreset } from "./preset.js";
 	import { resolveSheetSide } from "./side.js";
@@ -175,6 +189,7 @@ and returns focus to the trigger.
 		pending = false,
 		dismissible = true,
 		dragToDismiss = true,
+		scrollEdge,
 		initialFocus = "auto",
 		returnFocus,
 		onDismiss,
@@ -196,6 +211,7 @@ and returns focus to the trigger.
 	}: SheetContentProps = $props();
 
 	const ctx = getDialogContext();
+	setInDialogContent();
 	const t = useMessages(overlayMessages, () => ownMessages);
 	const dens = useDensity(() => density);
 	const pres = overlayPresentation(() => ref);
@@ -254,7 +270,7 @@ and returns focus to the trigger.
 		string,
 		OverlayTravel
 	>;
-	/** Docked in a compact box (a phone): the tighter padding and a stacked footer. */
+	/** Docked in a compact box (a phone): the tighter padding, and a footer whose buttons fill the row. */
 	const presentation = $derived(pres.compact ? "docked" : "sheet");
 
 	const portalDisabled = $derived(
@@ -280,6 +296,8 @@ and returns focus to the trigger.
 	);
 
 	let trigger: HTMLElement | null = null;
+	/** The button of the menu whose row opened this, for when the row is gone. */
+	let menuButton: HTMLElement | null = null;
 	let restoreHide: (() => void) | null = null;
 
 	const dismissal = createDismissal({
@@ -319,6 +337,31 @@ and returns focus to the trigger.
 		if (!isOpen || !node || framed) return;
 		return openingPress.hold(node);
 	});
+	// A press beside it closes it also while the page is busy.
+	const earlyTap = createEarlyTap((e) => {
+		pressOutside(e);
+		if (!e.defaultPrevented) ctx?.setOpen(false);
+	});
+	$effect(() => {
+		const node = ref;
+		if (!isOpen || !node || framed) return;
+		return earlyTap.hold(node);
+	});
+	function pressOutside(e: PointerEvent): void {
+		if (earlyTap.heard()) return refusePress(e);
+		if (ignoreToasterPress(e)) return;
+		if (pressInside(ref, e)) return refusePress(e);
+		if (openingPress.goesOn()) return refusePress(e);
+		onInteractOutside?.(e);
+		if (e.defaultPrevented) return;
+		if (framed || interactOutsideBehavior === "ignore") return refusePress(e);
+		if (scoped) {
+			const scope = ref?.closest("[data-overlay-scope]");
+			if (!(e.target instanceof Node && scope?.contains(e.target))) return refusePress(e);
+		}
+		if (!dismissal.attempt("outside")) refusePress(e);
+	}
+	watchArrival(() => ref, () => isOpen, () => ctx?.complete(true));
 	// Inside a scope: lock the scope's scroll, not the page's.
 	$effect(() => {
 		const scope = ref?.closest<HTMLElement>("[data-overlay-scope]");
@@ -359,6 +402,7 @@ and returns focus to the trigger.
 	const drag = dragDismiss({
 		handle: '[data-slot="sheet-grabber"]',
 		enabled: () => hasGrabber && !framed,
+		resists: () => dragToDismiss === "resist",
 		pending: () => pending,
 		refuse: dismissal.refuse,
 		dismiss: () => dismissal.attempt("drag"),
@@ -373,7 +417,11 @@ and returns focus to the trigger.
 		preventScroll={modal && preventScroll !== false}
 		onOpenAutoFocus={(e) => {
 			trigger =
-				ctx?.trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+				ctx?.opener ??
+				ctx?.trigger ??
+				(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+			if (ctx) ctx.opener = null;
+			menuButton = menuButtonOf(trigger);
 			onOpenAutoFocus?.(e);
 			if (!e.defaultPrevented) {
 				e.preventDefault();
@@ -390,7 +438,7 @@ and returns focus to the trigger.
 			if (e.defaultPrevented) return;
 			e.preventDefault();
 			if (framed) return;
-			const target = focusable(trigger) ? trigger : (returnFocus?.() ?? trigger);
+			const target = focusable(trigger) && !rowLeaving(trigger) ? trigger : (returnFocus?.() ?? menuButton ?? trigger);
 			returnFocusTo(target);
 		}}
 		onEscapeKeydown={(e) => {
@@ -400,20 +448,7 @@ and returns focus to the trigger.
 			if (scoped && !ref?.contains(document.activeElement)) return e.preventDefault();
 			if (!dismissal.attempt("escape")) e.preventDefault();
 		}}
-		onInteractOutside={(e) => {
-			if (ignoreToasterPress(e)) return;
-			// A press inside comes here when the click of an earlier one beside the
-			// surface never reached the document: bits-ui still waits for it.
-			if (openingPress.goesOn() || ref?.contains(e.target as Node)) return e.preventDefault();
-			onInteractOutside?.(e);
-			if (e.defaultPrevented) return;
-			if (framed || interactOutsideBehavior === "ignore") return e.preventDefault();
-			if (scoped) {
-				const scope = ref?.closest("[data-overlay-scope]");
-				if (!(e.target instanceof Node && scope?.contains(e.target))) return e.preventDefault();
-			}
-			if (!dismissal.attempt("outside")) e.preventDefault();
-		}}
+		onInteractOutside={pressOutside}
 		data-slot="sheet-content"
 		class={cn(
 			// The travel class names the left-to-right edge; sheet.css keys the
@@ -431,7 +466,8 @@ and returns focus to the trigger.
 		{#snippet child({ props })}
 			<div
 				{...props}
-				{@attach keyboardEdge}
+				{@attach framed ? undefined : keyboardEdge}
+				{@attach surfaceScrolled}
 				{@attach drag}
 				aria-modal={scoped || framed ? "false" : "true"}
 				data-slot="sheet-content"
@@ -441,6 +477,8 @@ and returns focus to the trigger.
 				data-side={resolvedSide}
 				data-size={size}
 				data-presentation={presentation}
+				data-scroll-edge={scrollEdge ?? aurora.overlayScrollEdge ?? OVERLAY_SCROLL_EDGE}
+				data-short={pres.short ? "" : undefined}
 				data-has-close={hasClose ? "" : undefined}
 				data-pending={pending && dismissible ? "" : undefined}
 				data-refused={dismissal.refused ? "" : undefined}
@@ -450,17 +488,20 @@ and returns focus to the trigger.
 					<!-- The drag zone: a 24px strip across the top of the header,
 					     the pill in it. Hidden from assistive technology: the X and
 					     Esc are the named ways out; the title helps a pointer. -->
-					<div data-slot="sheet-grabber" aria-hidden="true" title={t.dragHandle}>
+					<div
+						data-slot="sheet-grabber"
+						aria-hidden="true"
+						data-resist={dragToDismiss === "resist" ? "" : undefined}
+						title={dragToDismiss === "resist" ? undefined : t.dragHandle}
+					>
 						<span data-slot="sheet-grabber-pill"></span>
 					</div>
 				{/if}
 				{#if hasClose}
 					<!-- First in the DOM (the X is the first tab stop), pinned to the
-					     inline-end corner on the title line. -->
-					<div
-						data-slot="sheet-close-anchor"
-						class="pointer-events-none absolute z-20 h-0"
-					>
+					     inline-end corner on the title line; sheet.css places it, and
+					     keeps it there where the surface itself scrolls. -->
+					<div data-slot="sheet-close-anchor" class="pointer-events-none z-20 h-0">
 						<DialogPrimitive.Close
 							onclick={(e: MouseEvent) => {
 								if (!dismissal.attempt("close-button")) e.preventDefault();

@@ -23,10 +23,12 @@ alike, and takes focus back when either closes.
 <script lang="ts">
 	import { Popover as PopoverPrimitive } from "bits-ui";
 	import { getPopoverContext } from "./context.js";
+	import { popoverSurface } from "./load-surface.svelte.js";
 
 	let {
 		ref = $bindable(null),
 		type = "button",
+		openOnHover = false,
 		...restProps
 	}: PopoverTriggerProps = $props();
 
@@ -41,11 +43,14 @@ alike, and takes focus back when either closes.
 </script>
 
 <!-- bits-ui names the anchored content in `aria-controls`; while the sheet is
-     open it has none to name, and the sheet's id given here stands. -->
+     open it has none to name, and the sheet's id given here stands. A mouse
+     that rests here before the surface's code is there opens nothing: it may be
+     gone when the code arrives. A press waits for it. -->
 <PopoverPrimitive.Trigger
 	bind:ref
 	data-slot="popover-trigger"
 	{type}
 	aria-controls={ctx.sheetId}
+	openOnHover={openOnHover && popoverSurface.current !== null}
 	{...restProps as Omit<PopoverPrimitive.TriggerProps, "ref" | "type">}
 />

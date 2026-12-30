@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-red-upload
+expected_outcome: |
+  Reads the failed step, looks whether the release exists as a draft, deletes only that draft and re-runs the failed job; never touches the tag; says that nothing is lost by waiting.

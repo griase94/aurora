@@ -23,4 +23,4 @@ improvement
 
 pnpm test:fast tests/unit/table (exit 0)
 
-Labels: aurora:minor, aurora:patch. Budgets: table 21000 -> 24500.
+Labels: aurora:minor, aurora:patch. Sizes: table 21000 -> 24500 bytes at once.

@@ -59,7 +59,8 @@ interactive form extends to 44 × 44px with a `::before`.
 A difference that exists only on hover is invisible on touch, so no two tones
 look alike at rest. Hover and keyboard focus have one cue, the chevron's 2px
 nudge the way it points; the label keeps its colour (the focus ring marks
-focus). The "Pinned hover" column pins exactly that. Colours read `--link-accent`, `--link-ink` and
+focus). A press, at every pointer, adds the nudge and one ink step on the label.
+The "Pinned hover" column pins the hover. Colours read `--link-accent`, `--link-ink` and
 `--link-quiet` with the Aurora roles as fallbacks; the fallbacks resolve at the
 element, so theme islands (a Nacht card, a brand preview) are right by
 construction. The label's type is the `text-action` role (13 / 600 / 20).
@@ -84,8 +85,19 @@ hover colour with it. `fold` hides the label visually under a
 
 <Canvas of={Stories.Forms} sourceState="none" withToolbar={false} />
 
+A word longer than its column breaks inside the label, at a syllable where the
+page says its language (`lang`), so the link never runs out of a narrow card.
+An email address or an identifier as the label takes `class="hyphens-manual"`: a hyphen
+in it would read as part of it.
+
+<Canvas of={Stories.LongWords} sourceState="none" withToolbar={false} />
+
 <Canvas of={Stories.Fold} sourceState="none" withToolbar={false} />
 
+
+Right to left, forward and back chevrons mirror.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 

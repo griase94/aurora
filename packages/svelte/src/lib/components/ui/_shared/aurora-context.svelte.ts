@@ -29,8 +29,10 @@ import {
 import { historyRouter, type AuroraRouter } from "./aurora-router.js";
 import type { EmptyIllustration } from "./illustration.js";
 import type { EntityRowPhoneLayout } from "../entity-row/phone-layout.js";
+import type { SegmentChip } from "../segmented-control/segment-chip.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
 import type { TabsStripVariant } from "../tabs/variant.js";
+import type { OverlayActions, OverlayScrollEdge } from "../overlay/footer-looks.js";
 import type { DateQuickAt } from "../date-field/quick-picks.js";
 import type { NumberFieldSteppers } from "../number-field/steppers.js";
 import type { FormRhythm } from "../field-group/form-rhythm.js";
@@ -119,8 +121,13 @@ export interface AuroraContext {
    */
   readonly switchThumbGlyph: SwitchThumbGlyph | undefined;
   /**
+   * The chosen segment of every SegmentedControl and segmented Tabs that names
+   * none: `edged` or `plain`. Unset, they draw `edged`.
+   */
+  readonly segmentChip: SegmentChip | undefined;
+  /**
    * Where the phone rows of every EntityList and EntityRow that names none put
-   * status and amount: `compact` or `regular`. Unset, they draw `compact`.
+   * status and amount: `compact`, `status-first` or `regular`. Unset, they draw `compact`.
    */
   readonly entityRowPhoneLayout: EntityRowPhoneLayout | undefined;
   /**
@@ -128,6 +135,16 @@ export interface AuroraContext {
    * Unset, Tabs draws its default (`underline`).
    */
   readonly tabsVariant: TabsStripVariant | undefined;
+  /**
+   * How the actions of every Dialog and Sheet footer that names no `layout`
+   * stand on a phone: `inline` or `stacked`. Unset, they stand `inline`.
+   */
+  readonly overlayActions: OverlayActions | undefined;
+  /**
+   * What says in every Dialog and Sheet that names no `scrollEdge` that more
+   * follows: `fade`, `line` or `both`. Unset, they `fade`.
+   */
+  readonly overlayScrollEdge: OverlayScrollEdge | undefined;
   /**
    * Where the quick picks of every DateField that names no `quickAt` stand:
    * `auto`, `line`, `inside`, `label` or `calendar`. Unset, a DateField uses
@@ -141,10 +158,15 @@ export interface AuroraContext {
   readonly numberSteppers: NumberFieldSteppers | undefined;
   /**
    * The pitch of every form that names none: `auto`, `dense`, `tight`, `snug`,
-   * `regular` or `roomy`. Unset, it follows the density (`compact` is tight,
-   * every other `auto`).
+   * `regular` or `roomy`. Unset, it is `auto`, which a `compact` density holds
+   * at `tight` on a wide screen.
    */
   readonly formRhythm: FormRhythm | undefined;
+  /**
+   * Whether a field's hint stays beside its error in every field that does not
+   * say it itself. Unset, only the fields that ask for it keep theirs.
+   */
+  readonly keepHint: boolean | undefined;
   /**
    * How the Toaster draws a toast when it names no `face`: `panel`, `tint` or
    * `quiet`. Unset, it draws its default (`panel`).
@@ -223,9 +245,16 @@ export interface AuroraContextInput {
    */
   switchThumbGlyph?: SwitchThumbGlyph;
   /**
+   * The chosen segment of every SegmentedControl and segmented Tabs below that
+   * names no `chip`, `GateLine`'s too: `edged` (a firm edge) or `plain` (the
+   * faint one of its lift). Default: unset, so each draws `edged`.
+   */
+  segmentChip?: SegmentChip;
+  /**
    * Where the phone rows (below 30rem) of every EntityList and EntityRow below
    * that names no `phoneLayout` put status and amount: `compact` (beside the
-   * name and the meta) or `regular` (on a line of their own under the meta).
+   * name and the meta), `status-first` (the status before the first fact) or
+   * `regular` (on a line of their own under the meta).
    * Default: unset, so each draws `compact`.
    */
   entityRowPhoneLayout?: EntityRowPhoneLayout;
@@ -235,9 +264,22 @@ export interface AuroraContextInput {
    */
   tabsVariant?: TabsStripVariant;
   /**
+   * How the actions of every Dialog and Sheet footer below that names no
+   * `layout` stand on a phone: `inline` (side by side, broken where the words
+   * do not fit) or `stacked` (each on a line of its own, the act at the
+   * bottom). Default: unset, so they stand `inline`.
+   */
+  overlayActions?: OverlayActions;
+  /**
+   * What says in every Dialog and Sheet below that names no `scrollEdge` that
+   * its contents go on under the header and the footer: `fade`, `line` (a
+   * hairline) or `both`. Default: unset, so they `fade`.
+   */
+  overlayScrollEdge?: OverlayScrollEdge;
+  /**
    * Where the quick picks of every DateField below that names no `quickAt`
    * stand: `auto` (`inside` from 48rem, `line` on a smaller screen), `line`
-   * (the row under the frame), `inside` (in the frame while it is empty),
+   * (the row under the frame), `inside` (in the frame, gone while the person types),
    * `label` (the end of the label's row) or `calendar` (only in the
    * calendar). Default: unset, so each DateField uses `auto`.
    */
@@ -251,16 +293,23 @@ export interface AuroraContextInput {
   numberSteppers?: NumberFieldSteppers;
   /**
    * The pitch of the forms below, from a field's frame to the next label:
-   * `auto` (`tight` on a phone, `snug` from 48rem; in a Dialog or Sheet
-   * `dense` under 40rem, `tight` from there up), `dense` (10 px), `tight`
+   * `auto` (`dense` on a phone, `snug` from 48rem, in a Dialog or Sheet
+   * `tight` from 48rem), `dense` (12 px), `tight`
    * (16 px) or `snug` (20 px), where a sentence moves the form, `regular`
    * (32 px, a one-line sentence fits) or `roomy` (40 px).
    * AuroraRoot stamps it. An app that calls `provideAurora` itself names it
    * twice: here, for dialogs and sheets, and as `formRhythmAttrs` (or
    * `data-aurora-form-rhythm` on `<html>`) for its pages. Default: unset, so
-   * the density decides (`compact` is tight, every other `auto`).
+   * it is `auto`, which a `compact` density holds at `tight` on a wide screen.
    */
   formRhythm?: FormRhythm;
+  /**
+   * `true`: the hint of every field below stays beside its error, except where
+   * a field says `keepHint={false}` (`keepDescription` on `Field.Root`).
+   * Default: unset, so an error takes the hint's place, and a field whose hint
+   * says how to fill it in keeps it with its own prop.
+   */
+  keepHint?: boolean;
   /**
    * How toasts are drawn: `panel` (the raised surface with the tone in a
    * panel at the start), `tint` (the whole toast on its tone's tint) or
@@ -269,12 +318,13 @@ export interface AuroraContextInput {
    */
   toastFace?: ToastFace;
   /**
-   * How long toasts stay: `short` and `long` in ms, and a lifetime (`off`,
-   * `short`, `long` or ms) per `tone`. Merged per key over the provider above
+   * How long toasts stay: a named `pace` (`calm` 8 and 12 s, `brisk` 5 and
+   * 10 s) or `short` and `long` in ms, and a lifetime (`off`, `short`, `long`
+   * or ms) per `tone`. Merged per key over the provider above
    * and, through `update()`, over this input, so a reader's own setting names
    * only what it changes; a second `update({ toastLifetimes })` replaces the
    * first. Name it on the provider the Toaster stands in.
-   * Default: `short` 8000, `long` 12000; neutral, info and success `short`,
+   * Default: `pace: "calm"`; neutral, info and success `short`,
    * warn `long`, critical `off`.
    */
   toastLifetimes?: ToastLifetimes;
@@ -343,13 +393,22 @@ function asList(m: AuroraContextInput["messages"]): readonly (MessagePack | unde
   return Array.isArray(m) ? m : [m as MessagePack];
 }
 
-/** `own` over `base`, key by key and tone by tone; a key left undefined keeps the base's. */
+/**
+ * `own` over `base`, key by key and tone by tone; a key left undefined keeps
+ * the base's. A pace says what `short` and `long` mean, so it takes the
+ * base's own numbers for them away.
+ */
 function mergeToastLifetimes(
   base: ToastLifetimes | undefined,
   own: ToastLifetimes | undefined,
 ): ToastLifetimes | undefined {
   if (!base || !own) return own ?? base;
-  const merged = assignDefined({ ...base }, own);
+  const kept = { ...base };
+  if (own.pace) {
+    delete kept.short;
+    delete kept.long;
+  }
+  const merged = assignDefined(kept, own);
   if (base.tone && own.tone) merged.tone = assignDefined({ ...base.tone }, own.tone);
   return merged;
 }
@@ -409,12 +468,16 @@ function resolve(
     hourCycle,
     durationStyle,
     switchThumbGlyph: input.switchThumbGlyph ?? base?.switchThumbGlyph,
+    segmentChip: input.segmentChip ?? base?.segmentChip,
     entityRowPhoneLayout:
       input.entityRowPhoneLayout ?? base?.entityRowPhoneLayout,
     tabsVariant: input.tabsVariant ?? base?.tabsVariant,
+    overlayActions: input.overlayActions ?? base?.overlayActions,
+    overlayScrollEdge: input.overlayScrollEdge ?? base?.overlayScrollEdge,
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
     numberSteppers: input.numberSteppers ?? base?.numberSteppers,
     formRhythm: input.formRhythm ?? base?.formRhythm,
+    keepHint: input.keepHint ?? base?.keepHint,
     toastFace: input.toastFace ?? base?.toastFace,
     toastLifetimes: mergeToastLifetimes(base?.toastLifetimes, input.toastLifetimes),
     platform,
@@ -495,11 +558,20 @@ class AuroraContextState implements AuroraContext {
   get switchThumbGlyph() {
     return this.#r.switchThumbGlyph;
   }
+  get segmentChip() {
+    return this.#r.segmentChip;
+  }
   get entityRowPhoneLayout() {
     return this.#r.entityRowPhoneLayout;
   }
   get tabsVariant() {
     return this.#r.tabsVariant;
+  }
+  get overlayActions() {
+    return this.#r.overlayActions;
+  }
+  get overlayScrollEdge() {
+    return this.#r.overlayScrollEdge;
   }
   get dateQuickAt() {
     return this.#r.dateQuickAt;
@@ -509,6 +581,9 @@ class AuroraContextState implements AuroraContext {
   }
   get formRhythm() {
     return this.#r.formRhythm;
+  }
+  get keepHint() {
+    return this.#r.keepHint;
   }
   get toastFace() {
     return this.#r.toastFace;

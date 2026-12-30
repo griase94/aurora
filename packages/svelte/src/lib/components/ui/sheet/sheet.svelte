@@ -21,6 +21,7 @@ Renders no element: it holds the open state for its Trigger and Content.
 <script lang="ts">
 	import { Dialog as DialogPrimitive } from "bits-ui";
 	import { setDialogContext, type DialogContext } from "../dialog/context.js";
+	import { createCompletion } from "../overlay/arrival.svelte.js";
 	import { claimSheetPreset } from "./preset.js";
 
 	let {
@@ -36,6 +37,10 @@ Renders no element: it holds the open state for its Trigger and Content.
 
 	// The sheet's parts speak the dialog's internal context: one dismissal
 	// funnel, one trigger and body registry for the whole modal family.
+	const complete = createCompletion(() => open, (next) => onOpenChangeComplete?.(next));
+	const departed = (next: boolean) => {
+		if (!next) complete(false);
+	};
 	const ctx: DialogContext = {
 		get open() {
 			return open;
@@ -46,12 +51,14 @@ Renders no element: it holds the open state for its Trigger and Content.
 			open = next;
 			onOpenChange?.(next);
 		},
+		complete,
 		get trigger() {
 			return trigger;
 		},
 		set trigger(el) {
 			trigger = el;
 		},
+		opener: null,
 		get body() {
 			return body;
 		},
@@ -70,6 +77,6 @@ Renders no element: it holds the open state for its Trigger and Content.
 	claimSheetPreset();
 </script>
 
-<DialogPrimitive.Root bind:open {onOpenChange} {onOpenChangeComplete}>
+<DialogPrimitive.Root bind:open {onOpenChange} onOpenChangeComplete={departed}>
 	{@render children()}
 </DialogPrimitive.Root>

@@ -62,7 +62,9 @@
 	 * spoken from a region inside that sheet.
 	 *
 	 * Touch: the `hit-area` utility grows the tap target to `--hit-min`
-	 * (44px) each way on any coarse pointer; the drawn button stays 36px.
+	 * (44px) each way on any coarse pointer; the drawn button is as
+	 * tall as a small Button. `--au-inline-confirm-h` and `--au-inline-confirm-pad`
+	 * set its height and side padding.
 	 */
 	let {
 		label,
@@ -79,7 +81,7 @@
 		'data-testid': testId,
 		messages: ownMessages,
 	}: {
-		/** Resting label, e.g. "Stornieren". */
+		/** Resting label, e.g. "Void". */
 		label: string;
 		/** Armed label. Default: the `confirm` family's `armed` ("{label}?" in English). */
 		confirmLabel?: string;
@@ -167,12 +169,27 @@
 		if (e.detail > 1 || (touched && sinceLast < DOUBLE_TAP_MS)) return;
 		if (!armed) {
 			flipped = shouldFlip();
+			takeFocus();
 			armed = true;
 			announce(consequence ? `${armedLabel} ${consequence}` : armedLabel, { from: buttonEl });
 			return;
 		}
 		armed = false;
 		onConfirm();
+	}
+
+	/**
+	 * Safari does not focus a button on click, and blur and Escape reach only
+	 * the focused one. A key press has focus already, so focus taken here never
+	 * came from the keyboard and does not hold the window. The button's explicit
+	 * `tabindex` belongs to this: without it the mouse press of the SECOND click
+	 * takes focus off the button in Safari, blur disarms it, and the click arms
+	 * again instead of confirming.
+	 */
+	function takeFocus() {
+		if (!buttonEl || document.activeElement === buttonEl) return;
+		buttonEl.focus({ preventScroll: true });
+		keyboardFocus = false;
 	}
 
 	function disarm() {
@@ -226,6 +243,7 @@
 	<button
 		bind:this={buttonEl}
 		type="button"
+		tabindex="0"
 		{disabled}
 		data-testid={testId}
 		data-armed={armed ? 'true' : undefined}
@@ -242,7 +260,7 @@
 		onpointerleave={() => (hovering = false)}
 		onkeydown={handleKeydown}
 		style:--confirm-window={timed ? `${armedTimeout}ms` : undefined}
-		class="hit-area text-action relative inline-flex min-h-9 items-center gap-1.5 rounded-control px-2.5 transition-[color,background-color,scale] duration-(--dur-fast) ease-out press-scale focus-visible:focus-ring disabled:cursor-default {armed
+		class="hit-area text-action relative inline-flex min-h-(--au-inline-confirm-h,var(--au-control-h-sm)) items-center gap-1.5 rounded-control px-(--au-inline-confirm-pad,0.75rem) py-1.5 transition-[color,background-color,scale] duration-(--dur-fast) ease-out press-scale focus-visible:focus-ring disabled:cursor-default {armed
 			? INLINE_CONFIRM_LOOK.armed
 			: ground === 'warn'
 				? INLINE_CONFIRM_LOOK.restOnWarn

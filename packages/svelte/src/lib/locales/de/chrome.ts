@@ -41,6 +41,7 @@ export const formMessagesDe: FormMessages = {
   submitting: "Wird gespeichert …",
   missing: "Fehlt noch:",
   done: "Gespeichert",
+  pending: "Wird ausgeführt …",
 };
 
 export const copyMessagesDe: CopyMessages = {
@@ -70,6 +71,7 @@ export const statusMessagesDe: StatusMessages = {
   loadingValue: (label) => `${label} lädt …`,
   loadingList: (label) => `${label} wird geladen …`,
   offline: "Offline",
+  offlineDetails: (label) => `${label}, Details`,
   offlineMessage:
     "Du bist offline. Manches lädt gerade nicht – sobald du wieder Empfang hast, geht's weiter.",
   backOnline: "Wieder online",
@@ -94,15 +96,15 @@ export const entityRowMessagesDe: EntityRowMessages = {
 };
 
 const KIND_DE = {
-  ausgabe: "Ausgabe",
-  einnahme: "Einnahme",
-  spende: "Spende",
+  out: "Ausgabe",
+  in: "Einnahme",
+  gift: "Spende",
 } as const;
 
 export const signCaptionMessagesDe: SignCaptionMessages = {
-  caption: ({ type, sign }) => [
+  caption: ({ direction, sign }) => [
     "Wird als ",
-    KIND_DE[type],
+    KIND_DE[direction],
     ` mit ${sign === "minus" ? "Minus" : "Plus"} gebucht.`,
   ],
 };

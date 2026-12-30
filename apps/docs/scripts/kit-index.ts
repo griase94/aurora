@@ -2624,7 +2624,11 @@ function layerOf(
   return "core";
 }
 
-/** The main .svelte of a target when no story names one. */
+/** Says `@kit-internal` in its first lines: a part of a component or a helper, nothing to import. */
+const kitInternal = (file: string): boolean =>
+  readFileSync(file, "utf8").slice(0, 600).includes("@kit-internal");
+
+/** The main .svelte of a target when no story names one; an internal part is it only where nothing else is there. */
 function mainFile(target: string): string | null {
   const abs = join(REPO, target);
   if (target.endsWith(".svelte")) return existsSync(abs) ? target : null;
@@ -2639,6 +2643,7 @@ function mainFile(target: string): string | null {
     files.find(
       (f) => basename(f, ".svelte").toLowerCase() === basename(target),
     ) ??
+    files.find((f) => !kitInternal(join(abs, f))) ??
     files[0];
   return hit ? `${target}/${hit}` : null;
 }
@@ -2734,14 +2739,7 @@ export function onlyKitInternal(dir: string): boolean {
       f.endsWith(".svelte") &&
       !/\.(test|stories|showcase|demo)\.svelte$/.test(f),
   );
-  return (
-    files.length > 0 &&
-    files.every((f) =>
-      readFileSync(join(dir, f), "utf8")
-        .slice(0, 600)
-        .includes("@kit-internal"),
-    )
-  );
+  return files.length > 0 && files.every((f) => kitInternal(join(dir, f)));
 }
 
 /** A component whose source opens with a `@deprecated` JSDoc: it keeps working and is not for new code. */
@@ -4240,6 +4238,41 @@ function pageLines(base: string, publicBuild = false): string[] {
   ];
 }
 
+/** What llms.txt says of a screen template's `template.json`. */
+interface ScreenTemplate {
+  id: string;
+  title: string;
+  purpose: string;
+  status: string;
+}
+
+/**
+ * The whole screens an app copies and makes its own. They are source, not
+ * components, so no component line leads to them.
+ */
+function screenLines(): string[] {
+  const root = join(REPO, "packages/svelte/templates");
+  const screens = readdirSync(root)
+    .map((id) => join(root, id, "template.json"))
+    .filter((f) => existsSync(f))
+    .map((f) => JSON.parse(readFileSync(f, "utf8")) as ScreenTemplate)
+    .filter((s) => s.status !== "deprecated")
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  const p = packageFacts();
+  const ref = p.channel === "workspace" ? "main" : `v${p.version}`;
+  const source = `https://github.com/${p.repository}/tree/${ref}/packages/svelte/templates`;
+  return [
+    "## Screens",
+    "",
+    "Whole screens to start from: look here before you build a page from parts. In an app with the package installed, `pnpm exec aurora-templates show <id>` prints when to use one and what to change first, and `pnpm exec aurora-templates add <id>` copies it into the app, where it is the app's own code.",
+    "",
+    ...screens.map(
+      (s) => `- [${s.title}](${source}/${s.id}) (\`${s.id}\`): ${s.purpose}`,
+    ),
+    "",
+  ];
+}
+
 /** The look axes in llms.txt: each attribute with its values, linked to the theming page. */
 function lookAxisLines(base: string): string[] {
   return [
@@ -4310,9 +4343,11 @@ export function llmsTxt(
     `- [API charter](${base}/p/start-api-charter.md): the rules every component's API follows, by stable id (C- rules checked, R- rules reviewed). [docs](${link(base, "start-api-charter--docs")})`,
     `- [Context and languages](${base}/p/start-context-and-languages.md): AuroraContext (locale, currency, time zone, router, direction, brand, density, mode), the message packs and their override layer, a runtime switch, SSR. [docs](${link(base, "start-context-and-languages--docs")})`,
     `- [kit.json](${base}/kit.json): the machine-readable index.`,
+    `- [catalog.json](${base}/catalog.json): the short one, for choosing: per component when to use it, when not and what to use instead, and the tables that decide between look-alikes.`,
     `- [llms-full.txt](${base}/llms-full.txt): every page's prose in one file.`,
     "",
     ...pageLines(base, pub),
+    ...screenLines(),
     ...lookAxisLines(base),
   ];
   const groups = [...new Set(components.map((c) => c.group))];

@@ -218,13 +218,24 @@ browser only.
   the app-wide look of every Switch that names no `thumbGlyph`; unset, a
   Switch draws `check`. A nested provider inherits it, and a Switch's own
   prop wins.
-- **Phone rows.** `entityRowPhoneLayout` is `compact` or `regular` and places
+- **Chosen segment.** `segmentChip` is `edged` or `plain` and says how firm the
+  edge of the chosen segment is, on SegmentedControl, GateLine and Tabs
+  `variant="segmented"`; unset, it is `edged`. A nested provider inherits it,
+  and the control's own `chip` wins.
+- **Phone rows.** `entityRowPhoneLayout` is `compact`, `status-first` or
+  `regular` and places
   status and amount in the phone rows of every `EntityList` and `EntityRow`
   that names no `phoneLayout`; unset, they draw `compact`. The row `Skeleton`
   follows it.
 - **Tabs look.** `tabsVariant` is `underline` or `soft` and is the app-wide
   look of every Tabs strip that names no `variant`; unset, a strip draws
   `underline`. A nested provider inherits it, and a strip's own prop wins.
+- **Actions of a dialog.** `overlayActions` is `inline` or `stacked` and says
+  how the actions of every Dialog, Sheet and ConfirmDialog stand on a phone;
+  unset, they stand side by side. A footer's own `layout` wins.
+- **More below.** `overlayScrollEdge` is `fade`, `line` or `both` and says what
+  shows in every Dialog and Sheet that contents go on under the header and the
+  footer; unset, they fade. A surface's own `scrollEdge` wins.
 - **Quick picks of a date.** `dateQuickAt` is `auto`, `line`, `inside`, `label`
   or `calendar` and says where every DateField that names no `quickAt` stands
   its quick picks; unset it is `auto`: in the frame on a wide screen, in the row
@@ -235,22 +246,28 @@ browser only.
   stands its minus and plus; unset it is `auto`: a pair at the end with a mouse,
   either side of the number under a finger. A field's own prop wins.
 - **Form rhythm.** `formRhythm` is `auto`, `dense`, `tight`, `snug`, `regular` or
-  `roomy`: how far a field's frame stands from the next label. `auto` is 16 px on
-  a phone and 20 px from 768 px on, in a Dialog or Sheet 10 px and from 640 px on
-  16 px; the others are 10, 16, 20, 32 and 40 px, with every
-  one-line sentence of a field inside that room from `regular` on. Unset, the
-  density decides: `compact` is tight, every other `auto`; in a Dialog or Sheet
-  each is `auto`. AuroraRoot stamps it. An app on `provideAurora` alone names it
+  `roomy`: how far a field's frame stands from the next label. `auto` is 12 px on
+  a phone and 20 px from 768 px on, in a Dialog or Sheet 16 px there; the others
+  are 12, 16, 20, 32 and 40 px, with every one-line sentence of a field inside
+  that room from `regular` on. Unset, it is `auto`, which a `compact` density
+  holds at 16 px on a wide screen. AuroraRoot stamps it. An app on `provideAurora` alone names it
   twice: in the provider, for the forms in dialogs and sheets, and on its root
   element, for the forms on its pages (`formRhythmAttrs`, or `data-aurora-form-rhythm="regular"` on `<html>`).
   A Fieldset names its own with `rhythm`.
+- **Hint beside an error.** `keepHint` leaves the hint of every field in its place
+  while the field shows an error, which then stands below it. Unset, an error takes
+  the hint's place, and a field whose hint says how to fill it in keeps it with its
+  own `keepHint` (`keepDescription` on `Field.Root`). A nested provider inherits it,
+  and a field's own prop wins.
 - **Toast face.** `toastFace` is `panel`, `tint` or `quiet` and says how a toast
   shows its tone; unset, the Toaster draws `panel`. A nested provider inherits it,
   the Toaster reads the provider it stands in, and its own `face` wins.
-- **Toast lifetimes.** `toastLifetimes` is `{ short, long, tone }`: what the
-  two names mean in milliseconds (8000 and 12000 unless set), and a lifetime
+- **Toast lifetimes.** `toastLifetimes` is `{ pace, short, long, tone }`: what
+  the two names mean, by a pace (`calm`, 8 and 12 seconds and the default, or
+  `brisk`, 5 and 10) or in milliseconds of your own, and a lifetime
   (`off`, `short`, `long` or milliseconds) for each tone. A nested provider
-  merges key by key and tone by tone over the one above. The Toaster reads the
+  merges key by key and tone by tone over the one above; a pace it names takes
+  that one's own `short` and `long` away. The Toaster reads the
   provider it stands in, for every toast of the page, so name it there. To offer
   a reader more time, layer their setting over the app's from an event handler:
   `aurora.update({ toastLifetimes: { short: 20_000, long: 30_000 } })`; it names

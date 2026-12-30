@@ -34,7 +34,7 @@ test("a tab strip bled to both screen edges keeps the page 390 wide", async ({
     const vw = document.documentElement.clientWidth;
     const wrappers = [
       ...document.querySelectorAll<HTMLElement>(
-        '[data-slot="tabs-underline"], [data-slot="tabs-track"]',
+        '[data-slot="tabs"]:is([data-variant="underline"], [data-variant="segmented"])',
       ),
     ];
     for (const w of wrappers) w.parentElement!.style.maxWidth = "none";
@@ -46,8 +46,7 @@ test("a tab strip bled to both screen edges keeps the page 390 wide", async ({
       w.style.marginInlineEnd = `${-(vw - column.right)}px`;
       // The workspace strip's own `px-4` keeps its first label on the
       // page column's edge.
-      if (w.dataset["slot"] === "tabs-underline")
-        w.style.paddingInline = "16px";
+      if (w.dataset["variant"] === "underline") w.style.paddingInline = "16px";
     }
     // Let the strips' ResizeObserver re-place the chevrons.
     await new Promise((resolve) =>

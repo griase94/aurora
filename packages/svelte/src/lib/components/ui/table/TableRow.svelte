@@ -2,6 +2,7 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
+	import type { TableRowTone } from "./types.js";
 
 	export type TableRowProps = WithElementRef<
 		Omit<HTMLAttributes<HTMLTableRowElement>, "children">
@@ -12,6 +13,11 @@
 		disabled?: boolean;
 		/** A subtotal row inside a body, set like the totals. */
 		summary?: boolean;
+		/**
+		 * Tints the row, for the exception among its neighbours. A cell of the
+		 * row says the same in words; `current` wins over it.
+		 */
+		tone?: TableRowTone;
 		/** The cells: a `Table.RowHeader` and `Table.Cell`s, or `Table.Head`s in the header. */
 		children?: Snippet;
 	};
@@ -36,9 +42,11 @@
 	 */
 	import { onDestroy, untrack } from "svelte";
 	import { cn } from "../../../utils.js";
+	import { pressMark } from "./row-use.js";
 	import {
 		setRowContext,
 		useBody,
+		useTable,
 		type TableRowLink,
 	} from "./context.js";
 
@@ -48,9 +56,22 @@
 		current = false,
 		disabled = false,
 		summary = false,
+		tone,
 		children,
 		...rest
 	}: TableRowProps = $props();
+
+	const table = useTable();
+	// A press on the row does something; a row header's link or action, and a
+	// checkbox or radio in the row, are seen by the stylesheet. `always` is the
+	// band as a reading aid, no press (`row-use.ts` tells them apart).
+	const hover = $derived(
+		!!rest.onclick || rest["aria-selected"] != null
+			? ""
+			: table.rowHover === "always"
+				? "always"
+				: undefined,
+	);
 
 	// A body counts its rows: a ready body without one has no rows to show.
 	const body = useBody();
@@ -113,6 +134,9 @@
 	aria-current={current ? "true" : undefined}
 	data-current={current ? "" : undefined}
 	data-summary={summary ? "" : undefined}
+	data-tone={tone}
+	data-hover={hover}
+	data-press={disabled ? undefined : pressMark(rest)}
 	class={cn(className)}
 	{...rest}
 	onclick={(e) => {

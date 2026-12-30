@@ -639,6 +639,7 @@ describe("ci.yml uses the selection fail-closed", () => {
           TOOLING: "false",
           RELEASE: "false",
           SVELTEKIT: "false",
+          SIZE: "true",
           LANE: "full",
           KIT: "full",
           ATLAS: "true",
@@ -670,6 +671,12 @@ describe("ci.yml uses the selection fail-closed", () => {
         expect(ok({}, ["kit"]).status).toBe(1);
       },
     );
+
+    it.skipIf(!jq)("asks for the size job when a package changed", () => {
+      expect(ok({}, ["size"]).status).toBe(1);
+      expect(ok({ SIZE: "" }, []).status).toBe(1);
+      expect(ok({ SIZE: "false" }, ["size"]).status).toBe(0);
+    });
 
     it.skipIf(!jq)("says why the browser jobs did not start", () => {
       const r = ok({}, ["unit", "kit", "atlas"]);

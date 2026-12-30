@@ -9,8 +9,8 @@
    Roles are declared on the shell with fallbacks into the core, never on
    :root (a themed island resolves its own):
      --smart-accent        caret, refusal tint, glyph pop     var(--primary-text)
-     --smart-ghost         completion ghost (>= 4.5:1)        var(--ink-500)
-     --smart-ghost-struct  structural placeholder             var(--ink-500) (AA: its letters carry data)
+     --smart-ghost         completion ghost (>= 4.5:1)        var(--au-field-placeholder)
+     --smart-ghost-struct  structural placeholder             var(--au-field-placeholder) (AA: its letters carry data)
      --smart-ring          field charge ring                  var(--primary-text)
      --smart-ring-track    its track                          ink-300 at 38 %
      --smart-ok-fill / --smart-ok-ink   the check             sev-success tint / text
@@ -41,8 +41,8 @@
     --smart-pad-x: min(0.75rem, 12px);
     --smart-gap: min(0.5em, 8px);
     --smart-accent: var(--primary-text);
-    --smart-ghost: var(--ink-500);
-    --smart-ghost-struct: var(--ink-500);
+    --smart-ghost: var(--au-field-placeholder);
+    --smart-ghost-struct: var(--au-field-placeholder);
     --smart-ring: var(--primary-text);
     --smart-ring-track: color-mix(in oklch, var(--ink-300) 38%, transparent);
     --smart-ok-fill: var(--sev-success-tint);
@@ -144,11 +144,13 @@
     }
   }
 }
-/* An example longer than a narrow field ends in „…" instead of a letter cut
-   at the status mark („z. B. Münche" at 320). On the input, only while
-   the placeholder shows: a typed value keeps its own overflow handling. */
+/* An example or a text longer than the field ends in „…" instead of a letter cut
+   at the status mark („z. B. Münche" at 320); with the focus it scrolls. A still
+   that acts focused (data-force-state) reads as focused too. A figure (an amount,
+   a date, an IBAN) keeps its own way to fit. */
 @layer aurora.components {
-  .smart-input:placeholder-shown {
+  .smart-input:placeholder-shown,
+  .smart-shell:not([data-numeric]) .smart-input:not(:focus, [data-force-state~="focus-visible"] *) {
     text-overflow: ellipsis;
   }
   .smart-input:disabled {
@@ -177,7 +179,10 @@
   }
   /* Autofill: neutralise the browser's yellow, keep the field's own fill. */
   .smart-input:autofill {
-    box-shadow: inset 0 0 0 1000px var(--card);
+    /* The browser's colour shows only where the letters stand, and under them. A long
+       transition would lose a step of a form that was filled while it was hidden. */
+    -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: var(--foreground);
   }
 
@@ -252,14 +257,14 @@
   .smart-keyhint {
     display: inline-grid;
     place-items: center;
-    margin-left: 0.375rem;
+    margin-inline-start: 0.375rem;
     height: 1rem;
     padding-inline: 0.25rem;
     border-radius: var(--radius-inner);
     font-size: var(--text-micro);
     font-weight: 600;
     line-height: 1;
-    color: var(--ink-500);
+    color: var(--au-field-placeholder);
     box-shadow: inset 0 0 0 1px
       color-mix(in oklch, var(--ink-500) 45%, transparent);
   }
@@ -293,8 +298,12 @@
   .smart-lead[data-text] + .smart-slot {
     margin-inline-start: calc(0.25em - var(--smart-gap, 0.5rem));
   }
-  /* Disabled: the affixes dim with the value (FIELD_SHELL_CLASS paints it
-   ink-500), so a prefix never reads stronger than what it prefixes. */
+  /* Disabled: the affixes and the ghosts dim with the value (FIELD_SHELL_CLASS
+   paints it ink-500), so none reads stronger than what it stands beside. */
+  .smart-shell[data-disabled] {
+    --smart-ghost: var(--ink-500);
+    --smart-ghost-struct: var(--ink-500);
+  }
   .smart-shell[data-disabled] :is(.smart-lead, .smart-trail) {
     color: var(--ink-500);
   }
@@ -407,7 +416,7 @@
     width: 1.125rem;
     height: 1.125rem;
     /* Held at 8 px under 200 % text, as the shell's gap. */
-    margin-left: min(0.5rem, 8px);
+    margin-inline-start: min(0.5rem, 8px);
   }
   .smart-shell[data-size="hero"] .smart-status {
     width: 1.375rem;
@@ -421,7 +430,7 @@
   .smart-shell[data-status-at] .smart-status[data-s="none"] {
     width: 0;
     /* The shell's own gap before it goes too. */
-    margin-left: calc(-1 * var(--smart-gap, 0.5rem));
+    margin-inline-start: calc(-1 * var(--smart-gap, 0.5rem));
     /* Its unshown glyphs are centred on no width: clipped, they cannot push
      the shell's scroll width past its edge (the focused, empty IBAN at 390
      scrolled 4 px while the ABC key was hidden on a fine pointer). */
@@ -433,68 +442,42 @@
    :not() is what decides). */
   .smart-shell[data-status-at="inside"]
     .smart-status:not([data-s="none"]):has(+ .smart-trail) {
-    margin-left: 0;
+    margin-inline-start: 0;
   }
-  /* The status rides on the trail's top corner, small, on a
-   card-coloured ring so it reads over the glyph. */
+  /* `badge`: the status stands in the place of the trail's glyph (the lead's,
+   where a figure's calendar leads), at its full size and on the text's line,
+   so a field with no room for both shows one mark at a time. Who owns the
+   glyph says where it stands (`--smart-glyph-zone`, the box it is centred in
+   at the trailing edge; `--smart-glyph-start` on a lead) and lets it give way
+   while the status shows (SmartDateField). */
   .smart-trail:has(> .smart-status),
   .smart-lead:has(> .smart-status) {
     position: relative;
   }
-  /* On the calendar glyph's top-right corner, inside the field: 5 px from the
-   trail's edge, so it never rides on the border (at -0.4rem
-   it sat half outside the shell and the red edge ran through it). */
-  .smart-trail > .smart-status,
-  .smart-lead > .smart-status {
+  .smart-shell[data-status-at="badge"]
+    :is(.smart-trail, .smart-lead)
+    > .smart-status {
     position: absolute;
-    top: calc(50% - 1.05rem);
-    right: 0.3125rem;
-    width: 0.875rem;
-    height: 0.875rem;
+    top: calc(50% - 0.5625rem);
+    width: 1.125rem;
+    height: 1.125rem;
     margin: 0;
-    border-radius: 999px;
-    box-shadow: 0 0 0 2px var(--field-bg, var(--card));
+    translate: none;
     pointer-events: none;
   }
-  /* A shown badge is a plate, not an outline: the glyph's own strokes under
-   an outlined alert circle read as one tangle at 390 (the „!" printed over the calendar's rings). The plate takes the field's
-   surface, so it cuts a clean disc out of the glyph. */
-  .smart-trail > .smart-status:not([data-s="none"]),
-  .smart-lead > .smart-status:not([data-s="none"]) {
-    background: var(--field-bg, var(--card));
+  .smart-shell[data-status-at="badge"] .smart-trail > .smart-status {
+    inset-inline-end: calc((var(--smart-glyph-zone, 2.25rem) - 1.125rem) / 2);
   }
-  /* In a 56 px pair shell there is room above the 18 px glyph: the plate
-   sits clear of it, 4 px inside the top edge, so it no longer hides the
-   calendar's top-right corner at phone widths. The
-   44 px field keeps the corner seat, where the shell has no such room. */
-  .smart-shell:is([data-size="pair"], [data-size="hero"])
-    > .smart-trail
-    > .smart-status {
-    top: calc(50% - 1.5rem);
-  }
-  .smart-trail > .smart-status[data-s="none"],
-  .smart-lead > .smart-status[data-s="none"] {
-    box-shadow: none;
-  }
-  /* A badge on the lead (a figure whose calendar leads, no trail): on the
-   glyph's top-right corner, where the trail's sits on its glyph. */
-  .smart-lead > .smart-status,
-  .smart-shell[data-size="hero"] .smart-lead > .smart-status {
-    right: -0.125rem;
-    top: calc(50% - 0.9rem);
-    width: 0.875rem;
-    height: 0.875rem;
+  .smart-shell[data-status-at="badge"] .smart-lead > .smart-status {
+    inset-inline-start: var(--smart-glyph-start, 0px);
   }
 }
-/* Forced colours: the badge on a Canvas plate with a CanvasText edge, so a
-   refused date never reads as valid because of a 12 px circle in a corner. */
+/* Forced colours: the mark in the glyph's place in CanvasText, as the glyph. */
 @layer aurora-states {
   @media (forced-colors: active) {
     :is(.smart-trail, .smart-lead) > .smart-status:not([data-s="none"]) {
       forced-color-adjust: none;
-      background: Canvas;
       color: CanvasText;
-      box-shadow: 0 0 0 1px CanvasText;
     }
     :is(.smart-trail, .smart-lead)
       > .smart-status:not([data-s="none"])
@@ -503,7 +486,7 @@
       stroke: CanvasText;
     }
     /* forced-color-adjust is inherited, so the check's own bloom fill would
-     survive on the plate and swallow its tick. */
+     survive and swallow its tick. */
     :is(.smart-trail, .smart-lead) > .smart-status .smart-check {
       background: Canvas;
       color: CanvasText;
@@ -581,7 +564,7 @@
     border-radius: 999px;
     font-size: var(--text-micro);
     font-weight: 700;
-    color: var(--ink-500);
+    color: var(--smart-ghost);
     box-shadow: inset 0 0 0 1.5px
       color-mix(in oklch, var(--ink-500) 55%, transparent);
     opacity: 0;
@@ -604,9 +587,10 @@
     opacity: 0;
     transition: opacity var(--dur-fast) var(--smart-ease);
   }
+  /* As large as the one FIELD_CLASS paints. */
   .smart-alert svg {
-    width: 0.875rem;
-    height: 0.875rem;
+    width: min(1rem, 100%);
+    height: auto;
   }
 }
 @layer aurora-states {
@@ -620,19 +604,24 @@
   .smart-status[data-s="alert"] .smart-alert {
     opacity: 1;
   }
-  /* The 14 px alert sits at the slot's trailing edge, so its centre lands where
-   FIELD_CLASS paints its own (0.75rem + 7px in): two fields stacked in one
-   form keep their alerts on one vertical. */
+  /* The 16 px alert ends where the slot ends, so its centre lands where
+   FIELD_CLASS paints its own (0.75rem + 8px in): two fields stacked in one
+   form keep their alerts on one vertical. The mark stays in the middle of its
+   slot and the slot moves out by the room beside it. */
   .smart-status[data-s="alert"] {
-    justify-items: end;
+    --_out: max(0px, calc((100% - 1rem) / 2));
+    translate: var(--_out);
+  }
+  [dir="rtl"] .smart-status[data-s="alert"] {
+    translate: calc(-1 * var(--_out));
   }
   /* Read-only: the lock at the slot's trailing edge, where the alert stands.
      Without a lock the slot and the gap before it go too. */
   .smart-shell .smart-status[data-s="lock"] {
     justify-items: end;
     width: calc(1.125rem * var(--au-readonly-lock, 1));
-    margin-left: calc(
-      min(0.5rem, 8px) * var(--au-readonly-lock, 1) - var(--smart-gap, 0.5rem) *
+    margin-inline-start: calc(
+      var(--_lock-gap, min(0.5rem, 8px)) * var(--au-readonly-lock, 1) - var(--smart-gap, 0.5rem) *
         (1 - var(--au-readonly-lock, 1))
     );
     overflow: hidden;
@@ -651,6 +640,13 @@
       .smart-status[data-s="lock"] {
       --_lock-in: 1.0625rem;
     }
+  }
+  /* The figure is aligned right in both writing directions: read from the right
+     it ends beside the lock, and takes the gap of every other mark. */
+  [dir="rtl"]
+    .smart-shell:is(.money-shell, .date-shell)[data-size="hero"]
+    .smart-status[data-s="lock"] {
+    margin-inline-end: calc(min(0.5rem, 8px) * var(--au-readonly-lock, 1));
   }
   /* Without the box the figure is a line of text: it starts where the label
      does. The slot then takes its text's width instead of the row's. */

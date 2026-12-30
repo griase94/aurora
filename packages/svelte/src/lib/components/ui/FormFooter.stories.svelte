@@ -1,6 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import FormFooter from "./FormFooter.svelte";
+	import GapsDemo from "./FormFooterGaps.demo.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -10,7 +11,7 @@
 	import { Select } from "./select/index.js";
 	import { Button } from "./button/index.js";
 
-	type Layout = "inline" | "stack" | "stack-reverse";
+	type Layout = "inline" | "stack";
 
 	// One id per rendered specimen: a docs page renders the form several times.
 	let idSeq = 0;
@@ -66,7 +67,8 @@
 			"Components/Actions/Button"
 		],
 		"guards": [
-			"packages/svelte/src/lib/components/ui/guardrails.test.ts"
+			"packages/svelte/src/lib/components/ui/guardrails.test.ts",
+			"packages/svelte/src/lib/components/ui/FormFooter.gaps.test.ts"
 		],
 		"knownIssues": [],
 		"history": [
@@ -84,7 +86,8 @@
 		tags: ["status:stable"],
 		parameters: { kit },
 		argTypes: {
-			layout: { control: "inline-radio", options: ["inline", "stack", "stack-reverse"] },
+			layout: { control: "inline-radio", options: ["inline", "stack"] },
+			submitWidth: { control: "inline-radio", options: ["fill", "label"] },
 			missing: { control: "object" },
 			submitting: { control: "boolean" },
 			sticky: { control: "boolean" },
@@ -108,7 +111,7 @@
 			{#snippet children({ describedBy })}
 				<Input
 					{id}
-					class="w-full tabular-nums sm:w-40"
+					class="tabular-nums"
 					inputmode="decimal"
 					value={missing.includes("Betrag") ? "" : "12,50 €"}
 					aria-describedby={describedBy}
@@ -120,20 +123,16 @@
 		     „Fehlt noch“ points at something on screen. -->
 		<FieldGroup label="Kategorie" for="{id}-kategorie">
 			{#snippet children({ describedBy })}
-				<!-- The width goes on a wrapper: Select's class reaches the inner
-				     <select>, while its chevron sits in Select's own full-width box. -->
-				<div class="w-full sm:w-64">
-					<Select
-						id="{id}-kategorie"
-						value={missing.includes("Kategorie") ? "" : "buero"}
-						aria-describedby={describedBy}
-						data-missing={missing.includes("Kategorie") ? "true" : undefined}
-					>
-						<option value="" disabled>Kategorie wählen</option>
-						<option value="buero">Bürobedarf</option>
-						<option value="reise">Reisekosten</option>
-					</Select>
-				</div>
+				<Select
+					id="{id}-kategorie"
+					value={missing.includes("Kategorie") ? "" : "buero"}
+					aria-describedby={describedBy}
+					data-missing={missing.includes("Kategorie") ? "true" : undefined}
+				>
+					<option value="" disabled>Kategorie wählen</option>
+					<option value="buero">Bürobedarf</option>
+					<option value="reise">Reisekosten</option>
+				</Select>
 			{/snippet}
 		</FieldGroup>
 		{#if layout}
@@ -197,7 +196,7 @@
 <!-- A secondary action before the submit, at the four widths the footer is
      checked at. The frames keep their real widths (scrolling inside this
      block on a phone), so the footer answers to its own width, not the
-     window's. Switch `layout` in the controls to compare the three. -->
+     window's. Switch `layout` in the controls to compare the two. -->
 <Story name="Widths" exportName="Widths">
 	{#snippet template(args)}
 		<div class="flex max-w-full flex-col gap-6 overflow-x-auto p-1">
@@ -224,6 +223,26 @@
 	{/snippet}
 </Story>
 
+<!-- One button and no way out beside it: in a column of fields it ends on their
+     line, as on a phone. In a wider footer it stands at the end. -->
+<Story name="One button" exportName="OneButton" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-8 p-1">
+			{#each [{ w: 320 }, { w: 640 }, { w: 640, submitWidth: "label" as const }, { w: 860 }] as { w, submitWidth } (`${w} ${submitWidth}`)}
+				<figure class="m-0 flex max-w-full flex-col gap-2" style="width: {w}px" data-testid="one-button-{w}{submitWidth ? `-${submitWidth}` : ''}">
+					<figcaption class="text-meta text-ink-500">{w}px{submitWidth ? ` · submitWidth ${submitWidth}` : ""}</figcaption>
+					<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
+						<FieldGroup label="Bezeichnung" for="one-{w}{submitWidth}">
+							{#snippet children({ describedBy })}<Input id="one-{w}{submitWidth}" value="Saatgut" aria-describedby={describedBy} />{/snippet}
+						</FieldGroup>
+						<FormFooter missing={["Betrag"]} submitLabel="Ausgabe speichern" {submitWidth} />
+					</form>
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story
 	name="Keyboard"
 	exportName="Keyboard"
@@ -235,6 +254,11 @@
 	}}
 >
 	{#snippet template()}{@render form(["Betrag"])}{/snippet}
+</Story>
+
+<!-- An amount, a plain input, a date, an IBAN and a checkbox: a press leads to the first one. -->
+<Story name="Gaps of every kind" exportName="GapsOfEveryKind" tags={["!dev"]}>
+	{#snippet template()}<GapsDemo />{/snippet}
 </Story>
 
 <Story name="Sticky" exportName="Sticky" tags={["!dev"]}>

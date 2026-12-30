@@ -27,7 +27,7 @@ The dialog's name: the content's `aria-labelledby` points at it. Every dialog ha
 	{level}
 	data-slot="dialog-title"
 	class={cn(
-		"text-title-s font-semibold text-ink-900 text-balance [overflow-wrap:break-word] hyphens-manual in-data-has-close:pe-10",
+		"text-title-s font-semibold text-ink-900 text-balance [overflow-wrap:break-word] hyphens-manual in-data-has-close:pe-10 focus-visible:outline-hidden",
 		// Short viewport: the compact header's title, at the lead size.
 		"in-[[data-slot=dialog-content][data-short]]:text-lead",
 		// It takes the first focus under a finger and is no tab stop: no ring.

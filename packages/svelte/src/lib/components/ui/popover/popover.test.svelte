@@ -15,7 +15,10 @@
 		cell = false,
 		noTrigger = false,
 		hover = false,
+		removed = false,
+		drills = false,
 		portalWrapper,
+		reverts = false,
 		onOpenChange,
 		onOpenChangeComplete,
 		onRef,
@@ -32,11 +35,17 @@
 		dir?: "ltr" | "rtl";
 		/** A controlled `open` that never closes. */
 		refuse?: boolean;
+		/** The first closing is taken back in `onOpenChange`. */
+		reverts?: boolean;
 		/** Anchor to the table cell. */
 		cell?: boolean;
 		noTrigger?: boolean;
 		/** The trigger opens on hover, at once. */
 		hover?: boolean;
+		/** The app takes the Content away, open or not. */
+		removed?: boolean;
+		/** A list whose entry swaps the content and the surface's class in place. */
+		drills?: boolean;
 		/** Wrap the Content in the deprecated Popover.Portal. */
 		portalWrapper?: { to?: string; disabled?: boolean };
 		onOpenChange?: (open: boolean) => void;
@@ -51,6 +60,7 @@
 	$effect(() => {
 		onRef?.(contentRef);
 	});
+	let drilled = $state(false);
 	let cellEl = $state<HTMLElement | null>(null);
 </script>
 
@@ -64,13 +74,26 @@
 				if (next || !refuse) open = next;
 			}
 		}
-		{onOpenChange}
+		onOpenChange={(next) => {
+			if (!next && reverts) {
+				reverts = false;
+				open = true;
+			}
+			onOpenChange?.(next);
+		}}
 		{onOpenChangeComplete}
 	>
 		{#if !noTrigger}<Popover.Trigger openOnHover={hover} openDelay={0}>open</Popover.Trigger>{/if}
 		{#snippet surface()}
-			<Popover.Content bind:ref={contentRef} anchor={cell ? cellEl : undefined} {...content}>
-				{#if body}
+			{#if !removed}<Popover.Content bind:ref={contentRef} anchor={cell ? cellEl : undefined} class={drills && drilled ? "w-96" : undefined} {...content}>
+				{#if drills}
+					{#if drilled}
+						<button data-testid="back" onclick={() => (drilled = false)}>back</button>
+						<input data-testid="value" aria-label="Value" />
+					{:else}
+						<button data-testid="entry" onclick={() => (drilled = true)}>entry</button>
+					{/if}
+				{:else if body}
 					{@render body()}
 				{:else if parts}
 					<Popover.Header>
@@ -89,7 +112,7 @@
 					hello
 					{#if link}<a href="#x" data-testid="link">more</a>{/if}
 				{/if}
-			</Popover.Content>
+			</Popover.Content>{/if}
 		{/snippet}
 		{#if portalWrapper}
 			<Popover.Portal {...portalWrapper}>{@render surface()}</Popover.Portal>

@@ -4,7 +4,7 @@
  * reconnect, ignores flaps shorter than OFFLINE_SETTLE_MS, and speaks each
  * change once through the shared announcer.
  */
-import { describe, it, expect, afterEach, vi, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, afterEach, vi, beforeAll, beforeEach, afterAll } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { readFileSync } from "node:fs";
@@ -193,6 +193,51 @@ describe("ConnectionStatus", () => {
     flushSync();
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(document.body.textContent).toMatch(/sobald du wieder Empfang hast/);
+  });
+
+  it("takes the word for the details from its messages", () => {
+    render(ConnectionStatus, {
+      props: { online: false, messages: { offlineDetails: (label: string) => `${label}, more` } },
+    });
+    expect(screen.getByRole("button", { name: "Offline, more" })).toBe(pill());
+  });
+
+  describe("focus when the connection returns", () => {
+    let main: HTMLElement;
+    beforeEach(() => {
+      main = document.body.appendChild(document.createElement("main"));
+    });
+    afterEach(() => main.remove());
+
+    it("goes from the pill to the page's fallback, never to the body", async () => {
+      const { rerender } = render(ConnectionStatus, { props: { online: false } });
+      pill()!.focus();
+      await rerender({ online: true });
+      flushSync();
+      expect(root().getAttribute("data-state")).toBe("back");
+      expect(document.activeElement).toBe(main);
+    });
+
+    it("goes there from the open details too", async () => {
+      const { rerender } = render(ConnectionStatus, { props: { online: false } });
+      await fireEvent.click(pill()!);
+      const details = await screen.findByRole("dialog", { name: "Offline" });
+      details.focus();
+      expect(details.contains(document.activeElement)).toBe(true);
+      await rerender({ online: true });
+      flushSync();
+      expect(document.activeElement).toBe(main);
+    });
+
+    it("stays where it is when it was not on the pill", async () => {
+      const { rerender } = render(ConnectionStatus, { props: { online: false } });
+      const other = main.appendChild(document.createElement("button"));
+      other.focus();
+      await rerender({ online: true });
+      flushSync();
+      expect(root().getAttribute("data-state")).toBe("back");
+      expect(document.activeElement).toBe(other);
+    });
   });
 
   // In Light the text clears 4.5:1 on the tint by a hair: a deeper fill fails.

@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { ProblemLook } from '../smart-field/problem-look.js';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type {
 		FieldCharge,
 		RefusalMode,
@@ -54,6 +55,8 @@
 		placeholders?: { postcode?: string; city?: string };
 		/** Shown in the shared line while neither half has something to say. */
 		hints?: { postcode?: string; city?: string };
+		/** The hints stay while either half shows an error, which then stands below them: for hints that say how to fill the pair in. Default: what `AuroraRoot keepHint` says, else the error takes their place. */
+		keepHint?: boolean;
 		/** Server / form errors per half: shown at once, gone on the next edit of that half. */
 		errors?: { postcode?: string; city?: string };
 		/** What a postcode's towns do to the town field: `single` (`fill` writes a sole town into an empty town field, `offer` shows it as a chip), `several` (`chips`, `list` or `fill-first`) and `chipLimit` (default 4). */
@@ -89,6 +92,12 @@
 		 * the postcode or the town. For an edit dialog, as its other stored values.
 		 */
 		seededCheck?: boolean;
+		/**
+		 * Caps the width of the pair by its content type; default `full` (the
+		 * column's width). The postcode stays as wide as its digits, the town takes
+		 * what is left and at least 9rem; the lines under them keep the column.
+		 */
+		width?: FieldWidth;
 		/** Called whenever the field's state changes: its value, what the engine made of it and any problem. */
 		onstate?: (s: PostcodeCityState) => void;
 		class?: string;
@@ -99,7 +108,7 @@
 </script>
 
 <script lang="ts">
-	import { useMessages } from '../_shared/aurora-context.js';
+	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	/**
 	 * PostcodeCity — PLZ and Ort on one row, and the town arrives by itself.
 	 * The PLZ is a SmartField on the PLZ mask (digits only,
@@ -123,11 +132,13 @@
 	 * (the zero-shift ruling); only problems on submit may add a row. The
 	 * Ort's quiet source („aus der PLZ") sits under the Ort column.
 	 */
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import type { FullAutoFill } from 'svelte/elements';
 	import { cn } from '../../../utils.js';
+	import { fieldWidthKnob } from '../_shared/control-size.js';
 	import { FieldGroup } from '../field-group/index.js';
 	import FieldLine from '../field-group/FieldLine.svelte';
+	import { onFormReset } from '../_shared/form-reset.js';
 	import { registerChargeSource } from '../button/index.js';
 	import type { FieldLineContent, FieldLineHost } from '../field-group/field-line.js';
 	import {
@@ -180,6 +191,7 @@
 		labels,
 		placeholders,
 		hints,
+		keepHint,
 		errors,
 		derivation,
 		enterkeyhint,
@@ -192,6 +204,7 @@
 		messages,
 		fieldMessages,
 		seededCheck = true,
+		width,
 		onstate,
 		class: className,
 		'data-testid': testId,
@@ -204,8 +217,10 @@
 	// described by the other's words.
 	const plzLineId = $derived(`${idPrefix}-line-postcode`);
 	const cityLineId = $derived(`${idPrefix}-line-city`);
+	const keptId = $derived(`${idPrefix}-kept-hint`);
 
 	const m = useMessages(postcodeMessages, () => messages);
+	const aurora = useAurora();
 	/** The packs in effect without this instance's own keys. */
 	const kitM = useMessages(postcodeMessages);
 	const sm = useMessages(smartFieldMessages, () => fieldMessages);
@@ -222,6 +237,7 @@
 	const cityAutocomplete = $derived(`${section}address-level2` as FullAutoFill);
 
 	// ── the derivation (who owns the Ort) ─────────────────────────────────
+	const initialCity = city;
 	// svelte-ignore state_referenced_locally
 	let deriv = $state(initialDerivation(country, postcode ?? '', city ?? ''));
 	let plzState = $state<SmartFieldState<string> | null>(null);
@@ -284,11 +300,13 @@
 	 * prefilled PLZ fills its Ort quietly (a page load never flashes), and a
 	 * town the person picked flashes without being read back to them.
 	 */
+	/** The Ort this field wrote last, so a reset can tell it from one the page wrote. */
+	let ownCity: string | undefined;
 	function step(ev: DerivationEvent, opts: { loud?: boolean; announce?: boolean } = {}) {
 		const before = deriv.city;
 		const r = reduceDerivation(deriv, ev, derivation);
 		deriv = r.state;
-		if (city !== r.state.city) city = r.state.city;
+		if (city !== r.state.city) city = ownCity = r.state.city;
 		if (ev.type === 'city') {
 			undoTo = null;
 			pasteUndo = null;
@@ -623,7 +641,7 @@
 				return half === 'plz' ? plzId : cityId;
 			},
 			get hintId() {
-				return lineOf();
+				return keptHint ? `${keptId} ${lineOf()}` : lineOf();
 			},
 			get errorId() {
 				return lineOf();
@@ -664,11 +682,8 @@
 	);
 	// A static hint never outranks a live voice of either half: it shows only
 	// while both are silent (the Ort's own hint still describes the Ort).
-	const plzHint = $derived(
-		!plzVoice && !cityLine
-			? [hints?.postcode, hints?.city].filter(Boolean).join(' ') || undefined
-			: undefined
-	);
+	const bothHints = $derived([hints?.postcode, hints?.city].filter(Boolean).join(' ') || undefined);
+	const plzHint = $derived(!plzVoice && !cityLine ? bothHints : undefined);
 	const cityHint = $derived(hints?.city);
 	/** One line under both halves: a hint of either keeps its gap, also while the other half speaks. */
 	const hinted = $derived(!!(hints?.postcode || hints?.city));
@@ -681,6 +696,13 @@
 	// describedby, so no timer ever moves the page.
 	const problem = (c: FieldLineContent | null | undefined) =>
 		c?.tone === 'warn' || c?.tone === 'critical';
+	/** The hints stay beside a problem that may take a row: across the pair, above the sentences, so those keep their places. */
+	const keepsHints = $derived(!!(keepHint ?? aurora.keepHint));
+	const keptHint = $derived(
+		keepsHints && [plzVoice, cityLine].some((c) => problem(c) && c?.grow)
+			? bothHints
+			: undefined
+	);
 	const both = $derived(!!plzVoice && !!cityLine);
 	const stacked = $derived(both && problem(plzVoice) && problem(cityLine));
 	/**
@@ -823,6 +845,36 @@
 		const frame = requestAnimationFrame(() => adoptRestoredCity());
 		const onShow = () => adoptRestoredCity();
 		window.addEventListener('pageshow', onShow);
+		// The PLZ goes back by itself and may take or fill an Ort on the way; then the Ort follows.
+		let gone = false;
+		const form = cityInput?.form;
+		const offReset = form
+			? onFormReset(
+					form,
+					() => (ownCity = city),
+					() => {
+						const back = city === ownCity;
+						if (back) {
+							cityEdited = false;
+							city = initialCity;
+						}
+						tick().then(() => {
+							// The browser emptied the input, and an Ort that stays the same writes nothing.
+							const show = () => {
+								if (cityInput) cityInput.value = deriv.city;
+							};
+							show();
+							// An Ort that started empty had its town from the data: ask again, as at load.
+							const code = field?.getRaw() ?? '';
+							if (gone || !back || initialCity?.trim() || !isFullPostcode(code, country)) return;
+							// Unless the postcode going back has asked already.
+							if (resolving && lookingFor === `${country}:${code}`) return;
+							startLookup(code);
+							show();
+						});
+					}
+				)
+			: () => {};
 		const row = lineRow;
 		const ro =
 			row && typeof ResizeObserver !== 'undefined'
@@ -833,8 +885,10 @@
 			ro?.observe(row);
 		}
 		return () => {
+			gone = true;
 			cancelAnimationFrame(frame);
 			window.removeEventListener('pageshow', onShow);
+			offReset();
 			ro?.disconnect();
 			lookup?.cancel();
 		};
@@ -844,6 +898,7 @@
 <div
 	class={cn('pc', className)}
 	style:--pc-digits={postcodeLength(country)}
+	style:--au-field-width={fieldWidthKnob(width)}
 	data-slot="postcode-city"
 	data-narrow={narrow || undefined}
 	data-country={country}
@@ -930,6 +985,7 @@
 		</LineScope>
 	</FieldGroup>
 
+	{#if keptHint}<p id={keptId} data-slot="field-hint" class="pc-kept text-meta text-pretty text-ink-500">{keptHint}</p>{/if}
 	<!-- Stacked (both halves say a problem, submit or the server): the
 	     second voice is a sentence, so it takes a text line, not a chip row's
 	     reserve; the action moves by that one line only (the one documented zero-shift exception). -->
@@ -941,6 +997,8 @@
 				content={plzShown}
 				hint={plzHint}
 				{hinted}
+				restFloor={!keptHint}
+				movesHint={keepsHints}
 				hold={plzHold}
 				reserve={!!(plzReserve || cityReserve)}
 			/>
@@ -956,8 +1014,10 @@
 				id={cityLineId}
 				forId={cityId}
 				content={cityLine}
-				hint={cityHint}
+				hint={keptHint ? undefined : cityHint}
 				{hinted}
+				restFloor={!keptHint}
+				movesHint={keepsHints}
 				hold={cityHold}
 				reserve={!!(plzReserve || cityReserve) && !stacked}
 			/>
@@ -985,26 +1045,59 @@
 			   counts the digits. */
 			--pc-plz-w: calc(5 * 0.8rem + 3.375rem);
 			display: grid;
-			grid-template-columns: var(--pc-plz-w) minmax(0, 1fr);
-			column-gap: 0.75rem;
+			/* `--au-field-width` caps the pair, never under a town of 9rem beside the
+			   postcode, and that floor fills a column hardly wider too (see
+			   fieldWidthKnob). Read here, in the tracks, because the knob may hold a
+			   percentage: here 100% is the pair's own width. The last track is what
+			   the pair leaves, for the lines. */
+			--_pc-gap: 0.75rem;
+			--_pc-beside: calc(var(--pc-plz-w) + var(--_pc-gap));
+			--_pc-least: calc(var(--_pc-beside) + 9rem);
+			--_pc-pair: max(
+				var(--au-field-width, 100%),
+				var(--_pc-least),
+				(1.25 * var(--_pc-least) - 100%) * 9999
+			);
+			grid-template-columns:
+				var(--_pc-beside)
+				minmax(0, calc(var(--_pc-pair) - var(--_pc-beside)))
+				minmax(0, 1fr);
 			align-items: start;
 		}
-		.pc :global(.pc-half) {
+		/* Each half fills its track: frame, list and flash. */
+		.pc > :global(.pc-half) {
 			min-width: 0;
+			--au-field-width: initial;
+		}
+		/* The gap is in the postcode's track: a gap of the grid would also stand
+		   before the last track, where the pair fills its column. */
+		.pc:not([data-narrow]) > :global(.pc-half:first-child) {
+			margin-inline-end: var(--_pc-gap);
 		}
 		/* Enlarged text in a narrow column: one column, the Ort under the PLZ,
 		   the line under both (see `narrow`). */
 		.pc[data-narrow] {
-			grid-template-columns: minmax(0, 1fr);
+			/* Stacked, each frame has the whole width. */
+			--_pc-least: 9rem;
+			grid-template-columns: minmax(0, var(--_pc-pair)) minmax(0, 1fr);
+		}
+		.pc[data-narrow] > :global(.pc-half) {
+			grid-column: 1;
 		}
 		/* A margin, not a row gap: a gap would stand above the line as well,
 		   and a grid row cannot give it back. */
 		.pc[data-narrow] :global(.pc-half + .pc-half) {
 			margin-top: var(--_form-gap, var(--space-stack, 1rem));
 		}
+		.pc-kept {
+			grid-column: 1 / -1;
+			max-width: var(--au-field-line-width, 60ch);
+			margin-top: var(--space-label, 0.375rem);
+		}
 		.pc[data-narrow] .pc-line-slot[data-align='city'],
-		.pc[data-narrow] .pc-line-row[data-stacked] .pc-line-slot[data-half='city'] {
-			grid-column: 1;
+		.pc[data-narrow] .pc-line-row[data-stacked] .pc-line-slot {
+			grid-column: 1 / -1;
+			padding-inline-end: 0;
 		}
 		.pc[data-narrow] .pc-line-row[data-stacked] .pc-line-slot[data-half='city'] {
 			grid-row: 2;
@@ -1030,7 +1123,8 @@
 		/* Both halves silent, or one with a hint: as every smart field's line. */
 		.pc-line-row:not(:has(:global([data-smart-line]:not([data-silent])))) {
 			margin-bottom: calc(
-				min(var(--_line-rest, 1rem), var(--_form-rows, 2rem) - var(--_form-label, 0rem)) - var(--_form-gap, 1rem)
+				min(var(--_line-rest, 1rem), var(--_form-rows, 2rem) - var(--_form-label, 0rem)) - var(--_form-gap, 1rem) +
+					var(--_line-keeps, 0rem)
 			);
 		}
 		.pc-line-row:has(:global([data-smart-line][data-hint])) {
@@ -1048,7 +1142,7 @@
 			pointer-events: none;
 		}
 		.pc-line-slot[data-align='city'] {
-			grid-column: 2;
+			grid-column: 2 / -1;
 		}
 		/* Both halves have a problem: each sentence stands under its own half, in
 		   its own column, on the same row, so the Ort's never reads as the PLZ's
@@ -1056,10 +1150,11 @@
 		   long sentence wraps inside its column. */
 		.pc-line-row[data-stacked] .pc-line-slot[data-half='postcode'] {
 			grid-column: 1;
+			padding-inline-end: var(--_pc-gap);
 		}
 		.pc-line-row[data-stacked] .pc-line-slot[data-half='city'] {
 			grid-row: 1;
-			grid-column: 2;
+			grid-column: 2 / -1;
 		}
 		/* Behind the PLZ's voice: not seen, not tabbable, still the Ort's
 		   description (aria-describedby reads hidden content). */

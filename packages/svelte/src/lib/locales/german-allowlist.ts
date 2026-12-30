@@ -81,8 +81,9 @@ export const ALLOWED: AllowedGerman[] = [
     text: [
       String.raw`/^[(„"'[]+|[)“"'\].;:!?]+$/g`,
       String.raw`/(=|summe|gesamt|total|betrag|endbetrag|brutto|zu zahlen|rechnungsbetrag|amount|sum)[^\p{L}\d]*$/iu`,
+      String.raw`/^\s?(?:[%‰]|(?:h|std|stunden?|hrs?|hours?|kg|g|km|cm|l|stk|stück|pcs?)(?!\p{L})|m(?![\p{L}.]))/iu`,
     ],
-    why: "the paste reader's receipt vocabulary: the German and English words that name a total or a part of it on a pasted receipt, and the low quotes it strips around a figure; locale data the parser has to understand",
+    why: "the paste reader's receipt vocabulary: the German and English words that name a total or a part of it on a pasted receipt, the units that make a number a quantity, and the low quotes it strips around a figure; locale data the parser has to understand",
   },
   {
     file: "engines/date/phrases.ts",

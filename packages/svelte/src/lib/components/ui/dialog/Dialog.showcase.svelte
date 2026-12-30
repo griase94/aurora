@@ -4,6 +4,8 @@
   import { Input } from "../input/index.js";
   import { FieldGroup } from "../field-group/index.js";
   import OverlayFrame from "./OverlayFrame.svelte";
+  import { TONES, type Tone } from "../_shared/tone.js";
+  import Tag from "@lucide/svelte/icons/tag";
   import Stateful from "$atlas/demo/Stateful.svelte";
   import type { Args, ShowcaseEntry } from "$atlas/contract";
 
@@ -25,13 +27,15 @@
       size: { type: "select", options: ["sm", "md", "lg"], default: "md", fromTv: true },
       placement: { type: "select", options: ["center", "top"], default: "center" },
       title: { type: "text", default: "Rename category" },
+      icon: { type: "boolean", default: false, label: { en: "icon in the header", de: "Icon im Kopf" } },
+      tone: { type: "select", options: [...TONES], default: "brand", label: { en: "the icon's tone", de: "Farbton des Icons" }, only: { key: "icon", is: true, why: { en: "the tile stands there with an icon only", de: "die Kachel gibt es nur mit Icon" } } },
       showCloseButton: { type: "boolean", default: true },
     },
     playground,
     tile,
     code: (a) =>
-      `<Dialog.Root bind:open>\n  <Dialog.Content${a["size"] ? ` size="${a["size"]}"` : ""}${a["placement"] === "top" ? ` placement="top"` : ""}${a["presentation"] && a["presentation"] !== "auto" ? ` presentation="${a["presentation"]}"` : ""}${a["showCloseButton"] === false ? " showCloseButton={false}" : ""}>\n    <Dialog.Header>\n      <Dialog.Title>${a["title"] ?? "Rename category"}</Dialog.Title>\n      <Dialog.Description>The new name applies to every booking at once.</Dialog.Description>\n    </Dialog.Header>\n    <FieldGroup label="Name" for="name">…</FieldGroup>\n    <Dialog.Footer>\n      <Button variant="ghost" size="cta" onclick={() => (open = false)}>Cancel</Button>\n      <Button size="cta">Rename</Button>\n    </Dialog.Footer>\n  </Dialog.Content>\n</Dialog.Root>`,
-    codeScript: () => `import { Button } from "@aurora/svelte/button";\nimport { FieldGroup } from "@aurora/svelte/field-group";\nlet open = $state(true);`,
+      `<Dialog.Root bind:open>\n  <Dialog.Content${a["size"] ? ` size="${a["size"]}"` : ""}${a["placement"] === "top" ? ` placement="top"` : ""}${a["presentation"] && a["presentation"] !== "auto" ? ` presentation="${a["presentation"]}"` : ""}${a["showCloseButton"] === false ? " showCloseButton={false}" : ""}>\n    <Dialog.Header${a["icon"] ? ` icon={Tag}${a["tone"] && a["tone"] !== "brand" ? ` tone="${a["tone"]}"` : ""}` : ""}>\n      <Dialog.Title>${a["title"] ?? "Rename category"}</Dialog.Title>\n      <Dialog.Description>The new name applies to every booking at once.</Dialog.Description>\n    </Dialog.Header>\n    <FieldGroup label="Name" for="name">…</FieldGroup>\n    <Dialog.Footer>\n      <Button variant="ghost" size="cta" onclick={() => (open = false)}>Cancel</Button>\n      <Button size="cta">Rename</Button>\n    </Dialog.Footer>\n  </Dialog.Content>\n</Dialog.Root>`,
+    codeScript: (a) => `import { Button } from "@aurora/svelte/button";\nimport { FieldGroup } from "@aurora/svelte/field-group";\n${a["icon"] ? `import Tag from "@lucide/svelte/icons/tag";\n` : ""}let open = $state(true);`,
     demos: [
       {
         id: "triggers",
@@ -69,7 +73,7 @@
       <Button variant="secondary" onclick={() => set(true)}>Rename category…</Button>
       <Dialog.Root {open} onOpenChange={set}>
         <Dialog.Content size={a.size as never} placement={a.placement === "top" ? "top" : "center"} presentation={(a.presentation as "auto" | "centered" | "docked" | "fullscreen") || "auto"} showCloseButton={a.showCloseButton !== false}>
-          <Dialog.Header>
+          <Dialog.Header icon={a.icon ? Tag : undefined} tone={a.tone as Tone}>
             <Dialog.Title>{a.title || "Rename category"}</Dialog.Title>
             <Dialog.Description>The new name applies to every booking at once.</Dialog.Description>
           </Dialog.Header>
@@ -86,7 +90,7 @@
   </Stateful>
 {/snippet}
 {#snippet tile()}
-  <OverlayFrame page height="19rem">
+  <OverlayFrame page fit height="19rem">
     {#snippet children(to)}
       <Dialog.Root open>
         <Dialog.Content size="sm" portal={to}>

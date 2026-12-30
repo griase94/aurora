@@ -9,8 +9,8 @@
 
 	THE ANNOUNCEMENT LIVES OUTSIDE. A screen reader needs ONE live region per
 	page, not one per field: N regions would either be ignored or read over each
-	other. So this component reports via `onCopied(label)` and the page hosts a
-	single `CopyAnnouncer`. That split is the whole reason the announcer is a
+	other. So this component reports via `onCopied(label, button)` and the page
+	hosts a single `CopyAnnouncer`. That split is the whole reason the announcer is a
 	sibling component and not baked in here.
 
 	`disabled` is a real state, not an absence: the Werkstatt shows a disabled
@@ -41,8 +41,12 @@
 		 * name, no visible text.
 		 */
 		display?: 'chip' | 'icon';
-		/** Fires with the label once the value is on the clipboard. */
-		onCopied?: (label: string) => void;
+		/**
+		 * Fires with the label once the value is on the clipboard. The second
+		 * argument is the button that copied: hand both to
+		 * `CopyAnnouncer.announce`, so the message is heard inside a modal too.
+		 */
+		onCopied?: (label: string, button?: HTMLButtonElement) => void;
 		/** Fires when the clipboard refused (permissions, insecure context). */
 		onError?: (label: string) => void;
 		/** Fires when `copied` changes (the click's copied state and its end). */
@@ -83,8 +87,10 @@
 
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
-	async function copy() {
+	async function copy(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		if (disabled) return;
+		// `currentTarget` is empty again after the await.
+		const button = e.currentTarget;
 		try {
 			await navigator.clipboard.writeText(value);
 		} catch {
@@ -96,7 +102,7 @@
 			copied = true;
 			onCopiedChange?.(true);
 		}
-		onCopied?.(label);
+		onCopied?.(label, button);
 		clearTimeout(timer);
 		timer = setTimeout(() => {
 			copied = false;
@@ -116,18 +122,20 @@
 		// A member of the field family („CopyField at field height"), so it wears the family's anatomy rather than a pill's:
 		// the md control height (it grows with a value that wraps), the control
 		// radius, the field edge with its one hover step (the hairline edge was about 1.1:1 in Light and hover only recoloured the text),
-		// the well for disabled, and the 2px focus outline at a 2px gap.
+		// the filled off look of a Button for disabled (the field's well is the page's own ground in Dark, so the box was gone), and the 2px focus outline at a 2px gap.
 		display === 'icon'
 			? // The value and its label already sit in the row, so the button is
 				// just the glyph: no ground until hovered, like a ghost icon Button,
 				// on the md control token: 44px, 40px inside a row scope.
 				'inline-flex size-control-md items-center justify-center rounded-control transition-[color,background-color] duration-(--dur-fast) ease-(--ease-out)'
-			: 'inline-flex min-h-control-md max-w-full items-center gap-1.5 rounded-control border border-field-edge bg-card px-3 py-1.5 text-body font-medium transition-[color,border-color] duration-(--dur-fast) ease-(--ease-out)',
+			: // One line fills the control height; a value that wraps keeps that
+				// same room above and below, and the glyph stays on its first line.
+				'inline-flex min-h-control-md max-w-full items-start gap-1.5 rounded-control border border-field-edge bg-card px-3 py-[calc((var(--au-control-h-md)_-_1lh)/2_-_1px)] text-body font-medium transition-[color,border-color] duration-(--dur-fast) ease-(--ease-out)',
 		'focus-visible:focus-ring',
 		disabled
 			? display === 'icon'
 				? 'cursor-not-allowed text-ink-500'
-				: 'cursor-not-allowed border-hairline bg-(--au-field-disabled-ground) text-ink-500'
+				: 'cursor-not-allowed border-(--au-disabled-edge) bg-(--au-disabled-fill) text-ink-500'
 			: display === 'icon'
 				? 'text-ink-700 hover:bg-muted hover:text-ink-900'
 				: 'text-ink-700 hover:border-field-edge-hover hover:text-ink-900',
@@ -145,7 +153,7 @@
 		Motion is never the only channel: the colour still changes, and the page's
 		CopyAnnouncer says it out loud.
 	-->
-	<span class="relative grid size-3.5 shrink-0 place-items-center" aria-hidden="true">
+	<span class="relative grid h-[1lh] w-3.5 shrink-0 place-items-center" aria-hidden="true">
 		<span
 			class={cn(
 				'absolute inset-0 grid place-items-center transition-[opacity,scale,filter] duration-(--dur-fast) ease-(--ease-out) motion-reduce:transition-none',

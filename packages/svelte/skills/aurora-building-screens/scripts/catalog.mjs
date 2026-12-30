@@ -30,7 +30,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 /** @typedef {string | string[] | { min?: number, max?: number }} Condition */
 /** @typedef {{ when: Record<string, Condition>, use: string, props?: Record<string, unknown>, note?: string, why?: string }} Row */
 /** @typedef {{ id: string, ask: string, answers?: Record<string, string>, kind?: string }} Question */
-/** @typedef {{ id: string, title: string, job: string, words: string[], questions: Question[], rows: Row[] }} Cluster */
+/** @typedef {{ id: string, title: string, job: string, words: string[], except?: string[], questions: Question[], rows: Row[] }} Cluster */
 /** @typedef {{ name: string, entry: string, group: string, status: string, purpose: string, useWhen: string[], notFor: string[], instead: { when: string, use: string, targets: string[] }[], ask: { question: string, decides: string }[], alsoCalled: string[], clusters: string[], deprecated?: string, page?: string }} Component */
 /** @typedef {{ schemaVersion: number, package: { name: string, version: string }, components: Component[], clusters: Cluster[] }} Catalog */
 /** @typedef {{ name: string, type?: string, required?: boolean, bindable?: boolean, default?: string, values?: string[], description?: string }} Prop */
@@ -75,6 +75,27 @@ export function queryWords(/** @type {string} */ text) {
     (w) => !STOP.has(w),
   );
   return [...new Set(words(kept.length ? kept.join(" ") : text))];
+}
+
+/**
+ * The words a request has for one table: without the phrases the table names
+ * under `except`, where one of its words means something else ("tab" in "tab
+ * bar"). The same word elsewhere in the request still counts.
+ * @param {Cluster} t
+ * @param {string} text
+ */
+export function tableQuery(t, text) {
+  let left = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  for (const phrase of t.except ?? []) {
+    const parts = words(phrase);
+    for (let i = 0; i + parts.length <= left.length; i++)
+      while (
+        i + parts.length <= left.length &&
+        parts.every((part, j) => words(left[i + j] ?? "")[0] === part)
+      )
+        left = [...left.slice(0, i), ...left.slice(i + parts.length)];
+  }
+  return queryWords(left.join(" "));
 }
 
 /** `SegmentedControl` as a person types it, in two words and in one. */
@@ -167,7 +188,11 @@ const ranked = (items, score, floor) =>
  */
 export function choose(catalog, text) {
   const query = queryWords(text);
-  const clusters = ranked(catalog.clusters, (t) => scoreCluster(t, query), 1);
+  const clusters = ranked(
+    catalog.clusters,
+    (t) => scoreCluster(t, tableQuery(t, text)),
+    1,
+  );
   const components = ranked(
     catalog.components,
     (c) => scoreComponent(c, query),
@@ -341,7 +366,11 @@ const headLines = (c) => [
  * closes) is a rule of the skill, and words for a rule find no part.
  */
 export const NEXT =
-  "Next: aurora-skills component <Name>. A rule of a screen (what stays pinned, the room in a form, how a dialog closes) is no component: 'The screen rules' in the skill aurora-building-screens. Nothing fits? Read the table first; then 'When the library falls short' in that skill.";
+  "Next: aurora-skills component <Name>. A rule of a screen (what stays pinned, the room in a form, how a dialog closes) is no component: 'The screen rules' in the skill aurora-building-screens. Nothing here does the job? Then build nothing yet: 'When the library falls short' in that skill comes first.";
+
+/** What to do when nothing matched: the way out comes first. */
+export const NOTHING =
+  "Still nothing? Then the library may lack the part: before you build one, read 'When the library falls short' in the skill aurora-building-screens. A rule of a screen (what stays pinned, the room in a form, how a dialog closes) is no component: 'The screen rules' there.";
 
 /** @param {ReturnType<typeof choose>} found @param {string} text */
 function chooseLines(found, text) {
@@ -357,7 +386,7 @@ function chooseLines(found, text) {
         ]),
       ]
     : [];
-  const none = `No ${found.matched ? "" : "component and no "}decision table matches "${text}". Ask again in the words of a table's title, if one is meant:`;
+  const none = `No ${found.matched ? "" : "component and no "}decision table matches "${text}". Ask once more in other words, or in those of a table's title:`;
   return [
     ...(found.lead === "components"
       ? [
@@ -374,7 +403,7 @@ function chooseLines(found, text) {
     ...(found.titles.length
       ? [none, ...found.titles.map((t) => `  - ${t}`), ""]
       : []),
-    NEXT,
+    found.titles.length && !found.components.length ? NOTHING : NEXT,
   ];
 }
 
@@ -725,7 +754,7 @@ export function main(argv, cwd = process.cwd(), here = HERE) {
       ? `the catalogue lists components, so if this is a part of ${whole.name}, read aurora-skills component ${whole.name}; `
       : "";
     console.error(
-      `aurora-skills component: no component ${text}; ${part}the nearest are ${nearestNames(catalog, text).join(", ")}`,
+      `aurora-skills component: no component ${text}; ${part}the nearest are ${nearestNames(catalog, text).join(", ")}. Search by the job: aurora-skills choose "<what the person does>"`,
     );
     return 1;
   }
@@ -741,4 +770,4 @@ export function main(argv, cwd = process.cwd(), here = HERE) {
 
 const invoked = process.argv[1];
 if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
-  process.exit(main(process.argv.slice(2)));
+  process.exitCode = main(process.argv.slice(2));

@@ -1,6 +1,14 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
+	import type { Component } from "svelte";
+	import Ban from "@lucide/svelte/icons/ban";
+	import Building from "@lucide/svelte/icons/building-2";
+	import CalendarDays from "@lucide/svelte/icons/calendar-days";
+	import FolderKanban from "@lucide/svelte/icons/folder-kanban";
+	import Hourglass from "@lucide/svelte/icons/hourglass";
+	import Receipt from "@lucide/svelte/icons/receipt-euro";
+	import type { Tone } from "../../../styles/tone.js";
 	import * as Dialog from "./index.js";
 	import { Button } from "../button/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -16,6 +24,52 @@
 	import { GRABBER, type OverlayGrabber } from "../overlay/policy.js";
 
 	const GRABBERS: OverlayGrabber[] = ["all", "bottom-sheet", "none"];
+
+	/** The header with a tile, case by case. */
+	const LEADS: { label: string; title: string; description?: string; icon?: Component; tone?: Tone; style?: string; width?: string; short?: boolean; presentation?: "centered" | "fullscreen" }[] = [
+		{ label: "No icon · the header as it is", title: "New customer", description: "The name is enough for now." },
+		{ label: "icon · title and description", icon: Building, title: "New customer", description: "The name is enough for now." },
+		{ label: "icon · a title alone", icon: FolderKanban, title: "New project" },
+		{ label: 'tone="success" · a long description', icon: Receipt, tone: "success", title: "Record a payment", description: "The amount is booked on the day it arrived. An open invoice of the same amount is suggested, and you decide whether the two belong together." },
+		{ label: 'tone="info"', icon: CalendarDays, tone: "info", title: "Plan a meeting", description: "Everyone invited gets a mail." },
+		{ label: 'tone="warn"', icon: Hourglass, tone: "warn", title: "Overdue invoices", description: "Pick the ones that get a reminder." },
+		{ label: 'tone="critical"', icon: Ban, tone: "critical", title: "Blocked customers", description: "Nobody here can order at the moment." },
+		{ label: "20rem box · a title on several lines", icon: Building, title: "Customer with a different billing address", width: "20rem" },
+		{ label: "20rem box · a long title and a description", icon: Building, title: "Customer with a different billing address", description: "Both addresses stand on the invoice.", width: "20rem" },
+		{ label: "--au-overlay-head-tile · a colour of your own", icon: FolderKanban, title: "New project", description: "The same tile stands in the list of projects.", style: "--au-overlay-head-tile: var(--color-ink-900); --au-overlay-head-tile-ink: var(--card)" },
+		{ label: "Centred · a title alone", icon: FolderKanban, title: "New project", presentation: "centered" },
+		{ label: "Fullscreen · a title alone", icon: FolderKanban, title: "New project", width: "24rem", presentation: "fullscreen" },
+		{ label: "A low window · a smaller tile", icon: Building, title: "New customer", description: "The name is enough for now.", short: true },
+		{ label: "A low window · a title alone", icon: FolderKanban, title: "New project", short: true },
+		{ label: "A low window, fullscreen", icon: FolderKanban, title: "New project", width: "24rem", short: true, presentation: "fullscreen" },
+	];
+
+	/** What a pull on a docked dialog does. */
+	const DRAGS = [
+		{ label: "dragToDismiss (default)", drag: true, text: "A pull closes it." },
+		{ label: "dragToDismiss={false}", drag: false, text: "No grabber, no pull." },
+		{ label: 'dragToDismiss="resist"', drag: "resist", text: "A pull gives way and springs back." },
+	] as const;
+
+	const FOOTERS = [
+		{ label: "inline (default) · 24rem", width: "24rem", layout: "inline", act: "Create customer" },
+		{ label: "inline · 24rem: a short act", width: "24rem", layout: "inline", act: "Send" },
+		{ label: "inline · 20rem: a short act", width: "20rem", layout: "inline", act: "Send" },
+		{ label: "inline · 20rem: the words do not fit side by side", width: "20rem", layout: "inline", act: "Create customer and send" },
+		{ label: 'layout="stacked"', width: "24rem", layout: "stacked", act: "Create customer" },
+		{ label: "equal · 20rem: two peers of one width", width: "20rem", layout: "inline", act: "Approve", peer: "Decline" },
+	] as const;
+	const EDGES = ["fade", "line", "both"] as const;
+	/** Scrolls the region an element lies in to the middle of its contents. */
+	const toTheMiddle = (node: HTMLElement) => {
+		// `data-opens-at-choice` on it: the dialog does not put this Body back to its top.
+		const sized = new ResizeObserver(() => {
+			const region = node.closest<HTMLElement>("[data-scroll-region]");
+			if (region) region.scrollTop = (region.scrollHeight - region.clientHeight) / 2;
+		});
+		sized.observe(node);
+		return () => sized.disconnect();
+	};
 
 	// Every part of the family, in nesting order. A part nothing names directly
 	// is still exported: Portal and Overlay come along as soon as Content renders.
@@ -206,7 +260,7 @@
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
 				<!-- Framed and fitted, so the whole dialog shows at every width. -->
-				<OverlayFrame fit height="12rem">
+				<OverlayFrame page fit height="12rem">
 					{#snippet children(to)}
 						<Dialog.Root bind:open={overviewOpen}>
 							<Dialog.Content portal={to}>
@@ -235,7 +289,7 @@
 			{#snippet specimen()}
 				<!-- Room for the pins, from the viewport, so 200 % text does not double it. -->
 				<div class="px-[clamp(0.5rem,6vw,2.5rem)]">
-					<OverlayFrame fit height="22rem">
+					<OverlayFrame page fit height="22rem">
 						{#snippet children(to)}
 							<Dialog.Root bind:open={anatomyOpen}>
 								<Dialog.Content portal={to}>
@@ -289,7 +343,7 @@
 				</tr>
 				<tr class="border-b border-hairline">
 					<td class="py-2 pr-4">The body is taller than the screen</td>
-					<td class="py-2 pr-4">Only <code>Dialog.Body</code> scrolls; header, X and footer stay pinned, and the footer draws its hairline only while content continues under it</td>
+					<td class="py-2 pr-4">Only <code>Dialog.Body</code> scrolls; header, X and footer stay pinned, and the body fades towards them while it continues there (<code>scrollEdge</code>: or a hairline)</td>
 					<td class="py-2 text-ink-500"><code>Dialog.Body</code></td>
 				</tr>
 				<tr class="border-b border-hairline">
@@ -314,7 +368,7 @@
 				</tr>
 				<tr>
 					<td class="py-2 pr-4">The footer holds Cancel and the act</td>
-					<td class="py-2 pr-4">Docked: stacked, the act last, nearest the thumb. From 40rem: one row, end-aligned; when the labels do not fit, the act wraps above Cancel</td>
+					<td class="py-2 pr-4">Docked: side by side, filling the row (<code>layout="stacked"</code>: a line each). From 40rem: one row, end-aligned. When the labels do not fit, the act wraps under Cancel</td>
 					<td class="py-2 text-ink-500"><code>Dialog.Footer</code></td>
 				</tr>
 			</tbody>
@@ -388,6 +442,187 @@
 			</figure>
 		</div>
 		<p class="text-meta mt-3 max-w-[60ch] text-ink-500">Asking before an act that cannot be undone? That is ConfirmDialog, with its consequence sentence and, for irreversible bulk acts, the typed phrase.</p>
+	{/snippet}
+</Story>
+
+<!-- The states of the chapter as stills: in flight, a refused form, a dialog
+     that must be answered, a nested pair and long German words. -->
+<Story name="Open states" exportName="OpenStates">
+	{#snippet template()}
+		<div class="grid max-w-5xl grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
+			<OverlayFrame page fit height="24rem" label="pending · the X and Cancel wait with the act">
+				{#snippet children(to)}
+					<Dialog.Root open>
+						<Dialog.Content portal={to} pending>
+							<Dialog.Header>
+								<Dialog.Title>Rename category</Dialog.Title>
+								<Dialog.Description>The new name applies to every booking at once.</Dialog.Description>
+							</Dialog.Header>
+							<FieldGroup label="Name" for="dialog-open-pending">
+								{#snippet children({ describedBy })}
+									<Input id="dialog-open-pending" class="w-full" value="Seeds and seedlings" aria-describedby={describedBy} />
+								{/snippet}
+							</FieldGroup>
+							<Dialog.Footer>
+								<Button variant="ghost" size="cta" disabled>Cancel</Button>
+								<Button size="cta" pending>Rename</Button>
+							</Dialog.Footer>
+						</Dialog.Content>
+					</Dialog.Root>
+				{/snippet}
+			</OverlayFrame>
+			<OverlayFrame page fit height="24rem" label="An error in its form · the reason stands under the field">
+				{#snippet children(to)}
+					<Dialog.Root open>
+						<Dialog.Content portal={to}>
+							<Dialog.Header>
+								<Dialog.Title>Rename category</Dialog.Title>
+								<Dialog.Description>The new name applies to every booking at once.</Dialog.Description>
+							</Dialog.Header>
+							<FieldGroup label="Name" for="dialog-open-error" error="“Garden” exists already. Choose another name.">
+								{#snippet children({ describedBy, invalid })}
+									<Input id="dialog-open-error" class="w-full" value="Garden" aria-describedby={describedBy} aria-invalid={invalid} />
+								{/snippet}
+							</FieldGroup>
+							<Dialog.Footer>
+								<Button variant="ghost" size="cta">Cancel</Button>
+								<Button size="cta">Rename</Button>
+							</Dialog.Footer>
+						</Dialog.Content>
+					</Dialog.Root>
+				{/snippet}
+			</OverlayFrame>
+			<OverlayFrame page fit height="24rem" label={"dismissible={false} · no X, it must be answered"}>
+				{#snippet children(to)}
+					<Dialog.Root alert open>
+						<Dialog.Content portal={to} dismissible={false}>
+							<Dialog.Header>
+								<Dialog.Title>Session expired</Dialog.Title>
+								<Dialog.Description>You were signed out after 30 minutes without activity. Sign in again to keep your changes.</Dialog.Description>
+							</Dialog.Header>
+							<Dialog.Footer>
+								<Button size="cta">Sign in again</Button>
+							</Dialog.Footer>
+						</Dialog.Content>
+					</Dialog.Root>
+				{/snippet}
+			</OverlayFrame>
+			<OverlayFrame page fit height="24rem" label="A nested pair · one scrim, the parent stepped back">
+				{#snippet children(to)}
+					<Dialog.Root open>
+						<Dialog.Content portal={to}>
+							<Dialog.Header>
+								<Dialog.Title>Edit customer</Dialog.Title>
+								<Dialog.Description>Kranich Café · customer since 2024</Dialog.Description>
+							</Dialog.Header>
+							<FieldGroup label="Name" for="dialog-open-nested">
+								{#snippet children({ describedBy })}
+									<Input id="dialog-open-nested" class="w-full" value="Kranich Café" aria-describedby={describedBy} />
+								{/snippet}
+							</FieldGroup>
+							<Dialog.Root alert open>
+								<Dialog.Footer>
+									<Button variant="ghost" size="cta">Cancel</Button>
+									<Button size="cta">Save</Button>
+								</Dialog.Footer>
+								<Dialog.Content portal={to} size="sm">
+									<Dialog.Header>
+										<Dialog.Title>Discard changes?</Dialog.Title>
+										<Dialog.Description>Your edits to Kranich Café are lost.</Dialog.Description>
+									</Dialog.Header>
+									<Dialog.Footer>
+										<Button variant="ghost" size="cta">Keep editing</Button>
+										<Button variant="critical" size="cta">Discard changes</Button>
+									</Dialog.Footer>
+								</Dialog.Content>
+							</Dialog.Root>
+						</Dialog.Content>
+					</Dialog.Root>
+				{/snippet}
+			</OverlayFrame>
+			<div lang="de">
+				<OverlayFrame page fit height="24rem" label="A long title and long labels">
+					{#snippet children(to)}
+						<Dialog.Root open>
+							<Dialog.Content portal={to}>
+								<Dialog.Header>
+									<Dialog.Title>Zahlungserinnerung an alle Mitglieder senden</Dialog.Title>
+									<Dialog.Description>Drei Mitglieder haben den Beitrag für 2026 noch nicht überwiesen.</Dialog.Description>
+								</Dialog.Header>
+								<Dialog.Footer>
+									<Button variant="ghost" size="cta">Später noch einmal erinnern</Button>
+									<Button size="cta">Zahlungserinnerung an alle Mitglieder senden</Button>
+								</Dialog.Footer>
+							</Dialog.Content>
+						</Dialog.Root>
+					{/snippet}
+				</OverlayFrame>
+			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- An icon in a tile beside the title: what kind of thing the dialog is
+     about. One line runs through the tile, the title and the X. -->
+<Story name="Icon tile" exportName="IconTile">
+	{#snippet template()}
+		<div class="grid max-w-5xl grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
+			{#each LEADS as row (row.label)}
+				<div style:width="min(100%, {row.width ?? '100%'})">
+					<!-- A fullscreen dialog is as tall as its frame, so the frame cannot fit it. -->
+					<OverlayFrame page fit={!row.short && row.presentation !== "fullscreen"} short={row.short} height={row.short ? "14rem" : "15rem"} label={row.label}>
+						{#snippet children(to)}
+							<Dialog.Root open>
+								<Dialog.Content portal={to} presentation={row.presentation}>
+									<Dialog.Header icon={row.icon} tone={row.tone} style={row.style}>
+										<Dialog.Title>{row.title}</Dialog.Title>
+										{#if row.description}<Dialog.Description>{row.description}</Dialog.Description>{/if}
+									</Dialog.Header>
+									<Dialog.Footer>
+										<Button variant="ghost" size="cta">Cancel</Button>
+										<Button size="cta">Save</Button>
+									</Dialog.Footer>
+								</Dialog.Content>
+							</Dialog.Root>
+						{/snippet}
+					</OverlayFrame>
+				</div>
+			{/each}
+			<div dir="rtl">
+				<OverlayFrame page fit height="15rem" label="dir=rtl · the tile at the start, the X at the end">
+					{#snippet children(to)}
+						<Dialog.Root open>
+							<Dialog.Content portal={to}>
+								<Dialog.Header icon={Building}>
+									<Dialog.Title>إنشاء عميل</Dialog.Title>
+									<Dialog.Description>يكفي الاسم الآن.</Dialog.Description>
+								</Dialog.Header>
+								<Dialog.Footer>
+									<Button variant="ghost" size="cta">إلغاء</Button>
+									<Button size="cta">إنشاء عميل</Button>
+								</Dialog.Footer>
+							</Dialog.Content>
+						</Dialog.Root>
+					{/snippet}
+				</OverlayFrame>
+			</div>
+			<OverlayFrame page fit height="15rem" label="leading · a part of your own in the tile's place">
+				{#snippet children(to)}
+					<Dialog.Root open>
+						<Dialog.Content portal={to}>
+							<Dialog.Header>
+								{#snippet leading()}<span class="grid size-8 place-items-center rounded-full bg-secondary text-meta font-semibold text-ink-900" aria-hidden="true">MK</span>{/snippet}
+								<Dialog.Title>Mara Klein</Dialog.Title>
+							</Dialog.Header>
+							<Dialog.Footer>
+								<Button variant="ghost" size="cta">Cancel</Button>
+								<Button size="cta">Save</Button>
+							</Dialog.Footer>
+						</Dialog.Content>
+					</Dialog.Root>
+				{/snippet}
+			</OverlayFrame>
+		</div>
 	{/snippet}
 </Story>
 
@@ -485,7 +720,7 @@
 		<div class="flex max-w-5xl flex-col gap-6">
 			<p class="text-meta text-ink-500 sm:hidden">The widths apply from 40rem. Below it every size docks full width, so the three frames below look alike on purpose.</p>
 			{#each [["sm", "sm · 25rem · a short task, one or two fields"], ["md", "md · 32.5rem · the default"], ["lg", "lg · 40rem · a table or a list"]] as [size, label] (size)}
-				<OverlayFrame fit height="22rem" {label}>
+				<OverlayFrame page fit height="22rem" {label}>
 					{#snippet children(to)}
 						<Dialog.Root bind:open={widthsOpen}>
 							<Dialog.Content size={size as "sm" | "md" | "lg"} portal={to}>
@@ -509,7 +744,7 @@
 			{/each}
 			<!-- placement="top": the command palette's dialog. It never docks, so
 			     it looks the same in a phone's frame. -->
-			<OverlayFrame fit height="22rem" label='placement="top" · lg · a command palette, hung from 12vh'>
+			<OverlayFrame page fit height="22rem" label='placement="top" · lg · a command palette, hung from 12vh'>
 				{#snippet children(to)}
 					<Dialog.Root bind:open={widthsOpen}>
 						<Dialog.Content size="lg" placement="top" showCloseButton={false} portal={to}>
@@ -528,7 +763,7 @@
 <Story name="RTL" exportName="RTL">
 	{#snippet template()}
 		<div dir="rtl" class="flex max-w-5xl flex-col gap-6">
-			<OverlayFrame fit height="18rem" label="dir=rtl · the X sits in the inline-end corner">
+			<OverlayFrame page fit height="18rem" label="dir=rtl · the X sits in the inline-end corner">
 				{#snippet children(to)}
 					<Dialog.Root bind:open={rtlOpen}>
 						<Dialog.Content portal={to}>
@@ -642,7 +877,7 @@
 <Story name="Long form" exportName="LongForm">
 	{#snippet template()}
 		<!-- Never taller than the window, so a short window shows short mode. -->
-		<OverlayFrame height="min(32rem, calc(100dvh - 4rem))" label="Dialog.Body scrolls; header, X and footer stay in place">
+		<OverlayFrame page short height="min(32rem, calc(100dvh - 4rem))" label="Dialog.Body scrolls; header, X and footer stay in place">
 			{#snippet children(to)}
 				<Dialog.Root bind:open={longOpen}>
 					<Dialog.Content portal={to} size="lg" class="max-h-[calc(100%-2rem)] data-short:max-h-[calc(100%-1rem)]">
@@ -682,7 +917,7 @@
 				{ label: "21rem x 16rem box: fullscreen, short", width: "21rem", presentation: "fullscreen" },
 			] as row (row.label)}
 				<div style:width="min(100%, {row.width})">
-					<OverlayFrame height="16rem" label={row.label}>
+					<OverlayFrame page short height="16rem" label={row.label}>
 						{#snippet children(to)}
 							<Dialog.Root bind:open={shortOpen}>
 								<Dialog.Content
@@ -778,6 +1013,126 @@
 	{/snippet}
 </Story>
 
+<!-- What a docked dialog shows when a pull may not close it: the default,
+     nothing, or a grabber that gives way and springs back. Real dialogs, so a
+     mouse can pull them. -->
+<Story name="Drag choices" exportName="DragChoices">
+	{#snippet template()}
+		<div class="flex flex-wrap gap-3">
+			{#each DRAGS as row (row.label)}
+				<Dialog.Root>
+					<Dialog.Trigger>
+						{#snippet child({ props })}<Button {...props} variant="secondary">{row.label}</Button>{/snippet}
+					</Dialog.Trigger>
+					<Dialog.Content presentation="docked" dragToDismiss={row.drag}>
+						<Dialog.Header>
+							<Dialog.Title>New customer</Dialog.Title>
+							<Dialog.Description>{row.text}</Dialog.Description>
+						</Dialog.Header>
+						<FieldGroup label="Name" for="dialog-drag-{String(row.drag)}">
+							{#snippet children({ describedBy })}
+								<Input id="dialog-drag-{String(row.drag)}" class="w-full" aria-describedby={describedBy} />
+							{/snippet}
+						</FieldGroup>
+						<Dialog.Footer>
+							<Dialog.Close data-dialog-cancel>
+								{#snippet child({ props })}<Button {...props} variant="ghost" size="cta">Cancel</Button>{/snippet}
+							</Dialog.Close>
+							<Dialog.Close>
+								{#snippet child({ props })}<Button {...props} size="cta">Create customer</Button>{/snippet}
+							</Dialog.Close>
+						</Dialog.Footer>
+					</Dialog.Content>
+				</Dialog.Root>
+			{/each}
+		</div>
+		<div class="mt-6 grid max-w-5xl grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-3">
+			{#each DRAGS as row (row.label)}
+				<OverlayFrame page fit height="18rem" label={row.label}>
+					{#snippet children(to)}
+						<Dialog.Root open>
+							<Dialog.Content presentation="docked" dragToDismiss={row.drag} portal={to}>
+								<Dialog.Header>
+									<Dialog.Title>New customer</Dialog.Title>
+									<Dialog.Description>{row.text}</Dialog.Description>
+								</Dialog.Header>
+								<Dialog.Footer>
+									<Button variant="ghost" size="cta">Cancel</Button>
+									<Button size="cta">Create customer</Button>
+								</Dialog.Footer>
+							</Dialog.Content>
+						</Dialog.Root>
+					{/snippet}
+				</OverlayFrame>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Two actions on a phone: a row, the row that breaks, a line each, and two peers. -->
+<Story name="Phone footer" exportName="PhoneFooter" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap items-start gap-6">
+			{#each FOOTERS as row (row.label)}
+				<div style:width="min(100%, {row.width})">
+					<OverlayFrame page fit height="16rem" label={row.label}>
+						{#snippet children(to)}
+							<Dialog.Root open>
+								<Dialog.Content presentation="docked" portal={to}>
+									<Dialog.Header>
+										<Dialog.Title>New customer</Dialog.Title>
+										<Dialog.Description>A name is enough for now.</Dialog.Description>
+									</Dialog.Header>
+									<Dialog.Footer layout={row.layout} equal={"peer" in row}>
+										<Button variant={"peer" in row ? "secondary" : "ghost"} size="cta">{"peer" in row ? row.peer : "Cancel"}</Button>
+										<Button size="cta">{row.act}</Button>
+									</Dialog.Footer>
+								</Dialog.Content>
+							</Dialog.Root>
+						{/snippet}
+					</OverlayFrame>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- What says that a long dialog goes on; each stands in the middle of its fields. -->
+<Story name="Scroll edges" exportName="ScrollEdges" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap items-start gap-6">
+			{#each EDGES as scrollEdge (scrollEdge)}
+				<div style:width="min(100%, 22rem)">
+					<OverlayFrame page height="32rem" label='scrollEdge="{scrollEdge}"'>
+						{#snippet children(to)}
+							<Dialog.Root open>
+								<Dialog.Content presentation="docked" {scrollEdge} portal={to} class="max-h-[calc(100%-3rem)]">
+									<Dialog.Header><Dialog.Title>Customer details</Dialog.Title></Dialog.Header>
+									<Dialog.Body>
+										<div class="form-rows @container flex flex-col" data-opens-at-choice {@attach toTheMiddle}>
+											{#each FIELDS as label, i (label)}
+												<FieldGroup {label} for="dialog-edge-{scrollEdge}-{i}">
+													{#snippet children({ describedBy })}
+														<Input id="dialog-edge-{scrollEdge}-{i}" class="w-full" aria-describedby={describedBy} />
+													{/snippet}
+												</FieldGroup>
+											{/each}
+										</div>
+									</Dialog.Body>
+									<Dialog.Footer>
+										<Button variant="ghost" size="cta">Cancel</Button>
+										<Button size="cta">Save details</Button>
+									</Dialog.Footer>
+								</Dialog.Content>
+							</Dialog.Root>
+						{/snippet}
+					</OverlayFrame>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <!-- The four presentations in frames of a given width: auto follows the box. -->
 <Story name="Presentations" exportName="Presentations">
 	{#snippet template()}
@@ -790,7 +1145,7 @@
 				{ label: 'presentation="docked" · 44rem box: docked even when wide', width: "44rem", presentation: "docked" },
 			] as row (row.label)}
 				<div style:width="min(100%, {row.width})">
-					<OverlayFrame fit height="20rem" label={row.label}>
+					<OverlayFrame page fit height="20rem" label={row.label}>
 						{#snippet children(to)}
 							<Dialog.Root bind:open={presentationsOpen}>
 								<Dialog.Content portal={to} presentation={row.presentation as "auto" | "centered" | "docked"}>
@@ -811,7 +1166,7 @@
 			<!-- fullscreen fills the box, so it cannot size the frame (fit): fixed
 			     height, tall enough that the header does not compact. -->
 			<div style:width="min(100%, 22rem)">
-				<OverlayFrame height="36rem" label='presentation="fullscreen" · 22rem box: fills it (a long phone form)'>
+				<OverlayFrame page height="36rem" label='presentation="fullscreen" · 22rem box: fills it (a long phone form)'>
 					{#snippet children(to)}
 						<Dialog.Root bind:open={presentationsOpen}>
 							<Dialog.Content portal={to} presentation="fullscreen">
@@ -848,7 +1203,7 @@
 		<div class="flex max-w-5xl flex-wrap items-start gap-6">
 			{#each [["comfortable", "density=comfortable · 22rem box: docked"], ["kiosk", "density=kiosk · 22rem box: centred, no blur"]] as [density, label] (density)}
 				<div style:width="min(100%, 22rem)">
-					<OverlayFrame fit height="22rem" {label}>
+					<OverlayFrame page fit height="22rem" {label}>
 						{#snippet children(to)}
 							<Dialog.Root bind:open={kioskOpen}>
 								<Dialog.Content portal={to} density={density as "comfortable" | "kiosk"}>
@@ -884,6 +1239,11 @@
 					<Dialog.Title>Draft invoice</Dialog.Title>
 					<Dialog.Description>Saving the draft raises a toast with Undo. Pressing it does not close this dialog.</Dialog.Description>
 				</Dialog.Header>
+				<FieldGroup label="Customer" for="dialog-toast-customer">
+					{#snippet children({ describedBy })}
+						<Input id="dialog-toast-customer" class="w-full" value="Wiesengrund nursery" aria-describedby={describedBy} />
+					{/snippet}
+				</FieldGroup>
 				<p class="text-body m-0 text-ink-700" data-undone={undone}>Undone {undone} {undone === 1 ? "time" : "times"}</p>
 				<Dialog.Footer>
 					<Button

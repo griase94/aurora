@@ -22,12 +22,13 @@ import {
   LOOK_AXES,
   RENAMED_SLOTS,
 } from "../tokens/index.js";
-import { contrast, deltaE, parseColor } from "./color.js";
+import { contrast, deltaE, hueDistance, parseColor } from "./color.js";
 import {
   brandTokenMaps,
   checkContrast,
   CONTRAST_PAIRS,
   isPaletteGap,
+  measurePair,
   PALETTE_GAPS,
 } from "./contract.js";
 import {
@@ -369,6 +370,201 @@ describe("tints and the ink ladder", () => {
     expect(
       parseColor(navy.roles.dark["--au-primary-tint-source"]!).l,
     ).toBeGreaterThan(0.45);
+  });
+});
+
+describe("the lifted planes of Dark", () => {
+  it("a menu and a dialog are measured with the white step they lay on the overlay", () => {
+    const pair = {
+      fg: "au-ink-3",
+      bg: "au-surface-overlay",
+      kind: "text",
+    } as const;
+    const { light, dark } = brandTokenMaps();
+    const bare = measurePair(pair, dark, "dark");
+    const film = { ...pair, film: "au-elev-4-surface" };
+    const on = measurePair(film, dark, "dark");
+    expect(on.bgHex).not.toBe(bare.bgHex);
+    expect(on.ratio).toBeLessThan(bare.ratio);
+    // Light lays nothing on it.
+    expect(measurePair(film, light, "light").bgHex).toBe(
+      measurePair(pair, light, "light").bgHex,
+    );
+  });
+
+  it("the step a dialog had fails the contract, today's holds", () => {
+    const lifted = (step?: string) =>
+      checkContrast(
+        step === undefined
+          ? DEFAULT_BRAND_VALUES
+          : {
+              ...DEFAULT_BRAND_VALUES,
+              "au-elev-4-surface": {
+                ...DEFAULT_BRAND_VALUES["au-elev-4-surface"]!,
+                dark: `inset 0 0 0 100vmax rgb(255 255 255 / ${step})`,
+              },
+            },
+      ).filter((p) => p.film && !p.pass);
+    expect(lifted()).toEqual([]);
+    // The quiet text and, on the same ground, the marks.
+    expect(lifted("0.085").map((p) => p.fg)).toEqual(["au-ink-3", "au-ink-4"]);
+  });
+
+  const inkOnFilm = (dark: string) => {
+    const own = { ...DEFAULT_BRAND_VALUES["au-elev-4-surface"]!, dark };
+    const maps = brandTokenMaps({
+      ...DEFAULT_BRAND_VALUES,
+      "au-elev-4-surface": own,
+    });
+    return measurePair(
+      {
+        fg: "au-ink-3",
+        bg: "au-surface-overlay",
+        kind: "text",
+        film: "au-elev-4-surface",
+      },
+      maps.dark,
+      "dark",
+    ).ratio;
+  };
+  const FILL = "inset 0 0 0 100vmax";
+
+  it.each([
+    [`${FILL} rgb(255 255 255 / 0.085)`, 4.34],
+    [`${FILL} #ffffff16`, 4.34],
+    [`${FILL} color-mix(in oklab, #ffffff 8.5%, transparent)`, 4.34],
+    [`${FILL} color-mix(in srgb, white 8.5%, transparent)`, 4.34],
+    ["rgb(255 255 255 / 0.085) 0 0 0 100vmax inset", 4.34],
+    [`${FILL} rgb(255 255 255 / 0.085), 0 0 4px rgb(0 0 0 / 0.5)`, 4.34],
+    [
+      `inset 0 0 0 1px rgb(255 255 255 / 0.5), ${FILL} rgb(255 255 255 / 0.085)`,
+      4.34,
+    ],
+    [`${FILL} rgb(255 255 255 / 0.05), ${FILL} rgb(255 255 255 / 0.05)`, 4.17],
+    [`${FILL} transparent`, 5.62],
+    ["none", 5.62],
+  ])("reads the film of a hand-written brand: %s", (film, ratio) => {
+    expect(inkOnFilm(film)).toBe(ratio);
+  });
+
+  it("names the role of a film it cannot read, and never skips it", () => {
+    for (const film of [
+      `${FILL} rgb(from white r g b / 0.085)`,
+      "inset 0 0 0 calc(100vmax) white",
+      FILL,
+    ])
+      expect(() => inkOnFilm(film), film).toThrow(
+        /--au-elev-4-surface \(dark\): cannot read/,
+      );
+  });
+
+  it.each(["#737373", "#0f766e", "#7c3aed", "#dc2626", "#eab308"])(
+    "%s: a generated brand's overlay is no lighter than the default's",
+    (primary) => {
+      const { roles } = createBrand({ id: "lifted", primary });
+      expect(
+        parseColor(roles.dark["--au-surface-overlay"]!).l,
+      ).toBeLessThanOrEqual(0.257);
+    },
+  );
+});
+
+describe("the chosen tint", () => {
+  // Mid-tone seeds, whose chosen label sat at 4.25 to 4.47:1 while the tint
+  // was mixed from the fill itself; the last two are dark seeds, whose muted
+  // sub-label did.
+  it.each([
+    "#737373",
+    "#0f7a4d",
+    "#2563eb",
+    "#ea580c",
+    "#d97706",
+    "#65a30d",
+    "#0891b2",
+    "#1e3a8a",
+    "#111111",
+  ])("%s: the chosen label and its sub-label hold 4.5:1", (primary) => {
+    const on = createBrand({ id: "chosen", primary }).contrast.filter(
+      (p) => p.bg === "au-selected-tint" && p.kind === "text",
+    );
+    expect(on.map((p) => p.fg)).toEqual(
+      expect.arrayContaining(["au-selected-text", "au-ink-2", "au-ink-3"]),
+    );
+    expect(on.filter((p) => p.ratio < 4.5)).toEqual([]);
+  });
+
+  // A grey ink at 4.5:1 is legible and still paler than the labels that are
+  // not chosen, which stand in ink-2: the chosen one looked switched off.
+  it.each(["#737373", "#111111", "#ffffff", "#64748b", "#78716c", "#a3b18a"])(
+    "%s, hardly a hue: the chosen label is no paler than the ones beside it",
+    (primary) => {
+      const { contrast, values } = createBrand({ id: "chosen", primary });
+      expect(values["au-selected-text"]).toEqual({ light: "var(--au-ink-1)" });
+      for (const mode of ["light", "dark"] as const) {
+        const on = (fg: string) =>
+          contrast.find(
+            (p) =>
+              p.mode === mode && p.fg === fg && p.bg === "au-selected-tint",
+          )!.ratio;
+        expect(on("au-selected-text"), mode).toBeGreaterThan(on("au-ink-2"));
+      }
+    },
+  );
+
+  // Mixed like the brand tint it was the hover's grey, to the digit for a grey
+  // and nearly so for a muted colour: a row under the pointer looked as chosen
+  // as the chosen one.
+  it.each([
+    ...["#737373", "#111111", "#ffffff", "#64748b", "#78716c", "#a3b18a"],
+    ...["#e0ffff", "#5b6ea8", "oklch(0.7 0.06 195)"],
+    ...["#0f7a4d", "#3b82f6", "#14b8a6", "#facc15"],
+  ])("%s: the chosen ground is a step off a row under a pointer", (primary) => {
+    const { values } = createBrand({ id: "chosen", primary });
+    const maps = brandTokenMaps(values);
+    for (const mode of ["light", "dark"] as const) {
+      const role = (name: string) =>
+        resolveColor(`var(--${name})`, maps[mode], mode);
+      const on = (name: string) =>
+        parseColor(flatten(role(name), role("au-surface-raised")));
+      expect(
+        deltaE(on("au-selected-tint"), on("au-state-hover")),
+        mode,
+      ).toBeGreaterThan(0.0155);
+    }
+  });
+
+  it("a brand with a hue keeps it in the ground that is a step further on", () => {
+    // A vivid blue in Light, a teal in Dark, a dusty blue in both.
+    for (const [primary, mode] of [
+      ["#3b82f6", "light"],
+      ["#14b8a6", "dark"],
+      ["#5b6ea8", "light"],
+      ["#5b6ea8", "dark"],
+    ] as const) {
+      const { values } = createBrand({ id: "chosen", primary });
+      const source = values["au-selected-tint-source"]!;
+      const colour = source[mode] ?? source.light;
+      expect(colour, `${primary} ${mode}`).toMatch(/^#/);
+      const from = parseColor(primary);
+      expect(hueDistance(parseColor(colour).h, from.h)).toBeLessThan(12);
+      expect(parseColor(colour).c).toBeGreaterThan(0.06);
+    }
+    expect(
+      createBrand({ id: "chosen", primary: "#0f7a4d" }).values[
+        "au-selected-tint-source"
+      ],
+    ).toEqual({ light: "var(--au-primary-tint-source)" });
+  });
+
+  it("an ink with a hue stays on the chosen label, in the mode that has it", () => {
+    const chosen = (primary: string) =>
+      createBrand({ id: "chosen", primary }).values["au-selected-text"];
+    expect(chosen("#0f7a4d")).toEqual({ light: "var(--au-primary-text)" });
+    // A pale pink: a vivid ink in Light, nearly white in Dark.
+    expect(chosen("#fde2e4")).toEqual({
+      light: "var(--au-primary-text)",
+      dark: "var(--au-ink-1)",
+    });
   });
 });
 

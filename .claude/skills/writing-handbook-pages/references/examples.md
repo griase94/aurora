@@ -15,7 +15,7 @@ with every chapter and the `parameters.kit` fields, is
 	import Stage from "$kit/handbuch/Stage.svelte";
 
 	const kit: KitParameters = {
-		status: "stable",
+		status: "unverified", // every new component starts here (R-LIFECYCLE-1)
 		purpose: "Label a thing with a fact that stays true.",
 		source: "packages/svelte/src/lib/components/ui/tag/Tag.svelte",
 		// …the template's other fields, read from the component's source
@@ -24,7 +24,7 @@ with every chapter and the `parameters.kit` fields, is
 	const { Story } = defineMeta({
 		title: "Components/Status & identity/Tag",
 		component: Tag,
-		tags: ["status:stable"], // never "autodocs": the MDX below is the page
+		tags: ["status:unverified"], // never "autodocs": the MDX below is the page
 		parameters: { kit },
 		argTypes: { variant: { control: "select", options: [...TAG_VARIANTS] } },
 	});

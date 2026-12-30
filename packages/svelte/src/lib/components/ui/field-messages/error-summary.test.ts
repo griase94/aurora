@@ -1,6 +1,6 @@
 /**
  * ErrorSummary and ErrorSummaryEcho (neither had a test).
- * The jump (an id and a selector target, the onjump override), the one
+ * The jump (an id and a selector target, the onJump override), the one
  * announcement per refusal, the row shape and the echo's precedence.
  */
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
@@ -69,7 +69,18 @@ describe("ErrorSummary", () => {
     expect(list.className).not.toMatch(/(^| )pl-/);
   });
 
-  it("says a quiet row's sentence in the neutral ink, the name unchanged", () => {
+  it("shows the octagon, the field names in the critical ink and the sentences in the body ink", () => {
+    const { container } = render(ErrorSummary, { props: { items: ITEMS } });
+    expect(container.querySelector("h2 .lucide-octagon-alert")).not.toBeNull();
+    const [row] = screen.getAllByRole("link");
+    expect(row!.className).toContain("text-ink-700");
+    expect(row!.querySelector("span")!.className).toContain("text-severity-critical-on-tint");
+    // A hairline between two rows under a finger, where each is 44px high.
+    for (const item of screen.getAllByRole("listitem"))
+      expect(item.className).toContain("pointer-coarse:not-first:border-t");
+  });
+
+  it("says a quiet row in the neutral ink, its name included", () => {
     render(ErrorSummary, {
       props: {
         items: [
@@ -81,7 +92,8 @@ describe("ErrorSummary", () => {
     const [quiet, loud] = screen.getAllByRole("link");
     const sentence = quiet!.querySelector("[data-quiet]");
     expect(sentence?.textContent).toBe("Deutschland: noch 14 Stellen.");
-    expect(sentence?.className).toContain("text-ink-700");
+    expect(quiet!.className).toContain("text-ink-700");
+    expect(quiet!.querySelector("span")!.className).not.toContain("severity-critical");
     expect(loud!.querySelector("[data-quiet]")).toBeNull();
   });
 
@@ -99,11 +111,15 @@ describe("ErrorSummary", () => {
     unmount();
   });
 
-  it("onjump replaces the default jump", async () => {
-    const onjump = vi.fn();
-    render(ErrorSummary, { props: { items: ITEMS, onjump } });
+  const jump = vi.fn();
+  it.each([
+    ["onJump", { onJump: jump }],
+    ["its old name onjump", { onjump: jump }],
+  ])("%s replaces the default jump", async (_, props) => {
+    jump.mockClear();
+    render(ErrorSummary, { props: { items: ITEMS, ...props } });
     await fireEvent.click(screen.getByRole("link", { name: /Beleg/ }));
-    expect(onjump).toHaveBeenCalledWith(ITEMS[1]);
+    expect(jump).toHaveBeenCalledWith(ITEMS[1]);
   });
 
   it("takes no room while empty, stays a live region, and takes its class once shown", async () => {

@@ -587,6 +587,19 @@ test("below 56rem the local nav is a disclosure that opens in place", async ({
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(nav).toBeVisible();
+  // As wide as the content on a phone, a list's width from 34rem of the page, open and closed alike.
+  const widths = (px: number) =>
+    frame.evaluate((el, px) => {
+      const shell = el.querySelector<HTMLElement>("[data-page-shell]")!;
+      shell.style.inlineSize = `${px}px`;
+      const w = (slot: string) =>
+        el
+          .querySelector(`[data-slot="page-shell-${slot}"]`)!
+          .getBoundingClientRect().width;
+      return [w("nav-toggle"), w("nav"), w("content")];
+    }, px);
+  expect(await widths(543)).toEqual([511, 511, 511]);
+  expect(await widths(544)).toEqual([320, 320, 512]);
   // From 56rem the nav is a column and the disclosure is gone.
   const wide = page.getByTestId("nav-columns");
   await expect(
@@ -768,6 +781,63 @@ test("a pill moves under a long title; the leading part stays beside both", asyn
   expect(trailing.y).toBeGreaterThanOrEqual(title.y + title.height);
   expect(Math.abs(trailing.x - title.x)).toBeLessThanOrEqual(1);
   expect(leading.x + leading.width).toBeLessThan(title.x);
+});
+
+const LEADING = "components-page-frames-pageheader--leading-part";
+
+for (const kind of ["long", "described", "portrait"])
+  test(`leadingAlign="first-line" stands on the title's first line: ${kind}`, async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(LEADING), { waitUntil: "load" });
+    const off = await page.getByTestId(`first-line-${kind}`).evaluate((el) => {
+      const mark = el
+        .querySelector('[data-slot="page-header-leading"] > *')!
+        .getBoundingClientRect();
+      const title = el.querySelector('[data-slot="page-header-title"]')!;
+      const line = parseFloat(getComputedStyle(title).lineHeight);
+      return (
+        mark.top +
+        mark.height / 2 -
+        (title.getBoundingClientRect().top + line / 2)
+      );
+    });
+    expect(Math.abs(off)).toBeLessThanOrEqual(1);
+  });
+
+test("the gap over a pill under the title is 4 px, or the app's own", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(LEADING), { waitUntil: "load" });
+  const gap = (id: string) =>
+    page.getByTestId(id).evaluate((el) => {
+      const rect = (part: string) =>
+        el
+          .querySelector(`[data-slot="page-header-${part}"]`)!
+          .getBoundingClientRect();
+      return rect("trailing").top - rect("title").bottom;
+    });
+  expect(await gap("center-long")).toBeCloseTo(4, 0);
+  expect(await gap("first-line-room-long")).toBeCloseTo(8, 0);
+});
+
+test("a long name on the local navigation's button is whole, on a line more", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(storyUrl("components-page-frames-pageshell--long-content"), {
+    waitUntil: "load",
+  });
+  const label = page.locator(
+    '[data-slot="page-shell-nav-toggle"] .nav-toggle-label',
+  );
+  await expect(label).toBeVisible();
+  const box = await label.evaluate((el) => [
+    el.scrollWidth - el.clientWidth,
+    el.getBoundingClientRect().height,
+  ]);
+  expect(box[0]).toBeLessThanOrEqual(0);
+  expect(box[1]).toBeGreaterThanOrEqual(40);
 });
 
 test("the description and the facts start under the title, beside the leading part", async ({

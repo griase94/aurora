@@ -4,6 +4,7 @@
  */
 import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest";
+import { tick } from "svelte";
 import ViewTabs from "./ViewTabs.svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
@@ -98,15 +99,10 @@ describe("ViewTabs — B, tabs", () => {
 
   it("leaves the hairline to the bar, and keeps its height in every density", () => {
     const { container } = render(ViewTabs, { props: { views, hrefFor, onSelect: () => {}, placement: "B" as const } });
-    const frame = container.querySelector('[role="tablist"]')!.closest('[data-slot^="tabs-"]')!;
+    const frame = container.querySelector('[role="tablist"]')!.closest('[data-slot="tabs"]')!;
     const words = frame.className.split(/\s+/);
     expect(words).not.toContain("border-b");
     expect(words).toEqual(expect.arrayContaining(["[--au-control-h-md:2.5rem]", "pointer-coarse:[--au-control-h-md:2.75rem]"]));
-  });
-
-  it("never paints the tab underline pink", () => {
-    const { container } = render(ViewTabs, { props: { views, hrefFor, onSelect: () => {}, placement: "B" as const } });
-    expect(container.innerHTML).not.toContain("bg-primary");
   });
 });
 
@@ -127,6 +123,54 @@ describe("ViewTabs — B, overflow", () => {
     expect(onDelete).toHaveBeenCalledWith("sommerfest");
   });
 
+  it("hands focus to the active tab when the bin or „Verwerfen“ goes with its view", async () => {
+    const props = { views, custom, active: "sommerfest" as string | null, hrefFor, onSelect: () => {}, onDelete: () => {}, onDiscard: () => {}, dirty: false, placement: "B" as const };
+    const { container, rerender } = render(ViewTabs, { props });
+    const activeTab = () => container.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    screen.getByTestId("list-query-view-delete").focus();
+    await rerender({ custom: [], active: "abgelehnt" });
+    await tick();
+    expect(document.activeElement).toBe(activeTab());
+    expect(activeTab()?.textContent).toContain("Abgelehnt");
+
+    await rerender({ dirty: true });
+    screen.getByTestId("list-query-view-discard").focus();
+    await rerender({ dirty: false });
+    await tick();
+    expect(document.activeElement).toBe(activeTab());
+  });
+
+  it.each(["wide", "narrow"])("hands focus to the new view's tab when the %s form saves and its button goes", async (form) => {
+    const props = { views, custom, active: "sommerfest", hrefFor, onSelect: () => {}, dirty: true, placement: "B" as const };
+    let saved: (view: (typeof custom)[number]) => void = () => {};
+    const { container, rerender } = render(ViewTabs, {
+      props: { ...props, onSave: (view: (typeof custom)[number]) => saved(view) },
+    });
+    saved = (view) => void rerender({ custom: [...custom, view], active: view.id, dirty: false });
+    const press = async (id: string) => {
+      const button = await screen.findByTestId(id);
+      button.focus();
+      await fireEvent.click(button);
+    };
+    if (form === "wide") await press("list-query-view-add");
+    else {
+      await press("list-query-view-dirty-menu");
+      await press("list-query-view-add-menu");
+    }
+    const name = await screen.findByTestId<HTMLInputElement>("list-query-view-name");
+    // The narrow menu's pressed entry goes: focus moves to the name field.
+    if (form === "narrow") await vi.waitFor(() => expect(document.activeElement).toBe(name));
+    else {
+      await vi.waitFor(() => expect(name.closest('[role="dialog"]')!.contains(document.activeElement)).toBe(true));
+      name.focus();
+    }
+    await fireEvent.input(name, { target: { value: "Herbstfest" } });
+    await fireEvent.submit(name.closest("form")!);
+    const tab = () => container.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    await vi.waitFor(() => expect(document.activeElement).toBe(tab()));
+    expect(tab()?.textContent).toContain("Herbstfest");
+  });
+
   it("keeps „+ Ansicht“ and the bin outside the scrolling tablist", () => {
     const { container } = render(ViewTabs, {
       props: { views, custom, active: "sommerfest", hrefFor, onSelect: () => {}, onDelete: () => {}, onSave: () => {}, placement: "B" as const },
@@ -141,5 +185,15 @@ describe("ViewTabs — B, overflow", () => {
     const label = container.querySelector('[data-tab-id="sommerfest"] > span')!;
     expect(label.textContent).toBe("Großveranstaltung Stadtteilfest");
     expect(label.className).toContain("truncate");
+  });
+
+  it("the line under the active view is the brand's, or the selection's on request", () => {
+    const props = { views, hrefFor, onSelect: () => {}, placement: "B" as const };
+    const plain = render(ViewTabs, { props }).container.innerHTML;
+    expect(plain).toContain("bg-primary");
+    expect(plain).not.toContain("bg-selection");
+    cleanup();
+    const picked = render(ViewTabs, { props: { ...props, indicator: "selection" as const } });
+    expect(picked.container.innerHTML).toContain("bg-selection");
   });
 });

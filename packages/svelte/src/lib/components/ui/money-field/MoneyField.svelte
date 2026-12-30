@@ -55,6 +55,7 @@
 	export type MoneyHeroTouchSize = 'role' | 'fit';
 	export const MONEY_HERO_TOUCH_SIZE: MoneyHeroTouchSize = 'role';
 	import type { ProblemLook } from '../smart-field/problem-look.js';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type {
 		MoneyComposingLook,
 		MoneyHeroTap,
@@ -67,7 +68,8 @@
 		FieldCharge,
 		RefusalMode,
 		SmartFieldState,
-		TimingOptions
+		TimingOptions,
+		Validation
 	} from '../smart-field/index.js';
 	import type { MoneyMessages } from './money-messages.js';
 	import type { MoneyParsed } from './money-mask.js';
@@ -137,8 +139,8 @@
 		/** Operator glyphs in the input: as typed (default) or `× : −`. */
 		glyphs?: 'typed' | 'math';
 		/**
-		 * Default size: the symbol where the locale writes it, at the formatter's
-		 * gap (default), or at the trailing edge.
+		 * The symbol where the locale writes it (default), at the formatter's gap in the
+		 * default size, or always at the trailing edge.
 		 */
 		currencyPlace?: 'hairline' | 'edge';
 		/** Hero skins: a CSS colour for the value, sign, symbol and edge (`var(--type-ausgabe)`). */
@@ -207,7 +209,11 @@
 		timing?: Partial<TimingOptions>;
 		/** `default` is a regular form field; `hero` is the large amount figure of an entry form. */
 		size?: 'default' | 'hero';
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		readonly?: boolean;
 		/** Server / form error: shown at once, gone on the next edit. */
@@ -219,6 +225,8 @@
 		invalid?: boolean;
 		/** Standalone only (inside a FieldGroup, the group's). */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		/** Names the field when it stands on its own, outside a FieldGroup. */
 		label?: string;
 		/** Message overrides for this field, merged over the defaults of its message pack. */
@@ -255,6 +263,7 @@
 	import { getFieldLineHost } from '../field-group/field-line.js';
 	import { formatPlainAmount, joinMoneyParts, moneyParts } from '../../../engines/money/format.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { onFormReset } from '../_shared/form-reset.js';
 	import { warnNoCurrency } from '../money/no-currency.js';
 	import { DEV } from 'esm-env';
 	import { evaluateMoney, formatAmountRaw, isOp, moneyConfig, type MoneySettled } from './money-expr.js';
@@ -269,7 +278,7 @@
 		MONEY_SUM_PLACE
 	} from './money-looks.js';
 	import { moneyMessages } from './money-messages.js';
-	import type { MoneyChoice, MoneyNote } from './money-paste.js';
+	import { pasteInto, type MoneyChoice, type MoneyNote } from './money-paste.js';
 
 	let {
 		id,
@@ -305,7 +314,9 @@
 		ringAtRest = false,
 		timing,
 		size = 'default',
+		width,
 		required = false,
+		requiredMessage,
 		disabled = false,
 		readonly = false,
 		error,
@@ -314,6 +325,7 @@
 		describedBy,
 		invalid = false,
 		hint,
+		keepHint,
 		label,
 		messages,
 		onstate,
@@ -322,6 +334,8 @@
 		class: className,
 		'data-testid': testId
 	}: MoneyFieldProps = $props();
+	/** This field's own, also where it is drawn anew under its old id in a form that knew that one. */
+	const uid = $props.id();
 
 	const host = getFieldLineHost();
 	const aurora = useAurora();
@@ -363,6 +377,9 @@
 	let landing = $state(false);
 	let landTimer: ReturnType<typeof setTimeout> | undefined;
 	function onsettle(s: MoneySettled) {
+		// Settling is no edit: a question about what stood there goes on.
+		if (ask && field?.getRaw() === ask.now)
+			ask.now = (afterLeave === 'expression' && s.expressionRaw) || s.raw;
 		if (s.expression || s.roundedFrom) {
 			settled = s;
 			announceOnLeave = true;
@@ -391,6 +408,10 @@
 		onsettle,
 		glyphs: () => glyphs,
 		afterLeave: () => afterLeave,
+		own: (t) => t === writing,
+		onpasterefused: () => {
+			if (ask) ask = null;
+		},
 		hasSign: () => size === 'hero' && (sign === 'minus' || sign === 'plus')
 	});
 
@@ -427,6 +448,8 @@
 	});
 
 	let raw = $state(untrack(() => (cents != null ? formatAmountRaw(BigInt(cents), cfg) : (text ?? ''))));
+	/** What the page handed in, for a form that is gone by the time its reset is done. */
+	const start = untrack(() => ({ cents: cents ?? null, text: raw }));
 	let lastNotified: number | null | undefined = undefined;
 
 	/**
@@ -449,7 +472,24 @@
 		if (!sumSigned || !t.startsWith('= ')) return t;
 		return `= ${sign === 'minus' ? '−' : '+'}${t.slice(2)}`;
 	}
-	function validate(r: string) {
+	/**
+	 * An open question about a paste speaks for the field: its chips stand where
+	 * the field's own problem would, an empty required field waits for the
+	 * answer, and the first submit stops at the question once.
+	 */
+	function validate(r: string): Validation<MoneyParsed> {
+		const v = judge(r);
+		if (!openAsk || r !== openAsk.now) return v;
+		return {
+			...v,
+			verdict: v.verdict === 'empty' && required ? 'partial' : v.verdict,
+			problem: undefined,
+			problemShort: undefined,
+			problemNow: undefined,
+			suggestion: { kind: 'chip', value: `paste-${uid}-${openAsk.nr}`, confident: true }
+		};
+	}
+	function judge(r: string): Validation<MoneyParsed> {
 		const v0 = validateMoney(r, cfg, m, fmt);
 		const v1 = v0.progressText ? { ...v0, progressText: signedSum(v0.progressText) } : v0;
 		const v =
@@ -481,7 +521,7 @@
 	function handleState(s: SmartFieldState<MoneyParsed>) {
 		const before = raw;
 		raw = field?.getRaw() ?? raw;
-		if (raw !== before) ask = null;
+		if (ask && raw !== ask.now) ask = null;
 		// „12,50 +" (the „+ Betrag" key, a typed operator): the amount so far
 		// still stands until the next operand. As null, the gate said „Fehlt
 		// noch: Betrag" for one keystroke right after the tap; the settle
@@ -572,9 +612,31 @@
 	// The `1,234` question: both readings as chips, asked at once.
 	const ambiguity = $derived(raw ? evaluateMoney(raw, cfg).ambiguous : null);
 	// A pasted line with several amounts: nothing went in; which one?
-	let ask = $state<{ choices: MoneyChoice[]; at: number; to: number; letter?: string } | null>(
-		null
-	);
+	let ask = $state<{
+		choices: MoneyChoice[];
+		/** What the field held at the paste, and the part of it that was selected. */
+		raw: string;
+		at: number;
+		to: number;
+		/** What it holds now: the same, or that settled by a leave. */
+		now: string;
+		letter?: string;
+		/** The spelling of the choices: another locale or currency would read them anew. */
+		format: string;
+		/** Each question holds a submit once, also the same one asked again. */
+		nr: number;
+	} | null>(null);
+	let asks = 0;
+	const format = $derived(`${locale}|${currency}`);
+	/** The question, while somebody can answer it. */
+	const openAsk = $derived(disabled || readonly || ask?.format !== format ? null : ask);
+	/** A text the field puts back itself (`own` of the mask). */
+	let writing: string | null = null;
+	function write(t: string) {
+		writing = t;
+		field?.replace(t, undefined, undefined, { rest: false });
+		writing = null;
+	}
 	function onnotes(notes: Note[]): Note[] {
 		const pick = (notes as (Note & MoneyNote)[]).find((n) => n.key === 'moneyPastePick');
 		if (pick && pick.key === 'moneyPastePick') {
@@ -584,7 +646,18 @@
 			const d = mask.display(r0);
 			const s0 = d.toRaw(input?.selectionStart ?? 0);
 			const s1 = d.toRaw(input?.selectionEnd ?? s0);
-			ask = { choices: pick.choices, at: Math.min(s0, s1), to: Math.max(s0, s1), letter: pick.letter };
+			ask = {
+				choices: pick.choices,
+				raw: r0,
+				at: Math.min(s0, s1),
+				to: Math.max(s0, s1),
+				now: r0,
+				letter: pick.letter,
+				format,
+				nr: ++asks
+			};
+			// What was said before was about the text before this act, as at an edit.
+			field?.dismissError();
 		}
 		return notes.filter((n) => n.key !== 'moneyPastePick');
 	}
@@ -592,15 +665,15 @@
 		lead: string;
 		amounts: { label: string; take: () => void }[];
 	} | null>(
-		ask
+		openAsk
 			? {
-					lead: ask.letter ? m.moneyLookAlikeLead(ask.letter) : m.moneyAmbiguous.lead,
-					amounts: ask.choices.map((c) => ({
+					lead: openAsk.letter ? m.moneyLookAlikeLead(openAsk.letter) : m.moneyAmbiguous.lead,
+					amounts: openAsk.choices.map((c) => ({
 						label: fmt(c.minor),
 						take: () => takeChoice(c)
 					}))
 				}
-			: ambiguity
+			: ambiguity && !readonly
 				? {
 						lead: m.moneyAmbiguous.lead,
 						amounts: [ambiguity.thousands, ambiguity.decimal].map((r) => ({
@@ -631,10 +704,14 @@
 	});
 
 	function takeChoice(c: MoneyChoice) {
-		const a = ask;
-		ask = null;
+		const a = openAsk;
 		if (!a) return;
-		field?.replace(c.raw, a.at, a.to);
+		ask = null;
+		// A leave settled the text since: the answer goes where the paste was meant to go.
+		const p = a.now === a.raw ? null : pasteInto(a.raw, a.at, a.to, c.raw, cfg);
+		if (p && !p.refused) write(p.raw);
+		else if (p) field?.replace(c.raw, a.now.length, a.now.length);
+		else field?.replace(c.raw, a.at, a.to);
 		field?.focus();
 	}
 
@@ -643,11 +720,12 @@
 		if (!w?.expressionRaw) return;
 		settled = null;
 		// Bringing the working back is not taking a suggestion: no rest outcome.
-		field?.replace(w.expressionRaw, undefined, undefined, { rest: false });
+		write(w.expressionRaw);
 		field?.focus();
 	}
 
 	function pick(t: string, a: number, b: number) {
+		if (disabled) return;
 		field?.replace(t, a, b, { roll: true });
 		field?.focus();
 	}
@@ -829,7 +907,28 @@
 		coarseMq = mq.matches;
 		const onMq = () => (coarseMq = mq.matches);
 		mq.addEventListener('change', onMq);
+		// The shell goes back with the form, and what the page holds follows its state. A
+		// dialog that closes with the reset has no state left: then it is written here.
+		let gone = false;
+		const form = input?.form;
+		const offReset = form
+			? onFormReset(
+					form,
+					() => ({ cents, text }),
+					(before) => {
+						// A question and a working belong to what stood there before.
+						ask = null;
+						settled = null;
+						// Both or neither: they are one amount, and the page may have written one of them.
+						if (!gone || cents !== before.cents || text !== before.text) return;
+						cents = start.cents;
+						text = start.text;
+					}
+				)
+			: () => {};
 		return () => {
+			gone = true;
+			offReset();
 			input?.removeEventListener('scroll', measureScroll);
 			mq.removeEventListener('change', onMq);
 			clearTimeout(landTimer);
@@ -847,9 +946,10 @@
 	});
 	const example = $derived(placeholder ?? formatAmountRaw(0, cfg));
 	// `lead`: the locale writes the symbol first (£12.50) and the field shows it
-	// there; `hairline`: it hugs the value from behind; `edge`: trailing edge.
+	// there; `hairline`: it hugs the value from behind; `edge`: trailing edge,
+	// where the hero has a symbol that follows its figure.
 	const place = $derived<'lead' | 'hairline' | 'edge'>(
-		size === 'hero' || currencyPlace === 'edge' ? 'edge' : parts.currencyFirst ? 'lead' : 'hairline'
+		currencyPlace === 'edge' ? 'edge' : parts.currencyFirst ? 'lead' : size === 'hero' ? 'edge' : 'hairline'
 	);
 	const ghost = $derived(
 		place === 'edge'
@@ -903,14 +1003,31 @@
 	const sumOnLine = $derived(
 		size === 'hero' && sumPlace !== 'start' && (exprNow || !!settled?.expression || plusLine)
 	);
+	const sumLine = () =>
+		document.querySelector<HTMLElement>(`[data-smart-line][data-smart-for="${CSS.escape(id)}"]`);
+	// A frame narrower than its column (`width`, `--au-field-width`): the line
+	// keeps the column, so its end is not the figure's. The sum starts with the
+	// frame. Whether it is narrower changes with the column.
+	let narrowed = $state(false);
+	$effect(() => {
+		if (!sumOnLine) return;
+		const frame = input?.closest('[data-slot="smart-shell"]');
+		const line = sumLine();
+		if (!frame || !line) return;
+		const read = () =>
+			(narrowed = line.getBoundingClientRect().width - frame.getBoundingClientRect().width > 1);
+		read();
+		if (typeof ResizeObserver === 'undefined') return;
+		const ro = new ResizeObserver(read);
+		ro.observe(frame);
+		ro.observe(line);
+		return () => ro.disconnect();
+	});
 	$effect(() => {
 		const place = sumOnLine ? sumPlace : null;
-		const line =
-			typeof document === 'undefined'
-				? null
-				: document.querySelector<HTMLElement>(`[data-smart-line][data-smart-for="${CSS.escape(id)}"]`);
+		const line = sumLine();
 		if (!line) return;
-		if (place) line.setAttribute('data-money-sum-place', place);
+		if (place && !narrowed) line.setAttribute('data-money-sum-place', place);
 		else line.removeAttribute('data-money-sum-place');
 		return () => line.removeAttribute('data-money-sum-place');
 	});
@@ -1006,7 +1123,8 @@
 	// The sign in words stays in the description whenever the line shows
 	// something other than its caption („+ Betrag", a live sum, the working,
 	// a question): at 1440 the sum state read only „= −19,90 €".
-	const askLine = $derived(!!question && !lineBusy);
+	// `invalid`: the group's error holds the line.
+	const askLine = $derived(!!question && !lineBusy && !invalid);
 	const workingLine = $derived(!!showSettled && !!settledSentence && !lineBusy);
 	const signRef = $derived(
 		signSentence && (plusLine || (liveSum && !lineBusy) || askLine || workingLine) ? ` ${signId}` : ''
@@ -1028,9 +1146,7 @@
 		<span class="money-was" data-slot="money-was">{ghostWorking} =</span>
 	{/if}
 	{#if place === 'lead'}
-		<span class="money-lead" data-slot="money-currency" style:--money-gap-w={parts.gap ? '0.2em' : '0'}
-			>{symbol}</span
-		>
+		<span class="money-lead" data-slot="money-currency">{symbol}</span>
 	{/if}
 {/snippet}
 
@@ -1072,7 +1188,7 @@
 			>
 		</span>
 	{:else if question}
-		<span class="money-ask" data-slot="money-ask" data-lookalike={ask?.letter ? '' : undefined}>
+		<span class="money-ask" data-slot="money-ask" data-lookalike={openAsk?.letter ? '' : undefined}>
 			<span class="money-ask-lead">{question.lead}</span>
 			{#each question.amounts as a, i (a.label)}
 				{@const last = i === question.amounts.length - 1}
@@ -1151,6 +1267,8 @@
 	style:--money-sign-dim={composingSignDim}
 	data-sign-place={size === 'hero' && sign !== 'none' ? signPlace : undefined}
 	style:--money-sign-glyph={sign === 'minus' ? '"−"' : sign === 'plus' ? '"+"' : undefined}
+	style:--money-gap-w={place === 'lead' ? (parts.gap ? '0.2em' : size === 'hero' ? '0.0625em' : '0') : undefined}
+	style:--money-symbol={size === 'hero' && place === 'lead' ? JSON.stringify(symbol) : undefined}
 	style:--money-accent={disabled ? undefined : question ? 'var(--st-open-ink)' : accent}
 	data-pending={question ? '' : undefined}
 >
@@ -1163,19 +1281,22 @@
 		{mask}
 		{validate}
 		{required}
+		{requiredMessage}
 		{disabled}
 		{readonly}
 		{error}
 		{size}
+		{width}
 		fit={false}
 		{enterkeyhint}
 		{invalid}
 		{hint}
+		{keepHint}
 		{label}
 		{ghost}
 		ghostKind="struct"
 		ghostInFit
-		placeholder={place === 'edge' ? example : undefined}
+		placeholder={!readonly && (place === 'edge' || size === 'hero') ? example : undefined}
 		inputmode={phoneSums === 'text' && calcOn ? 'text' : 'decimal'}
 		autocomplete="transaction-amount"
 		autocapitalize="off"
@@ -1188,6 +1309,7 @@
 		{trail}
 		suggestion={question || (showSettled && settledLine) || plusLine ? suggestionLine : undefined}
 		suggestionWhen="now"
+		softStop
 		suggestionAnnounce={questionText}
 		suggestionDescribe={plusLine ? plusLineSum : undefined}
 		{onnotes}
@@ -1270,7 +1392,7 @@
 			margin-left: 0.5rem;
 		}
 		.money-lead {
-			padding-right: var(--money-gap-w, 0);
+			padding-inline-end: var(--money-gap-w, 0);
 			color: var(--ink-700);
 		}
 		/* Disabled: the symbol dims with the amount (the shell paints the figure
@@ -1288,7 +1410,8 @@
 		@media (forced-colors: active) {
 			.money-field:has(:global(input:disabled)) :global(.smart-ghost[data-kind='struct']),
 			.money-field:has(:global(input:disabled)) .money-cur,
-			.money-field:has(:global(input:disabled)) .money-lead {
+			.money-field:has(:global(input:disabled)) .money-lead,
+			.money-field:has(:global(input:disabled)) :global(.smart-overlay > .smart-sizer::before) {
 				color: GrayText;
 			}
 		}
@@ -1487,14 +1610,16 @@
 			padding-inline: 0;
 		}
 		.money-field[data-size='hero'] :global(.smart-shell:not(:has(input:disabled))) {
-			background: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
+			background: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground)));
+			background-clip: var(--au-field-ground-clip);
 		}
 		.money-field[data-size='hero'] :global(.smart-shell:not([data-tone]):has(input[readonly]:enabled)) {
 			background: color-mix(
 				in srgb,
-				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised))) calc(var(--au-readonly-box, 1) * 100%),
+				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground))) calc(var(--au-readonly-box, 1) * 100%),
 				transparent
 			);
+			background-clip: var(--au-field-ground-clip);
 		}
 	}
 
@@ -1527,27 +1652,32 @@
 		.money-field[data-size='hero'] :global(.smart-shell[data-money-crowded] [data-slot='smart-status']) {
 			display: none;
 		}
+		/* The figure's size, once for the figure and for the € beside it: a
+		   narrow column takes it down a role. */
+		.money-field[data-size='hero'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+			--money-figure: clamp(1.125rem, 8cqi, 1.5rem);
+		}
 		.money-field[data-size='hero'] :global(.smart-slot) {
-			font-size: var(--money-fit, clamp(1.125rem, 8cqi, 1.5rem));
+			font-size: var(--money-fit, var(--money-figure));
 			font-weight: 700;
 			line-height: 1;
 			letter-spacing: -0.01em;
 			color: var(--money-accent, var(--foreground));
 		}
 		@container (max-width: 10.5rem) {
-			.money-field[data-size='hero'] :global(.smart-slot) {
-				font-size: var(--money-fit, var(--text-lead));
+			.money-field[data-size='hero'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+				--money-figure: var(--text-lead);
 			}
 		}
 		@container (max-width: 9rem) {
-			.money-field[data-size='hero'] :global(.smart-slot) {
-				font-size: var(--money-fit, var(--text-body));
+			.money-field[data-size='hero'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+				--money-figure: var(--text-body);
 			}
 		}
 		@media (min-width: 40rem) {
 			@container (max-width: 12rem) {
-				.money-field[data-size='hero'] :global(.smart-slot) {
-					font-size: var(--money-fit, var(--text-lead));
+				.money-field[data-size='hero'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+					--money-figure: var(--text-lead);
 				}
 			}
 		}
@@ -1555,19 +1685,19 @@
 		   16 px (iOS zooms into a focused input under it); the fit still takes a
 		   figure that does not fit below it. */
 		@container (max-width: 10.5rem) {
-			.money-field[data-size='hero'][data-touch-size='role'] :global(.smart-slot) {
-				font-size: var(--money-fit, max(1rem, var(--text-lead)));
+			.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+				--money-figure: max(1rem, var(--text-lead));
 			}
 		}
 		@container (max-width: 9rem) {
-			.money-field[data-size='hero'][data-touch-size='role'] :global(.smart-slot) {
-				font-size: var(--money-fit, max(1rem, var(--text-body)));
+			.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+				--money-figure: max(1rem, var(--text-body));
 			}
 		}
 		@media (min-width: 40rem) {
 			@container (max-width: 12rem) {
-				.money-field[data-size='hero'][data-touch-size='role'] :global(.smart-slot) {
-					font-size: var(--money-fit, max(1rem, var(--text-lead)));
+				.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
+					--money-figure: max(1rem, var(--text-lead));
 				}
 			}
 		}
@@ -1578,27 +1708,44 @@
 			font-weight: 600;
 			font-size: clamp(0.9375rem, 8cqi, 1.5rem);
 		}
-		/* No sign: the figure keeps HERO_INPUT's 16px inset. */
-		.money-field[data-size='hero']:not([data-signed]) :global(.smart-slot) {
-			padding-left: calc(1rem * var(--field-box, 1));
+		/* No sign box: the figure keeps HERO_INPUT's 16px inset, and a sign beside
+		   the figure (`hug`) has its room there. A margin, not a padding: the
+		   overlay fills the slot's padding too, so it counted as wider than the
+		   input and no figure ever fitted. A leading symbol stands before the
+		   slot and takes the inset itself. */
+		.money-field[data-size='hero']:not([data-signed]) {
+			--money-inset: 1rem;
 		}
-		/* The € and the alert after it, at HERO_SUFFIX's insets. */
+		.money-field[data-size='hero'][data-sign-place='hug'] {
+			--money-inset: 1rem;
+			--money-sign-room: 0.95em;
+		}
+		.money-field[data-size='hero']:not([data-currency='lead']) :global(.smart-slot) {
+			margin-inline-start: calc(var(--money-inset, 0rem) * var(--field-box, 1) + var(--money-sign-room, 0em));
+		}
+		.money-field[data-size='hero'][data-currency='lead'] .money-lead {
+			padding-inline-start: calc(var(--money-inset, 0rem) * var(--field-box, 1) + var(--money-sign-room, 0em));
+		}
+		/* The € at HERO_SUFFIX's insets. The alert after it ends where every field's does, 12 px
+		   inside the frame, so the marks of a form stand on one line; in half a phone's column
+		   it stays at the figure's inset, for its digits. */
 		.money-field[data-size='hero'] :global(.smart-trail) {
 			padding-right: 0.625rem;
 		}
 		.money-field[data-size='hero'] :global(.smart-status[data-s='alert']) {
-			margin-left: 0;
-			margin-right: 0.625rem;
+			margin-inline: 0 0.625rem;
 		}
 		.money-field[data-size='hero'] :global(.smart-shell:has(.smart-status[data-s='alert']) .smart-trail) {
 			padding-right: 0.375rem;
 		}
+		@container (min-width: 12.01rem) {
+			.money-field[data-size='hero'] :global(.smart-status[data-s='alert']) {
+				margin-inline-end: 0.75rem;
+			}
+		}
 		@media (min-width: 40rem) {
 			.money-field[data-size='hero'] :global(.smart-trail) {
 				padding-right: 1rem;
-			}
-			.money-field[data-size='hero'] :global(.smart-status[data-s='alert']) {
-				margin-right: 1rem;
 			}
 			.money-field[data-size='hero'] :global(.smart-shell:has(.smart-status[data-s='alert']) .smart-trail) {
 				padding-right: 0.5rem;
@@ -1630,9 +1777,17 @@
 			--money-step-dur: 440ms;
 			--money-land-dur: 420ms;
 		}
+		/* No € behind the figure: the room is the trail's inset, or the slot ends
+		   past the frame and a scroller around the form moves sideways. */
+		.money-field[data-size='hero'][data-currency='lead'] {
+			--money-room: 0.625rem;
+		}
 		@media (min-width: 40rem) {
 			.money-field[data-size='hero'] {
 				--money-room: 1.1rem;
+			}
+			.money-field[data-size='hero'][data-currency='lead'] {
+				--money-room: 1rem;
 			}
 		}
 		.money-field[data-size='hero'] :global(.smart-input),
@@ -1655,12 +1810,12 @@
 		/* The € stands on the figure's baseline, as AmountField's does: both are
 		   centred boxes, so the smaller € sat ~3 px high. Inter's baseline lies
 		   0.36 em below a centred box's middle, so the € drops by that share of
-		   the size difference (the figure's clamp, repeated here). */
+		   the size difference. It is never larger than its figure. */
 		.money-field[data-size='hero'] .money-cur {
 			position: relative;
-			top: calc((clamp(1.125rem, 8cqi, 1.5rem) - 1em) * 0.36);
+			top: calc((var(--money-fit, var(--money-figure)) - 1em) * 0.36);
 			padding-left: 0.25rem;
-			font-size: var(--text-title-s);
+			font-size: min(var(--text-title-s), var(--money-fit, var(--money-figure)));
 			font-weight: 700;
 			color: var(--money-accent, var(--ink-700));
 		}
@@ -1671,6 +1826,74 @@
 		}
 		.money-field[data-size='hero'] .money-plus {
 			margin-left: 0.25rem;
+		}
+		/* No € behind the figure to dip out of its way: the refused glyph's room stays free. */
+		.money-field[data-size='hero'][data-currency='lead'] .money-plus {
+			margin-inline-start: var(--money-room);
+		}
+		/* A symbol before the figure (£1,250.00): the two are right-aligned as one
+		   unit, on one line and in one size. The flow keeps its room (.money-lead),
+		   the overlay draws it where the text begins, over an example too. That
+		   place is left of the overlay's box once a long amount fills it, so the
+		   overlay does not clip while the text fits. While the overlay cannot be
+		   trusted (the text scrolls, a composition runs) the symbol in the flow
+		   shows instead, as at the default size. */
+		.money-field[data-size='hero'] .money-lead {
+			font-size: var(--money-fit, var(--money-figure));
+			font-weight: 700;
+			letter-spacing: -0.01em;
+			color: var(--money-accent, var(--ink-700));
+		}
+		.money-field[data-size='hero'][data-currency='lead']
+			:global(.smart-shell[data-fits]:not([data-composing]):has(.smart-overlay) .money-lead) {
+			visibility: hidden;
+		}
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell[data-fits] .smart-overlay),
+		.money-field[data-size='hero'][data-sign-place='hug'] :global(.smart-shell[data-fits] .smart-overlay) {
+			overflow: visible;
+		}
+		.money-field[data-size='hero'][data-currency='lead']
+			:global(.smart-overlay:not(.smart-popline) > .smart-sizer) {
+			position: relative;
+			min-height: 1lh;
+		}
+		.money-field[data-size='hero'][data-currency='lead']
+			:global(.smart-shell[data-fits]:not([data-composing]) .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
+			content: var(--money-symbol);
+			position: absolute;
+			/* A number runs left to right in every script, its symbol and sign first. */
+			direction: ltr;
+			inset-inline-end: 100%;
+			padding-inline-end: var(--money-gap-w);
+			visibility: visible;
+			color: var(--money-accent, var(--ink-700));
+		}
+		.money-field[data-size='hero'][data-currency='lead']:has(:global(input:disabled))
+			:global(.smart-shell .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
+			color: var(--ink-500);
+		}
+		.money-field[data-size='hero'][data-currency='lead']
+			:global(.money-shell[data-popping] .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
+			animation: money-tint var(--money-step-dur) var(--ease-out);
+		}
+		/* Before the page wakes up there is no overlay: symbol and figure stand at
+		   the end as one unit, where they stay. The room before them is the
+		   lead's, so a boxed sign keeps its place at the start. */
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .smart-lead) {
+			flex: 1 0 auto;
+		}
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .money-lead) {
+			margin-inline-start: auto;
+		}
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .smart-slot) {
+			flex: 0 1 auto;
+		}
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .smart-input) {
+			width: auto;
+			field-sizing: content;
+		}
+		.money-field[data-size='hero'] :global(.smart-ghost[data-kind='struct']) {
+			font-weight: 600;
 		}
 		.money-sign {
 			margin-right: 0.375rem;
@@ -1885,7 +2108,7 @@
 			margin-right: 0.5rem;
 			font-size: var(--text-meta);
 			font-weight: 500;
-			color: var(--ink-500);
+			color: var(--au-field-placeholder);
 			font-variant-numeric: tabular-nums;
 		}
 		.money-field[data-size='hero'] .money-was {
@@ -1937,18 +2160,26 @@
 		.money-field[data-sign-place='hug']:not([data-empty]) :global(.smart-overlay > .smart-sizer::before) {
 			content: var(--money-sign-glyph);
 			position: absolute;
-			right: 100%;
-			padding-right: 0.3em;
+			direction: ltr;
+			inset-inline-end: 100%;
+			padding-inline-end: 0.3em;
 			visibility: visible;
 			font-weight: 600;
 			color: var(--money-accent, var(--ink-700));
+		}
+		/* As specific as the rule that draws a leading symbol (above), which says no sign. */
+		.money-field[data-sign-place='hug'][data-size='hero'][data-currency='lead']:not([data-empty])
+			:global(.smart-shell[data-fits]:not([data-composing]) .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
+			content: var(--money-sign-glyph) var(--money-symbol);
 		}
 		.money-field[data-sign-place='hug'][data-composing-now][data-composing-look^='edge']
 			:global(.smart-overlay > .smart-sizer::before) {
 			opacity: var(--money-sign-dim, 0.75);
 		}
 		.money-field[data-sign-place='hug'][data-composing-now][data-composing-look='line']
-			:global(.smart-overlay > .smart-sizer::before) {
+			:global(.smart-overlay > .smart-sizer::before),
+		.money-field[data-size='hero'][data-currency='lead'][data-composing-now][data-composing-look='line']
+			:global(.smart-shell[data-fits]:not([data-composing]) .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
 			content: none;
 		}
 	}

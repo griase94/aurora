@@ -76,7 +76,7 @@
 	/** The frame: the field's edge, ground and states. The native input inside is bare. */
 	const FRAME = [
 		"group/input relative flex items-center gap-2 w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text",
-		"rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-card text-foreground transition-[border-color] duration-(--dur-fast)",
+		"rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] text-foreground transition-[border-color] duration-(--dur-fast)",
 		// State order: invalid beats hover; read-only and disabled promise no hover; never on touch.
 		"pointer-fine:hover:not-data-invalid:not-data-readonly:not-data-disabled:not-has-[input:user-invalid]:border-field-edge-hover",
 		"data-invalid:border-severity-critical-accent forced-colors:data-invalid:border-2",
@@ -100,7 +100,7 @@
 	const INNER = [
 		"w-full min-w-0 flex-1 self-stretch border-0 bg-transparent p-0 outline-none",
 		"[font:inherit] [letter-spacing:inherit] [text-align:inherit] [color:inherit]",
-		"placeholder:text-placeholder placeholder-shown:text-ellipsis forced-colors:placeholder:text-[GrayText]",
+		"placeholder:text-placeholder text-ellipsis forced-colors:placeholder:text-[GrayText]",
 		"disabled:cursor-not-allowed",
 		// Native chrome per type: Aurora's clear replaces the search cancel; NumberField owns steppers.
 		"[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none",
@@ -124,7 +124,7 @@ button and a trailing unit or action. Joins the nearest Field.
 	import X from "@lucide/svelte/icons/x";
 	import { cn } from "../../../utils.js";
 	import FieldLock from "../_shared/FieldLock.svelte";
-	import { FIELD_WIDTHS, resolveControlSize } from "../_shared/control-size.js";
+	import { fieldWidthKnob, resolveControlSize } from "../_shared/control-size.js";
 	import { messageKey } from "../_shared/message-key.js";
 	import { joinField } from "../field/join.js";
 
@@ -240,13 +240,13 @@ button and a trailing unit or action. Joins the nearest Field.
 	class={cn(FRAME, SIZE[sz], frameProps?.class, className)}
 	style={[frameProps?.style, style].filter(Boolean).join("; ") || undefined}
 	hidden={hidden ?? frameProps?.hidden}
-	style:--au-field-width={width && width !== "full" ? FIELD_WIDTHS[width] : undefined}
+	style:--au-field-width={fieldWidthKnob(width)}
 	onmousedown={handleFrameDown}
 >
 	{#if Icon || leading}
 		<span
 			data-slot="input-leading"
-			class="inline-flex shrink-0 items-center text-ink-500"
+			class="inline-flex shrink-0 items-center text-placeholder group-data-disabled/input:text-ink-500"
 			aria-hidden={Icon ? "true" : undefined}
 		>
 			{#if Icon}<Icon />{:else}{@render leading?.()}{/if}
@@ -299,6 +299,8 @@ button and a trailing unit or action. Joins the nearest Field.
 		>
 	{/if}
 	{#if trailing}
-		<span data-slot="input-trailing" class="-me-2 inline-flex shrink-0 items-center text-ink-500 group-[[data-readonly]:not([data-invalid],[data-disabled])]/input:me-[calc(-0.5rem*var(--au-readonly-box,1))]">{@render trailing()}</span>
+		<!-- A button has room around its glyph and reaches into the inset; a unit
+		     has none and ends where every other field's text and icon end. -->
+		<span data-slot="input-trailing" class="inline-flex shrink-0 items-center text-placeholder group-data-disabled/input:text-ink-500 has-[button,a]:-me-2 group-[[data-readonly]:not([data-invalid],[data-disabled])]/input:has-[button,a]:me-[calc(-0.5rem*var(--au-readonly-box,1))]">{@render trailing()}</span>
 	{/if}
 </div>

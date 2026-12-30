@@ -10,7 +10,7 @@
 
 <!-- One or two sentences for app developers; the release notes quote this section. Write "None." for changes outside packages/. -->
 
-Visible in apps: <!-- fix | improvement | none -->
+Visible in apps: <!-- one word: fix (something was wrong) | improvement (looks or behaves differently on purpose) | none (nobody using an app sees or feels it) -->
 
 Codemods: <!-- none, or the rule ids an app must run, with `pnpm exec aurora-codemods --rule <id> --write <paths>` -->
 

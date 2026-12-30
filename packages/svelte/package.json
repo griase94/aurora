@@ -45,6 +45,7 @@
     "upgrade",
     "AGENTS.md",
     "CHARTER.md",
+    "DESIGN.md",
     "llms.txt",
     "kit.json",
     "catalog.json"
@@ -84,6 +85,16 @@
       "svelte": "./src/lib/components/ui/badge/index.ts",
       "default": "./src/lib/components/ui/badge/index.ts"
     },
+    "./banner": {
+      "types": "./src/lib/components/ui/banner/index.ts",
+      "svelte": "./src/lib/components/ui/banner/index.ts",
+      "default": "./src/lib/components/ui/banner/index.ts"
+    },
+    "./bar-list": {
+      "types": "./src/lib/components/ui/bar-list/index.ts",
+      "svelte": "./src/lib/components/ui/bar-list/index.ts",
+      "default": "./src/lib/components/ui/bar-list/index.ts"
+    },
     "./bottom-nav": {
       "types": "./src/lib/components/ui/bottom-nav/index.ts",
       "svelte": "./src/lib/components/ui/bottom-nav/index.ts",
@@ -113,6 +124,11 @@
       "types": "./src/lib/components/ui/callout/index.ts",
       "svelte": "./src/lib/components/ui/callout/index.ts",
       "default": "./src/lib/components/ui/callout/index.ts"
+    },
+    "./card": {
+      "types": "./src/lib/components/ui/card/index.ts",
+      "svelte": "./src/lib/components/ui/card/index.ts",
+      "default": "./src/lib/components/ui/card/index.ts"
     },
     "./checkbox": {
       "types": "./src/lib/components/ui/checkbox/index.ts",
@@ -184,6 +200,16 @@
       "svelte": "./src/lib/components/ui/date-field/index.ts",
       "default": "./src/lib/components/ui/date-field/index.ts"
     },
+    "./date-range-field": {
+      "types": "./src/lib/components/ui/date-range-field/index.ts",
+      "svelte": "./src/lib/components/ui/date-range-field/index.ts",
+      "default": "./src/lib/components/ui/date-range-field/index.ts"
+    },
+    "./delta": {
+      "types": "./src/lib/components/ui/delta/index.ts",
+      "svelte": "./src/lib/components/ui/delta/index.ts",
+      "default": "./src/lib/components/ui/delta/index.ts"
+    },
     "./density": {
       "types": "./src/lib/components/ui/density/index.ts",
       "svelte": "./src/lib/components/ui/density/index.ts",
@@ -193,6 +219,11 @@
       "types": "./src/lib/components/ui/dialog/index.ts",
       "svelte": "./src/lib/components/ui/dialog/index.ts",
       "default": "./src/lib/components/ui/dialog/index.ts"
+    },
+    "./disclosure": {
+      "types": "./src/lib/components/ui/disclosure/index.ts",
+      "svelte": "./src/lib/components/ui/disclosure/index.ts",
+      "default": "./src/lib/components/ui/disclosure/index.ts"
     },
     "./doc-sheet": {
       "types": "./src/lib/components/ui/doc-sheet/index.ts",
@@ -269,6 +300,11 @@
       "svelte": "./src/lib/components/ui/gate-line/index.ts",
       "default": "./src/lib/components/ui/gate-line/index.ts"
     },
+    "./global-search": {
+      "types": "./src/lib/components/ui/global-search/index.ts",
+      "svelte": "./src/lib/components/ui/global-search/index.ts",
+      "default": "./src/lib/components/ui/global-search/index.ts"
+    },
     "./hero-field": {
       "types": "./src/lib/components/ui/hero-field/index.ts",
       "svelte": "./src/lib/components/ui/hero-field/index.ts",
@@ -323,6 +359,11 @@
       "types": "./src/lib/components/ui/list-toolbar/index.ts",
       "svelte": "./src/lib/components/ui/list-toolbar/index.ts",
       "default": "./src/lib/components/ui/list-toolbar/index.ts"
+    },
+    "./meter": {
+      "types": "./src/lib/components/ui/meter/index.ts",
+      "svelte": "./src/lib/components/ui/meter/index.ts",
+      "default": "./src/lib/components/ui/meter/index.ts"
     },
     "./money": {
       "types": "./src/lib/engines/money/index.ts",
@@ -399,6 +440,11 @@
       "svelte": "./src/lib/components/ui/iban-field/iban.ts",
       "default": "./src/lib/components/ui/iban-field/iban.ts"
     },
+    "./period-picker": {
+      "types": "./src/lib/components/ui/period-picker/index.ts",
+      "svelte": "./src/lib/components/ui/period-picker/index.ts",
+      "default": "./src/lib/components/ui/period-picker/index.ts"
+    },
     "./popover": {
       "types": "./src/lib/components/ui/popover/index.ts",
       "svelte": "./src/lib/components/ui/popover/index.ts",
@@ -414,6 +460,11 @@
       "svelte": "./src/lib/components/ui/problem-flag/index.ts",
       "default": "./src/lib/components/ui/problem-flag/index.ts"
     },
+    "./progress": {
+      "types": "./src/lib/components/ui/progress/index.ts",
+      "svelte": "./src/lib/components/ui/progress/index.ts",
+      "default": "./src/lib/components/ui/progress/index.ts"
+    },
     "./query": {
       "types": "./src/lib/engines/query/index.ts",
       "svelte": "./src/lib/engines/query/index.ts",
@@ -428,6 +479,11 @@
       "types": "./src/lib/components/ui/radio-group/index.ts",
       "svelte": "./src/lib/components/ui/radio-group/index.ts",
       "default": "./src/lib/components/ui/radio-group/index.ts"
+    },
+    "./result": {
+      "types": "./src/lib/components/ui/result/index.ts",
+      "svelte": "./src/lib/components/ui/result/index.ts",
+      "default": "./src/lib/components/ui/result/index.ts"
     },
     "./result-balance": {
       "types": "./src/lib/components/ui/result-balance/index.ts",
@@ -479,6 +535,11 @@
       "svelte": "./src/lib/components/ui/sonner/index.ts",
       "default": "./src/lib/components/ui/sonner/index.ts"
     },
+    "./sparkline": {
+      "types": "./src/lib/components/ui/sparkline/index.ts",
+      "svelte": "./src/lib/components/ui/sparkline/index.ts",
+      "default": "./src/lib/components/ui/sparkline/index.ts"
+    },
     "./stat-card": {
       "types": "./src/lib/components/ui/stat-card/index.ts",
       "svelte": "./src/lib/components/ui/stat-card/index.ts",
@@ -488,6 +549,11 @@
       "types": "./src/lib/components/ui/status-pill/index.ts",
       "svelte": "./src/lib/components/ui/status-pill/index.ts",
       "default": "./src/lib/components/ui/status-pill/index.ts"
+    },
+    "./stepper": {
+      "types": "./src/lib/components/ui/stepper/index.ts",
+      "svelte": "./src/lib/components/ui/stepper/index.ts",
+      "default": "./src/lib/components/ui/stepper/index.ts"
     },
     "./sticky-action-bar": {
       "types": "./src/lib/components/ui/sticky-action-bar/index.ts",
@@ -523,6 +589,11 @@
       "types": "./src/lib/components/ui/textarea/index.ts",
       "svelte": "./src/lib/components/ui/textarea/index.ts",
       "default": "./src/lib/components/ui/textarea/index.ts"
+    },
+    "./time-field": {
+      "types": "./src/lib/components/ui/time-field/index.ts",
+      "svelte": "./src/lib/components/ui/time-field/index.ts",
+      "default": "./src/lib/components/ui/time-field/index.ts"
     },
     "./timeline": {
       "types": "./src/lib/components/ui/timeline/index.ts",
@@ -579,6 +650,7 @@
     "./app-shell/app-shell.css": "./src/lib/components/ui/app-shell/app-shell.css",
     "./button/button.css": "./src/lib/components/ui/button/button.css",
     "./dialog/dialog.css": "./src/lib/components/ui/dialog/dialog.css",
+    "./disclosure/disclosure.css": "./src/lib/components/ui/disclosure/disclosure.css",
     "./dropdown-menu/dropdown-menu.css": "./src/lib/components/ui/dropdown-menu/dropdown-menu.css",
     "./field/field.css": "./src/lib/components/ui/field/field.css",
     "./field-group/form-rhythm.css": "./src/lib/components/ui/field-group/form-rhythm.css",
@@ -627,6 +699,16 @@
         "svelte": "./dist/components/ui/badge/index.js",
         "default": "./dist/components/ui/badge/index.js"
       },
+      "./banner": {
+        "types": "./dist/components/ui/banner/index.d.ts",
+        "svelte": "./dist/components/ui/banner/index.js",
+        "default": "./dist/components/ui/banner/index.js"
+      },
+      "./bar-list": {
+        "types": "./dist/components/ui/bar-list/index.d.ts",
+        "svelte": "./dist/components/ui/bar-list/index.js",
+        "default": "./dist/components/ui/bar-list/index.js"
+      },
       "./bottom-nav": {
         "types": "./dist/components/ui/bottom-nav/index.d.ts",
         "svelte": "./dist/components/ui/bottom-nav/index.js",
@@ -656,6 +738,11 @@
         "types": "./dist/components/ui/callout/index.d.ts",
         "svelte": "./dist/components/ui/callout/index.js",
         "default": "./dist/components/ui/callout/index.js"
+      },
+      "./card": {
+        "types": "./dist/components/ui/card/index.d.ts",
+        "svelte": "./dist/components/ui/card/index.js",
+        "default": "./dist/components/ui/card/index.js"
       },
       "./checkbox": {
         "types": "./dist/components/ui/checkbox/index.d.ts",
@@ -727,6 +814,16 @@
         "svelte": "./dist/components/ui/date-field/index.js",
         "default": "./dist/components/ui/date-field/index.js"
       },
+      "./date-range-field": {
+        "types": "./dist/components/ui/date-range-field/index.d.ts",
+        "svelte": "./dist/components/ui/date-range-field/index.js",
+        "default": "./dist/components/ui/date-range-field/index.js"
+      },
+      "./delta": {
+        "types": "./dist/components/ui/delta/index.d.ts",
+        "svelte": "./dist/components/ui/delta/index.js",
+        "default": "./dist/components/ui/delta/index.js"
+      },
       "./density": {
         "types": "./dist/components/ui/density/index.d.ts",
         "svelte": "./dist/components/ui/density/index.js",
@@ -736,6 +833,11 @@
         "types": "./dist/components/ui/dialog/index.d.ts",
         "svelte": "./dist/components/ui/dialog/index.js",
         "default": "./dist/components/ui/dialog/index.js"
+      },
+      "./disclosure": {
+        "types": "./dist/components/ui/disclosure/index.d.ts",
+        "svelte": "./dist/components/ui/disclosure/index.js",
+        "default": "./dist/components/ui/disclosure/index.js"
       },
       "./doc-sheet": {
         "types": "./dist/components/ui/doc-sheet/index.d.ts",
@@ -812,6 +914,11 @@
         "svelte": "./dist/components/ui/gate-line/index.js",
         "default": "./dist/components/ui/gate-line/index.js"
       },
+      "./global-search": {
+        "types": "./dist/components/ui/global-search/index.d.ts",
+        "svelte": "./dist/components/ui/global-search/index.js",
+        "default": "./dist/components/ui/global-search/index.js"
+      },
       "./hero-field": {
         "types": "./dist/components/ui/hero-field/index.d.ts",
         "svelte": "./dist/components/ui/hero-field/index.js",
@@ -866,6 +973,11 @@
         "types": "./dist/components/ui/list-toolbar/index.d.ts",
         "svelte": "./dist/components/ui/list-toolbar/index.js",
         "default": "./dist/components/ui/list-toolbar/index.js"
+      },
+      "./meter": {
+        "types": "./dist/components/ui/meter/index.d.ts",
+        "svelte": "./dist/components/ui/meter/index.js",
+        "default": "./dist/components/ui/meter/index.js"
       },
       "./money": {
         "types": "./dist/engines/money/index.d.ts",
@@ -942,6 +1054,11 @@
         "svelte": "./dist/components/ui/iban-field/iban.js",
         "default": "./dist/components/ui/iban-field/iban.js"
       },
+      "./period-picker": {
+        "types": "./dist/components/ui/period-picker/index.d.ts",
+        "svelte": "./dist/components/ui/period-picker/index.js",
+        "default": "./dist/components/ui/period-picker/index.js"
+      },
       "./popover": {
         "types": "./dist/components/ui/popover/index.d.ts",
         "svelte": "./dist/components/ui/popover/index.js",
@@ -957,6 +1074,11 @@
         "svelte": "./dist/components/ui/problem-flag/index.js",
         "default": "./dist/components/ui/problem-flag/index.js"
       },
+      "./progress": {
+        "types": "./dist/components/ui/progress/index.d.ts",
+        "svelte": "./dist/components/ui/progress/index.js",
+        "default": "./dist/components/ui/progress/index.js"
+      },
       "./query": {
         "types": "./dist/engines/query/index.d.ts",
         "svelte": "./dist/engines/query/index.js",
@@ -971,6 +1093,11 @@
         "types": "./dist/components/ui/radio-group/index.d.ts",
         "svelte": "./dist/components/ui/radio-group/index.js",
         "default": "./dist/components/ui/radio-group/index.js"
+      },
+      "./result": {
+        "types": "./dist/components/ui/result/index.d.ts",
+        "svelte": "./dist/components/ui/result/index.js",
+        "default": "./dist/components/ui/result/index.js"
       },
       "./result-balance": {
         "types": "./dist/components/ui/result-balance/index.d.ts",
@@ -1022,6 +1149,11 @@
         "svelte": "./dist/components/ui/sonner/index.js",
         "default": "./dist/components/ui/sonner/index.js"
       },
+      "./sparkline": {
+        "types": "./dist/components/ui/sparkline/index.d.ts",
+        "svelte": "./dist/components/ui/sparkline/index.js",
+        "default": "./dist/components/ui/sparkline/index.js"
+      },
       "./stat-card": {
         "types": "./dist/components/ui/stat-card/index.d.ts",
         "svelte": "./dist/components/ui/stat-card/index.js",
@@ -1031,6 +1163,11 @@
         "types": "./dist/components/ui/status-pill/index.d.ts",
         "svelte": "./dist/components/ui/status-pill/index.js",
         "default": "./dist/components/ui/status-pill/index.js"
+      },
+      "./stepper": {
+        "types": "./dist/components/ui/stepper/index.d.ts",
+        "svelte": "./dist/components/ui/stepper/index.js",
+        "default": "./dist/components/ui/stepper/index.js"
       },
       "./sticky-action-bar": {
         "types": "./dist/components/ui/sticky-action-bar/index.d.ts",
@@ -1066,6 +1203,11 @@
         "types": "./dist/components/ui/textarea/index.d.ts",
         "svelte": "./dist/components/ui/textarea/index.js",
         "default": "./dist/components/ui/textarea/index.js"
+      },
+      "./time-field": {
+        "types": "./dist/components/ui/time-field/index.d.ts",
+        "svelte": "./dist/components/ui/time-field/index.js",
+        "default": "./dist/components/ui/time-field/index.js"
       },
       "./timeline": {
         "types": "./dist/components/ui/timeline/index.d.ts",
@@ -1122,6 +1264,7 @@
       "./app-shell/app-shell.css": "./dist/components/ui/app-shell/app-shell.css",
       "./button/button.css": "./dist/components/ui/button/button.css",
       "./dialog/dialog.css": "./dist/components/ui/dialog/dialog.css",
+      "./disclosure/disclosure.css": "./dist/components/ui/disclosure/disclosure.css",
       "./dropdown-menu/dropdown-menu.css": "./dist/components/ui/dropdown-menu/dropdown-menu.css",
       "./field/field.css": "./dist/components/ui/field/field.css",
       "./field-group/form-rhythm.css": "./dist/components/ui/field-group/form-rhythm.css",
@@ -1140,7 +1283,7 @@
     }
   },
   "peerDependencies": {
-    "@lucide/svelte": "^1.16.0",
+    "@lucide/svelte": "^1.16.0 <1.97.0 || ^1.97.1",
     "@sveltejs/kit": "^2.21.0 || ^3.0.0",
     "svelte": "^5.55.0",
     "svelte-sonner": "^1.1.1",
@@ -1161,7 +1304,7 @@
     "tailwind-variants": "^3.2.2"
   },
   "devDependencies": {
-    "@lucide/svelte": "^1.16.0",
+    "@lucide/svelte": "^1.16.0 <1.97.0 || ^1.97.1",
     "@sveltejs/kit": "^3.5.3",
     "@sveltejs/package": "3.0.1",
     "@sveltejs/vite-plugin-svelte": "^7.0.0",

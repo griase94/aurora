@@ -6,16 +6,16 @@
 `toast(msg)`, `toast.info`, `toast.success`, `toast.warn`, `toast.critical`, `toast.loading`,
 `toast.promise(p, { loading, success, critical })`, `undoToast(msg, { onUndo })`.
 
-| What happened                                                                                     | Call                                                                                         | Lifetime                                             |
-| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Something the person did worked ("Saved")                                                         | `toast.success`                                                                              | closes itself                                        |
-| Neutral news ("3 new entries")                                                                    | `toast` / `toast.info`                                                                       | closes itself                                        |
-| Something worked with a caveat they should know                                                   | `toast.warn`                                                                                 | closes itself, longer                                |
-| A failure the person did not cause and must know about (server down, payment rejected, sync lost) | `toast.critical`                                                                             | stays until closed                                   |
-| The person's own input was refused (a missing choice, a value out of range, a locked record)      | NOT a toast: the field's `error`, `FormFooter`'s `nonFieldError`, or a `Callout` in the form | stays where the input is                             |
-| A short refusal that has no field (a click on a locked row)                                       | `toast.warn`, or `toast.critical` with `duration: "long"`                                    | closes itself                                        |
-| A destructive action that can be taken back                                                       | `undoToast`                                                                                  | closes after its undo window                         |
-| A toast with an action button                                                                     | any tone with `action: { label, onAction }`                                                  | stays until closed, unless the call gives a lifetime |
+| What happened                                                                                     | Call                                                                                                             | Lifetime                                             |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Something the person did worked ("Saved")                                                         | `toast.success`                                                                                                  | closes itself                                        |
+| Neutral news ("3 new entries")                                                                    | `toast` / `toast.info`                                                                                           | closes itself                                        |
+| Something worked with a caveat they should know                                                   | `toast.warn`                                                                                                     | closes itself, longer                                |
+| A failure the person did not cause and must know about (server down, payment rejected, sync lost) | `toast.critical`                                                                                                 | stays until closed                                   |
+| The person's own input was refused (a missing choice, a value out of range, a locked record)      | no toast, not even an extra one: the field's `error`, `FormFooter`'s `nonFieldError`, or a `Callout` in the form | stays where the input is                             |
+| A short refusal that has no field (a click on a locked row)                                       | `toast.warn`, or `toast.critical` with `duration: "long"`                                                        | closes itself                                        |
+| A destructive action that can be taken back                                                       | `undoToast`                                                                                                      | closes after its undo window                         |
+| A toast with an action button                                                                     | any tone with `action: { label, onAction }`                                                                      | stays until closed, unless the call gives a lifetime |
 
 `critical` never closes by itself: use it only for what the person must acknowledge. Feedback
 on their own input that stays on screen forever covers the screen's controls.
@@ -35,8 +35,8 @@ a plain `number`, keep ONE named constant until the bump.)
 - `duration: "short" | "long" | "off" | <ms>` on a call. `short` is 8 s, `long` 12 s, `off`
   stays until closed. A custom number gets a comment saying why.
 - `toastLifetimes` once on `AuroraRoot` (or `provideAurora`), above the `Toaster`, sets what
-  the names mean and a lifetime per tone for the whole app:
-  `toastLifetimes={{ short: 10_000, tone: { critical: "long" } }}`.
+  the names mean and a lifetime per tone for the whole app: `pace: "brisk"` is 5 and 10 s, and
+  `toastLifetimes={{ short: 10_000, tone: { critical: "long" } }}` names your own.
 - What wins: the call's `duration`; then a toast with an `action` stays until closed; then the
   app's `tone`; then the library's (neutral, info, success `short`; warn `long`; critical `off`).
 - Every timer pauses on hover, on keyboard focus in the stack and while the page is hidden.
@@ -56,21 +56,39 @@ settable once per app and per use. Take a named value first.
 ## Placement
 
 One `Toaster` at the app root. It sits at the logical `bottom-end` by default. It clears
-AppShell's bottom bar and a docked `SelectionBar` by itself; for another bottom bar set
-`--au-toast-inset` on the root to the bar's height instead of moving toasts by hand.
+AppShell's bottom bar, a docked `SelectionBar`, a `StickyActionBar`, a sticky `FormFooter` (or a
+footer with `use:stickyFooter`) and an open dialog or sheet by itself; for another bottom bar
+set `--au-toast-inset` on the root to the bar's height instead of moving toasts by hand.
 
 On a window much wider than the page the stack stands beside the `PageShell` column, not in the
 far corner. `anchor="window"` on the `Toaster` keeps the corner.
 
 ## Worked example
 
-```ts
-import { toast } from "@aurora/svelte/toast";
+```svelte
+<script lang="ts">
+  import { FormFooter } from "@aurora/svelte/form-footer";
+  import { toast } from "@aurora/svelte/toast";
 
-async function save() {
-  const res = await fetch("/api/entries", { method: "POST", body });
-  if (res.ok) return toast.success("Saved");
-  if (res.status === 409) return toast.warn("This entry is locked"); // closes itself after `long`
-  toast.critical("Saving failed. Your entry is kept; try again.");
-}
+  let refused = $state<{ severity: "critical"; message: string }>();
+
+  async function save(event: SubmitEvent) {
+    event.preventDefault();
+    refused = undefined;
+    const body = new FormData(event.currentTarget as HTMLFormElement);
+    const res = await fetch("/api/entries", { method: "POST", body });
+    if (res.ok) return toast.success("Saved");
+    if (res.status === 409) {
+      // the person's own input: it stands in the form, without a toast
+      refused = { severity: "critical", message: "An entry with this number exists already." };
+      return;
+    }
+    toast.critical("Saving failed. Your entry is kept; try again.");
+  }
+</script>
+
+<form onsubmit={save}>
+  <!-- the fields -->
+  <FormFooter nonFieldError={refused} />
+</form>
 ```

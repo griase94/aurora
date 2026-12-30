@@ -6,6 +6,8 @@
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
 	import StatesRow from "$kit/handbuch/StatesRow.svelte";
+	import MapPin from "@lucide/svelte/icons/map-pin";
+	import * as Field from "../field/index.js";
 	import { FieldGroup } from "../field-group/index.js";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 
@@ -55,7 +57,7 @@
 		argTypes: {
 			type: {
 				control: "select",
-				options: ["text", "email", "tel", "url", "search", "password", "number", "file"],
+				options: ["text", "email", "tel", "url", "search", "password", "number"],
 				description:
 					"`date` is missing on purpose: a native date field is banned repo-wide, and a unit test holds the ban.",
 			},
@@ -68,7 +70,7 @@
 </script>
 
 <Story name="Playground" exportName="Playground">
-	{#snippet template(args)}<div class="w-72"><Input {...args} /></div>{/snippet}
+	{#snippet template(args)}<div class="w-72 max-w-full"><Input {...args} /></div>{/snippet}
 </Story>
 
 <Story name="Overview" exportName="Overview" tags={["!dev"]}>
@@ -95,7 +97,7 @@
 			validation, not the appearance. So the matrix shows types, and `date` is
 			missing from it because it is banned repo-wide.
 		-->
-		<VariantMatrix variants={["text", "email", "tel", "search", "password", "file"]} sizes={[]} stackOnPhone>
+		<VariantMatrix variants={["text", "email", "tel", "search", "password"]} sizes={[]} stackOnPhone>
 			{#snippet cell(type)}
 				<!-- On a phone the type's name stands above its field, which takes the column. -->
 				<div class="w-[min(16rem,100vw-12rem)] max-sm:w-full">
@@ -107,35 +109,36 @@
 </Story>
 
 <!--
-	`disabledGround`: "recessed" (the shipped value, the page ground under the
-	card in Dark) or "well" (a lighter well), drawn by overriding the token from
-	the story only. The looks of a read-only field are on the Field page.
+	`disabledGround`: "flat" (the shipped value: the quiet fill in Light, no ground
+	in Dark), "fill" (the quiet fill in both) or "page" (the page's ground, a hole in
+	a Dark card), drawn by overriding the token from the story only. The looks of a
+	read-only field are on the Field page.
 -->
 <Story
 	name="States"
 	exportName="States"
 	tags={["!dev"]}
 	argTypes={{
-		disabledGround: { control: "inline-radio", options: ["recessed", "well"] },
+		disabledGround: { control: "inline-radio", options: ["flat", "fill", "page"] },
 	}}
-	args={{ disabledGround: "recessed" } as never}
+	args={{ disabledGround: "flat" } as never}
 >
 	{#snippet template(args)}
 		{@const knobs = args as unknown as { disabledGround?: string }}
 		<div
 			class="flex flex-col gap-6"
 			data-disabled-ground={knobs.disabledGround}
-			style:--au-field-disabled-ground={knobs.disabledGround === "well" ? "var(--au-surface-sunken)" : undefined}
+			style:--au-field-disabled-ground={{ page: "var(--au-surface)", fill: "var(--au-surface-sunken)" }[knobs.disabledGround ?? ""]}
 		>
 		<!--
 			Every state with a typed value, inside the FieldGroup a form gives it,
 			so Invalid shows what the person meets: the red edge and the icon in
 			the field, the sentence under it. Read-only keeps the box and the ink,
-			with a quieter edge and a lock (a value to copy); Disabled is the well and ink-500.
+			with a quieter edge and a lock (a value to copy); Disabled is flat, with ink-500.
 		-->
 		<StatesRow
 			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
-			rule="Invalid draws the critical edge (`aria-invalid:border-severity-critical-accent`) and the icon inside the field; read-only keeps the box and the ink, with a quieter edge and a lock; disabled sits in the well with `ink-500` (`FIELD_SURFACE`)."
+			rule="Invalid draws the critical edge (`aria-invalid:border-severity-critical-accent`) and the icon inside the field; read-only keeps the box and the ink, with a quieter edge and a lock; disabled is flat, on the quiet fill in Light and on none in Dark, with `ink-500` (`FIELD_SURFACE`)."
 			ruleSource="ui/field-class/index.ts, FIELD_SURFACE"
 		>
 			{#snippet specimen(state)}
@@ -166,7 +169,7 @@
 			<div class="flex flex-col gap-1"><span class="text-meta text-ink-500">disabled, filled</span><Input value="Beitrag 2026" disabled aria-label="disabled, filled" /></div>
 			<div class="flex flex-col gap-1"><span class="text-meta text-ink-500">disabled, empty</span><Input placeholder="z. B. Beitrag 2026" disabled aria-label="disabled, empty" /></div>
 		</div>
-		<div class="grid max-w-md gap-3" data-testid="input-readonly-form">
+		<div class="form-rows grid max-w-md" data-testid="input-readonly-form">
 			<FieldGroup label="Mitgliedsnummer" for="input-ro-nr">
 				{#snippet children({ describedBy })}<Input id="input-ro-nr" value="M-0412" readonly aria-describedby={describedBy} />{/snippet}
 			</FieldGroup>
@@ -177,6 +180,38 @@
 				{#snippet children({ describedBy })}<Input id="input-ro-eintritt" value="01.03.2021" readonly aria-describedby={describedBy} />{/snippet}
 			</FieldGroup>
 		</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A column narrower than its values, as in a sheet's two columns or on a phone. -->
+<Story name="Long content" exportName="LongContent" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="form-rows flex w-56 max-w-full flex-col" data-testid="input-long">
+			<Field.Root>
+				<Field.Label>Straße und Hausnummer</Field.Label>
+				<Input icon={MapPin} value="Ferdinand-Freiherr-von-Müller-Allee 128, Hinterhaus" />
+			</Field.Root>
+			<Field.Root error="Höchstens 35 Zeichen.">
+				<Field.Label>Verwendungszweck</Field.Label>
+				<Input value="Mitgliedsbeitrag 2026 für Annegret Hohenlohe" />
+			</Field.Root>
+			<Field.Root>
+				<Field.Label>Gewicht</Field.Label>
+				<Input value="1.250" inputmode="numeric">{#snippet trailing()}kg{/snippet}</Input>
+			</Field.Root>
+			<Field.Root readonly>
+				<Field.Label>Empfänger</Field.Label>
+				<Input value="Förderverein der Grundschule am Lindenplatz" />
+			</Field.Root>
+			<Field.Root disabled>
+				<Field.Label>Konto</Field.Label>
+				<Input value="Vereinskonto bei der Sparkasse am Lindenplatz" />
+			</Field.Root>
+			<Field.Root>
+				<Field.Label>Suche</Field.Label>
+				<Input type="search" placeholder="Name, Betrag oder Verwendungszweck" />
+			</Field.Root>
 		</div>
 	{/snippet}
 </Story>

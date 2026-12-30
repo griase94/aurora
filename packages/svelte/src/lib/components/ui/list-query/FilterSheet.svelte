@@ -90,6 +90,7 @@
 	import { cn } from '../../../utils.js';
 	import FacetBody from './FacetBody.svelte';
 	import { facetValueLabel, formatCount } from './labels.js';
+	import { tick } from 'svelte'; import { ignoreHeldEnter } from '../_shared/hand-off-focus.js';
 	import { useListFormat } from './use-list-format.js';
 
 	let {
@@ -236,9 +237,13 @@
 	 * top edge by 38 px.
 	 */
 	let paneMin = $state<number | null>(null);
-	function drill(key: string) {
+	/** The pressed row goes with the sections: focus goes to „back“, as in FacetMenu. */
+	let backEl = $state<HTMLButtonElement | null>(null);
+	async function drill(key: string) {
 		paneMin = rootEl ? Math.round(rootEl.getBoundingClientRect().height) : null;
 		drilled = key;
+		await tick();
+		backEl?.focus({ preventScroll: true }); ignoreHeldEnter();
 	}
 	$effect(() => {
 		if (!drilled) paneMin = null;
@@ -263,16 +268,18 @@
 	initialFocus="none"
 	{...contentProps}
 >
+	<!-- In a low window the whole sheet scrolls, so nothing in it does. -->
 	<div
 		bind:this={rootEl}
-		class="flex max-h-[min(78dvh,44rem)] min-h-0 flex-col"
+		class="flex max-h-[min(78dvh,44rem)] min-h-0 flex-col in-[[data-slot=sheet-content][data-short]]:max-h-none"
 		style:min-height={drilled && paneMin ? `${paneMin}px` : undefined}
 	>
 		<!-- The header's edge, once the sections scroll under it (chips slid under the subtitle with nothing between them). -->
 		<div aria-hidden="true" class={cn('h-px shrink-0 transition-colors duration-(--dur-fast)', scrolled ? 'bg-hairline' : 'bg-transparent')} data-testid="list-query-sheet-edge"></div>
 		{#if current}
-			<div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-3 pb-4" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
+			<div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=sheet-content][data-short]]:overflow-visible px-5 pt-3 pb-4" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
 				<button
+					bind:this={backEl}
 					type="button"
 					class="hit-area -ms-2 mb-3 inline-flex min-h-11 items-center gap-1 rounded-control px-2 text-body font-medium text-ink-700 hover:bg-muted focus-visible:focus-ring"
 					onclick={back}
@@ -294,7 +301,7 @@
 				/>
 			</div>
 		{:else}
-			<div bind:this={sectionsEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-4" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
+			<div bind:this={sectionsEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=sheet-content][data-short]]:overflow-visible px-5 pt-2 pb-4" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
 				{#each facets as facet, i (facet.key)}
 					{@const v = draft[facet.key]}
 					<!-- A flag's own row already says its words („Beleg fehlt“): it

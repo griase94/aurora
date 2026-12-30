@@ -22,7 +22,10 @@
   const word = (v: string | undefined) => (v && /^[a-z]+$/.test(v) ? v : undefined);
 
   /** What a screen asks of the sample app when it is not a page among the claims in a document that scrolls: where it stands, and what scrolls. */
-  const SHELL: Record<string, { at: string; scroll: "main" }> = {
+  const SHELL: Record<string, { at: string; scroll?: "main" }> = {
+    overview: { at: "/" },
+    settings: { at: "/settings/claims" },
+    "period-close": { at: "/ledger" },
     // A pinned form footer rests on the phone's tab bar only where main scrolls.
     "form-sectioned": { at: "/people/p-0031/edit", scroll: "main" },
   };
@@ -58,7 +61,7 @@
     {@const Layout = template.Layout}
     <Layout>{@render screen()}</Layout>
   {:else if template.manifest.frame === "app"}
-    <DemoShell at={shell?.at} scroll={shell?.scroll} page={template.manifest.entries.includes("@aurora/svelte/page-shell")}>{@render screen()}</DemoShell>
+    <DemoShell at={shell?.at} scroll={shell?.scroll}>{@render screen()}</DemoShell>
   {:else}
     {@render screen()}
   {/if}

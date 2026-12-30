@@ -27,8 +27,8 @@ export type Mode = "light" | "dark";
 /** Names with their two dashes, to authored CSS values of one mode. */
 export type TokenMap = Readonly<Record<string, string>>;
 
-/** Split on commas that are not inside brackets. */
-function splitArgs(text: string): string[] {
+/** Split at each comma, or each `at`, that is not inside brackets. */
+export function splitArgs(text: string, at = ","): string[] {
   const out: string[] = [];
   let depth = 0;
   let start = 0;
@@ -36,7 +36,7 @@ function splitArgs(text: string): string[] {
     const ch = text[i];
     if (ch === "(") depth++;
     else if (ch === ")") depth--;
-    else if (ch === "," && depth === 0) {
+    else if (ch === at && depth === 0) {
       out.push(text.slice(start, i).trim());
       start = i + 1;
     }

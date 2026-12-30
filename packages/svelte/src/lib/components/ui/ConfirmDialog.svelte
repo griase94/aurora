@@ -56,7 +56,7 @@
 	}
 
 	export interface ConfirmDialogProps {
-		/** Overrides of this instance's words (the confirm and overlay families). */
+		/** Overrides of this instance's words (the confirm and overlay families): `{ cancel: "Keep editing" }` names the way back. */
 		messages?: Partial<ConfirmMessages & OverlayMessages>;
 		/** Whether the dialog is open; bindable. */
 		open?: boolean;
@@ -158,8 +158,8 @@
 	/**
 	 * ConfirmDialog: the one confirm anatomy. It says WHAT HAPPENS before
 	 * anything happens, and brings the Dialog's focus trap, Esc, focus return
-	 * and its phone docking along: below `sm` it is a bottom sheet with the act
-	 * nearest the thumb.
+	 * and its phone docking along: below `sm` it is a bottom sheet with both
+	 * answers near the thumb.
 	 */
 	import * as Dialog from './dialog/index.js';
 	import { Button } from './button/index.js';
@@ -334,10 +334,10 @@
 				<span
 					data-slot="confirm-dialog-badge"
 					class="grid size-8 flex-none place-items-center rounded-full {badge === 'success'
-						? 'bg-severity-success-tint text-severity-success-on-tint'
+						? 'bg-severity-success-tile text-severity-success-on-tint'
 						: badge === 'warn-subtle'
-							? 'bg-severity-warn-tint text-severity-warn-on-tint'
-							: 'bg-severity-critical-tint text-severity-critical-on-tint'}"
+							? 'bg-severity-warn-tile text-severity-warn-on-tint'
+							: 'bg-severity-critical-tile text-severity-critical-on-tint'}"
 					aria-hidden="true"
 				>
 					{#if badge === 'success'}
@@ -358,7 +358,9 @@
 					{/if}
 				</div>
 			</div>
-			<Dialog.Description>{shownConsequence}</Dialog.Description>
+			<!-- Under a subtitle the consequence keeps a clear step away: 2px bind the
+			     subtitle to its title, and at the header's 6px the three read as one block. -->
+			<Dialog.Description class={shownSubtitle ? 'mt-1.5' : undefined}>{shownConsequence}</Dialog.Description>
 		</Dialog.Header>
 
 		{@render content?.()}

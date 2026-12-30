@@ -82,7 +82,7 @@
 >
 	{#if show === 'auslage'}
 		<form
-			class="flex flex-col gap-3"
+			class="form-rows flex flex-col"
 			onsubmit={(e) => {
 				e.preventDefault();
 				submitted = String(new FormData(e.currentTarget).get('betragCents') ?? '');
@@ -114,7 +114,6 @@
 						{describedBy}
 						{invalid}
 						onstate={(x) => (s = x)}
-						class="max-w-56"
 					/>
 				{/snippet}
 			</FieldGroup>
@@ -181,7 +180,6 @@
 					calculate={false}
 					{describedBy}
 					{invalid}
-					class="max-w-44"
 				/>
 			{/snippet}
 		</FieldGroup>

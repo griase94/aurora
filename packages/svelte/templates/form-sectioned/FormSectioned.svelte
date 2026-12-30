@@ -53,6 +53,7 @@
 
 <script lang="ts">
 	import { untrack } from "svelte";
+	import { announce } from "@aurora/svelte/a11y";
 	import { Button } from "@aurora/svelte/button";
 	import { CheckboxRow } from "@aurora/svelte/checkbox";
 	import { ConfirmDialog } from "@aurora/svelte/confirm-dialog";
@@ -281,17 +282,29 @@
 		return () => el.removeEventListener("click", press);
 	});
 
-	// A failure that follows the reader's own try is spoken; the one the page arrived with is not.
-	let retried = $state(false);
+	/** The failure the reader has pressed "Try again" on; none any more once it loads, so the same one is news again. */
 	let tried = $state.raw<object | null | undefined>(null);
-	const speaks = $derived(retried && problem !== tried);
 	$effect(() => {
 		if (loading) tried = null;
+	});
+	// The answer to the reader's own try. The button that was pressed is gone, so the page is read from its heading, the
+	// record's or the next failure's, unless the summary of a refused post takes the focus. Then the try is over.
+	let shell = $state<HTMLElement | null>(null);
+	let awaited = $state(false);
+	$effect(() => {
+		if (!awaited || loading || (problem && problem === tried)) return;
+		awaited = false;
+		if (!problem && untrack(() => (create || person) && summary.length > 0)) return;
+		const title = untrack(() => shell)?.querySelector<HTMLElement>("h1");
+		if (!title) return;
+		title.tabIndex = -1;
+		title.focus();
+		if (problem) announce(problem.description, { from: title });
 	});
 	// Without a handler of the app's: the page's own address, fetched afresh, without the mark a form
 	// action left in its query. Not a reload, which after a refused post would offer to send it again.
 	function again() {
-		retried = true;
+		awaited = true;
 		tried = problem;
 		if (onretry) {
 			onretry();
@@ -319,7 +332,7 @@
 	</div>
 {/snippet}
 
-<PageShell width="form">
+<PageShell width="form" bind:ref={shell}>
 	{#if loading}
 		<PageHeader {title} back={{ href: listHref, label: "People" }} />
 		<div class="@container flex flex-col gap-stack-loose">
@@ -335,7 +348,7 @@
 	{:else if problem}
 		<PageHeader back={{ href: listHref, label: "People" }} />
 		<!-- Words only, as for a person who is not there: both are dead ends, and a drawing belongs to a first use. -->
-		<EmptyState character="words" headingLevel={1} live={speaks} title={problem.title} description={problem.description}>
+		<EmptyState character="words" headingLevel={1} title={problem.title} description={problem.description}>
 			{#snippet action()}<Button onclick={again}>Try again</Button>{/snippet}
 		</EmptyState>
 	{:else if !create && !person}
@@ -453,7 +466,6 @@
 
 			<FormFooter
 				sticky
-				layout="inline"
 				secondary={cancel}
 				submitting={saving}
 				submitLabel={create ? "Add person" : "Save changes"}

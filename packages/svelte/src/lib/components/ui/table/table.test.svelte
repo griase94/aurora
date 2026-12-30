@@ -6,7 +6,17 @@
 	import * as Table from "./index.js";
 	import type { Density } from "../density/index.js";
 	import type { TableRowHeaderProps } from "./index.js";
-	import type { TableBodyState, TableFooterScope, TableSort } from "./types.js";
+	import type {
+		TableBodyState,
+		TableFooterScope,
+		TableJustify,
+		TableRowHover,
+		TableRowTone,
+		TableRowUse,
+		TableSort,
+		TableVariant,
+		TableWrap,
+	} from "./types.js";
 
 	type Key = "name" | "hours";
 
@@ -31,7 +41,28 @@
 		cellAlign,
 		opensRow,
 		customHead = false,
+		variant,
+		justify,
+		rowHover,
+		rowUse,
+		innerControl = true,
+		onCellClick,
+		moreRows,
+		tone,
+		onRowClick,
+		nameWrap,
 	}: {
+		variant?: TableVariant;
+		justify?: TableJustify;
+		rowHover?: TableRowHover;
+		rowUse?: TableRowUse;
+		innerControl?: boolean;
+		onCellClick?: () => void;
+		/** The state of a second body. */
+		moreRows?: "loading" | "ready";
+		tone?: TableRowTone;
+		onRowClick?: () => void;
+		nameWrap?: TableWrap;
 		sort?: TableSort<Key>;
 		onSortChange?: (sort: TableSort<Key>) => void;
 		refuse?: boolean;
@@ -69,8 +100,8 @@
 	</Table.Header>
 	<Table.Body {state}>
 		{#each rows as row (row.id)}
-			<Table.Row {disabled} data-testid="row-{row.id}">
-				<Table.RowHeader column="name" {href} {linkProps} {onAction}>{row.name}</Table.RowHeader>
+			<Table.Row {disabled} {tone} onclick={onRowClick} data-testid="row-{row.id}">
+				<Table.RowHeader column="name" wrap={nameWrap} {href} {linkProps} {onAction}>{row.name}</Table.RowHeader>
 				{#if row.hours !== null}
 					<Table.Cell column="hours" align={cellAlign} data-testid="hours-{row.id}"
 						>{row.hours}</Table.Cell
@@ -78,12 +109,17 @@
 				{:else}
 					<Table.Cell column="hours" align={cellAlign} data-testid="hours-{row.id}" />
 				{/if}
-				<Table.Cell {opensRow} data-testid="actions-{row.id}">
-					<button type="button" data-testid="inner-{row.id}">Edit</button>
+				<Table.Cell {opensRow} onclick={onCellClick} data-testid="actions-{row.id}">
+					{#if innerControl}<button type="button" data-testid="inner-{row.id}">Edit</button>{/if}
 				</Table.Cell>
 			</Table.Row>
 		{/each}
 	</Table.Body>
+	{#if moreRows}
+		<Table.Body state={moreRows}>
+			<Table.Row><Table.RowHeader>More</Table.RowHeader></Table.Row>
+		</Table.Body>
+	{/if}
 	{#if scope}
 		<Table.Footer {scope}>
 			<Table.Row>
@@ -101,6 +137,10 @@
 		bind:sort={() => sort, () => {}}
 		{onSortChange}
 		{density}
+		{variant}
+		{justify}
+		{rowHover}
+		{rowUse}
 		{pending}
 		{error}
 		{onRetry}
@@ -112,6 +152,10 @@
 		bind:sort
 		{onSortChange}
 		{density}
+		{variant}
+		{justify}
+		{rowHover}
+		{rowUse}
 		{pending}
 		{error}
 		{onRetry}

@@ -115,6 +115,19 @@ describe("Switch", () => {
     expect(el.getAttribute("aria-describedby")).toBeTruthy();
   });
 
+  it("is named by its label alone; the description is only its description", () => {
+    render(Harness, { props: { description: "Sent every Monday." } });
+    expect(screen.getByRole("switch", { name: "Weekly digest", description: "Sent every Monday." })).toBe(input());
+  });
+
+  it("with a description, a caller's aria-label and a Field's label still name it", () => {
+    render(Switch, { props: { "aria-label": "Digest", description: "Sent every Monday." } });
+    expect(screen.getByRole("switch", { name: "Digest", description: "Sent every Monday." })).toBe(input());
+    cleanup();
+    render(Harness, { props: { inField: true, description: "Sent every Monday." } });
+    expect(screen.getByRole("switch", { name: "Weekly digest" })).toBe(input());
+  });
+
   it("shows the state words beside the track", async () => {
     const { container } = render(Switch, { props: { "aria-label": "x", stateLabel: true } });
     const state = container.querySelector('[data-slot="switch-state"]')!;

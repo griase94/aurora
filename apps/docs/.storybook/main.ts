@@ -39,7 +39,7 @@ if (!existsSync(SAFELIST)) {
 /** The docs app (apps/docs/.storybook → ..): Vite's root for the Handbook. */
 const DOCS = fileURLToPath(new URL("..", import.meta.url));
 
-// The agent index (kit.json, llms.txt, llms-full.txt) that `pnpm kit:gen`
+// The agent index (scripts/agent-files.mjs) that `pnpm kit:gen`
 // writes into the gitignored generated/public/. Served at the site root, so
 // an agent finds /llms.txt where llmstxt.org says to look. Only when it
 // exists: a bare `storybook dev` without a prior kit:gen must still start.
@@ -236,6 +236,11 @@ ${MANAGER_FONT_FACES}
     return {
       ...config,
       root: DOCS,
+      // `import.meta.env?.["…"]` (handbuch/build.ts) makes Vite inline the whole
+      // env object, and its default prefix `VITE_` is where Vercel repeats its
+      // own variables: a commit's author, message, branch and URLs. The
+      // Handbook reads STORYBOOK_ only.
+      envPrefix: "STORYBOOK_",
       plugins: [
         // Before the Svelte CSF plugin reads a stories file (public-elide.ts).
         ...(KIT_PUBLIC ? [publicStoryMeta()] : []),

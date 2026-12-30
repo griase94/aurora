@@ -2,19 +2,19 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
 	import Plus from "@lucide/svelte/icons/plus";
-	import { BottomNav, type BottomNavActionVariant } from "@aurora/svelte/bottom-nav";
+	import { BottomNav, type BottomNavActionVariant, type BottomNavCells } from "@aurora/svelte/bottom-nav";
 	import { Button } from "@aurora/svelte/button";
 	import type { NavMark } from "@aurora/svelte/nav";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
-	import { FIELD_NAV, FIELD_NAV_EDGES, fieldUrl } from "../side-nav/demo-field-service-nav.js";
+	import { FIELD_NAV, FIELD_NAV_EDGES, fieldUrl, LONG_WORD_NAV, PORTAL_NAV } from "../side-nav/demo-field-service-nav.js";
 
 	const kit: KitParameters = {
 		importLine: 'import { BottomNav } from "@aurora/svelte/bottom-nav";',
 		status: "unverified",
 		purpose:
-			"Show an app's main navigation on a phone as a bar of three to five equal cells, with an optional centre action and a More button for the rest.",
+			"Show an app's main navigation on a phone as a bar of two to five cells, with an optional centre action and a More button for the rest.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/bottom-nav/BottomNav.svelte",
 		anatomy: [
@@ -32,7 +32,7 @@
 			{ keys: "Enter / Space on More", effect: "Calls onMore; aria-expanded follows moreOpen.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "bar", classes: "--au-bottom-nav-height (3.5rem) plus the bottom safe area; cells at least 48 px wide and 56 px tall", guard: "bottom-nav.spec.ts" },
+			{ size: "bar", classes: "--au-bottom-nav-height (3.5rem) plus the bottom safe area; cells 56 px tall and, from 19rem up, at least 48 px wide", guard: "bottom-nav.spec.ts" },
 			{ size: "action", classes: "actionLook tint (default): 3.25rem, its icon on the line of the others; raised: 3.5rem, 20 px above the bar; seated: 3.5rem by 2.5rem, inside it. Centred in its own column", guard: "bottom-nav.spec.ts" },
 		],
 		tokens: [
@@ -99,12 +99,17 @@
 		withAction?: boolean;
 		navMark?: NavMark;
 		actionLook?: BottomNavActionVariant;
+		/** The action with its word. */
+		labelled?: boolean;
+		cells?: BottomNavCells;
 		/** Hooks set on the frame around the bar. */
 		hooks?: string;
 	}
 	/** Each story keeps its own page, so a tap on a cell moves the current cell. */
 	const pages = $state<Record<string, URL>>({});
 	const pageOf = (key: string, start: string) => pages[key] ?? fieldUrl(start);
+	/** What a stage measures: a window narrower than its bar leaves it less, and the caption says so. */
+	const drawn = $state<Record<string, number>>({});
 	let moreOpen = $state(false);
 	const follow = (key: string) => (e: MouseEvent) => {
 		const a = (e.target as Element).closest("a[href]");
@@ -113,6 +118,7 @@
 		e.preventDefault();
 		pages[key] = fieldUrl(href);
 	};
+	const LONG_WORDS = LONG_WORD_NAV.slice(0, 3).map((item) => item.id);
 	/** A distinct landmark name per bar, so a story with several passes the landmark-unique rule. */
 	const labelOf = (key: string) => `Main (${key})`;
 </script>
@@ -121,10 +127,15 @@
 	<Button size="icon" aria-label="New job"><Plus /></Button>
 {/snippet}
 
+{#snippet submit()}
+	<Button><Plus />Submit</Button>
+{/snippet}
+
 {#snippet bar(key: string, start: string, width: number, opts: BarOptions = {})}
 	<div
 		data-bar-frame={key}
 		data-width={width}
+		bind:clientWidth={drawn[key]}
 		class="max-w-full overflow-hidden rounded-xl bg-(--au-surface)"
 		style="inline-size: {width}px; {opts.hooks ?? ''}"
 	>
@@ -137,7 +148,9 @@
 			onclick={follow(key)}
 			navMark={opts.navMark}
 			actionLook={opts.actionLook}
-			action={opts.withAction === false ? undefined : newJob}
+			actionContent={opts.labelled ? "label" : undefined}
+			cells={opts.cells}
+			action={opts.withAction === false ? undefined : opts.labelled ? submit : newJob}
 		/>
 	</div>
 {/snippet}
@@ -145,7 +158,7 @@
 {#snippet figure(caption: string, key: string, start: string, width: number, opts: BarOptions = {})}
 	<figure class="m-0 flex min-w-0 max-w-full flex-col gap-1.5">
 		{@render bar(key, start, width, opts)}
-		<figcaption class="text-meta text-ink-500">{caption}</figcaption>
+		<figcaption class="text-meta text-ink-500">{caption}{#if drawn[key] && drawn[key] < width}{` (drawn at ${drawn[key]} px)`}{/if}</figcaption>
 	</figure>
 {/snippet}
 
@@ -238,6 +251,59 @@
 			bottom: ["dashboard", "jobs", "schedule", "customers", "invoices"],
 			withAction: false,
 		})}
+	{/snippet}
+</Story>
+
+<Story name="Two places" exportName="TwoPlaces" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- An area with two places: two equal cells, no More. -->
+		<div class="flex flex-wrap items-start gap-6">
+			{#each [320, 390, 600] as width (width)}
+				{@render figure(`Two places at ${width} px`, `two-${width}`, "/", width, {
+					items: FIELD_NAV.slice(0, 2),
+					bottom: FIELD_NAV.slice(0, 2).map((item) => item.id),
+					withAction: false,
+				})}
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Action with its word" exportName="LabelledAction" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- Two places and one task, for people who come twice a year: the word beside the plus. -->
+		<div class="flex flex-wrap items-start gap-6">
+			{#each [320, 390, 600, 280, 195] as width (width)}
+				{@render figure(`actionContent="label" at ${width} px`, `word-${width}`, "/", width, {
+					items: PORTAL_NAV,
+					bottom: ["overview", "expenses"],
+					navMark: "ink",
+					labelled: true,
+				})}
+			{/each}
+			{@render figure('The same in actionLook="tint"', "word-tint", "/expenses", 390, {
+				items: PORTAL_NAV,
+				bottom: ["overview", "expenses"],
+				navMark: "ink",
+				actionLook: "tint",
+				labelled: true,
+			})}
+			{@render figure("Beside four cells the icon stands alone", "word-full", "/jobs", 390, { labelled: true })}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Long words" exportName="LongWords" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- A cell takes the room its word needs from the shorter ones; where that is not enough the action gives way. -->
+		<div class="flex flex-wrap items-start gap-6">
+			{#each ACTION_LOOKS as look (look)}
+				{@render figure(`320 px, cells="fit", actionLook="${look}"`, `need-${look}`, "/subscriptions", 320, { items: LONG_WORD_NAV, bottom: LONG_WORDS, cells: "fit", actionLook: look })}
+			{/each}
+			{@render figure('440 px, cells="fit": every word fits, so the cells are equal', "need-440", "/subscriptions", 440, { items: LONG_WORD_NAV, bottom: LONG_WORDS, cells: "fit" })}
+			{@render figure('320 px, cells="fit", without an action', "need-plain", "/", 320, { items: LONG_WORD_NAV, bottom: LONG_WORDS, cells: "fit", withAction: false })}
+			{@render figure('320 px, cells="equal", the default: the long word is cut', "need-equal", "/", 320, { items: LONG_WORD_NAV, bottom: LONG_WORDS, cells: "equal" })}
+		</div>
 	{/snippet}
 </Story>
 

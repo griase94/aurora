@@ -236,8 +236,8 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
     "Fields",
     "au-field-disabled-ground",
     "var(--au-surface-sunken)",
-    "disabled field ground: the well in Light, recessed to the page ground in Dark",
-    { dark: "var(--au-surface)" },
+    "disabled field ground: the quiet fill in Light, none in Dark, where a field to type in has a ground of its own",
+    { dark: "transparent" },
   ),
   slot(
     "Fields",
@@ -304,6 +304,19 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
     "au-primary-mix-source",
     "var(--au-identity)",
     "the colour the brand edge and the text highlight mix from: the identity, or a step of its ramp where the identity would not show on the card",
+  ),
+  slot(
+    "Primary",
+    "au-selected-tint-source",
+    "var(--au-selected)",
+    "the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it (a stronger one where that tint is as pale as a row under a pointer)",
+    { dark: "var(--au-primary-tint-source)" },
+  ),
+  slot(
+    "Primary",
+    "au-selected-text",
+    "var(--au-primary-text)",
+    "label of a chosen thing on a quiet ground: the brand's text ink, or the strongest ink where that ink is nearly grey (>= 4.5:1 on card and on the chosen tint)",
   ),
   slot(
     "Primary",
@@ -451,7 +464,9 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
   // ── Elevation parts ──
   // Light reads depth from the drop. Dark cannot (a shadow on a near-black
   // page barely shows), so each level also lifts its own surface and grades
-  // its top highlight.
+  // its top highlight. A dialog lifts no further than a menu: both paint on the
+  // overlay surface, which is a step already, and at 8.5 % muted text on it
+  // measured 4.34:1. The scrim parts a dialog from the page.
   ...[1, 2, 3, 4].map((n) =>
     slot(
       "Elevation",
@@ -476,7 +491,7 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
         ...(n === 1
           ? {}
           : {
-              dark: `inset 0 0 0 100vmax rgb(255 255 255 / ${[0.035, 0.06, 0.085][n - 2]})`,
+              dark: `inset 0 0 0 100vmax rgb(255 255 255 / ${[0.035, 0.06, 0.06][n - 2]})`,
             }),
         aliases: [`elev-${n}-surface`],
       },

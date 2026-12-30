@@ -5,20 +5,8 @@
 	import type { OverlayBackProps } from '../overlay/back.svelte.js';
 	import type { OverlayDismissDetails, OverlayInitialFocus } from '../overlay/types.js';
 	import type { OverlayMessages } from '../close-button/messages.js';
+	import type { HeadLeadProps } from '../overlay/head-lead.js';
 	import { useAurora } from '../_shared/aurora-context.js';
-
-	/**
-	 * Navigate OUT of an open sheet. `replaceState` consumes the sheet's own
-	 * history entry, so the destination replaces it instead of leaving a sheet
-	 * the Back button would re-open.
-	 *
-	 * Call it during component initialisation: it reads the AuroraContext
-	 * router there and returns the function that navigates.
-	 */
-	export function useNavigateFromSheet(): (href: string) => void {
-		const { router } = useAurora();
-		return (href) => void router.goto(href, { replaceState: true });
-	}
 
 	/**
 	 * The named way out besides Esc, the scrim, the drag and Back (none of
@@ -43,7 +31,8 @@
 		WithElementRef<HTMLAttributes<HTMLDivElement>, HTMLElement>,
 		'title' | 'children'
 	> &
-		OverlayBackProps & {
+		OverlayBackProps &
+		HeadLeadProps & {
 			/** Open state; bindable. */
 			open?: boolean;
 			/** Called when the sheet opens or closes. */
@@ -56,7 +45,7 @@
 			description?: string;
 			/** Title level; default 2. */
 			titleLevel?: HeadingLevel;
-			/** Title and description for screen readers only. */
+			/** Title and description for screen readers only; `icon` and `leading` are not drawn then. */
 			srOnlyHeader?: boolean;
 			/** The named close X: `always` visible (default) or shown on keyboard `focus`. */
 			closeButton?: BottomSheetCloseButton;
@@ -136,6 +125,9 @@ use `Sheet side="bottom"`.
 		onDismiss,
 		title,
 		description,
+		icon,
+		tone,
+		leading,
 		titleLevel = 2,
 		srOnlyHeader = false,
 		closeButton,
@@ -172,7 +164,7 @@ use `Sheet side="bottom"`.
 	}
 
 	/** The old getter contract: the caller owns the open state and its history entry. */
-	const legacy = isOpen !== undefined;
+	const legacy = $derived(isOpen !== undefined);
 	setSheetPreset('bottom-sheet');
 	const shown = $derived(isOpen ? isOpen() : open);
 	const closeMode = $derived<BottomSheetCloseButton>(
@@ -210,6 +202,7 @@ use `Sheet side="bottom"`.
 		bind:ref
 		side="bottom"
 		size="md"
+		data-preset="bottom-sheet"
 		{onDismiss}
 		{messages}
 		{portal}
@@ -219,22 +212,28 @@ use `Sheet side="bottom"`.
 		closeOnBack={legacy ? false : closeOnBack}
 		historyEntry={legacy ? undefined : historyEntry}
 		class={cn(
-			closeMode === 'focus' && '[&_[data-overlay-close]:not(:focus-visible)]:sr-only',
+			closeMode === 'focus' &&
+				'[&_[data-overlay-close]:not(:focus-visible)]:sr-only [&>[data-slot=sheet-close-anchor]:not(:has(:focus-visible))]:before:hidden',
 			className
 		)}
 		{...contentProps}
 		{...restProps}
 	>
-		<Sheet.Header class={srOnlyHeader ? 'sr-only' : undefined}>
+		<Sheet.Header {...srOnlyHeader ? { class: 'sr-only' } : { icon, tone, leading }}>
 			<Sheet.Title level={titleLevel}>{title}</Sheet.Title>
 			{#if description}
-				<Sheet.Description class="text-meta text-ink-500">{description}</Sheet.Description>
+				<Sheet.Description>{description}</Sheet.Description>
 			{/if}
 		</Sheet.Header>
 		{#if srOnlyHeader && closeMode === 'always'}
 			<!-- The X keeps its row when the header is for screen readers only. -->
 			<div aria-hidden="true" class="h-13 shrink-0"></div>
 		{/if}
-		{@render children()}
+		<!-- A list longer than the sheet scrolls under the title, so the title,
+		     the grabber and the X stay. The choices bring their own padding; the
+		     4px at the top are room for the focus ring of the first one. -->
+		<Sheet.Body class="-mt-1 gap-0 p-0 pt-1 pb-[max(env(safe-area-inset-bottom),1rem)]">
+			{@render children()}
+		</Sheet.Body>
 	</SheetContent>
 </Sheet.Root>

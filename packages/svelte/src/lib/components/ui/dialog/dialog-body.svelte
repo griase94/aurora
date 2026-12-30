@@ -16,6 +16,8 @@ focusable, it takes focus itself (a named region), so a keyboard can scroll it.
 -->
 <script lang="ts">
 	import { cn } from "../../../utils.js";
+	import { moreAbove, moreBelow } from "../overlay/more-below.js";
+	import { watchContent } from "../overlay/watch-content.js";
 	import { getDialogContext } from "./context.js";
 
 	let { ref = $bindable(null), class: className, children, ...restProps }: DialogBodyProps = $props();
@@ -32,7 +34,8 @@ focusable, it takes focus itself (a named region), so a keyboard can scroll it.
 		};
 	});
 
-	// The header draws its hairline while content runs under it; the body
+	// The header learns that content runs under it, and the body how much
+	// lies beyond each of its edges (overlay.css fades it there); it
 	// becomes a focusable region while it overflows with nothing to focus.
 	$effect(() => {
 		const el = ref;
@@ -40,6 +43,8 @@ focusable, it takes focus itself (a named region), so a keyboard can scroll it.
 		const update = () => {
 			const header = ctx?.header;
 			if (header) header.toggleAttribute("data-scrolled", el.scrollTop > 0);
+			moreBelow(el);
+			moreAbove(el);
 			const overflows = el.scrollHeight > el.clientHeight + 1;
 			const focusable = el.querySelector(
 				'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]',
@@ -49,11 +54,10 @@ focusable, it takes focus itself (a named region), so a keyboard can scroll it.
 		};
 		update();
 		el.addEventListener("scroll", update, { passive: true });
-		const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-		ro?.observe(el);
+		const unwatch = watchContent(el, update);
 		return () => {
 			el.removeEventListener("scroll", update);
-			ro?.disconnect();
+			unwatch();
 		};
 	});
 </script>
@@ -72,7 +76,7 @@ focusable, it takes focus itself (a named region), so a keyboard can scroll it.
 		// It takes the space below it into its own padding (the header takes
 		// the one above, dialog.css), so content scrolls right up to both lines.
 		// Isolated, so nothing inside it rises over them.
-		"isolate -mx-(--dialog-pad) -mb-(--_dialog-end) min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-py-4 px-(--dialog-pad) pb-(--_dialog-end) flex flex-col gap-4",
+		"isolate -mx-(--dialog-pad) -mb-(--_dialog-end) min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-pt-8 scroll-pb-16 px-(--dialog-pad) pb-(--_dialog-end) flex flex-col gap-4",
 		// Short viewport: the whole surface scrolls as one, the Body with it.
 		"in-[[data-slot=dialog-content][data-short]]:flex-none in-[[data-slot=dialog-content][data-short]]:min-h-auto in-[[data-slot=dialog-content][data-short]]:overflow-visible",
 		className

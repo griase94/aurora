@@ -86,10 +86,7 @@ const CHECKED = [...KEYBOARD, ...FAMILY, ...SMART, ...PROOFS];
  * owner. Shrink-only: an entry that
  * passes again, or whose story is gone, fails the spec until it is removed.
  */
-const KNOWN_FAILING: Record<string, string> = {
-  "components-overlays-rowactionsmenu--keyboard":
-    "ToBeVisible() right after open, before the menu's fade (RowActionsMenu.stories)",
-};
+const KNOWN_FAILING: Record<string, string> = {};
 
 test("the index has Keyboard stories, and every known failure still exists", () => {
   expect(KEYBOARD.length).toBeGreaterThan(5);

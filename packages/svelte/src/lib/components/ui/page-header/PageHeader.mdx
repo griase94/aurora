@@ -32,7 +32,7 @@ moves under a title too long to share its line.
 | give the page its buttons                       | the `actions` snippet                         |
 | keep one icon button on the title line on phones| `actionsLayout="icon"`                        |
 | say what the page is for                        | `description`, under the title                |
-| add local tabs                                  | the `tabs` snippet with Tabs that have `href` |
+| add local tabs                                  | the `tabs` snippet with Tabs                  |
 | add facts or a status                           | the `meta` and `trailing` snippets            |
 | show the record's one number                    | the `figure` snippet                          |
 
@@ -46,6 +46,8 @@ moves under a title too long to share its line.
 - Use `breadcrumbs` for deep pages and `back` for a page one level down. A
   trail becomes a back link to its parent below a 40rem header.
 - The `back` label names the parent ("Jobs"), not the action.
+- `backProps` gives the `back` link attributes and handlers: an `onclick` that
+  returns to the list as it was, a test id. It does nothing for `breadcrumbs`.
 
 ## 02 Anatomy
 
@@ -90,6 +92,20 @@ the title and its facts; `"icon"` keeps one icon button on the title line. Both
 are shown under States. A wider header keeps the actions at its end, at their own
 width.
 
+### A leading part
+
+An icon or an avatar before the title. `leadingAlign="center"` (the default)
+keeps it in the middle of the title and of a pill that moved under it; beside a
+description or facts it stands at the top. `"first-line"` keeps it on the
+title's first line in every case, so the eye finds icon and first word on one
+line, also under a title of three lines. Beside a short title both look the
+same, as long as the part is no taller than a button: a taller one sets the
+title a little lower than the buttons with `"first-line"`.
+`--au-page-header-pill-gap` sets the room between a title and a pill that moved
+under it (4 px).
+
+<Canvas of={Stories.LeadingPart} sourceState="none" withToolbar={false} />
+
 ### A figure
 
 `figure` puts the record's one number (an amount, a balance) at the end of the
@@ -115,8 +131,8 @@ page. Money brings a weight of its own, so give it the title's:
 ## 05 States
 
 Inside an AppShell the title also appears in the top bar once the heading has
-scrolled under it (the shell's `titleInBar`). Only the page's own header does
-that, not a pane's with a `headingLevel` below 1.
+scrolled under it (the shell's `titleInBar`). Only the page's own header and
+a `ListHead` with a `title` do that, not a pane's with a `headingLevel` below 1.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 

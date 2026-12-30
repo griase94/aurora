@@ -4,7 +4,7 @@
  * `lintGeometry` runs inside a page and reads the finished layout: boxes, line
  * boxes, what lies on top of what. It knows no component, so a new one is
  * covered the day its first story exists. geometry-lint.spec.ts runs it over
- * every story at five widths in both themes; geometry-lint-rules.spec.ts proves
+ * every story at six widths in both themes; geometry-lint-rules.spec.ts proves
  * each rule on a small page that breaks it and one that keeps it.
  *
  * It reads the story's own document. The framed copies of a Stage are iframes
@@ -751,19 +751,46 @@ export const lintGeometry = async ({
         const b = rect(other);
         return x < b.left || x > b.right || y < b.top || y > b.bottom;
       };
+      // Farther out, a point that lies on another control's box is that
+      // control's press, whoever answers it. A surface behind both is not one.
+      const others = [...document.querySelectorAll(CONTROL)]
+        .filter((o) => o !== el && !o.contains(el) && !el.contains(o))
+        .map(rect)
+        .filter(
+          (b) =>
+            b.width > 1 &&
+            b.height > 1 &&
+            !(
+              b.left <= r.left &&
+              b.right >= r.right &&
+              b.top <= r.top &&
+              b.bottom >= r.bottom
+            ),
+        );
+      const taken = (x: number, y: number) =>
+        others.some(
+          (b) => x > b.left && x < b.right && y > b.top && y < b.bottom,
+        );
       const h = 21;
-      const small = [
-        [-h, 0],
-        [h, 0],
-        [0, -h],
-        [0, h],
-      ].filter(([dx, dy]) => {
-        const x = c.x + (r.width >= 44 ? 0 : dx!);
-        const y = c.y + (r.height >= 44 ? 0 : dy!);
+      const takes = (dx: number, dy: number) => {
+        const [x, y] = [c.x + dx, c.y + dy];
         const at = document.elementFromPoint(x, y);
-        return !mine(at) && !shared(at, x, y);
-      });
-      if (small.length)
+        // What a neighbour's area shares counts beside the middle only.
+        return Math.hypot(dx, dy) <= h
+          ? mine(at) || shared(at, x, y)
+          : mine(at) && !taken(x, y);
+      };
+      const reach = (dx: number, dy: number) => {
+        let n = 0;
+        while (n < 2 * h && takes(dx * (n + 1), dy * (n + 1))) n++;
+        return n;
+      };
+      // An area may lie to one side, clear of the control beside it: where the
+      // middle is not its middle, its whole length on that line counts.
+      const small = (dx: number, dy: number) =>
+        !(takes(-h * dx, -h * dy) && takes(h * dx, h * dy)) &&
+        reach(-dx, -dy) + reach(dx, dy) < 2 * h;
+      if ((r.width < 44 && small(1, 0)) || (r.height < 44 && small(0, 1)))
         report(
           "touch-target",
           el,
@@ -925,18 +952,34 @@ export const lintGeometry = async ({
     Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >
     Math.min(a.height, b.height) / 2;
   if (wants("row-height") || wants("row-line")) {
+    // A pinned footer stands beside whatever has scrolled there: no row,
+    // unless the two are laid out as one.
+    const pin = (el: Element | null): Element | null =>
+      !el || /fixed|sticky/.test(css(el).position) ? el : pin(el.parentElement);
+    /** The flex or grid box two parts are laid out in, or none. */
+    const layout = (a: Element, b: Element) => {
+      let common: Element | null = a.parentElement;
+      while (common && !common.contains(b)) common = common.parentElement;
+      return common && /flex|grid/.test(css(common).display) ? common : null;
+    };
+    const passesBy = (a: Element, b: Element) => {
+      if (pin(a) === pin(b)) return false;
+      const s = layout(a, b) && css(layout(a, b)!);
+      return !(s && /flex/.test(s.display) && /^row/.test(s.flexDirection));
+    };
     for (const a of boxes) {
       const ra = rect(a);
       const next = boxes
         .filter((b) => b !== a)
         .map((b) => ({ b, r: rect(b), gap: rect(b).left - ra.right }))
-        .filter((x) => x.gap >= -1 && x.gap <= 24 && sameRow(ra, x.r))
+        .filter(
+          (x) =>
+            x.gap >= -1 && x.gap <= 24 && sameRow(ra, x.r) && !passesBy(a, x.b),
+        )
         .sort((x, y) => x.gap - y.gap)[0];
       if (!next) continue;
       // Neighbours inside one flex or grid row, not two columns of a page.
-      let common: Element | null = a.parentElement;
-      while (common && !common.contains(next.b)) common = common.parentElement;
-      if (!common || !/flex|grid/.test(css(common).display)) continue;
+      if (!layout(a, next.b)) continue;
       // A field of several lines is taller than one of one line.
       const several = (el: Element) =>
         el.matches("textarea") || !!el.querySelector("textarea");

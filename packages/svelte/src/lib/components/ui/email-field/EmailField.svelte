@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { ProblemLook } from '../smart-field/problem-look.js';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type { Snippet } from 'svelte';
 	import type { FullAutoFill } from 'svelte/elements';
 	import type {
@@ -67,12 +68,16 @@
 		 */
 		value?: string;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		readonly?: boolean;
 		/** Server error: shown at once, gone on the next edit. */
 		error?: string;
 		/** `default` is a regular form field; `hero` makes it taller for a form whose first field is the address. */
 		size?: 'default' | 'hero';
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
 		/** An example, never a label. */
 		placeholder?: string;
 		/** From FieldGroup's snippet. */
@@ -81,6 +86,8 @@
 		invalid?: boolean;
 		/** Static hint, only when the field stands alone. */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		/** The field's name for "suggestion below" (default: the text of its `<label>`). */
 		label?: string;
 		/** Extra domains, merged over the core list; weight defaults to "above every provider". */
@@ -278,14 +285,17 @@
 		name,
 		value = $bindable(''),
 		required = false,
+		requiredMessage,
 		disabled = false,
 		readonly = false,
 		error,
 		size = 'default',
+		width,
 		placeholder,
 		describedBy,
 		invalid = false,
 		hint,
+		keepHint,
 		label,
 		domains = [],
 		remembered = [],
@@ -923,16 +933,22 @@
 		const shell = el.closest<HTMLElement>('[data-slot="smart-shell"]') ?? el;
 		const readScale = () =>
 			(textScale = (parseFloat(getComputedStyle(el.ownerDocument.documentElement).fontSize) || 16) / 16);
-		const ro =
-			typeof ResizeObserver !== 'undefined'
-				? new ResizeObserver(() => {
-						readScale();
-						lineWidth = shell.clientWidth;
-					})
-				: null;
+		// The chip stands in the line, which keeps the column where `width` narrows
+		// the frame. Until the line is there, the frame stands in for it.
+		let line: HTMLElement | null = null;
+		const readWidth = (): void => {
+			readScale();
+			if (!line?.isConnected) {
+				if (line) ro?.unobserve(line);
+				line = document.querySelector<HTMLElement>(`[data-smart-for="${CSS.escape(id)}"][data-smart-line]`);
+				if (line) ro?.observe(line);
+			}
+			lineWidth = line?.clientWidth || shell.clientWidth;
+		};
+		const ro: ResizeObserver | null =
+			typeof ResizeObserver !== 'undefined' ? new ResizeObserver(readWidth) : null;
 		ro?.observe(shell);
-		readScale();
-		lineWidth = shell.clientWidth;
+		readWidth();
 		const form = el.form;
 		const g = form ? smartSubmitGuard(form, () => sm) : null;
 		// „Übernommen · Rückgängig" lasts until submit.
@@ -1020,14 +1036,17 @@
 	{mask}
 	{validate}
 	{required}
+	{requiredMessage}
 	{disabled}
 	{readonly}
 	{error}
 	{size}
+	{width}
 	placeholder={placeholder ?? m.emailPlaceholder}
 	{describedBy}
 	{invalid}
 	{hint}
+	{keepHint}
 	{label}
 	{seededCheck}
 	inputmode="email"
@@ -1064,14 +1083,8 @@
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 	@layer aurora.components {
-		/* A left address longer than the field ends in an ellipsis, never a
-		   letter cut in half beside the check; focused, it scrolls as typed.
-		   A still that acts focused (data-force-state) reads as focused too. */
-		:global(.email-shell .smart-input:not(:focus):not([data-force-state~='focus-visible'] *)) {
-			text-overflow: ellipsis;
-		}
 		.email-at {
-			color: var(--ink-500);
+			color: var(--smart-ghost);
 			transition: color var(--dur-fast) var(--ease-out);
 		}
 		.email-at[data-on] {

@@ -44,6 +44,8 @@ const NEVER = new Set([
   ".git",
   ".svelte-kit",
   ".claude",
+  // The record, and the pages about gaps, with text of the library in them.
+  ".aurora",
   ".turbo",
   ".vercel",
   ".netlify",
@@ -56,16 +58,18 @@ const BUILT = new Set(["build", "dist", "coverage", "storybook-static"]);
 const LISTS =
   /^(noExternal|external|include|exclude|dedupe|name|packageName|package)$/;
 
+/** A comment, or a string, which may hold what looks like one. */
+const COMMENT =
+  /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(?<![^\s({[,;=>])\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<![:\w])\/\/.*$/gm;
 /**
  * A text without comments; what stands in a string stays. A `/*` inside a
  * regular expression or a path is none.
  * @param {string} text
  */
-export const bare = (text) =>
-  text.replace(
-    /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(?<![^\s({[,;=>])\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<![:\w])\/\/.*$/gm,
-    (_, string) => string ?? " ",
-  );
+export const bare = (text) => text.replace(COMMENT, (_, s) => s ?? " ");
+/** The same with every place where it was, for line numbers. @param {string} text */
+export const blanked = (text) =>
+  text.replace(COMMENT, (all, s) => s ?? all.replace(/[^\n]/g, " "));
 /** @param {string} text */
 const importsOf = (text) => [...text.matchAll(IMPORT)].map(([, id = ""]) => id);
 
@@ -356,9 +360,12 @@ export function isForeign({ files, styles, configs, manifests, linked }, cwd) {
  * @param {{ cwd: string, src: string, code?: ReturnType<typeof codeOf> }} app
  *   its folder, the one of its pages from there, and its code when it was read
  *   already
- * @returns {((part: string) => boolean) & { unread?: boolean }} whether the
- *   app may show a part, by its name in an upgrade note (`date-field`,
- *   `FilterChips`). `unread`: it may use the library in code that was not read,
+ * @returns {((part: string) => boolean) & { unread?: boolean, files?: Set<string>, draws?: (part: string) => boolean }}
+ *   whether the app may show a part, by its name in an upgrade note
+ *   (`date-field`, `FilterChips`). `draws`: whether a component of it is among
+ *   what the app shows, and not only a class or a text it lends to another.
+ *   `files`: those of the package it reaches, where that is certain.
+ *   `unread`: it may use the library in code that was not read,
  *   or under another name, so a search through the code proves nothing.
  */
 export function reach(pkg, { cwd, src, code }) {
@@ -510,8 +517,19 @@ export function reach(pkg, { cwd, src, code }) {
       .filter((file) => !isPack(file))
       .flatMap((file) => namesOf(relative(dist, file))),
   );
-  return (part) =>
+  const components = (/** @type {Iterable<string>} */ files) =>
+    new Set([...files].filter((f) => f.endsWith(".svelte")).flatMap(namesOf));
+  const has = components(
+    readdirSync(dist, { recursive: true, encoding: "utf8" }),
+  );
+  const drawn = components([...seen].map((file) => relative(dist, file)));
+  const shows = (/** @type {string} */ part) =>
     ANYWHERE.includes(part) ||
     !known.has(kebab(part)) ||
     shown.has(kebab(part));
+  return Object.assign(shows, {
+    files: seen,
+    draws: (/** @type {string} */ part) =>
+      shows(part) && (!has.has(kebab(part)) || drawn.has(kebab(part))),
+  });
 }

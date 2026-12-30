@@ -24,6 +24,8 @@
  * KARTE-IN-KARTE IS FORBIDDEN: a surface inside an already framed parent gets
  * a fill step (a Well: `bg-muted`, no edge), never its own frame. Two nested
  * edges read as a rendering artefact, not as hierarchy.
+ *
+ * `Card` (`@aurora/svelte/card`) is this surface with a head, content and a foot.
  */
 export const CARD_SURFACE =
   "rounded-surface bg-card shadow-elev-1 [--nest-outer:var(--radius-surface)] [--nest-pad:var(--card-pad)]";

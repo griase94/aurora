@@ -86,6 +86,14 @@ describe("ui/bottom-sheet — a preset over Sheet", () => {
     expect(sheet()!.getAttribute("aria-labelledby")).toBe(title.id);
   });
 
+  it("scrolls its content alone: the title, the grabber and the X stand outside the scroll region", () => {
+    render(Harness, { props: { open: true } });
+    const region = sheet()!.querySelector<HTMLElement>('[data-slot="sheet-body"]')!;
+    expect(region.contains(screen.getByRole("button", { name: "Expense" }))).toBe(true);
+    for (const part of [screen.getByRole("heading", { name: "Create" }), grabber(), closeX()])
+      expect(region.contains(part)).toBe(false);
+  });
+
   it("a plain Sheet side=\"bottom\" nested in its content is no bottom sheet", async () => {
     render(Harness, { props: { open: true, nested: true, policy: { grabber: "bottom-sheet" } } });
     await waitFor(() => expect(document.querySelector('[data-testid="nested-sheet"]')).toBeTruthy());
@@ -282,10 +290,16 @@ describe("ui/bottom-sheet — SheetTile", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("SheetTile `chip` is deprecated"));
   });
 
-  it("a press navigates out of the sheet, replacing its entry", async () => {
+  it("a press navigates out of the sheet, and one with a modifier key is the browser's", async () => {
     const goto = vi.spyOn(router, "goto").mockResolvedValue(undefined);
     render(Harness, { props: { open: true, tile: {} } });
     await fireEvent.click(screen.getByTestId("tile"));
-    expect(goto).toHaveBeenCalledWith("/expenses/new", { replaceState: true });
+    expect(goto).toHaveBeenCalledExactlyOnceWith("/expenses/new");
+    const stop = (e: Event) => e.preventDefault();
+    window.addEventListener("click", stop);
+    for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey"])
+      await fireEvent.click(screen.getByTestId("tile"), { [key]: true });
+    window.removeEventListener("click", stop);
+    expect(goto).toHaveBeenCalledTimes(1);
   });
 });

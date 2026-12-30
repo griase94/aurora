@@ -27,7 +27,7 @@ The phone's menu of choices, rising from the bottom edge where the thumb already
 - Keep it to choices; a form belongs on a page or in a Dialog.
 
 ```svelte
-<BottomSheet bind:open historyEntry="create" title="Neu anlegen">…</BottomSheet>
+<BottomSheet bind:open historyEntry="create" title="Create new">…</BottomSheet>
 ```
 
 ## 02 Anatomy
@@ -70,17 +70,21 @@ The surface, the grabber and the named X. Framed here, so the page stays usable.
 
 It arrives on the spring and leaves on `--ease-exit`; a released drag settles back on the same spring from where the finger let go. A grab mid-open takes the sheet from where the curve has it. 24 px of its own ground extend below its edge, so a released drag never uncovers the screen while it settles. Padding clears the home indicator.
 
-The content area has no padding of its own: only the header has inline padding (`ps-5` at the start, `pe-14` at the end, clear of the close button; the description has `px-5`) and the sheet has the bottom safe-area padding. Wrap the content in a padded container, `px-5`, so it aligns with the title's start.
+The content area has no inline padding of its own, only the safe area at the bottom. Wrap the content in a padded container, `px-5`, so it aligns with the title's start; the title keeps that inset at every width.
+
+Choices that do not fit scroll under the title: the title, the grabber and the X stay, and the last visible choice fades until the end is reached. In a box lower than 30rem (400 % zoom, a phone on its side) the whole sheet scrolls and only the X stays.
+
+<Canvas of={Stories.LongList} sourceState="none" withToolbar={false} />
 
 It stamps `data-presentation` like Sheet: `docked` in a compact box (a phone), `sheet` otherwise.
 
-**Back and `historyEntry`.** While open, Back closes the sheet (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet pushes a shallow history entry under that key on open; Back pops it, and Esc, the scrim, the X or a drag pop it once. Navigate out of an open sheet with `useNavigateFromSheet()`: it replaces that entry instead of leaving one Back would re-open.
+**Back and `historyEntry`.** While open, Back closes the sheet (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet pushes a shallow history entry under that key on open; Back pops it, and Esc, the scrim, the X or a drag pop it once. A `SheetTile` leads out of the sheet as a link should: the entry goes, the page opens, and Back from there shows this page with the sheet closed. For a control of your own `useNavigateFromSheet()` does the same. An entry the app pushed itself, for a sheet that opens by a flag in the router's state, stays: Back returns to the page with that sheet open. Give the sheet a `historyEntry` instead.
 
 <Canvas of={Stories.HistoryEntry} />
 
 ## 05 States
 
-Open, and with the title for screen readers only.
+Open, with the title for screen readers only, and with a choice that is not available.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
@@ -96,7 +100,7 @@ SheetTile: a create menu as a grid of tiles, an icon chip over a short label. `c
 
 Focus is trapped while open and returns to the element that had it at open time (the sheet opens without a bits-ui trigger), or to `returnFocus()` when that element is gone. Dismissal is idempotent: Esc plus a drag pops history once.
 
-Besides Esc, the scrim, the drag and Back, the sheet has a named close control („Schließen“, the overlay CloseButton: 32px drawn, 44px to the touch, first in the tab order), because none of the gestures is something a voice-control, switch or screen-reader user on a phone can name (WCAG 2.5.7). It sits at the inline end of the title line, or in its own row when the title is for screen readers only. `closeButton="focus"` hides it until keyboard focus reaches it; the default is `always`.
+Besides Esc, the scrim, the drag and Back, the sheet has a named close control („Close“, the overlay CloseButton: 32px drawn, 44px to the touch, first in the tab order), because none of the gestures is something a voice-control, switch or screen-reader user on a phone can name (WCAG 2.5.7). It sits at the inline end of the title line, or in its own row when the title is for screen readers only. `closeButton="focus"` hides it until keyboard focus reaches it; the default is `always`.
 
 <KitKeymap />
 
@@ -104,8 +108,8 @@ Besides Esc, the scrim, the drag and Back, the sheet has a named close control (
 
 ## 08 Content & voice
 
-- The title names the menu: „Neu anlegen“, „Mehr“.
-- Choices are nouns of what gets created: „Auslage“, „Einnahme“.
+- The title names the menu: „Create new“, „More“.
+- Choices are nouns of what gets created: „Expense“, „Income“.
 
 ## 09 Playground
 
@@ -113,7 +117,7 @@ Besides Esc, the scrim, the drag and Back, the sheet has a named close control (
 
 ## 10 API
 
-`open` (bindable), `onOpenChange`, `onDismiss`, `title`, `description`, `titleLevel` (default 2), `srOnlyHeader`, `closeButton` (`always` default, or `focus`), `historyEntry`, `closeOnBack`, `initialFocus`, `returnFocus`, `portal`, `messages`; every other prop (`class`, `data-testid`, `ref`) lands on the surface. `useNavigateFromSheet()`, called during component initialisation, returns the function that leaves the sheet without leaving a history entry behind.
+`open` (bindable), `onOpenChange`, `onDismiss`, `title`, `description`, `icon` with `tone` or `leading` (what stands beside the title, as in `Dialog.Header`; not drawn with `srOnlyHeader`), `titleLevel` (default 2), `srOnlyHeader`, `closeButton` (`always` default, or `focus`), `historyEntry`, `closeOnBack`, `initialFocus`, `returnFocus`, `portal`, `messages`; every other prop (`class`, `data-testid`, `ref`) lands on the surface. `useNavigateFromSheet()`, called during component initialisation, returns the function that leaves the sheet without leaving a history entry behind.
 
 SheetTile: `href`, `label`, `icon`, `chipProps`, `aria-label`.
 

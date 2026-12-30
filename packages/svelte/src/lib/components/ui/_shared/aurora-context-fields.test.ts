@@ -72,6 +72,25 @@ describe("tabsVariant", () => {
   });
 });
 
+describe("overlayActions and overlayScrollEdge", () => {
+  it("are unset by default, take the input, are inherited and overridden one by one", () => {
+    const unset = createAuroraContext();
+    expect([unset.overlayActions, unset.overlayScrollEdge]).toEqual([undefined, undefined]);
+    const outer = createAuroraContext({ overlayActions: "stacked", overlayScrollEdge: "line" });
+    const inner = createAuroraContext({ overlayScrollEdge: "both" }, outer);
+    expect([inner.overlayActions, inner.overlayScrollEdge]).toEqual(["stacked", "both"]);
+  });
+});
+
+describe("segmentChip", () => {
+  it("is unset by default, takes the input and is inherited by a nested provider", () => {
+    expect(createAuroraContext().segmentChip).toBeUndefined();
+    const outer = createAuroraContext({ segmentChip: "plain" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).segmentChip).toBe("plain");
+    expect(createAuroraContext({ segmentChip: "edged" }, outer).segmentChip).toBe("edged");
+  });
+});
+
 describe("switchThumbGlyph", () => {
   it("is unset by default, takes the input and is inherited by a nested provider", () => {
     expect(createAuroraContext().switchThumbGlyph).toBeUndefined();
@@ -139,6 +158,28 @@ describe("toastLifetimes", () => {
       long: 10000,
       tone: { critical: "long", info: "off" },
     });
+  });
+
+  it("a pace takes the outer provider's own short and long away, and its tones stay", () => {
+    const outer = createAuroraContext({
+      toastLifetimes: { short: 4000, long: 9000, tone: { critical: "long" } },
+    });
+    expect(createAuroraContext({ toastLifetimes: { pace: "calm" } }, outer).toastLifetimes).toEqual({
+      pace: "calm",
+      tone: { critical: "long" },
+    });
+    expect(
+      createAuroraContext({ toastLifetimes: { pace: "brisk", long: 20000 } }, outer).toastLifetimes,
+    ).toEqual({ pace: "brisk", long: 20000, tone: { critical: "long" } });
+    expect(outer.toastLifetimes).toEqual({ short: 4000, long: 9000, tone: { critical: "long" } });
+  });
+
+  it("a pace that comes by update takes the short and long given before; one left open changes nothing", () => {
+    const ctx = createAuroraContext({ toastLifetimes: { short: 4000, long: 9000 } });
+    ctx.update({ toastLifetimes: { pace: "brisk" } });
+    expect(ctx.toastLifetimes).toEqual({ pace: "brisk" });
+    const inner = createAuroraContext({ toastLifetimes: { pace: undefined, long: 20000 } }, ctx);
+    expect(inner.toastLifetimes).toEqual({ pace: "brisk", long: 20000 });
   });
 
   it("update() layers a reader's setting over the input, update(null) drops it", () => {
@@ -322,6 +363,15 @@ describe("dateQuickAt", () => {
     const outer = createAuroraContext({ dateQuickAt: "inside" });
     expect(createAuroraContext({ locale: "fr-FR" }, outer).dateQuickAt).toBe("inside");
     expect(createAuroraContext({ dateQuickAt: "label" }, outer).dateQuickAt).toBe("label");
+  });
+});
+
+describe("keepHint", () => {
+  it("is unset by default, is inherited, and a nested provider's own word goes first", () => {
+    expect(createAuroraContext().keepHint).toBeUndefined();
+    const outer = createAuroraContext({ keepHint: true });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).keepHint).toBe(true);
+    expect(createAuroraContext({ keepHint: false }, outer).keepHint).toBe(false);
   });
 });
 

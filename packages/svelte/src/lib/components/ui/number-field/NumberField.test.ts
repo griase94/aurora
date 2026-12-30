@@ -645,6 +645,30 @@ describe("onStateChange", () => {
   });
 });
 
+describe("a negative number", () => {
+  it("is read with the true minus and typed with the key's", async () => {
+    const f = setup({ start: -1234.5 });
+    expect(f.input.value).toBe("\u22121.234,5");
+    expect(f.input.getAttribute("aria-valuetext")).toBe("\u22121.234,5");
+    f.input.focus();
+    f.input.setSelectionRange(4, 4); // −1.2|34,5
+    await tick();
+    await tick();
+    expect(f.input.value).toBe("-1234,5");
+    expect(f.input.selectionStart).toBe(3);
+    await f.leave();
+    expect(f.input.value).toBe("\u22121.234,5");
+    expect(f.onValueChange).not.toHaveBeenCalled();
+  });
+
+  it.each(["-7", "\u22127"])("is taken from %j", async (text) => {
+    const f = setup();
+    await f.type(text);
+    await f.leave();
+    expect(f.value()).toBe(-7);
+  });
+});
+
 describe("the sign key", () => {
   it("turns a long number negative and back", async () => {
     const f = setup({ start: 1234 });
@@ -917,6 +941,18 @@ describe("what it says and posts", () => {
     expect(f.input.value).toBe("3");
   });
 
+  it("keeps what the page wrote in its own reset listener", async () => {
+    vi.useFakeTimers();
+    const f = setup({ start: 3 });
+    await f.type("8");
+    await f.leave();
+    f.form.addEventListener("reset", () => void f.set({ loaded: 5 }));
+    f.form.reset();
+    await vi.runAllTimersAsync();
+    expect(f.value()).toBe(5);
+    expect(f.input.value).toBe("5");
+  });
+
   it("stays when the reset is cancelled", async () => {
     vi.useFakeTimers();
     const f = setup({ start: 3 });
@@ -936,5 +972,22 @@ describe("what it says and posts", () => {
     const f = setup({ inField: true, fieldProps: { disabled: true }, start: 1 });
     expect(f.input.disabled).toBe(true);
     expect(f.up().getAttribute("aria-disabled")).toBe("true");
+  });
+});
+
+describe("its width", () => {
+  /** The two classes foundations.css asks for before it fills a column. */
+  const OWN = ["w-(--_own)", "max-w-full"];
+  const own = (props: object) => {
+    const { frame } = setup({ inField: true, ...props });
+    cleanup();
+    return OWN.map((name) => frame.classList.contains(name));
+  };
+
+  it("is the number's own, unless a class or `width` names another", () => {
+    expect(own({})).toEqual([true, true]);
+    expect(own({ class: "w-24" })).toEqual([false, true]);
+    expect(own({ class: "max-w-32" })).toEqual([true, false]);
+    expect(own({ class: "mt-2" })).toEqual([true, true]);
   });
 });

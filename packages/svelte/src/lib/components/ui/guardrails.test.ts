@@ -153,8 +153,8 @@ describe("ConfirmDialog", () => {
   // up with a second confirm anatomy.
   it("severity picks the act, and the badge wears the act's tone", () => {
     const cases = [
-      ["critical", "bg-severity-critical ", "bg-severity-critical-tint"],
-      ["warn", "bg-severity-warn-tint", "bg-severity-warn-tint"],
+      ["critical", "bg-severity-critical ", "bg-severity-critical-tile"],
+      ["warn", "bg-severity-warn-tint", "bg-severity-warn-tile"],
     ] as const;
     for (const [severity, act, badge] of cases) {
       render(ConfirmDialog, {
@@ -257,7 +257,7 @@ describe("ConfirmDialog", () => {
     expect(act).not.toContain("bg-severity-warn-tint");
     // The warning stays on the badge.
     const badge = document.querySelector('[data-slot="confirm-dialog-badge"]')!;
-    expect(badge.className).toContain("bg-severity-warn-tint");
+    expect(badge.className).toContain("bg-severity-warn-tile");
   });
 });
 

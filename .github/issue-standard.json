@@ -1,4 +1,5 @@
 {
+  "writes": "reviewed",
   "spine": ["Use case", "What was tried"],
   "kinds": {
     "request": {

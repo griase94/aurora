@@ -15,6 +15,10 @@
 	import { Button } from "../button/index.js";
 	import { StatCard, StatCardStrip } from "../stat-card/index.js";
 	import { EntityList, EntityRow } from "../entity-row/index.js";
+	import { AppShell } from "../app-shell/index.js";
+	import { PageHeader } from "../page-header/index.js";
+	import { FIELD_BRAND, FIELD_NAV } from "../side-nav/demo-field-service-nav.js";
+	import { AuroraRoot } from "@aurora/svelte/aurora-root";
 	import { StatusPill } from "../status-pill/index.js";
 	import { MultiselectChip } from "../multiselect-chip/index.js";
 	import FilterChips from "../FilterChips.svelte";
@@ -47,7 +51,15 @@
 		view: boolean;
 	}
 
-	type Args = ComponentProps<typeof ListHead> & { parts: Parts };
+	/** The "Wide window" story's own arg: what the box around the head says. */
+	const MEASURES = {
+		wide: undefined,
+		list: "var(--au-page-width-list, 75rem)",
+		none: "none",
+	};
+	type Measure = keyof typeof MEASURES; type Place = "start" | "center";
+
+	type Args = ComponentProps<typeof ListHead> & { parts: Parts; measure?: Measure; place?: Place };
 
 	const ALL_PARTS: Parts = {
 		kpi: true,
@@ -143,7 +155,7 @@
 		canon: [
 			{
 				size: "Toolbar control",
-				classes: "TOOLBAR_CONTROL — h-11 md:h-10 rounded-control border-field-edge bg-card",
+				classes: "TOOLBAR_CONTROL — h-11 md:h-10 rounded-control border-field-edge bg-(--au-field-ground)",
 				guard: "tests/unit/control-height-canon.test.ts",
 			},
 			{
@@ -156,8 +168,13 @@
 				classes: "h-11 — 44 px, the touch floor",
 				guard: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
 			},
+			{
+				size: "Width",
+				classes: "--au-list-max-width — unset 105rem; a page frame lifts it",
+				guard: "apps/docs/tests/kit/lists-chrome-geometry.spec.ts",
+			},
 		],
-		tokens: ["--hairline", "--ink-900", "--ink-500", "--card"],
+		tokens: ["--hairline", "--ink-900", "--ink-500", "--card", "--au-list-max-width", "--au-list-center", "--au-page-pad"],
 		related: ["FilterChips", "SelectionBar", "StatCardStrip", "EntityRow", "PageHeader"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
@@ -168,19 +185,19 @@
 				date: "2026-09-15",
 				ruling:
 					"ListHead replaces PageHeader + ListToolbar on every list; the order hero → KPI → tools → list belongs to the Kit, not the page.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:272",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:277",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1024",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1123",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1356",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1477",
 			},
 			{
 				date: "2026-09-28",
@@ -203,8 +220,8 @@
 		tags: ["status:stable"],
 		parameters: {
 			// The two phone surfaces of this head — the sort sheet and the ⋯ sheet —
-			// open by writing the router's state (SortButton.svelte:205,
-			// ToolbarOverflow.svelte:79), which in the Handbuch is the story router
+			// open by writing the router's state (SortButton.svelte:214,
+			// ToolbarOverflow.svelte:80), which in the Handbuch is the story router
 			// (apps/docs/src/lib/kit/fixtures/router.svelte.ts). Its own `pushState`
 			// only logs the call, so without this they could be pressed and nothing
 			// would happen.
@@ -219,7 +236,7 @@
 				control: "inline-radio",
 				options: ["row", "own"],
 				description:
-					"Row 1 or a line of its own — measured, not chosen: from 1280 up the row cannot hold five counted chips beside the search: at 1440 it stands at its 1136 cap and they still spill (ListHead.svelte:201-212).",
+					"Row 1 or a line of its own — measured, not chosen: from 1280 up the row cannot hold five counted chips beside the search: at 1440 it stands at its 1136 cap and they still spill (ListHead.svelte:203-214).",
 			},
 			rail: { control: "boolean" },
 			sticky: { control: "boolean" },
@@ -251,6 +268,24 @@
 			parts: ALL_PARTS,
 		},
 	});
+
+	/** The page the shell's navigation marks as current. */
+	const SHELL_URL = new URL("https://example.com/jobs/open");
+	const SHELL_SELECTION = {
+		count: 3,
+		allOpenLabel: `Alle offenen (${YEAR})`,
+		allOpenChecked: false,
+		onToggleAllOpen: fn(),
+		gezahltAm: "2026-09-15",
+		onPickDate: fn(),
+		remindCount: 2,
+		onRemind: fn(),
+		onExempt: fn(),
+		commitLabel: "3 als bezahlt markieren",
+		onCommit: fn(),
+		onExit: fn(),
+		gateText: "Nichts ausgewählt",
+	};
 </script>
 
 <!-- The building blocks every story composes from. Snippets rather than wrapper
@@ -312,7 +347,7 @@
 
 <!-- The filter surface is rendered TWICE with different placements, and the
      caller renders exactly one carrier per placement — the contract `ListHead`
-     states for `filter` (ListHead.svelte:219-225). -->
+     states for `filter` (ListHead.svelte:224-230). -->
 {#snippet filterTrigger(placement: "row" | "bar")}
 	{#if placement === "row"}
 		<button type="button" class="max-md:hidden {TOOLBAR_BUTTON}" onclick={fn()}>
@@ -363,6 +398,20 @@
 {#snippet listBody()}
 	<EntityList label="Mitgliederliste">
 		{#each [MEMBERS[1], MEMBERS[4], MEMBERS[6]] as member (member.id)}
+			<EntityRow
+				role="listitem"
+				title="{member.nachname}, {member.vorname}"
+				href="/app/mitglieder/{member.id}"
+				meta={rowMeta}
+				trailing={rowTrailing}
+			/>
+		{/each}
+	</EntityList>
+{/snippet}
+
+{#snippet longBody()}
+	<EntityList label="Mitgliederliste">
+		{#each Array.from({ length: 40 }, (_, i) => MEMBERS[i % MEMBERS.length]!) as member, i (i)}
 			<EntityRow
 				role="listitem"
 				title="{member.nachname}, {member.vorname}"
@@ -521,7 +570,7 @@
 <!--
 	The spill is a measurement, not a taste: at 1280 the chips run over by 169 px,
 	and at 1440 the row stands at its 1136 cap and they still run over by 9
-	(ListHead.svelte:201-212). Three fixed frames, so the reason for `lensFrom="own"`
+	(ListHead.svelte:203-214). Three fixed frames, so the reason for `lensFrom="own"`
 	is visible rather than asserted.
 -->
 <Story name="Lens spill" exportName="LensSpill" asChild>
@@ -532,7 +581,7 @@
 					{width} px — row 1 with five counted chips
 				</p>
 				<div class="overflow-x-auto">
-					<div style="width: {width}px">
+					<div style="width: {width}px; --au-list-max-width: none">
 						<ListHead
 							title="Ausgaben"
 							search={SEARCH}
@@ -605,30 +654,116 @@
 </Story>
 
 <!--
-	The rail: the strip docks beside the list from 2240 px. The frame is wider than
-	any laptop on purpose — the rail only exists above the `rail` breakpoint
-	(`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:141).
+	The rail: the strip docks beside the list from a 2240 px WINDOW
+	(`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:141), so no
+	frame of a fixed width: it could not dock the
+	rail in a smaller window, where the strip stands above the list.
 -->
 <Story name="Rail from 2240" exportName="Rail" asChild>
-	<div class="overflow-x-auto">
-		<div style="width: 2240px">
+	<ListHead
+		title="Mitglieder"
+		meta={metaLine}
+		kpi={kpiRail}
+		search={SEARCH}
+		lens={lensChips}
+		rail
+		children={listBody}
+	/>
+</Story>
+
+<!--
+	No page column around the head, on purpose: at 2560 or 3440 the head, its
+	figures and its rows stop at the list measure by themselves. The article
+	keeps the head's <header> from being the canvas's banner landmark.
+-->
+<Story
+	name="Wide window"
+	exportName="WideWindow"
+	parameters={{ layout: "fullscreen" }}
+	argTypes={{
+		measure: {
+			control: "inline-radio",
+			options: ["wide", "list", "none"],
+			description:
+				"Story arg, not a component prop: `--au-list-max-width` on the box around the head. `wide` sets nothing, `list` is the list page's 75rem, `none` leaves the width to the page.",
+		},
+		place: {
+			control: "inline-radio",
+			options: ["center", "start"],
+			description: "Story arg, not a component prop: `center` sets nothing, `start` sets `--au-list-center: 0` on the box around the head.",
+		},
+	}}
+	args={{ measure: "wide", place: "center" }}
+>
+	{#snippet template(args)}
+		<article
+			class="min-h-dvh bg-wash px-4 py-6 sm:px-6 sm:[--au-page-pad:1.5rem]"
+			style:--au-list-max-width={MEASURES[(args as { measure?: Measure }).measure ?? "wide"]}
+			style:--au-list-center={(args as { place?: Place }).place === "start" ? "0" : undefined}
+		>
 			<ListHead
 				title="Mitglieder"
 				meta={metaLine}
-				kpi={kpiRail}
+				primary={primaryAction}
+				kpi={kpiStrip}
 				search={SEARCH}
 				lens={lensChips}
-				rail
+				filter={filterTrigger}
+				sort={sortControl}
 				children={listBody}
 			/>
+		</article>
+	{/snippet}
+</Story>
+
+<!-- The page scrolls under the shell's bar: on a phone the head pins below that bar, never behind it. -->
+<Story
+	name="In a shell"
+	exportName="InShell"
+	parameters={{ layout: "fullscreen" }}
+	argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, selecting: { control: "boolean" }, sticky: { control: "boolean" }, way: { control: "boolean" } } as never}
+	args={{ scroll: "document", titleInBar: "scrolled", selecting: false, sticky: true, way: false } as never}
+>
+	{#snippet template(args)}
+		{@const a = args as unknown as { scroll: "document" | "main"; titleInBar: "scrolled"; selecting: boolean; sticky: boolean; way: boolean }}
+		<AuroraRoot brand={FIELD_BRAND}>
+			<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL} scroll={a.scroll} titleInBar={a.titleInBar} backInBar={a.way ? "scrolled" : "never"}>
+				<div class="px-4 py-6 sm:px-6 sm:[--au-page-pad:1.5rem]">
+					{#if a.way}<PageHeader back={{ href: "/", label: "Dashboard" }} />{/if}
+					<ListHead
+						title="Mitglieder"
+						meta={metaLine}
+						primary={primaryAction}
+						search={SEARCH}
+						lens={lensChips}
+						sticky={a.sticky}
+						selectionBar={BulkBar}
+						selection={a.selecting ? SHELL_SELECTION : null}
+						children={longBody}
+					/>
+				</div>
+			</AppShell>
+		</AuroraRoot>
+	{/snippet}
+</Story>
+
+<!-- The same head in a box that scrolls by itself: the shell's bar is not over that box, so the head pins at its top. -->
+<Story name="Scrolling box" exportName="InScrollingBox" parameters={{ layout: "fullscreen" }} asChild>
+	<AuroraRoot brand={FIELD_BRAND}>
+	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL}>
+		<div class="px-4 py-6">
+			<div data-testid="scrolling-box" class="relative h-96 overflow-y-auto rounded-surface bg-wash px-4">
+				<ListHead title="Mitglieder" meta={metaLine} search={SEARCH} lens={lensChips} children={longBody} />
+			</div>
 		</div>
-	</div>
+	</AppShell>
+	</AuroraRoot>
 </Story>
 
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:574) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:597) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>

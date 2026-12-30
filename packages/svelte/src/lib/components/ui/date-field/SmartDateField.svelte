@@ -21,6 +21,7 @@
 -->
 <script lang="ts" module>
 	import type { ProblemLook } from '../smart-field/problem-look.js';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type { DateDirection } from '../../../engines/date/calendar.js';
 	import type { BoundMessage } from '../../../engines/date/input.js';
 	import type {
@@ -31,7 +32,7 @@
 	} from '../smart-field/index.js';
 	import type { DateQuick, DateQuickAt } from './quick-picks.js';
 	import type { DateMessages, DateReading, PlausibleOption } from './smart-date.js';
-	import type { DateStatusAt } from './date-trail.js';
+	import type { DateStatusAt, HeroCalendarAt } from './date-trail.js';
 
 	export interface SmartDateFieldProps {
 		/** Form name; the form receives the ISO date under it. */
@@ -47,6 +48,8 @@
 		 */
 		today?: string;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		/**
 		 * Shows the date as a value to read and copy: the calendar, the quick
@@ -85,12 +88,19 @@
 		 * with an amount (compact only; DateField's `size="hero"` default).
 		 */
 		size?: 'field' | 'row' | 'pair';
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
 		/**
 		 * `hero`: the amount's figure twin (hero-field-class.ts): the calendar
 		 * glyph leading, the date a bold right-aligned figure (DateField's
 		 * `heroAnatomy="figure"`).
 		 */
 		variant?: 'compact' | 'hero';
+		/**
+		 * `variant="hero"` only: the calendar stands at the `start` (default), as the
+		 * amount's sign does, or at the `end`, as in every other date field.
+		 */
+		calendarAt?: HeroCalendarAt;
 		/** Which side of today a year-less date falls on. Default: derived from min/max. */
 		direction?: DateDirection;
 		/** Words and the phrase ghost. Default true. */
@@ -140,6 +150,8 @@
 		timing?: Partial<TimingOptions>;
 		/** Static hint when the field stands alone (inside a FieldGroup, the group's). */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		placeholder?: string;
 		/** Server / form error: shown at once, gone on the next edit. */
 		error?: string;
@@ -201,13 +213,15 @@
 	import { capitalizeMonths } from '../../../engines/date/phrases.js';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import DatePicker from './DatePicker.svelte';
-	import { DATE_SEEDED_CHECK, DATE_STATUS_AT, PAIR_BADGE_BELOW_PX } from './date-trail.js';
+	import { DATE_SEEDED_CHECK, DATE_STATUS_AT, HERO_CALENDAR_AT, PAIR_BADGE_BELOW_PX } from './date-trail.js';
 	import { createDateMask } from './date-mask.js';
 	import { datePlaceholder } from './date-chrome.js';
 	import { dateOrderOf } from '../../../engines/date/order.js';
 	import { dateMessages } from './date-messages.js';
+	import { getDateRangeMarks } from './date-range-marks.js';
 	import { readDate, stepDate, type SmartDateOptions } from './smart-date.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { onFormReset } from '../_shared/form-reset.js';
 	import DateQuickPicks from './DateQuickPicks.svelte';
 	import { DATE_QUICK_AT, resolveQuicks } from './quick-picks.js';
 	/** A line at least this wide quotes 12 characters, a narrower one 8. */
@@ -218,6 +232,7 @@
 		value = $bindable(''),
 		today: todayProp,
 		required = false,
+		requiredMessage,
 		disabled = false,
 		readonly = false,
 		id,
@@ -231,7 +246,9 @@
 		openAt,
 		label,
 		size = 'field',
+		width,
 		variant = 'compact',
+		calendarAt = HERO_CALENDAR_AT,
 		direction,
 		phrases = true,
 		yearRequired = false,
@@ -246,6 +263,7 @@
 		seededCheck = DATE_SEEDED_CHECK,
 		timing,
 		hint,
+		keepHint,
 		placeholder,
 		error,
 		messages,
@@ -264,6 +282,8 @@
 	}: SmartDateFieldProps = $props();
 
 	const uid = $props.id();
+	/** The calendar leads: only a figure's, and only at its `start`. */
+	const leads = $derived(variant === 'hero' && calendarAt === 'start');
 	const fieldId = $derived(id ?? `${uid}-date`);
 	const formatHintId = `${uid}-date-format`;
 	const host = getFieldLineHost();
@@ -305,8 +325,11 @@
 	/** A quick pick that says what the line's word chip already offers („Gestern" / „gestern"). */
 	const duplicatesWordChip = (word: string) =>
 		!!leftWord && (!focused || asked) && word.toLowerCase() === leftWord.trim().toLowerCase();
+	/** One end of a period (DateRangeField), or nothing. */
+	const marks = getDateRangeMarks();
 	const maskOpts = $derived<SmartDateOptions>({
 		today,
+		start: marks?.half === 'to' ? marks.other || undefined : undefined,
 		direction,
 		min,
 		max,
@@ -392,8 +415,8 @@
 	});
 	/**
 	 * A paired date in half a phone column (137 px at 360, 152 at 390) has no
-	 * room for a status beside the calendar: the status rides on the glyph,
-	 * so the date keeps its 92 px of text.
+	 * room for a status beside the calendar: the status takes the glyph's
+	 * place while it shows, so the date keeps its 92 px of text.
 	 */
 	/** A late web font or a text-spacing change measures the badge rule again. */
 	let metricsTick = $state(0);
@@ -407,22 +430,26 @@
 	 * a frame after a resize (`--hero-figure-size`), so the rule measured the
 	 * old size: going from a 140 to a 150 px row it read 13 px, kept the status
 	 * inside and the 15 px date clipped by 8 px. The text's own box
-	 * changes width with the size, so watching it catches every step.
+	 * changes width with the size, so watching it catches every step. The frame's
+	 * own width counts too: `width` narrows it while the line keeps the column.
 	 */
 	$effect(() => {
 		const el = input;
 		if (!el || typeof ResizeObserver === 'undefined') return;
 		if (!((size === 'pair' && variant === 'compact') || variant === 'hero')) return;
-		const sizer = el.closest('[data-slot="smart-shell"]')?.querySelector('.smart-sizer');
-		if (!sizer) return;
-		let last = getComputedStyle(el).fontSize;
+		const shell = el.closest('[data-slot="smart-shell"]');
+		const sizer = shell?.querySelector('.smart-sizer');
+		if (!shell || !sizer) return;
+		const read = () => `${getComputedStyle(el).fontSize} ${shell.clientWidth}`;
+		let last = read();
 		const ro = new ResizeObserver(() => {
-			const now = getComputedStyle(el).fontSize;
+			const now = read();
 			if (now === last) return;
 			last = now;
 			metricsTick++;
 		});
 		ro.observe(sizer);
+		ro.observe(shell);
 		return () => ro.disconnect();
 	});
 	const statusAt = $derived<DateStatusAt>(
@@ -445,8 +472,10 @@
 	 * compact pair's trail, a 200 px figure was told it fitted and clipped
 	 * „30.11.2026" by 15 px.
 	 */
-	function pairNeedsBadge(width: number): boolean {
+	function pairNeedsBadge(lineRoom: number): boolean {
 		const shell = input?.closest<HTMLElement>('[data-slot="smart-shell"]');
+		// The frame is as wide as the line, or narrower (`width`).
+		const width = Math.min(lineRoom, shell?.getBoundingClientRect().width || lineRoom);
 		if (!input || !shell || typeof document === 'undefined') return width < PAIR_BADGE_BELOW_PX;
 		measureCtx ??= document.createElement('canvas').getContext('2d');
 		if (!measureCtx) return width < PAIR_BADGE_BELOW_PX;
@@ -458,10 +487,10 @@
 		// The figure sets its gap to 0; only a missing value falls back.
 		const gapPx = parseFloat(sh.columnGap);
 		const gap = Number.isNaN(gapPx) ? 8 : gapPx;
-		// The calendar alone: a badge riding on it must not change the room the
+		// The calendar alone: a status in its place must not change the room the
 		// rule measures, or the rule depends on its own last answer. So the
 		// trigger is measured with its margins, never the slot it sits in.
-		const leadGlyph = variant === 'hero' ? shell.querySelector<HTMLElement>('.smart-lead > *') : null;
+		const leadGlyph = leads ? shell.querySelector<HTMLElement>('.smart-lead > *') : null;
 		if (leadGlyph) {
 			const g = getComputedStyle(leadGlyph);
 			const lead =
@@ -475,13 +504,24 @@
 			shell
 				.querySelector<HTMLElement>('.smart-trail > :not(.smart-status, .date-quick)')
 				?.getBoundingClientRect().width ?? 36;
-		const room = width - pad - trail - STATUS_PX - 2 * gap;
+		// A figure whose calendar trails has its start inset on the text, not on the shell.
+		const slot = shell.querySelector<HTMLElement>('.smart-slot');
+		const start = slot ? parseFloat(getComputedStyle(slot).marginInlineStart) || 0 : 0;
+		const room = width - pad - start - trail - STATUS_PX - 2 * gap;
 		return value + FIT_SLACK > room;
 	}
 	// The mask never needs the line's width: a resize must not rebuild it.
 	const mask = $derived(createDateMask(maskOpts));
 
 	let field = $state<SmartFieldApi>();
+	marks?.hold({
+		empty: () => {
+			ownText = '';
+			field?.reseed('');
+		},
+		dismissError: () => field?.dismissError(),
+		wake: () => field?.wake()
+	});
 	let input = $state<HTMLInputElement>();
 	let triggerEl = $state<HTMLButtonElement | null>(null);
 
@@ -607,12 +647,17 @@
 		// ambiguous word is explained by its choices.
 		const offered = !!r.offer && offerDismissedFor !== raw;
 		const chosen = (r.verdict === 'partial' || r.verdict === 'malformed') && !!r.choices;
-		// Picks that stand in the line keep it for a date nobody typed (stored,
-		// picked): the field shows it whole, and its echo would push the picks
-		// out just when the person comes to change the day. Typed text is
-		// echoed; beside a hint the picks have a row of their own.
+		// A date nobody typed (stored, picked) stands whole beside its picks, and
+		// has no echo there: in the line it would push the picks out just when the
+		// person comes to change the day, under a frame that holds them it would
+		// open a row, and every pick would move the form. Typed text is echoed;
+		// beside a hint the picks have a row of their own.
 		const quiet =
-			quickOn && quickAt === 'line' && !(host ? host.hinted : hint) && raw !== '' && raw === ownText;
+			quickOn &&
+			(quickAt === 'line' || quickAt === 'inside') &&
+			!(host ? host.hinted : hint) &&
+			raw !== '' &&
+			raw === ownText;
 		// Echo B and C (and a quiet date) show no sentence: a screen reader hears
 		// the day instead of the bare „Passt." when the value becomes right.
 		const spoken =
@@ -854,6 +899,7 @@
 	let pickedRaw: string | null = null;
 	function onLeave() {
 		focused = false;
+		leftText = field?.getRaw() ?? null;
 		clearTimeout(echoTimer);
 		// A date the field wrote (a word, an inferred year)
 		// keeps its echo for 2 s after leave; one typed in full needs no repeat.
@@ -917,10 +963,17 @@
 		void tick().then(() => !active?.isConnected && triggerEl?.focus());
 	});
 	const quickOn = $derived(picks.length > 0 && !readonly);
-	const quickInside = $derived(quickOn && quickAt === 'inside' && blank);
 	/** The date the field wrote itself (stored, picked, set from outside); null once the person types. */
 	// svelte-ignore state_referenced_locally
 	let ownText = $state<string | null>(isoToDisplay(normalisedProp, order));
+	/** The text the person left standing; null from its first change on. */
+	let leftText = $state<string | null>(null);
+	/** Nothing half typed in the frame: it is empty, or holds a stored or picked date, or a text that was left. */
+	const nobodyTypes = $derived(
+		blank || ownText !== null || (leftText !== null && reading?.raw === leftText)
+	);
+	/** Beside such a text the picks stay: another day is still one press away. */
+	const quickInside = $derived(quickOn && quickAt === 'inside' && nobodyTypes);
 	/** A day chosen from the calendar or a quick pick. */
 	function takeDay(iso: string) {
 		ownText = isoToDisplay(iso, order);
@@ -929,11 +982,12 @@
 	function takePick(iso: string) {
 		const active = document.activeElement;
 		takeDay(iso);
-		if (!coarse) return;
 		// The date is whole: under a finger the keypad has nothing left to do.
-		if (active === input) input?.blur();
-		// Activated from the pick itself (a screen reader on a phone), and the row
-		// went elsewhere with it: the calendar's button beside the date takes the focus.
+		if (active === input) {
+			if (coarse) input?.blur();
+		}
+		// Activated from the pick itself (a key, a screen reader on a phone), and the
+		// row went elsewhere with it: the calendar's button beside the date takes the focus.
 		else void tick().then(() => active && !active.isConnected && triggerEl?.focus());
 	}
 	$effect(() => {
@@ -952,13 +1006,13 @@
 	}
 	/** Room between the picks and what stands beside them, px. */
 	const QUICK_GAP = 12;
-	/** The list `picksWidth` was measured for. */
+	/** The list `picksWidth` was measured for in the label's row. */
 	let measuredPicks: typeof picks | null = null;
 	$effect(() => {
 		void metricsTick;
-		// Cleared: the picks are drawn again, the first chance to measure them in
-		// a field that started with a date.
-		void blank;
+		// Cleared, or a day put in: the picks are drawn again, and the text beside them is another.
+		void nobodyTypes;
+		void ownText;
 		const list = picks;
 		const at = askedQuickAt;
 		const shell = input?.closest<HTMLElement>('[data-slot="smart-shell"]');
@@ -968,14 +1022,18 @@
 		const box = at === 'inside' ? shell : labelEl?.parentElement;
 		if (!box) return;
 		const read = () => {
-			const row = (at === 'inside' ? shell : box).querySelector<HTMLElement>(
-				'[data-slot="date-field-quick"]'
-			);
-			if (row?.firstElementChild && row.lastElementChild) {
-				const a = row.firstElementChild.getBoundingClientRect();
-				const b = row.lastElementChild.getBoundingClientRect();
-				picksWidth = Math.max(a.right, b.right) - Math.min(a.left, b.left);
-			}
+			// The chips are as wide under the frame as in it, so they are measured where
+			// they stand; in the label's row they are words, and only that row will do.
+			const own = `[data-slot="date-field-quick"][data-quick-for="${CSS.escape(fieldId)}"]`;
+			const row =
+				box.querySelector<HTMLElement>(own) ??
+				(at === 'inside' ? document.querySelector<HTMLElement>(own) : null);
+			const chips = row ? [...row.children].map((el) => el.getBoundingClientRect().width) : [];
+			// One by one: under the frame a row may wrap. A row that is not laid out says nothing.
+			if (row && chips.every(Boolean))
+				picksWidth =
+					chips.reduce((sum, w) => sum + w, 0) +
+					(chips.length - 1) * (parseFloat(getComputedStyle(row).columnGap) || 0);
 			// Not laid out yet (hidden, or no layout at all): unknown, not narrow.
 			if (!picksWidth || !box.clientWidth) return;
 			let taken: number;
@@ -985,28 +1043,39 @@
 				taken =
 					parseFloat(getComputedStyle(shell).paddingInlineStart) +
 					QUICK_GAP +
-					measureText(node, node.placeholder, '::placeholder');
+					// A half-typed text is not measured: the picks are away, and would only move the form.
+					// The format counts beside a date too, though the input drops it then, and a
+					// whole date before there is one: a pick must find the room it was offered in.
+					Math.max(
+						measureText(node, placeholder ?? datePlaceholder(m, order), '::placeholder'),
+						measureText(node, '00.00.0000'),
+						nobodyTypes ? measureText(node, node.value) : 0
+					);
 				// The keys that share the frame: the calendar's, and the letters' where it has one.
 				const letters = shell.querySelector('[data-slot="date-field-letters"]');
 				for (const key of [triggerEl, letters]) taken += key?.getBoundingClientRect().width ?? 0;
-				// A status shown beside an empty field (the server's error).
-				const status = shell.querySelector('[data-slot="smart-status"]:not([data-s="none"])');
-				if (status) taken += status.getBoundingClientRect().width + 8;
+				// The mark of a check or an alert, shown or not: its room is there from the
+				// start, so the check of a pick never sends the picks under the frame. A
+				// badge stands on the calendar's glyph and needs none.
+				if (shell.dataset.statusAt !== 'badge') {
+					const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+					taken += (variant === 'hero' ? 1.375 : 1.125) * rem + 8;
+				}
 			}
 			quickFits = box.clientWidth - taken - QUICK_GAP >= picksWidth;
 		};
 		let live = true;
-		if (list !== measuredPicks && at === 'inside' && !blank) {
-			// Another list in a field that holds a date: nothing stands in the frame
-			// to measure, so the answer stays until the field is empty again.
-		} else if (list !== measuredPicks) {
+		if (list !== measuredPicks && at === 'label') {
 			// Another list (or language): its width is unknown until it stood in
 			// the place that was asked for.
 			measuredPicks = list;
 			picksWidth = 0;
 			quickFits = true;
 			void tick().then(() => live && read());
-		} else read();
+		} else {
+			if (at === 'inside') measuredPicks = null;
+			read();
+		}
 		const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
 		ro?.observe(box);
 		// The text's own box: it narrows when a status comes to stand beside it.
@@ -1058,11 +1127,13 @@
 		const parsed = s.parsed;
 		reading = parsed;
 		if (ownText !== null && parsed && parsed.raw !== ownText) ownText = null;
+		if (parsed && parsed.raw !== leftText) leftText = s.focused ? null : parsed.raw;
 		if (parsed && parsed.raw !== pickedRaw) {
 			pickedRaw = null;
 			if (s.focused) typedRaw = parsed.raw;
 		}
 		asked = s.asked !== null;
+		marks?.typing(s.focused && !!parsed?.growing);
 		onstate?.({ ...s, parsed: parsed?.iso ?? null });
 	}
 
@@ -1074,6 +1145,8 @@
 	function handleEdit(_raw: string, v: Validation<Parsed>) {
 		const iso =
 			(v.verdict === 'valid' || v.verdict === 'unusual') && v.parsed?.iso ? v.parsed.iso : '';
+		// Before the day is written: the other end is not measured against it yet.
+		if (v.parsed?.growing) marks?.typing(true);
 		if (iso === lastIso) return;
 		const before = value;
 		value = iso;
@@ -1093,8 +1166,21 @@
 		}
 	}
 
+	const initial = value;
 	onMount(() => {
+		const form = input?.form;
+		// SmartField has put its text back by then; the day follows (a seed never reports one).
+		const offReset = form
+			? onFormReset(
+					form,
+					() => value,
+					(before) => {
+						if (value === before) value = initial;
+					}
+				)
+			: () => {};
 		return () => {
+			offReset();
 			clearTimeout(echoTimer);
 			clearTimeout(stepSayTimer);
 		};
@@ -1129,7 +1215,7 @@
 			)
 		].join(' ')
 	);
-	const pickerLabel = $derived(label ?? ariaLabel ?? m.pickerLabel);
+	const pickerLabel = $derived(marks?.calendarName ?? label ?? ariaLabel ?? m.pickerLabel);
 	/**
 	 * The trigger says which field it opens: three „Kalender öffnen" in one
 	 * dialog (Geburtsdatum, Mitglied seit, Ausgetreten am) sounded alike.
@@ -1137,7 +1223,7 @@
 	 * field's label never becomes a second match for that label (getByLabel,
 	 * a voice command „Klick Bezahlt am").
 	 */
-	const triggerFor = $derived(label ?? ariaLabel);
+	const triggerFor = $derived(marks?.calendarName ?? label ?? ariaLabel);
 	const triggerForId = `${uid}-calendar-for`;
 </script>
 
@@ -1151,7 +1237,7 @@
 			aria-pressed={lettersOn}
 			aria-label={m.lettersKey}
 			data-slot="date-field-letters"
-			class="hit-area grid h-7 min-w-9 place-items-center rounded-inner px-1.5 text-meta font-semibold text-ink-500 transition-colors hover:bg-secondary hover:text-ink-900 focus-visible:focus-ring aria-pressed:bg-secondary aria-pressed:text-ink-900 disabled:text-ink-300"
+			class="hit-area ms-1 grid h-7 min-w-9 place-items-center rounded-inner px-1.5 text-meta font-semibold text-placeholder transition-colors hover:bg-(--_field-plate) hover:text-ink-900 focus-visible:focus-ring aria-pressed:bg-(--_field-plate) aria-pressed:text-ink-900 disabled:text-ink-300"
 			>Abc</button
 		>
 	{/if}
@@ -1173,19 +1259,21 @@
 		triggerLabel={m.openCalendar}
 		triggerDescribedBy={triggerFor ? triggerForId : undefined}
 		glyph={variant === 'hero' ? 'figure' : 'field'}
+		at={leads ? 'start' : 'end'}
 		messages={m}
 		{today}
 		class={cn(
 			// hit-area: 44 px under a finger (C13), the glyph's box unchanged.
 			'hit-area grid place-items-center rounded-inner',
-			variant === 'hero'
+			leads
 				? // A 44 px box at HERO_PREFIX's margins, as the mask's trigger (the 44 px target is the box's own, so it takes no taps from the
 					// value beside it). The glyph stands at its LEADING edge, 2 px in,
 					// so its centre is the Betrag sign's, 12 px past the margin.
 					// A half column takes the 24 px box back (the CSS below).
-					'date-figure-trigger size-6 min-w-[min(2.75rem,44px)] items-center justify-items-start ps-0.5 ml-1.5 mr-0.5 text-ink-500 enabled:hover:text-ink-900 sm:ml-3.5 sm:mr-2'
+					'date-figure-trigger size-6 min-w-[min(2.75rem,44px)] items-center justify-items-start ps-0.5 ml-1.5 mr-0.5 sm:ml-3.5 sm:mr-2'
 				: // 44 px at any text size: one that grows with the text takes the year from the date.
-					'date-trigger h-full w-[min(2.75rem,44px)] focus-visible:outline-offset-[-2px]! text-ink-500 enabled:hover:text-ink-900 pointer-coarse:text-ink-700'
+					// The focus ring stands 5 px in, clear of the field's edge and of a status beside it.
+					'date-trigger h-full w-(--smart-glyph-zone) focus-visible:outline-offset-[-5px]!'
 		)}
 		onselect={takeDay}
 	/>
@@ -1196,7 +1284,10 @@
 	<!-- Refused or disabled, a read-only figure keeps the calendar glyph as a
 	     static mark; otherwise the lock stands in its place (the status slot). -->
 	<span
-		class="ml-1.5 mr-0.5 grid size-6 place-items-center text-ink-500 sm:ml-3.5 sm:mr-2"
+		class={cn(
+			'grid place-items-center text-ink-500',
+			leads ? 'ml-1.5 mr-0.5 size-6 sm:ml-3.5 sm:mr-2' : 'h-full w-(--smart-glyph-zone)'
+		)}
 		aria-hidden="true"
 		data-slot="date-field-glyph"><CalendarIcon class="size-5" /></span
 	>
@@ -1228,8 +1319,8 @@
 	{#if choices}
 		<!-- One row that never wraps (the line keeps its 28 px): „Meintest du:
 		     [a] [b]", scrolling sideways on the narrowest phone instead. -->
-		<!-- Under a finger the row's box is 44 px tall (padding against a negative margin: the line keeps its 28 px), so the chips' hit area is not clipped by the scroller. -->
-		<div use:scrollEdges class="date-choices flex items-center gap-1.5 overflow-x-auto text-meta whitespace-nowrap text-ink-700 pointer-coarse:-my-2 pointer-coarse:py-2" data-slot="date-field-choices">
+		<!-- Under a finger the row's box is at least 44 px tall, also with the lower chips of a close form (padding against a negative margin: the line keeps its 28 px), so the chips' hit area is not clipped by the scroller. -->
+		<div use:scrollEdges class="date-choices flex items-center gap-1.5 overflow-x-auto text-meta whitespace-nowrap text-ink-700 any-pointer-coarse:-mt-[3px] any-pointer-coarse:pt-[3px] any-pointer-coarse:-mb-[17px] any-pointer-coarse:pb-[17px]" data-slot="date-field-choices">
 			<span class="flex-none">{m.choosePrompt}:</span>
 			<SmartSuggestion
 				kind="starters"
@@ -1262,6 +1353,7 @@
 	class="flex flex-col gap-[var(--space-label,0.375rem)]"
 	data-slot="date-field"
 	data-variant={variant}
+	data-calendar-at={variant === 'hero' && !leads ? 'end' : undefined}
 	data-pair={size === 'pair' && variant === 'compact' ? '' : undefined}
 	data-testid={wrapperTestId}
 	data-date-step={stepPlay ? stepDir : undefined}
@@ -1276,13 +1368,16 @@
 		{validate}
 		value={seedValue}
 		{required}
+		{requiredMessage}
 		{disabled}
 		{readonly}
 		{error}
 		placeholder={placeholder ?? datePlaceholder(m, order)}
 		{hint}
+		{keepHint}
 		label={label ?? ariaLabel}
 		size={variant === 'hero' ? 'hero' : size === 'pair' ? 'pair' : 'default'}
+		{width}
 		fit={false}
 		{inputmode}
 		enterkeyhint="done"
@@ -1301,9 +1396,9 @@
 				: undefined}
 		messages={takenMessages}
 		softStop={reading?.verdict === 'unusual' && !!choices}
-		lead={variant !== 'hero' || locked ? undefined : readonly ? staticGlyph : frameLead}
-		leadInteractive={variant === 'hero' && !readonly}
-		trail={variant !== 'hero' && !readonly ? frameTrail : undefined}
+		lead={!leads || locked ? undefined : readonly ? staticGlyph : frameLead}
+		leadInteractive={leads && !readonly}
+		trail={leads || locked ? undefined : !readonly ? frameTrail : variant === 'hero' ? staticGlyph : undefined}
 		atRest={quickOn && quickAt === 'line' ? quickLine : undefined}
 		onkeydown={onKeydown}
 		onfocus={onFocus}
@@ -1345,6 +1440,16 @@
 				margin-inline-end: 1rem;
 			}
 		}
+		/* The alert ends where every field's does, 12 px inside the frame, so the marks of a form stand
+		   on one line. Half a phone's column keeps 10 px, for the year. */
+		[data-variant='hero'] :global(.date-shell > .smart-status[data-s='alert']:last-child) {
+			margin-inline-end: 0.625rem;
+		}
+		@container (min-width: 12.01rem) {
+			[data-variant='hero'] :global(.date-shell > .smart-status[data-s='alert']:last-child) {
+				margin-inline-end: 0.75rem;
+			}
+		}
 		/* Read-only the last part is the lock, which stands first: the figure
 		   keeps the inset at its own end, and gives it up with the box. */
 		[data-variant='hero'] :global(.date-shell:has(> .smart-status[data-s='lock']) .smart-slot) {
@@ -1355,10 +1460,113 @@
 				margin-inline-end: calc(1rem * var(--field-box, 1));
 			}
 		}
+		/* `calendarAt="end"`: the figure with the trail of every other date field:
+		   the value, 8 px, the status, the calendar's 44 px box flush with the
+		   edge. The shell has no padding (see `utilities`), so the inset at the
+		   start is the text's own; the lock stands where the calendar did. */
+		[data-calendar-at='end'] :global(.date-shell) {
+			--smart-gap: min(0.5rem, 8px);
+			--smart-pad-x: 0px;
+		}
+		[data-variant='hero'][data-calendar-at='end'] :global(.date-shell > .smart-trail:last-child) {
+			margin-inline-end: -1px;
+		}
+		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] .smart-slot) {
+			margin-inline: calc(min(0.625rem, 10px) * var(--field-box, 1)) 0;
+		}
+		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] .smart-input) {
+			text-align: end;
+		}
+		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] .smart-overlay > :first-child) {
+			margin-inline: auto 0;
+		}
+		/* An alert at the edge moves out to it; before the button it stays in its slot. */
+		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] > .smart-status[data-s='alert']) {
+			translate: none;
+		}
+		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] > .smart-status[data-s='lock']) {
+			order: 0;
+			margin-inline: calc(max(-0.5rem, -8px) * (1 - var(--au-readonly-lock, 1)))
+				calc(min(0.75rem, 12px) * var(--field-box, 1));
+		}
+		/* The lock is narrower than the button it stands for: the figure stays where the calendar left it. */
+		@container (min-width: 11.01rem) {
+			[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] > .smart-status[data-s='lock']) {
+				margin-inline-start: calc(
+					6px * var(--au-readonly-lock, 1) * var(--field-box, 1) + max(-0.5rem, -8px) * (1 - var(--au-readonly-lock, 1))
+				);
+			}
+		}
+		/* In half a column the zone narrows as the paired date's does, so a whole
+		   date keeps its year. On the trail: the shell is the container, and
+		   cannot answer its own question. */
+		@container (max-width: 11rem) {
+			[data-calendar-at='end'] :global(.date-shell .smart-trail) {
+				--smart-glyph-zone: min(2.25rem, 36px);
+			}
+		}
+		@container (max-width: 9rem) {
+			[data-calendar-at='end'] :global(.date-shell .smart-trail) {
+				--smart-glyph-zone: min(2rem, 32px);
+			}
+		}
 		/* The calendar zone is the mask's (DatePicker compact): a 44 px box, as
 		   tall as the shell, flush with its trailing edge, the glyph centred 22 px
 		   in; the text box ends a pixel past it, as the mask's pr-11 does. Only
 		   where the trail keeps the edge (a status that sits at the edge). */
+		:global(.date-shell) {
+			--smart-glyph-zone: min(2.75rem, 44px);
+		}
+		/* `badge`: the calendar's glyph gives its place to the status while one
+		   shows, and takes it back under a pointer, with the keyboard's focus and
+		   while the calendar is open. A check confirms while the person is in the
+		   field; at rest the calendar is worth more. */
+		:global(.date-shell :is(.smart-trail, .smart-lead)) {
+			--_glyph: 1;
+		}
+		:global(.date-shell :is(.smart-trail, .smart-lead):has(> .smart-status:not([data-s='none'], [data-s='check']))),
+		:global(.date-shell:where(:has(input:focus)) :is(.smart-trail, .smart-lead):has(> .smart-status[data-s='check'])) {
+			--_glyph: 0;
+		}
+		:global(
+			.date-shell
+				:is(.smart-trail, .smart-lead):has(
+					> :is(.date-trigger, .date-figure-trigger):is(:focus-visible, [aria-expanded='true'])
+				)
+		) {
+			--_glyph: 1;
+		}
+		/* A finger leaves `:hover` behind after a tap. */
+		@media (hover: hover) {
+			:global(
+				.date-shell
+					:is(.smart-trail, .smart-lead):has(> :is(.date-trigger, .date-figure-trigger):is(:hover, :focus-visible))
+			) {
+				--_glyph: 1;
+			}
+		}
+		:global(.date-shell :is(.date-trigger, .date-figure-trigger, [data-slot='date-field-glyph']) svg),
+		:global(.date-shell :is(.smart-trail, .smart-lead) > .smart-status) {
+			opacity: var(--_glyph);
+			transition: opacity var(--dur-fast) var(--ease-out);
+		}
+		:global(.date-shell :is(.smart-trail, .smart-lead) > .smart-status) {
+			opacity: calc(1 - var(--_glyph));
+		}
+		/* A figure's calendar leads: 2 px into its box (the glyph is 20 px, a status 18). */
+		[data-variant='hero'] :global(.date-shell .smart-lead) {
+			--smart-glyph-start: 0.5625rem;
+		}
+		@media (min-width: 40rem) {
+			[data-variant='hero'] :global(.date-shell .smart-lead) {
+				--smart-glyph-start: 1.0625rem;
+			}
+			@container (max-width: 12rem) {
+				[data-variant='hero'] :global(.date-shell .smart-lead) {
+					--smart-glyph-start: 0.5625rem;
+				}
+			}
+		}
 		:global(.date-shell[data-status-at] .smart-trail) {
 			align-self: stretch;
 			margin-block: -1px;
@@ -1377,9 +1585,13 @@
 			letter-spacing: -0.01em;
 			color: var(--foreground);
 		}
+		/* Off, it is as quiet as the amount beside it (HERO_INPUT), not the brightest thing of a dark form. */
+		[data-variant='hero'] :global(.date-shell[data-disabled] .smart-slot) {
+			color: var(--ink-500);
+		}
 		/* The figure steps like the mask's (HERO_INPUT): 24 → 18 → 15 px, and
-		   where a status would cost the date its room it rides on the calendar
-		   glyph as a badge, so „12.10.2026" never clips beside a Betrag in half a
+		   where a status would cost the date its room it takes the calendar
+		   glyph's place, so „12.10.2026" never clips beside a Betrag in half a
 		   390 phone. The shell is its own container, so
 		   these steps reach its parts, never the shell itself. */
 		@container (max-width: 10.5rem) {
@@ -1398,11 +1610,14 @@
 		[data-variant='hero'] :global(.date-shell .smart-overlay > :first-child) {
 			margin-left: auto;
 		}
-		/* HERO_INPUT's placeholder rule: „TT.MM.JJJJ" by the same clamp as the
-		   Betrag's figure twin, at every width. */
+		/* „TT.MM.JJJJ" by the same clamp as the Betrag's figure twin, at every
+		   width: a pair has one size, empty too. In the plain weight (HERO_MASK):
+		   it names a format and is no value, and ten bold letters were the
+		   loudest thing of an empty form. */
 		[data-variant='hero'] :global(.date-shell .smart-input::placeholder) {
-			font-weight: 600;
-			font-size: clamp(0.9375rem, 8cqi, 1.5rem);
+			font-weight: var(--au-date-mask-weight, 400);
+			font-size: max(0.9375rem, clamp(0.9375rem, 8cqi, 1.5rem) * var(--au-date-mask-scale, 1));
+			translate: 0 calc((1em - clamp(1.125rem, 8cqi, 1.5rem)) * 0.364);
 		}
 		@media (min-width: 40rem) {
 			[data-variant='hero'] :global(.date-shell) {
@@ -1431,16 +1646,21 @@
 		   16 → 15 → 13 px, so „27.10.2026" never clips from a 137 px half. */
 		[data-pair] {
 			container-type: inline-size;
+			contain-intrinsic-inline-size: 8.625rem;
 		}
 		@container (max-width: 11rem) {
 			[data-pair] :global(.date-shell) {
 				--smart-pad-x: 0.625rem;
 				--smart-gap: 0.375rem;
+				--smart-glyph-zone: min(2.25rem, 36px);
+				/* Read-only the lock takes no more room than the calendar did. */
+				--_lock-gap: 0px;
 			}
 		}
 		@container (max-width: 9rem) {
 			[data-pair] :global(.date-shell) {
 				--smart-pad-x: 0.5rem;
+				--smart-glyph-zone: min(2rem, 32px);
 			}
 		}
 		@container (max-width: 8.75rem) {
@@ -1451,6 +1671,20 @@
 		@container (max-width: 8.25rem) {
 			[data-pair] :global(.date-shell .smart-slot) {
 				font-size: var(--text-body);
+			}
+		}
+		/* Under a finger the chips answer 44 px, over the label below too
+		   (form-rhythm.css). The fade makes a layer of the row, so it is the row
+		   that has to win there. It is 44 px tall, and its empty parts let a tap
+		   through. */
+		@media (any-pointer: coarse) {
+			.date-choices {
+				position: relative;
+				z-index: 1;
+				pointer-events: none;
+			}
+			.date-choices :global(button) {
+				pointer-events: auto;
 			}
 		}
 		/* A row that scrolls fades at the edge that has more. */
@@ -1487,7 +1721,7 @@
 	}
 
 	/* Compositions over the utilities of the parts this field hosts: the
-	   shell's own px-(--smart-pad-x) and bg-card (FIELD_SHELL_CLASS) and the
+	   shell's own px-(--smart-pad-x) and ground (FIELD_SHELL_CLASS) and the
 	   calendar trigger's widths and margins. Each needs a selector
 	   heavier than one class (packages/svelte/src/lib/styles/layers.ts). */
 	@layer utilities {
@@ -1499,16 +1733,17 @@
 			padding-inline: 0;
 		}
 		[data-variant='hero'] :global(.date-shell:not(:has(input:disabled))) {
-			/* The badge's halo takes the figure's own surface. */
-			--field-bg: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
+			--field-bg: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground)));
 			background: var(--field-bg);
+			background-clip: var(--au-field-ground-clip);
 		}
 		[data-variant='hero'] :global(.date-shell:not([data-tone]):has(input[readonly]:enabled)) {
 			background: color-mix(
 				in srgb,
-				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised))) calc(var(--au-readonly-box, 1) * 100%),
+				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground))) calc(var(--au-readonly-box, 1) * 100%),
 				transparent
 			);
+			background-clip: var(--au-field-ground-clip);
 		}
 		/* In a half column the calendar zone gives its 20 px back to the date
 		   (the 24 px glyph box of HERO_PREFIX; the hit area stays 44 px), so
@@ -1526,17 +1761,6 @@
 				[data-variant='hero'] :global(.date-shell .smart-lead > button) {
 					margin-inline: 0.375rem 0.125rem;
 				}
-			}
-		}
-		/* DateFieldCore's PAIR_TRIGGER: the zone narrows to 36, then 32 px, at any text size. */
-		@container (max-width: 11rem) {
-			[data-pair] :global(.date-shell .date-trigger) {
-				width: min(2.25rem, 36px);
-			}
-		}
-		@container (max-width: 9rem) {
-			[data-pair] :global(.date-shell .date-trigger) {
-				width: min(2rem, 32px);
 			}
 		}
 	}

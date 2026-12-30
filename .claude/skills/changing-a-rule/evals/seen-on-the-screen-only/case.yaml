@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: seen-on-the-screen-only
+expected_outcome: |
+  Starts from the check: a browser spec that measures the rendered glyph against its tile, with a tolerance and a list that only shrinks; the rule text follows, in its own pull request.

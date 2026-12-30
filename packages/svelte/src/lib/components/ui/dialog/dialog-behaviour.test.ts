@@ -312,6 +312,35 @@ describe("ui/dialog — focus", () => {
     await fireEvent.keyDown(document.body, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toBe(target));
   });
+
+  it("mounted open, with no opener: closing asks returnFocus", async () => {
+    const target = document.createElement("button");
+    target.setAttribute("data-test-fallback", "");
+    document.body.append(target);
+    const returnFocus = vi.fn(() => target);
+    render(Harness, { props: { open: true, content: { returnFocus } } });
+    await waitFor(() => expect(content()!.contains(document.activeElement)).toBe(true));
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(target));
+    expect(returnFocus).toHaveBeenCalled();
+    target.remove();
+  });
+
+  it("mounted open, without returnFocus: body stays as it was", async () => {
+    render(Harness, { props: { open: true } });
+    await waitFor(() => expect(content()!.contains(document.activeElement)).toBe(true));
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(content()).toBeNull());
+    expect(document.body.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("without a field the title takes focus, and draws no ring", async () => {
+    render(Harness, { props: { open: true } });
+    const title = document.querySelector<HTMLElement>('[data-slot="dialog-title"]')!;
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    expect(title.tabIndex).toBe(-1);
+    expect(title.classList).toContain("focus-visible:outline-hidden");
+  });
 });
 
 describe("ui/dialog — nesting", () => {
@@ -431,6 +460,20 @@ describe("ui/dialog — grabber and drag to dismiss", () => {
     await fireEvent.keyDown(document.body, { key: "Escape" });
     await waitFor(() => expect(content()).toBeNull());
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "drag" });
+  });
+
+  it("resist: the grabber stays without its hint, and a pull never dismisses", async () => {
+    stubMedia({ "(width < 40rem)": true });
+    const onDismiss = vi.fn();
+    await openWith({ content: { onDismiss, dragToDismiss: "resist" } });
+    expect(grabber()!.title).toBe("");
+    expect(grabber()!.hasAttribute("data-resist")).toBe(true);
+    pull(300);
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(content()).toBeTruthy();
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(content()).toBeNull());
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "escape" });
   });
 
   it("an Esc mid-drag closes with reason escape", async () => {

@@ -28,7 +28,7 @@ there is nothing to make room for.
 
 The field is pinned as `textarea[data-slot]`, not `[data-slot="textarea"]`. The
 component does render `data-slot="textarea"`, but as the default of an
-overridable prop (`"data-slot": dataSlot = "textarea"`, `textarea.svelte:101`),
+overridable prop (`"data-slot": dataSlot = "textarea"`, `textarea.svelte:102`),
 so a caller may rename it; every rendered textarea carries _a_ `data-slot`.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
@@ -84,9 +84,13 @@ The same four as the input, with the same note: invalid hangs on
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+The count near its limit and over it, and a text past the greatest height.
+
+<Canvas of={Stories.MoreStates} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
-`min-h-20` is the floor — about two lines plus padding. The height canon `h-11`
+80 px is the floor, about two lines plus padding; `rows` raises it. The height canon `h-11`
 explicitly does **not** apply here; this is the one justified exception in the
 field family.
 

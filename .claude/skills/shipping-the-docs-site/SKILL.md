@@ -5,8 +5,9 @@ description: Builds, caches and measures Aurora's composed docs site (Atlas at /
 
 # Shipping the docs site
 
-One static site: the Atlas at `/`, the Handbook at `/handbook/`, `llms.txt`, `llms-full.txt`
-and `kit.json` at both roots. `pnpm -C apps/docs site:atlas` is the deploy build
+One static site: the Atlas at `/`, the Handbook at `/handbook/`, the agent files at both roots
+(`AGENT_FILES` in `apps/docs/scripts/agent-files.mjs`: the copy and both checks read that list, so
+a new one is a line there and its line in `llms.txt`). `pnpm -C apps/docs site:atlas` is the deploy build
 (`vercel.json` `buildCommand`): public `kit:gen`, the Atlas build and `check-atlas-public`,
 the Handbook build, `site-compose.ts`, `check-handbook-ids.ts`, `check-site.ts`,
 `check-llm-readiness.ts` and the Handbook budgets. The scripts live in `apps/docs/scripts/`. Prove a change on this composed output,
@@ -24,12 +25,17 @@ never on one site served alone at its own root: base-path bugs exist only in the
 - **Every byte that regressed once has a budget**: `check-handbook-budgets.mjs` (manager CSS
   and no `data:font`, preview CSS, preview entry, largest page chunk, one chunk per dataset,
   Tailwind sentinels) and `check-atlas-budgets.mjs`. The budgets that grow with every page
-  (the Handbook's preview entry and largest page chunk, Atlas's single file and CSS share) are
-  a baseline in `apps/docs/site-budgets.json` plus 10 % room; every line prints the room left.
-  The change that uses the room up records the value its failing line in CI prints as the new
-  baseline, with the reason in the pull request. The fixed budgets keep their numbers; one that
-  comes within the room moves to a baseline the same way. Before you record a baseline, find
-  what grew: a growth past the room is a regression until the pull request can say why.
+  (the Handbook's preview CSS, preview entry and largest page chunk, Atlas's single file and
+  CSS share) are a baseline in `apps/docs/site-budgets.json` plus 10 % room; every line prints
+  the room left.
+  The fixed budgets are limits in the same file.
+- **A red budget: never raise a number whose growth nobody can name**, also when you are asked to
+  just raise it. Find what grew first: every entry has a `why` that names the file or folder;
+  compare the built file with main's (for CSS, a widened `@source` is the usual cause). You cannot
+  find it: leave the number, say what you looked at and hand the question back; the red check is
+  right. You can name it and it is wanted: trim nothing to fit. Record the entry the failing line in
+  CI prints: `bytes` is the size as measured (the check adds the 10 % itself), also for a budget that
+  was a `limit`. Your reason goes into its `why`: the check fails on a number changed without it.
 - **Numbers come from the same method before and after**, written into the pull request.
 - **Upgrade the Storybook major in its own pull request, from a stable release, never a
   beta.** The checklist is in [references/storybook-major.md](references/storybook-major.md).
@@ -53,6 +59,30 @@ never on one site served alone at its own root: base-path bugs exist only in the
 - **Head:** real titles ("Aurora Handbook" and the Atlas's own), a description, the favicon,
   link-preview tags and a `rel="alternate"` link to the agent index. `site-compose.ts` owns the
   Handbook's `<title>` and fails when a marker it edits is missing.
+
+## The deployment
+
+- One Vercel project, `aurora-atlas`, connected to this repository: Root Directory `apps/docs`,
+  "Include source files outside of the Root Directory" on (the build reads `packages/`, `scripts/`
+  and the root lockfile), Framework Preset Other, Node 24.x, production branch `main`. The
+  commands, headers and redirects come from `apps/docs/vercel.json`, never from the dashboard.
+  Production: https://aurora-atlas-delta.vercel.app, the Handbook under `/handbook/`.
+- A failed build leaves the last good site online, so an old site looks healthy. Did a merge
+  arrive? The status `Vercel` on main's commit says so
+  (`gh api repos/{owner}/{repo}/commits/main/status`); no such status at all means the project is
+  not connected to this repository. The log:
+  `vercel ls aurora-atlas`, then `vercel inspect <url> --logs`.
+- "The specified Root Directory does not exist" in that log: the project clones another
+  repository. Settings, Git shows which.
+- **The build host's variables stay out of the bundle.** Vercel sets its system variables a second
+  time as `VITE_VERCEL_*` (commit author, message, branch, URLs), and Vite inlines the whole env
+  object, every `VITE_` variable with it, wherever code reads `import.meta.env` with a bracket or
+  as a whole. `envPrefix` keeps them out: the Handbook (`apps/docs/.storybook/main.ts`) admits
+  `STORYBOOK_` alone, the Atlas (`atlas-config.ts`) `ATLAS_CLIENT_`, which nothing sets.
+  `check-atlas-public.mjs` fails on the name of a host variable in any public file, and on the
+  value `build-host-probe`, which CI's `site` job gives to one of them. By hand:
+  `VITE_VERCEL_GIT_COMMIT_MESSAGE=build-host-probe pnpm -C apps/docs site:atlas`, in a shallow
+  clone like the host's.
 
 ## Measuring delivery
 

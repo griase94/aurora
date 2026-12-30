@@ -1,15 +1,15 @@
 <script module lang="ts">
-  import { Tabs, tabId, tabPanelId } from "./index.js";
+  import { Tabs } from "./index.js";
   import { MEMBERS } from "../../../../../../../apps/docs/src/lib/kit/fixtures/verein";
   import { CARD_SURFACE } from "../card-class";
   import Stateful from "$atlas/demo/Stateful.svelte";
   import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const TABS = [
-    { id: "uebersicht", label: "Übersicht" },
-    { id: "beitraege", label: "Beiträge", count: 1 },
-    { id: "spenden", label: "Spenden" },
-    { id: "belege", label: "Belege", count: 12 },
+    { value: "uebersicht", label: "Übersicht" },
+    { value: "beitraege", label: "Beiträge", count: 1 },
+    { value: "spenden", label: "Spenden" },
+    { value: "belege", label: "Belege", count: 12 },
   ];
   const PANEL: Record<string, string> = {
     uebersicht: `Anna ist seit April ${MEMBERS[0].seit} Mitglied und hat den Beitrag 2026 schon gezahlt.`,
@@ -17,10 +17,18 @@
     spenden: "Zwei Spenden in diesem Jahr, beide mit Zuwendungsbestätigung.",
     belege: "Zwölf Belege, alle lesbar, keiner fehlt.",
   };
+  const PERIODS = [
+    { value: "monat", label: "Monat", text: "Im Dezember kamen 414,00 € an Beiträgen." },
+    { value: "quartal", label: "Quartal", text: "Im vierten Quartal kamen 1.242,00 € an Beiträgen." },
+    { value: "jahr", label: "Jahr", text: "In diesem Jahr kamen 4.968,00 € an Beiträgen." },
+  ];
+  /** The class of every panel here: 16px under the strip, as inside a card. */
+  const PANEL_CLASS = "pt-4 text-body text-ink-700";
   export const entry: ShowcaseEntry = {
     id: "tabs",
     title: "Tabs",
     group: "choice",
+    parts: ["tab-panel"],
     source: "packages/svelte/src/lib/components/ui/tabs/Tabs.svelte",
     importFrom: "@aurora/svelte/tabs",
     importName: "Tabs",
@@ -30,13 +38,13 @@
     controls: {
       // "pill" is a deprecated alias of segmented: one look, shown once.
       variant: { type: "select", options: ["underline", "soft", "segmented"], default: "underline" },
-      active: { type: "select", options: TABS.map((t) => t.id), optionLabels: Object.fromEntries(TABS.map((t) => [t.id, t.label])), default: "uebersicht" },
+      value: { type: "select", options: TABS.map((t) => t.value), optionLabels: Object.fromEntries(TABS.map((t) => [t.value, t.label])), default: "uebersicht" },
     },
     playground,
     tile,
     code: (a) =>
-      `<Tabs\n  aria-label="Mitglied"${a["variant"] && a["variant"] !== "underline" ? `\n  variant="${a["variant"]}"` : ""}\n  bind:value={tab}\n  tabs={[\n    { id: "uebersicht", label: "Übersicht" },\n    { id: "beitraege", label: "Beiträge", count: 1 },\n    { id: "spenden", label: "Spenden" },\n    { id: "belege", label: "Belege", count: 12 },\n  ]}\n/>\n<div role="tabpanel" id={tabPanelId(tab)} aria-labelledby={tabId(tab)}>…</div>`,
-    codeScript: (a) => `import { tabId, tabPanelId } from "@aurora/svelte/tabs";\nlet tab = $state("${a["active"] ?? "uebersicht"}");`,
+      `<Tabs\n  aria-label="Mitglied"${a["variant"] && a["variant"] !== "underline" ? `\n  variant="${a["variant"]}"` : ""}\n  items={sections}\n  getCount={(s) => s.count}\n  bind:value={section}\n>\n  {#snippet panel(s)}{s.label}{/snippet}\n</Tabs>`,
+    codeScript: (a) => `const sections = [\n  { value: "uebersicht", label: "Übersicht" },\n  { value: "beitraege", label: "Beiträge", count: 1 },\n  { value: "spenden", label: "Spenden" },\n  { value: "belege", label: "Belege", count: 12 },\n];\nlet section = $state("${a["value"] ?? "uebersicht"}");`,
     demos: [
       {
         id: "segmented",
@@ -50,79 +58,64 @@
       {
         good: goodPanel,
         bad: badPanel,
-        goodWhy: { en: "Render the panel the tab points at: id = tabPanelId(id), aria-labelledby = tabId(id).", de: "Das Panel rendern, auf das der Tab zeigt: id = tabPanelId(id), aria-labelledby = tabId(id)." },
-        badWhy: { en: "Without the panel, the active tab points at nothing.", de: "Ohne Panel zeigt der aktive Tab ins Leere." },
+        goodWhy: { en: "Pass the content as `panel`: the tab and its panel then point at each other.", de: "Den Inhalt als `panel` übergeben: Tab und Panel zeigen dann aufeinander." },
+        badWhy: { en: "Without a panel, the tabs switch nothing a screen reader can find.", de: "Ohne Panel schalten die Tabs nichts um, was ein Screenreader findet." },
       },
     ],
     a11y: {
-      role: "tablist > tab (+ the tabpanel from the caller)",
+      role: "tablist > tab, and a tabpanel (panel or TabPanel)",
       focus: { en: "The one ring on the tab; the rule, the shape and the chip mark selection, never focus.", de: "Der eine Ring am Tab; Unterlinie, Fläche und Chip markieren Auswahl, nie Fokus." },
       hit: { en: "44 px; 40 px under a mouse in a toolbar row.", de: "44 px; 40 px unter der Maus in einer Werkzeugzeile." },
-      provedBy: ["packages/svelte/src/lib/components/ui/tabs/tabs.test.ts", "packages/svelte/src/lib/components/ui/tabs/tabs-look.test.ts"],
+      provedBy: ["packages/svelte/src/lib/components/ui/tabs/tabs.test.ts", "packages/svelte/src/lib/components/ui/tabs/tabs-items.test.ts", "packages/svelte/src/lib/components/ui/tabs/tabs-look.test.ts"],
     },
   };
 </script>
 
-{#snippet panel(tab: string, key: string)}
-  <div role="tabpanel" id={tabPanelId(tab)} aria-labelledby={tabId(tab)} class="pt-4 text-body text-ink-700">{PANEL[key]}</div>
-{/snippet}
 {#snippet playground(a: Args)}
-  <Stateful initial={String(a.active)}>
+  <Stateful initial={String(a.value)}>
     {#snippet children(v, set)}
       <div class="w-full min-w-0 {CARD_SURFACE} p-4">
-        <Tabs aria-label="Mitglied" variant={a.variant as never} value={v} onValueChange={set} tabs={TABS} />
-        {@render panel(v, v)}
+        <Tabs aria-label="Mitglied" variant={a.variant as never} items={TABS} getCount={(t) => t.count} value={v} onValueChange={set} panelProps={() => ({ class: PANEL_CLASS })}>
+          {#snippet panel(t)}{PANEL[t.value]}{/snippet}
+        </Tabs>
       </div>
     {/snippet}
   </Stateful>
 {/snippet}
-<!-- A matrix cell draws the tab list only; the active tab's panel exists,
-     hidden, so its aria-controls names a real element. Ids carry the state,
-     because each row is drawn once per state. -->
-{#snippet cell(v: string, st?: string)}
-  {@const tabs = TABS.slice(0, 3).map((t) => ({ ...t, id: `${t.id}-m${v}-${st ?? "rest"}` }))}
-  {@const active = `beitraege-m${v}-${st ?? "rest"}`}
-  <Tabs aria-label="Mitglied" variant={v as never} value={active} {tabs} />
-  <div role="tabpanel" id={tabPanelId(active)} aria-labelledby={tabId(active)} hidden></div>
+<!-- A matrix cell draws the tab list only. -->
+{#snippet cell(v: string, _st?: string)}
+  <Tabs aria-label="Mitglied" variant={v as never} items={TABS.slice(0, 3)} getCount={(t) => t.count} value="beitraege" />
 {/snippet}
 {#snippet segmented()}
   <Stateful initial="monat">
     {#snippet children(v, set)}
       <div class="w-full max-w-sm">
-        <Tabs
-          variant="segmented"
-          aria-label="Zeitraum"
-          value={v}
-          onValueChange={set}
-          tabs={[
-            { id: "monat", label: "Monat" },
-            { id: "quartal", label: "Quartal" },
-            { id: "jahr", label: "Jahr" },
-          ]}
-        />
-        <div role="tabpanel" id={tabPanelId(v)} aria-labelledby={tabId(v)}></div>
+        <Tabs variant="segmented" aria-label="Zeitraum" items={PERIODS} value={v} onValueChange={set} panelProps={() => ({ class: PANEL_CLASS })}>
+          {#snippet panel(p)}{p.text}{/snippet}
+        </Tabs>
       </div>
     {/snippet}
   </Stateful>
 {/snippet}
 {#snippet goodPanel()}
   <div class="w-full min-w-0 {CARD_SURFACE} p-4">
-    <Tabs aria-label="Beispiel" value="beitraege-g" tabs={TABS.slice(0, 3).map((t) => ({ ...t, id: t.id + "-g" }))} />
-    {@render panel("beitraege-g", "beitraege")}
+    <Tabs aria-label="Beispiel" value="beitraege" items={TABS.slice(0, 3)} getCount={(t) => t.count} panelProps={() => ({ class: PANEL_CLASS })}>
+      {#snippet panel(t)}{PANEL[t.value]}{/snippet}
+    </Tabs>
   </div>
 {/snippet}
 {#snippet badPanel()}
   <div class="w-full min-w-0 {CARD_SURFACE} p-4">
-    <Tabs aria-label="Beispiel ohne Panel" value="beitraege-x" tabs={TABS.slice(0, 3).map((t) => ({ ...t, id: t.id + "-x" }))} />
+    <Tabs aria-label="Beispiel ohne Panel" value="beitraege" items={TABS.slice(0, 3)} getCount={(t) => t.count} />
   </div>
 {/snippet}
 <!-- The wall's tile: three tabs, which fit a tile at every width, so the
      specimen is not cut under the strip's scroll fade (the playground keeps
      four and shows the overflow on purpose). -->
 {#snippet tile()}
-  {@const tabs = TABS.slice(0, 3).map((t) => ({ ...t, id: `${t.id}-tile` }))}
   <div class="w-full min-w-0 {CARD_SURFACE} p-4">
-    <Tabs aria-label="Mitglied" value="uebersicht-tile" tabs={tabs} />
-    {@render panel("uebersicht-tile", "uebersicht")}
+    <Tabs aria-label="Mitglied" value="uebersicht" items={TABS.slice(0, 3)} getCount={(t) => t.count} panelProps={() => ({ class: PANEL_CLASS })}>
+      {#snippet panel(t)}{PANEL[t.value]}{/snippet}
+    </Tabs>
   </div>
 {/snippet}

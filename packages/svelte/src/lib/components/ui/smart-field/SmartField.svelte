@@ -2,6 +2,7 @@
 	import { BROWSER, DEV } from 'esm-env';
 	import type { Snippet } from 'svelte';
 	import type { FullAutoFill, HTMLInputAttributes } from 'svelte/elements';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type { Mask, Note } from './edit-model.js';
 	import type { TimingOptions, Verdict, StatusMark, LineVoice } from './timing.js';
 	import type { SmartFieldMessages } from './messages.js';
@@ -59,9 +60,10 @@
 		 * The confirmation's tone (default success; an `unusual` value's hint is
 		 * nudge). nudge / warn: a sentence that is not an all-clear („Name und
 		 * IBAN passen laut Bank nicht zusammen") — the status shows the quiet „?",
-		 * never the green check beside it.
+		 * never the green check beside it. `idle`: a fact about the value (how
+		 * long a meeting lasts), in quiet ink beside the check.
 		 */
-		confirmationTone?: 'success' | 'nudge' | 'warn';
+		confirmationTone?: 'success' | 'idle' | 'nudge' | 'warn';
 	}
 
 	/** A raw range the overlay underlines (IBAN: the groups a failed checksum suspects). */
@@ -165,8 +167,18 @@
 		 * it stays whose it was, with its check.
 		 */
 		reseed(text: string, options?: { keep?: boolean }): void;
+		/**
+		 * What the field says from here on is spoken, as after an edit of its own: another field is about
+		 * to change what this one thinks of its value.
+		 */
+		wake(): void;
 		/** Speak through the field's throttled polite channel. */
 		say(text: string, current?: () => boolean): void;
+		/**
+		 * The server's word and a held submit step back, as at an edit: for a host that
+		 * answers an act of the person's without changing the text (a paste that asks).
+		 */
+		dismissError(): void;
 	}
 
 	/** Where "loads up" lives inside the field (IN-foundation-charge: C = ring, D = edge). */
@@ -209,6 +221,8 @@
 		 */
 		onValueChange?: (value: string, validation: Validation<V>) => void;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		readonly?: boolean;
 		/** Server / form error: shown at once (critical), gone on the next edit. */
@@ -221,6 +235,8 @@
 		 * an amount). `hero`: the hero figure (a right-aligned amount).
 		 */
 		size?: 'default' | 'pair' | 'hero';
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
 		/**
 		 * `hero` only: the value shows whole. When it is wider than the field (a
 		 * phone, 200 % text) the hero's type steps down with its lead, never
@@ -255,6 +271,8 @@
 		invalid?: boolean;
 		/** Static hint, only when the field stands alone (inside a FieldGroup, the group's hint). */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		/** The field's name for gaps and "suggestion below" (default: the text of its `<label>`). */
 		label?: string;
 		/** A fixed affix before the value (`AUS-`, a sign). Never part of the value. It is where the refusal tint plays. */
@@ -272,10 +290,10 @@
 		 * `edge` (default): the status is the trailing edge, its slot
 		 * always reserved; `inside`: the trail keeps the edge, the status sits
 		 * just inside it and takes no room while it shows nothing; `badge`: the
-		 * status rides on the trail's corner, small. Without a trail, `inside`
-		 * keeps the status at the edge, collapsed while empty, and `badge`
-		 * rides on the lead's corner (the date's figure, whose calendar
-		 * leads), or keeps the edge when there is no lead either.
+		 * status stands in the place of the trail's glyph while it shows.
+		 * Without a trail, `inside` keeps the status at the edge, collapsed
+		 * while empty, and `badge` takes the lead's place (the date's figure,
+		 * whose calendar leads), or keeps the edge when there is no lead either.
 		 * @studio
 		 */
 		statusAt?: 'edge' | 'inside' | 'badge';
@@ -318,7 +336,10 @@
 		suggestionDescribe?: string;
 		/** The first submit with a confident, unanswered suggestion stops once and keeps focus in the field. */
 		softStop?: boolean;
-		/** An async resolver is running: spinner after 300 ms. */
+		/**
+		 * An answer is under way: a spinner after 300 ms. A value that is right on its own keeps its
+		 * check until then; where the answer decides whether it is right, pass `check={!resolving}` too.
+		 */
 		resolving?: boolean;
 		/** Where the field shows how far it has got: `ring` in the status slot, `edge` along the bottom edge, `ring+edge` both, `none` nowhere. */
 		fieldCharge?: FieldCharge;
@@ -394,13 +415,23 @@
 		atRest?: Snippet;
 		/** Bindable: the input element. */
 		input?: HTMLInputElement;
+		/** Bindable: the input element, by the name every component has for it; `null` while there is none. */
+		ref?: HTMLInputElement | null;
+		/**
+		 * More attributes for the input, on the server too: `aria-label`, `title`, a
+		 * test id. What the field sets itself wins. `onkeydown`, `onfocus`, `onblur`
+		 * and `onscroll` run before the field's own; a prevented `onkeydown` keeps the
+		 * key from the ghost and from the `onkeydown` prop.
+		 */
+		inputProps?: Omit<HTMLInputAttributes, 'value' | 'type' | 'class' | 'id' | 'name' | 'size'>;
 		class?: string;
 		'data-testid'?: string;
 	}
 </script>
 
 <script lang="ts" generics="V = unknown">
-	import { useMessages } from '../_shared/aurora-context.js';
+	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { onFormReset } from '../_shared/form-reset.js';
 	/**
 	 * SmartField — the shell every smart input is built from. A field (email, IBAN, amount, date, postcode) brings a `Mask`
 	 * (what the value IS) and a `validate` (what it says about a value); this
@@ -430,6 +461,7 @@
 	import { announce } from '../../../a11y/announce.js';
 	import { refuse as refuseAction, createRefusalMemory } from '../../../motion/refuse.js';
 	import { FIELD_SHELL_CLASS } from '../field-class/index.js';
+	import { fieldWidthKnob } from '../_shared/control-size.js';
 	import { registerChargeSource } from '../button/charge-source.js';
 	import FieldLine from '../field-group/FieldLine.svelte';
 	import { getFieldLineHost, restContent, restPlace, type FieldLineContent } from '../field-group/field-line.js';
@@ -472,11 +504,13 @@
 		value = $bindable(''),
 		onValueChange,
 		required = false,
+		requiredMessage,
 		disabled = false,
 		readonly = false,
 		error,
 		errorKey,
 		size = 'default',
+		width,
 		fit = true,
 		placeholder,
 		inputmode = 'text',
@@ -488,6 +522,7 @@
 		describedBy,
 		invalid = false,
 		hint,
+		keepHint,
 		label,
 		lead,
 		leadInteractive = false,
@@ -526,12 +561,16 @@
 		problemLook = PROBLEM_LOOK,
 		invalidOnLeave = false,
 		input = $bindable(),
+		// eslint-disable-next-line no-useless-assignment -- read by the caller, through the binding
+		ref = $bindable(null),
+		inputProps,
 		class: className,
 		'data-testid': testId
 	}: SmartFieldProps<V> = $props();
 
 	const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 	const host = getFieldLineHost();
+	const aurora = useAurora();
 	// A docs-page still (SmartStill): the field acts focused without the
 	// document's focus, and a frozen still never ends its typing pause.
 	const still = getSmartStill();
@@ -550,6 +589,7 @@
 	const mask = $derived(withRefuse(maskProp ?? plainMask, refuse, { paste: refusePaste }));
 	// `value` is canonical (cents, ISO); the mask turns it back into text.
 	const textOf = (v: string | undefined) => (v ? (mask.fromCanonical?.(v) ?? v) : '');
+	const initial = value;
 	// svelte-ignore state_referenced_locally
 	const seed = applyWhole(mask, '', textOf(value));
 	let raw = $state(seed.raw);
@@ -566,16 +606,17 @@
 
 	// svelte-ignore state_referenced_locally
 	const seedResult = validate(seed.raw);
-	let tstate = $state<TimingState>(
-		seed.raw
+	/** How a field starts with this text: a value is a prefill, an empty field waits. */
+	const startTiming = (r: string, v: Validation<V>): TimingState =>
+		r
 			? reduceTiming(initialTiming(timingInit), {
 					type: 'edit',
-					snap: snapOf(seed.raw, seedResult),
+					snap: snapOf(r, v),
 					source: 'prefill',
 					now: 0
 				})
-			: initialTiming(timingInit, snapOf('', seedResult))
-	);
+			: initialTiming(timingInit, snapOf('', v));
+	let tstate = $state<TimingState>(startTiming(seed.raw, seedResult));
 	let progress = $state(seedResult.progress ?? NaN);
 	let clock = $state(0);
 
@@ -797,12 +838,10 @@
 			transient = null;
 			transientSticky = false;
 		}
-		endHold();
 		// A restored or prefilled value (bfcache, back/forward, autofill) settles
 		// like a left one: a restored "12,5" shows 12,50 and its charge.
 		if (meta.source === 'prefill' && !focused && mask.settle) queueMicrotask(settleNow);
-		errorCleared = error;
-		host?.dismissError();
+		dismissError();
 		emit(next, r.raw);
 	}
 
@@ -931,7 +970,10 @@
 		onleave?.();
 	}
 
-	function handleFocus() {
+	type OnInput<E extends Event> = E & { currentTarget: EventTarget & HTMLInputElement };
+
+	function handleFocus(e?: OnInput<FocusEvent>) {
+		if (e) inputProps?.onfocus?.(e);
 		// Read-only runs no engine (readonly-edge note): a keyboard focus is
 		// the native read-only field's, to read and copy the value; a pointer's
 		// is given back at once (readonlyPointer).
@@ -955,7 +997,11 @@
 		return accessibleLabelText(el) || id;
 	}
 
-	function handleKeydown(e: KeyboardEvent) {
+	function handleKeydown(e: OnInput<KeyboardEvent>) {
+		if (inputProps?.onkeydown) {
+			inputProps.onkeydown(e);
+			if (e.defaultPrevented) return;
+		}
 		onkeydown?.(e);
 		if (e.defaultPrevented || !input) return;
 		const atEnd =
@@ -1076,8 +1122,12 @@
 
 	// ── the line ───────────────────────────────────────────────────────────
 	const serverShown = $derived(!!error && error !== errorCleared);
+	// The field's own words go first, then those of the group around it.
+	const emptyText = $derived(
+		requiredMessage || messages?.required || host?.requiredMessage || m.required
+	);
 	const ownProblem = $derived(
-		result.problem || (result.verdict === 'empty' && required ? m.required : '')
+		result.problem || (result.verdict === 'empty' && required ? emptyText : '')
 	);
 	// Never refused silently: a problem the person asked for (leave, submit)
 	// with no sentence and no chip of its own says the generic floor.
@@ -1183,7 +1233,7 @@
 			server: serverShown ? error : null,
 			problem: view.problem || (result.problemNow && problemText) ? problemText : null,
 			chip: chipVisible,
-			refusal: transient,
+			refusal: disabled ? null : transient,
 			typing: focused && transientRefusal,
 			// An unusual value's soft hint waits for rest or leave, like its chip.
 			// While an answer is out (the spinner), nothing is confirmed yet.
@@ -1206,7 +1256,7 @@
 			server: serverShown ? error : null,
 			problem: view.problem || (result.problemNow && problemText) ? problemText : null,
 			chip: chipVisible,
-			refusal: transientRefusal ? null : transient,
+			refusal: disabled || transientRefusal ? null : transient,
 			// An unusual value's soft hint waits for rest or leave, like its chip.
 			// While an answer is out (the spinner), nothing is confirmed yet.
 			confirmation:
@@ -1480,7 +1530,7 @@
 	// Native validity mirrors the verdict (`:invalid`, checkValidity()); the
 	// guard makes the form novalidate, so the browser bubble never shows.
 	$effect(() => {
-		input?.setCustomValidity(view.blocking ? problemText || m.required : '');
+		input?.setCustomValidity(view.blocking ? problemText || emptyText : '');
 	});
 
 	$effect(() => {
@@ -1514,7 +1564,8 @@
 							// red sentence. An alert mark (an error the field did not produce is
 							// not a question) until the next edit clears it.
 							'alert'
-						: view.status === 'check' && (result.confirmationTone ?? 'success') !== 'success'
+						: view.status === 'check' &&
+							  (result.confirmationTone === 'nudge' || result.confirmationTone === 'warn')
 							? 'q'
 						: view.status === 'ring' && askOnly
 							? 'q'
@@ -1556,7 +1607,7 @@
 
 	// The status slot of a read-only field holds the lock; an alert takes its place.
 	const locked = $derived(readonly && !disabled && shellTone !== 'critical');
-	/** A badge with no trail to ride on takes the lead's corner instead. */
+	/** Without a trail the status takes the place of the lead's glyph. */
 	const leadBadge = $derived(statusAt === 'badge' && !trail && !!lead && !locked);
 
 	// Marks as display segments: [text before, marked text, …]. The end is one
@@ -1686,6 +1737,7 @@
 	onMount(() => {
 		if (!input) return;
 		const el = input;
+		let resetting = false;
 		binding = attachMask(el, {
 			mask: () => mask,
 			raw: () => raw,
@@ -1699,7 +1751,8 @@
 				if (!still?.focused) onLeave();
 			},
 			isOwn,
-			external: (dir) => onhistory?.(dir) ?? false
+			external: (dir) => onhistory?.(dir) ?? false,
+			resetting: () => resetting
 		});
 		// Someone may have typed before hydration; otherwise write the seed.
 		if (el.value && el.value !== disp.text) binding.resync(raw ? 'prefill' : 'type');
@@ -1713,6 +1766,25 @@
 			return { name, payload: result.verdict === 'empty' ? '' : (value ?? raw) };
 		});
 		const form = el.form;
+		const offReset = form
+			? onFormReset(
+					form,
+					() => {
+						resetting = true;
+						return value;
+					},
+					(before) => {
+						// A caller that wrote the value in its own reset listener keeps it; the browser has
+						// emptied the input by then either way.
+						if (value !== before) return void binding?.write(raw);
+						transient = null;
+						reseed(textOf(initial));
+						// As at load: what was said about the old value is gone with it.
+						tstate = { ...startTiming(raw, validate(raw)), focused: tstate.focused };
+					},
+					() => (resetting = false)
+				)
+			: () => {};
 		guardApi = form ? smartSubmitGuard(form, () => m) : null;
 		// The server's word re-arms on every submit that reaches the server: an
 		// action that fails again with the same sentence shows it again.
@@ -1739,7 +1811,7 @@
 					speak: (t) => announce(t, { from: el }),
 					softStop: () =>
 						softStop && !storedUnasked && suggestion && result.suggestion?.confident
-							? `${raw}`
+							? `${raw}|${result.suggestion.value}`
 							: null,
 					// The soft stop shows the chip and keeps the person IN the field
 					// (as in EmailField): a second Enter sends what they typed, Tab reaches
@@ -1773,6 +1845,7 @@
 			mo?.disconnect();
 			ro?.disconnect();
 			offFormData();
+			offReset();
 			offGuard();
 			form?.removeEventListener('submit', rearm);
 			binding?.destroy();
@@ -1871,6 +1944,16 @@
 				: { type: 'edit', snap, source: 'prefill', now: now() }
 		);
 	}
+	/** The server's word and a held submit step back (see SmartFieldApi.dismissError). */
+	export function dismissError() {
+		endHold();
+		errorCleared = error;
+		host?.dismissError();
+	}
+	/** What the field says next is news, though nobody edited it (see SmartFieldApi.wake). */
+	export function wake() {
+		acted = true;
+	}
 	/** Speak through the field's throttled polite channel (lowest priority: never over a refusal or a blocking problem). */
 	export function say(text: string, current?: () => boolean) {
 		speak(text, { prio: 0, current });
@@ -1879,6 +1962,9 @@
 	// Server-render the value attribute only; the client never writes it
 	// (the AusIdField rule: a hydrating browser would reset what was typed).
 	const ssrValue = BROWSER ? {} : { value: seed.display };
+	// A completion is an offer, so a read-only field has none; the unit after a
+	// value belongs to it and stays („12,50 €").
+	const ghostShown = $derived(!!ghost && !composing && (!readonly || (ghostInFit && raw !== '')));
 	const ringC = 2 * Math.PI * 7.5;
 	// What the ring and the edge show: the honest progress, else the field's own
 	// `chargeOf` (a field with no countable progress, e.g. an amount, still
@@ -1979,6 +2065,7 @@
 	data-disabled={disabled || undefined}
 	data-fitted={fitPx === null ? undefined : ''}
 	style:font-size={fitPx === null ? undefined : `${fitPx}px`}
+	style:--au-field-width={fieldWidthKnob(width)}
 	onpointerdown={handleShellPointer}
 >
 	{#if lead}
@@ -1994,7 +2081,14 @@
 	{/if}
 	<span class="smart-slot">
 		<input
-			bind:this={input}
+			{...inputProps}
+			bind:this={
+				() => input ?? null,
+				(el) => {
+					input = el ?? undefined;
+					ref = el;
+				}
+			}
 			{id}
 			{name}
 			type="text"
@@ -2008,17 +2102,21 @@
 			{disabled}
 			{readonly}
 			{...ssrValue}
-			placeholder={raw || ghost ? '' : placeholder}
+			placeholder={raw || (ghost && mounted) ? '' : placeholder}
 			aria-describedby={describedBy ?? (host ? host.hintId : lineId)}
 			aria-invalid={ariaInvalidNow ? 'true' : 'false'}
 			data-slot="smart-input"
-			data-testid={testId}
+			data-testid={testId ?? inputProps?.['data-testid']}
 			class="smart-input"
 			use:readonlyPointer={readonly && !disabled}
 			onkeydown={handleKeydown}
 			onfocus={handleFocus}
-			onscroll={measure}
-			onblur={() => {
+			onscroll={(e) => {
+				inputProps?.onscroll?.(e);
+				measure();
+			}}
+			onblur={(e) => {
+				inputProps?.onblur?.(e);
 				// An input without the caret (left, or focus on a trail key) shows the
 				// START of its value. Chromium keeps the selection's end in view even
 				// unfocused, so a long value moves the selection to its start too.
@@ -2030,7 +2128,7 @@
 		/>
 		{#if mounted}
 			<span class="smart-overlay" aria-hidden="true" bind:this={overlay}
-				><span class="smart-sizer">{disp.text}</span>{#if ghost && !composing && !readonly}<span
+				><span class="smart-sizer">{disp.text}</span>{#if ghostShown}<span
 						class="smart-ghost"
 						data-slot="smart-ghost"
 						data-kind={ghostKind}>{ghost}</span
@@ -2081,14 +2179,15 @@
 	<FieldLine
 		id={lineId}
 		forId={id}
-		content={lineContent ?? (restAt === 'line' && atRest ? restContent(atRest) : null)}
+		content={lineContent ?? (restAt === 'line' && atRest && !restRow.open ? restContent(atRest) : null)}
 		hinted={!!hint}
+		kept={(keepHint ?? aurora.keepHint) ? hint : undefined}
 		hold={focused}
 		reserve={!disabled && !readonly && lineRows}
 		roomBelow={!!atRest && restRow.open}
 	/>
 	{#if afterLine}<div data-slot="field-after">{@render afterLine()}</div>{/if}
-	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row>
-			{#if restAt === 'after'}{@render atRest()}{/if}
+	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row onfocusin={restRow.focusin} onfocusout={restRow.focusout}>
+			{#if restAt}{@render atRest()}{/if}
 		</div>{/if}
 {/if}

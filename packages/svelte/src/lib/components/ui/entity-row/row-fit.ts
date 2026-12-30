@@ -52,8 +52,28 @@
  *   (Projekte's Aktivität) is as wide as the widest content the list's rows
  *   put in it, so a column reserved for a 152px button does not take 40px
  *   from the facts of a list that shows none.
+ * - `data-row-trail="both" | "status" | "amount"`, `--row-trail-status`,
+ *   `--row-trail-amount`: the columns of the trail, from 30rem and without
+ *   any markup. The amount is the trail's last part, the status the part
+ *   before it (or a pill that is the last part itself). Each column is as
+ *   wide as the widest one of the list (`decideTrail`): statuses start on one
+ *   edge, amounts end on one. A list whose trail is laid out by the app
+ *   (`trailOf` says how that shows) gets none and keeps what it has.
+ * - `data-row-fact-tracks`, `--row-fact-<n>`, `--row-fact-end`: the columns
+ *   of the facts, in a list that asks for them (`data-row-facts="columns"`,
+ *   EntityList's `facts`) and only in its band. Fact n stands in track n, a
+ *   named one (`data-row-fact`) in its name's, a flag (`data-row-fact-end`)
+ *   in the last (`placeFacts`; `data-row-fact-at` on each fact says where).
+ *   Each track is as wide as its widest fact and the name takes the rest;
+ *   where that is less than the name's floor every row keeps its facts in a
+ *   line (`decideFacts`).
  * - `--row-c`: the centre of a band row's first line, so a row whose meta
  *   wraps keeps its name, status, amount and kebab on that first line.
+ * - `data-row-act`: a row of the list has an action, so every row keeps its
+ *   column free. Only on a host that months share: a list, a
+ *   `data-row-fit-host` and a ledger say it in CSS (rows-selection.css).
+ * - `data-row-acted`: a row of the list has had an action, so the column
+ *   stays while the list is in selection mode.
  *
  * The mode is a design knob, one custom property on the list or any
  * ancestor (`--row-fit-mode`, default `wrap`):
@@ -116,6 +136,14 @@ const SLACK = 1;
 const ROUNDING = 0.5;
 /** Rows settle this long after a change before the list re-decides (ms). */
 const SETTLE_MS = 150;
+/** The widest a shared status or amount column may be, of the row's width. */
+export const TRAIL_SHARE = 1 / 4;
+/** A trail with more parts than this is laid out by the app. */
+const TRAIL_PARTS = 3;
+/** The gap between two fact tracks (rows-selection.css). */
+export const FACT_GAP_REM = 1.5;
+/** A list whose facts need more tracks keeps them in a line (rows-selection.css). */
+export const FACT_TRACKS = 6;
 
 export type RowFitMode = "wrap" | "stack" | "narrow";
 type Naming = "full" | "short";
@@ -126,6 +154,10 @@ export interface FitFact {
   /** The same fact with the Sphäre's short name; equal to `full` elsewhere. */
   short: number;
   sphere: boolean;
+  /** The track it claims in a list with fact columns (`data-row-fact`). */
+  name?: string | undefined;
+  /** A flag, in the last track (`data-row-fact-end`). */
+  end?: boolean;
 }
 
 /** What one row holds, each at its natural one-line width (px). */
@@ -145,6 +177,33 @@ export interface FitRow {
   facts: FitFact[];
   /** Full-width meta lines (an activity line), each its own line. */
   lines: number[];
+  /** What the trail holds; `own`: the app lays it out. Unset without one. */
+  trail?: FitTrail | "own";
+}
+
+/** A trail's two columns, each part at its own width (px, 0: none). */
+export interface FitTrail {
+  status: number;
+  amount: number;
+}
+
+/** The list's trail columns (px); null where no row has such a part. */
+export interface TrailColumns {
+  status: number | null;
+  amount: number | null;
+}
+
+/** The list's fact tracks and the name column that goes with them (px). */
+export interface FactColumns {
+  /** The name that claimed each track; null: none did. */
+  names: (string | null)[];
+  widths: number[];
+  /** The flags' track; null where no row has one. */
+  end: number | null;
+  /** The Sphäre naming, the name column and its pills in this layout. */
+  naming: Naming;
+  titleFit: number;
+  extra: FitDecision["extra"];
 }
 
 export interface FitInput {
@@ -376,6 +435,152 @@ export function decideRowFit(input: FitInput): FitDecision {
   };
 }
 
+/**
+ * The width a column shares: its widest part. A part wider than a quarter of
+ * the row (`TRAIL_SHARE`) is an outlier and does not count, so one long status
+ * does not take room from every name: its own row's column grows for it,
+ * towards the start, and nothing is cut. Only outliers: the quarter itself.
+ */
+function shared(widths: number[], cap: number): number | null {
+  const parts = widths.filter((w) => w > 0);
+  if (parts.length === 0) return null;
+  const usual = parts.filter((w) => w <= cap);
+  return usual.length ? Math.max(...usual) : cap;
+}
+
+/**
+ * The columns of a list's trails, or null where the list has none or one of
+ * its trails is the app's own. Pure, as `decideRowFit` is. `head`: a column
+ * head's labels, which count for a column the rows fill.
+ */
+export function decideTrail(
+  trails: readonly (FitTrail | "own" | undefined)[],
+  rowWidth: number,
+  head?: FitTrail,
+): TrailColumns | null {
+  const own: FitTrail[] = [];
+  for (const t of trails) {
+    if (t === "own") return null;
+    if (t) own.push(t);
+  }
+  const cap = rowWidth * TRAIL_SHARE;
+  const column = (part: keyof FitTrail, label = 0) => {
+    const w = shared(
+      own.map((t) => t[part]),
+      cap,
+    );
+    return w === null || label > cap ? w : Math.max(w, label);
+  };
+  const amount = column("amount", head?.amount);
+  // A head names a lone status column with its last label.
+  const status = column("status", amount === null ? head?.amount : head?.status);
+  return status === null && amount === null ? null : { status, amount };
+}
+
+/**
+ * The track of each fact of one row, from 0, or `end` for its flag. A named
+ * fact stands in the track its name has claimed; a new name claims the first
+ * unclaimed track from the fact's own position on, so names stand in the order
+ * they first appear. A fact without a name stands in the track of its position,
+ * or in the next one its row leaves free. `names` grows with the row.
+ */
+export function placeFacts(
+  facts: readonly Pick<FitFact, "name" | "end">[],
+  names: (string | null)[],
+): (number | "end")[] {
+  const flag = facts.findIndex((f) => f.end);
+  const places: (number | "end" | null)[] = facts.map((_, i) =>
+    i === flag ? "end" : null,
+  );
+  const position = (i: number) => (flag >= 0 && flag < i ? i - 1 : i);
+  const taken = new Set<number>();
+  const take = (i: number, track: number) => {
+    while (names.length <= track) names.push(null);
+    taken.add(track);
+    places[i] = track;
+  };
+  facts.forEach((f, i) => {
+    if (!f.name || i === flag) return;
+    let track = names.indexOf(f.name);
+    // A second fact of the same name is placed like one without a name.
+    if (taken.has(track)) return;
+    if (track < 0) {
+      track = position(i);
+      while (names[track] != null || taken.has(track)) track++;
+    }
+    take(i, track);
+    names[track] = f.name;
+  });
+  return places.map((place, i) => {
+    if (place !== null) return place;
+    let track = position(i);
+    while (taken.has(track)) track++;
+    take(i, track);
+    return track;
+  });
+}
+
+/**
+ * The tracks of a list's facts, or null where they stay in a line: outside the
+ * band, with a full-width line in a row, with more than `FACT_TRACKS` tracks,
+ * or where the tracks leave the name less than its floor. One answer for the
+ * list. Pure, as `decideRowFit` is, whose decision for the same rows is
+ * `line`. `head`: a column head's labels, which count for a track the rows
+ * fill.
+ */
+export function decideFacts(
+  input: FitInput,
+  line: FitDecision,
+  head: readonly FitFact[] = [],
+): FactColumns | null {
+  const { rows, avail, root } = input;
+  if (line.band === "off" || rows.some((r) => r.lines.length > 0)) return null;
+  const names: (string | null)[] = [];
+  const placed = rows.map((r) => ({
+    facts: r.facts,
+    places: placeFacts(r.facts, names),
+  }));
+  const flags = placed.some(({ places }) => places.includes("end"));
+  if (names.length > FACT_TRACKS || (names.length === 0 && !flags)) return null;
+  placed.push({ facts: [...head], places: placeFacts(head, [...names]) });
+
+  // The short Sphäre name where the line needs it or the full one has no room.
+  const namings: Naming[] =
+    line.names === "full" ? ["full", "short"] : ["short"];
+  for (const naming of namings) {
+    const widths = names.map(() => 0);
+    let end = 0;
+    for (const { facts, places } of placed) {
+      facts.forEach((f, i) => {
+        const at = places[i];
+        if (at === "end") end = Math.max(end, f[naming]);
+        else if (at !== undefined && at < widths.length) {
+          widths[at] = Math.max(widths[at]!, f[naming]);
+        }
+      });
+    }
+    const tracks = flags ? [...widths, end] : widths;
+    // Before each track a gap (the first one's is the band's gutter), and what
+    // writing the lengths rounds up: each track's and the name's.
+    const titleFit =
+      avail -
+      tracks.reduce((sum, w) => sum + w, 0) -
+      tracks.length * FACT_GAP_REM * root -
+      (tracks.length + 1) * 0.01 * root -
+      ROUNDING;
+    if (titleFit < line.titleFloor + SLACK) continue;
+    return {
+      names,
+      widths,
+      end: flags ? end : null,
+      naming,
+      titleFit,
+      extra: decideExtra(rows, titleFit, false),
+    };
+  }
+  return null;
+}
+
 // ── Measuring ────────────────────────────────────────────────────────────
 
 interface Cached {
@@ -399,6 +604,9 @@ interface Host {
   near: IntersectionObserver | null;
   /** The trail columns the host sizes (`data-row-col`), by name. */
   cols: Set<string>;
+  /** The fact tracks last decided, and the frame that places new rows in them. */
+  facts: FactColumns | null;
+  placing: number;
   /**
    * The `data-row-fit-scope` the last real decision was made for. While the
    * host still carries it, a change in its rows keeps that decision.
@@ -413,6 +621,8 @@ interface ScopeDecision {
   root: number;
   rows: number;
   decision: FitDecision;
+  trail: TrailColumns | null;
+  facts: FactColumns | null;
 }
 /**
  * The last decision per `data-row-fit-scope` key, across hosts. Back from
@@ -451,6 +661,10 @@ const cell = (slot: string) =>
   `:scope > [data-slot="${slot}"], :scope > [data-slot="entity-row-body"] > [data-slot="${slot}"]`;
 const TITLE = cell("entity-row-title");
 const META = cell("entity-row-meta");
+const TRAIL = cell("entity-row-trail");
+/** A part that is a status by itself, and so never an amount (row-phone.css). */
+const PILL = '[data-slot="status-pill"], [data-slot="badge"]';
+const CONTROL = "a[href], button, input, select, textarea";
 /**
  * A word, up to a space. A compound („Vereinsheim-Renovierung") counts as
  * one: a name column narrower than it would break the name at its hyphen.
@@ -479,6 +693,68 @@ function longestSegment(el: Element, pattern: RegExp = SEGMENT): number {
   }
   return widest;
 }
+
+/**
+ * What a row's trail holds, by the convention EntityRow documents: status,
+ * then amount. `own` where the app lays the trail out itself: marked columns
+ * (`data-row-col`), another direction or display than Aurora's flex row, bare
+ * text, a pill inside the last part, a control or a hidden responsive twin
+ * among the last two. A column head's labels may be sort buttons.
+ * Asked while the host has no `data-row-trail`, whose grid would hide the
+ * trail's own display. `laidOut`: false for a skipped row, whose styles must
+ * not be asked. Exported for its test.
+ */
+export function trailOf(
+  grid: HTMLElement,
+  width: (part: Element) => number | null,
+  laidOut: boolean,
+): FitTrail | "own" | undefined {
+  const trail = grid.querySelector<HTMLElement>(TRAIL);
+  if (!trail) return undefined;
+  if (laidOut) {
+    const { display, flexDirection } = getComputedStyle(trail);
+    if (display === "none") return undefined;
+    if (display !== "flex" || flexDirection !== "row") return "own";
+  }
+  for (const n of trail.childNodes) {
+    if (n.nodeType === 3 && n.textContent?.trim()) return "own";
+  }
+  const parts = [...trail.children];
+  const last = parts[parts.length - 1];
+  if (!last) return undefined;
+  const before = parts[parts.length - 2];
+  const head = grid.hasAttribute("data-row-head");
+  if (
+    parts.length > TRAIL_PARTS ||
+    trail.querySelector("[data-row-col]") ||
+    last.querySelector(PILL) ||
+    [last, before].some(
+      (p) =>
+        p &&
+        ((!head && (p.matches(CONTROL) || p.querySelector(CONTROL))) ||
+          (laidOut && !shown(p))),
+    )
+  ) {
+    return "own";
+  }
+  const pill = last.matches(PILL);
+  const status = pill ? last : before;
+  const widths = {
+    status: status ? width(status) : 0,
+    amount: pill ? 0 : width(last),
+  };
+  // A skipped row of a kind no laid-out row shows says nothing yet.
+  if (widths.status === null || widths.amount === null) return undefined;
+  return { status: widths.status, amount: widths.amount };
+}
+
+/** What a fact says about its track (`placeFacts`). */
+const factMarks = (el: Element): Pick<FitFact, "name" | "end"> => ({
+  name: el.getAttribute("data-row-fact") || undefined,
+  end: el.hasAttribute("data-row-fact-end"),
+});
+
+const boxWidth = (el: Element) => el.getBoundingClientRect().width;
 
 /**
  * A laid-out row's widths. Called while its grid carries
@@ -522,13 +798,15 @@ function readRow(grid: HTMLElement): FitRow {
           full: fw,
           short: short?.getBoundingClientRect().width ?? fw,
           sphere: true,
+          ...factMarks(child),
         });
       } else {
-        facts.push({ full: w, short: w, sphere: false });
+        facts.push({ full: w, short: w, sphere: false, ...factMarks(child) });
       }
     }
   }
-  return { title, extras, segment, piece, facts, lines };
+  const trail = trailOf(grid, boxWidth, true);
+  return { title, extras, segment, piece, facts, lines, trail };
 }
 
 // Estimating a row the browser has not laid out (a skipped month): its text
@@ -583,14 +861,19 @@ function canvasWidth(value: string, font: Font): number | null {
   return ctx2d.measureText(value).width;
 }
 
-type Part = "title" | "extra" | "meta";
+type Part = "title" | "extra" | "meta" | "trail";
 
 function kindKey(el: Element, part: Part): string {
   const slot =
     el.getAttribute("data-slot") ??
     el.querySelector("[data-slot]")?.getAttribute("data-slot") ??
     "";
-  const chip = el.getAttribute("data-meta-chip") ?? "";
+  // A pill's mark (a dot, a ring, an icon) is part of its chrome.
+  const mark =
+    part === "trail" ? el.querySelector('[data-slot^="status-pill-"]') : null;
+  const chip =
+    el.getAttribute("data-meta-chip") ??
+    (mark ? `${mark.getAttribute("data-slot")} ${mark.getAttribute("data-shape")}` : "");
   return `${part}|${slot}|${chip}|${el.getAttribute("class") ?? ""}`;
 }
 
@@ -620,11 +903,16 @@ function textOf(el: Element): string {
 function learn(kinds: Map<string, Kind>, grid: HTMLElement) {
   const add = (el: Element, part: Part) => {
     const key = kindKey(el, part);
-    if (kinds.has(key)) return;
-    const font = fontOf(el);
+    const known = kinds.get(key);
+    // A trail part may have a minimum width: its widest text says how much of
+    // its box is really chrome.
+    if (known && part !== "trail") return;
+    const font = known ?? fontOf(el);
     const cw = canvasWidth(textOf(el), font);
     if (cw === null) return;
-    kinds.set(key, { ...font, chrome: el.getBoundingClientRect().width - cw });
+    const chrome = boxWidth(el) - cw;
+    if (!known) kinds.set(key, { ...font, chrome });
+    else if (chrome < known.chrome) known.chrome = chrome;
   };
   const t = grid.querySelector<HTMLElement>(TITLE);
   if (t) {
@@ -635,6 +923,10 @@ function learn(kinds: Map<string, Kind>, grid: HTMLElement) {
       const gap = px(getComputedStyle(t).columnGap);
       kinds.set(gapKey, { font: "", spacing: "", chrome: gap });
     }
+  }
+  const trail = grid.querySelector<HTMLElement>(TRAIL);
+  for (const part of trail ? [...trail.children].slice(-2) : []) {
+    if (shown(part)) add(part, "trail");
   }
   const m = grid.querySelector<HTMLElement>(META);
   if (m) {
@@ -707,15 +999,21 @@ function estimateRow(
         const fw = full ? width(full, "meta") : null;
         if (fw === null || !kind) return null;
         const sw = short ? canvasWidth(textOf(short), kind) : null;
-        facts.push({ full: fw, short: sw ?? fw, sphere: true });
+        facts.push({
+          full: fw,
+          short: sw ?? fw,
+          sphere: true,
+          ...factMarks(child),
+        });
       } else {
         const w = width(child, "meta");
         if (w === null) return null;
-        facts.push({ full: w, short: w, sphere: false });
+        facts.push({ full: w, short: w, sphere: false, ...factMarks(child) });
       }
     }
   }
-  return { title, extras, segment, piece, facts, lines };
+  const trail = trailOf(grid, (part) => width(part, "trail"), false);
+  return { title, extras, segment, piece, facts, lines, trail };
 }
 
 /**
@@ -822,7 +1120,9 @@ function available(grid: HTMLElement): number | null {
     // A compact phone row's trail has no box: its last part, the amount,
     // stands beside the name.
     if (cs.display === "contents" && el.lastElementChild) {
-      gap = px(getComputedStyle(el.parentElement!).columnGap);
+      gap =
+        px(getComputedStyle(el.parentElement!).columnGap) +
+        px(getComputedStyle(title).marginInlineEnd);
       el = el.lastElementChild as HTMLElement;
       cs = getComputedStyle(el);
     }
@@ -835,12 +1135,16 @@ function available(grid: HTMLElement): number | null {
   }
   const cs = getComputedStyle(grid);
   const g = grid.getBoundingClientRect();
-  return (rtl ? -g.left : g.right) - px(cs.paddingInlineEnd) - start;
+  // The action's column kept free in a row without one (rows-selection.css).
+  const free = getComputedStyle(grid, "::after");
+  const act = free.display === "block" ? px(free.width) : 0;
+  return (rtl ? -g.left : g.right) - px(cs.paddingInlineEnd) - act - start;
 }
 
-/** A compact phone row's amount stands beside its name (row-phone.css). */
+/** The amount of a `compact` or `status-first` phone row stands beside its name (row-phone.css). */
 function trailBeside(grid: HTMLElement): boolean {
-  if (grid.dataset.phoneLayout !== "compact") return false;
+  const layout = grid.dataset.phoneLayout;
+  if (layout !== "compact" && layout !== "status-first") return false;
   const title = grid.querySelector<HTMLElement>(TITLE);
   const trail = grid.querySelector<HTMLElement>(cell("entity-row-trail"));
   if (!title || !trail) return false;
@@ -862,6 +1166,9 @@ function lineCentre(grid: HTMLElement): number {
     );
     if (el && shown(el)) h = Math.max(h, el.getBoundingClientRect().height);
   }
+  // The action's column kept free in a row without one (rows-selection.css).
+  const free = getComputedStyle(grid, "::after");
+  if (free.display === "block") h = Math.max(h, px(free.height));
   return h / 2;
 }
 
@@ -870,23 +1177,56 @@ function readMode(el: HTMLElement): RowFitMode {
   return v === "stack" || v === "narrow" ? v : "wrap";
 }
 
+/** The hosts whose stylesheet sees by itself that a row has an action. */
+const LISTS = '[data-slot="entity-list"], [data-row-fit-host], [data-ledger]';
+const ACT = ':scope > [data-slot="entity-row-act"]';
+/**
+ * On a host one of whose rows has ever had an action. In selection mode the
+ * chevrons go, and the rows keep the column all the same (rows-selection.css).
+ * It outlives the host: entering the mode replaces every row, so the host here
+ * ends and a new one begins on the same element. Rows with neither an action
+ * nor a leading checkbox take it away: the element shows another list now.
+ */
+const ACTED = "data-row-acted";
+/** What leads a row in selection mode (rows-selection.css asks the same). */
+const PICK = '[data-slot="entity-row-lead"] input[type="checkbox"]';
+
+/** On a host whose facts stand in tracks; on a fact, its track (from 1) or `end`. */
+const FACTS = "data-row-fact-tracks";
+const FACT_AT = "data-row-fact-at";
+const factProp = (track: number | "end") =>
+  `--row-fact-${track === "end" ? track : track + 1}`;
+
 const ATTRS = [
   "data-row-fit",
   "data-row-band",
   "data-sphere-names",
   "data-title-extra",
+  "data-row-act",
+  "data-row-trail",
+  FACTS,
 ] as const;
 const BAND_PROPS = ["--row-title-fit", "--row-meta-track", "--row-c"] as const;
+const TRAIL_PROPS = {
+  status: "--row-trail-status",
+  amount: "--row-trail-amount",
+} as const;
 
 function clear(el: HTMLElement): void {
   for (const a of ATTRS) el.removeAttribute(a);
-  for (const p of [...BAND_PROPS, "--row-title-floor"]) {
+  for (const p of [
+    ...BAND_PROPS,
+    ...Object.values(TRAIL_PROPS),
+    "--row-title-floor",
+  ]) {
     el.style.removeProperty(p);
   }
   // By index: a CSSStyleDeclaration is not iterable everywhere (happy-dom).
   for (let i = el.style.length - 1; i >= 0; i--) {
     const p = el.style.item(i);
-    if (p.startsWith("--row-col-")) el.style.removeProperty(p);
+    if (p.startsWith("--row-col-") || p.startsWith("--row-fact-")) {
+      el.style.removeProperty(p);
+    }
   }
 }
 
@@ -900,13 +1240,55 @@ function widthClass(rowWidth: number, root: number): string {
   return rowWidth < BAND_FROM_REM * root ? "stacked" : "band";
 }
 
+/** The row stands in a list that asks for fact columns. */
+function wantsFacts(grid: HTMLElement): boolean {
+  const list = grid.closest<HTMLElement>(
+    '[data-row-facts], [data-slot="entity-list"]',
+  );
+  return list?.dataset.rowFacts === "columns";
+}
+
 function invalidate(host: Host) {
   for (const g of host.rows) cache.delete(g);
 }
 
+/**
+ * Keeps a list's height while it is measured, and gives the app's own back.
+ * Rows are read without the last decision, and some of them on one line: the
+ * list is shorter for that moment, and the browser would move a page scrolled
+ * to its end up by the difference and leave it there. A list that scrolls by
+ * itself keeps its height and still loses its place, so that is set back. The
+ * 1px is for what `offsetHeight` rounds away.
+ */
+function hold(el: HTMLElement): () => void {
+  const { scrollTop } = el;
+  const { minHeight } = el.style;
+  const priority = el.style.getPropertyPriority("min-height");
+  el.style.setProperty("min-height", `${el.offsetHeight + 1}px`, "important");
+  return () => {
+    if (minHeight) el.style.setProperty("min-height", minHeight, priority);
+    else el.style.removeProperty("min-height");
+    if (scrollTop > 0 && el.scrollTop !== scrollTop) el.scrollTop = scrollTop;
+  };
+}
+
 function run(host: Host): void {
   host.frame = 0;
+  // Before the hold: it lays the list out, which is part of the cost.
   const started = performance.now();
+  // Before the first decision too: a search or selection mode that replaces
+  // every row makes a new host on a list the reader has scrolled, and Back
+  // restores a scroll place before the rows are measured.
+  const release = hold(host.el);
+  try {
+    decide(host, started);
+  } finally {
+    release();
+  }
+}
+
+/** `started`: when the pass began, for its User Timing. */
+function decide(host: Host, started: number): void {
   const el = host.el;
   const all = [...host.rows].filter((g) => g.isConnected);
   const { laid, skipped } = partition(all);
@@ -933,13 +1315,84 @@ function run(host: Host): void {
     host.widthClass = wc;
   }
 
+  // Months share this host, and no selector names it: say for them that a
+  // row has an action, so that every row keeps its column free.
+  const acts = all.some((g) => g.querySelector(ACT));
+  if (acts) setAttr(el, ACTED, "");
+  else if (!all.some((g) => g.querySelector(PICK))) setAttr(el, ACTED, null);
+  if (!el.matches(LISTS)) setAttr(el, "data-row-act", acts ? "" : null);
+
   fitColumns(host, laid, skipped.length > 0, root);
+
+  const scope = el.dataset.rowFitScope;
+  const earlier =
+    scope !== undefined && !host.decided ? scopeDecisions.get(scope) : undefined;
+  const inherit =
+    earlier !== undefined &&
+    earlier.rowWidth === rowWidth &&
+    earlier.root === root &&
+    earlier.rows > all.length;
+
+  // The trails are read as the app wrote them: without the grid of the last
+  // decision, and without an outer host's, which a host that says
+  // `data-row-fit` and no `data-row-trail` keeps out (rows-selection.css).
+  setAttr(el, "data-row-trail", null);
+  setAttr(el, "data-row-fit", "");
+  // The facts too: in their tracks they show no separator to measure.
+  setAttr(el, FACTS, null);
+  const wants = all.every(wantsFacts);
+  // A column head's labels count too, or its columns would drift from the
+  // rows'. A stacked list hides its head; without the last decision's band it
+  // shows wherever the band may come, so that what the labels say never
+  // depends on what was decided before.
+  const band = el.getAttribute("data-row-band");
+  const headGrid = el.querySelector<HTMLElement>("[data-row-head]");
+  if (headGrid) setAttr(el, "data-row-band", null);
+  const headTrail = headGrid ? trailOf(headGrid, boxWidth, true) : undefined;
+
+  let headFacts: FitFact[] = [];
+  if (headGrid && wants && shown(headGrid)) {
+    headGrid.setAttribute(MEASURE, "");
+    headFacts = readRow(headGrid).facts;
+    headGrid.removeAttribute(MEASURE);
+  }
+
+  const count = measure(laid, skipped);
+  if (headGrid) setAttr(el, "data-row-band", band);
+  const rows: FitRow[] = [];
+  const read = [...laid, ...skipped];
+  // Names claim their tracks in the order of the page, not of registration.
+  if (wants) {
+    read.sort((a, b) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    );
+  }
+  for (const g of read) {
+    const c = cache.get(g);
+    if (c) rows.push(c.row);
+  }
+  watchEstimated(host, skipped);
+
+  // The trail's columns come first: what they leave is what the name and the
+  // meta share. A phone row has none (row-phone.css).
+  const rem = (n: number) => `${Math.ceil((n / root) * 100) / 100}rem`;
+  let trail: TrailColumns | null = null;
+  if (inherit) trail = earlier.trail;
+  else if (wc !== "phone") {
+    trail = decideTrail(
+      rows.map((r) => r.trail),
+      rowWidth,
+      headTrail === "own" ? undefined : headTrail,
+    );
+  }
+  writeTrail(el, trail, rem);
 
   // Read phase: the narrowest laid-out row decides (a wider amount or a
   // rank column takes room); any laid-out row answers the same, so a
-  // sample keeps a 1 000-row list cheap.
+  // sample keeps a 1 000-row list cheap. Fact tracks are never wrapped, so a
+  // list that asks for them reads every row.
   let avail = Infinity;
-  for (const grid of laid.slice(0, 40)) {
+  for (const grid of wants ? laid : laid.slice(0, 40)) {
     const a = available(grid);
     if (a !== null) avail = Math.min(avail, a);
   }
@@ -953,14 +1406,6 @@ function run(host: Host): void {
   const sep =
     (first && px(getComputedStyle(first, "::before").width)) || 0.875 * root;
 
-  const count = measure(laid, skipped);
-  const rows: FitRow[] = [];
-  for (const g of [...laid, ...skipped]) {
-    const c = cache.get(g);
-    if (c) rows.push(c.row);
-  }
-  watchEstimated(host, skipped);
-
   const input: FitInput = {
     rows,
     avail,
@@ -970,33 +1415,35 @@ function run(host: Host): void {
     mode: readMode(el),
     trailBeside: wc === "phone" && laid.slice(0, 40).some(trailBeside),
   };
-  const scope = el.dataset.rowFitScope;
-  const earlier =
-    scope !== undefined && !host.decided ? scopeDecisions.get(scope) : undefined;
-  const inherit =
-    earlier !== undefined &&
-    earlier.rowWidth === rowWidth &&
-    earlier.root === root &&
-    earlier.rows > all.length;
   const d = inherit ? earlier.decision : decideRowFit(input);
+  let facts: FactColumns | null = null;
+  if (wants) facts = inherit ? earlier.facts : decideFacts(input, d, headFacts);
   host.pinned = scope;
   host.pinnedRows = inherit ? earlier.rows : all.length;
   if (scope !== undefined && !inherit) {
-    scopeDecisions.set(scope, { rowWidth, root, rows: all.length, decision: d });
+    scopeDecisions.set(scope, {
+      rowWidth,
+      root,
+      rows: all.length,
+      decision: d,
+      trail,
+      facts,
+    });
   }
 
-  const rem = (n: number) => `${Math.ceil((n / root) * 100) / 100}rem`;
   setAttr(el, "data-row-band", d.band);
-  setAttr(el, "data-sphere-names", d.names);
-  setAttr(el, "data-title-extra", d.extra);
+  setAttr(el, "data-sphere-names", facts?.naming ?? d.names);
+  setAttr(el, "data-title-extra", facts ? facts.extra : d.extra);
   el.style.setProperty("--row-title-floor", rem(d.titleFloor));
   if (d.titleFit !== null) {
-    el.style.setProperty("--row-title-fit", rem(d.titleFit));
+    const fit = facts?.titleFit ?? d.titleFit;
+    el.style.setProperty("--row-title-fit", rem(fit));
     el.style.setProperty("--row-meta-track", "minmax(0, 1fr)");
     el.style.setProperty("--row-c", rem(centre));
   } else {
     for (const p of BAND_PROPS) el.style.removeProperty(p);
   }
+  writeFacts(host, facts, rem);
   done();
   // User Timing, so a profile can see what one decision costs and the
   // kit's long-feed check can see how many rows this pass laid out to be
@@ -1006,6 +1453,72 @@ function run(host: Host): void {
     start: started,
     detail: { ...count, rows: rows.length },
   });
+}
+
+/** Writes the trail's columns, or takes them away (`null`). */
+function writeTrail(
+  el: HTMLElement,
+  trail: TrailColumns | null,
+  rem: (px: number) => string,
+) {
+  const both = trail?.status != null && trail.amount != null;
+  setAttr(
+    el,
+    "data-row-trail",
+    trail && (both ? "both" : trail.amount === null ? "status" : "amount"),
+  );
+  for (const part of ["status", "amount"] as const) {
+    const w = trail?.[part] ?? null;
+    if (w === null) el.style.removeProperty(TRAIL_PROPS[part]);
+    else el.style.setProperty(TRAIL_PROPS[part], rem(w));
+  }
+}
+
+/** Writes the facts' tracks, or takes them away (`null`). */
+function writeFacts(
+  host: Host,
+  facts: FactColumns | null,
+  rem: (px: number) => string,
+) {
+  const { el } = host;
+  host.facts = facts;
+  if (facts) placeRows(host);
+  for (let i = 0; i < FACT_TRACKS; i++) {
+    const w = facts?.widths[i];
+    if (w === undefined) el.style.removeProperty(factProp(i));
+    else el.style.setProperty(factProp(i), rem(w));
+  }
+  if (facts?.end == null) el.style.removeProperty(factProp("end"));
+  else el.style.setProperty(factProp("end"), rem(facts.end));
+  setAttr(el, FACTS, facts ? "" : null);
+}
+
+/** Says on every fact which track it stands in, its column head's labels too. */
+function placeRows(host: Host) {
+  const { facts, el } = host;
+  if (!facts) return;
+  const head = el.querySelector<HTMLElement>("[data-row-head]");
+  const grids = [...host.rows].filter((g) => g.isConnected);
+  if (head) grids.push(head);
+  // Read first, then write.
+  const placed = grids.map((g) => {
+    // Asking a skipped row whether it shows would lay it out (`estimateRow`).
+    const skipped = cache.get(g)?.estimated;
+    const kids = [...(g.querySelector(META)?.children ?? [])].filter((k) =>
+      skipped ? !k.hasAttribute("hidden") : shown(k),
+    );
+    return { kids, at: placeFacts(kids.map(factMarks), [...facts.names]) };
+  });
+  for (const { kids, at } of placed) {
+    kids.forEach((kid, i) => {
+      const track = at[i]!;
+      // A track the list does not have: the next free cell of the row.
+      const known =
+        track === "end" ? facts.end !== null : track < facts.names.length;
+      const value = track === "end" ? track : `${track + 1}`;
+      setAttr(kid as HTMLElement, FACT_AT, known ? value : null);
+    });
+  }
 }
 
 /**
@@ -1100,6 +1613,13 @@ function schedule(host: Host, when: "now" | "settle"): void {
     host.el.dataset.rowFitScope === host.pinned &&
     host.rows.size <= host.pinnedRows
   ) {
+    // The tracks stay; the facts of a new row still have to find theirs.
+    if (host.facts && !host.placing) {
+      host.placing = requestAnimationFrame(() => {
+        host.placing = 0;
+        placeRows(host);
+      });
+    }
     return;
   }
   if (when === "settle" && host.decided) {
@@ -1133,6 +1653,8 @@ function createHost(el: HTMLElement): Host {
     widthClass: "",
     near: null,
     cols: new Set(),
+    facts: null,
+    placing: 0,
     pinned: undefined,
     pinnedRows: 0,
     resize: new ResizeObserver(() => {
@@ -1149,9 +1671,13 @@ function createHost(el: HTMLElement): Host {
       let changed = false;
       for (const r of records) {
         const grid = rowOf(host, r.target);
-        // Another phone layout: the same content, another width for it.
-        if (r.type === "attributes") {
-          if (grid) schedule(host, "now");
+        // Another phone layout: the same content, another width for it. The
+        // list's own attribute asks for fact columns or no longer does.
+        if (
+          r.attributeName === "data-row-facts" ||
+          (grid && r.attributeName === "data-phone-layout")
+        ) {
+          schedule(host, "now");
         } else if (grid) {
           cache.delete(grid);
           changed = true;
@@ -1166,7 +1692,12 @@ function createHost(el: HTMLElement): Host {
     characterData: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ["data-phone-layout"],
+    attributeFilter: [
+      "data-phone-layout",
+      "data-row-facts",
+      "data-row-fact",
+      "data-row-fact-end",
+    ],
   });
   document.fonts?.ready.then(() => {
     // The host may have been disposed (and a new one made on the same
@@ -1233,6 +1764,7 @@ export function registerRowFit(grid: HTMLElement): () => void {
     cache.delete(grid);
     if (h.rows.size === 0) {
       if (h.frame) cancelAnimationFrame(h.frame);
+      if (h.placing) cancelAnimationFrame(h.placing);
       if (h.timer) clearTimeout(h.timer);
       h.resize.disconnect();
       h.mutation.disconnect();

@@ -55,8 +55,10 @@ wired: the label is written before the control runs any code.
 - Should the label stand beside the control where there is room? Then `orientation="auto"`.
 - Is the expected answer short, such as a code or a number? Then `width` shows how much
   belongs in it.
-- Must the description stay while the error shows? Then `keepDescription`; otherwise the error
-  takes its place.
+- Does the shared sentence for an empty required field say too little? Then `requiredMessage`, in
+  the form's own words.
+- Does the description say how to fill the field in? Then `keepDescription`: it stays while the
+  error shows. Otherwise the error takes its place. `keepHint` on `AuroraRoot` keeps every one.
 
 **Also called**
 
@@ -76,9 +78,25 @@ Fieldset that sets it gives every label in the section one edge.
 <Canvas of={Stories.Orientation} sourceState="none" withToolbar={false} />
 
 `width` narrows only the control, by content type: `xs` 6rem, `sm` 10rem, `md`
-20rem, `lg` 28rem, `full` 100 %. Label and line keep the cell width.
+20rem, `lg` 28rem, `full` 100 %. Label and line keep the cell width. A preset
+is for a wide screen: under 768px every field fills its column, and from there on
+a preset caps the control only where the column is at least a quarter wider. For
+an exact width on every screen set `--au-field-width` yourself.
 
 <Canvas of={Stories.WidthPresets} sourceState="none" withToolbar={false} />
+
+The smart fields take the same `width`, and read `--au-field-width` from an
+ancestor as Input does. The label, the hint and the messages keep the column.
+Which preset fits:
+
+- `sm`: a date, an amount.
+- `md`: an email address, an IBAN, a postcode with its town.
+- `lg`: an IBAN with an icon before the number, or with more than 22 characters.
+
+An IBAN never gets narrower than its groups need, unless the column is. For a
+postcode with its town the width is that of the pair.
+
+<Canvas of={Stories.SmartFieldWidths} sourceState="none" withToolbar={false} />
 
 ## 05 States
 
@@ -86,17 +104,44 @@ An error replaces the description (`keepDescription` keeps both) and marks the
 control invalid; the control points only at what is visible. A server error
 steps back on the next edit and returns when `error` or `errorKey` changes. A
 disabled field quiets its label to `ink-500`. `optional` draws the word after
-the label; `required` draws nothing.
+the label; `required` draws nothing. A field nobody can type in, disabled or
+read-only, does not show its placeholder: an example there reads as a value
+(`--au-locked-placeholder: 1` shows it).
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
 A control that refuses a key (`{@attach refusal(rule)}` on an Input) or changes a number
-(`NumberField`) says why in the description's place, until the next edit or for three seconds.
-The field stays valid, and an error goes first. Without a description the field grows by that
-line wherever nothing keeps the room: outside a form, in a form at a pitch under 2rem, and as
-a form's last field. A description of one line keeps it.
+(`NumberField`) says why in the description's place, a key's reason for three seconds, a
+number's until the next edit, a new value or a reset. The field stays valid, and an error goes first. Without a
+description the field grows by that line wherever nothing keeps the room: outside a form, in a
+form at a pitch under 2rem, and as a form's last field. A description of one line keeps it.
 
 <Canvas of={Stories.RefusedKeys} sourceState="none" withToolbar={false} />
+
+### On a page, a card, a dialog
+
+In Light every one of them is white and so is the field; its edge carries it. In Dark they are
+three steps, and a field is **one step lighter** than whichever it stands on, so it is told from
+its ground at a glance; a neutral `Button` beside it is lighter still. That is `--au-field-ground`: a
+layer over the surface, not a colour of its own, so it holds on a surface nobody told it about. A
+disabled field is flat there: it has the quiet edge and ink, and no ground of its own. An
+empty checkbox or radio is filled in like a field and has the same ground.
+
+<Canvas of={Stories.Grounds} sourceState="none" withToolbar={false} />
+<Controls of={Stories.Grounds} />
+
+`data-aurora-fields` turns the step around, on the root for an app or on any part of a page:
+
+- `raised`, the default: up. Page, card, field and button each get lighter.
+- `recessed`: down. A field is a well in its surface and the buttons lie over it. On the bare page
+  that step is small, so there the edge carries the field.
+- `custom` sets the layer itself: `--au-fields-white` (white at 100 %, black at 0 %) and
+  `--au-fields-layer` (how much of it). A dark layer takes `--au-fields-clip: padding-box` with it, or it
+  dims the edge.
+
+```html
+<html data-aurora-fields="recessed">
+```
 
 ### Read-only
 
@@ -114,14 +159,17 @@ app or on any part of a page:
 <main data-aurora-readonly="plain">…</main>
 ```
 
-An invalid read-only field has its box, the red edge and the alert in both. Select has no
-read-only state of its own (see its page); Checkbox, RadioGroup and Switch keep a dashed
-mark in both looks.
+An invalid read-only field has its box, the red edge and the alert in both. Checkbox,
+RadioGroup and Switch keep a dashed mark in both looks.
 
 <Canvas of={Stories.ReadOnly} sourceState="none" withToolbar={false} />
 <Controls of={Stories.ReadOnly} />
 
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+A help text longer than its column wraps under the control.
+
+<Canvas of={Stories.MoreStates} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 

@@ -30,8 +30,9 @@
 	import { listMessages } from '../list-query/messages.js';
 	import { Button } from '../button/index.js';
 	import { CountBadge } from '../count-badge/index.js';
-	import { BottomSheet, useNavigateFromSheet } from '../bottom-sheet/index.js';
-	import { closeOverRouterEntry } from '../bottom-sheet/legacy.js';
+	import { BottomSheet } from '../bottom-sheet/index.js';
+	import { leaveSurface } from '../overlay/traversal.js';
+	import { closeRouterFlag } from '../bottom-sheet/legacy.js';
 	import * as DropdownMenu from '../dropdown-menu/index.js';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import {
@@ -64,7 +65,6 @@
 
 	const aurora = useAurora();
 	const { router } = aurora;
-	const navigateFromSheet = useNavigateFromSheet();
 
 	const visibility = $derived(overflowClass(actions));
 	const dotClass = $derived(overflowDotClass(actions));
@@ -80,19 +80,19 @@
 	}
 
 	/**
-	 * A sheet row runs its action and then closes itself. `history.back()` is
-	 * the sheet's own dismiss, and it has to happen BEFORE a navigation or a
+	 * A sheet row runs its action and then closes itself. Back over its entry
+	 * is the sheet's own dismiss, and it has to happen BEFORE a navigation or a
 	 * dialog opens — sheet-out-of-sheet is sequential, otherwise
 	 * the new surface arrives under a history entry that still belongs to the
 	 * old one.
 	 */
 	function runFromSheet(action: ToolbarAction): void {
-		history.back();
+		closeRouterFlag(router, 'listHeadOverflow');
 		setTimeout(() => action.onclick?.(), 0);
 	}
 
 	/**
-	 * A page replaces the sheet's history entry; a file is the browser's own
+	 * A page opens once the sheet's history entry has gone; a file is the browser's own
 	 * business, and the sheet closes once the click has started it. For
 	 * another origin the browser drops `download` and navigates until the
 	 * answer turns out to be a file: going Back over the sheet's entry could
@@ -102,11 +102,13 @@
 		if (downloadName(action) !== undefined) {
 			const { origin } = new URL(action.href!, location.href);
 			if (origin !== location.origin) return;
-			setTimeout(() => closeOverRouterEntry(router), 0);
+			setTimeout(() => closeRouterFlag(router, 'listHeadOverflow'), 0);
 			return;
 		}
+		// With a modifier key it opens elsewhere, and the sheet stays.
+		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();
-		navigateFromSheet(action.href!);
+		leaveSurface(router, action.href!, sheetOpen);
 	}
 </script>
 
@@ -204,7 +206,7 @@
 		<BottomSheet
 			open={sheetOpen}
 			onOpenChange={(next) => {
-				if (!next && sheetOpen) closeOverRouterEntry(router);
+				if (!next && sheetOpen) closeRouterFlag(router, 'listHeadOverflow');
 			}}
 			closeOnBack={false}
 			title={label}

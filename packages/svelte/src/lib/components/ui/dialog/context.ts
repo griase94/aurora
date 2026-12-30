@@ -14,8 +14,12 @@ export interface DialogContext {
   readonly alert: boolean;
   /** Open or close it, as a dismissal by Back or a restored history entry does. */
   setOpen(open: boolean): void;
+  /** The Content has arrived (`onOpenChangeComplete`). */
+  complete(open: boolean): void;
   /** The Trigger's element, when one is rendered. */
   trigger: HTMLElement | null;
+  /** The Trigger that was pressed, until the Content has taken it over. */
+  opener: HTMLElement | null;
   /** The Body's element, when one is rendered (the scroll region). */
   body: HTMLElement | null;
   /** The Header's element, when one is rendered. */
@@ -37,6 +41,18 @@ export function setDialogContext(ctx: DialogContext): DialogContext {
 /** The nearest Dialog.Root's context, or undefined. Call during component initialisation. */
 export function getDialogContext(): DialogContext | undefined {
   return hasContext(KEY) ? getContext<DialogContext>(KEY) : undefined;
+}
+
+const CONTENT = Symbol.for("aurora.dialog.content");
+
+/** Mark what a Content renders (a Dialog's or a Sheet's): its title stands above it. */
+export function setInDialogContent(): void {
+  setContext(CONTENT, true);
+}
+
+/** Inside a Content. A page part that shares the Root with it (the Trigger's side) is not. */
+export function inDialogContent(): boolean {
+  return hasContext(CONTENT);
 }
 
 const warned = new Set<string>();

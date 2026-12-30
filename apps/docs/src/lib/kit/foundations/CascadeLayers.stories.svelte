@@ -4,7 +4,7 @@
 	import { Input } from "@aurora/svelte/input";
 	import { FieldGroup } from "@aurora/svelte/field-group";
 	import { Checkbox } from "@aurora/svelte/checkbox";
-	import { Tabs, tabId, tabPanelId } from "@aurora/svelte/tabs";
+	import { Tabs } from "@aurora/svelte/tabs";
 	import { StatusPill } from "@aurora/svelte/status-pill";
 	import { Callout } from "@aurora/svelte/callout";
 	import { EmptyState } from "@aurora/svelte/empty-state";
@@ -20,10 +20,9 @@
 	// note in Spacing-Radius-Canon.stories.svelte.
 	const { Story } = defineMeta({ title: "Foundations/Cascade layers" });
 
-	/** One strip per column; the ids carry the column, so no two tabs share one. */
-	const tabs = (col: string) => [
-		{ id: `${col}-offen`, label: "Offen", count: 3 },
-		{ id: `${col}-erledigt`, label: "Erledigt" },
+	const TASKS = [
+		{ value: "offen", label: "Offen", count: 3 },
+		{ value: "erledigt", label: "Erledigt" },
 	];
 
 	/** The consumer's utilities, as an app would put them on a kit component. */
@@ -104,10 +103,15 @@
 			<Checkbox checked label="Beleg liegt vor" />
 		</div>
 		<div data-specimen="tabs">
-			<Tabs tabs={tabs(hostile ? "hostile" : "plain")} value={hostile ? "hostile-offen" : "plain-offen"} aria-label={hostile ? "Hostile consumer tabs" : "Plain page tabs"} />
-			<div id={tabPanelId(hostile ? "hostile-offen" : "plain-offen")} role="tabpanel" aria-labelledby={tabId(hostile ? "hostile-offen" : "plain-offen")} class="text-meta text-ink-500 mt-2">
-				Drei offene Aufgaben.
-			</div>
+			<Tabs
+				items={TASKS}
+				getCount={(t) => t.count}
+				value="offen"
+				aria-label={hostile ? "Hostile consumer tabs" : "Plain page tabs"}
+				panelProps={() => ({ class: "text-meta text-ink-500 mt-2" })}
+			>
+				{#snippet panel(t)}{t.value === "offen" ? "Drei offene Aufgaben." : "Eine erledigte Aufgabe."}{/snippet}
+			</Tabs>
 		</div>
 		<div class="flex flex-wrap items-center gap-2" data-specimen="status">
 			<StatusPill tone="success">Bezahlt</StatusPill>

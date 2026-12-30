@@ -51,7 +51,7 @@
 		/** The option that is on, read from the URL by the page. */
 		active: string;
 		/**
-		 * `'md'` hides the counters below md — the escape hatch for a row of
+		 * `'md'` hides the counters in a window below md — the escape hatch for a row of
 		 * four options that would otherwise overflow a 375px screen. Measured:
 		 * the Rechnungen row is 415px wide with its counters and 295.2 without,
 		 * against 343px of usable width. It hides the PADDING with them
@@ -59,11 +59,12 @@
 		 * lopsided end edge where the badge used to be.
 		 */
 		countsFrom?: 'md';
-		/** Run the row to the pane's edges — see `CHIP_ROW_BLEED`. */
+		/** With `allowFive`: under a 40rem window, run the scrolling row under the page's 1rem gutter to the edge. */
 		bleed?: boolean;
 		/**
-		 * A row that is allowed to be longer than its box. Adds the fade, snap
-		 * points, and a one-off scroll of the active chip into view so a deep
+		 * A row that is allowed to be longer than its box. While it is narrower
+		 * than 34rem it stands in one line that scrolls; from there it wraps.
+		 * Adds the fade, snap points, and a one-off scroll of the active chip into view so a deep
 		 * link to the last option does not land on a row scrolled to the start.
 		 *
 		 * Named for the shape that FIRST needed it — five counted options is
@@ -117,7 +118,7 @@
 	interface MultipleProps extends Common {
 		/** Independent on/off chips. */
 		mode: 'multiple';
-		/** `layout="scroll"` only: run the row to the pane's right edge (`CHIP_ROW_BLEED`). */
+		/** `layout="scroll"` only: under a 40rem window, run the row under the page's 1rem gutter to the edge. */
 		bleed?: boolean;
 		options: FilterChipOption[];
 		/** The pressed values; bindable. */
@@ -126,8 +127,9 @@
 		onValueChange?: (value: string[]) => void;
 		/**
 		 * `wrap` (a filter row), `grid` (the month picker, `columns` wide) or
-		 * `scroll` (a list's quick row: one line that scrolls with the edge
-		 * fade below sm, as a single row with `allowFive` does).
+		 * `scroll` (a list's quick row: while the row is narrower than 34rem one
+		 * line that scrolls, with the edge fade; it wraps from there, as a
+		 * single row with `allowFive` does).
 		 */
 		layout?: 'wrap' | 'grid' | 'scroll';
 		/** With `layout="grid"`: how many chips per row (the month picker's 4 or 6). */
@@ -233,11 +235,13 @@
 	 */
 	import { tick, untrack } from 'svelte';
 	import { useAurora, useMessages } from './_shared/aurora-context.js';
+	import { cutTitle } from './_shared/cut-title.js';
+	import { untilKeyup } from './_shared/until-keyup.js';
 	import FilterChipToggle from './toggle-pill/FilterChipToggle.svelte';
 	import FilterChipRemovable from './multiselect-chip/FilterChipRemovable.svelte';
 	import { OVERFLOW_FADE } from './segmented-control/segment-class.js';
 	import { inlineEdges, isRtl, overflowFade, OVERFLOW_FADE_RTL } from './segmented-control/sliding-indicator.js';
-	import { CHIP_ROW, CHIP_ROW_BLEED } from './chip-row-class.js';
+	import { CHIP_END, CHIP_GAP, CHIP_LINE, CHIP_ROW, CHIP_SCROLLER } from './chip-row-class.js';
 	import {
 		PILL_CAP,
 		PILL_COUNT,
@@ -350,42 +354,24 @@
 	}
 
 	/**
-	 * A chip row WRAPS at 390 unless it is explicitly a scroller,
-	 * and a scroller says so at the edge it hides content behind. Once
-	 * both were broken: the plain row scrolled with no cue and cut the last
-	 * capsule flat, and the `allowFive` row's static right-hand mask
-	 * (`scroll-hint-x`) left „Ordentliche Mitglieder" cut at the LEFT with no
-	 * fade once it had scrolled. So the plain row wraps, and the scroller
-	 * swaps that static mask for the measured one (`overflowFade`, the Tabs
-	 * strip's fade), which fades whichever edge hides a chip and nothing when
-	 * the row fits. `px-1 -mx-1` is room for the 2px-gap focus outline and the
-	 * capsule's glow, which a scroller clips at its own edge.
+	 * A chip row wraps unless it is explicitly a scroller (`allowFive`,
+	 * `layout="scroll"`), and a scroller says so at the edge it hides content
+	 * behind: the measured fade (`overflowFade`, the Tabs strip's), which fades
+	 * whichever edge hides a chip and nothing when the row fits. It scrolls only
+	 * while the row is narrower than 34rem (CHIP_LINE); from there it wraps too.
 	 *
-	 * The scroller's end padding IS the fade width (2.5rem, OVERFLOW_FADE's
-	 * own number): the active chip is scrolled clear of it, and round 2's
-	 * 24px clearance left the end of the chip, its count „31", inside the
-	 * 40px fade. Composed from CHIP_ROW, never by editing another constant's
-	 * string (a rename there silently kept the old mask).
+	 * `bleed` runs a scrolling row on under the page gutter, in a phone's window:
+	 * the gutter is the page's, and a pane beside others has none.
+	 * The end edge only: before the row may stand a control (a view toggle), and
+	 * a leading bleed would pull the first chip under it.
 	 */
-	const CHIP_ROW_SCROLL = `${CHIP_ROW} max-sm:pe-10 max-sm:scroll-pe-10 max-sm:ps-1 max-sm:-ms-1 ${OVERFLOW_FADE} ${OVERFLOW_FADE_RTL}`;
-	/**
-	 * A scrolling row that bleeds: it runs on under the page gutter to the
-	 * screen's edge, where the measured fade (not the gutter) ends it. The
-	 * 2.5rem end padding stays the fade's, so the active chip still scrolls
-	 * clear of it; CHIP_ROW_BLEED's own physical padding would override it.
-	 */
-	const CHIP_ROW_BLEED_SCROLL = 'max-sm:-me-4 max-sm:snap-x max-sm:snap-proximity max-sm:[&>*]:snap-start';
-	const rowClass = $derived(
-		[
-			allowFive ? CHIP_ROW_SCROLL : `${CHIP_ROW} max-sm:flex-wrap max-sm:px-1 max-sm:-mx-1`,
-			bleed ? (allowFive ? `${CHIP_ROW_BLEED_SCROLL} scroll-ps-1 overscroll-x-contain` : CHIP_ROW_BLEED) : '',
-			// A scroll comes to rest on a chip's start, so its word is whole.
-			allowFive && 'max-sm:[&>*]:snap-start'
-		]
-			.filter(Boolean)
-			.join(' ')
-			.trim()
-	);
+	const scrolls = $derived(mode === 'single' ? allowFive : layout === 'scroll');
+	const end = $derived(CHIP_END[bleed ? 'gutter' : 'column']);
+	const scrollerClass = $derived(`${CHIP_SCROLLER} ${end} ${OVERFLOW_FADE} ${OVERFLOW_FADE_RTL}`);
+	// A scroll comes to rest on a chip's start, so its word is whole.
+	const lineClass = $derived(`${CHIP_LINE} [&>*]:snap-start`);
+	const fade = (row: HTMLElement) =>
+		overflowFade(row, { tail: '[data-slot="chip-count"]', line: '[data-slot="filter-chips-line"]' }).destroy;
 
 	/** Below md the counter and the padding it occupies go together. */
 	const countHidden = $derived(countsFrom === 'md');
@@ -406,10 +392,10 @@
 	 * (M2). The page opened halfway down its own list.
 	 *
 	 * Writing `scrollLeft` cannot do that. The clearance comes from the row's
-	 * own computed end padding (CHIP_ROW_SCROLL's `max-sm:pe-10`, the fade
+	 * own computed scroll padding (CHIP_SCROLLER's `scroll-pe-10`, the fade
 	 * width), read rather than repeated here, so the number lives in one place
-	 * and is 0 above `sm`, where there is no mask and no scroller. The same
-	 * clearance holds at the start edge, which fades too once the row scrolled.
+	 * and is none where the row fits. The same clearance holds at the start
+	 * edge, which fades too once the row scrolled.
 	 *
 	 * Still no observer: the effect reads `active` through `focusIndex` plus the
 	 * button refs, and writes no reactive state.
@@ -417,13 +403,13 @@
 	$effect(() => {
 		if (mode !== 'single' || !allowFive) return;
 		const target = buttons[focusIndex];
-		const row = target?.parentElement;
+		const row = target?.closest<HTMLElement>('[data-slot="filter-chips"]');
 		if (!target || !row) return;
 		const rtl = isRtl(row);
 		const chip = inlineEdges(target.getBoundingClientRect(), rtl);
 		const box = inlineEdges(row.getBoundingClientRect(), rtl);
 		const forward = rtl ? -1 : 1;
-		const clearance = parseFloat(getComputedStyle(row).paddingInlineEnd) || 0;
+		const clearance = parseFloat(getComputedStyle(row).scrollPaddingInlineEnd) || 0;
 		const overEnd = chip.end + clearance - box.end;
 		const overStart = box.start + (row.scrollLeft !== 0 ? clearance : 0) - chip.start;
 		if (overEnd > 0) row.scrollLeft += forward * (overEnd + wholeChipAtStart(box, chip, overEnd, clearance, rtl));
@@ -432,12 +418,13 @@
 
 	type Edges = ReturnType<typeof inlineEdges>;
 	/**
-	 * The row rests on whole chips at its start (TF2 r2, „745" at 390): the
-	 * scroll that brings the chosen chip clear of the end fade could leave the
-	 * chip before it cut down to its count, and a numeral without its label
-	 * reads as a wrong number. When one would be cut, scroll on until it sits
-	 * in the fade's transparent edge (OVERFLOW_FADE's `--hide-start`, 0.75rem),
-	 * as long as the chosen chip stays clear of the start fade.
+	 * The scroll that brings the chosen chip clear of the end fade can leave
+	 * the chip before it cut down to its count („745" at 390), and a numeral
+	 * without its label reads as a wrong number. When less than a word of the
+	 * label would be left, scroll on until that chip sits in the fade's
+	 * transparent edge (OVERFLOW_FADE's `--hide-start`, 0.75rem), as long as
+	 * the chosen chip stays clear of the start fade. A chip that still shows
+	 * its words stays: it says that the row goes on.
 	 */
 	function wholeChipAtStart(box: Edges, chosen: Edges, shift: number, clearance: number, rtl: boolean): number {
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -446,6 +433,10 @@
 			if (!b) continue;
 			const r = inlineEdges(b.getBoundingClientRect(), rtl);
 			if (r.start - shift >= edge || r.end - shift <= edge) continue;
+			const count = b.querySelector('[data-slot="chip-count"]')?.getBoundingClientRect();
+			// A hidden count (`countsFrom`) has no box: the words run to the chip's end.
+			const words = count?.width ? inlineEdges(count, rtl).start : r.end;
+			if (words - shift - box.start >= 2.5 * rem) return 0;
 			const extra = r.end - shift - edge;
 			return chosen.start - shift - extra >= box.start + clearance ? extra : 0;
 		}
@@ -552,7 +543,7 @@
 
 {#if mode === 'multiple'}
 	<div
-		class={['flex flex-col gap-1', layout === 'scroll' ? 'min-w-0 items-stretch' : 'items-start']}
+		class={['flex min-w-0 flex-col gap-1', layout === 'scroll' ? 'items-stretch' : 'items-start']}
 		data-slot="filter-chips"
 		data-mode="multiple"
 	>
@@ -560,26 +551,14 @@
 			bind:this={groupEl}
 			role="group"
 			aria-label={ariaLabel}
-			class={layout === 'grid'
-				? 'grid w-full gap-2'
-				: layout === 'scroll'
-					? `${CHIP_ROW_SCROLL} ${bleed ? CHIP_ROW_BLEED_SCROLL : 'max-w-full'}`
-					: `${CHIP_ROW} max-sm:flex-wrap max-sm:px-1 max-sm:-mx-1`}
+			class={layout === 'grid' ? `grid w-full ${CHIP_GAP}` : scrolls ? scrollerClass : CHIP_ROW}
 			style:grid-template-columns={layout === 'grid' ? `repeat(${columns}, minmax(0, 1fr))` : undefined}
-			use:overflowFade={{ whole: true }}
+			{@attach scrolls && fade}
 		>
-			{#each options as opt (opt.value)}
-				<FilterChipToggle
-					label={opt.label}
-					count={opt.count}
-					pressed={value.includes(opt.value)}
-					disabled={opt.disabled}
-					onToggle={() => toggleValue(opt.value)}
-					data-testid={`${testIdPrefix}-${opt.value || 'alle'}`}
-				/>
-			{/each}
-			{#if layout !== 'grid' && resettable}
-				{@render reset(resetMultiple)}
+			{#if scrolls}
+				<div class={lineClass} data-slot="filter-chips-line">{@render toggles()}</div>
+			{:else}
+				{@render toggles()}
 			{/if}
 		</div>
 		{#if layout === 'grid' && resettable}
@@ -594,7 +573,7 @@
 		role="group"
 		aria-label={ariaLabel}
 		tabindex="-1"
-		class="flex flex-wrap items-center gap-2 rounded-control focus-visible:focus-ring"
+		class="flex min-w-0 flex-wrap items-center gap-2 rounded-control focus-visible:focus-ring"
 		data-slot="filter-chips"
 		data-mode="removable"
 	>
@@ -609,7 +588,7 @@
 			<!-- An empty row is never a bare focused group: it says so, at the
 			     chips' height, so the ring frames words instead of a 2px bar. -->
 			<span
-				class="inline-flex h-[34px] items-center px-1 text-body text-ink-500 md:h-[30px]"
+				class="inline-flex h-[34px] items-center px-1 text-body text-ink-500 pointer-fine:h-[30px]"
 				data-slot="filter-chips-empty">{emptyLabel}</span
 			>
 		{/each}
@@ -620,43 +599,78 @@
 		{/if}
 	</div>
 {:else}
-	<div class={rowClass} role="radiogroup" aria-label={ariaLabel} use:overflowFade={{ whole: true }}>
-		{#each options as opt, i (opt.value)}
-			{@const isActive = opt.value === active}
-			{@const isZero = opt.count === 0}
-			<button
-				bind:this={buttons[i]}
-				type="button"
-				role="radio"
-				aria-checked={isActive}
-				tabindex={i === focusIndex ? 0 : -1}
-				data-testid={`${testIdPrefix}-${opt.value || 'alle'}`}
-				onclick={() => select(opt.value)}
-				onkeydown={(event) => onKeydown(event, i)}
-				class={PILL_HULL}
-			>
-				<span
-					class={[
-						PILL_CAP,
-						isActive && opt.selectedLook !== 'rest'
-							? opt.selectedLook === 'quiet'
-								? PILL_ON_QUIET
-								: PILL_ON
-							: isZero
-								? PILL_OFF_ZERO
-								: PILL_OFF,
-						opt.count === undefined ? 'pe-[13px]' : 'pe-1.5',
-						opt.count !== undefined && countHidden && 'max-md:pe-[13px]'
-					]}
-					>{opt.label}{#if opt.count !== undefined}<span
-							class={[PILL_COUNT, pillCountClass(isActive && opt.selectedLook !== 'rest', isZero), countHidden && 'max-md:hidden']}
-							>{opt.count.toLocaleString(aurora.locale)}</span
-						>{/if}</span
-				>
-			</button>
-		{/each}
+	<div
+		class={scrolls ? scrollerClass : `${CHIP_ROW} min-w-0`}
+		role="radiogroup"
+		aria-label={ariaLabel}
+		data-slot="filter-chips"
+		data-mode="single"
+		{@attach scrolls && fade}
+	>
+		{#if scrolls}
+			<div class={lineClass} data-slot="filter-chips-line">{@render radios()}</div>
+		{:else}
+			{@render radios()}
+		{/if}
 	</div>
 {/if}
+
+{#snippet toggles()}
+	{#each options as opt (opt.value)}
+		<FilterChipToggle
+			label={opt.label}
+			count={opt.count}
+			pressed={value.includes(opt.value)}
+			disabled={opt.disabled}
+			onToggle={() => toggleValue(opt.value)}
+			data-testid={`${testIdPrefix}-${opt.value || 'alle'}`}
+		/>
+	{/each}
+	{#if layout !== 'grid' && resettable}
+		<!-- Its padding is hit area: wrapped onto a line of its own, the word
+		     starts on the chips' edge. A scrolling row keeps it clear of the last chip. -->
+		{@render reset(resetMultiple, scrolls ? '' : '-ms-2')}
+	{/if}
+{/snippet}
+
+{#snippet radios()}
+	{#each options as opt, i (opt.value)}
+		{@const isActive = opt.value === active}
+		{@const isZero = opt.count === 0}
+		<button
+			bind:this={buttons[i]}
+			type="button"
+			role="radio"
+			aria-checked={isActive}
+			tabindex={i === focusIndex ? 0 : -1}
+			data-testid={`${testIdPrefix}-${opt.value || 'alle'}`}
+			onclick={() => select(opt.value)}
+			onkeydown={(event) => onKeydown(event, i)}
+			class={[PILL_HULL, 'max-w-full min-w-11 justify-center']}
+		>
+			<span
+				class={[
+					PILL_CAP,
+					'min-w-0',
+					isActive && opt.selectedLook !== 'rest'
+						? opt.selectedLook === 'quiet'
+							? PILL_ON_QUIET
+							: PILL_ON
+						: isZero
+							? PILL_OFF_ZERO
+							: PILL_OFF,
+					opt.count === undefined ? 'pe-[13px]' : 'pe-1.5',
+					opt.count !== undefined && countHidden && 'max-md:pe-[13px]'
+				]}
+				><span class="min-w-0 truncate" {@attach cutTitle(opt.label)}>{opt.label}</span>{#if opt.count !== undefined}<span
+						data-slot="chip-count"
+						class={[PILL_COUNT, 'flex-none', pillCountClass(isActive && opt.selectedLook !== 'rest', isZero, opt.selectedLook === 'quiet'), countHidden && 'max-md:hidden']}
+						>{opt.count.toLocaleString(aurora.locale)}</span
+					>{/if}</span
+			>
+		</button>
+	{/each}
+{/snippet}
 
 {#snippet reset(onclick: () => void, extra: string = '')}
 	<!-- Quiet, not a chip: it acts on the row instead of being one of its
@@ -664,9 +678,13 @@
 	<button
 		type="button"
 		{onclick}
+		onkeydown={(e) => {
+			// Focus moves to a chip or the filter button while the key is down.
+			if (e.key === 'Enter' && !e.repeat) untilKeyup('Enter');
+		}}
 		data-slot="filter-chips-reset"
 		data-testid={`${testIdPrefix}-reset`}
-		class="hit-area inline-flex h-[34px] flex-none items-center rounded-full px-2 text-body font-medium text-ink-700 underline decoration-1 underline-offset-2 transition-colors duration-(--dur-fast) hover:text-ink-900 hover:decoration-2 focus-visible:focus-ring md:h-[30px] {extra}"
+		class="hit-area inline-flex h-[34px] flex-none items-center rounded-full px-2 text-body font-medium text-ink-700 underline decoration-1 underline-offset-2 transition-colors duration-(--dur-fast) hover:text-ink-900 hover:decoration-2 focus-visible:focus-ring pointer-fine:h-[30px] {extra}"
 	>
 		{resetLabel}
 	</button>

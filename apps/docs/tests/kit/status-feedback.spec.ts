@@ -203,7 +203,7 @@ test.describe("Toast: the undo action and the face", () => {
     expect(m.closeSize).toBeGreaterThanOrEqual(24);
   });
 
-  test("a typed toast sits on the raised surface, its panel on its tone's tint (face panel)", async ({
+  test("a typed toast sits on the raised surface, its panel is its tone's tile (face panel)", async ({
     page,
   }) => {
     await open(page, "components-feedback-toast--faces");
@@ -215,9 +215,11 @@ test.describe("Toast: the undo action and the face", () => {
           getComputedStyle(s ? el.querySelector(s)! : el).backgroundColor,
         selector,
       );
-    expect(await bg()).toBe(await tokenColour(page, "var(--color-popover)"));
+    expect(await bg()).toBe(
+      await tokenColour(page, "var(--au-surface-overlay)"),
+    );
     expect(await bg("[data-icon]")).toBe(
-      await tokenColour(page, "var(--sev-critical-tint)"),
+      await tokenColour(page, "var(--sev-critical-tile)"),
     );
   });
 
@@ -404,31 +406,42 @@ for (const [width, story] of [
 test.describe("Toast at 320", () => {
   test.use({ viewport: { width: 320, height: 800 } });
 
-  test("the undo action wraps under its text, so the text keeps one line", async ({
+  test("a short text shares its line with the action, a longer one takes the width and the action drops under it", async ({
     page,
   }) => {
     await open(page, "components-feedback-toast--faces");
-    const undo = page.locator("[data-toast-specimen] [data-sonner-toast]", {
-      hasText: "Expense deleted",
-    });
-    await expect(undo).toHaveCount(1);
+    const measure = async (text: string) => {
+      const toast = page.locator("[data-toast-specimen] [data-sonner-toast]", {
+        hasText: text,
+      });
+      await expect(toast).toHaveCount(1);
+      return toast.evaluate((t) => {
+        const box = (part: string) =>
+          t.querySelector(part)!.getBoundingClientRect();
+        const [title, desc] = [box("[data-title]"), box("[data-description]")];
+        const [act, close] = [box("[data-button]"), box("[data-close-button]")];
+        const line = parseFloat(getComputedStyle(t).fontSize) * 1.6;
+        return {
+          oneLine: title.height <= line && desc.height <= line,
+          below: act.top >= desc.bottom,
+          beside: act.left >= Math.max(title.right, desc.right),
+          clear: act.right <= close.left || act.top >= close.bottom,
+        };
+      });
+    };
     await page.waitForTimeout(800);
-    const m = await undo.evaluate((t) => {
-      const title = t.querySelector("[data-title]")!.getBoundingClientRect();
-      const desc = t
-        .querySelector("[data-description]")!
-        .getBoundingClientRect();
-      const action = t.querySelector("[data-button]")!.getBoundingClientRect();
-      const line = parseFloat(getComputedStyle(t).fontSize) * 1.6;
-      return {
-        titleOneLine: title.height <= line,
-        descOneLine: desc.height <= line,
-        actionBelow: action.top >= desc.bottom,
-      };
+    expect(await measure("Expense deleted")).toEqual({
+      oneLine: true,
+      below: false,
+      beside: true,
+      clear: true,
     });
-    expect(m.titleOneLine, "the title on one line").toBe(true);
-    expect(m.descOneLine, "the description on one line").toBe(true);
-    expect(m.actionBelow, "the action on its own row").toBe(true);
+    expect(await measure("The IBAN is missing")).toEqual({
+      oneLine: false,
+      below: true,
+      beside: false,
+      clear: true,
+    });
   });
 });
 
@@ -691,3 +704,197 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+/** What of a pill's mark can be seen, per tone in the scope: each part's opacity, and whether the shape is filled. */
+const marksUnder = (page: Page, scope: string) =>
+  page.locator(scope).evaluate((el) =>
+    Object.fromEntries(
+      ["success", "critical", "info", "warn"].flatMap((tone) => {
+        const svg = el.querySelector(
+          `svg[data-glyph="status-sign"][data-tone="${tone}"]`,
+        );
+        if (!svg) return [];
+        const parts = [...svg.querySelectorAll<SVGElement>("[data-part]")];
+        const shown = parts
+          .filter((p) => Number(getComputedStyle(p).opacity) > 0)
+          .map((p) => p.dataset.part);
+        const frame = getComputedStyle(parts[0]!);
+        const filled = Number(frame.fillOpacity) === 1;
+        return [[tone, `${shown.join("+")}${filled ? ", filled" : ""}`]];
+      }),
+    ),
+  );
+
+test("each preset of data-aurora-marks shows its parts of the mark, a filled one always its shape", async ({
+  page,
+}) => {
+  await open(page, "components-status-identity-statuspill--marks");
+  const SCOPE = (name: string) => `section[data-aurora-marks="${name}"]`;
+  const plain = {
+    success: "bare",
+    critical: "bare",
+    info: "frame+sign",
+    warn: "frame+sign",
+  };
+  const solid = {
+    success: "frame+bare, filled",
+    critical: "frame+bare, filled",
+    info: "frame+sign, filled",
+    warn: "frame+sign, filled",
+  };
+  expect(await marksUnder(page, SCOPE("plain"))).toEqual(plain);
+  expect(await marksUnder(page, SCOPE("outline"))).toEqual({
+    success: "frame+sign",
+    critical: "frame+sign",
+    info: "frame+sign",
+    warn: "frame+sign",
+  });
+  expect(await marksUnder(page, SCOPE("solid"))).toEqual(solid);
+
+  // The fill knob alone brings the shape it cuts the sign out of.
+  await page.evaluate(() => {
+    const outline = document.querySelector<HTMLElement>(
+      'section[data-aurora-marks="outline"]',
+    )!;
+    outline.dataset.auroraMarks = "custom";
+    outline.style.setProperty("--au-marks-fill", "1");
+  });
+  expect(await marksUnder(page, SCOPE("custom"))).toEqual(solid);
+
+  // The choice of a part of the page beats the root's.
+  const root = (look: string | null) =>
+    page.evaluate((v) => {
+      if (v) document.documentElement.setAttribute("data-aurora-marks", v);
+      else document.documentElement.removeAttribute("data-aurora-marks");
+    }, look);
+  await root("solid");
+  expect(await marksUnder(page, SCOPE("plain"))).toEqual(plain);
+
+  // Where nobody chose, a pill draws `plain`.
+  await root(null);
+  await page
+    .locator(SCOPE("plain"))
+    .evaluate((el) => el.setAttribute("data-unset", ""));
+  await page
+    .locator("[data-unset]")
+    .evaluate((el) => el.removeAttribute("data-aurora-marks"));
+  expect(await marksUnder(page, "[data-unset]")).toEqual(plain);
+});
+
+test("a ProblemFlag shows its octagon in every preset, filled under solid", async ({
+  page,
+}) => {
+  await open(page, "components-feedback-problemflag--states");
+  const under = async (look: string | null) => {
+    await page.evaluate((v) => {
+      if (v) document.documentElement.setAttribute("data-aurora-marks", v);
+      else document.documentElement.removeAttribute("data-aurora-marks");
+    }, look);
+    return (await marksUnder(page, "body"))["critical"];
+  };
+  expect(await under(null)).toBe("frame+sign");
+  expect(await under("outline")).toBe("frame+sign");
+  // The sign inside the octagon is its exclamation mark, never the cross.
+  expect(await under("solid")).toBe("frame+sign, filled");
+});
+
+/** The opacity of the edge each status pill of a scope draws, one entry per distinct value. */
+const edgesUnder = (page: Page, scope: string) =>
+  page.locator(`${scope} [data-slot="status-pill"]`).evaluateAll((pills) => {
+    const ctx = document
+      .createElement("canvas")
+      .getContext("2d", { willReadFrequently: true })!;
+    const alpha = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      return Math.round((ctx.getImageData(0, 0, 1, 1).data[3]! / 255) * 100);
+    };
+    return [
+      ...new Set(pills.map((p) => alpha(getComputedStyle(p).borderTopColor))),
+    ];
+  });
+
+test("a status pill has no edge, draws one under edged and for more contrast, and keeps its size", async ({
+  page,
+}) => {
+  const PLAIN = 'section[data-aurora-status="plain"]';
+  const EDGED = 'section[data-aurora-status="edged"]';
+  await open(page, "components-status-identity-statuspill--edge");
+  expect(await edgesUnder(page, PLAIN)).toEqual([0]);
+  expect(await edgesUnder(page, EDGED)).toEqual([100]);
+  const height = (scope: string) =>
+    page
+      .locator(`${scope} [data-slot="status-pill"]`)
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().height);
+  expect(await height(PLAIN)).toBe(await height(EDGED));
+
+  // Where nobody chose, a pill has none; `custom` takes the share it is given.
+  const set = (scope: string, look: string | null, share = "") =>
+    page.locator(scope).evaluate(
+      (el, [v, s]) => {
+        el.setAttribute("data-part", "edge");
+        if (v) el.setAttribute("data-aurora-status", v);
+        else el.removeAttribute("data-aurora-status");
+        (el as HTMLElement).style.setProperty("--au-status-edge", s || null);
+      },
+      [look, share] as const,
+    );
+  const PART = 'section[data-part="edge"]';
+  await set(PLAIN, null);
+  expect(await edgesUnder(page, PART)).toEqual([0]);
+  await set(PART, "custom", "50%");
+  expect(await edgesUnder(page, PART)).toEqual([50]);
+
+  // More contrast draws it over every choice, a custom one too.
+  await page.emulateMedia({ contrast: "more" });
+  expect(await edgesUnder(page, PART)).toEqual([100]);
+  await set(PART, "plain");
+  expect(await edgesUnder(page, PLAIN)).toEqual([100]);
+
+  // In forced colours the system paints the border that is there in both.
+  await page.emulateMedia({
+    contrast: "no-preference",
+    forcedColors: "active",
+  });
+  expect(await edgesUnder(page, PLAIN)).toEqual([100]);
+});
+
+test("a callout's icon stands by its text's first two lines at 320px, however long the text, compact too", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await open(page, "components-feedback-callout--tall-notice");
+  const boxes = await page
+    .locator("#storybook-root [data-slot=callout-head]")
+    .evaluateAll((heads) =>
+      heads.map((head) => {
+        const icon = head
+          .querySelector("[data-slot=callout-icon]")!
+          .getBoundingClientRect();
+        const text = head.lastElementChild!;
+        const box = text.getBoundingClientRect();
+        const line = parseFloat(getComputedStyle(text).lineHeight);
+        const lines = Math.round(box.height / line);
+        return {
+          compact: !!head.closest("[data-compact]"),
+          lines,
+          // From the middle of the first two lines (or of the one there is).
+          off:
+            icon.top +
+            icon.height / 2 -
+            box.top -
+            (Math.min(lines, 2) * line) / 2,
+        };
+      }),
+    );
+  for (const compact of [false, true])
+    expect(
+      boxes.some((b) => b.compact === compact && b.lines > 3),
+      `a long ${compact ? "compact " : ""}notice among ${JSON.stringify(boxes)}`,
+    ).toBe(true);
+  // A pixel for the gap between a title and its text.
+  for (const b of boxes)
+    expect(Math.abs(b.off), JSON.stringify(b)).toBeLessThanOrEqual(1.5);
+});

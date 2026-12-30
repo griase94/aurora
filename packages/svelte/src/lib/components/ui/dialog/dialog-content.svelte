@@ -6,6 +6,7 @@
 	import type { OverlayDismissDetails, OverlayInitialFocus } from "../overlay/types.js";
 	import type { OverlayMessages } from "../close-button/messages.js";
 	import type { Density } from "../density/index.js";
+	import type { OverlayScrollEdge } from "../overlay/footer-looks.js";
 
 	/** sm 25rem · md 32.5rem · lg 40rem. */
 	export type DialogSize = "sm" | "md" | "lg";
@@ -54,8 +55,16 @@
 			 * down on it dismisses (`onDismiss({ reason: "drag" })`). Default
 			 * `true`; never under `dismissible={false}`, kiosk density or the
 			 * fullscreen presentation.
+			 * `false`: no grabber and no pull, for a dialog that holds typed input.
+			 * `"resist"`: the grabber stays and a pull never closes; the dialog
+			 * gives way by a few pixels and springs back.
 			 */
-			dragToDismiss?: boolean;
+			dragToDismiss?: boolean | "resist";
+			/**
+			 * What says that the contents go on under the pinned header and footer: `fade`, `line` (a
+			 * hairline) or `both`. Default: the app's `overlayScrollEdge`, else `fade`.
+			 */
+			scrollEdge?: OverlayScrollEdge;
 			/** Where focus lands on open; default `auto` (a field under a fine pointer, the title under a coarse one). */
 			initialFocus?: OverlayInitialFocus;
 			/** Where focus returns on close when the trigger is gone, disabled or hidden (a deleted row); default the trigger. */
@@ -144,15 +153,20 @@ through `onDismiss`), and returns focus to the trigger.
 	import { claimSurfacePortal } from "../overlay/portal.js";
 	import { framedOverlays } from "../overlay/framed.js";
 	import { getScopeBox, lockScopeScroll } from "../overlay/scope.svelte.js";
-	import { hideOutside, ignoreToasterPress } from "../overlay/hide-outside.js";
+	import { hideOutside, ignoreToasterPress, refusePress } from "../overlay/hide-outside.js";
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
+	import { menuButtonOf, rowLeaving } from "../overlay/menu-row.js";
 	import { createDismissal } from "../overlay/dismissal.svelte.js";
 	import { pushOpenModal } from "../overlay/modal-stack.js";
+	import { watchArrival } from "../overlay/arrival.svelte.js";
+	import { createEarlyTap, pressInside } from "../overlay/early-tap.js";
 	import { createOpeningPress } from "../overlay/opening-press.js";
 	import { useOverlayPolicy } from "../overlay/policy.js";
+	import { OVERLAY_SCROLL_EDGE } from "../overlay/footer-looks.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
+	import { surfaceScrolled } from "../overlay/surface-scrolled.js";
 	import DialogOverlay from "./dialog-overlay.svelte";
-	import { getDialogContext, warnOnce } from "./context.js";
+	import { getDialogContext, setInDialogContent, warnOnce } from "./context.js";
 	// The overlay foundation (scrim blur, nesting, layers, a pressable toaster)
 	// first, so a page that only imports the dialog entry gets it too.
 	import "../overlay/overlay.css";
@@ -170,6 +184,7 @@ through `onDismiss`), and returns focus to the trigger.
 		pending = false,
 		dismissible = true,
 		dragToDismiss = true,
+		scrollEdge,
 		initialFocus = "auto",
 		returnFocus,
 		onDismiss,
@@ -191,6 +206,7 @@ through `onDismiss`), and returns focus to the trigger.
 	}: DialogContentProps = $props();
 
 	const ctx = getDialogContext();
+	setInDialogContent();
 	const t = useMessages(overlayMessages, () => ownMessages);
 	const dens = useDensity(() => density);
 	const pres = overlayPresentation(() => ref);
@@ -278,6 +294,8 @@ through `onDismiss`), and returns focus to the trigger.
 	);
 
 	let trigger: HTMLElement | null = null;
+	/** The button of the menu whose row opened this, for when the row is gone. */
+	let menuButton: HTMLElement | null = null;
 	let restoreHide: (() => void) | null = null;
 
 	const dismissal = createDismissal({
@@ -317,6 +335,31 @@ through `onDismiss`), and returns focus to the trigger.
 		if (!isOpen || !node || framed) return;
 		return openingPress.hold(node);
 	});
+	// A press beside it closes it also while the page is busy.
+	const earlyTap = createEarlyTap((e) => {
+		pressOutside(e);
+		if (!e.defaultPrevented) ctx?.setOpen(false);
+	});
+	$effect(() => {
+		const node = ref;
+		if (!isOpen || !node || framed) return;
+		return earlyTap.hold(node);
+	});
+	function pressOutside(e: PointerEvent): void {
+		if (earlyTap.heard()) return refusePress(e);
+		if (ignoreToasterPress(e)) return;
+		if (pressInside(ref, e)) return refusePress(e);
+		if (openingPress.goesOn()) return refusePress(e);
+		onInteractOutside?.(e);
+		if (e.defaultPrevented) return;
+		if (framed || ctx?.alert || interactOutsideBehavior === "ignore") return refusePress(e);
+		if (scoped) {
+			const scope = ref?.closest("[data-overlay-scope]");
+			if (!(e.target instanceof Node && scope?.contains(e.target))) return refusePress(e);
+		}
+		if (!dismissal.attempt("outside")) refusePress(e);
+	}
+	watchArrival(() => ref, () => isOpen, () => ctx?.complete(true));
 	// Inside a scope: lock the scope's scroll, not the page's.
 	$effect(() => {
 		const scope = ref?.closest<HTMLElement>("[data-overlay-scope]");
@@ -362,6 +405,7 @@ through `onDismiss`), and returns focus to the trigger.
 	const drag = dragDismiss({
 		handle: '[data-slot="dialog-grabber"]',
 		enabled: () => hasGrabber && !framed,
+		resists: () => dragToDismiss === "resist",
 		pending: () => pending,
 		refuse: dismissal.refuse,
 		dismiss: () => dismissal.attempt("drag"),
@@ -376,7 +420,11 @@ through `onDismiss`), and returns focus to the trigger.
 		preventScroll={modal && preventScroll !== false}
 		onOpenAutoFocus={(e) => {
 			trigger =
-				ctx?.trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+				ctx?.opener ??
+				ctx?.trigger ??
+				(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+			if (ctx) ctx.opener = null;
+			menuButton = menuButtonOf(trigger);
 			onOpenAutoFocus?.(e);
 			if (!e.defaultPrevented) {
 				e.preventDefault();
@@ -395,7 +443,7 @@ through `onDismiss`), and returns focus to the trigger.
 			if (framed) return;
 			// The trigger when it can take focus; else the caller's target (a
 			// disabled or hidden trigger counts as gone), then the page's fallback.
-			const target = focusable(trigger) ? trigger : (returnFocus?.() ?? trigger);
+			const target = focusable(trigger) && !rowLeaving(trigger) ? trigger : (returnFocus?.() ?? menuButton ?? trigger);
 			returnFocusTo(target);
 		}}
 		onEscapeKeydown={(e) => {
@@ -405,20 +453,7 @@ through `onDismiss`), and returns focus to the trigger.
 			if (scoped && !ref?.contains(document.activeElement)) return e.preventDefault();
 			if (!dismissal.attempt("escape")) e.preventDefault();
 		}}
-		onInteractOutside={(e) => {
-			if (ignoreToasterPress(e)) return;
-			// A press inside comes here when the click of an earlier one beside the
-			// surface never reached the document: bits-ui still waits for it.
-			if (openingPress.goesOn() || ref?.contains(e.target as Node)) return e.preventDefault();
-			onInteractOutside?.(e);
-			if (e.defaultPrevented) return;
-			if (framed || ctx?.alert || interactOutsideBehavior === "ignore") return e.preventDefault();
-			if (scoped) {
-				const scope = ref?.closest("[data-overlay-scope]");
-				if (!(e.target instanceof Node && scope?.contains(e.target))) return e.preventDefault();
-			}
-			if (!dismissal.attempt("outside")) e.preventDefault();
-		}}
+		onInteractOutside={pressOutside}
 		data-slot="dialog-content"
 		class={cn(
 			overlayMotion({ travel: placement === "top" ? "zoom" : "dock" }),
@@ -449,7 +484,8 @@ through `onDismiss`), and returns focus to the trigger.
 		{#snippet child({ props })}
 			<div
 				{...props}
-				{@attach keyboardEdge}
+				{@attach framed ? undefined : keyboardEdge}
+				{@attach surfaceScrolled}
 				{@attach drag}
 				aria-modal={scoped || framed ? "false" : "true"}
 				data-slot="dialog-content"
@@ -460,6 +496,7 @@ through `onDismiss`), and returns focus to the trigger.
 				data-short={pres.short ? "" : undefined}
 				data-size={size}
 				data-placement={placement}
+				data-scroll-edge={scrollEdge ?? aurora.overlayScrollEdge ?? OVERLAY_SCROLL_EDGE}
 				data-has-close={hasClose ? "" : undefined}
 				data-pending={pending && dismissible ? "" : undefined}
 				data-refused={dismissal.refused ? "" : undefined}
@@ -469,7 +506,12 @@ through `onDismiss`), and returns focus to the trigger.
 					<!-- The drag zone: a 24px strip across the top of the header,
 					     the pill in it. Hidden from assistive technology: the X and
 					     Esc are the named ways out; the title helps a pointer. -->
-					<div data-slot="dialog-grabber" aria-hidden="true" title={t.dragHandle}>
+					<div
+						data-slot="dialog-grabber"
+						aria-hidden="true"
+						data-resist={dragToDismiss === "resist" ? "" : undefined}
+						title={dragToDismiss === "resist" ? undefined : t.dragHandle}
+					>
 						<span data-slot="dialog-grabber-pill"></span>
 					</div>
 				{/if}

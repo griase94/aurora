@@ -81,8 +81,9 @@
 		trailingKind?: 'amount' | 'standing';
 		/**
 		 * Where status and amount stand on a phone row (below 30rem). `compact`:
-		 * the amount beside the name, the status on the meta's line or under it
-		 * (as `regular` in a row under 20rem).
+		 * the amount beside the name, the status at the end of the meta's last
+		 * line, or under it (as `regular` in a row under 20rem). `status-first`: the amount the same,
+		 * the status before the first fact, in one place in every row.
 		 * `regular`: on a line of their own under the meta. Unset, the list's
 		 * `phoneLayout` applies, then the context's `entityRowPhoneLayout`,
 		 * else `compact`.
@@ -124,7 +125,7 @@
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { ChevronSlide } from '../chevron-slide/index.js';
 	import { entityListVariant } from './EntityList.svelte';
-	import { useEntityRowPhoneLayout } from './phone-layout.js';
+	import { longWord, useEntityRowPhoneLayout } from './phone-layout.js';
 	import { registerRowFit } from './row-fit.js';
 
 	/**
@@ -175,9 +176,9 @@
 	let grid = $state<HTMLElement>();
 	$effect(() => (grid ? registerRowFit(grid) : undefined));
 	const phone = useEntityRowPhoneLayout(() => phoneLayout);
-	// A word this long may not fit a phone row at all: only then may it be
-	// hyphenated there (row-phone.css).
-	const longWord = $derived(/\S{22,}/.test(title));
+	// A word this long may not fit beside the amount on a phone: only then may
+	// it be hyphenated there (row-phone.css).
+	const long = $derived(longWord(title));
 	$effect(() => {
 		if (DEV && chevron === true && actions) {
 			console.warn(
@@ -224,7 +225,7 @@
 	<div
 		data-slot="entity-row-grid"
 		data-phone-layout={phone()}
-		data-long-word={longWord ? '' : undefined}
+		data-long-word={long}
 		data-trailing-kind={trailingKind === 'standing' ? 'standing' : undefined}
 		bind:this={grid}
 		class="pointer-events-none relative z-[1]"
@@ -262,7 +263,11 @@
 			{/if}
 
 			{#if trailing}
-				<div data-slot="entity-row-trail" class={cn('shrink-0', trailingClass)}>
+				<div
+					data-slot="entity-row-trail"
+					data-after-facts={meta ? '' : undefined}
+					class={cn('shrink-0', trailingClass)}
+				>
 					{@render trailing()}
 				</div>
 			{/if}

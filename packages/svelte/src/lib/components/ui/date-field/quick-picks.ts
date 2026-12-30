@@ -31,13 +31,13 @@ export type DateQuick = DateQuickName | DateQuickPick | DateQuickOption;
  *  - `line`: in the row the field keeps under its frame. The picks are what
  *    that row says at rest; the field's own voice takes it while it speaks.
  *    They cost the form no height.
- *  - `inside`: in the field's frame while it is empty, beside the calendar.
- *    The first character clears them away.
+ *  - `inside`: in the field's frame, beside the calendar. The first character
+ *    clears them away; leaving the field brings them back.
  *  - `label`: at the end of the label's row, above the field.
  *  - `calendar`: only in the calendar, at its head. The form shows none.
  *
- * `inside` and `label` need room: where the picks do not fit beside the
- * format or the label, they stand in the `line`.
+ * `inside` and `label` need room: where the picks do not fit beside the date,
+ * its format or the label, they stand in the `line`.
  *
  * Set per use with DateField's `quickAt`, or app-wide with the context's
  * `dateQuickAt` (`provideAurora`, `AuroraRoot`); a prop wins.

@@ -12,6 +12,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -29,6 +30,10 @@ const check = (text: string, path = "Page.svelte"): Finding[] =>
   screen.checkText(text, path);
 const ids = (text: string, path?: string) =>
   check(text, path).map((f) => `${f.level} ${f.id}`);
+
+/** The rules of pinned regions alone: a value in the CSS has a rule of its own. */
+const pins = (text: string, path?: string) =>
+  ids(text, path).filter((f) => / pin-/.test(f));
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -216,9 +221,7 @@ describe("the aurora-skills bin", () => {
     expect(
       await installer.main(["notes", "0.1.0", "0.2.0"], root, SOURCE),
     ).toBe(2);
-    expect(err.mock.calls.flat().join(" ")).toContain(
-      "no GitHub release URL in package.json",
-    );
+    expect(err.mock.calls.flat().join(" ")).toContain("names the repository");
     // choose and component share one script, which is told the command
     const catalog = join(root, "node_modules", "@aurora", "svelte");
     mkdirSync(catalog, { recursive: true });
@@ -229,6 +232,87 @@ describe("the aurora-skills bin", () => {
     expect(await installer.main(["choose", "apple"], root, SOURCE)).toBe(0);
     expect(await installer.main(["component", "Apple"], root, SOURCE)).toBe(1);
     expect(await installer.main(["component"], root, SOURCE)).toBe(2);
+  });
+
+  it("writes the rule that leads to the skills, keeps it up to date and refuses one of the app's own", async () => {
+    quiet();
+    const root = app();
+    const names = installer.shippedRules(SOURCE);
+    expect(names).toEqual(["aurora-screens.md"]);
+    const file = join(root, ".claude", "rules", "aurora-screens.md");
+    mkdirSync(join(root, ".claude", "rules"), { recursive: true });
+    writeFileSync(file, "the app's own\n");
+    expect(await installer.main([], root, SOURCE)).toBe(2);
+    expect(readFileSync(file, "utf8")).toBe("the app's own\n");
+    expect(existsSync(join(root, ".claude", "skills", "aurora-theming"))).toBe(
+      false,
+    );
+    rmSync(file);
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    const shipped = readFileSync(file, "utf8");
+    expect(shipped).toMatch(/^---\npaths:\n {2}- "\*\*\/\*\.svelte"\n---\n/);
+    for (const [, name] of shipped.matchAll(/`(aurora-[a-z]+(?:-[a-z]+)+)`/g))
+      expect(installer.shippedSkills(SOURCE)).toContain(name);
+    writeFileSync(file, "edited\n");
+    expect(installer.differences(SOURCE, join(root, ".claude/skills"))).toEqual(
+      ["../rules/aurora-screens.md: differs"],
+    );
+    const log = vi.mocked(console.log);
+    log.mockClear();
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(1);
+    expect(log.mock.calls.flat().join("\n")).toContain(
+      ".claude/rules/aurora-screens.md: differs",
+    );
+    // the stamp is lost with the skills folder, or written by an older version
+    // that knew no rules: the file is still ours
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    rmSync(join(root, ".claude", "skills"), { recursive: true });
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    const stampFile = join(root, ".claude", "skills", ".aurora-skills.json");
+    const older = JSON.parse(readFileSync(stampFile, "utf8"));
+    delete older[manifest.name].rules;
+    writeFileSync(stampFile, JSON.stringify(older));
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(0);
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    // an earlier version's rule goes, a rule of the app's own stays
+    const stamp = JSON.parse(readFileSync(stampFile, "utf8"));
+    stamp[manifest.name].rules.push("aurora-old.md", "../../outside.md");
+    writeFileSync(stampFile, JSON.stringify(stamp));
+    for (const at of [".claude/rules/aurora-old.md", ".claude/rules/own.md"])
+      writeFileSync(join(root, at), "x\n");
+    writeFileSync(join(root, "outside.md"), "x\n");
+    expect(await installer.main([], root, SOURCE)).toBe(0);
+    expect(readFileSync(file, "utf8")).toBe(shipped);
+    expect(readdirSync(join(root, ".claude", "rules")).sort()).toEqual([
+      "aurora-screens.md",
+      "own.md",
+    ]);
+    expect(existsSync(join(root, "outside.md"))).toBe(true);
+    expect(await installer.main(["--check"], root, SOURCE)).toBe(0);
+  });
+
+  it("names the skills whose text another version installed, so they are read again", async () => {
+    quiet();
+    const root = app();
+    const log = vi.mocked(console.log);
+    const target = join(root, ".claude", "skills");
+    const said = async () => {
+      log.mockClear();
+      expect(await installer.main([], root, SOURCE)).toBe(0);
+      return log.mock.calls.flat().join("\n");
+    };
+    expect(await said()).not.toContain("read it again");
+    const stampFile = join(target, ".aurora-skills.json");
+    const older = JSON.parse(readFileSync(stampFile, "utf8"));
+    older[manifest.name].version = "0.1.0";
+    writeFileSync(stampFile, JSON.stringify(older));
+    writeFileSync(join(target, "aurora-upgrading", "SKILL.md"), "older\n");
+    const line = (await said()).split("\n").at(-1);
+    expect(line).toMatch(
+      /changed since Aurora 0\.1\.0: aurora-upgrading\. .*read it again/,
+    );
+    // the same version once more: nothing changed
+    expect(await said()).not.toContain("read it again");
   });
 
   it("takes --dir, and refuses an unknown option with exit 2", async () => {
@@ -242,8 +326,16 @@ describe("the aurora-skills bin", () => {
         join(root, "agents", "skills", "aurora-upgrading", "SKILL.md"),
       ),
     ).toBe(true);
+    // a rule is Claude Code's: it goes beside .claude/skills only
+    expect(existsSync(join(root, "agents", "rules"))).toBe(false);
+    expect(
+      await installer.main(["--check", "--dir", "agents/skills"], root, SOURCE),
+    ).toBe(0);
     expect(await installer.main(["--force"], root, SOURCE)).toBe(2);
     expect(await installer.main(["--dir"], root, SOURCE)).toBe(2);
+    expect(await installer.main(["lits"], root, SOURCE)).toBe(2);
+    // What a hand types first: the word without its dashes.
+    expect(await installer.main(["list"], root, SOURCE)).toBe(0);
   });
 });
 
@@ -309,7 +401,7 @@ describe("check-screen", () => {
         level: "review",
         id: "old-token",
         message:
-          "old token names a later release removes (leave one the app sets itself): --ring is --au-ring now (line 1, 5); --card is --au-surface-raised now (line 2)",
+          "old token names a later release removes (leave one the app sets itself): --ring is --au-ring now (line 1, 5); --card is --au-surface-raised now (line 2). Do: write the new name; keep the old one only where the app sets that property itself",
       },
     ]);
   });
@@ -331,7 +423,32 @@ describe("check-screen", () => {
     rmSync(root, { recursive: true });
   });
 
-  it("finds that list from the checked file, and goes on without a readable one", () => {
+  it("finds that list where only the component package is in the app's reach", () => {
+    const root = mkdtempSync(join(tmpdir(), "aurora-old-names-"));
+    dirs.push(root);
+    const scope = "@example"; // any registry scope
+    const store = join(root, "store/node_modules", scope);
+    mkdirSync(join(store, "aurora-svelte"), { recursive: true });
+    mkdirSync(join(store, "aurora-tokens/dist"), { recursive: true });
+    writeFileSync(
+      join(store, "aurora-svelte/package.json"),
+      JSON.stringify({ dependencies: { [`${scope}/aurora-tokens`]: "1.0.0" } }),
+    );
+    writeFileSync(
+      join(store, "aurora-tokens/dist/deprecated.json"),
+      JSON.stringify({ names: { "--ring": { replacedBy: "--au-ring" } } }),
+    );
+    mkdirSync(join(root, "app/node_modules/@aurora"), { recursive: true });
+    symlinkSync(
+      join(store, "aurora-svelte"),
+      join(root, "app/node_modules/@aurora/svelte"),
+    );
+    expect(screen.oldTokenNames(join(root, "app"))).toEqual({
+      "--ring": "--au-ring",
+    });
+  });
+
+  it("finds that list from the checked file, and goes on without a readable one", async () => {
     const said: string[] = [];
     vi.spyOn(console, "log").mockImplementation((l) => void said.push(l));
     const root = mkdtempSync(join(tmpdir(), "aurora-old-names-"));
@@ -349,14 +466,14 @@ describe("check-screen", () => {
       JSON.stringify({ names: { "--ring": { replacedBy: "--au-ring" } } }),
     );
     // Run from the root of a monorepo, which has no tokens package itself.
-    expect(screen.main(["apps/web/src"], root)).toBe(1);
+    expect(await screen.main(["apps/web/src"], root)).toBe(1);
     expect(said.join("\n")).toContain("--ring is --au-ring now");
     expect(said.join("\n")).not.toContain("not checked");
 
     for (const broken of ["{", "{}"]) {
       said.length = 0;
       writeFileSync(list, broken);
-      expect(screen.main(["apps/web/src"], root)).toBe(1);
+      expect(await screen.main(["apps/web/src"], root)).toBe(1);
       expect(said.join("\n")).toContain("empty-heading");
       expect(said.at(-1)).toContain("old token names not checked");
     }
@@ -376,7 +493,10 @@ describe("check-screen", () => {
       ),
     ).toEqual(["error pin-translucent"]);
     expect(
-      ids(".bar { position: fixed; background: rgba(0, 0, 0, 0.5); }", "a.css"),
+      pins(
+        ".bar { position: fixed; background: rgba(0, 0, 0, 0.5); }",
+        "a.css",
+      ),
     ).toEqual(["error pin-translucent"]);
   });
 
@@ -387,9 +507,7 @@ describe("check-screen", () => {
       ),
     ).toEqual(["error pin-translucent"]);
     expect(
-      ids(
-        '<table class="sticky top-0 bg-background [&_tr]:hover:bg-muted/50">',
-      ),
+      ids('<div class="sticky top-0 bg-background [&_tr]:hover:bg-muted/50">'),
     ).toEqual([]);
     expect(ids('<div class="fixed inset-0 bg-black/50">')).toEqual([]);
     expect(
@@ -397,13 +515,13 @@ describe("check-screen", () => {
     ).toEqual([]);
     expect(ids('// was toast.error("x") before 0.17', "a.ts")).toEqual([]);
     expect(
-      ids(".bar { position: sticky; background: rgb(0 0 0 / 80%); }", "a.css"),
+      pins(".bar { position: sticky; background: rgb(0 0 0 / 80%); }", "a.css"),
     ).toEqual(["error pin-translucent"]);
   });
 
   it("passes opaque surfaces with a shadow colour, a transparent border or an opacity utility, and other attributes' words", () => {
     expect(
-      ids(
+      pins(
         ".bar { position: sticky; background: var(--background); box-shadow: 0 1px 2px rgba(0,0,0,.08); border-top: 1px solid transparent; }",
         "a.css",
       ),
@@ -462,7 +580,7 @@ describe("check-screen", () => {
 
   it("asks about a dialog with typed input that can still be dragged closed", () => {
     const dialog =
-      "<Dialog.Root>\n<Dialog.Content>\n<textarea></textarea>\n</Dialog.Content>\n</Dialog.Root>";
+      "<Dialog.Root>\n<Dialog.Content>\n<Textarea />\n</Dialog.Content>\n</Dialog.Root>";
     expect(check(dialog)).toEqual([
       expect.objectContaining({ line: 2, level: "review", id: "dialog-drag" }),
     ]);
@@ -509,7 +627,7 @@ describe("check-screen", () => {
     // every field a person types into counts, the number fields too
     for (const field of ["NumberField", "AmountField"])
       expect(
-        ids(dialog.replace("<textarea></textarea>", `<${field} />`)),
+        ids(dialog.replace("<Textarea />", `<${field} />`)),
         field,
       ).toEqual(["review dialog-drag"]);
   });
@@ -547,17 +665,17 @@ describe("check-screen", () => {
       join(root, "src", "node_modules", "x.ts"),
       'toast.error("x")',
     );
-    expect(screen.main(["src"], root)).toBe(0);
+    expect(await screen.main(["src"], root)).toBe(0);
     writeFileSync(join(root, "src", "bad.ts"), 'toast.error("x")');
-    expect(screen.main(["src"], root)).toBe(1);
-    expect(screen.main(["missing"], root)).toBe(2);
+    expect(await screen.main(["src"], root)).toBe(1);
+    expect(await screen.main(["missing"], root)).toBe(2);
     // What aurora-upgrade writes is nobody's to correct, also when it is named.
     for (const [name, files] of [
       ["own.css", 1],
       ["aurora-keep.css", 0],
     ] as const) {
       writeFileSync(join(root, "src", name), ".a { color: red; }");
-      screen.main([`src/${name}`], root);
+      await screen.main([`src/${name}`], root);
       expect(console.log).toHaveBeenCalledWith(
         expect.stringContaining(`, ${files} file(s) scanned`),
       );

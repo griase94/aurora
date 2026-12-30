@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-look-axis-in-the-specimen
+expected_outcome: |
+  A control in the specimens of the fields that answer to it, its values read from the axis's presets, the attribute on the demo's own wrapper; the stage's Display menu stays as it is.
