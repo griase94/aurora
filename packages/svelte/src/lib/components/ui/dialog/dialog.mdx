@@ -248,7 +248,7 @@ Navigate out of such a dialog with `useNavigateFromOverlay()` from
 it returns lets the entry go and then opens the page, so Back from there shows
 this page with the dialog closed. A dialog over a sheet takes only its own entry
 along: Back shows the sheet it lay on, open. A `goto` of your own races with that entry.
-The dialog closes before the page opens, also where a `beforeNavigate` of the app
+Such a dialog closes before the page opens, also where a `beforeNavigate` of the app
 then cancels, so ask about unsaved changes before you call it.
 To keep a dialog open (unsaved changes), call `preventDefault()` in
 `onEscapeKeydown` or `onInteractOutside`, or bind `open` with a function binding.

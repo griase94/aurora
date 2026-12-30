@@ -6,8 +6,8 @@ import { leaveSurface } from "./traversal.js";
  * the surface closes and takes that entry along, then the page opens. Back
  * from there shows the page before, with the surface closed. An entry the app
  * pushed itself stays: Back returns to it as it was, a sheet that opens by it
- * included. The surface closes before the page opens, also where a
- * `beforeNavigate` then cancels: ask about unsaved changes first.
+ * included. A surface with a `historyEntry` closes before the page opens, also
+ * where a `beforeNavigate` then cancels: ask about unsaved changes first.
  *
  * Call it during component initialisation: it reads the AuroraContext router
  * there and returns the function that navigates.
