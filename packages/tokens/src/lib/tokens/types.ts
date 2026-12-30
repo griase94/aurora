@@ -35,8 +35,8 @@ export type TokenType =
   | "dimension"
   | "percentage"
   | "number"
-  | "fontFamily"
-  | "keyword";
+  | "keyword"
+  | "fontFamily";
 
 export interface TokenDef {
   /**
@@ -90,9 +90,10 @@ export interface TokenDef {
   density?: Partial<Record<ScopedDensity, DensityValue>>;
   /**
    * A knob of a look axis (`LOOK_AXES`): its axis and its value per preset.
-   * `light` holds the default preset's value. A knob is a plain number or a keyword, never
-   * a `var()`: it inherits into a nested brand scope or a Dark island as it
-   * is, and the role formula there mixes that scope's own colours with it.
+   * `light` holds the default preset's value. A knob is a plain number, a
+   * literal colour (`light-dark(a, b)` where the modes differ) or a keyword,
+   * never a `var()`: it inherits into a nested brand scope or a Dark island as
+   * it is, and the role formula there reads it beside that scope's own colours.
    */
   look?: LookValues;
 }
@@ -146,8 +147,11 @@ export interface LookAxis {
  *
  * `edges`    how firmly a field and a secondary button draw their outline.
  * `depth`    how far a button other than the primary is raised off its ground.
+ * `tones`    how lively critical, warn and success are.
  * `readonly` what a read-only field keeps of the editable one: its box and a
  *            lock, or the value alone.
+ * `chosen`   how a chosen filter pill is marked: filled and lit, or a tint
+ *            with a ring.
  * `marks`    how the small mark of a status chip is drawn: the sign alone, in
  *            an outline, or cut out of a filled shape.
  * `status`   whether a status chip draws an edge round its tint.
@@ -210,6 +214,24 @@ export const LOOK_AXES = {
     },
     default: "soft",
   },
+  tones: {
+    attribute: "data-aurora-tones",
+    does: "Which red, amber and green the status tones critical, warn and success wear.",
+    presets: ["classic", "pop"],
+    about: {
+      classic: {
+        for: "The default: a sober red, amber and green that sit back behind the brand.",
+        promises:
+          "Every status role passes the pairs of the contrast contract in Light and Dark on the default brand, except warn text on its Light page ground (4.42:1); a filled critical commit keeps its distance to the brand's primary fill.",
+      },
+      pop: {
+        for: "A livelier traffic light: a rose red in text and marks, a sunnier amber, a fresher green.",
+        promises:
+          "Every status role passes the pairs of the contrast contract in Light and Dark on the default brand; a filled critical commit keeps its distance to the brand's primary fill.",
+      },
+    },
+    default: "classic",
+  },
   readonly: {
     attribute: "data-aurora-readonly",
     does: "What a read-only field keeps of the editable one: its box and a lock, or the value alone.",
@@ -227,6 +249,24 @@ export const LOOK_AXES = {
       },
     },
     default: "boxed",
+  },
+  chosen: {
+    attribute: "data-aurora-chosen",
+    does: "How a chosen filter pill is marked: with the brand's fill and its glow, or with a quiet tint and a ring.",
+    presets: ["tint", "solid"],
+    about: {
+      tint: {
+        for: "Lists with several filters on at once, or with a primary button in the same view that should stay the one lit thing.",
+        promises:
+          "The brand ink on the chosen tint at 4.5:1 and a ring at 3:1 against the card; the size of the pill does not change.",
+      },
+      solid: {
+        for: "The default: one row of filters, where the chosen one is found from across the room.",
+        promises:
+          "The brand's fill with its on-colour at 4.5:1 and the brand glow; a chosen All that narrows nothing stays an ink ring.",
+      },
+    },
+    default: "solid",
   },
   marks: {
     attribute: "data-aurora-marks",
