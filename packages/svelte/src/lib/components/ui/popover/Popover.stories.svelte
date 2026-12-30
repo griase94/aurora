@@ -565,7 +565,7 @@
 <Story name="Overview" exportName="Overview" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
-			{#snippet specimen()}{@render still(`${ctx.id}-o`, "parts")}{/snippet}
+			{#snippet specimen()}{@render still(`${ctx.id}-o`, "parts", { height: "24rem" })}{/snippet}
 		</Stage>
 	{/snippet}
 </Story>

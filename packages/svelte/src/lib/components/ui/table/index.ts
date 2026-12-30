@@ -72,6 +72,7 @@ export type {
   TablePin,
   TableRowHover,
   TableRowTone,
+  TableRowUse,
   TableSort,
   TableVariant,
   TableWrap,

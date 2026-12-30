@@ -896,6 +896,9 @@ test.describe("the sectioned form on a phone", () => {
       await question.evaluate((sheet) =>
         Promise.allSettled(sheet.getAnimations().map((a) => a.finished)),
       );
+      // "Keep editing" stands where the page's Cancel was tapped: within 700 ms a second tap
+      // there is a double tap, which answers no question. A person reads it first.
+      await page.waitForTimeout(700);
       await question.getByRole("button", { name }).tap();
     };
     // Nothing typed, nothing to lose: no question.

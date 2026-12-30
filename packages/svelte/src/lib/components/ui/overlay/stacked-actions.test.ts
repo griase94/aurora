@@ -65,6 +65,19 @@ describe("ui/overlay — stackedActions", () => {
     expect(stacked([0, 40], [60, 0], [0, 40])).toBe(false);
   });
 
+  it.each([
+    ["display: flex", true],
+    ["display: flex; flex-direction: column-reverse", false],
+    ["display: grid", false],
+  ])("names the footer's own row, not a layout of the app's (%s)", (style, row) => {
+    const el = footer([48, 40], [0, 40]);
+    el.style.cssText = style;
+    const stop = stackedActions(el);
+    measure();
+    stop();
+    expect(el.hasAttribute("data-row")).toBe(row);
+  });
+
   it("takes the mark off when the row holds them again", () => {
     const el = footer([0, 40], [48, 40]);
     const stop = stackedActions(el);

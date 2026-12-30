@@ -124,7 +124,9 @@ makes room for the text of `format`, and the `result` is written by it.
 
 <Canvas of={Stories.Edges} sourceState="none" withToolbar={false} />
 
-The smallest amount is still seen, at least 3 px long and on its side of zero. An amount
+The smallest amount is still seen, at least 3 px long and on its side of zero. Where that is
+more than its true length, the bar is lower as well, down to a dot; in size `sm` bars are too
+flat for that. An amount
 of 0 has no bar and stands back. A value that is no number is a missing figure: a dash,
 read as "No value", on an empty track.
 
