@@ -5,6 +5,8 @@
   in an empty scrollbar gutter. A phone is reported to show it around its notch and under its own bars too; that is not yet
   seen on a device. Before, `body` had the page's background (`bg-background`) under every frame.
   With `frame="blend"` and the default colours nothing changes, and nothing on a page without a shell.
+  It is plain CSS on `html` and `body`, so a change of mode, brand or theme while the app runs changes it with the rest of the page. It
+  needs no script, and one that writes a colour on `html` or `body` when the theme changes has to go: it holds the old colour.
 - One `theme-color` tag follows the theme at run time: the fill of the banner or the top bar, and the page's ground where
   there is no `AppShell` below `provideAurora` or `AuroraRoot`. `themeColor` on `AppShell` or in the context names another:
   `top`, `ground`, `none` or a CSS colour. A `theme-color` tag of the app's own stays in force until the app names one.
