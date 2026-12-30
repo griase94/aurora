@@ -71,6 +71,7 @@
 		],
 		canon: [
 			{ size: "field", classes: "FIELD_CLASS: h-11 min-h-11 (flat 44, no md: step)", guard: "tests/unit/control-height-canon.test.ts" },
+			{ size: "strong", classes: "the field's box, the date at text-title-s 600 (the plain size under 12rem)", guard: "packages/svelte/src/lib/components/ui/hero-field/strong-size.test.ts" },
 			{ size: "row", classes: "FIELD_CLASS at --au-control-h-row (the toolbar canon)", guard: "tests/unit/control-height-canon.test.ts" },
 			{ size: "hero", classes: "HERO_WRAP at the Betrag's 56px, the figure at the Betrag's size (HeroPair publishes --hero-figure-size; alone clamp(18px, 8cqi, 24px)); heroAnatomy=\"field\": FIELD_CLASS + h-14 min-h-14", guard: "packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts" },
 			{ size: "hero field (smart engine)", classes: "FIELD_SHELL_CLASS at 56px ([data-size=pair]); in half a column the insets, the calendar zone and the value step like PAIR_INPUT, and the status rides on the calendar when the date would not fit beside it (measured)", guard: "PairFit (play)" },
@@ -126,7 +127,7 @@
 		tags: ["status:unverified"],
 		parameters: { kit },
 		argTypes: {
-			size: { control: "select", options: ["field", "row", "hero"], description: "`field` 44px form control, `row` takes the row height of its scope, `hero` the date beside a Betrag (56px)." },
+			size: { control: "select", options: ["field", "strong", "row", "hero"], description: "`field` 44px form control, `strong` the same with a firmer, slightly larger date, `row` takes the row height of its scope, `hero` the date beside a Betrag (56px)." },
 			engine: { control: "inline-radio", options: ["mask", "smart"], description: "What runs inside the field: `mask` (the plain mask) or `smart` (words, the year that arrives, arrow steps, the one live line). Default `smart`." },
 			statusAt: { control: "inline-radio", options: ["edge", "inside", "badge"], description: "`engine=\"smart\"` only: where the status sits beside the calendar (default DATE_STATUS_AT, `inside`)." },
 			heroAnatomy: { control: "inline-radio", options: ["field", "figure"], description: "`size=\"hero\"` only: `field` (default) or `figure`, the Betrag's twin figure." },
@@ -241,11 +242,11 @@
 <Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
 	{#snippet template()}
 		<!--
-			Three sizes of ONE control. The hero is shown the way it ships: the
+			Four sizes of ONE control. The hero is shown the way it ships: the
 			figure beside its sibling, the Betrag, in a HeroPair (one figure size);
 			„hero field" is the other anatomy of owner decision.
 		-->
-		<VariantMatrix variants={["field", "row", "hero", "hero field"]} sizes={[]} stackOnPhone>
+		<VariantMatrix variants={["field", "strong", "row", "hero", "hero field"]} sizes={[]} stackOnPhone>
 			{#snippet cell(v)}
 				{@const id = nextId()}
 				{#if v === "hero" || v === "hero field"}
@@ -272,7 +273,7 @@
 					<div class="sm:w-64">
 						<FieldGroup label="Belegdatum" for={id}>
 							{#snippet children({ describedBy })}
-								<DateField {id} size={v as "field" | "row"} name="datum" value={BELEG} aria-describedby={describedBy} />
+								<DateField {id} size={v as "field" | "strong" | "row"} name="datum" value={BELEG} aria-describedby={describedBy} />
 							{/snippet}
 						</FieldGroup>
 					</div>
@@ -406,7 +407,7 @@
 	argTypes={{
 		quickAt: { control: "inline-radio", options: QUICK_AT, description: "`auto` (default): in the frame on a wide screen, in the row under it on a phone. `line`: the row under the frame. `inside`: in the frame, gone while the person types. `label`: the end of the label's row. `calendar`: only in the calendar." },
 		picks: { control: "inline-radio", options: ["today-yesterday", "today-tomorrow", "due", "long"], description: "The list: named days, or picks of the app's own." },
-		size: { control: "inline-radio", options: ["field", "hero"] },
+		size: { control: "inline-radio", options: ["field", "strong", "hero"] },
 		beside: { control: "boolean", description: "Whether the amount stands beside the date. Beside it the frame has no room for the picks." },
 		// Its type, or a link's `args=hint:!true` is read as the field's own text prop and dropped.
 		hint: { control: "boolean", type: "boolean", description: "A hint keeps the picks in a row of their own under it." },

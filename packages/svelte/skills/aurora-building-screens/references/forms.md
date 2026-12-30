@@ -52,7 +52,8 @@
    field's `onStateChange` before it saves. Digits that are a
    name and not an amount (a phone number, a membership number) stay an `Input`. Two rarer
    cases have a page of their own: the one headline amount of an entry form (`AmountField`
-   beside a `DateField` with `size="hero"`, both in a `HeroPair`), and an obligation with two
+   beside a `DateField` with `size="hero"`, both in a `HeroPair`; among other fields
+   `size="strong"` on both keeps their height and only firms the figure), and an obligation with two
    ways through, such as a receipt or a reason for going without one (`GateLine`).
 
 3. **The fields of a form stand at one pitch**, from a field's frame to the next label.
