@@ -78,7 +78,7 @@ never on one site served alone at its own root: base-path bugs exist only in the
   time as `VITE_VERCEL_*` (commit author, message, branch, URLs), and Vite inlines the whole env
   object, every `VITE_` variable with it, wherever code reads `import.meta.env` with a bracket or
   as a whole. `envPrefix` keeps them out: the Handbook (`apps/docs/.storybook/main.ts`) admits
-  `STORYBOOK_` alone, the Atlas (`atlas-config.ts`) `ATLAS_`, which nothing sets.
+  `STORYBOOK_` alone, the Atlas (`atlas-config.ts`) `ATLAS_CLIENT_`, which nothing sets.
   `check-atlas-public.mjs` fails on the name of a host variable in any public file, and on the
   value `build-host-probe`, which CI's `site` job gives to one of them. By hand:
   `VITE_VERCEL_GIT_COMMIT_MESSAGE=build-host-probe pnpm -C apps/docs site:atlas`, in a shallow

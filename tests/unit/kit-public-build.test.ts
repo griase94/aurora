@@ -61,7 +61,7 @@ describe("the public site's environment", () => {
   it("gives the Atlas no VITE_ variable either", async () => {
     const { default: atlas } =
       await import("../../apps/docs/src/lib/kit/showcase/vite.config");
-    expect(atlas).toMatchObject({ envPrefix: "ATLAS_" });
+    expect(atlas).toMatchObject({ envPrefix: "ATLAS_CLIENT_" });
   });
 });
 

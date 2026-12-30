@@ -183,7 +183,7 @@ export function createAtlasConfig(o: AtlasOptions): UserConfig {
     base: "./",
     // The Atlas reads no environment variable of its own. Vite's default prefix
     // `VITE_` would let the build host's in (.storybook/main.ts says how).
-    envPrefix: "ATLAS_",
+    envPrefix: "ATLAS_CLIENT_",
     logLevel: o.manifestPass ? "error" : "info",
     define: {
       __SC_SINGLE__: JSON.stringify(o.single),
