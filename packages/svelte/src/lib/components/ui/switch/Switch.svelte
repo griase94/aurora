@@ -209,6 +209,7 @@
 			type="checkbox"
 			role="switch"
 			data-slot="switch-input"
+			class="switch-input"
 			{checked}
 			{value}
 			{form}
@@ -236,7 +237,7 @@
 		/>
 		<span data-slot="switch-track" data-state={checked ? "checked" : "unchecked"} aria-hidden="true">
 			{#if glyph === "marks"}
-				<span data-slot="switch-marks"></span>
+				<span data-slot="switch-marks" class="switch-marks"></span>
 			{/if}
 			<span data-slot="switch-thumb" use:refuse={{ play: refusals, shake: true }}>
 				{#if pending}

@@ -10,6 +10,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fileTempRoot } from "../_helpers/temp-root";
 import {
+  besideSlotTargets,
   sharedHasTargets,
   wideHasTargets,
 } from "../../apps/docs/scripts/check-has-targets.mjs";
@@ -129,6 +130,47 @@ describe("a target behind a :has() without a name of its own", () => {
   });
 });
 
+describe("a + or a ~ behind a data-slot", () => {
+  // Each found by halving, in Chromium, on a list and a table of 200 rows.
+  it.each([
+    ".a>*+*",
+    ":not(.a)+*",
+    "[data-slot=a]+*",
+    "[data-slot=a]~* *",
+    "[data-slot=a]+[data-slot=b]",
+    "[data-slot=a]:focus-visible~[data-slot=b][data-shown]",
+    ":is([data-slot=a],[data-slot=b])~[data-slot=c]",
+    ".grid>[data-slot=a]+.contents>:first-child",
+    ".a[data-slot=a]+[data-slot=b]",
+    "[data-slot=a]:not([data-slot=a]~*) [data-slot=b]",
+    ":where([data-slot=a]~*):where(a,button)",
+    ":is([data-slot=f],.rows)>:is([data-slot=a],.b)+:not([data-slot=a])",
+    "[data-slot=a].svelte-1x+[data-slot=b]:where(.svelte-1x)",
+  ])("is found: %s", (selector) => {
+    expect(besideSlotTargets(`${selector}{top:0}`)).toEqual([selector]);
+  });
+
+  it.each([
+    ".a+*",
+    ".a~* *",
+    ".a:focus-visible+[data-slot=b]",
+    ":is(.a,.b)~[data-slot=c]",
+    "[data-slot=a]+.b",
+    "[data-slot=a]~[data-own]",
+    "[data-slot=a]~:is(.b,.c)",
+    "[data-slot=f][data-look]>.a+[data-slot=b]",
+    "[data-slot=a] [data-slot=b]",
+    "[data-slot=a]:not(.a~*)",
+    "li+li",
+    ":checked+*",
+    "[data-slots]+*",
+    ".a>*+.b",
+    ".a>:where(:not(:first-child))",
+  ])("is no fault: %s", (selector) => {
+    expect(besideSlotTargets(`${selector}{top:0}`)).toEqual([]);
+  });
+});
+
 describe("a sheet as a build may write it", () => {
   it.each([
     ["the target nested in the question", ".a:has(.b){color:red;>*{top:0}}"],
@@ -141,6 +183,10 @@ describe("a sheet as a build may write it", () => {
       '.x::before{content:"/*"}.a:has(.b)>*{top:0}.y::before{content:"*/"}',
     ],
     ["an apostrophe in a comment", "/* don't */.a:has(.b)>*{top:0}/* it's */"],
+    [
+      "a class with escaped quotes",
+      String.raw`.before\:content-\[\"\"\]:before{content:""}.z{content:"q"}.a:has(.b)>*{top:0}`,
+    ],
   ])("is read: %s", (_, css) => {
     expect(wideHasTargets(css)).toHaveLength(1);
   });
@@ -168,15 +214,24 @@ describe("the script", () => {
     expect(r.code).toBe(0);
   });
 
-  it("reports a target with a shared name and passes", () => {
+  it("fails for a target with a shared name", () => {
     const r = run({ "a.css": ".a:has(.b) [data-slot=c]{top:0}" });
-    expect(r.out).toContain("a.css: 1\n    .a:has(.b) [data-slot=c]");
+    expect(r.out).toContain("✗ assets/a.css: .a:has(.b) [data-slot=c]\n");
+    expect(r.code).toBe(1);
+  });
+
+  it("passes the known ones, and says how many", () => {
+    const r = run({
+      "a.css": ".sbdocs .docs-story:has([data-kit-bare])>div{top:0}",
+    });
+    expect(r.out).toContain("1 known without");
     expect(r.code).toBe(0);
   });
 
-  it("fails for a nameless target beside a reported one", () => {
-    const r = run({ "a.css": ".a:has(.b) [data-slot=c],.a:has(.b)>*{top:0}" });
-    expect(r.out).toContain("a.css: 1\n    .a:has(.b) [data-slot=c]");
+  it("fails for a neighbour of a data-slot, and says what to write", () => {
+    const r = run({ "a.css": ".a:has(.b) .c{top:0}[data-slot=d]+*{top:0}" });
+    expect(r.out).toContain("✗ assets/a.css: [data-slot=d]+*\n");
+    expect(r.out).toContain(".my-part + …");
     expect(r.code).toBe(1);
   });
 
