@@ -97,9 +97,7 @@
 			// The label's end padding is its place (4px and its own 14px), and padding
 			// never parts from the last word; pulled into it, the chevron adds no
 			// width, so no line breaks before it. The lift centres it on the text.
-			// The glyph's box has 4px of air after the arrow: given back, so the arrow
-			// itself ends where the link does, on the edge of the card under it.
-			tail: '-ms-3.5 -me-1 inline-flex align-[calc(0.365em-0.4375rem)]',
+			tail: '-ms-3.5 inline-flex align-[calc(0.365em-0.4375rem)]',
 			lead: 'inline-flex h-(--action-leading,1.25rem) shrink-0 items-center self-start rotate-180',
 			// The merge with ChevronSlide's own list: under reduced motion the colour still fades.
 			chevron: 'size-3.5 transition-colors duration-(--dur-fast) motion-reduce:transition-colors'
@@ -133,9 +131,9 @@
 			fold: {
 				// The chevron alone still makes a target 24 by 24px (WCAG 2.5.8).
 				true: {
-					root: '@max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
+					root: '@max-[520px]:-me-1 @max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
 					label: '@max-[520px]:sr-only',
-					tail: '@max-[520px]:mx-0'
+					tail: '@max-[520px]:ms-0'
 				},
 				false: {}
 			},
@@ -212,6 +210,12 @@
 
 	const tag = $derived(href !== undefined ? 'a' : onclick ? 'button' : 'span');
 	const s = $derived(drillLink({ tone, fold, interactive: tag !== 'span' }));
+	/**
+	 * The glyph's box has 4px of air after the arrow. A forward link gives it back beside its own air, so the
+	 * arrow itself ends on the edge the link is set on. On the root, not in the line: there it would
+	 * count as room for words and break the label.
+	 */
+	const end = $derived(back ? undefined : '-me-2');
 
 	// The types refuse `back` with `open`; untyped callers get told.
 	$effect(() => {
@@ -238,7 +242,7 @@
 	data-chevron-host=""
 	data-tone={tone}
 	data-back={back ? '' : undefined}
-	class={s.root({ class: className })}
+	class={s.root({ class: [end, className] })}
 	{...rest}
 >
 	{#if back}{@render chevron()}{/if}
