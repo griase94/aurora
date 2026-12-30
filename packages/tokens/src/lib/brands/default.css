@@ -39,7 +39,7 @@
     /* hover ground of rows and ghost controls */
     --au-surface-hover: #f5f2f7;
     /* the hue of a quiet surface, its edge and the ground under a pointer: a lively relative of the greys, told from the brand's tint, which marks what is chosen */
-    --au-quiet-source: oklch(0.52 0.19 292);
+    --au-quiet-source: oklch(0.55 0.24 292);
     /* the hero amount field */
     --au-surface-hero: light-dark(#faf7fb, var(--au-surface-sunken));
     /* glass behind overlays */

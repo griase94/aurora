@@ -133,7 +133,7 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
   slot(
     "Surfaces",
     "au-quiet-source",
-    "oklch(0.52 0.19 292)",
+    "oklch(0.55 0.24 292)",
     "the hue of a quiet surface, its edge and the ground under a pointer: a lively relative of the greys, told from the brand's tint, which marks what is chosen",
     { dark: "oklch(0.76 0.12 295)" },
   ),

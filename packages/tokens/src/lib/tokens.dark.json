@@ -1187,7 +1187,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in srgb, light-dark(var(--au-surface-raised), color-mix(in srgb, var(--au-ref-white) 7%, transparent)) var(--au-quiet-paper), color-mix(in oklab, var(--au-quiet-source) var(--au-quiet-layer), transparent)))"
+            "light": "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in srgb, light-dark(var(--au-surface-raised), color-mix(in srgb, color-mix(in oklab, var(--au-quiet-source) 45%, var(--au-ref-white)) 9%, transparent)) var(--au-quiet-paper), color-mix(in srgb, light-dark(color-mix(in oklab, var(--au-quiet-source) 8%, transparent), color-mix(in srgb, var(--au-ref-black) 30%, transparent)) var(--au-quiet-sink), color-mix(in oklab, var(--au-quiet-source) var(--au-quiet-layer), transparent))))"
           },
           "deprecatedAliases": ["--secondary"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2890,7 +2890,7 @@
         "org.aurora": {
           "owner": "brand",
           "css": {
-            "light": "oklch(0.52 0.19 292)",
+            "light": "oklch(0.55 0.24 292)",
             "dark": "oklch(0.76 0.12 295)"
           }
         }
@@ -5133,7 +5133,7 @@
         "--au-quiet-elev": {
           "type": "shadow",
           "description": "the depth of a quiet surface: shade inside where it is let in, a soft drop where it is raised",
-          "light": "inset 0 1.5px 2.5px light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ink-1) 16%, transparent) var(--au-quiet-sink), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-black) 46%, transparent) var(--au-quiet-sink), transparent)), inset 0 -1px 0 light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 70%, transparent) var(--au-quiet-sink), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 7%, transparent) var(--au-quiet-sink), transparent)), inset 0 1px 0 light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 0%, transparent) var(--au-quiet-rise), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 9%, transparent) var(--au-quiet-rise), transparent)), 0 1px 2px light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ink-1) 8%, transparent) var(--au-quiet-rise), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-black) 40%, transparent) var(--au-quiet-rise), transparent)), 0 6px 16px -6px light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ink-1) 16%, transparent) var(--au-quiet-rise), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-black) 50%, transparent) var(--au-quiet-rise), transparent))"
+          "light": "inset 0 1.5px 3px light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-quiet-source) 22%, transparent) var(--au-quiet-sink), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-black) 50%, transparent) var(--au-quiet-sink), transparent)), inset 0 -1px 0 light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 80%, transparent) var(--au-quiet-sink), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 8%, transparent) var(--au-quiet-sink), transparent)), inset 0 1px 0 light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 0%, transparent) var(--au-quiet-rise), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 10%, transparent) var(--au-quiet-rise), transparent)), 0 1px 2px light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ink-1) 8%, transparent) var(--au-quiet-rise), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-black) 40%, transparent) var(--au-quiet-rise), transparent)), 0 6px 16px -6px light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ink-1) 16%, transparent) var(--au-quiet-rise), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-black) 50%, transparent) var(--au-quiet-rise), transparent))"
         },
         "--au-quiet-frame": {
           "type": "shadow",

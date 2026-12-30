@@ -130,13 +130,30 @@
         in srgb,
         light-dark(
             var(--au-surface-raised),
-            color-mix(in srgb, var(--au-ref-white) 7%, transparent)
+            color-mix(
+              in srgb,
+              color-mix(
+                  in oklab,
+                  var(--au-quiet-source) 45%,
+                  var(--au-ref-white)
+                )
+                9%,
+              transparent
+            )
           )
           var(--au-quiet-paper),
         color-mix(
-          in oklab,
-          var(--au-quiet-source) var(--au-quiet-layer),
-          transparent
+          in srgb,
+          light-dark(
+              color-mix(in oklab, var(--au-quiet-source) 8%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 30%, transparent)
+            )
+            var(--au-quiet-sink),
+          color-mix(
+            in oklab,
+            var(--au-quiet-source) var(--au-quiet-layer),
+            transparent
+          )
         )
       )
     );
@@ -148,17 +165,17 @@
     );
     /* the depth of a quiet surface: shade inside where it is let in, a soft drop where it is raised */
     --au-quiet-elev:
-      inset 0 1.5px 2.5px
+      inset 0 1.5px 3px
         light-dark(
           color-mix(
             in srgb,
-            color-mix(in srgb, var(--au-ink-1) 16%, transparent)
+            color-mix(in srgb, var(--au-quiet-source) 22%, transparent)
               var(--au-quiet-sink),
             transparent
           ),
           color-mix(
             in srgb,
-            color-mix(in srgb, var(--au-ref-black) 46%, transparent)
+            color-mix(in srgb, var(--au-ref-black) 50%, transparent)
               var(--au-quiet-sink),
             transparent
           )
@@ -167,13 +184,13 @@
         light-dark(
           color-mix(
             in srgb,
-            color-mix(in srgb, var(--au-ref-white) 70%, transparent)
+            color-mix(in srgb, var(--au-ref-white) 80%, transparent)
               var(--au-quiet-sink),
             transparent
           ),
           color-mix(
             in srgb,
-            color-mix(in srgb, var(--au-ref-white) 7%, transparent)
+            color-mix(in srgb, var(--au-ref-white) 8%, transparent)
               var(--au-quiet-sink),
             transparent
           )
@@ -188,7 +205,7 @@
           ),
           color-mix(
             in srgb,
-            color-mix(in srgb, var(--au-ref-white) 9%, transparent)
+            color-mix(in srgb, var(--au-ref-white) 10%, transparent)
               var(--au-quiet-rise),
             transparent
           )
@@ -1541,9 +1558,9 @@
   /* Look axis quiet, tint: the values this scope restates. */
   :where([data-aurora-quiet="tint"]) {
     --au-quiet-fixed: 0%;
-    --au-quiet-layer: 9%;
+    --au-quiet-layer: 11%;
     --au-quiet-paper: 0%;
-    --au-quiet-line: 12%;
+    --au-quiet-line: 13%;
     --au-quiet-sink: 0%;
     --au-quiet-rise: 0%;
   }
@@ -1551,9 +1568,9 @@
   /* Look axis quiet, inset: the values this scope restates. */
   :where([data-aurora-quiet="inset"]) {
     --au-quiet-fixed: 0%;
-    --au-quiet-layer: 7%;
+    --au-quiet-layer: 0%;
     --au-quiet-paper: 0%;
-    --au-quiet-line: 10%;
+    --au-quiet-line: 9%;
     --au-quiet-sink: 100%;
     --au-quiet-rise: 0%;
   }
@@ -1918,13 +1935,30 @@
         in srgb,
         light-dark(
             var(--au-surface-raised),
-            color-mix(in srgb, var(--au-ref-white) 7%, transparent)
+            color-mix(
+              in srgb,
+              color-mix(
+                  in oklab,
+                  var(--au-quiet-source) 45%,
+                  var(--au-ref-white)
+                )
+                9%,
+              transparent
+            )
           )
           var(--au-quiet-paper),
         color-mix(
-          in oklab,
-          var(--au-quiet-source) var(--au-quiet-layer),
-          transparent
+          in srgb,
+          light-dark(
+              color-mix(in oklab, var(--au-quiet-source) 8%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 30%, transparent)
+            )
+            var(--au-quiet-sink),
+          color-mix(
+            in oklab,
+            var(--au-quiet-source) var(--au-quiet-layer),
+            transparent
+          )
         )
       )
     );
@@ -1934,17 +1968,17 @@
       transparent
     );
     --au-quiet-elev:
-      inset 0 1.5px 2.5px
+      inset 0 1.5px 3px
         light-dark(
           color-mix(
             in srgb,
-            color-mix(in srgb, var(--au-ink-1) 16%, transparent)
+            color-mix(in srgb, var(--au-quiet-source) 22%, transparent)
               var(--au-quiet-sink),
             transparent
           ),
           color-mix(
             in srgb,
-            color-mix(in srgb, var(--au-ref-black) 46%, transparent)
+            color-mix(in srgb, var(--au-ref-black) 50%, transparent)
               var(--au-quiet-sink),
             transparent
           )
@@ -1953,13 +1987,13 @@
         light-dark(
           color-mix(
             in srgb,
-            color-mix(in srgb, var(--au-ref-white) 70%, transparent)
+            color-mix(in srgb, var(--au-ref-white) 80%, transparent)
               var(--au-quiet-sink),
             transparent
           ),
           color-mix(
             in srgb,
-            color-mix(in srgb, var(--au-ref-white) 7%, transparent)
+            color-mix(in srgb, var(--au-ref-white) 8%, transparent)
               var(--au-quiet-sink),
             transparent
           )
@@ -1974,7 +2008,7 @@
           ),
           color-mix(
             in srgb,
-            color-mix(in srgb, var(--au-ref-white) 9%, transparent)
+            color-mix(in srgb, var(--au-ref-white) 10%, transparent)
               var(--au-quiet-rise),
             transparent
           )
