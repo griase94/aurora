@@ -35,13 +35,13 @@ const box = async (page: Page, name: string) =>
 const wide = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
 
-for (const width of [700, 744, 1024, 1440, 3440])
+for (const width of [600, 700, 744, 1024, 1440, 3440])
   test(`${width} px: the list stands inside the window and over everything`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await openStory(page, `${SEARCH}--hits`);
-    if (width < 832) {
+    if (width < 640) {
       // The bar has no room for a field: the search has the window.
       // The shell keeps the scrollbar's place free, so nothing shifts: where a
       // scrollbar takes room, no fixed box gets it, and `clientWidth` hides that.
