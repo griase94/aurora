@@ -5,6 +5,7 @@
 	import type { NavItem } from '../../../nav/index.js';
 	import { provideAurora, type AuroraRouter } from '../context/index.js';
 	import { PageHeader } from '../page-header/index.js';
+	import HeldTitle from './held-title.test.svelte';
 
 	let {
 		items,
@@ -26,6 +27,7 @@
 		actionLook,
 		bannerTitle,
 		title,
+		held,
 		nextTitle,
 		navCloseOnBack,
 		navHistoryEntry,
@@ -59,6 +61,8 @@
 		bannerTitle?: string;
 		/** The page's title, in a PageHeader. */
 		title?: string;
+		/** Set: the title comes from a page that can hold it out of the bar. */
+		held?: boolean;
 		/** The title of a second page, which comes before the first one leaves. */
 		nextTitle?: string;
 		navCloseOnBack?: boolean;
@@ -87,7 +91,7 @@
 	{#snippet command(state)}<button type="button" data-testid="search" data-icon-only={state.iconOnly}>Search</button>{/snippet}
 	{#snippet banner(state)}<span data-testid="banner" data-layout={state.layout}>b</span>{#if bannerTitle}<PageHeader title={bannerTitle} />{/if}{/snippet}
 	{#snippet notice(state)}<span data-testid="notice" data-layout={state.layout}>n</span>{/snippet}
-	{#if title !== undefined || back}<PageHeader {title} {back} backProps={{ onclick: onBack }} />{/if}
+	{#if held !== undefined}{#if back}<PageHeader {back} />{/if}<HeldTitle title={title ?? ""} {held} />{:else if title !== undefined || back}<PageHeader {title} {back} backProps={{ onclick: onBack }} />{/if}
 	{#if nextTitle !== undefined}<PageHeader title={nextTitle} />{/if}
 	<label>Name<input data-testid="field" /></label>
 </AppShell>

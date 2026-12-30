@@ -5,7 +5,7 @@
  *
  * C-RESP-1: the family answers to the width of the box it sits in, never to
  * the window. A threshold is a Tailwind container variant written as a
- * literal (`@[40rem]:`, `@max-[40rem]/pg:`) or a CSS `@container (width …)`
+ * literal (`@[34rem]:`, `@max-[34rem]/pg:`) or a CSS `@container (width …)`
  * condition. Tailwind reads class names as text, so nothing imports this file
  * at runtime; the guard in `src/guards/list-family/thresholds.test.ts` reads
  * it and fails on a threshold that is not on the scale.
@@ -34,11 +34,13 @@
  *    the sheet footer (`@container/sheet-foot`) and the date and money facet
  *    bodies: block-level boxes that fill their parent;
  *  - the entity list's column head and each entity row: full-width rows of
- *    their list.
+ *    their list;
+ *  - the selection bar (`@container/sel`), inline or inside its dock: its root
+ *    fills its parent, also as a flex item.
  *
  * A part that needs to react to a width it cannot be a container for (its own
  * root is shrink-to-fit) asks the nearest container above it, by name
- * (`@max-[40rem]/pg:`), or wraps its content in a full-width element that is
+ * (`@max-[34rem]/pg:`), or wraps its content in a full-width element that is
  * one.
  */
 
@@ -49,8 +51,12 @@
 export const LIST_BANDS = {
   /** A phone-width box. */
   tiny: 20,
-  /** A narrow pane or a phone held wide. */
-  compact: 40,
+  /**
+   * A narrow pane or a phone held wide. 34, because a list behind an app
+   * frame's rail on a small tablet is about 37rem wide, in a card about 35,
+   * and every phone held upright stays below.
+   */
+  compact: 34,
   /** A page region of a desktop window. */
   regular: 64,
   /** A page region with a rail beside it. */
