@@ -13,8 +13,8 @@ export interface BarPlace {
 }
 
 /**
- * The custom property that is 1 below a 40rem shell. The head sets it with a
- * container query, so the shell's width is asked where the shell asks it.
+ * The custom property that is 1 below a 40rem shell. The shell sets it on its
+ * main (app-shell.css), beside the rules that put a line in the bar's place.
  */
 export const BAR_PLACE_FLAG = "--list-head-narrow";
 

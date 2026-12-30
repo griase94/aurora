@@ -1,0 +1,173 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitKeymap,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./DateRangeField.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+Two date fields that are one answer: a stay, an absence, the days of an export.
+Both days belong to the period. The end cannot lie before the start, an empty
+field opens its calendar where the other day lies, and both calendars show the
+days between.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+## 02 Anatomy
+
+Each half is a FieldGroup with a DateField, so everything a date field
+understands works here too. The pair brings its two labels itself and stands in
+a form as one row.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For two days that make one period, where the order matters.
+- With one end open: "from 5 October, until further notice". Without
+  `required` either field may stay empty; `required="from"` with
+  `optional="to"` leaves only the end open and says so at its label.
+
+**No**
+
+- For two dates that have nothing to do with each other: an invoice date and a
+  payment date.
+
+**Instead**
+
+- One day → DateField.
+- A period in a list's filter → the date facet of the list query.
+
+**Also called**
+
+- date range picker, period picker, from and to, start and end date
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+There is one look. `width` caps the pair, not each field.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+### Ready periods
+
+`presets` puts a row of periods under the fields: a name (`last-month`,
+`this-quarter`, `next-30-days`) or one of your own with a label and two days.
+The period that the fields hold is marked. This month, quarter and year stop at
+`min` and `max`: with `max` set to today, `this-month` is the month so far. Any
+other that reaches over a bound is left out.
+
+<Canvas of={Stories.Presets} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+### The period in the calendar
+
+The start and the end are filled, the days between lie on a tint. With a mouse
+the tint runs up to the day under the pointer, as soon as the other end is
+known.
+
+<Canvas of={Stories.Calendar} sourceState="none" withToolbar={false} />
+
+### Empty, open, in the wrong order
+
+When the start moves behind the end, the end's field keeps its day and says
+what is wrong, aloud too. The start never turns red for it, and `value.to` is
+empty until the two fit.
+
+<Canvas of={Stories.MoreStates} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+The two fields stand side by side from 18rem of the pair's own width, which is
+the column of a 320 px phone, and below each other in a narrower one. Their
+frames stay level when one label takes two lines and when one field says
+something. The fields are 44 px high; in a row scope they take the row's height.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Sets** the role `group` with the name of the pair. Each field keeps its own
+label, hint and error. In the calendars a day of the period says so after its
+date ("In the period"), and the two ends are named as start and end.
+
+**Announces** a period taken from the row once ("1 to 31 October 2026").
+
+**Expects** a `label` that fits the form where "Period" does not: "Stay",
+"Absence". It is not drawn; for a visible heading put the pair in a Fieldset.
+
+<KitKeymap />
+
+The keys inside a field and its calendar are DateField's.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Name the two days in the words of the task: "Arrival" and "Departure".
+- Say in the hint what a person cannot know: whether the last day counts as a
+  night, when the house opens.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`value` holds both days (`{ from, to }`), ISO, each `""` while its field is
+empty or refuses what stands in it. It never holds a period that runs
+backwards: a last day before the first stays in its field, with the sentence
+under it, and `value.to` is `""` until one of the two days is corrected. The
+form is not sent meanwhile. `onValueChange` fires once for each change a person
+makes, a ready period included.
+
+A last day typed without its year is the first such day after the start. Where
+that is more than half a year on and the day of this year lies before the
+start, the field says so and does not guess the next year.
+`required` and `optional` name both days or one: `required="from"
+optional="to"` is a period that may have no end yet.
+
+<KitProps of={Stories.Playground} />
+
+### On the server
+
+With `fromName` and `toName` the form posts two ISO days. Check the order there
+too:
+
+```ts
+import { readDateRangeForm } from "@aurora/svelte/date";
+
+const { value, problem } = readDateRangeForm(
+  form,
+  { startName: "arrival", endName: "departure" },
+  { locale: "en-GB", today: "2026-10-15" },
+);
+// problem: "end-before-start", "invalid" or null
+```
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

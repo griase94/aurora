@@ -898,8 +898,6 @@
 	class={[
 		'flex min-w-0 flex-col',
 		'[--list-head-h:var(--list-head-top)]',
-		// Read by watchBarPlace: 1 where the shell itself puts a line in its bar's place.
-		pinAt === 'bar' && '@max-[40rem]/app-shell:[--list-head-narrow:1]',
 		stickyBox && !barLine ? '[--list-head-top:0px]' : '[--list-head-top:var(--au-app-shell-inset-top,0px)]',
 		stickNow && 'max-md:[--list-head-h:calc(var(--list-head-top)+var(--list-head-bar-h,0px))]',
 		className

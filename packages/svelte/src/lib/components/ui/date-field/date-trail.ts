@@ -36,3 +36,14 @@ export const DATE_SEEDED_CHECK = false;
 
 /** Below this width a paired date's status takes the calendar glyph's place (rem → px at 16). */
 export const PAIR_BADGE_BELOW_PX = 176;
+
+/**
+ * Where the calendar of the large date (`size="hero"`) stands. `start`: before
+ * the figure, as the sign stands before an amount beside it. `end`: at the edge
+ * where every other date field has it, for a form whose large date stands above
+ * plain ones.
+ */
+export type HeroCalendarAt = "start" | "end";
+
+/** The shipped side of the large date's calendar. */
+export const HERO_CALENDAR_AT: HeroCalendarAt = "start";

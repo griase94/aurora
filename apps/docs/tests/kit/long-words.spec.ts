@@ -235,25 +235,31 @@ test("an action that leaves a compact callout's sentence too little room stands 
   const act = (await one.getByRole("button").boundingBox())!;
   expect(act.y).toBeGreaterThanOrEqual(text.y + text.height);
   expect(act.x).toBeCloseTo(text.x, 0);
-  // Chromium counts the full stop: "eingegangen." is a word of eleven letters.
-  const lines = await page
-    .getByTestId("wide-default")
-    .getByText("eingegangen.")
-    .evaluate((el) => {
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      const range = document.createRange();
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const at = node.textContent!.indexOf("eingegangen.");
-        if (at < 0) continue;
-        range.setStart(node, at);
-        range.setEnd(node, at + 12);
-        return new Set(
-          [...range.getClientRects()].map((r) => Math.round(r.top)),
-        ).size;
-      }
-      return 0;
-    });
-  expect(lines, "the word stays whole").toBe(1);
+});
+
+test("a word of eleven letters stays whole before a full stop, from 260 to 460 px", async ({
+  page,
+}) => {
+  await open(page, CALLOUT, 820);
+  // Chromium counts the full stop: "eingegangen." has twelve characters.
+  const broken = await page.getByTestId("default").evaluate((box) => {
+    const word = "eingegangen.";
+    const text = [...box.querySelectorAll("p, div")]
+      .flatMap((el) => [...el.childNodes])
+      .find((node) => node.nodeType === 3 && node.textContent!.includes(word))!;
+    const range = document.createRange();
+    const at = text.textContent!.indexOf(word);
+    range.setStart(text, at);
+    range.setEnd(text, at + word.length);
+    const widths: number[] = [];
+    for (let width = 260; width <= 460; width += 4) {
+      box.style.width = `${width}px`;
+      const tops = [...range.getClientRects()].map((r) => Math.round(r.top));
+      if (new Set(tops).size !== 1) widths.push(width);
+    }
+    return widths;
+  });
+  expect(broken).toEqual([]);
 });
 
 test("a callout hyphenates in every density, and a wrapped link label starts on the text's edge", async ({

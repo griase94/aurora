@@ -11,7 +11,7 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 A compact offline indicator for a header slot. It renders **nothing** while the
 browser is online. Offline, a warn-toned pill says „Offline“; clicking it (or
 Enter) opens a popover with the full sentence. When the connection returns, the
-pill turns into „Wieder online“ for two seconds and leaves.
+pill turns into „Back online“ for two seconds and leaves.
 
 <Canvas of={Stories.Offline} sourceState="none" withToolbar={false} />
 
@@ -52,7 +52,7 @@ One pill, which is also the popover's trigger. Its accessible name is „Offline
 
 ## 04 Variants
 
-One. The pill has two faces over time, offline and the brief „Wieder online“, and no variants to choose.
+One. The pill has two faces over time, offline and the brief „Back online“, and no variants to choose.
 
 ## 05 States
 
@@ -65,17 +65,17 @@ One. The pill has two faces over time, offline and the brief „Wieder online“
   so a flap never flashes. A page that loads offline shows the pill at once.
   The server and the hydrating client both render nothing; the first client
   effect reads the flag, so there is no hydration mismatch.
-- **Flapping:** dropping again while „Wieder online“ is still showing turns the
+- **Flapping:** dropping again while „Back online“ is still showing turns the
   pill straight back to „Offline“, without leaving first.
-- **Reconnect:** `RECONNECT_MS` (2000ms) of „Wieder online“, then the pill fades
-  away over `--dur-fast`. „Wieder online“ is not a control: focus on the pill or
+- **Reconnect:** `RECONNECT_MS` (2000ms) of „Back online“, then the pill fades
+  away over `--dur-fast`. „Back online“ is not a control: focus on the pill or
   in its details goes to the page's `[data-focus-fallback]`, else to `main`, as
   after an overlay whose trigger is gone.
 - **Announcements:** each change is spoken once through the shared polite
   region `$lib/a11y/announce` (one region for the whole document). The pill's
   accessible name is „Offline, Details“.
 - **Motion:** the pill fades in from .96 over `--dur-base`. Back online, and
-  offline again while „Wieder online“ is up, it turns in place: the colour and the
+  offline again while „Back online“ is up, it turns in place: the colour and the
   words change at once and the new glyph grows in. Under reduced motion it only
   fades.
 - **Touch:** the drawn pill is 28px tall; the `hit-area` utility grows the
