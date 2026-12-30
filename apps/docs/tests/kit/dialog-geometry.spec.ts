@@ -237,6 +237,54 @@ test("a grid or a column an app made of the footer keeps its own widths", async 
   }
 });
 
+test("an act in a form without a box shares the row, and wraps as any other", async ({
+  page,
+}) => {
+  await open(page, storyUrl(PHONE_FOOTER), 1440, 900);
+  const footer = page.locator(`${SURFACE} [data-slot="dialog-footer"]`).first();
+  await expect(footer).toHaveAttribute("data-row", "");
+  const [before, after] = await footer.evaluate((el) => {
+    const boxes = () =>
+      [...el.querySelectorAll("button")].map((b) => {
+        const { top, width } = b.getBoundingClientRect();
+        return { top, width };
+      });
+    const plain = boxes();
+    const act = el.lastElementChild!;
+    const form = document.createElement("form");
+    form.className = "contents";
+    act.replaceWith(form);
+    form.append(act);
+    return [plain, boxes()];
+  });
+  expect(after![1]!.top).toBe(after![0]!.top);
+  expect(Math.abs(after![1]!.width - before![1]!.width)).toBeLessThanOrEqual(1);
+  await footer.evaluate((el) => {
+    const act = el.querySelector("form button")!;
+    act.append(" and every entry that hangs on it");
+  });
+  await expect(footer).toHaveAttribute("data-stacked", "");
+  await expect(footer).not.toHaveAttribute("data-row");
+});
+
+test("under stacked, the row of a short window holds no button back", async ({
+  page,
+}) => {
+  await open(page, storyUrl(PHONE_FOOTER), 1440, 900);
+  const footer = page.locator(`${SURFACE} [data-slot="dialog-footer"]`).first();
+  await expect(footer).toHaveAttribute("data-row", "");
+  const cap = () =>
+    footer.evaluate(
+      (el) => getComputedStyle(el.querySelector("button")!).maxWidth,
+    );
+  expect(await cap()).toContain("50%");
+  await footer.evaluate((el) => {
+    el.closest("[data-overlay-surface]")!.setAttribute("data-short", "");
+    el.setAttribute("data-layout", "stacked");
+  });
+  expect(await cap()).toBe("100%");
+});
+
 test("a long dialog fades where its fields go on, or draws a line there", async ({
   page,
 }) => {

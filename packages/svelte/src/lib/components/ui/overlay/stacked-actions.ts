@@ -14,7 +14,11 @@ export function stackedActions(footer: HTMLElement): () => void {
   return watchContent(footer, () => {
     let end = -Infinity;
     let stacked = false;
-    for (const child of footer.children) {
+    // A form without a box (`display: contents`) leaves its button in the row.
+    const actions = [...footer.children].flatMap((el) =>
+      getComputedStyle(el).display === "contents" ? [...el.children] : el,
+    );
+    for (const child of actions) {
       if (!(child instanceof HTMLElement) || !child.offsetHeight) continue;
       if (end > -Infinity && child.offsetTop >= end) stacked = true;
       end = child.offsetTop + child.offsetHeight;
