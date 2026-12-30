@@ -23,7 +23,7 @@
 	const set = (v: FacetValue | null) => (value = v ?? undefined);
 </script>
 
-<div class="w-[min(24rem,100%)] rounded-surface bg-popover p-4 shadow-elev-3" data-slot="body-frame">
+<div class="w-[min(24rem,100%)] rounded-surface bg-popover p-4 shadow-elev-3" data-slot="body-frame" data-aurora-plane="overlay">
 	{#if heading}<p class="mb-3 text-body font-semibold text-ink-900">{title}</p>{/if}
 	{@render children(value, set)}
 </div>

@@ -301,6 +301,7 @@
 				{#snippet child({ wrapperProps, props, open: shown })}
 					<div {...wrapperProps}>
 						<div
+							data-aurora-plane="overlay"
 							{...props}
 							{...contentRest}
 							bind:this={contentEl}
