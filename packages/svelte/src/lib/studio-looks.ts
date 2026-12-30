@@ -24,6 +24,10 @@ export {
   type DateStatusAt,
 } from "./components/ui/date-field/date-trail.js";
 export {
+  GROUPED_LIST_HEAD,
+  type GroupedListHead,
+} from "./components/ui/grouped-list/grouped-list-looks.js";
+export {
   METER_FILL,
   type MeterFill,
 } from "./components/ui/meter/meter-looks.js";

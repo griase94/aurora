@@ -113,8 +113,14 @@ export function stuck(node: HTMLElement, options: StuckOptions = {}) {
 
     const root = rootNow();
     const offset = (measured = offsetNow(root));
+    // Everything on the far side counts as in view, however far away: a jump (Back,
+    // a link into the page) takes the sentinel from there past the edge without
+    // ever showing it, and the observer reports only a change.
+    const far = "1000000px";
     const rootMargin =
-      edge === "top" ? `${-offset}px 0px 0px 0px` : `0px 0px ${-offset}px 0px`;
+      edge === "top"
+        ? `${-offset}px 0px ${far} 0px`
+        : `${far} 0px ${-offset}px 0px`;
 
     observer = new IntersectionObserver(
       (entries) => {

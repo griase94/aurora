@@ -2245,6 +2245,11 @@
       --au-pinned-fill: var(--au-app-shell-main-surface, var(--_ground));
     }
 
+    /* What a pinned head shows beside its round corners. */
+    [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-main"] {
+      --au-page-ground: var(--au-app-shell-main-surface, var(--_ground));
+    }
+
     /* As on the sheet, the line is the first row of the box. */
     [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-topbar"]::after {
       border-block-start: max(0px, 1px - var(--au-pinned-fade) * 99) solid var(--au-pinned-edge, transparent);
