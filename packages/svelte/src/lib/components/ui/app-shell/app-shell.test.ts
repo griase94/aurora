@@ -142,9 +142,9 @@ describe("AppShell on the server", () => {
   it("stamps where the phone form ends: a preset, or a length that counts once measured", () => {
     expect(attr(html(), "data-rail-from")).toBe("sm");
     expect(attr(html({ railFrom: "md" }), "data-rail-from")).toBe("md");
-    const long = html({ railFrom: "90rem" });
-    expect(attr(long, "data-rail-from")).toBe("custom");
-    expect(attr(long, "data-navigation")).toBe("sidebar");
+    expect(attr(html({ railFrom: "44rem" }), "data-rail-from")).toBe("sm");
+    expect(attr(html({ railFrom: "90rem" }), "data-rail-from")).toBe("md");
+    expect(attr(html({ railFrom: "90rem" }), "data-navigation")).toBe("sidebar");
     expect(attr(html({ railFrom: "30rem" }), "data-rail-from")).toBe("sm");
   });
 

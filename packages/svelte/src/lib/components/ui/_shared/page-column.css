@@ -84,7 +84,7 @@
 
   @container page-frame (min-width: 64rem) {
     :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where(.app-shell-topbar, .app-shell-main)) {
-      --au-page-pad: var(--_page-pad, 2rem);
+      --au-page-pad: 2rem;
     }
   }
 

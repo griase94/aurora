@@ -106,8 +106,8 @@ describe("navMode with railFrom", () => {
   });
 
   it("reads a length in rem or px", () => {
-    expect(navMode(799, { railFrom: "50rem" })).toBe("drawer");
-    expect(navMode(800, { railFrom: "50rem" })).toBe("rail");
+    expect(navMode(703, { railFrom: "44rem" })).toBe("drawer");
+    expect(navMode(704, { railFrom: "44rem" })).toBe("rail");
     expect(navMode(744, { railFrom: "744px" })).toBe("rail");
     expect(navMode(960, { railFrom: "md", rootFontPx: 20 })).toBe("rail");
     expect(navMode(959, { railFrom: "md", rootFontPx: 20 })).toBe("drawer");
@@ -120,11 +120,18 @@ describe("navMode with railFrom", () => {
     }
   });
 
+  it("counts a length over 48rem as md", () => {
+    for (const railFrom of ["49rem", "80rem", "1000px"]) {
+      expect(navMode(767, { railFrom })).toBe("drawer");
+      expect(navMode(768, { railFrom })).toBe("rail");
+    }
+  });
+
   it("leaves no rail where it ends at or above sidebarFrom", () => {
-    for (const railFrom of ["64rem", "70rem"])
+    for (const sidebarFrom of ["44rem", "48rem"])
       for (let w = 320; w <= 1600; w += 8) {
-        const o = { railFrom, sidebarFrom: "lg", bottomItems: true };
-        const wide = w >= parseFloat(railFrom) * 16;
+        const o = { railFrom: "md", sidebarFrom, bottomItems: true };
+        const wide = w >= 768;
         expect(navMode(w, o)).toBe(wide ? "sidebar" : "bottom");
         expect(navMode(w, { ...o, sidebarCollapsed: true })).toBe(
           wide ? "rail" : "bottom",

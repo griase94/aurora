@@ -62,7 +62,7 @@ export function watchBarPlace(
     typeof MutationObserver === "undefined" ? null : new MutationObserver(read);
   mo?.observe(shell, {
     attributes: true,
-    attributeFilter: ["data-model", "data-bottom", "data-rail-from", "data-phone"],
+    attributeFilter: ["data-model", "data-bottom", "data-rail-from"],
   });
   // The shell writes its measured inset on the root element.
   mo?.observe(document.documentElement, {

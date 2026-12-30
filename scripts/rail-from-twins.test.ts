@@ -23,7 +23,6 @@ describe("the twins of AppShell's phone rules", () => {
         "@container app-shell-sm (18rem <= width < 40rem) {\n  /* why */\n  .a {\n  }\n}\n",
         "/* twins: scripts/rail-from-twins.mjs */",
         "@container app-shell-md (18rem <= width < 48rem) {\n  .a {\n  }\n}",
-        "@container app-shell-phone (width >= 18rem) {\n  .a {\n  }\n}",
         "/* end of twins */\n",
         "y {\n}\n",
       ].join("\n"),
@@ -31,12 +30,15 @@ describe("the twins of AppShell's phone rules", () => {
     expect(withTwins(once)).toBe(once);
   });
 
-  it("have none for a length where the block starts at 40rem", () => {
-    for (const query of ["(min-width: 40rem)", "(40rem <= width < 64rem)"])
-      expect(withTwins(block(query))).not.toContain("app-shell-phone");
-    expect(withTwins(block("(width < 40rem)"))).toContain(
-      "@container app-shell-phone (width >= 0px) {",
-    );
+  it("ask for 48rem on either side", () => {
+    for (const [query, twin] of [
+      ["(min-width: 40rem)", "(min-width: 48rem)"],
+      ["(40rem <= width < 64rem)", "(48rem <= width < 64rem)"],
+      ["(width < 40rem)", "(width < 48rem)"],
+    ] as const)
+      expect(withTwins(block(query))).toContain(
+        `@container app-shell-md ${twin} {`,
+      );
   });
 
   it("follow a changed original", () => {

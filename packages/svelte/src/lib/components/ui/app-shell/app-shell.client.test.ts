@@ -1064,7 +1064,6 @@ describe("AppShell in the browser", () => {
     expect(shell().dataset.navigation).toBe("bottom");
     expect(icon()).toBe(true);
     expect(css("--au-app-shell-inset-bottom")).toBe("64px");
-    expect(shell().hasAttribute("data-phone")).toBe(false);
     await rerender({ navigation: "sidebar" });
     expect(shell().dataset.railLabels).toBe("never");
     await rerender({ navigation: "auto" });
@@ -1073,24 +1072,34 @@ describe("AppShell in the browser", () => {
     await tick();
     expect(shell().dataset.navigation).toBe("rail");
     expect(icon()).toBe(false);
-    await rerender({ railFrom: "50rem" });
-    expect(shell().dataset.navigation).toBe("bottom");
-    expect(shell().dataset.railFrom).toBe("custom");
-    expect(shell().hasAttribute("data-phone")).toBe(true);
-    shellWidth = 800;
-    remeasure();
-    await tick();
-    expect(shell().dataset.navigation).toBe("rail");
-    expect(shell().hasAttribute("data-phone")).toBe(false);
-    // The bar of a phone never holds a field for a named start.
-    await rerender({ railFrom: "60rem", commandFieldFrom: "wide" });
-    shellWidth = 900;
-    remeasure();
-    await tick();
-    expect(icon()).toBe(true);
   });
 
-  it("railFrom warns about a value it does not take, and keeps 40rem", async () => {
+  it("a length for railFrom wears the name of the preset whose rules hold, in both directions", async () => {
+    shellWidth = 680;
+    render(Host, { props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"], railFrom: "44rem" } });
+    await tick();
+    for (const width of [680, 703, 704, 720, 680]) {
+      shellWidth = width;
+      remeasure();
+      await tick();
+      expect([shell().dataset.navigation, shell().dataset.railFrom]).toEqual(width < 704 ? ["bottom", "md"] : ["rail", "sm"]);
+    }
+  });
+
+  it("railFrom above sidebarFrom has no rail in between", async () => {
+    shellWidth = 740;
+    render(Host, { props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"], railFrom: "md", sidebarFrom: "44rem" } });
+    await tick();
+    expect(shell().dataset.navigation).toBe("bottom");
+    expect(shell().hasAttribute("data-sidebar-fits")).toBe(false);
+    shellWidth = 768;
+    remeasure();
+    await tick();
+    expect(shell().dataset.navigation).toBe("sidebar");
+    expect(shell().hasAttribute("data-sidebar-fits")).toBe(true);
+  });
+
+  it("railFrom warns about a value it does not take, and takes the nearer preset", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     shellWidth = 640;
     for (const railFrom of ["30rem", "50%", "lg"]) {
@@ -1102,6 +1111,22 @@ describe("AppShell in the browser", () => {
       expect(shell().dataset.navigation).toBe("rail");
       unmount();
     }
+    warn.mockClear();
+    shellWidth = 767;
+    render(Host, { props: { items: ITEMS, url: at("/"), railFrom: "60rem" } });
+    await tick();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("ends at 48rem, because"));
+    expect(shell().dataset.railFrom).toBe("md");
+    expect(shell().dataset.navigation).toBe("drawer");
+    shellWidth = 768;
+    remeasure();
+    await tick();
+    expect(shell().dataset.navigation).toBe("rail");
+    warn.mockClear();
+    cleanup();
+    for (const railFrom of ["sm", "md", "40rem", "44rem", "48rem", "744px"]) render(Host, { props: { items: ITEMS, url: at("/"), railFrom } });
+    await tick();
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("railFrom"));
   });
 
   it("the search is a field from 40rem, or from where commandFieldFrom says", async () => {

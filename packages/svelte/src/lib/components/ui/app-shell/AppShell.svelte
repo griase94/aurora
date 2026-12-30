@@ -49,7 +49,7 @@
 		homeHref?: string;
 		/** The sidebar is collapsed to the rail. Bindable; persist it in the app if wanted. */
 		sidebarCollapsed?: boolean;
-		/** The shell width at which the phone form ends (bottom bar or drawer, and all that goes with a phone), for every `navigation`: `sm` (40rem, default), `md` (48rem), or a length in rem or px from 40rem up, which takes effect once the shell has measured itself. At or above `sidebarFrom` no rail stands between bar and sidebar. */
+		/** The shell width at which the phone form ends (bottom bar or drawer, and all that goes with a phone), for every `navigation`: `sm` (40rem, default), `md` (48rem), or a length in rem or px between the two, which takes effect once the shell has measured itself. A longer one counts as `md`, because parts of the page leave their phone form at a 48rem window. At or above `sidebarFrom` no rail stands between bar and sidebar. Shells in one another take the same value. */
 		railFrom?: "sm" | "md" | (string & {});
 		/** The shell width at which `auto` turns the rail into the sidebar: `lg` (64rem), `xl` (75rem, default), or a length in rem or px ("70rem"), which takes effect once the shell has measured itself. */
 		sidebarFrom?: "lg" | "xl" | (string & {});
@@ -119,7 +119,7 @@
 		scope?: Snippet<[AppShellSlotState & { compact: boolean }]>;
 		/** Draws an item of the sidebar, the rail and the drawer: SideNav's `item` snippet. */
 		navItem?: Snippet<[NavItem, NavItemState]>;
-		/** From which width of the shell the top bar's search has room for a field: `tablet` (default) from 40rem, where a phone ends (`railFrom`; beside a docked sidebar from 52rem), `wide` from 52rem, neither before the phone form ends, or a length in rem or px, which counts once the shell has measured itself. Below it `command` is told `iconOnly`. */
+		/** From which width of the shell the top bar's search has room for a field: `tablet` (default) from 40rem, where a phone ends (`railFrom`; beside a docked sidebar from 52rem), `wide` from 52rem, or a length in rem or px, which counts once the shell has measured itself. Below it `command` is told `iconOnly`. */
 		commandFieldFrom?: "tablet" | "wide" | (string & {});
 		/** The top bar's search; `iconOnly` asks for a 44px icon button, where the bar has no room for a field. */
 		command?: Snippet<[AppShellSlotState & { iconOnly: boolean }]>;
@@ -309,13 +309,19 @@
 	/** The bars would take more than SHORT_SHARE of the window: they step back. */
 	let short = $state(false);
 
-	/** Where the phone form ends. Like the sidebar's, a length is the measured mode's: until then it counts as `sm`, and so does one that large text puts under 40rem. */
-	const railAt = $derived(railFrom === "md" ? "md" : railFrom !== "sm" && railFromPx(railFrom, rootFont) !== null ? "custom" : "sm");
-	const railStart = $derived(railAt === "custom" && width !== null ? railFrom : railAt === "md" ? "md" : "sm");
-	const railPx = $derived(railFromPx(railStart, rootFont)!);
+	/** Where the phone form ends: a preset's width, or a length between the two. A px length moves against rem with the text size. */
+	const railEnd = $derived(railFromPx(railFrom, rootFont));
+	const railCustom = $derived(railEnd > railFromPx("sm", rootFont) && railEnd < railFromPx("md", rootFont));
+	/** Until the shell has measured itself a length between the presets counts as `sm`, as in the stylesheet. */
+	const railStart = $derived(railCustom && width === null ? "sm" : railFrom);
+	const railPx = $derived(railFromPx(railStart, rootFont));
 	$effect(() => {
-		if (DEV && railFromPx(railFrom) === null)
-			console.warn(`AppShell: railFrom="${railFrom}" is not "sm", "md" or a length in rem or px from 40rem up; the phone form ends at 40rem.`);
+		if (!DEV || railFrom === "sm" || railFrom === "md") return;
+		const asked = navWidthPx(railFrom);
+		if (asked === null || asked < railFromPx("sm"))
+			console.warn(`AppShell: railFrom="${railFrom}" is not "sm", "md" or a length in rem or px from 40rem to 48rem; the phone form ends at 40rem.`);
+		else if (asked > railFromPx("md"))
+			console.warn(`AppShell: railFrom="${railFrom}" is longer than 48rem; the phone form ends at 48rem, because parts of the page leave theirs at a 48rem window.`);
 	});
 
 	/** The named threshold, or a length: a container query cannot read one, so the measured mode decides. */
@@ -341,6 +347,8 @@
 	/** The shell has room for the sidebar, collapsed or not. */
 	const sidebarFits = $derived(navMode(width ?? SSR_WIDTH, { navigation, railFrom: railStart, sidebarFrom: startsAt, rootFontPx: rootFont }) === "sidebar");
 	const phone = $derived(width !== null && width < railPx);
+	/** The preset whose container rules are in force: a query cannot read a length, so a measured shell below it is `md`, where it is under 48rem anyway, and `sm` from there. */
+	const railAt = $derived(railCustom ? (phone ? "md" : "sm") : railEnd > railFromPx("sm", rootFont) ? "md" : "sm");
 	const drawerMode = $derived(mode === "drawer" || mode === "bottom" || (mode === "top" && hasBottom && phone));
 	const drawerOpen = $derived(navOpen && drawerMode);
 	/** The sidebar can become a rail here; below its width the stylesheet hides the toggle. */
@@ -362,7 +370,7 @@
 			console.warn(`AppShell: commandFieldFrom="${commandFieldFrom}" is not "tablet", "wide" or a length in rem or px; the field starts where the phone form ends.`);
 	});
 	const commandPx = $derived(
-		commandFrom === "custom" ? navWidthPx(commandFieldFrom, rootFont)! : commandFrom === "wide" ? Math.max(parseFloat(NAV_WIDTHS.railWide) * rootFont, railPx) : railPx,
+		commandFrom === "custom" ? navWidthPx(commandFieldFrom, rootFont)! : commandFrom === "wide" ? parseFloat(NAV_WIDTHS.railWide) * rootFont : railPx,
 	);
 	const iconOnly = $derived(width !== null && width < commandPx);
 	const topState = $derived<AppShellSlotState>({ mode, layout: "topbar", actionsMax: maxActions });
@@ -1013,7 +1021,6 @@
 	data-drawer-leaving={leaving ? "" : undefined}
 	data-drawer-side={barShown ? "end" : "start"}
 	data-rail-from={railAt}
-	data-phone={railAt === "custom" && phone ? "" : undefined}
 	data-sidebar-from={sidebarAt}
 	data-command-from={commandFrom}
 	data-sidebar-fits={sidebarFits ? "" : undefined}

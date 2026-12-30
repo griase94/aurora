@@ -4,11 +4,8 @@
 // Where the phone form ends is a prop (`railFrom`), and a container query cannot read
 // a variable. But a container has several names, and the shell wears the one of its
 // value. The rules are written once, for `app-shell-sm` (40rem). Right behind each
-// block, because the order in the file decides between equal weights, stand its twins:
-// - `app-shell-md`: the same block with 48rem for 40rem,
-// - `app-shell-phone`: a length the script measured, while the shell is narrower. Only
-//   blocks below 40rem have it, and it holds at every width; a lower bound stays.
-// Selectors and declarations are the original's, comments are left out.
+// block, because the order in the file decides between equal weights, stands its twin
+// for `app-shell-md`: the same block with 48rem for 40rem, without the comments.
 //
 // Usage: node scripts/rail-from-twins.mjs [--check]
 import { readFileSync, writeFileSync } from "node:fs";
@@ -40,17 +37,6 @@ export function withoutTwins(css) {
 }
 
 /**
- * The query of the twin for a length, or null where the original starts at 40rem.
- * @param {string} query
- */
-function phoneQuery(query) {
-  if (query === "(width < 40rem)") return "(width >= 0px)";
-  return /^\((\S+) <= width < 40rem\)$/.test(query)
-    ? query.replace(/^\((\S+) <= width < 40rem\)$/, "(width >= $1)")
-    : null;
-}
-
-/**
  * The stylesheet with the twins of every `app-shell-sm` block right behind it.
  * @param {string} css
  */
@@ -76,17 +62,13 @@ export function withTwins(css) {
         .join("\n");
       if (body.split("{").length !== body.split("}").length)
         throw new Error(`"@container app-shell-sm ${query}" does not close.`);
-      const phone = phoneQuery(query);
-      const twins = [["app-shell-md", query.replaceAll("40rem", "48rem")]];
-      if (phone) twins.push(["app-shell-phone", phone]);
       return [
         block,
         "",
         `${indent}${BEGIN}`,
-        ...twins.map(
-          ([name, ask]) =>
-            `${indent}@container ${name} ${ask} {\n${body}\n${indent}}`,
-        ),
+        `${indent}@container app-shell-md ${query.replaceAll("40rem", "48rem")} {`,
+        body,
+        `${indent}}`,
         `${indent}${END}`,
       ].join("\n");
     },

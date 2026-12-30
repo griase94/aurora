@@ -60,17 +60,19 @@ export function navWidthPx(length: string, rootFontPx = 16): number | null {
 }
 
 /**
- * Where the phone form ends, in pixels: `"sm"`, `"md"`, or a length from 40rem
- * up; null for anything else, because a rail has no room in a phone's width.
+ * Where the phone form ends, in pixels: 40rem for `"sm"`, 48rem for `"md"`, or
+ * a length between the two. A shorter one and any other value count as `"sm"`:
+ * a rail has no room in a phone's width. A longer one counts as `"md"`: parts
+ * of the page leave their phone form at a 48rem window.
  */
-export function railFromPx(railFrom: string, rootFontPx = 16): number | null {
+export function railFromPx(railFrom: string, rootFontPx = 16): number {
   const least = parseFloat(NAV_WIDTHS.rail) * rootFontPx;
-  if (railFrom === "sm") return least;
-  const px = navWidthPx(
-    railFrom === "md" ? NAV_WIDTHS.railMd : railFrom,
-    rootFontPx,
+  const most = parseFloat(NAV_WIDTHS.railMd) * rootFontPx;
+  if (railFrom === "md") return most;
+  return Math.min(
+    most,
+    Math.max(least, navWidthPx(railFrom, rootFontPx) ?? least),
   );
-  return px !== null && px >= least ? px : null;
 }
 
 /** How many trailing actions the top bar fits at a width: 1 below 26rem, else 2. */
@@ -96,8 +98,8 @@ export interface NavModeOptions {
   sidebarCollapsed?: boolean;
   /**
    * Where the phone form ends, for every `navigation`: `"sm"` (40rem,
-   * default), `"md"` (48rem) or a length in rem or px from 40rem up. Another
-   * value counts as `"sm"`.
+   * default), `"md"` (48rem) or a length in rem or px between the two. A longer
+   * one counts as `"md"`, any other value as `"sm"`.
    */
   railFrom?: "sm" | "md" | (string & {});
   /**
@@ -129,9 +131,7 @@ export function navMode(widthPx: number, opts: NavModeOptions = {}): NavMode {
     sidebarFrom = "xl",
   } = opts;
   const root = opts.rootFontPx ?? 16;
-  const narrow =
-    widthPx <
-    (railFromPx(railFrom, root) ?? parseFloat(NAV_THRESHOLDS.rail) * root);
+  const narrow = widthPx < railFromPx(railFrom, root);
   const from = sidebarFrom === "lg" ? NAV_WIDTHS.sidebarLg : sidebarFrom;
   const medium =
     widthPx <
