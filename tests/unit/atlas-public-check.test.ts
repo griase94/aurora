@@ -85,16 +85,19 @@ describe("check-atlas-public", () => {
   });
 
   it("fails on the build host's variables, and not on the host's name", () => {
-    const leak = run(
-      build(
-        "var e={VITE_VERCEL_GIT_COMMIT_AUTHOR_NAME:`Sam Sample`,PROD:!0};",
-        "handbook/assets/build-abc123.js",
-      ),
-    );
-    expect(leak.status).toBe(1);
-    expect(leak.stderr).toContain(
-      "handbook/assets/build-abc123.js: carries a build host variable",
-    );
+    for (const planted of [
+      "var e={VITE_VERCEL_GIT_COMMIT_AUTHOR_NAME:`Sam Sample`,PROD:!0};",
+      "var e={NEXT_PUBLIC_VERCEL_URL:`example.org`};",
+      "var e={VERCEL_GIT_COMMIT_REF:`main`};",
+      // a plain read: the value alone, as CI's site job sets it
+      "var e=`build-host-probe`;",
+    ]) {
+      const leak = run(build(planted, "handbook/assets/build-abc123.js"));
+      expect(leak.status, planted).toBe(1);
+      expect(leak.stderr, planted).toContain(
+        "handbook/assets/build-abc123.js: carries a build host variable",
+      );
+    }
     const prose = run(build('const a="Vercel serves the site";'));
     expect(prose.stderr).toBe("");
     expect(prose.status).toBe(0);

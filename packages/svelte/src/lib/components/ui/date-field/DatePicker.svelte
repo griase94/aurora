@@ -29,6 +29,7 @@
 	import type { BoundMessage } from '../../../engines/date/input.js';
 	import { dateChromeMessages, type DateChromeMessages } from './date-chrome.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { popEntry } from '../overlay/traversal.js';
 	import type { DateQuick } from './quick-picks.js';
 	import type { Snippet } from 'svelte';
 
@@ -67,6 +68,8 @@
 		 * `figure` 20 px (the hero's). Defaults to the variant's own.
 		 */
 		glyph?: 'field' | 'figure';
+		/** The trigger stands at the field's `start` or `end`: the calendar opens from that side. Defaults to the glyph's own (`figure` leads, `field` trails). */
+		at?: 'start' | 'end';
 		/** Replaces the calendar glyph INSIDE the same button — one node, one handler. */
 		trigger?: Snippet;
 		/** Describes the trigger (the field it opens), read after its name. */
@@ -105,6 +108,7 @@
 		pickerId,
 		variant = 'compact',
 		glyph: glyphSize,
+		at,
 		trigger,
 		triggerLabel,
 		triggerDescribedBy,
@@ -132,7 +136,7 @@
 	const frame = $derived(
 		triggerEl?.closest<HTMLElement>('[data-slot="smart-shell"], [data-slot="date-field"]') ?? null
 	);
-	const leading = $derived((glyphSize ?? (variant === 'hero' ? 'figure' : 'field')) === 'figure');
+	const leading = $derived(at ? at === 'start' : (glyphSize ?? (variant === 'hero' ? 'figure' : 'field')) === 'figure');
 	const boundary = $derived<Element[] | undefined>(
 		(() => {
 			const surface = triggerEl?.closest('[data-slot="dialog-content"], [data-slot="sheet-content"]');
@@ -234,7 +238,7 @@
 	function closeSheet() {
 		const mine = ownEntry !== null && router.historyIndex() === ownEntry && router.hasShallowEntry();
 		ownEntry = null;
-		if (mine) history.back();
+		if (mine) popEntry(router);
 		else router.replaceState('', { ...router.state, datePicker: undefined });
 	}
 

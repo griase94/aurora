@@ -28,6 +28,7 @@
    | The value                                            | The field                                                                              |
    | ---------------------------------------------------- | -------------------------------------------------------------------------------------- |
    | A date                                               | `DateField`: an ISO `YYYY-MM-DD` string, empty for none                                |
+   | A period of days, from and to                        | `DateRangeField`: `{ from, to }`, both labels included, so no wrapper goes around it   |
    | A time of day                                        | `TimeField`: an `HH:mm` string, empty for none; `durationFrom` makes it an end         |
    | An amount of money                                   | `MoneyField`: integer minor units in `cents` (`AmountField` only as a form's headline) |
    | A quantity, a rate, a percentage, days or hours      | `NumberField`: `number \| null`, with `unit`, `min`, `max` and `step`                  |
