@@ -939,6 +939,14 @@
       max-inline-size: none;
     }
 
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home:focus-visible {
+      min-inline-size: 1.75rem;
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])):has(> .app-shell-home:focus-visible) {
+      min-inline-size: calc(var(--_back-w) + 1.75rem);
+    }
+
     [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand {
       display: flex;
       flex: 1 1 auto;
@@ -946,6 +954,15 @@
       min-inline-size: 0;
       max-inline-size: 100%;
       overflow-x: clip;
+    }
+  }
+
+  /* A picture that only fits its box has no width of its own: it gets the brand's, and words beside it stay whole. */
+  @container app-shell (min-width: 40rem) {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand:has(img) {
+      --_brand-part-min: auto;
+      display: grid;
+      grid-template-columns: fit-content(var(--_home-w));
     }
   }
 

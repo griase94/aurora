@@ -896,7 +896,7 @@ const ownBrand = (page: Page, name: string, size = 36) =>
     .locator('[data-slot="app-shell-home"]')
     .evaluate(
       (home, [words, px]) => {
-        home.innerHTML = `<span data-slot="app-shell-brand"><span style="display:flex;align-items:center;gap:${words ? 12 : 0}px"><svg width="${px}" height="${px}" style="flex:none"></svg><span data-name style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></span></span>`;
+        home.innerHTML = `<span class="app-shell-brand" data-slot="app-shell-brand"><span style="display:flex;align-items:center;gap:${words ? 12 : 0}px"><svg width="${px}" height="${px}" style="flex:none"></svg><span data-name style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></span></span>`;
         home.querySelector("[data-name]")!.textContent = words;
       },
       [name, size] as const,
@@ -1127,6 +1127,44 @@ test("on a desktop a long brand of the app's own ends before a long scope", asyn
       ),
     );
   await expect.poll(gap).toBe(8);
+  // A scope that takes the whole bar leaves the focused link a mark's width.
+  await slot(page, "app-shell-scope")
+    .locator("button")
+    .evaluate((el) => (el.style.minInlineSize = "40rem"));
+  await page.keyboard.press("Tab");
+  const home = slot(page, "app-shell-home").first();
+  await home.focus();
+  await expect
+    .poll(async () => (await home.boundingBox())!.width)
+    .toBeGreaterThanOrEqual(28);
+});
+
+test("from a tablet on a logo without a width of its own has the brand's", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto(`${storyUrl(SCOPE)}&args=navigation:drawer`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await ownBrand(page, "");
+  await slot(page, "app-shell-topbar-row")
+    .locator('[data-slot="app-shell-brand"]')
+    .evaluate((brand) => {
+      const svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="120"/>';
+      brand.innerHTML = `<img alt="" style="max-width:100%;height:auto" src="data:image/svg+xml,${encodeURIComponent(svg)}">`;
+    });
+  const wide = async () =>
+    Math.round(
+      (await slot(page, "app-shell-topbar-row")
+        .locator('[data-slot="app-shell-home"]')
+        .boundingBox())!.width,
+    );
+  for (const width of [1440, 1024, 900, 744]) {
+    await shellWide(page, width);
+    await expect.poll(wide, `${width} px`).toBe(132);
+  }
 });
 
 test("on a tablet a title takes the room of a brand of the app's own, not more", async ({
