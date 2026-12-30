@@ -24,7 +24,8 @@
 	import { hiddenMatches, runClientQuery, type IndexEntry, type ListIndex } from '../../../../../../packages/svelte/src/lib/engines/query/matcher.js';
 	import { pageSizeOf, pageSizesOf } from '../../../../../../packages/svelte/src/lib/engines/query/paging.js';
 	import { PAGE_MAX } from '../../../../../../packages/svelte/src/lib/engines/query/codec.js';
-	import MonthGroup from '../stand-ins/MonthGroup.svelte';
+	import { GroupedList, ListGroup } from '../../../../../../packages/svelte/src/lib/components/ui/grouped-list/index.js';
+	import { formatMoney } from '../../../../../../packages/svelte/src/lib/components/ui/money/index.js';
 	import { tokenize } from '../../../../../../packages/svelte/src/lib/engines/query/tokens.js';
 	import { CONTINUATION, MATCH_MARK, type ContinuationForm, type MatchMark, type MoreLabel, type PageSizeSetter } from '../../../../../../packages/svelte/src/lib/components/ui/list-query/knobs.js';
 	import type { ListQueryController, ListQuerySnapshot } from '../../../../../../packages/svelte/src/lib/components/ui/list-query/controller.js';
@@ -235,28 +236,30 @@
 		underQueryRow
 	/>
 {:else if groupByMonth && kind === 'feed'}
-	<div class="flex flex-col gap-4" data-testid="demo-list-months">
+	<GroupedList label={nounForms(snap.def.noun).other} sticky={false} data-testid="demo-list-months">
 		{#each months as m, i (`${m.key}-${i}`)}
 			{@const total = monthTotals[m.key]}
-			<MonthGroup label={m.earlier > 0 ? `${m.label} (Fortsetzung)` : m.label} count={total?.n} subtotalCents={total?.cents} sticky={false}>
+			<ListGroup
+				title={m.earlier > 0 ? `${m.label} (Fortsetzung)` : m.label}
+				description={total ? `${total.n} ${total.n === 1 ? 'Buchung' : 'Buchungen'}` : undefined}
+				figure={total ? formatMoney(total.cents, 'always') : undefined}
+			>
 				{#if m.earlier > 0}
-					<p class="px-(--card-pad) pb-2 text-meta text-ink-500" data-testid="demo-month-earlier">
+					<div role="listitem" class="px-(--card-pad) pb-2 text-meta text-ink-500" data-testid="demo-month-earlier">
 						{m.earlier} {m.earlier === 1 ? 'Buchung' : 'Buchungen'} dieses Monats auf den Seiten davor; Anzahl und Summe gelten für den ganzen Monat.
-					</p>
+					</div>
 				{/if}
-				<EntityList label={m.label}>
-					{#each m.rows as row (row)}{@render feedRow(row)}{/each}
-				</EntityList>
+				{#each m.rows as row (row)}{@render feedRow(row)}{/each}
 				{#if i === months.length - 1 && (m.rest > 0 || m.later > 0)}
 					<!-- What of this month is not on screen: further down this page
 					     (the frame's cap) and on the next page (list-continuation A's cut). -->
-					<p class="px-(--card-pad) py-2 text-meta text-ink-500" data-testid="demo-month-cut">
+					<div role="listitem" class="px-(--card-pad) py-2 text-meta text-ink-500" data-testid="demo-month-cut">
 						{m.rest + m.later} weitere {m.rest + m.later === 1 ? 'Buchung' : 'Buchungen'} dieses Monats{#if continuation === 'A' && m.later > 0 && m.rest > 0}, {m.later} davon auf Seite {snap.result.page + 1}{:else if continuation === 'A' && m.later > 0}&nbsp;auf Seite {snap.result.page + 1}{/if}.
-					</p>
+					</div>
 				{/if}
-			</MonthGroup>
+			</ListGroup>
 		{/each}
-	</div>
+	</GroupedList>
 	{@render continuationFull()}
 {:else}
 	<EntityList label={nounForms(snap.def.noun).other} data-testid="demo-list">
