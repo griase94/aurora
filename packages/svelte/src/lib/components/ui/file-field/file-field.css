@@ -179,6 +179,11 @@
     white-space: nowrap;
     color: var(--au-ink-3);
   }
+  [data-slot="file-field-allowed"] {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    white-space: var(--_wrap);
+  }
   [data-slot="file-field-or"] {
     display: var(--_or);
   }
@@ -216,10 +221,13 @@
   [data-slot="file-field-link"] {
     display: block;
     color: inherit;
-    text-decoration: underline;
-    text-decoration-color: var(--au-ink-4);
-    text-underline-offset: 0.2em;
+    text-decoration: none;
     border-radius: 2px;
+  }
+  /* One line under the whole name: a text decoration stops at the ellipsis. */
+  [data-slot="file-field-link"] [data-slot="file-field-name-line"] {
+    margin-block-end: -1px;
+    border-block-end: 1px solid var(--au-ink-4);
   }
   /* The whole start of the row opens the file. */
   [data-slot="file-field-link"]::after {
@@ -346,14 +354,9 @@
     flex: 1 0 100%;
     padding-block: 0 0.25rem;
   }
-  [data-slot="file-field"][data-layout="stack"][data-view="empty"] [data-slot="file-field-allowed"] {
-    overflow-wrap: anywhere;
-    text-wrap: balance;
-    white-space: normal;
-  }
   /* The corner is the mark's. */
   [data-slot="file-field"][data-layout="stack"][data-view="empty"][data-invalid] [data-slot="file-field-main"] {
-    padding-inline: 1rem;
+    padding-inline: 1.5rem;
   }
   [data-slot="file-field"][data-layout="stack"][data-view="empty"] [data-slot="file-field-place"],
   [data-slot="file-field"][data-layout="stack"] [data-say="choose"],
@@ -366,8 +369,9 @@
   [data-slot="file-field"][data-layout="stack"] :is([data-slot="file-field-photo-button"], [data-slot="file-field-choose-button"]) {
     /* The buttons are the field's own controls here, as high as a row of them. */
     --au-control-h-sm: var(--au-control-h-row);
-    flex: 1 1 auto;
-    min-inline-size: 0;
+    /* Equal halves; a label that needs more than its half takes a line of its own. */
+    flex: 1 1 calc(50% - 0.25rem);
+    min-inline-size: fit-content;
     padding: 0;
   }
   [data-slot="file-field"][data-layout="stack"] [data-slot="file-field-choose-button"] {
@@ -388,9 +392,9 @@
     --_place: 1.5rem;
     --_glyph: 1.5rem;
     --_place-ground: transparent;
+    --_pad-block: 0.25rem;
     --_wrap: normal;
     --_or: block;
-    --_allowed: none;
     --_photo-part: flex;
   }
   @container file-field (width < 24rem) {
@@ -404,22 +408,22 @@
       --_place: 1.5rem;
       --_glyph: 1.5rem;
       --_place-ground: transparent;
+      --_pad-block: 0.25rem;
       --_wrap: normal;
       --_or: block;
-      --_allowed: none;
       --_photo-part: flex;
     }
+  }
+
+  /* Under the act stands one line: what fits, or else the other way in. A stage has room for both. */
+  [data-slot="file-field"]:is([data-layout="split"], [data-layout="auto"])[data-allowed] > [data-slot="file-field-frame"] {
+    --_or: none;
   }
 
   /* ── Stage: the split, tall ── */
   [data-slot="file-field"][data-layout="stage"] > [data-slot="file-field-frame"] {
     --_h: 12.5rem;
     --_gap: 0.75rem;
-  }
-  @container file-field (width >= 24rem) {
-    [data-slot="file-field"][data-layout="stage"] > [data-slot="file-field-frame"] {
-      --_allowed: block;
-    }
   }
 
   /* ── The row, with room for its buttons ── */
@@ -454,6 +458,11 @@
     inset-block-start: 0.75rem;
     inset-inline-end: 0.75rem;
     padding: 0;
+  }
+  /* In a stack it ends on the buttons' edge, in the middle of the first line of words. */
+  [data-slot="file-field"][data-layout="stack"][data-view="empty"] [data-slot="file-field-mark"] {
+    inset-block-start: calc(min(1rem, 16px) + 0.125rem);
+    inset-inline-end: min(1rem, 16px);
   }
   @container file-field (width < 24rem) {
     [data-slot="file-field"][data-layout="auto"][data-view="empty"] [data-slot="file-field-mark"] {
@@ -518,6 +527,13 @@
       padding-inline-end: 0.25rem;
     }
   }
+  /* The mark takes room of the name: there the tile is small a little longer. */
+  @container file-field (width < 22rem) {
+    [data-slot="file-field"][data-invalid]:is([data-layout="auto"], [data-layout="stack"], [data-layout="split"]):not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
+      --_place: 2.75rem;
+      --_glyph: 1.25rem;
+    }
+  }
   [data-slot="file-field"][data-layout="stage"]:not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
     --_pad: 0.75rem;
     --_pad-end: 0.75rem;
@@ -569,6 +585,9 @@
     [data-slot="file-field"][data-layout="stack"][data-view="empty"]:not([data-allowed]) [data-slot="file-field-main"] {
       display: none;
     }
+    [data-slot="file-field"][data-layout="stack"][data-view="empty"][data-allowed] [data-slot="file-field-mark"] {
+      inset-block-start: min(1rem, 16px);
+    }
     /* No line of words is left to stand beside: the mark has one of its own over the buttons. */
     [data-slot="file-field"][data-layout="stack"][data-view="empty"]:not([data-allowed]) [data-slot="file-field-mark"] {
       position: static;
@@ -596,6 +615,12 @@
       }
       [data-slot="file-field"]:is([data-layout="row"], [data-layout="auto"]) [data-say="none"] {
         display: inline;
+      }
+    }
+    /* Half a phone has no room for what fits. */
+    @container file-field (width < 24rem) {
+      [data-slot="file-field"][data-capture]:is([data-layout="auto"], [data-layout="split"], [data-layout="stage"]) > [data-slot="file-field-frame"] {
+        --_allowed: none;
       }
     }
     /* Beside the words only the glyph fits until here; its name stays whole. */
@@ -665,9 +690,6 @@
   }
   [data-slot="file-field"][data-disabled] [data-slot="file-field-input"] {
     cursor: not-allowed;
-  }
-  [data-slot="file-field"][data-disabled] [data-slot="file-field-choose-button"] {
-    opacity: 0.6;
   }
   [data-slot="file-field"][data-state="over"] > [data-slot="file-field-frame"] {
     --_place-ground: transparent;

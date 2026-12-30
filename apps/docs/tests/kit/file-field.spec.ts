@@ -242,6 +242,9 @@ for (const [width, finger] of [
         return {
           count: buttons.length,
           heights: buttons.map((b) => b.height),
+          uneven: [...lines.values()].map((line) =>
+            Math.abs(line[0]!.width - line.at(-1)!.width),
+          ),
           // From the frame to the first button of a line, and from the last one to it.
           ends: [...lines.values()].map((line) => [
             Math.round(line[0]!.left - box(frame).left),
@@ -254,6 +257,7 @@ for (const [width, finger] of [
       expect(at.count).toBe(finger ? 2 : 1);
       expect(Math.min(...at.heights)).toBeGreaterThanOrEqual(finger ? 44 : 40);
       for (const ends of at.ends) expect(ends).toEqual([17, 17]);
+      for (const by of at.uneven) expect(by).toBeLessThanOrEqual(0.5);
       expect([at.edge, at.ground]).toEqual(["dashed", "rgba(0, 0, 0, 0)"]);
       await expect(zone.getByText("Drop a file here")).toBeVisible({
         visible: !finger,
@@ -350,6 +354,23 @@ test.describe("the look answers to the field's width and the pointer", () => {
     });
   });
 
+  test.describe("a quiet field in a narrow column under a mouse", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+    test("says what fits, in the height it has with a file", async ({
+      page,
+    }) => {
+      await open(page, "playground", undefined, QUIET);
+      const { flow, photo } = await parts(page);
+      expect(flow).toBe("column");
+      await expect(photo).toBeHidden();
+      await expect(page.getByText("Image or PDF, up to 10 MB")).toBeVisible();
+      await expect(page.getByText("or drop it here")).toBeHidden();
+      await expect(
+        page.locator('[data-slot="file-field-frame"]').first(),
+      ).toHaveCSS("height", "96px");
+    });
+  });
+
   test.describe("a quiet field in a wide column under a mouse", () => {
     test.use({ viewport: { width: 1280, height: 900 } });
     test("one line, no camera", async ({ page }) => {
@@ -406,8 +427,10 @@ for (const [width, split, stage] of [
               .getBoundingClientRect();
             return [mark.width, mark.top - box.top, box.right - mark.right];
           });
-        // 12 px inside the frame's 1 px edge.
-        expect(at, layout).toEqual([16, 13, 13]);
+        // 12 px inside the frame's 1 px edge; in a stack on the buttons' edge, in the middle of the first line.
+        expect(at, layout).toEqual(
+          layout === "stack" ? [16, 19, 17] : [16, 13, 13],
+        );
       }
     });
   });
@@ -670,6 +693,20 @@ test("the ground is every field's, in Dark too, and a disabled tile stands out",
   expect((await tile("-disabled-filled")).backgroundColor).not.toBe(
     (await tile("-filled")).backgroundColor,
   );
+});
+
+test("the button of a disabled field lies flat", async ({ page }) => {
+  await open(page, "states");
+  const button = page.locator(
+    '[data-disabled][data-view="empty"] [data-slot="file-field-choose-button"] > span',
+  );
+  await expect(button.first()).toHaveCSS("background-image", "none");
+  const shadow = await button
+    .first()
+    .evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(
+    shadow.replace(/rgba\(0, 0, 0, 0\) 0px 0px 0px 0px(, )?/g, ""),
+  ).toMatch(/^(none)?$/);
 });
 
 test("a read-only field takes the focus and shows it", async ({ page }) => {

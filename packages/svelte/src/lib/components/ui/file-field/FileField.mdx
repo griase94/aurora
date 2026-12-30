@@ -85,12 +85,12 @@ from there. Any layout goes with either variant.
 
 - `stack`: what fits over the buttons. Two buttons share the line where both have room, else each takes one.
 - `row`: one line. From 30rem it shows a button, below that the line itself is the target.
-- `split`: whole parts to press, with no button inside. With `capture`, a finger gets two halves: the camera and the picker.
+- `split`: whole parts to press, with no button inside, and what fits under the words. With `capture`, a finger gets two halves, the camera and the picker; under 24rem those say no more than that, so say in the hint what fits.
 - `stage`: the same, tall, for a column of its own.
 
 A file, once there, is a row in every layout: its picture or glyph fills the frame's
 height, 44 px in `row`, 72 in `stack` and `split` and 174 in `stage`. The frame stays as high as
-it was, but for a `stack`, which is 96 px then. A `stack` or `split` under 20.5rem keeps 44 px, so the name has room; a `stage` under 22rem puts the picture above the name. From 28rem of its own
+it was, but for a `stack`, which is 96 px then. A `stack` or `split` under 20.5rem (22rem with an error) keeps 44 px, so the name has room; a `stage` under 22rem puts the picture above the name. From 28rem of its own
 width the field says "Replace"; below that a glyph stands for the word.
 
 <Canvas of={Stories.Layouts} sourceState="none" withToolbar={false} />

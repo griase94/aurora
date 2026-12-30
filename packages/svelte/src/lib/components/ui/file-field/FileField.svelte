@@ -634,7 +634,13 @@ browser's validation reach. Joins the nearest Field.
 					</span>
 				{/if}
 				<span data-slot="file-field-choose-button" aria-hidden="true">
-					<span class={cn(buttonVariants({ variant: "secondary", size: "sm" }), stacked)}><FileUpIcon aria-hidden="true" />{t.choose}</span>
+					<!-- A span knows no `:disabled`: the surface a disabled secondary Button has. -->
+					<span
+						class={cn(
+							buttonVariants({ variant: "secondary", size: "sm" }),
+							stacked,
+							off && "border-(--au-button-secondary-edge-off) bg-(--au-button-secondary-ground-off) bg-none text-ink-500 shadow-none"
+						)}><FileUpIcon aria-hidden="true" />{t.choose}</span>
 				</span>
 			{/if}
 			<input
