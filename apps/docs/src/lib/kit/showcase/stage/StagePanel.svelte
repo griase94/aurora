@@ -84,7 +84,7 @@
     aria-label={t("stage.panel.show")}
     value={panel}
     onValueChange={(v) => pickPanel(v as typeof panel)}
-    options={[
+    items={[
       { value: "props", label: t("stage.tab.props") },
       { value: "tokens", label: t("stage.tab.tokens") },
       { value: "a11y", label: t("stage.tab.a11y") },

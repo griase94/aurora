@@ -1,0 +1,31 @@
+<script lang="ts">
+  import { SegmentedControl, type SegmentedOption } from "@aurora/svelte/segmented-control";
+  import { SegmentedControl as Segments } from "@griase94/aurora-svelte/segmented-control";
+  import * as Seg from "@aurora/svelte/segmented-control";
+  import { Select } from "@aurora/svelte/select";
+  let { options, onChange, ariaLabel }: Props = $props();
+  const example = `<SegmentedControl options={stays} />`;
+</script>
+
+<!-- <SegmentedControl options={stays} /> -->
+<SegmentedControl ariaLabel="Year" options={years} value={year} onChange={(v) => (year = v)} />
+<SegmentedControl {options} {onChange} {ariaLabel} bind:value />
+<SegmentedControl
+  variant="field"
+  ariaLabel="Paid by {who}"
+  options={[
+    { value: "a", label: "A" },
+    { value: "b", label: "}>" },
+  ]}
+/>
+<Segments variant="gate" aria-label="Receipt" items={receipts} />
+<Seg.Root variant={"icons"} aria-label="View" options={views} />
+<Seg.SegmentedControl variant='default' aria-label="Mode" items={modes} />
+<SegmentedControl variant="field" size="sm" stretch={false} aria-label="Mode" items={modes} />
+<SegmentedControl variant="field" size={'sm'} aria-label="Mode" items={modes} />
+<SegmentedControl variant="gate" size={dense} aria-label="Mode" items={modes} />
+<SegmentedControl {...{ "data-row": 1 }} variant="gate" aria-label="Mode" items={modes} />
+<SegmentedControl {...{ size: "sm" }} aria-label="Mode" items={modes} />
+<svelte:component this={SegmentedControl} options={years} aria-label="Year" />
+<SegmentedControl {...{ "data-row": 1 }} options={years} aria-label="Year" />
+<Select {options} {onChange} variant="gate" />

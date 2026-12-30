@@ -1,0 +1,11 @@
+line 6: a spread on SegmentedControl may carry options, onChange, ariaLabel or variant: rename them where the object is made
+line 7: SegmentedControl variant="lens" switches views: use Tabs with variant="segmented"
+line 8: SegmentedControl has a computed variant: write size, stretch and iconOnly by hand
+line 9: SegmentedControl has onChange and onValueChange: keep one by hand
+line 10: this SegmentedControl stands in a string or an expression: move its names by hand
+line 13: SegmentedControl has a variant beside a computed size, which falls back to the variant's while it is undefined: write size, stretch and iconOnly by hand
+line 14: SegmentedControl has a variant beside a computed stretch, which falls back to the variant's while it is undefined: write size, stretch and iconOnly by hand
+line 15: a spread on SegmentedControl may carry options, onChange, ariaLabel or variant, or a size, stretch or iconOnly that wins over the variant beside it: rename them where the object is made, and write the variant's knobs by hand
+line 16: a spread on SegmentedControl may carry options, onChange, ariaLabel or variant, or a size, stretch or iconOnly that wins over the variant beside it: rename them where the object is made, and write the variant's knobs by hand
+line 11: labelClass stays: finish the Checkbox on line 12 first, then run this rule again
+line 12: a spread on Checkbox may carry class (the drawn box before, the whole control now), labelClass or contentClass: move them to boxProps, class and labelProps by hand; when nothing in the file is left to move, put the comment aurora-codemods choice-controls/checkbox above the import

@@ -52,7 +52,7 @@
 	 * search in row 1 rather than among the tools: everything to its right narrows
 	 * the set, and this changes the shape the set is drawn in.
 	 *
-	 * TWO OPTIONS, TWO SHAPES. From md it is a `SegmentedControl variant="icons"` —
+	 * TWO OPTIONS, TWO SHAPES. From md it is a `SegmentedControl iconOnly` —
 	 * both destinations visible, the current one marked, which is what a 40px rail
 	 * is for. Below md a segment would spend 80 of 343px in the title bar saying
 	 * what one square can say: the toggle shows the glyph of the view you are NOT
@@ -1336,11 +1336,12 @@
 						-->
 						<div class="max-md:hidden shrink-0">
 							<SegmentedControl
-								variant="icons"
-								options={viewOptions}
+								size="row"
+								iconOnly
+								items={viewOptions}
 								value={view.value}
-								onChange={(v: string) => (view.onValueChange ?? view.onChange)?.(v)}
-								ariaLabel={labelOf(view)}
+								onValueChange={(v) => (view.onValueChange ?? view.onChange)?.(v)}
+								aria-label={labelOf(view)}
 							/>
 						</div>
 						{#if switchTarget}
@@ -1565,11 +1566,12 @@
 		     current one marked, one anatomy, one testid per view. -->
 		<div class="shrink-0" data-testid="list-head-view-switch">
 			<SegmentedControl
-				variant="icons"
-				options={viewOptions}
+				size="row"
+				iconOnly
+				items={viewOptions}
 				value={view.value}
-				onChange={(v: string) => (view.onValueChange ?? view.onChange)?.(v)}
-				ariaLabel={labelOf(view)}
+				onValueChange={(v) => (view.onValueChange ?? view.onChange)?.(v)}
+				aria-label={labelOf(view)}
 			/>
 		</div>
 	{/if}
