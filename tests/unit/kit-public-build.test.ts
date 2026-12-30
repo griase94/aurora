@@ -47,7 +47,7 @@ const page = () => ({
   ],
 });
 
-describe("the Handbook's environment", () => {
+describe("the public site's environment", () => {
   it("hands the preview Storybook's variables only, not the build host's VITE_ ones", async () => {
     const { default: main } = await import("../../apps/docs/.storybook/main");
     // Storybook's own prefixes, as a config that already names them brings them.
@@ -56,6 +56,12 @@ describe("the Handbook's environment", () => {
       {} as never,
     );
     expect(config.envPrefix).toBe("STORYBOOK_");
+  });
+
+  it("gives the Atlas no VITE_ variable either", async () => {
+    const { default: atlas } =
+      await import("../../apps/docs/src/lib/kit/showcase/vite.config");
+    expect(atlas).toMatchObject({ envPrefix: "ATLAS_" });
   });
 });
 
