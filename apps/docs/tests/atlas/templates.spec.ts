@@ -94,6 +94,61 @@ const said = (form: ReturnType<typeof screen>, id: string, text: string) =>
     .locator(`:is([data-slot="field-group"], [data-slot="field"]):has(#${id})`)
     .getByText(text, { exact: true });
 
+const inFrame = async (page: Page, id: string, width: number) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`/frame.html#frame=/t/${id}`);
+  await expect(page.locator("h1").first()).toBeVisible();
+};
+
+/** Where the first line of an element stands. */
+const baseline = (el: Element) => {
+  const mark = document.createElement("span");
+  mark.style.cssText = "display:inline-block;width:0;height:0";
+  el.prepend(mark);
+  const y = mark.getBoundingClientRect().bottom;
+  mark.remove();
+  return y;
+};
+
+for (const [id, width, titles] of [
+  ["overview", 1440, ["Waiting for you", "How things stand"]],
+  ["record-detail", 1440, ["The expense", "Receipt", "Your decision"]],
+  ["review-queue", 1440, ["Receipt", "Your decision"]],
+  ["review-queue", 1920, ["Receipt", "Your decision", "Next in line"]],
+  ["public-submission", 1440, ["Claim an expense", "What happens next"]],
+] as const)
+  test(`${id} at ${width}: the titles of neighbouring columns stand on one line`, async ({
+    page,
+  }) => {
+    await inFrame(page, id, width);
+    const lines: number[] = [];
+    for (const name of titles) {
+      const title = page.getByRole("heading", { name, exact: true });
+      await expect(title).toBeVisible();
+      lines.push(await title.evaluate(baseline));
+    }
+    expect(Math.max(...lines) - Math.min(...lines)).toBeLessThan(1);
+  });
+
+test("the public page's mark, title and links share their edge at every width", async ({
+  page,
+}) => {
+  for (const width of [390, 744, 1024, 1440]) {
+    await inFrame(page, "public-submission", width);
+    const lefts = await Promise.all(
+      [
+        page.locator("header a").first(),
+        page.locator("h1"),
+        page
+          .getByRole("navigation", { name: "Legal" })
+          .getByRole("link")
+          .first(),
+      ].map(async (part) => (await part.boundingBox())!.x),
+    );
+    expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThan(1);
+  }
+});
+
 test("the public form answers a press with gaps in its fields", async ({
   page,
 }) => {
