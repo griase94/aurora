@@ -9,6 +9,8 @@
  */
 /** The least distance from the screen's side edges. */
 const EDGE_PX = 8;
+/** Of the empty padding above the words (SEGMENT_REASON_LAYER), what may leave the screen. */
+const PADDING_PX = 8;
 
 /**
  * Above the segment and in its middle; below without room above. It stays
@@ -31,7 +33,7 @@ export function placeReason(
       EDGE_PX,
       viewWidth - EDGE_PX,
     ),
-    top: above >= 0 ? above : segment.bottom,
+    top: above >= -PADDING_PX ? above : segment.bottom,
   };
 }
 

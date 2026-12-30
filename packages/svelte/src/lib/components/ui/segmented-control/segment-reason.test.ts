@@ -28,8 +28,8 @@ describe("placeReason", () => {
   });
 
   it("goes below without room above", () => {
-    expect(placeReason(box(100, 40), bubble, wide, 1000).top).toBe(0);
-    expect(placeReason(box(100, 39), bubble, wide, 1000).top).toBe(73);
+    expect(placeReason(box(100, 32), bubble, wide, 1000).top).toBe(-8);
+    expect(placeReason(box(100, 31), bubble, wide, 1000).top).toBe(65);
   });
 
   it("ends with the track at an outer segment, when it fits in there", () => {
