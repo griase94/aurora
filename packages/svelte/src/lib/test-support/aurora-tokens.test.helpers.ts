@@ -124,7 +124,10 @@ export const MODES: Array<[string, Tokens, boolean]> = [
  */
 export function resolveValue(raw: string, mode: Tokens, seen = 0): string {
   if (seen > 12) throw new Error(`var()-Zyklus bei ${raw}`);
-  const value = raw.trim();
+  // The mix space of a status tint is a token of its own.
+  const value = raw
+    .trim()
+    .replace(/\bin var\((--[\w-]+)\)/, (_, name) => `in ${mode[name]}`);
 
   const varOnly = value.match(/^var\(\s*(--[\w-]+)\s*\)$/);
   if (varOnly) return px(varOnly[1]!, mode, seen + 1);
@@ -179,7 +182,7 @@ const MIX: Record<string, (a: string, pct: number, b: string) => string> = {
 };
 
 /** A mix percentage: a literal `14%` or a token that holds one. */
-function percent(raw: string, mode: Tokens): number {
+export function percent(raw: string, mode: Tokens): number {
   const v = raw.match(/^var\((--[\w-]+)\)$/);
   const literal = v ? mode[v[1]!] : raw;
   if (literal === undefined || !/^[\d.]+%$/.test(literal.trim())) {

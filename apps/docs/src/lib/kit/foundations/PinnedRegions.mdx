@@ -7,9 +7,9 @@ import * as Stories from "./PinnedRegions.stories.svelte";
 # Pinned regions
 
 A bar that stays while content scrolls under it is opaque: nothing can be read
-through it. It has no blur, no line and no shadow at that edge. The content
-dissolves into it over the last 24 px instead, and only while something is
-beneath.
+through it, and it has no blur and no shadow. The content dissolves into it over
+the last 24 px, and only while something is beneath. An app that wants an edge
+to see asks for a line instead ([below](#fade-or-line)).
 
 The library's own bars do this by themselves: the app frame's bars,
 `StickyActionBar`, `FormFooter` with `sticky`, `ListHead`, the heads of
@@ -33,6 +33,28 @@ there are three utility classes.
 | `chrome-pinned`     | paints the bar, opaque                                                  |
 | `pinned-fade-below` | the fade under a head, while it carries `data-stuck` or `data-scrolled` |
 | `pinned-fade-above` | the fade over a foot, by the same two attributes                        |
+
+## Fade or line
+
+`data-aurora-pinned` says how the bars end, on the root for the whole app or on
+any element for the bars in it; the nearest one wins.
+
+| Value    | What you see                                                                              | For                                                 |
+| -------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `fade`   | the content dissolves over 24 px (default)                                                | calm pages, where bar and page have one colour      |
+| `line`   | a hairline on the bar's edge, the content is whole up to it                               | dense pages, bars that read as a place of their own |
+| `custom` | `--au-pinned-fade` (a length) and `--au-pinned-line` (a share of the ink) as you set them | a shorter fade, a firmer line                       |
+
+Both are opaque, and both show only while something is beneath: at the top of a
+page no bar has an edge. The line is seen without a fade only.
+
+<Canvas of={Stories.Edge} sourceState="none" withToolbar={false} />
+
+```html
+<body data-aurora-pinned="line">
+  …
+</body>
+```
 
 ## The colour of a bar
 
@@ -90,7 +112,7 @@ words.
 ## Room for focus
 
 Give the scroller a `scroll-padding` as high as its bars and the fade
-(`--au-pinned-fade`, 24 px), so an element that gets focus is never under them.
-The app frame does it for the page.
+(`--au-pinned-fade`, 24 px), at least 8 px, so an element that gets focus is
+never under them and does not touch a line. The app frame does it for the page.
 
 <KitAgentLinks title="Foundations/Pinned regions" />

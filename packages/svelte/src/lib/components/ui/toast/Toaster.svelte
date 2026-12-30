@@ -68,9 +68,9 @@
 		for (const [type, tone] of Object.entries(TOAST_TYPE_TONE)) {
 			const tinted = face === "tint";
 			parts.push(
-				`--${type}-bg: ${tinted ? toneVar(tone, "tint") : "var(--color-popover)"}`,
-				`--${type}-border: ${tinted ? toneVar(tone, "edge") : "var(--color-border)"}`,
-				`--${type}-text: ${tinted ? toneVar(tone, "onTint") : "var(--color-popover-foreground)"}`,
+				`--${type}-bg: ${tinted ? toneVar(tone, "tint") : "var(--au-surface-overlay)"}`,
+				`--${type}-border: ${tinted ? toneVar(tone, "edge") : "var(--au-edge)"}`,
+				`--${type}-text: ${tinted ? toneVar(tone, "onTint") : "var(--au-ink-1)"}`,
 				`--${type}-mark: ${toneVar(tone, "onTint")}`,
 				`--${type}-tile: var(--sev-${tone}-tile)`,
 				`--${type}-desc: ${face === "quiet" ? "var(--ink-700)" : toneVar(tone, "onTint")}`,
@@ -420,7 +420,7 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 			pauseWhenPageIsHidden
 			containerAriaLabel={t.region}
 			closeButtonAriaLabel={t.close}
-			style="--normal-bg: var(--color-popover); --normal-text: var(--color-popover-foreground); --normal-border: var(--color-border); {toastFaceStyle(face)}"
+			style="--normal-bg: var(--au-surface-overlay); --normal-text: var(--au-ink-1); --normal-border: var(--au-edge); {toastFaceStyle(face)}"
 			richColors
 			data-stacking={stacking}
 			data-face={face}
@@ -711,6 +711,11 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 		background: color-mix(in oklab, currentColor 12%, transparent);
 		/* In at once, back on the rule above: press-scale's timing. */
 		transition-duration: var(--dur-instant);
+	}
+	/* On a tinted toast the wash takes the label under 4.5:1 (3.9:1 in Light),
+	   so the label goes a step towards ink-900 with it, as a Callout's does. */
+	:global([data-sonner-toaster][data-face="tint"] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]:is(:hover, :active)) {
+		color: color-mix(in oklab, currentColor 62%, var(--ink-900));
 	}
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]) {
 		/* Under the text it starts where the text does; sonner's auto margin would

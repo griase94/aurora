@@ -8,7 +8,7 @@
 	import { Switch } from "@aurora/svelte/switch";
 	import { CONTROL_ROW_SCOPE } from "@aurora/svelte/density";
 	import type { Density } from "@aurora/svelte/density";
-	import type { TableBodyState, TableRowHover, TableRowTone, TableSort, TableVariant } from "@aurora/svelte/table";
+	import type { TableBodyState, TableRowHover, TableRowTone, TableRowUse, TableSort, TableVariant } from "@aurora/svelte/table";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -38,13 +38,14 @@
 			{ keys: "← → ↑ ↓ in the scroll region", effect: "Scroll the table sideways and, with a height of its own, up and down.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; 2.75rem rows under a coarse pointer; 0.5rem more than the control in rows that hold one (2rem with a mouse, so the row stays as high; 3.25rem under a coarse pointer)", guard: "table.test.ts" },
+			{ size: "comfortable", classes: "rows 2.5rem, head 2.25rem; under a coarse pointer 2.75rem, but for the rows of a table that says it only reads and a head without a control; 0.5rem more than the control in rows that hold one (2rem with a mouse, so the row stays as high; 3.25rem under a coarse pointer)", guard: "table.test.ts" },
 			{ size: "compact", classes: "rows 2rem, 2.5rem while the rows hold a control (2rem, 4px clear)", guard: "table.test.ts" },
 			{ size: "touch", classes: "rows 3rem, 3.25rem while the rows hold a control", guard: "table.test.ts" },
 			{ size: "kiosk", classes: "rows 4rem, body text 1.25rem", guard: "table.test.ts" },
 		],
 		tokens: [
 			"--au-row-h",
+			"--au-row-read-h",
 			"--au-current-fill",
 			"--au-state-hover",
 			"--au-edge-hairline",
@@ -54,6 +55,7 @@
 			"--au-table-max-width",
 			"--au-table-control-h",
 			"--au-table-control-gap",
+			"--au-table-read-h",
 			"--au-table-inset",
 			"--au-table-pad",
 			"--au-table-pad-block",
@@ -75,9 +77,10 @@
 			density: { control: "inline-radio", options: ["comfortable", "compact", "touch", "kiosk"] },
 			stickyHead: { control: "boolean" },
 			rowHover: { control: "inline-radio", options: ["auto", "always"] },
+			rowUse: { control: "inline-radio", options: ["press", "read"] },
 			pending: { control: "boolean" },
 		},
-		args: { rowHover: "auto", variant: "surface", density: "comfortable", stickyHead: false, pending: false },
+		args: { rowHover: "auto", rowUse: "press", variant: "surface", density: "comfortable", stickyHead: false, pending: false },
 	});
 
 	type StaffOptions = {
@@ -90,6 +93,7 @@
 		error?: string | true;
 		stickyHead?: boolean;
 		rowHover?: TableRowHover;
+		rowUse?: TableRowUse;
 		actions?: boolean;
 		pin?: boolean;
 		current?: string;
@@ -113,7 +117,7 @@
 	let opened = $state("");
 </script>
 
-<!-- The staff table every story draws, set by its options. -->
+<!-- The staff table every story draws, set by its options. Without an action it only reads, and says so. -->
 {#snippet staff(o: StaffOptions)}
 	<Table.Root
 		aria-label={o.label ?? "Staff this week"}
@@ -124,6 +128,7 @@
 		onRetry={o.error ? () => {} : undefined}
 		stickyHead={o.stickyHead}
 		rowHover={o.rowHover}
+		rowUse={o.rowUse ?? (o.actions || o.onAction ? undefined : "read")}
 		bind:sort
 		style={o.style}
 		class={o.class}
@@ -161,7 +166,7 @@
 <!-- The ledger: month groups, a subtotal, the empty value and the total. -->
 {#snippet ledger(o: { dir?: "rtl"; label?: string })}
 	{@const months = ["March", "April"]}
-	<Table.Root aria-label={o.label ?? "Ledger"} dir={o.dir}>
+	<Table.Root aria-label={o.label ?? "Ledger"} rowUse="read" dir={o.dir}>
 		<Table.Caption>Ledger, spring</Table.Caption>
 		<Table.Header>
 			<Table.Row>
@@ -205,7 +210,7 @@
 {#snippet hours(o: { label: string; style?: string; dir?: "rtl" })}
 	{@const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]}
 	{@const rows = STAFF.slice(0, 6)}
-	<Table.Root aria-label={o.label} style={o.style} dir={o.dir}>
+	<Table.Root aria-label={o.label} rowUse="read" style={o.style} dir={o.dir}>
 		<Table.Header>
 			<Table.Row>
 				<Table.Head label="Name" column="name" pin="start" wrap="nowrap" />
@@ -231,7 +236,7 @@
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
-		{@render staff({ variant: args.variant, density: args.density, stickyHead: args.stickyHead, rowHover: args.rowHover, pending: args.pending, actions: true })}
+		{@render staff({ variant: args.variant, density: args.density, stickyHead: args.stickyHead, rowHover: args.rowHover, rowUse: args.rowUse, pending: args.pending, actions: true })}
 	{/snippet}
 </Story>
 
@@ -509,7 +514,7 @@
 <Story name="Long content" exportName="LongContent" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="max-w-3xl">
-			<Table.Root aria-label="Notes">
+			<Table.Root aria-label="Notes" rowUse="read">
 				<Table.Header>
 					<Table.Row>
 						<Table.Head label="Name" column="name" />
@@ -556,7 +561,7 @@
 <!-- Invoices with a second line in a cell, long names and an exception per
      tone; the status says in words what the tint repeats. -->
 {#snippet invoices(o: { label: string; pin?: boolean; toned?: boolean; linked?: boolean; padBlock?: string; variant?: TableVariant })}
-	<Table.Root aria-label={o.label} variant={o.variant} style={o.padBlock ? `--au-table-pad-block: ${o.padBlock}` : undefined}>
+	<Table.Root aria-label={o.label} rowUse={o.linked ? undefined : "read"} variant={o.variant} style={o.padBlock ? `--au-table-pad-block: ${o.padBlock}` : undefined}>
 		<Table.Header>
 			<Table.Row>
 				<Table.Head label="Customer" column="customer" pin={o.pin ? "start" : undefined} />
@@ -644,9 +649,92 @@
 	{/snippet}
 </Story>
 
+<!-- Rows that only read, and say so: twelve months with a total, and amounts in groups.
+     Under a coarse pointer they stay as low as at a desk. -->
+<Story name="Rows to read" exportName="RowsToRead" tags={["!dev"]}>
+	{#snippet template()}
+		{@const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((name, i) => ({ name, in: 182_000 + ((i * 37) % 11) * 9_350, out: -(121_500 + ((i * 53) % 7) * 14_200) }))}
+		{@const groups = [
+			{ name: "Rooms", rows: [["Rent", 148_000], ["Power", 21_350], ["Cleaning", 18_900], ["Repairs", 7_240]] },
+			{ name: "Kitchen", rows: [["Produce", 96_410], ["Dry goods", 41_080], ["Drinks", 37_660]] },
+			{ name: "Office", rows: [["Post", 2_115], ["Software", 12_900], ["Insurance", 28_430]] },
+		] as { name: string; rows: [string, number][] }[]}
+		{@const sum = (all: number[]) => figure(all.reduce((a, b) => a + b, 0), { locale: "en-US" })}
+		<div class="flex max-w-xl flex-col gap-6">
+			<Table.Root aria-label="Twelve months" rowUse="read">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head label="Month" column="month" />
+						<Table.Head label="In" column="in" numeric />
+						<Table.Head label="Out" column="out" numeric />
+						<Table.Head label="Net" column="net" numeric />
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each months as m (m.name)}
+						<Table.Row>
+							<Table.RowHeader column="month">{m.name}</Table.RowHeader>
+							<Table.Cell column="in">{sum([m.in])}</Table.Cell>
+							<Table.Cell column="out">{sum([m.out])}</Table.Cell>
+							<Table.Cell column="net">{sum([m.in, m.out])}</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+				<Table.Footer>
+					<Table.Row>
+						<Table.RowHeader column="month" />
+						<Table.Cell column="in">{sum(months.map((m) => m.in))}</Table.Cell>
+						<Table.Cell column="out">{sum(months.map((m) => m.out))}</Table.Cell>
+						<Table.Cell column="net">{sum(months.flatMap((m) => [m.in, m.out]))}</Table.Cell>
+					</Table.Row>
+				</Table.Footer>
+			</Table.Root>
+			<Table.Root aria-label="Spending by category" rowUse="read">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head label="Category" column="category" />
+						<Table.Head label="Amount" column="cents" numeric />
+					</Table.Row>
+				</Table.Header>
+				{#each groups as group (group.name)}
+					<Table.Body label={group.name}>
+						{#each group.rows as [name, cents] (name)}
+							<Table.Row>
+								<Table.RowHeader column="category">{name}</Table.RowHeader>
+								<Table.Cell column="cents">{sum([cents])}</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				{/each}
+				<Table.Footer>
+					<Table.Row>
+						<Table.RowHeader column="category" />
+						<Table.Cell column="cents">{sum(groups.flatMap((g) => g.rows.map(([, cents]) => cents)))}</Table.Cell>
+					</Table.Row>
+				</Table.Footer>
+			</Table.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- The same table while it loads, empty and filled: no height changes when
+     the rows arrive, because the reading one says what its rows are for. -->
+<Story name="Loading and filled" exportName="LoadingAndFilled" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-4xl flex-col gap-6">
+			{#each ["loading", "empty", "ready"] as const as state (state)}
+				{@render staff({ label: `To read, ${state}`, state })}
+			{/each}
+			{#each ["loading", "empty", "ready"] as const as state (state)}
+				{@render staff({ label: `To open, ${state}`, state, onAction: () => {} })}
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <!-- Three amounts beside a short name: the gutter follows the table's width. -->
 {#snippet quarters(label: string)}
-	<Table.Root aria-label={label} variant="plain">
+	<Table.Root aria-label={label} rowUse="read" variant="plain">
 		<Table.Header>
 			<Table.Row>
 				<Table.Head label="Month" column="month" />
@@ -684,7 +772,7 @@
 	{#snippet template()}
 		<div class="flex flex-col gap-6">
 			{@render invoices({ label: "Long names, pinned", pin: true })}
-			<Table.Root aria-label="Imports by key">
+			<Table.Root aria-label="Imports by key" rowUse="read">
 				<Table.Header>
 					<Table.Row>
 						<Table.Head label="Key" column="key" pin="start" wrap="truncate-middle" />
@@ -713,7 +801,7 @@
 			{#each [undefined, "center"] as const as justify (justify ?? "start")}
 				<div data-testid="wide-card" class="rounded-surface bg-card py-4 shadow-elev-1">
 					<h2 class="m-0 px-4 pb-2 text-lead font-semibold text-ink-900">Hours by area</h2>
-					<Table.Root aria-label="Hours by area, {justify ?? 'start'}" variant="plain" {justify} style="--au-table-max-width: max-content">
+					<Table.Root aria-label="Hours by area, {justify ?? 'start'}" rowUse="read" variant="plain" {justify} style="--au-table-max-width: max-content">
 						<Table.Header>
 							<Table.Row><Table.Head label="Area" column="area" /><Table.Head label="Lead" column="lead" /><Table.Head label="Hours" column="hours" numeric /></Table.Row>
 						</Table.Header>

@@ -51,6 +51,26 @@
 		{ label: 'dragToDismiss="resist"', drag: "resist", text: "A pull gives way and springs back." },
 	] as const;
 
+	const FOOTERS = [
+		{ label: "inline (default) · 24rem", width: "24rem", layout: "inline", act: "Create customer" },
+		{ label: "inline · 24rem: a short act", width: "24rem", layout: "inline", act: "Send" },
+		{ label: "inline · 20rem: a short act", width: "20rem", layout: "inline", act: "Send" },
+		{ label: "inline · 20rem: the words do not fit side by side", width: "20rem", layout: "inline", act: "Create customer and send" },
+		{ label: 'layout="stacked"', width: "24rem", layout: "stacked", act: "Create customer" },
+		{ label: "equal · 20rem: two peers of one width", width: "20rem", layout: "inline", act: "Approve", peer: "Decline" },
+	] as const;
+	const EDGES = ["fade", "line", "both"] as const;
+	/** Scrolls the region an element lies in to the middle of its contents. */
+	const toTheMiddle = (node: HTMLElement) => {
+		// `data-opens-at-choice` on it: the dialog does not put this Body back to its top.
+		const sized = new ResizeObserver(() => {
+			const region = node.closest<HTMLElement>("[data-scroll-region]");
+			if (region) region.scrollTop = (region.scrollHeight - region.clientHeight) / 2;
+		});
+		sized.observe(node);
+		return () => sized.disconnect();
+	};
+
 	// Every part of the family, in nesting order. A part nothing names directly
 	// is still exported: Portal and Overlay come along as soon as Content renders.
 	const PARTS = [
@@ -323,7 +343,7 @@
 				</tr>
 				<tr class="border-b border-hairline">
 					<td class="py-2 pr-4">The body is taller than the screen</td>
-					<td class="py-2 pr-4">Only <code>Dialog.Body</code> scrolls; header, X and footer stay pinned, and the footer draws its hairline only while content continues under it</td>
+					<td class="py-2 pr-4">Only <code>Dialog.Body</code> scrolls; header, X and footer stay pinned, and the body fades towards them while it continues there (<code>scrollEdge</code>: or a hairline)</td>
 					<td class="py-2 text-ink-500"><code>Dialog.Body</code></td>
 				</tr>
 				<tr class="border-b border-hairline">
@@ -348,7 +368,7 @@
 				</tr>
 				<tr>
 					<td class="py-2 pr-4">The footer holds Cancel and the act</td>
-					<td class="py-2 pr-4">Docked: stacked, the act last, nearest the thumb. From 40rem: one row, end-aligned; when the labels do not fit, the act wraps under Cancel</td>
+					<td class="py-2 pr-4">Docked: side by side, filling the row (<code>layout="stacked"</code>: a line each). From 40rem: one row, end-aligned. When the labels do not fit, the act wraps under Cancel</td>
 					<td class="py-2 text-ink-500"><code>Dialog.Footer</code></td>
 				</tr>
 			</tbody>
@@ -1044,6 +1064,70 @@
 						</Dialog.Root>
 					{/snippet}
 				</OverlayFrame>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Two actions on a phone: a row, the row that breaks, a line each, and two peers. -->
+<Story name="Phone footer" exportName="PhoneFooter" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap items-start gap-6">
+			{#each FOOTERS as row (row.label)}
+				<div style:width="min(100%, {row.width})">
+					<OverlayFrame page fit height="16rem" label={row.label}>
+						{#snippet children(to)}
+							<Dialog.Root open>
+								<Dialog.Content presentation="docked" portal={to}>
+									<Dialog.Header>
+										<Dialog.Title>New customer</Dialog.Title>
+										<Dialog.Description>A name is enough for now.</Dialog.Description>
+									</Dialog.Header>
+									<Dialog.Footer layout={row.layout} equal={"peer" in row}>
+										<Button variant={"peer" in row ? "secondary" : "ghost"} size="cta">{"peer" in row ? row.peer : "Cancel"}</Button>
+										<Button size="cta">{row.act}</Button>
+									</Dialog.Footer>
+								</Dialog.Content>
+							</Dialog.Root>
+						{/snippet}
+					</OverlayFrame>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- What says that a long dialog goes on; each stands in the middle of its fields. -->
+<Story name="Scroll edges" exportName="ScrollEdges" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap items-start gap-6">
+			{#each EDGES as scrollEdge (scrollEdge)}
+				<div style:width="min(100%, 22rem)">
+					<OverlayFrame page height="32rem" label='scrollEdge="{scrollEdge}"'>
+						{#snippet children(to)}
+							<Dialog.Root open>
+								<Dialog.Content presentation="docked" {scrollEdge} portal={to} class="max-h-[calc(100%-3rem)]">
+									<Dialog.Header><Dialog.Title>Customer details</Dialog.Title></Dialog.Header>
+									<Dialog.Body>
+										<div class="form-rows @container flex flex-col" data-opens-at-choice {@attach toTheMiddle}>
+											{#each FIELDS as label, i (label)}
+												<FieldGroup {label} for="dialog-edge-{scrollEdge}-{i}">
+													{#snippet children({ describedBy })}
+														<Input id="dialog-edge-{scrollEdge}-{i}" class="w-full" aria-describedby={describedBy} />
+													{/snippet}
+												</FieldGroup>
+											{/each}
+										</div>
+									</Dialog.Body>
+									<Dialog.Footer>
+										<Button variant="ghost" size="cta">Cancel</Button>
+										<Button size="cta">Save details</Button>
+									</Dialog.Footer>
+								</Dialog.Content>
+							</Dialog.Root>
+						{/snippet}
+					</OverlayFrame>
+				</div>
 			{/each}
 		</div>
 	{/snippet}

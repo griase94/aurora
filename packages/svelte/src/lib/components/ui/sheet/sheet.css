@@ -186,7 +186,7 @@
     transition: box-shadow var(--dur-fast) var(--ease-out);
   }
   [data-slot="sheet-content"] [data-slot="sheet-header"][data-scrolled] {
-    box-shadow: 0 1px 0 var(--hairline);
+    box-shadow: 0 1px 0 var(--_scroll-line, var(--hairline));
   }
   [data-slot="sheet-content"] [data-slot="sheet-body"] {
     padding-block: 0 var(--sheet-pad);
@@ -227,14 +227,6 @@
     border-end-start-radius: var(--overlay-radius);
     border-end-end-radius: var(--overlay-radius);
   }
-  /* Docked: stacked full width, the act at the bottom nearest the thumb. */
-  [data-slot="sheet-content"][data-presentation="docked"] [data-slot="sheet-footer"] {
-    flex-direction: column;
-    flex-wrap: nowrap;
-  }
-  [data-slot="sheet-content"][data-presentation="docked"] [data-slot="sheet-footer"] > [data-button-size] {
-    width: 100%;
-  }
   /* A small side sheet is as narrow as a phone: its buttons fill the row, and
      where two do not fit they stack like the docked ones, the act last. */
   [data-slot="sheet-content"][data-presentation="sheet"]:is([data-side="start"], [data-side="end"])[data-size="sm"]
@@ -251,7 +243,7 @@
   [data-slot="sheet-content"]:is([data-presentation="docked"], [data-side="start"][data-size="sm"], [data-side="end"][data-size="sm"])
     [data-slot="sheet-footer"]
     > [data-button-size][data-variant="ghost"] {
-    background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
+    background-color: color-mix(in oklab, var(--au-ink-1) 6%, transparent);
   }
 
   /* ── the X: its centre on the title's first line, its edge on the
@@ -343,15 +335,15 @@
     width: 2.25rem;
     height: 0.25rem;
     border-radius: 9999px;
-    background-color: var(--color-ink-300);
+    background-color: var(--au-ink-4);
     transition: opacity var(--dur-fast) var(--ease-out);
   }
   :where(.dark, [data-aurora-mode="dark"]) [data-slot="sheet-grabber-pill"] {
-    background-color: var(--color-ink-500);
+    background-color: var(--au-ink-3);
   }
   @media (prefers-color-scheme: dark) {
     :where([data-aurora-mode="system"]) [data-slot="sheet-grabber-pill"] {
-      background-color: var(--color-ink-500);
+      background-color: var(--au-ink-3);
     }
   }
   /* In flight the grabber hides; a pull on its strip still refuses. */

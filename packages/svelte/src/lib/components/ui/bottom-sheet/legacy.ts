@@ -5,6 +5,7 @@
  */
 import { getContext, hasContext, setContext } from "svelte";
 import type { AuroraRouter } from "../_shared/aurora-router.js";
+import { popEntry } from "../overlay/traversal.js";
 
 /**
  * Close a sheet whose open state is a router state flag the caller owns:
@@ -13,7 +14,7 @@ import type { AuroraRouter } from "../_shared/aurora-router.js";
  * without an entry of the router's on top: on a phone that left the page.
  */
 export function closeOverRouterEntry(router: AuroraRouter, fallback?: () => void): void {
-  if (router.hasShallowEntry()) history.back();
+  if (router.hasShallowEntry()) popEntry(router);
   else if (fallback) fallback();
   else router.replaceState("", {});
 }

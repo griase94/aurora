@@ -40,9 +40,23 @@ describe("FacetTrigger", () => {
     const { container, unmount } = render(FacetTrigger, {
       props: { facetKey: "s", label: "Status", value: "Offen", active: true, tone: "b" as const },
     });
-    expect(container.innerHTML).toContain("bg-brand-tint");
+    expect(container.innerHTML).toContain("var(--au-primary-tint)");
     unmount();
     const off = render(FacetTrigger, { props: { facetKey: "s", label: "Status", tone: "b" as const } });
-    expect(off.container.innerHTML).not.toContain("bg-brand-tint");
+    expect(off.container.innerHTML).not.toContain("var(--au-primary-tint)");
+  });
+
+  it("tone b takes a chosen pill's ground, ink and ring where the chosen pills are a tint", () => {
+    const { container } = render(FacetTrigger, {
+      props: { facetKey: "s", label: "Status", value: "Offen", tone: "b" as const },
+    });
+    const capsule = container.querySelector('[data-tone="b"] > span')!.className;
+    for (const part of [
+      "_var(--au-chosen-fill),var(--au-selected-tint))]",
+      "text-(--au-selected-text)",
+      "hover:shadow-(--au-pill-on-ring-hover)",
+      "shadow-(--au-pill-on-ring)",
+    ])
+      expect(capsule).toContain(part);
   });
 });

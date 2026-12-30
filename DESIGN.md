@@ -133,8 +133,8 @@ Aurora is a library, so its look has three owners. The library fixes the grammar
 
 ### Who decides what
 
-- **The library fixes** the status tones, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
-- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), which way a field leaves its surface in Dark (`data-aurora-fields`: `raised`, `recessed` or `custom`), what a read-only field keeps of its box (`data-aurora-readonly`: `boxed`, `plain` or `custom`), how a filled button waits (`data-aurora-gated`: `tint`, `outline` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`auto`, `tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
+- **The library fixes** what each status tone means, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
+- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), which way a field leaves its surface in Dark (`data-aurora-fields`: `raised`, `recessed` or `custom`), what a read-only field keeps of its box (`data-aurora-readonly`: `boxed`, `plain` or `custom`), how a filled button waits (`data-aurora-gated`: `tint`, `outline` or `custom`), how a pinned bar meets the content (`data-aurora-pinned`: `fade`, `line` or `custom`), how lively the status tones are (`data-aurora-tones`: `classic`, `pop` or `custom`), how a chosen filter pill is marked (`data-aurora-chosen`: `tint`, `solid` or `custom`), how a status pill draws its sign (`data-aurora-marks`: `plain`, `outline`, `solid` or `custom`), whether it has an edge (`data-aurora-status`: `plain`, `edged` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`auto`, `dense`, `tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
 - **The brand contributes** the identity and primary colours, one or two of them in the button's fill, the surfaces and their tint, the inks, the full strength of edges, the corner radii, the typeface, the page ground, and the hue of drops and glows. None of it is a defect in itself; hold it against the contrast contract, not against a taste.
 
 The frontmatter holds the Light values of `aurora`, the brand that applies when an app names none. Every other brand has values of its own, such as the grey `neutral`, which shows the system in nobody's colour. Judge a screen by the brand it wears. Values: [default.css](packages/tokens/src/lib/brands/default.css), [neutral.css](packages/tokens/src/lib/brands/neutral.css), [core.css](packages/tokens/src/lib/core.css). How the owners fit together: [theming.md](docs/design/kit/theming.md).
@@ -150,23 +150,24 @@ Ink on paper, one brand colour for the act, and tones that are kept for judgemen
 
 ### Tertiary
 
-- **Critical, warn, info, success** (`--au-critical-*` and so on): how a thing stands. Red is a failure or a refusal, amber asks a person to act, green is settled. What is merely open wears the neutral `open` tone, never amber. These four are not brandable; the open mark is a brand slot.
+- **Critical, warn, info, success** (`--au-critical-*` and so on): how a thing stands. Red is a failure or a refusal, amber asks a person to act, green is settled. What is merely open wears the neutral `open` tone, never amber. These four are not brandable; the open mark is a brand slot. The app's tones setting picks between two checked sets of them, `classic` (the default) and the livelier `pop`; what a tone means is the same in both.
+- **Figures and charts** (`--au-figure-*`, `--au-chart-*`): a balance below zero is a rose, and it keeps that colour in every set. It is data, so it follows neither the tones setting nor, by default, the brand: a brand may set the figure roles.
 
 ### Neutral
 
 - **Surfaces** (`--au-surface`, `-raised`, `-overlay`, `-sunken`): page, card, what floats, and the well inside a card.
 - **Ink** (`--au-ink-1` to `--au-ink-4`): strong text, body, quiet text, marks. Step 3 is the floor for text; step 4 is for icons and separators only.
-- **Edges**: `--au-edge-hairline` rings a surface and parts rows; `--au-edge-rule` is the firmer line above a total; `--au-field-edge` and `--au-button-edge` follow the app's edges setting; `--au-control-edge` draws a checkbox, radio or switch at 3:1 in every setting.
+- **Edges**: `--au-edge-hairline` rings a surface and parts rows; `--au-edge-rule` is the firmer line above a total; `--au-field-edge` and `--au-button-edge` follow the app's edges setting; `--au-control-edge` draws a checkbox, radio or switch at 3:1 in every setting, and, dashed, the area that waits for a file.
 
 Dark is chosen, not inverted: every value that differs has a Dark half in the token files.
 
 ### Named Rules
 
-**The Judgement Rule.** A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours.
+**The Judgement Rule.** A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours (`--au-figure-*`, `--au-chart-*`). Under the `pop` tones a loss and an error look alike in Light, so an app that shows both on one page stays on `classic`.
 
 **The Never Colour Alone Rule.** A status has a word or a glyph, a selection a check, a fill or a weight, a field in error a message.
 
-**The One Tint Rule.** Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint.
+**The One Tint Rule.** Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint. The status tones are the exception: in Light the tints, edges and tiles of critical, warn and success have shares of their own on the tones axis (`--au-tones-<tone>-tint`, `-edge`, `-tile`). In Dark critical takes a larger share of a cooler red, so an error never reads as a warning.
 
 Contrast pairs and swatches: [Foundations/Color](apps/docs/src/lib/kit/foundations/Color.mdx). Charts: [dataviz.md](docs/design/kit/dataviz.md).
 
@@ -197,11 +198,11 @@ Samples: [Foundations/Typography](apps/docs/src/lib/kit/foundations/Typography.m
 
 ## Layout
 
-The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap`: 16px on a phone and 20px from 768px by default, compact 16px, or the form rhythm the app names. A form in a dialog or a sheet that names none stands closer, 10px apart and 16px from 640px. A hint keeps 16px below itself, or the whole gap where that is less. A one-line error stands inside a gap of 32px or more and moves nothing; in a closer form it opens a row of its own. A pinned action bar spans the window and keeps its actions on the page's column: the last one ends where the page's content ends, at 390 as at 3440px. A top bar keeps at least the list's measure, so the navigation stays where it is from page to page.
+The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap`: 12px on a phone and 20px from 768px by default, 16px there in the compact density, or the form rhythm the app names. A form in a dialog or a sheet that names none is no wider than 16px from 768px. A hint keeps 16px below itself, or the whole gap where that is less. A one-line error stands inside a gap of 32px or more and moves nothing; in a closer form it opens a row of its own. A pinned action bar spans the window and keeps its actions on the page's column: the last one ends where the page's content ends, at 390 as at 3440px. A top bar keeps at least the list's measure, so the navigation stays where it is from page to page.
 
 A page has a measure. `PageShell` names four: `form` (40rem), `list` (75rem), `wide` (105rem) and `full` (150rem). A side pane adds its own width; the content does not stretch. A component answers to the width of its container, not to the window.
 
-**Look at a page at 390, 744, 1024, 1440 and 3440px, each in Light and in Dark:** a phone, a small and a large tablet, a laptop, a very wide window. A component also holds at 320px without sideways scroll.
+**Look at a page at 390, 744, 1024, 1440 and 3440px, each in Light and in Dark:** a phone, a small and a large tablet, a laptop, a very wide window. A component also holds at 320px without sideways scroll. The phone layout ends at 40rem of the window, and for a part inside a page at 34rem of its own width: beyond that a dialog is centred and acts are as wide as their words. Some parts still wait for 48rem (the action bar, the head of a list, the gap between fields) and move with their next change. A target's size follows the pointer, not the width.
 
 A control is 44px high by default (`sm` 32, `lg` 52, `xl` 64). In a toolbar, a filter bar, a pager or a list head every control takes the row's height, `--au-control-h-row`: 40px under a fine pointer (compact 32, touch 44), 44px under a coarse one. A segmented control that stands alone takes that height on each segment and its track grows round them; on a line with other controls the track takes the row's height.
 
@@ -211,7 +212,7 @@ A control is 44px high by default (`sm` 32, `lg` 52, `xl` 64). In a toolbar, a f
 
 **The Full Row Rule.** In a stacked form every control fills its column, the date field and the submit button too. Two short controls share a row on purpose, never because one ended early. In a wider form footer two buttons may stand in a row at the end edge.
 
-**The One Row Height Rule.** Controls that stand in one row share one height.
+**The One Row Height Rule.** Controls that stand in one row share one height. A pill is lighter than a control: it keeps its own height on their centre line, with a 44px target under a finger.
 
 **The Writing Direction Rule.** Layout uses logical start and end, never left and right.
 
@@ -241,7 +242,7 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 
 **The No Frame In A Frame Rule.** A surface inside a framed surface is a well: a step down in tone, never a second ring, border or card.
 
-**The Opaque Chrome Rule.** Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, in the ground of the page or card it stands on (an app whose page is a gradient names it in `--au-pinned-fill`), with no shadow or blur on the edge and no hairline; only a phone's bottom bar keeps one, because it stands over the page's own cards. Content dissolves into the bar over `--au-pinned-fade` (24px), and only while there is content beneath. Where the app shell gives the page an edge of its own (its sheet or tone frame), the fade under the top bar is 10px, so that the page keeps its edge and corners; over a bottom bar with a raised button the fade starts above that button. An action bar at a sheet's foot carries on the sheet's own line. Modals, toasts and side rails are not pinned chrome, and a floating card on an opaque ground keeps its ring and shadow.
+**The Opaque Chrome Rule.** Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, in the ground of the page or card it stands on (an app whose page is a gradient names it in `--au-pinned-fill`), with no shadow or blur on the edge. Content dissolves into the bar over `--au-pinned-fade` (24px); where the app chose `data-aurora-pinned="line"`, a hairline parts the two in place of the fade. Either is drawn only while there is content beneath. A phone's bottom bar shows a hairline beside the fade too, because it stands over the page's own cards; it has none while an action bar rests on it. Where the app shell gives the page an edge of its own (its sheet or tone frame), a fade under the top bar is 10px, so that the page keeps its edge and corners; over a bottom bar with a raised button the fade starts above that button. In a long dialog or sheet the contents dissolve towards its header and its footer, whatever the bars of the app end with; there an app sets a hairline, or both, by itself (`overlayScrollEdge`). An action bar at a sheet's foot carries on the sheet's own line. Modals, toasts and side rails are not pinned chrome, and a floating card on an opaque ground keeps its ring and shadow.
 
 ## Shapes
 
@@ -275,7 +276,9 @@ Pressable, and only one of them lit.
 
 ### Chips and pills
 
-A status or filter pill is fully round; a classification chip takes the inner corner. A filter pill at rest wears the button edge as a ring. In this release a chosen filter pill takes the brand's fill (`--au-pill-fill-on`) with the brand glow.
+A status or filter pill is fully round; a classification chip takes the inner corner. A filter pill at rest wears the button edge as a ring. A chosen filter pill takes the brand's fill (`--au-pill-fill-on`) with the brand glow by default; an app that sets `data-aurora-chosen="tint"` marks it with the chosen tint, its ink and a ring instead, so the primary button stays the one lit thing. There a set filter trigger is a chosen pill too. Where a generated brand's ink is nearly grey, a chosen label takes the strongest ink, so it never looks switched off beside the others.
+
+In a row of tools the form tells the meaning. A **pill filters**: 30px high on the row's centre line, 8px apart, with a 44px target under a finger. A **box searches or acts**, sorting included, and all boxes of a row share one height: 40px with a mouse, 44px under a finger.
 
 ### Cards and wells
 
@@ -290,11 +293,11 @@ A field is told by its fill, its label, its value and its outline. In Dark the f
 
 ### Navigation
 
-Where the user is wears `--au-current-*`: a tinted ground with its ink, or in the bottom bar its ink with a bar on the top edge. What the user chose wears `--au-selected-*`. Colour alone never tells the two apart.
+The current place wears the quiet tint of a chosen thing with its ink (`--au-selected-tint`, `--au-selected-text`), or a line in `--au-current-indicator`, such as the bar on the top edge of the bottom bar. A page's own navigation marks its place in ink, so two current places on one screen never wear the same mark. Colour alone never tells it: the label is heavier, or a line stands beside it.
 
 ### Status
 
-A pill, a callout or a toast reads one tone and ships its mark: an icon, a ring for open, nothing on a neutral or brand pill. A callout is flat: a tint without an edge, its icon on a 32px tile one step deeper in the same tone, with no coloured stripe at the side. A toast that needs an answer stays until it is closed.
+A pill, a callout or a toast reads one tone and ships its mark: an icon, a ring for open, nothing on a neutral or brand pill. A status pill is a soft fill without an edge; its check and its cross stand alone, the pill is their frame. A callout is flat: a tint without an edge, its icon on a 32px tile one step deeper in the same tone, with no coloured stripe at the side. A toast that needs an answer stays until it is closed.
 
 ### Focus, press and motion
 

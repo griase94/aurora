@@ -30,8 +30,8 @@ understood (see Two engines, after 04 Variants).
 - **Field**: a text `<input>` with `inputmode="numeric"` and the TT.MM.JJJJ
   placeholder. A hidden input next to it submits the ISO value under `name`.
 - **Calendar trigger**: a button that opens the picker, a popover on a laptop
-  and a sheet on a phone. It sits inside the trailing edge of the field, at
-  every size.
+  and a sheet on a phone. It sits inside the trailing edge of the field; in the
+  large figure beside a Betrag it leads (`calendarAt` moves it).
 - **Beside a Betrag** (`size="hero"`): the Betrag's twin: the hero shell at 56px, the calendar glyph leading and the
   date as a bold right-aligned figure (`ui/hero-field/hero-field-class.ts`), on the
   Betrag's ground: the other fields' own, and on a card the shallow well.
@@ -93,6 +93,7 @@ The three smart parts, on a field caught mid-date:
 - A native `type="date"`: it speaks the browser's language and format and
   ignores the app's sentences.
 - A year alone: use a `Select` of the years in question.
+- Two days that make one period: that is DateRangeField.
 - `ui/hero-field`'s DateField in new code. It is a deprecated shim that renders
   this component with `size="hero"`, removed in the next major version.
 
@@ -123,6 +124,13 @@ of quick picks and the messages keep the column. The hero follows `width` too, e
 of the `mask` engine, which fills its column.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+**A large date above plain ones.** In a form that stacks its fields, a large date and a plain date under
+it have their calendars at opposite edges. `calendarAt="end"` gives the large one the button where the
+plain one has it, with the check or the alert between the value and the button; the date stays right-aligned.
+The default, `start`, pairs the calendar with the sign of an amount beside it. Take one side for all large dates of an app.
+
+<Canvas of={Stories.HeroDateSides} sourceState="none" withToolbar={false} />
 
 ### Quick picks
 
@@ -257,10 +265,16 @@ here:
 
 <Canvas of={Stories.SmartStates} sourceState="none" withToolbar={false} />
 
-On a phone the calendar opens as a sheet, with the bound as its subtitle and
+Under a mouse the calendar opens below the field's frame, on the edge its
+button stands at, or on the other one where it would leave the row the field
+stands in. On a phone it opens as a sheet, with the bound as its subtitle and
 44px days:
 
 <Canvas of={Stories.PhoneSheet} sourceState="none" withToolbar={false} />
+
+Both engines in a half column: invalid, read-only, disabled, and required while empty, which also stands in a full column.
+
+<Canvas of={Stories.MoreStates} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
@@ -281,7 +295,8 @@ placeholder.
 
 **Describes** the field with that format line and, while one stands, its own
 error. The error replaces the caller's hint in `aria-describedby` as it does on
-screen, and a polite live line announces it when it appears.
+screen (with `keepHint` both stay, on screen and here; with `engine="mask"` the field's own error
+stands above the hint), and a polite live line announces it when it appears.
 
 **Names** the calendar grid and the sheet from `label`, falling back to
 `aria-label`, so the picker never opens unnamed. The calendar grid comes

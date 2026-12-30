@@ -42,6 +42,7 @@
 	 */
 	import { onDestroy, untrack } from "svelte";
 	import { cn } from "../../../utils.js";
+	import { pressMark } from "./row-use.js";
 	import {
 		setRowContext,
 		useBody,
@@ -62,11 +63,14 @@
 
 	const table = useTable();
 	// A press on the row does something; a row header's link or action, and a
-	// checkbox or radio in the row, are seen by the stylesheet.
-	const hovers = $derived(
-		table.rowHover === "always" ||
-			!!rest.onclick ||
-			rest["aria-selected"] != null,
+	// checkbox or radio in the row, are seen by the stylesheet. `always` is the
+	// band as a reading aid, no press (`row-use.ts` tells them apart).
+	const hover = $derived(
+		!!rest.onclick || rest["aria-selected"] != null
+			? ""
+			: table.rowHover === "always"
+				? "always"
+				: undefined,
 	);
 
 	// A body counts its rows: a ready body without one has no rows to show.
@@ -131,7 +135,8 @@
 	data-current={current ? "" : undefined}
 	data-summary={summary ? "" : undefined}
 	data-tone={tone}
-	data-hover={hovers ? "" : undefined}
+	data-hover={hover}
+	data-press={disabled ? undefined : pressMark(rest)}
 	class={cn(className)}
 	{...rest}
 	onclick={(e) => {

@@ -5,15 +5,16 @@
 1. **Every control has a label, its errors and its ids wired by the library**, through one of
    two wrappers. Which one depends on the control:
    - `Field.Root` (`@aurora/svelte/field`) for the controls that join a Field: `Input`,
-     `Textarea`, `Select`, `Combobox`, `Checkbox`, `RadioGroup`, `Switch`. The control takes
-     its id, `name`, `required` and the error wiring from the Field; set none of them on the
-     control.
+     `Textarea`, `Select`, `Combobox`, `Checkbox`, `RadioGroup`, `Switch`, `FileField`,
+     `TimeField`. The control takes its id, `name`, `required` and the error wiring from the
+     Field; set none of them on the control.
    - `FieldGroup` (`@aurora/svelte/field-group`) for every other control, the specialised
      fields below included: `label`, `for` (the control's `id`) and `error` go on the group,
      and its `children` snippet hands `describedBy` and `invalid` to the control. The names
      differ, and the control's card has them: `MoneyField`, `IbanField` and `EmailField` take
      `{describedBy} {invalid}`, a `DateField` and a native control take them as
-     `aria-describedby` and `aria-invalid`.
+     `aria-describedby` and `aria-invalid`. A control of the app's own takes both as props and sets
+     them on the element that gets the focus, or nobody hears that its value was refused.
      The first list is complete for this version for the controls that join by themselves
      (a test in the library holds it against the code). `NumberField` joins too, through the
      `Input` inside it; either wrapper shows under the field why a number was refused or
@@ -28,11 +29,14 @@
    | The value                                            | The field                                                                              |
    | ---------------------------------------------------- | -------------------------------------------------------------------------------------- |
    | A date                                               | `DateField`: an ISO `YYYY-MM-DD` string, empty for none                                |
+   | A period of days, from and to                        | `DateRangeField`: `{ from, to }`, both labels included, so no wrapper goes around it   |
+   | A time of day                                        | `TimeField`: an `HH:mm` string, empty for none; `durationFrom` makes it an end         |
    | An amount of money                                   | `MoneyField`: integer minor units in `cents` (`AmountField` only as a form's headline) |
    | A quantity, a rate, a percentage, days or hours      | `NumberField`: `number \| null`, with `unit`, `min`, `max` and `step`                  |
    | An IBAN                                              | `IbanField`                                                                            |
    | An email address                                     | `EmailField`                                                                           |
    | A postcode with its town                             | `PostcodeCity`: one row that labels both halves itself, so no wrapper goes around it   |
+   | One file (a photo, a PDF)                            | `FileField`: one `File`; `stored` for one the server has                               |
    | A structured value of the app's own (a code, a mask) | `SmartField`, the shell the library's smart fields are built on                        |
 
    A number is not an `Input` with `type="number"` or `inputmode="decimal"`: `NumberField`
@@ -56,8 +60,8 @@
    `form-rows` on the element that stacks the fields, beside `flex flex-col` or `grid`, and
    no `gap-*`: the class sets the gap the pitch counts on. Without one of the two, each
    field keeps its own height and the rows drift. The pitch has a name and the app chooses
-   it once. `auto`, the default, follows the screen: `tight` on a phone, `snug` from 768 px
-   on; inside a Dialog or Sheet it is `dense` on a phone and `tight` from 640 px on, so
+   it once. `auto`, the default, follows the screen: `dense` (12 px) on a phone, `snug` from
+   768 px on; inside a Dialog or Sheet it is `dense` on a phone and `tight` from there, so
    leave the rhythm out there. All of these keep little room, and a sentence under a field,
    a hint or an error, moves the rows below it. At `regular` and `roomy` that line fits
    inside the pitch, so nothing moves when it appears. An app that wants another pitch than
@@ -77,14 +81,17 @@
    how to fix it. A refusal that belongs to no field goes to `FormFooter`'s `nonFieldError`;
    a form with a footer of its own shows it as a `Callout` (`@aurora/svelte/callout`,
    `tone="critical"`, `role="alert"`) above the submit, cleared on the next submit. An input
-   error gets no toast, not even beside the field's.
+   error gets no toast, not even beside the field's. The error takes the hint's place. Where
+   the hint says how to fill the field in (a password's rules, where the number stands on the
+   card), the field takes `keepHint` (`keepDescription` on `Field.Root`) and shows both; a
+   hint that says what the value is for does not.
 6. **The submit stays enabled.** `FormFooter`'s `missing` names the empty required fields
    instead of disabling the button; `submitting` shows the busy state. Each gap is
    `{ label, target }`, the target the id of its control: a press while something is
    missing moves focus there instead of submitting.
 7. **Secondary actions** go into `FormFooter`'s `secondary` snippet, before the submit. On a
-   phone the footer stacks with the submit on top (the default `layout="stack"`), and every
-   control in it is as wide as the buttons. A `sticky` footer lays the two side by side
+   phone the footer stacks them, the submit at the bottom next to the thumb, as in a dialog
+   (the default `layout="stack"`), and every control in it is as wide as the buttons. A `sticky` footer lays the two side by side
    instead (its default `layout="inline"`).
    A submit that stands alone fills the footer up to a form's width by itself: give it no
    width class.

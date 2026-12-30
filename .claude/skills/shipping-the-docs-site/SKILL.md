@@ -60,6 +60,30 @@ never on one site served alone at its own root: base-path bugs exist only in the
   link-preview tags and a `rel="alternate"` link to the agent index. `site-compose.ts` owns the
   Handbook's `<title>` and fails when a marker it edits is missing.
 
+## The deployment
+
+- One Vercel project, `aurora-atlas`, connected to this repository: Root Directory `apps/docs`,
+  "Include source files outside of the Root Directory" on (the build reads `packages/`, `scripts/`
+  and the root lockfile), Framework Preset Other, Node 24.x, production branch `main`. The
+  commands, headers and redirects come from `apps/docs/vercel.json`, never from the dashboard.
+  Production: https://aurora-atlas-delta.vercel.app, the Handbook under `/handbook/`.
+- A failed build leaves the last good site online, so an old site looks healthy. Did a merge
+  arrive? The status `Vercel` on main's commit says so
+  (`gh api repos/{owner}/{repo}/commits/main/status`); no such status at all means the project is
+  not connected to this repository. The log:
+  `vercel ls aurora-atlas`, then `vercel inspect <url> --logs`.
+- "The specified Root Directory does not exist" in that log: the project clones another
+  repository. Settings, Git shows which.
+- **The build host's variables stay out of the bundle.** Vercel sets its system variables a second
+  time as `VITE_VERCEL_*` (commit author, message, branch, URLs), and Vite inlines the whole env
+  object, every `VITE_` variable with it, wherever code reads `import.meta.env` with a bracket or
+  as a whole. `envPrefix` keeps them out: the Handbook (`apps/docs/.storybook/main.ts`) admits
+  `STORYBOOK_` alone, the Atlas (`atlas-config.ts`) `ATLAS_CLIENT_`, which nothing sets.
+  `check-atlas-public.mjs` fails on the name of a host variable in any public file, and on the
+  value `build-host-probe`, which CI's `site` job gives to one of them. By hand:
+  `VITE_VERCEL_GIT_COMMIT_MESSAGE=build-host-probe pnpm -C apps/docs site:atlas`, in a shallow
+  clone like the host's.
+
 ## Measuring delivery
 
 - Size: the budget scripts on a fresh build (raw bytes the browser parses).

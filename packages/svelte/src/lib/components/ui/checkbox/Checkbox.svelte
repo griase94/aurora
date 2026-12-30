@@ -308,15 +308,15 @@
 			class={cn(
 				`hit-area grid size-full place-items-center rounded-inner border-[length:var(--au-edges-mark-width,1.5px)] transition-colors duration-(--dur-fast) peer-focus-visible:focus-ring forced-colors:forced-color-adjust-none forced-colors:peer-focus-visible:outline-[CanvasText] ${disabled
 						? filled
-							? 'border-transparent bg-ink-300 forced-colors:border-[GrayText] forced-colors:bg-[GrayText]'
-							: 'border-hairline bg-secondary forced-colors:border-[GrayText] forced-colors:bg-[Canvas]'
+							? 'border-transparent bg-[light-dark(var(--ink-300),color-mix(in_srgb,var(--ink-900)_14%,transparent))] forced-colors:border-[GrayText] forced-colors:bg-[GrayText]'
+							: 'border-control-border/60 bg-(--au-field-disabled-ground) forced-colors:border-[GrayText] forced-colors:bg-[Canvas]'
 						: filled
 							? 'border-primary bg-primary forced-colors:border-[Highlight] forced-colors:bg-[Highlight]'
 							: bad
-								? 'border-severity-critical-accent bg-card forced-colors:border-[3px] forced-colors:border-double forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
+								? 'border-severity-critical-accent bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] forced-colors:border-[3px] forced-colors:border-double forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
 								: locked
-									? 'border-dashed border-control-border bg-card forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
-									: 'border-control-border bg-card group-hover/checkbox:border-ink-500 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:group-hover/checkbox:border-[CanvasText]'}`,
+									? 'border-dashed border-control-border bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
+									: 'border-control-border bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] group-hover/checkbox:border-ink-500 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:group-hover/checkbox:border-[CanvasText]'}`,
 				boxProps?.class
 			)}
 			aria-hidden="true"
@@ -326,16 +326,16 @@
 		>
 			{#if mixed}
 				<Minus
-					class="{drawn.icon} text-primary-foreground {disabled
-						? 'forced-colors:text-[Canvas]'
-						: 'forced-colors:text-[HighlightText]'}"
+					class="{drawn.icon} {disabled
+						? 'text-[light-dark(var(--primary-foreground),var(--ink-500))] forced-colors:text-[Canvas]'
+						: 'text-primary-foreground forced-colors:text-[HighlightText]'}"
 					strokeWidth={3}
 				/>
 			{:else if checked}
 				<Check
-					class="{drawn.icon} text-primary-foreground {disabled
-						? 'forced-colors:text-[Canvas]'
-						: 'forced-colors:text-[HighlightText]'}"
+					class="{drawn.icon} {disabled
+						? 'text-[light-dark(var(--primary-foreground),var(--ink-500))] forced-colors:text-[Canvas]'
+						: 'text-primary-foreground forced-colors:text-[HighlightText]'}"
 					strokeWidth={3}
 				/>
 			{/if}

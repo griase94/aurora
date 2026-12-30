@@ -211,6 +211,14 @@ const CASES: Case[] = [
   },
   {
     rule: "row-line",
+    name: "a neighbour on another line, behind a pinned bar that stands nearer",
+    page: (part) =>
+      `<div style="display:grid;grid-template-columns:100px 100px;gap:20px"><button>Von</button><button style="${part}">Bis</button><div style="position:fixed;left:128px;top:24px;width:12px"><button style="width:12px;padding:0">i</button></div></div>`,
+    breaks: "margin-top:3px",
+    keeps: "",
+  },
+  {
+    rule: "row-line",
     name: "a sticky button in a toolbar's own row",
     page: (part) =>
       `<div style="display:flex;gap:8px"><button>Suchen</button><div style="position:sticky;${part}"><button>Neu</button></div></div>`,
@@ -272,6 +280,24 @@ const CASES: Case[] = [
       `<style>.b{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0}.b::before{content:"";position:absolute;inset:-7px}</style><div style="width:32px;height:32px;${part}"><button class="b" aria-label="Mehr">${GLYPH}</button></div>`,
     breaks: "overflow:hidden",
     keeps: "",
+  },
+  {
+    rule: "touch-target",
+    name: "a hit area that lies to one side, wide enough or not",
+    touch: true,
+    page: (part) =>
+      `<style>.b{position:relative;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0}.b svg{width:12px;height:12px}.b::before{content:"";position:absolute;inset:-10px -4px -10px -16px;${part}}</style><button class="b" aria-label="Schließen">${GLYPH}</button>`,
+    breaks: "right:4px",
+    keeps: "",
+  },
+  {
+    rule: "touch-target",
+    name: "a hit area to one side that lies on the button beside it, or clear of it",
+    touch: true,
+    page: (part) =>
+      `<style>.b{position:relative;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0}.b svg{width:12px;height:12px}.b::before{content:"";position:absolute;inset:-10px -4px -10px -16px}.a{position:relative;width:96px;height:24px;padding:0;border:0}.a::before{content:"";position:absolute;inset:-10px 0}</style><div style="display:flex;align-items:center;${part}"><button class="a">Ansehen</button><button class="b" aria-label="Schließen">${GLYPH}</button></div>`,
+    breaks: "gap:4px",
+    keeps: "gap:16px",
   },
   {
     rule: "pinned-gap",

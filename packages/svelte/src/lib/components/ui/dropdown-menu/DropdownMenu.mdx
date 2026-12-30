@@ -28,10 +28,10 @@ A list of actions anchored to its trigger. Rows are 36 px under a mouse and 44 p
 - Show a locked action as disabled only when it exists but is locked now, and say why in its `description`.
 
 ```svelte
-<DropdownMenu.Item icon={Pencil} shortcut={["mod", "E"]}>Bearbeiten</DropdownMenu.Item>
-<DropdownMenu.Item icon={Mail} disabled description="Erst eine E-Mail-Adresse eintragen">Verschicken</DropdownMenu.Item>
+<DropdownMenu.Item icon={Pencil} shortcut={["mod", "E"]}>Edit</DropdownMenu.Item>
+<DropdownMenu.Item icon={Mail} disabled description="Add an email address first">Send</DropdownMenu.Item>
 <DropdownMenu.Separator />
-<DropdownMenu.Item tone="critical">Rechnung stornieren</DropdownMenu.Item>
+<DropdownMenu.Item tone="critical">Void the invoice</DropdownMenu.Item>
 ```
 
 ## 02 Anatomy
@@ -133,9 +133,9 @@ bits-ui gives it the menu roles, roving focus with the arrow keys, typeahead and
 
 ## 08 Content & voice
 
-- Verb plus object: „Rechnung stornieren“, not „Stornieren“ alone when the menu serves several objects.
-- A second line is a short sentence without a full stop: „Erst wenn sie verschickt ist“.
-- A CheckboxItem names the thing that is on, not the act: „Betrag“, not „Betrag anzeigen“ under the Label „Spalten“.
+- Verb plus object: „Void the invoice“, not „Void“ alone when the menu serves several objects.
+- A second line is a short sentence without a full stop: „Only once it has been sent“.
+- A CheckboxItem names the thing that is on, not the act: „Amount“, not „Show amount“ under the Label „Columns“.
 
 ## 09 Playground
 

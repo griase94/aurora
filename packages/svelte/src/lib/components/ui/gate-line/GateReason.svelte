@@ -71,7 +71,7 @@
 		"flex min-w-0 items-start gap-1.5 text-pretty",
 		grammar === "meta"
 			? "text-meta font-medium text-ink-700"
-			: "rounded-(--field-radius,var(--radius-lg)) border border-severity-warn-edge bg-severity-warn-tint px-3 py-2 text-meta font-semibold text-severity-warn-text",
+			: "rounded-(--field-radius,var(--au-radius-control)) border border-severity-warn-edge bg-severity-warn-tint px-3 py-2 text-meta font-semibold text-severity-warn-text",
 		className
 	)}
 >

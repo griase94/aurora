@@ -116,7 +116,7 @@
 				date: "2026-09-08",
 				ruling:
 					"One readout, not two: the copy in the same barrel had the same colours, 1 px less radius, 4 px more height and no state icon at all.",
-				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:126",
+				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:132",
 			},
 		],
 		knownIssues: [],
@@ -190,7 +190,11 @@
 	{@render gateBody(value)}
 {/snippet}
 
-<Story name="Playground" exportName="Playground" args={{ body: gateBody, status: { ok: false, text: "Fehlt noch: Beleg oder Begründung." } }} />
+<Story name="Playground" exportName="Playground" args={{ body: gateBody, status: { ok: false, text: "Fehlt noch: Beleg oder Begründung." } }}>
+	{#snippet template(args)}
+		<div class="max-w-xl"><GateLine {...args} /></div>
+	{/snippet}
+</Story>
 
 <Story name="All variants" exportName="AllVariants" asChild>
 	<div class="flex max-w-xl flex-col gap-6">

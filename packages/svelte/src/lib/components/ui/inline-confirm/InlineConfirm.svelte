@@ -81,7 +81,7 @@
 		'data-testid': testId,
 		messages: ownMessages,
 	}: {
-		/** Resting label, e.g. "Stornieren". */
+		/** Resting label, e.g. "Void". */
 		label: string;
 		/** Armed label. Default: the `confirm` family's `armed` ("{label}?" in English). */
 		confirmLabel?: string;

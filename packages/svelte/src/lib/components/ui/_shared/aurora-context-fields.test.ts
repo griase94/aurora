@@ -72,6 +72,16 @@ describe("tabsVariant", () => {
   });
 });
 
+describe("overlayActions and overlayScrollEdge", () => {
+  it("are unset by default, take the input, are inherited and overridden one by one", () => {
+    const unset = createAuroraContext();
+    expect([unset.overlayActions, unset.overlayScrollEdge]).toEqual([undefined, undefined]);
+    const outer = createAuroraContext({ overlayActions: "stacked", overlayScrollEdge: "line" });
+    const inner = createAuroraContext({ overlayScrollEdge: "both" }, outer);
+    expect([inner.overlayActions, inner.overlayScrollEdge]).toEqual(["stacked", "both"]);
+  });
+});
+
 describe("segmentChip", () => {
   it("is unset by default, takes the input and is inherited by a nested provider", () => {
     expect(createAuroraContext().segmentChip).toBeUndefined();
@@ -353,6 +363,24 @@ describe("dateQuickAt", () => {
     const outer = createAuroraContext({ dateQuickAt: "inside" });
     expect(createAuroraContext({ locale: "fr-FR" }, outer).dateQuickAt).toBe("inside");
     expect(createAuroraContext({ dateQuickAt: "label" }, outer).dateQuickAt).toBe("label");
+  });
+});
+
+describe("fileFieldVariant", () => {
+  it("is unset by default, is inherited, and a nested provider's own word goes first", () => {
+    expect(createAuroraContext().fileFieldVariant).toBeUndefined();
+    const outer = createAuroraContext({ fileFieldVariant: "quiet" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).fileFieldVariant).toBe("quiet");
+    expect(createAuroraContext({ fileFieldVariant: "dropzone" }, outer).fileFieldVariant).toBe("dropzone");
+  });
+});
+
+describe("keepHint", () => {
+  it("is unset by default, is inherited, and a nested provider's own word goes first", () => {
+    expect(createAuroraContext().keepHint).toBeUndefined();
+    const outer = createAuroraContext({ keepHint: true });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).keepHint).toBe(true);
+    expect(createAuroraContext({ keepHint: false }, outer).keepHint).toBe(false);
   });
 });
 

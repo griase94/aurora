@@ -97,45 +97,181 @@
     pointer-events: auto;
   }
 
-  /* ── a Body that ends the surface, while more follows ──────────────────
-     A footer says with its hairline that the contents go on under it. Without
-     one the Body's last stretch fades, over what is left to scroll and 4rem at
-     most, so nothing is faded at its end (more-below.ts). It is steep on
-     purpose: a row pale from top to bottom reads as a choice that is off, a
-     row that dissolves reads as a list that goes on. A mask needs no colour
-     and leaves the surface's own edge alone. Not over a form's pinned footer,
-     which has a fade of its own, nor over the focus ring of a Body that is a
-     region itself; forced colours keep their contrast. */
+  /* ── contents that go on beyond the Body's edges ───────────────────────
+     `data-scroll-edge` on the surface: `fade`, the contents dissolve towards
+     the header and the footer; `line`, those draw a hairline; `both`. Each
+     fades over what is left to scroll and no further than its length, so
+     nothing is faded where the contents end (more-below.ts). Where no footer
+     stands under the Body it always fades, over a longer stretch: nothing
+     else there says that more follows. The ramp is steep on purpose: a row
+     pale from top to bottom reads as a choice that is off, a row that
+     dissolves reads as a list that goes on. A mask needs no colour and leaves
+     the surface's own edge alone. Not towards a form's pinned footer, which
+     has a fade of its own, nor over the focus ring of a Body that is a region
+     itself; forced colours keep their contrast. Without a Body the surface
+     scrolls itself, its footer in it: there the footer lays the pinned
+     chrome's ramp over what passes. */
+  [data-scroll-edge] {
+    --_scroll-line: initial;
+    --_fades: 1;
+  }
+  [data-scroll-edge="line"] {
+    --_fades: 0;
+  }
+  /* A Body with the focus ring does not fade, so there the line stays. */
+  [data-scroll-edge="fade"]:not(
+      :has([data-slot="sheet-body"]:focus-visible, [data-slot="dialog-body"]:focus-visible)
+    ) {
+    --_scroll-line: transparent;
+  }
+  :is([data-slot="sheet-footer"], [data-slot="dialog-footer"]) {
+    --au-pinned-fade-shown: 0;
+  }
+  :is([data-scroll-edge="fade"], [data-scroll-edge="both"]):not(
+      :has([data-slot="sheet-body"], [data-slot="dialog-body"])
+    )
+    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"])[data-layout] {
+    --au-pinned-fade-shown: 1;
+  }
+  /* The ramp ends at the footer's edge, where `both` draws the line. */
+  [data-scroll-edge="both"] :is([data-slot="sheet-footer"], [data-slot="dialog-footer"])::before {
+    clip-path: inset(0 0 calc(100% - var(--au-pinned-fade, 24px)) 0);
+  }
   @media (forced-colors: none) {
+    :is([data-slot="sheet-body"], [data-slot="dialog-body"]):is([data-more], [data-more-above]):not(
+        :focus-visible
+      ) {
+      --_fade-above: calc(var(--_fades, 0) * min(var(--_above, 0px), 1.5rem));
+      --_fade-below: calc(var(--_fades, 0) * min(var(--_more, 0px), 2.5rem));
+      mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        rgb(0 0 0 / 0.04) calc(0.2 * var(--_fade-above)),
+        rgb(0 0 0 / 0.2) calc(0.4 * var(--_fade-above)),
+        rgb(0 0 0 / 0.5) calc(0.6 * var(--_fade-above)),
+        rgb(0 0 0 / 0.82) calc(0.8 * var(--_fade-above)),
+        #000 var(--_fade-above),
+        #000 calc(100% - var(--_fade-below)),
+        rgb(0 0 0 / 0.82) calc(100% - 0.8 * var(--_fade-below)),
+        rgb(0 0 0 / 0.5) calc(100% - 0.6 * var(--_fade-below)),
+        rgb(0 0 0 / 0.2) calc(100% - 0.4 * var(--_fade-below)),
+        rgb(0 0 0 / 0.04) calc(100% - 0.2 * var(--_fade-below)),
+        transparent
+      );
+    }
     :is([data-slot="sheet-content"], [data-slot="dialog-content"]):not(
-        :has([data-slot="sheet-footer"], [data-slot="dialog-footer"], [data-sticky-footer])
+        :has([data-slot="sheet-footer"], [data-slot="dialog-footer"])
       )
       :is([data-slot="sheet-body"], [data-slot="dialog-body"])[data-more]:not(:focus-visible) {
-      --_more-fade: min(var(--_more, 4rem), 4rem);
-      mask-image: linear-gradient(
-        to top,
-        transparent,
-        rgb(0 0 0 / 0.04) calc(0.2 * var(--_more-fade)),
-        rgb(0 0 0 / 0.2) calc(0.4 * var(--_more-fade)),
-        rgb(0 0 0 / 0.5) calc(0.6 * var(--_more-fade)),
-        rgb(0 0 0 / 0.82) calc(0.8 * var(--_more-fade)),
-        #000 var(--_more-fade)
-      );
+      --_fade-below: min(var(--_more, 0px), 4rem);
+    }
+    :is([data-slot="sheet-content"], [data-slot="dialog-content"])
+      :is([data-slot="sheet-body"], [data-slot="dialog-body"])[data-more]:has([data-sticky-footer]):not(
+        :focus-visible
+      ) {
+      --_fade-below: 0px;
+    }
+    /* A list's head stuck at the Body's top is opaque and fades the rows under
+       it itself. A sticky head of an app's own says so with
+       data-pinned-under. A table in a box of its own has its head there. */
+    :is([data-slot="sheet-content"], [data-slot="dialog-content"])
+      :is([data-slot="sheet-body"], [data-slot="dialog-body"])[data-more-above]:has(
+        :is([data-slot="entity-list-header"], [data-pinned-under], [data-takes-bar])[data-stuck],
+        [data-head-stuck]:not([data-scroll="own"], [data-scroll="viewport"])
+      ):not(:focus-visible) {
+      --_fade-above: 0px;
     }
   }
 
+  /* ── a phone's footer: docked or fullscreen ────────────────────────────
+     Its actions fill the row, which breaks where the words do not fit, the
+     act last; `equal` ones are as wide as each other. `stacked`: a line each
+     from the start, the act at the bottom; in a short window always a row,
+     the height belongs to the contents. */
+  :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
+      [data-presentation="docked"],
+      [data-presentation="fullscreen"]
+    )
+    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"]):not([data-equal])
+    > :is([data-button-size], form),
+  :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
+      [data-presentation="docked"],
+      [data-presentation="fullscreen"]
+    )
+    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"]):not([data-equal])
+    > form.contents
+    > [data-button-size] {
+    flex: 1 1 auto;
+  }
+  /* An act that submits a form of its own fills its place in the row, too. In
+     a form without a box (`contents`) it stands in the row itself. */
+  :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
+      [data-presentation="docked"],
+      [data-presentation="fullscreen"]
+    )
+    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"])
+    > form:not(.contents)
+    > [data-button-size]:only-of-type {
+    width: 100%;
+  }
+  /* Of two, the first takes half the row at most, so an act with a short word
+     never looks like the smaller choice. Words that need more keep it, and the
+     row breaks where it did: only what a button grows by is held back. Only in
+     the footer's own row (`data-row`, stacked-actions.ts), not in a grid or a
+     column an app made of it, nor in the row of a short window under `stacked`.
+     `!important` because every button carries `max-w-full` as a utility. */
+  :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
+      [data-presentation="docked"],
+      [data-presentation="fullscreen"]
+    )
+    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"])[data-row]:not([data-equal], [data-layout="stacked"])
+    > [data-button-size]:first-child:nth-last-child(2) {
+    min-width: fit-content;
+    max-width: calc(50% - var(--spacing)) !important;
+  }
+  :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
+      [data-presentation="docked"],
+      [data-presentation="fullscreen"]
+    )
+    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"])[data-equal]
+    > * {
+    flex: 1 1 0;
+    min-width: fit-content;
+  }
+  :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
+      [data-presentation="docked"],
+      [data-presentation="fullscreen"]
+    ):not([data-short])
+    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"])[data-layout="stacked"] {
+    flex-flow: column nowrap;
+  }
+  :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
+      [data-presentation="docked"],
+      [data-presentation="fullscreen"]
+    ):not([data-short])
+    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"])[data-layout="stacked"]
+    > * {
+    flex: none;
+  }
+  [data-overlay-surface]:is([data-presentation="docked"], [data-presentation="fullscreen"]):not([data-short])
+    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"])[data-layout="stacked"]
+    > [data-button-size] {
+    width: 100%;
+  }
+
   /* ── a footer whose actions do not share one row ───────────────────────
-     Each fills its line, as in a docked footer: buttons that end where their
+     Each fills its line, as on a phone: buttons that end where their
      words do make a ragged stack. A Cancel that fills its line rests on a
      faint neutral well, so its bounds show. `data-stacked` comes from
-     stacked-actions.ts. */
-  :is([data-slot="dialog-footer"], [data-slot="sheet-footer"], [data-slot="popover-footer"])[data-stacked]
+     stacked-actions.ts. `equal` ones fill their lines already: a rule that
+     changed their measure here would take the mark away again. */
+  :is([data-slot="dialog-footer"], [data-slot="sheet-footer"], [data-slot="popover-footer"])[data-stacked]:not([data-equal])
     > [data-button-size] {
     flex: 1 1 auto;
   }
   :is([data-slot="dialog-footer"], [data-slot="sheet-footer"], [data-slot="popover-footer"])[data-stacked]
     > [data-button-size][data-variant="ghost"] {
-    background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
+    background-color: color-mix(in oklab, var(--au-ink-1) 6%, transparent);
   }
 
   /* ── nesting: the parent steps back ──────────────────────────────────── */

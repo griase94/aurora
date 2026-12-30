@@ -55,6 +55,8 @@
 		placeholders?: { postcode?: string; city?: string };
 		/** Shown in the shared line while neither half has something to say. */
 		hints?: { postcode?: string; city?: string };
+		/** The hints stay while either half shows an error, which then stands below them: for hints that say how to fill the pair in. Default: what `AuroraRoot keepHint` says, else the error takes their place. */
+		keepHint?: boolean;
 		/** Server / form errors per half: shown at once, gone on the next edit of that half. */
 		errors?: { postcode?: string; city?: string };
 		/** What a postcode's towns do to the town field: `single` (`fill` writes a sole town into an empty town field, `offer` shows it as a chip), `several` (`chips`, `list` or `fill-first`) and `chipLimit` (default 4). */
@@ -106,7 +108,7 @@
 </script>
 
 <script lang="ts">
-	import { useMessages } from '../_shared/aurora-context.js';
+	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	/**
 	 * PostcodeCity — PLZ and Ort on one row, and the town arrives by itself.
 	 * The PLZ is a SmartField on the PLZ mask (digits only,
@@ -189,6 +191,7 @@
 		labels,
 		placeholders,
 		hints,
+		keepHint,
 		errors,
 		derivation,
 		enterkeyhint,
@@ -214,8 +217,10 @@
 	// described by the other's words.
 	const plzLineId = $derived(`${idPrefix}-line-postcode`);
 	const cityLineId = $derived(`${idPrefix}-line-city`);
+	const keptId = $derived(`${idPrefix}-kept-hint`);
 
 	const m = useMessages(postcodeMessages, () => messages);
+	const aurora = useAurora();
 	/** The packs in effect without this instance's own keys. */
 	const kitM = useMessages(postcodeMessages);
 	const sm = useMessages(smartFieldMessages, () => fieldMessages);
@@ -636,7 +641,7 @@
 				return half === 'plz' ? plzId : cityId;
 			},
 			get hintId() {
-				return lineOf();
+				return keptHint ? `${keptId} ${lineOf()}` : lineOf();
 			},
 			get errorId() {
 				return lineOf();
@@ -677,11 +682,8 @@
 	);
 	// A static hint never outranks a live voice of either half: it shows only
 	// while both are silent (the Ort's own hint still describes the Ort).
-	const plzHint = $derived(
-		!plzVoice && !cityLine
-			? [hints?.postcode, hints?.city].filter(Boolean).join(' ') || undefined
-			: undefined
-	);
+	const bothHints = $derived([hints?.postcode, hints?.city].filter(Boolean).join(' ') || undefined);
+	const plzHint = $derived(!plzVoice && !cityLine ? bothHints : undefined);
 	const cityHint = $derived(hints?.city);
 	/** One line under both halves: a hint of either keeps its gap, also while the other half speaks. */
 	const hinted = $derived(!!(hints?.postcode || hints?.city));
@@ -694,6 +696,13 @@
 	// describedby, so no timer ever moves the page.
 	const problem = (c: FieldLineContent | null | undefined) =>
 		c?.tone === 'warn' || c?.tone === 'critical';
+	/** The hints stay beside a problem that may take a row: across the pair, above the sentences, so those keep their places. */
+	const keepsHints = $derived(!!(keepHint ?? aurora.keepHint));
+	const keptHint = $derived(
+		keepsHints && [plzVoice, cityLine].some((c) => problem(c) && c?.grow)
+			? bothHints
+			: undefined
+	);
 	const both = $derived(!!plzVoice && !!cityLine);
 	const stacked = $derived(both && problem(plzVoice) && problem(cityLine));
 	/**
@@ -976,6 +985,7 @@
 		</LineScope>
 	</FieldGroup>
 
+	{#if keptHint}<p id={keptId} data-slot="field-hint" class="pc-kept text-meta text-pretty text-ink-500">{keptHint}</p>{/if}
 	<!-- Stacked (both halves say a problem, submit or the server): the
 	     second voice is a sentence, so it takes a text line, not a chip row's
 	     reserve; the action moves by that one line only (the one documented zero-shift exception). -->
@@ -987,6 +997,8 @@
 				content={plzShown}
 				hint={plzHint}
 				{hinted}
+				restFloor={!keptHint}
+				movesHint={keepsHints}
 				hold={plzHold}
 				reserve={!!(plzReserve || cityReserve)}
 			/>
@@ -1002,8 +1014,10 @@
 				id={cityLineId}
 				forId={cityId}
 				content={cityLine}
-				hint={cityHint}
+				hint={keptHint ? undefined : cityHint}
 				{hinted}
+				restFloor={!keptHint}
+				movesHint={keepsHints}
 				hold={cityHold}
 				reserve={!!(plzReserve || cityReserve) && !stacked}
 			/>
@@ -1075,6 +1089,11 @@
 		.pc[data-narrow] :global(.pc-half + .pc-half) {
 			margin-top: var(--_form-gap, var(--space-stack, 1rem));
 		}
+		.pc-kept {
+			grid-column: 1 / -1;
+			max-width: var(--au-field-line-width, 60ch);
+			margin-top: var(--space-label, 0.375rem);
+		}
 		.pc[data-narrow] .pc-line-slot[data-align='city'],
 		.pc[data-narrow] .pc-line-row[data-stacked] .pc-line-slot {
 			grid-column: 1 / -1;
@@ -1104,7 +1123,8 @@
 		/* Both halves silent, or one with a hint: as every smart field's line. */
 		.pc-line-row:not(:has(:global([data-smart-line]:not([data-silent])))) {
 			margin-bottom: calc(
-				min(var(--_line-rest, 1rem), var(--_form-rows, 2rem) - var(--_form-label, 0rem)) - var(--_form-gap, 1rem)
+				min(var(--_line-rest, 1rem), var(--_form-rows, 2rem) - var(--_form-label, 0rem)) - var(--_form-gap, 1rem) +
+					var(--_line-keeps, 0rem)
 			);
 		}
 		.pc-line-row:has(:global([data-smart-line][data-hint])) {

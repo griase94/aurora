@@ -181,9 +181,15 @@
     --color-skeleton: var(--au-skeleton);
     --color-neutral-open: var(--au-open-mark);
     --color-open-ink: var(--au-ink-3);
-    --color-dataviz-deficit: var(--au-critical-fill);
+    --color-dataviz-deficit: var(--au-chart-negative);
     --color-dataviz-deficit-strong: var(--au-chart-negative-strong);
     --color-dataviz-deficit-tint: var(--au-critical-tint);
+    --color-figure-negative: var(--au-figure-negative);
+    --color-figure-negative-mark: var(--au-figure-negative-mark);
+    --color-figure-negative-tint: var(--au-figure-negative-tint);
+    --color-figure-positive: var(--au-figure-positive);
+    --color-figure-positive-mark: var(--au-figure-positive-mark);
+    --color-figure-positive-tint: var(--au-figure-positive-tint);
     --color-severity-critical-tint: var(--au-critical-tint);
     --color-severity-critical-hover: var(--au-critical-fill-hover);
     --color-severity-critical-foreground: var(--au-critical-on-fill);

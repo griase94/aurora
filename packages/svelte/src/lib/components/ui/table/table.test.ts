@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import {
   afterEach,
@@ -11,6 +11,7 @@ import {
 import type { SortState } from "../../../engines/collection/index.js";
 import { BUSY_DELAY_MS } from "../_shared/timing.js";
 import Host from "./table.test.svelte";
+import { holdsPress } from "./row-use.js";
 import type { TableHeadProps, TableSort } from "./index.js";
 
 afterEach(() => {
@@ -527,18 +528,131 @@ describe("a row's look", () => {
       const { getByTestId } = render(Host, { props });
       const row = getByTestId("row-a");
       const seen = [
-        row.hasAttribute("data-hover"),
+        row.getAttribute("data-hover"),
         row.querySelector("th")!.hasAttribute("data-leads"),
       ];
       cleanup();
       return seen;
     };
-    expect(marks({})).toEqual([false, false]);
-    expect(marks({ rowHover: "always" })).toEqual([true, false]);
-    expect(marks({ onRowClick: () => {} })).toEqual([true, false]);
-    expect(marks({ href: "/staff/a" })).toEqual([false, true]);
-    expect(marks({ onAction: () => {} })).toEqual([false, true]);
-    expect(marks({ href: "/staff/a", disabled: true })).toEqual([false, false]);
+    expect(marks({})).toEqual([null, false]);
+    // A reading aid, told apart from a press: it makes no row a touch target.
+    expect(marks({ rowHover: "always" })).toEqual(["always", false]);
+    expect(marks({ onRowClick: () => {} })).toEqual(["", false]);
+    expect(marks({ rowHover: "always", onRowClick: () => {} })).toEqual([
+      "",
+      false,
+    ]);
+    expect(marks({ href: "/staff/a" })).toEqual([null, true]);
+    expect(marks({ onAction: () => {} })).toEqual([null, true]);
+    expect(marks({ href: "/staff/a", disabled: true })).toEqual([null, false]);
+  });
+});
+
+describe("what the rows are for", () => {
+  const coarse = (matches: boolean) =>
+    vi.stubGlobal("matchMedia", () => ({
+      matches,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+  afterEach(() => vi.unstubAllGlobals());
+  const reading = { innerControl: false };
+
+  it("is a press until the table says it only reads, and a press wins", async () => {
+    coarse(true);
+    for (const [props, use] of [
+      [{ ...reading }, undefined],
+      [{ ...reading, rowUse: "press" }, undefined],
+      [{ ...reading, rowUse: "read" }, "read"],
+      [{ ...reading, rowUse: "read", rowHover: "always" }, "read"],
+      [{ ...reading, rowUse: "read", state: "loading" }, "read"],
+      [{ ...reading, rowUse: "read", moreRows: "loading" }, "read"],
+      [{ rowUse: "read" }, undefined],
+      [{ ...reading, rowUse: "read", href: "/staff/a" }, undefined],
+      [{ ...reading, rowUse: "read", onAction: () => {} }, undefined],
+      [{ ...reading, rowUse: "read", onRowClick: () => {} }, undefined],
+      [{ ...reading, rowUse: "read", onCellClick: () => {} }, undefined],
+    ] as const) {
+      const { getByTestId } = render(Host, { props });
+      await tick();
+      expect(getByTestId("table").dataset["rowUse"], JSON.stringify(props)).toBe(use);
+      cleanup();
+    }
+  });
+
+  it("knows a control by its element or role, on the row itself too", () => {
+    const pressed = (rows: string) => {
+      const table = document.createElement("table");
+      table.innerHTML = rows;
+      return holdsPress(table);
+    };
+    const row = (r: string) => pressed(`<tbody>${r}</tbody>`);
+    const cell = (inside: string) => row(`<tr><td>${inside}</td></tr>`);
+    expect(cell("4.20")).toBe(false);
+    expect(cell('<input type="hidden">')).toBe(false);
+    expect(cell('<span contenteditable="false">a</span>')).toBe(false);
+    expect(cell("<span contenteditable>a</span>")).toBe(true);
+    expect(cell('<span role="menuitem">a</span>')).toBe(true);
+    expect(row('<tr role="button"><td>a</td></tr>')).toBe(true);
+    expect(row('<tr data-press aria-disabled="true"><td>a</td></tr>')).toBe(
+      false,
+    );
+    expect(row("")).toBe(false);
+    // The table's own rows: a retry says nothing of the rows to come.
+    expect(
+      row(
+        '<tr data-slot="table-error-row"><td><button>Retry</button></td></tr>',
+      ),
+    ).toBe(false);
+    expect(
+      pressed("<tfoot><tr><td><a href='#a'>All</a></td></tr></tfoot>"),
+    ).toBe(true);
+  });
+
+  it("looks when the pointer becomes a finger", async () => {
+    let change = () => {};
+    const query = {
+      matches: false,
+      addEventListener: (_: string, fn: () => void) => (change = fn),
+      removeEventListener() {},
+    };
+    vi.stubGlobal("matchMedia", () => query);
+    const { getByTestId } = render(Host, { props: { rowUse: "read" } });
+    const use = () => getByTestId("table").dataset["rowUse"];
+    await tick();
+    // With a mouse the word stands: no height depends on it.
+    expect(use()).toBe("read");
+    query.matches = true;
+    change();
+    await tick();
+    expect(use()).toBeUndefined();
+  });
+
+  it("is kept while the rows load, arrive and reload", async () => {
+    coarse(true);
+    const { getByTestId, rerender } = render(Host, {
+      props: { ...reading, rowUse: "read", state: "loading" },
+    });
+    for (const state of ["ready", "loading", "empty"] as const) {
+      await rerender({ state });
+      await new Promise((done) => setTimeout(done));
+      expect(getByTestId("table").dataset["rowUse"], state).toBe("read");
+    }
+  });
+
+  it("keeps the touch height once a press was there", async () => {
+    coarse(true);
+    const { getByTestId, rerender } = render(Host, {
+      props: { ...reading, rowUse: "read" },
+    });
+    const use = () => getByTestId("table").dataset["rowUse"];
+    await tick();
+    expect(use()).toBe("read");
+    await rerender({ innerControl: true });
+    await waitFor(() => expect(use()).toBeUndefined());
+    await rerender({ innerControl: false });
+    await tick();
+    expect(use()).toBeUndefined();
   });
 });
 

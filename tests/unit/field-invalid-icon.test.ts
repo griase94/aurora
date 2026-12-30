@@ -35,7 +35,9 @@ function iconStroke(
 describe("--field-invalid-icon follows --sev-critical-accent", () => {
   it("Light", () => {
     const light = px("--sev-critical-accent", LIGHT).toLowerCase();
-    expect(iconStroke(fields, ":root,\n[data-theme]")).toBe(light);
+    expect(
+      iconStroke(fields, ":root,\n[data-aurora-brand],\n[data-theme]"),
+    ).toBe(light);
   });
 
   it("Dark", () => {
@@ -59,7 +61,7 @@ describe("--field-invalid-icon follows --sev-critical-accent", () => {
 
 describe("--field-readonly-icon follows --ink-500", () => {
   it.each([
-    ["Light", ":root,\n[data-theme]", LIGHT],
+    ["Light", ":root,\n[data-aurora-brand],\n[data-theme]", LIGHT],
     [
       "Dark",
       '.dark,\n[data-theme].dark,\n[data-aurora-mode="dark"],\n[data-theme][data-aurora-mode="dark"]',

@@ -35,7 +35,7 @@
 			{ size: "icon in tint and quiet", classes: "--au-toast-icon-size (28 px tile, 18 px glyph), --au-toast-icon-align (center | start)", guard: "toaster.test.ts" },
 			{ size: "action", classes: "28 tall, control radius, 600, on a wash of the ink (panel) or none (tint, quiet); 44 hit area on a coarse pointer", guard: "apps/docs/tests/kit/status-feedback.spec.ts" },
 		],
-		tokens: ["--elev-3", "--color-popover", "--color-popover-foreground", "--ink-700", "--ring", "--radius-control", "--radius-surface", "--neutral-tint", "--neutral-tile"],
+		tokens: ["--elev-3", "--au-surface-overlay", "--au-ink-1", "--ink-700", "--ring", "--radius-control", "--radius-surface", "--neutral-tint", "--neutral-tile"],
 		related: ["Components/Feedback/Callout", "Components/Feedback/ResultBalance", "Components/Overlays/Dialog"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/toast/toast.test.ts",
@@ -339,7 +339,7 @@
 		{#if args.bar === "form footer"}
 			<FormFooter sticky submitLabel="Save invoice" />
 		{:else}
-			<StickyActionBar><Button class="w-full">Mark as paid</Button></StickyActionBar>
+			<StickyActionBar>{#snippet actions()}<Button>Mark as paid</Button>{/snippet}</StickyActionBar>
 			<!-- The bar stands above an app's tab bar on a phone; a stand-in for it. -->
 			<div class="fixed inset-x-0 bottom-0 grid h-(--tabbar-h) place-items-center border-t border-hairline bg-muted text-meta text-ink-500 md:hidden" aria-hidden="true">Tab bar of the app</div>
 		{/if}
