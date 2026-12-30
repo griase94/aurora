@@ -290,10 +290,16 @@ describe("ui/bottom-sheet — SheetTile", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("SheetTile `chip` is deprecated"));
   });
 
-  it("a press navigates out of the sheet, replacing its entry", async () => {
+  it("a press navigates out of the sheet, and one with a modifier key is the browser's", async () => {
     const goto = vi.spyOn(router, "goto").mockResolvedValue(undefined);
     render(Harness, { props: { open: true, tile: {} } });
     await fireEvent.click(screen.getByTestId("tile"));
-    expect(goto).toHaveBeenCalledWith("/expenses/new", { replaceState: true });
+    expect(goto).toHaveBeenCalledExactlyOnceWith("/expenses/new");
+    const stop = (e: Event) => e.preventDefault();
+    window.addEventListener("click", stop);
+    for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey"])
+      await fireEvent.click(screen.getByTestId("tile"), { [key]: true });
+    window.removeEventListener("click", stop);
+    expect(goto).toHaveBeenCalledTimes(1);
   });
 });

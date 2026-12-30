@@ -112,7 +112,7 @@ sheet's own colour. Leave out `Sheet.Footer` then, so the sheet has one place fo
 
 <Canvas of={Stories.Drag} />
 
-**Back.** While open, Back closes the sheet instead of leaving the page (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet owns a shallow history entry under that key: Back pops it, and a dismissal by Esc, the scrim, the X or a drag pops it once. Pass `closeOnBack={false}` when the caller still owns the history entry.
+**Back.** While open, Back closes the sheet instead of leaving the page (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet owns a shallow history entry under that key: Back pops it, and a dismissal by Esc, the scrim, the X or a drag pops it once. Navigate out of such a sheet with `useNavigateFromOverlay()` from `@aurora/svelte/overlay`: it lets the entry go and then opens the page, so Back from there shows this page with the sheet closed. Pass `closeOnBack={false}` when the caller still owns the history entry.
 
 **Presentation.** The surface stamps `data-presentation`: `docked` in a compact box (a phone: the tighter padding, and a footer whose buttons fill the row), `sheet` otherwise. A sheet inside an OverlayScope reads the scope's box, not the window's.
 
