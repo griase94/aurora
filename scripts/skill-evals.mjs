@@ -120,6 +120,15 @@ export const cut = (/** @type {string} */ text, max = CUT) => {
 };
 
 /**
+ * Where the machine owner's own instructions lie. The one in the home folder
+ * counts with a config folder elsewhere too: it is above a copy that lies in home.
+ */
+export const owners = (/** @type {NodeJS.ProcessEnv} */ env = process.env) =>
+  [
+    ...new Set([join(homedir(), ".claude"), env.CLAUDE_CONFIG_DIR ?? ""]),
+  ].flatMap((dir) => (dir ? [`${dir}/**`] : []));
+
+/**
  * What a session may touch: its own copy, and nothing on the network. The
  * machine owner's settings and instructions stay out, so a round measures the
  * skill and not the machine. What the round wrote so far, the other copies, this
@@ -131,9 +140,7 @@ export const settings = (cwd, hidden) =>
   JSON.stringify({
     autoMemoryEnabled: false,
     // `--setting-sources project` alone lets them in when the copy lies in a folder its owner trusts
-    claudeMdExcludes: [
-      `${process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude")}/**`,
-    ],
+    claudeMdExcludes: owners(),
     sandbox: {
       enabled: true,
       autoAllowBashIfSandboxed: true,

@@ -13,7 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, matchesGlob } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LEFT_OUT, loadTasks } from "./agent-tasks.mjs";
 import { loadCases, loadSkills, skillsOf } from "./lib/skill-cases.mjs";
@@ -27,6 +27,7 @@ import {
   trouble,
   unfinished,
   guarded,
+  owners,
   settings,
   cut,
 } from "./skill-evals.mjs";
@@ -34,10 +35,19 @@ import {
 const skills = loadSkills();
 const cases = loadCases();
 
-it("keeps the machine owner's own instructions out of a session", () => {
-  const { claudeMdExcludes } = JSON.parse(settings("/copy", []));
-  const home = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
-  expect(claudeMdExcludes).toEqual([`${home}/**`]);
+it("keeps the machine owner's own instructions out of a session, not the copy's", () => {
+  const home = join(homedir(), ".claude");
+  const copy = join(homedir(), "work/case-1");
+  const out: string[] = JSON.parse(settings(copy, [])).claudeMdExcludes;
+  const hit = (file: string) => out.some((glob) => matchesGlob(file, glob));
+  expect(hit(join(home, "CLAUDE.md"))).toBe(true);
+  expect(hit(join(copy, "CLAUDE.md"))).toBe(false);
+  expect(hit(join(copy, ".claude/rules/components.md"))).toBe(false);
+  // a config folder elsewhere does not take the home folder's file away
+  expect(owners({ CLAUDE_CONFIG_DIR: "/config" })).toEqual([
+    `${home}/**`,
+    "/config/**",
+  ]);
 });
 
 describe("the cases beside the skills", () => {
