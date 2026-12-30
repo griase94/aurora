@@ -17,18 +17,13 @@
 		purpose: "The Kit multi-line field — FIELD_CLASS without its height, because a textarea grows by rows.",
 		lineage: "kit-modified",
 		source: "packages/svelte/src/lib/components/ui/textarea/textarea.svelte",
-		anatomy: [{ n: 1, label: "Field — FIELD_CLASS minus h-11, plus min-h-20 resize-y", selector: "textarea[data-slot]" }],
+		anatomy: [{ n: 1, label: "Field — FIELD_CLASS minus h-11, plus a least height and resize-y", selector: "textarea[data-slot]" }],
 		keymap: [],
-		canon: [{ size: "only", classes: "min-h-20 resize-y py-2.5 leading-relaxed", guard: "field-primitives-guard.test.ts" }],
+		canon: [{ size: "only", classes: "80 px or its rows, resize-y py-2.5 leading-relaxed", guard: "field-primitives-guard.test.ts" }],
 		tokens: ["--field-edge", "--field-edge-hover", "--card", "--ring", "--sev-critical", "--placeholder"],
 		related: ["Components/Fields/Input", "Components/Fields/FieldGroup", "Components/Fields/Select"],
 		guards: ["tests/unit/field-primitives-guard.test.ts"],
 		knownIssues: [
-			{
-				date: "2026-10-29",
-				what: "Where the browser sizes a field to its content (field-sizing), `rows` sets no height: every textarea starts at the 80 px floor, so rows={4} looks like rows={3}. Two admin fields ask for four rows.",
-				where: "packages/svelte/src/lib/components/ui/textarea/textarea.svelte:58",
-			},
 			{
 				date: "2026-09-15",
 				what: "No render test, for many callers: only field-primitives-guard.test.ts reads its class string.",
@@ -135,6 +130,33 @@
 				</div>
 			{/snippet}
 		</StatesRow>
+	{/snippet}
+</Story>
+
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-full sm:w-80 flex-col">
+			<FieldGroup label="Begründung" for="{ctx.id}-near">
+				{#snippet children({ describedBy })}
+					<Textarea id="{ctx.id}-near" rows={3} limit={120} value="Saatgut für den Vereinsgarten gekauft, die Quittung ging beim Umzug verloren, Betrag laut Kontoauszug." aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Kurznotiz" for="{ctx.id}-over">
+				{#snippet children({ describedBy })}
+					<Textarea id="{ctx.id}-over" rows={3} limit={60} value="Saatgut für den Vereinsgarten gekauft, die Quittung ging beim Umzug verloren." aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Protokoll" for="{ctx.id}-tall">
+				{#snippet children({ describedBy })}
+					<Textarea
+						id="{ctx.id}-tall"
+						rows={3}
+						value={Array.from({ length: 24 }, (_, i) => `${i + 1}. Beleg geprüft und im Vereinskonto gebucht.`).join("\n")}
+						aria-describedby={describedBy}
+					/>
+				{/snippet}
+			</FieldGroup>
+		</div>
 	{/snippet}
 </Story>
 

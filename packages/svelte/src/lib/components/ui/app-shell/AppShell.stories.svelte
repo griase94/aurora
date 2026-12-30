@@ -209,7 +209,6 @@
 	};
 	/** The page an address shows: "/new" is the form over its list, a record is a page of its own. */
 	const under = (url: URL) => url.pathname.replace(/\/new$/, "");
-	let searchOpen = $state(false);
 	let saved = $state(false);
 </script>
 
@@ -259,9 +258,9 @@
 
 {#snippet search(s: AppShellSlotState & { iconOnly: boolean })}
 	{#if s.iconOnly}
-		<Button size="icon" variant="ghost" aria-label="Search" aria-expanded={searchOpen} onclick={() => (searchOpen = !searchOpen)}><Search /></Button>
+		<Button size="icon" variant="ghost" aria-label="Search"><Search /></Button>
 	{:else}
-		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)" onclick={() => (searchOpen = !searchOpen)}><Search />Search jobs, customers</Button>
+		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)"><Search />Search jobs, customers</Button>
 	{/if}
 {/snippet}
 
@@ -630,22 +629,6 @@
 	{/snippet}
 </Story>
 
-<Story name="Phone search" exportName="PhoneSearchTop" tags={["!dev"]}>
-	{#snippet template(_args, ctx)}
-		{#snippet body()}
-			{@render app("search", "/schedule")}
-			{#if searchOpen}
-				<!-- A stand-in for the command palette: it opens at the top, under the search button. -->
-				<div data-search-panel class="fixed inset-x-2 top-2 z-[var(--au-overlay-layer,50)] rounded-xl bg-(--au-surface-raised) p-3 shadow-(--au-elev-4)">
-					<input aria-label="Search" placeholder="Search jobs, customers" class="h-11 w-full rounded-lg border border-(--au-edge-input) bg-(--au-surface) px-3 text-(--au-ink-1)" />
-					<Button variant="ghost" class="mt-2" onclick={() => (searchOpen = false)}>Close</Button>
-				</div>
-			{/if}
-		{/snippet}
-		{@render box(ctx.viewMode, 390, body)}
-	{/snippet}
-</Story>
-
 <Story name="Tablet rail" exportName="Tablet" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		{#snippet body()}{@render app("tablet", "/customers")}{/snippet}
@@ -694,11 +677,11 @@
 				<!-- Positioned text at the end of main: the scroller must hold it, or the document scrolls too. -->
 				<p class="sr-only" data-scroll-end>End of job 1041.</p>
 				<!-- One pair of buttons: a phone's foot, and from md the end of the page. -->
-				<StickyActionBar desktop="static">
-					<div class="flex gap-2 md:mx-auto md:max-w-(--page-max,1200px) md:justify-end md:px-(--page-pad,1rem) md:pb-6">
-						<Button variant="outline" class="max-md:flex-1">Cancel</Button>
-						<Button class="max-md:flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
-					</div>
+				<StickyActionBar desktop="static" class="[--au-page-pad:var(--page-pad,1rem)] md:mx-auto md:max-w-(--page-max,1200px) md:px-(--page-pad,1rem) md:pb-6">
+					{#snippet actions()}
+						<Button variant="outline">Cancel</Button>
+						<Button onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
+					{/snippet}
 				</StickyActionBar>
 			</AppShell>
 		{/snippet}

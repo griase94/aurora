@@ -42,11 +42,11 @@ function allowlist(folder: string): Record<string, Counts> {
 
 describe("the scale", () => {
   it("holds the four bands and the four local thresholds", () => {
-    expect(Object.values(LIST_BANDS)).toEqual([20, 40, 64, 100]);
+    expect(Object.values(LIST_BANDS)).toEqual([20, 34, 64, 100]);
     expect(Object.values(LIST_LOCAL)).toEqual([18, 30, 45, 60]);
-    expect(LIST_SCALE_REM).toEqual([18, 20, 30, 40, 45, 60, 64, 100]);
-    expect(onScale(40)).toBe(true);
-    expect(onScale(41)).toBe(false);
+    expect(LIST_SCALE_REM).toEqual([18, 20, 30, 34, 45, 60, 64, 100]);
+    expect(onScale(34)).toBe(true);
+    expect(onScale(40)).toBe(false);
   });
 });
 
@@ -56,7 +56,7 @@ describe("the scanner", () => {
   it("accepts the scale and named sizes on it", () => {
     expect(
       kinds(
-        `class="@[40rem]:flex @max-[20rem]/pg:hidden @min-[64rem]:grid @5xl:p-2 @xs:p-1 @[640px]:p-2 @container/qr"`,
+        `class="@[34rem]:flex @max-[20rem]/pg:hidden @min-[64rem]:grid @5xl:p-2 @xs:p-1 @[544px]:p-2 @container/qr"`,
       ),
     ).toEqual([]);
   });
@@ -72,22 +72,22 @@ describe("the scanner", () => {
   it("flags a threshold it cannot read as off the scale", () => {
     expect(
       kinds(
-        `class="@[30ch]:flex @[var(--w)]:grid @min-[calc(100%-2rem)]:p-1 @[40rem]:p-2"`,
+        `class="@[30ch]:flex @[var(--w)]:grid @min-[calc(100%-2rem)]:p-1 @[34rem]:p-2"`,
       ),
     ).toEqual(["@[30ch]", "@[var(--w)]", "@min-[calc(100%-2rem)]"]);
   });
 
   it("flags CSS container conditions off the scale or unreadable", () => {
     expect(
-      kinds(`@container (min-width: 40rem) { a {} }
+      kinds(`@container (min-width: 34rem) { a {} }
 @container pg (width >= 41rem) { a {} }
 @container (min-inline-size: 41rem) { a {} }
-@container (min-width: calc(40rem + 1px)) { a {} }
-@container (40rem <= width <= 64rem) { a {} }`),
+@container (min-width: calc(34rem + 1px)) { a {} }
+@container (34rem <= width <= 64rem) { a {} }`),
     ).toEqual([
       "@container (width >= 41rem)",
       "@container (min-inline-size: 41rem)",
-      "@container (min-width: calc(40rem + 1px))",
+      "@container (min-width: calc(34rem + 1px))",
     ]);
   });
 

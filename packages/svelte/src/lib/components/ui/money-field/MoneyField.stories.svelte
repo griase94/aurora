@@ -557,6 +557,23 @@
 	{/snippet}
 </Story>
 
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div lang="de" class="form-rows flex w-full sm:w-80 flex-col">
+			<FieldGroup label="Betrag" for="{ctx.id}-big">
+				{#snippet children({ describedBy, invalid })}
+					<MoneyField id="{ctx.id}-big" name="betrag" size="hero" sign="minus" accent="var(--type-ausgabe)" cents={123456789} {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Korrekturbuchung" for="{ctx.id}-negative">
+				{#snippet children({ describedBy, invalid })}
+					<MoneyField id="{ctx.id}-negative" name="korrektur" allowNegative cents={-4250} {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont

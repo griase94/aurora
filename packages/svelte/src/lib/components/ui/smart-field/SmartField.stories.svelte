@@ -458,6 +458,38 @@
 	{/snippet}
 </Story>
 
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div lang="de" class="form-rows flex w-[17rem] max-w-full flex-col">
+			<FieldGroup label="Mitgliedsnummer" for="{ctx.id}-ok">
+				{#snippet children({ describedBy, invalid })}
+					<SmartField
+						id="{ctx.id}-ok"
+						name="bestaetigt"
+						value="20260718"
+						mask={memberNoMask}
+						validate={(raw) => ({
+							verdict: "valid",
+							progress: 1,
+							canonical: raw,
+							parsed: raw,
+							confirmation: "Gefunden: Marlene Haberl, Mitglied seit März 2019, Beitrag bezahlt",
+						})}
+						numeric
+						{describedBy}
+						{invalid}
+					/>
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Mitgliedsnummer der Vertretung" for="{ctx.id}-error" error="Diese Nummer ist schon für ein anderes Mitglied im Verein vergeben.">
+				{#snippet children({ describedBy, invalid })}
+					<SmartField id="{ctx.id}-error" name="vergeben" value="20260718" mask={memberNoMask} validate={validateMemberNo} numeric {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont

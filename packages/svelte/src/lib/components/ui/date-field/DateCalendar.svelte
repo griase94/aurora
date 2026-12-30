@@ -278,7 +278,9 @@
 			type="button"
 			onclick={() => chooseQuick(pick.iso)}
 			aria-pressed={pick.iso === value}
+			data-slot="date-calendar-quick"
 			data-testid="date-calendar-quick-{quickTestKey(pick.key)}"
+			data-label={pick.label}
 			class={cn(
 				controlH,
 				QUICK_PILL
@@ -321,7 +323,11 @@
 		class="flex flex-col"
 	>
 		{#snippet children({ months, weekdays })}
-			<div class={cn('flex items-center gap-2', cellPx === 44 ? 'mb-3' : 'mb-2.5')}>
+			<!-- Narrower than 17rem (a sheet at 320 px) the row gives up its own air,
+			     never a month's name: closer gaps, smaller chevrons, slimmer step
+			     buttons whose target stays 44 px. -->
+			<div class={cn('@container [contain-intrinsic-inline-size:18.25rem]', cellPx === 44 ? 'mb-3' : 'mb-2.5')}>
+			<div class="flex items-center gap-2 @max-[17rem]:gap-1">
 				<!--
 					`child` on purpose: bits-ui sets its own English `aria-label`
 					("Previous"/"Next") on the default button and wins over ours, so a
@@ -336,7 +342,7 @@
 							aria-label={messages.prevMonth}
 							class={cn(
 								controlH,
-								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-(--au-button-secondary-ground) text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-(--au-button-secondary-ground-hover) focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+								'hit-area grid aspect-square flex-none place-items-center rounded-control border border-button-edge @max-[17rem]:aspect-auto @max-[17rem]:w-9 bg-(--au-button-secondary-ground) text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-(--au-button-secondary-ground-hover) focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
 							)}
 						>
 							<ChevronLeftIcon class="size-4 rtl:-scale-x-100" />
@@ -370,11 +376,11 @@
 						data-testid="date-calendar-month"
 						class={cn(
 							controlH,
-							'w-full min-w-0 appearance-none rounded-control border border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] [&_option]:bg-popover pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold text-ink-900 focus-visible:focus-ring'
+							'w-full min-w-0 appearance-none rounded-control border border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] [&_option]:bg-popover pe-6 ps-2 @max-[17rem]:pe-5 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold text-ink-900 focus-visible:focus-ring'
 						)}
 					/>
 					<ChevronDownIcon
-						class="pointer-events-none absolute top-1/2 end-1.5 size-4 -translate-y-1/2 text-ink-500"
+						class="pointer-events-none absolute top-1/2 end-1.5 size-4 -translate-y-1/2 text-ink-500 @max-[17rem]:end-1 @max-[17rem]:size-3.5"
 						aria-hidden="true"
 					/>
 				</span>
@@ -385,11 +391,11 @@
 						data-testid="date-calendar-year"
 						class={cn(
 							controlH,
-							'w-[calc(4ch+2.25rem)] flex-none appearance-none rounded-control border border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] [&_option]:bg-popover pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold tabular-nums text-ink-900 focus-visible:focus-ring'
+							'w-[calc(4ch+2.25rem)] @max-[17rem]:w-[calc(4ch+2rem)] flex-none appearance-none rounded-control border border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] [&_option]:bg-popover pe-6 ps-2 @max-[17rem]:pe-5 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold tabular-nums text-ink-900 focus-visible:focus-ring'
 						)}
 					/>
 					<ChevronDownIcon
-						class="pointer-events-none absolute top-1/2 end-1.5 size-4 -translate-y-1/2 text-ink-500"
+						class="pointer-events-none absolute top-1/2 end-1.5 size-4 -translate-y-1/2 text-ink-500 @max-[17rem]:end-1 @max-[17rem]:size-3.5"
 						aria-hidden="true"
 					/>
 				</span>
@@ -408,13 +414,14 @@
 							aria-label={messages.nextMonth}
 							class={cn(
 								controlH,
-								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-(--au-button-secondary-ground) text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-(--au-button-secondary-ground-hover) focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+								'hit-area grid aspect-square flex-none place-items-center rounded-control border border-button-edge @max-[17rem]:aspect-auto @max-[17rem]:w-9 bg-(--au-button-secondary-ground) text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-(--au-button-secondary-ground-hover) focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
 							)}
 						>
 							<ChevronRightIcon class="size-4 rtl:-scale-x-100" />
 						</button>
 					{/snippet}
 				</Calendar.NextButton>
+			</div>
 			</div>
 
 			{#each months as month (month.value.toString())}

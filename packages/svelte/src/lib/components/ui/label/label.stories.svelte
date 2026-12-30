@@ -111,6 +111,25 @@
 	{/snippet}
 </Story>
 
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-48 max-w-full flex-col">
+			<div class="flex flex-col gap-1.5">
+				<Label for="{ctx.id}-optional" optional>Notiz</Label>
+				<Input id="{ctx.id}-optional" value="Quittung folgt" />
+			</div>
+			<div class="flex flex-col gap-1.5">
+				<Label for="{ctx.id}-required">Verwendungszweck</Label>
+				<Input id="{ctx.id}-required" required value="Saatgut" />
+			</div>
+			<div class="flex flex-col gap-1.5">
+				<Label for="{ctx.id}-long">Name der Person, die das Saatgut bezahlt hat</Label>
+				<Input id="{ctx.id}-long" value="Marlene Haberl" />
+			</div>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont

@@ -651,6 +651,15 @@ export const CORE_TOKENS: readonly TokenDef[] = [
       },
     },
   ),
+  size(
+    "Density",
+    "au-row-read-h",
+    "2.5rem",
+    "a table row nobody can press: the same under every pointer",
+    {
+      density: { compact: { value: "2rem" }, touch: { value: "3rem" } },
+    },
+  ),
   size("Density", "au-option-h", "2.25rem", "a listbox option or a menu item", {
     coarse: "2.75rem",
     density: {
@@ -702,9 +711,12 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   size(
     "Density",
     "au-form-row-gap",
-    "1rem",
+    "0.75rem",
     "the gap between two fields of one form group, wider from 48rem; a field's own line (hint, status, error) opens its row, and stands inside the gap from 2rem on",
-    { wide: "1.25rem", density: { compact: { value: "1rem" } } },
+    {
+      wide: "1.25rem",
+      density: { compact: { value: "0.75rem", wide: "1rem" } },
+    },
   ),
   size(
     "Density",

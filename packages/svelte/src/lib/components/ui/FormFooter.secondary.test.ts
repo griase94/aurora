@@ -91,16 +91,18 @@ describe("FormFooter secondary", () => {
   it.each([
     ["inline", "inline", false],
     ["stack", "stack", true],
-    ["stack-reverse", "stack-reverse", true],
+    // The old name of the one order there is.
+    ["stack-reverse", "stack", true],
   ] as const)("layout=%s sets data-layout and its classes", (layout, attr, stacks) => {
     render(Harness, { props: { layout } });
     const row = actions();
     expect(row.getAttribute("data-layout")).toBe(attr);
     expect(row.className.includes("@md:flex-row")).toBe(stacks);
     const submit = screen.getByRole("button", { name: "Speichern" });
-    expect(submit.className.includes("order-1")).toBe(layout === "stack");
+    // The buttons stand in the order Tab reaches them, the submit last; only the reason moves, above both.
     const secondary = row.querySelector("[data-slot='form-footer-secondary']")!;
-    expect(secondary.className.includes("order-3")).toBe(layout === "stack");
+    for (const el of [submit, secondary]) expect(el.className).not.toMatch(/\border-/);
+    expect(row.querySelector("[aria-live]")!.classList.contains("order-first")).toBe(true);
   });
 
   it("defaults to stack", () => {
@@ -111,7 +113,7 @@ describe("FormFooter secondary", () => {
   it.each([
     [undefined, "inline"],
     ["stack", "stack"],
-    ["stack-reverse", "stack-reverse"],
+    ["stack-reverse", "stack"],
   ] as const)("sticky with layout=%s lays out %s", (layout, attr) => {
     render(Harness, { props: { sticky: true, layout } });
     expect(actions().getAttribute("data-layout")).toBe(attr);
