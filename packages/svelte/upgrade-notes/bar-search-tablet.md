@@ -12,7 +12,8 @@
   scope less than 9rem stays out of the bar, also with `titleInBar="always"`.
 - With `navigation="drawer"` a brand of your own beside a scope is cut at its end where the row is short, on a desktop too;
   before, it lay over the scope there. Where the row has the room it is as wide as before. One name with
-  `truncate`, alone or after an `<svg>`, ends in dots; any other brand is cut without them.
+  `truncate`, as the snippet's only element or after an `<svg>`, ends in dots; any other brand is cut without them. Put every
+  word of the name in that element: bare text beside it makes the brand wider than before.
 - Between 40rem and 64rem a scope that is a button or a link is cut at its own edge, as on a phone: a dot that hangs over its side does not show.
 - Find: `grep -rnE "iconOnly|--au-app-shell-command-width" src`. Look for a `command` snippet that draws a button with
   words in place of a field, and for a width of your own: it now counts from 40rem on.
