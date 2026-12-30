@@ -1586,7 +1586,7 @@
   }
 
   /* Look axis quiet, outside every scope of it and on the outermost one: the
-     grey preset. A custom scope sets what it wants on top; further in,
+     fixed preset. A custom scope sets what it wants on top; further in,
      the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-quiet] *)),
   :where([data-aurora-quiet]):where(:not([data-aurora-quiet] *)) {
@@ -1606,8 +1606,8 @@
     --au-quiet-plain: 0%;
   }
 
-  /* Look axis quiet, grey: the values this scope restates. */
-  :where([data-aurora-quiet="grey"]) {
+  /* Look axis quiet, fixed: the values this scope restates. */
+  :where([data-aurora-quiet="fixed"]) {
     --au-quiet-fixed: 100%;
     --au-quiet-layer: 0%;
     --au-quiet-paper: 0%;

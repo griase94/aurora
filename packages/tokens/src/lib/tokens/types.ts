@@ -389,9 +389,9 @@ export const LOOK_AXES = {
   quiet: {
     attribute: "data-aurora-quiet",
     does: "What a quiet surface is made of: a well, a tile, a neutral chip, and the ground under a pointer.",
-    presets: ["grey", "outline", "tint", "inset", "lift"],
+    presets: ["fixed", "outline", "tint", "inset", "lift"],
     about: {
-      grey: {
+      fixed: {
         for: "The brand's one fixed fill, the same on every ground.",
         promises:
           "Nothing about the distance to its ground: about 1.1:1 on a white card, less on a tinted page.",
@@ -417,7 +417,7 @@ export const LOOK_AXES = {
           "What floats can be pressed: a well or a chip never has the shadow.",
       },
     },
-    default: "grey",
+    default: "fixed",
   },
 } as const satisfies Readonly<Record<string, LookAxis>>;
 

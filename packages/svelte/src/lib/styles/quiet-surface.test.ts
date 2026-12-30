@@ -10,7 +10,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 const REPO = resolve(import.meta.dirname, "../../../../..");
 const { compile } = createRequire(
-  createRequire(join(REPO, "package.json")).resolve("@tailwindcss/vite"),
+  createRequire(join(REPO, "apps/docs/package.json")).resolve(
+    "@tailwindcss/vite",
+  ),
 )("@tailwindcss/node") as {
   compile: (
     css: string,
@@ -56,6 +58,7 @@ function block(head: string, from = 0): string {
 }
 
 const AT_REST = ":where(.bg-muted, .bg-secondary)";
+const INKED = ":where(.bg-muted, .bg-secondary, .bg-neutral-tint)";
 const PRESSED = ":where(a, button):where(.bg-muted, .bg-secondary)";
 const ROUND =
   ":where(.bg-muted, .bg-secondary, .bg-neutral-tint):where(.rounded-full)";
@@ -71,7 +74,8 @@ describe("a fill that is a surface at rest", () => {
   it("the bare class takes the quiet ground and its frame", () => {
     expect(block(AT_REST)).toContain("--au-quiet-here: var(--au-quiet-ground)");
     expect(block(FRAMED)).toContain("box-shadow: var(--au-quiet-frame)");
-    expect(block(FRAMED)).toContain("--au-quiet-ink-here: var(--au-quiet-ink)");
+    // The text of a table's part too, which has no frame.
+    expect(block(INKED)).toContain("--au-quiet-ink-here: var(--au-quiet-ink)");
     for (const [utility, fill] of FILLS)
       expect(block(`.bg-${utility}`)).toContain(`background-color: ${fill}`);
   });
@@ -121,6 +125,14 @@ describe("a fill that is a surface at rest", () => {
     expect(css.indexOf(scope)).toBeLessThan(css.indexOf(FRAMED));
   });
 
+  it("a surface with a border of its own gets no second edge", () => {
+    for (const bordered of [
+      `${INKED}:where(.border)`,
+      `${PRESSED}:where(.border)`,
+    ])
+      expect(block(bordered)).not.toContain("--au-quiet-edge");
+  });
+
   it.each(["--au-quiet-here", "--_quiet-edge"])(
     "%s does not inherit: what lies in a quiet surface is none by itself",
     (name) => {
@@ -163,7 +175,7 @@ describe("the utilities by name", () => {
         ["--_film: var(--au-quiet-film-press)", "1px var(--au-quiet-edge)"],
       ],
       [
-        '&:is([data-selected], [aria-current]:not([aria-current="false"]))',
+        '&[data-selected]:where(:not([data-selected="false"])), &[aria-current]:where(:not([aria-current="false"]))',
         [
           "--_film: transparent",
           "var(--au-primary-mix-source) 15%",

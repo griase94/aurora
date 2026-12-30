@@ -317,7 +317,7 @@ look when it opens moves everything below.
 
 | Preset    | What it is for                                                                          | What it promises                                                                                                                           |
 | --------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `grey`    | the default: the brand's one fixed fill, for white pages and cards                      | nothing about the distance to its ground: about 1.1:1 on a white card, less on a tinted page                                               |
+| `fixed`   | the default: the brand's one fixed fill, for white pages and cards                      | nothing about the distance to its ground: about 1.1:1 on a white card, less on a tinted page                                               |
 | `outline` | dense, factual screens: hardly a fill, a firm line in the brand's quiet hue             | the line stands 1.4:1 off any ground; what lies under a pointer still gets a fill                                                          |
 | `tint`    | a page or cards with a colour of their own, and livelier screens                        | a layer in the quiet hue with a fine edge: the same step off the page, a card, a sheet and a tinted ground                                 |
 | `inset`   | an app with raised buttons: what is let in holds content, what is raised can be pressed | a shallow fill with shade under the upper edge; in Dark a firmer line carries it                                                           |
@@ -351,7 +351,7 @@ look when it opens moves everything below.
 - Quiet text in it, `text-ink-500` or `text-muted-foreground`, is a good half step stronger by itself.
   A colour of your own that reads `--au-ink-3` is not: read `--au-quiet-ink` there.
 - The hue is a brand slot, `--au-quiet-source`. `createBrand` fills it. A brand written by hand
-  sets it too, or its quiet surfaces keep the default brand's hue in every preset but `grey`.
+  sets it too, or its quiet surfaces keep the default brand's hue in every preset but `fixed`.
 - Set it once, on the root. Two kinds of well in one app read as two kinds of thing.
 
 ```html

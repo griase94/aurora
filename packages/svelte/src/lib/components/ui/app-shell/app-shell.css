@@ -152,7 +152,7 @@
 
   /* The top links wear the mark the side and bottom navigation wear (navMark). */
   [data-slot="app-shell"][data-nav-mark="ink"] {
-    --_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-quiet-hover), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%)));
+    --_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-quiet-track), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%)));
     --_active-ink: var(--au-app-shell-nav-active-ink, var(--au-app-shell-nav-ink, var(--au-ink-1)));
   }
 

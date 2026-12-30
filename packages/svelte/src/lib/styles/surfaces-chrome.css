@@ -210,7 +210,9 @@
     --_film: var(--au-quiet-film-press);
     box-shadow: inset 0 0 0 1px var(--au-quiet-edge);
   }
-  &:is([data-selected], [aria-current]:not([aria-current="false"])) {
+  /* One attribute each, no more weight than the states below: off beats chosen. */
+  &[data-selected]:where(:not([data-selected="false"])),
+  &[aria-current]:where(:not([aria-current="false"])) {
     /* No film under a pointer: the wash is as deep as its text allows. */
     --_film: transparent;
     --_quiet-icon: light-dark(
@@ -244,14 +246,20 @@
   :where(.bg-muted, .bg-secondary) {
     --au-quiet-here: var(--au-quiet-ground);
   }
+  :where(.bg-muted, .bg-secondary, .bg-neutral-tint) {
+    --au-quiet-ink-here: var(--au-quiet-ink);
+  }
   :where(.bg-muted, .bg-secondary, .bg-neutral-tint):where(
     :not(table, thead, tbody, tfoot, tr, th, td)
   ) {
-    --au-quiet-ink-here: var(--au-quiet-ink);
     box-shadow: var(--au-quiet-frame);
   }
   :where(.bg-muted, .bg-secondary, .bg-neutral-tint):where(.rounded-full) {
     box-shadow: inset 0 0 0 1px var(--au-quiet-edge);
+  }
+  /* A surface with a border of its own keeps that one edge. */
+  :where(.bg-muted, .bg-secondary, .bg-neutral-tint):where(.border) {
+    box-shadow: var(--au-quiet-elev);
   }
   :where(a, button):where(.bg-muted, .bg-secondary) {
     --au-quiet-here: var(--au-quiet-tile);
@@ -259,6 +267,9 @@
     box-shadow:
       inset 0 0 0 1px var(--au-quiet-edge),
       var(--au-quiet-tile-elev);
+  }
+  :where(a, button):where(.bg-muted, .bg-secondary):where(.border) {
+    box-shadow: var(--au-quiet-tile-elev);
   }
   :where(
     [data-slot="callout"][data-tone="neutral"]:not([data-container="edge"])

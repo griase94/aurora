@@ -901,7 +901,7 @@ describe("Tint-Formel", () => {
     /^color-mix\(\s*in (?:oklab|var\(--au-tones-mix\)),\s*var\((--[\w-]+)\) var\(--(?:au-tint-mix|tint-mix-money|au-tones-(?:critical|warn|success)-tint)\),\s*var\(--au-tint-plane\)\s*\)$/;
   const STATUS = /critical|warn|positive/;
   // The neutral and the open tint are quiet surfaces as well: the formula is the
-  // whole of them under `data-aurora-quiet="grey"`, and gives way to a look of that axis.
+  // whole of them under `data-aurora-quiet="fixed"`, and gives way to a look of that axis.
   const QUIET = ["--neutral-tint", "--open-tint"];
   const WRAPPED =
     /^color-mix\(in srgb, (color-mix\(.*\)) var\(--au-quiet-fixed\), var\(--au-quiet-ground\)\)$/;

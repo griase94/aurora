@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * The look axis `quiet`: what a well, a tile and a neutral chip are made of.
- * `grey` must paint what a quiet surface always painted. Every other preset
+ * `fixed` must paint what a quiet surface always painted. Every other preset
  * keeps a measurable distance from the ground it lies on, a tinted page
  * included, and stays readable.
  */
@@ -55,7 +55,7 @@ function painted(role: string, tokens: TokenMap, mode: Mode): string[] {
   );
 }
 
-describe("quiet: grey, the default", () => {
+describe("quiet: fixed, the default", () => {
   // The roles as they were before the axis, formula by formula.
   const tint = (of: string) =>
     `color-mix(in oklab, var(--${of}) var(--au-tint-mix), var(--au-tint-plane))`;
@@ -79,7 +79,7 @@ describe("quiet: grey, the default", () => {
   };
 
   it("is the default", () => {
-    expect(QUIET.default).toBe("grey");
+    expect(QUIET.default).toBe("fixed");
   });
 
   it.each(BRAND_MODES)("%s, %s: every role is what it was", (id, mode) => {
@@ -138,7 +138,7 @@ function grounds(tokens: TokenMap, mode: Mode): Record<string, string> {
 const LEAST = { fill: 1.1, edge: 1.25, hover: 1.07, text: 4.5, ui: 3 } as const;
 
 const CASES = QUIET.presets
-  .filter((preset) => preset !== "grey")
+  .filter((preset) => preset !== "fixed")
   .flatMap((preset) =>
     BRAND_MODES.map(([id, mode]) => [preset, id, mode] as const),
   );
@@ -199,6 +199,18 @@ function look(preset: Preset, id: string, mode: Mode) {
         ...inks("a tile under the film", film(tile.surface)),
         // Chosen, it has no film: quiet-surface.test.ts holds that.
         ...inks("a chosen tile", wash),
+        // A row under a pointer keeps the third ink: held on the app's own page and card.
+        ...(name === "page" || name === "card"
+          ? [
+              {
+                where: `au-ink-3 on a row under a pointer, ${name}`,
+                ratio: ratio(
+                  "var(--au-ink-3)",
+                  over("var(--au-quiet-hover)", ground),
+                ),
+              },
+            ]
+          : []),
       ],
       chosen: contrast(over("var(--au-selected-edge)", wash), ground),
     };

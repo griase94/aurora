@@ -734,7 +734,7 @@ look each.
 
 | `data-aurora-quiet` | What it is for |
 | --- | --- |
-| `grey` | the default: the brand's one fixed fill, the same on every ground |
+| `fixed` | the default: the brand's one fixed fill, the same on every ground |
 | `outline` | hardly a fill, a firm line in the quiet hue; for dense, factual screens |
 | `tint` | a fill in the quiet hue with a fine edge of the same hue; a layer, so it works on a tinted page too |
 | `inset` | a surface let into its ground: a shallow fill, shade under the upper edge, light on the lower one; in Dark a firmer line |
@@ -742,19 +742,19 @@ look each.
 | `custom` | nothing is set: the element sets the knobs itself |
 
 A quiet surface is a well, a tile, a neutral chip or a neutral notice: it groups
-content and says nothing about its state. The fixed fill of `grey` is mixed for a
+content and says nothing about its state. The fixed fill of `fixed` is mixed for a
 white card. On a page with a colour of its own it can lie closer to the ground than
 one can see. There are two kinds: a passive surface (a well, a note, a chip) and a tile
 one can press. They look alike in every preset but `lift`, which raises the tile
 alone, so what floats can be pressed. The other presets take the brand slot `--au-quiet-source`, a livelier
 relative of the greys, and lay it over whatever is there.
 
-| Knob | grey | outline | tint | inset | lift | What it is |
+| Knob | fixed | outline | tint | inset | lift | What it is |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--au-quiet-fixed` | 100% | 0% | 0% | 0% | 0% | the share of the brand's fixed fill in a quiet surface |
 | `--au-quiet-layer` | 0% | 3% | 11% | 0% | 7% | the share of the quiet hue in the layer a surface lays over its ground |
 | `--au-quiet-paper` | 0% | 0% | 0% | 0% | 100% | 100% gives a tile one can press a ground of its own, white in Light and a step up in Dark |
-| `--au-quiet-line` | 0% | 34% | 15% | 15% | 20% | the share of the quiet hue in a surface's edge |
+| `--au-quiet-line` | 0% | 34% | 15% | 17% | 20% | the share of the quiet hue in a surface's edge |
 | `--au-quiet-sink` | 0% | 0% | 0% | 100% | 0% | how strongly a surface is let into its ground |
 | `--au-quiet-rise` | 0% | 0% | 0% | 0% | 100% | how strongly a tile one can press is raised off its ground |
 | `--au-quiet-plain` | 0% | 100% | 0% | 0% | 0% | 100% tints the icon box, because the surface under it is nearly as white as the card |
@@ -771,7 +771,7 @@ only), `-sink`, `-layer`. A knob at 100% hides those after it, so a custom scope
 | `--au-quiet-elev`, `--au-quiet-tile-elev` | the depth without the edge, of a passive surface and of a tile |
 | `--au-quiet-frame` | the edge and the depth of a passive surface as one box shadow |
 | `--au-quiet-icon`, `--au-quiet-tile-icon` | the box round an icon in either: white in Light and a step up in Dark, tinted where the surface is nearly white itself |
-| `--au-quiet-ink` | quiet text on it: 60 % of the way from the third ink to the second, the third ink under `grey` |
+| `--au-quiet-ink` | quiet text on it: 60 % of the way from the third ink to the second, the third ink under `fixed` |
 | `--au-quiet-hover` | a row, a menu item or a ghost control under a pointer: a fill in every preset |
 | `--au-quiet-film`, `-film-press` | the layer `quiet-pressable` lays over its ground under a pointer and while it is held |
 | `--au-quiet-track` | what always needs a fill, such as a track: also `bg-secondary` behind a variant |
@@ -782,18 +782,26 @@ surface: ground, edge and depth. `hover:bg-muted` is a state and paints the hove
 fill alone; `hover:bg-secondary` paints the track. The bare class sets
 `--au-quiet-here`, which does not inherit, so nothing inside the surface
 becomes one by itself. A shadow utility on the element wins: `shadow-none` for a band
-or a track that wants no edge. The parts of a table take no frame. A
+or a track that wants no edge. The parts of a table take no frame, and a surface with
+a `border` keeps that one edge. A
 `rounded-full` surface keeps the edge without the depth, and so does a neutral, an
 open or a classification pill.
 
 **Quiet text in it.** `text-ink-500` and `text-muted-foreground` read
 `--au-quiet-ink-here` first. A quiet surface sets it to `--au-quiet-ink`, and it
-inherits, so the text of a card inside the surface wears it too.
+inherits, so the text of a card inside the surface wears it too. A row under a pointer
+(`hover:bg-muted`) does not set it: its quiet text holds 4.5:1 on a page and a card, and on
+a tinted page takes `text-ink-700`.
+
+**Tokens set on a part of a page.** The roles are worked out where a brand, a theme or a look
+is named. A part that sets `--au-surface-sunken`, `--au-surface-hover` or `--au-ink-3` for
+itself names one of those too, such as `data-aurora-quiet="fixed"`, or its quiet surfaces keep the
+colours from outside.
 
 **In new code** the same things have names: `quiet-surface`, `quiet-icon`, and
 `quiet-pressable` for a tile that is a link or a button. The last one lays a film in
 the quiet hue over its ground under a pointer and a deeper one while it is held;
-under `grey` they are the films of ink every pressable part has. With
+under `fixed` they are the films of ink every pressable part has. With
 `data-selected` or `aria-current` it wears a wash of the brand's colour and a firm
 edge, 3:1 off its ground, and no film. Disabled, it has no ground and no depth. `quiet-icon`
 takes the box that fits the surface or the state around it.
@@ -804,7 +812,7 @@ of either. `inset` where the buttons are raised: what is let in holds content.
 `lift` where tiles are the way through the app: the white tile with a drop reads as
 something to press, so a well stays flat in it.
 
-**What is held.** `quiet-axis.test.ts` measures every preset but `grey` on the page,
+**What is held.** `quiet-axis.test.ts` measures every preset but `fixed` on the page,
 a card, an overlay and tinted pages. A surface's fill stands 1.10:1 off its ground or
 its edge 1.25:1; a tile may instead be paper no darker than the ground, with a drop.
 The fill under a pointer stands 1.07:1. The first ink, the second and the quiet one
