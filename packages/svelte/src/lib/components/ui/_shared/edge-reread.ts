@@ -4,7 +4,8 @@
  * It takes its strips from a bar's own fill or the page's colour, but on a page
  * that is scrolled it keeps the old one after a switch of the theme until
  * something moves. The document grows by one pixel for two frames: nothing the
- * reader sees moves, and it works at the page's end too. Seen on iOS 27.3.
+ * reader sees moves, and it works at the page's end too. Seen in the
+ * iOS 27.3 simulator.
  */
 
 /** Only there: a pixel more would show a scrollbar for a moment on a desktop. */
