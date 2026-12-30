@@ -16,6 +16,9 @@
     --field-edge: var(--au-field-edge); /* old */
     --field-edge-hover: var(--au-field-edge-hover); /* old */
     --field-edge-readonly: var(--au-field-edge-readonly); /* old */
+    --secondary: var(--au-quiet-ground); /* old */
+    --muted: var(--au-quiet-hover); /* old */
+    --accent: var(--au-quiet-hover); /* old */
     --blur-glass: var(--au-blur-glass); /* old */
     --brand-tint: var(--au-primary-tint); /* old */
     --brand-on-tint: var(--au-primary-on-tint); /* old */
@@ -114,9 +117,6 @@
     --background: var(--au-surface); /* old */
     --card: var(--au-surface-raised); /* old */
     --popover: var(--au-surface-overlay); /* old */
-    --secondary: var(--au-surface-sunken); /* old */
-    --muted: var(--au-surface-hover); /* old */
-    --accent: var(--au-surface-hover); /* old */
     --amount-surface: var(--au-surface-hero); /* old */
     --surface-glass: var(--au-surface-glass); /* old */
     --glass-bar: var(--au-surface-glass-bar); /* old */
@@ -189,6 +189,15 @@
   /* The old names of the roles an axis scope restates. */
   :where([data-aurora-edges], [data-aurora-readonly]) {
     --field-edge-readonly: var(--au-field-edge-readonly); /* old */
+  }
+
+  /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-quiet]) {
+    --secondary: var(--au-quiet-ground); /* old */
+    --muted: var(--au-quiet-hover); /* old */
+    --accent: var(--au-quiet-hover); /* old */
+    --neutral-tint: var(--au-neutral-tint); /* old */
+    --neutral-edge: var(--au-neutral-edge); /* old */
   }
 
   /* The old names of the roles an axis scope restates. */

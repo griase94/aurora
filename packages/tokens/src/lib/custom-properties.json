@@ -523,6 +523,45 @@
     "--au-primary-tint-source": {
       "source": "brands/default.css"
     },
+    "--au-quiet-band": {
+      "source": "core.css"
+    },
+    "--au-quiet-edge": {
+      "source": "core.css"
+    },
+    "--au-quiet-elev": {
+      "source": "core.css"
+    },
+    "--au-quiet-fixed": {
+      "source": "core.css"
+    },
+    "--au-quiet-frame": {
+      "source": "core.css"
+    },
+    "--au-quiet-ground": {
+      "source": "core.css"
+    },
+    "--au-quiet-hover": {
+      "source": "core.css"
+    },
+    "--au-quiet-layer": {
+      "source": "core.css"
+    },
+    "--au-quiet-line": {
+      "source": "core.css"
+    },
+    "--au-quiet-paper": {
+      "source": "core.css"
+    },
+    "--au-quiet-rise": {
+      "source": "core.css"
+    },
+    "--au-quiet-sink": {
+      "source": "core.css"
+    },
+    "--au-quiet-source": {
+      "source": "brands/default.css"
+    },
     "--au-radius": {
       "source": "brands/default.css"
     },

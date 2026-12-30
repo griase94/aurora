@@ -86,7 +86,7 @@
   /* The window beside the frame is the app's ground too: the empty gutter of a short page, and what shows when
      the page is pulled past its end. */
   html:has([data-slot="app-shell"][data-canvas]) {
-    background-color: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
+    background-color: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-quiet-band), color-mix(in oklab, var(--au-surface) 76%, black))));
   }
 
   /* The open drawer locks the document; the stable gutter keeps it still. */
@@ -129,7 +129,7 @@
   /* frame="tone": the bars and the panel are one frame around a page a step off them.
      In Dark a step towards the sunken surface would meet the raised bars: the page's own ground lies under them. */
   [data-slot="app-shell"][data-frame="tone"] {
-    --_ground: var(--au-app-shell-ground, light-dark(color-mix(in oklab, var(--au-surface-sunken) 50%, var(--au-surface)), var(--au-surface)));
+    --_ground: var(--au-app-shell-ground, light-dark(color-mix(in oklab, var(--au-quiet-band) 50%, var(--au-surface)), var(--au-surface)));
     --_bar: var(--au-app-shell-bar-surface, var(--_surface));
     --_edge: var(--au-app-shell-nav-edge, transparent);
   }
@@ -152,7 +152,7 @@
 
   /* The top links wear the mark the side and bottom navigation wear (navMark). */
   [data-slot="app-shell"][data-nav-mark="ink"] {
-    --_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%)));
+    --_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-quiet-hover), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%)));
     --_active-ink: var(--au-app-shell-nav-active-ink, var(--au-app-shell-nav-ink, var(--au-ink-1)));
   }
 
@@ -1884,7 +1884,7 @@
       /* In Dark the quiet fill is lighter than the sheet: the ground is the deepest plane there, a step under
          the page's own colour, or only the line would draw the sheet.
          An app's own navigation surface goes on around the sheet. */
-      --_ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
+      --_ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-quiet-band), color-mix(in oklab, var(--au-surface) 76%, black))));
       --_bar: var(--au-app-shell-bar-surface, var(--au-app-shell-nav-surface, var(--_ground)));
       /* In Dark half a step up, so a card on the sheet still stands out. */
       --_sheet: var(--au-app-shell-main-surface, light-dark(var(--au-surface-raised), color-mix(in oklab, var(--au-surface), var(--au-surface-raised))));

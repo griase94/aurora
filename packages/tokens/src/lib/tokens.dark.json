@@ -1083,6 +1083,160 @@
         }
       }
     },
+    "au-quiet-fixed": {
+      "$description": "quiet: the share of the brand's fixed fill in a quiet surface",
+      "$type": "number",
+      "$value": 1,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "100%"
+          }
+        }
+      }
+    },
+    "au-quiet-layer": {
+      "$description": "quiet: the share of the quiet hue in the layer a surface lays over its ground",
+      "$type": "number",
+      "$value": 0,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "0%"
+          }
+        }
+      }
+    },
+    "au-quiet-paper": {
+      "$description": "quiet: 100% gives a quiet surface a ground of its own, white in Light and a step up in Dark",
+      "$type": "number",
+      "$value": 0,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "0%"
+          }
+        }
+      }
+    },
+    "au-quiet-line": {
+      "$description": "quiet: the share of the quiet hue in a surface's edge",
+      "$type": "number",
+      "$value": 0,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "0%"
+          }
+        }
+      }
+    },
+    "au-quiet-sink": {
+      "$description": "quiet: how strongly a surface is let into its ground",
+      "$type": "number",
+      "$value": 0,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "0%"
+          }
+        }
+      }
+    },
+    "au-quiet-rise": {
+      "$description": "quiet: how strongly a surface is raised off its ground",
+      "$type": "number",
+      "$value": 0,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "0%"
+          }
+        }
+      }
+    },
+    "au-quiet-ground": {
+      "$description": "ground of a quiet surface: a well, a tile, a neutral chip",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1316, 0.1138, 0.186],
+        "alpha": 1,
+        "hex": "#221d2f"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in srgb, light-dark(var(--au-surface-raised), color-mix(in srgb, var(--au-ref-white) 7%, transparent)) var(--au-quiet-paper), color-mix(in oklab, var(--au-quiet-source) var(--au-quiet-layer), transparent)))"
+          },
+          "deprecatedAliases": ["--secondary"],
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
+        }
+      }
+    },
+    "au-quiet-edge": {
+      "$description": "edge of a quiet surface",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0, 0, 0],
+        "alpha": 0,
+        "hex": "#000000"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in oklab, var(--au-quiet-source) var(--au-quiet-line), transparent)"
+          }
+        }
+      }
+    },
+    "au-quiet-band": {
+      "$description": "opaque quiet ground, for what has to cover the page under it: the shell round the page",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1316, 0.1138, 0.186],
+        "alpha": 1,
+        "hex": "#221d2f"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-source) 7%, var(--au-surface)))"
+          }
+        }
+      }
+    },
+    "au-quiet-hover": {
+      "$description": "ground of a row, a menu item or a ghost control under a pointer",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1316, 0.1138, 0.186],
+        "alpha": 1,
+        "hex": "#221d2f"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in srgb, var(--au-surface-hover) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-source) 8%, transparent))"
+          },
+          "deprecatedAliases": ["--muted", "--accent"],
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
+        }
+      }
+    },
     "au-edge-rule": {
       "$description": "the rule above a total: the one divider firmer than the hairline",
       "$type": "color",
@@ -2314,7 +2468,7 @@
       }
     },
     "au-neutral-tint": {
-      "$description": "neutral tint",
+      "$description": "neutral tint: the ground of a neutral chip or notice, a quiet surface",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -2326,7 +2480,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-ink-3) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "color-mix(in srgb, color-mix(in oklab, var(--au-ink-3) var(--au-tint-mix), var(--au-tint-ground)) var(--au-quiet-fixed), var(--au-quiet-ground))"
           },
           "deprecatedAliases": ["--neutral-tint"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2361,7 +2515,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-ink-3) 32%, var(--au-surface-raised))"
+            "light": "color-mix(in srgb, color-mix(in oklab, var(--au-ink-3) 32%, var(--au-surface-raised)) var(--au-quiet-fixed), var(--au-quiet-edge))"
           },
           "deprecatedAliases": ["--neutral-edge"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2668,9 +2822,7 @@
           "css": {
             "light": "#f5f2f7",
             "dark": "oklch(0.245 0.035 295)"
-          },
-          "deprecatedAliases": ["--secondary"],
-          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
+          }
         }
       }
     },
@@ -2689,9 +2841,26 @@
           "css": {
             "light": "#f5f2f7",
             "dark": "oklch(0.245 0.035 295)"
-          },
-          "deprecatedAliases": ["--muted", "--accent"],
-          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
+          }
+        }
+      }
+    },
+    "au-quiet-source": {
+      "$description": "the hue of a quiet surface, its edge and the ground under a pointer: a lively relative of the greys, told from the brand's tint, which marks what is chosen",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7158, 0.6326, 0.9619],
+        "alpha": 1,
+        "hex": "#b7a1f5"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "brand",
+          "css": {
+            "light": "oklch(0.52 0.19 292)",
+            "dark": "oklch(0.76 0.12 295)"
+          }
         }
       }
     },
@@ -4928,6 +5097,16 @@
           "type": "keyword",
           "description": "fields: where the ground ends; padding-box keeps the edge off a black layer, which would dim it",
           "light": "border-box"
+        },
+        "--au-quiet-elev": {
+          "type": "shadow",
+          "description": "the depth of a quiet surface: shade inside where it is let in, a soft drop where it is raised",
+          "light": "inset 0 1.5px 2.5px light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ink-1) 16%, transparent) var(--au-quiet-sink), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-black) 46%, transparent) var(--au-quiet-sink), transparent)), inset 0 -1px 0 light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 70%, transparent) var(--au-quiet-sink), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 7%, transparent) var(--au-quiet-sink), transparent)), inset 0 1px 0 light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 0%, transparent) var(--au-quiet-rise), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 9%, transparent) var(--au-quiet-rise), transparent)), 0 1px 2px light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ink-1) 8%, transparent) var(--au-quiet-rise), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-black) 40%, transparent) var(--au-quiet-rise), transparent)), 0 6px 16px -6px light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ink-1) 16%, transparent) var(--au-quiet-rise), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-black) 50%, transparent) var(--au-quiet-rise), transparent))"
+        },
+        "--au-quiet-frame": {
+          "type": "shadow",
+          "description": "the edge and the depth of a quiet surface without a border of its own, one box shadow",
+          "light": "inset 0 0 0 1px var(--au-quiet-edge), var(--au-quiet-elev)"
         },
         "--au-button-primary-fill": {
           "type": "gradient",

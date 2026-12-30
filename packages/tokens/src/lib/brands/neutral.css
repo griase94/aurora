@@ -15,6 +15,7 @@
     --au-surface-overlay: light-dark(#ffffff, #232323);
     --au-surface-sunken: light-dark(#f4f4f4, #202020);
     --au-surface-hover: light-dark(#f4f4f4, #202020);
+    --au-quiet-source: light-dark(#3d3d3d, #bebebe);
     --au-surface-hero: light-dark(#f9f9f9, #202020);
     --au-surface-glass: light-dark(
       rgb(255 255 255 / 0.7),

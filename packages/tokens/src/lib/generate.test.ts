@@ -435,7 +435,7 @@ describe("Tailwind mapping", () => {
     const split = lines.indexOf("/* The product tier (deprecated with it). */");
     expect(split).toBeGreaterThan(0);
     for (const line of lines.slice(0, split).filter((l) => l.startsWith("--")))
-      expect(line).toMatch(/: var\(--au-[\w-]+\);$/);
+      expect(line).toMatch(/: var\(--au-[\w-]+(, var\(--au-[\w-]+\))?\);$/);
     for (const line of lines.slice(split).filter((l) => l.startsWith("--")))
       expect(line).not.toMatch(/var\(--au-/);
   });

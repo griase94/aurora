@@ -160,6 +160,8 @@ export interface LookAxis {
  * `fields`   which way a field leaves the surface it stands on in Dark: up or
  *            down.
  * `gated`    how a filled button looks while it still waits for something.
+ * `quiet`    what a quiet surface is made of: the well, the tile and the small
+ *            neutral chip that stand on a card, a sheet or the page.
  */
 export const LOOK_AXES = {
   edges: {
@@ -363,6 +365,39 @@ export const LOOK_AXES = {
       },
     },
     default: "tint",
+  },
+  quiet: {
+    attribute: "data-aurora-quiet",
+    does: "What a quiet surface is made of: a well, a tile, a neutral chip, and the ground under a pointer.",
+    presets: ["grey", "outline", "tint", "inset", "lift"],
+    about: {
+      grey: {
+        for: "The brand's one fixed fill, the same on every ground.",
+        promises:
+          "Nothing about the distance to its ground: about 1.1:1 on a white card, less on a tinted page.",
+      },
+      outline: {
+        for: "Dense, factual screens: no fill, a firm line in the brand's quiet hue.",
+        promises:
+          "The line stands at least 1.4:1 off any ground; what lies under a pointer still gets a fill.",
+      },
+      tint: {
+        for: "A fill in the brand's quiet hue with a fine edge of the same hue.",
+        promises:
+          "A layer, so it is the same step off the page, a card, a sheet and a tinted ground.",
+      },
+      inset: {
+        for: "A surface let into its ground: a shallow fill, shade under the upper edge, light on the lower one.",
+        promises:
+          "The counterpart of a raised button: what is let in holds content, what is raised can be pressed.",
+      },
+      lift: {
+        for: "A white tile with a soft shadow; in Dark a step lighter with a lit upper edge.",
+        promises:
+          "Stands off a tinted page as well as off a white card; flat inside another lifted surface's fill.",
+      },
+    },
+    default: "grey",
   },
 } as const satisfies Readonly<Record<string, LookAxis>>;
 

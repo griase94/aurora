@@ -125,6 +125,126 @@
       var(--au-ink-1) var(--au-pinned-line),
       transparent
     );
+
+    /* ── Surfaces ── */
+    /* ground of a quiet surface: a well, a tile, a neutral chip */
+    --au-quiet-ground: color-mix(
+      in srgb,
+      var(--au-surface-sunken) var(--au-quiet-fixed),
+      color-mix(
+        in srgb,
+        light-dark(
+            var(--au-surface-raised),
+            color-mix(in srgb, var(--au-ref-white) 7%, transparent)
+          )
+          var(--au-quiet-paper),
+        color-mix(
+          in oklab,
+          var(--au-quiet-source) var(--au-quiet-layer),
+          transparent
+        )
+      )
+    );
+    /* edge of a quiet surface */
+    --au-quiet-edge: color-mix(
+      in oklab,
+      var(--au-quiet-source) var(--au-quiet-line),
+      transparent
+    );
+    /* the depth of a quiet surface: shade inside where it is let in, a soft drop where it is raised */
+    --au-quiet-elev:
+      inset 0 1.5px 2.5px
+        light-dark(
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ink-1) 16%, transparent)
+              var(--au-quiet-sink),
+            transparent
+          ),
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-black) 46%, transparent)
+              var(--au-quiet-sink),
+            transparent
+          )
+        ),
+      inset 0 -1px 0
+        light-dark(
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-white) 70%, transparent)
+              var(--au-quiet-sink),
+            transparent
+          ),
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-white) 7%, transparent)
+              var(--au-quiet-sink),
+            transparent
+          )
+        ),
+      inset 0 1px 0
+        light-dark(
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-white) 0%, transparent)
+              var(--au-quiet-rise),
+            transparent
+          ),
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-white) 9%, transparent)
+              var(--au-quiet-rise),
+            transparent
+          )
+        ),
+      0 1px 2px
+        light-dark(
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ink-1) 8%, transparent)
+              var(--au-quiet-rise),
+            transparent
+          ),
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-black) 40%, transparent)
+              var(--au-quiet-rise),
+            transparent
+          )
+        ),
+      0 6px 16px -6px
+        light-dark(
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ink-1) 16%, transparent)
+              var(--au-quiet-rise),
+            transparent
+          ),
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+              var(--au-quiet-rise),
+            transparent
+          )
+        );
+    /* the edge and the depth of a quiet surface without a border of its own, one box shadow */
+    --au-quiet-frame:
+      inset 0 0 0 1px var(--au-quiet-edge), var(--au-quiet-elev);
+    /* opaque quiet ground, for what has to cover the page under it: the shell round the page */
+    --au-quiet-band: color-mix(
+      in srgb,
+      var(--au-surface-sunken) var(--au-quiet-fixed),
+      color-mix(in oklab, var(--au-quiet-source) 7%, var(--au-surface))
+    );
+    /* ground of a row, a menu item or a ghost control under a pointer */
+    --au-quiet-hover: color-mix(
+      in srgb,
+      var(--au-surface-hover) var(--au-quiet-fixed),
+      color-mix(in oklab, var(--au-quiet-source) 8%, transparent)
+    );
+
+    /* ── Edges ── */
     /* the rule above a total: the one divider firmer than the hairline */
     --au-edge-rule: color-mix(in srgb, var(--au-ink-1) 20%, transparent);
 
@@ -817,19 +937,25 @@
     /* ── Neutral ── */
     /* neutral icon tile: ink at alpha, the same one-step-deeper rule */
     --au-neutral-tile: color-mix(in oklab, var(--au-ink-3) 12%, transparent);
-    /* neutral tint */
+    /* neutral tint: the ground of a neutral chip or notice, a quiet surface */
     --au-neutral-tint: color-mix(
-      in oklab,
-      var(--au-ink-3) var(--au-tint-mix),
-      var(--au-tint-ground)
+      in srgb,
+      color-mix(
+          in oklab,
+          var(--au-ink-3) var(--au-tint-mix),
+          var(--au-tint-ground)
+        )
+        var(--au-quiet-fixed),
+      var(--au-quiet-ground)
     );
     /* text on the neutral tint */
     --au-neutral-on-tint: var(--au-ink-2);
     /* edge of a neutral surface */
     --au-neutral-edge: color-mix(
-      in oklab,
-      var(--au-ink-3) 32%,
-      var(--au-surface-raised)
+      in srgb,
+      color-mix(in oklab, var(--au-ink-3) 32%, var(--au-surface-raised))
+        var(--au-quiet-fixed),
+      var(--au-quiet-edge)
     );
 
     /* ── Open ── */
@@ -942,6 +1068,8 @@
     --au-surface-sunken: #f5f2f7;
     /* hover ground of rows and ghost controls */
     --au-surface-hover: #f5f2f7;
+    /* the hue of a quiet surface, its edge and the ground under a pointer: a lively relative of the greys, told from the brand's tint, which marks what is chosen */
+    --au-quiet-source: oklch(0.52 0.19 292);
     /* the hero amount field */
     --au-surface-hero: light-dark(#faf7fb, var(--au-surface-sunken));
     /* glass behind overlays */
@@ -1135,6 +1263,9 @@
     --field-edge: var(--au-field-edge); /* old */
     --field-edge-hover: var(--au-field-edge-hover); /* old */
     --field-edge-readonly: var(--au-field-edge-readonly); /* old */
+    --secondary: var(--au-quiet-ground); /* old */
+    --muted: var(--au-quiet-hover); /* old */
+    --accent: var(--au-quiet-hover); /* old */
     --blur-glass: var(--au-blur-glass); /* old */
     --brand-tint: var(--au-primary-tint); /* old */
     --brand-on-tint: var(--au-primary-on-tint); /* old */
@@ -1233,9 +1364,6 @@
     --background: var(--au-surface); /* old */
     --card: var(--au-surface-raised); /* old */
     --popover: var(--au-surface-overlay); /* old */
-    --secondary: var(--au-surface-sunken); /* old */
-    --muted: var(--au-surface-hover); /* old */
-    --accent: var(--au-surface-hover); /* old */
     --amount-surface: var(--au-surface-hero); /* old */
     --surface-glass: var(--au-surface-glass); /* old */
     --glass-bar: var(--au-surface-glass-bar); /* old */
@@ -1532,6 +1660,7 @@
     --au-surface-overlay: oklch(0.255 0.03 295);
     --au-surface-sunken: oklch(0.245 0.035 295);
     --au-surface-hover: oklch(0.245 0.035 295);
+    --au-quiet-source: oklch(0.76 0.12 295);
     --au-ink-2: oklch(0.84 0.03 300);
     --au-ink-3: oklch(0.69 0.04 298);
     --au-ink-4: oklch(0.58 0.04 298);
@@ -1581,6 +1710,7 @@
       --au-surface-overlay: oklch(0.255 0.03 295);
       --au-surface-sunken: oklch(0.245 0.035 295);
       --au-surface-hover: oklch(0.245 0.035 295);
+      --au-quiet-source: oklch(0.76 0.12 295);
       --au-ink-2: oklch(0.84 0.03 300);
       --au-ink-3: oklch(0.69 0.04 298);
       --au-ink-4: oklch(0.58 0.04 298);
@@ -2017,6 +2147,75 @@
     --au-gated-edge: 0%;
   }
 
+  /* Look axis quiet, outside every scope of it and on the outermost one: the
+     grey preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-quiet] *)),
+  :where([data-aurora-quiet]):where(:not([data-aurora-quiet] *)) {
+    /* quiet: the share of the brand's fixed fill in a quiet surface */
+    --au-quiet-fixed: 100%;
+    /* quiet: the share of the quiet hue in the layer a surface lays over its ground */
+    --au-quiet-layer: 0%;
+    /* quiet: 100% gives a quiet surface a ground of its own, white in Light and a step up in Dark */
+    --au-quiet-paper: 0%;
+    /* quiet: the share of the quiet hue in a surface's edge */
+    --au-quiet-line: 0%;
+    /* quiet: how strongly a surface is let into its ground */
+    --au-quiet-sink: 0%;
+    /* quiet: how strongly a surface is raised off its ground */
+    --au-quiet-rise: 0%;
+  }
+
+  /* Look axis quiet, grey: the values this scope restates. */
+  :where([data-aurora-quiet="grey"]) {
+    --au-quiet-fixed: 100%;
+    --au-quiet-layer: 0%;
+    --au-quiet-paper: 0%;
+    --au-quiet-line: 0%;
+    --au-quiet-sink: 0%;
+    --au-quiet-rise: 0%;
+  }
+
+  /* Look axis quiet, outline: the values this scope restates. */
+  :where([data-aurora-quiet="outline"]) {
+    --au-quiet-fixed: 0%;
+    --au-quiet-layer: 0%;
+    --au-quiet-paper: 0%;
+    --au-quiet-line: 34%;
+    --au-quiet-sink: 0%;
+    --au-quiet-rise: 0%;
+  }
+
+  /* Look axis quiet, tint: the values this scope restates. */
+  :where([data-aurora-quiet="tint"]) {
+    --au-quiet-fixed: 0%;
+    --au-quiet-layer: 9%;
+    --au-quiet-paper: 0%;
+    --au-quiet-line: 12%;
+    --au-quiet-sink: 0%;
+    --au-quiet-rise: 0%;
+  }
+
+  /* Look axis quiet, inset: the values this scope restates. */
+  :where([data-aurora-quiet="inset"]) {
+    --au-quiet-fixed: 0%;
+    --au-quiet-layer: 7%;
+    --au-quiet-paper: 0%;
+    --au-quiet-line: 10%;
+    --au-quiet-sink: 100%;
+    --au-quiet-rise: 0%;
+  }
+
+  /* Look axis quiet, lift: the values this scope restates. */
+  :where([data-aurora-quiet="lift"]) {
+    --au-quiet-fixed: 0%;
+    --au-quiet-layer: 0%;
+    --au-quiet-paper: 100%;
+    --au-quiet-line: 14%;
+    --au-quiet-sink: 0%;
+    --au-quiet-rise: 100%;
+  }
+
   /* The sizes a density restates, outside every density scope: the
      comfortable values. Inside one, the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(
@@ -2410,6 +2609,137 @@
 
   /* The roles that read a look axis, on every scope of it: a formula
      resolves on the element that declares it. */
+  :where([data-aurora-quiet]) {
+    --au-quiet-ground: color-mix(
+      in srgb,
+      var(--au-surface-sunken) var(--au-quiet-fixed),
+      color-mix(
+        in srgb,
+        light-dark(
+            var(--au-surface-raised),
+            color-mix(in srgb, var(--au-ref-white) 7%, transparent)
+          )
+          var(--au-quiet-paper),
+        color-mix(
+          in oklab,
+          var(--au-quiet-source) var(--au-quiet-layer),
+          transparent
+        )
+      )
+    );
+    --au-quiet-edge: color-mix(
+      in oklab,
+      var(--au-quiet-source) var(--au-quiet-line),
+      transparent
+    );
+    --au-quiet-elev:
+      inset 0 1.5px 2.5px
+        light-dark(
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ink-1) 16%, transparent)
+              var(--au-quiet-sink),
+            transparent
+          ),
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-black) 46%, transparent)
+              var(--au-quiet-sink),
+            transparent
+          )
+        ),
+      inset 0 -1px 0
+        light-dark(
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-white) 70%, transparent)
+              var(--au-quiet-sink),
+            transparent
+          ),
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-white) 7%, transparent)
+              var(--au-quiet-sink),
+            transparent
+          )
+        ),
+      inset 0 1px 0
+        light-dark(
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-white) 0%, transparent)
+              var(--au-quiet-rise),
+            transparent
+          ),
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-white) 9%, transparent)
+              var(--au-quiet-rise),
+            transparent
+          )
+        ),
+      0 1px 2px
+        light-dark(
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ink-1) 8%, transparent)
+              var(--au-quiet-rise),
+            transparent
+          ),
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-black) 40%, transparent)
+              var(--au-quiet-rise),
+            transparent
+          )
+        ),
+      0 6px 16px -6px
+        light-dark(
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ink-1) 16%, transparent)
+              var(--au-quiet-rise),
+            transparent
+          ),
+          color-mix(
+            in srgb,
+            color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+              var(--au-quiet-rise),
+            transparent
+          )
+        );
+    --au-quiet-frame:
+      inset 0 0 0 1px var(--au-quiet-edge), var(--au-quiet-elev);
+    --au-quiet-band: color-mix(
+      in srgb,
+      var(--au-surface-sunken) var(--au-quiet-fixed),
+      color-mix(in oklab, var(--au-quiet-source) 7%, var(--au-surface))
+    );
+    --au-quiet-hover: color-mix(
+      in srgb,
+      var(--au-surface-hover) var(--au-quiet-fixed),
+      color-mix(in oklab, var(--au-quiet-source) 8%, transparent)
+    );
+    --au-neutral-tint: color-mix(
+      in srgb,
+      color-mix(
+          in oklab,
+          var(--au-ink-3) var(--au-tint-mix),
+          var(--au-tint-ground)
+        )
+        var(--au-quiet-fixed),
+      var(--au-quiet-ground)
+    );
+    --au-neutral-edge: color-mix(
+      in srgb,
+      color-mix(in oklab, var(--au-ink-3) 32%, var(--au-surface-raised))
+        var(--au-quiet-fixed),
+      var(--au-quiet-edge)
+    );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
   :where([data-aurora-depth], [data-aurora-tones]) {
     --au-button-critical-elev:
       inset 0 1px 0
@@ -2712,6 +3042,15 @@
   /* The old names of the roles an axis scope restates. */
   :where([data-aurora-edges], [data-aurora-readonly]) {
     --field-edge-readonly: var(--au-field-edge-readonly); /* old */
+  }
+
+  /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-quiet]) {
+    --secondary: var(--au-quiet-ground); /* old */
+    --muted: var(--au-quiet-hover); /* old */
+    --accent: var(--au-quiet-hover); /* old */
+    --neutral-tint: var(--au-neutral-tint); /* old */
+    --neutral-edge: var(--au-neutral-edge); /* old */
   }
 
   /* The old names of the roles an axis scope restates. */

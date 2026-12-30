@@ -201,6 +201,24 @@ const toneKnob = <A extends LookAxisName>(
   });
 };
 
+/** The quiet hue at a share, as a layer over whatever lies under it. */
+const quietLayer = (pct: string) =>
+  `color-mix(in oklab, var(--au-quiet-source) ${pct}, transparent)`;
+/** A quiet surface's own ground, where it has one. */
+const QUIET_PAPER =
+  "light-dark(var(--au-surface-raised), color-mix(in srgb, var(--au-ref-white) 7%, transparent))";
+/** A shade of a quiet surface's depth: an alpha per mode, times the knob. */
+const quietShade = (
+  of: "sink" | "rise",
+  light: number,
+  dark: number,
+  source?: string,
+) => {
+  const at = (from: string, pct: number) =>
+    `color-mix(in srgb, color-mix(in srgb, var(--${from}) ${pct}%, transparent) var(--au-quiet-${of}), transparent)`;
+  return `light-dark(${at(source ?? "au-ink-1", light)}, ${at(source ?? "au-ref-black", dark)})`;
+};
+
 /** The brand's strong edge at the share an edges knob holds. */
 const share = (strong: string, of: string) =>
   `color-mix(in srgb, var(--${strong}) var(--${of}), transparent)`;
@@ -714,6 +732,94 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "percentage",
     { outline: "100%", tint: "0%" },
     "gated: the share of the dashed edge a filled button waits with",
+  ),
+  knob(
+    "quiet",
+    "au-quiet-fixed",
+    "percentage",
+    { grey: "100%", outline: "0%", tint: "0%", inset: "0%", lift: "0%" },
+    "quiet: the share of the brand's fixed fill in a quiet surface",
+  ),
+  knob(
+    "quiet",
+    "au-quiet-layer",
+    "percentage",
+    { grey: "0%", outline: "0%", tint: "9%", inset: "7%", lift: "0%" },
+    "quiet: the share of the quiet hue in the layer a surface lays over its ground",
+  ),
+  knob(
+    "quiet",
+    "au-quiet-paper",
+    "percentage",
+    { grey: "0%", outline: "0%", tint: "0%", inset: "0%", lift: "100%" },
+    "quiet: 100% gives a quiet surface a ground of its own, white in Light and a step up in Dark",
+  ),
+  knob(
+    "quiet",
+    "au-quiet-line",
+    "percentage",
+    { grey: "0%", outline: "34%", tint: "12%", inset: "10%", lift: "14%" },
+    "quiet: the share of the quiet hue in a surface's edge",
+  ),
+  knob(
+    "quiet",
+    "au-quiet-sink",
+    "percentage",
+    { grey: "0%", outline: "0%", tint: "0%", inset: "100%", lift: "0%" },
+    "quiet: how strongly a surface is let into its ground",
+  ),
+  knob(
+    "quiet",
+    "au-quiet-rise",
+    "percentage",
+    { grey: "0%", outline: "0%", tint: "0%", inset: "0%", lift: "100%" },
+    "quiet: how strongly a surface is raised off its ground",
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-ground",
+    `color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in srgb, ${QUIET_PAPER} var(--au-quiet-paper), ${quietLayer("var(--au-quiet-layer)")}))`,
+    "ground of a quiet surface: a well, a tile, a neutral chip",
+    { aliases: ["secondary"] },
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-edge",
+    quietLayer("var(--au-quiet-line)"),
+    "edge of a quiet surface",
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-elev",
+    [
+      `inset 0 1.5px 2.5px ${quietShade("sink", 16, 46)}`,
+      `inset 0 -1px 0 ${quietShade("sink", 70, 7, "au-ref-white")}`,
+      `inset 0 1px 0 ${quietShade("rise", 0, 9, "au-ref-white")}`,
+      `0 1px 2px ${quietShade("rise", 8, 40)}`,
+      `0 6px 16px -6px ${quietShade("rise", 16, 50)}`,
+    ].join(", "),
+    "the depth of a quiet surface: shade inside where it is let in, a soft drop where it is raised",
+    { type: "shadow" },
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-frame",
+    "inset 0 0 0 1px var(--au-quiet-edge), var(--au-quiet-elev)",
+    "the edge and the depth of a quiet surface without a border of its own, one box shadow",
+    { type: "shadow" },
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-band",
+    "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-source) 7%, var(--au-surface)))",
+    "opaque quiet ground, for what has to cover the page under it: the shell round the page",
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-hover",
+    `color-mix(in srgb, var(--au-surface-hover) var(--au-quiet-fixed), ${quietLayer("8%")})`,
+    "ground of a row, a menu item or a ghost control under a pointer",
+    { aliases: ["muted", "accent"] },
   ),
   core(
     "Edges",
@@ -1511,9 +1617,13 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "neutral icon tile: ink at alpha, the same one-step-deeper rule",
     { aliases: ["neutral-tile"] },
   ),
-  core("Neutral", "au-neutral-tint", tint("au-ink-3"), "neutral tint", {
-    aliases: ["neutral-tint"],
-  }),
+  core(
+    "Neutral",
+    "au-neutral-tint",
+    `color-mix(in srgb, ${tint("au-ink-3")} var(--au-quiet-fixed), var(--au-quiet-ground))`,
+    "neutral tint: the ground of a neutral chip or notice, a quiet surface",
+    { aliases: ["neutral-tint"] },
+  ),
   core(
     "Neutral",
     "au-neutral-on-tint",
@@ -1526,7 +1636,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Neutral",
     "au-neutral-edge",
-    edge("au-ink-3", 32),
+    `color-mix(in srgb, ${edge("au-ink-3", 32)} var(--au-quiet-fixed), var(--au-quiet-edge))`,
     "edge of a neutral surface",
     { aliases: ["neutral-edge"] },
   ),

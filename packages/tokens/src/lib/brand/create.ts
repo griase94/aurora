@@ -945,6 +945,20 @@ export function createBrand(input: BrandInput): Brand {
 
   // ── from the palette to the slots ──
   /**
+   * The hue of the quiet surfaces: the greys' own hue at a chroma one can see.
+   * A brand without a hue keeps to its ink, so it stays without one.
+   */
+  const quietSource = (mode: Mode): string =>
+    neutralChroma < ACHROMATIC
+      ? hex(tone({ l: 0.5, c: 0, h: neutralHue }, mode === "light" ? 0.36 : 0.8))
+      : hex(
+          inSrgb(
+            mode === "light"
+              ? { l: 0.52, c: 0.16, h: neutralHue }
+              : { l: 0.77, c: 0.1, h: neutralHue },
+          ),
+        );
+  /**
    * The brand tint's source: the seed's ramp at its solid step, not the raw
    * seed, so a white or pale seed in Light and a dark one in Dark still give
    * a tint that shows. Two seeds mix 30 % primary into the accent, as the
@@ -1049,6 +1063,7 @@ export function createBrand(input: BrandInput): Brand {
       "au-surface-sunken": pair((p) => p.sunken),
       "au-surface-hover": pair((p) => p.hover),
       "au-surface-hero": pair((p) => p.hero),
+      "au-quiet-source": ld(quietSource("light"), quietSource("dark")),
       "au-surface-glass": ld(
         withAlpha(L.raised, 0.7),
         withAlpha(D.surface, 0.72),

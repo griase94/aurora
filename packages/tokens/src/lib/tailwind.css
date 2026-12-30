@@ -151,11 +151,11 @@
     --color-border: var(--au-edge);
     --color-destructive: var(--au-critical-fill);
     --color-accent-foreground: var(--au-ink-2);
-    --color-accent: var(--au-surface-hover);
+    --color-accent: var(--au-quiet-hover);
     --color-muted-foreground: var(--au-ink-3);
-    --color-muted: var(--au-surface-hover);
+    --color-muted: var(--au-quiet-here, var(--au-quiet-hover));
     --color-secondary-foreground: var(--au-ink-2);
-    --color-secondary: var(--au-surface-sunken);
+    --color-secondary: var(--au-quiet-ground);
     --color-primary-foreground: var(--au-primary-on);
     --color-primary: var(--au-primary-fill);
     --color-popover-foreground: var(--au-ink-1);

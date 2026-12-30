@@ -203,6 +203,8 @@
 	/** Container per style; the tone parts arrive as --tone-* properties. */
 	function shell(container: CalloutContainer, tone: Tone): string {
 		if (container === 'edge') return 'border-(--tone-edge) bg-card';
+		// A neutral notice is a quiet surface: its edge is the look axis `data-aurora-quiet`'s, none by default.
+		if (tone === 'neutral') return 'border-(--au-quiet-edge) bg-(--tone-tint)';
 		if (container === 'tile') return 'border-transparent bg-(--tone-tint)';
 		return cn('bg-(--tone-tint)', EDGED.has(tone) ? 'border-(--tone-edge)' : 'border-transparent');
 	}

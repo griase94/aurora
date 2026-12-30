@@ -157,6 +157,52 @@
   }
 }
 
+/* ── Quiet surfaces ──────────────────────────────────────────────────────
+ * What a well, a tile and a neutral chip are made of is the look axis
+ * `data-aurora-quiet`. An element that wears the bare class (`bg-muted`,
+ * `bg-secondary`, `bg-neutral-tint`) is a surface at rest: it takes the quiet
+ * ground, its edge and its depth. Behind a variant (`hover:bg-muted`) the same
+ * utility is a state and takes the fill alone. A shadow utility on the element
+ * wins (`shadow-none` for a band or a track that wants no edge); a table's
+ * parts have none. In forced colours a shadow is not drawn.
+ * `quiet-surface` is the same by name, for new code. */
+@property --au-quiet-here {
+  syntax: "*";
+  inherits: false;
+}
+@property --_quiet-edge {
+  syntax: "*";
+  inherits: false;
+}
+@utility quiet-surface {
+  background-color: var(--au-quiet-ground);
+  box-shadow: var(--au-quiet-frame);
+}
+@layer aurora.components {
+  :where(.bg-muted) {
+    --au-quiet-here: var(--au-quiet-ground);
+  }
+  :where(.bg-muted, .bg-secondary, .bg-neutral-tint):where(
+    :not(table, thead, tbody, tfoot, tr, th, td)
+  ) {
+    box-shadow: var(--au-quiet-frame);
+  }
+  :where(
+    [data-slot="callout"][data-tone="neutral"]:not([data-container="edge"])
+  ) {
+    box-shadow: var(--au-quiet-elev);
+  }
+  :where(
+    [data-slot="status-pill"][data-tone="neutral"]:not(
+        [data-intent="identifier"]
+      ),
+    [data-slot="status-pill"][data-intent="classification"]
+  ) {
+    --_quiet-edge: var(--au-quiet-edge);
+    box-shadow: var(--au-quiet-elev);
+  }
+}
+
 /* ── touch: the shell's coarse-pointer variant ───────────────────────────
  * `pointer-coarse:` plus a forcing hook: an ancestor with
  * data-pointer="coarse" (a specimen page's rail-touch frames, which run on

@@ -121,14 +121,21 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
     "au-surface-sunken",
     "#f5f2f7",
     "quiet fill: secondary buttons, wells",
-    { dark: "oklch(0.245 0.035 295)", aliases: ["secondary"] },
+    { dark: "oklch(0.245 0.035 295)" },
   ),
   slot(
     "Surfaces",
     "au-surface-hover",
     "#f5f2f7",
     "hover ground of rows and ghost controls",
-    { dark: "oklch(0.245 0.035 295)", aliases: ["muted", "accent"] },
+    { dark: "oklch(0.245 0.035 295)" },
+  ),
+  slot(
+    "Surfaces",
+    "au-quiet-source",
+    "oklch(0.52 0.19 292)",
+    "the hue of a quiet surface, its edge and the ground under a pointer: a lively relative of the greys, told from the brand's tint, which marks what is chosen",
+    { dark: "oklch(0.76 0.12 295)" },
   ),
   slot("Surfaces", "au-surface-hero", "#faf7fb", "the hero amount field", {
     dark: "var(--au-surface-sunken)",

@@ -130,7 +130,7 @@
 
 	/** No frame in a frame: a card inside a card or an overlay is a well. The hosts are those of the well's rule in disclosure.css. */
 	const WELL =
-		"in-[.shadow-elev-1,.shadow-elev-2,.shadow-elev-3,.shadow-elev-4,[data-slot=dialog-content],[data-slot=sheet-content],[data-slot=popover-content]]:rounded-control in-[.shadow-elev-1,.shadow-elev-2,.shadow-elev-3,.shadow-elev-4,[data-slot=dialog-content],[data-slot=sheet-content],[data-slot=popover-content]]:bg-(--au-surface-sunken) in-[.shadow-elev-1,.shadow-elev-2,.shadow-elev-3,.shadow-elev-4,[data-slot=dialog-content],[data-slot=sheet-content],[data-slot=popover-content]]:[box-shadow:none]";
+		"in-[.shadow-elev-1,.shadow-elev-2,.shadow-elev-3,.shadow-elev-4,[data-slot=dialog-content],[data-slot=sheet-content],[data-slot=popover-content]]:rounded-control in-[.shadow-elev-1,.shadow-elev-2,.shadow-elev-3,.shadow-elev-4,[data-slot=dialog-content],[data-slot=sheet-content],[data-slot=popover-content]]:bg-(--au-quiet-ground) in-[.shadow-elev-1,.shadow-elev-2,.shadow-elev-3,.shadow-elev-4,[data-slot=dialog-content],[data-slot=sheet-content],[data-slot=popover-content]]:[box-shadow:var(--au-quiet-frame)]";
 
 	const uid = $props.id();
 	const t = useMessages(disclosureMessages, () => messages);
