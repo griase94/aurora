@@ -5,7 +5,7 @@
   that edge now, and the link is 4 px narrower: what follows it in a row stands 4 px nearer.
 - In a Checklist the signs stood 3 px under the middle of the label's first line, and rows were 2 px in from the
   text above and below them on both sides. The signs stand on the middle now, the rows start and end with the text
-  around them, and the arrow of a fix link ends there too; it stands in a box of its own.
+  around them, and the arrow of a fix link ends there too: its box is 10 px wide, without the air after the arrow.
 - Find: `grep -rnE -A6 "<(DrillLink|QuietAction|Checklist)" src` for a margin, a padding or a gap that made up for it;
   `grep -rnE "drill-link-chevron|ck-ic|ck-item|ck-fix" src tests` for styles and tests that reach into the parts.
 - Do: take such a correction out. Without one there is nothing to do.
