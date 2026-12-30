@@ -49,7 +49,7 @@
 		homeHref?: string;
 		/** The sidebar is collapsed to the rail. Bindable; persist it in the app if wanted. */
 		sidebarCollapsed?: boolean;
-		/** The shell width at which the phone form ends (bottom bar or drawer, and all that goes with a phone), for every `navigation`: `sm` (40rem, default), `md` (48rem), or a length in rem or px between the two, which takes effect once the shell has measured itself. A longer one counts as `md`, because parts of the page leave their phone form at a 48rem window. At or above `sidebarFrom` no rail stands between bar and sidebar. Shells in one another take the same value. */
+		/** The shell width at which the phone form ends (bottom bar or drawer, and all that goes with a phone), for every `navigation`: `sm` (40rem, default), `md` (48rem), or a length in rem or px between the two, which takes effect once the shell has measured itself. A longer one counts as `md`, because parts of the page leave their phone form at a 48rem window. At or above `sidebarFrom` no rail stands between bar and sidebar. Shells in one another take the same name, `sm` or `md`, and no length. */
 		railFrom?: "sm" | "md" | (string & {});
 		/** The shell width at which `auto` turns the rail into the sidebar: `lg` (64rem), `xl` (75rem, default), or a length in rem or px ("70rem"), which takes effect once the shell has measured itself. */
 		sidebarFrom?: "lg" | "xl" | (string & {});
