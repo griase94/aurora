@@ -984,6 +984,73 @@ test("the search stands at the end beside the actions, and its width is a hook",
     .toBeCloseTo(320, 0);
 });
 
+for (const args of [
+  "",
+  "about:client",
+  "about:client;titleInBar:always;page:long",
+  "page:settings;titleInBar:always",
+  "navigation:drawer;about:client",
+  "navigation:top;about:client",
+  "navigation:sidebar;about:client;titleInBar:always;page:long",
+])
+  test(`from 40rem the search is a field and the bar one line: ${args || "a year"}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await page.goto(`${storyUrl(SCOPE)}&args=${args}`, { waitUntil: "load" });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    const docked = args.includes("sidebar");
+    for (const width of [639, 640, 700, 744, 800, 831, 832, 896, 960, 1024]) {
+      await page.setViewportSize({ width, height: 700 });
+      const field = width >= (docked ? 832 : 640);
+      const read = () =>
+        slot(page, "app-shell-topbar-row").evaluate((row) => {
+          const parts = [...row.children]
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.width > 0);
+          const command = row.querySelector('[data-slot="app-shell-command"]')!;
+          return {
+            field: !command.hasAttribute("data-icon-only"),
+            lines: new Set(parts.map((r) => Math.round(r.top + r.height / 2)))
+              .size,
+            // Nothing lies on its neighbour or stands out of the bar.
+            clash: parts.some(
+              (r, at) =>
+                r.right >
+                (parts[at + 1]?.left ?? row.getBoundingClientRect().right) + 1,
+            ),
+          };
+        });
+      await expect
+        .poll(read, `${width} px`)
+        .toEqual(
+          width < 640
+            ? expect.objectContaining({ field })
+            : { field, lines: 1, clash: false },
+        );
+      // The links in a `top` bar keep their room before the search does.
+      const least = args.includes("top") && width >= 896 ? 160 : 176;
+      const { width: wide } = (await slot(
+        page,
+        "app-shell-command",
+      ).boundingBox())!;
+      if (field) expect(wide, `${width} px`).toBeGreaterThanOrEqual(least - 1);
+    }
+  });
+
+test("an app can keep the search an icon on a small tablet", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 744, height: 700 });
+  await page.goto(`${storyUrl(SCOPE)}&args=commandFieldFrom:wide`, {
+    waitUntil: "load",
+  });
+  const command = slot(page, "app-shell-command");
+  await expect(command).toHaveAttribute("data-icon-only", "");
+  await page.setViewportSize({ width: 832, height: 700 });
+  await expect(command).not.toHaveAttribute("data-icon-only");
+});
+
 test("the glyphs, not their boxes, stand on the bar's text edges", async ({
   page,
 }) => {
@@ -2915,7 +2982,7 @@ test("the brand's link under the keyboard stands in the arrow's place, on one li
   expect((await row.boundingBox())!.height).toBeCloseTo(before, 0);
 });
 
-test("a row the arrow puts on one line does not let the heading out again", async ({
+test("beside a long scope the bar stays on one line, and the arrow does not flicker", async ({
   page,
 }) => {
   await openRecord(
@@ -2942,16 +3009,18 @@ test("a row the arrow puts on one line does not let the heading out again", asyn
     const root = document.scrollingElement!;
     const lines = () => Math.round(row.getBoundingClientRect().height);
     const least = Math.round(parseFloat(getComputedStyle(row).minBlockSize));
-    // A width where the row has two lines at rest, and one beside the arrow alone.
+    // The row is one line at every width of a tablet, and at one of them the arrow stands alone.
+    const wrapped: number[] = [];
     let width = 1000;
     for (; width > 640; width -= 8) {
       shell.style.inlineSize = `${width}px`;
       root.scrollTop = 0;
       await frames(6);
-      if (lines() <= least + 1) continue;
+      if (lines() > least + 1) wrapped.push(width);
       root.scrollTop = 400;
       await frames(6);
-      if (lead.hasAttribute("data-alone") && lines() <= least + 1) break;
+      if (lines() > least + 1) wrapped.push(width);
+      if (lead.hasAttribute("data-alone")) break;
     }
     let toggles = 0;
     new MutationObserver((all) => (toggles += all.length)).observe(lead, {
@@ -2970,8 +3039,9 @@ test("a row the arrow puts on one line does not let the heading out again", asyn
       if (lead.hasAttribute("data-back")) shown++;
       steps++;
     }
-    return { width, restless, shown, steps };
+    return { width, wrapped, restless, shown, steps };
   });
+  expect(seen.wrapped).toEqual([]);
   expect(seen.width).toBeGreaterThan(640);
   expect(seen.shown).toBeGreaterThan(0);
   expect(seen.shown).toBeLessThan(seen.steps);
@@ -2984,6 +3054,10 @@ test("the arrow alone pushes nothing out of a bar without a scope", async ({
   await openRecord(page, 760, "navigation:drawer;longTitle:!true");
   await slot(page, "app-shell-actions").evaluate(
     (el) => (el.style.minInlineSize = "24rem"),
+  );
+  // A field would give way first.
+  await slot(page, "app-shell-command").evaluate(
+    (el) => (el.style.flex = "0 0 2.75rem"),
   );
   let alone = 0;
   for (let width = 760; width >= 640; width -= 8) {

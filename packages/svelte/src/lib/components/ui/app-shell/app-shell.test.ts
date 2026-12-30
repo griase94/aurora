@@ -139,6 +139,13 @@ describe("AppShell on the server", () => {
     expect(attr(html({ sidebarFrom: "wide" }), "data-sidebar-from")).toBe("xl");
   });
 
+  it("stamps where the search becomes a field, for the first paint", () => {
+    expect(attr(html(), "data-command-from")).toBe("tablet");
+    expect(attr(html({ commandFieldFrom: "wide" }), "data-command-from")).toBe("wide");
+    expect(attr(html({ commandFieldFrom: "45rem" }), "data-command-from")).toBe("custom");
+    expect(attr(html({ navigation: "sidebar" }), "data-command-from")).toBe("wide");
+  });
+
   it("draws a length for sidebarFrom like xl until it has measured itself, also one above the server's width", () => {
     expect(attr(html({ sidebarFrom: "50rem" }), "data-navigation")).toBe("sidebar");
     expect(attr(html({ sidebarFrom: "100rem" }), "data-navigation")).toBe("sidebar");
