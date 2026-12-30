@@ -10,10 +10,11 @@
  * both modes. In Light it is the quiet fill (`--secondary`) on the card; in
  * Dark the card colour is darker than `--secondary`, so a white-lipped card
  * chip on that well read as a hole. The Dark well is the page
- * ground (`--background`), one step BELOW the card, so the chip (`--card` +
- * `elev-1`) rises out of it in both modes.
+ * ground (`--background`), one step BELOW the card, so the chip rises out of it
+ * in both modes.
  *
- * CHIP: `--card` with `elev-1`, nested inside the track's corner over its
+ * CHIP: the card in Light, in Dark the overlay surface, two steps above the well
+ * (`--segment-chip-ground`, styles/form-fields.css), with `elev-1`. Nested inside the track's corner over its
  * 4px inset. Three roles change how the chosen segment looks:
  * `--segment-on-ink` (the label's ink, else `--au-selected-text`, the active nav
  * item's ink), `--segment-on-weight` (else 600; the hidden twin that reserves
@@ -205,7 +206,7 @@ export const SEGMENT_STRETCH_PAD: Record<SegmentSize, string> = {
 
 /** The chip's ground and shadow, each a role with today's value as its fallback. */
 const SEGMENT_CHIP =
-  "bg-(--segment-chip,var(--card)) shadow-(--segment-chip-shadow,var(--au-elev-1))";
+  "bg-(--segment-chip,var(--segment-chip-ground,var(--card))) shadow-(--segment-chip-shadow,var(--au-elev-1))";
 
 /** The sliding chip. Hidden until the action has measured (see sliding-indicator.ts). */
 export const SEGMENT_INDICATOR =
