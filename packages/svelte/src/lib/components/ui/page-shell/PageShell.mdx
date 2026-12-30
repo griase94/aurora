@@ -20,7 +20,8 @@ import * as Stories from "./PageShell.stories.svelte";
 
 A page's column. It caps the content at a named or a custom width, centres it
 in the space it gets and owns the content gutter: 1rem, 1.5rem from a 40rem
-container and 2rem from a 64rem container. It answers to its own width, not
+container and 2rem from a 64rem container; in an `AppShell` it stays 1rem as
+long as the shell has its phone form (`railFrom`). It answers to its own width, not
 the window's, so it pads the same inside a shell with a sidebar, a rail or
 none. A local navigation and a side pane become columns beside the content
 when there is room and stack with it when there is not.

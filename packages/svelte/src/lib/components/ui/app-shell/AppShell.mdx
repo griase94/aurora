@@ -50,17 +50,30 @@ The mode follows the shell's width (a container query on `app-shell`), not
 the window's, so a shell in a frame or a split screen is right on the first
 paint. The thresholds are the navigation model's (`NAV_WIDTHS`).
 
-| Shell width     | `navigation="auto"`                                      | `sidebar`            | `drawer`             | `top`                                |
-| --------------- | -------------------------------------------------------- | -------------------- | -------------------- | ------------------------------------ |
-| below 40rem     | bottom bar with `bottomItems`, else drawer (menu button) | slim rail, no labels | bottom bar or drawer | links as a second row, or bottom bar |
-| 40rem to 75rem  | rail                                                     | sidebar              | drawer               | a second row, from 56rem in the bar  |
-| 75rem and wider | sidebar (rail when `sidebarCollapsed`)                   | sidebar (or rail)    | drawer               | links in the top bar                 |
+| Shell width                 | `navigation="auto"`                                      | `sidebar`            | `drawer`             | `top`                                |
+| --------------------------- | -------------------------------------------------------- | -------------------- | -------------------- | ------------------------------------ |
+| below 40rem (`railFrom`)    | bottom bar with `bottomItems`, else drawer (menu button) | slim rail, no labels | bottom bar or drawer | links as a second row, or bottom bar |
+| 40rem (`railFrom`) to 75rem | rail                                                     | sidebar              | drawer               | a second row, from 56rem in the bar  |
+| 75rem and wider             | sidebar (rail when `sidebarCollapsed`)                   | sidebar (or rail)    | drawer               | links in the top bar                 |
+
+`railFrom` moves the 40rem, where the phone form ends, for every `navigation`: `sm`
+(default) is 40rem, `md` is 48rem, or give a length in rem or px from 40rem up.
+Everything of a phone moves with it: the bottom bar and its `action`, the menu
+button, `titleInBar="phone"`, a line with `data-takes-bar`, `sheet` as `blend`,
+the search as an icon, the page gutter and the insets. Use `md` where a small
+tablet held upright should keep the bar under the thumb and the page the whole
+width. At or above `sidebarFrom` there is no rail: the bar goes on to `railFrom`,
+then the sidebar follows. Where this page says "phone" or "below 40rem" of the
+shell, it means below `railFrom`.
+
+<Canvas of={Stories.RailFrom} sourceState="none" withToolbar={false} />
 
 `sidebarFrom` moves the last step of `auto`: `lg` starts the sidebar at 64rem,
 `xl` (default) at 75rem, and a length in rem or px ("70rem") anywhere. The two
-names are container queries and right on the first paint. A length cannot be:
-until the shell has measured itself, the server's markup behaves like `xl`. The
-toggle between sidebar and rail shows from the same width.
+names are container queries and right on the first paint, as those of `railFrom`
+are. A length cannot be: until the shell has measured itself, the server's markup
+behaves like `xl`, and like `sm` for `railFrom`. The toggle between sidebar and
+rail shows from the same width.
 
 <Canvas of={Stories.SidebarFrom} sourceState="none" withToolbar={false} />
 
