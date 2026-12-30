@@ -1436,6 +1436,11 @@
     z-index: var(--_z-drawer);
   }
 
+  /* An open search hangs its list from the bar, over what is pinned below. */
+  [data-slot="app-shell-topbar"]:has([data-slot="global-search"][data-state="open"]) {
+    z-index: var(--_z-drawer);
+  }
+
   [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-home"],
   [data-slot="app-shell"][data-model="sidebar"] :is([data-slot="app-shell-close-button"], [data-slot="app-shell-scrim"]) {
     display: none;
