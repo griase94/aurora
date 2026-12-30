@@ -382,16 +382,10 @@
 		}
 	}
 
-	@layer aurora-states {
+	@layer aurora.components {
 		@media (prefers-reduced-motion: reduce) {
 			.plate {
 				transition: none;
-			}
-		}
-		@media (forced-colors: active) {
-			.head:global([data-stuck]) .plate {
-				outline: 1px solid CanvasText;
-				outline-offset: -1px;
 			}
 		}
 		@media print {
@@ -402,6 +396,15 @@
 			}
 			.plate {
 				print-color-adjust: exact;
+			}
+		}
+	}
+
+	@layer aurora-states {
+		@media (forced-colors: active) {
+			.head:global([data-stuck]) .plate {
+				outline: 1px solid CanvasText;
+				outline-offset: -1px;
 			}
 		}
 	}
