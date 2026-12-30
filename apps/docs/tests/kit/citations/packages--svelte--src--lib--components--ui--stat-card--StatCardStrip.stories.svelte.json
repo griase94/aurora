@@ -2,9 +2,9 @@
   "page": "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.stories.svelte",
   "pins": {
     "packages/svelte/src/lib/components/ui/stat-card/stat-card-strip-compact.test.ts:56": "7e9d7c7041bc7eed",
-    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:15-27": "74cf55e9708ad1fa",
-    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:205-219": "1ec526b914d3b59c",
-    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:96-114": "24aaf00cc4dff9fb",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:110-128": "efa3a4b279eb2a83",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:17-29": "2eb967049c4c9d98",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:221-235": "c17b87360451aebe",
     "packages/tokens/src/lib/tailwind.css:141": "c8f4b1ef321cb89a"
   }
 }

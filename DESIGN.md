@@ -204,7 +204,7 @@ A page has a measure. `PageShell` names four: `form` (40rem), `list` (75rem), `w
 
 **Look at a page at 390, 744, 1024, 1440 and 3440px, each in Light and in Dark:** a phone, a small and a large tablet, a laptop, a very wide window. A component also holds at 320px without sideways scroll. The phone layout ends at 40rem of the window, and for a part inside a page at 34rem of its own width: beyond that a dialog is centred and acts are as wide as their words. Some parts still wait for 48rem (the action bar, the head of a list, the gap between fields) and move with their next change. A target's size follows the pointer, not the width.
 
-A control is 44px high by default (`sm` 32, `lg` 52, `xl` 64). In a toolbar, a filter bar, a pager or a list head every control takes the row's height, `--au-control-h-row`: 40px under a fine pointer (compact 32, touch 44), 44px under a coarse one. A segmented control that stands alone takes that height on each segment and its track grows round them; on a line with other controls the track takes the row's height.
+A control is 44px high by default (`sm` 32, `lg` 52, `xl` 64). In a toolbar, a filter bar, a pager or a list head every control takes the row's height, `--au-control-h-row`: 40px under a fine pointer (compact 32, touch 44), 44px under a coarse one. With a mouse in a window under 48rem a list head that has its wide form there (`formBy="width"`) takes 44px too. A segmented control that stands alone takes that height on each segment and its track grows round them; on a line with other controls the track takes the row's height.
 
 ### Named Rules
 

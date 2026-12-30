@@ -384,7 +384,7 @@
 
 <!-- The filter surface is rendered TWICE with different placements, and the
      caller renders exactly one carrier per placement — the contract `ListHead`
-     states for `filter` (ListHead.svelte:224-233). -->
+     states for `filter` (ListHead.svelte:225-234). -->
 {#snippet filterTrigger(placement: "row" | "bar")}
 	{#if placement === "row"}
 		<button type="button" class={TOOLBAR_BUTTON} onclick={fn()}>
@@ -745,7 +745,7 @@
 </Story>
 
 <!-- Heads and strips inside a head of the other value: the nearest one answers. For the width spec. -->
-<Story name="Nested forms" exportName="NestedForms" tags={["!dev"]} asChild>
+<Story name="Nested forms" exportName="NestedForms" asChild>
 	{#snippet head(formBy: "window" | "width", kpi: Snippet, body: Snippet)}
 		<div data-testid="nested-{formBy}">
 			<ListHead title="Mitglieder" {formBy} {kpi} search={SEARCH} sort={sortControl} children={body} />
