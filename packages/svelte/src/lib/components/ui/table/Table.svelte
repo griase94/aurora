@@ -256,6 +256,11 @@
 	let seen = $state<"read" | "press">();
 	/** Derived, so props passed anew with the same value do not start the look again. */
 	const use = $derived(rowUse);
+	/** A press found once stays. Untracked: the attachment that calls it must not run again for it. */
+	const found = (next: "read" | "press" | undefined) =>
+		untrack(() => {
+			if (seen !== "press") seen = next;
+		});
 	/** The rows only read, all of them: one press anywhere holds every row at 44 px. */
 	const reads = $derived(
 		seen !== "press" &&
@@ -426,7 +431,7 @@
 			<div data-slot="table-track">
 				<span id={uid} data-slot="table-sentinel" data-edge="start" aria-hidden="true"></span>
 				<table
-					{@attach watchRows(use, shown, (found) => (seen = found))}
+					{@attach watchRows(use, shown, found)}
 					aria-label={ariaLabel}
 					aria-labelledby={ariaLabelledby}
 					aria-busy={pending || loading ? "true" : undefined}
@@ -1021,7 +1026,7 @@
 			}
 			/* A head that sorts, or holds a control, is as tall as a row in each of
 			   its lines, so its buttons are 44 px targets. */
-			.au-table :global(thead:has(a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="combobox"])) {
+			.au-table :global(thead:has(a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="combobox"], [data-press])) {
 				--au-table-head-height: round(var(--au-row-h), 1px);
 			}
 			.au-table :global([data-slot="table-sort"]) {

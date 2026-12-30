@@ -7,12 +7,12 @@ import type { TableRowUse } from "./types.js";
 
 /** Controls by element or role. `role^="radio"` is a radio and its group. */
 const CONTROLS =
-  'a[href], button, input:not([type="hidden"]), select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role^="radio"], [role="slider"], [role="combobox"], [role="spinbutton"], [role="textbox"], [role^="menuitem"], [role="tab"], [data-control-scope="row"], [data-press]';
+  'a[href], button, input:not([type="hidden"]), select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role^="radio"], [role="slider"], [role="combobox"], [role="spinbutton"], [role="textbox"], [role^="menuitem"], [role="tab"], [data-control-scope="row"], [data-press]:not([aria-disabled="true"])';
 
 /** A row with an `onclick` or a selection; `data-hover="always"` is a reading aid. */
 const PRESSED = '[data-hover=""]:not([aria-disabled])';
 
-/** A body that has no rows of its own yet. */
+/** Rows that stand for those to come. */
 const STAND_IN = new Set([
   "table-skeleton-row",
   "table-empty",
@@ -21,14 +21,16 @@ const STAND_IN = new Set([
 
 const HANDLERS = [
   "onclick",
+  "onclickcapture",
   "ondblclick",
+  "oncontextmenu",
   "onpointerdown",
+  "onpointerdowncapture",
   "onpointerup",
   "onmousedown",
   "onmouseup",
   "ontouchstart",
   "ontouchend",
-  "onkeydown",
 ] as const;
 
 /** The mark of a row or cell that takes a press itself: a listener leaves no trace in the page. */
@@ -42,19 +44,19 @@ export function lookAtRows(
   table: HTMLTableElement,
 ): "press" | "read" | undefined {
   let rows = 0;
-  let waits = false;
-  for (const section of [...table.tBodies, table.tFoot])
+  // A body without a row of its own: what comes may bring a press.
+  let waits = table.tBodies.length === 0;
+  for (const section of [...table.tBodies, table.tFoot]) {
+    const before = rows;
     for (const row of section?.children ?? []) {
       const slot = row.getAttribute("data-slot") ?? "";
-      if (STAND_IN.has(slot)) {
-        waits = true;
-        continue;
-      }
-      if (slot === "table-group") continue;
+      if (STAND_IN.has(slot) || slot === "table-group") continue;
       if (row.matches(`${PRESSED}, ${CONTROLS}`) || row.querySelector(CONTROLS))
         return "press";
-      if (section !== table.tFoot) rows++;
+      rows++;
     }
+    if (section !== table.tFoot && rows === before) waits = true;
+  }
   return rows > 0 && !waits ? "read" : undefined;
 }
 
@@ -70,7 +72,7 @@ export function lookAtRows(
 export function watchRows(
   rowUse: TableRowUse,
   shown: boolean,
-  tell: (use: "press" | "read") => void,
+  tell: (use: "press" | "read" | undefined) => void,
 ): (table: HTMLTableElement) => (() => void) | undefined {
   return (table) => {
     const coarse = window.matchMedia?.("(pointer: coarse)");
@@ -84,11 +86,13 @@ export function watchRows(
     }
     function start(first: boolean) {
       observer.disconnect();
-      if (!coarse!.matches || (rowUse === "auto" && !first)) return;
+      if (!coarse!.matches) return;
       const use = lookAtRows(table);
       if (use === "press") return found();
-      if (use) tell(use);
-      if (use || rowUse === "read")
+      const reads = rowUse === "read" || (first && use === "read");
+      // Also takes back what an earlier look found: a table is low only while it is watched.
+      tell(reads ? "read" : undefined);
+      if (reads)
         observer.observe(table, {
           childList: true,
           subtree: true,

@@ -4,17 +4,17 @@
   one link, action, `onclick`, selection or control in a row they all stay at 44 px (52 where the rows hold a marked
   control). In a table that only reads, rows are 40 px, compact 32, loading, empty and total rows too.
 - The head goes by itself: 44 px where a column sorts or it holds a control, else 36, compact 32. At the `touch` density
-  rows stay at 48 px, and such a head is 44 instead of 48. With a mouse nothing changes.
-- A table looks at the rows it starts with. One that starts without rows, or comes from the server, keeps 44 px, so
+  rows stay at 48 px, and so does a head that sorts; a head without a control is 44 instead of 48. With a mouse nothing changes.
+- A table looks at the rows it starts with. One that starts without rows, in one of its bodies too, or comes from the server, keeps 44 px, so
   nothing moves when they arrive. New: `rowUse="read"` on `Table.Root` gives it the lower rows from the start,
   `rowUse="press"` holds the touch height. New token: `--au-row-read-h`, the row height of a density without a finger.
-- The table sees the handlers of its own parts (`Table.Row`, `Table.Cell`, `Table.RowHeader`), controls and roles. It does
+- The table sees the handlers of its own parts (`Table.Row`, `Table.Cell`, `Table.RowHeader`, `Table.Head`), controls and roles. It does
   not see a handler on markup of your own in a cell (`<span onclick>`, a raw `<tr>`), further out on the body, or a
-  listener added in code: those rows get lower.
+  listener added in code: those rows, or that head, get lower.
 - `rowHover="always"` writes `data-hover="always"` on rows a press does nothing on; it was empty.
 - `--au-table-read-h` on `.au-table`, for every table or for one, is the height of what only reads.
 - Find: `grep -rln "<Table.Root" src`, wrappers of your own next. In those files and the components in their cells:
-  `grep -nE "state=|data-hover|use:|addEventListener|\bon(click|dblclick|pointer|mouse|touch|key)"`, which finds a handler
+  `grep -nE "state=|data-hover|use:|@attach|addEventListener|\bon(click|dblclick|pointer|mouse|touch|key)"`, which finds a handler
   on a line of its own too.
 - Do: `rowUse="read"` on a table that loads, or comes from the server, and only reads: else it stays at 44 px, and the
   same table can be lower after a change of page than after a reload. `rowUse="press"` where the table does not see the press.

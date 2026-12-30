@@ -596,6 +596,23 @@ describe("what the rows are for", () => {
     expect(cell('<span role="menuitem">a</span>')).toBe("press");
     expect(use('<tr role="button"><td>a</td></tr>')).toBe("press");
     expect(use("")).toBeUndefined();
+    // A second body still without rows.
+    expect(use("<tr><td>a</td></tr></tbody><tbody>")).toBeUndefined();
+    expect(use('<tr data-press aria-disabled="true"><td>a</td></tr>')).toBe(
+      "read",
+    );
+  });
+
+  it("finds a press when it is asked to look for itself again", async () => {
+    coarse(true);
+    const { getByTestId, rerender } = render(Host, {
+      props: { ...reading, rowUse: "read" },
+    });
+    const use = () => getByTestId("table").dataset["rowUse"];
+    await tick();
+    expect(use()).toBe("read");
+    await rerender({ rowUse: "auto", innerControl: true });
+    await waitFor(() => expect(use()).toBeUndefined());
   });
 
   it("looks afresh when the pointer changes", async () => {
