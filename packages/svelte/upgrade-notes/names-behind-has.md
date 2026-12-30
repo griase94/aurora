@@ -36,7 +36,7 @@
   "changes": [
     {
       "components": [
-        "_shared",
+        "_shared", "FormFooter",
         "app-shell",
         "banner",
         "button",
