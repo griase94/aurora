@@ -94,10 +94,12 @@
 			// so the chevron follows the last word of a label that wraps.
 			body: 'text-action min-w-0 text-balance [overflow-wrap:break-word]',
 			label: 'underline-offset-3 decoration-1',
-			// The label's end padding is its place (4px and its own 14px), and padding
-			// never parts from the last word; pulled into it, the chevron adds no
-			// width, so no line breaks before it. The lift centres it on the text.
-			tail: '-ms-3.5 inline-flex align-[calc(0.365em-0.4375rem)]',
+			// The label's end padding is its place (4px and the 10px up to the end of its
+			// arrow), and padding never parts from the last word; pulled into it, the
+			// chevron adds no width, so no line breaks before it. The last 4px of its
+			// box are air: they lie on the root's own padding, and the arrow ends on the
+			// edge the link is set on. The lift centres it on the text.
+			tail: '-ms-2.5 -me-1 inline-flex align-[calc(0.365em-0.4375rem)]',
 			lead: 'inline-flex h-(--action-leading,1.25rem) shrink-0 items-center self-start rotate-180',
 			// The merge with ChevronSlide's own list: under reduced motion the colour still fades.
 			chevron: 'size-3.5 transition-colors duration-(--dur-fast) motion-reduce:transition-colors'
@@ -131,7 +133,7 @@
 			fold: {
 				// The chevron alone still makes a target 24 by 24px (WCAG 2.5.8).
 				true: {
-					root: '@max-[520px]:-me-1 @max-[520px]:max-w-[calc(100%+0.5rem)] @max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
+					root: '@max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
 					label: '@max-[520px]:sr-only',
 					tail: '@max-[520px]:ms-0'
 				},
@@ -210,13 +212,8 @@
 
 	const tag = $derived(href !== undefined ? 'a' : onclick ? 'button' : 'span');
 	const s = $derived(drillLink({ tone, fold, interactive: tag !== 'span' }));
-	/**
-	 * The glyph's box has 4px of air after the arrow. A forward link gives it back beside its own air, so the
-	 * arrow itself ends on the edge the link is set on. On the root, not in the line: there it would
-	 * count as room for words and break the label. The width allows for the margins on both sides, or a
-	 * link in a box as wide as its words would break.
-	 */
-	const end = $derived(back ? undefined : '-me-2 max-w-[calc(100%+0.75rem)]');
+	/** Alone, a forward chevron stands at the end of its 24px, on the same edge as beside its label. */
+	const end = $derived(fold && !back ? '@max-[520px]:justify-end' : undefined);
 
 	// The types refuse `back` with `open`; untyped callers get told.
 	$effect(() => {
@@ -247,6 +244,6 @@
 	{...rest}
 >
 	{#if back}{@render chevron()}{/if}
-	<span class={s.body()}><span class={s.label({ class: back ? undefined : 'pe-4.5' })} data-slot="drill-link-label">{@render children()}</span>{#if !back}{@render chevron()}{/if}</span>
+	<span class={s.body()}><span class={s.label({ class: back ? undefined : 'pe-3.5' })} data-slot="drill-link-label">{@render children()}</span>{#if !back}{@render chevron()}{/if}</span>
 </svelte:element>
 <!-- eslint-enable svelte/no-navigation-without-resolve -->
