@@ -45,6 +45,7 @@
         "field",
         "field-group",
         "fieldset",
+        "file-field",
         "hero-field",
         "list-toolbar",
         "page-shell",
