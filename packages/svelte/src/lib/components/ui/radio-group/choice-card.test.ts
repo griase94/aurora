@@ -63,6 +63,12 @@ describe("the choice card", () => {
     expect(css.split("[data-choice-card]:not(")[1]!.split(":hover")[0]).toContain(off);
   });
 
+  it("draws the open mark on the tint in the role of the card's edge, which holds 3:1 there in Dark", () => {
+    const on = "var(--au-radio-on, var(--au-selected-edge));";
+    expect(css).toContain(`[data-choice-card] > [data-choice-mark="ring"] {\n    --_on: ${on}`);
+    expect(css).toContain(`box-shadow: inset 0 0 0 var(--_chosen) ${on}`);
+  });
+
   it("is `dot` by default", () => {
     expect(CHOICE_CARD_VARIANT).toBe("dot");
   });

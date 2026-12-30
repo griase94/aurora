@@ -8,7 +8,8 @@
   latter are 10 px lower, and first lines side by side no longer share one height. A list keeps its mark on
   the first line.
 - Decide: `variant="ring"` on an `OptionGrid` is its look from before. `choiceCardVariant="ring"` on
-  `AuroraRoot` (or in `provideAurora`) sets it for the whole app, and then for RadioGroup's cards too.
+  `AuroraRoot` (or in `provideAurora`) sets it for the whole app, and then for RadioGroup's cards too. Its open mark now
+  has the colour of the chosen card's edge: in Dark the old one was too faint on the tint.
   Find: `grep -rnE "<OptionGrid|layout=.cards." src`.
 - Do: an own rule on an OptionGrid's circle reaches the filled one as well: a rule that gives
   `[data-slot="option-radio"]` a ground must leave out the chosen one (`:not(:checked + *)`), or its light

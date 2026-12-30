@@ -366,6 +366,10 @@
     /* The edge role, not the fill: --au-selected on the tint is under 3:1 in Dark. */
     box-shadow: inset 0 0 0 var(--_chosen) var(--au-radio-on, var(--au-selected-edge));
   }
+  /* The open mark stands on that tint too, with no core to carry it: the same edge role. */
+  [data-choice-card] > [data-choice-mark="ring"] {
+    --_on: var(--au-radio-on, var(--au-selected-edge));
+  }
   /* The card draws the focus: the radio inside is not seen. */
   [data-choice-card]:has(> :focus-visible) {
     outline: 2px solid var(--au-focus-ring);
