@@ -1979,7 +1979,7 @@ Three places differ:
 - The body of a dialog or a sheet does not follow `data-aurora-pinned`: its
   contents fade towards the header and the footer unless the app
   (`overlayScrollEdge`) or that one surface (`scrollEdge`) asks for a line or
-  both.
+  both. Without a footer under it, the body always fades at its lower end.
 - A Table's pinned totals keep the line that marks a sum.
 
 Inside an overlay the fill is what that surface paints: the surface states
