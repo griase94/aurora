@@ -21,7 +21,7 @@
 		lineage: "kit-original",
 		anatomy: [
 			{ n: 1, label: "The strip — carries data-density and data-orientation", selector: '[data-slot="stat-card-strip"]' },
-			{ n: 2, label: "The meter — the same figures as a proportion, 4 px above the cells", selector: '[data-testid="kpi-strip-compact"] > div:first-child' },
+			{ n: 2, label: "The meter — the same figures as a proportion, 4 px above the cells", selector: '[data-testid="kpi-strip-compact"] > div > div:first-child' },
 			{ n: 3, label: "The summary — 44 px, the first thing a phone reads", selector: '[data-testid="kpi-strip-summary"]' },
 			{ n: 4, label: "The cells — one card with hairlines instead of N cards with gaps", selector: '[data-testid="kpi-strip-cells"]' },
 		],

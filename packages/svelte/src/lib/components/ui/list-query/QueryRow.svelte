@@ -832,6 +832,8 @@
 					// to one of their own; a row by its own width lets them share it up to the one-line width.
 					byWidth && !facetsShown && tools && 'list-wide:@max-[60rem]/qr:basis-0 list-wide:@max-[60rem]/qr:max-w-[22rem]',
 					rail && 'rail:max-w-[25rem] rail:shrink-0 rail:basis-[25rem]',
+					// A wide row in a small window: as high as the sort and the tools beside it.
+					byWidth && 'list-wide:[&>div]:min-h-control-row',
 					!phoneSearch && 'list-phone:hidden'
 				)}
 				{def}

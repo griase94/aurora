@@ -1055,6 +1055,32 @@ test("with a mouse a tool is 40px high from a 48rem window, 44px under it", asyn
   expect(new Set(seen)).toEqual(new Set([44]));
 });
 
+test("with a mouse the search, the sort and the tools of a query row are one height", async ({
+  page,
+}) => {
+  for (const [width, px] of [
+    [744, 44],
+    [1024, 40],
+  ] as const) {
+    await open(page, QUERY_FORM, width, 900, `${BY_WIDTH};tools:!true`);
+    const seen = await page
+      .locator('[data-slot="query-row"]')
+      .first()
+      .evaluate((row) =>
+        [
+          row.querySelector('[data-slot="search-field"] > div'),
+          ...row.querySelectorAll(
+            '[data-testid="list-query-sort"], [data-testid="toolbar-overflow"]',
+          ),
+        ]
+          .map((el) => el?.getBoundingClientRect().height ?? 0)
+          .filter((h) => h > 0),
+      );
+    expect(seen.length).toBeGreaterThan(2);
+    expect(new Set(seen)).toEqual(new Set([px]));
+  }
+});
+
 test.describe("touch", () => {
   test.use({ hasTouch: true, isMobile: true });
 
