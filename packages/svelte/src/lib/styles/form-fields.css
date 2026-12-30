@@ -5,9 +5,9 @@
  * WIRING: imported once from src/app.css, after the token layer (@aurora/tokens).
  * It holds only the opt-in presets; the defaults live in the theme.
  *
- * CUSTOM PROPERTIES ONLY. No selector here reaches into a component: a preset
- * is a set of role values that FIELD_CLASS (ui/field-class) and FormSection
- * read. A brand theme overrides the same roles in its own layer.
+ * CUSTOM PROPERTIES ONLY. A preset is a set of role values that FIELD_CLASS (ui/field-class)
+ * and FormSection read; a brand theme overrides the same roles in its own layer. One selector
+ * names a component, a SegmentedControl that is off, and sets that control's roles.
  *
  * ── Field roles ───────────────────────────────────────────────────────────
  *   --field-edge        border at rest; FIELD_CLASS reads it (border-field-edge)
