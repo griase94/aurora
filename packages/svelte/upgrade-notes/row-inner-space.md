@@ -1,8 +1,8 @@
 # List rows have equal room above and below, and their arrow ends on the card's edge
 
 - From 30rem of row width an `EntityRow` with its name over its facts has 12px of room above its letters and
-  12px below them; it had 9 and 10. Such a row is about 5px taller with a mouse and 2px under a finger
-  (a list of ten: about 50px or 20px). Three lines the same. A row of one line keeps its height (56px beside an
+  12px below them; it had 9 and 10. Such a row is about 5px taller, 2px beside an arrow or a menu in a window
+  under 48rem (a list of ten: about 50px or 20px). Three lines the same. A row of one line keeps its height (56px beside an
   arrow or a menu) and stands in its middle. In a one-line list a row that wraps gets 3px more below. Nothing
   changes on a phone.
 - In such a row with facts the status and the amount stand on the name's line now, not between the name and
