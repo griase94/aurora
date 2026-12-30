@@ -953,16 +953,24 @@ export function createBrand(input: BrandInput): Brand {
   const tintSource = (p: Palette, l = p.tintL): Lch =>
     duo ? mixOklab(tone(seed, l), tone(accent, l), 0.3) : tone(seed, l);
   /**
-   * A brand colour where it shows on the card, else a step of its ramp. In
-   * Dark a colour darker than the card never shows, a black one included.
+   * A brand colour in a gradient: itself where it shows on the card, else a
+   * step of its ramp. In Dark a colour darker than the card never shows, a
+   * black one included.
    */
   const shown = (c: Lch, mode: Mode): Lch =>
     deltaE(c, palette[mode].raised) >= 0.2 &&
     (mode === "light" || c.l > palette.dark.raised.l)
       ? c
       : tone(c, SOLID_L[mode]);
-  /** The edge and highlight source. */
-  const mixSource = (mode: Mode): Lch => shown(seed, mode);
+  /**
+   * What the edge of a chosen row, the dot of the brand tone and the text
+   * highlight mix from. They say something, so it stands 3:1 off the card: a
+   * yellow in Light and a navy in Dark are a step of their ramp here.
+   */
+  const mixSource = (mode: Mode): Lch =>
+    contrast(hex(seed), hex(palette[mode].raised)) >= MINIMUM.ui
+      ? seed
+      : tone(seed, SOLID_L[mode]);
   const wideMix = (mode: Mode): string =>
     mixSource(mode) === seed ? oklchText(seedRaw) : hex(mixSource(mode));
 

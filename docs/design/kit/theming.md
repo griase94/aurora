@@ -49,9 +49,10 @@ Roles, by family:
   `-tint-hover`, `-edge`; `--au-focus-ring`; `--au-selection`; the
   `--au-gradient-brand*` ramps. Two sources feed the derived parts:
   `--au-primary-tint-source` (the tints) and `--au-primary-mix-source` (the
-  edge and the text highlight); a generated brand takes both from its ramp's
-  solid step, so a white or pale seed in Light and a dark one in Dark still
-  give a tint, an edge and a highlight that show. The tint of a chosen thing
+  edge, a chosen row's edge, the brand dot and the text highlight). A generated
+  brand takes the first from its ramp's solid step, and the second too where its
+  own colour does not stand 3:1 off the card, so a yellow seed in Light and a
+  navy one in Dark still give a tint, an edge and a highlight that show. The tint of a chosen thing
   has a source of its own, `--au-selected-tint-source`: by default the chosen
   fill in Light and the brand tint's source in Dark, where a pink fill mixed
   that dark turns brown; in a generated brand the brand tint's source in both,

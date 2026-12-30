@@ -22,7 +22,14 @@ import {
   LOOK_AXES,
   RENAMED_SLOTS,
 } from "../tokens/index.js";
-import { contrast, deltaE, hueDistance, parseColor } from "./color.js";
+import {
+  contrast,
+  deltaE,
+  hex,
+  hueDistance,
+  inSrgb,
+  parseColor,
+} from "./color.js";
 import {
   brandTokenMaps,
   checkContrast,
@@ -771,18 +778,29 @@ describe("a brand is data", () => {
     expect(glow("#ff1e8c")).toBe("0 3px 14px rgb(255 30 140 / 0.42)");
   });
 
-  it.each(["#000000", "#0b0b0f", "#262626"])(
-    "%s: its edge and highlight source shows on the Dark card",
-    (primary) => {
-      const { dark } = createBrand({ id: "t", primary }).roles;
-      expect(
-        contrast(
-          dark["--au-primary-mix-source"]!,
-          dark["--au-surface-raised"]!,
-        ),
-      ).toBeGreaterThanOrEqual(3);
-    },
-  );
+  it("the edge of a chosen row and the brand's dot stand 3:1 off the card, for every hue and depth", () => {
+    const seeds = ["#000000", "#ffffff", "#808080", "#e7d8c0", "#475569"];
+    for (let h = 0; h < 360; h += 30)
+      for (const l of [0.25, 0.4, 0.55, 0.7, 0.85, 0.95])
+        seeds.push(hex(inSrgb({ l, c: 0.16, h })));
+    const lost: string[] = [];
+    for (const primary of seeds) {
+      const { roles } = createBrand({ id: "t", primary });
+      for (const mode of ["light", "dark"] as const) {
+        const map = roles[mode];
+        const source = map["--au-primary-mix-source"]!;
+        if (contrast(source, map["--au-surface-raised"]!) < 3)
+          lost.push(`${primary} ${mode}`);
+      }
+    }
+    expect(lost).toEqual([]);
+  });
+
+  it("a seed that stands off the card is the source itself", () => {
+    const { light, dark } = createBrand({ id: "t", primary: "#2563eb" }).roles;
+    expect(light["--au-primary-mix-source"]).toBe("#2563eb");
+    expect(dark["--au-primary-mix-source"]).toBe("#2563eb");
+  });
 
   it.each(["#262626", "#000000", "#737373", "#ffffff"])(
     "%s: a link stands apart from muted text in both modes",
