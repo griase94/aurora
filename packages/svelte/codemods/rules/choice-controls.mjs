@@ -395,8 +395,8 @@ function segments(/** @type {string} */ text) {
     if (spread)
       flag(
         variant
-          ? "a spread on SegmentedControl may carry options, onChange, ariaLabel or variant, or a size, stretch or iconOnly that wins over the variant beside it: rename them where the object is made, and write the variant's knobs by hand"
-          : "a spread on SegmentedControl may carry options, onChange, ariaLabel or variant: rename them where the object is made",
+          ? "a spread on SegmentedControl may carry options, onChange, onValueChange, ariaLabel or variant, or a size, stretch or iconOnly that wins over the variant beside it: rename them where the object is made, and write the variant's knobs by hand"
+          : "a spread on SegmentedControl may carry options, onChange, onValueChange, ariaLabel or variant: rename them where the object is made",
       );
     for (const [from, to] of Object.entries(SEGMENT_NAMES)) {
       const a = get(from);

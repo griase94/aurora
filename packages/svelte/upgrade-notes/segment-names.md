@@ -30,7 +30,9 @@
   `stretch` or `iconOnly`, tags with an old and a new name, and `variant="lens"`, which is Tabs
   with `variant="segmented"`.
 - Do: remove a hidden input written beside a SegmentedControl once the control has the `name`,
-  or the value is submitted twice.
+  or the value is submitted twice. But a chosen segment that is off (a closed year that is shown) is
+  not submitted and does not answer `required`: keep the hidden input there and give the control no
+  `name`, or leave that segment on and make the whole control `readonly`, which submits its value.
 - Check: in a Field with another control, give the SegmentedControl a label of its own and no
   `name`; without one it takes the Field's name, label and error if it stands first.
 - Check: a wrapper of your own that hands typed props to SegmentedControl, since the component is
