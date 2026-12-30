@@ -42,7 +42,7 @@
       ],
       "look": "changed",
       "was": "In Dark a tint on an overlay had the overlay's own lightness (1.0 to 1.1:1).",
-      "now": "It lies below the overlay, about as far off it as off a card (1.1 to 1.3:1), in its own hue.",
+      "now": "It lies below the overlay, told apart from it in every tone (1.1 to 1.3:1 in the default tones), in its own hue.",
       "keep": {
         "css": "[data-aurora-plane=\"overlay\"] { --au-plane-well: 0%; }"
       },

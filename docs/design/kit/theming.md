@@ -749,8 +749,9 @@ every file that paints `--au-surface-overlay` to it.
 **Why a well.** In Dark an overlay is two steps lighter than a card, about as light
 as a tint made for the card: a neutral or a success ground was hardly there. Mixed
 into the overlay's own colour, a tint would be a light patch, and critical text on it
-would fall to 3.9:1. Mixed into a darker ground, a tint stands about as far off the
-overlay as it does off a card, and its text has more contrast than there. The ground
+would fall to 3.9:1. Mixed into a darker ground, a tint is told apart from the overlay
+in every tone (in the default tones by 1.1 to 1.3:1, as on a card; under `pop` a warning
+and a success more by hue than by lightness), and its text has more contrast than on a card. The ground
 is `--au-tint-ground` with black in it and not the page's own: that one carries the
 brand's hue, and an amber on it turns brown, a green blue. A field goes the other way
 and gets lighter: it is a thing to act on, a tint says something about what is there.
