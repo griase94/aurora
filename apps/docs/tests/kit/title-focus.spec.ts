@@ -40,7 +40,7 @@ for (const [name, story, opener] of [
 }
 
 /** A page's own heading, focused by a script after a key: a route change, a cleared list. */
-async function focusHeading(page: Page) {
+async function focusHeading(page: Page, className = "") {
   await page.goto(storyUrl("components-overlays-dialog--playground"), {
     waitUntil: "load",
   });
@@ -49,14 +49,15 @@ async function focusHeading(page: Page) {
     .getByRole("button", { name: "Create customer", exact: true })
     .waitFor();
   await page.keyboard.press("Tab");
-  await page.evaluate(() => {
+  await page.evaluate((classes) => {
     const heading = document.createElement("h2");
+    heading.className = classes;
     heading.tabIndex = -1;
     heading.id = "moved-to";
     heading.textContent = "Customers";
     document.body.append(heading);
     heading.focus();
-  });
+  }, className);
   const heading = page.locator("#moved-to");
   await expect(heading).toBeFocused();
   expect(await heading.evaluate((el) => el.matches(":focus-visible"))).toBe(
@@ -69,6 +70,13 @@ test("a heading a script moves the focus to draws no ring", async ({
   page,
 }) => {
   await expect(await focusHeading(page)).toHaveCSS("outline-style", "none");
+});
+
+test("a heading with `focus-ring` keeps its ring", async ({ page }) => {
+  await expect(await focusHeading(page, "focus-ring")).toHaveCSS(
+    "outline-style",
+    "solid",
+  );
 });
 
 test("in forced colours that heading keeps the system's outline", async ({

@@ -274,8 +274,17 @@ const chosenInk = (p: { primaryText: Lch }): "ink1" | "primaryText" =>
   p.primaryText.c < FAINT_HUE ? "ink1" : "primaryText";
 
 /**
- * The lightness of links and brand text in such an ink: near ink-1, and with
- * what hue it has. At the usual one it is the grey of muted text.
+ * How much of a colour is hue: none up to a chroma of 0.02, all from
+ * FAINT_HUE. What a grey may not do (glow, stand as a link in the grey of
+ * muted text) fades in between, so no two close seeds look far apart. The
+ * icon tile of EmptyState has the same share in CSS.
+ */
+const hueShare = (c: number): number =>
+  Math.min(1, Math.max(0, (c - ACHROMATIC) / (FAINT_HUE - ACHROMATIC)));
+
+/**
+ * The lightness of links and brand text in an ink without a hue: near ink-1,
+ * and with what hue it has. At the usual one it is the grey of muted text.
  */
 const FAINT_TEXT_L: Record<Mode, number> = { light: 0.28, dark: 0.92 };
 
@@ -873,13 +882,14 @@ export function createBrand(input: BrandInput): Brand {
       dir,
       seed,
     );
-    /** The faint ink near ink-1, never more colourful than it was. */
+    /** The less hue the ink has, the nearer to ink-1; never more colourful than it was. */
     const strongText = (): Lch => {
+      const strongest = light
+        ? Math.min(brandText.l, FAINT_TEXT_L.light)
+        : Math.max(brandText.l, FAINT_TEXT_L.dark);
       const near = tone(
         seed,
-        light
-          ? Math.min(brandText.l, FAINT_TEXT_L.light)
-          : Math.max(brandText.l, FAINT_TEXT_L.dark),
+        strongest + (brandText.l - strongest) * hueShare(brandText.c),
       );
       return inSrgb({ ...near, c: Math.min(near.c, brandText.c) });
     };
@@ -952,6 +962,8 @@ export function createBrand(input: BrandInput): Brand {
       : tone(c, SOLID_L[mode]);
   /** The edge and highlight source. */
   const mixSource = (mode: Mode): Lch => shown(seed, mode);
+  const wideMix = (mode: Mode): string =>
+    mixSource(mode) === seed ? oklchText(seedRaw) : hex(mixSource(mode));
 
   function valuesOf(): Record<string, BrandValue> {
     const L = palette.light;
@@ -960,14 +972,10 @@ export function createBrand(input: BrandInput): Brand {
     const white: Lch = { l: 1, c: 0, h: 0 };
     // In Dark a button and a chosen pill cast their own colour. A pale one
     // without a hue (a grey or near-black seed) would cast white smoke, so it
-    // casts a shadow; from a chroma of 0.02 to 0.06 its own colour comes in.
+    // casts a shadow; its own colour comes in with its hue.
     const darkCast = (own: Lch): Lch =>
       own.l > LIGHT_FILL_FROM
-        ? mixOklab(
-            own,
-            { l: 0, c: 0, h: 0 },
-            Math.min(1, Math.max(0, (own.c - 0.02) / 0.04)),
-          )
+        ? mixOklab(own, { l: 0, c: 0, h: 0 }, hueShare(own.c))
         : own;
     const chosenRole = (p: Palette) =>
       chosenInk(p) === "ink1" ? "var(--au-ink-1)" : "var(--au-primary-text)";
@@ -1090,10 +1098,13 @@ export function createBrand(input: BrandInput): Brand {
       "au-primary-text": pair((p) => p.primaryText),
       "au-primary-partner": pair((p) => p.partner),
       "au-primary-tint-source": pair(tintSource),
-      "au-primary-mix-source": ld(
-        hex(mixSource("light")),
-        hex(mixSource("dark")),
-      ),
+      "au-primary-mix-source": {
+        ...ld(hex(mixSource("light")), hex(mixSource("dark"))),
+        // The seed itself keeps its exact colour, a step of its ramp has none.
+        ...(wide(seedRaw) && {
+          p3: ld(wideMix("light"), wideMix("dark")),
+        }),
+      },
       // The chosen tint shares the brand tint's solved source: mixed from the
       // fill itself, it is a shade deeper, and mid-tone seeds left the chosen
       // label just under 4.5:1 on it. `withChosenGround` measures the result.

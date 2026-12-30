@@ -719,6 +719,51 @@ describe("a brand is data", () => {
     expect(cast("#eab308")).not.toContain("-6px rgb(0 0 0 / 0.44)");
   });
 
+  it("the less hue a pale button has, the darker its cast", () => {
+    const cast = (primary: string) => {
+      const { dark } = createBrand({ id: "t", primary }).values[
+        "au-button-primary-elev"
+      ]!;
+      return /-6px rgb\((\d+)/.exec(dark!)![1]!;
+    };
+    expect(Number(cast("#e9e0d2"))).toBeLessThan(20);
+    expect(Number(cast("#f5e6c8"))).toBeGreaterThan(Number(cast("#e9e0d2")));
+    expect(Number(cast("#f5e6c8"))).toBeLessThan(200);
+  });
+
+  it.each(["#64748b", "#87a08b"])(
+    "%s: a link is firmer than muted text and keeps its hue",
+    (primary) => {
+      const { roles } = createBrand({ id: "t", primary });
+      for (const mode of ["light", "dark"] as const) {
+        const link = roles[mode]["--au-primary-text"]!;
+        expect(
+          contrast(link, roles[mode]["--au-ink-3"]!),
+          mode,
+        ).toBeGreaterThanOrEqual(1.25);
+        const rgb = [1, 3, 5].map((i) => parseInt(link.slice(i, i + 2), 16));
+        expect(Math.max(...rgb) - Math.min(...rgb), mode).toBeGreaterThan(10);
+      }
+    },
+  );
+
+  it("two close seeds have close links, on either side of the least hue", () => {
+    const links = (primary: string) => {
+      const { roles } = createBrand({ id: "t", primary });
+      return [roles.light, roles.dark].map((r) => r["--au-primary-text"]!);
+    };
+    const [a, b] = [links("#5f7a9b"), links("#5f7aa8")];
+    for (const i of [0, 1]) expect(contrast(a[i]!, b[i]!)).toBeLessThan(1.25);
+  });
+
+  it("a wide-gamut brand's rows mix from its exact colour, a lifted one's do not", () => {
+    const source = (primary: string) =>
+      createBrand({ id: "t", primary }).values["au-primary-mix-source"]!;
+    expect(source("color(display-p3 1 0.1 0.55)").p3!.light).toMatch(/^oklch/);
+    expect(source("color(display-p3 0 0 0.3)").p3!.dark).toMatch(/^#/);
+    expect(source("#2563eb").p3).toBeUndefined();
+  });
+
   it("a chosen pill of a white brand casts no white glow in Dark", () => {
     const glow = (primary: string) =>
       createBrand({ id: "t", primary }).values["au-glow-brand"]!.dark;
