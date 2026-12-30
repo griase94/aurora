@@ -2798,8 +2798,23 @@ test.describe("with motion", () => {
     });
 });
 
+/**
+ * The widths from `from` down to `to`, in parts of at most 27: a width takes a third of a second in CI.
+ * A part begins with the last width of the one before, so every step from one width to the next is made.
+ */
+function widthParts(from: number, to: number): number[][] {
+  const step = from > 640 ? 6 : 3;
+  const all: number[] = [];
+  for (let width = from; width >= to; width -= step) all.push(width);
+  const size = Math.ceil(all.length / Math.ceil(all.length / 27));
+  const parts: number[][] = [];
+  for (let at = 0; at < all.length; at += size)
+    parts.push(all.slice(Math.max(0, at - 1), at + size));
+  return parts;
+}
+
 /** Each with the parts taken out of the row, so that the widths where an arrow just fits lie in the sweep. */
-for (const { args, from, to, out, name } of [
+for (const { args, widths, out, name } of [
   {
     args: "navigation:sidebar;scoped:!true",
     from: 479,
@@ -2823,11 +2838,13 @@ for (const { args, from, to, out, name } of [
     out: [],
     name: "Northern Harbour Holdings",
   },
-])
-  test(`the arrow comes to rest at every width beside a scope: ${args}`, async ({
+].flatMap(({ from, to, ...sweep }) =>
+  widthParts(from, to).map((widths) => ({ ...sweep, widths })),
+))
+  test(`the arrow comes to rest at every width beside a scope, ${widths[0]} to ${widths.at(-1)} px: ${args}`, async ({
     page,
   }) => {
-    await openRecord(page, from, args);
+    await openRecord(page, widths[0]!, args);
     await page.evaluate(
       ([parts, words]) => {
         for (const part of parts)
@@ -2839,7 +2856,7 @@ for (const { args, from, to, out, name } of [
       [out, name] as const,
     );
     const bad: string[] = [];
-    for (let width = from; width >= to; width -= from > 640 ? 6 : 3) {
+    for (const width of widths) {
       await page.setViewportSize({ width, height: 640 });
       await scrollRecord(page, 0);
       await expect(arrow(page)).toHaveCount(0);
