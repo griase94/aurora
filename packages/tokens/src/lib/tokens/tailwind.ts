@@ -20,7 +20,7 @@ export const TAILWIND_COLORS: Readonly<Record<string, string>> = {
   "muted-foreground": "au-ink-3",
   muted: "au-quiet-hover",
   "secondary-foreground": "au-ink-2",
-  secondary: "au-quiet-ground",
+  secondary: "au-quiet-track",
   "primary-foreground": "au-primary-on",
   primary: "au-primary-fill",
   "popover-foreground": "au-ink-1",
@@ -206,4 +206,5 @@ export const TAILWIND_SHADOWS: Readonly<Record<string, string>> = {
  */
 export const TAILWIND_AT_REST: Readonly<Record<string, string>> = {
   muted: "au-quiet-here",
+  secondary: "au-quiet-here",
 };

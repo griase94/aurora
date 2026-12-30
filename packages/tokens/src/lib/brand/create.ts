@@ -946,18 +946,21 @@ export function createBrand(input: BrandInput): Brand {
   // ── from the palette to the slots ──
   /**
    * The hue of the quiet surfaces: the greys' own hue at a chroma one can see.
-   * A brand without a hue keeps to its ink, so it stays without one.
+   * Yellow and its neighbours go brown when they are dark, so theirs is
+   * lighter; a brand without a hue takes a cool slate, since a plain grey
+   * fill reads as switched off.
    */
-  const quietSource = (mode: Mode): string =>
-    neutralChroma < ACHROMATIC
-      ? hex(tone({ l: 0.5, c: 0, h: neutralHue }, mode === "light" ? 0.36 : 0.8))
-      : hex(
-          inSrgb(
-            mode === "light"
-              ? { l: 0.52, c: 0.16, h: neutralHue }
-              : { l: 0.77, c: 0.1, h: neutralHue },
-          ),
-        );
+  const quietSource = (mode: Mode): string => {
+    const hueless =
+      neutralChroma === 0 || (achromatic && input.neutral?.hue === undefined);
+    const h = hueless ? 262 : neutralHue;
+    const warm = h > 55 && h < 125;
+    const [l, c] =
+      mode === "light"
+        ? [warm ? 0.7 : 0.55, hueless ? 0.07 : 0.18]
+        : [0.77, hueless ? 0.04 : 0.1];
+    return hex(inSrgb({ l, c, h }));
+  };
   /**
    * The brand tint's source: the seed's ramp at its solid step, not the raw
    * seed, so a white or pale seed in Light and a dark one in Dark still give

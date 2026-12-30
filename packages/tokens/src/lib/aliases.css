@@ -16,7 +16,7 @@
     --field-edge: var(--au-field-edge); /* old */
     --field-edge-hover: var(--au-field-edge-hover); /* old */
     --field-edge-readonly: var(--au-field-edge-readonly); /* old */
-    --secondary: var(--au-quiet-ground); /* old */
+    --secondary: var(--au-quiet-track); /* old */
     --muted: var(--au-quiet-hover); /* old */
     --accent: var(--au-quiet-hover); /* old */
     --blur-glass: var(--au-blur-glass); /* old */
@@ -193,9 +193,10 @@
 
   /* The old names of the roles an axis scope restates. */
   :where([data-aurora-quiet]) {
-    --secondary: var(--au-quiet-ground); /* old */
+    --secondary: var(--au-quiet-track); /* old */
     --muted: var(--au-quiet-hover); /* old */
     --accent: var(--au-quiet-hover); /* old */
+    --pill-count: var(--au-pill-count); /* old */
     --neutral-edge: var(--au-neutral-edge); /* old */
   }
 
@@ -204,7 +205,6 @@
     --brand-tint: var(--au-primary-tint); /* old */
     --brand-tint-hover: var(--au-primary-tint-hover); /* old */
     --sev-info-tint: var(--au-info-tint); /* old */
-    --open-tint: var(--au-open-tint); /* old */
   }
 
   /* The old names of the roles an axis scope restates. */
@@ -265,5 +265,6 @@
   /* The old names of the roles an axis scope restates. */
   :where([data-aurora-plane], [data-aurora-quiet]) {
     --neutral-tint: var(--au-neutral-tint); /* old */
+    --open-tint: var(--au-open-tint); /* old */
   }
 }

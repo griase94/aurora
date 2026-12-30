@@ -162,6 +162,19 @@
         )
       )
     );
+    /* ground of what always needs a fill: the track of a switch, a small key in a field, a toolbar control under a pointer */
+    --au-quiet-track: color-mix(
+      in srgb,
+      var(--au-surface-sunken) var(--au-quiet-fixed),
+      color-mix(in oklab, var(--au-quiet-source) 10%, transparent)
+    );
+    /* ground of the icon box in a quiet surface: the card's where the surface has a fill, tinted where it has none */
+    --au-quiet-icon: color-mix(
+      in srgb,
+      color-mix(in oklab, var(--au-quiet-source) 11%, transparent)
+        var(--au-quiet-plain),
+      var(--au-surface-raised)
+    );
     /* edge of a quiet surface */
     --au-quiet-edge: color-mix(
       in oklab,
@@ -686,8 +699,9 @@
     /* counter shield on a pill at rest */
     --au-pill-count: color-mix(
       in srgb,
-      var(--au-ink-1) 7%,
-      var(--au-surface-raised)
+      color-mix(in srgb, var(--au-ink-1) 7%, var(--au-surface-raised))
+        var(--au-quiet-fixed),
+      color-mix(in oklab, var(--au-quiet-source) 13%, transparent)
     );
     /* ground of a chosen pill: the chosen tint, nothing under the fill */
     --au-pill-on-ground: color-mix(
@@ -987,9 +1001,14 @@
     /* ── Open ── */
     /* tint of something merely open */
     --au-open-tint: color-mix(
-      in oklab,
-      var(--au-open-mark) var(--au-tint-mix),
-      var(--au-tint-plane)
+      in srgb,
+      color-mix(
+          in oklab,
+          var(--au-open-mark) var(--au-tint-mix),
+          var(--au-tint-plane)
+        )
+        var(--au-quiet-fixed),
+      color-mix(in oklab, var(--au-quiet-source) 9%, transparent)
     );
     /* text on the open tint */
     --au-open-on-tint: var(--au-ink-3);
@@ -1289,7 +1308,7 @@
     --field-edge: var(--au-field-edge); /* old */
     --field-edge-hover: var(--au-field-edge-hover); /* old */
     --field-edge-readonly: var(--au-field-edge-readonly); /* old */
-    --secondary: var(--au-quiet-ground); /* old */
+    --secondary: var(--au-quiet-track); /* old */
     --muted: var(--au-quiet-hover); /* old */
     --accent: var(--au-quiet-hover); /* old */
     --blur-glass: var(--au-blur-glass); /* old */
@@ -2209,6 +2228,8 @@
     --au-quiet-sink: 0%;
     /* quiet: how strongly a surface is raised off its ground */
     --au-quiet-rise: 0%;
+    /* quiet: 100% tints the icon box, because the surface under it is as white as the card */
+    --au-quiet-plain: 0%;
   }
 
   /* Look axis quiet, grey: the values this scope restates. */
@@ -2219,6 +2240,7 @@
     --au-quiet-line: 0%;
     --au-quiet-sink: 0%;
     --au-quiet-rise: 0%;
+    --au-quiet-plain: 0%;
   }
 
   /* Look axis quiet, outline: the values this scope restates. */
@@ -2229,16 +2251,18 @@
     --au-quiet-line: 34%;
     --au-quiet-sink: 0%;
     --au-quiet-rise: 0%;
+    --au-quiet-plain: 100%;
   }
 
   /* Look axis quiet, tint: the values this scope restates. */
   :where([data-aurora-quiet="tint"]) {
     --au-quiet-fixed: 0%;
-    --au-quiet-layer: 11%;
+    --au-quiet-layer: 10%;
     --au-quiet-paper: 0%;
     --au-quiet-line: 13%;
     --au-quiet-sink: 0%;
     --au-quiet-rise: 0%;
+    --au-quiet-plain: 0%;
   }
 
   /* Look axis quiet, inset: the values this scope restates. */
@@ -2249,6 +2273,7 @@
     --au-quiet-line: 9%;
     --au-quiet-sink: 100%;
     --au-quiet-rise: 0%;
+    --au-quiet-plain: 0%;
   }
 
   /* Look axis quiet, lift: the values this scope restates. */
@@ -2259,6 +2284,7 @@
     --au-quiet-line: 14%;
     --au-quiet-sink: 0%;
     --au-quiet-rise: 100%;
+    --au-quiet-plain: 100%;
   }
 
   /* The sizes a density restates, outside every density scope: the
@@ -2641,6 +2667,17 @@
         )
       )
     );
+    --au-quiet-track: color-mix(
+      in srgb,
+      var(--au-surface-sunken) var(--au-quiet-fixed),
+      color-mix(in oklab, var(--au-quiet-source) 10%, transparent)
+    );
+    --au-quiet-icon: color-mix(
+      in srgb,
+      color-mix(in oklab, var(--au-quiet-source) 11%, transparent)
+        var(--au-quiet-plain),
+      var(--au-surface-raised)
+    );
     --au-quiet-edge: color-mix(
       in oklab,
       var(--au-quiet-source) var(--au-quiet-line),
@@ -2734,6 +2771,12 @@
       var(--au-surface-hover) var(--au-quiet-fixed),
       color-mix(in oklab, var(--au-quiet-source) 8%, transparent)
     );
+    --au-pill-count: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--au-ink-1) 7%, var(--au-surface-raised))
+        var(--au-quiet-fixed),
+      color-mix(in oklab, var(--au-quiet-source) 13%, transparent)
+    );
     --au-neutral-edge: color-mix(
       in srgb,
       color-mix(in oklab, var(--au-ink-3) 32%, var(--au-surface-raised))
@@ -2779,11 +2822,6 @@
     --au-info-tint: color-mix(
       in oklab,
       var(--au-info-tint-source) var(--au-tint-mix),
-      var(--au-tint-plane)
-    );
-    --au-open-tint: color-mix(
-      in oklab,
-      var(--au-open-mark) var(--au-tint-mix),
       var(--au-tint-plane)
     );
     --money-expense-tint: color-mix(
@@ -3195,6 +3233,16 @@
         var(--au-quiet-fixed),
       var(--au-quiet-ground)
     );
+    --au-open-tint: color-mix(
+      in srgb,
+      color-mix(
+          in oklab,
+          var(--au-open-mark) var(--au-tint-mix),
+          var(--au-tint-plane)
+        )
+        var(--au-quiet-fixed),
+      color-mix(in oklab, var(--au-quiet-source) 9%, transparent)
+    );
   }
 
   /* The old names of the roles an axis scope restates. */
@@ -3212,9 +3260,10 @@
 
   /* The old names of the roles an axis scope restates. */
   :where([data-aurora-quiet]) {
-    --secondary: var(--au-quiet-ground); /* old */
+    --secondary: var(--au-quiet-track); /* old */
     --muted: var(--au-quiet-hover); /* old */
     --accent: var(--au-quiet-hover); /* old */
+    --pill-count: var(--au-pill-count); /* old */
     --neutral-edge: var(--au-neutral-edge); /* old */
   }
 
@@ -3223,7 +3272,6 @@
     --brand-tint: var(--au-primary-tint); /* old */
     --brand-tint-hover: var(--au-primary-tint-hover); /* old */
     --sev-info-tint: var(--au-info-tint); /* old */
-    --open-tint: var(--au-open-tint); /* old */
   }
 
   /* The old names of the roles an axis scope restates. */
@@ -3284,6 +3332,7 @@
   /* The old names of the roles an axis scope restates. */
   :where([data-aurora-plane], [data-aurora-quiet]) {
     --neutral-tint: var(--au-neutral-tint); /* old */
+    --open-tint: var(--au-open-tint); /* old */
   }
 
   /* The row scope: toolbars, list heads, bulk bars, pagers and row actions

@@ -754,7 +754,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "quiet",
     "au-quiet-layer",
     "percentage",
-    { grey: "0%", outline: "0%", tint: "11%", inset: "0%", lift: "0%" },
+    { grey: "0%", outline: "0%", tint: "10%", inset: "0%", lift: "0%" },
     "quiet: the share of the quiet hue in the layer a surface lays over its ground",
   ),
   knob(
@@ -785,12 +785,31 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     { grey: "0%", outline: "0%", tint: "0%", inset: "0%", lift: "100%" },
     "quiet: how strongly a surface is raised off its ground",
   ),
+  knob(
+    "quiet",
+    "au-quiet-plain",
+    "percentage",
+    { grey: "0%", outline: "100%", tint: "0%", inset: "0%", lift: "100%" },
+    "quiet: 100% tints the icon box, because the surface under it is as white as the card",
+  ),
   core(
     "Surfaces",
     "au-quiet-ground",
     `color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in srgb, ${QUIET_PAPER} var(--au-quiet-paper), color-mix(in srgb, ${QUIET_SUNK} var(--au-quiet-sink), ${quietLayer("var(--au-quiet-layer)")})))`,
     "ground of a quiet surface: a well, a tile, a neutral chip",
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-track",
+    `color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), ${quietLayer("10%")})`,
+    "ground of what always needs a fill: the track of a switch, a small key in a field, a toolbar control under a pointer",
     { aliases: ["secondary"] },
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-icon",
+    `color-mix(in srgb, ${quietLayer("11%")} var(--au-quiet-plain), var(--au-surface-raised))`,
+    "ground of the icon box in a quiet surface: the card's where the surface has a fill, tinted where it has none",
   ),
   core(
     "Surfaces",
@@ -1262,7 +1281,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Pill",
     "au-pill-count",
-    "color-mix(in srgb, var(--au-ink-1) 7%, var(--au-surface-raised))",
+    `color-mix(in srgb, color-mix(in srgb, var(--au-ink-1) 7%, var(--au-surface-raised)) var(--au-quiet-fixed), ${quietLayer("13%")})`,
     "counter shield on a pill at rest",
     { aliases: ["pill-count"] },
   ),
@@ -1662,7 +1681,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Open",
     "au-open-tint",
-    tint("au-open-mark"),
+    `color-mix(in srgb, ${tint("au-open-mark")} var(--au-quiet-fixed), ${quietLayer("9%")})`,
     "tint of something merely open",
     {
       aliases: ["open-tint"],

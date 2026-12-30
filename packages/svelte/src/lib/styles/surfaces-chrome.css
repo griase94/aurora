@@ -165,7 +165,8 @@
  * utility is a state and takes the fill alone. A shadow utility on the element
  * wins (`shadow-none` for a band or a track that wants no edge); a table's
  * parts have none. In forced colours a shadow is not drawn.
- * `quiet-surface` is the same by name, for new code. */
+ * `quiet-surface` is the same by name, for new code; `quiet-icon` is the box
+ * round an icon in it. */
 @property --au-quiet-here {
   syntax: "*";
   inherits: false;
@@ -178,8 +179,11 @@
   background-color: var(--au-quiet-ground);
   box-shadow: var(--au-quiet-frame);
 }
+@utility quiet-icon {
+  background-color: var(--au-quiet-icon);
+}
 @layer aurora.components {
-  :where(.bg-muted) {
+  :where(.bg-muted, .bg-secondary) {
     --au-quiet-here: var(--au-quiet-ground);
   }
   :where(.bg-muted, .bg-secondary, .bg-neutral-tint):where(

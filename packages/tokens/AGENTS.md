@@ -27,7 +27,7 @@ also carry old names that a later release removes.
 | -------------------------------------------------- | -------------------------------- | ----------------------- |
 | page background                                    | `bg-background`                  | `--au-surface`          |
 | card or panel background                           | `bg-card`                        | `--au-surface-raised`   |
-| a quiet, sunken area                               | `bg-secondary`                   | `--au-quiet-ground`     |
+| a quiet, sunken area                               | `bg-secondary`                   | `--au-quiet-track`      |
 | hovered row                                        | `bg-accent`                      | `--au-quiet-hover`      |
 | main text                                          | `text-foreground`                | `--au-ink-1`            |
 | secondary text, labels, body text beside a heading | `text-ink-700`                   | `--au-ink-2`            |

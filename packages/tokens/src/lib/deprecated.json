@@ -490,7 +490,7 @@
       "since": "0.1"
     },
     "--secondary": {
-      "replacedBy": "--au-quiet-ground",
+      "replacedBy": "--au-quiet-track",
       "since": "0.1"
     },
     "--secondary-foreground": {

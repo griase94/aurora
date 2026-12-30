@@ -11,6 +11,7 @@
   --au-surface-overlay: #ffffff;
   --au-surface-sunken: #fbf3ed;
   --au-surface-hover: #fbf3ed;
+  --au-quiet-source: #9d5300;
   --au-surface-hero: #fdf8f4;
   --au-surface-glass: rgb(255 255 255 / 0.7);
   --au-surface-glass-bar: rgb(255 255 255 / 0.88);
@@ -74,6 +75,7 @@
   --au-surface-overlay: #27211d;
   --au-surface-sunken: #251f1b;
   --au-surface-hover: #251f1b;
+  --au-quiet-source: #e5a474;
   --au-surface-hero: #251f1b;
   --au-surface-glass: rgb(17 14 11 / 0.72);
   --au-surface-glass-bar: rgb(17 14 11 / 0.9);
@@ -129,6 +131,7 @@
     --au-surface-overlay: #27211d;
     --au-surface-sunken: #251f1b;
     --au-surface-hover: #251f1b;
+    --au-quiet-source: #e5a474;
     --au-surface-hero: #251f1b;
     --au-surface-glass: rgb(17 14 11 / 0.72);
     --au-surface-glass-bar: rgb(17 14 11 / 0.9);

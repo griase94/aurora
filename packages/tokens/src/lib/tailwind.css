@@ -155,7 +155,7 @@
     --color-muted-foreground: var(--au-ink-3);
     --color-muted: var(--au-quiet-here, var(--au-quiet-hover));
     --color-secondary-foreground: var(--au-ink-2);
-    --color-secondary: var(--au-quiet-ground);
+    --color-secondary: var(--au-quiet-here, var(--au-quiet-track));
     --color-primary-foreground: var(--au-primary-on);
     --color-primary: var(--au-primary-fill);
     --color-popover-foreground: var(--au-ink-1);
