@@ -5,6 +5,7 @@ import { smartSubmitGuard } from "../smart-field/submit-guard.js";
 import type { FileFieldProps, FileFieldVariant } from "./index.js";
 import Bound from "./FileFieldBound.test.svelte";
 import Harness from "./FileField.test.svelte";
+import SavingPage from "./FileFieldPage.test.svelte";
 
 const announce = vi.hoisted(() => vi.fn());
 vi.mock("../../../a11y/announce", () => ({ announce }));
@@ -587,13 +588,6 @@ describe("FileField: a removed stored file", () => {
         await page.rerender({ stored: { ...STORED } });
       },
     ],
-    [
-      "the other way round",
-      async (page: Page) => {
-        await page.rerender({ stored: { ...STORED } });
-        await page.rerender({ value: null });
-      },
-    ],
   ])("the same file, chosen again and saved, is there: the page writes both %s", async (_name, saved) => {
     const page = setup({ stored: STORED, removedName: "receiptRemoved" });
     const mark = () => page.form.querySelector<HTMLInputElement>('input[name="receiptRemoved"]')?.value;
@@ -610,6 +604,25 @@ describe("FileField: a removed stored file", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Remove ferry-ticket.pdf" }));
     await page.rerender({ stored: { ...STORED } });
     expect([page.state(), mark()]).toEqual(["empty", "true"]);
+  });
+
+  it.each([
+    ["stored, then value", ["load", "clear"]],
+    ["value, then stored", ["clear", "load"]],
+    ["stored twice, then value", ["load", "load", "clear"]],
+  ] as const)("the same for a page with states of its own: %s", async (_name, steps) => {
+    const { container, component } = render(SavingPage, { props: { from: STORED } });
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const root = container.querySelector<HTMLElement>('[data-slot="file-field"]')!;
+    await fireEvent.click(screen.getByRole("button", { name: "Remove ferry-ticket.pdf" }));
+    await pick(input, pdf(STORED.name));
+    for (const step of steps) {
+      component[step]();
+      await tick();
+    }
+    expect(root.dataset["state"]).toBe("filled");
+    expect(held(input)).toEqual([]);
+    expect(container.querySelector('input[name="receiptRemoved"]')).toBeNull();
   });
 
   it("stays removed when the new file goes again by hand, whatever the page loaded meanwhile", async () => {
