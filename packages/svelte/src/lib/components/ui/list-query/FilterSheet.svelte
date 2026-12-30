@@ -332,23 +332,23 @@
 		// Its parts ask this group for the place, never a dialog around it.
 		'group/filters',
 		// The size in plain utilities, so a caller's `max-w-*` or `max-h-*` replaces them; the variants set the numbers only.
-		'max-w-[var(--_filters-w,30rem)] data-[presentation=docked]:mx-auto data-[presentation=docked]:[--_filters-w:40rem]',
+		'max-w-[var(--filters-w,30rem)] data-[presentation=docked]:mx-auto data-[presentation=docked]:[--filters-w:40rem]',
 		// By the box it stands in (an OverlayScope can be lower than the window) and by what the keyboard leaves.
-		'max-h-[calc(min(100%,var(--vv-h,100%))-var(--_filters-gap,4rem))]',
-		'data-short:[--_filters-gap:2rem] data-keyboard:[--_filters-gap:2rem]',
-		'data-[presentation=docked]:[--_filters-gap:max(3rem,15%)]',
-		'data-[presentation=docked]:data-keyboard:not-data-short:[--_filters-gap:3rem]',
-		'data-[presentation=docked]:data-short:[--_filters-gap:1rem]',
+		'max-h-[calc(min(100%,var(--vv-h,100%))-var(--filters-gap,4rem))]',
+		'data-short:[--filters-gap:2rem] data-keyboard:[--filters-gap:2rem]',
+		'data-[presentation=docked]:[--filters-gap:max(3rem,15%)]',
+		'data-[presentation=docked]:data-keyboard:not-data-short:[--filters-gap:3rem]',
+		'data-[presentation=docked]:data-short:[--filters-gap:1rem]',
 		'data-[presentation=docked]:[--dialog-pad:1.25rem] data-[presentation=docked]:pt-6 data-[presentation=docked]:pb-0',
 		'data-[presentation=docked]:data-short:gap-4',
 		'data-[presentation=docked]:not-data-short:[&>[data-slot=dialog-close-anchor]]:translate-y-1',
 		'data-[presentation=docked]:data-short:[&>[data-slot=dialog-close-anchor]]:translate-none'
 	);
-	/** Props of the old BottomSheet that Dialog.Content does not know: on the element they would be stray attributes. */
-	const surface = $derived.by(() => {
-		const { icon, tone, leading, closeButton, srOnlyHeader, titleLevel, description, ...rest } = contentProps ?? {};
-		return rest;
-	});
+	/** What only the old BottomSheet knew: taken back, or it would stand on the element as an attribute. */
+	const SHEET_ONLY = {
+		icon: undefined, tone: undefined, leading: undefined, closeButton: undefined,
+		srOnlyHeader: undefined, titleLevel: undefined, description: undefined
+	};
 	const WORDS = 'hyphens-auto [hyphenate-limit-chars:10_4_4]';
 	/** The room `reserve` asks for, as text only the layout sees. */
 	const RESERVED = cn(
@@ -373,8 +373,9 @@
 	data-testid={testId}
 	initialFocus="none"
 	{portal}
-	{...surface}
-	class={cn(SURFACE, surface['class'] as string | undefined)}
+	{...contentProps}
+	{...SHEET_ONLY}
+	class={cn(SURFACE, contentProps?.['class'] as string | undefined)}
 >
 	<Dialog.Header>
 		<Dialog.Title class={cn(WORDS, 'group-data-[presentation=docked]/filters:text-title-s!')}>{current ? current.label : t.filters}</Dialog.Title>
