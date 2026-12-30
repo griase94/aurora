@@ -9,7 +9,7 @@
 {
   "changes": [
     {
-      "components": ["field-group", "date-field"],
+      "components": ["styles", "field-group", "date-field"],
       "look": "same",
       "why": "Only the invisible area that answers a finger moved."
     }
