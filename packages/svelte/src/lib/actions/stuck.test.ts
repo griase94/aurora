@@ -135,7 +135,7 @@ describe("use:stuck", () => {
     const sentinel = node.nextElementSibling!;
     expect(sentinel.getAttribute("data-stuck-sentinel")).toBe("bottom");
     const io = observers[0]!;
-    expect(io.options.rootMargin).toBe("0px 0px -16px 0px");
+    expect(io.options.rootMargin).toBe("1000000px 0px -16px 0px");
     io.cb([below]);
     expect(node.hasAttribute("data-stuck")).toBe(true);
   });
@@ -143,7 +143,7 @@ describe("use:stuck", () => {
   it("turns a px offset into a negative root margin on the top edge", () => {
     const { node } = mount();
     stuck(node, { offset: "64px" });
-    expect(observers[0]!.options.rootMargin).toBe("-64px 0px 0px 0px");
+    expect(observers[0]!.options.rootMargin).toBe("-64px 0px 1000000px 0px");
   });
 
   it("reads the edge again when the window changes its size, and only then starts anew", () => {
@@ -174,20 +174,57 @@ describe("use:stuck", () => {
     const margin = () => observers.at(-1)!.options.rootMargin;
     const action = stuck(node);
     expect(observers.at(-1)!.options.root).toBe(parent);
-    expect(margin()).toBe("-24px 0px 0px 0px");
+    expect(margin()).toBe("-24px 0px 1000000px 0px");
     action.update({ edge: "bottom" });
-    expect(margin()).toBe("0px 0px -10px 0px");
+    expect(margin()).toBe("1000000px 0px -10px 0px");
     // Measured from the container's edge, as the reference's padded head says it.
     action.update({ offset: 0 });
-    expect(margin()).toBe("0px 0px 0px 0px");
+    expect(margin()).toBe("0px 0px 1000000px 0px");
     action.update({ offset: "8px" });
-    expect(margin()).toBe("-8px 0px 0px 0px");
+    expect(margin()).toBe("-8px 0px 1000000px 0px");
     action.update({});
     parent.style.paddingTop = "40px";
     node.style.top = "-24px";
     window.dispatchEvent(new Event("resize"));
-    expect(margin()).toBe("-16px 0px 0px 0px");
+    expect(margin()).toBe("-16px 0px 1000000px 0px");
     action.destroy();
+  });
+
+  it("reports a jump from below the view to past the edge", () => {
+    for (const edge of ["top", "bottom"] as const) {
+      const { node } = mount();
+      const action = stuck(node, { edge, offset: 0 });
+      const io = observers.at(-1)!;
+      const [top, , bottom] = io.options
+        .rootMargin!.split(" ")
+        .map((v) => parseFloat(v));
+      // As a browser does it: a report only when "in view" changes.
+      let seen: boolean | undefined;
+      const scrollTo = (y: number) => {
+        const inside = y + 1 > -top! && y < ROOT.bottom + bottom!;
+        if (inside === seen) return;
+        seen = inside;
+        io.cb([
+          {
+            isIntersecting: inside,
+            rootBounds: {
+              ...ROOT,
+              top: -top!,
+              bottom: ROOT.bottom + bottom!,
+            },
+            boundingClientRect: rect(y),
+          },
+        ]);
+      };
+      // Not reached, then in one step far past the edge it sticks to.
+      const [ahead, past] = edge === "top" ? [5000, -5000] : [-5000, 5000];
+      scrollTo(ahead);
+      expect(node.hasAttribute("data-stuck"), edge).toBe(false);
+      scrollTo(past);
+      expect(node.hasAttribute("data-stuck"), edge).toBe(true);
+      action.destroy();
+      document.body.innerHTML = "";
+    }
   });
 
   it("ignores an entry from a detached sentinel", () => {
