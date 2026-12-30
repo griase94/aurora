@@ -23,6 +23,7 @@ const ROUTES = [
   "#/p/compose-kasse",
   "#/t",
   "#/t/public-submission",
+  "#/t/import",
   "#/t/index-list",
   "#/t/record-detail",
   "#/t/form-sectioned",

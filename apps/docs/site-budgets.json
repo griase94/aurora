@@ -11,8 +11,8 @@
       "why": "at most 25000: room for each specimen past that count (packages/svelte/src/lib/components); of 94 measured, the largest was 21.6 KB"
     },
     "cssShare": {
-      "bytes": 24900,
-      "why": "24900 + 10 %: up from 23500. Atlas's own styles are as they were; the components' sheets it loads beside the kit's grew, most of all packages/svelte/src/lib/components/ui/stepper/Stepper.svelte, packages/svelte/src/lib/components/ui/app-shell/app-shell.css and packages/svelte/src/lib/components/ui/field-group/form-rhythm.css"
+      "bytes": 27415,
+      "why": "27415 + 10 %: up from 24900, which main had used up to 0.3 KB. Those 0.3 KB are the utility classes of a new screen template, packages/svelte/templates/import, which Atlas shows: measured with and without it. Of the 2.2 KB before it about half are the sheets packages/svelte/src/lib/components/ui/button/button.css and packages/svelte/src/lib/components/ui/segmented-control/segmented-control.css, which Atlas loads beside the kit's; the rest are utility classes that only the templates (packages/svelte/templates) and the specimens use"
     },
     "initialJs": {
       "bytes": 250027,

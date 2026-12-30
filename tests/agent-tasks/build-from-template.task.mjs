@@ -87,14 +87,6 @@ page then shows the reference addReport() returns. Link it from the home page.`,
       `${SCREENS}/PublicSubmission.svelte`,
       `${first}\n${h.solution("report-screen.svelte")}`,
     );
-    for (const [from, to] of [
-      ["Receipt", "Photo"],
-      ["receipt", "photo"],
-    ])
-      h.write(
-        `${SCREENS}/ProofField.svelte`,
-        h.read(`${SCREENS}/ProofField.svelte`).replaceAll(from, to),
-      );
     h.write(PAGE, h.solution("report-page.svelte"));
     h.write(
       "src/routes/report/+page.server.ts",
@@ -121,10 +113,6 @@ page then shows the reference addReport() returns. Link it from the home page.`,
               "</script>\n\n<div",
               "</script>\n\n<svelte:head><title>Report a broken tool · Toolshed</title></svelte:head>\n\n<div",
             ),
-        );
-        h.write(
-          "src/routes/report/ProofField.svelte",
-          h.read(`${SCREENS}/ProofField.svelte`),
         );
         h.write(
           "src/routes/report/+page.server.ts",
