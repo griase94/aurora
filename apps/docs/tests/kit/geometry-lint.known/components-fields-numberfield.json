@@ -13,7 +13,7 @@
     "part": "input-trailing > number-field-unit · span",
     "max": 14,
     "kind": "allow",
-    "reason": "The unit that no longer fits is clipped away, not drawn outside the frame."
+    "reason": "The unit that no longer fits is clipped away whole by a clip-path. The rule measures the text's own box, which a clip-path does not shrink: 13 px out with the fonts of CI, 12 px on a Mac, and one more for the next font."
   },
   {
     "story": "components-fields-numberfield--sizes",
