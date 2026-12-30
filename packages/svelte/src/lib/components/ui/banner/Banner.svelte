@@ -494,7 +494,7 @@
 		/* A text act has no padding to take the spinner's room from: it follows the
 		   words, over the free room behind them, so nothing moves. */
 		.banner .banner-actions
-			:global([data-button-size][aria-busy="true"]:not([data-wrapped]) [data-slot="button-label"]:not(:has(> [data-slot="button-spinner"] + svg)) > [data-slot="button-spinner"]) {
+			:global([data-button-size][aria-busy="true"]:not([data-wrapped]) [data-slot="button-label"]:not(:has(> [data-slot="button-spinner"] + svg)) > .button-spinner) {
 			order: 1;
 			margin-inline: calc(var(--_mark-gap) - var(--_gap)) calc(-1 * (var(--_mark) + var(--_mark-gap)));
 		}

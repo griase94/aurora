@@ -106,7 +106,7 @@
 	data-slot="checkbox-row"
 	data-touch-height={touchHeight}
 	data-disabled={disabled ? '' : undefined}
-	class={cn('flex w-full', className)}
+	class={cn('checkbox-row flex w-full', className)}
 >
 	<Checkbox
 		bind:ref
