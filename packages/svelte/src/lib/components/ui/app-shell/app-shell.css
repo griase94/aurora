@@ -797,6 +797,43 @@
   }
   /* end of twins */
 
+  /* The title is the page's only name (titlePlacement="bar" on its header), so it never leaves the bar: with a scope
+     beside it, it keeps up to 6rem, the search gets narrower first, then the scope, down to a finger's width. On a
+     phone, where there is no field, title and scope give way together. */
+  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"][data-title-only]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead {
+    flex: 1 1 calc(var(--_back-w) + 6rem);
+  }
+
+  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"][data-title-only] > [data-slot="app-shell-scope"] {
+    flex: 100 1 5rem;
+    min-inline-size: var(--au-hit-min);
+    max-inline-size: max-content;
+  }
+
+  [data-slot="app-shell-topbar-row"][data-title-only] > [data-slot="app-shell-scope"] > * {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  [data-slot="app-shell-topbar-row"][data-title-only] > [data-slot="app-shell-scope"] > :is(button, a) {
+    overflow-x: clip;
+  }
+
+  [data-slot="app-shell-topbar-row"][data-title-only]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-command:not([data-icon-only]) {
+    flex-shrink: 100;
+  }
+
+  /* On a desktop the row would take a second line before the search gave way. */
+  @container app-shell (min-width: 64rem) {
+    [data-slot="app-shell-topbar-row"][data-title-only]:has(> [data-slot="app-shell-scope"] > *) {
+      flex-wrap: nowrap;
+    }
+
+    [data-slot="app-shell-topbar-row"][data-title-only]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-command:not([data-icon-only]) {
+      min-inline-size: min(14rem, var(--au-app-shell-command-width, 24rem));
+    }
+  }
+
   /* From a tablet's width on too the scope gives way before the arrow alone, and the row stays one line; the search
      keeps its width, so the room does not change with the arrow. Under the keyboard the mark stands in the arrow's
      place. */

@@ -11,11 +11,16 @@
 	/** What the leading part stands beside: the middle of the title and all that wraps under it, or the title's first line. */
 	export type PageHeaderLeadingAlign = "center" | "first-line";
 
+	/** Where the page's title stands: on the page, or in the top bar of the AppShell around it only. */
+	export type PageHeaderTitlePlacement = "page" | "bar";
+
 	export type PageHeaderProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "title" | "children">> & {
 		/** The page's name in the heading; omit it when a hero further down owns the heading. */
 		title?: string;
 		/** The level of the title's heading: 1 for a page, 2 for a pane's header inside a split layout. Default 1. */
 		headingLevel?: HeadingLevel;
+		/** Where the title of a page (`headingLevel` 1) stands: `page` (default) in the header, or `bar` in the top bar of the AppShell around it only, from the first moment on. The heading stays in the page for screen readers and the rest of the header stays in sight. Where no bar takes a title (no shell, `titleInBar="never"`, `navigation="top"`, a `sidebar` shell below 30rem with a `scope`) it is drawn as with `page`. */
+		titlePlacement?: PageHeaderTitlePlacement;
 		/** One or two sentences under the title: what the page is for. */
 		description?: string;
 		/** The way back: `href` of the parent page and `label`, its name ("Jobs"), spoken as "Back to Jobs". An empty label reads "Back". */
@@ -71,6 +76,7 @@
 		class: className,
 		title,
 		headingLevel = 1,
+		titlePlacement = "page",
 		description,
 		back,
 		backProps,
@@ -94,6 +100,17 @@
 
 	/* The page's own title, not a pane's, goes to the bar of the app shell around it, and its way back with it. */
 	const handTitle = handPageTitle();
+	/** The bar alone shows the title. Asked of the shell, so no page is left without a name in sight. */
+	const barOnly = $derived(titlePlacement === "bar" && headingLevel === 1 && title !== undefined && !!handTitle?.takesTitle());
+	/** The largest box that holds nothing but the heading then: it takes no room, nor a gap around it. */
+	const away = $derived.by(() => {
+		if (!barOnly) return undefined;
+		if (trailing) return "title";
+		if (leading || figure) return "group";
+		if (description || meta) return "line";
+		if (actions) return "text";
+		return hasCrumbs || back || tabs ? "row" : "header";
+	});
 	let heading = $state<HTMLElement | null>(null);
 	let backLink = $state<HTMLElement | null>(null);
 	let trail = $state<HTMLElement | null>(null);
@@ -108,7 +125,7 @@
 	let claim: PageTitleClaim | undefined;
 	$effect(() => {
 		if (!handTitle || !watched || headingLevel !== 1) return;
-		claim = handTitle(watched, ...untrack(() => [title ?? "", wayBack] as const));
+		claim = handTitle(watched, ...untrack(() => [title ?? "", wayBack, barOnly] as const));
 		return () => {
 			claim?.leave();
 			claim = undefined;
@@ -117,14 +134,15 @@
 	$effect(() => {
 		const words = title ?? "";
 		const way = wayBack;
-		claim?.rename(words, way);
+		const only = barOnly;
+		claim?.rename(words, way, only);
 	});
 </script>
 
 {#snippet titleGroup()}
-	<div class="title-group">
+	<div class="title-group" class:away={away === "group"}>
 		{#if title !== undefined}
-			<svelte:element this={`h${headingLevel}`} bind:this={heading} data-slot="page-header-title" class="title">{title}</svelte:element>
+			<svelte:element this={`h${headingLevel}`} bind:this={heading} data-slot="page-header-title" class="title" class:away={away === "title"}>{title}</svelte:element>
 		{/if}
 		{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
 	</div>
@@ -136,7 +154,7 @@
 	data-actions-layout={actionsLayout}
 	data-leading-align={leading ? leadingAlign : undefined}
 	data-heading-level={headingLevel}
-	class={cn("page-header", className)}
+	class={cn("page-header", away === "header" && "away", className)}
 	{...rest}
 >
 	{#if hasCrumbs}
@@ -158,11 +176,11 @@
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{/if}
 	{#if hasText || actions}
-		<div data-slot="page-header-title-row" class="title-row">
+		<div data-slot="page-header-title-row" class="title-row" class:away={away === "row"}>
 			{#if hasText}
-				<div data-slot="page-header-text" class="text" class:with-figure={!!figure} class:with-leading={!!leading && (!!description || !!meta)}>
+				<div data-slot="page-header-text" class="text" class:away={away === "text"} class:with-figure={!!figure} class:with-leading={!!leading && (!!description || !!meta)}>
 					{#if hasTitleLine}
-						<div class="title-line">
+						<div class="title-line" class:away={away === "line"}>
 							{#if leading}<div data-slot="page-header-leading" class="leading">{@render leading()}</div>{/if}
 							{#if figure}
 								<div class="figure-line">
@@ -188,7 +206,7 @@
 		</div>
 	{/if}
 	{#if tabs}
-		<div data-slot="page-header-tabs" class="tabs">{@render tabs()}</div>
+		<div data-slot="page-header-tabs" class="tabs" class:first={away === "row" && !back && !hasCrumbs}>{@render tabs()}</div>
 	{/if}
 </header>
 
@@ -417,6 +435,28 @@
 
 		.tabs {
 			margin-block-start: 1rem;
+		}
+
+		/* The title stands in the shell's bar only: its heading is there for screen readers and a search on the page.
+		   Out of the flow, so a column around it has no gap for it either. Paper has no bar, so the title is drawn. */
+		@media not print {
+			.away {
+				position: absolute;
+				inline-size: 1px;
+				block-size: 1px;
+				min-inline-size: 0;
+				min-block-size: 0;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+
+			/* What comes first now starts where the title would have. */
+			.title-line.away + .description,
+			.title-line.away + .meta,
+			.tabs.first {
+				margin-block-start: 0;
+			}
 		}
 
 		@media (pointer: coarse) {

@@ -32,6 +32,10 @@
 		title,
 		held,
 		nextTitle,
+		titlePlacement,
+		headingLevel,
+		nextPlacement,
+		about,
 		navCloseOnBack,
 		navHistoryEntry,
 		router,
@@ -71,6 +75,13 @@
 		held?: boolean;
 		/** The title of a second page, which comes before the first one leaves. */
 		nextTitle?: string;
+		/** Where the title of the first page stands, and of the second. */
+		titlePlacement?: 'page' | 'bar';
+		nextPlacement?: 'page' | 'bar';
+		/** The level of the first page's heading. */
+		headingLevel?: 1 | 2;
+		/** The bar's scope; an empty text is a slot that renders nothing. */
+		about?: string;
 		navCloseOnBack?: boolean;
 		navHistoryEntry?: string;
 		router?: AuroraRouter;
@@ -90,14 +101,16 @@
 
 {#snippet act(state: AppShellSlotState)}<button type="button" data-testid="action" data-layout={state.layout}>New</button>{/snippet}
 
+{#snippet scoped()}{#if about}<button type="button">{about}</button>{/if}{/snippet}
+
 {#snippet foot(state: AppShellSlotState)}<span data-testid="foot" data-layout={state.layout}>foot</span>{/snippet}
 
-<AppShell {items} {bottomItems} {url} {navigation} {scroll} {railFrom} {sidebarFrom} {commandFieldFrom} {sidebarCollapsed} {pending} {frame} {titleInBar} {backInBar} {actionLook} {navCloseOnBack} {navHistoryEntry} {onNavOpenChange} {samePage} {onOpenGroupsChange} {mainId} bind:mainRef={main} navFoot={withFoot ? foot : undefined} action={withAction ? act : undefined} bind:navOpen>
+<AppShell {items} {bottomItems} {url} {navigation} {scroll} {railFrom} {sidebarFrom} {commandFieldFrom} {sidebarCollapsed} {pending} {frame} {titleInBar} {backInBar} {actionLook} {navCloseOnBack} {navHistoryEntry} {onNavOpenChange} {samePage} {onOpenGroupsChange} {mainId} bind:mainRef={main} scope={about === undefined ? undefined : scoped} navFoot={withFoot ? foot : undefined} action={withAction ? act : undefined} bind:navOpen>
 	{#snippet actions(state)}<span data-testid="actions" data-max={state.actionsMax} data-layout={state.layout}>a</span>{/snippet}
 	{#snippet command(state)}<button type="button" data-testid="search" data-icon-only={state.iconOnly}>Search</button>{/snippet}
 	{#snippet banner(state)}<span data-testid="banner" data-layout={state.layout}>b</span>{#if bannerTitle}<PageHeader title={bannerTitle} />{/if}{/snippet}
 	{#snippet notice(state)}<span data-testid="notice" data-layout={state.layout}>n</span>{/snippet}
-	{#if held !== undefined}{#if back}<PageHeader {back} />{/if}<HeldTitle title={title ?? ""} {held} />{:else if title !== undefined || back}<PageHeader {title} {back} backProps={{ onclick: onBack }} />{/if}
-	{#if nextTitle !== undefined}<PageHeader title={nextTitle} />{/if}
+	{#if held !== undefined}{#if back}<PageHeader {back} />{/if}<HeldTitle title={title ?? ""} {held} />{:else if title !== undefined || back}<PageHeader {title} {titlePlacement} {headingLevel} {back} backProps={{ onclick: onBack }} />{/if}
+	{#if nextTitle !== undefined}<PageHeader title={nextTitle} titlePlacement={nextPlacement} />{/if}
 	<label>Name<input data-testid="field" /></label>
 </AppShell>
