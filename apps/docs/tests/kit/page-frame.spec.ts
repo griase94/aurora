@@ -535,9 +535,9 @@ for (const width of [744, 1440])
     const first = await read();
     expect(first.top).toBeCloseTo(0, 0);
     expect(Math.abs(first.act! - first.middle)).toBeLessThanOrEqual(1);
-    // No room above the page: the control takes it from the title, and nothing is cut.
+    // No room above the page, said without a unit: the control takes it from the title, and nothing is cut.
     await page.evaluate(() =>
-      document.documentElement.style.setProperty("--au-page-top", "0px"),
+      document.documentElement.style.setProperty("--au-page-top", "0"),
     );
     const tight = await read();
     expect(tight.actTop).toBeGreaterThanOrEqual(0);

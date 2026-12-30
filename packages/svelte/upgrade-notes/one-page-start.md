@@ -5,8 +5,8 @@
 - PageHeader: from a 30rem header the title stands on the line it has without actions, and the actions are centred on it. Before, a button beside it moved it down by 7 px. This holds for a header that is the first part of a `PageShell` or has a back link or a trail, without a `leading` part and without a control in `trailing`.
 - PageShell: the first entry of a local navigation stands on the line of the title beside it, where the title is the page's first line and has no `leading` part. Under a back link or a trail the title stands lower, as before.
 - A `PageShell` in a box inside such a shell, such as a pane, takes this start from the box's own width: a form there no longer stands in its middle.
-- `--au-page-top` needs a unit: with a bare `0` the actions of a header leave the title's line.
-- Find: `grep -rnE "page-gutter-max|page-width-(form|list|wide|full)|page-room-(start|end)|page-shell-(column|nav-area)" src`, and `grep -rn -A6 "<PageShell" src` for a page with a margin or a padding of its own (`ms-*`, `-ms-*`, `ps-*`, `mx-*`) that brings a form or a settings page to the edge of the others. `grep -rn -A6 "<PageHeader" src` finds a header with a margin that lifts its title (`-mt-*`), and `grep -rnE "au-page-top[^;]*:[^;]*\b0[\"'; ]" src` a room above the page without a unit.
+- PageShell in an AppShell with `frame="blend"`: a local navigation is held where it stands at the top of the page, 24px under the bar at most. Before, it stood up to 8px lower than the page's first line there.
+- Find: `grep -rnE "page-gutter-max|page-width-(form|list|wide|full)|page-room-(start|end)|page-shell-(column|nav-area)" src`, and `grep -rn -A6 "<PageShell" src` for a page with a margin or a padding of its own (`ms-*`, `-ms-*`, `ps-*`, `mx-*`) that brings a form or a settings page to the edge of the others. `grep -rn -A6 "<PageHeader" src` finds a header with a margin that lifts its title (`-mt-*`).
 - Do: take such a correction out: with it the page now stands before the edge, or the title too high. Leave a cap (`max-w-*`) that only shapes the content. Where most pages of the app have another width than `list`, set `--au-page-width-anchor` to it.
 - Check: a list, a form and a page with a local navigation at 1024, 1440 and 1920 px: titles on one edge, the title in the bar over them; then a page with a button beside its title.
 
@@ -38,10 +38,13 @@
     {
       "components": ["_shared"],
       "look": "changed",
-      "was": "The first entry of a PageShell's local navigation stood 5 px lower than the page's title beside it.",
+      "was": "The first entry of a PageShell's local navigation stood 5 px lower than the page's title beside it, and with `frame=\"blend\"` 13 px.",
       "now": "Both stand on one line where the title is the page's first line.",
       "keep": {
-        "css": "[data-page-shell][data-nav] > [data-slot=\"page-shell-column\"][data-slot] > [data-slot=\"page-shell-nav-area\"][data-slot]:has(> [data-slot=\"page-shell-nav\"] > .side-nav:first-child > [data-slot=\"side-nav-list\"] > .side-nav-item:first-child) { margin-block-start: 0; inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + max(1rem, var(--au-pinned-fade, 24px))); }"
+        "css": [
+          "[data-page-shell][data-nav] > [data-slot=\"page-shell-column\"][data-slot] > [data-slot=\"page-shell-nav-area\"][data-slot]:has(> [data-slot=\"page-shell-nav\"] > .side-nav:first-child > [data-slot=\"side-nav-list\"] > .side-nav-item:first-child) { margin-block-start: 0; }",
+          "[data-page-shell][data-nav] > [data-slot=\"page-shell-column\"][data-slot] > [data-slot=\"page-shell-nav-area\"][data-slot][data-slot] { inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + max(1rem, var(--au-pinned-fade, 24px))); }"
+        ]
       },
       "story": "components-page-frames-pageshell--states",
       "design": ["layout", "navigation"]

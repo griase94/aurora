@@ -17,7 +17,7 @@
      --au-page-width-anchor (the list width, 75rem): beside a navigation every
        page starts where a page of this width does, whatever its own width
      --au-page-gutter-max (8rem): the most free room before an anchored column
-     --au-page-top: the room above the page, a length with its unit (1.5rem, 2rem from 48rem; less under a bar on the page's ground)
+     --au-page-top: the room above the page (1.5rem, 2rem from 48rem; less under a bar on the page's ground)
    Published on the column and on the shell's parts:
      --au-page-pad: the content gutter
      --au-page-max: the column's cap, gutter included: the width's cap plus the
@@ -31,6 +31,13 @@
        pane beside it counts as room
    A custom width arrives inline as --au-page-width-custom. */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+/* The room above the page: registered, so a bare 0 is a length too in the sums below. */
+@property --_page-above {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 0px;
+}
 
 /* Registered, so the column's own container measures them and a part deep in the
    page, in a query container of its own, reads the finished number. A custom
@@ -214,7 +221,8 @@
     }
 
     /* A navigation taller than the space under the top bar scrolls by itself. It is held no lower than it stands
-       at rest: under a bar on the page's ground that is less than the fade, and it would leave the title's line. */
+       at rest: under a bar on the page's ground that is less than the fade, and it would leave the title's line.
+       Scrolled there, the upper edge of a first entry stands in the fade; its words stay clear. */
     [data-page-shell][data-nav] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"] {
       position: sticky;
       inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + min(max(1rem, var(--au-pinned-fade, 24px)), var(--_page-above) + var(--_nav-lift, 0px)));
