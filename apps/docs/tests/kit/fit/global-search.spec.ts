@@ -43,16 +43,31 @@ for (const width of [700, 744, 1024, 1440, 3440])
     await openStory(page, `${SEARCH}--hits`);
     if (width < 832) {
       // The bar has no room for a field: the search has the window.
-      // The shell keeps the scrollbar's place free, so nothing shifts.
-      const free = await page.evaluate(
-        () => document.documentElement.clientWidth,
-      );
+      // The shell keeps the scrollbar's place free, so nothing shifts: where a
+      // scrollbar takes room, no fixed box gets it, and `clientWidth` hides that.
+      const free = await page.evaluate(() => {
+        const probe = document.createElement("div");
+        probe.style.cssText = "position:fixed;inset:0;visibility:hidden";
+        document.body.append(probe);
+        const { width } = probe.getBoundingClientRect();
+        probe.remove();
+        return width;
+      });
+      expect(free).toBeGreaterThanOrEqual(width - 20);
       expect(await box(page, "-layer")).toMatchObject({
         x: 0,
         y: 0,
         width: free,
         height: 900,
       });
+      const onTop = await slot(page, "-layer").evaluate((el) =>
+        [0.02, 0.5, 0.98].every((at) =>
+          el.contains(
+            document.elementFromPoint(el.clientWidth * at, innerHeight * at),
+          ),
+        ),
+      );
+      expect(onTop).toBe(true);
       return;
     }
     const field = await box(page, "-field");
