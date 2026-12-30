@@ -9,19 +9,6 @@
 	import { useAurora } from '../_shared/aurora-context.js';
 
 	/**
-	 * Navigate OUT of an open sheet. `replaceState` consumes the sheet's own
-	 * history entry, so the destination replaces it instead of leaving a sheet
-	 * the Back button would re-open.
-	 *
-	 * Call it during component initialisation: it reads the AuroraContext
-	 * router there and returns the function that navigates.
-	 */
-	export function useNavigateFromSheet(): (href: string) => void {
-		const { router } = useAurora();
-		return (href) => void router.goto(href, { replaceState: true });
-	}
-
-	/**
 	 * The named way out besides Esc, the scrim, the drag and Back (none of
 	 * which a voice-control, switch or screen-reader user on a phone can
 	 * name): `always` shows the X at the inline end of the title line;

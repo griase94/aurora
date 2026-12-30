@@ -9,8 +9,9 @@
 <!--
 @component
 The title over the description, with an icon tile beside them on request
-(`icon`). With a Sheet.Body it stays pinned and draws
-a hairline while the body scrolls under it.
+(`icon`). With a Sheet.Body it stays pinned,
+and the body fades towards it or it draws a hairline while the body scrolls
+under it (`scrollEdge`).
 -->
 <script lang="ts">
 	import { cn } from "../../../utils.js";

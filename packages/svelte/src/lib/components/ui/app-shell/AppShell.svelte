@@ -96,7 +96,7 @@
 		mainId?: string;
 		/** The main landmark, for code that scrolls or measures; with `scroll="main"` it is the page's scroller. Bindable, read only. */
 		mainRef?: HTMLElement | null;
-		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell, `scrolled` from there. Beside a `scope` a `sidebar` shell below 30rem shows none. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
+		/** When the top bar shows the title of the page's PageHeader or ListHead: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell, `scrolled` from there. Beside a `scope` a `sidebar` shell below 30rem shows none. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
 		titleInBar?: AppShellTitleInBar;
 		/** An arrow back in the top bar, before the title or the brand: `never` (default), or `scrolled`, once the heading of the page's PageHeader has gone under the bar. It leads where the header's `back` leads, or the parent of a trail that is narrow enough to be one link; a page without either has none. Not with `navigation="top"`. */
 		backInBar?: AppShellBackInBar;
@@ -175,7 +175,7 @@
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { providePageAnchor } from "../_shared/page-anchor.js";
 	import { providePageColumn } from "../_shared/page-column.js";
-	import { providePageTitle, watchUnder, type PageHeading } from "../_shared/page-title.js";
+	import { providePageTitle, watchUnder, type PageHeading, type PageWay } from "../_shared/page-title.js";
 	import { navBadgeStyle, navBadgeText } from "../_shared/nav-badge.js";
 	import { revealIn } from "../_shared/reveal.js";
 	import { spokenLabel } from "../_shared/soft-label.js";
@@ -260,7 +260,12 @@
 	providePageColumn((width) => (pageWidth = width));
 	/** The page's own heading, for its title in the top bar. */
 	let heading = $state.raw<PageHeading | null>(null);
-	providePageTitle((next) => (heading = next));
+	/** Its way back, for the arrow: another header's than the title's where a list names the page. */
+	let pageWay = $state.raw<PageWay | null>(null);
+	providePageTitle((title, back) => {
+		heading = title;
+		pageWay = back;
+	});
 
 	const page = $derived(url ?? aurora.router.url);
 	const match = $derived(matchNav(items, page));
@@ -692,36 +697,53 @@
 	const pageTitle = $derived(heading?.title ?? "");
 	/** Derived, so new words for the same heading do not start the watch again. */
 	const headingEl = $derived(heading?.el ?? null);
+	/** The page names itself in sight. The watch starts anew after it: a heading drawn again out of sight reports nothing. */
+	const headingHeld = $derived(!!heading?.held);
 	/** The heading has gone under the bar. */
 	let headingUnder = $state(false);
 	/** The title stands in the bar at rest too. */
 	const titleStays = $derived(titleInBar === "always" || (titleInBar === "phone" && phone));
 	/** Its turn has come; beside an arrow the room decides whether it is drawn. */
-	const titleDue = $derived(barTitled && pageTitle !== "" && (titleStays || headingUnder));
+	const titleDue = $derived(barTitled && pageTitle !== "" && !headingHeld && (titleStays || headingUnder));
 	/** Derived for the same reason: the watch depends on the answer, not on every new prop. */
 	const titleWaits = $derived(barTitled && !titleStays);
 	const barBacked = $derived(backInBar === "scrolled" && navigation !== "top");
-	const underMatters = $derived(titleWaits || barBacked);
 	/**
-	 * How far down the heading counts as under the bar. Main starts under the bar; a scrolling document runs beneath
+	 * How far down a heading counts as under the bar. Main starts under the bar; a scrolling document runs beneath
 	 * it. With a way back it is the bar at one line: the arrow can spare the row its second line, and a line that moved
 	 * with it would let the heading out again.
 	 */
 	const underFrom = $derived(mainScrolls ? 0 : insetTop - (barBacked && !short ? wrapH : 0));
 	/** The page's way back, for the arrow in the bar. */
-	const way = $derived(barBacked ? heading?.back : undefined);
+	const way = $derived(barBacked ? pageWay : null);
 	const wayEl = $derived(way?.el ?? null);
 	/** A wide trail has more than one way: its single link is in the page, not drawn. */
 	let wayDrawn = $state(false);
-	let watched: HTMLElement | null = null;
+	/** What the title waits for, and what the arrow waits for: often the same heading, and then one watch. */
+	const titleMark = $derived(titleWaits && !headingHeld ? headingEl : null);
+	const wayMark = $derived(way?.under ?? null);
+	/** The arrow's own heading, or its link, has gone under the bar. */
+	let wayUnder = $state(false);
+	let titleWatched: HTMLElement | null = null;
+	let wayWatched: HTMLElement | null = null;
 	$effect(() => {
-		const el = headingEl;
-		if (el !== watched) headingUnder = false;
-		watched = el;
-		if (!el || !ref || !underMatters) return;
+		const [forTitle, forWay] = [titleMark, wayMark];
+		if (forTitle !== titleWatched) headingUnder = false;
+		if (forWay !== wayWatched) wayUnder = false;
+		titleWatched = forTitle;
+		wayWatched = forWay;
+		if (!ref) return;
 		// A link that is drawn only now has gone under the bar unseen: the watch asks anew.
-		if (el === wayEl) void wayDrawn;
-		return watchUnder(el, mainScrolls ? mainEl : scrollerOf(ref), underFrom, (under) => (headingUnder = under));
+		if (forWay && forWay === wayEl) void wayDrawn;
+		const scroller = mainScrolls ? mainEl : scrollerOf(ref);
+		const marks = new Set([forTitle, forWay].filter((el) => el !== null));
+		const ends = [...marks].map((el) =>
+			watchUnder(el, scroller, underFrom, (under) => {
+				if (el === forTitle) headingUnder = under;
+				if (el === forWay) wayUnder = under;
+			}),
+		);
+		return () => ends.forEach((end) => end());
 	});
 
 	/* ── The page's way back in the top bar (backInBar) ── */
@@ -733,7 +755,7 @@
 		ro.observe(el);
 		return () => ro.disconnect();
 	});
-	const wayUp = $derived(way !== undefined && wayDrawn && headingUnder);
+	const wayUp = $derived(way !== null && wayDrawn && wayUnder);
 	/**
 	 * What the bar's start has room for: `both` the arrow and what stands there anyway, `title` the title without the
 	 * arrow, `arrow` the arrow without the title or the brand, `rest` the bar as it is without an arrow.

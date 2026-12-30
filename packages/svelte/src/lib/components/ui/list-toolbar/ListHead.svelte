@@ -132,6 +132,8 @@
 		messages?: Partial<ListMessages>;
 		/**
 		 * The page's h1, on the title line that sticks while the list scrolls.
+		 * Inside an AppShell the top bar shows it once the heading has gone under the bar, but on a
+		 * phone not while this head's own line is pinned. Leave it out in a dialog or a second list.
 		 * Omit it when the page already has its own header and h1: the head then
 		 * renders no heading at all (the page owns its h1) and the rest of the
 		 * head lays out as before.
@@ -264,6 +266,14 @@
 		rail?: boolean;
 		/** The title bar sticks to the top of the scroller below md. */
 		sticky?: boolean;
+		/**
+		 * Where the title line pins on a phone inside an AppShell. "under-bar" (default): under the
+		 * shell's top bar. "bar": below a 40rem shell in the bar's place, with the title and the tools
+		 * on one line; `meta` scrolls away with the page, and a long title is cut while it is pinned.
+		 * What the bar holds is then away while the list is scrolled; keyboard focus brings it back.
+		 * Without an AppShell, with `sticky={false}` or in a box of its own that scrolls, "bar" does nothing.
+		 */
+		pinAt?: 'under-bar' | 'bar';
 		/** The list itself: rows, empty state, pagination. */
 		children: Snippet;
 		class?: string;
@@ -313,6 +323,7 @@
 	import { flushSync, onMount, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { useAurora } from '../_shared/aurora-context.js';
+	import { popEntry } from '../overlay/traversal.js';
 	import Search from '@lucide/svelte/icons/search';
 	import { Button } from '../button/index.js';
 	import { SegmentedControl } from '../segmented-control/index.js';
@@ -329,8 +340,10 @@
 	import ToolbarOverflow from './ToolbarOverflow.svelte';
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
 	import { overflowClass } from './tiers.js'; import '../_shared/list-measure.css'; // the cap, --au-list-max-width
+	import { watchBarPlace } from './bar-place.js';
 	import { readPageAnchor } from '../_shared/page-anchor.js';
 	import { stickyLine } from '../_shared/sticky-line.js';
+	import { handPageTitle, type PageTitleClaim } from '../_shared/page-title.js';
 	import { acceptSuggestion, deadFacets, offersChoice, rowFacets } from '../list-query/row-model.js';
 	import { atLeast } from '../list-query/tier.js';
 	import { handOffFocus } from '../_shared/hand-off-focus.js';
@@ -364,6 +377,7 @@
 		selectionBar: SelectionBar,
 		rail: railProp = false,
 		sticky = true,
+		pinAt = 'under-bar',
 		children,
 		class: className,
 		messages: ownMessages,
@@ -459,7 +473,9 @@
 		const mq = window.matchMedia('(max-width: 47.99rem)');
 		const prev = scroller.style.scrollPaddingTop;
 		const h = barHeight;
-		const top = scroller === document.documentElement ? 'var(--au-app-shell-inset-top, 0px)' : '0px';
+		// In the bar's place the root's inset is not what covers this line: the measured edge is.
+		const page = scroller === document.documentElement ? 'var(--au-app-shell-inset-top, 0px)' : '0px';
+		const top = takesBar ? `${pinTop}px` : page;
 		const apply = () => {
 			scroller.style.scrollPaddingTop = mq.matches ? `calc(${top} + ${h + 8}px)` : prev;
 		};
@@ -594,6 +610,14 @@
 	);
 
 	/**
+	 * Both modes fold the same two bands away. The meta and the KPI strip are
+	 * context for a list you are READING; in search and in selection the question
+	 * has narrowed to one row at a time. Folding them is what buys the phone the
+	 * ~90px that puts the first card back above the fold.
+	 */
+	const folded = $derived(searchOpen || !!selection);
+
+	/**
 	 * The phone's search mode is a history entry of its own (query lists):
 	 * Back closes the mode instead of leaving the list (Back from „Em“ went to /app). Typing rewrites that entry (the controller's shallow
 	 * replace) and keeps its place in history, so Back from a typed search
@@ -620,13 +644,18 @@
 			searchEntry = historyIndex();
 		}
 		searchRequested = true;
-		// `flushSync` mounts the field NOW, inside the click handler, so the
-		// focus below is still part of the user gesture: iOS raises the keyboard
-		// only for a focus it can attribute to one. `await tick()` is a task too
-		// late and the field opens dead.
+		// `flushSync` mounts the field NOW, inside the click handler: iOS raises the
+		// keyboard only for a focus of the user's gesture, and `await tick()` is too late.
+		// A line that sticks is in view, but above the scroll padding it sets itself: to
+		// "reveal" a focus in it the browser would scroll the list back to its start.
 		flushSync();
-		if (query) queryInput?.focus();
-		else searchBar?.focus();
+		// WebKit reveals a field focused straight after it was mounted all the same: the place is read
+		// before (which lays the field out) and put back after.
+		const scroller = stickNow ? (stickyBox ?? document.scrollingElement) : null;
+		const place = scroller?.scrollTop ?? 0;
+		if (query) queryInput?.focus({ preventScroll: stickNow });
+		else searchBar?.focus({ preventScroll: stickNow });
+		if (scroller) scroller.scrollTop = place;
 	}
 
 	/** The title bar's search button: where focus returns when the mode closes. */
@@ -638,9 +667,9 @@
 		if (query && searchEntry !== null && historyIndex() === searchEntry) {
 			searchEntry = null;
 			searchRequested = false;
-			history.back();
+			popEntry(router);
 			flushSync();
-			searchButton?.focus();
+			searchButton?.focus({ preventScroll: stickNow });
 			return;
 		}
 		searchEntry = null;
@@ -652,7 +681,7 @@
 		// The field unmounts under the focus: mount the title bar again now and
 		// hand focus back to the button that opened the mode (WCAG 2.4.3).
 		flushSync();
-		searchButton?.focus();
+		searchButton?.focus({ preventScroll: stickNow });
 	}
 
 	/**
@@ -692,6 +721,7 @@
 	$effect(() => {
 		const el = sentinel;
 		const box = stickyBox;
+		void takesBar; // the shell moves the edge with it
 		if (!el) return;
 		const read = () => {
 			pinTop = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
@@ -726,7 +756,74 @@
 		window.addEventListener('resize', read);
 		return () => window.removeEventListener('resize', read);
 	});
-	const stickNow = $derived(sticky && !(viewH > 0 && barHeight + footH > (viewH - pinTop) * 0.4));
+	/*
+	 * The line in the place of the shell's top bar (pinAt="bar"). `barLine` is
+	 * that place's height, 0 while there is none: then nothing below differs
+	 * from "under-bar". Whether it is too tall is asked of its height at rest
+	 * and of the room under the bar, neither of which changes with the answer:
+	 * the shell moves its inset as soon as the line takes the place.
+	 */
+	let barPlace = $state(0);
+	let underBar = $state(0);
+	$effect(() => {
+		const scope = rootEl;
+		if (pinAt !== 'bar' || !sticky || !scope) return;
+		const stop = watchBarPlace(scope, stickyBox, (place) => {
+			barPlace = place?.line ?? 0;
+			underBar = place?.under ?? 0;
+		});
+		return () => {
+			stop();
+			barPlace = 0;
+		};
+	});
+	/** An empty line would only hide the bar. */
+	const barLine = $derived.by(() => {
+		const filled = title || hasTools || (primary && !primaryRow) || selection;
+		return phone.current && filled ? barPlace : 0;
+	});
+	let barEl = $state<HTMLElement | null>(null);
+	let barWidth = $state(0);
+	/** The gap under the hero, 1rem tall below md: its box says when the text size changes. */
+	let gap = $state<DOMRectReadOnly>();
+	/** The box of the tools and the square primary: one that arrives late may send them to a line of their own. */
+	let tools = $state<DOMRectReadOnly>();
+	/**
+	 * What the title line's height before the cut hangs on. The cut itself changes none of it: the title gives
+	 * way before the tools do, so their box is the same either way.
+	 */
+	const restFor = $derived(`${barWidth} ${barLine} ${gap?.height} ${tools?.width}x${tools?.height} ${title}`);
+	/** That height, px, and what it was measured for. Search and selection are one height, pinned or not. */
+	let rest = $state.raw<{ for: string; px: number } | null>(null);
+	/** Its height once cut, px: the bar's, until it has been measured. */
+	let cutHeight = $state(0);
+	const stickNow = $derived(
+		sticky &&
+			!(
+				viewH > 0 &&
+				(barLine ? Math.max(barHeight, folded ? 0 : (rest?.px ?? 0), barLine) : barHeight) + footH >
+					(viewH - (barLine ? underBar : pinTop)) * 0.4
+			)
+	);
+	const takesBar = $derived(stickNow && barLine > 0);
+	/**
+	 * Pinned there the title keeps to one line and gives way before the tools do. A title that comes for the
+	 * first time in a pinned line, out of a search, is drawn whole and measured first, before anything is painted,
+	 * and again after a turn of the phone, another text size, another title or another tool.
+	 */
+	const cut = $derived(takesBar && stuck && !folded && rest?.for === restFor);
+	$effect(() => {
+		void barHeight;
+		const now = restFor;
+		if (!barLine || folded || !barEl) return;
+		if (cut) cutHeight = barEl.clientHeight;
+		else rest = { for: now, px: barEl.clientHeight };
+	});
+	/**
+	 * What the cut line gives up stays as room under it, in the same step: a page shorter for a moment would
+	 * lose its place at the end of a short list.
+	 */
+	const heldRoom = $derived(cut ? Math.max(0, (rest?.px ?? 0) - (cutHeight || barLine)) : 0);
 	$effect(() => {
 		if (!sentinel || typeof IntersectionObserver === 'undefined') return;
 		const io = new IntersectionObserver(([entry]) => (stuck = !entry!.isIntersecting), {
@@ -735,6 +832,34 @@
 		});
 		io.observe(sentinel);
 		return () => io.disconnect();
+	});
+
+	/*
+	 * The shell's bar names the list once this heading has gone under it, as it
+	 * does for PageHeader's. Below md this head names it itself while its line is
+	 * pinned, and in search and selection the line is about something else: then
+	 * the bar has no title, not even with `titleInBar="always"`.
+	 */
+	const handTitle = handPageTitle();
+	let heading = $state<HTMLElement | null>(null);
+	const namesItself = $derived(phone.current && ((stickNow && stuck) || searchOpen || !!selection));
+	let claim: PageTitleClaim | undefined;
+	$effect(() => {
+		if (!handTitle || !heading) return;
+		claim = handTitle(heading, untrack(() => title ?? ''));
+		return () => {
+			claim?.leave();
+			claim = undefined;
+		};
+	});
+	$effect(() => {
+		const words = title ?? '';
+		claim?.rename(words);
+	});
+	$effect(() => {
+		void heading; // a new heading is a new claim
+		const held = namesItself;
+		claim?.hold(held);
 	});
 
 	const hasTools = $derived(
@@ -763,14 +888,6 @@
 		view?.options.map((o) => (o.icon || !view.glyphs[o.value] ? o : { ...o, icon: viewGlyph })) ?? []
 	);
 
-	/**
-	 * Both modes fold the same two bands away. The meta and the KPI strip are
-	 * context for a list you are READING; in search and in selection the question
-	 * has narrowed to one row at a time. Folding them is what buys the phone the
-	 * ~90px that puts the first card back above the fold.
-	 */
-	const folded = $derived(searchOpen || !!selection);
-
 	/** The primary on a line of its own below md (header-action "row"). */
 	const primaryRow = $derived(!!primary && primaryPlacement === 'row');
 </script>
@@ -781,11 +898,14 @@
 	class={[
 		'flex min-w-0 flex-col',
 		'[--list-head-h:var(--list-head-top)]',
-		stickyBox ? '[--list-head-top:0px]' : '[--list-head-top:var(--au-app-shell-inset-top,0px)]',
+		// Read by watchBarPlace: 1 where the shell itself puts a line in its bar's place.
+		pinAt === 'bar' && '@max-[40rem]/app-shell:[--list-head-narrow:1]',
+		stickyBox && !barLine ? '[--list-head-top:0px]' : '[--list-head-top:var(--au-app-shell-inset-top,0px)]',
 		stickNow && 'max-md:[--list-head-h:calc(var(--list-head-top)+var(--list-head-bar-h,0px))]',
 		className
 	]}
 	style:--list-head-bar-h={stickNow && barHeight ? `${barHeight}px` : undefined}
+	style:--list-head-air={barLine ? `max(0px, (${barLine}px - 2.75rem) / 2)` : undefined}
 	data-has-state={listState ? 'true' : undefined}
 >
 	<!--
@@ -826,14 +946,22 @@
 		<div
 			bind:this={sentinel}
 			aria-hidden="true"
-			class="h-px w-full shrink-0 scroll-mt-(--list-head-top) md:col-span-2"
+			class={[
+				'h-px w-full shrink-0 scroll-mt-(--list-head-top) md:col-span-2',
+				// The taller line reaches up into the page's room: the title stays where it was.
+				barLine > 0 && '-mt-(--list-head-air)'
+			]}
 		></div>
 
 		<div
 			data-testid="list-head"
 			data-slot="list-head-bar"
+			bind:this={barEl}
 			bind:clientHeight={barHeight}
+			bind:clientWidth={barWidth}
 			data-stuck={stuck ? 'true' : undefined}
+			data-takes-bar={takesBar ? '' : undefined}
+			style:margin-block-end={heldRoom ? `${heldRoom}px` : undefined}
 			class={[
 				'flex min-w-0 flex-col md:col-start-1',
 				// z-30, and the scale says why. The shell
@@ -851,8 +979,13 @@
 				// Pinned chrome below md: opaque, no line, no blur. The 1px edge is
 				// reserved at rest (transparent), so sticking moves no row by a
 				// pixel, and `data-aurora-pinned="line"` draws its line on it; the rows fade into the bar while they run beneath it.
-				stickNow && 'max-md:border-b border-transparent max-md:pinned-fade-below [--_pinned-border:1px]',
-				stickNow && stuck && 'max-md:chrome-pinned'
+				stickNow && (barLine ? 'pinned-fade-below' : 'max-md:border-b border-transparent max-md:pinned-fade-below [--_pinned-border:1px]'),
+				// As tall as the shell's bar, its content on the middle of that height.
+				barLine > 0 && 'justify-center py-(--list-head-air)',
+				stickNow && stuck && 'max-md:chrome-pinned',
+				// The room the scroller keeps free for this line (scroll-padding) is where its controls stand: to reveal
+				// one that Tab reaches, the browser would scroll the list back. Their reveal box lies below that room.
+				stickNow && stuck && phone.current && '[&_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-block:calc(-1*(var(--list-head-bar-h)+8px))_calc(var(--list-head-bar-h)+8px)]'
 			]}
 		>
 			{#if selection}
@@ -992,7 +1125,8 @@
 				Below md the title line is a WRAPPING flex row, not a grid („Mitglie…" at 320, „Transaktio…" at 360). The title asks for its
 				whole width; when the title and the tools do not fit side by side,
 				the tools step down to a line of their own under the title instead
-				of cutting it. The name is never truncated at any width.
+				of cutting it. The name is never truncated at any width, except on a line
+				pinned in the bar's place (pinAt="bar"): there it gives way first.
 			-->
 			<div
 				class={[
@@ -1006,7 +1140,8 @@
 				<div
 					data-slot="list-head-title-line"
 					class={[
-						'flex min-w-0 flex-col justify-center max-md:flex-[1_1_auto]',
+						'flex min-w-0 flex-col justify-center',
+						cut ? 'flex-[1_1_4.5rem]' : 'max-md:flex-[1_1_auto]',
 						title && 'max-md:min-h-11'
 					]}
 				>
@@ -1014,7 +1149,12 @@
 					     name in the accessible tree twice („Ausgaben Ausgaben"). -->
 					{#if title}
 						<h1
-							class="text-display font-semibold text-balance text-ink-900 hyphens-auto [hyphenate-limit-chars:12_6_4] [overflow-wrap:break-word] max-[22.5rem]:text-title-s"
+							bind:this={heading}
+							class={[
+								'text-display font-semibold',
+								cut ? 'truncate' : 'text-balance',
+								'text-ink-900 hyphens-auto [hyphenate-limit-chars:12_6_4] [overflow-wrap:break-word] max-[22.5rem]:text-title-s'
+							]}
 						>
 							{title}
 						</h1>
@@ -1029,6 +1169,7 @@
 				     stands outside the bar (below). -->
 				<div
 					data-slot="list-head-tools"
+					bind:contentRect={tools}
 					class={[
 						'flex shrink-0 items-center gap-2 max-md:ms-auto max-md:min-w-0 max-md:shrink max-md:flex-wrap max-md:justify-end md:row-span-2 md:self-center',
 						primaryRow && 'md:hidden',
@@ -1071,56 +1212,64 @@
 					needs 244px and had 343 to work with. Spanning both columns in row
 					2 gives the line the width the grid always had.
 				-->
-				{#if meta}
-					<div
-						class={[
-							'min-w-0 text-sm text-pretty text-ink-500 max-md:basis-full md:col-start-1',
-							'grid transition-[grid-template-rows,visibility] duration-(--dur-base) ease-(--ease-out)',
-							'motion-reduce:transition-none',
-							folded ? 'max-md:grid-rows-[0fr]' : 'grid-rows-[1fr]'
-						]}
-					>
-						<!-- The meta WRAPS: a cut ate the last fact, and the last
-						     fact is usually the one that scopes the list („Buchungsjahr
-						     2026"). A second line costs 17px on a phone; a wrong reading
-						     of the year costs a booking in the wrong year. -->
-						<!--
-							INVISIBLE WHILE FOLDED, not merely clipped.
-
-							A `grid-rows-[0fr]` + `overflow-clip` fold hides a band reliably and
-							takes NOTHING out of the tab ring. On every other list that is
-							harmless, because nothing focusable lives in these two bands; on
-							Mitgliedern the Kasse door does, so tabbing on from „Abbrechen" in
-							the search mode landed on a link at y 160 inside an ancestor under
-							2px tall (WCAG 2.4.7, 2.4.11).
-
-							`visibility`, not `inert`, and the reason is the breakpoint:
-							`inert` is an attribute, so it cannot be `max-md:`, and the fold is
-							phone-only — an `inert` keyed on `folded` would have taken the
-							desktop's KPI band out of the tab ring while it was plainly visible.
-							`visibility: hidden` takes descendants out of focus, the pointer and
-							the accessibility tree exactly as `inert` does, and it carries a
-							variant. `StatCardStrip` reached the same answer for its own fold
- — this is that fix, one level up.
-						-->
-						<div
-							class={[
-								'min-h-0 overflow-clip text-pretty',
-								folded && 'max-md:invisible'
-							]}
-						>
-							<!-- Facts: give each fact its own `data-meta-fact` element and
-							     the line draws the „ · " at each fact's start, so a wrap
-							     never leaves one dangling at a line's end. Without them
-							     the meta renders as written. -->
-							<div data-slot="list-head-meta">
-								{@render meta()}
-							</div>
-						</div>
-					</div>
-				{/if}
+				{#if !barLine}{@render metaBand()}{/if}
 			</div>
 		</div>
+
+		{#snippet metaBand()}
+			{#if meta}
+				<div
+					class={[
+						'min-w-0 text-sm text-pretty text-ink-500 max-md:basis-full md:col-start-1',
+						'grid transition-[grid-template-rows,visibility] duration-(--dur-base) ease-(--ease-out)',
+						'motion-reduce:transition-none',
+						folded ? 'max-md:grid-rows-[0fr]' : 'grid-rows-[1fr]'
+					]}
+				>
+					<!-- The meta WRAPS: a cut ate the last fact, and the last
+					     fact is usually the one that scopes the list („Buchungsjahr
+					     2026"). A second line costs 17px on a phone; a wrong reading
+					     of the year costs a booking in the wrong year. -->
+					<!--
+						INVISIBLE WHILE FOLDED, not merely clipped.
+
+						A `grid-rows-[0fr]` + `overflow-clip` fold hides a band reliably and
+						takes NOTHING out of the tab ring. On every other list that is
+						harmless, because nothing focusable lives in these two bands; on
+						Mitgliedern the Kasse door does, so tabbing on from „Abbrechen" in
+						the search mode landed on a link at y 160 inside an ancestor under
+						2px tall (WCAG 2.4.7, 2.4.11).
+
+						`visibility`, not `inert`, and the reason is the breakpoint:
+						`inert` is an attribute, so it cannot be `max-md:`, and the fold is
+						phone-only — an `inert` keyed on `folded` would have taken the
+						desktop's KPI band out of the tab ring while it was plainly visible.
+						`visibility: hidden` takes descendants out of focus, the pointer and
+						the accessibility tree exactly as `inert` does, and it carries a
+						variant. `StatCardStrip` reached the same answer for its own fold
+ — this is that fix, one level up.
+					-->
+					<div
+						class={[
+							'min-h-0 overflow-clip text-pretty',
+							folded && 'max-md:invisible'
+						]}
+					>
+						<!-- Facts: give each fact its own `data-meta-fact` element and
+						     the line draws the „ · " at each fact's start, so a wrap
+						     never leaves one dangling at a line's end. Without them
+						     the meta renders as written. -->
+						<div data-slot="list-head-meta">
+							{@render meta()}
+						</div>
+					</div>
+				</div>
+			{/if}
+		{/snippet}
+
+		<!-- In the bar's place the line holds the title and the tools: the meta
+		     stands under it and scrolls away with the page. -->
+		{#if barLine}{@render metaBand()}{/if}
 
 		{#if primaryRow}
 			<!-- The "row" primary: below md a full-width labelled button under
@@ -1144,7 +1293,15 @@
 
 		<!-- The gap under the hero. It is on a spacer rather than a margin so the
 		     sticky bar above keeps a flush bottom edge when it is stuck. -->
-		<div class="h-4 shrink-0 md:col-span-2 md:h-6" aria-hidden="true"></div>
+		<div
+			bind:contentRect={gap}
+			class={[
+				'h-4 shrink-0 md:col-span-2 md:h-6',
+				// Less what the taller line adds under the title: the rows stay where they were.
+				barLine > 0 && 'mt-[calc(1px_-_min(var(--list-head-air),0.5rem))]'
+			]}
+			aria-hidden="true"
+		></div>
 	</header>
 
 	<div

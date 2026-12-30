@@ -19,16 +19,7 @@
     "widths": [1440, 3440]
   },
   {
-    "story": "components-data-display-listhead--in-shell",
-    "rule": "empty-control",
-    "part": "app-shell-nav-head > app-shell-home · a",
-    "kind": "known",
-    "reason": "The home link is empty: the story gives the shell no brand.",
-    "owner": "data",
-    "widths": [744, 1024]
-  },
-  {
-    "story": "components-data-display-listhead--in-scrolling-box",
+    "story": "components-data-display-listhead--in-bar-place",
     "rule": "glyph-centre",
     "part": "side-nav-item > side-nav-toggle · button",
     "max": 3,
@@ -38,11 +29,11 @@
   },
   {
     "story": "components-data-display-listhead--in-scrolling-box",
-    "rule": "empty-control",
-    "part": "app-shell-nav-head > app-shell-home · a",
-    "kind": "known",
-    "reason": "The home link is empty: the story gives the shell no brand.",
-    "owner": "data",
-    "widths": [744, 1024]
+    "rule": "glyph-centre",
+    "part": "side-nav-item > side-nav-toggle · button",
+    "max": 3,
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target.",
+    "widths": [1440, 3440]
   }
 ]

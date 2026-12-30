@@ -17,6 +17,7 @@
  */
 import { tick } from "svelte";
 import type { Attachment } from "svelte/attachments";
+import { inPinnedSight } from "./sticky-line.js";
 
 /** What can take focus with the keyboard. */
 export const FOCUSABLE = [
@@ -175,7 +176,8 @@ export function handOffFocus(
           el.focus({ preventScroll: true });
           if (document.activeElement === now) return false;
           ignoreHeldEnter();
-          if (reveal) el.scrollIntoView({ block: "nearest" });
+          if (reveal && !inPinnedSight(el))
+            el.scrollIntoView({ block: "nearest" });
           return true;
         };
         if ((wanted && take(wanted)) || !place) return;

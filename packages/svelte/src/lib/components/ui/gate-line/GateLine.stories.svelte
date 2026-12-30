@@ -116,7 +116,7 @@
 				date: "2026-09-08",
 				ruling:
 					"One readout, not two: the copy in the same barrel had the same colours, 1 px less radius, 4 px more height and no state icon at all.",
-				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:126",
+				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:134",
 			},
 		],
 		knownIssues: [],
