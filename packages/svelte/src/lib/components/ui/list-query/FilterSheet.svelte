@@ -332,9 +332,9 @@
 		// Its parts ask this group for the place, never a dialog around it.
 		'group/filters',
 		// The size in plain utilities, so a caller's `max-w-*` or `max-h-*` replaces them; the variants set the numbers only.
-		'max-w-[var(--filters-w,30rem)] data-[presentation=docked]:mx-auto data-[presentation=docked]:[--filters-w:40rem]',
+		'[--filters-w:30rem] max-w-[var(--filters-w)] data-[presentation=docked]:mx-auto data-[presentation=docked]:[--filters-w:40rem]',
 		// By the box it stands in (an OverlayScope can be lower than the window) and by what the keyboard leaves.
-		'max-h-[calc(min(100%,var(--vv-h,100%))-var(--filters-gap,4rem))]',
+		'[--filters-gap:4rem] max-h-[calc(min(100%,var(--vv-h,100%))-var(--filters-gap))]',
 		'data-short:[--filters-gap:2rem] data-keyboard:[--filters-gap:2rem]',
 		'data-[presentation=docked]:[--filters-gap:max(3rem,15%)]',
 		'data-[presentation=docked]:data-keyboard:not-data-short:[--filters-gap:3rem]',
