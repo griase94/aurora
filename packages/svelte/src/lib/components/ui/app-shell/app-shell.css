@@ -1815,6 +1815,14 @@
     display: block;
   }
 
+  /* The gutter goes by the shell's width alone, whatever form the navigation has. The shell is the query
+     container and cannot match its own query: the frame holds every row that reads it. */
+  @container app-shell (min-width: 40rem) {
+    [data-slot="app-shell-frame"] {
+      --_gutter: 1.5rem;
+    }
+  }
+
   @container app-shell-sm (min-width: 40rem) {
     /* No bottom bar from 40rem; the drawer model keeps its menu button.
        The markup renders the bar only for models that can reach it. */
@@ -1833,12 +1841,6 @@
 
     [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-menu-button"] {
       display: inline-grid;
-    }
-
-    /* The shell is the query container and cannot match its own query:
-       the gutter steps on the frame, which holds every row that reads it. */
-    [data-slot="app-shell-frame"] {
-      --_gutter: 1.5rem;
     }
 
     [data-slot="app-shell"][data-model="sidebar"]:not([data-sidebar="collapsed"]) > [data-slot="app-shell-frame"] {
@@ -1924,9 +1926,6 @@
     }
     [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-menu-button"] {
       display: inline-grid;
-    }
-    [data-slot="app-shell-frame"] {
-      --_gutter: 1.5rem;
     }
     [data-slot="app-shell"][data-model="sidebar"]:not([data-sidebar="collapsed"]) > [data-slot="app-shell-frame"] {
       --_nav-w: calc(var(--_side-w) + var(--au-app-shell-safe-start));
@@ -2310,20 +2309,12 @@
     [data-slot="app-shell-main"] {
       --list-head-narrow: 1;
     }
-
-    /* A phone's page gutter, also where the page is wider than 40rem (page-column.css). */
-    [data-slot="app-shell-column"] {
-      --_page-pad: 1rem;
-    }
   }
 
   /* twins: scripts/rail-from-twins.mjs */
   @container app-shell-md (width < 48rem) {
     [data-slot="app-shell-main"] {
       --list-head-narrow: 1;
-    }
-    [data-slot="app-shell-column"] {
-      --_page-pad: 1rem;
     }
   }
   /* end of twins */
