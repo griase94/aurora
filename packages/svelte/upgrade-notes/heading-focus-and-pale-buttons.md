@@ -10,7 +10,7 @@
   With little hue, such as a slate, sage or sand one, that tile's shadow is a little darker in both modes.
 - The edge and wash of a selected card row, and the dot of the tone `brand` (StatusPill, Timeline), are mixed from the
   brand's colour where it shows on the card, and from a step of its ramp where it would not: a pale brand (white, sand,
-  a pale pink) in Light, a near-black or navy one in Dark had hardly an edge there. With the default brand nothing changes. For a
+  a pale pink) in Light, a near-black one or a deep `#1e1b4b` in Dark had hardly an edge there. With the default brand nothing changes. For a
   brand made from pure black that step is new. On a wide-gamut screen the brand edge of a generated wide-gamut
   brand takes its exact colour, as its selected rows do.
 - Links and brand text (`--au-primary-text`) of a generated brand with little hue were as pale as muted text. The less
@@ -55,7 +55,7 @@
     {
       "components": ["styles", "entity-row", "status-pill", "timeline"],
       "look": "changed",
-      "was": "The edge of a selected card row and the `brand` dot hardly showed in a pale brand in Light, and in a dark one in Dark.",
+      "was": "The edge of a selected card row and the `brand` dot hardly showed in a pale brand in Light, and in a near-black one in Dark.",
       "now": "They are mixed from a step of the brand's ramp that shows. The default brand looks as before.",
       "keep": {
         "none": "defect",
