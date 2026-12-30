@@ -129,6 +129,15 @@ describe("FileField: one native input", () => {
     expect(described(input)).not.toContain("Choose a file.");
   });
 
+  it.each(["group", "field"] as const)("follows new words of the %s while it is empty", async (around) => {
+    const { input, rerender } = setup({ required: true, around, words: "Add the receipt." });
+    await tick();
+    await rerender({ words: "Ajoutez le reçu." });
+    await waitFor(() => expect(input.validationMessage).toBe("Ajoutez le reçu."));
+    await rerender({ words: undefined });
+    await waitFor(() => expect(input.validationMessage).toBe("Choose a file."));
+  });
+
   it("the submit guard says its sentence in the group and focuses the input", async () => {
     const { form, input } = setup({ required: true });
     smartSubmitGuard(form);
@@ -578,6 +587,13 @@ describe("FileField: a removed stored file", () => {
         await page.rerender({ stored: { ...STORED } });
       },
     ],
+    [
+      "the other way round",
+      async (page: Page) => {
+        await page.rerender({ stored: { ...STORED } });
+        await page.rerender({ value: null });
+      },
+    ],
   ])("the same file, chosen again and saved, is there: the page writes both %s", async (_name, saved) => {
     const page = setup({ stored: STORED, removedName: "receiptRemoved" });
     const mark = () => page.form.querySelector<HTMLInputElement>('input[name="receiptRemoved"]')?.value;
@@ -594,6 +610,17 @@ describe("FileField: a removed stored file", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Remove ferry-ticket.pdf" }));
     await page.rerender({ stored: { ...STORED } });
     expect([page.state(), mark()]).toEqual(["empty", "true"]);
+  });
+
+  it("stays removed when the new file goes again by hand, whatever the page loaded meanwhile", async () => {
+    const { form, input, state, rerender } = setup({ stored: STORED, removedName: "receiptRemoved" });
+    await fireEvent.click(screen.getByRole("button", { name: "Remove ferry-ticket.pdf" }));
+    await pick(input, pdf());
+    await rerender({ stored: { ...STORED } });
+    await fireEvent.click(screen.getByRole("button", { name: "Remove receipt-march.pdf" }));
+    await tick();
+    expect(state()).toBe("empty");
+    expect(form.querySelector<HTMLInputElement>('input[name="receiptRemoved"]')?.value).toBe("true");
   });
 
   it("does not come back once the page has written `stored`", async () => {
