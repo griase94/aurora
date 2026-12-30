@@ -83,7 +83,7 @@
       "components": ["list-toolbar"],
       "look": "changed",
       "was": "In a narrow column of a wide window a list head spread the search, the filters, the sort and the act over many lines.",
-      "now": "Under 544 px of its own width it has the phone form: in a 400 px column the rows start about 290 px higher, and the filters stand behind one button.",
+      "now": "Under 544 px of its own width it has the phone form: the filters stand behind one button, and in the docs' example, 400 px wide, the rows start about 290 px higher.",
       "keep": {
         "prop": {
           "component": "ListHead",
