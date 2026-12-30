@@ -268,3 +268,22 @@ test("it stops at 40rem and stands at the start", async ({ page }) => {
     .evaluate((el) => el.parentElement!.getBoundingClientRect().left);
   expect(Math.abs(box.x - start)).toBeLessThan(0.5);
 });
+
+test("the upgrade note's recipe keeps every bar as high as its track", async ({
+  page,
+}) => {
+  await openStory(page, `${BARS}--edges`);
+  const heights = () =>
+    page
+      .getByRole("list", { name: "Short, and too small to draw" })
+      .locator('[data-slot="bar-list-fill"]')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+  expect(Math.min(...(await heights()))).toBeLessThan(4);
+  // As the note has it, where the upgrade command puts it.
+  await page.addStyleTag({
+    content: `@layer aurora.components {
+      [data-slot="bar-list"] [data-slot="bar-list-fill"][data-side] { block-size: auto; }
+    }`,
+  });
+  for (const height of await heights()) expect(height).toBeCloseTo(8, 1);
+});
