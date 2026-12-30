@@ -1,8 +1,8 @@
 // @vitest-environment node
 /**
- * The public form without scripts: the drawn button cannot open the file
- * picker then, so the file input itself is the field. The label and an error
- * summary lead to it, and it carries the field's lines.
+ * The public form without scripts: the file input itself is the receipt's
+ * field. The label and an error summary lead to it, and it carries the field's
+ * lines.
  */
 import { describe, expect, it } from "vitest";
 import { render } from "svelte/server";

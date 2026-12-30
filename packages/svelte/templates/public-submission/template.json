@@ -63,10 +63,6 @@
       "role": "screen"
     },
     {
-      "path": "ProofField.svelte",
-      "role": "part"
-    },
-    {
       "path": "PublicFrame.svelte",
       "role": "layout"
     },
@@ -92,10 +88,10 @@
     "@aurora/svelte/field-group",
     "@aurora/svelte/field-messages",
     "@aurora/svelte/fieldset",
+    "@aurora/svelte/file-field",
     "@aurora/svelte/form-footer",
     "@aurora/svelte/hero-field",
     "@aurora/svelte/iban-field",
-    "@aurora/svelte/icon-button",
     "@aurora/svelte/input",
     "@aurora/svelte/money-display",
     "@aurora/svelte/money-field",
@@ -115,8 +111,8 @@
     },
     {
       "prop": "proof",
-      "type": "ChosenFile | null",
-      "meaning": "A file the form already holds; an enhanced form keeps it across a refusal. The type is exported by ProofField.svelte. The server has to accept a request as large as the field allows (10 MB unless `maxBytes` says otherwise): a host's own limit is often far lower (SvelteKit's node adapter stops at 512K until `BODY_SIZE_LIMIT` is raised), and a refused upload then never reaches the action."
+      "type": "File | null",
+      "meaning": "A receipt to start with, kept on the device with the draft or shared with the app. A form that posts without leaving the page keeps the chosen one across a refusal by itself; after a full page load it is asked for again. The server has to accept a request as large as the field allows (`maxBytes`, 10 MB here): a host's own limit is often far lower (SvelteKit's node adapter stops at 512K until `BODY_SIZE_LIMIT` is raised), and a refused upload then never reaches the action."
     },
     {
       "prop": "submitting",
@@ -260,11 +256,6 @@
     }
   ],
   "gaps": [
-    {
-      "what": "File upload: the library has no part for choosing, previewing, replacing and removing a file, nor for a camera on a phone, for a file dragged onto the page or for upload progress.",
-      "standIn": "ProofField.svelte, a part of this template built from Button, IconButton and the field group around a native file input.",
-      "issue": "https://github.com/griase94/aurora/issues/48"
-    },
     {
       "what": "Public page frame: there is no frame for a page outside the app shell (brand header, width, footer links).",
       "standIn": "PublicFrame.svelte, a layout file of this template."

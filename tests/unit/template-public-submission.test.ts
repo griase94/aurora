@@ -1,7 +1,7 @@
 /**
  * The public form's rules that only show over time: when the server's word on
- * a field steps back and when it returns, and what a press says about the two
- * controls the screen judges itself, the receipt and the confirmation. The
+ * a field steps back and when it returns, what a press says about the
+ * receipt and the confirmation, and what becomes of the receipt on a refusal. The
  * Atlas's fixtures swap whole states and cannot show a second answer, so these
  * tests rerender the mounted screen the way an enhanced form action does.
  */
@@ -114,41 +114,38 @@ describe("public-submission: a press on the button", () => {
     expect(control("claim-consent")).toHaveProperty("required", true);
   });
 
-  it("takes a receipt that was chosen before the script ran", () => {
-    const early = new File(["made up"], "receipt.pdf", {
-      type: "application/pdf",
-    });
-    const files = vi
-      .spyOn(HTMLInputElement.prototype, "files", "get")
-      .mockReturnValue([early] as unknown as FileList);
+  it("asks for the receipt in the form's own words, and leads to it", async () => {
     render(PublicSubmission, { props: { ...filled(), proof: null } });
-    files.mockRestore();
-    expect(field("claim-proof").queryByText("receipt.pdf")).not.toBeNull();
-    expect(file().validationMessage).toBe("");
+    await send();
+    expect(field("claim-proof").queryByText("Add the receipt.")).not.toBeNull();
+    expect(document.activeElement).toBe(control("claim-proof"));
+    expect(control("claim-proof")).toBe(file());
+  });
+});
+
+describe("public-submission: the receipt after a refusal", () => {
+  const word = "We could not read this file.";
+  const again = "Add the receipt again.";
+
+  it("stays in a form that kept the page, with the server's word on it", async () => {
+    const { rerender } = render(PublicSubmission, { props: filled() });
+    await rerender({ form: refused({ proof: word }) });
+    expect(field("claim-proof").queryByText(word)).not.toBeNull();
+    expect(file().files?.[0]?.name).toBe("receipt-hardware-store.pdf");
+    await fireEvent.click(screen.getByRole("button", { name: /^Remove / }));
+    expect(field("claim-proof").queryByText(word)).toBeNull();
+    expect(file().files).toHaveLength(0);
   });
 
-  it("hands the focus on when the file input steps behind the button", async () => {
-    // Whoever tabbed to the file input before the script ran stands on it as the script starts.
-    const early = vi
-      .spyOn(document, "activeElement", "get")
-      .mockImplementation(() => file());
-    render(PublicSubmission, { props: { ...filled(), proof: null } });
-    early.mockRestore();
-    await vi.waitFor(() =>
-      expect(document.activeElement).toBe(control("claim-proof")),
-    );
-  });
-
-  it("speaks the sentence that stands under the receipt, not another one", async () => {
-    render(PublicSubmission, { props: { ...filled(), proof: null } });
-    expect(file().validationMessage).toBe("Add the receipt.");
-    const large = new File(["made up"], "scan.pdf", {
-      type: "application/pdf",
+  it("is asked for again at once on a page that came back without it", () => {
+    const answer = refused({ iban: "We could not reach this account." });
+    render(PublicSubmission, { props: { ...filled(), form: answer } });
+    expect(field("claim-proof").queryByText(again)).toBeNull();
+    cleanup();
+    render(PublicSubmission, {
+      props: { ...filled(), proof: null, form: answer },
     });
-    Object.defineProperty(large, "size", { value: 11 * 1024 * 1024 });
-    await fireEvent.change(file(), { target: { files: [large] } });
-    const line = field("claim-proof").getByText(/too large/i);
-    expect(file().validationMessage).toBe(line.textContent!.trim());
+    expect(field("claim-proof").queryByText(again)).not.toBeNull();
   });
 });
 
