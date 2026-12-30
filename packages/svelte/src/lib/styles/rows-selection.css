@@ -708,7 +708,7 @@
    * ledger they draw the same rule at the same text column (the title's
    * hairline above); the first skeleton row draws none, like the first row. */
   [data-slot="entity-list"][data-loading]
-    [data-slot="skeleton-row"]:not([data-slot="skeleton-row"] ~ *)
+    [data-slot="skeleton-row"]:not(.skeleton-row ~ *)
     [data-slot="entity-row-title"]::before {
     display: none;
   }

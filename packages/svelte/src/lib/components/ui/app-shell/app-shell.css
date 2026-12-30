@@ -551,7 +551,7 @@
     opacity: 1;
   }
 
-  [data-slot="app-shell-lead"] > [data-slot="app-shell-home"]:focus-visible ~ [data-slot="app-shell-title"][data-shown] {
+  [data-slot="app-shell-lead"] > .app-shell-home:focus-visible ~ .app-shell-title[data-shown] {
     opacity: 0;
     pointer-events: none;
   }
@@ -911,8 +911,8 @@
     margin-inline-start: auto;
   }
 
-  [data-slot="app-shell-command"] ~ [data-slot="app-shell-actions"],
-  :is([data-slot="app-shell-command"], [data-slot="app-shell-actions"]) ~ [data-slot="app-shell-account"] {
+  .app-shell-command ~ [data-slot="app-shell-actions"],
+  :is(.app-shell-command, .app-shell-actions) ~ [data-slot="app-shell-account"] {
     margin-inline-start: 0.25rem;
   }
 

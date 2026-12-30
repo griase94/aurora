@@ -2,8 +2,8 @@
 
 - In a long list, a few changed rows no longer make the browser look at every row. Some rules of the
   library go by a class of the part now, or by the row's own markup, instead of the `data-slot`
-  behind a `:has()`. The components look as before: an app that uses them changes nothing.
-- Find: `grep -rnE "data-slot=.(sheet-body|sheet-close-anchor|dialog-header|dialog-close-anchor|list-head-bar|page-shell-column|radio-group-item|field-problem|field-error-icon|button-spinner|table-scroll|app-shell-[a-z-]+)" src`.
+  behind a `:has()` or in front of a `+`. The components look as before: an app that uses them changes nothing.
+- Find: `grep -rnE "data-slot=.(sheet-body|sheet-close-anchor|dialog-header|dialog-close-anchor|list-head-bar|page-shell-column|radio-group-item|field-problem|field-error-icon|button-spinner|table-scroll|table-cell-link|fieldset-legend|radio-group-input|switch-input|switch-marks|side-nav-(section|item|toggle)|skeleton-row|app-shell-[a-z-]+)" src`.
   Do, for markup of your own that carries one of these: use the component, or add a class of the
   same name beside the `data-slot` (`class="sheet-body"`). The mark inside a `button-spinner` of
   your own takes the class `button-spinner-mark`, or it loses its size.
@@ -12,8 +12,11 @@
   Do: bring another order, or a trail beside the body, into this one.
 - Find: `grep -rnE "<t[dh]\b" src`. A bare cell in a `Table.Row` whose row header is a link or a button
   draws no part of the focus ring. Do: use `Table.Cell`.
+- Find: `grep -rnE "<(CheckboxRow|Checkbox)" src`. What follows a checkbox row in a form keeps its
+  distance by the row's margin, no longer by its own. Do: a margin class of your own (`mt-*`) on the
+  part right after such a row adds to that step now; take it off, or make it smaller by the step.
 - Find a class of your own with one of these names, which would style the library's part now:
-  `grep -rnE "\.(sheet-body|sheet-close-anchor|dialog-header|dialog-close-anchor|list-head-bar|page-shell-column|radio-group-item|field-problem|field-error-icon|button-spinner|button-spinner-mark|table-scroll|app-shell-(main|topbar|column|home|brand|lead|title|back|menu-button|bottom-bar))([^a-z0-9_-]|$)" src`.
+  `grep -rnE "\.(sheet-body|sheet-close-anchor|dialog-header|dialog-close-anchor|list-head-bar|page-shell-column|radio-group-item|field-problem|field-error-icon|button-spinner|button-spinner-mark|table-scroll|table-cell-link|fieldset-legend|fieldset-section|radio-group-input|switch-input|switch-marks|side-nav-(section|item|toggle)|skeleton-row|app-shell-(main|topbar|column|home|brand|lead|title|back|menu-button|bottom-bar|command|actions))([^a-z0-9_-]|$)" src`.
   Do: rename yours.
 
 ```json aurora-entry
@@ -27,12 +30,16 @@
         "button",
         "dialog",
         "field",
+        "fieldset",
         "hero-field",
         "list-toolbar",
         "page-shell",
         "radio-group",
         "sheet",
+        "side-nav",
+        "skeleton",
         "styles",
+        "switch",
         "table"
       ],
       "look": "same",

@@ -74,7 +74,7 @@
 		<!-- The row header holds the link people hear and tab to; this one is the
 		     pointer's, and hands on the focus a press gives it. -->
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the row header's caller-supplied href -->
-		<a {...row.link.attrs} href={row.link.href} data-slot="table-cell-link" aria-hidden="true" tabindex={-1} onfocus={row.link.focus}></a>
+		<a {...row.link.attrs} href={row.link.href} data-slot="table-cell-link" class="table-cell-link" aria-hidden="true" tabindex={-1} onfocus={row.link.focus}></a>
 	{/if}
 	{#if children}
 		{#if how === "truncate-middle"}

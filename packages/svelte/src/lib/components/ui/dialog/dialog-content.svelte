@@ -467,8 +467,8 @@ through `onDismiss`), and returns focus to the trigger.
 			// DOM, so it is the first tab stop) that shares the first row
 			// with the next child; a `display: contents` form hands its own
 			// first child to the grid instead.
-			"[&.grid>[data-slot=dialog-close-anchor]+*]:row-start-1 [&.grid>[data-slot=dialog-close-anchor]+*]:col-start-1",
-			"[&.grid>[data-slot=dialog-close-anchor]+.contents>:first-child]:row-start-1 [&.grid>[data-slot=dialog-close-anchor]+.contents>:first-child]:col-start-1",
+			"[&.grid>.dialog-close-anchor+*]:row-start-1 [&.grid>.dialog-close-anchor+*]:col-start-1",
+			"[&.grid>.dialog-close-anchor+.contents>:first-child]:row-start-1 [&.grid>.dialog-close-anchor+.contents>:first-child]:col-start-1",
 			className
 		)}
 		{...restProps as Omit<DialogPrimitive.ContentProps, "ref" | "class" | "child" | "children">}

@@ -28,6 +28,16 @@
 // - The same, or no name at all, behind a `+` or a `~`: in a list the siblings are
 //   the list.
 // A class that all parts of a row share can cost as much; this check cannot see that.
+// There the row notes its state in a custom property and its parts read it (the ring
+// and the band in Table.svelte).
+//
+// A third kind has no `:has()` at all and costs the same: `[data-slot=a] + …` and
+// `[data-slot=a] ~ …`, when the target has no name of its own either. Chromium goes by
+// the attribute's name once more, so any part with a `data-slot` that comes or goes, a
+// row for one, may have been the `a`: everything beside and below it is restyled. The
+// way out: ask for the part in front by a class only it has (`.a + …`, without the
+// `[data-slot]`), and then the target may be anything.
+//
 // The few that stay are in KNOWN, each with its reason.
 //
 // The shapes in tests/unit/kit-has-targets.test.ts were measured in Chromium, those of
@@ -141,8 +151,60 @@ function isWide(selector, strict, asked = false) {
   );
 }
 
-/** Every selector of `css` with a `:has()`, in full: a nested rule's with its parents'. */
-function askingSelectors(css) {
+/** Whether a compound asks for a `data-slot`, itself or in a list of it. */
+function asksSlot(compound) {
+  const { found, rest } = functions(compound);
+  return (
+    rest.includes("[data-slot") ||
+    found.some(
+      ([name, list]) =>
+        ["is", "where"].includes(name) &&
+        split(list, ",").some(([branch]) =>
+          asksSlot(split(branch, " >+~").at(-1)?.[0] ?? ""),
+        ),
+    )
+  );
+}
+
+/**
+ * Whether a compound has a name of its own, by itself or in every branch of a list.
+ * Svelte's scope class is none: every element of the component has it.
+ */
+function isNamed(compound) {
+  const { found, rest } = functions(compound);
+  return (
+    hasOwnName(rest.replace(/\.svelte-\w+/g, "")) ||
+    found.some(
+      ([name, list]) =>
+        ["is", "where"].includes(name) &&
+        split(list, ",").every(([branch]) =>
+          isNamed(split(branch, " >+~").at(-1)?.[0] ?? ""),
+        ),
+    )
+  );
+}
+
+/** Whether a `+` or a `~` leads from a `data-slot` to a target without a name of its own. */
+function isBesideSlot(selector) {
+  const parts = split(selector, " >+~");
+  const target = parts.at(-1)?.[0] ?? "";
+  if (
+    !isNamed(target) &&
+    parts.some(([part, next]) => next && "+~".includes(next) && asksSlot(part))
+  )
+    return true;
+  // As with a question: what stands in a list is judged there.
+  return parts.some(([part]) =>
+    functions(part).found.some(
+      ([name, list]) =>
+        ["is", "where", "not"].includes(name) &&
+        split(list, ",").some(([branch]) => isBesideSlot(branch)),
+    ),
+  );
+}
+
+/** Every selector of `css` that `wanted` takes, in full: a nested rule's with its parents'. */
+function selectorsOf(css, wanted) {
   const text = css
     // Out with the comments; in a quoted value no sign means anything. An escape
     // outside one passes as it is: Tailwind writes `content-[""]` as `\"\"`.
@@ -179,10 +241,12 @@ function askingSelectors(css) {
       return /^[>+~]/.test(s) ? parent + s : `${parent} ${s}`;
     });
     open.push(own);
-    for (const selector of own) if (selector.includes(HAS)) found.add(selector);
+    for (const selector of own) if (wanted(selector)) found.add(selector);
   }
   return [...found];
 }
+
+const askingSelectors = (css) => selectorsOf(css, (s) => s.includes(HAS));
 
 /** The selectors of `css` that make a `:has()` restyle every descendant. */
 export function wideHasTargets(css) {
@@ -199,14 +263,16 @@ export function sharedHasTargets(css) {
   );
 }
 
+/** The selectors that restyle what stands beside any part with a `data-slot`. */
+export function besideSlotTargets(css) {
+  return selectorsOf(css, (s) => /[+~]/.test(s)).filter(isBesideSlot);
+}
+
 /** The rules of the second kind that stay, by how the built selector begins. */
 const KNOWN = [
   // The Handbook's own pages; no app loads these.
   ".sbdocs ",
   ".dark .docblock-argstable ",
-  // What follows a checkbox row stands a pitch away (form-rhythm.css), whatever it
-  // is: any part of a form can follow, so there is no name to ask for.
-  ":is([data-slot=fieldset],.form-rows)>:is([data-slot=checkbox-row],",
 ];
 const isKnown = (selector) => KNOWN.some((start) => selector.startsWith(start));
 
@@ -246,9 +312,16 @@ function main() {
         `✗ ${relative(root, file)}: ${selector}\n  in a long list this can restyle every row when a few change: behind the :has() the target has only a tag, a [data-slot] or a place behind a sibling for a name. Name it by a class, or by an attribute of its own in front of the [data-slot] (apps/docs/scripts/check-has-targets.mjs)`,
       );
     }
+  for (const [file, css] of all)
+    for (const selector of new Set(besideSlotTargets(css))) {
+      bad++;
+      console.error(
+        `✗ ${relative(root, file)}: ${selector}\n  in a long list this restyles every row when one comes or goes: a + or a ~ leads from a [data-slot] to a target without a name of its own. Ask for the part in front by a class only it has, in place of its [data-slot]: .my-part + … (apps/docs/scripts/check-has-targets.mjs)`,
+      );
+    }
   if (!bad)
     console.log(
-      `✓ :has(): every target behind one has a name of its own (${asking} selectors in ${files.length} CSS files, ${known} known without)`,
+      `✓ :has(), + and ~: every target behind one can be told from the rest (${asking} selectors in ${files.length} CSS files, ${known} known without)`,
     );
   process.exit(bad ? 1 : 0);
 }

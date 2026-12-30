@@ -1115,12 +1115,12 @@
 						{@render topNav("inline")}
 					{/if}
 					{#if command}
-						<div data-slot="app-shell-command" data-icon-only={iconOnly ? "" : undefined}>
+						<div data-slot="app-shell-command" class="app-shell-command" data-icon-only={iconOnly ? "" : undefined}>
 							{@render command({ ...topState, iconOnly })}
 						</div>
 					{/if}
 					{#if actions}
-						<div data-slot="app-shell-actions">{@render actions(topState)}</div>
+						<div data-slot="app-shell-actions" class="app-shell-actions">{@render actions(topState)}</div>
 					{/if}
 					{#if account}
 						<div data-slot="app-shell-account" data-layout="topbar">{@render account(topState)}</div>

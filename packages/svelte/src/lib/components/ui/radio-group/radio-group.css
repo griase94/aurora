@@ -206,7 +206,7 @@
     inline-size: calc(var(--au-radio-size) * 0.5);
     block-size: calc(var(--au-radio-size) * 0.5);
   }
-  [data-slot="radio-group-input"]:focus-visible + [data-slot="radio-group-indicator"] {
+  .radio-group-input:focus-visible + [data-slot="radio-group-indicator"] {
     outline: 2px solid var(--au-focus-ring);
     outline-offset: 2px;
   }
@@ -316,7 +316,7 @@
     outline: 2px solid var(--au-focus-ring);
     outline-offset: 2px;
   }
-  [data-layout="cards"] [data-slot="radio-group-input"]:focus-visible + [data-slot="radio-group-indicator"] {
+  [data-layout="cards"] .radio-group-input:focus-visible + [data-slot="radio-group-indicator"] {
     outline: none;
   }
   [data-layout="cards"][data-invalid] [data-slot="radio-group-item"][data-state="unchecked"]:not([data-disabled]) {
@@ -350,7 +350,7 @@
     [data-layout="cards"] [data-slot="radio-group-item"][data-disabled] {
       border-color: GrayText;
     }
-    [data-slot="radio-group-input"]:focus-visible + [data-slot="radio-group-indicator"],
+    .radio-group-input:focus-visible + [data-slot="radio-group-indicator"],
     [data-layout="cards"] [data-slot="radio-group-item"]:has(> :focus-visible) {
       outline-color: CanvasText;
     }

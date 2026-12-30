@@ -262,6 +262,7 @@
 				<input
 					type="radio"
 					data-slot="radio-group-input"
+					class="radio-group-input"
 					name={groupName}
 					value={key}
 					{form}

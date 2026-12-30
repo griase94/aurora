@@ -269,7 +269,7 @@
   [data-button-size][aria-busy="true"] [data-slot="button-spinner"] {
     display: inline-flex;
   }
-  [data-button-size][aria-busy="true"] [data-slot="button-spinner"] + svg {
+  [data-button-size][aria-busy="true"] .button-spinner + svg {
     display: none;
   }
   /* Over a wrapped label the mark stands in the line flow, as the icon does. */
