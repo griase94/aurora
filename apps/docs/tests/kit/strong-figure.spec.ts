@@ -115,9 +115,8 @@ test("an empty field's example and its symbol keep the plain weight", async ({
   await field.locator("input.smart-input").fill("");
   await expect.poll(weight).toBeLessThan(600);
   const example = await field
-    .locator(".smart-ghost")
-    .first()
-    .evaluate((el) => Number(getComputedStyle(el).fontWeight));
+    .locator("input.smart-input")
+    .evaluate((el) => Number(getComputedStyle(el, "::placeholder").fontWeight));
   expect(example).toBeLessThan(600);
 });
 

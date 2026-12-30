@@ -59,7 +59,7 @@ describe('size="strong"', () => {
     const mask = (size: "strong" | "field") =>
       date("mask", size).querySelector<HTMLInputElement>("#d")!.className;
     expect(mask("strong")).toMatch(/(^| )font-semibold( |$)/);
-    expect(mask("strong")).toContain("h-11");
+    expect(mask("strong")).toContain("h-control-md");
     cleanup();
     expect(mask("field")).not.toMatch(/(^| )font-semibold( |$)/);
   });

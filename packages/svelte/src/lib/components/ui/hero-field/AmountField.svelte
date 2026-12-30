@@ -96,7 +96,7 @@
 		type?: AmountType;
 		/** Optional leading sign glyph. */
 		sign?: AmountSign;
-		/** `hero` (default) is the large amount figure of an entry form; `field` is a regular 44px form field. */
+		/** `hero` (default) is the large amount figure of an entry form; `field` is a regular 44px form field; `strong` is that field with a firmer, slightly larger figure. */
 		size?: AmountFieldSize;
 		/** Upper bound in cents, inclusive. Default `HERO_AMOUNT_MAX_CENTS` (9.999.999,99 €). */
 		max?: number;
