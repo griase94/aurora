@@ -130,7 +130,10 @@ place, with the title and the tools; `meta` scrolls away with the page.
   knows whether people need them there. The bar stays in the tab order, and
   keyboard focus brings it back over the line.
 - At rest nothing is cut. Pinned, a long title gives way before the tools wrap;
-  a screen reader still reads it whole.
+  a screen reader still reads it whole. So the primary in this line is the 44px
+  square that `primaryPlacement="square"` means, an icon with an `aria-label`. A
+  button with words takes the title's room: it belongs under the title, with
+  `"row"`.
 - Search and selection take the same line, in the same place. Month rows and
   column heads that pin at `--list-head-h` stand right under it. A head of your
   own carries `data-pinned-under` beside `use:stuck`, as in every list: the

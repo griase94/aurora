@@ -166,7 +166,7 @@
       "since": "0.1"
     },
     "--dataviz-deficit": {
-      "replacedBy": "--au-critical-fill",
+      "replacedBy": "--au-chart-negative",
       "since": "0.1"
     },
     "--dataviz-deficit-strong": {
