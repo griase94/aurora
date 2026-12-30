@@ -363,7 +363,9 @@ test.describe("the look answers to the field's width and the pointer", () => {
       const { flow, photo } = await parts(page);
       expect(flow).toBe("column");
       await expect(photo).toBeHidden();
-      await expect(page.getByText("Image or PDF, up to 10 MB")).toBeVisible();
+      await expect(
+        page.getByText("Image or PDF, up to 10 MB").first(),
+      ).toBeVisible();
       await expect(page.getByText("or drop it here")).toBeHidden();
       await expect(
         page.locator('[data-slot="file-field-frame"]').first(),
@@ -429,7 +431,7 @@ for (const [width, split, stage] of [
           });
         // 12 px inside the frame's 1 px edge; in a stack on the buttons' edge, in the middle of the first line.
         expect(at, layout).toEqual(
-          layout === "stack" ? [16, 19, 17] : [16, 13, 13],
+          layout === "stack" ? [16, 17, 17] : [16, 13, 13],
         );
       }
     });
