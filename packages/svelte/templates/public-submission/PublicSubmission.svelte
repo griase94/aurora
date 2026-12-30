@@ -224,7 +224,7 @@
 <div class="@container">
 	{#if received}
 		<CopyAnnouncer bind:this={announcer} />
-		<div class="mx-auto grid max-w-[34rem] gap-x-16 gap-y-section @4xl:mx-0 @4xl:max-w-none @4xl:grid-cols-[minmax(0,34rem)_minmax(0,24rem)] @4xl:grid-rows-[auto_auto_1fr] @4xl:justify-between">
+		<div class="mx-auto grid max-w-[34rem] gap-x-16 gap-y-section @4xl:mx-0 @4xl:max-w-none @4xl:grid-cols-[minmax(0,34rem)_minmax(0,20rem)] @4xl:grid-rows-[auto_auto_1fr] @4xl:justify-between">
 			<!-- Where the answer arrives in place, its title takes the focus: the page scrolls to it and a screen reader starts there. After a page load the page is read from the top. -->
 			<Result title="We have your claim" headingLevel={1} size="lg" align="start" focusTitle class="[--au-result-mark:3rem]">
 				Thank you, {received.values.name.split(" ")[0]}. The confirmation is on its way to <span class="hyphens-none">{received.values.email}</span>.

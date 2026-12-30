@@ -170,7 +170,8 @@
 	/** The figure and its bars are two groups. */
 	const FIGURES_CARD = `${CARD_SURFACE} flex flex-col gap-6 p-(--card-pad)`;
 	/** The card's acts, the next step last: as wide as a narrow card, as wide as their words where the card is wide. */
-	const FOOT = "flex flex-col gap-3 @[30rem]:flex-row @[30rem]:justify-end";
+	/** The main act on top on a phone, as in a dialog, and last where they stand in a row. */
+	const FOOT = "flex flex-col-reverse gap-3 @[30rem]:flex-row @[30rem]:justify-end";
 
 	/** A day of this year goes without the year. It never breaks between its number and its month. */
 	const day = (iso: string) =>
@@ -421,11 +422,11 @@
 <PageShell width="wide" bind:ref={shell}>
 	<PageHeader title="Month end">
 		{#snippet actions()}
-			<!-- As wide as the column of the figures under it, where that is the last one. -->
+			<!-- As wide as the last column under it: the figures' in two columns, from 96rem the months' before, half of what the figures and two gaps leave. -->
 			<PeriodPicker
 				aria-label="Month"
 				layout="fill"
-				class="w-full @[30rem]:w-80 @[52rem]:w-88 @[60rem]:w-104"
+				class="w-full @[30rem]:w-80 @[52rem]:w-88 @[60rem]:w-104 @[96rem]:w-[calc((100cqw-32rem)/2)]"
 				value={period}
 				min={firstPeriod}
 				max={today.slice(0, 7)}
