@@ -52,7 +52,7 @@
 	 * search in row 1 rather than among the tools: everything to its right narrows
 	 * the set, and this changes the shape the set is drawn in.
 	 *
-	 * TWO OPTIONS, TWO SHAPES. From md it is a `SegmentedControl iconOnly` —
+	 * TWO OPTIONS, TWO SHAPES. From md it is a `SegmentedControl size="row" iconOnly` —
 	 * both destinations visible, the current one marked, which is what a 40px rail
 	 * is for. Below md a segment would spend 80 of 343px in the title bar saying
 	 * what one square can say: the toggle shows the glyph of the view you are NOT
