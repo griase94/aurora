@@ -56,6 +56,7 @@
 		 * 48rem, itself under 34rem, or `either` of the two (default).
 		 */
 		narrowBy?: NarrowBy;
+		/** Placed on the outer box. No container name: the strip has its own; name one on a box around it. */
 		class?: string;
 		[key: `data-${string}`]: string | undefined;
 	}
@@ -143,7 +144,15 @@
 	const narrowCards = $derived(narrowBy() === 'self' && 'kpis-wide:@max-[45rem]/kpis:[&>*]:min-w-30');
 
 	/** The container, on the frame. A docked strip answers to no phone query: see above. */
-	const frame = $derived(['kpi-cq w-full min-w-0', orientation === 'rail' && 'rail:[container-name:none]']);
+	const frame = $derived(['kpi-cq w-full min-w-0', orientation === 'rail' && 'rail:[--_kpis-box:none]']);
+
+	/**
+	 * The compact strip's one card. Where the window alone decides it is the outer box
+	 * itself, which then is no container and is as wide as its content asks; else a box
+	 * inside the container, because a container cannot ask itself.
+	 */
+	const SURFACE = 'kpis-phone:overflow-clip kpis-phone:rounded-surface kpis-phone:bg-card kpis-phone:shadow-elev-1';
+	const byWindow = $derived(narrowBy() === 'window');
 
 	/**
 	 * In the phone form: ONE card with inset hairlines, not N cards with gaps. The
@@ -169,11 +178,11 @@
 		data-density="compact"
 		aria-label={label}
 		role={label ? 'group' : undefined}
-		class={[frame, className]}
+		class={[byWindow ? SURFACE : frame, className]}
 		data-kpis-narrow-by={narrowBy()}
 		{...rest}
 	>
-	<div class="kpis-phone:overflow-clip kpis-phone:rounded-surface kpis-phone:bg-card kpis-phone:shadow-elev-1">
+	<div class={[!byWindow && SURFACE]}>
 		<!-- Above the summary, with a hairline of its own — the plate's
 		     `.lkm-meter` (`listenkopf-v2-mobile.html:482`). The meter itself
 		     decides its inset: full-bleed runs the first segment into the card's
@@ -244,7 +253,7 @@
 				collapsible && !open && 'kpis-phone:invisible kpis-phone:grid-rows-[0fr]'
 			]}
 		>
-			<div class="min-h-0 min-w-0 kpis-phone:overflow-clip">
+			<div class={['min-h-0 min-w-0 kpis-phone:overflow-clip', byWindow && 'kpi-cq']}>
 				<div
 					data-testid="kpi-strip-cells"
 					class={['kpi-cells', COMPACT_CELLS, narrowCards, collapsible && 'kpis-phone:border-t kpis-phone:border-hairline']}

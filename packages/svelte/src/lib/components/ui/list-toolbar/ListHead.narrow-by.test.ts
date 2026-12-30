@@ -3,7 +3,7 @@
  * What each value draws is measured in a browser
  * (apps/docs/tests/kit/list-head-width.spec.ts).
  */
-import { cleanup, render, screen } from "@testing-library/svelte";
+import { cleanup, render } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import Harness from "./ListHead.narrow-by.test.svelte";
 
@@ -19,42 +19,39 @@ function read(props: Record<string, unknown>) {
   return {
     head: head!.dataset["narrowBy"],
     strip: by(container, ".kpi-cq").dataset["kpisNarrowBy"],
-    line: by(container, '[data-slot="list-state-frame"]').dataset["narrowBy"],
     inner: inner!.dataset["narrowBy"],
-    innerLine: by(
-      screen.getByTestId("inner"),
-      '[data-slot="list-state-frame"]',
-    ).dataset["narrowBy"],
-    alone: by(screen.getByTestId("alone"), '[data-slot="list-state-frame"]')
-      .dataset["narrowBy"],
+    /** The boxes that answer: a line in a head or alone is none. */
+    boxes: container.querySelectorAll("[data-narrow-by]").length,
   };
 }
 
 describe("ListHead narrowBy", () => {
   it("is either for everything where nothing is set", () => {
-    expect(new Set(Object.values(read({})))).toEqual(new Set(["either"]));
+    expect(read({})).toEqual({
+      head: "either",
+      strip: "either",
+      inner: "either",
+      boxes: 2,
+    });
   });
 
   it("reaches the parts inside the head, and no head inside its rows", () => {
     expect(read({ head: "self" })).toEqual({
       head: "self",
       strip: "self",
-      line: "self",
       inner: "either",
-      innerLine: "either",
-      alone: "either",
+      boxes: 2,
     });
   });
 
   it("gives way to a part's own value", () => {
     expect(
       read({ head: "self", strip: "either", inner: "self" }),
-    ).toMatchObject({ strip: "either", innerLine: "self" });
+    ).toMatchObject({ strip: "either", inner: "self" });
     cleanup();
     expect(read({ head: "window", strip: "self" })).toMatchObject({
       head: "window",
       strip: "self",
-      line: "window",
       inner: "either",
     });
     cleanup();

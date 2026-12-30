@@ -21,6 +21,8 @@ const QUERY_SELECTION =
   "components-data-display-list-query-queryrow--selection";
 /** The same page as QUERY with key figures, `narrowBy` and a selection as args. */
 const QUERY_NARROW = "components-data-display-list-query-queryrow--narrow-by";
+const LINES_ALONE =
+  "components-data-display-list-query-resultline--lines-alone";
 const STRIP = "components-data-display-statcardstrip--playground";
 const NESTED = `${HEAD}--nested-forms`;
 const BY_SELF = "narrowBy:self";
@@ -152,6 +154,62 @@ for (const [px, expected] of [
     expect(head.overflow).toBeLessThanOrEqual(0);
   });
 }
+
+for (const width of [390, 744, 768, 1440])
+  test(`a line that stands alone asks the window at ${width}, and its box is as wide as its words`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(storyUrl(LINES_ALONE));
+    await page.getByTestId("alone-fit-state").waitFor();
+    const seen = await page.evaluate(() =>
+      ["block", "narrow", "fit", "cell", "row"].map((place) => {
+        const at = (part: string) =>
+          document.querySelector<HTMLElement>(
+            `[data-testid="alone-${place}-${part}"]`,
+          )!;
+        const line = at("result").querySelector<HTMLElement>(
+          '[data-slot="result-line"]',
+        )!;
+        const chip = at("state").querySelector('[data-testid="alone-chip"]')!;
+        return {
+          chip: chip.getClientRects().length,
+          type: getComputedStyle(line).containerType,
+          room: line.getBoundingClientRect().width > 40,
+        };
+      }),
+    );
+    for (const s of seen)
+      expect(s).toEqual({
+        chip: width < 768 ? 0 : 1,
+        type: "normal",
+        room: true,
+      });
+  });
+
+test("a container named in a part's class does not take its form away", async ({
+  page,
+}) => {
+  await open(page, QUERY_NARROW, 1440);
+  await page.addStyleTag({
+    content:
+      "@layer utilities { .mine { container-type: inline-size; container-name: mine; } }",
+  });
+  await page.evaluate(() =>
+    document
+      .querySelectorAll("[data-narrow-by], [data-kpis-narrow-by]")
+      .forEach((el) => el.classList.add("mine")),
+  );
+  for (const px of [480, 720]) {
+    await box(page, px);
+    const head = await form(page);
+    expect(head).toMatchObject(px < 544 ? PHONE : WIDE);
+    expect([head.filterButton, head.triggers]).toEqual(
+      px < 544 ? [1, 0] : [0, 1],
+    );
+    expect((await strip(page)).display).toBe(px < 544 ? "grid" : "flex");
+  }
+});
 
 for (const width of [390, 744, 767, 768, 1440])
   test(`every head of a page has the form its narrowBy asks for at ${width}`, async ({
@@ -481,6 +539,47 @@ const said = (page: Page) =>
     };
   });
 
+for (const [width, by, px, frozen] of [
+  [1440, "either", 400, true],
+  [1440, "self", 400, true],
+  [1440, "window", 400, false],
+  [1440, "either", 720, false],
+  [744, "self", 700, false],
+  [390, "either", 390, true],
+] as const)
+  test(`narrow by ${by}, in a head of ${px} at ${width} the views and the quick rows ${frozen ? "step aside for" : "stay with"} a selection`, async ({
+    page,
+  }) => {
+    const parts = page.locator('[data-slot="view-tabs"], [data-quick-phone]');
+    await open(page, QUERY_NARROW, width, 900, `narrowBy:${by}`);
+    await box(page, px);
+    await expect(parts.first()).toBeVisible();
+    await expect(parts.last()).toBeVisible();
+    await open(
+      page,
+      QUERY_NARROW,
+      width,
+      900,
+      `narrowBy:${by};selecting:!true`,
+    );
+    await box(page, px);
+    const drawn = await parts.evaluateAll((all) =>
+      all.map((el) => el.getClientRects().length > 0),
+    );
+    expect(new Set(drawn)).toEqual(new Set([!frozen]));
+    if (width < 768) return;
+    // What "all" is a part of stays, and so does the title.
+    await expect(page.getByTestId("list-query-result")).toBeVisible();
+    await expect(
+      page.locator('[data-testid="list-head-scope"] h1'),
+    ).toBeVisible();
+    const commit = (await page
+      .locator('[data-slot="selection-commit"]')
+      .boundingBox())!;
+    if (px < 544) expect(commit.width).toBeGreaterThan(px - 40);
+    else expect(commit.width).toBeLessThan(px / 2);
+  });
+
 for (const id of [SELECTION, QUERY_SELECTION]) {
   test(`${id}: a narrow head in a wide window says the selection once, in its bar, under the title`, async ({
     page,
@@ -580,18 +679,17 @@ test("on a phone nothing the head holds comes after the foot in tab order", asyn
   await expect(page.getByTestId("list-query-quick-beitrag")).toBeHidden();
 });
 
-test("a bar in the flow stands 16px over the quick rows of a narrow head", async ({
+test("in a narrow head the list's count stands right under a bar in the flow", async ({
   page,
 }) => {
   await open(page, QUERY_SELECTION, 1440);
   await box(page, 400);
   const foot = (await bar(page).boundingBox())!;
-  const top = await page
-    .getByTestId("list-query-quick-beitrag")
-    .evaluate(
-      (el) => el.closest("[data-quick-phone]")!.getBoundingClientRect().top,
-    );
-  expect(Math.round(top - foot.y - foot.height)).toBe(16);
+  const line = (await page
+    .locator('[data-slot="result-line"]')
+    .first()
+    .boundingBox())!;
+  expect(Math.round(line.y - foot.y - foot.height)).toBe(8);
 });
 
 /** The head as the server sends it, in a page that runs no script, with the built styles. */

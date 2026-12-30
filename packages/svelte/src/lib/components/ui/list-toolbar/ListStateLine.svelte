@@ -1,6 +1,5 @@
 <script lang="ts" module>
 	import type { ListMessages } from '../list-query/messages.js';
-	import type { NarrowBy } from '../_shared/narrow-by.js';
 	import type { Snippet } from 'svelte';
 
 	export interface ListStateLineProps {
@@ -33,12 +32,6 @@
 		 * because a button that opens nothing is worse than no button.
 		 */
 		onEdit?: () => void;
-		/**
-		 * What decides between the phone form and the wide one while the line stands
-		 * alone. What makes it narrow: the window under 48rem, itself under 34rem, or
-		 * `either` of the two (default). In a list head it follows that.
-		 */
-		narrowBy?: NarrowBy;
 	}
 </script>
 
@@ -82,8 +75,6 @@
 	import { MultiselectChip } from '../multiselect-chip/index.js';
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { listMessages } from '../list-query/messages.js';
-	import { useNarrowBy } from '../_shared/narrow-by.js';
-	import '../_shared/list-forms.css'; // the container of the line that stands alone
 
 	let {
 		resultCount,
@@ -93,10 +84,8 @@
 		sumLabel,
 		onReset,
 		onEdit,
-		narrowBy: ownNarrowBy,
 		messages: ownMessages,
 	}: ListStateLineProps = $props();
-	const narrowBy = useNarrowBy(() => ownNarrowBy);
 	const t = useMessages(listMessages, () => ownMessages);
 
 	// An empty collection has no count to report: „0 von 0" reads as a filter
@@ -111,8 +100,7 @@
 	const mobileText = $derived([countLabel, summaryText, sumLabel].filter(Boolean).join(' · '));
 </script>
 
-<!-- Phone or not is the head's answer inside one, also beside a rail; alone the line asks for itself (`narrowBy`). -->
-<div class="w-full min-w-0" data-slot="list-state-frame" data-narrow-by={narrowBy()}>
+<!-- Phone or not is the head's answer inside one, also beside a rail; alone the line asks the window (styles/list-variants.css). -->
 <div
 	data-testid="toolbar-state"
 	data-slot="list-state"
@@ -174,5 +162,4 @@
 		class="hit-area ms-auto flex h-11 shrink-0 items-center rounded-control px-2 text-sm font-medium text-primary-text focus-visible:focus-ring list-wide:-me-2 list-wide:h-8 list-wide:px-2 list-wide:hover:underline"
 		onclick={onReset}>{t.reset}</button
 	>
-</div>
 </div>

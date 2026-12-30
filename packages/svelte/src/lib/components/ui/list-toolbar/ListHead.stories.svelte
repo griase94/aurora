@@ -191,19 +191,19 @@
 				date: "2026-09-15",
 				ruling:
 					"ListHead replaces PageHeader + ListToolbar on every list; the order hero → KPI → tools → list belongs to the Kit, not the page.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:330",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:331",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1296",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1297",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1686",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1687",
 			},
 			{
 				date: "2026-09-28",
@@ -981,7 +981,7 @@
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:706) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:707) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>

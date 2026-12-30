@@ -30,9 +30,10 @@ describe("the forms of a list's parts", () => {
     expect(phone).toContain(`@container ${box} (width < ${rem}rem)`);
     expect(phone).toContain(`@container ${box}-handheld (width >= 0)`);
     expect(wide).toContain(`@container ${box} (width >= ${rem}rem)`);
-    expect(wide).toContain(`@container ${box}-roomy (width >= 0)`);
     expect(wide).not.toContain("handheld");
-    expect(phone).not.toContain("roomy");
+    // Where the window alone decides it answers by itself, on both sides of one step.
+    expect(phone).toMatch(/@media \(width < 48rem\) \{ &:where/);
+    expect(wide).toMatch(/@media \(width >= 48rem\) \{ &:where/);
   });
 
   it("the window's step is one number, in the names and in the variants", () => {

@@ -8,6 +8,7 @@
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import StateGrid from "$kit/list-query/StateGrid.svelte";
 	import QueryScreen from "$kit/list-query/QueryScreen.svelte";
+	import QuerySelectionBar from "$kit/list-query/QuerySelectionBar.svelte";
 	import { statefulPushState, pageAt } from "$kit/fixtures/router.svelte.js";
 	import { KIT_MEMBERS_DEF, kitVerein } from "$kit/fixtures/list-query/defs.js";
 	import type { ListQueryController } from "./controller.js";
@@ -217,6 +218,7 @@
 				<QueryScreen
 					kind="members"
 					narrowBy={a.narrowBy}
+					selectionBar={QuerySelectionBar}
 					figures
 					tools={a.tools}
 					search={a.selecting || a.filtered ? "?beitrag=offen" : undefined}

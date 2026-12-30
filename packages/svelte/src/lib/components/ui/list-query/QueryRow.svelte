@@ -122,8 +122,9 @@
 		 * A selection mode runs (ListHead's SelectionBar). In the wide form the bar takes
 		 * line 1's place (`selectionBar`, Δy 0) while the views, the quick row
 		 * and the ResultLine stay, so the count and the sum stay in sight;
-		 * in the phone form they step aside in a window under 48rem, where the bar is
-		 * the phone's foot (the head already reads „n ausgewählt“).
+		 * in the phone form the views and the quick row step aside, and in a window under
+		 * 48rem, where the bar is the phone's foot, the ResultLine too (the head already
+		 * reads „n ausgewählt“).
 		 */
 		selecting?: boolean;
 		/** What stands in line 1's place while `selecting` (the SelectionBar). */
@@ -167,12 +168,15 @@
 		 * row is the head's, which has the prop.
 		 */
 		narrowBy?: NarrowBy;
+		/** Placed on the row's box. No container name: the row has its own; name one on a box around it. */
 		class?: string;
 	}
 
 	/** In the phone form a selection's bar is the foot of a window under 48rem: what the head holds steps aside. */
 	// kit-api-allow C-RESP-1: the foot is fixed to the window
 	const FOOT = 'max-md:list-phone:hidden';
+	/** A selection freezes its scope: in the phone form the views and the quick rows step aside in every window. */
+	const FROZEN = 'list-phone:hidden';
 	/** A docked bar comes before these in the DOM and stands under them on the page: no control of theirs stays there. */
 	const DOCKED = 'list-phone:[[data-slot=query-row]:has([data-slot=selection-dock])_&]:hidden';
 	const DOCKED_RESET =
@@ -622,11 +626,9 @@
 	{@const opts = facet.kind === 'enum' && facet.options !== 'runtime' ? facet.options : (options[facet.key] ?? [])}
 	{@const fc = counts[facet.key]}
 	{@const legendFilter = qi === 0 && filterInQuick && quickPhone !== 'scroll'}
-	<!-- In the phone form a selection hides the quick rows where its bar is the
-	     phone's foot: a foot reached before the head's chips is the WCAG 2.4.3
-	     order defect. The head still reads „n ausgewählt“. Over a docked bar the
-	     same holds in every window. Under a bar in the flow they stay, 16px below
-	     it, without „Filter“, as in the wide form. -->
+	<!-- In the phone form a selection hides the quick rows: it freezes its scope,
+	     and a foot reached before the head's chips is the WCAG 2.4.3 order defect.
+	     The bar or the head still reads „n ausgewählt“, the ResultLine what of. -->
 	<div
 		class={cn(
 			// In the wide form the chips may wrap: the label, as high as a chip, stands on their first line,
@@ -635,8 +637,7 @@
 			// TF2-quick-phone „legend“ and „wrap“: the label on its own line
 			// in the phone form, the chips take the whole width under it.
 			quickPhone !== 'scroll' && 'list-phone:flex-wrap list-phone:gap-y-1',
-			selecting && [FOOT, DOCKED],
-			selecting && selectionBar && qi === 0 && 'list-phone:mt-2',
+			selecting && FROZEN,
 			inertParts && INERT_LOOK
 		)}
 		inert={inertParts}
@@ -757,7 +758,7 @@
 		{#if showViews}
 			<!-- In the phone form a selection freezes its scope: the views, like the quick
 			     rows and the filter button, step aside while the foot is up. -->
-			<div class={cn('min-w-0', selecting && FOOT, inertParts && INERT_LOOK)} inert={inertParts}>
+			<div class={cn('min-w-0', selecting && FROZEN, inertParts && INERT_LOOK)} inert={inertParts}>
 				<ViewTabs
 					views={def.views ?? []}
 					custom={customViews}

@@ -252,7 +252,7 @@ describe("StatCardStrip — axis", () => {
     // … and only the container flips axis at 2240px. The docked column is
     // narrow and no phone: it answers to no phone query.
     expect(strip.className).toContain("rail:flex-col");
-    expect(strip.parentElement!.className).toContain("rail:[container-name:none]");
+    expect(strip.parentElement!.className).toContain("rail:[--_kpis-box:none]");
     // Exactly one copy of each card exists (a duplicated strip would break
     // every selector that expects a single match).
     expect(container.querySelectorAll('[data-slot="stat-card"]').length).toBe(

@@ -68,6 +68,8 @@
 		tools?: boolean;
 		/** What the head asks for its phone form (ListHead's `narrowBy`). */
 		narrowBy?: 'either' | 'window' | 'self';
+		/** The selection's bar, the docs' composed one unless a story names another. */
+		selectionBar?: Component<BulkBarProps>;
 		/** A strip of key figures over the row. */
 		figures?: boolean;
 		/**
@@ -88,7 +90,7 @@
 	 * QueryRow and Overview pages draw this,
 	 * so every option is seen on the same real screen.
 	 */
-	import { onMount } from 'svelte';
+	import { onMount, type Component } from 'svelte';
 	import Send from '@lucide/svelte/icons/send';
 	import Download from '@lucide/svelte/icons/download';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
@@ -97,7 +99,7 @@
 	import ListHead from '../../../../../../packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte';
 	import { StatCard, StatCardStrip } from '../../../../../../packages/svelte/src/lib/components/ui/stat-card/index.js';
 	// The demo's bulk bar is the Mitglieder one, as on the page it mirrors.
-	import BulkBar from '../stand-ins/BulkBar.svelte';
+	import BulkBar, { type BulkBarProps } from '../stand-ins/BulkBar.svelte';
 	import QueryHarness from './QueryHarness.svelte';
 	import DemoList from './DemoList.svelte';
 	import SortButton from '../../../../../../packages/svelte/src/lib/components/ui/list-toolbar/SortButton.svelte';
@@ -165,6 +167,7 @@
 		slashShortcut = false,
 		tools = false,
 		narrowBy,
+		selectionBar = BulkBar,
 		figures = false,
 		legacy = false
 	}: QueryScreenProps = $props();
@@ -350,7 +353,7 @@
 				// where the status pills end.
 				sumInset: selecting ? 'var(--card-pad)' : undefined
 			}}
-			selectionBar={BulkBar}
+			{selectionBar}
 			selection={selecting
 				? {
 						count: pick === 'all' ? snap.result.total : pick === 'none' ? 0 : Math.min(cap, snap.result.rows.length),

@@ -2,7 +2,6 @@
 	import type { ListMessages } from './messages.js';
 	import type { ListQueryDef, ListQueryResult } from '../../../engines/query/types.js';
 	import type { ResultLineForm } from './knobs.js';
-	import type { NarrowBy } from '../_shared/narrow-by.js';
 
 	import type { ResultStatus } from './row-model.js';
 	import type { Snippet } from 'svelte';
@@ -112,12 +111,6 @@
 		 * pointer), so a head can sit on its column's own grid track.
 		 */
 		heads?: Snippet;
-		/**
-		 * What decides between the phone form and the wide one while the line stands
-		 * alone. What makes it narrow: the window under 48rem, itself under 34rem, or
-		 * `either` of the two (default). In a query row it follows that.
-		 */
-		narrowBy?: NarrowBy;
 	}
 </script>
 
@@ -130,8 +123,8 @@
 	 * („offen 1.284,50 €“). A mixed list (Transaktionen) shows its two signs
 	 * apart in their money roles, never one net figure. Never pink.
 	 *
-	 * - Phone or not is the answer of the query row around it; alone the line
-	 *   asks for itself (`narrowBy`).
+	 * - Phone or not is the answer of the query row or the head around it; alone
+	 *   the line asks the window (styles/list-variants.css).
 	 * - One always-mounted line with reserved height: the count changing never
 	 *   shifts the list (CLS 0). The figures crossfade in 150 ms; no digit roll.
 	 * - Announced politely through its own status region, 500 ms after the
@@ -153,8 +146,6 @@
 	import { countNoun as countNounIn, formatCount, hitsLabel } from './labels.js';
 	import { useListFormat } from './use-list-format.js';
 	import { handOffFocus } from '../_shared/hand-off-focus.js';
-	import { useNarrowBy } from '../_shared/narrow-by.js';
-	import '../_shared/list-forms.css'; // the container of the line that stands alone
 
 	let {
 		def,
@@ -178,10 +169,8 @@
 		unsearched,
 		errorInBody = false,
 		heads,
-		narrowBy: ownNarrowBy,
 		messages: ownMessages,
 	}: ResultLineProps = $props();
-	const narrowBy = useNarrowBy(() => ownNarrowBy);
 	const lf = useListFormat(() => ownMessages);
 	const t = lf.messages;
 	const countNoun = (n: number, noun: ListQueryDef['noun']) => countNounIn(n, noun, lf);
@@ -338,8 +327,7 @@
 </script>
 
 <div
-	class="flex w-full min-w-0 flex-col gap-2"
-	data-narrow-by={narrowBy()}
+	class="flex min-w-0 flex-col gap-2"
 	data-slot="result-line"
 	data-form={form}
 	data-empty={empty || undefined}

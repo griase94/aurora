@@ -7,11 +7,13 @@
  * it the phone form: the window under 48rem ("window"), itself under 34rem
  * ("self"), or "either" of the two (the default).
  *
- * No variant asks for the value. The part's box changes its container's NAME
- * instead (ui/_shared/list-forms.css): it is `list-handheld` where the window
- * decides for the phone form, `list-roomy` where it decides for the wide one, and
- * `list` where the part's own width does. So one of them answers, and the
- * server's markup is right before any script runs.
+ * Where the part's own width counts, its box says the answer by its container's
+ * NAME (ui/_shared/list-forms.css): it is `list-handheld` where the window decides
+ * for the phone form, and `list` where the part's own width does. With "window"
+ * the box is no container for the form, so it and what an app puts in it are sized as
+ * if there were none: there, and for a line that stands outside a list, the
+ * window answers by itself. So one of them answers, and the server's markup is right
+ * before any script runs.
  *
  * A container of another name does not stop a query on its way up: a head
  * inside another head's rows would get two answers where the two ask different
@@ -47,6 +49,17 @@
       @slot;
     }
   }
+  @media (width < 48rem) {
+    &:where(:not([data-narrow-by] *), [data-narrow-by="window"] *):where(
+        :not(
+          [data-narrow-by="window"]
+            [data-narrow-by]:not([data-narrow-by="window"])
+            *
+        )
+      ) {
+      @slot;
+    }
+  }
 }
 
 @custom-variant list-wide {
@@ -66,14 +79,14 @@
       }
     }
   }
-  @container list-roomy (width >= 0) {
-    &:where(
-      :not(
-        [data-narrow-by="window"]
-          [data-narrow-by]:not([data-narrow-by="window"])
-          *
-      )
-    ) {
+  @media (width >= 48rem) {
+    &:where(:not([data-narrow-by] *), [data-narrow-by="window"] *):where(
+        :not(
+          [data-narrow-by="window"]
+            [data-narrow-by]:not([data-narrow-by="window"])
+            *
+        )
+      ) {
       @slot;
     }
   }
@@ -86,13 +99,20 @@
   @container kpis-handheld (width >= 0) {
     @slot;
   }
+  @media (width < 48rem) {
+    &:where([data-kpis-narrow-by="window"], [data-kpis-narrow-by="window"] *) {
+      @slot;
+    }
+  }
 }
 
 @custom-variant kpis-wide {
   @container kpis (width >= 34rem) {
     @slot;
   }
-  @container kpis-roomy (width >= 0) {
-    @slot;
+  @media (width >= 48rem) {
+    &:where([data-kpis-narrow-by="window"], [data-kpis-narrow-by="window"] *) {
+      @slot;
+    }
   }
 }

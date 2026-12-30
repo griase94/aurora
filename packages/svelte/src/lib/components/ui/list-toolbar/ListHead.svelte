@@ -291,6 +291,7 @@
 		narrowBy?: NarrowBy;
 		/** The list itself: rows, empty state, pagination. */
 		children: Snippet;
+		/** Placed on the head's box. No container name: the head has its own; name one on a box around it. */
 		class?: string;
 	}
 
@@ -1416,7 +1417,7 @@
 					// A strip the page did not build for a rail (the shell docked it)
 					// stands as a column there all the same, as orientation="rail" does.
 					rail &&
-						'rail:[&_[data-slot=stat-card-strip]]:flex-col rail:[&_[data-slot=stat-card-strip]>*]:flex-none rail:[&_.kpi-cq]:[container-name:none]',
+						'rail:[&_[data-slot=stat-card-strip]]:flex-col rail:[&_[data-slot=stat-card-strip]>*]:flex-none rail:[&_.kpi-cq]:[--_kpis-box:none]',
 					'grid transition-[grid-template-rows,visibility] duration-(--dur-base) ease-(--ease-out) motion-reduce:transition-none',
 					'grid-rows-[1fr]',
 					fold?.rows
