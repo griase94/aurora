@@ -161,7 +161,7 @@
 	 * follow under the work in two and are the last of three, so the columns read in the order of the document.
 	 */
 	const COLUMNS =
-		"grid gap-x-8 gap-y-section @[52rem]:grid-cols-[minmax(0,1fr)_22rem] @[52rem]:grid-rows-[auto_1fr] @[60rem]:grid-cols-[minmax(0,1fr)_26rem] @[96rem]:grid-cols-[minmax(0,1fr)_28rem_26rem] @[96rem]:grid-rows-none";
+		"grid gap-x-8 gap-y-section @[52rem]:grid-cols-[minmax(0,1fr)_22rem] @[52rem]:grid-rows-[auto_1fr] @[60rem]:grid-cols-[minmax(0,1fr)_26rem] @[96rem]:grid-cols-[minmax(0,1fr)_28rem_30rem] @[96rem]:grid-rows-none";
 	const FIGURES = "@[52rem]:col-start-2 @[52rem]:row-span-2 @[52rem]:row-start-1 @[96rem]:row-span-1";
 	const EARLIER = "@[52rem]:col-start-1 @[96rem]:col-start-3 @[96rem]:row-start-1";
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
@@ -425,7 +425,7 @@
 			<PeriodPicker
 				aria-label="Month"
 				layout="fill"
-				class="w-full @[30rem]:w-80 @[52rem]:w-88 @[60rem]:w-104"
+				class="w-full @[30rem]:w-80 @[52rem]:w-88 @[60rem]:w-104 @[96rem]:w-120"
 				value={period}
 				min={firstPeriod}
 				max={today.slice(0, 7)}
