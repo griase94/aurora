@@ -306,7 +306,7 @@
 		{ value: "newest", label: "Newest first" },
 		{ value: "amount", label: "Amount" },
 	];
-	type BarPlaceArgs = { pinAt: "under-bar" | "bar"; scroll: "document" | "main"; heads: "months" | "columns"; selection: boolean; sticky: boolean; title: string; navigation: "auto" | "top"; banner: boolean; primary: boolean; listed: boolean };
+	type BarPlaceArgs = { pinAt: "under-bar" | "bar"; scroll: "document" | "main"; heads: "months" | "columns"; selection: boolean; sticky: boolean; title: string; navigation: "auto" | "top"; banner: boolean; primary: "none" | "square" | "wide"; listed: boolean };
 </script>
 
 <script lang="ts">
@@ -783,7 +783,9 @@
 
 {#snippet offlineBand()}<Banner tone="warn">You are offline.</Banner>{/snippet}
 
-{#snippet newInvoice()}<Button size="md">New invoice</Button>{/snippet}
+{#snippet newInvoice()}<Button size="icon-toolbar" aria-label="New invoice"><Plus class="size-5" aria-hidden="true" /></Button>{/snippet}
+<!-- Too wide for the line: it shortens the title. -->
+{#snippet wideInvoice()}<Button size="md">New invoice</Button>{/snippet}
 
 {#snippet invoiceMeta()}
 	<span data-meta-fact>36 invoices</span>
@@ -839,8 +841,8 @@
 	name="In bar's place"
 	exportName="InBarPlace"
 	parameters={{ layout: "fullscreen" }}
-	argTypes={{ pinAt: { control: "inline-radio", options: ["under-bar", "bar"] }, scroll: { control: "inline-radio", options: ["document", "main"] }, heads: { control: "inline-radio", options: ["months", "columns"] }, navigation: { control: "inline-radio", options: ["auto", "top"] }, selection: { control: "boolean" }, banner: { control: "boolean" }, primary: { control: "boolean" }, listed: { control: "boolean" } } as never}
-	args={{ title: "Invoices", pinAt: "bar", scroll: "document", heads: "months", navigation: "auto", selection: false, sticky: true, banner: false, primary: false, listed: true } as never}
+	argTypes={{ pinAt: { control: "inline-radio", options: ["under-bar", "bar"] }, scroll: { control: "inline-radio", options: ["document", "main"] }, heads: { control: "inline-radio", options: ["months", "columns"] }, navigation: { control: "inline-radio", options: ["auto", "top"] }, selection: { control: "boolean" }, banner: { control: "boolean" }, primary: { control: "inline-radio", options: ["none", "square", "wide"] }, listed: { control: "boolean" } } as never}
+	args={{ title: "Invoices", pinAt: "bar", scroll: "document", heads: "months", navigation: "auto", selection: false, sticky: true, banner: false, primary: "none", listed: true } as never}
 >
 	{#snippet template(args)}
 		{@const a = args as unknown as BarPlaceArgs}
@@ -866,7 +868,7 @@
 						search={{ value: invoiceTerm, placeholder: "Job or number", "aria-label": "Search invoices", testId: "invoice-search", onValueChange: (v) => (invoiceTerm = v) }}
 						sort={invoiceSorter}
 						actions={startPicking}
-						primary={a.primary ? newInvoice : undefined}
+						primary={a.primary === "none" ? undefined : a.primary === "wide" ? wideInvoice : newInvoice}
 						primaryPlacement="square"
 						selection={selecting
 							? {
