@@ -1,4 +1,4 @@
-Receipt Foto aufnehmen Datei auswählenDatei hier ablegenNoch keine Datei oder hier ablegen Bild oder PDF, bis 10 MB Foto aufnehmen Datei auswählen Bild oder PDF, bis 10 MB Receipt Foto aufnehmen Datei auswählenDatei hier ablegenNoch keine Datei oder hier ablegen Bild oder PDF, bis 10 MB Foto aufnehmen Datei auswählen Bild oder PDF, bis 10 MB
+Receipt Foto aufnehmen Datei auswählenDatei hier ablegenNoch keine Datei oder hier ablegen Bild oder PDF, bis 10 MB Foto aufnehmen Datei auswählen Bild oder PDF, bis 10 MB Datei auswählenDatei hier ablegenNoch keine Datei oder hier ablegen Bild oder PDF, bis 10 MB Datei auswählen Bild oder PDF, bis 10 MB
 --
 aria-label=Foto aufnehmen
-aria-label=Foto aufnehmen
+aria-label=Receipt
