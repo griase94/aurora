@@ -160,7 +160,7 @@ describe("OptionGrid — sub line and one column", () => {
       expect(card.lastElementChild!.getAttribute("data-choice-part")).toBe("text");
     }
     const css = readFileSync(resolve("packages/svelte/src/lib/components/ui/radio-group/radio-group.css"), "utf8");
-    const rule = css.match(/\n  \[data-choice-part="text"\] \{[^}]*\}/)![0];
+    const rule = css.match(/\n {2}\[data-choice-part="text"\] \{[^}]*\}/)![0];
     expect(rule).toContain("min-inline-size: 0");
     expect(rule).toContain("overflow-wrap: anywhere");
   });
