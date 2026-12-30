@@ -4,15 +4,17 @@
   segment has no room for it. It differed from a free one by one step of
   grey. An option with an `icon` of its own keeps that one.
 - `disabled` on SegmentedControl takes all of it out of reach. Its track then loses its ground, and
-  the chosen value stays readable in grey. All options off, or a `<fieldset disabled>` around the
-  control, look the same.
+  the chosen value stays readable in grey. All options off look the same, without a lock on each. A
+  `<fieldset disabled>` around the control leaves the track as it is: a form is being sent, and only the chosen
+  label turns grey.
 - Two lines in a stretched segment keep 6px to its edge (less in a compact row), and beside an `icon` they stand next to it.
 - The chosen segment or segmented tab that is off has a darker label (ink-500), so the value can be read.
 - The active tab of an `underline` strip keeps its rule while it has the focus.
 - Find: `grep -rnE -A12 "<SegmentedControl|segmented-control" src | grep -E "disabled|icon|fieldset"`,
-  `grep -rn "<fieldset" src` for a form that is switched off as a whole, and
+  `grep -rn "<fieldset" src` for a form that is switched off while it is sent, and
   `grep -rnE "variant=.?.?segmented|getDisabled" src` for segmented Tabs whose open tab can be off.
-- Do: take out a lock an app draws into a disabled option itself, or leave it: it stands in for the
+- Do: where a `<fieldset disabled>` closes a form for good, put `disabled` on its SegmentedControl too, or it
+  looks like one that is off for a moment. Take out a lock an app draws into a disabled option itself, or leave it: it stands in for the
   component's.
 - Tests: `grep -rnE -A6 "SegmentedControl|segmented-control|radiogroup" src tests | grep -E "svg|toHaveCSS|getComputedStyle"`.
   A segment that is off has an `svg` in it now, two of them where the control is stretched
@@ -38,7 +40,7 @@
     {
       "components": ["segmented-control", "styles"],
       "look": "changed",
-      "was": "A control with nothing to choose kept its filled track and raised chip.",
+      "was": "A control whose options are all off kept its filled track and raised chip.",
       "now": "The track has a hairline and no ground, and the chip lies flat.",
       "keep": {
         "css": "[data-slot=\"segmented-control\"] { --segment-track: inherit; --segment-track-edge: inherit; --segment-chip: inherit; --segment-chip-shadow: inherit; }"

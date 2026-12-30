@@ -216,15 +216,15 @@
   }
 
   /*
-   * A SegmentedControl in which nothing can be chosen: by its `disabled`, by its
-   * options, or by a <fieldset disabled> around it. The well gives its ground
-   * back and keeps a hairline, as a secondary button that is off does; the chosen
-   * chip stays in its place, flat, on the ground of what is off. `:where()`: one
-   * selector of the app sets any of the four back.
+   * A SegmentedControl that is off as a whole, by its `disabled` or by all its
+   * options. The well gives its ground back and keeps a hairline, as a secondary
+   * button that is off does; the chosen chip stays in its place, flat, on the
+   * ground of what is off. Not by a <fieldset disabled> around it: that is a form
+   * being sent, for a second, and a switch that turns its grounds over twice
+   * would be the loudest thing on the page. `:where()`: one selector of the app
+   * sets any of the four back.
    */
-  [data-slot="segmented-control"]:where(
-    :has(button):not(:has(button:enabled:not([aria-disabled="true"])))
-  ) {
+  [data-slot="segmented-control"]:where([data-disabled]) {
     --segment-track: transparent;
     --segment-track-edge: var(--au-edge-hairline);
     --segment-chip: var(--au-disabled-fill);

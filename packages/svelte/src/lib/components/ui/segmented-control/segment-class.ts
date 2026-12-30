@@ -22,8 +22,8 @@
  * the chip itself: `--segment-chip` (its ground) and `--segment-chip-shadow`.
  *
  * OFF: a segment that is off draws a lock before its label; the chosen one keeps
- * its place and loses the brand's ink (`--segment-on-off-ink`). When nothing in the control can be
- * chosen, the well loses its ground and the chip lies flat (form-fields.css).
+ * its place and loses the brand's ink (`--segment-on-off-ink`). When the control is off as a
+ * whole, the well loses its ground and the chip lies flat (form-fields.css).
  *
  * HEIGHT: standing alone, the segment is the control; in a row, the track is.
  * `md` gives each segment the control height (`--au-control-h-row`: 40 with a

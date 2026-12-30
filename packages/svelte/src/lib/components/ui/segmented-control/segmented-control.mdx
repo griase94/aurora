@@ -18,7 +18,7 @@ live — including GateLine's, which handed its track over to this primitive.
 
 ## 02 Anatomy
 
-A track with segments, a `radiogroup` (`segmented-control.svelte:299`, `298`).
+A track with segments, a `radiogroup` (`segmented-control.svelte:303`, `302`).
 Two views of the same data are not values: they are `Tabs variant="segmented"`,
 the same track as a tablist.
 
@@ -128,13 +128,14 @@ matches no option at all. Without that the group would have zero tab stops and
 be unreachable by keyboard — a `tabindex="0"` on a disabled button is not a tab
 stop. A disabled segment is `ink-300` text behind a lock, never an opacity step.
 The lock is the component's own; an option with an `icon` keeps that one, a glyph
-alone gets none, and in a stretched segment whose longest word needs all the room
+alone gets none, a control whose options are all off gets none either, and in a stretched segment whose longest word needs all the room
 a smaller one stands in the corner. The chosen segment keeps its place when it is
 off, in `ink-500`.
 
 `disabled` on the control takes all of it out of reach: the well gives its ground
-back and keeps a hairline, and the chosen chip lies flat in it. All options off,
-or a `<fieldset disabled>` around the control, look the same. The lock says that
+back and keeps a hairline, and the chosen chip lies flat in it. All options off
+look the same. A `<fieldset disabled>` around the control does not: that is a form
+being sent, so the switch stays as it stands and only its label turns grey. The lock says that
 a segment is off by itself, so it does not come and go with the whole: a control
 keeps its width while its form is being sent. While all of it is off, no key
 stops on an option, so its reason is not told: say beside the control why.
@@ -184,7 +185,7 @@ focuses even when the value does not change (Home on the already-first option),
 because the tab stop has to end up under the finger that just asked for it.
 Before, the arrow keys moved the SELECTION while DOM focus stayed on the old
 button — which `tabindex` then set to −1, so the ring sat on an unselected,
-unreachable segment (`segmented-control.svelte:226-231`).
+unreachable segment (`segmented-control.svelte:230-235`).
 
 **Expects** an `aria-label`. A nameless radio group only says „radio group“.
 

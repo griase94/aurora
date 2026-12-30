@@ -33,7 +33,8 @@
 		/**
 		 * Off. A string is the reason: the segment then stays within reach of the arrow keys, so a
 		 * keyboard or a screen reader can find out why, and shows it as its tooltip. Either way the
-		 * segment draws a lock before its label, unless it has an `icon` or shows a glyph only.
+		 * segment draws a lock before its label, unless it has an `icon`, shows a glyph only, or every
+		 * option is off.
 		 */
 		disabled?: boolean | string;
 		/**
@@ -158,9 +159,12 @@
 
 	/**
 	 * The lock says that a segment is off by itself, the track that all of it is. So it does not
-	 * come and go with `disabled` or a fieldset, and a control keeps its width while a form is sent.
+	 * come and go with `disabled` or a fieldset, and a control keeps its width while a form is sent;
+	 * and where every option is off, the track says it once, without a lock on each.
 	 */
-	const locked = (opt: SegmentedOption, i: number) => !iconOnly && !opt.icon && Boolean(optionsProp[i]?.disabled);
+	const someFree = $derived(optionsProp.some((o) => !o.disabled));
+	const locked = (opt: SegmentedOption, i: number) =>
+		someFree && !iconOnly && !opt.icon && Boolean(optionsProp[i]?.disabled);
 
 	// The app-wide look, by the context's well-known key, as Switch reads its thumb: without the whole context.
 	type Looks = { readonly segmentChip?: SegmentChip } | undefined;

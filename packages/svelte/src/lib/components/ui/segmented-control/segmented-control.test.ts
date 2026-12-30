@@ -656,6 +656,22 @@ describe("the look of off", () => {
     expect(screen.getByRole("radio", { name: "Option B" }).tabIndex).toBe(-1);
   });
 
+  it("where every option is off the track says it, and no segment has a lock", () => {
+    const { container } = render(SegmentedControl, {
+      props: {
+        "aria-label": "Auswahl",
+        stretch: true,
+        options: [
+          { value: "a", label: "Option A", disabled: true },
+          { value: "b", label: "Option B", disabled: "Closed since March" },
+        ],
+        value: "a",
+      },
+    });
+    expect(screen.getByRole("radiogroup").hasAttribute("data-disabled")).toBe(true);
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
   it("a control without options yet does not say that it is off", () => {
     render(SegmentedControl, { props: { "aria-label": "Auswahl", options: [], value: "" } });
     expect(screen.getByRole("radiogroup").hasAttribute("aria-disabled")).toBe(false);

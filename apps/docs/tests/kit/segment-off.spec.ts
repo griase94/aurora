@@ -1,7 +1,7 @@
 /**
  * What only a layout can tell about a segmented control that is off: the lock
  * stands where the word has room for it and gives way where it has not, a
- * control with nothing to choose loses its well, and two lines keep clear of
+ * control that is off as a whole loses its well, and two lines keep clear of
  * the focus ring.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -169,13 +169,16 @@ test("a control as wide as its words does not shrink for the lock", async ({
   expect(widths.withLock).toBeGreaterThanOrEqual(widths.without);
 });
 
-test("with nothing to choose the well is gone and the chip lies on the ground of off", async ({
+test("off as a whole the well is gone and the chip lies on the ground of off; while a form is sent both stay", async ({
   page,
 }) => {
   await open(page, OFF);
   expect(await look(page, "one")).toEqual({ well: "filled", chip: "card" });
   expect(await look(page, "all")).toEqual({ well: "none", chip: "off" });
-  expect(await look(page, "fieldset")).toEqual({ well: "none", chip: "off" });
+  expect(await look(page, "fieldset")).toEqual({
+    well: "filled",
+    chip: "card",
+  });
 });
 
 test("two lines in a stretched segment keep clear of the focus ring", async ({

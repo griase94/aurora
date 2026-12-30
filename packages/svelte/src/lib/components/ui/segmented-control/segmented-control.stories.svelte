@@ -394,7 +394,7 @@ Stacked, the stretch track takes the card. -->
 	{/snippet}
 </Story>
 
-<!-- Off in three amounts: one segment, all of it, and a fieldset that is off around it. -->
+<!-- Off in three amounts: one segment, all of it, and for the second in which the form round it is sent. -->
 <Story name="Off" exportName="Off" tags={["!dev"]}>
 	{#snippet template()}
 		<div lang="de" class="flex w-[21rem] max-w-full flex-col gap-4">
