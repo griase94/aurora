@@ -106,6 +106,28 @@ for (const dir of ["ltr", "rtl"] as const)
     }
   });
 
+test("read-only the figure ends where it does beside the calendar, and off it is quiet", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "ltr");
+  const locked = await measure(page, "end", "readonly");
+  const filled = await measure(page, "end", "filled");
+  expect(
+    Math.abs(locked.input!.to - filled.input!.to),
+    "the figures end on one line",
+  ).toBeLessThanOrEqual(1.5);
+  for (const side of ["start", "end"]) {
+    const ink = (state: string) =>
+      page
+        .locator(
+          `[data-side="${side}"] .form-rows > [data-state="${state}"] .smart-input`,
+        )
+        .evaluate((el) => getComputedStyle(el).color);
+    expect(await ink("disabled"), side).not.toBe(await ink("filled"));
+  }
+});
+
 test("at the start it stays in line with the amount's sign, and both sides are one height", async ({
   page,
 }) => {

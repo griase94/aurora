@@ -1489,6 +1489,14 @@
 			margin-inline: calc(max(-0.5rem, -8px) * (1 - var(--au-readonly-lock, 1)))
 				calc(min(0.75rem, 12px) * var(--field-box, 1));
 		}
+		/* The lock is narrower than the button it stands for: the figure stays where the calendar left it. */
+		@container (min-width: 11.01rem) {
+			[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] > .smart-status[data-s='lock']) {
+				margin-inline-start: calc(
+					6px * var(--au-readonly-lock, 1) * var(--field-box, 1) + max(-0.5rem, -8px) * (1 - var(--au-readonly-lock, 1))
+				);
+			}
+		}
 		/* In half a column the zone narrows as the paired date's does, so a whole
 		   date keeps its year. On the trail: the shell is the container, and
 		   cannot answer its own question. */
@@ -1576,6 +1584,10 @@
 			line-height: 1;
 			letter-spacing: -0.01em;
 			color: var(--foreground);
+		}
+		/* Off, it is as quiet as the amount beside it (HERO_INPUT), not the brightest thing of a dark form. */
+		[data-variant='hero'] :global(.date-shell[data-disabled] .smart-slot) {
+			color: var(--ink-500);
 		}
 		/* The figure steps like the mask's (HERO_INPUT): 24 → 18 → 15 px, and
 		   where a status would cost the date its room it takes the calendar

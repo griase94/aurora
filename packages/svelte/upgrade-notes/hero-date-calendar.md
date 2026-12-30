@@ -12,6 +12,7 @@
 - The alert of a large amount and of a large date ends 12 px inside the frame, as in every other field: it stood 2 px
   further out on a phone and 4 px further in on a wide screen, so the marks of one form stood on three lines. In a
   field of 12rem or less it ends 10 px inside, for the digits.
+- A disabled large date has the ink of a disabled large amount. It kept the full ink of one that can be changed.
 
 ```json aurora-entry
 {
@@ -40,6 +41,17 @@
       "keep": {
         "none": "defect",
         "why": "The marks of one form stood on three lines."
+      },
+      "design": ["forms"]
+    },
+    {
+      "components": ["date-field"],
+      "look": "changed",
+      "was": "A disabled large date kept the full ink of an editable one.",
+      "now": "It has the quiet ink of every disabled field, as the large amount beside it.",
+      "keep": {
+        "none": "defect",
+        "why": "In Dark a field that is off was the brightest thing of the form."
       },
       "design": ["forms"]
     }
