@@ -18,30 +18,31 @@ const box = (left: number, top: number, width = 60, height = 34) =>
 describe("placeReason", () => {
   const bubble = { width: 200, height: 40 };
 
-  it("stands above the segment, along its start edge", () => {
-    expect(placeReason(box(100, 300), bubble, 1000, false)).toEqual({
-      left: 100,
-      top: 260,
-    });
-  });
+  const wide = { left: 0, right: 1000 };
 
-  it("right to left the start edge is the right one", () => {
-    expect(placeReason(box(500, 300), bubble, 1000, true)).toEqual({
-      left: 360,
+  it("stands above the segment, in its middle", () => {
+    expect(placeReason(box(400, 300), bubble, wide, 1000)).toEqual({
+      left: 330,
       top: 260,
     });
   });
 
   it("goes below without room above", () => {
-    expect(placeReason(box(100, 40), bubble, 1000, false).top).toBe(0);
-    expect(placeReason(box(100, 39), bubble, 1000, false).top).toBe(73);
+    expect(placeReason(box(100, 40), bubble, wide, 1000).top).toBe(0);
+    expect(placeReason(box(100, 39), bubble, wide, 1000).top).toBe(73);
   });
 
-  it("keeps 8px from both edges", () => {
-    expect(placeReason(box(300, 300), bubble, 390, false).left).toBe(182);
-    expect(placeReason(box(2, 300), bubble, 390, false).left).toBe(8);
-    expect(placeReason(box(20, 300), bubble, 390, true).left).toBe(8);
-    expect(placeReason(box(325, 300), bubble, 390, true).left).toBe(182);
+  it("ends with the track at an outer segment, when it fits in there", () => {
+    const track = { left: 100, right: 400 };
+    expect(placeReason(box(104, 300), bubble, track, 1000).left).toBe(100);
+    expect(placeReason(box(336, 300), bubble, track, 1000).left).toBe(200);
+  });
+
+  it("is wider than a short track on both sides, and keeps 8px from the screen's edges", () => {
+    const track = { left: 100, right: 260 };
+    expect(placeReason(box(104, 300), bubble, track, 1000).left).toBe(34);
+    expect(placeReason(box(4, 300), bubble, { left: 0, right: 130 }, 390).left).toBe(8);
+    expect(placeReason(box(325, 300), bubble, { left: 260, right: 390 }, 390).left).toBe(182);
   });
 });
 

@@ -383,14 +383,14 @@ Stacked, the stretch track takes the card. -->
 			rule="`focusIndex` skips a disabled selected segment and a value that matches no option; otherwise the group would have no tab stop at all."
 			ruleSource="segmented-control.svelte, focusIndex"
 		>
-			{#snippet specimen()}
+			{#snippet specimen(state)}
 				<div lang="de" class="flex flex-col gap-3">
-					<SegmentedControl
+					<SegmentedControl disabled={state === "gesperrt"}
 						aria-label="Beitragsjahr – 2024 ist festgeschrieben"
 						items={JAHRE.map((o) => (o.disabled ? { ...o, icon: lockGlyph } : o))}
 						value="2026"
 					/>
-					<SegmentedControl
+					<SegmentedControl disabled={state === "gesperrt"}
 						stretch
 						aria-label="Bezahlt von – Vereinskonto gesperrt"
 						items={[
@@ -399,7 +399,7 @@ Stacked, the stretch track takes the card. -->
 						]}
 						value="privat"
 					/>
-					<SegmentedControl
+					<SegmentedControl disabled={state === "gesperrt"}
 						stretch
 						aria-label="Art der Bestätigung – Sammelbestätigung mit Grund gesperrt"
 						items={[
@@ -408,9 +408,9 @@ Stacked, the stretch track takes the card. -->
 						]}
 						value="einzel"
 					/>
-					<SegmentedControl aria-label="Lieferung" items={LIEFERUNG} value="post" />
-					<SegmentedControl readonly aria-label="Lieferung, nur lesen" items={LIEFERUNG} value="post" />
-					<SegmentedControl invalid aria-label="Lieferung, ohne Antwort" items={LIEFERUNG} value={null} />
+					<SegmentedControl disabled={state === "gesperrt"} aria-label="Lieferung" items={LIEFERUNG} value="post" />
+					<SegmentedControl disabled={state === "gesperrt"} readonly aria-label="Lieferung, nur lesen" items={LIEFERUNG} value="post" />
+					<SegmentedControl disabled={state === "gesperrt"} invalid aria-label="Lieferung, ohne Antwort" items={LIEFERUNG} value={null} />
 				</div>
 			{/snippet}
 		</StatesRow>

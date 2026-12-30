@@ -301,7 +301,7 @@ export const OVERFLOW_FADE =
  * the segment, so the pointer never leaves both on its way over.
  */
 export const SEGMENT_REASON_LAYER =
-  "fixed inset-auto hidden w-max max-w-[min(16rem,calc(100vw-1rem))] overflow-visible bg-transparent py-1.5 [&:popover-open]:block";
+  "fixed inset-auto hidden w-max max-w-[min(16rem,calc(100vw-1rem))] overflow-visible bg-transparent py-2.5 [&:popover-open]:block";
 
 /** The reason's bubble, the look of the calendar's. */
 export const SEGMENT_REASON =

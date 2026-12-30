@@ -7,24 +7,29 @@
  * The reason itself is a hidden text in the segment, its description; this
  * only draws it.
  */
-import { isRtl } from "./sliding-indicator.js";
-
 /** The least distance from the screen's side edges. */
 const EDGE_PX = 8;
 
-/** Above the segment and along its start edge; below without room above. */
+/**
+ * Above the segment and in its middle; below without room above. It stays
+ * within the track's sides while it fits between them, and on the screen always.
+ */
 export function placeReason(
   segment: Pick<DOMRect, "left" | "right" | "top" | "bottom">,
   bubble: Pick<DOMRect, "width" | "height">,
+  track: Pick<DOMRect, "left" | "right">,
   viewWidth: number,
-  rtl: boolean,
 ): { left: number; top: number } {
-  const start = rtl ? segment.right - bubble.width : segment.left;
+  const within = (left: number, from: number, to: number) =>
+    Math.max(from, Math.min(left, to - bubble.width));
+  const middle = (segment.left + segment.right - bubble.width) / 2;
+  const fits = bubble.width <= track.right - track.left;
   const above = segment.top - bubble.height;
   return {
-    left: Math.max(
+    left: within(
+      fits ? within(middle, track.left, track.right) : middle,
       EDGE_PX,
-      Math.min(start, viewWidth - EDGE_PX - bubble.width),
+      viewWidth - EDGE_PX,
     ),
     top: above >= 0 ? above : segment.bottom,
   };
@@ -72,8 +77,8 @@ export function segmentReasons(bubble: HTMLElement) {
     const { left, top } = placeReason(
       shown.getBoundingClientRect(),
       bubble.getBoundingClientRect(),
+      track!.getBoundingClientRect(),
       bubble.ownerDocument.documentElement.clientWidth,
-      isRtl(track!),
     );
     bubble.style.left = `${left}px`;
     bubble.style.top = `${top}px`;

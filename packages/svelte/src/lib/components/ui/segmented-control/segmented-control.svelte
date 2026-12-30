@@ -425,9 +425,10 @@
 		SEGMENT_TRACK_SIZE[size],
 		stretch ? SEGMENT_TRACK_LAYOUT.stretch : SEGMENT_TRACK_LAYOUT.hug,
 		plain && SEGMENT_CHIP_PLAIN,
-		// Read-only dashes the edge, as on the radio; invalid is a double edge
+		// Read-only dashes a firm edge, as on the checkbox, and lays the chip
+		// flat: nothing here moves. Invalid is a double edge
 		// in forced colours, which take the red away.
-		locked && "border-dashed",
+		locked && !allOff && "border-dashed border-control-border [--segment-chip-shadow:none]",
 		bad && "border-severity-critical-accent forced-colors:border-[3px] forced-colors:border-double",
 		className
 	)}
