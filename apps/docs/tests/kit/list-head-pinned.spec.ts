@@ -385,6 +385,19 @@ for (const scroll of ["document", "main"]) {
       ).toHaveCount(1);
     });
 
+  test(`${IN_BAR}: with railFrom=md the line takes the bar's place at 700 too, scroll=${scroll}`, async ({
+    page,
+  }) => {
+    await openBar(page, `railFrom:md;scroll:${scroll}`, 700);
+    const bar = await box(page, BAR);
+    await expect(page.locator(LINE)).toHaveAttribute("data-takes-bar", "");
+    expect(await barOpen(page)).toBe(1);
+    await scrollPage(page, 600);
+    await expect.poll(() => lineTop(page)).toBeCloseTo(bar.top, 0);
+    await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+    expect(await barOpen(page)).toBe(0);
+  });
+
   for (const heads of ["months", "columns"])
     test(`${IN_BAR}: at 390 the ${heads} pin right under the line, scroll=${scroll}`, async ({
       page,

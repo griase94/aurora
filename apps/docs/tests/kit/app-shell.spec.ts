@@ -1986,28 +1986,47 @@ test("railFrom=md is right before the shell has measured itself", async ({
   ]);
 });
 
-test("a length for railFrom carries the phone form past sidebarFrom, then the sidebar follows", async ({
+test("a length for railFrom ends the phone form between the presets, in both directions", async ({
   page,
 }) => {
-  await page.goto(`${storyUrl(RAIL_FROM)}&args=railFrom:80rem`, {
+  await page.goto(`${storyUrl(RAIL_FROM)}&args=railFrom:44rem`, {
     waitUntil: "load",
   });
   const bar = slot(page, "app-shell-bottom-bar");
-  for (const width of [700, 1100, 1279]) {
+  for (const width of [680, 720, 680, 720]) {
     await shellWide(page, width);
-    await expect(shell(page)).toHaveAttribute("data-navigation", "bottom");
-    await expect(bar).toBeVisible();
-    await expect(slot(page, "app-shell-nav-panel")).toBeHidden();
-    const main = (await slot(page, "app-shell-main").boundingBox())!;
-    expect(main.width).toBeCloseTo(width, 0);
-    await expect(slot(page, "app-shell-topbar-row")).toHaveCSS(
+    const phone = width < 704;
+    await expect(shell(page)).toHaveAttribute(
+      "data-navigation",
+      phone ? "bottom" : "rail",
+    );
+    await expect(bar).toBeVisible({ visible: phone });
+    await expect(slot(page, "app-shell-nav-panel")).toBeVisible({
+      visible: !phone,
+    });
+    // The sheet's gap at the end is what the stylesheet gives from there on.
+    await expect(slot(page, "app-shell-column")).toHaveCSS(
       "padding-inline-end",
-      "16px",
+      phone ? "0px" : "12px",
     );
   }
-  await shellWide(page, 1280);
+});
+
+test("railFrom above a custom sidebarFrom: the bar, then the sidebar, no rail", async ({
+  page,
+}) => {
+  await page.goto(`${storyUrl(RAIL_FROM)}&args=sidebarFrom:44rem`, {
+    waitUntil: "load",
+  });
+  await shellWide(page, 740);
+  await expect(shell(page)).toHaveAttribute("data-navigation", "bottom");
+  expect((await slot(page, "app-shell-main").boundingBox())!.width).toBeCloseTo(
+    740,
+    0,
+  );
+  await shellWide(page, 768);
   await expect(shell(page)).toHaveAttribute("data-navigation", "sidebar");
-  await expect(bar).toBeHidden();
+  await expect(slot(page, "app-shell-bottom-bar")).toBeHidden();
   expect(
     (await slot(page, "app-shell-nav-panel").boundingBox())!.width,
   ).toBeCloseTo(240, 0);
@@ -2016,8 +2035,7 @@ test("a length for railFrom carries the phone form past sidebarFrom, then the si
 for (const [pinned, args, width] of [
   ["selection", "pinned:selection", 700],
   ["actions", "pinned:actions", 700],
-  // From a 48rem window an action bar would go to the window's edge.
-  ["actions", "pinned:actions;railFrom:60rem", 900],
+  ["actions", "pinned:actions;railFrom:44rem", 680],
 ] as const) {
   test(`past 40rem what the page pins stands on the bottom bar: ${pinned} at ${width} px`, async ({
     page,
@@ -2043,6 +2061,28 @@ for (const [pinned, args, width] of [
       .toBeLessThanOrEqual(bar.y);
   });
 }
+
+test("beside a scrollbar in a window of 48rem the action bar stays on the bottom bar", async ({
+  page,
+}) => {
+  await page.goto(`${storyUrl(RAIL_FROM)}&args=pinned:actions`, {
+    waitUntil: "load",
+  });
+  await page.setViewportSize({ width: 775, height: 800 });
+  // As wide a gap as a classic scrollbar takes, on any system.
+  await shell(page).evaluate((el) => (el.style.inlineSize = "760px"));
+  await expect(shell(page)).toHaveAttribute("data-navigation", "bottom");
+  const bar = (await slot(page, "app-shell-bottom-bar").boundingBox())!;
+  const actions = slot(page, "sticky-action-bar");
+  await expect
+    .poll(async () => {
+      const box = (await actions.boundingBox())!;
+      return Math.abs(box.y + box.height - bar.y);
+    })
+    .toBeLessThanOrEqual(1);
+  const overhang = parseFloat(await rootVar(page, "--fab-overhang"));
+  await expect(actions).toHaveCSS("padding-block-end", `${12 + overhang}px`);
+});
 
 test("first paint: the server's desktop markup fits a tablet's rail column", async ({
   page,
