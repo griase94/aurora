@@ -71,7 +71,7 @@ Ask in this order; the first yes is the outcome.
    twice: on the app's code before its fix it finds the place, and on every app as it is today most of
    what it names is the fault. Open every place it names and report it by path: the fault, or right as it
    is. A place that is right means the rule is too wide: it saw the part, not the mistake (every date
-   field, not the one without a limit). Add an invented likeness as a good example, narrow the rule, run it again. Level `review`; `error` is the maintainer's to decide.
+   field, not the one without a limit). Add a good example of its kind, made up from nothing like every other example (the rule is public; an app's markup with other words is still the app's), narrow the rule, run it again. Level `review`; `error` is the maintainer's to decide.
    Its `todo` points at a passage that shows the repair as code, with an invented example. A
    finding without the repair sends every app looking for its own.
 2. **Did a skill or a page say it wrong, or not at all?** `maintaining-skills` for a skill,

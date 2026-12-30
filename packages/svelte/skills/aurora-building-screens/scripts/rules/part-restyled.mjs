@@ -106,7 +106,7 @@ export default {
   level: "review",
   files: "any",
   finds: "a part of Aurora's gets another look from outside",
-  todo: "take the prop, density or look axis that gives it (`aurora-theming`). None does? Then add no paint, also when the person asked for this look: the part keeps its own, and the hand-back asks them whether to go without or to report a gap (`aurora-reporting-gaps`). A waiver for paint is their answer, never yours; where this finding is wrong, waive it and say why. Paint from before your task stays until they decide",
+  todo: "take the prop, density or look axis that gives it (`aurora-theming`). None does? Then add no paint, also when the person asked for this look: the part keeps its own, and the hand-back asks them whether to go without or to report a gap (`aurora-reporting-gaps`). A waiver for paint is their answer to that question: the request for the paint is not one, they had not read the choice yet; where this finding is wrong, waive it and say why. Paint from before your task stays until they decide",
   from: "When the library falls short (SKILL.md): a screen painted over a part stood apart from the others after the next version.",
   examples: {
     bad: [

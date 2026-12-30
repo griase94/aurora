@@ -7,8 +7,8 @@ description: >-
 # Theming an app with Aurora
 
 How an app looks is set in four places, each an attribute on an element (the root, or one
-part): everything below it follows, and the nearest one wins. A look is done when these four
-reach it and it holds in Light and Dark; a component is never restyled to get there.
+part): everything below it follows, and the nearest one wins. A look is done when these four reach it, it
+holds in Light and Dark, and your hand-back ends with the filled list of step 4; a component is never restyled to get there.
 
 | Setting   | Attribute             | What it decides                                                         |
 | --------- | --------------------- | ----------------------------------------------------------------------- |
@@ -118,9 +118,9 @@ Record an app-wide setting with its reason where the app keeps its design decisi
 one-line comment beside it. The person has not chosen yet? Then it is no decision: mark it as
 [look-axes.md](references/look-axes.md) says at its end, and ask in your hand-back.
 
-## 4. Check
+## 4. Check, and hand back the list
 
-Paste this list into your hand-back and fill every line: what you saw, or "not verified"; a line left out reads as checked. No browser in reach: only the last two lines can hold more than "not verified".
+The last step: end your hand-back with this list, copied as it stands, and fill every line: what you saw, or "not verified"; a line left out reads as checked. No browser in reach: only the last two lines can hold more than "not verified".
 
 ```text
 Light, changed screens:                  Dark, changed screens:
