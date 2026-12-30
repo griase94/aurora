@@ -299,14 +299,26 @@
   }
   /* A checkbox is a row of the form as well: what follows it, or follows a
      group that holds nothing but such rows, stands a pitch away. The rows of
-     one list of checkboxes stay together. */
+     one list of checkboxes stay together. The row goes by its class: a
+     `[data-slot]` in front of a `+` makes the browser restyle whole lists
+     elsewhere on the page. The class three times, to weigh what a group did. */
   :is([data-slot="fieldset"], .form-rows)
-    > :is(
-      [data-slot="checkbox-row"],
-      [data-slot="field"]:not(:has([data-slot="field-label"])),
-      [data-slot="fieldset"][data-variant="group"]:not(:has([data-slot="field-label"], [data-slot="field-group"]))
-    )
+    > .checkbox-row.checkbox-row.checkbox-row
     + :not([data-slot="checkbox-row"], [data-slot="fieldset-line"], [data-slot="field"]:not(:has([data-slot="field-label"]))) {
     margin-block-start: max(0px, var(--_form-pitch) - var(--_form-gap));
+  }
+  /* A group is told by what it holds, and behind a `:has()` what follows would
+     need a name, which it cannot have: it can be anything. So the step is the
+     group's own margin. A FormFooter in the flow brings a distance of its own,
+     and what is hidden takes none. */
+  :is([data-slot="fieldset"], .form-rows)
+    > :is(
+      [data-slot="field"]:not(:has([data-slot="field-label"])),
+      [data-slot="fieldset"][data-variant="group"]:not(:has([data-slot="field-label"], [data-slot="field-group"]))
+    ):where(
+      :has(+ :not([data-slot="checkbox-row"], [data-slot="fieldset-line"], [data-slot="field"], [data-slot="form-footer"]:not(.form-footer-sticky), [type="hidden"], [hidden], .sr-only)),
+      :has(+ [data-slot="field"] [data-slot="field-label"])
+    ) {
+    margin-block-end: max(0px, var(--_form-pitch) - var(--_form-gap));
   }
 }

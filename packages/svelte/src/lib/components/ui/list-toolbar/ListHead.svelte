@@ -52,7 +52,7 @@
 	 * search in row 1 rather than among the tools: everything to its right narrows
 	 * the set, and this changes the shape the set is drawn in.
 	 *
-	 * TWO OPTIONS, TWO SHAPES. From md it is a `SegmentedControl variant="icons"` —
+	 * TWO OPTIONS, TWO SHAPES. From md it is a `SegmentedControl size="row" iconOnly` —
 	 * both destinations visible, the current one marked, which is what a 40px rail
 	 * is for. Below md a segment would spend 80 of 343px in the title bar saying
 	 * what one square can say: the toggle shows the glyph of the view you are NOT
@@ -961,7 +961,7 @@
 			data-takes-bar={takesBar ? '' : undefined}
 			style:margin-block-end={heldRoom ? `${heldRoom}px` : undefined}
 			class={[
-				'flex min-w-0 flex-col md:col-start-1',
+				'list-head-bar flex min-w-0 flex-col md:col-start-1',
 				// z-30, and the scale says why. The shell
 				// reads: 10 in-card affordances · 20 a card's own controls, above
 				// its `absolute inset-0` link · 30 shell chrome that STICKS
@@ -1458,11 +1458,12 @@
 						-->
 						<div class="max-md:hidden shrink-0">
 							<SegmentedControl
-								variant="icons"
-								options={viewOptions}
+								size="row"
+								iconOnly
+								items={viewOptions}
 								value={view.value}
-								onChange={(v: string) => (view.onValueChange ?? view.onChange)?.(v)}
-								ariaLabel={labelOf(view)}
+								onValueChange={(v) => (view.onValueChange ?? view.onChange)?.(v)}
+								aria-label={labelOf(view)}
 							/>
 						</div>
 						{#if switchTarget}
@@ -1687,11 +1688,12 @@
 		     current one marked, one anatomy, one testid per view. -->
 		<div class="shrink-0" data-testid="list-head-view-switch">
 			<SegmentedControl
-				variant="icons"
-				options={viewOptions}
+				size="row"
+				iconOnly
+				items={viewOptions}
 				value={view.value}
-				onChange={(v: string) => (view.onValueChange ?? view.onChange)?.(v)}
-				ariaLabel={labelOf(view)}
+				onValueChange={(v) => (view.onValueChange ?? view.onChange)?.(v)}
+				aria-label={labelOf(view)}
 			/>
 		</div>
 	{/if}

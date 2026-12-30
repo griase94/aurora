@@ -272,7 +272,7 @@
   [data-button-size][aria-busy="true"] [data-slot="button-spinner"] {
     display: inline-flex;
   }
-  [data-button-size][aria-busy="true"] [data-slot="button-spinner"] + svg {
+  [data-button-size][aria-busy="true"] .button-spinner + svg {
     display: none;
   }
   /* Over a wrapped label the mark stands in the line flow, as the icon does. */
@@ -309,14 +309,14 @@
   }
   [data-button-size][aria-busy="true"]:not([data-wrapped])
     [data-slot="button-label"]:not(:has(> [data-slot="button-spinner"] + svg))
-    > [data-slot="button-spinner"] {
+    > .button-spinner {
     margin-inline: calc(-1 * var(--_mark-room))
       calc(var(--_mark-gap) - var(--_gap));
   }
   [data-button-size][aria-busy="true"]:not([data-wrapped])
     [data-slot="button-label"]:not(:has(> [data-slot="button-spinner"] + svg))
-    > [data-slot="button-spinner"]
-    > svg {
+    > .button-spinner
+    > .button-spinner-mark {
     inline-size: var(--_mark);
     block-size: var(--_mark);
   }
