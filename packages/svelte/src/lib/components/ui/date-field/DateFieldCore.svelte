@@ -590,7 +590,7 @@
 			class={[
 				'relative max-w-[var(--au-field-width,none)]',
 				size === 'pair' && '@container [contain-intrinsic-inline-size:8.625rem]',
-				size === 'strong' && '@container [contain-intrinsic-inline-size:11rem]'
+				size === 'strong' && '@container [contain-intrinsic-inline-size:12.625rem]'
 			]}
 			style:--au-field-width={fieldWidthKnob(width)}
 			data-slot="date-field"

@@ -103,16 +103,39 @@ for (const touch of [false, true])
 test("an empty field's example and its symbol keep the plain weight", async ({
   page,
 }) => {
-  await page.goto(storyUrl("components-fields-moneyfield--sizes-in-form"));
-  const field = page.locator('[data-size-sample="strong"] .money-field');
-  await field.locator("input.smart-input").fill("");
-  await field.locator("input.smart-input").blur();
-  await expect(field).toHaveAttribute("data-empty", /.*/);
-  const weights = await field.evaluate((el) =>
-    [...el.querySelectorAll(".smart-ghost, .money-lead")].map(
-      (g) => getComputedStyle(g).fontWeight,
-    ),
+  await page.goto(
+    `${storyUrl("components-fields-moneyfield--playground")}&args=size:strong;currencyPlace:edge`,
   );
-  expect(weights.length).toBeGreaterThan(0);
-  expect(weights.filter((w) => Number(w) >= 600)).toEqual([]);
+  const field = page.locator('.money-field[data-size="strong"]');
+  const symbol = field.locator(".money-cur");
+  const weight = () =>
+    symbol.evaluate((el) => Number(getComputedStyle(el).fontWeight));
+  await field.locator("input.smart-input").fill("12");
+  await expect.poll(weight).toBe(600);
+  await field.locator("input.smart-input").fill("");
+  await expect.poll(weight).toBeLessThan(600);
+  const example = await field
+    .locator(".smart-ghost")
+    .first()
+    .evaluate((el) => Number(getComputedStyle(el).fontWeight));
+  expect(example).toBeLessThan(600);
+});
+
+test("the mask engine draws the same date: larger from 12rem on, firmer always", async ({
+  page,
+}) => {
+  await page.goto(
+    `${storyUrl("components-fields-datefield--playground")}&args=size:strong;engine:mask`,
+  );
+  const input = page.locator('[data-slot="date-field"] input[type="text"]');
+  const read = (width: string) =>
+    input.evaluate((el, w) => {
+      el.closest<HTMLElement>('[data-slot="date-field"]')!.style.width = w;
+      const css = getComputedStyle(el);
+      return [css.fontSize, css.fontWeight, el.getBoundingClientRect().height];
+    }, width);
+  await expect.poll(() => read("16rem")).toEqual(["18px", "600", 44]);
+  const [size, weight] = await read("10rem");
+  expect(parseFloat(String(size))).toBeLessThan(18);
+  expect(weight).toBe("600");
 });

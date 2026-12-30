@@ -1,7 +1,8 @@
 # An amount and a date that stand out at the height of every other field
 
 - MoneyField, AmountField and DateField take `size="strong"`: the frame, height and padding of the
-  plain field, the figure at 18px and weight 600. The large pair (`size="hero"`) and the plain sizes
+  plain field, the figure at 18px and weight 600; in a field under 12rem it keeps the plain size and is
+  firmer only. The large pair (`size="hero"`) and the plain sizes
   look as they did.
 - Find: `grep -rnE -A12 "<(MoneyField|AmountField|DateField)" src | grep 'size="hero"'`, and every
   `<AmountField` without a `size`, which is the large one: `grep -rn -A12 "<AmountField" src`.
