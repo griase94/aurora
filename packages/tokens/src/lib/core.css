@@ -1055,6 +1055,8 @@
     --au-control-h-row: 2.5rem;
     /* a table row or a single-line list row */
     --au-row-h: 2.5rem;
+    /* a table row nobody can press: the same under every pointer */
+    --au-row-read-h: 2.5rem;
     /* a listbox option or a menu item */
     --au-option-h: 2.25rem;
     /* the minimum height of a multi-line entity row */
@@ -1094,6 +1096,7 @@
     --au-control-h-sm: 2rem;
     --au-control-h-row: 2.5rem;
     --au-row-h: 2.5rem;
+    --au-row-read-h: 2.5rem;
     --au-option-h: 2.25rem;
     --au-row-floor: 2.75rem;
     --au-row-pad-y: 0.5rem;
@@ -1123,6 +1126,7 @@
     --au-control-h-sm: 2rem;
     --au-control-h-row: 2rem;
     --au-row-h: 2rem;
+    --au-row-read-h: 2rem;
     --au-option-h: 2rem;
     --au-row-floor: 2.25rem;
     --au-row-pad-y: 0.375rem;
@@ -1152,6 +1156,7 @@
     --au-control-h-sm: 2.75rem;
     --au-control-h-row: 2.75rem;
     --au-row-h: 3rem;
+    --au-row-read-h: 3rem;
     --au-option-h: 3rem;
     --au-row-floor: 3.25rem;
     --au-row-pad-y: 0.625rem;
@@ -1171,6 +1176,7 @@
     --au-control-h-sm: 2rem;
     --au-control-h-row: 2.5rem;
     --au-row-h: 2.5rem;
+    --au-row-read-h: 2.5rem;
     --au-option-h: 2.25rem;
     --au-row-floor: 2.75rem;
     --au-row-pad-y: 0.5rem;

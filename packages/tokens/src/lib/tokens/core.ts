@@ -651,6 +651,15 @@ export const CORE_TOKENS: readonly TokenDef[] = [
       },
     },
   ),
+  size(
+    "Density",
+    "au-row-read-h",
+    "2.5rem",
+    "a table row nobody can press: the same under every pointer",
+    {
+      density: { compact: { value: "2rem" }, touch: { value: "3rem" } },
+    },
+  ),
   size("Density", "au-option-h", "2.25rem", "a listbox option or a menu item", {
     coarse: "2.75rem",
     density: {

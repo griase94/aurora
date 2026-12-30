@@ -179,6 +179,10 @@ test("a list longer than a BottomSheet scrolls under its title", async ({
   // Without a footer the list itself says that it goes on.
   const list = surface.locator('[data-slot="sheet-body"]');
   const fade = () => list.evaluate((el) => getComputedStyle(el).maskImage);
+  const below = () =>
+    list.evaluate((el) =>
+      getComputedStyle(el).getPropertyValue("--_fade-below"),
+    );
   expect(await fade()).toContain("linear-gradient");
   const last = surface.getByRole("button", { name: "Travel" });
   await last.focus();
@@ -189,7 +193,8 @@ test("a list longer than a BottomSheet scrolls under its title", async ({
   ];
   expect(row.y + row.height).toBeLessThanOrEqual(sheet.y + sheet.height + 0.5);
   await list.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-  await expect.poll(fade).toBe("none");
+  // Nothing is faded at its end; what went under the title is.
+  await expect.poll(below).toContain("min(0px,");
   // The list runs to the sheet's edge; only its own padding stands below.
   const body = (await surface
     .locator('[data-slot="sheet-body"]')

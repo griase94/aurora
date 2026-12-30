@@ -4,7 +4,7 @@
  * width: a phone's foot, the foot of a window whose page is still too narrow,
  * and the side column.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { beneath } from "../../_helpers/pixels";
 import { storyUrl } from "../../_helpers/story-url";
 import { folderCases } from "./register";
@@ -450,5 +450,132 @@ test.describe("in an app shell", () => {
     expect(s.bar.start).toBeCloseTo(s.page.start, 0);
     expect(s.padding[0]).toBe(s.padding[1]);
     expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
+  });
+});
+
+/** The bar's content box, its buttons and what stands beside them, in window px. */
+function arrangement(bar: Locator) {
+  return bar.evaluate((el) => {
+    const box = (e: Element) => {
+      const { left, right, top, bottom, width } = e.getBoundingClientRect();
+      return { left, right, top, bottom, width };
+    };
+    const note = el.querySelector('[data-slot="sticky-action-bar-note"]');
+    return {
+      row: box(el.querySelector('[data-slot="sticky-action-bar-row"]')!),
+      buttons: [...el.querySelectorAll("button")].map(box),
+      note: note && box(note),
+    };
+  });
+}
+
+test.describe("the actions follow the bar's own width", () => {
+  for (const window of [1440, 744])
+    test(`in a ${window} px window: the whole line up to 543 px, their words from 544 px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: window, height: 1100 });
+      await page.goto(
+        storyUrl("components-page-frames-stickyactionbar--by-width"),
+      );
+      const at = (px: number, nth: number) =>
+        arrangement(
+          page
+            .getByTestId(`own-${px}`)
+            .locator('[data-slot="sticky-action-bar"]')
+            .nth(nth),
+        );
+      await page.getByTestId("own-700").waitFor();
+      for (const px of [320, 400, 543]) {
+        const lone = await at(px, 0);
+        expect(lone.buttons[0]!.width, `${px}`).toBeCloseTo(lone.row.width, 0);
+        const two = await at(px, 1);
+        expect(two.buttons.at(-1)!.right).toBeCloseTo(two.row.right, 0);
+      }
+      for (const px of [544, 700]) {
+        const lone = await at(px, 0);
+        expect(lone.buttons[0]!.width, `${px}`).toBeLessThan(200);
+        expect(lone.buttons[0]!.right).toBeCloseTo(lone.row.right, 0);
+        const two = await at(px, 1);
+        expect(two.buttons[1]!.right).toBeCloseTo(two.row.right, 0);
+        expect(two.buttons[1]!.width).toBeCloseTo(lone.buttons[0]!.width, 0);
+        expect(two.buttons[0]!.top, "one line").toBe(two.buttons[1]!.top);
+        expect(two.note!.left).toBeCloseTo(two.row.left, 0);
+        expect(two.note!.right).toBeLessThanOrEqual(two.buttons[0]!.left);
+      }
+    });
+
+  test("beside the frame's rail on an iPad mini they stand at the end of the page's content", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 744, height: 1133 });
+    await page.goto(
+      storyUrl("components-page-frames-stickyactionbar--in-app-shell"),
+    );
+    const bar = page.locator('[data-slot="sticky-action-bar"]');
+    await bar.waitFor();
+    const content = (await page.getByTestId("shell-content").boundingBox())!;
+    await expect(async () => {
+      const { buttons } = await arrangement(bar);
+      expect(buttons[1]!.right).toBeCloseTo(content.x + content.width, 0);
+      expect(buttons[0]!.left).toBeGreaterThan(content.x + content.width / 2);
+    }).toPass({ timeout: 5000 });
+  });
+
+  test("a short note stays beside the buttons while the line holds both, a long one wraps beside them", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 1100 });
+    await page.goto(
+      storyUrl("components-page-frames-stickyactionbar--by-width"),
+    );
+    const bar = page
+      .getByTestId("own-544")
+      .locator('[data-slot="sticky-action-bar"]')
+      .nth(1);
+    await bar.waitFor();
+    const say = (note: string, first: string) =>
+      bar.evaluate(
+        (el, [note, first]) => {
+          el.querySelector(
+            '[data-slot="sticky-action-bar-note"]',
+          )!.textContent = note!;
+          el.querySelector("button")!.textContent = first!;
+        },
+        [note, first],
+      );
+    // Buttons of more than 352 px leave less than the 12rem a long text starts from.
+    await say("3 selected", "Hand over to another technician");
+    const short = await arrangement(bar);
+    expect(short.buttons[1]!.right - short.buttons[0]!.left).toBeGreaterThan(
+      352,
+    );
+    expect(short.note!.bottom).toBeGreaterThan(short.buttons[0]!.top);
+    expect(short.note!.right).toBeLessThanOrEqual(short.buttons[0]!.left);
+    await say(
+      "All steps of this visit are done and the customer has signed the report",
+      "Later",
+    );
+    const long = await arrangement(bar);
+    expect(long.note!.right).toBeLessThanOrEqual(long.buttons[0]!.left);
+    expect(long.note!.bottom - long.note!.top, "two lines").toBeGreaterThan(30);
+    expect(long.buttons[1]!.right).toBeCloseTo(long.row.right, 0);
+  });
+
+  test("in a parent as wide as its content the actions keep room to stand in", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 1100 });
+    await page.goto(
+      storyUrl("components-page-frames-stickyactionbar--by-width"),
+    );
+    const box = page.getByTestId("own-700");
+    await box.waitFor();
+    await box.evaluate((el) => (el.style.flexDirection = "row"));
+    const { row, buttons } = await arrangement(
+      box.locator('[data-slot="sticky-action-bar"]').first(),
+    );
+    expect(row.width).toBeGreaterThanOrEqual(200);
+    expect(buttons[0]!.width).toBeLessThanOrEqual(row.width);
   });
 });

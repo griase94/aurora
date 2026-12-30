@@ -33,6 +33,7 @@ import type { SegmentChip } from "../segmented-control/segment-chip.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
 import type { TabsStripVariant } from "../tabs/variant.js";
 import type { ChoiceCardVariant } from "../radio-group/choice-card.js";
+import type { OverlayActions, OverlayScrollEdge } from "../overlay/footer-looks.js";
 import type { DateQuickAt } from "../date-field/quick-picks.js";
 import type { NumberFieldSteppers } from "../number-field/steppers.js";
 import type { FormRhythm } from "../field-group/form-rhythm.js";
@@ -140,6 +141,16 @@ export interface AuroraContext {
    * that names none: `dot` or `ring`. Unset, they draw their default (`dot`).
    */
   readonly choiceCardVariant: ChoiceCardVariant | undefined;
+  /**
+   * How the actions of every Dialog and Sheet footer that names no `layout`
+   * stand on a phone: `inline` or `stacked`. Unset, they stand `inline`.
+   */
+  readonly overlayActions: OverlayActions | undefined;
+  /**
+   * What says in every Dialog and Sheet that names no `scrollEdge` that more
+   * follows: `fade`, `line` or `both`. Unset, they `fade`.
+   */
+  readonly overlayScrollEdge: OverlayScrollEdge | undefined;
   /**
    * Where the quick picks of every DateField that names no `quickAt` stand:
    * `auto`, `line`, `inside`, `label` or `calendar`. Unset, a DateField uses
@@ -266,6 +277,19 @@ export interface AuroraContextInput {
    * each draws `dot`.
    */
   choiceCardVariant?: ChoiceCardVariant;
+  /**
+   * How the actions of every Dialog and Sheet footer below that names no
+   * `layout` stand on a phone: `inline` (side by side, broken where the words
+   * do not fit) or `stacked` (each on a line of its own, the act at the
+   * bottom). Default: unset, so they stand `inline`.
+   */
+  overlayActions?: OverlayActions;
+  /**
+   * What says in every Dialog and Sheet below that names no `scrollEdge` that
+   * its contents go on under the header and the footer: `fade`, `line` (a
+   * hairline) or `both`. Default: unset, so they `fade`.
+   */
+  overlayScrollEdge?: OverlayScrollEdge;
   /**
    * Where the quick picks of every DateField below that names no `quickAt`
    * stand: `auto` (`inside` from 48rem, `line` on a smaller screen), `line`
@@ -463,6 +487,8 @@ function resolve(
       input.entityRowPhoneLayout ?? base?.entityRowPhoneLayout,
     tabsVariant: input.tabsVariant ?? base?.tabsVariant,
     choiceCardVariant: input.choiceCardVariant ?? base?.choiceCardVariant,
+    overlayActions: input.overlayActions ?? base?.overlayActions,
+    overlayScrollEdge: input.overlayScrollEdge ?? base?.overlayScrollEdge,
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
     numberSteppers: input.numberSteppers ?? base?.numberSteppers,
     formRhythm: input.formRhythm ?? base?.formRhythm,
@@ -558,6 +584,12 @@ class AuroraContextState implements AuroraContext {
   }
   get choiceCardVariant() {
     return this.#r.choiceCardVariant;
+  }
+  get overlayActions() {
+    return this.#r.overlayActions;
+  }
+  get overlayScrollEdge() {
+    return this.#r.overlayScrollEdge;
   }
   get dateQuickAt() {
     return this.#r.dateQuickAt;

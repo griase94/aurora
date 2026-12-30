@@ -234,6 +234,12 @@ browser only.
   look of every card one chooses from, in a `RadioGroup` with `layout="cards"`
   and in an `OptionGrid`, that names no `variant`; unset, they draw `dot`. A
   nested provider inherits it, and a component's own prop wins.
+- **Actions of a dialog.** `overlayActions` is `inline` or `stacked` and says
+  how the actions of every Dialog, Sheet and ConfirmDialog stand on a phone;
+  unset, they stand side by side. A footer's own `layout` wins.
+- **More below.** `overlayScrollEdge` is `fade`, `line` or `both` and says what
+  shows in every Dialog and Sheet that contents go on under the header and the
+  footer; unset, they fade. A surface's own `scrollEdge` wins.
 - **Quick picks of a date.** `dateQuickAt` is `auto`, `line`, `inside`, `label`
   or `calendar` and says where every DateField that names no `quickAt` stands
   its quick picks; unset it is `auto`: in the frame on a wide screen, in the row

@@ -85,6 +85,16 @@ describe("choiceCardVariant", () => {
   });
 });
 
+describe("overlayActions and overlayScrollEdge", () => {
+  it("are unset by default, take the input, are inherited and overridden one by one", () => {
+    const unset = createAuroraContext();
+    expect([unset.overlayActions, unset.overlayScrollEdge]).toEqual([undefined, undefined]);
+    const outer = createAuroraContext({ overlayActions: "stacked", overlayScrollEdge: "line" });
+    const inner = createAuroraContext({ overlayScrollEdge: "both" }, outer);
+    expect([inner.overlayActions, inner.overlayScrollEdge]).toEqual(["stacked", "both"]);
+  });
+});
+
 describe("segmentChip", () => {
   it("is unset by default, takes the input and is inherited by a nested provider", () => {
     expect(createAuroraContext().segmentChip).toBeUndefined();
