@@ -71,7 +71,7 @@
   {#each items as row, i (i)}
     <li
       class={cn(
-        "ck-item grid grid-cols-[1.375rem_minmax(0,1fr)] items-start gap-x-3 px-0.5 py-2.5 not-first:shadow-[inset_0_1px_0_var(--hairline)]",
+        "ck-item grid grid-cols-[1.375rem_minmax(0,1fr)] items-start gap-x-3 py-2.5 not-first:shadow-[inset_0_1px_0_var(--hairline)]",
         row.ok ? "ok" : "miss",
       )}
       style={toneStyle(row.ok ? "success" : "critical")}
@@ -79,7 +79,8 @@
     >
       <span
         class={cn(
-          "ck-ic mt-px grid size-5.5 place-items-center rounded-full [&_svg]:size-3.5",
+          // On the middle of the label's first line, whatever the size of the text.
+          "ck-ic mt-[calc((1lh-1.375rem)/2)] grid size-5.5 text-body place-items-center rounded-full [&_svg]:size-3.5",
           row.ok ? "text-(--tone-text)" : "bg-(--tone-tint) text-(--tone-on-tint)",
         )}
       >
@@ -109,7 +110,7 @@
             class="ck-fix hit-area inline-flex min-h-6 max-w-[max(calc(100%_-_14.8rem),min(100%,calc((25rem_-_100%)*999)))] shrink-0 items-center gap-0.5 rounded-inner text-meta font-semibold [overflow-wrap:anywhere] text-primary-text underline-offset-2 hover:underline focus-visible:focus-ring"
             href={row.fixHref}
             aria-describedby="{uid}-{i}"
-            >{row.fixLabel ?? t.fix}<ChevronRight class="size-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" /></a
+            >{row.fixLabel ?? t.fix}<ChevronRight class="-me-1 size-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" /></a
           >
           <!-- eslint-enable svelte/no-navigation-without-resolve -->
         {/if}

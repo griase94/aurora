@@ -97,7 +97,9 @@
 			// The label's end padding is its place (4px and its own 14px), and padding
 			// never parts from the last word; pulled into it, the chevron adds no
 			// width, so no line breaks before it. The lift centres it on the text.
-			tail: '-ms-3.5 inline-flex align-[calc(0.365em-0.4375rem)]',
+			// The glyph's box has 4px of air after the arrow: given back, so the arrow
+			// itself ends where the link does, on the edge of the card under it.
+			tail: '-ms-3.5 -me-1 inline-flex align-[calc(0.365em-0.4375rem)]',
 			lead: 'inline-flex h-(--action-leading,1.25rem) shrink-0 items-center self-start rotate-180',
 			// The merge with ChevronSlide's own list: under reduced motion the colour still fades.
 			chevron: 'size-3.5 transition-colors duration-(--dur-fast) motion-reduce:transition-colors'
@@ -133,7 +135,7 @@
 				true: {
 					root: '@max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
 					label: '@max-[520px]:sr-only',
-					tail: '@max-[520px]:ms-0'
+					tail: '@max-[520px]:mx-0'
 				},
 				false: {}
 			},
