@@ -75,7 +75,7 @@
             aria-label={k}
             value={String(args[k] ?? c.default ?? c.options[0])}
             onValueChange={(v) => onchange(k, v)}
-            options={c.options.map((o) => ({ value: o, label: c.optionLabels?.[o] ?? o }))}
+            items={c.options.map((o) => ({ value: o, label: c.optionLabels?.[o] ?? o }))}
             class="w-full [&>button]:flex-1"
           />
         {:else if c.type === "select"}

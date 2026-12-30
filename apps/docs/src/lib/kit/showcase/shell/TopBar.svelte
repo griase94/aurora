@@ -80,7 +80,7 @@
         aria-label={t("theme.label")}
         value={ui.theme}
         onValueChange={(v) => setTheme(v as "day" | "night")}
-        options={[
+        items={[
           { value: "day", label: t("theme.day") },
           { value: "night", label: t("theme.night") },
         ]}
@@ -92,7 +92,7 @@
           aria-label={t("brand.label")}
           value={ui.brand}
           onValueChange={(v) => setBrand(v as Brand)}
-          options={BRANDS.map((b) => ({ value: b, label: brandOption(b) }))}
+          items={BRANDS.map((b) => ({ value: b, label: brandOption(b) }))}
         />
       {/if}
       <!-- The hint says what DE changes: the chrome, not the English prose.
@@ -106,7 +106,7 @@
         aria-describedby="lang-hint"
         value={ui.lang}
         onValueChange={(v) => setLang(v as "en" | "de")}
-        options={[
+        items={[
           { value: "en", label: "EN" },
           { value: "de", label: "DE" },
         ]}
