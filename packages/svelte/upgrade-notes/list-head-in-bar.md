@@ -22,7 +22,7 @@
     {
       "components": ["_shared", "overlay"],
       "look": "same",
-      "why": "Where the page scrolls to when focus moves, and how a title reaches the shell's bar; nothing is drawn differently."
+      "why": "Where the page scrolls to when focus moves; nothing is drawn differently."
     }
   ]
 }

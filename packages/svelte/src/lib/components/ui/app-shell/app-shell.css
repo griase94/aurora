@@ -1790,12 +1790,6 @@
     scroll-padding-block: max(0.5rem, var(--au-pinned-fade, 24px)) calc(var(--_fab-overhang, 0px) + max(0.5rem, var(--au-pinned-fade, 24px)));
   }
 
-  /* ── A line of the page in the bar's place (data-takes-bar) ──
-     On a phone one line stays at the top, not two: a list's title with its
-     tools slides over the top bar with the scroll and pins where the bar was.
-     The bar keeps its place below it, and in the tab order: keyboard focus in
-     it, or a menu open from it, lifts it back over the line. The page reads the
-     edge it pins at from the inset, as it does everywhere. */
   @container app-shell (width < 40rem) {
     /* Where a line may take the bar's place: ListHead reads it (bar-place.ts). */
     [data-slot="app-shell-main"] {
@@ -1803,6 +1797,12 @@
     }
   }
 
+  /* ── A line of the page in the bar's place (data-takes-bar) ──
+     On a phone one line stays at the top, not two: a list's title with its
+     tools slides over the top bar with the scroll and pins where the bar was.
+     The bar keeps its place below it, and in the tab order: keyboard focus in
+     it, or a menu open from it, lifts it back over the line. The page reads the
+     edge it pins at from the inset, as it does everywhere. */
   @media screen {
     @container app-shell (width < 40rem) {
       [data-slot="app-shell"]:has([data-takes-bar]) [data-slot="app-shell-topbar"]:not(:has(:focus-visible, [aria-expanded="true"])) {
