@@ -165,6 +165,33 @@ describe("handOffFocus", () => {
     }
   });
 
+  it("does not reveal a target that stands in sight in pinned chrome", async () => {
+    for (const [top, position, stuck, shown] of [
+      [10, "sticky", true, 0],
+      // Its group's end has pushed it off its line.
+      [6, "sticky", true, 1],
+      // At rest, or pinned sideways only, as a table's first column.
+      [10, "sticky", false, 1],
+      // A head that says it is past its line but has let go of it.
+      [10, "static", true, 1],
+      [-10, "sticky", true, 1],
+    ] as const) {
+      const after = () => named("After");
+      const { rerender, unmount } = render(Host, { props: { prefer: after } });
+      after().style.cssText = `position: ${position}; top: 10px`;
+      after().toggleAttribute("data-stuck", stuck);
+      after().getBoundingClientRect = () => ({ top, bottom: top + 44 }) as DOMRect;
+      const show = vi.fn();
+      after().scrollIntoView = show;
+      named("Try again").focus();
+      await rerender({ here: false });
+      await settle();
+      expect(document.activeElement).toBe(after());
+      expect(show).toHaveBeenCalledTimes(shown);
+      unmount();
+    }
+  });
+
   describe("a control that turns inert before it is removed", () => {
     const fade = async () => {
       const host = render(Host);

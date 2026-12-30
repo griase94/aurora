@@ -52,8 +52,8 @@
 	let inputEl = $state<HTMLInputElement | null>(null);
 
 	/** Called by the owner right after it flips the mode on — same task, same gesture. */
-	export function focus(): void {
-		inputEl?.focus();
+	export function focus(options?: { preventScroll?: boolean }): void {
+		inputEl?.focus(options);
 	}
 </script>
 
@@ -91,7 +91,7 @@
 				aria-label={t.clearSearch}
 				onclick={() => {
 					onInput('');
-					inputEl?.focus();
+					inputEl?.focus({ preventScroll: true });
 				}}
 				class="absolute top-0 end-0 flex size-11 items-center justify-center rounded-control text-ink-500 hover:text-ink-900 focus-visible:focus-ring-inset"
 			>
