@@ -439,8 +439,9 @@
   /* At the edge with no trail an empty status leaves the row and waits in its own place at
    the edge: the input ends where a plain one does, and with it what a browser
    extension places by its box (a password manager's icon). A ring that goes
-   still fades out there, and the mark keeps the box a completion flies from. */
-  .smart-shell:not([data-trail], [data-status-at])
+   still fades out there, and the mark keeps the box a completion flies from.
+   The date's figure keeps it in the row: its margin is the figure's inset. */
+  .smart-shell:not([data-trail], [data-status-at], .date-shell[data-size="hero"])
     > .smart-status[data-s="none"] {
     position: absolute;
     inset-inline-end: calc(var(--smart-pad-x, 0.75rem) * var(--field-box, 1));

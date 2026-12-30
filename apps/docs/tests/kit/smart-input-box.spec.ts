@@ -126,6 +126,21 @@ test("a status that shows stands beside the input, not on it, and the text stays
   expect(box!.x + box!.width).toBeLessThanOrEqual(mark!.x + 0.5);
 });
 
+for (const at of ["inside", "edge"])
+  test(`the date's figure keeps its inset with an empty status at "${at}"`, async ({
+    page,
+  }) => {
+    await page.goto(
+      `${storyUrl("components-fields-datefield--smart-playground")}&args=size:hero;statusAt:${at};value:2026-05-14`,
+    );
+    await expect(
+      page.locator('.date-shell[data-size="hero"]').first(),
+    ).toBeVisible();
+    const b = await boxes(page, ".date-shell .smart-input");
+    expect(b.status).toBe("none");
+    expect(b.end).toBeGreaterThan(9);
+  });
+
 test.describe("under a finger", () => {
   test.use({
     hasTouch: true,
