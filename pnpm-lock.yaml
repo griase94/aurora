@@ -322,7 +322,7 @@ importers:
         version: 3.2.2(tailwind-merge@3.6.0)(tailwindcss@4.3.0)
     devDependencies:
       '@lucide/svelte':
-        specifier: ^1.16.0
+        specifier: ^1.16.0 <1.97.0 || ^1.97.1
         version: 1.16.0(svelte@5.57.3(@typescript-eslint/types@8.72.2))
       '@sveltejs/kit':
         specifier: ^3.5.3
