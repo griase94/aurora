@@ -142,8 +142,11 @@ pnpm exec aurora-check-css                            # after the build: no rule
 ```
 
 Run `check-screen` on `src` once as well; in files the upgrade did not touch, list what it finds
-in the pull request, unfixed. `aurora-check-css` prints the mend under each rule: take it where the look
-stays the same; a rule of Aurora's own is a defect (step 9). Green: every command in the block exits 0, and the app's type check, lint, unit and build pass.
+in the pull request, unfixed. `aurora-check-css` lists every built rule, the app's and the packages', and prints
+the mend under each kind. Search the names it gives in `src`: a rule found there takes the mend if the
+look stays the same. One found only in `node_modules/@aurora/svelte` is a defect of Aurora (step 9), one from
+another package is reported there. What has to stay goes behind `--allow '<start of its selector>'`,
+each with its reason in the pull request. Green: every command in the block exits 0, and the app's type check, lint, unit and build pass.
 
 ## If this skill misled you
 

@@ -26,7 +26,8 @@
   Do: set them on the row or the table, not on a single cell.
 - One rule of this kind in an app's own CSS hides the gain on every page that loads it. Find: build the
   app, then `pnpm exec aurora-check-css` lists each one. Do: what it prints under them, most often ask
-  by a class only that part has. Check: the command exits 0.
+  by a class only that part has. A rule that another package brings, or whose mend would change the
+  look, stays with `--allow '<start of its selector>'`. Check: the command exits 0.
 - Find a class of your own with one of these names, which would style the library's part now:
   `grep -rnE "\.(sheet-body|sheet-close-anchor|dialog-header|dialog-close-anchor|list-head-bar|page-shell-column|field-problem|field-error-icon|button-spinner|button-spinner-mark|checkbox-row|form-footer-sticky|table-scroll|table-cell-link|fieldset-legend|fieldset-section|switch-input|switch-marks|side-nav-(section|item|toggle)|skeleton-row|app-shell-(main|topbar|column|home|brand|lead|title|back|menu-button|bottom-bar|command|actions))([^a-z0-9_-]|$)" src`.
   Do: rename yours.

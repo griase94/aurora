@@ -5,7 +5,7 @@
  * build, `pnpm kit:handbook:check` on the Handbook's; here it reads small sheets.
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fileTempRoot } from "../_helpers/temp-root";
@@ -201,8 +201,18 @@ describe("a sheet as a build may write it", () => {
   it.each([
     "@media print{.a:has(.b)>*{top:0}}",
     "@media only print{@layer x{.a:has(.b){>*{top:0}}}}",
+    "@media PRINT and (color){.a:has(.b)>*{top:0}}",
+    ".a:has(.b){@media print{>*{top:0}}}",
   ])("a sheet for print alone costs nothing on the screen: %s", (css) => {
     expect(wideHasTargets(css)).toEqual([]);
+  });
+
+  it.each([
+    "@media print{.x{top:0}}.a:has(.b)>*{top:0}",
+    ".a:has(.b){@media print{.c{top:0}}>*{top:0}}",
+    "@media print and (color),screen{.a:has(.b)>*{top:0}}",
+  ])("print ends where its block ends: %s", (css) => {
+    expect(wideHasTargets(css)).toHaveLength(1);
   });
 
   it("takes no name from a rule beside the nested one", () => {
@@ -220,8 +230,8 @@ describe("the command", () => {
       writeFileSync(join(root, folder, "assets", name), css);
     return root;
   };
-  const start = (args: string[], cwd?: string) => {
-    const r = spawnSync("node", [SCRIPT, ...args], { encoding: "utf8", cwd });
+  const start = (args: string[], cwd?: string, script = SCRIPT) => {
+    const r = spawnSync("node", [script, ...args], { encoding: "utf8", cwd });
     return { code: r.status, out: `${r.stdout}${r.stderr}` };
   };
   const run = (sheets: Record<string, string>, ...args: string[]) =>
@@ -247,7 +257,42 @@ describe("the command", () => {
     const r = run(sheet, "--allow", ".none", "--allow", ".book ");
     expect(r.out).toContain("1 allowed");
     expect(r.code).toBe(0);
+    expect(run(sheet, "--allow=.book ").code).toBe(0);
     expect(run(sheet, "--allow").code).toBe(2);
+    expect(run(sheet, "--allow", "--allow").code).toBe(2);
+    expect(run(sheet).out).toContain("--allow '<start of its selector>'");
+  });
+
+  it("runs through a link, as a package manager may start it", () => {
+    const root = build({ "a.css": ".a:has(.b)>*{top:0}" });
+    const link = join(root, "aurora-check-css");
+    symlinkSync(SCRIPT, link);
+    expect(start([root], undefined, link).code).toBe(1);
+  });
+
+  it("explains itself, and refuses an argument it does not know", () => {
+    const help = start(["--help"]);
+    expect(help.out).toContain("--allow <text>");
+    expect(help.code).toBe(0);
+    expect(start(["-h"]).code).toBe(0);
+    expect(start(["--alow", ".x"]).code).toBe(2);
+  });
+
+  it("reads one file as well", () => {
+    const root = build({ "a.css": ".a:has(.b)>*{top:0}", "b.txt": "" });
+    const r = start([join(root, "assets/a.css")]);
+    expect(r.out).toContain("✗ a.css: .a:has(.b)>*\n");
+    expect(r.code).toBe(1);
+    expect(start([join(root, "assets/b.txt")]).code).toBe(2);
+  });
+
+  it("passes by a folder without CSS, and names all it looked in", () => {
+    const app = build({ "a.css": ".a:has(.b)>*{top:0}" }, "dist");
+    mkdirSync(join(app, "build"));
+    expect(start([], app).code).toBe(1);
+    const none = start([], build({}));
+    expect(none.out).toContain(".svelte-kit/output/client, build, dist");
+    expect(none.code).toBe(2);
   });
 
   it("finds the build of a SvelteKit app by itself", () => {

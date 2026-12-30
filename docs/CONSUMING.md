@@ -151,7 +151,8 @@ Playwright in the app and a list of pages, `.aurora/surfaces.mjs`; `--help` expl
 
 `pnpm exec aurora-check-css` reads the app's built CSS and lists the rules that make the browser
 restyle a whole page or list when a few elements change, with what to write instead. One such rule
-of the app hides what Aurora saves there. Exit 1 while there is one: it can stand in CI after the build.
+of the app hides what Aurora saves there. Exit 1 while there is one: it can stand in CI after the build. A rule that
+has to stay, say from another package, is named with `--allow '<start of its selector>'`.
 
 The package carries Aurora's own design document, `node_modules/@aurora/svelte/DESIGN.md`. An
 app's `DESIGN.md` needs only what is the app's: its brand, the meaning of its own colours, the

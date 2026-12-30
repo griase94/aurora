@@ -4,14 +4,9 @@
 // rule does well, Aurora's included. Plain Node, no dependencies. The package's bin is
 // `aurora-check-css`; run it after a build:
 //
-//   pnpm exec aurora-check-css [folder]    the built CSS (default: the first of
-//                                          .svelte-kit/output/client, build and dist)
+//   pnpm exec aurora-check-css    `--help` says the rest (USAGE below)
 //
-//   --allow <text>   a rule that may stay: what its built selector starts with;
-//                    repeat it for more
-//
-// Exit 1 with the selectors, the names to search the sources for and what to write
-// instead; exit 2 where there is no CSS to read. It reads what is built, because a
+// It reads what is built, because a
 // component's styles and Tailwind's classes are only complete there. A sheet for print
 // alone is not judged: it costs nothing on the screen.
 //
@@ -60,8 +55,14 @@
 // the first list on a page of 2,000 elements, most of the second on one of 6,200.
 //
 // Not judged: the prelude of an `@scope`.
-import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Splits at top level, not inside brackets or an escape: `[text, the break after it]`. */
@@ -269,7 +270,9 @@ function selectorsOf(css, wanted) {
     if (mark !== "{") continue;
     const around = open.at(-1) ?? null;
     if (!around || prelude.startsWith("@")) {
-      open.push(/^@media (only )?print$/.test(prelude) ? null : around);
+      open.push(
+        /^@media (only )?print( and [^,]*)?$/i.test(prelude) ? null : around,
+      );
       continue;
     }
     const parent = around.length ? `:is(${around.join(",")})` : "";
@@ -321,21 +324,46 @@ const KINDS = [
   {
     find: wideHasTargets,
     what: "Any change can restyle the whole page: behind the :has() the target names nothing.",
-    mend: "Name the target by a class only it has, or ask without :has(): the part above writes an attribute or a class itself.",
+    mend: "Name the target by a class only it has, or ask without :has(): the part above writes an attribute or a class itself. Tailwind's `group-has-*` is always such a rule: let the group write its state as an attribute and use `group-data-*`.",
   },
   {
     find: sharedHasTargets,
     what: "In a long list this can restyle every row when a few change: behind the :has() the target has only a tag, a [data-slot] or a place behind a sibling for a name.",
-    mend: 'Name it by a class. Many parts of Aurora carry one that says the same as their data-slot; to the others give one through `class`. Not `.field:has(> [data-invalid]) [data-slot="field-error-icon"]` but `.field:has(> [data-invalid]) .field-error-icon`. An attribute of its own helps only in front of the [data-slot].',
+    mend: 'Name it by a class. Many parts of Aurora carry one that says the same as their data-slot; to the others give one through `class`. Not `.field:has(> [data-invalid]) [data-slot="field-error-icon"]` but `.field:has(> [data-invalid]) .field-error-icon`. An attribute of its own helps only in front of the [data-slot]. For Tailwind\'s `peer-has-*`, let the peer write its state as an attribute and use `peer-data-*`.',
   },
   {
     find: besideSlotTargets,
     what: "In a long list this restyles every row when one comes or goes: a + or a ~ leads from a [data-slot], or from any element, to a target without a name of its own.",
-    mend: "Ask for the part in front by a class only it has, in place of its [data-slot]: `.my-part + …`. Not `.half > * + *` but `.half > :where(:not(:first-child))`.",
+    mend: "Ask for the part in front by a class only it has, in place of its [data-slot]: `.my-part + …`. Not `.half > * + *` but `.half > :where(:not(:first-child))`. For Tailwind's `peer-data-[slot=…]`, ask for another attribute of the peer.",
   },
 ];
 
+const STAYS =
+  "Not in your sources? Then a package brings the rule: report it there. That one, or one whose mend would change the look, may stay: --allow '<start of its selector>', with the reason beside the command.";
+
 const FOLDERS = [".svelte-kit/output/client", "build", "dist"];
+
+const USAGE = `Usage: aurora-check-css [folder or file] [--allow <start of a selector>]…
+
+Lists the rules of an app's built CSS that make the browser restyle a whole page or
+list when a few elements change, with the names to search for and what to write instead.
+
+  folder or file   the built CSS; without it the first of these that holds some:
+                   ${FOLDERS.join(", ")}
+  --allow <text>   a rule that may stay: what its built selector starts with, as
+                   printed; repeat it for more: --allow '.my-list:has(' --allow '.x '
+
+Exit 0: none found. 1: some found. 2: no CSS to read, or a wrong argument.`;
+
+/** The CSS files at `path`, a folder or one file. */
+function sheets(path) {
+  if (!existsSync(path)) return [];
+  if (!statSync(path).isDirectory()) return path.endsWith(".css") ? [path] : [];
+  return readdirSync(path, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith(".css"))
+    .map((e) => join(e.parentPath, e.name))
+    .sort();
+}
 
 /**
  * @param {string[]} args
@@ -344,10 +372,16 @@ const FOLDERS = [".svelte-kit/output/client", "build", "dist"];
 export function main(args, log = console.log) {
   const allow = [];
   const rest = [];
+  if (args.some((arg) => arg === "--help" || arg === "-h")) {
+    log(USAGE);
+    return 0;
+  }
   for (let i = 0; i < args.length; i++)
-    if (args[i] === "--allow") {
-      const text = args[++i];
-      if (!text) {
+    if (/^--allow(=|$)/.test(args[i])) {
+      const text = args[i].includes("=")
+        ? args[i].slice("--allow=".length)
+        : args[++i];
+      if (!text || text.startsWith("--")) {
         log(
           "aurora-check-css: --allow needs what the built selector starts with",
         );
@@ -356,20 +390,15 @@ export function main(args, log = console.log) {
       allow.push(text);
     } else rest.push(args[i]);
   if (rest.length > 1 || rest[0]?.startsWith("-")) {
-    log(
-      "Usage: aurora-check-css [folder of the built CSS] [--allow <start of a selector>]…",
-    );
-    return rest[0] === "--help" ? 0 : 2;
+    log(USAGE);
+    return 2;
   }
-  const root = resolve(
-    rest[0] ?? FOLDERS.find((f) => existsSync(f)) ?? FOLDERS[0],
-  );
-  const files = existsSync(root)
-    ? readdirSync(root, { recursive: true, withFileTypes: true })
-        .filter((e) => e.isFile() && e.name.endsWith(".css"))
-        .map((e) => join(e.parentPath, e.name))
-        .sort()
-    : [];
+  const place = rest[0] ?? FOLDERS.find((folder) => sheets(folder).length);
+  const files = place ? sheets(resolve(place)) : [];
+  const root =
+    files[0] === resolve(place ?? "")
+      ? dirname(files[0])
+      : resolve(place ?? "");
   const all = files.map((file) => [
     relative(root, file),
     readFileSync(file, "utf8"),
@@ -377,7 +406,7 @@ export function main(args, log = console.log) {
   const asking = all.reduce((n, [, css]) => n + askingSelectors(css).length, 0);
   if (!asking) {
     log(
-      `✗ no CSS with a :has() under ${root}: build first, or name the folder. Aurora's own sheet has some, so this reads the wrong files`,
+      `✗ no CSS with a :has() under ${place ?? FOLDERS.join(", ")}: build first, or name the folder. Aurora's own sheet has some, so this reads the wrong files`,
     );
     return 2;
   }
@@ -402,7 +431,8 @@ export function main(args, log = console.log) {
       [what, ...found.map((line) => `  ${line}`), `  → ${mend}`, ""].join("\n"),
     );
   }
-  if (!bad)
+  if (bad) log(STAYS);
+  else
     log(
       `✓ :has(), + and ~: every target behind one can be told from the rest (${asking} selectors with a :has() in ${files.length} CSS files${allowed ? `, ${allowed} allowed` : ""})`,
     );
