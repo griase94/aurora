@@ -605,7 +605,7 @@ describe("SegmentedControl — the old names", () => {
     "options, onChange, ariaLabel and variant %s render what the new names do",
     async (variant, was) => {
       const onChange = vi.fn();
-      const two = items.slice(0, 2);
+      const two = options.slice(0, 2);
       const old = render(SegmentedControl, {
         props: {
           options: two,
@@ -653,7 +653,7 @@ describe("SegmentedControl — the old names", () => {
 
   it("renders no form element without a name, a requirement or a Field", () => {
     const { container } = render(SegmentedControl, {
-      props: { "aria-label": "Auswahl", items, value: "a" },
+      props: { "aria-label": "Auswahl", items: options, value: "a" },
     });
     expect(container.querySelector("input")).toBeNull();
   });
@@ -735,7 +735,7 @@ describe("SegmentedControl — a segment off with a reason", () => {
     render(SegmentedControl, {
       props: { "aria-label": "Year", items: closed, value: "2025" },
     });
-    await fireEvent.keyDown(seg("2025"), { key: "Home" });
+    await fireEvent.keyDown(seg("2025"), { key: "ArrowLeft" });
     expect(document.activeElement).toBe(seg("2024"));
     seg("2024").blur();
     flushSync();
@@ -755,7 +755,7 @@ describe("SegmentedControl — a segment off with a reason", () => {
       gone: Record<string, unknown>,
       back: Record<string, unknown>,
     ) => {
-      await fireEvent.keyDown(seg("2025"), { key: "Home" });
+      await fireEvent.keyDown(seg("2025"), { key: "ArrowLeft" });
       expect(stop()).toEqual([seg("2024")]);
       await rerender(gone as never);
       await rerender(back as never);
@@ -770,7 +770,7 @@ describe("SegmentedControl — a segment off with a reason", () => {
     const { unmount } = render(SegmentedControl, {
       props: { "aria-label": "Year", items: closed, value: "2025" },
     });
-    await fireEvent.keyDown(seg("2025"), { key: "Home" });
+    await fireEvent.keyDown(seg("2025"), { key: "ArrowLeft" });
     expect(document.activeElement).toBe(seg("2024"));
     unmount();
   });
@@ -798,7 +798,7 @@ describe("SegmentedControl — a segment off with a reason", () => {
 
     it("is one per control, and only where an item has a reason", async () => {
       const { rerender } = render(SegmentedControl, {
-        props: { "aria-label": "Year", items, value: "a" },
+        props: { "aria-label": "Year", items: options, value: "a" },
       });
       expect(bubbles()).toHaveLength(0);
       const all = closed.map((c) => ({ ...c, disabled: "Closed" }));
@@ -813,7 +813,7 @@ describe("SegmentedControl — a segment off with a reason", () => {
         props: { "aria-label": "Year", items: closed, value: "2025" },
       });
       const bubble = bubbles()[0]!;
-      await fireEvent.keyDown(seg("2025"), { key: "Home" });
+      await fireEvent.keyDown(seg("2025"), { key: "ArrowLeft" });
       expect(bubble.dataset.open).toBe("");
       expect(bubble.textContent).toBe("The year is closed");
       const locked = [

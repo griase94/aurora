@@ -541,8 +541,6 @@ Stacked, the stretch track takes the card. -->
 <!-- A festgeschrieben year carries the lock, as YearSwitcher draws it: the
      disabled ink alone (ink-300 against ink-500) was not a cue. -->
 {#snippet lockGlyph(value: string)}<LockIcon class="size-3.5" aria-hidden="true" data-for={value} />{/snippet}
-{#snippet listGlyph(value: string)}<ListIcon aria-hidden="true" data-for={value} />{/snippet}
-{#snippet kartenGlyph(value: string)}<LayoutGridIcon aria-hidden="true" data-for={value} />{/snippet}
 
 <style>
 	:global(.look-before) {
