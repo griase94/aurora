@@ -1161,6 +1161,7 @@
 	const signRef = $derived(
 		signSentence && (plusLine || (liveSum && !lineBusy) || askLine || workingLine) ? ` ${signId}` : ''
 	);
+	const keyInTrail = $derived(calcOn && plusKey && phoneSums === 'key' && !disabled && !readonly);
 	const described = $derived(
 		askLine
 			? `${askId}${signRef}`
@@ -1186,7 +1187,7 @@
 	<!-- The ＋ key is a typing aid: it shows while the field is focused and
 	     holds a number, never at rest after the leave. -->
 	<span class="money-cur" data-slot="money-currency-edge" aria-hidden="true">{symbol}</span>
-	{#if calcOn && plusKey && phoneSums === 'key' && !disabled && !readonly}
+	{#if keyInTrail}
 		<button
 			type="button"
 			class="money-plus hit-area"
@@ -1285,6 +1286,7 @@
 	data-currency={place}
 	data-empty={raw === '' || undefined}
 	data-charge={fieldCharge}
+	data-key={keyInTrail ? '' : undefined}
 	data-landing={landing || undefined}
 	data-coarse={coarse || undefined}
 	data-touch-size={size === 'hero' && coarse ? heroTouchSize : undefined}
@@ -1408,6 +1410,41 @@
 		.money-field[data-currency='hairline'] :global(.money-shell[data-composing] .money-cur),
 		.money-field[data-currency='edge'] .money-cur {
 			display: inline-block;
+		}
+
+		/* With the symbol in front or in the overlay nothing stands behind the
+		   amount, so the input reaches the field's edge (smart-field.css). */
+		.money-field:not([data-key], [data-size='hero'], [data-currency='edge'])
+			:global(.money-shell:is([data-lead], [data-fits]:not([data-composing])) .smart-trail) {
+			display: none;
+		}
+		.money-field:not([data-key], [data-size='hero'], [data-currency='edge']) :global(.smart-status[data-s='none']) {
+			width: 0;
+			margin-inline-start: calc(-1 * var(--smart-gap, 0.5rem));
+			overflow: hidden;
+		}
+		.money-field[data-currency='lead'] :global(.smart-status[data-s='none']) {
+			margin-inline-start: 0;
+		}
+		.money-field:not([data-key], [data-size='hero'], [data-currency='edge'])
+			:global(
+				.money-shell:is([data-lead], [data-fits]:not([data-composing]))[data-status='none'] .smart-input
+			),
+		.money-field[data-charge='none']:not([data-key], [data-size='hero'], [data-currency='edge'])
+			:global(
+				.money-shell:is([data-lead], [data-fits]:not([data-composing])):not(
+						[data-status='alert'],
+						[data-status='lock']
+					)
+					.smart-input
+			) {
+			margin-inline-end: calc(-1 * var(--_reach));
+			padding-inline-end: var(--_reach);
+		}
+		.money-field:not([data-key], [data-size='hero'], [data-currency='edge'])
+			:global(.money-shell:not([data-lead])[data-fits]:not([data-composing]) .smart-input) {
+			margin-inline-start: calc(-1 * var(--_reach));
+			padding-inline-start: var(--_reach);
 		}
 
 		/* The leading symbol (£12.50): it hugs the value at the locale's gap. */

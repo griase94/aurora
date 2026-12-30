@@ -290,11 +290,12 @@
 		/**
 		 * Where the status sits beside a `trail`:
 		 * `edge` (default): the status is the trailing edge, its slot
-		 * always reserved; `inside`: the trail keeps the edge, the status sits
+		 * reserved there while the trail stands; `inside`: the trail keeps the edge, the status sits
 		 * just inside it and takes no room while it shows nothing; `badge`: the
 		 * status stands in the place of the trail's glyph while it shows.
-		 * Without a trail, `inside` keeps the status at the edge, collapsed
-		 * while empty, and `badge` takes the lead's place (the date's figure,
+		 * Without a trail an empty status takes no room, so the input reaches
+		 * the field's edge as a plain one does. `inside` then keeps the status at
+		 * the edge too, and `badge` takes the lead's place (the date's figure,
 		 * whose calendar leads), or keeps the edge when there is no lead either.
 		 * @studio
 		 */
@@ -1032,9 +1033,9 @@
 
 	function measure() {
 		if (!input || !overlay) return;
-		// The status has its own slot at the trailing edge, so the value's room
-		// is the input itself.
-		const room = input.clientWidth;
+		// The value's room is the slot, which the overlay fills; the input may
+		// reach on to the frame, with the frame's padding as its own.
+		const room = overlay.clientWidth;
 		// A structural ghost („DENN NNNN …") never decides the fit: when it is
 		// longer than the field it is clipped at the end with a fade, not hidden.
 		const struct =
@@ -1075,7 +1076,7 @@
 		if (fitPasses >= 4 || !fitBase) return;
 		const lead = shell.querySelector<HTMLElement>('.smart-lead')?.getBoundingClientRect().width ?? 0;
 		const need = overlay.scrollWidth - counted;
-		const room = input.clientWidth;
+		const room = overlay.clientWidth;
 		if (need <= 0) {
 			if (fitPx !== null) fitPx = null;
 			return;
@@ -2018,7 +2019,8 @@
 
 {#snippet statusMark()}
 	<!-- The status ALWAYS sits at the trailing edge (owner decision, 08.10): its slot
-	     never follows the text, so the ring, the check and the „?" stay put. -->
+	     never follows the text, so the ring, the check and the „?" stay put. While it
+	     shows nothing it takes no room (smart-field.css). -->
 	<span
 		bind:this={statusEl}
 		class="smart-status"
@@ -2056,6 +2058,9 @@
 	data-smart-for={id}
 	data-size={size}
 	data-status-at={statusAt === 'edge' ? undefined : statusAt}
+	data-status={locked ? 'lock' : statusShown}
+	data-lead={lead ? '' : undefined}
+	data-trail={trail ? '' : undefined}
 	data-state={stateName}
 	data-tone={shellTone}
 	data-fits={fits || undefined}

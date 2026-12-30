@@ -128,6 +128,22 @@
   .smart-shell:not([data-tone]) .smart-input:read-only:enabled {
     margin-block: calc(-1px * var(--au-readonly-box, 1));
   }
+  /* THE INPUT'S BOX IS THE FIELD'S, as a plain input's: with no unit or
+   key beside it, it reaches over the shell's padding and edge and has them as its own padding.
+   A password manager puts its icon by the input's box, and in a box that ends
+   inside the frame that icon stood in the middle of nowhere. The text does not
+   move: what the box gains the padding takes. */
+  .smart-shell {
+    --_reach: calc((var(--smart-pad-x, 0.75rem) + 1px) * var(--field-box, 1));
+  }
+  .smart-shell:not([data-lead], [data-trail]) .smart-input {
+    margin-inline-start: calc(-1 * var(--_reach));
+    padding-inline-start: var(--_reach);
+  }
+  .smart-shell:not([data-trail])[data-status="none"] .smart-input {
+    margin-inline-end: calc(-1 * var(--_reach));
+    padding-inline-end: var(--_reach);
+  }
   .smart-input::placeholder {
     /* FIELD_SURFACE's placeholder role (AA 4.5:1): it carries format („name@beispiel.de"). */
     color: var(--placeholder);
@@ -246,6 +262,14 @@
 @layer aurora.components {
   .smart-shell[data-scrolled] .smart-input {
     mask-image: linear-gradient(to right, transparent, #000 1.25rem);
+  }
+  /* Past the padding the box reaches over, so the fade lies on the text. */
+  .smart-shell[data-scrolled]:not([data-lead], [data-trail]) .smart-input {
+    mask-image: linear-gradient(
+      to right,
+      transparent var(--_reach),
+      #000 calc(var(--_reach) + 1.25rem)
+    );
   }
   .smart-shell[data-ghost-clip] .smart-overlay:not(.smart-popline) {
     mask-image: linear-gradient(
@@ -427,7 +451,8 @@
   }
   /* The trail keeps the edge; an empty status takes no room,
    so a field at rest wears exactly the trail's anatomy. */
-  .smart-shell[data-status-at] .smart-status[data-s="none"] {
+  .smart-shell:is([data-status-at], :not([data-trail]))
+    .smart-status[data-s="none"] {
     width: 0;
     /* The shell's own gap before it goes too. */
     margin-inline-start: calc(-1 * var(--smart-gap, 0.5rem));
