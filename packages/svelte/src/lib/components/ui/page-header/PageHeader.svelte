@@ -154,7 +154,7 @@
 	data-actions-layout={actionsLayout}
 	data-leading-align={leading ? leadingAlign : undefined}
 	data-heading-level={headingLevel}
-	class={cn("page-header", away === "header" && "away", className)}
+	class={cn("page-header", away === "header" && "away", away === "text" && "actions-only", className)}
 	{...rest}
 >
 	{#if hasCrumbs}
@@ -457,6 +457,37 @@
 			.tabs.first {
 				margin-block-start: 0;
 			}
+
+			/* Only a way back and the actions are left: one line for both, the actions at its end, where they stand beside
+			   a drawn title too. Where the two do not fit, the actions take a line of their own. */
+			.page-header.actions-only {
+				flex-flow: row wrap;
+				align-items: center;
+				column-gap: 1rem;
+			}
+
+			.actions-only > .back,
+			.actions-only > :global(.page-header-trail) {
+				flex: 1 1 8rem;
+				min-inline-size: 0;
+				margin-block-end: 0;
+			}
+
+			/* The link is no wider than its words. */
+			.actions-only > .back {
+				max-inline-size: max-content;
+			}
+
+			.actions-only > .title-row {
+				flex: 0 1 auto;
+				margin-block-start: 0;
+				margin-inline-start: auto;
+			}
+
+			.actions-only > .tabs {
+				flex: 1 1 100%;
+				min-inline-size: 0;
+			}
 		}
 
 		@media (pointer: coarse) {
@@ -514,6 +545,15 @@
 		}
 
 		@container page-header (width < 30rem) {
+			.actions-only[data-actions-layout="row"] > .title-row {
+				flex-basis: 100%;
+			}
+
+			.actions-only[data-actions-layout="row"] > .back + .title-row,
+			.actions-only[data-actions-layout="row"] > :global(.page-header-trail + .title-row) {
+				margin-block-start: 0.25rem;
+			}
+
 			[data-actions-layout="row"] .actions {
 				flex: 1 1 100%;
 			}

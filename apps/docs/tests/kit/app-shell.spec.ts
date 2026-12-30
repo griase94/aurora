@@ -4098,25 +4098,63 @@ for (const [about, width, both] of [
     await expect(title).toHaveAttribute("data-shown", "");
   });
 
-test("a header whose title stands in the bar keeps its actions, at the page's start", async ({
-  page,
-}) => {
-  await openOverview(page, 1200, "extras:!true");
-  const at = await page.evaluate(() => {
-    const top = (el: Element) => el.getBoundingClientRect().top;
-    const header = document.querySelector('[data-slot="page-header"]')!;
-    return {
-      actions: top(
-        header.querySelector('[data-slot="page-header-actions"] button')!,
-      ),
-      header: top(header),
-    };
+for (const [width, args, line] of [
+  [390, "extras:!true;way:!true", "two"],
+  [744, "extras:!true;way:!true", "one"],
+  [1440, "extras:!true;way:!true", "one"],
+  [1200, "extras:!true", "none"],
+] as const)
+  test(`a header whose title stands in the bar keeps its actions at its end: ${args} at ${width} px`, async ({
+    page,
+  }) => {
+    await openOverview(page, width, args);
+    const at = await page.evaluate(() => {
+      const header = document.querySelector('[data-slot="page-header"]')!;
+      const box = (sel: string) => {
+        const r = header.querySelector(sel)?.getBoundingClientRect();
+        return r && { top: r.top, end: r.right, middle: r.top + r.height / 2 };
+      };
+      const own = header.getBoundingClientRect();
+      return {
+        top: own.top,
+        end: own.right,
+        button: box('[data-slot="page-header-actions"] button')!,
+        link: box('[data-slot="page-header-back"]'),
+      };
+    });
+    expect(Math.abs(at.button.end - at.end)).toBeLessThanOrEqual(1);
+    if (line === "none") expect(at.button.top).toBeCloseTo(at.top, 0);
+    if (line === "one") {
+      expect(at.button.top).toBeCloseTo(at.top, 0);
+      expect(Math.abs(at.link!.middle - at.button.middle)).toBeLessThanOrEqual(
+        1,
+      );
+    }
+    if (line === "two") expect(at.button.top).toBeGreaterThan(at.link!.middle);
   });
-  expect(at.actions).toBeCloseTo(at.header, 0);
-  await expect(
-    slot(page, "page-header-actions").getByRole("button", { name: "New job" }),
-  ).toBeVisible();
-});
+
+for (const navigation of ["auto", "drawer"])
+  test(`a long title placed in the bar keeps 16 px from the search field: ${navigation}`, async ({
+    page,
+  }) => {
+    await openOverview(page, 744, `navigation:${navigation};longTitle:!true`);
+    for (const width of [744, 640]) {
+      await shellWide(page, width, 800);
+      await expect
+        .poll(
+          async () => {
+            const title = (await slot(page, "app-shell-title").boundingBox())!;
+            const field = (await slot(
+              page,
+              "app-shell-command",
+            ).boundingBox())!;
+            return field.x - title.x - title.width;
+          },
+          { message: `${width} px` },
+        )
+        .toBeGreaterThanOrEqual(15.5);
+    }
+  });
 
 // ── What the pages are about (scope) ──
 const SCOPE = "components-page-frames-appshell--scope";

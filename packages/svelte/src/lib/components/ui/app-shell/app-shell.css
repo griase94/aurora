@@ -824,6 +824,11 @@
     flex-shrink: 10000;
   }
 
+  /* A title cut beside the field keeps 1rem from it, the row's gap included. */
+  [data-slot="app-shell-topbar-row"][data-title-only]:has(> .app-shell-command:not([data-icon-only])):not(:has(> [data-slot="app-shell-scope"] > *)) > .app-shell-lead {
+    margin-inline-end: 0.75rem;
+  }
+
   /* On a desktop the row would take a second line before the search gave way. */
   @container app-shell (min-width: 64rem) {
     [data-slot="app-shell-topbar-row"][data-title-only]:has(> [data-slot="app-shell-scope"] > *) {
