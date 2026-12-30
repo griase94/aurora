@@ -663,10 +663,7 @@
     },
     "segmented-control/segmented-control.svelte": {
       "C-ARIA-1": 1,
-      "C-COLL-1": 1,
       "C-COLL-2": 1,
-      "C-DOC-1": 2,
-      "C-FORM-1": 1,
       "C-SIZE-1": 1,
       "C-STATE-2": 1,
       "C-VALUE-1": 1
