@@ -237,12 +237,11 @@
 			return;
 		}
 		past = refusal;
+		// The browser reads the form right after this event, before the next task. Said before `onact`, which may draw the page at once.
+		sending = true;
+		setTimeout(() => (sending = false));
 		onact?.(act, event);
-		if (!event.defaultPrevented) {
-			sending = true;
-			// The browser reads the form right after this event, before the next task.
-			setTimeout(() => (sending = false));
-		}
+		if (event.defaultPrevented) sending = false;
 		if (pending === null) quietUntil = performance.now() + (event.defaultPrevented ? AFTER_A_POST_MS : WHILE_THE_PAGE_LOADS_MS);
 	};
 
