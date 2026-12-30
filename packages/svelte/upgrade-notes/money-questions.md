@@ -24,6 +24,7 @@
   date or an e-mail address a word's space stands before it and before the mark after it.
 - On a touch screen the rows of a question or of suggestions that wraps stand further apart, so that each pill has
   its own 44 px. One row stays where it was.
+- Over the ready periods of a `DateRangeField` it stands 4 px clear of them too.
 - In a form nothing under the field moves by it. Outside one the row of a question is 1 px higher.
 - Find: `grep -rnE "<(MoneyField|AmountField)|parseMoneyText|smart-chip|money-(ask|chip)" src tests`.
 - Check: styles of your own that reach `.smart-chip` or `.money-ask`.
@@ -35,6 +36,7 @@
       "components": [
         "money-field",
         "smart-field",
+        "date-range-field",
         "field-group",
         "postcode-city"
       ],
