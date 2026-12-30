@@ -719,7 +719,11 @@ const space = (list: Locator): Promise<Space[]> =>
           below: all.length
             ? box.bottom - Math.max(...all.map((r) => r.bottom))
             : 0,
-          lines: new Set(all.map((r) => Math.round(r.top / 8))).size,
+          // Letters of two sizes on one line start a pixel or two apart.
+          lines: all
+            .map((r) => r.top)
+            .sort((a, b) => a - b)
+            .filter((top, i, tops) => i === 0 || top - tops[i - 1]! > 8).length,
           trail: name.length
             ? [...(slot("trail")?.children ?? [])].map(
                 (part) =>
@@ -831,6 +835,11 @@ test("the look before can be kept, alone and with a list's own trail", async ({
   page,
 }) => {
   const list = await stacked(page, 1440);
+  // One row without facts, the last with a name on two lines.
+  await list.evaluate((el) => {
+    el.querySelectorAll('[data-slot="entity-row-meta"]')[4]!.remove();
+  });
+  await settled(page);
   const now = await space(list);
   // The recipe that keeps the trails from before the shared columns.
   await page.addStyleTag({
@@ -841,10 +850,15 @@ test("the look before can be kept, alone and with a list's own trail", async ({
   for (const under of own.flatMap((r) => r.trail))
     expect(Math.abs(under)).toBeLessThan(1);
   await page.addStyleTag({
-    content: `@layer aurora.components { :root { ${KEPT} } }`,
+    content: `@layer aurora.components { :root { ${KEPT} } [data-slot="entity-row-grid"][data-slot] { grid-template-rows: none; } }`,
   });
   for (const [i, row] of (await space(list)).entries()) {
     expect(row.above).toBeCloseTo(9, 0);
+    if (row.lines === 1) {
+      expect(row.below).toBeCloseTo(28, 0);
+      expect(row.height).toBeCloseTo(now[i]!.height, 0);
+      continue;
+    }
     expect(row.below).toBeLessThan(10.5);
     expect(row.height).toBeLessThan(now[i]!.height - 4);
     // Between the name and the facts.

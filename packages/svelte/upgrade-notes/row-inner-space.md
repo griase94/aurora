@@ -9,9 +9,11 @@
   the facts. A button there, or an amount over a note, starts where the name starts.
 - The arrow of a row that is a link ends on the edge of the card's text, where buttons and switches end. It ended
   9 to 11px before it. The amounts and the menus stay where they were.
+- In a list whose rows stand on two lines, a row without facts has its name in the middle of the row now, level with
+  its amount and arrow. It stood 6 to 10px too high there.
 - `Skeleton` rows and an app's own rows on the row's grid (`data-slot="entity-row-grid"`) follow.
 - Find: `grep -rnE "<(EntityRow|EntityList)|shape=.row|entity-row-|--row-py" src tests`.
-- Do: nothing, unless a style or a margin of the app's own made up for one of the three; take that out. A list box
+- Do: nothing, unless a style or a margin of the app's own made up for one of these; take that out. A list box
   with a fixed height, and a test that pins a row's height or an arrow's place, takes the new number.
 - Check: at 768px a list of links with a status, an amount and facts, and one while it loads.
 
@@ -37,6 +39,17 @@
       },
       "story": "components-data-display-entityrow--states",
       "design": ["lists", "layout", "status"]
+    },
+    {
+      "components": ["entity-row", "styles"],
+      "look": "changed",
+      "was": "From 30rem, in a list on two lines, the name of a row without facts stood in the upper half of the row.",
+      "now": "It stands in the row's middle.",
+      "keep": {
+        "css": "[data-slot=\"entity-row-grid\"][data-slot] { grid-template-rows: none; }"
+      },
+      "story": "components-data-display-entityrow--states",
+      "design": ["lists", "layout"]
     },
     {
       "components": ["entity-row", "styles"],

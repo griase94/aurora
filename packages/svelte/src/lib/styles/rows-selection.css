@@ -407,6 +407,13 @@
         )
       );
     }
+    /* Without facts the name has both lines' height, or it stood in the upper
+     * half of a row its action makes taller. No weight: a list's own rows win. */
+    [data-slot="entity-row-grid"]:where(
+      :not([data-row-head], :has([data-slot="entity-row-meta"]))
+    ) {
+      grid-template-rows: 1fr 0px;
+    }
     [data-slot="entity-row-lead"] {
       margin-inline-end: 1rem;
     }
