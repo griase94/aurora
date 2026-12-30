@@ -1581,8 +1581,8 @@ export const STRINGS = {
   },
   "adopt.step.css": { en: "Import the CSS", de: "CSS einbinden" },
   "adopt.step.css.note": {
-    en: "One entry brings the layer order, the tokens and the kit's styles, and lets Tailwind see Aurora's classes. It comes before Tailwind.",
-    de: "Ein Einstieg bringt die Layer-Reihenfolge, die Tokens und die Stile des Kits und lässt Tailwind die Klassen von Aurora sehen. Er steht vor Tailwind.",
+    en: "One entry brings the layer order, the tokens and the kit's styles, and lets Tailwind see Aurora's classes. It comes before Tailwind. After a build, `pnpm exec aurora-check-css` finds the rules that make the browser restyle a whole list.",
+    de: "Ein Einstieg bringt die Layer-Reihenfolge, die Tokens und die Stile des Kits und lässt Tailwind die Klassen von Aurora sehen. Er steht vor Tailwind. Nach einem Build findet `pnpm exec aurora-check-css` die Regeln, bei denen der Browser eine ganze Liste neu berechnet.",
   },
   "adopt.step.theme": { en: "Set the theme", de: "Thema setzen" },
   "adopt.step.theme.note": {

@@ -137,7 +137,7 @@
     --au-primary-tint: color-mix(
       in oklab,
       var(--au-primary-tint-source) var(--au-tint-mix),
-      var(--au-tint-ground)
+      var(--au-tint-plane)
     );
     /* text on the brand tint */
     --au-primary-on-tint: var(--au-primary-text);
@@ -146,12 +146,12 @@
       color-mix(
         in oklab,
         var(--au-primary-tint-source) 15%,
-        var(--au-tint-ground)
+        var(--au-tint-plane)
       ),
       color-mix(
         in oklab,
         var(--au-primary-tint-source) 28%,
-        var(--au-tint-ground)
+        var(--au-tint-plane)
       )
     );
     /* edge of a brand-toned surface */
@@ -175,7 +175,7 @@
     --au-selected-tint: color-mix(
       in oklab,
       var(--au-selected-tint-source) var(--au-tint-mix),
-      var(--au-tint-ground)
+      var(--au-tint-plane)
     );
     /* edge or ring of a selected option card (>= 3:1 on card) */
     --au-selected-edge: var(--au-primary-text);
@@ -596,6 +596,15 @@
     );
 
     /* ── Tint ── */
+    /* what a tint is mixed into where it lies: the tint ground, and on an overlay in Dark a darker step of it, with no colour of its own */
+    --au-tint-plane: light-dark(
+      var(--au-tint-ground),
+      color-mix(
+        in oklab,
+        var(--au-ref-black) var(--au-plane-well),
+        var(--au-tint-ground)
+      )
+    );
     /* share of the tone in every tint (Light 13 %, Dark 18 %): the strongest tint on which muted text still reads at 4.5:1 */
     --au-tint-mix: 13%;
 
@@ -615,12 +624,12 @@
       color-mix(
         in var(--au-tones-mix),
         var(--au-ref-critical-8) var(--au-tones-critical-tint),
-        var(--au-tint-ground)
+        var(--au-tint-plane)
       ),
       color-mix(
         in var(--au-tones-mix),
         var(--au-ref-critical-8) 24%,
-        var(--au-tint-ground)
+        var(--au-tint-plane)
       )
     );
     /* text on the critical tint */
@@ -643,12 +652,12 @@
       color-mix(
         in var(--au-tones-mix),
         var(--au-ref-critical-8) var(--au-tones-critical-tint-hover),
-        var(--au-tint-ground)
+        var(--au-tint-plane)
       ),
       color-mix(
         in var(--au-tones-mix),
         var(--au-ref-critical-8) 30%,
-        var(--au-tint-ground)
+        var(--au-tint-plane)
       )
     );
     /* critical icon tile, one step deeper than its ground */
@@ -679,12 +688,12 @@
       color-mix(
         in var(--au-tones-mix),
         var(--au-warn-fill) var(--au-tones-warn-tint),
-        var(--au-tint-ground)
+        var(--au-tint-plane)
       ),
       color-mix(
         in var(--au-tones-mix),
         var(--au-warn-fill) var(--au-tint-mix),
-        var(--au-tint-ground)
+        var(--au-tint-plane)
       )
     );
     /* text on the warn tint */
@@ -736,7 +745,7 @@
     --au-info-tint: color-mix(
       in oklab,
       var(--au-info-tint-source) var(--au-tint-mix),
-      var(--au-tint-ground)
+      var(--au-tint-plane)
     );
     /* text on the info tint */
     --au-info-on-tint: var(--au-info-text);
@@ -772,12 +781,12 @@
       color-mix(
         in var(--au-tones-mix),
         var(--au-ref-success-8) var(--au-tones-success-tint),
-        var(--au-tint-ground)
+        var(--au-tint-plane)
       ),
       color-mix(
         in var(--au-tones-mix),
         var(--au-ref-success-8) var(--au-tint-mix),
-        var(--au-tint-ground)
+        var(--au-tint-plane)
       )
     );
     /* text on the success tint */
@@ -816,7 +825,7 @@
     --au-neutral-tint: color-mix(
       in oklab,
       var(--au-ink-3) var(--au-tint-mix),
-      var(--au-tint-ground)
+      var(--au-tint-plane)
     );
     /* text on the neutral tint */
     --au-neutral-on-tint: var(--au-ink-2);
@@ -832,7 +841,7 @@
     --au-open-tint: color-mix(
       in oklab,
       var(--au-open-mark) var(--au-tint-mix),
-      var(--au-tint-ground)
+      var(--au-tint-plane)
     );
     /* text on the open tint */
     --au-open-on-tint: var(--au-ink-3);
@@ -1212,6 +1221,25 @@
     --au-chosen-ring: 1.5px;
   }
 
+  /* Look axis plane, outside every scope of it and on the outermost one: the
+     page preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-plane] *)),
+  :where([data-aurora-plane]):where(:not([data-aurora-plane] *)) {
+    /* plane: how much black goes into the ground a tint is mixed into in Dark: none on the page, enough on an overlay that a tint lies below it */
+    --au-plane-well: 0%;
+  }
+
+  /* Look axis plane, page: the values this scope restates. */
+  :where([data-aurora-plane="page"]) {
+    --au-plane-well: 0%;
+  }
+
+  /* Look axis plane, overlay: the values this scope restates. */
+  :where([data-aurora-plane="overlay"]) {
+    --au-plane-well: 30%;
+  }
+
   /* Look axis marks, outside every scope of it and on the outermost one: the
      plain preset. A custom scope sets what it wants on top; further in,
      the nearest scope's values inherit. */
@@ -1521,18 +1549,6 @@
     --au-critical-mark: var(--au-ref-critical-mark);
     --au-critical-text: var(--au-ref-critical-11);
     --au-critical-fill-hover: var(--au-ref-critical-10);
-    --au-critical-tint: light-dark(
-      color-mix(
-        in var(--au-tones-mix),
-        var(--au-ref-critical-8) var(--au-tones-critical-tint),
-        var(--au-tint-ground)
-      ),
-      color-mix(
-        in var(--au-tones-mix),
-        var(--au-ref-critical-8) 24%,
-        var(--au-tint-ground)
-      )
-    );
     --au-critical-on-tint: var(--au-critical-text);
     --au-critical-edge: light-dark(
       color-mix(
@@ -1544,18 +1560,6 @@
         in var(--au-tones-mix),
         var(--au-critical-text) 46%,
         var(--au-surface-raised)
-      )
-    );
-    --au-critical-tint-hover: light-dark(
-      color-mix(
-        in var(--au-tones-mix),
-        var(--au-ref-critical-8) var(--au-tones-critical-tint-hover),
-        var(--au-tint-ground)
-      ),
-      color-mix(
-        in var(--au-tones-mix),
-        var(--au-ref-critical-8) 30%,
-        var(--au-tint-ground)
       )
     );
     --au-critical-tile: light-dark(
@@ -1574,18 +1578,6 @@
     --au-warn-on-fill: var(--au-ref-warn-12);
     --au-warn-text: var(--au-ref-warn-11);
     --au-warn-mark: light-dark(var(--au-ref-warn-10), var(--au-warn-fill));
-    --au-warn-tint: light-dark(
-      color-mix(
-        in var(--au-tones-mix),
-        var(--au-warn-fill) var(--au-tones-warn-tint),
-        var(--au-tint-ground)
-      ),
-      color-mix(
-        in var(--au-tones-mix),
-        var(--au-warn-fill) var(--au-tint-mix),
-        var(--au-tint-ground)
-      )
-    );
     --au-warn-on-tint: var(--au-warn-text);
     --au-warn-edge: light-dark(
       color-mix(
@@ -1617,18 +1609,6 @@
     --au-success-mark: light-dark(
       var(--au-success-fill),
       var(--au-success-text)
-    );
-    --au-success-tint: light-dark(
-      color-mix(
-        in var(--au-tones-mix),
-        var(--au-ref-success-8) var(--au-tones-success-tint),
-        var(--au-tint-ground)
-      ),
-      color-mix(
-        in var(--au-tones-mix),
-        var(--au-ref-success-8) var(--au-tint-mix),
-        var(--au-tint-ground)
-      )
     );
     --au-success-on-tint: var(--au-success-text);
     --au-success-edge: light-dark(
@@ -1730,6 +1710,57 @@
       in srgb,
       var(--au-ink-1) var(--au-pinned-line),
       transparent
+    );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-plane]) {
+    --au-primary-tint: color-mix(
+      in oklab,
+      var(--au-primary-tint-source) var(--au-tint-mix),
+      var(--au-tint-plane)
+    );
+    --au-primary-tint-hover: light-dark(
+      color-mix(
+        in oklab,
+        var(--au-primary-tint-source) 15%,
+        var(--au-tint-plane)
+      ),
+      color-mix(
+        in oklab,
+        var(--au-primary-tint-source) 28%,
+        var(--au-tint-plane)
+      )
+    );
+    --au-selected-tint: color-mix(
+      in oklab,
+      var(--au-selected-tint-source) var(--au-tint-mix),
+      var(--au-tint-plane)
+    );
+    --au-current-fill: var(--au-primary-tint);
+    --au-tint-plane: light-dark(
+      var(--au-tint-ground),
+      color-mix(
+        in oklab,
+        var(--au-ref-black) var(--au-plane-well),
+        var(--au-tint-ground)
+      )
+    );
+    --au-info-tint: color-mix(
+      in oklab,
+      var(--au-info-tint-source) var(--au-tint-mix),
+      var(--au-tint-plane)
+    );
+    --au-neutral-tint: color-mix(
+      in oklab,
+      var(--au-ink-3) var(--au-tint-mix),
+      var(--au-tint-plane)
+    );
+    --au-open-tint: color-mix(
+      in oklab,
+      var(--au-open-mark) var(--au-tint-mix),
+      var(--au-tint-plane)
     );
   }
 
@@ -1983,12 +2014,17 @@
 
   /* The roles that read a look axis, on every scope of it: a formula
      resolves on the element that declares it. */
-  :where([data-aurora-chosen]) {
+  :where([data-aurora-chosen], [data-aurora-plane]) {
     --au-pill-on-ground: color-mix(
       in srgb,
       transparent var(--au-chosen-fill),
       var(--au-selected-tint)
     );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-chosen]) {
     --au-pill-on-ring: inset 0 0 0 var(--au-chosen-ring)
       color-mix(
         in srgb,
@@ -2023,6 +2059,59 @@
       in srgb,
       var(--au-primary-fill) var(--au-chosen-fill),
       var(--au-selected-text)
+    );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-plane], [data-aurora-tones]) {
+    --au-critical-tint: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) var(--au-tones-critical-tint),
+        var(--au-tint-plane)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) 24%,
+        var(--au-tint-plane)
+      )
+    );
+    --au-critical-tint-hover: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) var(--au-tones-critical-tint-hover),
+        var(--au-tint-plane)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) 30%,
+        var(--au-tint-plane)
+      )
+    );
+    --au-warn-tint: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-warn-fill) var(--au-tones-warn-tint),
+        var(--au-tint-plane)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-warn-fill) var(--au-tint-mix),
+        var(--au-tint-plane)
+      )
+    );
+    --au-success-tint: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) var(--au-tones-success-tint),
+        var(--au-tint-plane)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) var(--au-tint-mix),
+        var(--au-tint-plane)
+      )
     );
   }
 

@@ -72,7 +72,7 @@
 		   600 against a 500 title is a small step, so the rule is the cue that
 		   survives both (WCAG 1.4.1). */
 		[data-match-mark='B'] .lq-mark {
-			background: color-mix(in oklab, var(--selection) var(--tint-mix), var(--tint-ground));
+			background: color-mix(in oklab, var(--selection) var(--tint-mix), var(--au-tint-plane));
 			/* Full --selection: the rule is the mark's non-colour cue beside the
 			   weight step, so it clears 3:1 over its own fill (pinned in
 			   aurora-contrast-pairs.ts). */
