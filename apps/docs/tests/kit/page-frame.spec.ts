@@ -365,6 +365,215 @@ test("pageAnchor=anchored stops the free room before the column at 8rem, for the
   expect(e.before).toBeCloseTo(48, 0);
 });
 
+/** Every kind of page: its cap and the side columns it asks for, in px. */
+const KINDS = [
+  { cap: 640, "data-width": "form" },
+  { cap: 1200, "data-width": "list" },
+  { cap: 1680, "data-width": "wide" },
+  { cap: 2400, "data-width": "full" },
+  { cap: 1200, "data-width": "list", "data-nav": "" },
+  { cap: 1200, "data-width": "list", "data-aside": "" },
+  { cap: 640, "data-width": "form", "data-nav": "", "data-aside": "" },
+] as const;
+
+/** A page's cap in a frame this wide: a navigation is a column from 56rem, a side pane from 72rem. */
+const capIn = (frame: number, { cap, ...kind }: (typeof KINDS)[number]) =>
+  cap +
+  ("data-nav" in kind && frame >= 896 ? 256 : 0) +
+  ("data-aside" in kind && frame >= 1152 ? 352 : 0);
+
+/** Where the column stands in the page frame, and the free room it publishes. */
+const placeOf = (page: Page) =>
+  page.evaluate(() => {
+    const column = document.querySelector('[data-slot="page-shell-column"]')!;
+    const cs = getComputedStyle(column);
+    const box = column.getBoundingClientRect();
+    const frame = column.parentElement!.getBoundingClientRect();
+    return {
+      frame: frame.width,
+      before: box.left - frame.left,
+      width: box.width,
+      room: [
+        parseFloat(cs.getPropertyValue("--au-page-room-start")),
+        parseFloat(cs.getPropertyValue("--au-page-room-end")),
+      ],
+    };
+  });
+
+// The start comes from the list width: min(128, (frame - 1200) / 2). In these
+// windows that is 0 up to 1440 px and 128 from 1920 px on.
+for (const anchor of ["rail", "anchored"])
+  for (const [width, start] of [
+    [390, 0],
+    [1024, 0],
+    [1440, 0],
+    [1920, 128],
+    [2560, 128],
+    [3440, 128],
+  ] as const)
+    test(`at ${width}px (${anchor}) every kind of page starts ${start}px into the frame, the bar with it`, async ({
+      page,
+    }) => {
+      await openAsItComes(page, IN_SHELL, width);
+      await page
+        .locator('[data-slot="app-shell"]')
+        .evaluate((el, a) => el.setAttribute("data-page-anchor", a), anchor);
+      for (const kind of KINDS) {
+        const { cap: _, ...attributes } = kind;
+        await setPage(page, attributes);
+        const at = await placeOf(page);
+        const name = JSON.stringify(attributes);
+        const column = Math.min(capIn(at.frame, kind), at.frame - 2 * start);
+        const after = at.frame - start - column;
+        expect(Math.abs(at.before - start), name).toBeLessThanOrEqual(1);
+        expect(Math.abs(at.width - column), name).toBeLessThanOrEqual(1);
+        expect(Math.abs(at.room[0]! - start), name).toBeLessThanOrEqual(1);
+        expect(Math.abs(at.room[1]! - after), name).toBeLessThanOrEqual(1);
+        const e = await edges(page);
+        for (const part of [e.bar, e.notice])
+          expect(
+            Math.abs(part.start - e.column.start),
+            name,
+          ).toBeLessThanOrEqual(TOLERANCE);
+        expect(Math.abs(e.notice.end - e.column.end), name).toBeLessThanOrEqual(
+          TOLERANCE,
+        );
+      }
+    });
+
+test("centred, every kind of page still stands in the middle by its own width", async ({
+  page,
+}) => {
+  for (const width of [1024, 1440, 2560, 3440]) {
+    await openInShell(page, IN_SHELL, width);
+    for (const kind of KINDS) {
+      const { cap: _, ...attributes } = kind;
+      await setPage(page, attributes);
+      const at = await placeOf(page);
+      const free = Math.max(0, at.frame - capIn(at.frame, kind));
+      const name = `${width} ${JSON.stringify(attributes)}`;
+      expect(Math.abs(at.before - free / 2), name).toBeLessThanOrEqual(1);
+      expect(Math.abs(at.width - (at.frame - free)), name).toBeLessThanOrEqual(
+        1,
+      );
+    }
+  }
+});
+
+test("anchored with topbarAlign=column a wide page and the bars end together, beside main's scrollbar too", async ({
+  page,
+}) => {
+  await openInShell(page, IN_SHELL_ANCHORED, 1920);
+  await setPage(page, { "data-width": "wide" });
+  const e = await expectAligned(page);
+  expect(e.before).toBeCloseTo(128, 0);
+  expect(e.after).toBeCloseTo(128, 0);
+  await openInShell(page, IN_SHELL_SCROLL_MAIN, 1920);
+  await page
+    .locator('[data-slot="app-shell"]')
+    .evaluate((el) => el.setAttribute("data-page-anchor", "rail"));
+  await setPage(page, { "data-width": "wide" });
+  await page.addStyleTag({
+    content:
+      '[data-slot="app-shell-main"]{border-inline-end:15px solid transparent}',
+  });
+  await expectAligned(page);
+});
+
+test("--au-page-width-anchor names another width every page starts by", async ({
+  page,
+}) => {
+  await openAsItComes(page, IN_SHELL, 1920);
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty(
+      "--au-page-width-anchor",
+      "100rem",
+    ),
+  );
+  for (const kind of ["form", "list", "wide"]) {
+    await setPage(page, { "data-width": kind });
+    const at = await placeOf(page);
+    const start = Math.min(128, Math.max(0, (at.frame - 1600) / 2));
+    expect(Math.abs(at.before - start), kind).toBeLessThanOrEqual(1);
+    const e = await edges(page);
+    expect(Math.abs(e.bar.start - e.column.start), kind).toBeLessThanOrEqual(
+      TOLERANCE,
+    );
+  }
+});
+
+for (const width of [744, 1440])
+  test(`at ${width}px the title keeps its line beside a control, under a trail and without one`, async ({
+    page,
+  }) => {
+    await openAsItComes(page, IN_SHELL, width);
+    const header = page.locator('[data-slot="page-header"]');
+    const read = () =>
+      header.evaluate((el) => {
+        const box = (sel: string) =>
+          el.querySelector(sel)?.getBoundingClientRect();
+        const title = box('[data-slot="page-header-title"]')!;
+        const act = box('[data-slot="page-header-actions"] > *');
+        return {
+          top: title.top - el.getBoundingClientRect().top,
+          middle: title.top + title.height / 2,
+          act: act && act.top + act.height / 2,
+          actTop: act && act.top - el.getBoundingClientRect().top,
+        };
+      });
+    const trail = await read();
+    expect(trail.top).toBeCloseTo(36, 0);
+    expect(Math.abs(trail.act! - trail.middle)).toBeLessThanOrEqual(1);
+    // Without the trail the title is the page's first line.
+    await header
+      .locator('[data-slot="breadcrumbs"]')
+      .evaluate((el) => el.remove());
+    const first = await read();
+    expect(first.top).toBeCloseTo(0, 0);
+    expect(Math.abs(first.act! - first.middle)).toBeLessThanOrEqual(1);
+    // No room above the page: the control takes it from the title, and nothing is cut.
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty("--au-page-top", "0px"),
+    );
+    const tight = await read();
+    expect(tight.actTop).toBeGreaterThanOrEqual(0);
+    expect(Math.abs(tight.act! - tight.middle)).toBeLessThanOrEqual(1);
+  });
+
+test("on a phone an icon action keeps the band it had, and a header outside a page too", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(HEADER_STATES), { waitUntil: "load" });
+  const drop = (id: string) =>
+    page.getByTestId(id).evaluate((el) => {
+      const top = (part: string) =>
+        el
+          .querySelector(`[data-slot="page-header-${part}"]`)!
+          .getBoundingClientRect().top;
+      return top("title") - top("title-row");
+    });
+  expect(await drop("actions-icon")).toBeCloseTo(7, 0);
+  expect(await drop("figure-beside")).toBeCloseTo(7, 0);
+});
+
+test("the first entry of the local navigation stands on the title's line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl(SHELL_STATES), { waitUntil: "load" });
+  const off = await page.getByTestId("nav-columns").evaluate((el) => {
+    const middle = (sel: string) => {
+      const box = el.querySelector(sel)!.getBoundingClientRect();
+      return box.top + box.height / 2;
+    };
+    return (
+      middle('[data-slot="side-nav-link"]') -
+      middle('[data-slot="page-header-title"]')
+    );
+  });
+  expect(Math.abs(off)).toBeLessThanOrEqual(TOLERANCE);
+});
+
 test("the notice follows a custom width; the top bar keeps a list page's edges until the page is wider", async ({
   page,
 }) => {
@@ -587,7 +796,7 @@ test("below 56rem the local nav is a disclosure that opens in place", async ({
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(nav).toBeVisible();
-  // As wide as the content on a phone, a list's width from 34rem of the page, open and closed alike.
+  // As wide as the content at every width below 56rem, open and closed alike.
   const widths = (px: number) =>
     frame.evaluate((el, px) => {
       const shell = el.querySelector<HTMLElement>("[data-page-shell]")!;
@@ -599,7 +808,8 @@ test("below 56rem the local nav is a disclosure that opens in place", async ({
       return [w("nav-toggle"), w("nav"), w("content")];
     }, px);
   expect(await widths(543)).toEqual([511, 511, 511]);
-  expect(await widths(544)).toEqual([320, 320, 512]);
+  expect(await widths(544)).toEqual([512, 512, 512]);
+  expect(await widths(744)).toEqual([696, 696, 696]);
   // From 56rem the nav is a column and the disclosure is gone.
   const wide = page.getByTestId("nav-columns");
   await expect(
