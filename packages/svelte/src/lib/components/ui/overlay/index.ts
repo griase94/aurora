@@ -10,6 +10,7 @@ export type {
   OverlayPresentation,
   OverlaySide,
 } from "./types.js";
+export type { OverlayActions, OverlayScrollEdge } from "./footer-looks.js";
 export {
   default as OverlayScope,
   type OverlayScopeProps,
