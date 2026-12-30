@@ -132,7 +132,7 @@
         "--au-primary-partner": "e6287e69"
       },
       "parts": {
-        "--au-*-fill": "c798cab1",
+        "--au-*-fill": "18d44cc3",
         "--au-*-text": "c5198a13",
         "--au-*-mark": "084c6ae7",
         "--au-tones-*": "999de408",
@@ -184,7 +184,7 @@
         "--au-button-*-press": "5f187e32",
         "--au-button-secondary-*": "ff494b7b",
         "--au-depth-*": "c464195c",
-        "--au-pinned-*": "45042804"
+        "--au-pinned-*": "46d5be97"
       }
     },
     "Shapes": {
