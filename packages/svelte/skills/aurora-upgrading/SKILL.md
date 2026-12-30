@@ -138,10 +138,12 @@ pnpm exec aurora-codemods --rule <id> --check src     # each rule from step 5: n
 pnpm exec aurora-upgrade check                       # every kept look in the files (the page: step 6), nothing open
 pnpm exec aurora-context check                       # only with a design-context.json: DESIGN.md is current
 pnpm exec aurora-skills check-screen <files>          # the files this upgrade changed
+pnpm exec aurora-check-css                            # after the build: no rule restyles a whole page or list
 ```
 
 Run `check-screen` on `src` once as well; in files the upgrade did not touch, list what it finds
-in the pull request, unfixed. Green: every command in the block exits 0, and the app's type check, lint, unit and build pass.
+in the pull request, unfixed. `aurora-check-css` prints the mend under each rule: take it where the look
+stays the same; a rule of Aurora's own is a defect (step 9). Green: every command in the block exits 0, and the app's type check, lint, unit and build pass.
 
 ## If this skill misled you
 

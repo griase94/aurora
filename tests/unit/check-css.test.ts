@@ -1,8 +1,8 @@
 // @vitest-environment node
 /**
- * The check that no rule has a `:has()` on the way to a target that names
- * nothing (apps/docs/scripts/check-has-targets.mjs). It reads the built Handbook
- * in `pnpm kit:handbook:check`; here it runs on small sheets and as a script.
+ * `aurora-check-css`: no rule of the built CSS makes the browser restyle a whole
+ * page or list (packages/svelte/upgrade/check-css.mjs). An app runs it on its
+ * build, `pnpm kit:handbook:check` on the Handbook's; here it reads small sheets.
  */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -13,10 +13,10 @@ import {
   besideSlotTargets,
   sharedHasTargets,
   wideHasTargets,
-} from "../../apps/docs/scripts/check-has-targets.mjs";
+} from "../../packages/svelte/upgrade/check-css.mjs";
 
-const SCRIPT = resolve("apps/docs/scripts/check-has-targets.mjs");
-const TMP = fileTempRoot("has-targets");
+const SCRIPT = resolve("packages/svelte/upgrade/check-css.mjs");
+const TMP = fileTempRoot("check-css");
 
 const wide = (selector: string) => wideHasTargets(`${selector}{color:red}`);
 
@@ -76,7 +76,7 @@ describe("a target that names nothing behind a :has()", () => {
 
   it("is found in a list of selectors, in a query and after a comment, each once", () => {
     const css =
-      "/* .a:has(.b)>* */@layer x{@container (width>=20rem){.ok,.a:has(.b)>*{margin:0}.a:has(.b)>*{top:0}}}@media print{.c:has(.d) *{top:0}}";
+      "/* .a:has(.b)>* */@layer x{@container (width>=20rem){.ok,.a:has(.b)>*{margin:0}.a:has(.b)>*{top:0}}}@media (width>1px){.c:has(.d) *{top:0}}";
     expect(wideHasTargets(css)).toEqual([".a:has(.b)>*", ".c:has(.d) *"]);
   });
 });
@@ -175,12 +175,19 @@ describe("a sheet as a build may write it", () => {
   it.each([
     ["the target nested in the question", ".a:has(.b){color:red;>*{top:0}}"],
     ["the same with an &", ".a:has(.b){& > *{top:0}}"],
-    ["a query between the two", ".a:has(.b){@media print{.c{>*{top:0}}}}"],
+    [
+      "a query between the two",
+      ".a:has(.b){@media (width>1px){.c{>*{top:0}}}}",
+    ],
     ["the question nested in a list", ".x,.a{&:has(.b)>*{top:0}}"],
     ["a brace in a quoted value", '.a:has([title="{;"])>*{top:0}'],
     [
       "comment signs in quoted values",
       '.x::before{content:"/*"}.a:has(.b)>*{top:0}.y::before{content:"*/"}',
+    ],
+    [
+      "a sheet for screen and print",
+      "@media print,screen{.a:has(.b)>*{top:0}}",
     ],
     ["an apostrophe in a comment", "/* don't */.a:has(.b)>*{top:0}/* it's */"],
     [
@@ -191,6 +198,13 @@ describe("a sheet as a build may write it", () => {
     expect(wideHasTargets(css)).toHaveLength(1);
   });
 
+  it.each([
+    "@media print{.a:has(.b)>*{top:0}}",
+    "@media only print{@layer x{.a:has(.b){>*{top:0}}}}",
+  ])("a sheet for print alone costs nothing on the screen: %s", (css) => {
+    expect(wideHasTargets(css)).toEqual([]);
+  });
+
   it("takes no name from a rule beside the nested one", () => {
     expect(
       wideHasTargets(".a:has(.b){color:red;.c{top:0}}.d{>*{top:0}}"),
@@ -198,15 +212,20 @@ describe("a sheet as a build may write it", () => {
   });
 });
 
-describe("the script", () => {
-  const run = (sheets: Record<string, string>) => {
+describe("the command", () => {
+  const build = (sheets: Record<string, string>, folder = ".") => {
     const root = mkdtempSync(join(TMP, "case-"));
-    mkdirSync(join(root, "assets"));
+    mkdirSync(join(root, folder, "assets"), { recursive: true });
     for (const [name, css] of Object.entries(sheets))
-      writeFileSync(join(root, "assets", name), css);
-    const r = spawnSync("node", [SCRIPT, root], { encoding: "utf8" });
+      writeFileSync(join(root, folder, "assets", name), css);
+    return root;
+  };
+  const start = (args: string[], cwd?: string) => {
+    const r = spawnSync("node", [SCRIPT, ...args], { encoding: "utf8", cwd });
     return { code: r.status, out: `${r.stdout}${r.stderr}` };
   };
+  const run = (sheets: Record<string, string>, ...args: string[]) =>
+    start([build(sheets), ...args]);
 
   it("passes a build whose targets have names", () => {
     const r = run({ "a.css": ".a:has(.b) .c{top:0}", "b.css": ".x>*{top:0}" });
@@ -220,12 +239,33 @@ describe("the script", () => {
     expect(r.code).toBe(1);
   });
 
-  it("passes the known ones, and says how many", () => {
-    const r = run({
-      "a.css": ".sbdocs .docs-story:has([data-kit-bare])>div{top:0}",
-    });
-    expect(r.out).toContain("1 known without");
+  it("lets a rule stay that --allow names, and says how many", () => {
+    const sheet = {
+      "a.css": ".book .a:has(.b)>div{top:0}.x:has(.y) .z{top:0}",
+    };
+    expect(run(sheet).code).toBe(1);
+    const r = run(sheet, "--allow", ".none", "--allow", ".book ");
+    expect(r.out).toContain("1 allowed");
     expect(r.code).toBe(0);
+    expect(run(sheet, "--allow").code).toBe(2);
+  });
+
+  it("finds the build of a SvelteKit app by itself", () => {
+    const app = build(
+      { "a.css": ".a:has(.b)>*{top:0}" },
+      ".svelte-kit/output/client/_app/immutable",
+    );
+    const r = start([], app);
+    expect(r.out).toContain("✗ _app/immutable/assets/a.css: .a:has(.b)>*\n");
+    expect(r.code).toBe(1);
+  });
+
+  it("says what to search the sources for, without the classes Svelte adds", () => {
+    const r = run({
+      "a.css":
+        "[data-testid=list-head]:has(.month.svelte-1x2y[data-stuck]) [data-slot=bar]{top:0}",
+    });
+    expect(r.out).toContain("search for: list-head, month\n");
   });
 
   it("fails for a neighbour of a data-slot, and says what to write", () => {
@@ -244,6 +284,6 @@ describe("the script", () => {
   it("fails where it finds nothing to read", () => {
     const r = run({ "a.css": ".a{top:0}" });
     expect(r.out).toContain("no CSS with a :has()");
-    expect(r.code).toBe(1);
+    expect(r.code).toBe(2);
   });
 });

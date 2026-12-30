@@ -149,6 +149,10 @@ page does not come back; `plan` lists those first.
 and after, and lists every difference with the note that announces it, or without one. It needs
 Playwright in the app and a list of pages, `.aurora/surfaces.mjs`; `--help` explains both.
 
+`pnpm exec aurora-check-css` reads the app's built CSS and lists the rules that make the browser
+restyle a whole page or list when a few elements change, with what to write instead. One such rule
+of the app hides what Aurora saves there. Exit 1 while there is one: it can stand in CI after the build.
+
 The package carries Aurora's own design document, `node_modules/@aurora/svelte/DESIGN.md`. An
 app's `DESIGN.md` needs only what is the app's: its brand, the meaning of its own colours, the
 settings it chose, its own components and pages. For the rest it points at that file, which
