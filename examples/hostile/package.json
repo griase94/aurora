@@ -12,7 +12,7 @@
   "dependencies": {
     "@aurora/svelte": "workspace:@griase94/aurora-svelte@*",
     "@aurora/tokens": "workspace:@griase94/aurora-tokens@*",
-    "@lucide/svelte": "^1.16.0",
+    "@lucide/svelte": "^1.16.0 <1.97.0 || ^1.97.1",
     "svelte": "^5.57.3",
     "svelte-sonner": "^1.1.1"
   },

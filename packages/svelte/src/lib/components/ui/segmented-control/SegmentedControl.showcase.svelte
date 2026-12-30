@@ -26,7 +26,7 @@
     },
     playground,
     code: (a) =>
-      `<SegmentedControl\n  aria-label="Bezahlt von"\n  bind:value={bezahltVon}${a["size"] && a["size"] !== "md" ? `\n  size="${a["size"]}"` : ""}${a["stretch"] ? "\n  stretch" : ""}\n  options={[\n    { value: "mitglied", label: "Mitglied" },\n    { value: "verein", label: "Verein" },\n    { value: "extern", label: "Externe Person"${a["disabledThird"] ? ", disabled: true" : ""} },\n  ]}\n/>`,
+      `<SegmentedControl\n  aria-label="Bezahlt von"\n  bind:value={bezahltVon}${a["size"] && a["size"] !== "md" ? `\n  size="${a["size"]}"` : ""}${a["stretch"] ? "\n  stretch" : ""}\n  items={[\n    { value: "mitglied", label: "Mitglied" },\n    { value: "verein", label: "Verein" },\n    { value: "extern", label: "Externe Person"${a["disabledThird"] ? ", disabled: true" : ""} },\n  ]}\n/>`,
     codeScript: (a) => `let bezahltVon = $state("${a["value"] ?? "mitglied"}");`,
     demos: [
       {
@@ -64,27 +64,27 @@
           onValueChange={set}
           size={a.size as never}
           stretch={Boolean(a.stretch)}
-          options={OPTS.map((o, i) => ({ ...o, disabled: i === 2 && Boolean(a.disabledThird) }))}
+          items={OPTS.map((o, i) => ({ ...o, disabled: i === 2 && Boolean(a.disabledThird) }))}
         />
       </div>
     {/snippet}
   </Stateful>
 {/snippet}
 {#snippet cell(v: string, s: string)}
-  <SegmentedControl aria-label="Bezahlt von" value="verein" size={v as never} options={OPTS.slice(0, 2).map((o) => ({ ...o, disabled: s === "disabled" }))} />
+  <SegmentedControl aria-label="Bezahlt von" value="verein" size={v as never} items={OPTS.slice(0, 2).map((o) => ({ ...o, disabled: s === "disabled" }))} />
 {/snippet}
 {#snippet field()}
   <Stateful initial="mitglied">
     {#snippet children(v, set)}
       <div class="w-full max-w-md">
-        <SegmentedControl size="field" stretch aria-label="Bezahlt von" value={v} onValueChange={set} options={OPTS} />
+        <SegmentedControl size="field" stretch aria-label="Bezahlt von" value={v} onValueChange={set} items={OPTS} />
       </div>
     {/snippet}
   </Stateful>
 {/snippet}
-{#snippet goodFew()}<SegmentedControl aria-label="Bezahlt von" value="verein" options={OPTS} />{/snippet}
+{#snippet goodFew()}<SegmentedControl aria-label="Bezahlt von" value="verein" items={OPTS} />{/snippet}
 {#snippet badMany()}
   <div class="max-w-[16rem] overflow-hidden">
-    <SegmentedControl aria-label="Monat" value="mär" options={["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul"].map((m) => ({ value: m.toLowerCase(), label: m }))} />
+    <SegmentedControl aria-label="Monat" value="mär" items={["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul"].map((m) => ({ value: m.toLowerCase(), label: m }))} />
   </div>
 {/snippet}

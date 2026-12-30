@@ -65,7 +65,7 @@
         aria-label={t("p.review.step")}
         value={review.step}
         onValueChange={(v) => (review.step = v as ReviewStep)}
-        options={STEPS.map((s) => ({ value: s, label: STEP_LABEL[s][ui.lang] }))}
+        items={STEPS.map((s) => ({ value: s, label: STEP_LABEL[s][ui.lang] }))}
       />
     </div>
   </div>

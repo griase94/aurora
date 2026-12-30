@@ -122,7 +122,7 @@
 	{...rest}
 	style:--au-page-width-custom={customWidth}
 >
-	<div data-slot="page-shell-column">
+	<div data-slot="page-shell-column" class="page-shell-column">
 		{#if nav}
 			<div data-slot="page-shell-nav-area">
 				<button

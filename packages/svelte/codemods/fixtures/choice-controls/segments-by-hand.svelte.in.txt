@@ -1,0 +1,16 @@
+<script lang="ts">
+  import { Checkbox } from "@aurora/svelte/checkbox";
+  import { SegmentedControl } from "@aurora/svelte/segmented-control";
+</script>
+
+<SegmentedControl {...props} options={years} />
+<SegmentedControl variant="lens" ariaLabel="View" options={views} />
+<SegmentedControl variant={dense ? "default" : "field"} aria-label="Mode" items={modes} />
+<SegmentedControl onChange={save} onValueChange={track} aria-label="Mode" options={modes} />
+<Docs code={'<SegmentedControl options={years} />'} />
+<Checkbox labelClass="w-full" />
+<Checkbox {...props} labelClass="w-full" />
+<SegmentedControl variant="icons" size={size} aria-label="Mode" options={modes} />
+<SegmentedControl variant="field" {stretch} aria-label="Mode" items={modes} />
+<SegmentedControl {...{ size: "sm" }} variant="field" aria-label="Mode" items={modes} />
+<SegmentedControl {...rest} variant="gate" aria-label="Mode" items={modes} />

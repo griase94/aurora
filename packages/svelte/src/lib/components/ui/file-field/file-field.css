@@ -747,7 +747,7 @@
      draws none (a FieldGroup sees the invalid input by itself). */
   [data-slot="field"]:has(> [data-slot="file-field"][data-invalid])
     > [data-slot="field-line"]
-    [data-slot="field-error-icon"] {
+    .field-error-icon {
     display: none;
   }
 

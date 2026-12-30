@@ -172,8 +172,8 @@
 				[data-slot='hero-pair']
 					:global(
 						.hero-pair-grid[data-figure-size]
-							[data-hero-shell]:not(:has(input:focus))
-							input:not([type='hidden'], [data-slot='smart-input'])
+							[data-hero-shell]
+							input:not(:focus):not([type='hidden'], [data-slot='smart-input'])
 					) {
 					font-size: 0.875rem;
 				}

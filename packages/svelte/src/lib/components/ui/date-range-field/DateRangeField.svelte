@@ -375,7 +375,7 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 			.date-range-halves > :global(.date-range-half > :first-child) {
 				align-self: end;
 			}
-			.date-range-halves > :global(.date-range-half > * + *) {
+			.date-range-halves > :global(.date-range-half > :where(:not(:first-child))) {
 				margin-block-start: var(--space-label, 0.375rem);
 			}
 		}

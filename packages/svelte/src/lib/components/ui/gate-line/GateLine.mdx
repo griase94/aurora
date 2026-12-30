@@ -16,7 +16,7 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
-Part 2 points at the `SegmentedControl` the gate renders (`variant="gate"`). Its
+Part 2 points at the `SegmentedControl` the gate renders (`stretch`). Its
 `role="radiogroup"` is written as a ternary in that file (`role={variant ===
 "lens" ? "tablist" : "radiogroup"}`), so the pin uses the track's
 `data-slot="segmented-control"` instead.

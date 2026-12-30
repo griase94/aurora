@@ -295,3 +295,17 @@ export const OVERFLOW_FADE =
   "data-[overflow=end]:[mask-image:linear-gradient(to_right,black_calc(100%-var(--fade-end,2.5rem)),transparent_calc(100%-var(--hide-end,0.75rem)))] " +
   "data-[overflow=start]:[mask-image:linear-gradient(to_left,black_calc(100%-var(--fade-start,2.5rem)),transparent_calc(100%-var(--hide-start,0.75rem)))] " +
   "data-[overflow=both]:[mask-image:linear-gradient(to_right,transparent_var(--hide-start,0.75rem),black_var(--fade-start,2.5rem),black_calc(100%-var(--fade-end,2.5rem)),transparent_calc(100%-var(--hide-end,0.75rem)))]";
+
+/**
+ * The popover that carries the reason (segment-reason.ts places it). Closed
+ * unless the browser knows `:popover-open`. Its block padding is the gap to
+ * the segment, so the pointer never leaves both on its way over.
+ */
+export const SEGMENT_REASON_LAYER =
+  "fixed inset-auto hidden w-max max-w-[min(16rem,calc(100vw-1rem))] overflow-visible bg-transparent py-2.5 [&:popover-open]:block";
+
+/** The reason's bubble, the look of the calendar's. */
+export const SEGMENT_REASON =
+  "block rounded-inner bg-ink-900 px-2.5 py-1.5 " +
+  "text-start text-meta leading-snug font-semibold whitespace-normal text-background shadow-elev-3 " +
+  "forced-colors:forced-color-adjust-auto forced-colors:border";
