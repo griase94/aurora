@@ -15,7 +15,7 @@
 		icon?: Component;
 	}
 
-	/** `fit` is as wide as its longest period, `fill` takes the row. */
+	/** `fit` is as wide as its longest period, `fill` takes the row, up to 30rem. */
 	export type PeriodPickerLayout = "fit" | "fill";
 
 	/** What the surface with the list takes: the Popover's own attributes and options. */
@@ -47,7 +47,7 @@
 			allLabel?: string;
 			/** Makes the steps and the choices links; `null` asks for the address of everything. The page they load sets `value`; pass `pending` while it is on its way. */
 			getHref?: (period: string | null) => string;
-			/** `fit` (default) is as wide as the longest period of the unit; `fill` takes the row, with the steps at both ends. */
+			/** `fit` (default) is as wide as the longest period of the unit; `fill` takes the row, with the steps at both ends: up to 30rem, and in a `Field` or a `FieldGroup` as far as the other fields go. */
 			layout?: PeriodPickerLayout;
 			/** The name the period is sent under with a form, such as one that writes the address of the page. */
 			name?: string;
@@ -382,6 +382,30 @@
 		),
 	);
 
+	const OPTION = "var(--au-option-h)";
+	/** The title, and the foot where there is one: what stands around the scrolling part. */
+	const HEAD = "2.75rem";
+	const foot = $derived(offerCurrent || allLabel !== undefined ? `(1.75rem + 1px + ${OPTION})` : "0px");
+	/**
+	 * What the surface never gets lower than: its own height with months or quarters, four of the
+	 * years. Without it the surface would shrink into whatever room is left under the control, down
+	 * to its title, and never open above. Half the window less the control: one side has that much.
+	 */
+	const least = $derived.by(() => {
+		const end = foot === "0px" ? "1rem + 1px" : "0.25rem";
+		const body =
+			unit === "year"
+				? `${Math.min(years.length, 4)} * ${OPTION}`
+				: `${OPTION} + 0.75rem + ${rows.length} * max(${OPTION}, 2.5rem) + ${(rows.length - 1) * 0.25}rem` +
+					(getDisabled ? " + 1.8rem" : "");
+		return `min(${HEAD} + 0.25rem + ${body} + ${end} + ${foot}, 50dvh - 3rem)`;
+	});
+	/** The list of years ends in the middle of a row, so it shows that it goes on: eight and a half, or as many as there is room for. Never fewer than `least` keeps room for. */
+	const yearRoom = $derived(
+		`calc(0.25rem + ${OPTION} / 2 + clamp(4 * ${OPTION}, round(down, ` +
+			`var(--bits-popover-content-available-height, 100dvh) - ${HEAD} - ${foot} - 0.25rem - ${OPTION} / 2, ${OPTION}), 8 * ${OPTION}))`,
+	);
+
 	const FOOT_ENTRY = `${QUICK_PILL} min-h-(--au-option-h) aria-[current=true]:bg-(--au-selected-tint) aria-[current=true]:text-(--au-selected-text) forced-colors:aria-[current=true]:border-2`;
 
 	const cellOf = (period: string) =>
@@ -656,11 +680,18 @@
 				</button>
 			{/snippet}
 		</Popover.Trigger>
-		<Popover.Content align="center" size={unit === "month" ? "md" : "sm"} initialFocus={() => cellOf(cursor)} {...contentProps}>
+		<Popover.Content
+			align="center"
+			size={unit === "month" ? "md" : "sm"}
+			initialFocus={() => cellOf(cursor)}
+			{...contentProps}
+			class={cn("period-picker-list", contentProps?.class)}
+			style="--_least: {least}; {contentProps?.style ?? ''}"
+		>
 			<Popover.Header>
 				<Popover.Title>{t.choose({ unit })}</Popover.Title>
 			</Popover.Header>
-			<Popover.Body class={unit === "year" ? "max-h-[calc(var(--au-option-h)*8.5)]" : undefined}>
+			<Popover.Body style={unit === "year" ? `max-block-size: ${yearRoom}` : undefined}>
 				{#if unit !== "year"}
 					<div class="year">
 						{@render yearStep(-1)}
@@ -672,6 +703,7 @@
 					bind:this={grid}
 					data-slot="period-picker-grid"
 					data-unit={unit}
+					data-opens-at-choice={unit === "year" ? "" : undefined}
 					class="grid-box"
 					role="grid"
 					tabindex="-1"
@@ -768,7 +800,13 @@
 		.period-picker[data-layout="fill"] {
 			display: flex;
 			inline-size: 100%;
+			/* In a wide page the two steps stay one control, within reach of each other. */
+			max-inline-size: min(100%, 30rem);
 			container: period-picker / inline-size;
+		}
+		/* In a form it ends where the fields above and below it end. */
+		:global(:is([data-slot="field"], [data-slot="field-group"])) .period-picker[data-layout="fill"] {
+			max-inline-size: 100%;
 		}
 		.period-picker[data-disabled] {
 			border-color: var(--au-button-secondary-edge-off, var(--au-disabled-edge));
@@ -930,9 +968,10 @@
 		.period-picker[data-layout="fill"] .trigger {
 			flex-basis: 0;
 		}
-		/* Too little room for a month between two steps: the label takes the line, the steps stand under it.
+		/* Too little room between two steps for "September" with its mark: the label takes the line,
+		   the steps stand under it, and no name breaks inside a word.
 		   Tab still goes back, label, on, as in the one line. */
-		@container period-picker (width < 11rem) {
+		@container period-picker (width < 14rem) {
 			/* Each line is a target of its own height: nothing beside it lends any. */
 			.cell {
 				min-block-size: var(--_row);
@@ -990,7 +1029,21 @@
 			inline-size: clamp(min(44px, var(--_row)), (100cqi - 10rem) / 2, var(--_row));
 		}
 
+		/* Its name is set larger, so it gives way before a word would break. */
+		@container period-picker (width < 16rem) {
+			.period-picker[data-look="split"][data-layout="fill"] .trigger {
+				font-size: 0.9375rem;
+			}
+		}
+
 		/* ── the jump ──────────────────────────────────────────────────────── */
+		:global(.period-picker-list[data-presentation="anchored"]) {
+			min-block-size: var(--_least);
+		}
+		/* There a box of its own height bounds the list, not the window: enough for the four quarters. */
+		:global([data-overlay-scope] .period-picker-list[data-presentation="anchored"]) {
+			min-block-size: min(var(--_least), 15.75rem);
+		}
 		.year {
 			display: flex;
 			align-items: center;

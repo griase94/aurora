@@ -32,10 +32,10 @@
       "now": "`data-aurora-density=\"compact\"` tightens it; `data-density` does nothing.",
       "keep": {
         "css": [
-          ":where([data-aurora-density=\"compact\"]) .smart-shell { --smart-pad-x: min(0.75rem, 12px); --smart-gap: min(0.5em, 8px); }",
-          ":where([data-aurora-density=\"compact\"]) .smart-shell[data-size=\"hero\"] { --smart-gap: min(0.5em, 10.5px); }",
-          ":where([data-density=\"compact\"]) .smart-shell { --smart-pad-x: min(0.625rem, 10px); --smart-gap: min(0.375em, 6px); }",
-          ":where([data-density=\"compact\"]) .smart-shell[data-size=\"hero\"] { --smart-gap: min(0.375em, 7.875px); }"
+          ":where([data-aurora-density=\"compact\"]) .smart-shell.smart-shell { --smart-pad-x: min(0.75rem, 12px); --smart-gap: min(0.5em, 8px); }",
+          ":where([data-aurora-density=\"compact\"]) .smart-shell.smart-shell[data-size=\"hero\"] { --smart-gap: min(0.5em, 10.5px); }",
+          ":where([data-density=\"compact\"]) .smart-shell.smart-shell { --smart-pad-x: min(0.625rem, 10px); --smart-gap: min(0.375em, 6px); }",
+          ":where([data-density=\"compact\"]) .smart-shell.smart-shell[data-size=\"hero\"] { --smart-gap: min(0.375em, 7.875px); }"
         ]
       },
       "design": ["fields"]
@@ -47,7 +47,7 @@
       "now": "The icon stands in the control only.",
       "keep": {
         "css": [
-          "[data-slot=\"field\"]:has(> :is([data-slot=\"input\"]:not([data-pending]), [data-slot=\"textarea\"])[data-invalid], > [data-slot=\"combobox-trigger\"][aria-invalid=\"true\"], > * > :is([data-slot=\"input\"]:not([data-pending]), [data-slot=\"textarea\"])[data-invalid], > * > [data-slot=\"combobox-trigger\"][aria-invalid=\"true\"]) > [data-slot=\"field-line\"] [data-slot=\"field-error-icon\"] { display: block; }"
+          "[data-slot=\"field\"]:has(> :is([data-slot=\"input\"]:not([data-pending]), [data-slot=\"textarea\"])[data-invalid], > [data-slot=\"combobox-trigger\"][aria-invalid=\"true\"], > * > :is([data-slot=\"input\"]:not([data-pending]), [data-slot=\"textarea\"])[data-invalid], > * > [data-slot=\"combobox-trigger\"][aria-invalid=\"true\"]) > [data-slot=\"field-line\"] [data-slot=\"field-error-icon\"][data-slot] { display: block; }"
         ]
       },
       "design": ["fields"]

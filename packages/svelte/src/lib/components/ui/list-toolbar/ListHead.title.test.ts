@@ -52,6 +52,18 @@ describe("ListHead hands its title to the shell", () => {
     expect(last(onTitle)).toBe("Members");
   });
 
+  it("the list's own title goes before the one of a PageHeader above it", async () => {
+    width(false);
+    const onTitle = vi.fn();
+    const props = { header: "Members", title: "Open fees", onTitle };
+    const view = render(Harness, { props });
+    await tick();
+    expect(last(onTitle)).toBe("Open fees");
+    await view.rerender({ title: undefined });
+    await tick();
+    expect(last(onTitle)).toBe("Members");
+  });
+
   it("takes it back in selection on a phone, and keeps it from md up", async () => {
     for (const [phone, during] of [
       [true, null],

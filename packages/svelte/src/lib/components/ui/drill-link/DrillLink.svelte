@@ -3,6 +3,7 @@
 	import { tv, type VariantProps } from 'tailwind-variants';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAnchorAttributes, HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
+	import { HYPHENATE } from '../_shared/hyphenate.js';
 
 	/**
 	 * "A chevron host is active": hovered (or pinned with `data-hovered`, the
@@ -76,10 +77,13 @@
 				// Air for the focus ring, cancelled by the negative margin so the
 				// label keeps its place on the line.
 				'-mx-1 -my-0.5 px-1 py-0.5',
-				// Never wider than its column plus that air: a single long word
-				// breaks inside the label. `break-word`, not `anywhere`: the link
-				// keeps its longest word as its least width in a table or a row.
+				// Never wider than its column plus that air: a long word breaks at a
+				// syllable, where the page says its language, and anywhere as the last
+				// resort. `break-word`, not `anywhere`: in a table or a row the link
+				// keeps its longest part as its least width.
 				'max-w-[calc(100%+0.5rem)]',
+				// On the root, so a caller's `hyphens-manual` wins (an email address as the label).
+				HYPHENATE,
 				// Colours are not motion: they fade under reduced motion too.
 				'transition-colors duration-(--dur-fast) ease-out',
 				// The press below answers a tap, so the platform's grey flash is off.

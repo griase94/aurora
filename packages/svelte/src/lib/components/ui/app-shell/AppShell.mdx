@@ -206,8 +206,9 @@ and the links of `navigation="top"`.
 
 <Canvas of={Stories.NavMarkCompared} sourceState="none" withToolbar={false} />
 
-No value draws a line or a shadow between the top bar and the page: content
-dissolves under the bar. The phone's bottom bar has a hairline at its upper edge,
+No value of `frame` draws a line or a shadow between the top bar and the page:
+content dissolves under the bar. An app that wants a line there sets
+`data-aurora-pinned="line"` ([Pinned regions](?path=/docs/foundations-pinned-regions--docs)). The phone's bottom bar has a hairline at its upper edge,
 cut out around the centre action, because cards run right up to it;
 `--au-bottom-nav-edge` changes it, `transparent` takes it away. The panel has a hairline only where it has the page's own tone,
 in `blend` in Light; `--au-app-shell-nav-edge` draws one everywhere. The bar's surface is therefore a flat colour, not a gradient.
@@ -389,6 +390,15 @@ and Tab stays inside. A link opened in a new tab or window leaves it open.
 `navCloseOnBack` it closes the drawer first, wherever the browser tells a page
 about it: Chromium, so Android. The swipe of an iPhone and the Back button of a
 browser's own bar still lead to the page before.
+
+For those too, name a history entry: `navHistoryEntry="menu"`. The open drawer
+owns an entry under that key through the Aurora router, and Back closes the
+drawer in every browser. Escape, the scrim and the close button take the entry
+away again. A link inside gives it back and then leads on, so one Back from the
+next page shows the page before, with the drawer closed. Forward and a reload do
+not open the drawer again; the entry is there then, and one Back is used up by
+it. It needs a router that keeps its state in history, as
+`sveltekitRouter` does.
 
 `pending` shows a thin line under the top bar and sets `aria-busy` on main, both
 after the kit's busy delay.

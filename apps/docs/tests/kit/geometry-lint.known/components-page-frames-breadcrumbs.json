@@ -1,0 +1,22 @@
+[
+  {
+    "story": "components-page-frames-breadcrumbs--rtl",
+    "rule": "touch-target",
+    "part": "breadcrumbs-overflow > breadcrumbs-overflow-trigger · button",
+    "max": 13,
+    "kind": "known",
+    "reason": "The trail's links and its button are 32 px high on a tablet.",
+    "owner": "shell",
+    "widths": [744, 1024]
+  },
+  {
+    "story": "components-page-frames-breadcrumbs--rtl",
+    "rule": "touch-target",
+    "part": "breadcrumbs-item > breadcrumbs-link · a",
+    "max": 15,
+    "kind": "known",
+    "reason": "The trail's links and its button are 32 px high on a tablet.",
+    "owner": "shell",
+    "widths": [744, 1024]
+  }
+]

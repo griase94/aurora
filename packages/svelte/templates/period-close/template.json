@@ -1,0 +1,276 @@
+{
+  "$schema": "../template.schema.json",
+  "id": "period-close",
+  "title": "Period close",
+  "purpose": "Whoever keeps the books sees what still holds a month open, settles it, checks what the month came to, and closes it.",
+  "status": "beta",
+  "frame": "app",
+  "useWhen": [
+    "Something recurs by month, quarter or year and is fixed once it has been checked: books, a payroll, a stock count, a report.",
+    "Several things have to be true before one act that everyone relies on, and the screen has to say which ones are not yet."
+  ],
+  "keywords": [
+    "period close",
+    "month end",
+    "month",
+    "quarter",
+    "year end",
+    "closing",
+    "close",
+    "reopen",
+    "lock",
+    "books",
+    "accounting",
+    "bookkeeping",
+    "ledger",
+    "result",
+    "income and expenses",
+    "checks",
+    "report"
+  ],
+  "adapt": [
+    {
+      "place": "Check, in the route's `load`",
+      "change": "What has to be true before the period is closed: only what truly blocks it, three to six of them. The label names what is missing, `sub` what follows from it, `fixHref` leads to the place where it is put right."
+    },
+    {
+      "place": "Flow and `leftCents`",
+      "change": "The app's own names for what came in and went out, ten at most. What does not fit becomes one \"Other\" of what came in and one of what went out, both among the ten: a single one for both would make the two sums wrong. A period that is about hours or pieces takes another `format` on BarList and one unit throughout."
+    },
+    {
+      "place": "nameOf, `shiftPeriod` and the PeriodPicker",
+      "change": "The template closes months. For quarters or years set the picker's `unit`, cut `max` to the current period and name a period with `formatPeriod`."
+    },
+    {
+      "place": "`verdict`, `meaning` and the two dialogs",
+      "change": "What closing means in this app: what is fixed, what is written, where something late goes, and who can undo it."
+    },
+    {
+      "place": "EarlierMonth and \"The months before\"",
+      "change": "The figure periods are compared by. An app that has a report over all periods links to it there."
+    }
+  ],
+  "notFor": [
+    {
+      "case": "One record that is approved or signed off.",
+      "instead": "record-detail"
+    },
+    {
+      "case": "Working through the claims or bookings that hold the period open.",
+      "instead": "review-queue"
+    },
+    {
+      "case": "The first screen of the app, with everything that waits.",
+      "instead": "overview"
+    }
+  ],
+  "files": [
+    { "path": "PeriodClose.svelte", "role": "screen" },
+    { "path": "fixtures.ts", "role": "fixtures" }
+  ],
+  "entries": [
+    "@aurora/svelte/a11y",
+    "@aurora/svelte/bar-list",
+    "@aurora/svelte/button",
+    "@aurora/svelte/callout",
+    "@aurora/svelte/checklist",
+    "@aurora/svelte/classes",
+    "@aurora/svelte/confirm-dialog",
+    "@aurora/svelte/context",
+    "@aurora/svelte/date",
+    "@aurora/svelte/delta",
+    "@aurora/svelte/dialog",
+    "@aurora/svelte/drill-link",
+    "@aurora/svelte/empty-state",
+    "@aurora/svelte/entity-row",
+    "@aurora/svelte/field",
+    "@aurora/svelte/money-display",
+    "@aurora/svelte/page-header",
+    "@aurora/svelte/page-shell",
+    "@aurora/svelte/period-picker",
+    "@aurora/svelte/skeleton",
+    "@aurora/svelte/status-pill",
+    "@aurora/svelte/textarea"
+  ],
+  "data": [
+    {
+      "prop": "today",
+      "type": "string",
+      "required": true,
+      "meaning": "Today in the organisation's time zone, as YYYY-MM-DD: its month is the last one the picker offers."
+    },
+    {
+      "prop": "period",
+      "type": "string",
+      "required": true,
+      "meaning": "The month in the address, as YYYY-MM. The page has it before the month itself has loaded."
+    },
+    {
+      "prop": "month",
+      "type": "Month",
+      "meaning": "How the month stands: its state, what has to be true, what came in and went out, who closed or reopened it. `undefined` while it loads; one whose `period` is not the one in the address counts as still loading, so no act can meet the wrong month."
+    },
+    {
+      "prop": "earlier",
+      "type": "EarlierMonth[]",
+      "meaning": "The months before it, the latest first, each with its figure and the day it was closed; empty for the first one, which keeps the block away."
+    },
+    {
+      "prop": "closedMonths",
+      "type": "readonly string[]",
+      "required": true,
+      "meaning": "Every closed month, as YYYY-MM, of every year: the picker shows a lock on them, and only the last one can be reopened."
+    },
+    {
+      "prop": "firstPeriod",
+      "type": "string",
+      "required": true,
+      "meaning": "The first month there are books for; the picker stops there."
+    },
+    {
+      "prop": "periodHref",
+      "type": "(period: string) => string",
+      "required": true,
+      "meaning": "The page's address for another month, so a link shows the same month to everybody."
+    },
+    {
+      "prop": "switching",
+      "type": "boolean",
+      "meaning": "The page for another month is on its way: in SvelteKit `navigating.to !== null`."
+    },
+    {
+      "prop": "closers",
+      "type": "string[]",
+      "meaning": "Who may close a month, when the person signed in may not: the page then shows how it stands and offers nothing that changes it. Empty where nobody is to be named."
+    },
+    {
+      "prop": "problem",
+      "type": "{ title: string; description: string } | null",
+      "meaning": "Why the month could not be loaded, in words; the picker stays, so another month can be tried."
+    },
+    {
+      "prop": "refusal",
+      "type": "CloseRefusal | null",
+      "meaning": "The last post that was refused, with why in a sentence; for a reopening also the `reason` that was typed, which opens the dialog with it where the post loaded the page. Hand over the month as it stands now with it: what came in between is then in the checks."
+    },
+    {
+      "prop": "pending",
+      "type": "\"close\" | \"reopen\" | null",
+      "meaning": "The post on its way: set it in `onact`, and keep it until the answer stands on the page."
+    },
+    {
+      "prop": "formActions",
+      "type": "Record<Act, string>",
+      "meaning": "Where the two posts go: `period` with both, and `reason` with reopening. Left out, they go to the route's own `close` and `reopen`, behind the address `periodHref` gives for the month (`?month=2026-08&/close`): an action like `?/close` alone replaces the query, and a refusal would come back over another month. The server checks again that nothing blocks the month, that months close and reopen in their order and that the person may do it, and takes a repeated post as the first one."
+    },
+    {
+      "prop": "onact",
+      "type": "(act: Act, event: SubmitEvent) => void",
+      "meaning": "A post is about to be sent; `event.preventDefault()` takes it over."
+    },
+    {
+      "prop": "onretry",
+      "type": "() => void",
+      "meaning": "Load the month again after it failed. Without it the page's address is fetched afresh."
+    }
+  ],
+  "states": [
+    {
+      "id": "default",
+      "title": "Something keeps it open",
+      "note": "The heading counts what is missing, which comes first in the list. The first of it is the page's one main button; the figures stand beside it, called \"so far\" and not compared until nothing is missing."
+    },
+    {
+      "id": "ready",
+      "title": "Ready to close",
+      "note": "Everything is settled. The button closes the month and asks first, with what closing means."
+    },
+    {
+      "id": "closed",
+      "title": "Closed",
+      "note": "Who closed it and when, the report that came of it, and beside it the way to reopen it with a reason. Only the last closed month has that; the others say which one comes first."
+    },
+    {
+      "id": "before",
+      "title": "An earlier closed month",
+      "note": "A later month is closed as well: the report stays, and one sentence says which month has to be reopened first."
+    },
+    {
+      "id": "reopened",
+      "title": "Reopened",
+      "note": "Who reopened the month, when and why. The main button leads to the bookings, since only the reader knows whether the reason is dealt with; closing it again stands beside it."
+    },
+    {
+      "id": "refused",
+      "title": "Closing refused",
+      "note": "Something came in between: the reason, and the list as it stands now, with the new claim first."
+    },
+    {
+      "id": "running",
+      "title": "The month still runs",
+      "note": "It says from when it can be closed and what can be settled before then; the figures say \"so far\" and are not compared."
+    },
+    {
+      "id": "read-only",
+      "title": "Only to look at",
+      "note": "Somebody who may not close a month sees how it stands and who can close it, without anything that changes it."
+    },
+    {
+      "id": "empty",
+      "title": "Nothing moved",
+      "note": "The first month, without a booking: it can be closed all the same, and no month stands before it."
+    },
+    {
+      "id": "loading",
+      "title": "Loading",
+      "note": "The title and the picker stand; every block's outline is where its content will be."
+    },
+    {
+      "id": "error",
+      "title": "Load failed",
+      "note": "The reason in words and one way to try again. The picker stays, so another month can be opened."
+    },
+    {
+      "id": "long",
+      "title": "Long content",
+      "note": "Labels over several lines, amounts in the millions beside one of a few cents, a month that ended below zero and a long reason."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "blocked",
+      "question": "What does the button do while something is missing?",
+      "default": "It leads to the first thing that is missing. A button to close the month comes when it can be pressed.",
+      "options": [
+        "It leads to the first thing that is missing",
+        "It closes the month and waits, with the reason beside it"
+      ]
+    },
+    {
+      "id": "soft",
+      "question": "What about things that are odd but do not block the month?",
+      "default": "They are not in the list. A list that can be ignored in part is soon ignored as a whole."
+    },
+    {
+      "id": "reopen",
+      "question": "Can a closed month be opened again?",
+      "default": "Yes, the last closed one, with a reason that everyone who works on it can read. The ones before it follow from there, so the order holds.",
+      "options": [
+        "The last closed one, with a reason",
+        "Any of them, with a reason: take `laterClosed` out, and say in the dialog what becomes of the later ones",
+        "No: what comes late is corrected in the month that is open"
+      ]
+    },
+    {
+      "id": "figure",
+      "question": "Which figure is the large one?",
+      "default": "What is left over. The bars under it say where it comes from, on one ruler, with what went out below zero."
+    }
+  ],
+  "gaps": [
+    {
+      "what": "Money draws an amount in one size. The one large figure of a page has quieter cents; only StatCard sets them so.",
+      "standIn": "The screen splits that amount with moneyParts and sets its cents in the class text-figure-cents. Written as text, it takes euros where the app names no currency on AuroraRoot; Money, in the months before, prints a plain number there. Name the currency once on AuroraRoot."
+    }
+  ]
+}

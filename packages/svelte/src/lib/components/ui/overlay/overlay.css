@@ -135,7 +135,7 @@
   }
   :is([data-slot="dialog-footer"], [data-slot="sheet-footer"], [data-slot="popover-footer"])[data-stacked]
     > [data-button-size][data-variant="ghost"] {
-    background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
+    background-color: color-mix(in oklab, var(--au-ink-1) 6%, transparent);
   }
 
   /* ── nesting: the parent steps back ──────────────────────────────────── */
@@ -197,6 +197,77 @@
   }
   :where([data-motion-reduce]) [data-overlay-surface][data-refused] {
     animation-name: au-overlay-refuse-flash;
+  }
+
+  /* ── the leading part of a header: an icon in a tile ────────────────────
+     Beside the title and the description. One line runs through the tile, the
+     title and the X. The surface says what stands beside the tile (head-lead.ts,
+     `data-head-lead`):
+       alone   a title: its first line stands on the tile's middle, so it moves
+               down by `--_head-drop`, and the X with it
+       beside  a description too: the title stays where it is, and the tile
+               takes the middle of the title and one line of the description,
+               so a long text never pulls it down
+       under   larger text left no 10rem beside the tile: the text goes under
+               it, and the X stands on the tile's line
+     Every surface sets the lot, so one rendered inside another takes nothing
+     from it. */
+  [data-overlay-surface] {
+    --_head-drop: 0px;
+    --_head-text-drop: 0px;
+    --_head-rise: 0px;
+    --_head-lead-max: initial;
+    --_head-tile: min(2.5rem, 48px);
+    --_head-icon: min(1.25rem, 24px);
+    --_head-line: calc(var(--text-title-s, 1.125rem) * var(--text-title-s--line-height, 1.3));
+  }
+  [data-overlay-surface][data-short] {
+    --_head-tile: min(2rem, 40px);
+    --_head-icon: min(1.125rem, 22px);
+  }
+  [data-overlay-surface]:is([data-head-lead="alone"], [data-head-lead="under"]) {
+    --_head-lead-max: var(--_head-tile);
+    --_head-drop: max(0px, (var(--_head-tile) - var(--_head-line)) / 2);
+  }
+  [data-overlay-surface][data-head-lead="alone"] {
+    --_head-text-drop: var(--_head-drop);
+  }
+  [data-slot="overlay-head-lead"] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    min-block-size: var(--_head-tile, 2.5rem);
+    max-block-size: var(
+      --_head-lead-max,
+      max(
+        var(--_head-tile, 2.5rem),
+        var(--_head-line, 1.4625rem) + 0.375rem + var(--text-lead, 0.9375rem) * var(--text-lead--line-height, 1.45)
+      )
+    );
+  }
+  [data-slot="overlay-head-text"] {
+    padding-block-start: var(--_head-text-drop, 0px);
+  }
+  [data-slot="overlay-head-tile"] {
+    display: grid;
+    place-items: center;
+    inline-size: var(--_head-tile, 2.5rem);
+    block-size: var(--_head-tile, 2.5rem);
+    border-radius: var(--radius-control);
+    /* Thinned over the surface, not the tone's tint: that is mixed for the page
+       and darker than a raised surface in Dark, where the tile would be a hole. */
+    background-color: var(
+      --au-overlay-head-tile,
+      color-mix(in oklab, var(--tone-dot) 18%, transparent)
+    );
+    color: var(--au-overlay-head-tile-ink, var(--tone-on-tint));
+    /* Forced colours drop the ground and paint this. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+  }
+  [data-slot="overlay-head-tile"] > svg {
+    inline-size: var(--_head-icon, 1.25rem);
+    block-size: var(--_head-icon, 1.25rem);
   }
 }
 

@@ -92,6 +92,7 @@
     { "path": "fixtures.ts", "role": "fixtures" }
   ],
   "entries": [
+    "@aurora/svelte/a11y",
     "@aurora/svelte/button",
     "@aurora/svelte/checkbox",
     "@aurora/svelte/confirm-dialog",

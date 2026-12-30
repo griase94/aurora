@@ -977,8 +977,8 @@
 				stickNow && 'max-md:sticky max-md:top-(--list-head-top) max-md:z-30',
 				// Pinned chrome below md: opaque, no line, no blur. The 1px edge is
 				// reserved at rest (transparent), so sticking moves no row by a
-				// pixel; the rows fade into the bar while they run beneath it.
-				stickNow && (barLine ? 'pinned-fade-below' : 'max-md:border-b border-transparent max-md:pinned-fade-below'),
+				// pixel, and `data-aurora-pinned="line"` draws its line on it; the rows fade into the bar while they run beneath it.
+				stickNow && (barLine ? 'pinned-fade-below' : 'max-md:border-b border-transparent max-md:pinned-fade-below [--_pinned-border:1px]'),
 				// As tall as the shell's bar, its content on the middle of that height.
 				barLine > 0 && 'justify-center py-(--list-head-air)',
 				stickNow && stuck && 'max-md:chrome-pinned',

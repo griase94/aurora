@@ -4,7 +4,7 @@
  * One behaviour for every interactive row: `row-interactive`. A row that is a
  * link or a button answers hover, press, keyboard focus and selection on ONE
  * inset shape (a ::before layer 4px in from the sides, 2px from top and
- * bottom, radius --radius-lg), so a list that mixes task rows, bookings and
+ * bottom, radius --au-radius-control), so a list that mixes task rows, bookings and
  * members speaks one dialect instead of three.
  *
  * Plain CSS in @layer aurora.components, not @utility: the file must work both when
@@ -65,7 +65,7 @@
     inset: var(--row-inset-y, 2px) var(--row-inset-x, 4px);
     z-index: -1;
     pointer-events: none;
-    border-radius: var(--row-radius, var(--radius-lg, 10px));
+    border-radius: var(--row-radius, var(--au-radius-control, 10px));
     background: var(--row-hover, var(--muted));
     opacity: 0;
     transition:
@@ -252,7 +252,8 @@
    *
    * The act track is ONE fixed 44px column: the kebab when the row has
    * actions, else the chevron (from 30rem). Never both: two trailing targets
-   * read as two different things to do. */
+   * read as two different things to do. A list keeps it free in the rows
+   * that have neither (below, "The action's column"). */
   [data-slot="entity-row-grid"] {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -383,12 +384,97 @@
       gap: 0.75rem;
     }
   }
+  /* A measured list's trail, from 30rem: the amount and the status before it
+   * are columns the whole list shares, without any markup from the app
+   * (row-fit.ts writes `data-row-trail` and the widths). Amounts end on one
+   * edge, statuses start on one; a pill as the last part is a status, never
+   * an amount (as in row-phone.css). The amount's column is the explicit one
+   * and always there, so a status without an amount stands under the others.
+   * The columns before it come only with a part in them, so an amount without
+   * a status leaves the name the room. `minmax(…, auto)`: a part wider than
+   * its column widens its own row's, towards the start; nothing is cut. */
+  /* What differs between lists is said on the host and inherited, so a list
+   * inside another one has its own answer. */
+  [data-row-trail] {
+    --_row-trail-cols: minmax(var(--row-trail-amount, 0px), auto);
+    --_row-trail-before: auto auto minmax(var(--row-trail-status, 0px), auto);
+    --_row-trail-last: end;
+    --_row-trail-pill: -2;
+    --_row-trail-pill-2: -3;
+    --_row-trail-pill-3: -4;
+  }
+  /* `last`: the one label of a head over a list that has only a status. */
+  [data-row-trail="status"] {
+    --_row-trail-cols: minmax(var(--row-trail-status, 0px), auto);
+    --_row-trail-before: auto;
+    --_row-trail-last: start;
+  }
+  /* A row that ends in its status leaves the amount's column empty: each of
+   * its parts stands one column further to the start. */
+  [data-row-trail="both"] {
+    --_row-trail-pill: -3;
+    --_row-trail-pill-2: -4;
+    --_row-trail-pill-3: -5;
+  }
+  @container (width >= 30rem) {
+    /* Not in an inner host that decided against columns: its trails are the
+     * app's own. */
+    [data-row-trail]
+      [data-slot="entity-row-trail"]:not(
+        [data-row-trail] [data-row-fit]:not([data-row-trail]) *
+      ) {
+      display: grid;
+      grid-template-columns: var(--_row-trail-cols);
+      grid-auto-columns: var(--_row-trail-before);
+      justify-content: end;
+
+      /* `!important`: a `trailingClass` of `flex items-center gap-3` is a
+       * utility. A trail the app hides keeps its own word, and one it lays
+       * out another way has no `data-row-trail` above it. */
+      &:not(
+        [class~="hidden"],
+        [class~="hidden!"],
+        [class*=":hidden"],
+        [class*="!hidden"]
+      ) {
+        display: grid !important;
+      }
+      > * {
+        grid-row: 1;
+        justify-self: start;
+      }
+      > :last-child {
+        grid-column: -2;
+        justify-self: var(--_row-trail-last);
+      }
+      > :nth-last-child(2) {
+        grid-column: -3;
+      }
+      > :nth-last-child(3) {
+        grid-column: -4;
+      }
+      > :is([data-slot="status-pill"], [data-slot="badge"]):last-child {
+        grid-column: var(--_row-trail-pill);
+        justify-self: start;
+      }
+      > :nth-last-child(2):has(
+          + :is([data-slot="status-pill"], [data-slot="badge"])
+        ) {
+        grid-column: var(--_row-trail-pill-2);
+      }
+      > :nth-last-child(3):has(
+          + * + :is([data-slot="status-pill"], [data-slot="badge"])
+        ) {
+        grid-column: var(--_row-trail-pill-3);
+      }
+    }
+  }
   /* The ≥48rem band: the NAME takes what is left (1fr) and the meta is a
    * fixed track on the right, just before the trail. Each row is its own
    * grid, so a content-sized track would start the meta on a different x
    * in every row; a fixed track ending at a fixed trail starts it on one
-   * edge. The trail is fixed by its own tracks (the status track and the amount ruler, list-status-track.ts), so every row of a list
-   * ends its meta on the same line. Inside a list the meta takes what the
+   * edge. The trail stands on its own tracks (above; an app's own ones:
+   * list-status-track.ts). Inside a list the meta takes what the
    * list's name column leaves (`--row-meta-track`, row-fit.ts); the default
    * below is what a lone row gets. */
   /* The name has a floor (`--row-title-floor`, written by the list: never
@@ -620,34 +706,65 @@
     [data-slot="entity-row-title"]::before {
     display: none;
   }
-  /* An EntityList's rows are links or carry a kebab, so each has the 44px
-   * action cell from 30rem (a chevron or the kebab, 40px tall on a desk).
-   * The skeleton row reserves the same cell, so the money column and the
-   * row height do not move when the rows arrive (56px on a desk, not 52). */
-  [data-slot="entity-list"][data-loading]
-    [data-slot="skeleton-row"]
-    [data-slot="entity-row-grid"]::after {
-    content: "";
-    grid-area: act;
-    display: none;
-    min-width: 2.75rem;
-    height: 2.75rem;
-    margin-inline-start: 0.25rem;
-    margin-inline-end: -0.5rem;
+  /* The action's column, from 30rem. Once one row of a list has an action
+   * cell (a chevron or the kebab), a row without one keeps the column free:
+   * its amount ends where its neighbours' do and it is as tall as they are
+   * (56px on a desk, not 52). A list where no row has one keeps nothing
+   * free. A loading list reserves it too, so nothing moves when the rows
+   * arrive. row-phone.css does the same for a compact phone row, where a
+   * chevron is not shown and so does not count.
+   *
+   * The LIST is the subject and the rows inherit, for the reason given
+   * there. Months that share one host without a list around each have no
+   * element to ask here: row-fit.ts writes `data-row-act` on that host.
+   *
+   * A list inside another one starts anew, or it would inherit the outer
+   * list's column; one inside a box whose lists share their columns does not.
+   * No weight, so what a list says for itself (below) wins. */
+  :where(
+    [data-slot="entity-list"]
+      [data-slot="entity-list"]:not(:is([data-row-fit-host], [data-ledger]) *)
+  ) {
+    --_row-act-cell: none;
+    --_row-act-col: 0px;
   }
+  :is([data-slot="entity-list"], [data-row-fit-host], [data-ledger]):has(
+    [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-act"]
+  ),
+  [data-slot="entity-list"][data-loading],
+  [data-row-act],
+  [data-row-acted]:has([data-slot="entity-row-lead"] input[type="checkbox"]) {
+    --_row-act-cell: block;
+    --_row-act-col: 2.5rem;
+  }
+  /* Selection mode: the rows are no links then, so the chevrons go and a box
+   * leads each row. In a list that had them before, the column stays
+   * (`data-row-acted` above, which row-fit.ts leaves on it), so no amount
+   * moves. A list first shown in the mode keeps the rows' height only. */
+  :is([data-slot="entity-list"], [data-row-fit-host], [data-ledger]):has(
+    [data-slot="entity-row-lead"] input[type="checkbox"]
+  ) {
+    --_row-act-cell: block;
+  }
+  /* In a row that has its action it lies under it and changes nothing: the
+   * width is the action's 2.75rem less the margins it stands with. */
   @container (width >= 30rem) {
-    [data-slot="entity-list"][data-loading]
-      [data-slot="skeleton-row"]
-      [data-slot="entity-row-grid"]::after {
-      display: block;
+    [data-slot="entity-row-grid"]::after {
+      content: "";
+      grid-area: act;
+      display: var(--_row-act-cell, none);
+      width: var(--_row-act-col, 0px);
+      height: 2.75rem;
     }
   }
   @media (width >= 48rem) {
-    [data-slot="entity-list"][data-loading]
-      [data-slot="skeleton-row"]
-      [data-slot="entity-row-grid"]::after {
+    [data-slot="entity-row-grid"]::after {
       height: 2.5rem;
     }
+  }
+  [data-slot="entity-row-grid"][data-row-head]::after {
+    height: 0;
   }
 
   /* The ledger row's one hover cue besides the title colour and the chevron
@@ -1014,6 +1131,80 @@
       overflow: visible;
       clip-path: none;
     }
+  }
+
+  /* A measured list's facts in columns (`facts="columns"` on the list, only in
+   * its band). row-fit.ts writes `data-row-fact-tracks` and a length per track
+   * on the host and each fact's track on the fact, and sizes the name column
+   * so that every row's facts begin on one edge. A track without a length is
+   * no track (`var(…,)`). `minmax(…, auto)`: a fact wider than its track
+   * widens its own row's until the list has decided again. The flags' track is
+   * the last one. */
+  [data-row-fact-tracks] {
+    --row-fact-1: initial;
+    --row-fact-2: initial;
+    --row-fact-3: initial;
+    --row-fact-4: initial;
+    --row-fact-5: initial;
+    --row-fact-6: initial;
+    --row-fact-end: initial;
+    --_row-fact-1: minmax(var(--row-fact-1), auto);
+    --_row-fact-2: minmax(var(--row-fact-2), auto);
+    --_row-fact-3: minmax(var(--row-fact-3), auto);
+    --_row-fact-4: minmax(var(--row-fact-4), auto);
+    --_row-fact-5: minmax(var(--row-fact-5), auto);
+    --_row-fact-6: minmax(var(--row-fact-6), auto);
+    --_row-fact-end: minmax(var(--row-fact-end), auto);
+    --_row-fact-cols: var(--_row-fact-1,) var(--_row-fact-2,)
+      var(--_row-fact-3,) var(--_row-fact-4,) var(--_row-fact-5,)
+      var(--_row-fact-6,) var(--_row-fact-end,);
+  }
+  @container (width >= 48rem) {
+    /* Not in an inner host that keeps its facts in a line. */
+    [data-row-fact-tracks]
+      [data-slot="entity-row-grid"]
+      [data-slot="entity-row-meta"]:not(
+        [data-row-fact-tracks] [data-row-fit]:not([data-row-fact-tracks]) *
+      ) {
+      --meta-sep: 0px;
+      display: grid;
+      grid-template-columns: var(--_row-fact-cols);
+      column-gap: 1.5rem;
+      justify-content: start;
+      justify-items: start;
+      clip-path: none;
+    }
+  }
+  /* The separator's strip is `--meta-sep` wide, so in a track it has no width
+   * and the clip leaves no dot; read aloud it still parts the facts. No query
+   * here: a fact's nearest container is its meta, not the row. */
+  [data-row-fact-tracks] [data-slot="entity-row-meta"] > *::before {
+    clip-path: inset(0);
+  }
+  [data-row-fact-tracks] [data-slot="entity-row-meta"] > * {
+    grid-row: 1;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="1"] {
+    grid-column: 1;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="2"] {
+    grid-column: 2;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="3"] {
+    grid-column: 3;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="4"] {
+    grid-column: 4;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="5"] {
+    grid-column: 5;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="6"] {
+    grid-column: 6;
+  }
+  [data-row-fact-tracks] [data-row-fact-at="end"] {
+    grid-column: -2;
+    justify-self: end;
   }
 
   /* An archived row is quiet all the way across: its money and its pill

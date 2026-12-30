@@ -251,20 +251,21 @@
   [data-slot="sheet-content"]:is([data-presentation="docked"], [data-side="start"][data-size="sm"], [data-side="end"][data-size="sm"])
     [data-slot="sheet-footer"]
     > [data-button-size][data-variant="ghost"] {
-    background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
+    background-color: color-mix(in oklab, var(--au-ink-1) 6%, transparent);
   }
 
   /* ── the X: its centre on the title's first line, its edge on the
      content's ───────────────────────────────────────────────────────────
      CLOSE_PLACEMENT counts from a surface that pads 20px. A sheet starts its
      title 24px below its own inset and pads 24px at the sides unless it is
-     docked or a BottomSheet. */
+     docked or a BottomSheet. A tile beside a title alone moves the title's
+     line down, and the X with it (`--_head-drop`, overlay.css). */
   [data-slot="sheet-content"] [data-slot="sheet-close-anchor"] {
     --_sheet-close-end: 0.25rem;
     /* In with the content where the camera is. */
     --_sheet-close-in: calc(var(--_sheet-close-end) + var(--_sheet-pad-end) - var(--sheet-pad));
     position: absolute;
-    inset-block-start: calc(var(--_sheet-top) + 0.25rem);
+    inset-block-start: calc(var(--_sheet-top) + 0.25rem + var(--_head-drop, 0px));
     inset-inline: 0 var(--_sheet-close-in);
   }
   [data-slot="sheet-content"]:is([data-presentation="docked"], [data-preset="bottom-sheet"])
@@ -285,7 +286,7 @@
     inset-block-start: 0;
     inset-inline: auto;
     margin-inline-end: var(--_sheet-close-in);
-    translate: 0 0.25rem;
+    translate: 0 calc(0.25rem + var(--_head-drop, 0px));
     background-color: inherit;
     --_sheet-close-plate: block;
   }
@@ -334,19 +335,23 @@
   [data-slot="sheet-content"][data-dragging] [data-slot="sheet-grabber"] {
     cursor: grabbing;
   }
+  /* A grabber that only gives way promises no drag. */
+  [data-slot="sheet-content"] [data-slot="sheet-grabber"][data-resist] {
+    cursor: default;
+  }
   [data-slot="sheet-content"] [data-slot="sheet-grabber-pill"] {
     width: 2.25rem;
     height: 0.25rem;
     border-radius: 9999px;
-    background-color: var(--color-ink-300);
+    background-color: var(--au-ink-4);
     transition: opacity var(--dur-fast) var(--ease-out);
   }
   :where(.dark, [data-aurora-mode="dark"]) [data-slot="sheet-grabber-pill"] {
-    background-color: var(--color-ink-500);
+    background-color: var(--au-ink-3);
   }
   @media (prefers-color-scheme: dark) {
     :where([data-aurora-mode="system"]) [data-slot="sheet-grabber-pill"] {
-      background-color: var(--color-ink-500);
+      background-color: var(--au-ink-3);
     }
   }
   /* In flight the grabber hides; a pull on its strip still refuses. */

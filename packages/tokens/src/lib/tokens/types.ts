@@ -148,6 +148,11 @@ export interface LookAxis {
  * `depth`    how far a button other than the primary is raised off its ground.
  * `readonly` what a read-only field keeps of the editable one: its box and a
  *            lock, or the value alone.
+ * `marks`    how the small mark of a status chip is drawn: the sign alone, in
+ *            an outline, or cut out of a filled shape.
+ * `status`   whether a status chip draws an edge round its tint.
+ * `pinned`   how a bar that stays while content runs under it ends: the
+ *            content dissolves into it, or a line cuts it.
  * `fields`   which way a field leaves the surface it stands on in Dark: up or
  *            down.
  * `gated`    how a filled button looks while it still waits for something.
@@ -222,6 +227,66 @@ export const LOOK_AXES = {
       },
     },
     default: "boxed",
+  },
+  marks: {
+    attribute: "data-aurora-marks",
+    does: "How the small mark of a status pill is drawn: the sign alone, in an outline, or cut out of a filled shape.",
+    presets: ["plain", "outline", "solid"],
+    about: {
+      plain: {
+        for: "The default: the check and the cross stand alone, the pill is their frame; the i keeps its ring, the warning its triangle.",
+        promises:
+          "Every tone has an outline of its own at 12px, so the states are told apart without colour.",
+      },
+      outline: {
+        for: "Pills beside toasts and callouts that should wear the same circled glyphs.",
+        promises:
+          "The glyphs a Callout draws. At 12px the check, the i and the octagon are close to one ring; the word tells the state.",
+      },
+      solid: {
+        for: "Few pills on a page, where a state should be found from across the room.",
+        promises:
+          "Filled shapes with the sign cut out, at the contrast of the pill's text; the loudest in a long list.",
+      },
+    },
+    default: "plain",
+  },
+  status: {
+    attribute: "data-aurora-status",
+    does: "Whether a status pill draws an edge round its tint.",
+    presets: ["plain", "edged"],
+    about: {
+      plain: {
+        for: "The default: a soft fill and nothing round it, so a column of pills stays quieter than the names and amounts beside it.",
+        promises:
+          "The word keeps 4.5:1 on its tint and every tone keeps its mark; on a ground of a strong colour the tint can vanish, and word and mark tell the state.",
+      },
+      edged: {
+        for: "Pills on a card or a row with a colour of its own, where the shape has to hold by itself.",
+        promises:
+          "A hairline in the tone round every status pill; what `prefers-contrast: more` takes.",
+      },
+    },
+    default: "plain",
+    moreContrast: "edged",
+  },
+  pinned: {
+    attribute: "data-aurora-pinned",
+    does: "How a bar that stays while content runs under it ends: the content dissolves into it, or a line cuts it.",
+    presets: ["fade", "line"],
+    about: {
+      fade: {
+        for: "The default: calm pages, where a bar has the colour of the page and its edge is felt, not seen.",
+        promises:
+          "Content dissolves over the last 24 px, only while something is beneath; no line and no shadow.",
+      },
+      line: {
+        for: "Dense pages, and bars that should read as a place of their own.",
+        promises:
+          "One hairline on the bar's edge, only while something is beneath; content is whole up to it.",
+      },
+    },
+    default: "fade",
   },
   fields: {
     attribute: "data-aurora-fields",
