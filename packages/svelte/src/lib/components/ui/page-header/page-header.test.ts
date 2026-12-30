@@ -151,11 +151,28 @@ describe("PageHeader on the server", () => {
       expect(away(inShell({ ...bar, trailing: part }))).toBe("page-header-title");
     });
 
+    it("lifts no actions to the line of a title that is not drawn", () => {
+      const actions = snip("<button>New job</button>");
+      expect(inShell({ title: "Overview", actions })).toContain("on-line");
+      expect(inShell({ ...bar, actions })).not.toContain("on-line");
+      expect(inShell({ ...bar, actions, back: { href: "/", label: "Home" } })).not.toContain("on-line");
+      expect(inShell({ ...bar, actions, description: "What waits." })).not.toContain("on-line");
+    });
+
     it("draws the title of a pane, and where the bar takes none", () => {
       expect(away(inShell({ ...bar, headingLevel: 2 }))).toBeUndefined();
       expect(away(inShell(bar, { titleInBar: "never" }))).toBeUndefined();
       expect(away(inShell(bar, { navigation: "top" }))).toBeUndefined();
     });
+  });
+
+  it("lets the actions stand on the title's line, except beside a leading part or without a title", () => {
+    const actions = snip("<button>New job</button>");
+    const row = (props: PageHeaderProps) => /<div [^>]*page-header-title-row[^>]*>/.exec(html(props))![0];
+    expect(row({ title: "Open jobs", actions })).toContain("on-line");
+    expect(row({ title: "Open jobs" })).not.toContain("on-line");
+    expect(row({ title: "Open jobs", actions, leading: snip("<i></i>") })).not.toContain("on-line");
+    expect(row({ description: "What is due.", actions })).not.toContain("on-line");
   });
 
   it("names the props after the kit: headingLevel and actionsLayout, never level or actionsPlacement", () => {

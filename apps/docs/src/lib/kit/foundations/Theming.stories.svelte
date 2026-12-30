@@ -17,6 +17,13 @@
 	const DEPTH = LOOK_AXES.depth;
 	const TONES = LOOK_AXES.tones;
 
+	/** The planes of the "Tints on an overlay" board; the last one is the overlay without the axis. */
+	const PLANES = [
+		{ id: "card", name: "On a card", value: "page", class: "bg-card shadow-elev-1" },
+		{ id: "overlay", name: "On an overlay", value: "overlay", class: "bg-popover shadow-elev-4" },
+		{ id: "flat", name: "On an overlay, with the card's tints", value: "page", class: "bg-popover shadow-elev-4" },
+	] as const;
+
 	/** Two balances over eight months, as the points of a curve in a 160 by 40 box. */
 	const BALANCES = [
 		{
@@ -384,6 +391,57 @@
 									<code>{preset}</code>{preset === (TONES.default as string) ? " (default)" : ""}
 								</figcaption>
 								{@render toneBoard(`${context.id}-${mode}-${preset}`)}
+							</figure>
+						{/each}
+					</div>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- What a tint lies on: the same board on a card and on an overlay. In Light they are
+     alike; in Dark a tint on the overlay lies below it. The last board shows what the
+     overlay would look like with the card's tints. -->
+<Story name="Tints on an overlay" exportName="TintsOnAnOverlay" tags={["!dev"]}>
+	{#snippet template(_args, context)}
+		<div class="mx-auto grid w-full gap-4" style="max-width: var(--au-page-width-list, 75rem)">
+			{#each ["light", "dark"] as const as mode (mode)}
+				<div
+					data-theme="aurora"
+					data-aurora-mode={mode}
+					data-tint-planes={mode}
+					class="rounded-surface bg-wash text-ink-900 @container grid gap-3 p-4"
+				>
+					<p class="text-meta text-ink-700 m-0">{mode === "light" ? "Light" : "Dark"}</p>
+					<div class="grid grid-cols-1 gap-4 @2xl:grid-cols-3">
+						{#each PLANES as plane (plane.name)}
+							<figure class="m-0 grid content-start gap-2">
+								<figcaption class="text-meta text-ink-700">{plane.name}</figcaption>
+								<div
+									class={["rounded-surface grid content-start gap-3 p-4", plane.class]}
+									data-aurora-plane={plane.value}
+									data-tint-plane={plane.value}
+								>
+									<p class="text-title-s m-0 font-semibold">Close the year</p>
+									<Callout role="note" tone="critical" title="Two bookings have no receipt" subtitle="Add them before you close." />
+									<Callout role="note" tone="warn" title="One contribution is open" subtitle="Reminded on 3 March." />
+									<Callout role="note" tone="success" title="The balance is right" subtitle="It matches the bank." />
+									<Callout role="note" tone="info" title="You can open it again" subtitle="Until the report is sent." />
+									<Callout role="note" tone="neutral" title="42 bookings, 3 accounts" />
+									<div class="flex flex-wrap gap-2">
+										<StatusPill tone="critical">Overdue</StatusPill>
+										<StatusPill tone="warn">Due soon</StatusPill>
+										<StatusPill tone="success">Paid</StatusPill>
+									</div>
+									<div class="rounded-control bg-selected-tint text-(--au-selected-text) text-body px-3 py-2 font-medium" id="{context.id}-{mode}-{plane.id}">
+										The chosen row
+									</div>
+									<div class="flex flex-wrap justify-end gap-2">
+										<Button variant="secondary">Later</Button>
+										<Button>Close the year</Button>
+									</div>
+								</div>
 							</figure>
 						{/each}
 					</div>

@@ -105,8 +105,11 @@ the shell's `titleInBar` says for the other pages, and the brand steps back for 
 The `h1` stays in the page, out of sight, so screen readers and a search on the
 page find it once. Only the title leaves: a back link, a pill, facts, actions and
 tabs stay, and a header with nothing else takes no room, nor a gap in a column.
-With only a way back and actions left, both stand on one line, the actions at its end;
-below 30rem a row of actions has its own line.
+With only a way back and actions left, both stand on one line, the actions at its end,
+where the link's words or the whole trail have room beside them; else, and for a row
+of actions below 30rem, the actions take the line below.
+While the title still loads pass `title=""`, not `undefined`: the header then has its
+final height from the start.
 On paper there is no bar, and the title is drawn.
 
 Where no bar takes the title it is drawn as with `"page"`: without an AppShell
@@ -128,6 +131,14 @@ Below a 30rem header `actionsLayout="row"` stacks the actions full width under
 the title and its facts; `"icon"` keeps one icon button on the title line. Both
 are shown under States. A wider header keeps the actions at its end, at their own
 width.
+
+### Actions beside the title
+
+A title drawn on the page stands on the same line with actions and without them. From a 30rem
+header the actions are centred on its first line and stand out above it, into the
+room over the page or under the way back. That needs room the header knows of: it
+is the first part of a `PageShell`, or it has a back link or a trail. Anywhere
+else, beside a leading part and on a phone, title and actions share a band as tall as a button.
 
 ### A leading part
 

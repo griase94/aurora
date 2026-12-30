@@ -43,7 +43,7 @@
 			"--au-neutral-tint",
 			"--au-neutral-on-tint",
 			"--au-tint-mix",
-			"--au-tint-ground",
+			"--au-tint-plane",
 			"--au-radius-inner",
 		],
 		related: ["Components/Charts/Sparkline", "Components/Data display/StatCard", "Components/Status & identity/StatusPill"],

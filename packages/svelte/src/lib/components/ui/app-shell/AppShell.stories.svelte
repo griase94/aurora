@@ -554,8 +554,8 @@
 <Story
 	name="Title in bar"
 	exportName="TitleInBar"
-	argTypes={{ ...BAR_TITLE_KNOB, navigation: { control: "inline-radio", options: ["auto", "drawer", "sidebar", "top"] }, about: { control: "inline-radio", options: ["none", "empty", "year", "client"] }, longTitle: { control: "boolean" }, way: { control: "boolean" }, backInBar: { control: "inline-radio", options: ["never", "scrolled"] }, extras: { control: "boolean" }, bottomBar: { type: "boolean" } } as never}
-	args={{ titleInBar: "scrolled", navigation: "auto", scroll: "document", about: "none", longTitle: false, way: false, backInBar: "never", extras: false, bottomBar: true } as never}
+	argTypes={{ ...BAR_TITLE_KNOB, navigation: { control: "inline-radio", options: ["auto", "drawer", "sidebar", "top"] }, about: { control: "inline-radio", options: ["none", "empty", "year", "client"] }, longTitle: { control: "boolean" }, way: { control: "boolean" }, trail: { control: "boolean" }, backInBar: { control: "inline-radio", options: ["never", "scrolled"] }, extras: { control: "boolean" }, bottomBar: { type: "boolean" } } as never}
+	args={{ titleInBar: "scrolled", navigation: "auto", scroll: "document", about: "none", longTitle: false, way: false, trail: false, backInBar: "never", extras: false, bottomBar: true } as never}
 >
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
@@ -579,9 +579,10 @@
 				{#if url.pathname === "/"}
 					<PageShell>
 						<PageHeader
-							title={a.longTitle === true ? "Overview of every depot this week" : "Overview"}
+							title={a.longTitle === true ? "Overview of every depot and every technician on duty this week" : "Overview"}
 							titlePlacement="bar"
 							back={a.way === true ? { href: "/jobs/open", label: "Jobs" } : undefined}
+							breadcrumbs={a.trail === true ? [{ label: "Depots", href: "/jobs/open" }, { label: "North", href: "/jobs/open" }, { label: "Overview" }] : undefined}
 							actions={a.extras === true ? overviewAction : undefined}
 						/>
 						<div class="flex flex-col gap-4" data-testid="content">

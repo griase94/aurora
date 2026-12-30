@@ -40,8 +40,8 @@ Inside the shell, a page that reads as a column stands in one `PageShell` and op
 `PageHeader`. The two give every page the same column, gutter and top, so a screen writes
 neither a max-width nor a title row of its own.
 
-- **`PageShell`** (`@aurora/svelte/page-shell`) is the column. It caps the width, centres
-  it and owns the gutter: `width="list"` for a table or a list, `"form"` for one column of
+- **`PageShell`** (`@aurora/svelte/page-shell`) is the column. It caps the width, starts
+  it on the one edge every page beside a navigation has (without a shell it stands in the middle) and owns the gutter: `width="list"` for a table or a list, `"form"` for one column of
   fields, `"wide"` for two panes, `"full"` for a dashboard with its own grid, or a CSS
   length. One per page, and no padding around it: the column lines up with the shell's top
   bar only when the gutter is PageShell's alone. A section navigation and a side pane are

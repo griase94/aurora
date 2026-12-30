@@ -4112,7 +4112,14 @@ for (const [width, args, line] of [
       const header = document.querySelector('[data-slot="page-header"]')!;
       const box = (sel: string) => {
         const r = header.querySelector(sel)?.getBoundingClientRect();
-        return r && { top: r.top, end: r.right, middle: r.top + r.height / 2 };
+        return (
+          r && {
+            top: r.top,
+            bottom: r.bottom,
+            end: r.right,
+            middle: r.top + r.height / 2,
+          }
+        );
       };
       const own = header.getBoundingClientRect();
       return {
@@ -4130,8 +4137,39 @@ for (const [width, args, line] of [
         1,
       );
     }
-    if (line === "two") expect(at.button.top).toBeGreaterThan(at.link!.middle);
+    if (line === "two")
+      expect(at.button.top).toBeGreaterThanOrEqual(at.link!.bottom);
   });
+
+test("beside a trail the actions share its line only where the trail keeps its steps", async ({
+  page,
+}) => {
+  await openOverview(page, 700, "extras:!true;trail:!true");
+  const lines = new Set<string>();
+  for (const width of [700, 820, 900, 1024, 1440]) {
+    await shellWide(page, width, 800);
+    const at = await page.evaluate(() => {
+      const header = document.querySelector('[data-slot="page-header"]')!;
+      const box = (sel: string) =>
+        header.querySelector(sel)!.getBoundingClientRect();
+      const trail = box('[data-slot="breadcrumbs"]');
+      const button = box('[data-slot="page-header-actions"] button');
+      return {
+        wide: header.getBoundingClientRect().width,
+        end: header.getBoundingClientRect().right - button.right,
+        link: box('[data-slot="breadcrumbs-back"]').width > 0,
+        below: button.top >= trail.bottom - 1,
+        beside: button.top < trail.bottom && button.left >= trail.right,
+      };
+    });
+    expect(at.link, `${width} px: one link back`).toBe(at.wide < 640);
+    expect(at.below || at.beside, `${width} px: no overlap`).toBe(true);
+    expect(Math.abs(at.end), `${width} px: at the end`).toBeLessThanOrEqual(1);
+    if (at.wide >= 640) lines.add(at.beside ? "one" : "two");
+  }
+  // Both cases were seen: a line of its own, and one for both.
+  expect([...lines].sort()).toEqual(["one", "two"]);
+});
 
 for (const navigation of ["auto", "drawer"])
   test(`a long title placed in the bar keeps 16 px from the search field: ${navigation}`, async ({
@@ -4140,6 +4178,14 @@ for (const navigation of ["auto", "drawer"])
     await openOverview(page, 744, `navigation:${navigation};longTitle:!true`);
     for (const width of [744, 640]) {
       await shellWide(page, width, 800);
+      // Cut, so the room beside it is kept and not only left over.
+      await expect
+        .poll(() =>
+          slot(page, "app-shell-title").evaluate(
+            (el) => el.scrollWidth - el.clientWidth,
+          ),
+        )
+        .toBeGreaterThan(0);
       await expect
         .poll(
           async () => {

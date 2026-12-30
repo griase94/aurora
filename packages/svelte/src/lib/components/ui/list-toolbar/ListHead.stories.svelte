@@ -859,8 +859,8 @@
 				scroll={a.scroll}
 				banner={a.banner ? offlineBand : undefined}
 			>
-				<!-- The page keeps a phone's gutter as long as the shell has a phone's form. -->
-				<div class={a.railFrom === "sm" ? "px-4 py-6 sm:px-6" : "px-4 py-6"}>
+				<!-- The gutter goes by the page's width. A frame of the app's own names it, so the line in the bar's place reaches as far. -->
+				<div class={a.railFrom === "sm" ? "px-4 py-6 sm:px-6" : "px-4 py-6 sm:px-6 sm:[--au-page-pad:1.5rem]"}>
 					{#if a.listed}
 					<ListHead
 						title={a.title}

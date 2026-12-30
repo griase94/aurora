@@ -396,6 +396,13 @@ for (const scroll of ["document", "main"]) {
     await expect.poll(() => lineTop(page)).toBeCloseTo(bar.top, 0);
     await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
     expect(await barOpen(page)).toBe(0);
+    // From edge to edge, over a page gutter of 24 px: no strip of the bar beside it.
+    const [line, over] = [
+      (await page.locator(LINE).boundingBox())!,
+      (await page.locator(BAR).boundingBox())!,
+    ];
+    expect(line.x).toBeLessThanOrEqual(over.x + 1);
+    expect(line.x + line.width).toBeGreaterThanOrEqual(over.x + over.width - 1);
   });
 
   for (const heads of ["months", "columns"])

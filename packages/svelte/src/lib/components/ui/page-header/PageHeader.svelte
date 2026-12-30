@@ -176,7 +176,7 @@
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{/if}
 	{#if hasText || actions}
-		<div data-slot="page-header-title-row" class="title-row" class:away={away === "row"}>
+		<div data-slot="page-header-title-row" class="title-row" class:away={away === "row"} class:on-line={!!actions && title !== undefined && !leading && !away}>
 			{#if hasText}
 				<div data-slot="page-header-text" class="text" class:away={away === "text"} class:with-figure={!!figure} class:with-leading={!!leading && (!!description || !!meta)}>
 					{#if hasTitleLine}
@@ -301,7 +301,8 @@
 			gap: 0.75rem;
 		}
 
-		/* One band as tall as a button: the title and the actions beside it share its centre line. */
+		/* One band as tall as a button: the title and the actions beside it share its centre line. From 30rem a title
+		   without a leading part keeps its own line instead (below). */
 		.title-row:has(> .actions) {
 			--_band: var(--au-control-h-md, 2.75rem);
 		}
@@ -463,20 +464,21 @@
 			.page-header.actions-only {
 				flex-flow: row wrap;
 				align-items: center;
-				column-gap: 1rem;
+				gap: 0.25rem 1rem;
 			}
 
-			.actions-only > .back,
+			/* As wide as its words, so it shares the line only where they stay whole. */
+			.actions-only > .back {
+				flex: 0 1 auto;
+				align-self: center;
+				min-inline-size: 0;
+			}
+
+			/* A trail has no width of its own to ask for. Here it is one link back; from 40rem on see below. */
 			.actions-only > :global(.page-header-trail) {
 				flex: 1 1 8rem;
 				min-inline-size: 0;
 				margin-block-end: 0;
-			}
-
-			/* The link is no wider than its words. */
-			.actions-only > .back {
-				align-self: center;
-				max-inline-size: max-content;
 			}
 
 			.actions-only > .title-row {
@@ -488,6 +490,14 @@
 			.actions-only > .tabs {
 				flex: 1 1 100%;
 				min-inline-size: 0;
+				margin-block-start: 0.75rem;
+			}
+
+			/* The trail shows its steps from 40rem of its own width: it shares the line only where it keeps them. */
+			@container page-header (width >= 40rem) {
+				.actions-only > :global(.page-header-trail) {
+					flex-basis: 40rem;
+				}
 			}
 		}
 
@@ -545,14 +555,40 @@
 			}
 		}
 
+		/* The title stands where it does without actions: they are centred on its first line and stand out above it,
+		   as far as there is room (--_air). Where there is less the band stays, so nothing touches or is cut. Below
+		   them the row holds their whole height: they may stand under the title. */
+		@container page-header (width >= 30rem) {
+			.title-row.on-line {
+				--_rise: min(var(--_air, 0px), (var(--au-control-h-md, 2.75rem) - 1.875rem) / 2);
+				--_band: calc(var(--au-control-h-md, 2.75rem) - 2 * var(--_rise));
+				row-gap: calc(0.75rem + var(--_rise));
+			}
+
+			.on-line > .actions {
+				margin-block-start: calc(-1 * var(--_rise));
+			}
+		}
+
+		/* At the top of a PageShell the room is the page's own; anywhere else it is not known, so there is none. */
+		:global([data-slot="page-shell-content"]) > .page-header:first-child {
+			--_air: var(--_page-air, 0px);
+		}
+
+		/* Under a way back it is the room below that line's words. */
+		.back + .title-row,
+		:global(.page-header-trail) + .title-row {
+			--_air: 0.5rem;
+		}
+
+		/* A control in `trailing` is as tall as the actions: the whole line is centred on it, as before. */
+		.on-line:has(.trailing :global(:is(button, a, input))) {
+			--_air: 0px;
+		}
+
 		@container page-header (width < 30rem) {
 			.actions-only[data-actions-layout="row"] > .title-row {
 				flex-basis: 100%;
-			}
-
-			.actions-only[data-actions-layout="row"] > .back + .title-row,
-			.actions-only[data-actions-layout="row"] > :global(.page-header-trail + .title-row) {
-				margin-block-start: 0.25rem;
 			}
 
 			[data-actions-layout="row"] .actions {

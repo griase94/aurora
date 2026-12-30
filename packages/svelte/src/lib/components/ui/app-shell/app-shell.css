@@ -371,15 +371,16 @@
      end into the frame's corner, where it stands still on every page. An app's own page frame may still name
      them --page-max and --page-pad; without either the bar keeps the shell's
      gutter. --_bar-sb is main's scrollbar, which narrows the page but not the
-     bar above it. */
+     bar above it. The start answers to the app's one width (--_page-line), not
+     to the page's own. */
   [data-slot="app-shell"]:is([data-topbar-align="column"], [data-topbar-align="split"]) :is([data-slot="app-shell-topbar-row"], [data-slot="app-shell-top-nav"][data-form="strip"], [data-slot="app-shell-notice"]) {
     --_bar-sb: 0px;
     --_bar-max: var(--au-page-max, var(--page-max, 100%));
     --_bar-pad: var(--au-page-pad, var(--page-pad, var(--_gutter)));
-    --_bar-start: min(var(--_page-start-max, 100%), max(0px, (100% - var(--_bar-sb) - var(--_bar-max)) / 2));
+    --_bar-start: min(var(--_page-start-max, 100%), max(0px, (100% - var(--_bar-sb) - var(--_page-line, var(--_bar-max))) / 2));
     padding-inline:
       calc(var(--_bar-start) + max(var(--_bar-pad), var(--au-app-shell-safe-start, 0px)))
-      calc(max(0px, 100% - var(--_bar-sb) - var(--_bar-start) - var(--_bar-max)) + var(--_bar-sb) + max(var(--_bar-pad), var(--au-app-shell-safe-end, 0px)));
+      calc(100% - var(--_bar-start) - min(var(--_bar-max), 100% - var(--_bar-sb) - 2 * var(--_bar-start)) + max(var(--_bar-pad), var(--au-app-shell-safe-end, 0px)));
   }
 
   /* The top bar outlives the page: on a page narrower than the floor it keeps
@@ -390,8 +391,8 @@
   }
 
   /* With `split` beside a docked panel only the page's title stands at the start, and every control in the
-     corner: nothing would jump, so the title follows a narrow page too. A scope at the start is a control: with it
-     the start keeps one edge on every page. */
+     corner: nothing would jump, so the title follows a narrow page that is centred too. A scope at the start is a
+     control: with it the start keeps one edge on every page. */
   [data-slot="app-shell"][data-topbar-align="split"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar-row"]:not(:has(> [data-slot="app-shell-scope"] > *)) {
     --_bar-max: var(--au-page-max, var(--page-max, 100%));
   }
@@ -1390,8 +1391,14 @@
     padding-block-end: env(safe-area-inset-bottom, 0px);
     overflow: hidden;
     background: var(--_surface);
-    /* The bleed behind the entering edge covers the arrival's overshoot. */
-    box-shadow: var(--au-elev-4), calc(1.5rem * var(--_drawer-dir)) 0 0 var(--_surface);
+    /* The highest step without its Dark film (--au-elev-4-surface): the drawer is the sidebar over the page
+       and keeps the sidebar's ground, or the tint of the current page would melt into it. The last shadow
+       is the bleed behind the entering edge, for the arrival's overshoot. */
+    box-shadow:
+      var(--au-elev-4-lip),
+      inset 0 0 0 1px var(--au-edge-hairline),
+      var(--au-elev-4-drop),
+      calc(1.5rem * var(--_drawer-dir)) 0 0 var(--_surface);
     border-start-end-radius: var(--au-radius-surface);
     border-end-end-radius: var(--au-radius-surface);
     outline: none;

@@ -859,6 +859,7 @@
 			bind:this={listEl}
 			tabindex="-1"
 			data-slot="postcode-city-list"
+			data-aurora-plane="overlay"
 			hidden={!open}
 		>
 			{#each listed as town, i (town)}
