@@ -212,7 +212,7 @@
 </Story>
 
 <!-- The bar's own width decides, whatever the window: 543 px is the last width of the phone form, 544 px (34rem) the first of the other. -->
-<Story name="By its own width" exportName="ByWidth">
+<Story name="Its own width" exportName="ByWidth">
 	{#snippet template()}
 		<div class="flex flex-col gap-6 p-4">
 			{#each [320, 400, 543, 544, 700] as width (width)}
