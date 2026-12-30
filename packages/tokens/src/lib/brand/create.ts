@@ -63,6 +63,7 @@ import {
   checkContrast,
   colorStops,
   groundName,
+  toneSetName,
   type PairResult,
 } from "./contract.js";
 import { flatten, resolveColor, toHex, type Mode } from "./resolve.js";
@@ -1313,7 +1314,7 @@ export function createBrand(input: BrandInput): Brand {
           level: "adjusted",
           role: "--au-shell-ground",
           mode: f.mode,
-          message: `The page ground's wash was ${f.mode === "light" ? "lightened" : "darkened"}: --${f.fg}, which no brand may change, measured ${f.ratio}:1 on it, under ${f.min}:1.`,
+          message: `The page ground's wash was ${f.mode === "light" ? "lightened" : "darkened"}: --${f.fg}, which no brand may change, measured ${f.ratio}:1 on it${toneSetName(f)}, under ${f.min}:1.`,
         });
       } else if (GROUND[f.bg]) {
         // A fixed tone (a status text) on a brand surface: the surface moves.
@@ -1335,7 +1336,7 @@ export function createBrand(input: BrandInput): Brand {
           message: "",
           from: hex(before),
           finish: (to) =>
-            `--${f.bg} was ${f.mode === "light" ? "lightened" : "darkened"} (lightness ${round(before.l, 3)} to ${round(parseColor(to).l, 3)}): --${f.fg}, which no brand may change, measured ${f.ratio}:1 on ${f.film ? groundName(f) : "it"}, under ${f.min}:1.`,
+            `--${f.bg} was ${f.mode === "light" ? "lightened" : "darkened"} (lightness ${round(before.l, 3)} to ${round(parseColor(to).l, 3)}): --${f.fg}, which no brand may change, measured ${f.ratio}:1 on ${f.film ? groundName(f) : `it${toneSetName(f)}`}, under ${f.min}:1.`,
         });
       } else if (f.fg === "au-primary-on" || f.fg === "au-pill-count-on-ink") {
         // The label on a fill, the partner or a stop of the strong ramp.

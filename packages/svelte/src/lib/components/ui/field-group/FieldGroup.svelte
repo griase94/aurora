@@ -207,9 +207,14 @@
 	let smartRest = $state<Snippet | null>(null);
 	let smartAside = $state<Snippet | null>(null);
 	const after = $derived(smartAfter ?? afterLine ?? null);
-	// The server's word about the old value steps back on the next edit,
-	// but only for a smart field, which says so through the host.
+	// The server's word about the old value steps back on the next edit of a
+	// smart field, which says so through the host, and while a native control
+	// answers what the person just did (a refused file).
 	let dismissedError = $state<string | undefined>(undefined);
+	/** A native control has answered in its place: the word stays away once that answer is settled too. */
+	let answered = $state(false);
+	/** What a native control answers in the line (see `refusalText` below). */
+	let nativeProblem = $state<string | null>(null);
 	// The dismissal is about ONE showing of the server's word: it lapses when
 	// the error changes (also through undefined) and on every submit that
 	// reaches the server, so an action that fails again with the same
@@ -222,6 +227,7 @@
 			if (e === lastError) return;
 			lastError = e;
 			dismissedError = undefined;
+			answered = false;
 		});
 	});
 	// svelte-ignore state_referenced_locally
@@ -232,10 +238,11 @@
 			if (k === lastKey) return;
 			lastKey = k;
 			dismissedError = undefined;
+			answered = false;
 		});
 	});
 	const errorShown = $derived(
-		smartClaims > 0 && error !== undefined && error === dismissedError ? undefined : error
+		(smartClaims > 0 || nativeProblem || answered) && error !== undefined && error === dismissedError ? undefined : error
 	);
 
 	// A plain control with `use:refusable` refused a character: its reason
@@ -247,7 +254,6 @@
 	let refusalTimer: ReturnType<typeof setTimeout> | undefined;
 	/** The control that reason is about: another one in the group takes nothing back. */
 	let refusalOf: EventTarget | null = null;
-	let nativeProblem = $state<string | null>(null);
 	let problemOf: EventTarget | null = null;
 	// A plain control with a refusal registered: the group reserves the line's
 	// row from the start and describes the control by it, so a refused key
@@ -276,6 +282,10 @@
 		const of = detail?.of ?? e.target;
 		if (!detail?.message && of !== problemOf) return; // another control of the group is in order
 		nativeProblem = detail?.message ?? null;
+		if (nativeProblem && detail?.answers) {
+			dismissedError = error;
+			answered = true;
+		} else if (!answered) dismissedError = undefined;
 		problemOf = of;
 	}
 	const onRefusalReady = () => (plainRefusal = true);
@@ -412,7 +422,9 @@
 		// reaches the server and re-arms nothing.
 		const form = el.closest('form');
 		const rearm = () => {
-			if (errorKey === undefined) dismissedError = undefined;
+			if (errorKey !== undefined) return;
+			dismissedError = undefined;
+			answered = false;
 		};
 		form?.addEventListener('submit', rearm);
 		return () => {
@@ -553,7 +565,7 @@
 	     refused), that sentence is the current one: this line hides, as the
 	     hint does, and the field already points only at its own (round 2
 	     stacked a server „Ende vor Start" over a client „gibt's nicht"). -->
-	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:mt-[calc(-1*var(--space-label,0.375rem))]">{#if error}<p
+	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:mt-[calc(-1*var(--space-label,0.375rem))]">{#if errorShown}<p
 				id={errorId}
 				data-slot="field-error"
 				class="[display:var(--field-verdict-owned,flex)] max-w-(--au-field-line-width,60ch) items-start gap-1.5 text-meta text-severity-critical-text"
@@ -561,9 +573,9 @@
 					data-slot="field-error-icon"
 					class="mt-px size-3.5 flex-none [display:var(--field-icon-owned,inline)]"
 					aria-hidden="true"
-				/><span class="text-balance">{error}</span></p>{/if}</div>
+				/><span class="text-balance">{errorShown}</span></p>{/if}</div>
 
-	{#if !error && nativeProblem}
+	{#if !errorShown && nativeProblem}
 		<!-- A native control the submit guard stopped, with no refusal
 		     registered: its sentence is the field's problem until it changes. -->
 		<p
@@ -581,7 +593,7 @@
 				]}
 				aria-hidden="true"
 			/><span class="text-balance">{nativeProblem}</span></p>
-	{:else if !error && hint}
+	{:else if !errorShown && hint}
 		{@render quietHint(hintId)}
 	{/if}
 	{/if}

@@ -13,8 +13,9 @@
   `grep -rnE "(critical|destructive|deficit)-tint" src`.
 - A copy of the old colour outside the stylesheet (a mail, a chart on a canvas, a test that lists resolved values) stays brown.
   Find: `grep -rniE "#372[01]1e|55, ?3[23], ?(29|30)" src tests`.
-- The CSS below keeps the old ground, and in a rule of its own the old tile, wherever `classic` holds: on the root, on a brand and on
-  an element that names it. A part under `pop` or `custom` has the new ones.
+- The CSS below keeps the old ground, and in a rule of its own the old tile, on the root, on a brand and on every element
+  that names `classic`. A part under `pop` or `custom` has the new ones, a brand inside it too, unless that brand names
+  `classic` itself. The held menu row and the hovered table row below change with the old ground as well; both stay readable on it.
 - The label of a Callout's `ghost` and `tinted` action is firmer under a pointer and while it is pressed: `ghost` fell to 3.8:1
   there in Light, `tinted` to 4.1:1 in Dark. The action of a toast with `face="tint"` does the same: it fell to
   3.9:1 in Light.

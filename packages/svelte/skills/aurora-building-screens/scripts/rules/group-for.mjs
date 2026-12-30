@@ -11,7 +11,7 @@ const AURORA = new Set(
   (
     "Input Textarea Select Select.Root Select.Trigger SelectTrigger Combobox " +
     "Checkbox Switch RadioGroup SmartField EmailField IbanField MoneyField " +
-    "NumberField DateField Button Label Badge"
+    "NumberField DateField FileField Button Label Badge"
   ).split(" "),
 );
 /** An attribute that hands an id on: `id`, `bind:id`, `inputId`, not `data-id`. */

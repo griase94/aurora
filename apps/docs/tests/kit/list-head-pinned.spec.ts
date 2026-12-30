@@ -296,16 +296,19 @@ const lineTop = async (page: Page) => (await box(page, LINE)).top;
 /**
  * How much of the bar's place is the bar's: the share of points across it, at
  * three heights, where a tap would hit the bar. 1 while it lies open, 0 while
- * the line covers it.
+ * the line covers it. Counted as far as the page's content reaches: with
+ * scroll="main" a scrollbar that takes room (Linux, Windows) stands beside the
+ * line, and the bar's empty end shows above it.
  */
 const barOpen = (page: Page) =>
   page.evaluate((selector) => {
     const bar = document.querySelector(selector)!;
     const { left, top, width, height } = bar.getBoundingClientRect();
+    const end = Math.min(width, document.querySelector("main")!.clientWidth);
     let hits = 0;
     let points = 0;
     for (const y of [4, height / 2, height - 4])
-      for (let x = 4; x < width; x += 12) {
+      for (let x = 4; x < end; x += 12) {
         points += 1;
         const hit = document.elementFromPoint(left + x, top + y);
         if (hit && bar.contains(hit)) hits += 1;

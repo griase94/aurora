@@ -89,6 +89,28 @@ people add up sums in the field. The messages keep the column.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
+**Where the field asks** is a choice of the form. `pasteBeside` is for a paste with other numbers
+beside its one amount (`Invoice 4711 €250.00`): `ask`, the default, takes nothing and offers the
+amount as a chip; `take` takes it and says in the line what it left out, for a form people fill from
+invoices all day. It takes the amount only where every other number says what it is: a date, or the
+number of an invoice, an order or a customer (`Invoice 4711`, `invoice no. 12`, `#12`). Everything else is
+asked either way: two readings (`48.90 of which 7.81`), a number nobody explains (`Room 214 $80.00`),
+an amount without its cents or the currency, one in another currency, a tax or a net amount, an amount
+in another line, or more numbers than the line has room to name. The server reads
+the same with `moneyConfig({ pasteBeside: "take" })`.
+
+<Canvas of={Stories.PasteBeside} />
+
+`groupCut` is for a grouped amount cut by a deletion (`1,234.00` without its last four characters):
+`digits`, the default, keeps the digits and sets the groups anew (`123`); `ask` leaves the text
+(`1,23`) and offers both readings, €123.00 and €1.23. Until one is taken there is no amount, and a
+submit waits. The question leaves with the text: `text`, and what a form posts past the submit guard,
+is `1,23?`. A field seeded with that asks again, and `parseMoneyText` answers it on the server as it
+answers a German `1,234`: `minor: null`, the verdict `partial` and both readings in `eval.ambiguous`.
+Store and pass that text on as it is: `€1,23?` reads as an amount again.
+
+<Canvas of={Stories.GroupCut} />
+
 The hero takes its role's colour and sign: Ausgabe „−“, Einnahme and Spende „+“.
 
 <Canvas of={Stories.Roles} sourceState="none" withToolbar={false} />

@@ -28,6 +28,7 @@ import type { EmailMessages } from "../components/ui/email-field/email-messages.
 import type { DisclosureMessages } from "../components/ui/disclosure/messages.js";
 import type { EntityRowMessages } from "../components/ui/entity-row/messages.js";
 import type { FieldMessages } from "../components/ui/field-messages/messages.js";
+import type { FileFieldMessages } from "../components/ui/file-field/messages.js";
 import type { FormMessages } from "../components/ui/form-messages.js";
 import type { IbanMessages } from "../components/ui/iban-field/iban-messages.js";
 import type { KbdMessages } from "../components/ui/kbd/messages.js";
@@ -81,6 +82,7 @@ export interface AuroraMessages {
   disclosure: DisclosureMessages;
   entityRow: EntityRowMessages;
   field: FieldMessages;
+  fileField: FileFieldMessages;
   form: FormMessages;
   iban: IbanMessages;
   kbd: KbdMessages;

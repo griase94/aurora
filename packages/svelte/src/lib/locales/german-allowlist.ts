@@ -79,9 +79,10 @@ export const ALLOWED: AllowedGerman[] = [
   {
     file: "components/ui/money-field/money-paste.ts",
     text: [
+      String.raw`/^[^\p{L}\d]*(mwst|ust|steuer|netto|net|vat|tax|rabatt|skonto|excl|excluding|exkl|exklusive|zzgl|zuz(?:ü|ue)glich|plus|(?:before|ohne|ex)\s(?:mwst|ust|steuern?|vat|tax(?:es)?))(?!\p{L})/iu`,
       String.raw`/^[(„"'[]+|[)“"'\].;:!?]+$/g`,
       String.raw`/(=|summe|gesamt|total|betrag|endbetrag|brutto|zu zahlen|rechnungsbetrag|amount|sum)[^\p{L}\d]*$/iu`,
-      String.raw`/^\s?(?:[%‰]|(?:h|std|stunden?|hrs?|hours?|kg|g|km|cm|l|stk|stück|pcs?)(?!\p{L})|m(?![\p{L}.]))/iu`,
+      String.raw`/^\s?(?:[%‰]|(?:h|std|stunden?|hrs?|hours?|kwh|kg|g|km|cm|l|stk|stück|pcs?)(?!\p{L})|m(?![\p{L}.]))/iu`,
     ],
     why: "the paste reader's receipt vocabulary: the German and English words that name a total or a part of it on a pasted receipt, the units that make a number a quantity, and the low quotes it strips around a figure; locale data the parser has to understand",
   },

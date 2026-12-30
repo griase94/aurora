@@ -32,8 +32,10 @@ import type { EntityRowPhoneLayout } from "../entity-row/phone-layout.js";
 import type { SegmentChip } from "../segmented-control/segment-chip.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
 import type { TabsStripVariant } from "../tabs/variant.js";
+import type { ChoiceCardVariant } from "../radio-group/choice-card.js";
 import type { OverlayActions, OverlayScrollEdge } from "../overlay/footer-looks.js";
 import type { DateQuickAt } from "../date-field/quick-picks.js";
+import type { FileFieldVariant } from "../file-field/variant.js";
 import type { NumberFieldSteppers } from "../number-field/steppers.js";
 import type { FormRhythm } from "../field-group/form-rhythm.js";
 import type { ToastFace } from "../toast/face.js";
@@ -136,6 +138,11 @@ export interface AuroraContext {
    */
   readonly tabsVariant: TabsStripVariant | undefined;
   /**
+   * The look of every card one chooses from (RadioGroup's cards, OptionGrid)
+   * that names none: `dot` or `ring`. Unset, they draw their default (`dot`).
+   */
+  readonly choiceCardVariant: ChoiceCardVariant | undefined;
+  /**
    * How the actions of every Dialog and Sheet footer that names no `layout`
    * stand on a phone: `inline` or `stacked`. Unset, they stand `inline`.
    */
@@ -156,6 +163,8 @@ export interface AuroraContext {
    * stand. Unset, a NumberField uses its default (`auto`).
    */
   readonly numberSteppers: NumberFieldSteppers | undefined;
+  /** How every FileField that names no `variant` asks for a file. Unset, a FileField is a `dropzone`. */
+  readonly fileFieldVariant: FileFieldVariant | undefined;
   /**
    * The pitch of every form that names none: `auto`, `dense`, `tight`, `snug`,
    * `regular` or `roomy`. Unset, it is `auto`, which a `compact` density holds
@@ -264,6 +273,14 @@ export interface AuroraContextInput {
    */
   tabsVariant?: TabsStripVariant;
   /**
+   * The look of every card one chooses from below that names no `variant`, in
+   * a RadioGroup with `layout="cards"` and in an OptionGrid: `dot` (a filled
+   * mark, a strong edge round the chosen card) or `ring` (an open circle with a
+   * dot, a thin edge, a lower card with a smaller label). Default: unset, so
+   * each draws `dot`.
+   */
+  choiceCardVariant?: ChoiceCardVariant;
+  /**
    * How the actions of every Dialog and Sheet footer below that names no
    * `layout` stand on a phone: `inline` (side by side, broken where the words
    * do not fit) or `stacked` (each on a line of its own, the act at the
@@ -291,6 +308,12 @@ export interface AuroraContextInput {
    * Default: unset, so each NumberField uses `auto`.
    */
   numberSteppers?: NumberFieldSteppers;
+  /**
+   * How every FileField below that names no `variant` asks for a file:
+   * `dropzone` (a dashed area with the buttons in it) or `quiet` (the frame of
+   * every field). Default: unset, so each FileField is a `dropzone`.
+   */
+  fileFieldVariant?: FileFieldVariant;
   /**
    * The pitch of the forms below, from a field's frame to the next label:
    * `auto` (`dense` on a phone, `snug` from 48rem, in a Dialog or Sheet
@@ -472,10 +495,12 @@ function resolve(
     entityRowPhoneLayout:
       input.entityRowPhoneLayout ?? base?.entityRowPhoneLayout,
     tabsVariant: input.tabsVariant ?? base?.tabsVariant,
+    choiceCardVariant: input.choiceCardVariant ?? base?.choiceCardVariant,
     overlayActions: input.overlayActions ?? base?.overlayActions,
     overlayScrollEdge: input.overlayScrollEdge ?? base?.overlayScrollEdge,
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
     numberSteppers: input.numberSteppers ?? base?.numberSteppers,
+    fileFieldVariant: input.fileFieldVariant ?? base?.fileFieldVariant,
     formRhythm: input.formRhythm ?? base?.formRhythm,
     keepHint: input.keepHint ?? base?.keepHint,
     toastFace: input.toastFace ?? base?.toastFace,
@@ -567,6 +592,9 @@ class AuroraContextState implements AuroraContext {
   get tabsVariant() {
     return this.#r.tabsVariant;
   }
+  get choiceCardVariant() {
+    return this.#r.choiceCardVariant;
+  }
   get overlayActions() {
     return this.#r.overlayActions;
   }
@@ -578,6 +606,9 @@ class AuroraContextState implements AuroraContext {
   }
   get numberSteppers() {
     return this.#r.numberSteppers;
+  }
+  get fileFieldVariant() {
+    return this.#r.fileFieldVariant;
   }
   get formRhythm() {
     return this.#r.formRhythm;
