@@ -292,14 +292,15 @@
      group that holds nothing but such rows, stands a pitch away. The rows of
      one list of checkboxes stay together. The step is the row's own margin:
      what follows can be anything, and a target without a name behind a `+`
-     makes the browser restyle whole lists elsewhere on the page. */
+     makes the browser restyle whole lists elsewhere on the page. A FormFooter
+     brings a distance of its own. */
   :is([data-slot="fieldset"], .form-rows)
     > :is(
       [data-slot="checkbox-row"],
       [data-slot="field"]:not(:has([data-slot="field-label"])),
       [data-slot="fieldset"][data-variant="group"]:not(:has([data-slot="field-label"], [data-slot="field-group"]))
     ):is(
-      :has(+ :not([data-slot="checkbox-row"], [data-slot="fieldset-line"], [data-slot="field"])),
+      :has(+ :not([data-slot="checkbox-row"], [data-slot="fieldset-line"], [data-slot="field"], [data-slot="form-footer"])),
       :has(+ [data-slot="field"] [data-slot="field-label"])
     ) {
     margin-block-end: calc(var(--_row-lift) + max(0px, var(--_form-pitch) - var(--_form-gap)));
