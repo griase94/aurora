@@ -932,6 +932,23 @@
     }
   }
 
+  /* On a desktop it is whole while the row has the room too, and ends at its link's end after that. */
+  @container app-shell (min-width: 64rem) {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home {
+      min-inline-size: 0;
+      max-inline-size: none;
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand {
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      overflow-x: clip;
+    }
+  }
+
   /* Beside the slim rail of `sidebar` a phone's bar has no room for a title and a scope: the scope stays where it is. */
   @container app-shell (width < 30rem) {
     [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] {
