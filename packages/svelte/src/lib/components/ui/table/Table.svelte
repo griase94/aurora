@@ -424,7 +424,7 @@
 			<div data-slot="table-track">
 				<span id={uid} data-slot="table-sentinel" data-edge="start" aria-hidden="true"></span>
 				<table
-					{@attach (table: HTMLTableElement) => watchRows(table, (use) => (seen = use), shown)}
+					{@attach watchRows(rowUse, shown, (use) => (seen = use))}
 					aria-label={ariaLabel}
 					aria-labelledby={ariaLabelledby}
 					aria-busy={pending || loading ? "true" : undefined}
@@ -1017,9 +1017,9 @@
 				--au-table-row-height: round(var(--au-table-read-h, var(--au-table-read-own)), 1px);
 				--au-table-air: var(--au-table-pad-block, min(0.5rem, calc((var(--au-table-read-h, var(--au-table-read-own)) - 1.5rem) / 2)));
 			}
-			/* A head that sorts, or holds a control, is as tall as a row, so its
-			   buttons are 44 px targets. */
-			.au-table :global(thead > tr:has(a[href], button, input:not([type="hidden"]), select, summary, [role="button"], [role="checkbox"])) {
+			/* A head that sorts, or holds a control, is as tall as a row in each of
+			   its lines, so its buttons are 44 px targets. */
+			.au-table :global(thead:has(a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="combobox"])) {
 				--au-table-head-height: round(var(--au-row-h), 1px);
 			}
 			.au-table :global([data-slot="table-sort"]) {

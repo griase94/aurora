@@ -11,6 +11,7 @@ import {
 import type { SortState } from "../../../engines/collection/index.js";
 import { BUSY_DELAY_MS } from "../_shared/timing.js";
 import Host from "./table.test.svelte";
+import { lookAtRows } from "./row-use.js";
 import type { TableHeadProps, TableSort } from "./index.js";
 
 afterEach(() => {
@@ -566,6 +567,10 @@ describe("what the rows are for", () => {
       [{ ...reading, href: "/staff/a" }, undefined],
       [{ ...reading, onAction: () => {} }, undefined],
       [{ ...reading, onRowClick: () => {} }, undefined],
+      [{ ...reading, onCellClick: () => {} }, undefined],
+      [{ ...reading, moreRows: "ready" }, "read"],
+      // One body still loads: its rows may bring a press.
+      [{ ...reading, moreRows: "loading" }, undefined],
       [{ ...reading, rowUse: "press" }, undefined],
       // Said wrongly: a press that is there wins.
       [{ rowUse: "read" }, undefined],
@@ -575,6 +580,39 @@ describe("what the rows are for", () => {
       expect(getByTestId("table").dataset["rowUse"], JSON.stringify(props)).toBe(use);
       cleanup();
     }
+  });
+
+  it("knows a control by its element or role, on the row itself too", () => {
+    const use = (row: string) => {
+      const table = document.createElement("table");
+      table.innerHTML = `<tbody>${row}</tbody>`;
+      return lookAtRows(table);
+    };
+    const cell = (inside: string) => use(`<tr><td>${inside}</td></tr>`);
+    expect(cell("4.20")).toBe("read");
+    expect(cell('<input type="hidden">')).toBe("read");
+    expect(cell('<span contenteditable="false">a</span>')).toBe("read");
+    expect(cell("<span contenteditable>a</span>")).toBe("press");
+    expect(cell('<span role="menuitem">a</span>')).toBe("press");
+    expect(use('<tr role="button"><td>a</td></tr>')).toBe("press");
+    expect(use("")).toBeUndefined();
+  });
+
+  it("looks afresh when the pointer changes", async () => {
+    let change = () => {};
+    const query = {
+      matches: false,
+      addEventListener: (_: string, fn: () => void) => (change = fn),
+      removeEventListener() {},
+    };
+    vi.stubGlobal("matchMedia", () => query);
+    const { getByTestId } = render(Host, { props: reading });
+    await tick();
+    expect(getByTestId("table").dataset["rowUse"]).toBeUndefined();
+    query.matches = true;
+    change();
+    await tick();
+    expect(getByTestId("table").dataset["rowUse"]).toBe("read");
   });
 
   it("holds the touch height when the rows come later, so nothing moves", async () => {

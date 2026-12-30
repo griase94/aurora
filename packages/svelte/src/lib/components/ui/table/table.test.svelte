@@ -46,6 +46,8 @@
 		rowHover,
 		rowUse,
 		innerControl = true,
+		onCellClick,
+		moreRows,
 		tone,
 		onRowClick,
 		nameWrap,
@@ -55,6 +57,9 @@
 		rowHover?: TableRowHover;
 		rowUse?: TableRowUse;
 		innerControl?: boolean;
+		onCellClick?: () => void;
+		/** The state of a second body. */
+		moreRows?: "loading" | "ready";
 		tone?: TableRowTone;
 		onRowClick?: () => void;
 		nameWrap?: TableWrap;
@@ -104,12 +109,17 @@
 				{:else}
 					<Table.Cell column="hours" align={cellAlign} data-testid="hours-{row.id}" />
 				{/if}
-				<Table.Cell {opensRow} data-testid="actions-{row.id}">
+				<Table.Cell {opensRow} onclick={onCellClick} data-testid="actions-{row.id}">
 					{#if innerControl}<button type="button" data-testid="inner-{row.id}">Edit</button>{/if}
 				</Table.Cell>
 			</Table.Row>
 		{/each}
 	</Table.Body>
+	{#if moreRows}
+		<Table.Body state={moreRows}>
+			<Table.Row><Table.RowHeader>More</Table.RowHeader></Table.Row>
+		</Table.Body>
+	{/if}
 	{#if scope}
 		<Table.Footer {scope}>
 			<Table.Row>

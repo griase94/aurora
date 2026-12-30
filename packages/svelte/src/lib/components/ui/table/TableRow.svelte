@@ -42,6 +42,7 @@
 	 */
 	import { onDestroy, untrack } from "svelte";
 	import { cn } from "../../../utils.js";
+	import { pressMark } from "./row-use.js";
 	import {
 		setRowContext,
 		useBody,
@@ -135,6 +136,7 @@
 	data-summary={summary ? "" : undefined}
 	data-tone={tone}
 	data-hover={hover}
+	data-press={disabled ? undefined : pressMark(rest)}
 	class={cn(className)}
 	{...rest}
 	onclick={(e) => {

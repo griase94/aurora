@@ -157,9 +157,13 @@ moves when the data comes. Say there what the rows are for:
 | -------------------------------------------------- | --------- |
 | loads, or comes from the server, and only reads    | `read`    |
 | loads, and its rows can be pressed                 | nothing   |
-| takes clicks further out, on the body say          | `press`   |
+| takes clicks on markup of yours or further out     | `press`   |
 
 <Canvas of={Stories.LoadingAndFilled} sourceState="none" withToolbar={false} />
+
+The table sees its own parts' handlers (`onclick` on a `Table.Row`, a
+`Table.Cell` or a `Table.RowHeader`), controls and roles. A handler on a plain
+`span` in a cell, or on the body, leaves no trace in the page.
 
 A `read` table in which something can be pressed after all goes to 44 px. Once
 a table has found a press it keeps the height, so a filter never moves the

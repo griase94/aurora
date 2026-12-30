@@ -173,6 +173,15 @@ test.describe("table rows under a finger", () => {
       .first()
       .evaluate((th) => th.append(document.createElement("button")));
     expect((await heights(page, "Twelve months")).head).toEqual([44]);
+    // A second line above it is as tall: the head decides as one.
+    await page
+      .locator('table[aria-label="Twelve months"] thead')
+      .evaluate((head) => {
+        const line = head.querySelector("tr")!.cloneNode(true) as HTMLElement;
+        line.querySelector("button")!.remove();
+        head.prepend(line);
+      });
+    expect((await heights(page, "Twelve months")).head).toEqual([44, 44]);
     await open(page, "row-hover");
     expect((await heights(page, "Rows to read")).head).toEqual([44]);
     const sort = page
@@ -195,6 +204,16 @@ test.describe("table rows under a finger", () => {
           `${name}, ${density}`,
         ).toEqual(all(44, [...h.head, ...h.body, ...h.foot]));
       }
+    for (const [density, row, head] of [
+      ["touch", 48, 48],
+      ["kiosk", 64, 44],
+    ] as const) {
+      const h = await heights(page, "Twelve months", density);
+      expect([...h.body, ...h.foot], density).toEqual(
+        all(row, [...h.body, ...h.foot]),
+      );
+      expect(h.head, density).toEqual([head]);
+    }
     await open(page, "row-controls");
     await page.addStyleTag({ content });
     const h = await heights(page, "Staff this week");
