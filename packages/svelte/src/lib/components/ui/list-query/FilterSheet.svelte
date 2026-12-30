@@ -368,7 +368,7 @@
 >
 	<Dialog.Header>
 		<Dialog.Title class={cn(WORDS, 'in-[[data-slot=dialog-content][data-presentation=docked]]:text-title-s!')}>{current ? current.label : t.filters}</Dialog.Title>
-		<Dialog.Description class={cn('text-meta text-ink-500', WORDS)}>{t.sheetDescription}</Dialog.Description>
+		<Dialog.Description class={WORDS}>{t.sheetDescription}</Dialog.Description>
 	</Dialog.Header>
 	<Dialog.Body class="gap-0 px-0 in-data-[presentation=docked]:mb-0 in-data-[presentation=docked]:pb-[max(env(safe-area-inset-bottom),1rem)]">
 	<!-- In a low window the whole sheet scrolls, so nothing in it does. The
