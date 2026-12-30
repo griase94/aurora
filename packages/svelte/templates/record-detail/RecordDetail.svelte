@@ -423,53 +423,54 @@
 				</span>
 			{/snippet}
 		</PageHeader>
-		<!-- From 60rem of page width the history stands beside the record with the decision above it, one column of their own; below that everything is one column and the decision is the page's pinned foot. -->
-		<div class="{COLUMNS} {decides ? '@[60rem]:grid-rows-[auto_1fr]' : ''}">
-			<div class="{SECTIONS} {decides ? '@[60rem]:row-span-2' : ''}">
-				{#if noticed}
-					<div class="flex flex-col gap-stack">
-						{#if refusal && !(returnRefused && returnOpen)}
-							<div bind:this={notice} class="scroll-mt-24">
-								{#if refusal.stale}
-									<Callout tone="critical" title="This claim has changed" subtitle={refusal.message} actions={loadAgain} />
-								{:else}
-									<Callout tone="critical" title="That did not go through" subtitle={refusal.message} />
-								{/if}
-							</div>
-						{/if}
-						{#if refusal?.stale}
-							<!-- How the claim stands now is not known here, so nothing is said about it and nothing offered. -->
-						{:else if claim.status === "returned"}
-							<Callout
-								tone="warn"
-								role="status"
-								title="Waiting for {firstName}"
-								subtitle={round.returned ? `Returned on ${day(round.returned.at)}. The claim comes back here when ${firstName} sends it again.` : undefined}
-							/>
-						{:else if claim.status === "approved"}
-							<!-- The pill already says Approved: the notice says what comes next, and until when the approval can be taken back. -->
-							<Callout
-								tone="success"
-								title={claim.payoutOn ? `To be paid on ${day(claim.payoutOn)}` : "Waiting to be paid"}
-								subtitle={claim.payoutOn ? "You can take the approval back until then." : "You can take the approval back until the money goes out."}
-							>
-								{#snippet actions()}
-									<form method="POST" action={formActions.reopen} onsubmit={send(onreopen)}>
-										<Button type="submit" size="sm" variant="secondary" pending={pending === "reopen"}>Take back approval</Button>
-									</form>
-								{/snippet}
-							</Callout>
-						{:else if claim.status === "paid"}
-							<Callout tone="neutral" title={claim.payoutOn ? `Paid on ${day(claim.payoutOn)}` : "Paid"} subtitle="A paid claim can no longer be changed.">
-								{#snippet icon()}<Lock />{/snippet}
-							</Callout>
-						{:else if round.resent}
-							<!-- A claim that went back and came again: the answer stands under the head, before the decision is taken a second time. -->
-							<Callout tone="info" role="note" title="Sent again on {day(round.resent.at)}" children={round.resent.note ? answer : undefined} />
+		{#if noticed}
+			<!-- Over all columns, so their titles stay on one line. -->
+			<div class="mb-8 flex flex-col gap-stack">
+				{#if refusal && !(returnRefused && returnOpen)}
+					<div bind:this={notice} class="scroll-mt-24">
+						{#if refusal.stale}
+							<Callout tone="critical" title="This claim has changed" subtitle={refusal.message} actions={loadAgain} />
+						{:else}
+							<Callout tone="critical" title="That did not go through" subtitle={refusal.message} />
 						{/if}
 					</div>
 				{/if}
+				{#if refusal?.stale}
+					<!-- How the claim stands now is not known here, so nothing is said about it and nothing offered. -->
+				{:else if claim.status === "returned"}
+					<Callout
+						tone="warn"
+						role="status"
+						title="Waiting for {firstName}"
+						subtitle={round.returned ? `Returned on ${day(round.returned.at)}. The claim comes back here when ${firstName} sends it again.` : undefined}
+					/>
+				{:else if claim.status === "approved"}
+					<!-- The pill already says Approved: the notice says what comes next, and until when the approval can be taken back. -->
+					<Callout
+						tone="success"
+						title={claim.payoutOn ? `To be paid on ${day(claim.payoutOn)}` : "Waiting to be paid"}
+						subtitle={claim.payoutOn ? "You can take the approval back until then." : "You can take the approval back until the money goes out."}
+					>
+						{#snippet actions()}
+							<form method="POST" action={formActions.reopen} onsubmit={send(onreopen)}>
+								<Button type="submit" size="sm" variant="secondary" pending={pending === "reopen"}>Take back approval</Button>
+							</form>
+						{/snippet}
+					</Callout>
+				{:else if claim.status === "paid"}
+					<Callout tone="neutral" title={claim.payoutOn ? `Paid on ${day(claim.payoutOn)}` : "Paid"} subtitle="A paid claim can no longer be changed.">
+						{#snippet icon()}<Lock />{/snippet}
+					</Callout>
+				{:else if round.resent}
+					<!-- A claim that went back and came again: the answer stands under the head, before the decision is taken a second time. -->
+					<Callout tone="info" role="note" title="Sent again on {day(round.resent.at)}" children={round.resent.note ? answer : undefined} />
+				{/if}
+			</div>
+		{/if}
 
+		<!-- From 60rem of page width the history stands beside the record with the decision above it, one column of their own; below that everything is one column and the decision is the page's pinned foot. -->
+		<div class="{COLUMNS} {decides ? '@[60rem]:grid-rows-[auto_1fr]' : ''}">
+			<div class="{SECTIONS} {decides ? '@[60rem]:row-span-2' : ''}">
 				<div class={EVIDENCE}>
 					<section class={SECTION} aria-labelledby="{uid}-expense">
 						<h2 id="{uid}-expense" class="text-title-s font-semibold text-ink-900">The expense</h2>

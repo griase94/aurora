@@ -372,7 +372,7 @@
 							<span><Highlight text={claim.person} {tokens} /></span>
 							<span class="tabular-nums">{day(claim.submittedAt)}</span>
 							<!-- The reference comes where the three facts fit one line, below that only when someone searches: it may be what they typed. The row's name says it to a screen reader at every width. -->
-							<IdChip value={claim.reference} class={tokens.length > 0 ? undefined : "@max-[44rem]:hidden"} />
+							<IdChip value={claim.reference} class={tokens.length > 0 ? undefined : "max-[60rem]:hidden"} />
 						{/snippet}
 						{#snippet trailing()}
 							{@const state = CLAIM_STATUS[claim.status]}

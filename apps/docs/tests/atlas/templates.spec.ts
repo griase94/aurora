@@ -113,7 +113,10 @@ const baseline = (el: Element) => {
 for (const [id, width, titles] of [
   ["overview", 1440, ["Waiting for you", "How things stand"]],
   ["record-detail", 1440, ["The expense", "Receipt", "Your decision"]],
+  // A notice under the head does not push one column down.
+  ["record-detail?state=approved", 1440, ["The expense", "Receipt", "History"]],
   ["review-queue", 1440, ["Receipt", "Your decision"]],
+  ["review-queue?state=noticed", 1440, ["Receipt", "Your decision"]],
   ["review-queue", 1920, ["Receipt", "Your decision", "Next in line"]],
   ["public-submission", 1440, ["Claim an expense", "What happens next"]],
 ] as const)

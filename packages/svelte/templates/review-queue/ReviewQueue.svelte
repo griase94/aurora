@@ -522,55 +522,53 @@
 							</span>
 						{/snippet}
 					</PageHeader>
+					{#if refusal || claim.notices?.length}
+						<!-- Over all columns, so their titles stay on one line. -->
+						<div class="mb-8 flex flex-col gap-stack">
+							{#if refusal?.stale}
+								<!-- Nothing went wrong, somebody was faster. The way on stands where the decision stood. -->
+								<div bind:this={refusalBox} class="scroll-my-4"><Callout tone="info" title="This claim already has an answer" subtitle={refusal.message} /></div>
+							{:else if refusal && !(returnOpen && refusal.decision === "return")}
+								<!-- A refused return is said in its dialog while that is open. -->
+								<div bind:this={refusalBox} class="scroll-my-4">
+									<Callout tone="critical" role={refusal === said ? "note" : undefined} title={REFUSED[refusal.decision]} subtitle={refusal.message} />
+								</div>
+							{/if}
+							{#each claim.notices ?? [] as { title, detail, href, linkLabel }, i (i)}
+								{#snippet look()}<Button size="sm" variant="secondary" {href}>{linkLabel ?? "Have a look"}</Button>{/snippet}
+								<Callout tone="warn" role="note" {title} subtitle={detail} actions={href ? look : undefined} />
+							{/each}
+						</div>
+					{/if}
 				</div>
 
 				<div class={CLAIM}>
-					<div class="flex min-w-0 flex-col gap-8 @[60rem]:row-span-2">
-						{#if refusal || claim.notices?.length}
-							<div class="flex flex-col gap-stack">
-								{#if refusal?.stale}
-									<!-- Nothing went wrong, somebody was faster. The way on stands where the decision stood. -->
-									<div bind:this={refusalBox} class="scroll-my-4"><Callout tone="info" title="This claim already has an answer" subtitle={refusal.message} /></div>
-								{:else if refusal && !(returnOpen && refusal.decision === "return")}
-									<!-- A refused return is said in its dialog while that is open. -->
-									<div bind:this={refusalBox} class="scroll-my-4">
-										<Callout tone="critical" role={refusal === said ? "note" : undefined} title={REFUSED[refusal.decision]} subtitle={refusal.message} />
-									</div>
-								{/if}
-								{#each claim.notices ?? [] as { title, detail, href, linkLabel }, i (i)}
-									{#snippet look()}<Button size="sm" variant="secondary" {href}>{linkLabel ?? "Have a look"}</Button>{/snippet}
-									<Callout tone="warn" role="note" {title} subtitle={detail} actions={href ? look : undefined} />
-								{/each}
-							</div>
-						{/if}
-
-						<section class={BLOCK} aria-labelledby="{uid}-receipt">
-							<h2 id="{uid}-receipt" class={HEADING}>Receipt</h2>
-							{#if claim.receipt}
-								{@const { previewUrl, alt, name, href } = claim.receipt}
-								<!-- One link: the whole receipt, never cut, with the file it opens under it. A total outside the frame is what a
-								     reviewer sends back. Without a picture the file's line stands alone. -->
-								<a {href} class="{CARD_SURFACE} flex flex-col overflow-clip focus-visible:focus-ring">
-									{#if previewUrl}
-										<span class="grid place-items-center bg-muted p-(--card-pad)">
-											<img src={previewUrl} alt={alt ?? name} class="max-h-[60svh] w-auto max-w-full rounded-control @[60rem]:max-h-[70svh]" />
-										</span>
-									{/if}
-									<span class="flex items-center gap-3 px-(--card-pad) py-3">
-										{#if !previewUrl}<FileText class="size-5 shrink-0 text-ink-500" aria-hidden="true" />{/if}
-										<span class="min-w-0 flex-1 text-body font-medium wrap-anywhere text-ink-900"><span class="sr-only">Open </span>{name}</span>
-										<ArrowUpRight class="icon-sm shrink-0 text-ink-500" aria-hidden="true" />
+					<section class="{BLOCK} @[60rem]:row-span-2" aria-labelledby="{uid}-receipt">
+						<h2 id="{uid}-receipt" class={HEADING}>Receipt</h2>
+						{#if claim.receipt}
+							{@const { previewUrl, alt, name, href } = claim.receipt}
+							<!-- One link: the whole receipt, never cut, with the file it opens under it. A total outside the frame is what a
+							     reviewer sends back. Without a picture the file's line stands alone. -->
+							<a {href} class="{CARD_SURFACE} flex flex-col overflow-clip focus-visible:focus-ring">
+								{#if previewUrl}
+									<span class="grid place-items-center bg-muted p-(--card-pad)">
+										<img src={previewUrl} alt={alt ?? name} class="max-h-[60svh] w-auto max-w-full rounded-control @[60rem]:max-h-[70svh]" />
 									</span>
-								</a>
-							{:else}
-								{#snippet request()}<Button size="sm" variant="secondary" disabled={pending !== null} onclick={() => ask(reason || ASK_FOR_RECEIPT)}>Ask for the receipt</Button>{/snippet}
-								<!-- New with each claim, as the buttons of the decision are. -->
-								{#key claim.reference}
-									<Callout tone="warn" role="note" title="No receipt came with this claim" actions={decides ? request : undefined} />
-								{/key}
-							{/if}
-						</section>
-					</div>
+								{/if}
+								<span class="flex items-center gap-3 px-(--card-pad) py-3">
+									{#if !previewUrl}<FileText class="size-5 shrink-0 text-ink-500" aria-hidden="true" />{/if}
+									<span class="min-w-0 flex-1 text-body font-medium wrap-anywhere text-ink-900"><span class="sr-only">Open </span>{name}</span>
+									<ArrowUpRight class="icon-sm shrink-0 text-ink-500" aria-hidden="true" />
+								</span>
+							</a>
+						{:else}
+							{#snippet request()}<Button size="sm" variant="secondary" disabled={pending !== null} onclick={() => ask(reason || ASK_FOR_RECEIPT)}>Ask for the receipt</Button>{/snippet}
+							<!-- New with each claim, as the buttons of the decision are. -->
+							{#key claim.reference}
+								<Callout tone="warn" role="note" title="No receipt came with this claim" actions={decides ? request : undefined} />
+							{/key}
+						{/if}
+					</section>
 
 					<section class="{BLOCK} {FACTS}" aria-labelledby="{uid}-facts">
 						<div class="flex items-baseline justify-between gap-4">
@@ -602,7 +600,7 @@
 										</form>
 									</div>
 								{:else}
-									<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid md:flex md:justify-end @[60rem]:grid">
+									<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid md:flex md:justify-end @[60rem]:grid @[60rem]:justify-stretch">
 										{@render about(claim.reference)}
 										<Button type="submit" pending={pending === "later"}>Next claim</Button>
 									</form>
