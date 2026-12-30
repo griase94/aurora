@@ -119,6 +119,11 @@ for (const [id, width, titles] of [
   ["review-queue?state=noticed", 1440, ["Receipt", "Your decision"]],
   ["review-queue", 1920, ["Receipt", "Your decision", "Next in line"]],
   ["public-submission", 1440, ["Claim an expense", "What happens next"]],
+  [
+    "public-submission?state=submitted",
+    1440,
+    ["We have your claim", "What you sent"],
+  ],
 ] as const)
   test(`${id} at ${width}: the titles of neighbouring columns stand on one line`, async ({
     page,

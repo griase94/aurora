@@ -338,7 +338,7 @@
 		</PageHeader>
 
 		{#if !rules}
-			<div class="flex flex-col gap-stack-loose">
+			<div class="flex flex-col gap-8">
 				{#each [3, 2, 2, 1] as rows, i (i)}
 					<div class={SECTION}>
 						<Skeleton class="w-32" label={i === 0 ? "Loading the rules" : null} />
@@ -359,7 +359,7 @@
 				{/each}
 			</div>
 		{:else}
-			<div class="flex flex-col gap-stack-loose">
+			<div class="flex flex-col gap-8">
 				{#if changedBy}
 					<Callout tone="neutral" title="You can see these rules, but not change them" subtitle={changedBy.length > 0 ? `${new Intl.ListFormat(aurora.locale, { type: "disjunction" }).format(changedBy)} can do that for you.` : undefined} />
 				{/if}

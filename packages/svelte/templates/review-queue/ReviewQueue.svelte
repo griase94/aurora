@@ -151,7 +151,7 @@
 	 */
 	const PAGE = "@[96rem]:grid @[96rem]:grid-cols-[minmax(0,1fr)_24rem] @[96rem]:grid-rows-[auto_1fr] @[96rem]:gap-x-8";
 	const CLAIM =
-		"grid gap-8 @[60rem]:grid-cols-[minmax(0,1fr)_22rem] @[60rem]:grid-rows-[auto_1fr] @[60rem]:gap-y-stack-loose @[96rem]:grid-cols-[minmax(0,1fr)_24rem]";
+		"grid gap-8 @[60rem]:grid-cols-[minmax(0,1fr)_22rem] @[60rem]:grid-rows-[auto_1fr] @[96rem]:grid-cols-[minmax(0,1fr)_24rem]";
 	const DECISION = "@[60rem]:col-start-2 @[60rem]:row-start-1";
 	const FACTS = "@[60rem]:col-start-2 @[60rem]:row-start-2";
 	/** The head over the claim, and the claim: with what comes next beside it, two rows that column shares, so its heading stands on the line of the others. */
@@ -439,9 +439,12 @@
 {/snippet}
 
 <!-- A heading and a card of rows, while they load. -->
+<!-- As high as the title that comes, so nothing under it moves. -->
+{#snippet titleRoom()}<div class="flex h-[1lh] items-center text-title-s"><Skeleton class="w-24" label={null} /></div>{/snippet}
+
 {#snippet outline(place: string, rows: number)}
 	<div class="{BLOCK} {place}">
-		<Skeleton class="w-24" label={null} />
+		{@render titleRoom()}
 		<div class="{CARD_SURFACE} px-(--card-pad) py-2">
 			{#each { length: rows } as _, i (i)}<div class="py-2.5"><Skeleton label={null} /></div>{/each}
 		</div>
@@ -462,12 +465,12 @@
 				</PageHeader>
 				<div class={CLAIM}>
 					<div class="{BLOCK} @[60rem]:row-span-2">
-						<Skeleton class="w-24" label={null} />
+						{@render titleRoom()}
 						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton shape="block" class="h-104 w-full" label={null} /></div>
 					</div>
 					{@render outline(FACTS, 5)}
 					<div class="{BLOCK} {DECISION}">
-						<Skeleton class="hidden w-24 @[60rem]:block" label={null} />
+						<div class="hidden @[60rem]:block">{@render titleRoom()}</div>
 						<StickyActionBar desktop="static" staticFrom="@60rem" reserve>
 							<div class="grid grid-cols-3 gap-3">
 								{#each { length: 3 } as _, i (i)}<Skeleton shape="block" class="h-11" label={null} />{/each}
@@ -586,7 +589,7 @@
 							<!-- The buttons belong to one claim: with the next one they are new, so nothing hands the focus back to an old press. -->
 							{#key claim.reference}
 								{#if decides}
-									<div class="grid grid-cols-3 gap-3 md:flex md:justify-end @[60rem]:grid">
+									<div class="grid grid-cols-3 gap-3 @[34rem]:flex @[34rem]:justify-end @[60rem]:grid">
 										<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid">
 											{@render about(claim.reference)}
 											<Button type="submit" variant="secondary" pending={pending === "later"}>Later</Button>
@@ -600,7 +603,7 @@
 										</form>
 									</div>
 								{:else}
-									<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid md:flex md:justify-end @[60rem]:grid @[60rem]:justify-stretch">
+									<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid @[34rem]:flex @[34rem]:justify-end @[60rem]:grid @[60rem]:justify-stretch">
 										{@render about(claim.reference)}
 										<Button type="submit" pending={pending === "later"}>Next claim</Button>
 									</form>

@@ -137,14 +137,13 @@
 	} as const;
 
 	/** The record and, from 60rem of page width, a side column of 20rem. The action bar below names the same width. */
-	const COLUMNS = "grid gap-x-8 gap-y-8 @[40rem]:gap-y-section @[60rem]:grid-cols-[minmax(0,1fr)_20rem] @[60rem]:gap-y-stack-loose";
-	/** The record's sections, closer together on a phone. */
-	const SECTIONS = "@container/record flex min-w-0 flex-col gap-8 @[40rem]:gap-section";
+	const COLUMNS = "grid gap-8 @[60rem]:grid-cols-[minmax(0,1fr)_20rem]";
+	const SECTIONS = "@container/record min-w-0";
 	/**
 	 * The facts with the receipt they are checked against: under each other, and side by side once the record's own
 	 * column has 42rem, so the amount, the date and the receipt are in one look.
 	 */
-	const EVIDENCE = "grid gap-8 @[40rem]/record:gap-y-section @[42rem]/record:grid-cols-2 @[42rem]/record:grid-rows-[auto_1fr] @[42rem]/record:gap-y-8";
+	const EVIDENCE = "grid gap-8 @[42rem]/record:grid-cols-2 @[42rem]/record:grid-rows-[auto_1fr]";
 	const SECTION = "flex min-w-0 flex-col gap-stack";
 
 	// A day in the app's zone, from a date or from an instant: late in the evening an instant is already the next day further east.
@@ -337,6 +336,9 @@
 	});
 </script>
 
+<!-- As high as the title that comes, so nothing under it moves. -->
+{#snippet titleRoom()}<div class="flex h-[1lh] items-center text-title-s"><Skeleton class="w-24" label={null} /></div>{/snippet}
+
 {#snippet outline(rows: number)}
 	<div class="{CARD_SURFACE} px-(--card-pad) py-2">
 		{#each { length: rows } as _, i (i)}<div class="py-2.5"><Skeleton label={null} /></div>{/each}
@@ -365,11 +367,11 @@
 			<div class={SECTIONS}>
 				<div class={EVIDENCE}>
 					<div class={SECTION}>
-						<Skeleton class="w-24" label={null} />
+						{@render titleRoom()}
 						{@render outline(4)}
 					</div>
 					<div class="{SECTION} @[42rem]/record:row-span-2">
-						<Skeleton class="w-24" label={null} />
+						{@render titleRoom()}
 						<!-- A picture in the shape of a photo of a receipt, no taller than the real one may be, and the file's line. -->
 						<div class="{CARD_SURFACE} flex flex-col">
 							<div class="p-(--card-pad)"><Skeleton shape="block" class="aspect-square max-h-88 w-full" label={null} /></div>
@@ -377,19 +379,19 @@
 						</div>
 					</div>
 					<div class={SECTION}>
-						<Skeleton class="w-24" label={null} />
+						{@render titleRoom()}
 						{@render outline(3)}
 					</div>
 				</div>
 			</div>
-			<div class="flex flex-col gap-8 @[40rem]:gap-section @[60rem]:gap-stack-loose">
+			<div class="flex flex-col gap-8">
 				<div class="{SECTION} hidden @[60rem]:flex">
-					<Skeleton class="w-24" label={null} />
+					{@render titleRoom()}
 					<div class="grid grid-cols-2 gap-3"><Skeleton shape="block" class="h-11" label={null} /><Skeleton shape="block" class="h-11" label={null} /></div>
 				</div>
 				<div class={SECTION}>
-					<Skeleton class="w-24" label={null} />
-					<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton lines={2} label={null} /></div>
+					{@render titleRoom()}
+					<div class="{CARD_SURFACE} px-(--card-pad) py-4.5"><Skeleton lines={2} label={null} /></div>
 				</div>
 			</div>
 		</div>
@@ -498,10 +500,8 @@
 								</span>
 							</a>
 						{:else}
-							<p class="text-body text-ink-700">No receipt came with this claim.</p>
-							{#if decides}
-								<div><Button size="sm" variant="secondary" disabled={pending !== null} onclick={() => openReturn(ASK_FOR_RECEIPT)}>Ask for the receipt</Button></div>
-							{/if}
+							{#snippet request()}<Button size="sm" variant="secondary" disabled={pending !== null} onclick={() => openReturn(ASK_FOR_RECEIPT)}>Ask for the receipt</Button>{/snippet}
+							<Callout tone="warn" role="note" title="No receipt came with this claim" actions={decides ? request : undefined} />
 						{/if}
 					</section>
 
@@ -514,7 +514,8 @@
 
 			<aside class="flex flex-col gap-stack @[60rem]:col-start-2 {decides ? '@[60rem]:row-start-2' : ''}" aria-labelledby="{uid}-history">
 				<h2 id="{uid}-history" class="text-title-s font-semibold text-ink-900">History</h2>
-				<div class="{CARD_SURFACE} p-(--card-pad)">
+				<!-- As high above its first line as the facts beside it. -->
+				<div class="{CARD_SURFACE} px-(--card-pad) py-4.5">
 					<Timeline>
 						{#each claim.history as event (event.at + event.kind)}
 							<TimelineItem size="sm" tone={event.kind === "returned" ? "warn" : "success"}>
@@ -535,8 +536,8 @@
 					<!-- Its heading stands on one line with the others, so its buttons start where the cards do. In the pinned foot there is no line to keep. -->
 					<h2 id="{uid}-decision" class="hidden text-title-s font-semibold text-ink-900 @[60rem]:block">Your decision</h2>
 					<StickyActionBar desktop="static" staticFrom="@60rem" reserve>
-						<!-- Two equal halves on a phone and beside the record; at their own width in between. -->
-						<div class="grid grid-cols-2 gap-3 md:flex md:justify-end @[60rem]:grid">
+						<!-- Two equal halves on a phone and beside the record; as wide as their words in between. -->
+						<div class="grid grid-cols-2 gap-3 @[34rem]:flex @[34rem]:justify-end @[60rem]:grid">
 							<Button variant="secondary" disabled={pending !== null} onclick={() => openReturn()}>Return claim</Button>
 							<form method="POST" action={formActions.approve} onsubmit={send(onapprove)} class="grid">
 								<Button type="submit" pending={pending === "approve"}>Approve</Button>

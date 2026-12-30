@@ -244,7 +244,8 @@
 				{@render steps(true)}
 			</section>
 
-			<section class="flex min-w-0 flex-col gap-stack @4xl:col-start-2 @4xl:row-span-3 @4xl:row-start-1 @4xl:pt-2" aria-labelledby="claim-sent">
+			<!-- Beside the answer its title stands on the line of the answer's: the mark of 3rem, the step under it, and what is left between the two sizes. -->
+			<section class="flex min-w-0 flex-col gap-stack @4xl:col-start-2 @4xl:row-span-3 @4xl:row-start-1 @4xl:pt-[calc(3rem+var(--space-stack-loose)+0.25rem)]" aria-labelledby="claim-sent">
 				<h2 id="claim-sent" class="text-title-s font-semibold text-ink-900">What you sent</h2>
 				<FactsTable rows={facts} />
 			</section>

@@ -421,10 +421,11 @@
 <PageShell width="wide" bind:ref={shell}>
 	<PageHeader title="Month end">
 		{#snippet actions()}
+			<!-- As wide as the column of the figures under it, where that is the last one. -->
 			<PeriodPicker
 				aria-label="Month"
 				layout="fill"
-				class="w-full @[30rem]:w-80"
+				class="w-full @[30rem]:w-80 @[52rem]:w-88 @[60rem]:w-104"
 				value={period}
 				min={firstPeriod}
 				max={today.slice(0, 7)}
