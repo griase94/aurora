@@ -56,7 +56,7 @@
 		parameters: { kit },
 		argTypes: {
 			label: { control: "text", description: "Resting label, e.g. „Void“." },
-			confirmLabel: { control: "text", description: "Armed label. Default: the `confirm` family's `armed` (\"{label}?\" in English) with the label lower-cased." },
+			confirmLabel: { control: "text", description: "Armed label. Default: the `confirm` family's `armed` (\"{label}?\" in English)." },
 			disabled: { control: "boolean" },
 		},
 		args: { label: "Void", disabled: false },

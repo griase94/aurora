@@ -8,13 +8,13 @@
   import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const COPY: Record<string, [string, string]> = {
-    neutral: ["Anna is waiting for €23.80", "The receipt is in. One click on Approve and it goes."],
-    open: ["In review by the board", "We will write as soon as someone has looked at it."],
+    neutral: ["Anna is waiting for €23.80", "The receipt is in. Approve it and the money is on its way."],
+    open: ["Under review by the board", "We will let you know as soon as someone has looked at it."],
     info: ["Financial year 2025 is locked", "Changes to it now go in as a correction in the current year."],
     success: ["On its way back to Anna", "€23.80 goes out with the next transfer."],
     warn: ["A membership fee is overdue", "Bernd has not paid for 38 days."],
     critical: ["The IBAN is missing", "Without an IBAN the expense cannot be paid out."],
-    brand: ["Hello Julia.", `Three expenses are waiting for you, ${formatMoney(AUSLAGEN_OFFEN.cents)} in total.`],
+    brand: ["Hello Julia.", `Three expenses are waiting for you, ${formatMoney(AUSLAGEN_OFFEN.cents, "auto", { locale: "en-GB" })} in total.`],
   };
 
   export const entry: ShowcaseEntry = {

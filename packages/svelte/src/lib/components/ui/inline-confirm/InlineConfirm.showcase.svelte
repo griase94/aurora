@@ -28,8 +28,8 @@
     playground,
     tile,
     code: (a) =>
-      `<InlineConfirm label="${a["label"] ?? "Void"}"${a["confirmLabel"] ? ` confirmLabel="${a["confirmLabel"]}"` : ""}${a["consequence"] ? ` consequence="${a["consequence"]}"` : ""}${a["disabled"] ? " disabled" : ""} onConfirm={storno} />`,
-    codeScript: () => "function storno() {}",
+      `<InlineConfirm label="${a["label"] ?? "Void"}"${a["confirmLabel"] ? ` confirmLabel="${a["confirmLabel"]}"` : ""}${a["consequence"] ? ` consequence="${a["consequence"]}"` : ""}${a["disabled"] ? " disabled" : ""} onConfirm={voidInvoice} />`,
+    codeScript: () => "function voidInvoice() {}",
     demos: [
       {
         id: "rest-armed",
@@ -43,7 +43,7 @@
         good: goodRow,
         bad: badRow,
         goodWhy: { en: "In a row, where the step can be seen and undone: two gestures, no layer.", de: "In einer Zeile, wo der Schritt sichtbar und umkehrbar ist: zwei Gesten, keine Ebene." },
-        badWhy: { en: "For something that cannot be undone (pseudonymise a member), a row button is too quiet: that is ConfirmDialog's job.", de: "Für Unumkehrbares (ein Mitglied pseudonymisieren) ist ein Zeilenknopf zu leise: das ist Sache des ConfirmDialog." },
+        badWhy: { en: "For something that cannot be undone (anonymise a member), a row button is too quiet: that is ConfirmDialog's job.", de: "Für Unumkehrbares (ein Mitglied anonymisieren) ist ein Zeilenknopf zu leise: das ist Sache des ConfirmDialog." },
       },
     ],
     a11y: {
@@ -57,8 +57,8 @@
 {#snippet row(armed: boolean, set: (v: boolean) => void, a: Args)}
   <div class="flex w-full flex-wrap items-start justify-between gap-x-4 gap-y-2 {CARD_SURFACE} px-4 py-3">
     <div class="min-w-0">
-      <p class="text-body font-semibold text-ink-900">{RECHNUNG.nummer} · {RECHNUNG.titel}</p>
-      <p class="text-meta text-ink-500 tabular-nums">{formatMoney(RECHNUNG.cents)} · due {RECHNUNG.faellig}</p>
+      <p class="text-body font-semibold text-ink-900">{RECHNUNG.nummer} · Stall fee, garden party</p>
+      <p class="text-meta text-ink-500 tabular-nums">{formatMoney(RECHNUNG.cents, "auto", { locale: "en-GB" })} · due 28 September 2026</p>
     </div>
     <InlineConfirm
       {armed}
@@ -84,7 +84,7 @@
 {/snippet}
 {#snippet goodRow()}
   <div class="flex w-full max-w-sm items-center justify-between gap-3 {CARD_SURFACE} px-4 py-3">
-    <span class="text-body text-ink-900 tabular-nums">{RECHNUNG.nummer} · {formatMoney(RECHNUNG.cents)}</span><InlineConfirm label="Void" onConfirm={() => {}} />
+    <span class="text-body text-ink-900 tabular-nums">{RECHNUNG.nummer} · {formatMoney(RECHNUNG.cents, "auto", { locale: "en-GB" })}</span><InlineConfirm label="Void" onConfirm={() => {}} />
   </div>
 {/snippet}
 {#snippet badRow()}

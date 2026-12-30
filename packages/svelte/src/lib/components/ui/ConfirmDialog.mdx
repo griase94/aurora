@@ -39,7 +39,7 @@ return and phone docking along.
 - Prefer undo over confirm whenever the act can be reversed (Patterns/Confirm).
 
 ```svelte
-<ConfirmDialog bind:open title="Void this fee?" consequence="The payment is taken out of the accounts." confirmLabel="Void fee" onConfirm={storno} />
+<ConfirmDialog bind:open title="Void this fee?" consequence="The payment is taken out of the accounts." confirmLabel="Void fee" onConfirm={voidFee} />
 ```
 
 ## 02 Anatomy
@@ -85,12 +85,12 @@ is the safe way on and the risky choice is a link in `content` (the portal's
 leave guard: „Keep draft and leave“ beside „Discard draft and
 leave“); then the badge keeps the severity's tone.
 
-| `severity`                      | Act (`confirmVariant` unset) | Badge          | For                                                                              |
-| ------------------------------- | ---------------------------- | -------------- | -------------------------------------------------------------------------------- |
-| `critical` (default)            | `critical`, the solid fill   | red triangle   | irreversible: voiding, deleting for good, anonymising, locking a year            |
-| `warn`                          | `warn-subtle`, the warn tint | amber triangle | recoverable but worth a beat: signing out all devices, a delete nothing hangs on |
-| any, `confirmVariant="success"` | `success`                    | green check    | good and final: marking as paid                                                  |
-| any, `confirmVariant="primary"` | `primary`, the duo           | severity's     | the safe way on, with the risky choice as a link: leaving a form                 |
+| `severity`                      | Act (`confirmVariant` unset) | Badge          | For                                                                                 |
+| ------------------------------- | ---------------------------- | -------------- | ----------------------------------------------------------------------------------- |
+| `critical` (default)            | `critical`, the solid fill   | red triangle   | irreversible: voiding, deleting for good, anonymising, locking a year               |
+| `warn`                          | `warn-subtle`, the warn tint | amber triangle | recoverable but worth a beat: signing out of all devices, a delete nothing hangs on |
+| any, `confirmVariant="success"` | `success`                    | green check    | good and final: marking as paid                                                     |
+| any, `confirmVariant="primary"` | `primary`, the duo           | severity's     | the safe way on, with the risky choice as a link: leaving a form                    |
 
 ## 05 States
 

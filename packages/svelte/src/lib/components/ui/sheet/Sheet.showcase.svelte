@@ -7,10 +7,10 @@
   import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const SPHERES = [
-    { value: "ideeller", label: "Travel" },
-    { value: "zweck", label: "Office" },
-    { value: "vermoegen", label: "Events" },
-    { value: "wirtschaftlich", label: "Membership" },
+    { value: "travel", label: "Travel" },
+    { value: "office", label: "Office" },
+    { value: "events", label: "Events" },
+    { value: "membership", label: "Membership" },
   ];
 
   export const entry: ShowcaseEntry = {
@@ -75,7 +75,7 @@
             </Sheet.Header>
             <Sheet.Body class="gap-2">
               <p class="text-meta font-semibold text-ink-700" id="sc-sheet-sph">Category</p>
-              <Stateful initial={["ideeller"]}>
+              <Stateful initial={["travel"]}>
                 {#snippet children(v, setv)}
                   <FilterChips mode="multiple" options={SPHERES} value={v} onValueChange={setv} ariaLabel="Category" testIdPrefix="sc-sheet" />
                 {/snippet}
@@ -91,7 +91,7 @@
   </Stateful>
 {/snippet}
 {#snippet tile()}
-  <!-- Tall enough that all four Sphären and the reset link sit above the
+  <!-- Tall enough that all four categories and the reset link sit above the
        pinned footer at phone width (at 23rem two hid under the CTA). -->
   <OverlayFrame page height="30rem">
     {#snippet children(to)}
@@ -102,7 +102,7 @@
             <Sheet.Description>Which invoices do you want to see?</Sheet.Description>
           </Sheet.Header>
           <div class="px-5 sm:px-6">
-            <FilterChips mode="multiple" options={SPHERES} value={["ideeller"]} ariaLabel="Category" testIdPrefix="sc-sheet-tile" />
+            <FilterChips mode="multiple" options={SPHERES} value={["travel"]} ariaLabel="Category" testIdPrefix="sc-sheet-tile" />
           </div>
           <Sheet.Footer><Button size="cta">Show 12 invoices</Button></Sheet.Footer>
         </Sheet.Content>
@@ -113,7 +113,7 @@
 {#snippet sides()}
   <div class="flex flex-wrap items-center justify-center gap-2">
     <Button variant="secondary">Filter</Button>
-    <Button variant="secondary">Details of EXP-2026-0042</Button>
+    <Button variant="secondary">Details for EXP-2026-0042</Button>
   </div>
 {/snippet}
 {#snippet goodCount()}<Button>Show 12 invoices</Button>{/snippet}

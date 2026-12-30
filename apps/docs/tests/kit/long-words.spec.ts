@@ -237,7 +237,7 @@ test("an action that leaves a compact callout's sentence too little room stands 
   expect(act.x).toBeCloseTo(text.x, 0);
 });
 
-test("a word of eleven letters stays whole before a full stop, at every width", async ({
+test("a word of eleven letters stays whole before a full stop, from 260 to 460 px", async ({
   page,
 }) => {
   await open(page, CALLOUT, 820);

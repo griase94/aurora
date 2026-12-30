@@ -121,7 +121,7 @@
 		     prose between the dots wraps as usual. -->
 		<figcaption class="text-meta font-semibold text-ink-500">{#each (reduce ? CAPTION.reduce : CAPTION.move).split(SEP) as part, i (i)}{#if i > 0}{SEP}{/if}{#if part.startsWith("--")}<span class="whitespace-nowrap">{part}</span>{:else}{part}{/if}{/each}</figcaption>
 		<div class={frameClass} data-motion-reduce={reduce || undefined} data-overlay-frame={k} bind:this={frames[k]}>
-			<Button variant="secondary" size="cta" onclick={() => show(k)}>Öffnen</Button>
+			<Button variant="secondary" size="cta" onclick={() => show(k)}>Open</Button>
 			<span class="text-meta text-center text-ink-500">{kind === "bottom-sheet" ? "Drag the grabber, also mid-open" : "Esc or the scrim closes"}</span>
 		</div>
 		{@render surface(kind, k)}

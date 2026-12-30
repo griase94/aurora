@@ -146,7 +146,7 @@
 			// A review wait is open everywhere in the app („In Prüfung").
 			tone: "open",
 			title: "Julia is checking three expenses",
-			subtitle: "Until then you cannot change them.",
+			subtitle: "You cannot change them in the meantime.",
 			compact: false,
 			slim: false,
 			titleBreak: false,
@@ -177,7 +177,7 @@
 				<figcaption class="text-ink-500 text-xs"><code>default</code>, with the subject's own icon</figcaption>
 			</figure>
 			<figure class="m-0 flex flex-col gap-1">
-				<Callout compact tone="neutral" title="Nothing to do." subtitle="You get an email when things move on.">
+				<Callout compact tone="neutral" title="You don't need to do anything." subtitle="You will get an email when there is news.">
 					{#snippet icon()}<ClockIcon />{/snippet}
 				</Callout>
 				<figcaption class="text-ink-500 text-xs"><code>compact</code></figcaption>
@@ -193,7 +193,7 @@
 					slim
 					titleBreak
 					tone="warn"
-					title="No access with this address yet."
+					title="This address has no access yet."
 					subtitle="Try another address."
 				/>
 				<figcaption class="text-ink-500 text-xs"><code>slim titleBreak</code></figcaption>
@@ -446,7 +446,7 @@
 		>
 			{#snippet specimen()}
 				<div class="flex w-full flex-col gap-3">
-					<Callout tone="open" title="Julia is checking three expenses" subtitle="Until then you cannot change them." />
+					<Callout tone="open" title="Julia is checking three expenses" subtitle="You cannot change them in the meantime." />
 					<Callout tone="warn" role="status">
 						<strong>View: 2024</strong>, not the current year
 					</Callout>

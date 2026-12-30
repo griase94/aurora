@@ -14,15 +14,15 @@
   const CASES: Record<string, { title: string; consequence: string; label: string; typed?: string; trigger: "critical-subtle" | "warn-subtle" | "secondary" }> = {
     critical: {
       title: "Anonymise this member?",
-      consequence: "Bernd's name and address are replaced for good. His bookings are kept.",
+      consequence: "Bernd's name and address are replaced for good. His entries are kept.",
       label: "Anonymise Bernd",
       typed: "BERND",
       trigger: "critical-subtle",
     },
     warn: {
-      title: "Sign out all devices?",
+      title: "Sign out of all devices?",
       consequence: "You are signed out everywhere, on this device too. Signing in afterwards works by email as usual.",
-      label: "Sign out all devices",
+      label: "Sign out of all devices",
       trigger: "warn-subtle",
     },
     success: {
@@ -74,7 +74,7 @@
       {
         good: goodTyped,
         bad: badTyped,
-        goodWhy: { en: "Irreversible and personal (pseudonymise a member): ask for the name to be typed.", de: "Unumkehrbar und persönlich (ein Mitglied pseudonymisieren): den Namen tippen lassen." },
+        goodWhy: { en: "Irreversible and personal (anonymise a member): ask for the name to be typed.", de: "Unumkehrbar und persönlich (ein Mitglied anonymisieren): den Namen tippen lassen." },
         badWhy: { en: "A typed phrase for an ordinary delete: friction where none is earned.", de: "Ein getippter Satz für ein gewöhnliches Löschen: Reibung, wo keine verdient ist." },
       },
     ],
@@ -118,7 +118,7 @@
       <ConfirmDialog
         open
         title="Anonymise this member?"
-        consequence="Bernd's name and address are replaced for good. His bookings are kept."
+        consequence="Bernd's name and address are replaced for good. His entries are kept."
         confirmLabel="Anonymise Bernd"
         onConfirm={() => {}}
         portalProps={{ to }}

@@ -6,6 +6,9 @@
 	import { FactsTable } from "./facts-table/index.js";
 	import { formatMoney } from "./money/money.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
+
+	/** The examples are English, so their amounts are written that way, too. */
+	const EN = { locale: "en-GB" };
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
@@ -44,7 +47,7 @@
 			{
 				date: "2026-10-26",
 				ruling:
-					"confirmLabel is required (verb + object). requireTyped (typedConfirm aliases it) keeps the act gated, never disabled, until the phrase matches; „Zur Bestätigung eingeben“ / „Gib „X“ genau so ein.“ The variants are critical and success; on a phone the dialog docks.",
+					"confirmLabel is required (verb + object). requireTyped (typedConfirm aliases it) keeps the act gated, never disabled, until the phrase matches; „Type to confirm“ / „Type “X” exactly as shown.“ The variants are critical and success; on a phone the dialog docks.",
 				ref: "ConfirmDialog.svelte",
 			},
 			{
@@ -208,7 +211,7 @@
 						severity="warn"
 						title="Sign out everywhere?"
 						consequence="Every device is signed out, this one too. Just sign in again afterwards."
-						confirmLabel="Sign out all devices"
+						confirmLabel="Sign out of all devices"
 						onConfirm={fn()}
 						portalProps={{ to }}
 						contentProps={FRAMED}
@@ -238,7 +241,7 @@
 						open
 						wide
 						title="Lock financial year 2025?"
-						consequence="After that, nothing in the year's bookings can be changed."
+						consequence="After that, nothing in the year's entries can be changed."
 						requireTyped="2025"
 						bind:typedValue={typed}
 						confirmLabel="Lock 2025"
@@ -250,9 +253,9 @@
 							<FactsTable
 								rows={[
 									{ label: "Entries locked", value: "214", variant: "num" },
-									{ label: "Income", value: formatMoney(1_842_350), variant: "amount", tone: "einnahme" },
-									{ label: "Expenses", value: formatMoney(1_296_040), variant: "amount", tone: "ausgabe" },
-									{ label: "Surplus", value: formatMoney(546_310), variant: "amount" },
+									{ label: "Income", value: formatMoney(1_842_350, "auto", EN), variant: "amount", tone: "einnahme" },
+									{ label: "Expenses", value: formatMoney(1_296_040, "auto", EN), variant: "amount", tone: "ausgabe" },
+									{ label: "Surplus", value: formatMoney(546_310, "auto", EN), variant: "amount" },
 								]}
 							/>
 						{/snippet}
@@ -367,7 +370,7 @@
 		<ConfirmDialog
 			bind:open={keyboardOpen}
 			title="Lock financial year 2025?"
-			consequence="After that, nothing in the year's bookings can be changed."
+			consequence="After that, nothing in the year's entries can be changed."
 			requireTyped="2025"
 			confirmLabel="Lock 2025"
 			onConfirm={fn()}
