@@ -33,7 +33,7 @@
     },
     {
       "place": "The EntityRow in IndexList.svelte: title, meta and trailing",
-      "change": "What a row shows: the name, at most three quiet facts, and on the right the state and the one figure. On a phone the state ends the line of facts where it fits: the third fact, the reference, shows there only while someone searches."
+      "change": "What a row shows: the name, at most three quiet facts, and on the right the state and the one figure. On a phone the state ends the line of facts where it fits. The third fact, the reference, shows from 64rem of window width; below that only while someone searches."
     },
     {
       "place": "ApproveBar.svelte and `onapprove`",
@@ -292,10 +292,6 @@
     {
       "what": "ListHead reserves a phone's foot only for StickyActionBar and stands its bar in the query row's place, so a docked SelectionBar leaves that place empty from medium widths and the list's end uncovered.",
       "standIn": "A sentence saying what can be picked stands in the empty line, and a spacer of --au-selection-bar-dock-h closes the list."
-    },
-    {
-      "what": "EntityRow sets the facts beside the name one after the other, so on a wide page person, date, reference and status stand in no column and cannot be read down the list.",
-      "standIn": "None. Where people compare rows column by column, take Table."
     },
     {
       "what": "The query row's search field, filters, sort and actions differ in height and corner.",

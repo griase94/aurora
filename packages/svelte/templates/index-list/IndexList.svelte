@@ -371,8 +371,8 @@
 							<!-- Who and when lead: that is what people look a claim up by. -->
 							<span><Highlight text={claim.person} {tokens} /></span>
 							<span class="tabular-nums">{day(claim.submittedAt)}</span>
-							<!-- The reference comes where the three facts fit one line, below that only when someone searches: it may be what they typed. The row's name says it to a screen reader at every width. -->
-							<IdChip value={claim.reference} class={tokens.length > 0 ? undefined : "max-[60rem]:hidden"} />
+							<!-- The reference comes from 64rem of window width, where the three facts fit one line; below that only when someone searches: it may be what they typed. The row's name says it to a screen reader at every width. -->
+							<IdChip value={claim.reference} class={tokens.length > 0 ? undefined : "max-lg:hidden"} />
 						{/snippet}
 						{#snippet trailing()}
 							{@const state = CLAIM_STATUS[claim.status]}

@@ -525,7 +525,7 @@
 							</span>
 						{/snippet}
 					</PageHeader>
-					{#if refusal || claim.notices?.length}
+					{#if (refusal && (refusal.stale || !(returnOpen && refusal.decision === "return"))) || claim.notices?.length}
 						<!-- Over all columns, so their titles stay on one line. -->
 						<div class="mb-8 flex flex-col gap-stack">
 							{#if refusal?.stale}
