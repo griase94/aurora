@@ -53,8 +53,11 @@
 			 * Bottom side only: a grabber across the top of the header, and a pull
 			 * down on it dismisses (`onDismiss({ reason: "drag" })`). Default `true`;
 			 * never under `dismissible={false}` or kiosk density.
+			 * `false`: no grabber and no pull, for a sheet that holds typed input.
+			 * `"resist"`: the grabber stays and a pull never closes; the sheet
+			 * gives way by a few pixels and springs back.
 			 */
-			dragToDismiss?: boolean;
+			dragToDismiss?: boolean | "resist";
 			/** Where focus lands on open; default `auto` (a field under a fine pointer, the title under a coarse one). */
 			initialFocus?: OverlayInitialFocus;
 			/** Where focus returns on close when the trigger is gone, disabled or hidden; default the trigger. */
@@ -146,6 +149,7 @@ and returns focus to the trigger.
 	import { getScopeBox, lockScopeScroll } from "../overlay/scope.svelte.js";
 	import { hideOutside, ignoreToasterPress, refusePress } from "../overlay/hide-outside.js";
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
+	import { menuButtonOf, rowLeaving } from "../overlay/menu-row.js";
 	import { createDismissal } from "../overlay/dismissal.svelte.js";
 	import { pushOpenModal } from "../overlay/modal-stack.js";
 	import { watchArrival } from "../overlay/arrival.svelte.js";
@@ -284,6 +288,8 @@ and returns focus to the trigger.
 	);
 
 	let trigger: HTMLElement | null = null;
+	/** The button of the menu whose row opened this, for when the row is gone. */
+	let menuButton: HTMLElement | null = null;
 	let restoreHide: (() => void) | null = null;
 
 	const dismissal = createDismissal({
@@ -388,6 +394,7 @@ and returns focus to the trigger.
 	const drag = dragDismiss({
 		handle: '[data-slot="sheet-grabber"]',
 		enabled: () => hasGrabber && !framed,
+		resists: () => dragToDismiss === "resist",
 		pending: () => pending,
 		refuse: dismissal.refuse,
 		dismiss: () => dismissal.attempt("drag"),
@@ -402,7 +409,11 @@ and returns focus to the trigger.
 		preventScroll={modal && preventScroll !== false}
 		onOpenAutoFocus={(e) => {
 			trigger =
-				ctx?.trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+				ctx?.opener ??
+				ctx?.trigger ??
+				(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+			if (ctx) ctx.opener = null;
+			menuButton = menuButtonOf(trigger);
 			onOpenAutoFocus?.(e);
 			if (!e.defaultPrevented) {
 				e.preventDefault();
@@ -419,7 +430,7 @@ and returns focus to the trigger.
 			if (e.defaultPrevented) return;
 			e.preventDefault();
 			if (framed) return;
-			const target = focusable(trigger) ? trigger : (returnFocus?.() ?? trigger);
+			const target = focusable(trigger) && !rowLeaving(trigger) ? trigger : (returnFocus?.() ?? menuButton ?? trigger);
 			returnFocusTo(target);
 		}}
 		onEscapeKeydown={(e) => {
@@ -468,7 +479,12 @@ and returns focus to the trigger.
 					<!-- The drag zone: a 24px strip across the top of the header,
 					     the pill in it. Hidden from assistive technology: the X and
 					     Esc are the named ways out; the title helps a pointer. -->
-					<div data-slot="sheet-grabber" aria-hidden="true" title={t.dragHandle}>
+					<div
+						data-slot="sheet-grabber"
+						aria-hidden="true"
+						data-resist={dragToDismiss === "resist" ? "" : undefined}
+						title={dragToDismiss === "resist" ? undefined : t.dragHandle}
+					>
 						<span data-slot="sheet-grabber-pill"></span>
 					</div>
 				{/if}

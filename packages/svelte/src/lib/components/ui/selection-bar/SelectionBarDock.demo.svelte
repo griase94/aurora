@@ -13,7 +13,8 @@
 	let {
 		initial = [2, 3, 5],
 		at = 'middle',
-		leaving = false
+		leaving = false,
+		countLabel
 	}: {
 		/** Rows ticked at first paint. */
 		initial?: number[];
@@ -21,6 +22,8 @@
 		at?: 'top' | 'middle' | 'end';
 		/** Clear the selection right after the first paint: the dock's exit. */
 		leaving?: boolean;
+		/** The bar's own count phrase. */
+		countLabel?: (n: number) => string;
 	} = $props();
 
 	const STAFF = [
@@ -94,6 +97,7 @@
 			placement="dock"
 			{open}
 			count={selected.size}
+			{countLabel}
 			commitLabel="Assign to shift"
 			oncommit={() => {}}
 			onexit={() => selected.clear()}

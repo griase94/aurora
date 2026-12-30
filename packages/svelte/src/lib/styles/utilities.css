@@ -74,7 +74,7 @@
    IBAN groups. (The figure-width hyphen that Inter's tnum ships is cut from
    the subset, scripts/subset-inter.py, so a tabular "AUS-2026" stays tight.) */
 @utility text-id {
-  font-family: var(--font-sans);
+  font-family: var(--au-font-sans);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "zero", "cv05", "cv08", "cv11", "calt";
   font-weight: 500;

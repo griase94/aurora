@@ -150,6 +150,8 @@ export function slidingIndicator(
 export interface OverflowFadeOptions {
   /** Selector of the part of an item that needs the rest of it. */
   tail?: string;
+  /** Selector of the one child that holds the items, where the track does not hold them itself. Its end padding is clearance, not content; a negative margin of the same length keeps the clearance out of the track's own width. */
+  line?: string;
 }
 
 /** The lengths below are for a 16px root; the mask is in rem and grows with it. */
@@ -177,6 +179,7 @@ export const OVERFLOW_FADE_RTL =
 
 export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = {}) {
   let opts = options;
+  const line = (options.line && track.querySelector<HTMLElement>(`:scope > ${options.line}`)) || track;
   const setEdge = (edge: "start" | "end", hide?: number, fade?: number) => {
     for (const [name, px] of [[`--hide-${edge}`, hide], [`--fade-${edge}`, fade]] as const)
       if (px === undefined) track.style.removeProperty(name);
@@ -200,7 +203,7 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
     const rtl = isRtl(track);
     const edge = (el: Element) => inlineEdges(el.getBoundingClientRect(), rtl);
     const end = edge(track).end;
-    const items = Array.from(track.children).filter((el) => el.getBoundingClientRect().width);
+    const items = Array.from(line.children).filter((el) => el.getBoundingClientRect().width);
     const cut = items.find((el) => edge(el).end > end + 0.5);
     // Nothing follows the last item: nothing to announce.
     if (!cut) return setEdge("end", 0, 0);
@@ -239,7 +242,7 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
     const rtl = isRtl(track);
     const edge = (el: Element) => inlineEdges(el.getBoundingClientRect(), rtl);
     const start = edge(track).start;
-    const cut = Array.from(track.children).find((el) => {
+    const cut = Array.from(line.children).find((el) => {
       const r = edge(el);
       return r.end > r.start && r.start < start - 0.5 && r.end > start + 0.5;
     });
@@ -254,7 +257,11 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
   }
   function check() {
     const max = track.scrollWidth - track.clientWidth;
-    if (max <= 1) {
+    // The clearance stands there because the row overflows: it is no reason to.
+    // It reaches over the track's own end padding, which stands there anyway.
+    const pad = (el: Element) => parseFloat(getComputedStyle(el).paddingInlineEnd) || 0;
+    const clearance = line === track ? 0 : Math.max(0, pad(line) - pad(track));
+    if (max - clearance <= 1) {
       track.removeAttribute("data-overflow");
       return;
     }
@@ -268,7 +275,7 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
   }
   // The track keeps its size while its content grows (a web font landing,
   // counts arriving): the children are watched too, or the fade never comes.
-  const unwatch = watchChildren(track, check);
+  const unwatch = [track, ...(line === track ? [] : [line])].map((el) => watchChildren(el, check));
   track.addEventListener("scroll", check, { passive: true });
   check();
   return {
@@ -277,7 +284,7 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
       check();
     },
     destroy() {
-      unwatch();
+      for (const stop of unwatch) stop();
       track.removeEventListener("scroll", check);
     },
   };

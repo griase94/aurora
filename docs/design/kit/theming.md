@@ -450,6 +450,43 @@ before the axis.
 axis scope cannot tell which mode it is in. A shadow layer that differs by mode
 writes the difference inside the value, as `light-dark()`.
 
+### `marks`: how a status pill draws its sign
+
+| `data-aurora-marks` | What it is for |
+| --- | --- |
+| `plain` | the default: the check and the cross stand alone, the pill is their frame; the i keeps its ring, the warning its triangle |
+| `outline` | the circled glyphs a Callout draws |
+| `solid` | filled shapes with the sign cut out: found from across the room, loud in a long list |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | plain | outline | solid | What it is |
+| --- | --- | --- | --- | --- |
+| `--au-marks-frame` | 0 | 1 | 1 | 1 frames the check and the cross; a filled mark always has its shape |
+| `--au-marks-fill` | 0 | 0 | 1 | 1 fills the shape and cuts the sign out |
+
+At 12px a circle and the sign in it are two pixels apart, so the circled check,
+the i and the octagon look like one ring with a speck. Under `plain` every tone
+has an outline of its own. The axis reaches the StatusPill and what is built on
+it; a Callout, a toast and a medallion are larger and keep their glyphs, and a
+pill with an `icon` of its own keeps that.
+
+### `status`: whether a status pill has an edge
+
+| `data-aurora-status` | What it is for |
+| --- | --- |
+| `plain` | the default: a soft fill and nothing round it, quieter than the names and amounts beside it |
+| `edged` | a hairline in the tone, for pills on a card or a row with a colour of its own; also what `prefers-contrast: more` takes |
+| `custom` | nothing is set: the element sets the knob itself |
+
+| Knob | plain | edged | What it is |
+| --- | --- | --- | --- |
+| `--au-status-edge` | 0% | 100% | the share of its tone's edge a status pill draws |
+
+The edge is drawn in the pill's border, which is there in both, so the choice
+moves nothing. A ProblemFlag is a status pill and follows. A Callout is not on
+this axis: it is a block of the page, and its `container` and tone say whether it
+has an edge. Nor is a filter pill: its edge is all that makes it a shape at rest.
+
 ### `gated`: how a filled button waits
 
 | `data-aurora-gated` | What it is for |
@@ -507,6 +544,30 @@ stands at the other end: in the place of the date's calendar glyph, and before
 the sign of an amount. An amount too wide for its field shows no lock. In `plain`
 the figure starts where the label starts; a browser without
 `field-sizing: content` indents it there.
+
+### `pinned`: how a pinned bar ends
+
+| `data-aurora-pinned` | What it is for |
+| --- | --- |
+| `fade` | the default: content dissolves into the bar; for calm pages, where bar and page have one colour |
+| `line` | a hairline on the bar's edge, the content whole up to it; for dense pages, and bars that read as a place of their own |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | fade | line | What it is |
+| --- | --- | --- | --- |
+| `--au-pinned-fade` | 24px | 0px | how far content dissolves before it reaches the bar |
+| `--au-pinned-line` | 0% | 12% | the share of the ink in the line, `--au-pinned-edge` |
+
+The bar is opaque in both, and an edge shows only while something is beneath it.
+The line lies in the last row of the bar and is 1px high without a fade, gone
+with one: a bar has the fade or this line. A phone's bottom bar shows a
+hairline with the fade as well: its own, or this one while something is beneath;
+it has none while an action bar rests on it. In the app frame the bars follow
+the attribute as well; on a sheet the line runs along the sheet's upper edge.
+Two fades are no bar's and stay in every
+preset: where the sheet ends at its round lower corners, and over a page's line
+(`data-takes-bar`) on its way into the top bar's place. In forced colours the
+line is a border in the system's text colour.
 
 **Forced colours.** Every scope is `boxed` with its lock, a custom one too
 (`packages/svelte/src/lib/styles/form-fields.css`). `prefers-contrast: more`

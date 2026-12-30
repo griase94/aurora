@@ -68,6 +68,33 @@
 		{ tone: "success", label: "Bezahlt", cents: 12_000 },
 	] as const;
 
+	/** Three ways the same rows stand on a wide page ("Wide columns"). */
+	type WideColumns = "line" | "status" | "facts";
+	const WIDE_KNOB = { columns: { control: "inline-radio", options: ["line", "status", "facts"] } };
+
+	/** An expense: `date` is missing in one row, `project` in some; one has a `flag`. */
+	interface WideRow {
+		name: string;
+		number: string;
+		date?: string;
+		project?: string;
+		flag?: string;
+		status: string;
+		tone: "success" | "open" | "critical" | "neutral";
+		cents: number;
+	}
+	const WIDE_ROWS: WideRow[] = [
+		{ name: "Garden tools", number: "A-014", date: "12.06.2026", project: "Community garden", status: "Paid", tone: "success", cents: 4_860 },
+		{ name: "Stage, lights and sound for the summer party", number: "A-015", date: "14.06.2026", project: "Summer party", status: "Waiting for approval", tone: "open", cents: 1_248_000 },
+		{ name: "Postage", number: "A-016", date: "15.06.2026", status: "Paid", tone: "success", cents: 1_250 },
+		{ name: "Train tickets to the regional meeting", number: "A-1017", project: "Youth exchange", status: "Draft", tone: "neutral", cents: 23_940 },
+		{ name: "Printing the programme", number: "A-1018", date: "21.06.2026", project: "Summer party", flag: "No receipt", status: "Overdue", tone: "critical", cents: 86_500 },
+		{ name: "Roof repair at the clubhouse, first instalment", number: "A-1019", date: "02.07.2026", project: "Clubhouse renovation 2026", status: "Waiting for approval", tone: "open", cents: 12_548_000 },
+		{ name: "Paint", number: "A-1020", date: "03.07.2026", project: "Clubhouse renovation 2026", status: "Paid", tone: "success", cents: 7_425 },
+		{ name: "Hall hire for the autumn concert", number: "A-1021", date: "11.07.2026", status: "Open", tone: "open", cents: 320_000 },
+		{ name: "Workshop materials", number: "A-1022", date: "18.07.2026", project: "Youth exchange", status: "Paid", tone: "success", cents: 15_380 },
+	];
+
 	const { Story } = defineMeta({
 		title: "Components/Data display/EntityList",
 		component: EntityList,
@@ -96,12 +123,9 @@
 			{/snippet}
 			<!-- Status, then the amount from Money: one order in every story. -->
 			{#snippet trailing()}
-				<!-- The trail is FIXED (the ledger pill width, the amount ruler), as in
-				     every app ledger (list-status-track.ts): the band's meta track
-				     ends where the trail starts, so a fixed trail starts the meta on
-				     one edge in every row. -->
-				<StatusPill tone={status.tone} dot class="min-w-[5.75rem] justify-center">{status.label}</StatusPill>
-				<Money valueInCents={status.cents} kind={status.tone === "success" ? "einnahme" : OPEN_CLAIM_KIND} class="min-w-20 text-right text-lead font-semibold" />
+				<!-- No widths: the list gives status and amount their columns. -->
+				<StatusPill tone={status.tone} dot>{status.label}</StatusPill>
+				<Money valueInCents={status.cents} kind={status.tone === "success" ? "einnahme" : OPEN_CLAIM_KIND} class="text-lead font-semibold" />
 			{/snippet}
 		</EntityRow>
 	{/each}
@@ -125,10 +149,8 @@
 				<span class="truncate">{i === 3 ? "Kursgebühr Hochbeet" : "Mitgliedsbeitrag 2026"}</span>
 			{/snippet}
 			{#snippet trailing()}
-				<!-- The trail is FIXED (the ledger pill width, the amount ruler), as in
-				     every app ledger (list-status-track.ts): the band's meta track
-				     ends where the trail starts, so a fixed trail starts the meta on
-				     one edge in every row. -->
+				<!-- Widths of its own, for the column head below that names the same
+				     ones: a minimum the app sets keeps working. -->
 				<StatusPill tone={status.tone} dot class="min-w-[5.75rem] justify-center">{status.label}</StatusPill>
 				<Money valueInCents={status.cents} kind={status.tone === "success" ? "einnahme" : OPEN_CLAIM_KIND} class="min-w-20 text-right text-lead font-semibold" />
 			{/snippet}
@@ -184,6 +206,34 @@
 			</EntityList>
 		</div>
 	</div>
+</Story>
+
+<!-- The same rows three ways, by the arg `columns`: `line` keeps the facts in a
+     line and the trail as the app lays it out (a marked column turns the list's
+     own columns off), `status` is the default (status and amount are columns),
+     `facts` adds a column per fact. The names on date and project keep a row
+     without a date from moving its project; the flag stands in the last column. -->
+<Story name="Wide columns" exportName="WideColumns" argTypes={WIDE_KNOB as never} args={{ label: "Expenses", columns: "facts" } as never}>
+	{#snippet template(args)}
+		{@const columns = (args as unknown as { columns: WideColumns }).columns}
+		{#key columns}
+			<EntityList label="Expenses" facts={columns === "facts" ? "columns" : "line"} data-testid="wide-columns">
+				{#each WIDE_ROWS as row (row.number)}
+					{#snippet wideFacts()}
+						<IdChip value={row.number} />
+						{#if row.date}<span class="tabular-nums" data-row-fact="date">{row.date}</span>{/if}
+						{#if row.project}<span data-row-fact="project">{row.project}</span>{/if}
+						{#if row.flag}<StatusPill tone="critical" dot data-row-fact-end>{row.flag}</StatusPill>{/if}
+					{/snippet}
+					{#snippet wideTrail()}
+						<StatusPill tone={row.tone} dot>{row.status}</StatusPill>
+						<Money valueInCents={row.cents} class="text-lead font-semibold" data-row-col={columns === "line" ? "amount" : undefined} />
+					{/snippet}
+					<EntityRow role="listitem" title={row.name} href="/app/expenses" meta={wideFacts} trailing={wideTrail} />
+				{/each}
+			</EntityList>
+		{/key}
+	{/snippet}
 </Story>
 
 <Story name="States" exportName="States" asChild>

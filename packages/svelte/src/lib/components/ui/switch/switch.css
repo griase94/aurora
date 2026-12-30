@@ -131,7 +131,7 @@
     /* Off, the thumb is ink on the well: white on it was 1.1:1 in Light, and
        an off switch read as an empty capsule. */
     background: var(--au-switch-thumb-off, var(--ink-500));
-    box-shadow: var(--shadow-elev-1);
+    box-shadow: var(--au-elev-1);
     color: var(--_on);
     transition:
       translate var(--dur-fast) var(--ease-out),
@@ -255,7 +255,7 @@
     pointer-events: none;
   }
   [data-slot="switch"][data-invalid] [data-slot="switch-track"][data-state="unchecked"] {
-    box-shadow: inset 0 0 0 1px var(--color-severity-critical-accent);
+    box-shadow: inset 0 0 0 1px var(--au-critical-mark);
   }
   /* Disabled: never opacity; a hairline well, a quiet thumb. */
   [data-slot="switch"][data-disabled] [data-slot="switch-track"] {

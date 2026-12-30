@@ -21,7 +21,7 @@ const REPO = resolve(__dirname, "..", "..");
 /** Set outside the packages, or left empty on purpose; each with its reason. */
 const ELSEWHERE: { name: RegExp; why: string }[] = [
   {
-    name: /^--(spacing|text-sm|text-sm--line-height)$/,
+    name: /^--(spacing|text-(sm|base)(--line-height)?)$/,
     why: "Tailwind's own theme sets it",
   },
   { name: /^--bits-/, why: "bits-ui sets it on the surface it places" },

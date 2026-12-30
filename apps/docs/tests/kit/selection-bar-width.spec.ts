@@ -11,6 +11,7 @@ const BAR = "components-actions-selectionbar";
 const SELECT_ALL = `${BAR}--mixed-select-all`;
 const LIVE = `${BAR}--live-select-then-commit`;
 const LONG = `${BAR}--long-words`;
+const LONG_COUNT = `${BAR}--long-count`;
 const DOCK = `${BAR}--dock-open`;
 const SHELL_DOCK = "components-page-frames-appshell--selection-dock";
 
@@ -55,6 +56,36 @@ async function shape(page: Page) {
     };
   });
 }
+
+/** Puts other words in the count, in both places the bar holds them. */
+const say = (page: Page, words: string) =>
+  slot(page, "selection-count").evaluate((el, text) => {
+    el.textContent = text;
+    el.parentElement!.dataset.countLabel = text;
+  }, words);
+
+/** Whether the count ends in "…": its words need more than the one line it has. */
+const cut = (page: Page) =>
+  slot(page, "selection-count").evaluate(
+    (el) =>
+      el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight,
+  );
+
+/** How much of the count's box its first line leaves empty before the end. */
+const blank = (page: Page) =>
+  slot(page, "selection-count").evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+    const top = Math.min(...rects.map((r) => r.top));
+    const line = rects.filter((r) => r.top - top < r.height / 2);
+    return (
+      el.getBoundingClientRect().right - Math.max(...line.map((r) => r.right))
+    );
+  });
+
+/** The room of the "…" and of the letter that did not fit beside it. */
+const ELLIPSIS = 28;
 
 test("under 34rem the commit has its own full-width line, from there one line holds everything", async ({
   page,
@@ -146,16 +177,98 @@ for (const width of [320, 544, 720, 960])
     page,
   }) => {
     await inBox(page, SELECT_ALL, width);
-    await slot(page, "selection-count").evaluate(
-      (el) =>
-        (el.textContent =
-          "12 von 1.482 Mitgliedsbeiträgen ausgewählt · 12.345,67 €"),
-    );
+    await say(page, "12 von 1.482 Mitgliedsbeiträgen ausgewählt · 12.345,67 €");
     const s = await shape(page);
     expect(s.overflow).toBe(0);
     // At 544 the words do not all fit: there the button wraps, at its width.
     expect(s.oneLine).toBe(width >= 720);
   });
+
+for (const [name, args] of [
+  ["inline", ""],
+  ["docked", "&args=docked:!true"],
+] as const)
+  for (const width of [600, 768, 900])
+    test(`${name}, ${width} wide: a long count is whole where it fits, and gives way where it does not`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width: 1440, height: 800 });
+      await page.goto(`${storyUrl(LONG_COUNT)}${args}`, {
+        waitUntil: "load",
+      });
+      // An address whose arg is dropped would show the inline bar twice.
+      await expect(slot(page, "selection-dock")).toHaveCount(args ? 1 : 0);
+      await slot(page, "selection-bar").evaluate((bar, px) => {
+        bar.style.inlineSize = `${px}px`;
+      }, width);
+      const whole = await shape(page);
+      expect(whole.bar).toBe(width);
+      expect(whole.oneLine).toBe(true);
+      expect(await cut(page)).toBe(false);
+
+      for (const words of [
+        "12 of 1,482 members selected and ready ".repeat(6),
+        `12 ${"Mitgliedsbeitragsrechnungen".repeat(8)}`,
+      ]) {
+        await say(page, words);
+        const long = await shape(page);
+        expect(long.oneLine).toBe(true);
+        expect(long.height).toBe(whole.height);
+        expect(long.overflow).toBe(0);
+        expect(long.after).toBe(whole.after);
+        expect(await cut(page)).toBe(true);
+        // The words run up to the "…", also where one of them is a long compound.
+        expect(await blank(page)).toBeLessThanOrEqual(ELLIPSIS);
+        // It gives way to the commit only: no room is left empty between them.
+        const free = await slot(page, "selection-bar").evaluate((bar) => {
+          const box = (name: string) =>
+            bar.querySelector(`[data-slot="${name}"]`)?.getBoundingClientRect();
+          const all = bar
+            .querySelector('[data-slot="selection-all"]')
+            ?.closest("label")
+            ?.getBoundingClientRect();
+          return (
+            box("selection-commit")!.left -
+            (all ?? box("selection-status"))!.right
+          );
+        });
+        expect(free).toBeGreaterThanOrEqual(11);
+        expect(free).toBeLessThanOrEqual(13);
+      }
+    });
+
+test("a compound that does not fit is cut inside, not left out", async ({
+  page,
+}) => {
+  await inBox(page, SELECT_ALL, 600);
+  await say(page, "12 Mitgliedsbeitragsrechnungen ausgewählt");
+  expect((await shape(page)).oneLine).toBe(true);
+  expect(await cut(page)).toBe(true);
+  expect(await blank(page)).toBeLessThanOrEqual(ELLIPSIS);
+});
+
+test("the bar holds the count's words for its least width, and keeps them in step", async ({
+  page,
+}) => {
+  const held = () =>
+    slot(page, "selection-count").evaluate((el) => ({
+      words: el.textContent!.trim(),
+      label: el.parentElement!.dataset.countLabel,
+    }));
+  await inBox(page, LONG_COUNT, 600);
+  const long = "12 of 1,482 members selected and ready";
+  expect(await held()).toEqual({ words: long, label: long });
+
+  await inBox(page, LIVE, 600);
+  const first = page.getByRole("checkbox", { name: /Drinks/ });
+  for (const n of ["0", "1"]) {
+    await first.click();
+    await expect(slot(page, "selection-bar")).toHaveAttribute("data-count", n);
+    const words = `${n} selected`;
+    await expect.poll(held).toEqual({ words, label: words });
+  }
+});
 
 test.describe("the first tap with longer words, under a finger", () => {
   test.use({ hasTouch: true, isMobile: true });
@@ -178,10 +291,7 @@ test.describe("the first tap with longer words, under a finger", () => {
       expect(one.height).toBe(gate.height);
       expect([gate.overflow, one.overflow]).toEqual([0, 0]);
       // The count is never cut to make room.
-      const cut = await slot(page, "selection-count").evaluate(
-        (el) => el.scrollWidth - el.clientWidth,
-      );
-      expect(cut).toBeLessThanOrEqual(0);
+      expect(await cut(page)).toBe(false);
     });
 
   // The size control of a list's pager, whose label is the full one from 34rem.

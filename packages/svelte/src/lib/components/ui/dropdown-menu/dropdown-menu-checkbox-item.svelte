@@ -19,8 +19,8 @@
 		/** Closes the menu once the row was switched; default `false`, so several can be switched in one go. */
 		closeOnSelect?: boolean;
 		/**
-		 * An icon before the label, drawn at 16 px. As soon as one row of a menu has
-		 * one, the labels of all its rows start in the same column.
+		 * An icon before the label, drawn at 16 px, in a sheet at 20 px. As soon as
+		 * one row of a menu has one, the labels of all its rows start in the same column.
 		 */
 		icon?: Component;
 		/**

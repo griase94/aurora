@@ -47,7 +47,7 @@ const readable = (page: Page, at: number) =>
         Math.max(0, Math.min(r.to, last) - Math.max(r.from, first));
       return {
         state,
-        chips: [...row.children].map((chip) => {
+        chips: [...row.firstElementChild!.children].map((chip) => {
           const [label, count] = [...chip.querySelectorAll("span > span")];
           return {
             visible: along(chip).to > 0 && along(chip).from < box.width,
@@ -117,7 +117,10 @@ for (const dir of ["ltr", "rtl"] as const)
                 count.remove();
               }
             if (look === "one character")
-              for (const chip of [...row.children].slice(3, 4))
+              for (const chip of [...row.firstElementChild!.children].slice(
+                3,
+                4,
+              ))
                 chip.querySelector("span > span")!.textContent = "3";
             const settled = () =>
               new Promise((r) =>
@@ -135,7 +138,7 @@ for (const dir of ["ltr", "rtl"] as const)
                 : { start: box.right - r.left, end: box.right - r.right };
             };
             const max = row.scrollWidth - row.clientWidth;
-            const chips = [...row.children];
+            const chips = [...row.firstElementChild!.children];
             const out = [];
             // From 8px of the next capsule hidden to 44px of it in the row.
             for (const [i, next] of chips.slice(1).entries())
@@ -370,4 +373,35 @@ test("Components/Actions/DrillLink · the chevron stands behind the last word of
     expect(behind).toBeLessThanOrEqual(8);
     expect(off).toBeLessThanOrEqual(3);
   }
+});
+
+test("Components/Actions/DrillLink · a back link's chevron stands on the first line of a label that wraps, and a long word breaks with a hyphen", async ({
+  page,
+}) => {
+  await open(page, "components-actions-drilllink--long-words", 390);
+  const back = await page
+    .locator('#storybook-root [data-slot="drill-link"][data-back]')
+    .evaluate((link) => {
+      const label = link.querySelector('[data-slot="drill-link-label"]')!;
+      const chevron = link
+        .querySelector('[data-slot="drill-link-chevron"]')!
+        .getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const lines = [...range.getClientRects()].filter((r) => r.width > 0);
+      return {
+        lines: lines.length,
+        hyphens: getComputedStyle(label).hyphens,
+        before: lines[0]!.left - chevron.right,
+        off: Math.abs(
+          (chevron.top + chevron.bottom) / 2 -
+            (lines[0]!.top + lines[0]!.bottom) / 2,
+        ),
+      };
+    });
+  expect(back.lines).toBeGreaterThan(1);
+  expect(back.hyphens).toBe("auto");
+  expect(back.before).toBeGreaterThanOrEqual(0);
+  expect(back.before).toBeLessThanOrEqual(8);
+  expect(back.off).toBeLessThanOrEqual(1.5);
 });

@@ -5,6 +5,7 @@
 	import type { OverlayBackProps } from '../overlay/back.svelte.js';
 	import type { OverlayDismissDetails, OverlayInitialFocus } from '../overlay/types.js';
 	import type { OverlayMessages } from '../close-button/messages.js';
+	import type { HeadLeadProps } from '../overlay/head-lead.js';
 	import { useAurora } from '../_shared/aurora-context.js';
 
 	/**
@@ -43,7 +44,8 @@
 		WithElementRef<HTMLAttributes<HTMLDivElement>, HTMLElement>,
 		'title' | 'children'
 	> &
-		OverlayBackProps & {
+		OverlayBackProps &
+		HeadLeadProps & {
 			/** Open state; bindable. */
 			open?: boolean;
 			/** Called when the sheet opens or closes. */
@@ -56,7 +58,7 @@
 			description?: string;
 			/** Title level; default 2. */
 			titleLevel?: HeadingLevel;
-			/** Title and description for screen readers only. */
+			/** Title and description for screen readers only; `icon` and `leading` are not drawn then. */
 			srOnlyHeader?: boolean;
 			/** The named close X: `always` visible (default) or shown on keyboard `focus`. */
 			closeButton?: BottomSheetCloseButton;
@@ -136,6 +138,9 @@ use `Sheet side="bottom"`.
 		onDismiss,
 		title,
 		description,
+		icon,
+		tone,
+		leading,
 		titleLevel = 2,
 		srOnlyHeader = false,
 		closeButton,
@@ -226,7 +231,7 @@ use `Sheet side="bottom"`.
 		{...contentProps}
 		{...restProps}
 	>
-		<Sheet.Header class={srOnlyHeader ? 'sr-only' : undefined}>
+		<Sheet.Header {...srOnlyHeader ? { class: 'sr-only' } : { icon, tone, leading }}>
 			<Sheet.Title level={titleLevel}>{title}</Sheet.Title>
 			{#if description}
 				<Sheet.Description>{description}</Sheet.Description>

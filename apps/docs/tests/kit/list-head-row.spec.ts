@@ -66,8 +66,9 @@ test("components-data-display-listhead--view-switch: in a 1136 px column the sea
     const search = el
       .querySelector('input[type="search"]')!
       .getBoundingClientRect();
+    // The chips, not their group: its box has room for the glow around them.
     const lens = el
-      .querySelector('[aria-label="Beitragsstatus"]')!
+      .querySelector('[aria-label="Beitragsstatus"] [role="radio"]')!
       .getBoundingClientRect();
     return {
       width: box.width,
