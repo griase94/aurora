@@ -15,6 +15,11 @@
 - Find: `grep -rnE "<(CheckboxRow|Checkbox)" src`. What follows a checkbox row in a form keeps its
   distance by the row's margin, no longer by its own. Do: a margin class of your own (`mt-*`) on the
   part right after such a row adds to that step now; take it off, or make it smaller by the step.
+- One rule of this kind in an app's own CSS hides the gain on every page that loads it. Find:
+  `grep -rnE ":has\(.*\) .*\[data-slot|\[data-slot=[^]]*\][^ ]* [+~] " src --include=*.css --include=*.svelte`.
+  Do, where the last part of the selector has only a `data-slot`, a tag or nothing for a name: ask
+  for it by a class only it has, and in front of a `+` or a `~` write a class in place of the
+  `[data-slot]`.
 - Find a class of your own with one of these names, which would style the library's part now:
   `grep -rnE "\.(sheet-body|sheet-close-anchor|dialog-header|dialog-close-anchor|list-head-bar|page-shell-column|radio-group-item|field-problem|field-error-icon|button-spinner|button-spinner-mark|table-scroll|table-cell-link|fieldset-legend|fieldset-section|radio-group-input|switch-input|switch-marks|side-nav-(section|item|toggle)|skeleton-row|app-shell-(main|topbar|column|home|brand|lead|title|back|menu-button|bottom-bar|command|actions))([^a-z0-9_-]|$)" src`.
   Do: rename yours.
