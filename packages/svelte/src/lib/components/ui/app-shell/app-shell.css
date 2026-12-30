@@ -931,6 +931,10 @@
       min-inline-size: min-content;
       max-inline-size: var(--_home-w);
     }
+
+    [data-slot="app-shell"]:not([data-model="drawer"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead > .app-shell-home > .app-shell-brand {
+      --_brand-part-min: auto;
+    }
   }
 
   /* On a desktop it is whole while the row has the room too, and ends at its link's end after that. */
@@ -974,11 +978,11 @@
     }
   }
 
-  /* Where a tablet's bar cuts it, words that wrap do not make the bar taller. */
+  /* A brand that has left the bar would still wrap at no width and make it taller: the margin takes its height back. The
+     percentage is of the link's width, so with a mark's width or more there is none. */
   @container app-shell (40rem <= width < 64rem) {
     [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand {
-      max-block-size: var(--au-hit-min);
-      overflow-y: clip;
+      margin-block: min(0px, (100% - 1.7rem) * 999);
     }
   }
 

@@ -1204,6 +1204,45 @@ test("from a tablet on a logo and a brand that wraps are as wide as the brand's 
   await widths(160);
 });
 
+test("on a tablet a name over a second line is whole where there is room, and takes no height once it has left", async ({
+  page,
+}) => {
+  const open = async (args: string) => {
+    await page.setViewportSize({ width: 960, height: 700 });
+    await page.goto(`${storyUrl(SCOPE)}&args=navigation:drawer${args}`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    const row = slot(page, "app-shell-topbar-row");
+    const without = (await row.boundingBox())!.height;
+    await row.locator(".app-shell-brand-parts").evaluate((parts) => {
+      parts.innerHTML =
+        '<span><b style="display:block">Fieldwork north</b><small style="display:block">North depot, since 1998</small></span>';
+    });
+    return { row, without };
+  };
+  const { row } = await open("");
+  await shellWide(page, 960);
+  // Nothing of the second line lies outside the box that would cut it.
+  expect(
+    await row.locator(".app-shell-brand").evaluate((brand) => {
+      const small = brand.querySelector("small")!.getBoundingClientRect();
+      const box = brand.getBoundingClientRect();
+      return Math.max(small.bottom - box.bottom, small.right - box.right);
+    }),
+  ).toBeLessThanOrEqual(0.5);
+  const gone = await open(";about:client");
+  await shellWide(page, 744);
+  await expect
+    .poll(
+      async () =>
+        (await gone.row.locator('[data-slot="app-shell-home"]').boundingBox())!
+          .width,
+    )
+    .toBe(0);
+  expect((await gone.row.boundingBox())!.height).toBeCloseTo(gone.without, 0);
+});
+
 test("on a tablet a title takes the room of a brand of the app's own, not more", async ({
   page,
 }) => {

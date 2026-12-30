@@ -14,6 +14,8 @@
   before, it lay over the scope there. Where the row has the room it is as wide as before. One name with
   `truncate`, as the snippet's only element or after an `<svg>`, ends in dots; any other brand is cut without them. Put every
   word of the name in that element: bare text beside it makes the brand wider than before.
+- What a `brand` snippet draws in the bar now stands in one more box, `.app-shell-brand-parts`. Find:
+  `grep -rn "app-shell-brand" src`, tests too, and take a `>` after `[data-slot="app-shell-brand"]` out.
 - Between 40rem and 64rem a scope that is a button or a link is cut at its own edge, as on a phone: a dot that hangs over its side does not show.
 - Find: `grep -rnE "iconOnly|--au-app-shell-command-width" src`. Look for a `command` snippet that draws a button with
   words in place of a field, and for a width of your own: it now counts from 40rem on.
