@@ -33,8 +33,9 @@ beforeEach(() => {
   document.body.replaceChildren();
   document.body.style.background = "rgb(255, 255, 255)";
 });
-afterEach(() => {
+afterEach(async () => {
   for (const release of releases.splice(0)) release();
+  await frame();
 });
 
 describe("the page's theme-color", () => {
@@ -43,9 +44,19 @@ describe("the page's theme-color", () => {
     expect(tags()).toEqual(["#0a141e"]);
     release();
     releases = [];
+    await frame();
     expect(tags()).toEqual([]);
     await claim({ color: undefined });
     expect(tags()).toEqual(["#ffffff"]);
+  });
+
+  it("keeps its tag while an effect lets go and asks again", async () => {
+    const value = { color: undefined, bar: band("rgb(1, 2, 3)") };
+    const release = await claim(value);
+    release();
+    expect(tags()).toEqual(["#010203"]);
+    await claim(value);
+    expect(tags()).toEqual(["#010203"]);
   });
 
   it("follows a part that fills the band, not a mark in its corner", async () => {

@@ -1,16 +1,17 @@
 # The edges of a phone's screen follow the theme
 
 - Around an `AppShell` that fills the window, `html` and `body` have the colour of what stands at the window's edges: the
-  bars' fill on a phone, and in `frame="tone"` at every width, else the frame's ground. It shows past the page's end, in an
-  empty scrollbar gutter, and where a phone paints around the page. Before, `body` had `--background` under every frame.
+  bars' fill on a phone, and in `frame="tone"` at every width, else the frame's ground. It shows past the page's end and
+  in an empty scrollbar gutter. A phone is reported to show it around its notch and under its own bars too; that is not yet
+  seen on a device. Before, `body` had the page's background (`bg-background`) under every frame.
   With `frame="blend"` and the default colours nothing changes, and nothing on a page without a shell.
 - One `theme-color` tag follows the theme at run time: the fill of the banner or the top bar, and the page's ground where
   there is no `AppShell` below `provideAurora` or `AuroraRoot`. `themeColor` on `AppShell` or in the context names another:
   `top`, `ground`, `none` or a CSS colour. A `theme-color` tag of the app's own stays in force until the app names one.
 - Find: `grep -rnE "theme-color|themeColor|--au-app-shell-(ground|bar-surface|nav-surface)" src`, and
-  `grep -rnE -A8 "(^|[[:space:],}(])(html|body)[^{;]*\{|<(html|body)" src | grep -E "background|bg-"`. The second lists every
-  background near `html` and `body`; read the lines above each hit.
-- Do: take out a background on `html` or `body` that only repeats `--background`: outside Tailwind's base layer it covers
+  `grep -rnE -A8 "(^|[[:space:],}(])(:root|html|body)[^{;]*\{|<(html|body)" src | grep -E "[^-]background(-color)?:|bg-"`. The second lists every
+  background near `:root`, `html` and `body`; read the lines above each hit.
+- Do: take out a background on `html` or `body` that only repeats the page's background: outside Tailwind's base layer it covers
   the new colour. One with a colour of its own on `html` inside that layer no longer counts beside a shell: name it as
   `--au-page-ground` on `html`. That paints `body` too, also on a page without a shell. Where a bar or the ground has a gradient, name a flat colour as `--au-page-ground` on `html`. Set the
   shell's colours on `html`, not on the shell. Take out a `theme-color` tag with one fixed colour, and a script that writes
@@ -26,10 +27,10 @@
     {
       "components": ["app-shell", "styles"],
       "look": "changed",
-      "was": "body had --background around every frame, and only a sheet from 40rem gave html its ground.",
+      "was": "body had the page's background around every frame, and only a sheet from 40rem whose document scrolls gave html its ground.",
       "now": "The window has the bars' fill on a phone and in tone, else the frame's ground.",
       "keep": {
-        "css": ":is(body, html:not(:has([data-slot=\"app-shell\"][data-frame=\"sheet\"][data-canvas=\"wide\"]))) { --_page-ground: initial; }"
+        "css": ":is(body, html:not(:has([data-slot=\"app-shell\"][data-frame=\"sheet\"][data-canvas=\"wide\"][data-scroll=\"document\"]))) { --_page-ground: initial; }"
       },
       "story": "components-page-frames-appshell--screen-edges",
       "design": ["colour"]

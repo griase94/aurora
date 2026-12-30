@@ -16,7 +16,7 @@
 /**
  * `top` (default) the fill at the page's upper edge, a banner or the top bar,
  * and the ground on a page without a shell; `ground` the page's ground;
- * `none` writes no tag; or a CSS colour.
+ * `none` writes no tag; or a CSS colour one cannot see through.
  */
 export type ThemeColor = "top" | "ground" | "none" | (string & {});
 
@@ -34,6 +34,7 @@ export interface ThemeColorClaim {
 const claims: (() => ThemeColorClaim)[] = [];
 let tag: HTMLMetaElement | null = null;
 let stop: (() => void) | null = null;
+let idle = 0;
 let pen: CanvasRenderingContext2D | null | undefined;
 
 const hex = (parts: number[]) => `#${parts.map((n) => n.toString(16).padStart(2, "0")).join("")}`;
@@ -147,13 +148,16 @@ function watch(): () => void {
 
 function restart(): void {
   stop?.();
+  cancelAnimationFrame(idle);
   stop = claims.length > 0 ? watch() : null;
-  if (!stop) write();
+  // An effect that asks again lets go first: the tag stays until the frame says that nobody did.
+  if (!stop) idle = requestAnimationFrame(write);
 }
 
 /**
  * Claims the document's tag until the returned function runs. The latest claim
- * holds. Call it in an effect that reads what the claim reads: it asks again
+ * holds; those made as `last`, a provider's, count where there is no other, the
+ * first of them. Call it in an effect that reads what the claim reads: it asks again
  * whenever the effect does.
  */
 export function claimThemeColor(claim: () => ThemeColorClaim, last = false): () => void {

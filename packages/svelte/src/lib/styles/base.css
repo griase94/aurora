@@ -158,14 +158,7 @@
   body {
     /* Grayscale smoothing: Inter on macOS renders heavier without it, and
        light text on the Nacht card turns doughy. */
-    @apply text-foreground antialiased;
-    /* The page's ground: past the page's end, under a phone's own bars and
-       around its notch the browser shows this colour. An app names another with
-       --au-page-ground on html; a frame that fills the window names its own. */
-    background-color: var(
-      --au-page-ground,
-      var(--_page-ground, var(--background))
-    );
+    @apply bg-background text-foreground antialiased;
   }
   html {
     @apply font-sans;
@@ -204,6 +197,15 @@
     blockquote
   ) {
     overflow-wrap: break-word;
+  }
+}
+/* A ground of the page's own: --au-page-ground on html, which an app names, or
+   the one a frame that fills the window names (AppShell). It is what shows
+   past the page's end. Where neither is named, the page's background above
+   stays, whatever the app has made of it. */
+@layer aurora.components {
+  body {
+    background-color: var(--au-page-ground, var(--_page-ground, revert-layer));
   }
 }
 

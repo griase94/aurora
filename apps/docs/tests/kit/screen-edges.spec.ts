@@ -152,6 +152,14 @@ test("the app's own grounds win, and a theme on body alone keeps html bare", asy
   expect(seen.body).not.toBe("#ffffff");
 });
 
+/** The page's background as an app can have made it, and what body then has. */
+const OWN_PAGE = [
+  [":root { --color-background: #070809; }", "#070809"],
+  ["body { --au-surface: #070809; }", "#070809"],
+  // Channels, as older themes write them: no colour by itself.
+  [":root { --background: 0 0% 50%; }", "#ffffff"],
+] as const;
+
 test("without a shell the page keeps what the app gives it", async ({
   page,
 }) => {
@@ -159,6 +167,11 @@ test("without a shell the page keeps what the app gives it", async ({
   await slot(page, "app-shell").evaluate((el) => el.remove());
   const bare = await fills(page);
   expect([bare.html, bare.body]).toEqual(["none", "#ffffff"]);
+  for (const [css, body] of OWN_PAGE) {
+    const tag = await page.addStyleTag({ content: css });
+    expect((await fills(page)).body, css).toBe(body);
+    await tag.evaluate((el) => (el as HTMLElement).remove());
+  }
   await page.addStyleTag({
     content: "@layer base { html { background: rgb(4, 5, 6); } }",
   });
@@ -166,7 +179,7 @@ test("without a shell the page keeps what the app gives it", async ({
 });
 
 /** The recipe of the upgrade note on the screen's edges; tests/unit/screen-edges-recipe.test.ts holds the two together. */
-const WAY_BACK = `:is(body, html:not(:has([data-slot="app-shell"][data-frame="sheet"][data-canvas="wide"]))) { --_page-ground: initial; }`;
+const WAY_BACK = `:is(body, html:not(:has([data-slot="app-shell"][data-frame="sheet"][data-canvas="wide"][data-scroll="document"]))) { --_page-ground: initial; }`;
 
 test("the way back gives the former colours", async ({ page }) => {
   for (const [width, frame, html] of [
@@ -185,7 +198,19 @@ test("the way back gives the former colours", async ({ page }) => {
     expect(seen.html, `${frame} ${width}`).toBe(
       html === "ground" ? seen.ground : "none",
     );
-    if (html === "ground") continue;
+    for (const [css, body] of OWN_PAGE) {
+      const tag = await page.addStyleTag({ content: css });
+      expect((await fills(page)).body, css).toBe(body);
+      await tag.evaluate((el) => (el as HTMLElement).remove());
+    }
+    if (html === "ground") {
+      // Only a document that scrolls had it.
+      await slot(page, "app-shell").evaluate(
+        (el) => (el.dataset["scroll"] = "main"),
+      );
+      expect((await fills(page)).html).toBe("none");
+      continue;
+    }
     // A background the app's base layer gives html counts again.
     await page.addStyleTag({
       content: "@layer base { html { background: #040506; } }",
