@@ -169,6 +169,11 @@
 		 * it stays whose it was, with its check.
 		 */
 		reseed(text: string, options?: { keep?: boolean }): void;
+		/**
+		 * What the field says from here on is spoken, as after an edit of its own: another field is about
+		 * to change what this one thinks of its value.
+		 */
+		wake(): void;
 		/** Speak through the field's throttled polite channel. */
 		say(text: string, current?: () => boolean): void;
 		/**
@@ -1946,6 +1951,10 @@
 		endHold();
 		errorCleared = error;
 		host?.dismissError();
+	}
+	/** What the field says next is news, though nobody edited it (see SmartFieldApi.wake). */
+	export function wake() {
+		acted = true;
 	}
 	/** Speak through the field's throttled polite channel (lowest priority: never over a refusal or a blocking problem). */
 	export function say(text: string, current?: () => boolean) {

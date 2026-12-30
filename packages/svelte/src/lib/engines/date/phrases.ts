@@ -1416,11 +1416,51 @@ function leadingWeekday(
   return word ? { weekday: word.value, rest: text.slice(m[0].length) } : null;
 }
 
+/** Half a year: an end further on than that is no guess for a year nobody typed. */
+const NEAR_DAYS = 183;
+
+/**
+ * The year of a last day typed without one: the first such day on or after
+ * `start`. After 05.06.2025 a `15.7.` is that summer's, after 28 December a
+ * `3.1.` is the new year's. A day before the start stays where it was read when
+ * the next one is more than half a year on: that is more likely a mistake than
+ * a period of eleven months, and the field says so.
+ */
+export function periodEnd(
+  r: DateTextRead,
+  start: string | undefined,
+): DateTextRead {
+  if (!start || r.kind !== "date" || !r.yearInferred || r.dayOnly) return r;
+  const [year, month, day] = isoParts(r.iso);
+  let iso = r.iso;
+  for (let y = year - 1; toIso(y, month, day) >= start; y--)
+    if (dayExists(y, month, day)) iso = toIso(y, month, day);
+  if (iso < start) {
+    const near = addDays(start, NEAR_DAYS);
+    for (let y = year + 1; toIso(y, month, day) <= near; y++)
+      if (dayExists(y, month, day) && toIso(y, month, day) >= start) {
+        iso = toIso(y, month, day);
+        break;
+      }
+  }
+  if (iso === r.iso) return r;
+  return {
+    ...r,
+    iso,
+    ghost:
+      r.ghost?.kind === "year"
+        ? { ...r.ghost, text: iso.slice(0, 4), iso }
+        : r.ghost,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // The server's reading (no-JS posts the typed text)
 // ---------------------------------------------------------------------------
 
 export interface ParseDateTextOptions extends DateTextOptions {
+  /** The first day of the period this date ends: a day without its year follows it (`periodEnd`). */
+  start?: string;
   min?: string;
   max?: string;
   minError?: BoundMessage;
@@ -1456,7 +1496,10 @@ export function parseDateText(
   const { min, max, minError, maxError, today } = options;
   const say = options.messages ?? DATE_ENGINE_MESSAGES_EN;
   const direction = options.direction ?? defaultDirection(min, max, today);
-  const r = readDateText(text, { ...options, today, direction });
+  const r = periodEnd(
+    readDateText(text, { ...options, today, direction }),
+    options.start,
+  );
   const trimmed = text.trim();
   switch (r.kind) {
     case "empty":

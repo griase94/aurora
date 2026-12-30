@@ -18,7 +18,7 @@ const OVERLAY = [
   "BottomSheet",
 ];
 const TYPED =
-  /<(?:input|textarea|Input|Textarea|SmartField|DateField|MoneyField|NumberField|AmountField|EmailField|IbanField|HeroField|Combobox|PostcodeCity|[A-Z]\w*(?:Fields|Form))\b(?![^>]*\btype\s*=\s*["'](?:hidden|checkbox|radio|search)["'])/;
+  /<(?:input|textarea|Input|Textarea|SmartField|DateField|DateRangeField|MoneyField|NumberField|AmountField|EmailField|IbanField|HeroField|Combobox|PostcodeCity|[A-Z]\w*(?:Fields|Form))\b(?![^>]*\btype\s*=\s*["'](?:hidden|checkbox|radio|search)["'])/;
 const SUBMITS = /<form\b|\btype\s*=\s*["']submit["']/;
 /** A question before closing, by the names apps and the library give it. */
 const GUARD =
