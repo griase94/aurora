@@ -181,8 +181,11 @@
   [data-button-size]:is([data-look="critical"], [data-look="success"]) {
     --_press-ink: black;
   }
+  /* In Dark its label is as light as its tint allows, so the step goes towards black there;
+     in Light it is half as strong, in the label's colour. */
   [data-button-size][data-look="critical-subtle"] {
-    --_press-mix: 6%;
+    --_press-ink: light-dark(color-mix(in srgb, currentColor 50%, transparent), black);
+    --_press-mix: 12%;
   }
   [data-button-size][data-look="ghost-critical"] {
     --_press-mix: 8%;
