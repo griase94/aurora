@@ -1000,7 +1000,7 @@ for (const args of [
     await page.goto(`${storyUrl(SCOPE)}&args=${args}`, { waitUntil: "load" });
     await expect(shell(page)).toHaveAttribute("data-measured", "");
     const docked = args.includes("sidebar");
-    for (const width of [639, 640, 700, 744, 800, 831, 832, 896, 960, 1024]) {
+    for (const width of [639, 640, 700, 744, 800, 831, 832, 896, 960, 1008]) {
       await page.setViewportSize({ width, height: 700 });
       const field = width >= (docked ? 832 : 640);
       const read = () =>
@@ -1029,7 +1029,12 @@ for (const args of [
             : { field, lines: 1, clash: false },
         );
       // The links in a `top` bar keep their room before the search does.
-      const least = args.includes("top") && width >= 896 ? 160 : 176;
+      const least =
+        args.includes("top") && width >= 896
+          ? 160
+          : args.includes("settings")
+            ? 256
+            : 224;
       const { width: wide } = (await slot(
         page,
         "app-shell-command",
@@ -1037,6 +1042,115 @@ for (const args of [
       if (field) expect(wide, `${width} px`).toBeGreaterThanOrEqual(least - 1);
     }
   });
+
+test("on a tablet a title leaves whole before it cuts the scope to a stump", async ({
+  page,
+}) => {
+  const open = async (width: number, args: string) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto(
+      `${storyUrl(SCOPE)}&args=about:client;titleInBar:always;${args}`,
+      { waitUntil: "load" },
+    );
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    await page.waitForTimeout(300);
+    return {
+      title: await slot(page, "app-shell-title").evaluate((el) =>
+        el.hasAttribute("data-shown"),
+      ),
+      cut: await slot(page, "app-shell-scope")
+        .locator(".truncate")
+        .evaluate((el) => el.scrollWidth > el.clientWidth),
+      scope: (await slot(page, "app-shell-scope").boundingBox())!.width,
+    };
+  };
+  expect(await open(744, "page:long")).toMatchObject({
+    title: false,
+    cut: false,
+  });
+  expect(await open(744, "page:jobs")).toMatchObject({ title: true });
+  const both = await open(832, "page:long");
+  expect(both.title).toBe(true);
+  expect(both.scope).toBeGreaterThanOrEqual(143);
+});
+
+for (const navigation of ["auto", "drawer"])
+  test(`in a full bar the arrow and the title come to rest, the same from either side: ${navigation}`, async ({
+    page,
+  }) => {
+    await openRecord(
+      page,
+      1000,
+      `navigation:${navigation};scoped:!true;longTitle:!true`,
+    );
+    await scrollRecord(page, 300);
+    const seen = await page.evaluate(async () => {
+      const shell = document.querySelector<HTMLElement>(
+        '[data-slot="app-shell"]',
+      )!;
+      const actions = shell.querySelector<HTMLElement>(
+        '[data-slot="app-shell-actions"]',
+      )!;
+      const frames = async (count: number) => {
+        for (let i = 0; i < count; i++)
+          await new Promise((done) => requestAnimationFrame(done));
+      };
+      const lead = shell.querySelector<HTMLElement>(
+        '[data-slot="app-shell-topbar"] [data-slot="app-shell-lead"]',
+      )!;
+      const state = () =>
+        [
+          lead.hasAttribute("data-back"),
+          lead.hasAttribute("data-alone"),
+          lead.querySelector("[data-shown]") !== null,
+        ].join();
+      let changes = 0;
+      new MutationObserver((all) => (changes += all.length)).observe(shell, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: [
+          "data-back",
+          "data-alone",
+          "data-tight",
+          "data-shown",
+        ],
+      });
+      const restless: string[] = [];
+      const differ: string[] = [];
+      for (const room of [0, 270, 290, 320]) {
+        actions.style.minInlineSize = `${room}px`;
+        const down = new Map<number, string>();
+        const widths = [980, 920, 860, 800, 760, 720, 680, 660, 640];
+        for (const width of [...widths, ...[...widths].reverse()]) {
+          shell.style.inlineSize = `${width}px`;
+          await frames(8);
+          changes = 0;
+          await frames(10);
+          if (changes) restless.push(`${room} at ${width}: ${changes}`);
+          const before = down.get(width);
+          if (before === undefined) down.set(width, state());
+          else if (before !== state())
+            differ.push(`${room} at ${width}: ${before} or ${state()}`);
+        }
+      }
+      return { restless, differ };
+    });
+    expect(seen).toEqual({ restless: [], differ: [] });
+  });
+
+test("on a desktop the arrow alone keeps its own column beside a scope", async ({
+  page,
+}) => {
+  await openRecord(page, 1200, "scoped:!true;titleInBar:never");
+  await scrollRecord(page, 300);
+  await expect(arrow(page)).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (await slot(page, "app-shell-lead").first().boundingBox())!.width,
+    )
+    .toBeLessThan(40);
+});
 
 test("an app can keep the search an icon on a small tablet", async ({
   page,
@@ -2849,7 +2963,7 @@ test.describe("with motion", () => {
   test.use({ contextOptions: { reducedMotion: "no-preference" } });
   for (const [width, args] of [
     [1440, "scoped:!true"],
-    [744, "scoped:!true"],
+    [832, "scoped:!true"],
     [390, ""],
   ] as const)
     test(`the arrow comes beside the title at ${width} px, ${args ? "with" : "without"} a scope`, async ({
@@ -3054,10 +3168,6 @@ test("the arrow alone pushes nothing out of a bar without a scope", async ({
   await openRecord(page, 760, "navigation:drawer;longTitle:!true");
   await slot(page, "app-shell-actions").evaluate(
     (el) => (el.style.minInlineSize = "24rem"),
-  );
-  // A field would give way first.
-  await slot(page, "app-shell-command").evaluate(
-    (el) => (el.style.flex = "0 0 2.75rem"),
   );
   let alone = 0;
   for (let width = 760; width >= 640; width -= 8) {

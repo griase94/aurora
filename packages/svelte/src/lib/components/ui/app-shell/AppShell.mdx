@@ -153,12 +153,13 @@ width; main has no inline padding.
 - **Search opens at the top.** On a phone the `command` slot is a 44 px icon
   button in the top bar (`iconOnly`); the palette it opens is its own
   component and opens from the top. From a 40rem shell it is a field, 16rem wide,
-  14rem beside a scope, and up to 24rem as the bar grows. Beside a docked sidebar
+  14rem beside a scope, and it grows with the bar to 24rem. Beside a docked sidebar
   (`navigation="sidebar"`) the bar is narrower, so the field starts at 52rem.
   `commandFieldFrom` moves the start: `wide` is 52rem, or give a length;
   `--au-app-shell-command-width` sets the width.
-- **One line from a tablet on.** Where the parts of the bar do not fit, the title
-  is cut first, then the scope, and the search last.
+- **One line on a tablet.** From 40rem to 64rem, where the parts of the bar do not
+  fit, the brand leaves first, then the title is cut. Beside a scope the title stays
+  out where it would leave the scope less than 9rem. The search gives way last.
 - **Render at most `actionsMax` actions** (1 below a 26rem shell, 2 from
   there). The shell never counts or moves children: put what does not fit
   into the account menu.
