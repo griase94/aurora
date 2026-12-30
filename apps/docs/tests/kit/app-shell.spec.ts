@@ -3920,9 +3920,10 @@ const pageStart = (page: Page) =>
         content.getBoundingClientRect().top -
         column.getBoundingClientRect().top -
         parseFloat(getComputedStyle(column).paddingTop),
-      headings: [...document.querySelectorAll("h1")].map((el) =>
-        el.textContent!.trim(),
-      ),
+      // Storybook's own page around the story has headings too, out of sight.
+      headings: [
+        ...document.querySelectorAll('[data-slot="app-shell"] h1'),
+      ].map((el) => el.textContent!.trim()),
       line: (hidden ?? heading).getBoundingClientRect().height,
       wide: document.documentElement.scrollWidth - innerWidth,
     };

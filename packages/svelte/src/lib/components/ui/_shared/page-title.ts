@@ -83,15 +83,20 @@ export function providePageTitle(
     heading.el === way?.el;
   const tell = () => {
     // One without words yet leaves the bar to the others.
+    const wordless = ({ heading }: (typeof claims)[number]) =>
+      !!heading.barOnly && heading.title === "";
     const only = claims.findLast(
-      ({ heading }) => heading.barOnly && heading.title !== "",
+      (claim) => claim.heading.barOnly && !wordless(claim),
     );
     // Beside a bar-only title the arrow is its own, or that of a header without a title, never another title's.
     const way = only
       ? (only.way ?? claims.findLast(untitled)?.way)
       : claims.findLast((claim) => claim.way)?.way;
     set(
-      (only ?? claims.findLast((claim) => !untitled(claim)))?.heading ?? null,
+      (
+        only ??
+        claims.findLast((claim) => !untitled(claim) && !wordless(claim))
+      )?.heading ?? null,
       way ?? null,
     );
   };
