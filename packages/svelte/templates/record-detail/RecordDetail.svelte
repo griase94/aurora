@@ -361,7 +361,7 @@
 		<PageHeader {back}>
 			{#snippet trailing()}<Skeleton shape="block" class="h-7.5 w-64" label="Loading the claim" />{/snippet}
 			{#snippet figure()}<Skeleton shape="block" class="h-7.5 w-20" label={null} />{/snippet}
-			{#snippet meta()}<span class="flex h-7 items-center pt-1"><Skeleton lineRole="meta" class="w-48" label={null} /></span>{/snippet}
+			{#snippet meta()}<span class="flex h-8 items-center pt-1"><Skeleton lineRole="meta" class="w-48" label={null} /></span>{/snippet}
 		</PageHeader>
 		<div class={COLUMNS}>
 			<div class={SECTIONS}>
