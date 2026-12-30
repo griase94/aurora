@@ -1424,8 +1424,6 @@
 			}
 		}
 
-||||||| 1c05537dc
-
 		/* With the symbol in front or in the overlay, and the ＋ key only under a
 		   finger, nothing stands behind the amount: the trail goes and an empty
 		   status leaves the row, so the input ends where a plain one does. */
