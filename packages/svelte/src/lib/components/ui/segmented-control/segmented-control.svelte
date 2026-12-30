@@ -15,7 +15,6 @@
 		SEGMENT_ON,
 		SEGMENT_REASON,
 		SEGMENT_REASON_LAYER,
-		SEGMENT_REASONED,
 		SEGMENT_SIZE,
 		SEGMENT_DIVIDED,
 		SEGMENT_STRETCH,
@@ -172,6 +171,7 @@
 	import { getContext, untrack } from "svelte";
 	import { guardProblem } from "../_shared/guard-problem.svelte.js";
 	import { joinField } from "../field/join.js";
+	import { onFormReset } from "../_shared/form-reset.js";
 
 	let {
 		ref = $bindable(null),
@@ -348,7 +348,8 @@
 
 	/**
 	 * Focus first, then selection: a radio group moves both or neither, except
-	 * onto a segment that is off with a reason, which only takes the focus.
+	 * onto a segment that is off with a reason, or read-only: that takes the
+	 * focus alone, so a keyboard reaches every reason.
 	 *
 	 * It focuses even when the value does not change (Home on the already-first
 	 * item), because the tab stop has to end up under the finger that just
@@ -358,7 +359,7 @@
 	 */
 	function go(idx: number) {
 		const it = items[idx];
-		if (it === undefined || locked) return;
+		if (it === undefined) return;
 		buttons[idx]?.focus();
 		choose(it);
 	}
@@ -374,19 +375,13 @@
 	$effect(() => {
 		const owner = standIn?.form;
 		if (!owner) return;
-		// Heard in the document's capture phase, before any listener of the
-		// caller: a caller that writes `value` in its own reset listener keeps it.
-		const doc = owner.ownerDocument;
-		const reset = (e: Event) => {
-			if (e.target !== owner) return;
-			const before = value;
-			// After the browser's own reset, and only when no listener cancelled it.
-			setTimeout(() => {
-				if (!e.defaultPrevented && value === before) value = initial;
-			});
-		};
-		doc.addEventListener("reset", reset, true);
-		return () => doc.removeEventListener("reset", reset, true);
+		return onFormReset(
+			owner,
+			() => value,
+			(before) => {
+				if (value === before) value = initial;
+			},
+		);
 	});
 
 	function handleKeydown(e: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
@@ -491,7 +486,7 @@
 			aria-disabled={reason ? "true" : undefined}
 			aria-describedby={reason ? `${uid}-${i}` : undefined}
 			title={iconOnly ? label : undefined}
-			data-disabled={why ? "" : undefined}
+			data-disabled={off || why ? "" : undefined}
 			disabled={off || why === true}
 			data-value={key}
 			data-state={selected ? "on" : "off"}
@@ -520,8 +515,7 @@
 				isTabs && !stretch && "flex-1 pointer-coarse:px-(--segment-px,0.75rem)",
 				iconOnly && SEGMENT_ICON[size],
 				selected ? SEGMENT_ON : SEGMENT_OFF,
-				locked && !selected && "not-disabled:hover:text-ink-500",
-				reason && SEGMENT_REASONED
+				locked && !selected && "not-disabled:not-aria-disabled:hover:text-ink-500"
 			)}
 		>
 			{#if Icon}<Icon class="size-4" aria-hidden="true" />{:else if icon && !getIcon}{@render icon(key)}{:else if hasLock(it)}<LockIcon

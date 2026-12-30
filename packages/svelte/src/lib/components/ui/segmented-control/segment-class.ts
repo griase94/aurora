@@ -295,10 +295,6 @@ export const OVERFLOW_FADE =
   "data-[overflow=start]:[mask-image:linear-gradient(to_left,black_calc(100%-var(--fade-start,2.5rem)),transparent_calc(100%-var(--hide-start,0.75rem)))] " +
   "data-[overflow=both]:[mask-image:linear-gradient(to_right,transparent_var(--hide-start,0.75rem),black_var(--fade-start,2.5rem),black_calc(100%-var(--fade-end,2.5rem)),transparent_calc(100%-var(--hide-end,0.75rem)))]";
 
-/** A segment that is off with a reason: it looks off and stays focusable. */
-export const SEGMENT_REASONED =
-  "cursor-not-allowed text-ink-300 not-disabled:hover:text-ink-300 forced-colors:text-[GrayText]";
-
 /**
  * The popover that carries the reason (segment-reason.ts places it). Closed
  * unless the browser knows `:popover-open`. Its block padding is the gap to

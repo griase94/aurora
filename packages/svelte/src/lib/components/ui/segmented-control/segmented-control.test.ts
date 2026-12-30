@@ -618,7 +618,7 @@ describe("the look of off", () => {
     expect(group.getAttribute("aria-disabled")).toBe("true");
     expect(group.hasAttribute("data-disabled")).toBe(true);
     for (const name of ["Option A", "Option B"])
-      expect(screen.getByRole("radio", { name }).hasAttribute("disabled")).toBe(true);
+      expect(screen.getByRole("radio", { name }).matches("[disabled][data-disabled]")).toBe(true);
     expect(lock("Option A")).toBeNull();
     expect(lock("Option B")).not.toBeNull();
     expect(screen.getByRole("radio", { name: "Option A" }).getAttribute("aria-checked")).toBe("true");
@@ -866,6 +866,29 @@ describe("SegmentedControl — a segment off with a reason", () => {
     await fireEvent.keyDown(seg("2024"), { key: "ArrowRight" });
     expect(document.activeElement).toBe(seg("2025"));
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("no hover ink beats the ink of a chosen segment that is off, or of a read-only one", () => {
+    render(SegmentedControl, {
+      props: { "aria-label": "Year", items: closed, value: "2024" },
+    });
+    const hover = (name: string) =>
+      seg(name)
+        .className.split(/\s+/)
+        .filter((c) => c.includes("hover:text-"));
+    expect(hover("2024")).toEqual([]);
+    cleanup();
+    render(SegmentedControl, {
+      props: {
+        "aria-label": "Year",
+        items: closed,
+        value: "2024",
+        readonly: true,
+      },
+    });
+    expect(hover("2025")).toEqual([
+      "not-disabled:not-aria-disabled:hover:text-ink-500",
+    ]);
   });
 
   it("gives the tab stop back to the value when the focus leaves", async () => {
@@ -1116,6 +1139,7 @@ describe("SegmentedControl — in a form", () => {
       "true",
     );
     expect(kind()).toBe("a");
+    expect(document.activeElement).toBe(seg("Beta"));
     cleanup();
     render(Harness, {
       props: { own: { "aria-label": "Kind", name: "kind", disabled: true } },
