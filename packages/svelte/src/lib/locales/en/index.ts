@@ -36,6 +36,7 @@ import { postcodeMessagesEn } from "../../components/ui/postcode-city/messages.j
 import { selectionBarMessagesEn } from "../../components/ui/selection-bar/messages.js";
 import { appShellMessagesEn } from "../../components/ui/app-shell/messages.js";
 import { bannerMessagesEn } from "../../components/ui/banner/messages.js";
+import { globalSearchMessagesEn } from "../../components/ui/global-search/messages.js";
 import { bottomNavMessagesEn } from "../../components/ui/bottom-nav/messages.js";
 import { sideNavMessagesEn } from "../../components/ui/side-nav/messages.js";
 import { breadcrumbsMessagesEn } from "../../components/ui/breadcrumbs/messages.js";
@@ -57,6 +58,7 @@ import { toggletipMessagesEn } from "../../components/ui/toggletip/messages.js";
 export const en: CompletePack = {
   appShell: appShellMessagesEn,
   banner: bannerMessagesEn,
+  globalSearch: globalSearchMessagesEn,
   bottomNav: bottomNavMessagesEn,
   breadcrumbs: breadcrumbsMessagesEn,
   checklist: checklistMessagesEn,
