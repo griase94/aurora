@@ -750,6 +750,8 @@ describe("pasteBeside take", () => {
     ["en", "Invoice 4711 250.00 excl. VAT"],
     ["en", "Invoice 4711 250.00 before tax"],
     ["de", "Rechnung 4711 250,00 € zzgl. MwSt."],
+    ["de", "Rechnung 4711 250,00 € zuzüglich MwSt."],
+    ["de", "Rechnung 4711 250,00 € zuzueglich MwSt."],
     ["de", "Rechnung 4711 250,00 € ohne MwSt"],
     // The note has no room to name every number it would leave out.
     ["de", "Rechnung 4711 vom 01.09.2026 Kunde 123456 250,00 €"],

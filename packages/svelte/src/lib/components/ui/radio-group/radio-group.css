@@ -336,7 +336,8 @@
     line-height: 1.25;
     text-wrap: wrap;
   }
-  [data-choice-card="ring"]:not([data-disabled]) [data-choice-part="label"]:only-child {
+  /* Quieter than a label over a description, until it is the chosen one. */
+  [data-choice-card="ring"]:not([data-disabled], :has(> :checked)) [data-choice-part="label"]:only-child {
     color: var(--ink-700);
   }
   [data-choice-card="ring"] [data-choice-part="description"] {
