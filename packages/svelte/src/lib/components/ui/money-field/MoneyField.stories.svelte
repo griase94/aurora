@@ -20,6 +20,8 @@
 	}
 	import { HAIRLINE } from "../../../engines/money/format.js";
 	import Demo from "./MoneyField.demo.svelte";
+	import Reading from "./MoneyReading.demo.svelte";
+	import type { MoneyGroupCut, MoneyPasteBeside } from "./money-expr.js";
 	import SmartStill from "../smart-field/SmartStill.svelte";
 
 	const IMPORT_LINE = 'import { MoneyField } from "@aurora/svelte/money-field";';
@@ -84,7 +86,7 @@
 		globals: { locale: "de" },
 		component: MoneyField,
 		tags: ["status:unverified"],
-		parameters: { kit, controls: { include: ["size", "calculate", "afterLeave", "currencyPlace", "sign", "disabled", "readonly"] } },
+		parameters: { kit, controls: { include: ["size", "calculate", "pasteBeside", "groupCut", "afterLeave", "currencyPlace", "sign", "disabled", "readonly"] } },
 		argTypes: {
 			composingLook: { control: "inline-radio", options: ["stick", "edge", "edge-dim", "line"], description: "While a sum is typed: where the € and the hero sign go. Default edge.", table: { defaultValue: { summary: "MONEY_COMPOSING" } } },
 			signPlace: { control: "inline-radio", options: ["box", "hug"], description: "Hero: the sign in its box at the leading edge, or hugging the figure. Default box.", table: { defaultValue: { summary: "MONEY_SIGN_PLACE" } } },
@@ -93,6 +95,8 @@
 			heroTap: { control: "inline-radio", options: ["end", "select"], description: "Hero: a tap beside a filled figure puts the caret after it, or selects it. Default end.", table: { defaultValue: { summary: "MONEY_HERO_TAP" } } },
 			size: { control: "inline-radio", options: ["default", "hero"], description: "`default` the 44px field, `hero` the amount figure on AmountField's anatomy." },
 			calculate: { control: "boolean", description: "Sums on or off (a unit price may want plain numbers)." },
+			pasteBeside: { control: "inline-radio", options: ["ask", "take"], description: "A paste with other numbers beside its one amount: offer the amount, or take it and say what was left out.", table: { defaultValue: { summary: '"ask"' } } },
+			groupCut: { control: "inline-radio", options: ["digits", "ask"], description: "A grouped amount cut by a deletion: keep the digits, or leave the text and offer both readings.", table: { defaultValue: { summary: '"digits"' } } },
 			phoneSums: { control: "inline-radio", options: ["key", "text", "off"], description: "How sums are typed on a phone.", table: { defaultValue: { summary: '"key"' } } },
 			afterLeave: { control: "inline-radio", options: ["result", "expression", "ghost"], description: "What a sum shows after leave.", table: { defaultValue: { summary: '"result"' } } },
 			currencyPlace: { control: "inline-radio", options: ["hairline", "edge"], description: "The € at the hairline or at the edge.", table: { defaultValue: { summary: '"hairline"' } } },
@@ -102,7 +106,7 @@
 			readonly: { control: "boolean" },
 			enterkeyhint: SMART_NATIVE_ARG_TYPES.enterkeyhint,
 		},
-		args: { id: "moneyfield-playground", name: "betrag", size: "default", calculate: true, phoneSums: "key", afterLeave: "result", currencyPlace: "hairline", sign: "none", composingLook: "edge", signPlace: "box", sumInk: "strong", sumPlace: "end", heroTap: "end", problemLook: "red", disabled: false, readonly: false },
+		args: { id: "moneyfield-playground", name: "betrag", size: "default", calculate: true, pasteBeside: "ask", groupCut: "digits", phoneSums: "key", afterLeave: "result", currencyPlace: "hairline", sign: "none", composingLook: "edge", signPlace: "box", sumInk: "strong", sumPlace: "end", heroTap: "end", problemLook: "red", disabled: false, readonly: false },
 	});
 
 	const lineOf = (root: HTMLElement, id: string) =>
@@ -284,6 +288,26 @@
 	}}
 >
 	{#snippet template()}<Demo />{/snippet}
+</Story>
+
+<Story
+	name="Number beside amount"
+	exportName="PasteBeside"
+	globals={{ locale: "en" }}
+	args={{ pasteBeside: "ask" }}
+	parameters={{ controls: { include: ["pasteBeside"] } }}
+>
+	{#snippet template(args)}<Reading topic="beside" pasteBeside={args.pasteBeside as MoneyPasteBeside} />{/snippet}
+</Story>
+
+<Story
+	name="A cut group"
+	exportName="GroupCut"
+	globals={{ locale: "en" }}
+	args={{ groupCut: "ask" }}
+	parameters={{ controls: { include: ["groupCut"] } }}
+>
+	{#snippet template(args)}<Reading topic="cut" groupCut={args.groupCut as MoneyGroupCut} />{/snippet}
 </Story>
 
 <Story

@@ -367,6 +367,12 @@
 			align-items: baseline;
 			gap: 0.375rem;
 		}
+		/* Under a finger wrapped rows of chips part until each has its 44 px for itself. */
+		@media (any-pointer: coarse) {
+			.smart-sugg-row {
+				row-gap: max(0.375rem, var(--hit-min, 44px) - var(--smart-chip-h, 1.5rem));
+			}
+		}
 		/* ONE row at every width. What gives way: the chip's longest unchanged part
 		   (six times as readily, down to 1.5ch), then a long lead prompt
 		   (ellipsis; the full text stays in the DOM, the title and the
@@ -375,6 +381,9 @@
 		.smart-sugg[data-kind='correction'],
 		.smart-sugg[data-kind='completion'] {
 			flex-wrap: nowrap;
+			/* The question is one sentence and the chip a word in it: a word's
+			   space before it, the same before its „?". MoneyField's has it too. */
+			gap: 0.25rem;
 			min-width: 0;
 			max-width: 100%;
 		}
@@ -382,7 +391,7 @@
 			display: inline-flex;
 			flex: 0 6 auto;
 			align-items: baseline;
-			gap: 0.375rem;
+			gap: 0.25rem;
 			min-width: 0;
 		}
 		.smart-sugg-prompt {
@@ -405,8 +414,6 @@
 			flex-shrink: 0;
 		}
 		.smart-sugg {
-			/* How far a closing „?" tucks past a chip's box onto its edge. */
-			--smart-q-kern: 0.0625rem;
 			padding-top: 0.125rem;
 			font-size: var(--text-meta);
 			line-height: var(--text-meta--line-height);
@@ -436,30 +443,22 @@
 		:global([data-sugg-lead='ink'] .smart-line[data-tone='critical']) .smart-sugg .smart-sugg-prompt {
 			color: var(--ink-700);
 		}
-		/* „Meintest du [Grün]?" reads as one sentence: the ? touches the pill.
-		   The row gap is taken back, and one sixteenth of a rem more: the glyph's
-		   own bearing and the pill's round end left a hairline that read as a
-		   space before the ? (finish review 31.10, measured on the ink at 4x).
-		   In rem, so it holds under 200 % text; the ink meets the pill's edge,
-		   never prints over it. MoneyField's „… oder [12,50 €]?" uses the same. */
-		.smart-chip + .smart-sugg-prompt {
-			margin-inline-start: calc(-0.375rem - var(--smart-q-kern));
-		}
 		.smart-chip {
 			display: inline-flex;
 			align-items: center;
-			height: var(--smart-chip-h, 1.625rem);
-			/* 8 px: the „?" after the pill sits a letter's gap from the last
-			   character, not a pill's round end away. */
-			padding-inline: 0.5rem;
+			height: var(--smart-chip-h, 1.5rem);
+			/* Three to two: 7.5 px from the edge to a figure's ink, 5.3 px over a
+			   capital (13 px text in the 20 px that are painted). */
+			padding-inline: 0.4375rem;
 			border-radius: 999px;
 			/* The quiet well of a chip in a sentence: 5 % ink, a step under the
 			   hover's 10 %, so the pill reads as part of the question rather than
 			   a block beside it („blend into the question"). */
 			background: color-mix(in oklch, var(--ink-900) 5%, var(--card));
-			/* Painted a pixel short above and below: the row stands 3 px under its
-			   field and the field's focus ring is 4 px, so the pill cut the ring. */
-			border-block: 1px solid transparent;
+			/* A box of 24 px for the pointer, 20 px of it painted: 4 px free under
+			   the field's focus ring (2 px, 2 px off), and as many above whatever
+			   follows the row (form-rhythm.css places it). */
+			border-block: 0.125rem solid transparent;
 			background-clip: padding-box;
 			color: var(--ink-900);
 			font-weight: 500;
@@ -546,12 +545,23 @@
 			color: var(--smart-accent, var(--primary-text));
 			font-weight: 700;
 		}
+		.smart-sugg-ask > .smart-chip-x {
+			margin-inline-start: 0.125rem;
+		}
+		/* A finger's 44 px start at the field's frame, not above it, or the chip
+		   takes taps from the field: they reach further down instead. The chip's
+		   middle stands 15 px and half a label's way under the frame; half a pixel
+		   more keeps it off the frame where the browser rounds. */
+		.smart-chip,
+		.smart-chip-x {
+			--hit-shift: max(0px, var(--hit-min, 44px) / 2 - 0.90625rem - var(--_form-label, 0.375rem) / 2);
+		}
 		.smart-chip-x {
 			display: inline-grid;
 			place-items: center;
-			width: 1.625rem;
-			height: var(--smart-chip-h, 1.625rem);
-			border-block: 1px solid transparent;
+			width: 1.5rem;
+			height: var(--smart-chip-h, 1.5rem);
+			border: 0.125rem solid transparent;
 			border-radius: 999px;
 			background-clip: padding-box;
 			color: var(--ink-500);
@@ -577,8 +587,8 @@
 			outline: 2px solid var(--ring);
 			outline-offset: 2px;
 		}
-		/* The „?" hugs the chip, 2px away: an outer ring would print over it. The
-		   chip's own ring sits on its edge instead (the pill keeps its size). */
+		/* The words stand 4 px away: an outer ring would touch them. The chip's
+		   own ring sits on its edge instead (the pill keeps its size). */
 		.smart-sugg-ask > .smart-chip:focus-visible {
 			outline-offset: -2px;
 		}

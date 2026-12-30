@@ -21,7 +21,9 @@ import {
   evaluateMoney,
   formatAmountRaw,
   isGrouped,
+  markCuts,
   putDigits,
+  readCuts,
   readOperand,
   settleMoney,
   splitAt,
@@ -101,6 +103,7 @@ function currencyPattern(cfg: MoneyConfig): RegExp {
   const words = new Set([cfg.currency, cfg.symbol]);
   if (cfg.currency === "EUR")
     for (const w of ["€", "EUR", "Euro"]) words.add(w);
+  if (cfg.currency === "USD") words.add("US$");
   const alt = [...words]
     .sort((a, b) => b.length - a.length)
     .map(escapeRe)
@@ -243,6 +246,12 @@ const quote = (s: string) => {
   const t = s.replace(/\s+/g, " ").trim();
   return t.length > QUOTE_MAX ? t.slice(0, QUOTE_MAX - 1).trimEnd() + "…" : t;
 };
+/** An excerpt that hides no number: the words between them give way; null where there is no room. */
+const quoteNumbers = (s: string): string | null => {
+  const digits = (t: string) => t.replace(/\D/g, "");
+  const short = [quote(s), (s.match(/\S*\d\S*/g) ?? []).join(" … ")];
+  return short.find((t) => t.length <= QUOTE_MAX && digits(t) === digits(s)) ?? null;
+};
 
 function signed(a: PastedAmount, cfg: MoneyConfig, notes: MoneyNote[]): string {
   if (!a.negative) return a.raw;
@@ -302,6 +311,9 @@ function pastedSum(marked: string, cfg: MoneyConfig): { raw: string; sure: boole
  * The likely reading is asked, never settled silently as 1.250,00 or 62,00.
  */
 function gapQuestion(line: string, cfg: MoneyConfig): MoneyChoice[] | null {
+  // `12 € 13 €` are two amounts and no gap, `€ 12 50 €` is one amount.
+  const marked = line.replace(currencyPattern(cfg), CUR);
+  if (marked.split(CUR).length > 2 && new RegExp(`\\d\\s*${CUR}\\s*\\d`).test(marked)) return null;
   const m = line
     .replace(currencyPattern(cfg), " ")
     .replace(/\s+/g, " ")
@@ -406,30 +418,51 @@ function pasteLine(text: string, cfg: MoneyConfig): Normalized {
   });
   const iban = [...marked.matchAll(IBAN_RUN)].map((m) => [m.index, m.index + m[0].length]);
   const candidates: Candidate[] = [];
+  // A number that may be the amount, and was not read as one.
+  let doubt = false;
+  const ownCents = new RegExp(
+    cfg.minor > 0 ? `\\d\\${cfg.decimal}\\d{${cfg.minor}}\\)?-?$` : "(?!)",
+  );
   for (const m of undated.matchAll(NUMBERS)) {
+    // `(Summe 48,90)`, `(48,90 netto)`: one bracket alone belongs to the words.
+    const lone = m[0].startsWith("(") !== /\)-?$/.test(m[0]);
+    const opened = lone && m[0].startsWith("(") ? 1 : 0;
     // `250,00,` and `250,00.`: the text goes on, or ends.
-    const text = m[0].replace(/[.,]+$/, "");
-    const at = m.index;
+    const text = (lone ? m[0].replace(/^\(|\)-?$/g, "") : m[0]).replace(/[.,]+$/, "");
+    const at = m.index + opened;
     const end = at + text.length;
     if (iban.some(([a, b]) => at >= a! && at < b!)) continue;
     // A number is bounded by space or punctuation, never by a letter or a mark:
     // `,50` is not an amount in `1O,50`, `12` is none in `12½`.
-    if (/[\p{L}\p{No}]$/u.test(stripped.slice(0, at))) continue;
-    if (/^(?:[\p{L}\p{No}]|[.,]\d)/u.test(stripped.slice(end))) continue;
+    if (
+      /[\p{L}\p{No}]$/u.test(stripped.slice(0, at)) ||
+      /^(?:[\p{L}\p{No}]|[.,]\d)/u.test(stripped.slice(end))
+    ) {
+      doubt ||= ownCents.test(text);
+      continue;
+    }
     if (/^[-+(]?0\d/.test(text)) continue;
+    const after = marked.slice(end);
     // `1,5 Mio. €` is not 1,50, and nothing else in the text is the amount.
-    if (SCALE_WORD.test(marked.slice(end))) return unreadable();
+    if (SCALE_WORD.test(after)) return unreadable();
+    const counts = UNIT.test(after);
+    doubt ||= counts;
+    // `€19%`: a share, whatever stands before it.
+    if (/^\s?[%‰]/.test(after)) continue;
     const before = marked.slice(Math.max(0, at - 24), at);
+    // A currency that touches one number and stands a space from the other
+    // belongs to the one it touches: `4711 €250.00`, `250,00€ 4711`. A share
+    // takes none: `250 €19%`.
     const nextToCurrency =
-      new RegExp(`${CUR}\\s?$`).test(before) ||
-      new RegExp(`^\\s?${CUR}`).test(marked.slice(end));
+      new RegExp(`(?:^|\\D)${CUR}\\s$|${CUR}$`).test(before) ||
+      new RegExp(`^${CUR}|^\\s${CUR}(?!\\d)|^\\s${CUR}[\\d.,]+\\s?[%‰]`).test(after);
     const total = TOTAL_WORDS.test(before);
     const money =
       new RegExp(`[.,]\\d{1,${Math.max(1, cfg.minor)}}\\)?-?$`).test(text) ||
       /[.,]\d{3}/.test(text) ||
       nextToCurrency ||
       total;
-    if (!money || (!nextToCurrency && UNIT.test(marked.slice(end)))) continue;
+    if (!money || (!nextToCurrency && counts)) continue;
     const amounts = [readPastedAmount(text, cfg)];
     // `Pos 3 250,00`: thousands set apart, or a number and an amount? A total
     // word or the currency right before it says that it is one, and so does a
@@ -437,8 +470,35 @@ function pasteLine(text: string, cfg: MoneyConfig): Normalized {
     if (!total && /\S/.test(before) && !new RegExp(`${CUR}\\s?$`).test(before))
       for (let gap = text.indexOf(" "); gap > 0; gap = text.indexOf(" ", gap + 1))
         amounts.push(readPastedAmount(text.slice(gap + 1), cfg));
-    const read = amounts.filter((a) => a !== null);
-    if (read.length) candidates.push({ text, at, amounts: read });
+    // `-$250.00`: the sign of a number stands before its currency as well.
+    const sign = new RegExp(`(?:^|[\\s:(])(-${CUR}\\s?)$`).exec(before);
+    // `250,00 € -` at the end of the text: the sign behind it.
+    const signBehind = new RegExp(`^\\s?(?:${CUR}\\s?)?-\\s*$`).exec(after);
+    // `(250,00 €)`, `($250.00)`: brackets around the amount and its currency
+    // alone are a minus, as around the bare number.
+    const open = new RegExp(`\\(\\s?(?:-?${CUR}\\s?)?$`).exec(before);
+    const close = new RegExp(`^\\s?(?:${CUR}\\s?)?\\)`).exec(after);
+    const booked = open && close;
+    const read = amounts
+      .filter((a) => a !== null)
+      .map((a) => (sign || signBehind || booked ? { ...a, negative: true } : a));
+    if (read.length === 0) {
+      doubt = true;
+      continue;
+    }
+    candidates.push({
+      at: at - (booked ? open[0].length : (sign?.[1]!.length ?? 0)),
+      end: end + (booked ? close[0].length : (signBehind?.[0].length ?? 0)),
+      amounts: read,
+      sure:
+        read.length === 1 &&
+        !read[0]!.ambiguous &&
+        (nextToCurrency || ownCents.test(text)) &&
+        !PART_WORDS.test(before) &&
+        !PART_BEHIND.test(after) &&
+        !FOREIGN_BEFORE.test(before) &&
+        !FOREIGN_BEHIND.test(after),
+    });
   }
   if (sum) {
     // Possibly a sum: the amounts on their own, and what it comes to.
@@ -456,25 +516,41 @@ function pasteLine(text: string, cfg: MoneyConfig): Normalized {
   const rest = (
     stripped.slice(0, pick.at) +
     " " +
-    stripped.slice(pick.at + pick.text.length)
+    stripped.slice(pick.end)
   )
     .replace(/\s+/g, " ")
+    .replace(/\(\s?\)/g, "")
+    .replace(/(\()\s|\s(?=\))/g, "$1")
     .replace(/^[\s:=,.;-]+|[\s:=,;-]+$/g, "")
     .trim();
-  if (candidates.length > 1 || pick.amounts.length > 1 || /\d/.test(rest)) {
+  // `take`: the one amount of the text, where every other number in it says
+  // what it is (a date, the number of an invoice) and the note can name them all.
+  const numbered = /\d/.test(rest);
+  const left = numbered ? quoteNumbers(rest) : quote(rest);
+  const taken =
+    cfg.pasteBeside === "take" &&
+    pick.sure &&
+    !doubt &&
+    !COUNT.test(rest) &&
+    left !== null &&
+    !/\d/.test(unnumbered(rest));
+  if (candidates.length > 1 || pick.amounts.length > 1 || (numbered && !taken)) {
     const choices = rankChoices(stripped, candidates, cfg);
     return choices.length ? question(choices) : unreadable();
   }
   const raw = signed(pick.amounts[0]!, cfg, notes);
-  if (rest) notes.push({ key: "moneyPasteLeftOut", text: quote(rest) });
+  if (rest) notes.push({ key: "moneyPasteLeftOut", text: left ?? quote(rest) });
   return { raw, notes, joinable: true, refused: null };
 }
 
 /** A number of a text that may be the amount, with its readings. */
 interface Candidate {
-  text: string;
+  /** Where it stands in the text, its sign included. */
   at: number;
+  end: number;
   amounts: PastedAmount[];
+  /** It has one reading, says that it is money and names no part of an amount. */
+  sure: boolean;
 }
 
 /** The numbers of a text, thousands set apart (`1 234,56`) as one. */
@@ -499,9 +575,44 @@ const SCALE_WORD = new RegExp(
 );
 /** What follows a number that counts something else: `7,5 %`, `2,5 h`. */
 const UNIT =
-  /^\s?(?:[%‰]|(?:h|std|stunden?|hrs?|hours?|kg|g|km|cm|l|stk|stück|pcs?)(?!\p{L})|m(?![\p{L}.]))/iu;
+  /^\s?(?:[%‰]|(?:h|std|stunden?|hrs?|hours?|kwh|kg|g|km|cm|l|stk|stück|pcs?)(?!\p{L})|m(?![\p{L}.]))/iu;
 const PART_WORDS =
-  /(mwst|ust|steuer|davon|netto|vat|tax|rabatt|skonto)[^\p{L}\d]*$/iu;
+  /(mwst|ust|steuer|davon|netto|(?<!\p{L})net|vat|tax|rabatt|skonto)[^\p{L}\d]*$/iu;
+/** The same right behind the number: `19,00 MwSt`, and what is still to come: `250,00 € zzgl. MwSt.`. */
+const PART_BEHIND =
+  /^[^\p{L}\d]*(mwst|ust|steuer|netto|net|vat|tax|rabatt|skonto|excl|excluding|exkl|exklusive|zzgl|zuz(?:ü|ue)glich|plus|(?:before|ohne|ex)\s(?:mwst|ust|steuern?|vat|tax(?:es)?))(?!\p{L})/iu;
+/** A count beside an amount, or a price for one: `3 x`, `x 3`, `3 Brezen à`. */
+const COUNT = /\d\s?[x×*](?!\p{L})|(?<!\p{L})[x×*]\s?\d|(?<!\p{L})[à@](?!\p{L})/iu;
+
+/** Another currency beside an amount: `250,00 USD`, `£250.00`, `A$250.00`, `sfr 250,00`, `250 dollars`. */
+const FOREIGN_SIGN = "\\p{L}{0,3}\\p{Sc}";
+/** In capitals any three letters may be a code; in small ones only those that are no word. */
+const FOREIGN_WORD = `(?:[A-Z]{3}|(?:${(
+  "usd|gbp|chf|sek|nok|dkk|pln|czk|huf|jpy|cny|cad|aud|nzd|eur|kr|fr|sfr|zł|kč|ft|dollars?|pounds?" +
+  "|euros?|franken|francs?|kronen|kroner|kronor|krona|pfund|yen|zloty|złoty|forint"
+).replace(/\p{L}/gu, (c) => `[${c}${c.toUpperCase()}]`)})\\.?)(?!\\p{L})`;
+const FOREIGN_BEHIND = new RegExp(`^\\s?(?:${FOREIGN_SIGN}|${FOREIGN_WORD})`, "u");
+const FOREIGN_BEFORE = new RegExp(`(?:\\p{Sc}|(?<!\\p{L})${FOREIGN_WORD})\\s?$`, "u");
+/** What carries a number of its own. */
+const PAPER =
+  "(?:rechnung|rechn|re|rg|invoice|inv|beleg|quittung|receipt|bestellung|auftrag|order|kunde|kd|customer|ref|referenz|reference|vorgang)";
+/**
+ * A number that says it is no amount: `Rechnung 4711`, `Invoice no. 12`, `#12`,
+ * `RE-2026-17`. Without the word number or a `#` it has four digits or parts, so that
+ * `Rechnung 3 Karten` stays a count.
+ */
+const REFERENCE = new RegExp(
+  `(?:(?<!\\p{L})(?:${PAPER}(?:s?-?|\\s))?(?:no\\.|nr\\.?|nummer:?|number:?)\\s?#?\\d+` +
+    `|#\\s?\\d+|(?<!\\p{L})${PAPER}[.:]?[\\s-]?(?:\\d{4,}|\\d+[/-]\\d))[\\d/-]*(?![.,]?\\d)`,
+  "giu",
+);
+
+/** A text without its days, bank accounts and references: what still has a digit may be an amount. */
+const unnumbered = (text: string) =>
+  text
+    .replace(DAY_OR_TIME, (d) => (isDay(d) ? " " : d))
+    .replace(IBAN_RUN, " ")
+    .replace(REFERENCE, " ");
 
 /** A single amount as an answer: both of its readings where it has two (`1,234`). */
 function choicesOf(a: PastedAmount, cfg: MoneyConfig): MoneyChoice[] {
@@ -695,6 +806,8 @@ function normalizeRows(
   if (!column || column.length > MONEY_MAX_TERMS || !cfg.calculate) {
     const first = pasteLine(lineOf(rows[0]!), cfg);
     if (rows.length === 1) return first;
+    const amountsOf = (n: Normalized) =>
+      n.choices ?? (/^\d*$/.test(n.raw) ? [] : sumChoice(n.raw, cfg));
     // `2026-1234` or `4711` over `250,00 €`: the first line is not the amount
     // where another one holds one.
     if (!first.choices && (first.raw === "" || /^\d+$|.[-+*×xX/÷:]/.test(first.raw))) {
@@ -702,11 +815,26 @@ function normalizeRows(
       const rest = pasteLine(rows.slice(1).map(lineOf).join("\t"), cfg);
       // `3 x` over `250,00` is one calculation in two lines.
       if (/[-+*×xX/÷:]$/.test(first.raw) && whole.raw !== "") return whole;
-      const amounts = rest.choices ?? (/^\d*$/.test(rest.raw) ? [] : sumChoice(rest.raw, cfg));
-      const result = /^\d*$/.test(first.raw) ? [] : sumChoice(first.raw, cfg);
+      const amounts = amountsOf(rest);
+      const result = amountsOf(first);
       if (amounts.length > 0) {
         const choices = result.length ? distinct([...amounts, ...result]) : whole.choices;
         if (choices) return { raw: "", notes: [], joinable: false, refused: null, choices };
+        // `take`: the amount of the other line, with what it left out.
+        if (cfg.pasteBeside === "take" && whole.raw !== "") return whole;
+      }
+    }
+    // `take`: the amount of the first line is not the one amount where another line has its own.
+    if (cfg.pasteBeside === "take") {
+      const later = rows.slice(1).map(lineOf);
+      const others = later.flatMap((line) => amountsOf(pasteLine(line, cfg)));
+      // `Tip 10` under it is no amount one can offer, and still a number nobody explains.
+      const loose = first.raw !== "" && later.some((line) => /\d/.test(unnumbered(line)));
+      if (others.length > 0 || loose) {
+        const choices =
+          pasteLine(rows.map(lineOf).join("\t"), cfg).choices ??
+          distinct([...amountsOf(first), ...others]);
+        return { raw: "", notes: [], joinable: false, refused: null, choices };
       }
     }
     first.notes.push({ key: "moneyFirstLineOnly" });
@@ -838,6 +966,12 @@ export function parseMoneyText(
   // server never turns „-5" into +5,00. The rest of the text
   // still takes the paste path's tidying.
   const trimmed = text.trim();
+  // A field posted with a question open says so (`1.23?`): asked here as `1,234`
+  // is, and the text keeps its mark for the field it goes back to.
+  const asking = { ...cfg, cuts: new Set<string>() };
+  const cut = readCuts(trimmed, asking);
+  if (cut !== null)
+    return { ...settleMoney(cut, asking), raw: markCuts(cut, asking), notes: [] };
   const minus =
     !cfg.allowNegative && /^[-−–]/.test(trimmed) && /\d/.test(trimmed);
   const p = pasteInto("", 0, 0, minus ? trimmed.slice(1) : text, cfg);

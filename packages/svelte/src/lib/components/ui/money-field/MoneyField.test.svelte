@@ -5,6 +5,7 @@
 	import { FieldGroup } from '../field-group/index.js';
 	import type { FieldCharge, SmartFieldState } from '../smart-field/index.js';
 	import MoneyField from './MoneyField.svelte';
+	import type { MoneyGroupCut, MoneyPasteBeside } from './money-expr.js';
 	import type { MoneyParsed } from './money-mask.js';
 
 	let {
@@ -20,11 +21,14 @@
 		currencyPlace = 'hairline',
 		calculate = true,
 		max,
+		pasteBeside,
+		groupCut,
 		fieldCharge,
 		ringAtRest,
 		chargeOf,
 		required = true,
 		disabled = false,
+		readonly = false,
 		error,
 		oncents
 	}: {
@@ -40,11 +44,14 @@
 		currencyPlace?: 'hairline' | 'edge';
 		calculate?: boolean;
 		max?: number;
+		pasteBeside?: MoneyPasteBeside;
+		groupCut?: MoneyGroupCut;
 		fieldCharge?: FieldCharge;
 		ringAtRest?: boolean;
 		chargeOf?: (s: SmartFieldState<MoneyParsed>) => number;
 		required?: boolean;
 		disabled?: boolean;
+		readonly?: boolean;
 		/** The server's sentence, on the group. */
 		error?: string;
 		oncents?: (c: number | null) => void;
@@ -94,12 +101,15 @@
 				{currencyPlace}
 				{calculate}
 				{max}
+				{pasteBeside}
+				{groupCut}
 				{fieldCharge}
 				{ringAtRest}
 				{chargeOf}
 				accent="var(--type-ausgabe)"
 				{required}
 				{disabled}
+				{readonly}
 				{describedBy}
 				{invalid}
 				{oncents}
