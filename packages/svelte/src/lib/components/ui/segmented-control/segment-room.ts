@@ -50,9 +50,10 @@ const GAP = 0.25;
 const GLYPH = 1.375;
 /**
  * The lock of a segment that is off, and the gap after it, in rem, and a
- * hair: form-fields.css draws it only where more than its own width is free.
+ * hair: segmented-control.css draws it only where more than its own width is
+ * free. A hook, so that an app without the lock has the widths without it.
  */
-const LOCK = 1.3125;
+const LOCK = "var(--segment-lock-room, 1.3125rem)";
 
 /** From how many letters on a word counts as long: the page's language may then divide its label. */
 const DIVIDED_FROM = 14;
@@ -122,7 +123,7 @@ export function segmentRooms(
     const { glyph, lock } = segments[i]!;
     const own = `2 * var(--_segment-pad)${glyph ? ` + ${GLYPH}rem` : ""}`;
     const rest = more > 0 ? ` + min(${more.toFixed(2)}em, max(0px, ${then}))` : "";
-    const sign = lock ? ` + clamp(0px, (${forWords} - ${every}em) / ${locks}, ${LOCK}rem)` : "";
+    const sign = lock ? ` + clamp(0px, (${forWords} - ${every}em) / ${locks}, ${LOCK})` : "";
     return `calc(${own} + min(${need.toFixed(2)}em, max(0px, ${first}))${rest}${sign})`;
   });
 }

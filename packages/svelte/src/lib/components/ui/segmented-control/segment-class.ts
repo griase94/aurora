@@ -162,12 +162,12 @@ export const SEGMENT_TRACK_LAYOUT = {
  * is never hyphenated. That also takes the word's width out of
  * the track's smallest one, so a stretched track needs a parent with a width
  * of its own, not a table cell or an `auto` column. Two lines keep 6px to the
- * edge, clear of the focus ring, and less where a single line would grow a
- * compact row by it (its height without the well's 10px). A hugging segment
+ * edge, clear of the focus ring. Only in a row scope it may be less, where a
+ * single line would grow a compact row by it (its height without the well's 10px). A hugging segment
  * keeps its label on one line.
  */
 export const SEGMENT_STRETCH =
-  "min-w-(--_segment-room,0) flex-1 basis-0 py-[clamp(0px,(var(--au-control-h-row)_-_0.625rem_-_1lh)/2,0.375rem)] text-center leading-tight whitespace-normal [text-wrap:balance] " +
+  "min-w-(--_segment-room,0) flex-1 basis-0 py-1.5 in-data-[control-scope=row]:py-[clamp(0px,(var(--au-control-h-row)_-_0.625rem_-_1lh)/2,0.375rem)] text-center leading-tight whitespace-normal [text-wrap:balance] " +
   "[overflow-wrap:anywhere]";
 
 /**

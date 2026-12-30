@@ -98,6 +98,55 @@ test("the lock stands where the word has room beside it, and never costs the wor
   expect(seen).toContain("Vierteljährlich 720 true");
 });
 
+test("the lock in the corner ends above the letters of a line that needs the whole width", async ({
+  page,
+}) => {
+  await open(page, OFF);
+  const one = page.getByTestId("off-one");
+  const segment = one.getByRole("radio", { name: "Vereinskonto" });
+  // A longest word on the first of two lines, with a tall letter at its end.
+  await segment.evaluate((button) => {
+    const label = button.querySelector<HTMLElement>(
+      '[data-slot="segment-label"]',
+    )!;
+    label.textContent = "Vereinskontoll privat";
+    label.dataset.label = label.textContent;
+    button.style.minWidth = "0";
+  });
+  let met = 0;
+  for (let width = 210; width <= 300; width += 3) {
+    const gap = await segment.evaluate((button, w) => {
+      button.closest<HTMLElement>("[data-testid]")!.parentElement!.style.width =
+        `${w}px`;
+      const text = button.querySelector('[data-slot="segment-label"]')!
+        .firstChild as Text;
+      const range = document.createRange();
+      range.setStart(text, 13);
+      range.setEnd(text, 14);
+      const letter = range.getBoundingClientRect();
+      const lock = button.querySelector('[data-slot="segment-lock-corner"]')!;
+      if (lock.getBoundingClientRect().width === 0) return null;
+      const ink = [...lock.children].map((part) =>
+        part.getBoundingClientRect(),
+      );
+      const pen = document.createElement("canvas").getContext("2d")!;
+      pen.font = getComputedStyle(button).font;
+      const t = pen.measureText("l");
+      const top =
+        letter.top + t.fontBoundingBoxAscent - t.actualBoundingBoxAscent;
+      if (Math.min(...ink.map((r) => r.left)) >= letter.right) return null;
+      const stroke =
+        (lock.getBoundingClientRect().height / 24) *
+        Number(lock.getAttribute("stroke-width"));
+      return top - Math.max(...ink.map((r) => r.bottom)) - stroke / 2;
+    }, width);
+    if (gap === null) continue;
+    met++;
+    expect(gap, `at ${width}`).toBeGreaterThanOrEqual(0);
+  }
+  expect(met).toBeGreaterThan(0);
+});
+
 test("a control as wide as its words does not shrink for the lock", async ({
   page,
 }) => {
@@ -148,6 +197,27 @@ test("two lines in a stretched segment keep clear of the focus ring", async ({
   });
   // The ring is 2px, drawn inside the edge.
   for (const room of rooms) expect(room).toBeGreaterThanOrEqual(5);
+});
+
+test("two lines keep that room in a compact page too, standing alone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await open(page, OFF);
+  const room = await page
+    .getByTestId("off-one")
+    .getByRole("radio", { name: "Vierteljährlich" })
+    .evaluate((button) => {
+      const box = button.closest<HTMLElement>("[data-testid]")!.parentElement!;
+      box.dataset.auroraDensity = "compact";
+      box.style.width = "280px";
+      return (
+        button
+          .querySelector('[data-slot="segment-label"]')!
+          .getBoundingClientRect().top - button.getBoundingClientRect().top
+      );
+    });
+  expect(Math.round(room)).toBeGreaterThanOrEqual(5);
 });
 
 test("one line does not grow a compact row", async ({ page }) => {

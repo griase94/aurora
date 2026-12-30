@@ -641,6 +641,21 @@ describe("the look of off", () => {
     expect(free.querySelector("svg")).toBeNull();
   });
 
+  it("after a while off, the way in is the chosen segment and not the one that had the focus", async () => {
+    const props = {
+      "aria-label": "Auswahl",
+      options: [{ value: "a", label: "Option A" }, { value: "b", label: "Option B" }],
+      value: "b",
+    };
+    const { rerender } = render(SegmentedControl, { props });
+    await fireEvent.focus(screen.getByRole("radio", { name: "Option B" }));
+    // Chromium takes the focus from a button that goes off and fires no `blur`.
+    await rerender({ ...props, disabled: true });
+    await rerender({ ...props, value: "a", disabled: false });
+    expect(screen.getByRole("radio", { name: "Option A" }).tabIndex).toBe(0);
+    expect(screen.getByRole("radio", { name: "Option B" }).tabIndex).toBe(-1);
+  });
+
   it("a control without options yet does not say that it is off", () => {
     render(SegmentedControl, { props: { "aria-label": "Auswahl", options: [], value: "" } });
     expect(screen.getByRole("radiogroup").hasAttribute("aria-disabled")).toBe(false);

@@ -22,13 +22,16 @@ interface Drawn {
   /** The room beside a label, in px, and the size of its text. */
   pad: number;
   text?: number;
+  /** `--segment-lock-room`, where an app sets it. */
+  lockRoom?: string;
 }
 
 /** The px a value of `segmentRooms` comes to, as a browser would work it out. */
-function px(value: string, { inner, pad, text = 14 }: Drawn): number {
+function px(value: string, { inner, pad, text = 14, lockRoom }: Drawn): number {
   const units: Record<string, number> = { px: 1, rem: 16, em: text, "%": inner / 100 };
   const sum = value
     .replaceAll("var(--_segment-pad)", `${pad}px`)
+    .replace(/var\(--segment-lock-room, ([^)]+)\)/g, (_, unset) => lockRoom ?? unset)
     .replace(/([\d.]+)(px|rem|em|%)/g, (_, n, unit) => String(Number(n) * units[unit]!))
     .replace(/\b(min|max)\(/g, "Math.$1(")
     .replace("calc(", "(");
@@ -177,7 +180,7 @@ describe("the room of a stretched segment", () => {
 
   it("a lock asks for its place, and takes none from a word", () => {
     const locked = intervals.map((t, i) => ({ ...t, lock: i === 1 }));
-    // What form-fields.css needs beside the word before it draws the lock.
+    // What segmented-control.css needs beside the word before it draws the lock.
     const shows = (width: number, drawing: Drawn) =>
       width - 2 * drawing.pad - wordRoom("Vierteljährlich") * 14 > 20;
     for (const pad of [8, 10, 12]) {
@@ -191,6 +194,20 @@ describe("the room of a stretched segment", () => {
     const widths = resolve(segmentRooms(locked), narrow);
     INTERVALS_EM.forEach((em, i) => expect(widths[i]).toBeGreaterThanOrEqual(em * 14 + 16));
     expect(total(widths)).toBeLessThanOrEqual(286 + 0.01);
+  });
+
+  it("without the lock's room the widths are those of a track without a lock", () => {
+    const locked = intervals.map((t, i) => ({ ...t, lock: i === 1 }));
+    for (const inner of [240, 300, 330, 380, 520]) {
+      const drawing = { inner, pad: 8 };
+      const plain = resolve(segmentRooms(intervals), drawing);
+      resolve(segmentRooms(locked), { ...drawing, lockRoom: "0px" }).forEach((w, i) =>
+        expect(w, `${inner}`).toBeCloseTo(plain[i]!, 6),
+      );
+    }
+    // The hook is what makes the difference: with the lock the middle one is wider.
+    const [, middle] = resolve(segmentRooms(locked), { inner: 330, pad: 8 });
+    expect(middle).toBeGreaterThan(resolve(segmentRooms(intervals), { inner: 330, pad: 8 })[1]! + 10);
   });
 
   it("never asks for more than the track has", () => {

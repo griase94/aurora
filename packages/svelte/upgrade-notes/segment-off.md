@@ -6,16 +6,19 @@
 - `disabled` on SegmentedControl takes all of it out of reach. Its track then loses its ground, and
   the chosen value stays readable in grey. All options off, or a `<fieldset disabled>` around the
   control, look the same.
-- Two lines in a stretched segment keep 6px to its edge, and beside an `icon` they stand next to it.
+- Two lines in a stretched segment keep 6px to its edge (less in a compact row), and beside an `icon` they stand next to it.
+- The chosen segment or segmented tab that is off has a darker label (ink-500), so the value can be read.
 - The active tab of an `underline` strip keeps its rule while it has the focus.
-- Find: `grep -rnE -A12 "<SegmentedControl|segmented-control" src | grep -E "disabled|icon|fieldset"`, and
-  `grep -rn "<fieldset" src` for a form that is switched off as a whole.
+- Find: `grep -rnE -A12 "<SegmentedControl|segmented-control" src | grep -E "disabled|icon|fieldset"`,
+  `grep -rn "<fieldset" src` for a form that is switched off as a whole, and
+  `grep -rnE "variant=.?.?segmented|getDisabled" src` for segmented Tabs whose open tab can be off.
 - Do: take out a lock an app draws into a disabled option itself, or leave it: it stands in for the
   component's.
 - Tests: `grep -rnE -A6 "SegmentedControl|segmented-control|radiogroup" src tests | grep -E "svg|toHaveCSS|getComputedStyle"`.
   A segment that is off has an `svg` in it now, two of them where the control is stretched
-  (`data-slot="segment-lock"` and `"segment-lock-corner"`, both hidden from assistive technology). Roles and names are
-  as before.
+  (`data-slot="segment-lock"` and `"segment-lock-corner"`, both hidden from assistive technology). A control whose
+  options are all off carries `aria-disabled="true"` and `data-disabled` itself, on the element with
+  `role="radiogroup"`: a test that counts either finds one more. Roles and names are as before.
 - Check: a switch with an option that is off, on a phone, and a form while it is being sent.
 
 ```json aurora-entry
@@ -26,7 +29,9 @@
       "look": "changed",
       "was": "A segment that is off was one step of grey lighter than a free one.",
       "now": "It also has a lock before its label, or a smaller one in its corner where the words need all the room.",
-      "keep": { "css": "[data-slot^=\"segment-lock\"] { display: none; }" },
+      "keep": {
+        "css": "[data-slot=\"segmented-control\"] { --segment-lock-room: 0px; } [data-slot^=\"segment-lock\"] { display: none; }"
+      },
       "story": "components-choice-segmentedcontrol--off",
       "design": ["forms", "status"]
     },
@@ -42,12 +47,12 @@
       "design": ["forms", "status"]
     },
     {
-      "components": ["segmented-control"],
+      "components": ["segmented-control", "tabs"],
       "look": "changed",
-      "was": "The label of a chosen segment that is off was as pale as the others.",
+      "was": "The label of a chosen segment, or segmented tab, that is off was as pale as the others.",
       "now": "It is one step darker (ink-500), so the value can be read.",
       "keep": {
-        "css": "[data-slot=\"segmented-control\"] { --segment-on-off-ink: var(--ink-300); }"
+        "css": ":is([data-slot=\"segmented-control\"], [data-slot=\"tabs\"]) { --segment-on-off-ink: var(--ink-300); }"
       },
       "story": "components-choice-segmentedcontrol--off",
       "design": ["forms", "status"]
@@ -56,7 +61,7 @@
       "components": ["segmented-control", "gate-line"],
       "look": "changed",
       "was": "Two lines in a stretched segment stood 1 to 3px from its edge, under the focus ring.",
-      "now": "They keep 6px, and the track grows with them.",
+      "now": "They keep 6px, less in a compact row, and the track grows with them.",
       "keep": { "none": "defect", "why": "The ring lay on the letters." },
       "story": "components-choice-segmentedcontrol--states",
       "design": ["forms"]

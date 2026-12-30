@@ -18,7 +18,7 @@ live — including GateLine's, which handed its track over to this primitive.
 
 ## 02 Anatomy
 
-A track with segments, a `radiogroup` (`segmented-control.svelte:292`, `291`).
+A track with segments, a `radiogroup` (`segmented-control.svelte:299`, `298`).
 Two views of the same data are not values: they are `Tabs variant="segmented"`,
 the same track as a tablist.
 
@@ -107,6 +107,7 @@ the page's edge.
 | `--segment-on-weight` | weight of the chosen label | `600` | every size |
 | `--segment-chip-edge` | 1 px edge of the chosen chip | `var(--hairline)`; not read with `chip="plain"` | every size |
 | `--segment-on-off-ink` | ink of the chosen label while it is off | `var(--ink-500)` | every size |
+| `--segment-lock-room` | room a stretched segment asks for beside its longest word when it has a lock | `1.3125rem` | stretched, every size |
 | `--segment-chip` | ground of the chosen chip | `var(--card)` | every size |
 | `--segment-chip-shadow` | its shadow | `var(--au-elev-1)` | every size |
 
@@ -135,7 +136,8 @@ off, in `ink-500`.
 back and keeps a hairline, and the chosen chip lies flat in it. All options off,
 or a `<fieldset disabled>` around the control, look the same. The lock says that
 a segment is off by itself, so it does not come and go with the whole: a control
-keeps its width while its form is being sent.
+keeps its width while its form is being sent. While all of it is off, no key
+stops on an option, so its reason is not told: say beside the control why.
 
 <Canvas of={Stories.Off} sourceState="none" withToolbar={false} />
 
@@ -182,7 +184,7 @@ focuses even when the value does not change (Home on the already-first option),
 because the tab stop has to end up under the finger that just asked for it.
 Before, the arrow keys moved the SELECTION while DOM focus stayed on the old
 button — which `tabindex` then set to −1, so the ring sat on an unselected,
-unreachable segment (`segmented-control.svelte:219-224`).
+unreachable segment (`segmented-control.svelte:226-231`).
 
 **Expects** an `aria-label`. A nameless radio group only says „radio group“.
 

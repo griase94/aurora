@@ -216,12 +216,12 @@
   }
 
   /*
- * A SegmentedControl in which nothing can be chosen: by its `disabled`, by its
- * options, or by a <fieldset disabled> around it. The well gives its ground
- * back and keeps a hairline, as a secondary button that is off does; the chosen
- * chip stays in its place, flat, on the ground of what is off. `:where()`: one
- * selector of the app sets any of the four back.
- */
+   * A SegmentedControl in which nothing can be chosen: by its `disabled`, by its
+   * options, or by a <fieldset disabled> around it. The well gives its ground
+   * back and keeps a hairline, as a secondary button that is off does; the chosen
+   * chip stays in its place, flat, on the ground of what is off. `:where()`: one
+   * selector of the app sets any of the four back.
+   */
   [data-slot="segmented-control"]:where(
     :has(button):not(:has(button:enabled:not([aria-disabled="true"])))
   ) {
@@ -229,38 +229,5 @@
     --segment-track-edge: var(--au-edge-hairline);
     --segment-chip: var(--au-disabled-fill);
     --segment-chip-shadow: 0 0 transparent;
-  }
-}
-
-/* The lock before the label of a segment that is off. In a stretched segment
-   it gives way to the word: beside the longest word of its label
-   (`--_segment-word`, an estimate: segment-room.ts) and the gap there has to be
-   room for it, or that word would be divided for a sign. Then a smaller one
-   stands in the corner of the segment, where it takes no room. A width in percent
-   and no container query: that one takes the label out of the control's own
-   width, and a control sized by its words would shrink. */
-@layer aurora.components {
-  [data-slot="segment-lock"] {
-    flex: none;
-    inline-size: 0.875rem;
-    max-inline-size: 0.875rem;
-    block-size: 0.875rem;
-  }
-  [data-slot="segmented-control"][data-stretch] [data-slot="segment-lock"] {
-    --_spare: calc((100% - var(--_segment-word) - 0.875rem - 0.375rem) * 999);
-    inline-size: clamp(0px, var(--_spare), 0.875rem);
-    margin-inline-end: clamp(-0.375rem, var(--_spare), 0px);
-  }
-  /* In percent of the button with its padding: the lock is out of the flow. */
-  [data-slot="segment-lock-corner"] {
-    position: absolute;
-    inset-block-start: 0.1875rem;
-    inset-inline-end: 0.1875rem;
-    block-size: 0.625rem;
-    inline-size: clamp(
-      0px,
-      (var(--_segment-word) + 1.25rem + 2 * var(--_segment-pad) - 100%) * 999,
-      0.625rem
-    );
   }
 }

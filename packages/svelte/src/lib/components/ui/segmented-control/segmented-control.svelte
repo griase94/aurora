@@ -25,6 +25,7 @@
 	import { besideGlyph, mayDivide, segmentRooms, wordRoom } from "./segment-room.js";
 	import { isRtl, slidingIndicator } from "./sliding-indicator.js";
 	import LockIcon from "@lucide/svelte/icons/lock";
+	import "./segmented-control.css";
 
 	export type SegmentedOption = {
 		value: string;
@@ -74,7 +75,9 @@
 		value: string;
 		/**
 		 * The whole control is off: nothing can be chosen, the value stays readable. The track
-		 * loses its ground, so it does not look like one that waits for a choice.
+		 * loses its ground, so it does not look like one that waits for a choice. No segment is within
+		 * reach of the keys then, so the reason of an option is not told either: say beside the control why
+		 * all of it is off.
 		 */
 		disabled?: boolean;
 		/** Fires with the newly selected value (the kit's one value API). */
@@ -184,6 +187,10 @@
 
 	/** The segment that holds the focus, by value, so a changed list cannot leave a stale one. */
 	let focusedValue = $state<string | null>(null);
+	// A button that is switched off under the focus loses it without a `blur` in Chromium.
+	$effect(() => {
+		if (disabled) focusedValue = null;
+	});
 	const focusedIndex = $derived(options.findIndex((o) => o.value === focusedValue && o.disabled !== true));
 
 	/**

@@ -387,29 +387,29 @@ Stacked, the stretch track takes the card. -->
 	{#snippet template()}
 		<div lang="de" class="flex w-[21rem] max-w-full flex-col gap-4">
 			{#each [
-				{ was: "Ein Segment", off: false, gruppe: false },
-				{ was: "Alles", off: true, gruppe: false },
-				{ was: "Alles, durch das Formular", off: false, gruppe: true },
-			] as fall (fall.was)}
-				<fieldset disabled={fall.gruppe} class="flex min-w-0 flex-col gap-2 rounded-card bg-card p-4" data-testid="off-{fall.gruppe ? "fieldset" : fall.off ? "all" : "one"}">
-					<p class="text-meta text-ink-500">{fall.was}</p>
+				{ name: "Ein Segment", off: false, fieldset: false },
+				{ name: "Alles", off: true, fieldset: false },
+				{ name: "Alles, durch das Formular", off: false, fieldset: true },
+			] as specimen (specimen.name)}
+				<fieldset disabled={specimen.fieldset} class="flex min-w-0 flex-col gap-2 rounded-card bg-card p-4" data-testid="off-{specimen.fieldset ? "fieldset" : specimen.off ? "all" : "one"}">
+					<p class="text-meta text-ink-500">{specimen.name}</p>
 					<SegmentedControl
 						stretch
-						disabled={fall.off}
-						aria-label="Bezahlt von, {fall.was}"
+						disabled={specimen.off}
+						aria-label="Bezahlt von, {specimen.name}"
 						options={[
 							{ value: "privat", label: "Privat" },
-							{ value: "verein", label: "Vereinskonto", disabled: !fall.off && !fall.gruppe },
+							{ value: "verein", label: "Vereinskonto", disabled: !specimen.off && !specimen.fieldset },
 						]}
 						value="privat"
 					/>
 					<SegmentedControl
 						stretch
-						disabled={fall.off}
-						aria-label="Turnus, {fall.was}"
+						disabled={specimen.off}
+						aria-label="Turnus, {specimen.name}"
 						options={[
 							{ value: "monat", label: "Monatlich" },
-							{ value: "quartal", label: "Vierteljährlich", disabled: !fall.off && !fall.gruppe },
+							{ value: "quartal", label: "Vierteljährlich", disabled: !specimen.off && !specimen.fieldset },
 							{ value: "jahr", label: "Jährlich" },
 						]}
 						value="monat"
