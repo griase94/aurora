@@ -37,7 +37,8 @@
 // the attribute's name once more, so any part with a `data-slot` that comes or goes, a
 // row for one, may have been the `a`: everything beside and below it is restyled. The
 // way out: ask for the part in front by a class only it has (`.a + …`, without the
-// `[data-slot]`), and then the target may be anything.
+// `[data-slot]`), and then the target may be anything. `* + *` is the same in full: any
+// element may be the first. `:where(:not(:first-child))` says it without a `+`.
 //
 // The few that stay are in KNOWN, with the reason.
 //
@@ -45,7 +46,7 @@
 // the first list on a page of 2,000 elements, most of the second on one of 6,200.
 //
 // Reads every .css file of the build and exits 1 with one line per selector. Not
-// judged: the prelude of an `@scope`, and a `:not([data-slot=a])` in front of a `+`.
+// judged: the prelude of an `@scope`.
 // Usage: node apps/docs/scripts/check-has-targets.mjs [storybook-static]
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -167,6 +168,21 @@ function asksSlot(compound) {
   );
 }
 
+/** Whether every element answers to a compound: `*`, `:not(.a)`, or a list with such a branch. */
+function asksAll(compound) {
+  const { found, rest } = functions(compound);
+  if (rest.replace(/[*&]/g, "")) return false;
+  return found
+    .filter(([name]) => name !== "not")
+    .every(
+      ([name, list]) =>
+        ["is", "where"].includes(name) &&
+        split(list, ",").some(([branch]) =>
+          asksAll(split(branch, " >+~").at(-1)?.[0] ?? ""),
+        ),
+    );
+}
+
 /**
  * Whether a compound has a name of its own, by itself or in every branch of a list.
  * Svelte's scope class is none: every element of the component has it.
@@ -185,13 +201,21 @@ function isNamed(compound) {
   );
 }
 
-/** Whether a `+` or a `~` leads from a `data-slot` to a target without a name of its own. */
+/**
+ * Whether a `+` or a `~` leads from a `data-slot` to a target without a name of its own,
+ * or from any element to any.
+ */
 function isBesideSlot(selector) {
   const parts = split(selector, " >+~");
   const target = parts.at(-1)?.[0] ?? "";
   if (
     !isNamed(target) &&
-    parts.some(([part, next]) => next && "+~".includes(next) && asksSlot(part))
+    parts.some(
+      ([part, next]) =>
+        next &&
+        "+~".includes(next) &&
+        (asksSlot(part) || (asksAll(part) && !hasName(functions(target).rest))),
+    )
   )
     return true;
   // As with a question: what stands in a list is judged there.
@@ -317,7 +341,7 @@ function main() {
     for (const selector of new Set(besideSlotTargets(css))) {
       bad++;
       console.error(
-        `✗ ${relative(root, file)}: ${selector}\n  in a long list this restyles every row when one comes or goes: a + or a ~ leads from a [data-slot] to a target without a name of its own. Ask for the part in front by a class only it has, in place of its [data-slot]: .my-part + … (apps/docs/scripts/check-has-targets.mjs)`,
+        `✗ ${relative(root, file)}: ${selector}\n  in a long list this restyles every row when one comes or goes: a + or a ~ leads from a [data-slot], or from any element, to a target without a name of its own. Ask for the part in front by a class only it has, in place of its [data-slot]: .my-part + …, and write * + * as :where(:not(:first-child)) (apps/docs/scripts/check-has-targets.mjs)`,
       );
     }
   if (!bad)

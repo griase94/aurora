@@ -133,6 +133,8 @@ describe("a target behind a :has() without a name of its own", () => {
 describe("a + or a ~ behind a data-slot", () => {
   // Each found by halving, in Chromium, on a list and a table of 200 rows.
   it.each([
+    ".a>*+*",
+    ":not(.a)+*",
     "[data-slot=a]+*",
     "[data-slot=a]~* *",
     "[data-slot=a]+[data-slot=b]",
@@ -160,6 +162,9 @@ describe("a + or a ~ behind a data-slot", () => {
     "[data-slot=a] [data-slot=b]",
     "[data-slot=a]:not(.a~*)",
     "li+li",
+    ":checked+*",
+    ".a>*+.b",
+    ".a>:where(:not(:first-child))",
   ])("is no fault: %s", (selector) => {
     expect(besideSlotTargets(`${selector}{top:0}`)).toEqual([]);
   });

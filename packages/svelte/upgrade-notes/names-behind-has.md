@@ -42,6 +42,7 @@
         "banner",
         "button",
         "checkbox",
+        "date-range-field",
         "dialog",
         "field",
         "field-group",
