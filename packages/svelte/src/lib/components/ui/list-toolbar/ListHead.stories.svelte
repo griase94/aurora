@@ -197,7 +197,7 @@
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1477",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1478",
 			},
 			{
 				date: "2026-09-28",
