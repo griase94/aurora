@@ -250,36 +250,7 @@
         );
     /* the depth of a tile one can press: let in like its look, or raised with a soft drop */
     --au-quiet-tile-elev:
-      inset 0 1.5px 3px
-        light-dark(
-          color-mix(
-            in srgb,
-            color-mix(in srgb, var(--au-quiet-source) 22%, transparent)
-              var(--au-quiet-sink),
-            transparent
-          ),
-          color-mix(
-            in srgb,
-            color-mix(in srgb, var(--au-ref-black) 50%, transparent)
-              var(--au-quiet-sink),
-            transparent
-          )
-        ),
-      inset 0 -1px 0
-        light-dark(
-          color-mix(
-            in srgb,
-            color-mix(in srgb, var(--au-ref-white) 80%, transparent)
-              var(--au-quiet-sink),
-            transparent
-          ),
-          color-mix(
-            in srgb,
-            color-mix(in srgb, var(--au-ref-white) 8%, transparent)
-              var(--au-quiet-sink),
-            transparent
-          )
-        ),
+      var(--au-quiet-elev),
       inset 0 1px 0
         light-dark(
           color-mix(
@@ -2826,36 +2797,7 @@
           )
         );
     --au-quiet-tile-elev:
-      inset 0 1.5px 3px
-        light-dark(
-          color-mix(
-            in srgb,
-            color-mix(in srgb, var(--au-quiet-source) 22%, transparent)
-              var(--au-quiet-sink),
-            transparent
-          ),
-          color-mix(
-            in srgb,
-            color-mix(in srgb, var(--au-ref-black) 50%, transparent)
-              var(--au-quiet-sink),
-            transparent
-          )
-        ),
-      inset 0 -1px 0
-        light-dark(
-          color-mix(
-            in srgb,
-            color-mix(in srgb, var(--au-ref-white) 80%, transparent)
-              var(--au-quiet-sink),
-            transparent
-          ),
-          color-mix(
-            in srgb,
-            color-mix(in srgb, var(--au-ref-white) 8%, transparent)
-              var(--au-quiet-sink),
-            transparent
-          )
-        ),
+      var(--au-quiet-elev),
       inset 0 1px 0
         light-dark(
           color-mix(

@@ -854,7 +854,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "Surfaces",
     "au-quiet-tile-elev",
     [
-      QUIET_SINK_SHADE,
+      "var(--au-quiet-elev)",
       `inset 0 1px 0 ${quietShade("rise", 0, 10, "au-ref-white", "au-ref-white")}`,
       `0 1px 2px ${quietShade("rise", 8, 40)}`,
       `0 6px 16px -6px ${quietShade("rise", 16, 50)}`,
