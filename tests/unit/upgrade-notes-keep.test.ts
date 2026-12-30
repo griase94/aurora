@@ -65,7 +65,10 @@ function strength(part: Node): Strength {
 
 function names(parts: Node[]): string[] {
   return parts.flatMap((p) => {
-    if (p.type === "ClassSelector") return [`.${p.name}`];
+    // A part may carry its slot's name as a class as well (`app-shell-lead`), for
+    // the rules behind a `:has()`: the same element by either name.
+    if (p.type === "ClassSelector")
+      return [`.${p.name}`, `[data-slot=${p.name}]`];
     if (p.type === "AttributeSelector")
       return [`[${p.name}${p["value"] ? `=${String(p["value"])}` : ""}]`];
     if (
@@ -99,6 +102,7 @@ const KNOWN: [look: string, rule: string, why: string][] = [
     "only before the frame has measured itself",
   ],
   ["heading-rank.3", ":not([data-s='alert']", "every state but the error"],
+  ["nav-subitem-height.1", "[data-subitem-height=", "never the same height"],
   ["overlay-edges.1", ":not([data-presentation", "never the same dialog"],
   ["overlay-edges.2", "data-short", "translate and margin place it there"],
   ["overlay-motion.3", "data-overlay-frame", "the Handbook's still frame"],
