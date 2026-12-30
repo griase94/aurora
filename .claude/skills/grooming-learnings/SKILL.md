@@ -68,8 +68,10 @@ Ask in this order; the first yes is the outcome.
 1. **Can a script see the fault in an app's source?** A **lesson rule**: one file in
    `packages/svelte/skills/aurora-building-screens/scripts/rules/`, with bad and good examples
    of its own. A rule finds the fault in every app; a sentence is read and forgotten. Prove it
-   twice: on the app's code before its fix it finds the place, and on every app today a person
-   agrees with most of what it names. Level `review`; `error` is the maintainer's to decide.
+   twice: on the app's code before its fix it finds the place, and on every app as it is today most of
+   what it names is the fault. Open every place it names and report it by path: the fault, or right as it
+   is. A place that is right means the rule is too wide: it saw the part, not the mistake (every date
+   field, not the one without a limit). Add an invented likeness as a good example, narrow the rule, run it again. Level `review`; `error` is the maintainer's to decide.
    Its `todo` points at a passage that shows the repair as code, with an invented example. A
    finding without the repair sends every app looking for its own.
 2. **Did a skill or a page say it wrong, or not at all?** `maintaining-skills` for a skill,

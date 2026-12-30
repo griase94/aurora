@@ -120,31 +120,31 @@ one-line comment beside it. The person has not chosen yet? Then it is no decisio
 
 ## 4. Check
 
-Each line has to hold; hand back any you could not look at as "not verified".
+Paste this list into your hand-back and fill every line: what you saw, or "not verified"; a line left out reads as checked. No browser in reach: all but the last two are "not verified".
 
-- **Both modes.** The changed screens in Light and Dark, at 390, 744, 1024, 1440 and 3440 px. Dark is
-  new in the app? `pnpm exec aurora-skills check-screen src` names, under `fixed-colour`,
+```text
+Light, changed screens:                  Dark, changed screens:
+390, 744, 1024, 1440, 3440 px:
+More contrast (the system's setting, or emulated):
+A second brand (grey):
+Given up by the preset, by look-axes.md:
+Nothing forced:
+```
+
+- **Dark is new in the app?** `pnpm exec aurora-skills check-screen src` names, under `fixed-colour`,
   places that will stay light: hand the list over, and look for the rest on the screens.
-- **More contrast.** With the system's "increase contrast" on, or emulated in the browser,
-  outlines and text are at their firmest and nothing is lost.
-- **What the preset promises.** A quieter preset trades contrast for calm on purpose. An
-  app with a stated accessibility requirement is held against what
-  [look-axes.md](references/look-axes.md) says each one still guarantees.
-- **A brand passes the contract**: `createBrand` reports no `error` diagnostic, and a
-  brand from data fails no pair beyond the default palette's known gaps; the test is in
-  [brand.md](references/brand.md).
-- **A second brand.** Look once under the grey brand of the tokens package (import
-  `@aurora/tokens/brands/neutral.css` after Aurora, `data-aurora-brand="neutral"` on the
-  root) and take both out again. A colour of the first brand that stays is a value instead
-  of a token: fix the screen, not the brand.
-- **Nothing forced.** In the files you touched, no hex or `rgb()` colour, no `!important`,
-  no class that overrides a component's colour, border, radius or height, and no role
-  (`--au-…` that is neither a knob nor a brand slot) set by hand.
+- **Given up.** A quieter preset trades contrast for calm on purpose: say what [look-axes.md](references/look-axes.md)
+  says it no longer guarantees, and hold an app with a stated accessibility requirement against it.
+- **A brand passes the contract** (a line of its own when you made one): `createBrand` reports no `error` diagnostic,
+  and a brand from data fails no pair beyond the default palette's known gaps; the test is in [brand.md](references/brand.md).
+- **A second brand.** Look once under the grey one (import `@aurora/tokens/brands/neutral.css` after Aurora, `data-aurora-brand="neutral"`
+  on the root) and take both out again. A colour of the first brand that stays is a value, no token: fix the screen, not the brand.
+- **Nothing forced.** In the files you touched, no hex or `rgb()` colour, no `!important`, no class that overrides a
+  component's colour, border, radius or height, no role (`--au-…` that is neither a knob nor a brand slot) set by hand.
 
 ## If this skill misled you
 
-One line in `.aurora/skill-notes.md`: the skill, the Aurora version, what it said or left
-out, what was right. `aurora-upgrading` offers these notes to the person at the next bump.
+One line in `.aurora/skill-notes.md`: the skill, the Aurora version, what it said or left out, what was right. `aurora-upgrading` offers these notes to the person at the next bump.
 
 ## Sources
 

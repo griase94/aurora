@@ -26,6 +26,8 @@ const LOOK_CSS =
   /(?:^|[;{\s])(?:background|color|border|outline|box-shadow|padding|(?:min-|max-)?(?:height|block-size)|font|line-height|letter-spacing)(?:-(?!collapse|spacing)[a-z-]+)?\s*:/;
 /** A name in a selector: `[data-slot="table-row"]`. */
 const SLOT = /\[data-slot[~|^$*]?=\s*["']?([\w-]+)["']?\]/g;
+/** The elements Aurora's `Table` draws, in a selector: `:global(thead th)`. */
+const CELLS = /(?<![\w.#:[=-])(?:table|thead|tbody|tfoot|tr|th|td)(?![\w-])/g;
 const SETS_SLOT = /[\s"']data-slot["']?\s*[=:]\s*\{?\s*["'`]([\w-]+)["'`]/g;
 
 /** The names a file imports from Aurora's component entries: `Dialog` stands for `Dialog.Content`. */
@@ -51,7 +53,7 @@ export default {
   level: "review",
   files: "any",
   finds: "a part of Aurora's gets another look from outside",
-  todo: "take the prop, density or look axis that gives it (`aurora-theming`); when none does, that is a gap, and the part keeps its look until the library has it",
+  todo: "take the prop, density or look axis that gives it (`aurora-theming`). None does? Then add no paint, also when the person asked for this look: the part keeps its own, and the hand-back asks them whether to go without or to report a gap (`aurora-reporting-gaps`). A waiver here is their answer, never yours; paint that was there before your task stays until they decide",
   from: "When the library falls short (SKILL.md): a screen painted over a part stood apart from the others after the next version.",
   examples: {
     bad: [
@@ -63,6 +65,8 @@ export default {
       `<div class="[&_[data-slot=table-row]]:border-0">{@render children()}</div>`,
       `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root class="loans" /><style>main :global(.loans thead th) { background: navy; }</style>`,
       `<style>.year :global([data-slot='table-head']) { background: none; }</style>`,
+      // by the elements the part draws
+      `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root /><style>main :global(thead th) { background: navy; }</style>`,
       {
         path: "app.css",
         text: `[data-slot="list-head-bar"] { box-shadow: none; }`,
@@ -80,6 +84,9 @@ export default {
       `<button onclick={() => root.querySelector('[data-slot="field"] input')?.focus()}>Fix it</button>`,
       `<style>.app:has([data-slot="field"]) { background: none; } .page > :global([data-slot="table"]) { margin-top: 1rem; }</style>`,
       `<script>import { AuroraRoot } from "@aurora/svelte/aurora-root";</script><AuroraRoot class="min-h-dvh bg-background" />`,
+      // a table the file draws itself, beside one of Aurora's
+      `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root /><table><thead><tr><th>Day</th></tr></thead></table><style>thead th { background: none; }</style>`,
+      `<style>main :global(thead th) { background: none; }</style>`,
       // a slot of the app's own
       `<div data-slot="gate-row"></div><style>[data-slot="gate-row"] { padding: 0; }</style>`,
     ],
@@ -113,6 +120,12 @@ export default {
     const handles = new Set(
       tags.filter(({ name }) => isPart(name)).flatMap(({ classes }) => classes),
     );
+    /** The elements only Aurora's table can have put on this page. */
+    const drawn = new Set(tags.map(({ name }) => name));
+    const cellIn = (/** @type {string} */ selector) =>
+      file.kind !== "css" && parts.has("Table")
+        ? [...selector.matchAll(CELLS)].find((m) => !drawn.has(m[0]))
+        : undefined;
     return [
       ...tags.flatMap(({ index, name, tag, classes }) => {
         if (!isPart(name)) return [];
@@ -162,11 +175,19 @@ export default {
         const by = [...selector.matchAll(/\.([A-Za-z_][\w-]*)/g)].find((m) =>
           handles.has(m[1] ?? ""),
         );
-        return by
+        if (by)
+          return [
+            {
+              index: from + by.index,
+              message: `a part gets another look from the stylesheet, by its class ${by[1]}`,
+            },
+          ];
+        const cell = cellIn(selector);
+        return cell
           ? [
               {
-                index: from + by.index,
-                message: `a part gets another look from the stylesheet, by its class ${by[1]}`,
+                index: from + cell.index,
+                message: `the inside of Aurora's table gets another look, by its element ${cell[0]}`,
               },
             ]
           : inside(selector, from);

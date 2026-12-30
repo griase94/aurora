@@ -8,24 +8,25 @@ description: >-
 
 One issue, one pull request, carried by the day's release. The route is a line of **stations**; each ends in a
 **proof**, something a reviewer can open or run. Move on with the proof in hand, and put every
-proof into the pull request: the review reads them instead of repeating the work.
+proof into the pull request: the review reads them instead of repeating the work. A plan, an answer and a hand-back
+name them too, one per station, in the form of the last column: "I check the widths" is an intention, no proof.
 
 This skill is the route. The depth of each station lives in the skill it names. An issue of
 kind `skill` takes another route, `maintaining-skills`: a skill is fixed from a reproduced record.
 
 ## Which stations a kind passes
 
-| Station              | request | change       | defect             | refinement           |
-| -------------------- | ------- | ------------ | ------------------ | -------------------- |
-| 1 Brief              | yes     | yes          | yes                | yes                  |
-| 2 Anatomy and states | all     | what changes | the failing state  | the states named     |
-| 3 API                | yes     | yes          | if the fix needs   | no: tokens, CSS      |
-| 4 Decisions          | yes     | yes          | rarely             | yes                  |
-| 5 Tests              | yes     | yes          | the guard first    | visual proof         |
-| 6 Page and specimen  | yes     | what changed | if docs were wrong | if the page shows it |
-| 7 Note for apps      | yes     | yes          | if visible         | if visible           |
-| 8 Pull request       | yes     | yes          | yes                | yes                  |
-| 9 Reviews, merge     | yes     | yes          | yes                | yes                  |
+| Station              | request | change       | defect             | refinement           | The proof, as you write it down                                            |
+| -------------------- | ------- | ------------ | ------------------ | -------------------- | -------------------------------------------------------------------------- |
+| 1 Brief              | yes     | yes          | yes                | yes                  | the brief; each open line: answered, or moved to 4                         |
+| 2 Anatomy and states | all     | what changes | the failing state  | the states named     | under What: the parts; each state touched, untouched or impossible         |
+| 3 API                | yes     | yes          | if the fix needs   | no: tokens, CSS      | `pnpm kit:api` → 0, exceptions not grown                                   |
+| 4 Decisions          | yes     | yes          | rarely             | yes                  | the title of the story with the candidates; the line "Decide: …"           |
+| 5 Tests              | yes     | yes          | the guard first    | visual proof         | each command → its exit code, red before the change, 0 after               |
+| 6 Page and specimen  | yes     | what changed | if docs were wrong | if the page shows it | a rendering per width and mode, by file or link; `kit-catalog.test.ts` → 0 |
+| 7 Note for apps      | yes     | yes          | if visible         | if visible           | `look-check` → 0; the Changelog's own words                                |
+| 8 Pull request       | yes     | yes          | yes                | yes                  | the last line of `pnpm verify --browser`; the CI run                       |
+| 9 Reviews, merge     | yes     | yes          | yes                | yes                  | the verdict line; the merge                                                |
 
 ## 1. The brief
 
