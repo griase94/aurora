@@ -13,14 +13,15 @@ export interface BarPlace {
 }
 
 /**
- * The custom property that is 1 below a 40rem shell. The shell sets it on its
- * main (app-shell.css), beside the rules that put a line in the bar's place.
+ * The custom property that is 1 while the shell has its phone form (below
+ * 40rem, or its `railFrom`). The shell sets it on its main (app-shell.css),
+ * beside the rules that put a line in the bar's place.
  */
 export const BAR_PLACE_FLAG = "--list-head-narrow";
 
 /**
  * Reports the bar's place for the line in `scope`, or null while there is none:
- * no shell around it, a box of its own that scrolls, a shell from 40rem, or one
+ * no shell around it, a box of its own that scrolls, a shell past its phone form, or one
  * whose links stand in a strip under the bar. `box` is what the line sticks in,
  * null for the page. Asked again when the shell, its bar or its insets change.
  */
@@ -61,7 +62,7 @@ export function watchBarPlace(
     typeof MutationObserver === "undefined" ? null : new MutationObserver(read);
   mo?.observe(shell, {
     attributes: true,
-    attributeFilter: ["data-model", "data-bottom"],
+    attributeFilter: ["data-model", "data-bottom", "data-rail-from", "data-phone"],
   });
   // The shell writes its measured inset on the root element.
   mo?.observe(document.documentElement, {

@@ -17,7 +17,7 @@
      --au-page-gutter-max (8rem): the most free room before an anchored column
      --au-page-top: the room above the page (1.5rem, 2rem from 48rem; less under a bar on the page's ground)
    Published on the column and on the shell's parts:
-     --au-page-pad: the content gutter
+     --au-page-pad: the content gutter (a shell in its phone form keeps it at a phone's: --_page-pad)
      --au-page-max: the column's cap, gutter included: the width's cap plus the
        side tracks that are columns at this container width
    Published on the column, for a part inside it that spans the window
@@ -72,7 +72,7 @@
 
   @container page-frame (min-width: 40rem) {
     :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where(.app-shell-topbar, .app-shell-main)) {
-      --au-page-pad: 1.5rem;
+      --au-page-pad: var(--_page-pad, 1.5rem);
     }
   }
 
@@ -84,7 +84,7 @@
 
   @container page-frame (min-width: 64rem) {
     :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where(.app-shell-topbar, .app-shell-main)) {
-      --au-page-pad: 2rem;
+      --au-page-pad: var(--_page-pad, 2rem);
     }
   }
 

@@ -1055,6 +1055,55 @@ describe("AppShell in the browser", () => {
     expect(shell().hasAttribute("data-sidebar-fits")).toBe(true);
   });
 
+  it("railFrom moves the whole phone form, as a preset or a length", async () => {
+    const icon = () => slot("app-shell-command").hasAttribute("data-icon-only");
+    shellWidth = 700;
+    const props = { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"] };
+    const { rerender } = render(Host, { props: { ...props, railFrom: "md" } });
+    await tick();
+    expect(shell().dataset.navigation).toBe("bottom");
+    expect(icon()).toBe(true);
+    expect(css("--au-app-shell-inset-bottom")).toBe("64px");
+    expect(shell().hasAttribute("data-phone")).toBe(false);
+    await rerender({ navigation: "sidebar" });
+    expect(shell().dataset.railLabels).toBe("never");
+    await rerender({ navigation: "auto" });
+    shellWidth = 768;
+    remeasure();
+    await tick();
+    expect(shell().dataset.navigation).toBe("rail");
+    expect(icon()).toBe(false);
+    await rerender({ railFrom: "50rem" });
+    expect(shell().dataset.navigation).toBe("bottom");
+    expect(shell().dataset.railFrom).toBe("custom");
+    expect(shell().hasAttribute("data-phone")).toBe(true);
+    shellWidth = 800;
+    remeasure();
+    await tick();
+    expect(shell().dataset.navigation).toBe("rail");
+    expect(shell().hasAttribute("data-phone")).toBe(false);
+    // The bar of a phone never holds a field for a named start.
+    await rerender({ railFrom: "60rem", commandFieldFrom: "wide" });
+    shellWidth = 900;
+    remeasure();
+    await tick();
+    expect(icon()).toBe(true);
+  });
+
+  it("railFrom warns about a value it does not take, and keeps 40rem", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    shellWidth = 640;
+    for (const railFrom of ["30rem", "50%", "lg"]) {
+      warn.mockClear();
+      const { unmount } = render(Host, { props: { items: ITEMS, url: at("/"), railFrom } });
+      await tick();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(`railFrom="${railFrom}"`));
+      expect(shell().dataset.railFrom).toBe("sm");
+      expect(shell().dataset.navigation).toBe("rail");
+      unmount();
+    }
+  });
+
   it("the search is a field from 40rem, or from where commandFieldFrom says", async () => {
     const icon = () => slot("app-shell-command").hasAttribute("data-icon-only");
     shellWidth = 639;
