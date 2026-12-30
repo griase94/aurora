@@ -147,7 +147,8 @@ width; main has no inline padding.
   class="truncate">Northern Harbour</span><ChevronDown /></Button>`, so it ends in
   dots. When the page's title comes into the bar the
   scope moves behind it. Where it has to stand still, keep the title out of the
-  bar with `titleInBar="never"`; `phone` holds it still below a 40rem shell only.
+  bar with `titleInBar="never"`; `phone` holds it still below a 40rem shell only,
+  and not on a list whose `ListHead` has a title: its pinned line sends the bar's away.
   A `sidebar` shell below 30rem has no room for both and shows the scope alone.
 - **Search opens at the top.** On a phone the `command` slot is a 44 px icon
   button in the top bar (`iconOnly`); the palette it opens is its own
@@ -205,8 +206,9 @@ and the links of `navigation="top"`.
 
 <Canvas of={Stories.NavMarkCompared} sourceState="none" withToolbar={false} />
 
-No value draws a line or a shadow between the top bar and the page: content
-dissolves under the bar. The phone's bottom bar has a hairline at its upper edge,
+No value of `frame` draws a line or a shadow between the top bar and the page:
+content dissolves under the bar. An app that wants a line there sets
+`data-aurora-pinned="line"` ([Pinned regions](?path=/docs/foundations-pinned-regions--docs)). The phone's bottom bar has a hairline at its upper edge,
 cut out around the centre action, because cards run right up to it;
 `--au-bottom-nav-edge` changes it, `transparent` takes it away. The panel has a hairline only where it has the page's own tone,
 in `blend` in Light; `--au-app-shell-nav-edge` draws one everywhere. The bar's surface is therefore a flat colour, not a gradient.
@@ -231,8 +233,10 @@ full light is for pages that leave their one act to the bar.
   withToolbar={false}
 />
 
-The title in the bar comes from the `PageHeader` in the page; there is nothing
-to pass. It is one line, cut with an ellipsis, at the start of the bar: beside a
+The title in the bar comes from the `PageHeader` or the `ListHead` in the page;
+there is nothing to pass. On a phone a list's own line names it while it is
+pinned, and in search and selection mode the line is about something else: the
+bar shows no title meanwhile. It is one line, cut with an ellipsis, at the start of the bar: beside a
 sidebar in the free room, on a phone in the place of the brand, which steps
 back meanwhile. Nothing after it in the bar moves, unless a `scope` stands
 there, which follows the title. The heading stays the heading:
@@ -248,7 +252,10 @@ gone under the bar, for people who read a long record to its end and go back to
 the list. There is nothing to pass here either: it leads where the `PageHeader`'s
 `back` leads. A trail (`breadcrumbs`) has an arrow only where it is narrow enough
 to be one link. A page without a way back has none, and in a header without a
-title the arrow comes when the back link itself has gone under the bar.
+title the arrow comes when the back link itself has gone under the bar. Such a
+header may stand above a `ListHead` that names the page: the bar takes the title
+from the list and the way back from the header, and the arrow stays while the
+list's own line holds the title.
 
 A press on it is a press on the link of the page, with every handler on that
 link; a middle click opens the address. Keyboard and screen reader meet the one
@@ -383,6 +390,15 @@ and Tab stays inside. A link opened in a new tab or window leaves it open.
 `navCloseOnBack` it closes the drawer first, wherever the browser tells a page
 about it: Chromium, so Android. The swipe of an iPhone and the Back button of a
 browser's own bar still lead to the page before.
+
+For those too, name a history entry: `navHistoryEntry="menu"`. The open drawer
+owns an entry under that key through the Aurora router, and Back closes the
+drawer in every browser. Escape, the scrim and the close button take the entry
+away again. A link inside gives it back and then leads on, so one Back from the
+next page shows the page before, with the drawer closed. Forward and a reload do
+not open the drawer again; the entry is there then, and one Back is used up by
+it. It needs a router that keeps its state in history, as
+`sveltekitRouter` does.
 
 `pending` shows a thin line under the top bar and sets `aria-busy` on main, both
 after the kit's busy delay.

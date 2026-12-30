@@ -343,14 +343,15 @@
 
 	const lineContent = $derived.by<FieldLineContent | null>(() => {
 		if (errorShown && error)
-			return { key: `error:${error}`, tone: 'critical', fieldMark: true, text: error };
+			return { key: `error:${error}`, tone: 'critical', fieldMark: true, text: error, grow: true };
 		if (missingShown)
 			return {
 				key: 'problem:required',
 				tone: townTone ?? 'warn',
 				// FIELD_CLASS draws the alert inside a red (aria-invalid) Ort.
 				fieldMark: townTone === 'critical',
-				text: sm.required
+				text: sm.required,
+				grow: true
 			};
 		const l = lineShown;
 		if (!l) return null;

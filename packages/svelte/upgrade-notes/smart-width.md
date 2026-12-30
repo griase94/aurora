@@ -52,7 +52,8 @@
       "now": "Under 768px it fills its column, and from there on the name caps it only where the column is at least a quarter wider.",
       "why": "Fields under each other start and end on one line.",
       "keep": {
-        "manual": "Where the exact width matters, write it on the field: style=\"--au-field-width: 20rem\" in place of width=\"md\"."
+        "manual": "Where the exact width matters, write it on the field: style=\"--au-field-width: 20rem\" in place of width=\"md\".",
+        "find": "(?<![\\w-])width(?<!<[a-z][\\w-]*\\s[^<>]{0,400}width)\\s*=\\s*(?:[\"'`](?!\\d)|\\{(?!\\s*[\"'`]?\\d+(?:px|%)?[\"'`]?\\s*\\})|(?:xs|sm|md|lg)\\b)|[{,]\\s*width\\s*[,}]|(?<![\\w-])width[\"']?\\s*:\\s*(?![\"'`]?\\d|(?:auto|number|string|inherit|initial|unset|min|max|fit|clamp|calc|var|env|theme|attr|stretch|revert)\\b)[\\w$\"'`(]"
       },
       "design": ["forms", "fields"]
     },
@@ -84,7 +85,8 @@
       "was": "Under a --au-field-width the town alone of a PostcodeCity was that wide.",
       "now": "The postcode and the town together are.",
       "keep": {
-        "manual": "Raise --au-field-width by 8.125rem on that PostcodeCity."
+        "manual": "Raise --au-field-width by 8.125rem on that PostcodeCity.",
+        "find": "--au-field-width"
       },
       "design": ["fields"]
     },

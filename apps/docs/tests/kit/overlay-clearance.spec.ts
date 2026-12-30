@@ -261,7 +261,7 @@ test("docked at 390, an Abbrechen wrapped in Dialog.Close rests on the neutral i
   const m = await cancel.evaluate((el) => {
     const probe = document.createElement("div");
     probe.style.background =
-      "color-mix(in oklab, var(--color-ink-900) 6%, transparent)";
+      "color-mix(in oklab, var(--au-ink-1) 6%, transparent)";
     document.body.append(probe);
     const well = getComputedStyle(probe).backgroundColor;
     probe.remove();

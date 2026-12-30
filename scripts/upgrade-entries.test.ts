@@ -248,6 +248,35 @@ describe("keep.find", () => {
   });
 });
 
+describe("what an app has to do", () => {
+  const task = { find: "\\bfieldrefuse\\b", what: "Drop the listener." };
+  const problems = (entry: object) => parseEntry(note(entry)).problems;
+
+  it("is a search and a sentence, beside changes or alone", () => {
+    expect(problems({ do: [task] })).toEqual([]);
+    expect(problems({ changes: [changed], do: [task, task] })).toEqual([]);
+  });
+
+  it.each([
+    ["no list", task],
+    ["an empty list", []],
+    ["no sentence", [{ find: "a" }]],
+    ["no search", [{ what: "Do it." }]],
+    ["a broken search", [{ ...task, find: "(" }]],
+    ["a search that finds nothing at all", [{ ...task, find: "a*" }]],
+    ["another key", [{ ...task, why: "Because." }]],
+  ])("refuses %s", (_, tasks) => {
+    expect(problems({ do: tasks })).toHaveLength(1);
+  });
+
+  it("is never silent", () => {
+    const same = { components: ["field"], look: "same", why: "A comment." };
+    expect(
+      problems({ changes: [same], silent: true, do: [task] }),
+    ).toHaveLength(1);
+  });
+});
+
 describe("a note about the installed skills", () => {
   it("says so and nothing else", () => {
     expect(parseEntry(note({ skills: true })).problems).toEqual([]);

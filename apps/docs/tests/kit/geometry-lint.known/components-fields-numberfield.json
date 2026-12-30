@@ -1,12 +1,19 @@
 [
   {
     "story": "components-fields-numberfield--narrow",
-    "rule": "figure-cut",
-    "part": "number-field > input-input · input[role=spinbutton]",
-    "max": 78,
-    "kind": "known",
-    "reason": "A long number ends in an ellipsis in a narrow field.",
-    "owner": "fields"
+    "rule": "covered",
+    "part": "input-trailing > number-field-increase · button",
+    "kind": "allow",
+    "reason": "A narrow field gives the number its buttons' room: they are clipped away, and the arrow keys step.",
+    "widths": [1440, 3440]
+  },
+  {
+    "story": "components-fields-numberfield--narrow",
+    "rule": "spill",
+    "part": "input-trailing > number-field-unit · span",
+    "max": 12,
+    "kind": "allow",
+    "reason": "The unit that no longer fits is clipped away, not drawn outside the frame."
   },
   {
     "story": "components-fields-numberfield--sizes",
@@ -15,6 +22,16 @@
     "max": 13,
     "kind": "allow",
     "reason": "The story sets the sizes side by side on purpose.",
-    "widths": [768, 1440, 3440]
+    "widths": [744, 1024, 1440, 3440]
+  },
+  {
+    "story": "components-fields-numberfield--kinds",
+    "rule": "row-height",
+    "part": "field > number-field · div",
+    "max": 3,
+    "kind": "known",
+    "reason": "Two number fields side by side differ by 2 px in height on a tablet.",
+    "owner": "fields",
+    "widths": [1024]
   }
 ]

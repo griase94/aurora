@@ -611,6 +611,8 @@
 			display: flex;
 			flex-direction: column;
 			min-inline-size: 0;
+			/* In a fixed `horizontal` nothing else stops a long word at its column. */
+			max-inline-size: 100%;
 			padding-block-start: calc((1 - var(--_stepper-h)) * max(0px, (var(--_stepper-mark) - var(--_stepper-row)) / 2));
 		}
 		.stepper-label {
@@ -619,7 +621,11 @@
 			font-weight: 500;
 			line-height: var(--_stepper-leading);
 			overflow-wrap: break-word;
+			/* A label's column can be narrow, so its long words may part from ten letters on. */
 			hyphens: auto;
+			hyphenate-limit-chars: 10 4 4;
+			-webkit-hyphenate-limit-before: 5;
+			-webkit-hyphenate-limit-after: 5;
 			text-wrap: pretty;
 		}
 		.stepper-item:is([data-state="upcoming"], [data-state="skipped"]) .stepper-label {
@@ -655,7 +661,20 @@
 			line-height: var(--text-meta--line-height);
 			margin-block-start: 0.125rem;
 			overflow-wrap: break-word;
+			/* As in _shared/hyphenate.ts: only long compounds, never "any-thing". */
 			hyphens: auto;
+			hyphenate-limit-chars: 14 5 5;
+			-webkit-hyphenate-limit-before: 6;
+			-webkit-hyphenate-limit-after: 6;
+		}
+		/* Fixed side by side in columns under 9rem even a short word has to part:
+		   at a syllable, with its hyphen, before it is cut anywhere. */
+		@container stepper (max-width: 36rem) {
+			.stepper[data-orientation="horizontal"] :is(.stepper-label, .stepper-status, .stepper-description) {
+				hyphenate-limit-chars: 5 2 2;
+				-webkit-hyphenate-limit-before: 2;
+				-webkit-hyphenate-limit-after: 2;
+			}
 		}
 		.stepper-status {
 			font-weight: 500;

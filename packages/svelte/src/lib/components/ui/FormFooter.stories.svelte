@@ -11,7 +11,7 @@
 	import { Select } from "./select/index.js";
 	import { Button } from "./button/index.js";
 
-	type Layout = "inline" | "stack" | "stack-reverse";
+	type Layout = "inline" | "stack";
 
 	// One id per rendered specimen: a docs page renders the form several times.
 	let idSeq = 0;
@@ -86,7 +86,7 @@
 		tags: ["status:stable"],
 		parameters: { kit },
 		argTypes: {
-			layout: { control: "inline-radio", options: ["inline", "stack", "stack-reverse"] },
+			layout: { control: "inline-radio", options: ["inline", "stack"] },
 			submitWidth: { control: "inline-radio", options: ["fill", "label"] },
 			missing: { control: "object" },
 			submitting: { control: "boolean" },
@@ -196,7 +196,7 @@
 <!-- A secondary action before the submit, at the four widths the footer is
      checked at. The frames keep their real widths (scrolling inside this
      block on a phone), so the footer answers to its own width, not the
-     window's. Switch `layout` in the controls to compare the three. -->
+     window's. Switch `layout` in the controls to compare the two. -->
 <Story name="Widths" exportName="Widths">
 	{#snippet template(args)}
 		<div class="flex max-w-full flex-col gap-6 overflow-x-auto p-1">
@@ -227,9 +227,9 @@
      line, as on a phone. In a wider footer it stands at the end. -->
 <Story name="One button" exportName="OneButton" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="flex max-w-full flex-col gap-8 overflow-x-auto p-1">
+		<div class="flex flex-col gap-8 p-1">
 			{#each [{ w: 320 }, { w: 640 }, { w: 640, submitWidth: "label" as const }, { w: 860 }] as { w, submitWidth } (`${w} ${submitWidth}`)}
-				<figure class="m-0 flex flex-col gap-2" style="width: {w}px" data-testid="one-button-{w}{submitWidth ? `-${submitWidth}` : ''}">
+				<figure class="m-0 flex max-w-full flex-col gap-2" style="width: {w}px" data-testid="one-button-{w}{submitWidth ? `-${submitWidth}` : ''}">
 					<figcaption class="text-meta text-ink-500">{w}px{submitWidth ? ` · submitWidth ${submitWidth}` : ""}</figcaption>
 					<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
 						<FieldGroup label="Bezeichnung" for="one-{w}{submitWidth}">
