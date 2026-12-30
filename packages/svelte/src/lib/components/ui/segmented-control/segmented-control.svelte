@@ -4,6 +4,7 @@
 	import type { Snippet } from "svelte";
 	import {
 		SEGMENT_BASE,
+		SEGMENT_BESIDE,
 		SEGMENT_CHIP_PLAIN,
 		SEGMENT_CORNER,
 		SEGMENT_ICON,
@@ -297,8 +298,6 @@
 	data-size={size}
 	data-variant={variant}
 	data-stretch={stretch ? "" : undefined}
-	aria-disabled={allOff ? "true" : undefined}
-	data-disabled={allOff ? "" : undefined}
 	role={isTabs ? "tablist" : "radiogroup"}
 	aria-label={ariaLabel}
 	onkeydown={handleKeydown}
@@ -310,6 +309,8 @@
 		className
 	)}
 	{...restProps}
+	aria-disabled={allOff ? "true" : restProps["aria-disabled"]}
+	data-disabled={allOff ? "" : undefined}
 >
 	<span data-slot="segment-indicator" aria-hidden="true" class={cn(SEGMENT_INDICATOR, SEGMENT_CORNER[size])}></span>
 	{#each options as opt, i (opt.value)}
@@ -335,6 +336,7 @@
 			onfocus={() => (focusedValue = opt.value)}
 			onblur={() => (focusedValue = null)}
 			style:--_segment-room={rooms[i]}
+			style:--_segment-two={stretch && opt.icon ? besideGlyph(opt.label) : undefined}
 			style:--_segment-word={stretch && locked(opt, i) ? `${wordRoom(opt.label).toFixed(2)}em` : undefined}
 			class={cn(
 				SEGMENT_BASE,
@@ -360,8 +362,7 @@
 			{#if !iconOnly}<span
 					data-slot="segment-label"
 					data-label={opt.label}
-					style:max-width={stretch && opt.icon ? besideGlyph(opt.label) : undefined}
-					class={SEGMENT_LABEL}>{opt.label}</span>{/if}
+					class={cn(SEGMENT_LABEL, stretch && opt.icon && SEGMENT_BESIDE)}>{opt.label}</span>{/if}
 		</button>
 		{#if reason !== undefined}<span id="{uid}-reason-{i}" hidden>{reason}</span>{/if}
 	{/each}

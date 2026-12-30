@@ -85,6 +85,14 @@ export const SEGMENT_LABEL =
   "after:content-[attr(data-label)_/_'']";
 
 /**
+ * The words beside an icon in a stretched segment: as wide as `besideGlyph`
+ * says (`--_segment-two`, segment-room.ts). `--_segment-beside` takes that back
+ * for a track that never wraps a label and may hide its icons (GateLine).
+ */
+export const SEGMENT_BESIDE =
+  "max-w-(--_segment-beside,var(--_segment-two,100%))";
+
+/**
  * `md` stands alone (the segment is the control), `row` shares a line with
  * other controls (the track is), `sm` is dense inline, `field` a form field
  * beside an input.

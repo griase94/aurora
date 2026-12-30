@@ -5,8 +5,8 @@
   grey. An option with an `icon` of its own keeps that one.
 - `disabled` on SegmentedControl takes all of it out of reach. Its track then loses its ground, and
   the chosen value stays readable in grey. All options off look the same, without a lock on each. A
-  `<fieldset disabled>` around the control leaves the track as it is: a form is being sent, and only the chosen
-  label turns grey.
+  `<fieldset disabled>` around the control leaves the track as it is: a form is being sent, and only the
+  labels turn grey, the chosen one less.
 - Two lines in a stretched segment keep 6px to its edge (less in a compact row), and beside an `icon` they stand next to it.
 - The chosen segment or segmented tab that is off has a darker label (ink-500), so the value can be read.
 - The active tab of an `underline` strip keeps its rule while it has the focus.
@@ -17,10 +17,11 @@
   looks like one that is off for a moment. Take out a lock an app draws into a disabled option itself, or leave it: it stands in for the
   component's.
 - Tests: `grep -rnE -A6 "SegmentedControl|segmented-control|radiogroup" src tests | grep -E "svg|toHaveCSS|getComputedStyle"`.
-  A segment that is off has an `svg` in it now, two of them where the control is stretched
+  A segment that is off has an `svg` in it now, unless every option is off, or it has an `icon` or shows a glyph only: two of them where the control is stretched
   (`data-slot="segment-lock"` and `"segment-lock-corner"`, both hidden from assistive technology). A control whose
   options are all off carries `aria-disabled="true"` and `data-disabled` itself, on the element with
   `role="radiogroup"`: a test that counts either finds one more. Roles and names are as before.
+- Markup of your own with `data-slot="segmented-control"` goes flat only with `data-disabled` on the same element.
 - Check: a switch with an option that is off, on a phone, and a form while it is being sent.
 
 ```json aurora-entry
@@ -88,6 +89,11 @@
       },
       "story": "components-choice-tabs--looks-compared",
       "design": ["navigation"]
+    },
+    {
+      "components": ["gate-line"],
+      "look": "same",
+      "why": "Its labels keep to one line as before; it says so to the control now."
     },
     {
       "components": ["tokens"],

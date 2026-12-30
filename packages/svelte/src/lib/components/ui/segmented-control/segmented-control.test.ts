@@ -672,6 +672,14 @@ describe("the look of off", () => {
     expect(container.querySelector("svg")).toBeNull();
   });
 
+  it("a wrapper that hands `data-disabled` through neither sets the look nor takes it away", async () => {
+    const props = { "aria-label": "Auswahl", options, value: "a" };
+    const { rerender } = render(SegmentedControl, { props: { ...props, "data-disabled": false } as never });
+    expect(screen.getByRole("radiogroup").hasAttribute("data-disabled")).toBe(false);
+    await rerender({ ...props, disabled: true, "data-disabled": undefined } as never);
+    expect(screen.getByRole("radiogroup").getAttribute("data-disabled")).toBe("");
+  });
+
   it("a control without options yet does not say that it is off", () => {
     render(SegmentedControl, { props: { "aria-label": "Auswahl", options: [], value: "" } });
     expect(screen.getByRole("radiogroup").hasAttribute("aria-disabled")).toBe(false);

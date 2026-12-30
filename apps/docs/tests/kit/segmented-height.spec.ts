@@ -159,6 +159,52 @@ test.describe("under a finger at 390", () => {
     expect(await height(label)).toBeLessThan(24);
   });
 
+  test("a gate with icons never sets a label in two lines, whatever its width", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 844 });
+    await open(page, GATE);
+    const seen = new Set<string>();
+    // From one option in a line, over a row without its icons, to one with them.
+    for (let width = 280; width <= 460; width += 6) {
+      const gates = await page
+        .locator('[data-slot="gate-line"]:has([role="radio"] svg)')
+        .evaluateAll((all, w) => {
+          const lines = (label: Element) => {
+            const words = document.createRange();
+            words.selectNodeContents(label);
+            return new Set(
+              [...words.getClientRects()].map((r) => Math.round(r.top)),
+            ).size;
+          };
+          return all.map((el) => {
+            (el as HTMLElement).style.width = `${w}px`;
+            const radios = [...el.querySelectorAll('[role="radio"]')];
+            const row =
+              new Set(radios.map((r) => r.getBoundingClientRect().top)).size ===
+              1;
+            const icons = radios[0]!.querySelector("svg")!.clientWidth > 0;
+            return {
+              form: `${row ? "row" : "stack"}${icons ? " with icons" : ""}`,
+              most: Math.max(
+                ...radios.map((r) =>
+                  lines(r.querySelector('[data-slot="segment-label"]')!),
+                ),
+              ),
+            };
+          });
+        }, width);
+      expect(gates.length).toBeGreaterThan(0);
+      for (const { form, most } of gates) {
+        seen.add(form);
+        expect(most, `${form} at ${width}`).toBe(1);
+      }
+    }
+    expect([...seen]).toEqual(
+      expect.arrayContaining(["stack", "row", "row with icons"]),
+    );
+  });
+
   test("a glyph stands beside its words, on one line and on two", async ({
     page,
   }) => {

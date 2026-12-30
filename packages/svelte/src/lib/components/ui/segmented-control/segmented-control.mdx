@@ -18,7 +18,7 @@ live — including GateLine's, which handed its track over to this primitive.
 
 ## 02 Anatomy
 
-A track with segments, a `radiogroup` (`segmented-control.svelte:303`, `302`).
+A track with segments, a `radiogroup` (`segmented-control.svelte:302`, `301`).
 Two views of the same data are not values: they are `Tabs variant="segmented"`,
 the same track as a tablist.
 
@@ -28,7 +28,7 @@ selected segment then changed literally nothing on screen. Screenshots focused
 and at rest were byte-identical, the only such tab stop measured anywhere in
 the app (WCAG 2.4.7). `focus-ring-inset`, because the segment sits flush
 inside the track: an outset outline would run into its neighbour
-(`segment-class.ts:212-218`).
+(`segment-class.ts:220-226`).
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -135,7 +135,8 @@ off, in `ink-500`.
 `disabled` on the control takes all of it out of reach: the well gives its ground
 back and keeps a hairline, and the chosen chip lies flat in it. All options off
 look the same. A `<fieldset disabled>` around the control does not: that is a form
-being sent, so the switch stays as it stands and only its label turns grey. The lock says that
+being sent, so the switch stays as it stands and only its labels turn grey, the
+chosen one less. The lock says that
 a segment is off by itself, so it does not come and go with the whole: a control
 keeps its width while its form is being sent. While all of it is off, no key
 stops on an option, so its reason is not told: say beside the control why.
@@ -185,7 +186,7 @@ focuses even when the value does not change (Home on the already-first option),
 because the tab stop has to end up under the finger that just asked for it.
 Before, the arrow keys moved the SELECTION while DOM focus stayed on the old
 button — which `tabindex` then set to −1, so the ring sat on an unselected,
-unreachable segment (`segmented-control.svelte:230-235`).
+unreachable segment (`segmented-control.svelte:231-236`).
 
 **Expects** an `aria-label`. A nameless radio group only says „radio group“.
 
