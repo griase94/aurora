@@ -1,0 +1,25 @@
+# GroupedList: one long list in groups, and the stuck state after a jump
+
+- New: `GroupedList` with `ListGroup` (`@aurora/svelte/grouped-list`) draws one list in groups by
+  month, letter or place, whose head stays in sight while its rows scroll. Nothing changes by itself.
+- Find lists that an app groups by hand: `grep -rniE "sticky[^\"'>]*top-|use:stuck|stuck\(|data-month-group|MonthGroup" src`.
+- Decide: where such a head stands over rows of an `EntityList`, `GroupedList` can take the place of
+  both. It stands around the rows instead of `EntityList`, and each row is an `EntityRow` with
+  `role="listitem"`. A group of your own that works can stay.
+- Corrected: the `stuck` action now also marks an element stuck after a jump from below the view to
+  past its edge (Back, a link into the page). Before, `data-stuck` stayed off until the next scroll.
+- A test that expects the action's observer with a certain `rootMargin` sees another value now:
+  `grep -rn "rootMargin" src tests`.
+- Check: a pinned head of your own after opening a link into the middle of the page.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["grouped-list"],
+      "look": "same",
+      "why": "A new part."
+    }
+  ]
+}
+```
