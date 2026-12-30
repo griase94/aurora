@@ -290,11 +290,11 @@
 		/**
 		 * Where the status sits beside a `trail`:
 		 * `edge` (default): the status is the trailing edge, its slot
-		 * always reserved; `inside`: the trail keeps the edge, the status sits
+		 * reserved there while a trail stands; `inside`: the trail keeps the edge, the status sits
 		 * just inside it and takes no room while it shows nothing; `badge`: the
 		 * status stands in the place of the trail's glyph while it shows.
-		 * Without a trail, `inside` keeps the status at the edge, collapsed
-		 * while empty, and `badge` takes the lead's place (the date's figure,
+		 * Without a trail an empty status takes no room, so the input ends where a
+		 * plain one does; `inside` keeps the status at the edge too, and `badge` takes the lead's place (the date's figure,
 		 * whose calendar leads), or keeps the edge when there is no lead either.
 		 * @studio
 		 */
@@ -2018,7 +2018,8 @@
 
 {#snippet statusMark()}
 	<!-- The status ALWAYS sits at the trailing edge (owner decision, 08.10): its slot
-	     never follows the text, so the ring, the check and the „?" stay put. -->
+	     never follows the text, so the ring, the check and the „?" stay put. While it
+	     shows nothing it takes no room (smart-field.css). -->
 	<span
 		bind:this={statusEl}
 		class="smart-status"
@@ -2056,6 +2057,7 @@
 	data-smart-for={id}
 	data-size={size}
 	data-status-at={statusAt === 'edge' ? undefined : statusAt}
+	data-trail={trail ? '' : undefined}
 	data-state={stateName}
 	data-tone={shellTone}
 	data-fits={fits || undefined}
