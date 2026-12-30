@@ -33,23 +33,27 @@ export function lookAtRows(
 }
 
 /**
- * Tells what the rows are for, now and after each change, before the browser
- * paints it. Under a coarse pointer only: nothing else depends on it. Once a
- * press is found it stays true, so a filter never moves the rows.
+ * Tells what the rows are for, before the browser paints it. Under a coarse
+ * pointer only: nothing else depends on it. That they only read is told once, by
+ * the first look, and only if the table has not been on screen yet (`shown`: the
+ * server drew it): rows that came later, or were seen already, would get lower
+ * under the reader's eyes. A press is told whenever it comes, and stays true,
+ * so a filter never moves the rows.
  */
 export function watchRows(
   table: HTMLTableElement,
   tell: (use: "press" | "read") => void,
+  shown = false,
 ): () => void {
   const coarse = window.matchMedia?.("(pointer: coarse)");
   if (!coarse) return () => {};
-  const observer = new MutationObserver(look);
-  function look() {
+  const observer = new MutationObserver(() => look(false));
+  function look(first: boolean) {
     const use = lookAtRows(table);
-    if (use) tell(use);
+    if (use === "press" || (use && first)) tell(use);
     if (use === "press") stop();
   }
-  function start() {
+  function start(first: boolean) {
     observer.disconnect();
     if (!coarse!.matches) return;
     observer.observe(table, {
@@ -64,13 +68,17 @@ export function watchRows(
         "data-control-scope",
       ],
     });
-    look();
+    look(first);
+  }
+  // Another pointer changes every height anyway: the table looks afresh.
+  function change() {
+    start(true);
   }
   function stop() {
     observer.disconnect();
-    coarse!.removeEventListener("change", start);
+    coarse!.removeEventListener("change", change);
   }
-  coarse.addEventListener("change", start);
-  start();
+  coarse.addEventListener("change", change);
+  start(!shown);
   return stop;
 }

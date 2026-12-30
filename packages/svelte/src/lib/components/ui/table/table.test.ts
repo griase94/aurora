@@ -577,6 +577,16 @@ describe("what the rows are for", () => {
     }
   });
 
+  it("holds the touch height when the rows come later, so nothing moves", async () => {
+    coarse(true);
+    const { getByTestId, rerender } = render(Host, {
+      props: { ...reading, state: "loading" },
+    });
+    await rerender({ state: "ready" });
+    await new Promise((done) => setTimeout(done));
+    expect(getByTestId("table").dataset["rowUse"]).toBeUndefined();
+  });
+
   it("is said before the rows are known, and kept when they reload", async () => {
     coarse(true);
     const { getByTestId, rerender } = render(Host, {
@@ -587,8 +597,9 @@ describe("what the rows are for", () => {
     expect(use()).toBeUndefined();
     await rerender({ rowUse: "read" });
     expect(use()).toBe("read");
-    await rerender({ rowUse: "auto", state: "ready" });
-    await waitFor(() => expect(use()).toBe("read"));
+    await rerender({ state: "ready" });
+    await tick();
+    expect(use()).toBe("read");
     await rerender({ state: "loading" });
     await tick();
     expect(use()).toBe("read");

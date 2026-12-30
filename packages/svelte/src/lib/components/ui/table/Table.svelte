@@ -43,8 +43,9 @@
 		 * What the rows are for, which sets their height under a coarse
 		 * pointer. `read`: nothing in them can be pressed, they keep the
 		 * density's height. `press`: they are 44 px targets. `auto` (default)
-		 * looks once the rows are there, and takes 44 px until then: say it
-		 * for a table that loads or comes from the server, so nothing moves.
+		 * looks at the rows the table starts with. One that starts without rows,
+		 * or comes from the server, keeps 44 px, so nothing moves when they
+		 * arrive: say `read` there.
 		 * A row that can be pressed after all lifts a `read` table.
 		 */
 		rowUse?: TableRowUse;
@@ -248,6 +249,10 @@
 		return () => clearTimeout(id);
 	});
 
+	const uid = $props.id();
+	/** The server drew this table: while hydrating, the id is one the page has already. */
+	const shown =
+		typeof document !== "undefined" && document.getElementById(uid) !== null;
 	let seen = $state<"read" | "press">();
 	/** The rows only read, all of them: one press anywhere holds every row at 44 px. */
 	const reads = $derived(
@@ -417,9 +422,9 @@
 			aria-labelledby={region ? ariaLabelledby : undefined}
 		>
 			<div data-slot="table-track">
-				<span data-slot="table-sentinel" data-edge="start" aria-hidden="true"></span>
+				<span id={uid} data-slot="table-sentinel" data-edge="start" aria-hidden="true"></span>
 				<table
-					{@attach (table: HTMLTableElement) => watchRows(table, (use) => (seen = use))}
+					{@attach (table: HTMLTableElement) => watchRows(table, (use) => (seen = use), shown)}
 					aria-label={ariaLabel}
 					aria-labelledby={ariaLabelledby}
 					aria-busy={pending || loading ? "true" : undefined}

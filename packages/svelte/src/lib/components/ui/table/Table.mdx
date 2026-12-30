@@ -149,9 +149,9 @@ density's height. The pointer decides, not the width of the window.
 
 <Canvas of={Stories.RowsToRead} sourceState="none" withToolbar={false} />
 
-A table looks at its rows when they arrive, so most need nothing. Before that
-it cannot know, and takes the touch height. Say what the rows are for where
-that would show:
+A table looks at the rows it starts with. One that starts without rows, or
+comes from the server, cannot know in time: it keeps the touch height, so no row
+moves when the data comes. Say there what the rows are for:
 
 | The table                                          | `rowUse`  |
 | -------------------------------------------------- | --------- |

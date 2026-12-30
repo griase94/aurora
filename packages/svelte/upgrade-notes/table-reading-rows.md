@@ -5,15 +5,16 @@
   control). In a table that only reads, rows are 40 px, compact 32, loading, empty and total rows too.
 - The head goes by itself: 44 px where a column sorts or it holds a control, else 36, compact 32. With a mouse nothing
   changes, and at the `touch` density rows stay at 48 px.
-- A table looks at its rows when they arrive and takes 44 px until then. New: `rowUse="read"` on `Table.Root` says it
-  before, `rowUse="press"` holds the touch height. New token: `--au-row-read-h`, the row height of a density without a finger.
+- A table looks at the rows it starts with. One that starts without rows, or comes from the server, keeps 44 px, so
+  nothing moves when they arrive. New: `rowUse="read"` on `Table.Root` gives it the lower rows from the start,
+  `rowUse="press"` holds the touch height. New token: `--au-row-read-h`, the row height of a density without a finger.
 - The table does not see a click handled further out, on the body or by a listener added in code.
 - `rowHover="always"` writes `data-hover="always"` on rows a press does nothing on; it was empty.
 - `--au-table-read-h` on `.au-table`, for every table or for one, is the height of what only reads.
 - Find: `grep -rn "<Table.Root" src`; for the state, `grep -rn "<Table.Body" src | grep "state"`, and
   `grep -rnE "data-hover|<Table.Body[^>]* on" src`.
-- Do: `rowUse="read"` on a table that loads, or comes from the server, and only reads: else its rows get lower
-  once they are there. `rowUse="press"` where the click is handled outside the row.
+- Do: `rowUse="read"` on a table that loads, or comes from the server, and only reads: else it stays at 44 px, and the
+  same table can be lower after a change of page than after a reload. `rowUse="press"` where the click is handled outside the row.
 - Check: a table of figures and one whose rows open something, on a phone, also while they load.
 
 ```json aurora-entry
