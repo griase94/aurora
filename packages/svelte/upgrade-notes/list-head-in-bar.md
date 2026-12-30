@@ -15,6 +15,11 @@
       "why": "Only a list that sets the new pinAt=\"bar\" looks different; in the default the pinned line's controls get a scroll margin, which nobody sees."
     },
     {
+      "components": ["app-shell"],
+      "look": "same",
+      "why": "The shell says on its main whether it is narrower than 40rem, for the list head to read."
+    },
+    {
       "components": ["_shared", "overlay"],
       "look": "same",
       "why": "Where the page scrolls to when focus moves, and how a title reaches the shell's bar; nothing is drawn differently."

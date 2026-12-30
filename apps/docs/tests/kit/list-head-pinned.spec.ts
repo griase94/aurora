@@ -757,7 +757,7 @@ for (const scroll of ["document", "main"])
       [
         "tools",
         async () => {
-          await setArgs(page, { primary: true });
+          await setArgs(page, { primary: "wide" });
           await expect(
             page.locator(LINE).getByRole("button", { name: "New invoice" }),
           ).toBeVisible();

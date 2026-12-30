@@ -55,11 +55,11 @@
 		tags: ["status:unverified"],
 		parameters: { kit },
 		argTypes: {
-			label: { control: "text", description: "Resting label, e.g. „Stornieren“." },
-			confirmLabel: { control: "text", description: "Armed label. Default: the `confirm` family's `armed` (\"{label}?\" in English) with the label lower-cased." },
+			label: { control: "text", description: "Resting label, e.g. „Void“." },
+			confirmLabel: { control: "text", description: "Armed label. Default: the `confirm` family's `armed` (\"{label}?\" in English)." },
 			disabled: { control: "boolean" },
 		},
-		args: { label: "Stornieren", disabled: false },
+		args: { label: "Void", disabled: false },
 	});
 </script>
 
@@ -70,7 +70,7 @@
 <Story name="Overview" exportName="Overview" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
-			{#snippet specimen()}<InlineConfirm label="Stornieren" onConfirm={() => {}} />{/snippet}
+			{#snippet specimen()}<InlineConfirm label="Void" onConfirm={() => {}} />{/snippet}
 		</Stage>
 	{/snippet}
 </Story>
@@ -79,7 +79,7 @@
 	{#snippet template()}
 		<!-- No numbered overlay: a single button with no data-slot. -->
 		<div class="text-body flex flex-col gap-3 text-ink-700">
-			<InlineConfirm label="Stornieren" onConfirm={() => {}} />
+			<InlineConfirm label="Void" onConfirm={() => {}} />
 			<p>
 				One button, two labels. <strong>data-armed</strong> is the only attribute that shows the
 				armed state from outside; the label itself sits in an
@@ -94,8 +94,8 @@
 		<VariantMatrix variants={["default label", "custom label"]} sizes={[]}>
 			{#snippet cell(v)}
 				<InlineConfirm
-					label="Stornieren"
-					confirmLabel={v === "custom label" ? "Ja, Rechnung stornieren" : undefined}
+					label="Void"
+					confirmLabel={v === "custom label" ? "Yes, void the invoice" : undefined}
 					onConfirm={() => {}}
 				/>
 			{/snippet}
@@ -107,7 +107,7 @@
 	{#snippet template()}
 		<StatesRow states={["ruhe", "hover", "fokus", "gesperrt"]}>
 			{#snippet specimen(state)}
-				<InlineConfirm label="Stornieren" disabled={state === "gesperrt"} onConfirm={() => {}} />
+				<InlineConfirm label="Void" disabled={state === "gesperrt"} onConfirm={() => {}} />
 			{/snippet}
 		</StatesRow>
 		<!-- Armed, in the row it acts on: the control at the row's end, the
@@ -118,17 +118,17 @@
 			<figcaption class="text-meta text-ink-500">Armed: the solid critical fill, the consequence linked, the window draining</figcaption>
 			<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 rounded-surface border border-hairline bg-card px-4 py-3">
 				<div class="flex min-w-0 flex-col pt-1.5">
-					<span class="text-body font-semibold text-ink-900">RE-2026-031 · Bäckerei Huber</span>
-					<span class="text-meta text-ink-500 tabular-nums">240,00 € · verschickt am 12.10.</span>
+					<span class="text-body font-semibold text-ink-900">RE-2026-031 · Huber Bakery</span>
+					<span class="text-meta text-ink-500 tabular-nums">€240.00 · sent on 12 October</span>
 				</div>
 				<!-- ms-auto: a trailing row action stays at the row end when the row wraps. -->
 				<div class="ms-auto">
 					<InlineConfirm
-						label="Stornieren"
-						confirmLabel="Wirklich stornieren?"
+						label="Void"
+						confirmLabel="Really void?"
 						armed
 						armedTimeout={600000}
-						consequence="Die Rechnung bekommt eine Storno-Buchung."
+						consequence="The invoice gets a reversing entry."
 						onConfirm={() => {}}
 						data-testid="inline-confirm-armed"
 					/>
@@ -164,7 +164,7 @@
 	await userEvent.keyboard(" ");
 	await expect(confirmed).toHaveBeenCalledTimes(2);
 }}>
-	{#snippet template()}<InlineConfirm data-testid="inline-confirm" label="Stornieren" onConfirm={confirmed} />{/snippet}
+	{#snippet template()}<InlineConfirm data-testid="inline-confirm" label="Void" onConfirm={confirmed} />{/snippet}
 </Story>
 
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
@@ -173,11 +173,11 @@
 			goodWhy="A reversible action inside a row: two gestures, no scrim, no focus change. The context of the row stays visible."
 			badWhy="Something irreversible. An armed label has no room for a consequence sentence, and without one nobody knows what is about to disappear. That is what ConfirmDialog with its consequence and its lock is for."
 		>
-			{#snippet good()}<InlineConfirm label="Stornieren" onConfirm={() => {}} />{/snippet}
+			{#snippet good()}<InlineConfirm label="Void" onConfirm={() => {}} />{/snippet}
 			{#snippet bad()}
 				<InlineConfirm
-					label="Pseudonymisieren"
-					confirmLabel="Wirklich unwiderruflich pseudonymisieren?"
+					label="Anonymise"
+					confirmLabel="Really anonymise for good?"
 					onConfirm={() => {}}
 				/>
 			{/snippet}

@@ -22,6 +22,7 @@ import type { CopyMessages } from "../components/ui/copy-field/messages.js";
 import type { TextareaMessages } from "../components/ui/textarea/messages.js";
 import type { DateChromeMessages } from "../components/ui/date-field/date-chrome.js";
 import type { DateMessages } from "../components/ui/date-field/smart-date.js";
+import type { DateRangeFieldMessages } from "../components/ui/date-range-field/messages.js";
 import type { DeltaMessages } from "../components/ui/delta/messages.js";
 import type { EmailMessages } from "../components/ui/email-field/email-messages.js";
 import type { DisclosureMessages } from "../components/ui/disclosure/messages.js";
@@ -74,6 +75,7 @@ export interface AuroraMessages {
   copy: CopyMessages;
   date: DateMessages;
   dateChrome: DateChromeMessages;
+  dateRangeField: DateRangeFieldMessages;
   delta: DeltaMessages;
   email: EmailMessages;
   disclosure: DisclosureMessages;

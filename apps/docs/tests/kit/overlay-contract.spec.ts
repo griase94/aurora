@@ -328,7 +328,7 @@ function scrollLocked(page: Page): Promise<boolean> {
 
 const SHEET_FAMILIES = [
   { name: "Sheet", story: SHEET_PLAYGROUND, trigger: "Filter" },
-  { name: "BottomSheet", story: BOTTOM_PLAYGROUND, trigger: "Neu anlegen" },
+  { name: "BottomSheet", story: BOTTOM_PLAYGROUND, trigger: "Create new" },
 ] as const;
 
 for (const { width } of WIDTHS) {
@@ -384,9 +384,7 @@ for (const { width } of WIDTHS) {
     page,
   }) => {
     await open(page, BOTTOM_PLAYGROUND, width);
-    await page
-      .getByRole("button", { name: "Neu anlegen", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Create new", exact: true }).click();
     await expect(page.locator(SHEET)).toHaveAttribute(
       "data-presentation",
       width === 390 ? "docked" : "sheet",

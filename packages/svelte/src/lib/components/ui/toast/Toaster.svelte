@@ -712,6 +712,11 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 		/* In at once, back on the rule above: press-scale's timing. */
 		transition-duration: var(--dur-instant);
 	}
+	/* On a tinted toast the wash takes the label under 4.5:1 (3.9:1 in Light),
+	   so the label goes a step towards ink-900 with it, as a Callout's does. */
+	:global([data-sonner-toaster][data-face="tint"] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]:is(:hover, :active)) {
+		color: color-mix(in oklab, currentColor 62%, var(--ink-900));
+	}
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]) {
 		/* Under the text it starts where the text does; sonner's auto margin would
 		   push it to the end. Beside the text the growing text holds it there. */
