@@ -86,6 +86,11 @@
       },
       "story": "components-choice-tabs--looks-compared",
       "design": ["navigation"]
+    },
+    {
+      "components": ["tokens"],
+      "look": "same",
+      "why": "A contrast message says which tone set it speaks of."
     }
   ]
 }
