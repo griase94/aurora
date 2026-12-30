@@ -37,6 +37,7 @@ import {
   adoptDevicePlatform,
   createAuroraContext,
   messagesView,
+  pageThemeColor,
   type AuroraContext,
   type AuroraContextInput,
 } from "./aurora-context.svelte.js";
@@ -151,8 +152,10 @@ function defaultContext(): AuroraContext {
 export function provideAurora(
   input: AuroraContextInput | (() => AuroraContextInput) = {},
 ): AuroraContext {
+  const outermost = !hasContext(KEY);
   const ctx = createAuroraContext(input, useAurora());
   setContext(KEY, ctx);
+  if (outermost) pageThemeColor(ctx);
   onMount(() => adoptDevicePlatform(ctx));
   return ctx;
 }

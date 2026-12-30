@@ -221,6 +221,32 @@ above and below. Below a 40rem shell `sheet` is `blend`.
 
 <Canvas of={Stories.FrameCompared} sourceState="none" withToolbar={false} />
 
+**The screen's edges.** The window around the shell wears the frame's ground, in
+every `frame`: past the page's end, at a phone's notch and under its home
+indicator. Nothing to build, as long as the app's own html says
+`viewport-fit=cover` and names the theme on `<html>`. Name the ground on `html`
+too (`--au-app-shell-ground`): a colour set on the shell alone stays in the shell.
+`--au-page-ground` on `html` gives the window another colour than the frame. A
+background of your own on `body` lies over both.
+
+`themeColor` says which colour a browser may give its own bars, in one
+`theme-color` tag that follows the theme at run time:
+
+| `themeColor`    | The tag holds                                                       |
+| --------------- | ------------------------------------------------------------------- |
+| `top` (default) | the fill at the page's upper edge: a banner, else the top bar       |
+| `ground`        | the frame's ground                                                  |
+| `none`          | no tag from Aurora                                                  |
+| a CSS colour    | that colour, `var()` and `light-dark()` included                    |
+
+Of a gradient it takes the colour at the upper edge, and a fill one can see
+through is laid over the ground. A `theme-color` tag the app wrote itself stays
+in force until `themeColor` is named here or in the context. Not every browser
+reads the tag: where it does not, the bar's own fill and the ground carry the
+colour.
+
+<Canvas of={Stories.ScreenEdges} sourceState="none" />
+
 There is one lit button per view. While the page has a primary Button of its
 own, or pins an action (a `StickyActionBar`, a sticky form footer, a selection
 dock), the centre action wears the tint in every look and keeps its place. The

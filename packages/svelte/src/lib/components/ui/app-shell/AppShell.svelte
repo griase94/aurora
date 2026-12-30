@@ -6,6 +6,7 @@
 	import type { BottomNavActionContent, BottomNavActionVariant, BottomNavCells } from "../bottom-nav/index.js";
 	import type { SideNavLabelRoom, SideNavRailBadge } from "../side-nav/index.js";
 	import type { PageAnchor } from "../_shared/page-anchor.js";
+	import type { ThemeColor } from "../_shared/theme-color.js";
 	import type { AppShellMessages } from "./messages.js";
 
 	/** How the shell chooses its navigation: by its width (`auto`), or pinned to one model. */
@@ -86,6 +87,8 @@
 		subitemHeight?: NavSubitemHeight | (string & {});
 		/** How the bars meet the page: `sheet` (default) the page is a raised sheet on the app's ground, `tone` a frame around a slightly tinted page, `blend` they are the page's own edge. Below a 40rem shell `sheet` is `blend`. */
 		frame?: AppShellFrame;
+		/** The page's `theme-color`, which some browsers paint around the page, while the shell fills the window: `top` (default) the fill of the banner or the top bar, `ground` the frame's ground, `none` no tag, or a CSS colour. It follows the theme at run time. Unset, the context's `themeColor` counts, and a `theme-color` tag of the app's own stays in force. */
+		themeColor?: ThemeColor;
 		/** How the bottom bar's centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. While the page has a primary button or pins an action of its own, every look wears the tint. With `actionContent="label"` the default is `seated`. */
 		actionLook?: BottomNavActionVariant;
 		/** What the bottom bar's centre action shows: `icon` (default) a circle with the icon alone, `label` a 44 px pill with icon and word, for an area with two places; beside more cells the icon stands alone. */
@@ -179,6 +182,7 @@
 	import { navBadgeStyle, navBadgeText } from "../_shared/nav-badge.js";
 	import { revealIn } from "../_shared/reveal.js";
 	import { spokenLabel } from "../_shared/soft-label.js";
+	import { claimThemeColorLater } from "../_shared/theme-color-later.js";
 	import { BUSY_DELAY_MS } from "../_shared/timing.js";
 	import { SideNav } from "../side-nav/index.js";
 	import { sideNavMessages } from "../side-nav/messages.js";
@@ -221,6 +225,7 @@
 		navMark = "tint",
 		subitemHeight = "compact",
 		frame = "sheet",
+		themeColor,
 		actionLook,
 		actionContent = "icon",
 		bottomCells = "equal",
@@ -624,6 +629,7 @@
 	});
 
 	/* ── One ResizeObserver: the width (mode) and the bars (insets); built again when an element or the action changes ── */
+	let frameEl = $state<HTMLElement | null>(null);
 	let bannerEl = $state<HTMLElement | null>(null);
 	let topEl = $state<HTMLElement | null>(null);
 	let barEl = $state<HTMLElement | null>(null);
@@ -869,6 +875,16 @@
 	/** The top of the chrome under a SelectionBar's dock, from the window's end: the dock is fixed to the window in either scroll mode. */
 	const dockBottom = $derived(barUp ? barH : 0);
 
+	$effect(() => {
+		if (!fillsWindow || !ref) return;
+		// What paints the upper edge anew: another frame, a band that comes or goes, another form of the shell.
+		void [frame, bannerH, phone];
+		const color = themeColor ?? aurora.themeColor;
+		const ground = [ref, frameEl];
+		const top = [bannerEl, topEl];
+		return claimThemeColorLater(() => ({ color, top, ground }));
+	});
+
 	// The latest mounted shell writes the insets and the shell tokens (`--tabbar-h`,
 	// `--fab-overhang`) on html; an earlier one takes over again when it leaves.
 	// One AppShell per page is the supported layout: the tokens describe that one.
@@ -961,7 +977,7 @@
 	data-rail-labels={labels}
 	data-nav-mark={navMark}
 	data-frame={frame}
-	data-canvas={frame === "sheet" && scroll === "document" && fillsWindow && width !== null && width >= 40 * rootFont ? "" : undefined}
+	data-canvas={fillsWindow ? "" : undefined}
 	data-topbar-align={barAlign}
 	data-page-anchor={anchor}
 	{...rest}
@@ -969,6 +985,7 @@
 	style:--au-selection-bar-dock-inset-start={width !== null ? `${insetStart}px` : undefined}
 >
 	<div
+		bind:this={frameEl}
 		data-slot="app-shell-frame"
 		style:--_banner-h={width !== null ? `${bannerH}px` : undefined}
 		style:--_fab-overhang={width !== null ? `${fabOverhang}px` : undefined}

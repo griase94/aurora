@@ -2256,7 +2256,7 @@ test("the window around the frame is its ground, and a shell in a box leaves the
   await expect(shell(page)).toHaveAttribute("data-canvas", "");
   expect(await canvas()).toBe(await ground());
   await page.setViewportSize({ width: 390, height: 800 });
-  await expect(shell(page)).not.toHaveAttribute("data-canvas");
+  await expect(shell(page)).toHaveAttribute("data-canvas", "");
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(shell(page)).toHaveAttribute("data-canvas", "");
   await shell(page).evaluate((el) => (el.style.width = "900px"));

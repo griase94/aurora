@@ -1,0 +1,251 @@
+/**
+ * What a phone shows around the page: the ground past the page's end and at
+ * the notch, the bars under the safe areas, and the document's theme-color.
+ * What the browser's own bars make of it is for a device.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+const EDGES = "components-page-frames-appshell--screen-edges";
+const slot = (page: Page, name: string) =>
+  page.locator(`[data-slot="${name}"]`);
+
+async function open(page: Page, width: number, height = 844, theme = "Light") {
+  await page.setViewportSize({ width, height });
+  await page.goto(`${storyUrl(EDGES)}&globals=theme:${theme}`, {
+    waitUntil: "load",
+  });
+  await expect(slot(page, "app-shell")).toHaveAttribute("data-canvas", "");
+}
+
+const pick = (page: Page, group: string, value: string) =>
+  page
+    .getByRole("group", { name: group, exact: true })
+    .or(page.getByRole("radiogroup", { name: group, exact: true }))
+    .getByText(value, { exact: true })
+    .click();
+
+/** The fills as `#rrggbb`, whatever notation the browser computes. */
+const fills = (page: Page) =>
+  page.evaluate(() => {
+    const pen = document
+      .createElement("canvas")
+      .getContext("2d", { willReadFrequently: true })!;
+    const hex = (color: string) => {
+      pen.clearRect(0, 0, 1, 1);
+      pen.fillStyle = color;
+      pen.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data;
+      return a === 0
+        ? "none"
+        : `#${[r!, g!, b!].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
+    };
+    const fill = (el: Element) => hex(getComputedStyle(el).backgroundColor);
+    const at = (name: string) => {
+      const el = document.querySelector(`[data-slot="${name}"]`);
+      return el ? fill(el) : "none";
+    };
+    const inner = at("app-shell-frame");
+    return {
+      html: fill(document.documentElement),
+      body: fill(document.body),
+      ground: inner === "none" ? at("app-shell") : inner,
+      bar: at("app-shell-topbar"),
+      banner: at("banner"),
+      tag: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+        ?.content,
+    };
+  });
+
+for (const width of [390, 744, 1280])
+  test(`the window around the frame is its ground in every frame, Light and Dark: ${width}`, async ({
+    page,
+  }) => {
+    await open(page, width);
+    const grounds = new Set<string>();
+    for (const theme of ["Light", "Dark"]) {
+      await pick(page, "Theme", theme);
+      for (const frame of ["sheet", "tone", "blend"]) {
+        await pick(page, "Frame", frame);
+        await expect
+          .poll(async () => {
+            const { html, body, ground } = await fills(page);
+            return [html, body].every((fill) => fill === ground);
+          }, `${frame} ${theme}`)
+          .toBe(true);
+        grounds.add(`${theme} ${(await fills(page)).ground}`);
+      }
+    }
+    expect(grounds.size).toBeGreaterThanOrEqual(width < 640 ? 3 : 5);
+  });
+
+test("a theme on body alone keeps html bare, and the app's own ground wins", async ({
+  page,
+}) => {
+  await open(page, 390);
+  await page.evaluate(() => {
+    document.body.dataset["theme"] = "aurora";
+    document.body.classList.add("dark");
+  });
+  await expect.poll(async () => (await fills(page)).html).toBe("none");
+  const seen = await fills(page);
+  expect(seen.body).toBe(seen.ground);
+  expect(seen.body).not.toBe("#ffffff");
+  await page.evaluate(() => {
+    document.body.classList.remove("dark");
+    delete document.body.dataset["theme"];
+    document.documentElement.style.setProperty(
+      "--au-page-ground",
+      "rgb(1, 2, 3)",
+    );
+  });
+  await expect
+    .poll(async () => {
+      const { html, body } = await fills(page);
+      return [html, body];
+    })
+    .toEqual(["#010203", "#010203"]);
+});
+
+test("a shell in a box leaves the page its own ground and writes no theme-color", async ({
+  page,
+}) => {
+  await open(page, 1280);
+  await slot(page, "app-shell").evaluate((el) => (el.style.width = "900px"));
+  await expect(slot(page, "app-shell")).not.toHaveAttribute("data-canvas");
+  await expect.poll(async () => (await fills(page)).body).toBe("#ffffff");
+  // The provider above answers now: with the page's ground.
+  await expect.poll(async () => (await fills(page)).tag).toBe("#ffffff");
+});
+
+test("the theme-color follows what stands at the upper edge, and the theme at run time", async ({
+  page,
+}) => {
+  await open(page, 744, 1133);
+  const says = (part: "bar" | "ground" | "banner") =>
+    expect
+      .poll(async () => {
+        const seen = await fills(page);
+        return seen.tag === seen[part] ? part : JSON.stringify(seen);
+      })
+      .toBe(part);
+  await says("bar");
+  const light = (await fills(page)).tag;
+  await pick(page, "Theme", "Dark");
+  await says("bar");
+  expect((await fills(page)).tag).not.toBe(light);
+  await pick(page, "Theme", "Light");
+  await pick(page, "Frame", "tone");
+  await says("bar");
+  await pick(page, "Theme colour", "ground");
+  await says("ground");
+  await pick(page, "Theme colour", "none");
+  await expect.poll(async () => (await fills(page)).tag).toBeUndefined();
+  await pick(page, "Theme colour", "top");
+  await pick(page, "Banner", "on");
+  await says("banner");
+  await pick(page, "Banner", "off");
+  await says("bar");
+  // Scrolling is no change of the theme.
+  const still = (await fills(page)).tag;
+  await page.evaluate(() => scrollTo(0, 400));
+  await page.waitForTimeout(200);
+  expect((await fills(page)).tag).toBe(still);
+});
+
+for (const [name, width, height, insets] of [
+  ["portrait", 390, 844, { top: 59, bottom: 34, left: 0, right: 0 }],
+  ["landscape", 844, 390, { top: 0, bottom: 21, left: 59, right: 59 }],
+  ["tablet", 744, 1133, { top: 24, bottom: 20, left: 0, right: 0 }],
+] as const)
+  test(`the bars reach the screen's edges and pad each safe area once: ${name}`, async ({
+    page,
+  }) => {
+    await open(page, width, height);
+    const cdp = await page.context().newCDPSession(page);
+    const boxes = () =>
+      page.evaluate(() => {
+        const box = (name: string) => {
+          const el = document.querySelector(`[data-slot="${name}"]`);
+          const r = el?.getBoundingClientRect();
+          return r && r.height > 0
+            ? {
+                top: r.top,
+                bottom: r.bottom,
+                height: r.height,
+                left: r.left,
+                right: r.right,
+              }
+            : null;
+        };
+        /** What a finger or an eye needs: links, buttons, fields and headings on the screen. */
+        const parts = [
+          ...document.querySelectorAll(
+            '[data-slot="app-shell"] :is(a[href], button, input, h1, h2)',
+          ),
+        ]
+          .filter(
+            (el) =>
+              el.checkVisibility({ opacityProperty: true }) &&
+              !el.closest("[inert]") &&
+              !el.matches('[data-slot="app-shell-skip-link"]'),
+          )
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width > 1 && r.bottom > 0 && r.top < innerHeight);
+        /** A list that scrolls in the panel ends under its foot, not at the screen. */
+        const scrolls = (el: Element) => {
+          for (let up = el.parentElement; up; up = up.parentElement) {
+            if (up.matches('[data-slot="app-shell-nav-panel"]')) return false;
+            if (
+              up.scrollHeight > up.clientHeight + 1 &&
+              /auto|scroll/.test(getComputedStyle(up).overflowY)
+            )
+              return true;
+          }
+          return false;
+        };
+        const pinned = [
+          ...document.querySelectorAll(
+            ':is([data-slot="app-shell-topbar"], [data-slot="app-shell-bottom-bar"], [data-slot="app-shell-nav-panel"]) :is(a[href], button)',
+          ),
+        ]
+          .filter(
+            (el) =>
+              el.checkVisibility({ opacityProperty: true }) &&
+              !el.closest("[inert]") &&
+              !scrolls(el),
+          )
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width > 1 && r.height > 1);
+        return {
+          top: box("app-shell-topbar"),
+          bottom: box("app-shell-bottom-bar"),
+          left: Math.min(...parts.map((r) => r.left)),
+          right: innerWidth - Math.max(...parts.map((r) => r.right)),
+          first: Math.min(...pinned.map((r) => r.top)),
+          last: innerHeight - Math.max(...pinned.map((r) => r.bottom)),
+          wide: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+    const plain = await boxes();
+    await cdp.send(
+      "Emulation.setSafeAreaInsetsOverride" as never,
+      { insets } as never,
+    );
+    await page.waitForTimeout(300);
+    const padded = await boxes();
+    expect(padded.top!.top).toBe(0);
+    expect(padded.top!.height).toBeCloseTo(plain.top!.height + insets.top, 0);
+    expect(padded.first).toBeGreaterThanOrEqual(insets.top);
+    expect(padded.last).toBeGreaterThanOrEqual(insets.bottom);
+    if (plain.bottom) {
+      expect(padded.bottom!.bottom).toBeCloseTo(height, 0);
+      expect(padded.bottom!.height).toBeCloseTo(
+        plain.bottom.height + insets.bottom,
+        0,
+      );
+    }
+    expect(padded.left).toBeGreaterThanOrEqual(insets.left);
+    expect(padded.right).toBeGreaterThanOrEqual(insets.right);
+    expect(padded.wide).toBeLessThanOrEqual(0);
+  });

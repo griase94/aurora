@@ -1,0 +1,108 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { claimThemeColor, type ThemeColorClaim } from "./theme-color.js";
+
+const tags = () => [...document.head.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content);
+const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+
+let releases: (() => void)[] = [];
+const claim = async (value: ThemeColorClaim, last = false) => {
+  const release = claimThemeColor(() => value, last);
+  releases.push(release);
+  await frame();
+  return release;
+};
+
+/** A band 1000 px wide with a fill. */
+function band(fill: string, height = 56): HTMLElement {
+  const el = document.body.appendChild(document.createElement("div"));
+  el.style.background = fill;
+  el.getBoundingClientRect = () => ({ top: 0, width: 1000, height }) as DOMRect;
+  return el;
+}
+
+function appTag(content: string, mark = false) {
+  const meta = document.head.appendChild(document.createElement("meta"));
+  meta.name = "theme-color";
+  meta.content = content;
+  if (mark) meta.dataset.aurora = "";
+}
+
+beforeEach(() => {
+  document.head.replaceChildren();
+  document.body.replaceChildren();
+  document.body.style.background = "rgb(255, 255, 255)";
+});
+afterEach(() => {
+  for (const release of releases.splice(0)) release();
+});
+
+describe("the page's theme-color", () => {
+  it("is the fill at the upper edge, the ground where nothing stands there, and goes with its claim", async () => {
+    const release = await claim({ color: undefined, top: [band("rgb(1, 2, 3)", 0), band("rgb(10, 20, 30)")] });
+    expect(tags()).toEqual(["#0a141e"]);
+    release();
+    releases = [];
+    expect(tags()).toEqual([]);
+    await claim({ color: undefined });
+    expect(tags()).toEqual(["#ffffff"]);
+  });
+
+  it("follows a part that fills the band, not a mark in its corner", async () => {
+    const wrap = band("transparent");
+    const inner = wrap.appendChild(band("rgb(200, 0, 0)"));
+    const mark = inner.appendChild(band("rgb(0, 0, 200)"));
+    mark.getBoundingClientRect = () => ({ top: 0, width: 24, height: 24 }) as DOMRect;
+    await claim({ color: "top", top: [wrap] });
+    expect(tags()).toEqual(["#c80000"]);
+  });
+
+  it("follows the ground and a colour by name, and writes nothing for none", async () => {
+    const top = [band("rgb(10, 20, 30)")];
+    await claim({ color: "ground", top, ground: [null, band("rgb(5, 6, 7)")] });
+    expect(tags()).toEqual(["#050607"]);
+    await claim({ color: "rgb(9, 9, 9)", top });
+    expect(tags()).toEqual(["#090909"]);
+    await claim({ color: "none", top });
+    expect(tags()).toEqual([]);
+    await claim({ color: "no colour", top });
+    expect(tags()).toEqual([]);
+  });
+
+  it("follows a switch of the theme", async () => {
+    const bar = band("rgb(10, 20, 30)");
+    await claim({ color: undefined, top: [bar] });
+    bar.style.background = "rgb(40, 50, 60)";
+    document.documentElement.classList.toggle("dark");
+    await frame();
+    expect(tags()).toEqual(["#28323c"]);
+    document.documentElement.classList.toggle("dark");
+  });
+
+  it("leaves an app's own tag in force until the app names a colour", async () => {
+    appTag("#123456");
+    const top = [band("rgb(10, 20, 30)")];
+    await claim({ color: undefined, top });
+    expect(tags()).toEqual(["#123456"]);
+    await claim({ color: "top", top });
+    expect(tags()).toEqual(["#0a141e", "#123456"]);
+  });
+
+  it("goes before the tags marked for the first paint, also when they come later", async () => {
+    appTag("#ffffff", true);
+    await claim({ color: undefined, top: [band("rgb(10, 20, 30)")] });
+    expect(tags()).toEqual(["#0a141e", "#ffffff"]);
+    document.head.prepend(...document.head.querySelectorAll('meta[data-aurora=""]'));
+    await frame();
+    expect(tags()).toEqual(["#0a141e", "#ffffff"]);
+  });
+
+  it("has one writer: the latest shell, and the provider where there is none", async () => {
+    const release = await claim({ color: undefined, top: [band("rgb(10, 20, 30)")] });
+    await claim({ color: "rgb(9, 9, 9)" }, true);
+    expect(tags()).toEqual(["#0a141e"]);
+    release();
+    await frame();
+    expect(tags()).toEqual(["#090909"]);
+  });
+});

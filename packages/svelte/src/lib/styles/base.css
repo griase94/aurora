@@ -152,9 +152,19 @@
   body {
     /* Grayscale smoothing: Inter on macOS renders heavier without it, and
        light text on the Nacht card turns doughy. */
-    @apply bg-background text-foreground antialiased;
+    @apply text-foreground antialiased;
+    /* The page's ground: past the page's end, under a phone's own bars and
+       around its notch the browser shows this colour. An app names another with
+       --au-page-ground on html; a frame that fills the window names its own. */
+    background-color: var(
+      --au-page-ground,
+      var(--_page-ground, var(--background))
+    );
   }
   html {
+    /* No fallback: without a value html stays bare and the browser carries
+       body's colour to the window, also where the theme stands on body. */
+    background-color: var(--au-page-ground, var(--_page-ground));
     @apply font-sans;
     font-optical-sizing: auto;
     /* cv11: the single-storey a; calt: contextual alternates (arrows, ×). */

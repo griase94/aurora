@@ -82,6 +82,15 @@ describe("overlayActions and overlayScrollEdge", () => {
   });
 });
 
+describe("themeColor", () => {
+  it("is unset by default, inherited, and a nested provider wins", () => {
+    expect(createAuroraContext().themeColor).toBeUndefined();
+    const outer = createAuroraContext({ themeColor: "ground" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).themeColor).toBe("ground");
+    expect(createAuroraContext({ themeColor: "none" }, outer).themeColor).toBe("none");
+  });
+});
+
 describe("segmentChip", () => {
   it("is unset by default, takes the input and is inherited by a nested provider", () => {
     expect(createAuroraContext().segmentChip).toBeUndefined();

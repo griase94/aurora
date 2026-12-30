@@ -210,7 +210,9 @@ ${MANAGER_FONT_FACES}
   // Stage frame) downloaded two Nunito faces (92 KB) to paint a skeleton the
   // reader sees for a moment. They take the page's own face instead; the
   // template's @font-face stays declared and is never used, so never fetched.
+  // A story opened on a phone as a page of its own reaches the screen's edges, as an app does.
   previewHead: (head = "") => `${head}
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <style>
       .sb-wrapper, .sb-wrapper *, .sb-loader, .sb-errordisplay, .sb-errordisplay * {
         font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif !important;
