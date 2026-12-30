@@ -26,13 +26,27 @@ const LOOK_CSS =
   /(?:^|[;{\s])(?:background|color|border|outline|box-shadow|padding|(?:min-|max-)?(?:height|block-size)|font|line-height|letter-spacing)(?:-(?!collapse|spacing)[a-z-]+)?\s*:/;
 /** A name in a selector: `[data-slot="table-row"]`. */
 const SLOT = /\[data-slot[~|^$*]?=\s*["']?([\w-]+)["']?\]/g;
-/** Aurora's table, under any name the file gives it. */
-const HAS_TABLE =
-  /\bimport\s+(?!type\b)[^;"']+?\sfrom\s+["']@aurora\/svelte\/table["']/;
-/** `[&_th]:bg-ink`: the same from a class. */
+/** Aurora's table, in an import. */
+const TABLE =
+  /\bimport\s+(?!type\b)(?:\*\s+as\s+(\w+)|\{([^}]*)\})\s+from\s+["']@aurora\/svelte\/table["']/g;
+/** `[&_th]:bg-ink`, `[&_tr:hover]:bg-ink`, `[&_tr]:hover:bg-ink`: the same from a class. */
 const CELL_CLASS =
-  /\[&[^\s"'`\]]*[_>](table|thead|tbody|tfoot|tr|th|td)\]:([\w./!-]+)/g;
+  /\[&[^\s"'`\]]*[_>](table|thead|tbody|tfoot|tr|th|td)(?::[^\s"'`\]_>]+)?\]:(?:[a-z][\w-]*:)*([\w./!-]+)/g;
 const CELL = /^(?:table|thead|tbody|tfoot|tr|th|td)(?![\w-])/;
+
+/** The names under which a file draws Aurora's table. */
+const tableNames = (/** @type {string} */ code) =>
+  new Set(
+    [...code.matchAll(TABLE)].flatMap((m) =>
+      m[1]
+        ? [m[1]]
+        : (m[2] ?? "")
+            .split(",")
+            .filter((name) => !/^\s*type\s/.test(name))
+            .map((name) => (name.split(/\sas\s/).pop() ?? "").trim())
+            .filter(Boolean),
+    ),
+  );
 
 /** The selectors and at-rules around a place in a `<style>`, from the outside in. */
 function around(/** @type {string} */ before) {
@@ -55,32 +69,47 @@ function around(/** @type {string} */ before) {
  * is something of the app's own that stands in a cell.
  * @param {string} selector
  * @param {readonly string[]} outside
+ * @param {(name: string) => boolean} elsewhere a class of the file that stands around no table of Aurora's
  */
-function cellOf(selector, outside) {
+function cellOf(selector, outside, elsewhere) {
   if (selector.trim().startsWith("@")) return undefined;
   // on paper no setting of the library reaches it
   if (outside.some((s) => /^@media\b.*\bprint\b/.test(s))) return undefined;
+  const none = (/** @type {string} */ text) =>
+    [...text.matchAll(/\.([A-Za-z_][\w-]*)/g)].some((m) =>
+      elsewhere(m[1] ?? ""),
+    );
+  if (outside.some(none)) return undefined;
   const plain = selector
     .replace(/\[[^\]]*\]/g, "")
     .replace(/:(?:not|has)\((?:[^()]|\([^()]*\))*\)/g, "");
   const open = /:global(?![\w(-])/;
-  const last = (/** @type {string} */ part) =>
-    CELL.exec(
+  const all = outside.some((s) => open.test(s)) || open.test(plain);
+  // a comma inside `:global(…)` parts it like one outside
+  const GLOBAL = /:global\(((?:[^()]|\([^()]*\))*)\)/g;
+  const parts = plain
+    .replace(/([^,()]*):global\(([^()]*)\)/g, (_, before, list) =>
+      String(list)
+        .split(",")
+        .map((one) => `${before}:global(${one.trim()})`)
+        .join(","),
+    )
+    .split(/,(?![^(]*\))/);
+  for (const part of parts) {
+    const last =
       part
+        .replace(GLOBAL, "$1")
         .trim()
         .split(/[\s>+~]+/)
-        .pop() ?? "",
-    )?.[0];
-  const all = outside.some((s) => open.test(s)) || open.test(plain);
-  const parts = all
-    ? plain.replace(/:global\(((?:[^()]|\([^()]*\))*)\)/g, "$1").split(",")
-    : [
-        ...plain.matchAll(
-          /:global\(((?:[^()]|\([^()]*\))*)\)[^\s>+~,]*\s*(?=,|$)/g,
-        ),
-      ].flatMap((m) => (m[1] ?? "").split(","));
-  return parts.map(last).find(Boolean);
+        .pop() ?? "";
+    const reaches =
+      all || /:global\((?:[^()]|\([^()]*\))*\)[^\s>+~]*\s*$/.test(part);
+    const cell = reaches && !none(part) ? CELL.exec(last)?.[0] : undefined;
+    if (cell) return cell;
+  }
+  return undefined;
 }
+
 const SETS_SLOT = /[\s"']data-slot["']?\s*[=:]\s*\{?\s*["'`]([\w-]+)["'`]/g;
 
 /** The names a file imports from Aurora's component entries: `Dialog` stands for `Dialog.Content`. */
@@ -122,8 +151,16 @@ export default {
       `<script>import * as Loans from "@aurora/svelte/table";</script><Loans.Root /><style>main :global(thead th) { background: navy; }</style>`,
       `<script>import { Root, Head } from "@aurora/svelte/table";</script><Root /><style>:global { main thead tr { background: navy; } }</style>`,
       `<script>import * as Table from "@aurora/svelte/table";</script><div class="[&_th]:bg-ink"><Table.Root /></div>`,
+      `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root class="[&_tr:hover]:bg-ink" />`,
+      `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root class="[&_tr]:hover:bg-ink" />`,
+      `<script>import * as Table from "@aurora/svelte/table";</script><div class="list"><Table.Root /></div><style>.list :global(td:first-child) { background: navy; }</style>`,
       // a table of the file's own beside it changes nothing: `:global` reaches both
       `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root /><table><thead><tr><th>Day</th></tr></thead></table><style>main :global(.wide), main :global(th:first-child) { background: navy; }</style>`,
+      {
+        path: "app.css",
+        text: `[data-slot="list-head-bar"] { box-shadow: none; }`,
+      },
+      { path: "app.css", text: `[data-slot="table-row"] > td { padding: 0; }` },
     ],
     good: [
       `<script>import { Button } from "@aurora/svelte/button";</script><Button size="lg" class="mt-4 w-full md:col-span-2">Pay</Button>`,
@@ -138,6 +175,10 @@ export default {
       `<script>import { AuroraRoot } from "@aurora/svelte/aurora-root";</script><AuroraRoot class="min-h-dvh bg-background" />`,
       // scoped, so it stays with the file's own table
       `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root /><table class="legend"><tr><td>Paid</td></tr></table><style>.legend tfoot td { background: none; }</style>`,
+      // another table, by the class around it
+      `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root /><div class="prose">{@html text}</div><style>.prose :global(td) { background: none; }</style>`,
+      `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root /><div class="[&_td]:bg-ink">{@html text}</div>`,
+      `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root /><table class="legend"></table><style>:global(.legend td) { background: none; }</style>`,
       // something of the app's own that stands in a cell
       `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root /><style>main :global(td .note) { color: var(--au-ink-2); }</style>`,
       `<script>import * as Table from "@aurora/svelte/table";</script><Table.Root /><style>[data-view="table"] .bar { background: none; } .x:not(:global(table)) { background: none; }</style>`,
@@ -178,7 +219,21 @@ export default {
     const handles = new Set(
       tags.filter(({ name }) => isPart(name)).flatMap(({ classes }) => classes),
     );
-    const hasTable = file.kind !== "css" && HAS_TABLE.test(file.code);
+    const tables = tableNames(file.kind === "css" ? "" : file.code);
+    const hasTable = tables.size > 0;
+    const drawn = tags.filter(({ name }) =>
+      tables.has(name.split(".")[0] ?? ""),
+    );
+    /** Is it one of Aurora's table, or does it stand around one? */
+    const holdsTable = (/** @type {(typeof tags)[number]} */ t) =>
+      drawn.some(
+        ({ index }) =>
+          index >= t.index && index <= t.index + t.tag.length + t.body.length,
+      );
+    const elsewhere = (/** @type {string} */ name) => {
+      const named = tags.filter(({ classes }) => classes.includes(name));
+      return named.length > 0 && !named.some(holdsTable);
+    };
     return [
       ...tags.flatMap(({ index, name, tag, classes }) => {
         if (!isPart(name)) return [];
@@ -214,12 +269,12 @@ export default {
           inside(m[0], index + m.index),
         ),
       ),
-      ...(hasTable && !tags.some(({ name }) => name === "table")
-        ? tags.flatMap(({ index, tag }) =>
-            [...tag.matchAll(CELL_CLASS)]
-              .filter((m) => LOOK.test(m[2] ?? ""))
+      ...(hasTable
+        ? tags.flatMap((t) =>
+            [...t.tag.matchAll(CELL_CLASS)]
+              .filter((m) => LOOK.test(m[2] ?? "") && holdsTable(t))
               .map((m) => ({
-                index: index + m.index,
+                index: t.index + m.index,
                 message: `the inside of Aurora's table gets another look, by its element ${m[1]}`,
               })),
           )
@@ -246,7 +301,8 @@ export default {
             },
           ];
         const cell =
-          hasTable && cellOf(selector, around(before.slice(0, from)));
+          hasTable &&
+          cellOf(selector, around(before.slice(0, from)), elsewhere);
         return cell
           ? [
               {
