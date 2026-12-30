@@ -712,6 +712,128 @@ describe("a brand is data", () => {
     expect([...defaults].filter((h) => css.includes(h))).toEqual([]);
   });
 
+  it("a pale button without a colour casts a shadow in Dark, a yellow one its glow", () => {
+    const cast = (primary: string) =>
+      createBrand({ id: "t", primary }).values["au-button-primary-elev"]!.dark;
+    expect(cast("#262626")).toContain("-6px rgb(0 0 0 / 0.44)");
+    expect(cast("#eab308")).not.toContain("-6px rgb(0 0 0 / 0.44)");
+  });
+
+  it("the less hue a pale button has, the darker its cast", () => {
+    const cast = (primary: string) => {
+      const { dark } = createBrand({ id: "t", primary }).values[
+        "au-button-primary-elev"
+      ]!;
+      return /-6px rgb\((\d+)/.exec(dark!)![1]!;
+    };
+    expect(Number(cast("#e9e0d2"))).toBeLessThan(20);
+    expect(Number(cast("#f5e6c8"))).toBeGreaterThan(Number(cast("#e9e0d2")));
+    expect(Number(cast("#f5e6c8"))).toBeLessThan(200);
+  });
+
+  it.each(["#64748b", "#87a08b"])(
+    "%s: a link is firmer than muted text and keeps its hue",
+    (primary) => {
+      const { roles } = createBrand({ id: "t", primary });
+      for (const mode of ["light", "dark"] as const) {
+        const link = roles[mode]["--au-primary-text"]!;
+        expect(
+          contrast(link, roles[mode]["--au-ink-3"]!),
+          mode,
+        ).toBeGreaterThanOrEqual(1.25);
+        const rgb = [1, 3, 5].map((i) => parseInt(link.slice(i, i + 2), 16));
+        expect(Math.max(...rgb) - Math.min(...rgb), mode).toBeGreaterThan(10);
+      }
+    },
+  );
+
+  it("two close seeds have close links, on either side of the least hue", () => {
+    const links = (primary: string) => {
+      const { roles } = createBrand({ id: "t", primary });
+      return [roles.light, roles.dark].map((r) => r["--au-primary-text"]!);
+    };
+    const [a, b] = [links("#5f7a9b"), links("#5f7aa8")];
+    for (const i of [0, 1]) expect(contrast(a[i]!, b[i]!)).toBeLessThan(1.25);
+  });
+
+  it("a wide-gamut brand's rows mix from its exact colour, a lifted one's do not", () => {
+    const source = (primary: string) =>
+      createBrand({ id: "t", primary }).values["au-primary-mix-source"]!;
+    expect(source("color(display-p3 1 0.1 0.55)").p3!.light).toMatch(/^oklch/);
+    expect(source("color(display-p3 0 0 0.3)").p3!.dark).toMatch(/^#/);
+    expect(source("#2563eb").p3).toBeUndefined();
+  });
+
+  it("a chosen pill of a white brand casts no white glow in Dark", () => {
+    const glow = (primary: string) =>
+      createBrand({ id: "t", primary }).values["au-glow-brand"]!.dark;
+    expect(glow("#ffffff")).toBe("0 3px 14px rgb(0 0 0 / 0.42)");
+    expect(glow("#ff1e8c")).toBe("0 3px 14px rgb(255 30 140 / 0.42)");
+  });
+
+  it.each(["#000000", "#0b0b0f", "#262626"])(
+    "%s: its edge and highlight source shows on the Dark card",
+    (primary) => {
+      const { dark } = createBrand({ id: "t", primary }).roles;
+      expect(
+        contrast(
+          dark["--au-primary-mix-source"]!,
+          dark["--au-surface-raised"]!,
+        ),
+      ).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it.each(["#262626", "#000000", "#737373", "#ffffff"])(
+    "%s: a link stands apart from muted text in both modes",
+    (primary) => {
+      const { roles } = createBrand({ id: "t", primary });
+      for (const mode of ["light", "dark"] as const)
+        expect(
+          contrast(
+            roles[mode]["--au-primary-text"]!,
+            roles[mode]["--au-ink-3"]!,
+          ),
+          mode,
+        ).toBeGreaterThanOrEqual(2);
+    },
+  );
+
+  it("the soft ground of a near-black brand shows on the Dark card, a pale brand's gradient stays pale in Light", () => {
+    const near = createBrand({ id: "t", primary: "#262626" }).values;
+    expect(near["au-gradient-brand-soft"]!.light).toContain(
+      "light-dark(rgb(38 38 38 / 0.1), rgb(134 134 134 / 0.18))",
+    );
+    const pale = createBrand({ id: "t", primary: "#f5b8cf" }).values;
+    expect(pale["au-gradient-brand"]!.light).toContain("#f5b8cf");
+  });
+
+  it.each(["#1e3a8a", "#14532d"])(
+    "%s shows on the Dark card, so its gradients keep their colours",
+    (primary) => {
+      const { values } = createBrand({ id: "t", primary });
+      for (const slot of ["au-gradient-brand", "au-gradient-brand-soft"])
+        expect(
+          values[slot]!.light.replace(
+            /light-dark\((rgb\([\d ]+)\/ 0\.1\), \1\/ 0\.18\)\)/g,
+            "same",
+          ),
+        ).not.toContain("light-dark");
+    },
+  );
+
+  it("a deep wide-gamut seed lifted in Dark is lifted on a P3 screen too", () => {
+    const gradient = createBrand({
+      id: "t",
+      primary: "color(display-p3 0 0 0.3)",
+    }).values["au-gradient-brand"]!;
+    const first = /light-dark\((oklch\([^)]*\)), (#[0-9a-f]{6})\)/.exec(
+      gradient.p3!.light!,
+    );
+    expect(first).not.toBeNull();
+    expect(gradient.light).toContain(first![2]);
+  });
+
   it("the neutral demo brand paints no hue outside the status tones", () => {
     const neutral = createBrand(NEUTRAL_BRAND_INPUT);
     const maps = brandTokenMaps(neutral.values);
