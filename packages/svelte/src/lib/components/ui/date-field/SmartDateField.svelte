@@ -1431,6 +1431,8 @@
 			container-type: inline-size;
 			contain-intrinsic-inline-size: 9.5rem;
 			--smart-gap: 0;
+			/* The figure has insets of its own: its input stays inside them. */
+			--smart-reach: 0px;
 		}
 		[data-variant='hero'] :global(.date-shell > :last-child) {
 			margin-inline-end: 0.625rem;

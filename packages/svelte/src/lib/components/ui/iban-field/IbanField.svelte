@@ -1334,12 +1334,9 @@
 		/* The blurred value runs past the edge: fade it out instead of cutting a glyph.
 		   One class heavier than smart-field.css's scrolled-value mask, so this
 		   fade wins where both apply. */
-		:global(.smart-shell.iban-shell:not([data-trail])[data-status='none']) {
-			--_end: var(--_reach);
-		}
 		:global(.smart-shell.iban-shell[data-iban-clip] [data-slot='smart-input']) {
-			mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem - var(--_end, 0px)), transparent calc(100% - var(--_end, 0px)));
-			-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem - var(--_end, 0px)), transparent calc(100% - var(--_end, 0px)));
+			mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem - var(--_reach-end)), transparent calc(100% - var(--_reach-end)));
+			-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem - var(--_reach-end)), transparent calc(100% - var(--_reach-end)));
 		}
 		.iban-key {
 			font: inherit;
@@ -1384,10 +1381,21 @@
 			:global(.iban-shell [data-slot='smart-trail']:has(> .iban-key)) {
 				display: none;
 			}
+			/* So the focused, empty field keeps the box it has at rest. */
+			:global(.iban-shell[data-trail]:not([data-lead])) {
+				--_reach-start: var(--_reach);
+			}
+			:global(.iban-shell[data-trail][data-status='none']) {
+				--_reach-end: var(--_reach);
+			}
 		}
 		/* A Handbuch still of the touch moment shows the key on any pointer. */
 		:global([data-iban-touch] .iban-shell [data-slot='smart-trail']:has(> .iban-key)) {
 			display: inline-flex;
+		}
+		:global([data-iban-touch] .iban-shell[data-trail]) {
+			--_reach-start: 0px;
+			--_reach-end: 0px;
 		}
 	}
 </style>

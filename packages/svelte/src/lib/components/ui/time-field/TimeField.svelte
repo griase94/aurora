@@ -724,6 +724,9 @@ input's, `class`, `style` and `hidden` the wrapper's (`data-slot="time-field"`).
 		}
 		:global([dir="rtl"]) .time-field :global(.smart-input) {
 			text-align: end;
+			/* Its own start is the frame's end. */
+			margin-inline: calc(-1 * var(--_reach-end)) calc(-1 * var(--_reach-start));
+			padding-inline: var(--_reach-end) var(--_reach-start);
 		}
 		:global([dir="rtl"]) .time-field :global(.smart-overlay) {
 			justify-content: flex-end;
