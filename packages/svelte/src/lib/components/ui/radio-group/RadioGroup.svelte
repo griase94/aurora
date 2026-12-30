@@ -273,6 +273,7 @@
 			>
 				<input
 					type="radio"
+					class="radio-group-input"
 					data-slot="radio-group-input"
 					name={groupName}
 					value={key}
