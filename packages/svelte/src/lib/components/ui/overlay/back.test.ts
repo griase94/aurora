@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushSync } from "svelte";
 import { memoryRouter } from "../_shared/aurora-router.js";
 import { createOverlayBack as create, type OverlayBack } from "./back.svelte.js";
+import { leaveSurface, popEntry } from "./traversal.js";
 import type { OverlayDismissReason } from "./types.js";
 
 /** The surfaces of a test, destroyed after it: one left open would take part in the next test's Back. The suites that load the module anew see to their own. */
@@ -697,6 +698,188 @@ describe("historyEntry: a navigation that starts from the surface", () => {
     window.dispatchEvent(new PopStateEvent("popstate"));
     await new Promise((r) => setTimeout(r));
     expect(at).toEqual([0]);
+  });
+
+  /** The queued Back lands, and the browser tells of it. */
+  const arrive = (land: () => void) => {
+    land();
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  };
+
+  it("a link out of it goes over its entry first, which closes it, and then opens the page", async () => {
+    const h = historyLikeRouter();
+    const onDismiss = vi.fn();
+    const ctl = createOverlayBack({ router: h.router, historyEntry: "menu", onDismiss });
+    ctl.start();
+    flushSync();
+    leaveSurface(h.router, "/next");
+    expect(h.back).toHaveBeenCalledTimes(1);
+    expect(h.router.calls.some((c) => c.kind === "goto")).toBe(false);
+    arrive(h.land);
+    await vi.waitFor(() => expect(h.router.calls.at(-1)).toEqual({ kind: "goto", href: "/next", options: {} }));
+    expect(h.index()).toBe(0);
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "back" });
+  });
+
+  it.each([
+    ["the close comes first", ["close", "leave"]],
+    ["the link comes first", ["leave", "close"]],
+  ] as const)("closed and left in one step it goes over one entry only: %s", async (_name, steps) => {
+    const { ctl, router, back, land, index } = setup();
+    router.pushState = () => expect.unreachable();
+    for (const step of steps) {
+      if (step === "close") ctl.end();
+      else leaveSurface(router, "/next");
+    }
+    expect(back).toHaveBeenCalledTimes(1);
+    arrive(land);
+    await vi.waitFor(() => expect(router.url.pathname).toBe("/next"));
+    expect(index()).toBe(0);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it("a link waits for each Back: after a reload the close goes over two entries", async () => {
+    const { router, back, index } = reloaded(() => {});
+    const gone = vi.spyOn(router, "goto");
+    back.mockImplementation(() => void setTimeout(step, 20));
+    const step = () => {
+      router.historyIndex = () => at;
+      at--;
+      router.replaceState("", at > 0 ? { menu: true } : {});
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      flushSync();
+    };
+    let at = index();
+    expect(at).toBe(2);
+    leaveSurface(router, "/next");
+    await vi.waitFor(() => expect(gone).toHaveBeenCalledTimes(1));
+    expect(at).toBe(0);
+    expect(back).toHaveBeenCalledTimes(2);
+  });
+
+  it("a link after a Back the app's own sheet has asked for goes over nothing more", async () => {
+    const { router, back, land, index } = historyLikeRouter();
+    router.pushState("", { flag: true });
+    popEntry(router);
+    leaveSurface(router, "/next");
+    expect(back).toHaveBeenCalledTimes(1);
+    arrive(land);
+    await vi.waitFor(() => expect(router.url.pathname).toBe("/next"));
+    expect(index()).toBe(0);
+  });
+
+  it("a surface that refuses to close is left all the same, without a new entry", async () => {
+    const h = historyLikeRouter();
+    const ctl = createOverlayBack({ router: h.router, historyEntry: "menu", onDismiss: () => false });
+    ctl.start();
+    flushSync();
+    leaveSurface(h.router, "/next");
+    arrive(h.land);
+    await vi.waitFor(() => expect(h.router.url.pathname).toBe("/next"));
+    expect(h.index()).toBe(0);
+    expect(h.router.state).toEqual({});
+  });
+
+  it("pressed twice, the last link opens, once", async () => {
+    const { router, back, land } = setup();
+    const gone = vi.spyOn(router, "goto");
+    leaveSurface(router, "/one");
+    leaveSurface(router, "/two");
+    arrive(land);
+    await vi.waitFor(() => expect(gone).toHaveBeenCalledExactlyOnceWith("/two"));
+    await new Promise((r) => setTimeout(r));
+    expect(gone).toHaveBeenCalledTimes(1);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it("pressed again just as the Back lands, it does not go Back off the page", async () => {
+    const { router, back, land, index } = setup();
+    leaveSurface(router, "/one");
+    arrive(land);
+    leaveSurface(router, "/two");
+    await vi.waitFor(() => expect(router.url.pathname).toBe("/two"));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(index()).toBe(0);
+  });
+
+  it("a link never goes Back over the page's own entry, whatever state that carries", () => {
+    const { router, back } = historyLikeRouter();
+    // A page that has called `replaceState` with state: its router reports a shallow entry there too.
+    router.replaceState("", { step: 2 });
+    router.hasShallowEntry = () => Object.keys(router.state).length > 0;
+    const plain = createOverlayBack({ router, onDismiss: () => {} });
+    plain.start();
+    leaveSurface(router, "/next");
+    expect(router.url.pathname).toBe("/next");
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it("an entry the app pushed stays, unless the caller says that it is its own", async () => {
+    const { router, back, land } = historyLikeRouter();
+    router.pushState("", { flag: true });
+    leaveSurface(router, "/next");
+    expect(router.url.pathname).toBe("/next");
+    expect(back).not.toHaveBeenCalled();
+    leaveSurface(router, "/own", true);
+    expect(back).toHaveBeenCalledTimes(1);
+    arrive(land);
+    await vi.waitFor(() => expect(router.url.pathname).toBe("/own"));
+  });
+
+  it("over a second surface a link goes over the upper one's entry alone", async () => {
+    const { router, back, land, index } = historyLikeRouter();
+    const lower = vi.fn();
+    const upper = vi.fn();
+    const sheet = createOverlayBack({ router, historyEntry: "sheet", onDismiss: lower });
+    const dialog = createOverlayBack({ router, historyEntry: "dialog", onDismiss: upper });
+    sheet.start();
+    dialog.start();
+    flushSync();
+    leaveSurface(router, "/next");
+    arrive(land);
+    await vi.waitFor(() => expect(router.url.pathname).toBe("/next"));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(index()).toBe(1);
+    expect(upper).toHaveBeenCalledExactlyOnceWith({ reason: "back" });
+    expect(lower).not.toHaveBeenCalled();
+  });
+
+  it("a link opens the page at once where no entry lies on top", () => {
+    const { router, back } = historyLikeRouter();
+    leaveSurface(router, "/next");
+    expect(router.url.pathname).toBe("/next");
+    const memory = memoryRouter();
+    memory.pushState("", { menu: true });
+    leaveSurface(memory, "/next");
+    expect(memory.url.pathname).toBe("/next");
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it("mounted anew while the Back of its close is under way it stays closed", () => {
+    const { ctl, router, back, land, goBack } = setup();
+    ctl.end();
+    ctl.destroy();
+    const onRestore = vi.fn();
+    const onDismiss = vi.fn();
+    const anew = createOverlayBack({ router, historyEntry: "menu", onDismiss, onRestore });
+    flushSync();
+    expect(anew.restored()).toBe(false);
+    land();
+    expect(onRestore).not.toHaveBeenCalled();
+    // And it works as any other afterwards.
+    anew.start();
+    flushSync();
+    goBack();
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "back" });
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it("another surface mounted meanwhile still finds its own entry", () => {
+    const { ctl, router } = setup();
+    router.replaceState("", { menu: true, page: true });
+    ctl.end();
+    const other = createOverlayBack({ router, historyEntry: "page", onDismiss: () => {} });
+    expect(other.restored()).toBe(true);
   });
 
   /** Reloaded with the surface open: the browser's entry holds the key, the router starts without it. */
