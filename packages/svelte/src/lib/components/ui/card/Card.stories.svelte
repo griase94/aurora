@@ -138,7 +138,7 @@
 {/snippet}
 
 {#snippet payments(label: string, rows = PAYMENTS, stickyHead = false)}
-	<Table.Root variant="plain" aria-label={label} {stickyHead}>
+	<Table.Root variant="plain" rowUse="read" aria-label={label} {stickyHead}>
 		<Table.Header>
 			<Table.Row>
 				<Table.Head label="Month" />

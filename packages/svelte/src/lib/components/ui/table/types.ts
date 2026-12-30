@@ -33,8 +33,8 @@ export type TableRowTone = Extract<
 /** Which rows take the hover band: those a press does something on, or every one. */
 export type TableRowHover = "auto" | "always";
 
-/** What a table's rows are for: looked at, or said before they are known. */
-export type TableRowUse = "auto" | "read" | "press";
+/** What a table's rows are for: to press, or only to read. */
+export type TableRowUse = "press" | "read";
 
 /** Where a capped table stands in the room left. */
 export type TableJustify = "start" | "center";
