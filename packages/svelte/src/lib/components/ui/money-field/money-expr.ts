@@ -46,7 +46,22 @@ export interface MoneyOptions {
   min?: number;
   /** Upper bound in minor units, inclusive. Never above `MONEY_CEILING`. */
   max?: number;
+  /** What a paste with other numbers beside its one amount does. Default `ask`. */
+  pasteBeside?: MoneyPasteBeside;
 }
+
+/**
+ * A paste with other numbers beside its one amount (`Invoice 4711 250.00`):
+ * `ask` takes nothing and offers the amount, `take` takes it and says what it
+ * left out. A text with two readings is asked about either way.
+ */
+export type MoneyPasteBeside = "ask" | "take";
+/**
+ * A grouped amount cut by a deletion (`1,234.00` without its last four
+ * characters): `digits` keeps the digits and sets the groups anew (`123`),
+ * `ask` leaves the text (`1,23`) and offers both readings.
+ */
+export type MoneyGroupCut = "digits" | "ask";
 
 /**
  * The largest amount a MoneyField produces, in minor units. Money columns are
@@ -76,6 +91,17 @@ export interface MoneyConfig {
   calculate: boolean;
   min: number | null;
   max: number;
+  pasteBeside?: MoneyPasteBeside;
+  /** What a deletion inside a group does (`deleteAsking`). Default `digits`. */
+  groupCut?: MoneyGroupCut;
+  /**
+   * The operands a deletion has cut inside a group, in the life of the field: an
+   * undo brings the question back with its text, and so does a marked text
+   * (`readCuts`), whatever `groupCut` says by then.
+   */
+  cuts?: Set<string>;
+  /** What was in `cuts` until somebody typed or pasted the same text anew. An undo puts it back (`recallCuts`). */
+  retyped?: Set<string>;
 }
 
 const configCache = new Map<string, MoneyConfig>();
@@ -118,6 +144,7 @@ export function moneyConfig(o: MoneyOptions = {}): MoneyConfig {
     calculate: o.calculate ?? true,
     min: o.min ?? null,
     max: Math.min(o.max ?? MONEY_CEILING, MONEY_CEILING),
+    pasteBeside: o.pasteBeside ?? "ask",
   };
 }
 
@@ -463,7 +490,10 @@ export function evaluateMoney(raw: string, cfg: MoneyConfig): MoneyEval {
   const last = t.operands.length - 1;
 
   t.operands.forEach((o, i) => {
-    const r = readOperand(o.text, cfg);
+    let r = readOperand(o.text, cfg);
+    // `1.23`, cut out of 1.234,00: its digits are 123, and it reads as 1,23.
+    if (r.kind === "ok" && cfg.cuts?.has(o.text) && isCut(o.text, cfg))
+      r = { ...r, ambiguous: { thousands: norm(BigInt(r.whole + r.frac), 1n) } };
     if (r.kind === "empty") {
       partial = true; // `12+`, `12++3` after a deletion, `+3`
       values.push(null);
@@ -910,7 +940,8 @@ function typeIntoGrouped(
   cfg: MoneyConfig,
 ): MoneyEdit {
   const [from, to] = operandBounds(raw, at);
-  const mark = groupMark(raw.slice(from, to), cfg);
+  // Without whole groups it is a cut one (`1.2`), and its mark is the grouping one.
+  const mark = groupMark(raw.slice(from, to), cfg) ?? cfg.other;
   const left = bare(raw.slice(from, at), mark, cfg);
   const right = bare(raw.slice(at, to), mark, cfg);
   const tail = raw.slice(to);
@@ -969,6 +1000,118 @@ export function deleteFrom(
     ? { text: digits, caret: left.length }
     : regroup(left, right, cfg);
   return { raw: raw.slice(0, start) + r.text + raw.slice(end), caret: start + r.caret };
+}
+
+/** `1.23`: a grouping mark without its three digits, which would read as a decimal one. */
+function isCut(op: string, cfg: MoneyConfig): boolean {
+  if (!op.includes(cfg.other) || op.includes(cfg.decimal) || isGrouped(op, cfg.other, cfg))
+    return false;
+  const r = readOperand(op, cfg);
+  return r.kind === "ok" && r.decimals > 0 && r.decimals <= cfg.minor;
+}
+
+/**
+ * Behind an operand cut inside a group, wherever its text leaves the field with
+ * the question still open (the bound text, a post): `1.23?`. The doubt goes with
+ * the text, so nobody who reads it later takes `1.23` for 1,23.
+ */
+export const MONEY_CUT_MARK = "?";
+
+/** The text with its open questions marked (`MONEY_CUT_MARK`); without one, as it is. */
+export function markCuts(raw: string, cfg: MoneyConfig): string {
+  let out = raw;
+  for (const { text, end } of tokenize(raw).operands.reverse())
+    if (cfg.cuts?.has(text) && isCut(text, cfg))
+      out = out.slice(0, end) + MONEY_CUT_MARK + out.slice(end);
+  return out;
+}
+
+/** A marked text without its marks, its cuts remembered in `cfg.cuts`; null for any other text. */
+export function readCuts(text: string, cfg: MoneyConfig): string | null {
+  const pieces = text.split(MONEY_CUT_MARK);
+  if (!cfg.cuts || pieces.length === 1) return null;
+  const cut = pieces.slice(0, -1).map((p) => tokenize(p).operands.at(-1)!.text);
+  const raw = pieces.join("");
+  if (!cut.every((op) => isCut(op, cfg)) || tokenize(raw).foreign) return null;
+  // `1.23?5` is no text of the field.
+  if (pieces.slice(1).some((p) => isNumChar(p[0]))) return null;
+  for (const op of cut) cfg.cuts.add(op);
+  return raw;
+}
+
+/**
+ * `deleteFrom` where the field asks about a cut group (`groupCut`): the text stays
+ * as it was cut wherever it has two readings, and is remembered as cut. What is
+ * already cut stays so in either mode. Any other deletion is `deleteFrom`'s.
+ */
+export function deleteAsking(
+  raw: string,
+  from: number,
+  to: number,
+  cfg: MoneyConfig,
+): { raw: string; caret: number } {
+  const digits = deleteFrom(raw, from, to, cfg);
+  const plain = raw.slice(0, from) + raw.slice(to);
+  const [start, end] = operandBounds(plain, from);
+  const op = plain.slice(start, end);
+  if (!cfg.cuts) return digits;
+  // A point somebody typed as a decimal one (`12.50`) is no cut group.
+  const wasCut = [from, to].some((at) => cfg.cuts!.has(raw.slice(...operandBounds(raw, at))));
+  // `1.2` without its 2: the mark has nothing left to part, and goes with it.
+  if (wasCut && op.endsWith(cfg.other) && op.indexOf(cfg.other) === op.length - 1)
+    return {
+      raw: plain.slice(0, end - 1) + plain.slice(end),
+      caret: Math.min(from, end - 1),
+    };
+  if (!isCut(op, cfg)) return digits;
+  if (!wasCut && (cfg.groupCut !== "ask" || digits.raw === plain)) {
+    forgetCut(op, cfg);
+    return digits;
+  }
+  cfg.cuts.add(op);
+  return { raw: plain, caret: from };
+}
+
+/** The text is somebody's own now, and no question; `recallCuts` brings it back. */
+function forgetCut(op: string, cfg: MoneyConfig): void {
+  if (cfg.cuts?.delete(op)) cfg.retyped?.add(op);
+}
+
+/** Before an undo or a redo: the text it brings back may be the one that was cut. */
+export function recallCuts(cfg: MoneyConfig): void {
+  for (const op of cfg.retyped ?? []) cfg.cuts?.add(op);
+  cfg.retyped?.clear();
+}
+
+/**
+ * What is typed or pasted into a cut operand leaves it cut, until its groups are
+ * whole again. An operand is the cut one where it holds a character of it, by its
+ * place in the text: `5.5` typed behind `1.23+` is another amount. So is `1.23`
+ * typed anew after the cut one is gone: nobody is asked about it.
+ */
+export function carryCut(before: string, after: string, cfg: MoneyConfig): void {
+  if (!cfg.cuts?.size || before === after) return;
+  const cut = tokenize(before).operands.filter((o) => cfg.cuts!.has(o.text));
+  // What the edit left alone on either side.
+  const most = Math.min(before.length, after.length);
+  let head = 0;
+  while (head < most && before[head] === after[head]) head++;
+  let tail = 0;
+  while (tail < most - head && before.at(-1 - tail) === after.at(-1 - tail)) tail++;
+  const moved = after.length - before.length;
+  const meets = (o: Operand, from: number, to: number) => from < to && o.start < to && o.end > from;
+  const kept = (o: Operand) =>
+    cut.some(
+      (c) =>
+        meets(o, c.start, Math.min(c.end, head)) ||
+        meets(o, Math.max(c.start, before.length - tail) + moved, c.end + moved),
+    );
+  const partial = tokenize(after).operands.filter((o) => isCut(o.text, cfg));
+  const still = new Set(partial.filter(kept).map((o) => o.text));
+  for (const { text } of partial) {
+    if (still.has(text)) cfg.cuts.add(text);
+    else forgetCut(text, cfg);
+  }
 }
 
 /**
@@ -1050,6 +1193,9 @@ export function typeInto(
     const [from, to] = operandBounds(raw, at);
     const op = raw.slice(from, to);
     if (from < at && at < to && groupMark(op, cfg) !== null && readOperand(op, cfg).kind === "ok")
+      return typeIntoGrouped(raw, at, ch, cfg);
+    // The comma of a cut group says what its point was: `1.2` goes on as `12,`.
+    if (from < at && c === cfg.decimal && cfg.cuts?.has(op) && isCut(op, cfg))
       return typeIntoGrouped(raw, at, ch, cfg);
   }
 

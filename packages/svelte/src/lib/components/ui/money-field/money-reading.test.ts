@@ -9,15 +9,18 @@ import { describe, expect, it } from "vitest";
 import {
   applyDelete,
   applyInsert,
+  applyWhole,
   type Mask,
 } from "../smart-field/edit-model.js";
 import {
   evaluateMoney,
+  markCuts,
   moneyConfig,
+  readCuts,
   settleMoney,
   type MoneyConfig,
 } from "./money-expr.js";
-import { createMoneyMask } from "./money-mask.js";
+import { createMoneyMask, validateMoney } from "./money-mask.js";
 import { moneyMessagesEn } from "./money-messages.js";
 import { parseMoneyText, pasteInto } from "./money-paste.js";
 
@@ -551,6 +554,14 @@ describe("a pasted text, and the same text posted without JavaScript", () => {
     ["en", "Sep 1 250.00", ["1,250.00", "250.00"]],
     ["de", "Pos 3 250,00 €", ["3.250,00", "250,00"]],
     ["de", "Nr 123 456 250,00", ["123.456.250,00", "456.250,00", "250,00"]],
+    // A currency on either side of one amount parts nothing.
+    ["de", "€ 12 50 €", ["12,50"]],
+    ["de", "12 € 13 €", ["12,00", "13,00"]],
+    // A share is no amount, and takes the currency from none.
+    ["de", "Betrag 250 €19% MwSt", ["250,00"]],
+    ["de", "Rechnung 250 €19% MwSt", ["250,00"]],
+    ["de", "4711 €19,00", ["19,00"]],
+    ["de", "Rechnung (Summe 48,90), davon MwSt 7,81", ["48,90", "7,81"]],
   ])("%s %j is never glued: it asks with %j", (c, text, picks) => {
     const r = run(c, text);
     expect(r.refused).toBeUndefined();
@@ -628,5 +639,332 @@ describe("a pasted text, and the same text posted without JavaScript", () => {
       expect(parseMoneyText(t, CFG.de).eval.verdict, JSON.stringify(t)).toBe(
         "empty",
       );
+  });
+});
+
+describe("pasteBeside take", () => {
+  const TAKE = {
+    de: moneyConfig({ pasteBeside: "take" }),
+    en: moneyConfig({ locale: "en-US", pasteBeside: "take" }),
+    usd: moneyConfig({ locale: "en-US", currency: "USD", pasteBeside: "take" }),
+    usdNeg: moneyConfig({
+      locale: "en-US",
+      currency: "USD",
+      allowNegative: true,
+      pasteBeside: "take",
+    }),
+    plain: moneyConfig({ pasteBeside: "take", calculate: false }),
+  };
+
+  it.each<[keyof typeof TAKE, string, string, string]>([
+    ["de", "Rechnung 4711 250,00 €", "250,00", "Rechnung 4711"],
+    ["de", "01.09.2026 Bäcker 12,50", "12,50", "01.09.2026 Bäcker"],
+    ["de", "Rechnung 4711\n250,00 €", "250,00", "Rechnung 4711"],
+    ["en", "Invoice 4711 250.00", "250.00", "Invoice 4711"],
+    ["en", "Invoice 4711 €250.00", "250.00", "Invoice 4711"],
+    ["plain", "Rechnung 4711\n250,00 €", "250,00", "Rechnung 4711"],
+    ["de", "250,00€ Rechnung 4711", "250,00", "Rechnung 4711"],
+    ["de", "RE-2026-1234 250,00 €", "250,00", "RE-2026-1234"],
+    ["de", "Rechnungs-Nr. 12: 250,00 €", "250,00", "Rechnungs-Nr. 12"],
+    ["en", "Invoice #4711 250.00", "250.00", "Invoice #4711"],
+    ["en", "09/01/2026 12.50", "12.50", "09/01/2026"],
+    ["de", "Rechnung 4711 250 €", "250,00", "Rechnung 4711"],
+    ["de", "Rechnung 4711 (250,00 €", "250,00", "Rechnung 4711 ("],
+    ["usdNeg", "Invoice 4711 -$250.00", "-250.00", "Invoice 4711"],
+    ["usdNeg", "Invoice 4711 −$250.00 paid", "-250.00", "Invoice 4711 paid"],
+    ["usdNeg", "Refund -$250.00", "-250.00", "Refund"],
+    ["usd", "Invoice 4711 US$250.00", "250.00", "Invoice 4711"],
+    ["en", "09/01/2026 Internet 250.00", "250.00", "09/01/2026 Internet"],
+    ["de", "Rechnung 4711 250,00 € inkl. MwSt.", "250,00", "Rechnung 4711 inkl.…"],
+    ["usdNeg", "Refund invoice 4711 ($250.00)", "-250.00", "Refund invoice 4711"],
+    ["usdNeg", "Refund (-$250.00)", "-250.00", "Refund"],
+    // The words give way in the note, never a number.
+    ["de", "Rechnung Nr. 4711 vom 01.09.2026: 250,00 €", "250,00", "4711 … 01.09.2026"],
+  ])("%s %j holds %s and names %j", (c, text, raw, left) => {
+    const r = pasteInto("", 0, 0, text, TAKE[c]);
+    expect(r.refused).toBeNull();
+    expect(r.raw).toBe(raw);
+    expect(r.notes).toEqual([{ key: "moneyPasteLeftOut", text: left }]);
+    // The same text posted without JavaScript, with the same option.
+    expect(parseMoneyText(text, TAKE[c]).raw).toBe(raw);
+  });
+
+  it.each<[keyof typeof TAKE, string]>([
+    ["de", "48,90 davon 7,81"],
+    ["de", "12 € 13 €"],
+    ["de", "Pos 3 250,00 €"],
+    ["de", "4711 -250,00"],
+    ["de", "4711\n250,00"],
+    ["de", "Rechnung 4711 1,234 €"],
+    ["de", "12, 50"],
+    ["en", "10/15 250.00"],
+    // One amount is left, and another number may be meant.
+    ["de", "Rechnung (Summe 48,90), davon MwSt 7,81"],
+    ["de", "Rechnung vom 15.10 über 800"],
+    ["de", "Pos. 1.2 Montage 800"],
+    ["de", "Summe 3 Positionen 250"],
+    ["en", "Total 3 items 250"],
+    ["de", "netto 100 MwSt 19,00"],
+    ["de", "netto 100, 19,00 MwSt"],
+    ["de", "3 x 12,50 € Kaffee"],
+    ["de", "12,50 € x 3 Kaffee"],
+    ["de", "3 Brezen à 1,50 €"],
+    ["de", "2,5 h à 12,00 €"],
+    ["en", "Invoice 4,711 250"],
+    ["de", "Rechnung 4711 0.250 € 12,50"],
+    ["de", "USD48,90 Nr. 3 12,50"],
+    ["de", "Betrag 250 €19% MwSt"],
+    // `12 250` may be one number.
+    ["en", "Invoice #12 250.00"],
+    // Nothing says that the other number is no amount.
+    ["de", "4711\t250,00"],
+    ["de", "4711\nBäcker 250,00"],
+    ["plain", "4711\n250,00 €"],
+    ["de", "250,00€ 4711"],
+    ["de", "Menge 5 Einzelpreis 12,50 €"],
+    ["de", "5 T-Shirts je 19,90 €"],
+    ["de", "Verbrauch 250 kWh 0,32 €"],
+    ["de", "Rechnung 2000 kWh 0,32 €"],
+    ["de", "1,50 €/Stück 200"],
+    ["usd", "2 nights $80.00 each"],
+    ["de", "Rechnung 4711 Mahngebühr 5,00 € offen 250"],
+    ["de", "statt 89,90 € nur 69"],
+    ["de", "Miete 1200 Nebenkosten 150,00 €"],
+    ["de", "Rechnung 3 Karten 12,50 €"],
+    ["de", "Pos 1 Kabel\n12,50\nPos 2 Stecker\n8"],
+    // The amount is in another currency.
+    ["de", "Rechnung 4711 250,00 USD"],
+    ["de", "Rechnung 4711 CHF 250,00"],
+    ["usd", "Invoice 4711 £250.00"],
+    ["en", "Invoice 4711 US$250.00"],
+    ["usd", "Invoice 4711 A$250.00"],
+    ["usd", "Invoice 4711 250.00 C$"],
+    ["de", "Rechnung 4711 Fr. 250,00"],
+    ["de", "Rechnung 4711 250,00 Fr."],
+    ["de", "Rechnung 4711 kr. 250,00"],
+    ["en", "Invoice 4711 250.00 usd"],
+    ["en", "Invoice 4711 250.00 dollars"],
+    // Not the whole amount: the tax is still to come.
+    ["en", "Invoice 4711 net 250.00"],
+    ["en", "Invoice 4711 250.00 net"],
+    ["en", "Invoice 4711 250.00 excl. VAT"],
+    ["en", "Invoice 4711 250.00 before tax"],
+    ["de", "Rechnung 4711 250,00 € zzgl. MwSt."],
+    ["de", "Rechnung 4711 250,00 € zuzüglich MwSt."],
+    ["de", "Rechnung 4711 250,00 € zuzueglich MwSt."],
+    ["de", "Rechnung 4711 250,00 € ohne MwSt"],
+    // The note has no room to name every number it would leave out.
+    ["de", "Rechnung 4711 vom 01.09.2026 Kunde 123456 250,00 €"],
+  ])("%s %j has two readings: asked all the same", (c, text) => {
+    const r = pasteInto("", 0, 0, text, TAKE[c]);
+    expect(r.raw).toBe("");
+    expect(r.notes.map((n) => n.key)).toEqual(["moneyPastePick"]);
+    expect(r).toEqual(pasteInto("", 0, 0, text, { ...TAKE[c], pasteBeside: "ask" }));
+  });
+
+  it("a number nobody explains in a later line is a question, not left out", () => {
+    const r = pasteInto("", 0, 0, "Invoice 4711 250.00\nTip 10", TAKE["en"]);
+    expect(r.raw).toBe("");
+    expect(r.notes.map((n) => n.key)).toEqual(["moneyPastePick"]);
+  });
+
+  it("a negative amount where none is taken goes in without its sign, and says so", () => {
+    for (const text of ["Invoice 4711 -$250.00", "-$250.00", "Refund ($250.00)", "Refund $250.00 -"]) {
+      const r = pasteInto("", 0, 0, text, TAKE.usd);
+      expect(r.raw, text).toBe("250.00");
+      expect(r.notes, text).toContainEqual({ key: "moneySignDropped" });
+    }
+  });
+
+  it.each<[string, string[]]>([
+    [
+      "Rechnung 4711 netto 100,00\nMwSt 19,00\nGesamt 119,00",
+      ["119,00", "100,00", "19,00"],
+    ],
+    ["Rechnung 4711 250,00\nVersand 4,90", ["250,00", "4,90"]],
+    ["12,50\nKaffee\n8,90", ["12,50", "8,90"]],
+  ])("an amount in a later line is offered beside the first: %j", (text, picks) => {
+    const r = pasteInto("", 0, 0, text, TAKE.de);
+    expect(r.raw).toBe("");
+    expect(r.notes).toMatchObject([
+      { key: "moneyPastePick", choices: picks.map((raw) => ({ raw })) },
+    ]);
+  });
+});
+
+describe("brackets around an amount are a minus", () => {
+  const de = moneyConfig({ allowNegative: true });
+  const usd = moneyConfig({ locale: "en-US", currency: "USD", allowNegative: true });
+  it.each([
+    [usd, "($250.00)", "-250.00"],
+    [usd, "Refund ($250.00)", "-250.00"],
+    [usd, "Refund (250.00)", "-250.00"],
+    [usd, "Refund (250.00 $)", "-250.00"],
+    [de, "Gutschrift (250,00 €)", "-250,00"],
+    [de, "Gutschrift ( € 250,00 ) erhalten", "-250,00"],
+    [de, "Gutschrift 250,00 € -", "-250,00"],
+    // Words in the brackets: an aside.
+    [de, "Bäcker (Summe 48,90 €)", "48,90"],
+    [de, "Bäcker (48,90 € bar)", "48,90"],
+    [de, "Bäcker 48,90 € - bar", "48,90"],
+  ] as const)("case %#", (cfg, text, raw) => {
+    expect(pasteInto("", 0, 0, text, cfg).raw).toBe(raw);
+    expect(parseMoneyText(text, cfg).raw).toBe(raw);
+  });
+});
+
+describe("groupCut ask", () => {
+  const asking = (c: Cfg) => {
+    const cfg: MoneyConfig = { ...CFG[c], groupCut: "ask", cuts: new Set() };
+    const mask = createMoneyMask({
+      config: () => cfg,
+      messages: () => moneyMessagesEn,
+      bidiRemoved: () => "",
+    });
+    const readings = (raw: string) => {
+      const a = evaluateMoney(raw, cfg).ambiguous;
+      return a && [a.thousands.raw, a.decimal.raw];
+    };
+    const backspace = (raw: string, n: number, at = raw.length) => {
+      let caret = at;
+      for (let i = 0; i < n; i++)
+        ({ raw, caret } = applyDelete(mask, raw, caret, caret, "back"));
+      return { raw, caret };
+    };
+    return { mask, readings, backspace, cfg };
+  };
+
+  it.each<[Cfg, string, number, string, string[] | null]>([
+    ["de", "1.234,00", 3, "1.234", null],
+    ["de", "1.234,00", 4, "1.23", ["123,00", "1,23"]],
+    ["de", "1.234,00", 5, "1.2", ["12,00", "1,20"]],
+    // The mark goes with the last digit behind it.
+    ["de", "1.234,00", 6, "1", null],
+    ["de", "1.234,00", 7, "", null],
+    ["en", "1,234.00", 4, "1,23", ["123.00", "1.23"]],
+    ["de", "5,00+1.234", 1, "5,00+1.23", ["123,00", "1,23"]],
+    // One reading only: the digits, set anew.
+    ["de", "1.234.567,00", 4, "123.456", null],
+    ["jpy", "1.234", 1, "123", null],
+    ["de", "12.50", 1, "12.5", null],
+  ])("%s %j, %i times backspace, holds %j", (c, from, n, raw, picks) => {
+    const a = asking(c);
+    const r = a.backspace(from, n);
+    expect(r.raw).toBe(raw);
+    expect(a.readings(r.raw)).toEqual(picks);
+    // A question has no amount until it is answered.
+    if (picks) expect(evaluateMoney(r.raw, a.cfg).minor).toBeNull();
+  });
+
+  it("a digit before the comma cannot be read two ways: the groups are set anew", () => {
+    const a = asking("de");
+    expect(a.backspace("1.234,50", 1, 5).raw).toBe("123,50");
+  });
+
+  it("typing on makes the group whole, or leaves the question", () => {
+    const a = asking("de");
+    const cut = a.backspace("1.234,00", 5);
+    const one = applyInsert(a.mask, cut.raw, cut.caret, cut.caret, "9", "type");
+    expect(one.raw).toBe("1.29");
+    expect(a.readings(one.raw)).toEqual(["129,00", "1,29"]);
+    const two = applyInsert(a.mask, one.raw, one.caret, one.caret, "9", "type");
+    expect(two.raw).toBe("1.299");
+    expect(a.readings(two.raw)).toBeNull();
+    expect(settleMoney(two.raw, a.cfg).raw).toBe("1.299,00");
+  });
+
+  it("a point typed as a decimal one is no cut group", () => {
+    const a = asking("de");
+    let raw = "";
+    for (const k of "1.23") raw = applyInsert(a.mask, raw, raw.length, raw.length, k, "type").raw;
+    expect(raw).toBe("1.23");
+    expect(a.readings(raw)).toBeNull();
+    expect(evaluateMoney(raw, a.cfg).minor).toBe(123);
+  });
+
+  it("a leave keeps the text", () => {
+    const a = asking("de");
+    const cut = a.backspace("1.234,00", 4);
+    expect(settleMoney(cut.raw, a.cfg)).toMatchObject({ raw: "1.23", minor: null });
+  });
+
+  const keys = (a: ReturnType<typeof asking>, from: { raw: string; caret: number }, text: string) => {
+    let { raw, caret } = from;
+    for (const k of text) {
+      const r = applyInsert(a.mask, raw, caret, caret, k, "type");
+      expect(r.refused, `${raw} + ${k}`).toBeNull();
+      ({ raw, caret } = r);
+    }
+    return { raw, caret };
+  };
+
+  it.each<[Cfg, string, number, number, string, string]>([
+    // Cut to its first digit, the next key goes on from there.
+    ["de", "1.234,00", 2, 8, "5", "15"],
+    ["de", "1.234,00", 2, 8, ",5", "1,5"],
+    ["jpy", "1.234", 2, 5, "5", "15"],
+    // A comma says that the point parted thousands.
+    ["de", "1.234,00", 3, 8, ",5", "12,5"],
+    ["de", "1.234,00", 4, 8, ",50", "123,50"],
+    ["en", "1,234.00", 3, 8, ".5", "12.5"],
+  ])("%s %j without %i to %i takes %j and holds %j", (c, from, start, end, text, raw) => {
+    const a = asking(c);
+    const cut = applyDelete(a.mask, from, start, end, "back");
+    const r = keys(a, cut, text);
+    expect(r.raw).toBe(raw);
+    expect(r.caret).toBe(raw.length);
+    expect(a.readings(r.raw)).toBeNull();
+  });
+
+  it("another amount typed or pasted behind the cut one is not cut", () => {
+    const a = asking("de");
+    const cut = a.backspace("1.234,00", 4);
+    expect(keys(a, cut, "+5.5").raw).toBe("1.23+5.5");
+    expect(a.cfg.cuts).toEqual(new Set(["1.23"]));
+    applyInsert(a.mask, cut.raw, cut.caret, cut.caret, "+6.5", "paste");
+    expect(a.cfg.cuts).toEqual(new Set(["1.23"]));
+    // Before it, digits belong to it until an operator parts them.
+    const front = keys(a, { raw: cut.raw, caret: 0 }, "4+");
+    expect(front.raw).toBe("4+1.23");
+    expect(a.readings(front.raw)).toEqual(["123,00", "1,23"]);
+  });
+
+  it("stays a question once the field no longer asks about new cuts", () => {
+    const a = asking("de");
+    const cut = a.backspace("1.234,00", 4);
+    a.cfg.groupCut = "digits";
+    expect(a.readings(cut.raw)).toEqual(["123,00", "1,23"]);
+    const less = a.backspace(cut.raw, 1);
+    expect(a.readings(less.raw)).toEqual(["12,00", "1,20"]);
+    // A new cut keeps its digits.
+    expect(a.backspace("5.678,00", 4).raw).toBe("567");
+  });
+
+  it.each<[Cfg, string, number, string]>([
+    ["de", "1.234,00", 4, "1.23?"],
+    ["en", "1,234.00", 4, "1,23?"],
+    ["de", "5,00+1.234", 1, "5,00+1.23?"],
+  ])("%s %j: the question leaves with the text, and comes back with it", (c, from, n, text) => {
+    const a = asking(c);
+    const { raw } = a.backspace(from, n);
+    expect(markCuts(raw, a.cfg)).toBe(text);
+    expect(validateMoney(raw, a.cfg, moneyMessagesEn, String).draft).toBe(text);
+    // A server reads it as it reads `1,234`: a question, and no amount.
+    const posted = parseMoneyText(text, CFG[c]);
+    expect(posted).toMatchObject({ minor: null, raw: text, eval: { verdict: "partial" } });
+    expect(posted.eval.ambiguous).toEqual(evaluateMoney(raw, a.cfg).ambiguous);
+    // Nor does one post leave a doubt about the next.
+    expect(parseMoneyText("1.23", CFG.de).minor).toBe(123);
+    // A new field seeded with it, in either mode.
+    const b = asking(c);
+    b.cfg.groupCut = "digits";
+    expect(applyWhole(b.mask, "", text).raw).toBe(raw);
+    expect(b.readings(raw)).toEqual(a.readings(raw));
+  });
+
+  it("a mark behind anything else is no question of a field", () => {
+    for (const text of ["12,50?", "1.234?", "?", "1.23?5"])
+      expect(readCuts(text, { ...CFG.de, cuts: new Set() }), text).toBeNull();
+    expect(parseMoneyText("12,50?", CFG.de).minor).toBe(1250);
   });
 });

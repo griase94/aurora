@@ -579,7 +579,7 @@
 			   all (the clamp is a switch): in a form under the `regular` pitch it
 			   opens with what it says, and empty rows would be a second rhythm. */
 			--_row: clamp(0rem, (var(--smart-line-min) - 0.9875rem) * 1000, 1.05rem);
-			--smart-chip-h: var(--_chip-h, 1.625rem);
+			--smart-chip-h: var(--_chip-h, 1.5rem);
 		}
 		.smart-line[data-reserve] {
 			min-height: max(

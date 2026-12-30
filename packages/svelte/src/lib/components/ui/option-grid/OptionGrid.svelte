@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
+	import type { ChoiceCardVariant } from '../radio-group/choice-card.js';
 
 	export interface OptionGridItem {
 		value: string;
@@ -16,7 +17,9 @@
 
 <script lang="ts">
 	import { onFormReset } from '../_shared/form-reset.js';
-	import { OPTION_CLASS, OPTION_PAIRS, OPTION_TEXT } from './option-class.js';
+	import { useChoiceCardVariant } from '../radio-group/choice-card.js';
+	import '../radio-group/radio-group.css';
+	import { OPTION_PAIRS } from './option-class.js';
 
 	/**
 	 * OptionGrid — a compact radio grid of mutually exclusive presets.
@@ -24,16 +27,14 @@
 	 * Native `<input type="radio">` under the hood, deliberately: arrow-key
 	 * navigation, the roving tab stop and screen-reader group semantics all come
 	 * for free and none of them are re-implementable to the same quality. The
-	 * input is visually hidden but focusable; the card reacts through `peer-*`.
+	 * input is visually hidden but focusable; the card asks it (`:checked`).
+	 *
+	 * The card is RadioGroup's (`layout="cards"`): its stylesheet draws both, so
+	 * this file has no look of its own.
 	 *
 	 * For choosing a VALUE from a small set. Switching between views of the same
 	 * data is Tabs `variant="segmented"` — different question, different
 	 * semantics (tablist).
-	 *
-	 * The selected dot hangs off the LABEL (`has-[:checked]`),
-	 * not off the input's `peer`: `peer-*` only reaches the input's siblings,
-	 * and the dot is nested inside the ring, so a `peer-*` rule draws a checked radio as
-	 * an empty pink ring that read like focus.
 	 */
 	// Each grid is its own radio group unless the caller names it: two grids
 	// on one page (the Handbuch's Light and Dark panels) that share a
@@ -47,6 +48,7 @@
 		legend,
 		testid = 'option-grid',
 		columns = 2,
+		variant,
 		legendClass,
 		branch,
 		onselect
@@ -63,6 +65,13 @@
 		testid?: string;
 		/** `2` (default) pairs the options where the grid is wide enough for both; `1` stacks them (options with a sub line). */
 		columns?: 1 | 2;
+		/**
+		 * The look of the cards, one with RadioGroup's. `dot` is a filled mark, a
+		 * strong edge round the chosen card and a label in the size of a field's
+		 * value; `ring` an open circle with a dot, a thin edge and a lower card.
+		 * Unset, the context's `choiceCardVariant` applies, else `dot`.
+		 */
+		variant?: ChoiceCardVariant;
 		/** Overrides the legend's look where the form has its own section heads. */
 		legendClass?: string;
 		/**
@@ -74,6 +83,8 @@
 		/** Fires only on a real user pick, never on a programmatic `value` change. */
 		onselect?: (value: string) => void;
 	} = $props();
+
+	const look = useChoiceCardVariant(() => variant);
 
 	const initial = value;
 	let root = $state<HTMLFieldSetElement | null>(null);
@@ -110,18 +121,8 @@
 			<label
 				data-testid="{testid}-{option.value}"
 				data-selected={value === option.value ? '' : undefined}
-				class={[
-					OPTION_CLASS,
-					// The chosen card keeps its tint and edge under the pointer.
-					'not-has-[:checked]:hover:border-field-edge-hover not-has-[:checked]:hover:bg-secondary',
-					'has-[:checked]:border-(--au-selected-edge) has-[:checked]:bg-(--au-selected-tint)',
-					// Forced colours: the system frames every option alike, so the
-					// chosen one takes a Highlight edge (the dot below is its cue).
-					'forced-colors:has-[:checked]:border-[Highlight]',
-					// The label draws the focus: the radio inside is visually hidden.
-					'has-[:focus-visible]:focus-ring',
-					option.full && columns === 2 && 'col-span-full'
-				]}
+				data-choice-card={look()}
+				class={option.full && columns === 2 ? 'col-span-full' : undefined}
 			>
 				<input
 					type="radio"
@@ -129,25 +130,15 @@
 					value={option.value}
 					checked={value === option.value}
 					onchange={() => pick(option.value)}
-					class="peer sr-only"
+					class="sr-only"
 				/>
-				<span
-					data-slot="option-radio"
-					class="grid size-5 shrink-0 place-items-center rounded-full border-[length:var(--au-edges-mark-width,1.5px)] border-control-border bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] transition-colors duration-(--dur-fast) peer-checked:border-(--au-selected) peer-checked:[--option-dot:1] forced-colors:forced-color-adjust-none forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:peer-checked:border-[Highlight]"
-				>
-					<span
-						data-slot="option-dot"
-						class="size-2.5 rounded-full bg-(--au-selected) [opacity:var(--option-dot,0)] transition-opacity duration-(--dur-fast) forced-colors:bg-[Highlight]"
-					></span>
+				<span data-slot="option-radio" data-choice-mark={look()} aria-hidden="true"></span>
+				<span data-choice-part="text">
+					<span data-choice-part="label">{option.label}</span>
+					{#if option.sub}
+						<span data-choice-part="description">{option.sub}</span>
+					{/if}
 				</span>
-				{#if option.sub}
-					<span class={OPTION_TEXT}>
-						<span class="block text-body leading-tight font-semibold text-ink-900">{option.label}</span>
-						<span class="mt-0.5 block text-meta leading-snug text-ink-500">{option.sub}</span>
-					</span>
-				{:else}
-					<span class={[OPTION_TEXT, 'text-body leading-tight font-semibold text-ink-700']}>{option.label}</span>
-				{/if}
 			</label>
 			{#if branch && value === option.value}
 				<div class={['border-s-2 border-hairline ps-3.5', columns === 2 && 'col-span-full']} data-slot="option-branch">

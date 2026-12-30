@@ -150,12 +150,17 @@
 
 <Story name="Sizes" exportName="Sizes" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="flex flex-wrap items-end gap-6">
-			{#each SIZES as size (size)}
-				<figure class="m-0 flex flex-col items-start gap-1.5">
-					<Toggletip {size} aria-label="About the {size} size">One sentence.</Toggletip>
-					<figcaption class="text-meta text-ink-500"><code>{size}</code></figcaption>
-				</figure>
+		<!-- One letter in both looks: an i with a foot and a flag, also at 16px. -->
+		<div class="grid gap-6">
+			{#each VARIANTS as variant (variant)}
+				<div class="flex flex-wrap items-end gap-6">
+					{#each SIZES as size (size)}
+						<figure class="m-0 flex flex-col items-start gap-1.5">
+							<Toggletip {size} {variant} aria-label="About the {size} size, {variant}">One sentence.</Toggletip>
+							<figcaption class="text-meta text-ink-500"><code>{size}</code></figcaption>
+						</figure>
+					{/each}
+				</div>
 			{/each}
 		</div>
 	{/snippet}

@@ -16,7 +16,7 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 A `<fieldset>` with a `<legend>`, holding a grid of `<label>` cards. Every card
 contains a **native `<input type="radio">`**, visually hidden but focusable; the
-card reacts through `has-[:checked]` and `peer-checked`.
+card asks it which one is chosen (`:checked`).
 
 The native radio is this component's whole decision. Arrow keys, the roving tab
 stop and the group semantics come with it for free — and none of them can be
@@ -24,8 +24,9 @@ rebuilt to the same quality (`OptionGrid.svelte`).
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
-There is no `data-slot`. The pins point at what the component does emit: the
-elements themselves, and `data-selected`, which only the chosen card carries.
+The root has no `data-slot`. The pins point at what the component does emit: the
+elements themselves, `data-selected`, which only the chosen card carries, and
+`data-choice-mark` on the drawn circle.
 
 ## 03 When to use
 
@@ -48,9 +49,14 @@ elements themselves, and `data-selected`, which only the chosen card carries.
 - Switching views → `ui/tabs` with `variant="segmented"`.
 - Many options → `ui/select` or `ui/combobox`.
 - Multiple selection → `ui/checkbox`, or `FilterChips` with `mode="multiple"`.
+- A new form, or a choice that can be required, wrong, read-only or disabled → `ui/radio-group`
+  with `layout="cards"`.
 
 **Ask first**
 
+- Is the grid already there? Then it can stay: its cards are drawn by the same rules as
+  RadioGroup's, so the two look alike in one form. What stays special here is `branch`, the
+  follow-up question under the chosen card.
 - Is one of the answers a longer catch-all? Then `full: true` gives it the whole row.
 - Do the answers carry a second line? Then `columns={1}` keeps one per row on a wide screen
   too.
@@ -73,10 +79,20 @@ option's and not as one more peer (the manual import's payer choice, which had d
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
+`variant` is the look of the cards, with the names RadioGroup has. `dot` (the default) fills the
+mark, draws a 2 px edge round the chosen card and sets the label in the size of a field's value.
+`ring` is lower and quieter: an open circle with a dot, a 1 px edge, a label of 13 px. Set it once
+for the whole app with the context's `choiceCardVariant`; a grid's own `variant` wins.
+
+<Canvas of={Stories.Looks} sourceState="none" withToolbar={false} />
+
+The mark stands in the middle of the card's whole content, beside one line, two lines or a label
+with a sub line. What `branch` renders stands outside the card, so it moves no mark.
+
 ## 05 States
 
 Chosen and not chosen, each at rest or focused. The card reacts to its **own
-radio** through `has-[:checked]`, not to a state in JavaScript — which is why it
+radio** through `:has(> :checked)`, not to a state in JavaScript — which is why it
 looks right even when the value is set from outside.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
@@ -89,14 +105,12 @@ Right to left, the pairs start at the right and a sub line stays under its label
 
 ## 06 Sizes & canon
 
-An option row is `OPTION_CLASS` (`option-class.ts`): `min-h-11` at every width,
-two columns once the grid itself is 22.5rem wide, one below that, whatever the
-window. A word too long for its option breaks inside it (Long words, above).
-It belongs to the flat FIELD family
-— it stands among form fields (the RejectDialog textarea under it), so it no
-longer steps down to 40 px from md. `min-h`, not `h`: a label that wraps to two
-lines grows the row. The class string lives in a component-free module, so
-importing it costs a string, not a component.
+A card is at least 56 px high, 44 with `variant="ring"`, at every width: it stands
+among form fields and does not step down on a wide screen. A label that wraps to
+two lines grows it. The options stand in two columns once the grid itself is
+22.5rem wide, in one below that, whatever the window. A word too long for its
+option breaks inside it (Long words, above). The card itself is RadioGroup's:
+one stylesheet draws both.
 
 <KitCanon />
 
@@ -109,9 +123,8 @@ needs to say „Grund der Ablehnung, radio group, 1 of 5“.
 the Keyboard story proves that Tab lands on the **chosen** radio (one stop for
 the group) and that Arrow Down moves the selection. It rebuilds nothing.
 
-**The radio dot wears `border-control-border`** (`OptionGrid.svelte`),
-the edge the Checkbox moved to (`Checkbox.svelte`): an unchecked
-control is nothing but its border, so WCAG 1.4.11 applies with 3:1. `--input`
+**The empty circle wears `--au-control-edge`**, the edge the Checkbox moved to
+(`Checkbox.svelte`): an unchecked control is nothing but its border, so WCAG 1.4.11 applies with 3:1. `--input`
 measured 1.23:1 Tag and 1.51:1 Nacht against the card; `--control-border`
 measures 3.3:1 and 4.4:1.
 
@@ -143,7 +156,7 @@ RadioGroup and a Switch. A `value` you write in your own `onreset` stays.
 ## 10 API
 
 The props are `options`, `value`, `name`, `legend`, `legendClass`, `columns`,
-`branch`, `testid` and `onselect`. `columns={2}` puts two options side by side
+`variant`, `branch`, `testid` and `onselect`. `columns={2}` puts two options side by side
 once the grid is 22.5rem wide, where an option with `full` takes the whole row; `branch` renders a
 follow-up under the chosen option.
 `value` is bindable; set `name` as soon as the grid is submitted with a form.

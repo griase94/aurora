@@ -72,6 +72,19 @@ describe("tabsVariant", () => {
   });
 });
 
+describe("choiceCardVariant", () => {
+  it("is unset by default, takes the input, is inherited and follows update()", () => {
+    expect(createAuroraContext().choiceCardVariant).toBeUndefined();
+    const outer = createAuroraContext({ choiceCardVariant: "ring" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).choiceCardVariant).toBe("ring");
+    expect(createAuroraContext({ choiceCardVariant: "dot" }, outer).choiceCardVariant).toBe("dot");
+    outer.update({ choiceCardVariant: "dot" });
+    expect(outer.choiceCardVariant).toBe("dot");
+    outer.update(null);
+    expect(outer.choiceCardVariant).toBe("ring");
+  });
+});
+
 describe("overlayActions and overlayScrollEdge", () => {
   it("are unset by default, take the input, are inherited and overridden one by one", () => {
     const unset = createAuroraContext();
@@ -363,6 +376,15 @@ describe("dateQuickAt", () => {
     const outer = createAuroraContext({ dateQuickAt: "inside" });
     expect(createAuroraContext({ locale: "fr-FR" }, outer).dateQuickAt).toBe("inside");
     expect(createAuroraContext({ dateQuickAt: "label" }, outer).dateQuickAt).toBe("label");
+  });
+});
+
+describe("fileFieldVariant", () => {
+  it("is unset by default, is inherited, and a nested provider's own word goes first", () => {
+    expect(createAuroraContext().fileFieldVariant).toBeUndefined();
+    const outer = createAuroraContext({ fileFieldVariant: "quiet" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).fileFieldVariant).toBe("quiet");
+    expect(createAuroraContext({ fileFieldVariant: "dropzone" }, outer).fileFieldVariant).toBe("dropzone");
   });
 });
 
