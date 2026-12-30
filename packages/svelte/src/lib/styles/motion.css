@@ -315,7 +315,8 @@
    so a host with `overflow: hidden` (or `overflow: clip`) clips it back to
    the drawn box, and so does any ancestor that clips; give such a host a
    wrapper, or grow it with padding instead. Dense rows: keep 44px between
-   neighbours' centres or their extensions overlap. `.hit-debug` on any
+   neighbours' centres or their extensions overlap; close under a control,
+   `--hit-shift` moves the region down, off it. `.hit-debug` on any
    ancestor outlines the region at every pointer, for docs and audits. */
 @utility hit-area {
   :where(&) {
@@ -329,7 +330,7 @@
       top: 50%;
       width: max(100%, var(--hit-min));
       height: max(100%, var(--hit-min));
-      translate: -50% -50%;
+      translate: -50% calc(-50% + var(--hit-shift, 0px));
     }
   }
   /* Drawn for a mouse it takes no clicks; where a finger may come the region
@@ -341,7 +342,7 @@
     top: 50%;
     width: max(100%, var(--hit-min));
     height: max(100%, var(--hit-min));
-    translate: -50% -50%;
+    translate: -50% calc(-50% + var(--hit-shift, 0px));
     outline: 1px dashed var(--ring);
     outline-offset: -1px;
     border-radius: var(--radius);

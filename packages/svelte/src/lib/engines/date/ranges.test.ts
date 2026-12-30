@@ -394,6 +394,22 @@ describe("readDateRangeForm", () => {
     ).toBe("invalid");
   });
 
+  it("reads an end without its year as the field does, from the start", () => {
+    const ends = (start: string, end: string) =>
+      readDateRangeForm(
+        form([
+          ["r", start],
+          ["r", end],
+        ]),
+        "r",
+        o,
+      );
+    expect(ends("05.06.2025", "15.7.").value.end).toBe("2025-07-15");
+    expect(ends("28.12.2027", "3.1.").value.end).toBe("2028-01-03");
+    // Eleven months on is no guess for a year nobody typed.
+    expect(ends("05.08.2026", "15.7.").problem).toBe("end-before-start");
+  });
+
   it("reads the start and end pair", () => {
     const names = { startName: "from", endName: "to" };
     expect(

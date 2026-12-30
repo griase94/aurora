@@ -567,7 +567,7 @@
 			/>
 			{#if ariaInvalid}
 				<CircleAlertIcon
-					class={cn(HERO_INVALID_ICON, 'mr-2.5 sm:mr-4')}
+					class={cn(HERO_INVALID_ICON, 'me-2.5 @min-[12.01rem]:me-3')}
 					aria-hidden="true"
 					data-slot="hero-invalid-icon"
 				/>

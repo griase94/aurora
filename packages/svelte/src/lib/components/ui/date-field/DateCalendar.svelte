@@ -32,6 +32,7 @@
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	import { quickTestKey, resolveQuicks, type DateQuick } from './quick-picks.js';
 	import { dateChromeMessages, type DateChromeMessages } from './date-chrome.js';
+	import { getDateRangeMarks, markedPeriod } from './date-range-marks.js';
 
 	export interface DateCalendarProps {
 		/** Selected ISO date, or "" for none. */
@@ -78,6 +79,25 @@
 			return undefined;
 		}
 	}
+
+	/* The band of a period (DateRangeField) lies behind the days and closes the
+	   2 px between them. Forced colours drop its fill: there it is two lines. */
+	const BAND = [
+		'isolate before:pointer-events-none before:absolute before:inset-y-px before:-z-1 before:bg-(--au-selected-tint)',
+		'forced-colors:before:forced-color-adjust-none forced-colors:before:border-y-2 forced-colors:before:border-[Highlight] forced-colors:before:bg-[Canvas]'
+	].join(' ');
+	/* The day in use lies over its neighbours: the band of the next cell and of
+	   the week below would cover its focus ring, and the words of a refused day. */
+	const RAISED = 'has-[:focus-visible]:z-1 hover:z-1';
+	/** The end the other field holds, as the calendar's own chosen day. */
+	const OTHER_END = [
+		'border-primary-strong bg-primary-strong font-bold text-primary-foreground not-data-unavailable:not-data-selected:hover:bg-primary-strong data-cal-today:not-data-selected:border-primary-strong',
+		'forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]',
+		'forced-colors:not-data-unavailable:not-data-selected:hover:bg-[Highlight]',
+		'forced-colors:data-cal-today:not-data-selected:border-[Highlight]'
+	].join(' ');
+	const ON_BAND =
+		'forced-colors:border-transparent forced-colors:bg-transparent forced-colors:not-data-unavailable:not-data-selected:hover:bg-transparent';
 </script>
 
 <script lang="ts">
@@ -117,13 +137,50 @@
 
 	const selected = $derived(toCalendarDate(value));
 
+	/** One half of a period: the other end, and what the days between look like. */
+	const marks = getDateRangeMarks();
+	const uid = $props.id();
+	const period = $derived(markedPeriod(marks, value));
+	/** The day at the other end; a last day that was refused, being before the first, ends no period. */
+	const otherEnd = $derived(marks?.half === 'from' && value && !period ? '' : (marks?.other ?? ''));
+	/** The day under a mouse: the band runs up to it while the other end is known. */
+	let pointed = $state('');
+	const band = $derived(markedPeriod(marks, pointed) ?? period);
+
+	function bandClass(iso: string, column: number): string | undefined {
+		if (!marks) return undefined;
+		if (!band || band.start === band.end || iso < band.start || iso > band.end) return RAISED;
+		return cn(
+			BAND,
+			RAISED,
+			iso === band.start || column === 0 ? 'before:start-0 before:rounded-s-control' : 'before:-start-px',
+			iso === band.end || column === 6 ? 'before:end-0 before:rounded-e-control' : 'before:-end-px'
+		);
+	}
+	function dayClass(iso: string): string | undefined {
+		if (!marks) return undefined;
+		if (iso === otherEnd && iso !== value) return OTHER_END;
+		return band && iso >= band.start && iso <= band.end ? ON_BAND : undefined;
+	}
+	/** What a screen reader hears after the date: the ids of the words below the grid. */
+	function dayWords(iso: string): string | undefined {
+		if (!marks) return undefined;
+		const own = iso === value && period !== null;
+		const other = iso === otherEnd;
+		if (own || other) {
+			const start = marks.half === 'from' ? own : other;
+			const end = marks.half === 'from' ? other : own;
+			return [start && `${uid}-start`, end && `${uid}-end`].filter(Boolean).join(' ');
+		}
+		return period && iso > period.start && iso < period.end ? `${uid}-inside` : undefined;
+	}
+
 	// The visible month, captured ONCE on purpose: this component is mounted
 	// fresh every time the picker opens, so "seed from the value, else Berlin
 	// today" is exactly right, and after that the month belongs to whoever is
 	// navigating it. `untrack` says that out loud instead of leaving a warning.
-	let placeholder = $state<CalendarDate>(
-		untrack(() => toCalendarDate(value) ?? toCalendarDate(openAt) ?? parseDate(todayIso))
-	);
+	const opened = untrack(() => toCalendarDate(value) ?? toCalendarDate(openAt) ?? parseDate(todayIso));
+	let placeholder = $state<CalendarDate>(opened);
 
 	/** The sentence for a day the bounds exclude — empty until one is touched. */
 	let note = $state('');
@@ -139,12 +196,10 @@
 		for (let y = Math.min(lo, hi); y <= Math.max(lo, hi); y += 1) span.push(y);
 		// The selected year must always be reachable, even when it sits outside
 		// the caller's range — otherwise the select cannot show the current value.
-		const selectedYear = selected?.year;
-		if (selectedYear !== undefined && !span.includes(selectedYear)) {
-			span.push(selectedYear);
-			span.sort((a, b) => a - b);
-		}
-		return span;
+		// So must the year the calendar opened in.
+		for (const year of [selected?.year, opened.year])
+			if (year !== undefined && !span.includes(year)) span.push(year);
+		return span.sort((a, b) => a - b);
 	});
 
 	function isUnavailable(date: { toString(): string }): boolean {
@@ -437,15 +492,21 @@
 							{/each}
 						</Calendar.GridRow>
 					</Calendar.GridHead>
-					<Calendar.GridBody>
+					<Calendar.GridBody onpointerleave={marks ? () => (pointed = '') : undefined}>
 						{#each month.weeks as week, weekIndex (weekIndex)}
 							<Calendar.GridRow class="grid grid-cols-7 gap-[2px]">
-								{#each week as date (date.toString())}
-									<Calendar.Cell {date} month={month.value} class="group relative p-0 text-center">
+								{#each week as date, column (date.toString())}
+									<Calendar.Cell {date} month={month.value} class={cn('group relative p-0 text-center', bandClass(date.toString(), column))}>
 										<Calendar.Day
 											onclick={() => explain(date.toString())}
 											onfocus={() => explain(date.toString())}
 											onkeydown={(e: KeyboardEvent) => pageKey(e, date)}
+											onpointerenter={marks
+												? (e: PointerEvent) => {
+														if (e.pointerType === 'mouse') pointed = isUnavailable(date) ? '' : date.toString();
+													}
+												: undefined}
+											aria-describedby={month.value.month === date.month ? dayWords(date.toString()) : undefined}
 											data-testid="date-calendar-day-{date.toString()}"
 											data-cal-today={date.toString() === todayIso ? '' : undefined}
 											aria-hidden={month.value.month !== date.month ? 'true' : undefined}
@@ -481,7 +542,8 @@
 												'forced-colors:data-cal-today:not-data-selected:border-[CanvasText]',
 												'forced-colors:data-selected:border-[Highlight] forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText]',
 												'forced-colors:data-selected:data-unavailable:text-[HighlightText]',
-												'forced-colors:data-selected:data-[outside-month]:border-[Canvas] forced-colors:data-selected:data-[outside-month]:bg-[Canvas] forced-colors:data-selected:data-[outside-month]:text-[GrayText]'
+												'forced-colors:data-selected:data-[outside-month]:border-[Canvas] forced-colors:data-selected:data-[outside-month]:bg-[Canvas] forced-colors:data-selected:data-[outside-month]:text-[GrayText]',
+												month.value.month === date.month && dayClass(date.toString())
 											)}
 										/>
 										{#if isUnavailable(date)}
@@ -514,6 +576,12 @@
 			{/each}
 		{/snippet}
 	</Calendar.Root>
+
+	{#if marks}
+		<span id="{uid}-start" hidden>{marks.words.start}</span>
+		<span id="{uid}-end" hidden>{marks.words.end}</span>
+		<span id="{uid}-inside" hidden>{marks.words.inside}</span>
+	{/if}
 
 	<!--
 		The note line. Its height is RESERVED, so speaking does not resize the
