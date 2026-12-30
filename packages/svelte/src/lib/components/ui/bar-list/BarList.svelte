@@ -279,6 +279,8 @@
 			--_h: 0.5rem;
 			/* The least length of a bar: the smallest amount is still seen. */
 			--_least: 3px;
+			/* The least height of one too short to be true. */
+			--_dot: 3px;
 			container: bar-list / inline-size;
 			/* The container has no width of its own to give a parent that fits its content. */
 			contain-intrinsic-inline-size: 20rem;
@@ -292,6 +294,8 @@
 		}
 		.bar-list[data-size="sm"] {
 			--_h: 0.25rem;
+			/* Too flat to get lower: a dot would look like a chipped bar. */
+			--_dot: var(--_h);
 		}
 		.bar-list[data-size="lg"] {
 			--_h: 0.75rem;
@@ -397,7 +401,7 @@
 			/* Its true length is under the least one: it gets lower too, down to a dot, so
 			   that it does not claim the amount of a bar that really is that short. */
 			--_steep: tan(atan2(var(--_h), var(--_least)));
-			block-size: clamp(min(var(--_least), var(--_h)), var(--_length) * 100cqi * var(--_steep), var(--_h));
+			block-size: clamp(min(var(--_dot), var(--_h)), var(--_length) * 100cqi * var(--_steep), var(--_h));
 			inset-inline-start: calc(var(--_zero) * 100%);
 			inline-size: max(var(--_least), var(--_length) * 100%);
 			border-start-end-radius: 9999px;
