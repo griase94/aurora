@@ -200,7 +200,7 @@ async function sweepPage(
  */
 const STATE_GATED: Record<string, string> = {
   "#/c/inline-confirm ctl-confirmLabel":
-    "the confirm step: the label shows once Stornieren is pressed",
+    "the confirm step: the label shows once Void is pressed",
 };
 
 /**

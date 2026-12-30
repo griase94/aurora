@@ -135,14 +135,14 @@
 	     opens downwards: the pins do not follow a menu that changes its side. -->
 	<div class="flex min-h-[22rem] items-start">
 		<DropdownMenu.Root {open}>
-			<DropdownMenu.Trigger>{#snippet child({ props })}<Button {...props} variant="secondary">Aktionen</Button>{/snippet}</DropdownMenu.Trigger>
+			<DropdownMenu.Trigger>{#snippet child({ props })}<Button {...props} variant="secondary">Actions</Button>{/snippet}</DropdownMenu.Trigger>
 			<DropdownMenu.Content {...(open ? FRAMED : {})} portalProps={inPlace ? { disabled: true } : undefined} avoidCollisions={!inPlace}>
-				<DropdownMenu.Label>Rechnung RE-2026-031</DropdownMenu.Label>
-				<DropdownMenu.Item icon={Pencil}>Bearbeiten</DropdownMenu.Item>
-				<DropdownMenu.Item icon={Copy}>Duplizieren</DropdownMenu.Item>
-				<DropdownMenu.Item icon={Banknote} disabled description="Erst wenn sie verschickt ist">Als bezahlt markieren</DropdownMenu.Item>
+				<DropdownMenu.Label>Invoice 2026-031</DropdownMenu.Label>
+				<DropdownMenu.Item icon={Pencil}>Edit</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Copy}>Duplicate</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Banknote} disabled description="Only once it has been sent">Mark as paid</DropdownMenu.Item>
 				<DropdownMenu.Separator />
-				<DropdownMenu.Item icon={Undo2} tone="critical">Rechnung stornieren</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Undo2} tone="critical">Void the invoice</DropdownMenu.Item>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	</div>
@@ -259,8 +259,8 @@
 		goodWhy="Each item is a verb with its object; the destructive one sits last, behind a separator."
 		badWhy="The destructive item first and in the same ink as the rest: a slip of the thumb deletes."
 	>
-		{#snippet good()}<span class="text-body text-ink-700">Bearbeiten · Duplizieren · ─ · Rechnung stornieren</span>{/snippet}
-		{#snippet bad()}<span class="text-body text-ink-700">Löschen · Bearbeiten · Duplizieren</span>{/snippet}
+		{#snippet good()}<span class="text-body text-ink-700">Edit · Duplicate · ─ · Void the invoice</span>{/snippet}
+		{#snippet bad()}<span class="text-body text-ink-700">Delete · Edit · Duplicate</span>{/snippet}
 	</DoDont>
 {/snippet}
 
@@ -329,7 +329,7 @@
 	name="Keyboard"
 	exportName="Keyboard"
 	play={async ({ canvas, userEvent }) => {
-		const trigger = canvas.getByRole("button", { name: "Aktionen" });
+		const trigger = canvas.getByRole("button", { name: "Actions" });
 		trigger.focus();
 		await userEvent.keyboard("{Enter}");
 		// A state wait, not a sleep: the menu exists and focus moved into it.
@@ -361,12 +361,12 @@
 >
 	{#snippet template()}
 		<DropdownMenu.Root>
-			<DropdownMenu.Trigger>{#snippet child({ props })}<Button {...props} variant="secondary">Aktionen</Button>{/snippet}</DropdownMenu.Trigger>
+			<DropdownMenu.Trigger>{#snippet child({ props })}<Button {...props} variant="secondary">Actions</Button>{/snippet}</DropdownMenu.Trigger>
 			<DropdownMenu.Content>
-				<DropdownMenu.Item icon={Pencil}>Bearbeiten</DropdownMenu.Item>
-				<DropdownMenu.Item icon={Copy}>Duplizieren</DropdownMenu.Item>
-				<DropdownMenu.Item icon={Banknote} disabled description="Erst wenn sie verschickt ist">Als bezahlt markieren</DropdownMenu.Item>
-				<DropdownMenu.CheckboxItem bind:checked={pinned}>Angeheftet</DropdownMenu.CheckboxItem>
+				<DropdownMenu.Item icon={Pencil}>Edit</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Copy}>Duplicate</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Banknote} disabled description="Only once it has been sent">Mark as paid</DropdownMenu.Item>
+				<DropdownMenu.CheckboxItem bind:checked={pinned}>Pinned</DropdownMenu.CheckboxItem>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	{/snippet}

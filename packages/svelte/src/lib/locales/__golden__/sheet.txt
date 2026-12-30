@@ -1,6 +1,6 @@
-Filter Filter Details zu AUS-2026-0042 12 Buchungen zeigen Anwenden Filter Welche Buchungen willst du sehen? Ideeller BereichZweckbetriebVermögensverwaltungWirtschaftlich Alle zurücksetzen 12 Buchungen zeigen Filter Welche Buchungen willst du sehen? Sphäre Ideeller BereichZweckbetriebVermögensverwaltungWirtschaftlich Alle zurücksetzen 12 Buchungen zeigen
+Filter Filter Details for EXP-2026-0042 Show 12 invoices Apply Filter Which invoices do you want to see? TravelOfficeEventsMembership Alle zurücksetzen Show 12 invoices Filter Which invoices do you want to see? Category TravelOfficeEventsMembership Alle zurücksetzen Show 12 invoices
 --
 aria-label=Schließen
-aria-label=Sphäre
+aria-label=Category
 aria-label=Schließen
-aria-label=Sphäre
+aria-label=Category
