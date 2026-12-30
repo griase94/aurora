@@ -2,9 +2,9 @@
   "about": "The docs site's size budgets, as CI's checks measure them, in bytes (frameFiles counts files). `bytes` is a baseline: the budget is it plus 10 % room. `limit` is a fixed budget. Every `why` begins with what the entry holds and names the file or folder the bytes come from, so an entry cannot change without its reason being edited too; whether that is true is for the review. Rule: apps/docs/scripts/site-budgets.mjs.",
   "atlas": {
     "singleShare": {
-      "bytes": 4220600,
-      "specimens": 91,
-      "why": "4220600 + 10 %, 91 specimens: up from 3756200 with 87. Atlas carries every component whole, and these grew or are new: packages/svelte/src/lib/components/ui/stepper/Stepper.svelte, packages/svelte/src/lib/components/ui/sparkline/Sparkline.svelte, packages/svelte/src/lib/components/ui/delta/Delta.svelte, packages/svelte/src/lib/components/ui/toast/Toaster.svelte, packages/svelte/src/lib/components/ui/money-field/money-paste.ts, packages/svelte/src/lib/components/ui/overlay/opening-press.ts, packages/svelte/src/lib/components/ui/tabs/tabs-class.ts"
+      "bytes": 4971420,
+      "specimens": 104,
+      "why": "4971420 + 10 %, 104 specimens: up from 4220600 with 91. Atlas carries every component and template whole. New since then, by the size of their sources: packages/svelte/src/lib/components/ui/period-picker/PeriodPicker.svelte, packages/svelte/src/lib/components/ui/global-search/GlobalSearch.svelte, packages/svelte/src/lib/components/ui/time-field/TimeField.svelte, packages/svelte/src/lib/components/ui/date-range-field/DateRangeField.svelte, packages/svelte/src/lib/components/ui/file-field/FileField.svelte with its file-field.css, packages/svelte/src/lib/components/ui/bar-list/BarList.svelte, packages/svelte/src/lib/components/ui/result/Result.svelte, packages/svelte/src/lib/components/ui/disclosure/Disclosure.svelte and the templates packages/svelte/templates/review-queue, packages/svelte/templates/period-close and packages/svelte/templates/settings; the most grown is packages/svelte/src/lib/components/ui/app-shell/app-shell.css"
     },
     "perSpecimen": {
       "limit": 25000,
@@ -37,8 +37,8 @@
       "why": "at most 20000: apps/docs/.storybook/manager.ts normally brings none; seven inlined fonts once made it 293 KB"
     },
     "previewCss": {
-      "bytes": 435795,
-      "why": "435795 + 10 %: up from 412 KB. packages/svelte/templates/record-detail joined the folders apps/docs/.storybook/preview.css scans (about 1 KB), and the last 5 KB are the looks of a press: packages/svelte/src/lib/components/ui/button/button.svelte (about 2 KB: the neutral look has a ground of its own at rest, hovered and disabled, the warn and link looks a pressed state), packages/svelte/src/lib/components/ui/drill-link/DrillLink.svelte (1.4 KB) and their tokens in packages/tokens/src/lib/tokens/core.ts. It was 455 KB while the whole repository was scanned"
+      "bytes": 480320,
+      "why": "480320 + 10 %: up from 435795. The preview loads the sheet of every component, and what was added to them, most first: packages/svelte/src/lib/components/ui/file-field/file-field.css (24 KB of source without comments: the empty zone, the chosen file and its failure, each at its own widths), packages/svelte/src/lib/components/ui/overlay/overlay.css (7 KB), packages/svelte/src/lib/components/ui/app-shell/app-shell.css (6 KB), packages/svelte/src/lib/styles/rows-selection.css (4 KB), packages/tokens/src/lib/core.css (4 KB) and packages/svelte/src/lib/styles/row-phone.css (3 KB)"
     },
     "previewJs": {
       "bytes": 949100,
