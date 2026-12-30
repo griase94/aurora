@@ -170,8 +170,7 @@
 	/** The figure and its bars are two groups. */
 	const FIGURES_CARD = `${CARD_SURFACE} flex flex-col gap-6 p-(--card-pad)`;
 	/** The card's acts, the next step last: as wide as a narrow card, as wide as their words where the card is wide. */
-	/** The main act on top on a phone, as in a dialog, and last where they stand in a row. */
-	const FOOT = "flex flex-col-reverse gap-3 @[30rem]:flex-row @[30rem]:justify-end";
+	const FOOT = "flex flex-col gap-3 @[30rem]:flex-row @[30rem]:justify-end";
 
 	/** A day of this year goes without the year. It never breaks between its number and its month. */
 	const day = (iso: string) =>
