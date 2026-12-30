@@ -229,9 +229,9 @@ and the theme named on `<html>`. Name the colours of the bars and the ground on
 `html` too (`--au-app-shell-bar-surface`, `--au-app-shell-ground`): set on the
 shell alone they stay in the shell. `--au-page-ground` on `html` gives the window
 a colour of its own. These are flat colours; behind a gradient name one here.
-A background of the app's own on `html` or `body` is left alone; on `body` it
-lies over the window's, unless it stands in Tailwind's base layer, which Aurora's
-comes after.
+A background of the app's own on `html` or `body` wins, unless it stands in
+Tailwind's base layer, which Aurora's come after: give `--au-page-ground` that
+colour instead.
 
 `themeColor` says which colour a browser may give its own bars, in one
 `theme-color` tag that follows the theme at run time:

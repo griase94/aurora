@@ -45,10 +45,10 @@
      Until the shell has measured itself, the ground of html asks the window. */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
-/* In the app's own base layer and without weight: a background the app gives html anywhere wins. */
-@layer base {
-  :where(html:has([data-slot="app-shell"]:is([data-canvas], :not([data-measured])))) {
-    background-color: var(--au-page-ground, var(--_page-ground));
+/* Without a colour of the page's here, html keeps what the app's base layer gives it. */
+@layer aurora.base {
+  html:has([data-slot="app-shell"]:is([data-canvas], :not([data-measured]))) {
+    background-color: var(--au-page-ground, var(--_page-ground, revert-layer));
   }
 }
 

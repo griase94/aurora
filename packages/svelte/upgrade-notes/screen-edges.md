@@ -11,7 +11,8 @@
   `grep -rnE -A8 "(^|[[:space:],}(])(html|body)[^{;]*\{|<(html|body)" src | grep -E "background|bg-"`. The second lists every
   background near `html` and `body`; read the lines above each hit.
 - Do: take out a background on `html` or `body` that only repeats `--background`: outside Tailwind's base layer it covers
-  the new colour. Where a bar or the ground has a gradient, name a flat colour as `--au-page-ground` on `html`. Set the
+  the new colour. One with a colour of its own on `html` inside that layer no longer counts beside a shell: name it as
+  `--au-page-ground` on `html`. Where a bar or the ground has a gradient, name a flat colour as `--au-page-ground` on `html`. Set the
   shell's colours on `html`, not on the shell. Take out a `theme-color` tag with one fixed colour, and a script that writes
   it; mark a pair for the first paint with `data-aurora`. Put `data-theme` and the class or attribute for Dark on `html`.
 - To keep the former look: the CSS below for the window, and for the tag `themeColor="none"` on `AppShell`, or once in

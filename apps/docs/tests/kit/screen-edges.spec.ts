@@ -3,7 +3,6 @@
  * the notch, the bars under the safe areas, and the document's theme-color.
  * What the browser's own bars make of it is for a device.
  */
-import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
@@ -136,12 +135,10 @@ test("the app's own grounds win, and a theme on body alone keeps html bare", asy
     html: "#010203",
     body: "#010203",
   });
-  // In any layer, Tailwind's base included.
-  for (const css of [
-    "html { background: rgb(4, 5, 6); }",
-    "@layer base { html { background: rgb(4, 5, 6); } }",
-  ])
-    expect((await set(css)).html, css).toBe("#040506");
+  // Outside Tailwind's base layer, which Aurora's come after.
+  expect((await set("html { background: rgb(4, 5, 6); }")).html).toBe(
+    "#040506",
+  );
   expect((await set("body { background: rgb(4, 5, 6); }")).body).toBe(
     "#040506",
   );
@@ -168,16 +165,10 @@ test("without a shell the page keeps what the app gives it", async ({
   expect((await fills(page)).html).toBe("#040506");
 });
 
-test("the note's way back gives the former colours", async ({ page }) => {
-  const note = readFileSync(
-    new URL(
-      "../../../../packages/svelte/upgrade-notes/screen-edges.md",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  const entry = /```json aurora-entry\n([\s\S]*?)```/.exec(note)![1]!;
-  const { css } = JSON.parse(entry).changes[0].keep;
+/** The recipe of the upgrade note on the screen's edges; tests/unit/screen-edges-recipe.test.ts holds the two together. */
+const WAY_BACK = `:is(body, html:not(:has([data-slot="app-shell"][data-frame="sheet"][data-canvas="wide"]))) { --_page-ground: initial; }`;
+
+test("the way back gives the former colours", async ({ page }) => {
   for (const [width, frame, html] of [
     [744, "sheet", "ground"],
     [744, "tone", "none"],
@@ -186,13 +177,16 @@ test("the note's way back gives the former colours", async ({ page }) => {
     await open(page, width);
     await pick(page, "Frame", frame);
     // Where the upgrade command puts it.
-    await page.addStyleTag({ content: `@layer aurora.components { ${css} }` });
+    await page.addStyleTag({
+      content: `@layer aurora.components { ${WAY_BACK} }`,
+    });
     const seen = await fills(page);
     expect(seen.body, `${frame} ${width}`).toBe("#ffffff");
     expect(seen.html, `${frame} ${width}`).toBe(
       html === "ground" ? seen.ground : "none",
     );
-    // A background the app gives html itself stays.
+    if (html === "ground") continue;
+    // A background the app's base layer gives html counts again.
     await page.addStyleTag({
       content: "@layer base { html { background: #040506; } }",
     });
