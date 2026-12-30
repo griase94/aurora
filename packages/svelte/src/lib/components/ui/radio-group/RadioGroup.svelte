@@ -6,6 +6,7 @@
 	import type { ControlSize } from "../_shared/control-size.js";
 	import type { RadioGroupMessages } from "./messages.js";
 	import type { RadioIndicator } from "./indicator.js";
+	import type { ChoiceCardVariant } from "./choice-card.js";
 
 	/** The default item shape: the collection's `Option` (value, label, disabled, description). */
 	export type RadioItem<K extends string = string> = Option<K>;
@@ -40,6 +41,13 @@
 			onValueChange?: (value: K | null) => void;
 			/** `list` (default) or `cards`, which fills the column. */
 			layout?: "list" | "cards";
+			/**
+			 * `cards` only: the look, one with OptionGrid's. `dot` is a filled mark, a
+			 * strong edge round the chosen card and a label in the size of a field's
+			 * value; `ring` an open circle with a dot, a thin edge and a lower card.
+			 * Unset, the context's `choiceCardVariant` applies, else `dot`.
+			 */
+			variant?: ChoiceCardVariant;
 			/** `list` only: `vertical` (default) or `horizontal` (wraps). */
 			orientation?: "vertical" | "horizontal";
 			/** `cards` only: the most columns; default `"auto"` (by the group's width). */
@@ -66,7 +74,7 @@
 			/** Overrides the component's own words. */
 			messages?: Partial<RadioGroupMessages>;
 			/**
-			 * Overrides {@link RADIO_INDICATOR} (the specimens show both).
+			 * `list` only: overrides {@link RADIO_INDICATOR} (the specimens show both).
 			 * @studio
 			 */
 			indicator?: RadioIndicator;
@@ -92,6 +100,7 @@
 	import { formHasSummary } from "../field-messages/jump.js";
 	import { radioGroupMessagesEn } from "./messages.js";
 	import { RADIO_INDICATOR } from "./indicator.js";
+	import { useChoiceCardVariant } from "./choice-card.js";
 	import "./radio-group.css";
 
 	let {
@@ -106,6 +115,7 @@
 		value = $bindable(null),
 		onValueChange,
 		layout = "list",
+		variant,
 		orientation = "vertical",
 		columns = "auto",
 		label,
@@ -126,6 +136,8 @@
 
 	const words = useWords("radioGroup", radioGroupMessagesEn, () => messages);
 	const t = $derived(words());
+	const look = useChoiceCardVariant(() => variant);
+	const card = $derived(layout === "cards" ? look() : undefined);
 	const uid = $props.id();
 	const initial = value;
 
@@ -254,15 +266,15 @@
 			{@const text = item ? undefined : (getDescription(it) ?? reason)}
 			<label
 				data-slot="radio-group-item"
-				class="radio-group-item"
+				data-choice-card={card}
 				data-state={checked ? "checked" : "unchecked"}
 				data-disabled={itemOff ? "" : undefined}
 				data-wide={getWide?.(it) ? "" : undefined}
 			>
 				<input
 					type="radio"
-					data-slot="radio-group-input"
 					class="radio-group-input"
+					data-slot="radio-group-input"
 					name={groupName}
 					value={key}
 					{form}
@@ -274,14 +286,18 @@
 					onclick={(e) => locked && !checked && e.preventDefault()}
 					onchange={() => pick(key)}
 				/>
-				<span data-slot="radio-group-indicator" aria-hidden="true"></span>
-				<span data-slot="radio-group-text">
+				<span
+					data-slot="radio-group-indicator"
+					data-choice-mark={card ?? (indicator === "ring" ? "ring" : "dot")}
+					aria-hidden="true"
+				></span>
+				<span data-slot="radio-group-text" data-choice-part="text">
 					{#if item}
 						{@render item(it, { selected: checked, checked, disabled: itemOff, highlighted: false, index, reason })}
 					{:else}
-						<span id="{uid}-{index}-l" data-slot="radio-group-label">{getLabel(it)}</span>
+						<span id="{uid}-{index}-l" data-slot="radio-group-label" data-choice-part="label">{getLabel(it)}</span>
 						{#if text}
-							<span id="{uid}-{index}-d" data-slot="radio-group-item-description">{text}</span>
+							<span id="{uid}-{index}-d" data-slot="radio-group-item-description" data-choice-part="description">{text}</span>
 						{/if}
 					{/if}
 				</span>

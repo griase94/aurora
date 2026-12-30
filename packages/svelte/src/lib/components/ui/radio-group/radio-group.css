@@ -4,6 +4,12 @@
    Columns answer to the group's own width (a container), never the viewport.
    Logical properties only.
 
+   The card and its mark are OptionGrid's too, and this file is the one place
+   that draws them. Both components stamp `data-choice-card` (`dot` or `ring`)
+   on the label, `data-choice-mark` on the circle right behind the radio, and
+   `data-choice-part` on the texts; the chosen one is asked from the radio
+   itself (`:checked`).
+
    Knobs: --au-radio-on (the chosen colour, default --au-selected) and
    --au-edges-mark-width (the edge of the empty circle, the checkbox's too). Everything
    sits in aurora.components, so a utility on the host still wins. The layer
@@ -14,8 +20,6 @@
 @layer aurora.components {
   [data-slot="radio-group"] {
     --au-radio-size: 1.25rem;
-    --_on: var(--au-radio-on, var(--au-selected));
-    --_mark: var(--au-edges-mark-width, 1.5px);
     container: radio-group / inline-size;
     min-inline-size: 0;
     margin: 0;
@@ -43,7 +47,7 @@
     color: var(--au-ink-2);
   }
   [data-slot="radio-group-description"],
-  [data-slot="radio-group-item-description"] {
+  [data-choice-part="description"] {
     margin: 0;
     font-size: var(--text-meta, 0.75rem);
     line-height: var(--text-meta--line-height, 1rem);
@@ -77,16 +81,19 @@
     column-gap: 1.5rem;
   }
 
-  [data-slot="radio-group-item"] {
+  [data-slot="radio-group-item"],
+  [data-choice-card] {
     position: relative;
     display: flex;
-    align-items: flex-start;
     gap: 0.75rem;
-    min-block-size: 2rem;
     /* The size of a field's value, as on the switch. */
     font-size: var(--text-lead, 0.9375rem);
     line-height: var(--text-lead--line-height, 1.45);
     cursor: pointer;
+  }
+  [data-layout="list"] [data-slot="radio-group-item"] {
+    align-items: flex-start;
+    min-block-size: 2rem;
   }
   [data-slot="radio-group"][data-size="sm"] [data-slot="radio-group-item"] {
     font-size: var(--text-body, 0.8125rem);
@@ -133,26 +140,39 @@
     opacity: 0;
     cursor: inherit;
   }
-  [data-slot="radio-group-text"] {
+  [data-choice-part="text"] {
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
     min-inline-size: 0;
     overflow-wrap: anywhere;
+  }
+  /* In a card a long word breaks at a syllable where the page has a language.
+     Safari does not read hyphenate-limit-chars: its own pair keeps short words
+     whole there. */
+  [data-choice-card] > [data-choice-part="text"] {
+    hyphens: auto;
+    hyphenate-limit-chars: 12 5 5;
+    -webkit-hyphenate-limit-before: 5;
+    -webkit-hyphenate-limit-after: 5;
+  }
+  [data-layout="list"] [data-slot="radio-group-text"] {
     /* A circle higher than the line (xl): the first line stands in its middle. */
     margin-block-start: max(0px, calc((var(--au-radio-size) - 1lh) / 2));
   }
 
-  /* The indicator: centred on the first line of the label. */
-  [data-slot="radio-group-indicator"] {
+  /* The mark. `dot`: a disc in the chosen colour with a light core, the
+     filled checkbox's language. `ring`: an open circle with a dot in it. */
+  [data-choice-mark] {
+    --_on: var(--au-radio-on, var(--au-selected));
+    --_size: var(--au-radio-size, 1.25rem);
     display: grid;
     place-items: center;
     flex: none;
-    inline-size: var(--au-radio-size);
-    block-size: var(--au-radio-size);
-    margin-block-start: max(0px, calc((1lh - var(--au-radio-size)) / 2));
+    inline-size: var(--_size);
+    block-size: var(--_size);
     box-sizing: border-box;
-    border: var(--_mark) solid var(--au-control-edge);
+    border: var(--au-edges-mark-width, 1.5px) solid var(--au-control-edge);
     border-radius: 999px;
     /* Filled in like a field, and on the ground a field has. */
     background: var(--au-field-ground);
@@ -161,11 +181,15 @@
       background-color var(--dur-fast) var(--ease-out),
       border-color var(--dur-fast) var(--ease-out);
   }
-  /* The dot: 40 % of the whole circle, whatever its edge takes. */
-  [data-slot="radio-group-indicator"]::after {
+  /* In a list the mark is centred on the first line of the label. */
+  [data-layout="list"] [data-slot="radio-group-indicator"] {
+    margin-block-start: max(0px, calc((1lh - var(--au-radio-size)) / 2));
+  }
+  /* The core: 40 % of the whole circle, whatever its edge takes; the ring's is half of it. */
+  [data-choice-mark]::after {
     content: "";
-    inline-size: calc(var(--au-radio-size) * 0.4);
-    block-size: calc(var(--au-radio-size) * 0.4);
+    inline-size: calc(var(--_size) * 0.4);
+    block-size: calc(var(--_size) * 0.4);
     border-radius: 999px;
     background: var(--au-on-selected);
     scale: 0.5;
@@ -174,37 +198,35 @@
       scale var(--dur-fast) var(--ease-spring),
       opacity var(--dur-fast) var(--ease-out);
   }
-  [data-state="checked"] > [data-slot="radio-group-indicator"] {
+  [data-choice-mark="ring"]::after {
+    inline-size: calc(var(--_size) * 0.5);
+    block-size: calc(var(--_size) * 0.5);
+    background: var(--_on);
+    scale: 1;
+  }
+  :checked + [data-choice-mark] {
     border-color: var(--_on);
+  }
+  :checked + [data-choice-mark="dot"] {
     background: var(--_on);
   }
-  [data-state="checked"] > [data-slot="radio-group-indicator"]::after {
+  :checked + [data-choice-mark]::after {
     scale: 1;
     opacity: 1;
   }
-  /* Hover: an editable, unanswered circle. Invalid keeps its red. */
-  [data-slot="radio-group"]:not([data-readonly], [data-invalid])
-    [data-slot="radio-group-item"][data-state="unchecked"]:not([data-disabled]):hover
-    > [data-slot="radio-group-indicator"] {
-    border-color: var(--au-ink-3);
-  }
-  [data-slot="radio-group"]:not([data-readonly], [data-indicator="ring"])
-    [data-slot="radio-group-item"][data-state="checked"]:not([data-disabled]):hover
-    > [data-slot="radio-group-indicator"] {
-    border-color: var(--au-radio-on, var(--au-selected-hover));
-    background: var(--au-radio-on, var(--au-selected-hover));
-  }
-  /* The ring look: a ring and a dot in the chosen colour on the field's ground. */
-  [data-indicator="ring"] [data-state="checked"] > [data-slot="radio-group-indicator"] {
-    border-width: 2px;
-    border-color: var(--_on);
-    background: var(--au-field-ground);
-    background-clip: var(--au-field-ground-clip);
-  }
-  [data-indicator="ring"] [data-slot="radio-group-indicator"]::after {
-    background: var(--_on);
-    inline-size: calc(var(--au-radio-size) * 0.5);
-    block-size: calc(var(--au-radio-size) * 0.5);
+  /* Hover: an editable, unanswered circle. Invalid keeps its red. Not after a tap, where it would stay. */
+  @media (hover: hover) {
+    label:hover
+      > :not(:checked, :disabled)
+      + [data-choice-mark="dot"]:not([data-slot="radio-group"]:is([data-readonly], [data-invalid]) *) {
+      border-color: var(--au-ink-3);
+    }
+    label:hover
+      > :checked:not(:disabled)
+      + [data-choice-mark="dot"]:not([data-slot="radio-group"][data-readonly] *) {
+      border-color: var(--au-radio-on, var(--au-selected-hover));
+      background: var(--au-radio-on, var(--au-selected-hover));
+    }
   }
   .radio-group-input:focus-visible + [data-slot="radio-group-indicator"] {
     outline: 2px solid var(--au-focus-ring);
@@ -231,6 +253,14 @@
   }
   [data-slot="radio-group-item"][data-disabled] > [data-slot="radio-group-indicator"]::after {
     background: light-dark(var(--au-on-selected), var(--ink-500));
+  }
+  /* `ring` stays an open circle with a dot. */
+  [data-slot="radio-group-item"][data-disabled][data-state="checked"] > [data-choice-mark="ring"] {
+    border-color: light-dark(var(--ink-300), var(--ink-500));
+    background: var(--au-field-disabled-ground);
+  }
+  [data-slot="radio-group-item"][data-disabled] > [data-choice-mark="ring"]::after {
+    background: light-dark(var(--ink-300), var(--ink-500));
   }
 
   /* Cards: a grid that fills the column; columns by the group's width. */
@@ -269,17 +299,51 @@
   [data-layout="cards"] [data-slot="radio-group-item"][data-wide] {
     grid-column: 1 / -1;
   }
-  [data-layout="cards"] [data-slot="radio-group-item"] {
+  /* The card. Mark and text are centred against each other and in the card:
+     one line, two lines, a description or a caller's own content alike. The
+     edge is drawn as a shadow, so a wider one moves nothing. */
+  [data-choice-card] {
     --_card: 3.5rem;
-    --_inset: 0.75rem;
+    --_block: 0.75rem;
+    --_inline: 0.875rem;
+    --_chosen: 2px;
+    --_hover: color-mix(in oklab, var(--card), var(--au-state-hover));
+    align-items: center;
     min-block-size: var(--_card);
-    padding: calc(var(--_inset) - var(--_frame, 0px)) calc(0.875rem - var(--_frame, 0px));
+    padding: calc(var(--_block) - var(--_frame, 0px)) calc(var(--_inline) - var(--_frame, 0px));
     border-radius: var(--radius-control, 0.625rem);
     background: var(--card);
     box-shadow: inset 0 0 0 1px var(--au-field-edge);
+    color: var(--ink-900);
+    text-wrap: pretty;
     transition:
       background-color var(--dur-fast) var(--ease-out),
       box-shadow var(--dur-fast) var(--ease-out);
+  }
+  [data-choice-card] [data-choice-part="label"] {
+    font-weight: 600;
+  }
+  /* Off by itself or by a fieldset around it, which stamps nothing on the card. */
+  [data-choice-card]:has(> [type="radio"]:disabled) {
+    cursor: not-allowed;
+  }
+  /* `ring`: a lower card with a smaller label and one thin edge, chosen or not. */
+  [data-choice-card="ring"] {
+    --_block: calc(0.5rem + 1px);
+    --_inline: calc(0.75rem + 1px);
+    --_chosen: 1px;
+    --_hover: var(--secondary);
+    min-block-size: calc(var(--_card) - 0.75rem);
+    font-size: var(--text-body, 0.8125rem);
+    line-height: 1.25;
+    text-wrap: wrap;
+  }
+  /* Quieter than a label over a description, until it is the chosen one. */
+  [data-choice-card="ring"]:not([data-disabled], :has(> :checked)) [data-choice-part="label"]:only-child {
+    color: var(--ink-700);
+  }
+  [data-choice-card="ring"] [data-choice-part="description"] {
+    line-height: 1.375;
   }
   [data-layout="cards"][data-size="lg"] [data-slot="radio-group-item"] {
     --_card: 4rem;
@@ -287,32 +351,30 @@
   [data-layout="cards"][data-size="xl"] [data-slot="radio-group-item"] {
     --_card: 5.5rem;
   }
-  /* A group with a card of one line: every card takes the inset that puts that
-     line in the middle, so first lines beside each other stay on one height. */
-  [data-layout="cards"]
-    > [data-slot="radio-group-items"]:has([data-slot="radio-group-label"]:only-child)
-    > .radio-group-item {
-    --_inset: max(0.75rem, calc((var(--_card) - max(1lh, var(--au-radio-size))) / 2));
-  }
-  [data-layout="cards"] [data-slot="radio-group-label"] {
-    font-weight: 600;
-  }
   /* Hover: only a card one could still choose. The chosen one keeps its tint
      and edge under the pointer, an invalid one its red. */
-  [data-layout="cards"]:not([data-readonly])
-    [data-slot="radio-group-item"][data-state="unchecked"]:not([data-disabled]):hover {
-    background: color-mix(in oklab, var(--card), var(--au-state-hover));
+  @media (hover: hover) {
+    [data-choice-card]:not(
+        [data-disabled],
+        :has(> :checked),
+        :has(> [type="radio"]:disabled),
+        [data-slot="radio-group"][data-readonly] *
+      ):hover {
+      background: var(--_hover);
+      box-shadow: inset 0 0 0 1px var(--au-field-edge-hover);
+    }
   }
-  [data-layout="cards"]:not([data-readonly], [data-invalid])
-    [data-slot="radio-group-item"][data-state="unchecked"]:not([data-disabled]):hover {
-    box-shadow: inset 0 0 0 1px var(--au-field-edge-hover);
-  }
-  [data-layout="cards"] [data-slot="radio-group-item"][data-state="checked"] {
+  [data-choice-card]:has(> :checked) {
     background: var(--au-selected-tint);
     /* The edge role, not the fill: --au-selected on the tint is under 3:1 in Dark. */
-    box-shadow: inset 0 0 0 2px var(--au-radio-on, var(--au-selected-edge));
+    box-shadow: inset 0 0 0 var(--_chosen) var(--au-radio-on, var(--au-selected-edge));
   }
-  [data-layout="cards"] [data-slot="radio-group-item"]:has(> :focus-visible) {
+  /* The open mark stands on that tint too, with no core to carry it: the same edge role. */
+  [data-choice-card] > [data-choice-mark="ring"] {
+    --_on: var(--au-radio-on, var(--au-selected-edge));
+  }
+  /* The card draws the focus: the radio inside is not seen. */
+  [data-choice-card]:has(> :focus-visible) {
     outline: 2px solid var(--au-focus-ring);
     outline-offset: 2px;
   }
@@ -329,7 +391,7 @@
   }
 
   @media (forced-colors: active) {
-    [data-slot="radio-group-indicator"] {
+    [data-choice-mark] {
       forced-color-adjust: none;
     }
     /* No red here, so a shape: double, since dashed is read-only. */
@@ -339,19 +401,19 @@
       border: 3px double CanvasText;
     }
     /* A shadow is not drawn here: the card's edge is a border, its padding gives the pixel back. */
-    [data-layout="cards"] [data-slot="radio-group-item"] {
+    [data-choice-card] {
       --_frame: 1px;
       border: 1px solid CanvasText;
     }
-    [data-layout="cards"] [data-slot="radio-group-item"][data-state="checked"] {
-      --_frame: 2px;
-      border: 2px solid Highlight;
+    [data-choice-card]:has(> :checked) {
+      --_frame: var(--_chosen);
+      border: var(--_chosen) solid Highlight;
     }
     [data-layout="cards"] [data-slot="radio-group-item"][data-disabled] {
       border-color: GrayText;
     }
     .radio-group-input:focus-visible + [data-slot="radio-group-indicator"],
-    [data-layout="cards"] [data-slot="radio-group-item"]:has(> :focus-visible) {
+    [data-choice-card]:has(> :focus-visible) {
       outline-color: CanvasText;
     }
   }
@@ -361,29 +423,34 @@
    and none of them may paint a page colour over the system pair. */
 @layer aurora-states {
   @media (forced-colors: active) {
-    [data-slot="radio-group-indicator"] {
+    [data-choice-mark] {
       border-color: CanvasText;
       background: Canvas;
     }
-    [data-state="checked"] > [data-slot="radio-group-indicator"] {
+    :checked + [data-choice-mark] {
       border-color: Highlight;
+    }
+    :checked + [data-choice-mark="dot"] {
       background: Highlight;
     }
-    [data-disabled] > [data-slot="radio-group-indicator"] {
+    [data-disabled] > [data-choice-mark] {
       border-color: GrayText;
     }
-    [data-disabled][data-state="checked"] > [data-slot="radio-group-indicator"] {
+    [data-disabled] > :checked + [data-choice-mark] {
       background: GrayText;
     }
-    [data-slot="radio-group-indicator"]::after {
+    [data-choice-mark]::after {
       background: HighlightText;
     }
-    [data-disabled] > [data-slot="radio-group-indicator"]::after {
+    [data-choice-mark="ring"]::after {
+      background: Highlight;
+    }
+    [data-disabled] > [data-choice-mark]::after {
       background: Canvas;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="radio-group-indicator"]::after {
+    [data-choice-mark]::after {
       scale: 1;
       transition: opacity var(--dur-fast) var(--ease-out);
     }
