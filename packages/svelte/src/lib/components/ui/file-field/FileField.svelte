@@ -82,7 +82,7 @@ attributes) posts the file, lies over the empty field and is what its label, a s
 browser's validation reach. Joins the nearest Field.
 -->
 <script lang="ts">
-	import { flushSync, onDestroy, tick, untrack } from "svelte";
+	import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
 	import { on } from "svelte/events";
 	import CameraIcon from "@lucide/svelte/icons/camera";
 	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
@@ -97,6 +97,7 @@ browser's validation reach. Joins the nearest Field.
 	import FieldLock from "../_shared/FieldLock.svelte";
 	import { onFormReset } from "../_shared/form-reset.js";
 	import { guardProblem } from "../_shared/guard-problem.svelte.js";
+	import { ownRequiredWords } from "../_shared/required-words.js";
 	import { cn } from "../../../utils.js";
 	import { Button, buttonVariants } from "../button/index.js";
 	import { joinField } from "../field/join.js";
@@ -164,6 +165,8 @@ browser's validation reach. Joins the nearest Field.
 	let over = $state(false);
 	/** The stored file a person removed: a reset brings it back, until the page writes `stored`. */
 	let gone = $state.raw<FileFieldFile | null>(null);
+	/** The page let go of a file chosen after that removal, as after a save: what it stores next is news. */
+	let replaced = false;
 	/** The page is awake: with a file, the tab stops are the buttons, not the input. */
 	let awake = $state(false);
 
@@ -238,7 +241,8 @@ browser's validation reach. Joins the nearest Field.
 			.join(". "),
 	);
 
-	$effect(() => ref?.setCustomValidity(job ? t.wait : asked && !value ? t.required : ""));
+	// The group around may have words of its own for an empty press.
+	$effect(() => ref?.setCustomValidity(job ? t.wait : asked && !value ? (ownRequiredWords(ref) ?? t.required) : ""));
 
 	// ── The input ───────────────────────────────────────────────────────────
 	/** Put the field's own file into the input, which is what posts. */
@@ -272,9 +276,10 @@ browser's validation reach. Joins the nearest Field.
 		untrack(() => {
 			// A file chosen before the page woke up, or kept by the browser over a way back.
 			const early = awake ? [] : [...(ref?.files ?? [])];
+			if (gone && !file && known.file) replaced = true;
 			// The person removed it here, and a page that loads its data again hands it over once more:
 			// it stays removed. The very object that was removed is a page that takes the removal back.
-			if (awake && gone && stored && stored !== gone && kept === JSON.stringify(gone)) {
+			if (awake && gone && !replaced && stored && stored !== gone && kept === JSON.stringify(gone)) {
 				stored = null;
 				if (!stored) kept = "null";
 			}
@@ -320,6 +325,9 @@ browser's validation reach. Joins the nearest Field.
 	function say(message: string | null) {
 		ref?.dispatchEvent(new CustomEvent("fieldproblem", { bubbles: true, cancelable: true, detail: { message, answers: true } }));
 	}
+	// The field around listens only once it is awake itself, which is after its children: a file refused
+	// on waking up says so again then.
+	onMount(() => void tick().then(() => refusal && say(refusal)));
 
 	/** The refusal is answered: its sentence goes. */
 	function settle() {
@@ -466,6 +474,7 @@ browser's validation reach. Joins the nearest Field.
 			if (stored) return; // the binding refused
 			known.stored = "null";
 			gone = before;
+			replaced = false;
 			onStoredChange?.(null);
 		}
 		tell("input", "change");

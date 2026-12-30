@@ -211,6 +211,8 @@
 	// smart field, which says so through the host, and while a native control
 	// answers what the person just did (a refused file).
 	let dismissedError = $state<string | undefined>(undefined);
+	/** A native control has answered in its place: the word stays away once that answer is settled too. */
+	let answered = $state(false);
 	/** What a native control answers in the line (see `refusalText` below). */
 	let nativeProblem = $state<string | null>(null);
 	// The dismissal is about ONE showing of the server's word: it lapses when
@@ -225,6 +227,7 @@
 			if (e === lastError) return;
 			lastError = e;
 			dismissedError = undefined;
+			answered = false;
 		});
 	});
 	// svelte-ignore state_referenced_locally
@@ -235,10 +238,11 @@
 			if (k === lastKey) return;
 			lastKey = k;
 			dismissedError = undefined;
+			answered = false;
 		});
 	});
 	const errorShown = $derived(
-		(smartClaims > 0 || nativeProblem) && error !== undefined && error === dismissedError ? undefined : error
+		(smartClaims > 0 || nativeProblem || answered) && error !== undefined && error === dismissedError ? undefined : error
 	);
 
 	// A plain control with `use:refusable` refused a character: its reason
@@ -278,7 +282,10 @@
 		const of = detail?.of ?? e.target;
 		if (!detail?.message && of !== problemOf) return; // another control of the group is in order
 		nativeProblem = detail?.message ?? null;
-		dismissedError = nativeProblem && detail?.answers ? error : undefined;
+		if (nativeProblem && detail?.answers) {
+			dismissedError = error;
+			answered = true;
+		} else if (!answered) dismissedError = undefined;
 		problemOf = of;
 	}
 	const onRefusalReady = () => (plainRefusal = true);
@@ -415,7 +422,9 @@
 		// reaches the server and re-arms nothing.
 		const form = el.closest('form');
 		const rearm = () => {
-			if (errorKey === undefined) dismissedError = undefined;
+			if (errorKey !== undefined) return;
+			dismissedError = undefined;
+			answered = false;
 		};
 		form?.addEventListener('submit', rearm);
 		return () => {
