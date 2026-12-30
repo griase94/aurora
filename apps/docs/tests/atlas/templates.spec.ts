@@ -138,6 +138,32 @@ for (const [id, width, titles] of [
     expect(Math.max(...lines) - Math.min(...lines)).toBeLessThan(1);
   });
 
+test("the month's picker is as wide as the last column under it", async ({
+  page,
+}) => {
+  for (const [width, last] of [
+    [1024, "August so far"],
+    [1440, "August so far"],
+    [3440, "The months before"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/frame.html#frame=/t/period-close?state=default&lang=en");
+    const title = page.getByRole("heading", { name: last });
+    await expect(title).toBeVisible();
+    const picker = await page
+      .getByRole("group", { name: "Month" })
+      .boundingBox();
+    const column = await title.evaluate((el) => {
+      const { left, right } = (
+        el.closest("section, aside") ?? el.parentElement!
+      ).getBoundingClientRect();
+      return { left, right };
+    });
+    expect(Math.abs(picker!.x - column.left)).toBeLessThan(1);
+    expect(Math.abs(picker!.x + picker!.width - column.right)).toBeLessThan(1);
+  }
+});
+
 test("the public page's mark, title and links share their edge at every width", async ({
   page,
 }) => {
