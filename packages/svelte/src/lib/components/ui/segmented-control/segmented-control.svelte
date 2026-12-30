@@ -350,7 +350,7 @@
 			{#if opt.icon}{@render opt.icon(opt.value)}{:else if locked(opt, i)}<LockIcon
 					data-slot="segment-lock"
 					aria-hidden="true"
-				/>{#if stretch}<LockIcon data-slot="segment-lock-corner" strokeWidth={2.5} aria-hidden="true" />{/if}{/if}
+				/>{#if stretch}<LockIcon data-slot="segment-lock-corner" strokeWidth={3} aria-hidden="true" />{/if}{/if}
 			<!-- `iconOnly` shows the glyph alone; the label is the button's
 			     accessible name and its `title`, so it still reads and hovers. -->
 			{#if !iconOnly}<span

@@ -19,17 +19,17 @@
     inline-size: clamp(0px, var(--_spare), 0.875rem);
     margin-inline-end: clamp(-0.375rem, var(--_spare), 0px);
   }
-  /* In percent of the button with its padding: the lock is out of the flow. As close to the corner as the
-     focus ring lets it, so that it ends above the letters of a first line that needs the whole width. */
+  /* In percent of the button with its padding: the lock is out of the flow. Small and close to the top, so that
+     it ends above the letters of a first line that needs the whole width. */
   [data-slot="segment-lock-corner"] {
     position: absolute;
     inset-block-start: 0.0625rem;
     inset-inline-end: 0.125rem;
-    block-size: 0.5625rem;
+    block-size: 0.5rem;
     inline-size: clamp(
       0px,
       (var(--_segment-word) + 1.25rem + 2 * var(--_segment-pad) - 100%) * 999,
-      0.5625rem
+      0.5rem
     );
   }
 }
