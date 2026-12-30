@@ -166,7 +166,7 @@ export function offendersIn(source: string): Offender[] {
   const text = withoutComments(source);
   const out: Offender[] = [];
 
-  // Tailwind container variants: `@[40rem]`, `@max-[28rem]/pg`, `@3xl`, `@min-md`.
+  // Tailwind container variants: `@[34rem]`, `@max-[28rem]/pg`, `@3xl`, `@min-md`.
   // A bracket value that is not a plain rem, em or px length (`30ch`,
   // `var(--w)`, `calc(..)`) is off the scale: the guard cannot read it.
   for (const m of text.matchAll(
@@ -177,7 +177,7 @@ export function offendersIn(source: string): Offender[] {
       out.push({ kind: "threshold", text: m[0] });
   }
 
-  // CSS container conditions: `@container (min-width: 40rem)`, `@container name (width >= 40rem)`.
+  // CSS container conditions: `@container (min-width: 34rem)`, `@container name (width >= 34rem)`.
   for (const m of text.matchAll(/@container\b([^{;]*)\{/g))
     for (const cond of m[1]!.matchAll(new RegExp(PAREN, "g")))
       if (WIDTH_FEATURE.test(cond[1]!) && conditionIsOffScale(cond[1]!))

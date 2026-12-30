@@ -200,6 +200,100 @@ test("a scrolling box that resets --list-head-h keeps a row's focus room at 390"
   expect(margin).toBeGreaterThanOrEqual(8);
 });
 
+// Only one of the two lines names a scrolled list: the head's own while it is
+// pinned, else the shell's bar.
+const barTitle = (page: Page) => page.locator('[data-slot="app-shell-title"]');
+
+async function openArgs(page: Page, args: string, width: number) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(`${storyUrl(IN_SHELL)}&args=${args}`, { waitUntil: "load" });
+  await page.locator('[data-slot="list-head-bar"]').first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+const scrollPage = (page: Page, top: number) =>
+  page.evaluate((y) => {
+    const main = document.querySelector<HTMLElement>("main");
+    if (main && main.scrollHeight > main.clientHeight + 1) main.scrollTop = y;
+    window.scrollTo(0, y);
+  }, top);
+
+for (const scroll of ["document", "main"])
+  test(`${IN_SHELL}: at 1440 the bar names a scrolled list, scroll=${scroll}`, async ({
+    page,
+  }) => {
+    await openArgs(page, `scroll:${scroll}`, 1440);
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    await scrollPage(page, 700);
+    await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+    await expect(barTitle(page)).toHaveAttribute("data-title", "Mitglieder");
+    // The page keeps one heading, and it is the list's.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await scrollPage(page, 0);
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+  });
+
+for (const titleInBar of ["scrolled", "always"])
+  test(`${IN_SHELL}: at 390 the bar has no title beside the head's own line, titleInBar=${titleInBar}`, async ({
+    page,
+  }) => {
+    await openArgs(page, `titleInBar:${titleInBar}`, 390);
+    if (titleInBar === "always") {
+      await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+      // At rest, nothing pinned: the search mode alone sends it away.
+      await page.getByTestId("list-head-search").click();
+      await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+      await page.keyboard.press("Escape");
+      await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+    }
+    await scrollPage(page, 700);
+    await expect(
+      page.locator('[data-slot="list-head-bar"][data-stuck]'),
+    ).toHaveCount(1);
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    // Search mode: the line holds the field, and the bar still says nothing.
+    await page.getByTestId("list-head-search").click();
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    await openArgs(page, `titleInBar:${titleInBar};selecting:!true`, 390);
+    // The line is the selection's from the first moment.
+    await expect(page.getByTestId("selection-exit")).toBeVisible();
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    await scrollPage(page, 700);
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+  });
+
+test(`${IN_SHELL}: at 390 a head that does not pin hands its title to the bar`, async ({
+  page,
+}) => {
+  await openArgs(page, "sticky:!false", 390);
+  await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+  await scrollPage(page, 700);
+  await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+});
+
+// A header with nothing but a way back above the list: the bar's arrow is the
+// header's, its title the list's, and the pinned line that holds the title out
+// of the bar leaves the arrow there.
+for (const [width, titled] of [
+  [390, false],
+  [1440, true],
+] as const)
+  test(`${IN_SHELL}: at ${width} the way back above the list comes to the bar`, async ({
+    page,
+  }) => {
+    const arrow = page.locator('[data-slot="app-shell-back"]');
+    await openArgs(page, "way:!true", width);
+    await expect(arrow).toHaveCount(0);
+    await scrollPage(page, 700);
+    await expect(arrow).toBeVisible();
+    await expect(arrow).toHaveAttribute("href", "/");
+    if (titled) await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+    else await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    await scrollPage(page, 0);
+    await expect(arrow).toHaveCount(0);
+  });
+
 // The pinned head reaches out by the page's own gutter. By more than that it
 // made the page wider than a small tablet's window.
 for (const story of ["playground", "compose", "states", "all-variants"]) {
