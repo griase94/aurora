@@ -246,7 +246,6 @@
 		return () => clearTimeout(id);
 	});
 
-	const uid = $props.id();
 	/** A press found once stays, so a filter never moves the rows. */
 	let pressed = $state(false);
 	/** The rows only read, all of them: one press anywhere holds every row at 44 px. */
@@ -414,7 +413,7 @@
 			aria-labelledby={region ? ariaLabelledby : undefined}
 		>
 			<div data-slot="table-track">
-				<span id={uid} data-slot="table-sentinel" data-edge="start" aria-hidden="true"></span>
+				<span data-slot="table-sentinel" data-edge="start" aria-hidden="true"></span>
 				<table
 					{@attach reads && watchForPress(() => (pressed = true))}
 					aria-label={ariaLabel}

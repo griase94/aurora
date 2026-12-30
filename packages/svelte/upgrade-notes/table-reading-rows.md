@@ -13,13 +13,14 @@
 - New token: `--au-row-read-h`, the row height of a density without a finger. `--au-table-read-h` on `.au-table`, for every
   table or for one, is the height of what only reads: those rows and that head.
 - `rowHover="always"` writes `data-hover="always"` on rows a press does nothing on; it was empty.
-- Find: `grep -rln "<Table.Root" src`, wrappers of your own next: the tables whose rows hold no link, action, `onclick`,
-  selection or control. In those files and the components in their cells,
-  `grep -nE "data-hover|use:|@attach|addEventListener|\bon(click|dblclick|pointer|mouse|touch|key)"` finds a handler on a
-  line of its own too.
-- Do: `rowUse="read"` on those tables. Leave a table alone whose handler it cannot see, on its rows or in its head; for such a
-  head set `--au-table-read-h: var(--au-table-press-height)` on that table. The `keep` rule below holds `read` rows at 44 px
-  too: take it out before you say `read`, or give those tables their own `--au-table-read-h`.
+- Find: `grep -rln "<Table.Root" src`, wrappers of your own next. In all of those files, and in the components in their
+  cells and heads, `grep -nE "use:|@attach|addEventListener|\bon(click|dblclick|pointer|mouse|touch|key)"` finds a handler
+  the table cannot see, on a line of its own too. For `rowUse="read"`: the tables whose rows hold no link, action, `onclick`,
+  selection or control. For the hover mark: `grep -rn "data-hover" src tests`.
+- Do: `rowUse="read"` on the tables that only read, but not on one with a handler in its rows that it cannot see. A head with
+  such a handler gets lower in every table: set `--au-table-read-h: var(--au-table-press-height)` on that table. The `keep`
+  rule below holds `read` rows at 44 px too: take it out before you say `read`, or give those tables their own
+  `--au-table-read-h`. `tr[data-hover=""]` no longer finds the rows of `rowHover="always"`; `tr[data-hover]` finds both.
 - Check: a table of figures on a phone, also while it loads, and the head of a table without sorting.
 
 ```json aurora-entry
