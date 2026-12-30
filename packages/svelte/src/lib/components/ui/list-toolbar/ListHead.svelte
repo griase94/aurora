@@ -1454,7 +1454,7 @@
 					neighbour closer than that would lose the top of its touch area
 					to it (measured 4px on the feed's search field).
 				-->
-				<div class={selection ? 'contents @min-[34rem]/list:grid' : 'contents'}>
+				<div class={selection && SelectionBar ? 'contents @min-[34rem]/list:grid' : 'contents'}>
 				<div
 					data-testid="toolbar-row"
 					data-slot="toolbar-row"
@@ -1642,7 +1642,13 @@
 					under it. The comment that stood here claimed the one position
 					was right at both widths. It was reasoned, not measured, and it was wrong.
 				-->
-				<div class="contents @min-[34rem]/list:flex @min-[34rem]/list:w-full @min-[34rem]/list:min-w-0 @min-[34rem]/list:items-center @min-[34rem]/list:self-center @min-[34rem]/list:[grid-area:1/1] @min-[34rem]/list:[&>*]:flex-1">
+				<div
+					class={[
+						'contents',
+						SelectionBar &&
+							'@min-[34rem]/list:flex @min-[34rem]/list:w-full @min-[34rem]/list:min-w-0 @min-[34rem]/list:items-center @min-[34rem]/list:self-center @min-[34rem]/list:[grid-area:1/1] @min-[34rem]/list:[&>*]:flex-1'
+					]}
+				>
 					{@render selectionStand()}
 				</div>
 			{/if}
@@ -1786,9 +1792,11 @@
 
 {#snippet selectionStand()}
 	<!-- Where the head's own line stands in line 1, the bar's box comes after it: the
-	     bar is the window's foot there, or takes a line of its own. -->
-	<div class="flex min-w-0 flex-col gap-2">
-		{#if handheld && (!phone || !measured)}<div class={['flex @max-[34rem]/list:hidden', FOOT.line]}>{@render selectionHead()}</div>{/if}
+	     bar is the window's foot there, or takes a line of its own. No box
+	     under 34rem, nor without a bar: around a fixed foot alone, or around nothing, it
+	     would be an empty item that takes a gap. -->
+	<div class={['contents', SelectionBar && '@min-[34rem]/list:flex @min-[34rem]/list:min-w-0 @min-[34rem]/list:flex-col @min-[34rem]/list:gap-2']}>
+		{#if handheld && (!phone || !measured)}<div class={['flex w-full min-w-0 @max-[34rem]/list:hidden', FOOT.line]}>{@render selectionHead()}</div>{/if}
 		{#if SelectionBar && barSelection}
 			<!-- The step to every match lives IN the bar (one band, not two), and
 			     on a phone in its foot, right above the commit it widens. -->

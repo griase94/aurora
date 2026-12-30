@@ -14,15 +14,24 @@ const HEAD = "components-data-display-listhead";
 const PLAIN = `${HEAD}--playground`;
 const SELECTION = `${HEAD}--selection-mode`;
 const IN_SHELL = `${HEAD}--in-shell`;
+const IN_BAR_PLACE = `${HEAD}--in-bar-place`;
 const OWN_WIDTH = `${HEAD}--own-width`;
 const QUERY = "components-data-display-list-query-queryrow--playground";
 const QUERY_SELECTION =
   "components-data-display-list-query-queryrow--selection";
 
-async function open(page: Page, id: string, width: number, height = 900) {
+async function open(
+  page: Page,
+  id: string,
+  width: number,
+  height = 900,
+  args = "",
+) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width, height });
-  await page.goto(storyUrl(id), { waitUntil: "load" });
+  await page.goto(`${storyUrl(id)}${args && `&args=${args}`}`, {
+    waitUntil: "load",
+  });
   await page.getByTestId("list-head-scope").first().waitFor();
   await page.evaluate(() => document.fonts.ready);
 }
@@ -220,6 +229,99 @@ for (const id of [SELECTION, QUERY_SELECTION])
       });
       expect(free).toBeGreaterThanOrEqual(0);
     });
+
+/** Puts the box the first head stands in out of sight, or back, as a closed tab does. */
+async function hide(page: Page, hidden: boolean) {
+  await page
+    .getByTestId("list-head-scope")
+    .first()
+    .evaluate((head, off) => {
+      head.parentElement!.style.display = off ? "none" : "";
+    }, hidden);
+  await settled(page);
+}
+
+// The window changes with the head, so that a phone's form is the smaller answer in both.
+for (const [from, to] of [
+  [700, 390],
+  [390, 700],
+] as const)
+  test(`a head hidden at ${from} and shown at ${to} has the form it is shown in`, async ({
+    page,
+  }) => {
+    const turn = async (id: string) => {
+      await open(page, id, from);
+      await box(page, from - 32);
+      await hide(page, true);
+      await page.setViewportSize({ width: to, height: 900 });
+      await box(page, to - 32);
+      await hide(page, false);
+    };
+    for (const id of [PLAIN, QUERY]) {
+      await turn(id);
+      expect(await form(page)).toMatchObject(to < 544 ? PHONE : WIDE);
+      if (to < 544) {
+        await page.getByTestId("list-head-search").click();
+        await expect(page.getByTestId("list-head-search-input")).toBeFocused();
+      }
+    }
+    for (const id of [SELECTION, QUERY_SELECTION]) {
+      await turn(id);
+      expect(await said(page)).toMatchObject({ exits: 1, counts: 1, own: 1 });
+      await expect(page.getByTestId("selection-exit")).toBeVisible();
+    }
+  });
+
+/** The items above the list that are in the flow and have no height: each would take a gap for nothing. */
+const empties = (page: Page) =>
+  page.evaluate(() => {
+    const found: string[] = [];
+    const walk = (el: Element) => {
+      const { display, position } = getComputedStyle(el);
+      if (display === "none" || position === "fixed" || position === "absolute")
+        return;
+      if (display === "contents") return [...el.children].forEach(walk);
+      if (el.getBoundingClientRect().height === 0) found.push(el.className);
+    };
+    const list = document.querySelector('[data-slot="list-body"]')!;
+    for (const el of list.parentElement!.children) if (el !== list) walk(el);
+    return found;
+  });
+
+test("at 390 the list stands as close under its filters with a selection as before", async ({
+  page,
+}) => {
+  const gap = async (selecting: boolean) => {
+    await open(page, IN_SHELL, 390, 900, `selecting:!${selecting}`);
+    await settled(page);
+    await expect(page.getByTestId("selection-exit")).toHaveCount(
+      selecting ? 1 : 0,
+    );
+    expect(await empties(page)).toEqual([]);
+    return page.evaluate(() => {
+      const at = (slot: string) =>
+        document
+          .querySelector(`[data-slot="${slot}"]`)!
+          .getBoundingClientRect();
+      return at("list-body").top - at("toolbar-row").bottom;
+    });
+  };
+  expect(await gap(true)).toBe(await gap(false));
+});
+
+for (const width of [390, 700, 1440])
+  test(`a head without a bar for its selection leaves no empty item at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, IN_BAR_PLACE, width);
+    await page.locator('[data-testid*="overflow"]:visible').first().click();
+    await page.locator('[data-testid^="invoices-select"]:visible').click();
+    await expect(
+      page.locator('[data-slot="selection-dock"][data-open]'),
+    ).toBeVisible();
+    await settled(page);
+    expect(await empties(page)).toEqual([]);
+  });
 
 const bar = (page: Page) => page.locator('[data-slot="sticky-action-bar"]');
 
