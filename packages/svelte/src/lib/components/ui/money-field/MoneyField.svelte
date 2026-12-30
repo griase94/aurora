@@ -1415,9 +1415,13 @@
 		}
 
 		/* `strong`: the symbol outside the overlay takes the figure's size (smart-field.css). */
-		.money-field[data-size='strong'] :is(.money-lead, .money-cur) {
-			font-size: var(--text-title-s);
+		.money-field[data-size='strong']:not([data-empty]) :is(.money-lead, .money-cur) {
 			font-weight: 600;
+		}
+		@container (min-width: 10.4rem) {
+			.money-field[data-size='strong'] :is(.money-lead, .money-cur) {
+				font-size: var(--text-title-s);
+			}
 		}
 
 		/* The leading symbol (£12.50): it hugs the value at the locale's gap. */

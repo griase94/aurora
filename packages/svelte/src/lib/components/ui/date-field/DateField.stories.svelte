@@ -71,6 +71,7 @@
 		],
 		canon: [
 			{ size: "field", classes: "FIELD_CLASS: h-11 min-h-11 (flat 44, no md: step)", guard: "tests/unit/control-height-canon.test.ts" },
+			{ size: "strong", classes: "the field's box, the date at text-title-s 600 (the plain size under 12rem)", guard: "packages/svelte/src/lib/components/ui/hero-field/strong-size.test.ts" },
 			{ size: "row", classes: "FIELD_CLASS at --au-control-h-row (the toolbar canon)", guard: "tests/unit/control-height-canon.test.ts" },
 			{ size: "hero", classes: "HERO_WRAP at the Betrag's 56px, the figure at the Betrag's size (HeroPair publishes --hero-figure-size; alone clamp(18px, 8cqi, 24px)); heroAnatomy=\"field\": FIELD_CLASS + h-14 min-h-14", guard: "packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts" },
 			{ size: "hero field (smart engine)", classes: "FIELD_SHELL_CLASS at 56px ([data-size=pair]); in half a column the insets, the calendar zone and the value step like PAIR_INPUT, and the status rides on the calendar when the date would not fit beside it (measured)", guard: "PairFit (play)" },

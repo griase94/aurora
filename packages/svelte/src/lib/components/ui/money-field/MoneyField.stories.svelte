@@ -54,6 +54,7 @@
 		],
 		canon: [
 			{ size: "default", classes: "FIELD_SHELL_CLASS: h-11 min-h-11 (flat 44, the field canon)", guard: "packages/svelte/src/lib/components/ui/field-class/field-class.test.ts" },
+			{ size: "strong", classes: "the default's box, the figure at text-title-s 600 (the plain size under 12rem)", guard: "packages/svelte/src/lib/components/ui/hero-field/strong-size.test.ts" },
 			{ size: "hero", classes: "AmountField's anatomy: 56px on the fields' ground, the well on a card, figure clamp(1.125rem, 8cqi, 1.5rem) 700, € text-title-s 700", guard: "packages/svelte/src/lib/components/ui/money-field/MoneyField.test.ts" },
 		],
 		tokens: ["--field-edge", "--field-edge-hover", "--ring", "--primary-text", "--ink-500", "--placeholder", "--sev-success-text", "--sev-success-tint", "--sev-critical-accent", "--sev-critical-text", "--sev-warn-text", "--au-field-ground", "--au-field-hero-well", "--ink-700", "--secondary", "--type-ausgabe"],

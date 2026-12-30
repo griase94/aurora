@@ -57,8 +57,62 @@ test("a long amount keeps the strong field's height", async ({ page }) => {
   const shell = root.locator(".money-field .smart-shell");
   const before = await shell.boundingBox();
   const input = root.locator(".money-field input.smart-input");
-  await input.fill("1234567,89");
+  await input.fill("1234567");
   await input.blur();
-  await expect(input).toHaveValue(/1.?234.?567/);
+  await expect(input).toHaveValue(/^1\D234\D567\D00$/);
   expect((await shell.boundingBox())!.height).toBeCloseTo(before!.height, 1);
+});
+
+for (const touch of [false, true])
+  test.describe(touch ? "under a finger" : "with a mouse", () => {
+    test.use({
+      hasTouch: touch,
+      isMobile: touch,
+      viewport: { width: 390, height: 844 },
+    });
+    test("in 10rem the date and the amount stay whole, firmer at the plain size", async ({
+      page,
+    }) => {
+      await page.goto(storyUrl("components-fields-moneyfield--sizes-in-form"));
+      for (const size of ["strong", "default"])
+        await page
+          .locator(`[data-size-sample="${size}"]`)
+          .evaluate((el) => (el.style.width = "10rem"));
+      const read = (size: string) =>
+        page
+          .locator(`[data-size-sample="${size}"] .smart-shell`)
+          .evaluateAll((all) =>
+            all.map((shell) => {
+              const css = getComputedStyle(shell.querySelector(".smart-slot")!);
+              return {
+                fits: shell.hasAttribute("data-fits"),
+                size: css.fontSize,
+                width: shell.getBoundingClientRect().width,
+              };
+            }),
+          );
+      await expect
+        .poll(async () => (await read("strong")).map((f) => f.fits))
+        .toEqual([true, true]);
+      const [strong, plain] = [await read("strong"), await read("default")];
+      expect(strong.map((f) => f.size)).toEqual(plain.map((f) => f.size));
+      expect(strong.map((f) => f.width)).toEqual([160, 160]);
+    });
+  });
+
+test("an empty field's example and its symbol keep the plain weight", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-fields-moneyfield--sizes-in-form"));
+  const field = page.locator('[data-size-sample="strong"] .money-field');
+  await field.locator("input.smart-input").fill("");
+  await field.locator("input.smart-input").blur();
+  await expect(field).toHaveAttribute("data-empty", /.*/);
+  const weights = await field.evaluate((el) =>
+    [...el.querySelectorAll(".smart-ghost, .money-lead")].map(
+      (g) => getComputedStyle(g).fontWeight,
+    ),
+  );
+  expect(weights.length).toBeGreaterThan(0);
+  expect(weights.filter((w) => Number(w) >= 600)).toEqual([]);
 });

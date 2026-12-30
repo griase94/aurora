@@ -446,9 +446,10 @@
 	/** The calendar zone of a paired date narrows with the field (see `PAIR_INPUT`). */
 	const PAIR_TRIGGER = '@min-[9rem]:@max-[11rem]:w-[min(2.25rem,36px)] @max-[9rem]:w-[min(2rem,32px)]';
 
-	/** The date of `size="strong"`, as the smart engine draws it (`.smart-strong`). */
+	/** The date of `size="strong"`, as the smart engine draws it (`.smart-strong`): in a field too
+	 *  narrow for a whole date at that size it is firmer only. */
 	const STRONG_INPUT =
-		'text-title-s pointer-fine:text-title-s font-semibold placeholder:font-normal';
+		'font-semibold placeholder:font-normal @min-[12rem]:text-(length:--text-title-s) @min-[12rem]:pointer-fine:text-(length:--text-title-s)';
 
 	const compactInput = $derived(
 		cn(
@@ -588,7 +589,8 @@
 		<div
 			class={[
 				'relative max-w-[var(--au-field-width,none)]',
-				size === 'pair' && '@container [contain-intrinsic-inline-size:8.625rem]'
+				size === 'pair' && '@container [contain-intrinsic-inline-size:8.625rem]',
+				size === 'strong' && '@container [contain-intrinsic-inline-size:11rem]'
 			]}
 			style:--au-field-width={fieldWidthKnob(width)}
 			data-slot="date-field"
