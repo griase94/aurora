@@ -150,4 +150,18 @@ describe("SearchField — the Esc ladder", () => {
     await fireEvent.click(clear);
     expect(onValueChange).toHaveBeenCalledWith("");
   });
+
+  it("takes focus back without scrolling the page only in a pinned line", async () => {
+    for (const stuck of [true, false]) {
+      const { container, unmount } = render(SearchField, {
+        props: { def: KIT_MEMBERS_DEF, value: "anna", onValueChange: () => {} },
+      });
+      container.style.cssText = "position: sticky; top: 0px";
+      container.toggleAttribute("data-stuck", stuck);
+      const focus = vi.spyOn(screen.getByTestId("list-query-search"), "focus");
+      await fireEvent.click(screen.getByTestId("list-query-search-clear"));
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: stuck });
+      unmount();
+    }
+  });
 });

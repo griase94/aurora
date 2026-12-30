@@ -117,6 +117,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { FIELD_SURFACE } from '../field-class/index.js';
 	import { cn } from '../../../utils.js';
+	import { inPinnedSight } from '../_shared/sticky-line.js';
 	import CornerDownLeft from '@lucide/svelte/icons/corner-down-left';
 	import { fitPlaceholder, hintLabels, placeholderHint, scopeHint } from './tier.js';
 	import { isFigure } from './figure.js';
@@ -290,7 +291,7 @@
 		onValueChange('');
 		onSubmit?.();
 		open = false;
-		ref?.focus();
+		ref?.focus({ preventScroll: inPinnedSight(ref) });
 	}
 
 	function onKeydown(e: KeyboardEvent) {

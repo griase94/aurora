@@ -1917,6 +1917,13 @@
     scroll-padding-block: max(0.5rem, var(--au-pinned-fade, 24px)) calc(var(--_fab-overhang, 0px) + max(0.5rem, var(--au-pinned-fade, 24px)));
   }
 
+  @container app-shell (width < 40rem) {
+    /* Where a line may take the bar's place: ListHead reads it (bar-place.ts). */
+    [data-slot="app-shell-main"] {
+      --list-head-narrow: 1;
+    }
+  }
+
   /* ── A line of the page in the bar's place (data-takes-bar) ──
      On a phone one line stays at the top, not two: a list's title with its
      tools slides over the top bar with the scroll and pins where the bar was.
