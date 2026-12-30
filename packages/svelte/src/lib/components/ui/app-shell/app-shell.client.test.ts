@@ -436,6 +436,16 @@ describe("AppShell in the browser", () => {
         expect(drawn("Overview")).toBe(false);
       });
 
+      it("without words yet it leaves the bar to a drawn title", async () => {
+        const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Jobs", nextTitle: "", nextPlacement: "bar" } });
+        await tick();
+        flushSync();
+        expect(title()!.dataset.title).toBe("Jobs");
+        await rerender({ nextTitle: "Overview" });
+        flushSync();
+        expect(title()!.dataset.title).toBe("Overview");
+      });
+
       it("stays while another heading of the page holds its own title out of the bar", async () => {
         const { rerender } = render(Host, {
           props: { items: ITEMS, url: at("/"), title: "Members", held: false, nextTitle: "Overview", nextPlacement: "bar" },
