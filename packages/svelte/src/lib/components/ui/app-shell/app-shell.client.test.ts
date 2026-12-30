@@ -170,6 +170,7 @@ describe("AppShell in the browser", () => {
   describe("the page's title in the top bar", () => {
     interface Watch {
       options: IntersectionObserverInit;
+      el: Element | null;
       done: boolean;
       say: (...bottoms: number[]) => void;
     }
@@ -195,13 +196,16 @@ describe("AppShell in the browser", () => {
           constructor(cb: (entries: unknown[]) => void, options: IntersectionObserverInit) {
             this.mine = {
               options,
+              el: null,
               done: false,
               say: (...bottoms) =>
                 cb(bottoms.map((bottom) => ({ isIntersecting: bottom > 56, rootBounds: { top: 56 }, boundingClientRect: { bottom, height } }))),
             };
             watches.push(this.mine);
           }
-          observe() {}
+          observe(el: Element) {
+            this.mine.el = el;
+          }
           disconnect() {
             this.mine.done = true;
           }
@@ -277,6 +281,29 @@ describe("AppShell in the browser", () => {
       expect(live().length).toBe(1);
     });
 
+    it("shows no title while the page holds it, and looks again when it lets go", async () => {
+      const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Members", held: false } });
+      await tick();
+      say(20);
+      expect(title()!.hasAttribute("data-shown")).toBe(true);
+      await rerender({ held: true });
+      flushSync();
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
+      // The words stay for the way out.
+      expect(title()!.dataset.title).toBe("Members");
+      expect(live()).toHaveLength(0);
+      await rerender({ held: false });
+      flushSync();
+      // What the last watch said no longer counts.
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
+      expect(live()).toHaveLength(1);
+      say(20);
+      expect(title()!.hasAttribute("data-shown")).toBe(true);
+      await rerender({ held: true, titleInBar: "always" });
+      flushSync();
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
+    });
+
     it("watches main where main scrolls, and nothing for always and never", async () => {
       const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Open jobs", scroll: "main" } });
       await tick();
@@ -311,6 +338,8 @@ describe("AppShell in the browser", () => {
         flushSync();
         observers.forEach((fn) => fn());
         flushSync();
+        // The watch starts anew with the arrow, and says at once how it stands.
+        say(20);
         expect(arrow()!.getAttribute("href")).toBe("/jobs");
         expect(arrow()!.getAttribute("aria-hidden")).toBe("true");
         expect(arrow()!.tabIndex).toBe(-1);
@@ -353,6 +382,83 @@ describe("AppShell in the browser", () => {
         flushSync();
         expect(title()!.dataset.title).toBe("Settings");
         expect(title()!.hasAttribute("data-shown")).toBe(true);
+      });
+
+      /** Says where the lower edge of one watched element stands. */
+      const sayOf = (selector: string, bottom: number) => {
+        const watch = live().find((w) => w.el?.matches(selector));
+        expect(watch, selector).toBeDefined();
+        watch!.say(bottom);
+        flushSync();
+      };
+      const LINK = '[data-slot="page-header-back"]';
+      const measure = async () => {
+        await tick();
+        observers.forEach((fn) => fn());
+        flushSync();
+      };
+
+      it("takes the way back from a header without a title and the title from the list under it", async () => {
+        render(Host, { props: { items: ITEMS, url: at("/"), title: "Members", held: false, back: BACK, backInBar: "scrolled" } });
+        await measure();
+        expect(live()).toHaveLength(2);
+        // Each waits for its own element.
+        sayOf(LINK, 20);
+        expect(arrow()!.getAttribute("href")).toBe("/jobs");
+        expect(title()!.dataset.title).toBe("Members");
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+        sayOf("h1", 20);
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+        expect(arrow()).not.toBeNull();
+        sayOf(LINK, 200);
+        expect(arrow()).toBeNull();
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+      });
+
+      it("keeps the arrow while the page holds its title", async () => {
+        const { rerender } = render(Host, {
+          props: { items: ITEMS, url: at("/"), title: "Members", held: false, back: BACK, backInBar: "scrolled" },
+        });
+        await measure();
+        sayOf(LINK, 20);
+        sayOf("h1", 20);
+        await rerender({ held: true });
+        flushSync();
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+        expect(arrow()).not.toBeNull();
+        await rerender({ held: false });
+        flushSync();
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+        expect(arrow()).not.toBeNull();
+        sayOf("h1", 20);
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+      });
+
+      it("goes from a header with a way back to a list without one and on to a header, each from its own top", async () => {
+        const { rerender } = render(Host, {
+          props: { items: ITEMS, url: at("/"), title: "Job 1041", back: BACK, backInBar: "scrolled" },
+        });
+        await measure();
+        // One heading for both is one watch.
+        expect(live()).toHaveLength(1);
+        sayOf("h1", 20);
+        expect(arrow()).not.toBeNull();
+        await rerender({ title: "Members", held: false, back: undefined });
+        await measure();
+        expect(title()!.dataset.title).toBe("Members");
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+        expect(arrow()).toBeNull();
+        sayOf("h1", 20);
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+        expect(arrow()).toBeNull();
+        await rerender({ title: "Job 1042", held: undefined, back: { href: "/members", label: "Members" } });
+        await measure();
+        expect(title()!.dataset.title).toBe("Job 1042");
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+        expect(arrow()).toBeNull();
+        expect(live()).toHaveLength(1);
+        sayOf("h1", 20);
+        expect(arrow()!.getAttribute("href")).toBe("/members");
       });
 
       it("passes a plain press to the page's link, and leaves one with a modifier to the browser", async () => {

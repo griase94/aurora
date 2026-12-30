@@ -1,16 +1,16 @@
 /**
  * FormFooter's secondary action: where the buttons sit per `layout` and width.
  *
- * Below @md `layout` decides the order (stack: submit above secondary,
- * stack-reverse: secondary above submit, inline: side by side); from @md all
- * three are one row, secondary first. With nothing missing the (still
+ * Below @md `layout` decides (stack: one above the other, inline: side by
+ * side); from @md both are one row. The secondary comes first everywhere, so
+ * the submit is last, next to the thumb. With nothing missing the (still
  * mounted) reason must leave no gap above the buttons. Without a secondary the
  * submit fills the footer up to a form's width (40rem), whatever the window.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
-const LAYOUTS = ["stack", "stack-reverse", "inline"] as const;
+const LAYOUTS = ["stack", "inline"] as const;
 
 async function measure(page: Page, width: number, empty: boolean) {
   return page.evaluate(
@@ -71,7 +71,7 @@ test("the only button fills the footer up to a form's width in a wide window, an
 });
 
 for (const [width, distance] of [
-  [390, 28],
+  [390, 24],
   [1440, 32],
 ] as const)
   test(`at ${width} the footer stands ${distance} px under the last field of a form`, async ({
@@ -438,12 +438,9 @@ for (const layout of LAYOUTS) {
 
     // From @md one row for every layout.
     expect(wide.sameRow).toBe(true);
-    // Narrow: the order the layout names.
-    // inline keeps secondary first; a long label may wrap the submit below it.
-    if (layout === "inline") expect(narrow.submitAbove).toBe(false);
-    if (layout === "stack") expect(narrow.submitAbove).toBe(true);
-    if (layout === "stack-reverse") expect(narrow.submitAbove).toBe(false);
-    if (layout !== "inline") expect(narrow.sameRow).toBe(false);
+    // Narrow: the submit is last, also where a long label wraps inline's row.
+    expect(narrow.submitAbove).toBe(false);
+    if (layout === "stack") expect(narrow.sameRow).toBe(false);
     // The empty reason takes no room above or below the buttons.
     for (const m of [narrow, wide]) {
       expect(Math.abs(m.gapTop)).toBeLessThan(0.5);

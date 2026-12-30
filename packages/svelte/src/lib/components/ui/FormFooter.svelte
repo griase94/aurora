@@ -61,9 +61,9 @@
 	 *
 	 * `secondary` puts a second action (Cancel, Back) before the submit; the
 	 * footer owns the order, the alignment and the phone stacking (`layout`).
-	 * With it the DOM order is always secondary, submit, reason, so Tab follows
-	 * the inline reading order; the stacked phone layouts reorder with CSS `order`
-	 * only. The footer never disables the secondary: `submitting` and the gate
+	 * The submit comes last in every one: at the end of a row, at the bottom of a
+	 * stack, next to the thumb. So Tab and a screen reader meet the buttons in the
+	 * order the eye does. The footer never disables the secondary: `submitting` and the gate
 	 * act on the submit alone, so Cancel stays usable while a request runs.
 	 *
 	 * In the flow of a form (`form-rows`, a Fieldset) it stands one step further
@@ -114,11 +114,10 @@
 		/**
 		 * How `secondary` and the submit sit below ~28rem of footer width, from there up both
 		 * sit on one line, secondary then submit, end-aligned, with what is missing before them
-		 * or, where the three do not fit, on a line of its own above: `stack` full width, submit on
-		 * top; `stack-reverse` full width, secondary on top; `inline` side by side, the submit
-		 * taking the rest of the line. Default: `inline` when `sticky` (two stacked buttons
-		 * pinned over a phone take too much of it), else `stack`. Without `secondary` it has
-		 * no effect.
+		 * or, where the three do not fit, on a line of its own above: `stack` full width, the
+		 * submit at the bottom (`stack-reverse` is its old name); `inline` side by side, the submit
+		 * taking the rest of the line. Default: `inline` when `sticky` (two stacked buttons pinned
+		 * over a phone take too much of it), else `stack`. Without `secondary` it has no effect.
 		 */
 		layout?: 'inline' | 'stack' | 'stack-reverse';
 		/**
@@ -132,7 +131,7 @@
 	} = $props();
 	const t = useMessages(formMessages, () => ownMessages);
 	const submitLabel = $derived(submitLabelProp ?? t.submit);
-	const layout = $derived(layoutProp ?? (sticky ? 'inline' : 'stack'));
+	const inline = $derived(layoutProp ? layoutProp === 'inline' : sticky);
 
 	const missingId = $props.id();
 
@@ -240,19 +239,19 @@
 	{#if secondary}
 		<!-- Secondary + submit + reason in one container-query row (C-RESP-1):
 		     from @md the reason takes the start edge and the buttons the end
-		     edge; below it `layout` decides. The two buttons wrap as one, so
-		     where the three do not fit the reason has the line above them.
-		     DOM order is the inline reading order; `stack` moves the submit (and
-		     its reason) above the secondary with CSS order only. -->
+		     edge; below it `layout` decides, with the reason above both. The two
+		     buttons wrap as one, so where the three do not fit the reason has the
+		     line above them. DOM order is the buttons' reading order; only the
+		     reason, which speaks for itself, moves with CSS order. -->
 		<div class="@container [contain-intrinsic-inline-size:min(15rem,100vw_-_6rem)]">
 			<div
 				class={cn(
 					BUTTON_FIT_CONTAINER,
-					layout === 'inline'
+					inline
 						? 'flex flex-wrap items-center justify-end gap-x-3 gap-y-2'
 						: 'flex flex-col items-stretch gap-2 @md:flex-row @md:flex-wrap @md:items-center @md:justify-end @md:gap-x-3'
 				)}
-				data-layout={layout}
+				data-layout={inline ? 'inline' : 'stack'}
 				data-testid="form-footer-actions"
 			>
 				<div class="contents @md:flex @md:max-w-full @md:flex-wrap @md:items-center @md:justify-end @md:gap-x-3 @md:gap-y-2">
@@ -262,10 +261,9 @@
 							'flex max-w-full gap-2',
 							// Alone on its line it fills it; beside the submit the 999 there
 							// leaves it next to nothing to grow by.
-							layout === 'inline'
+							inline
 								? 'grow flex-wrap justify-end *:grow @md:grow-0 @md:*:grow-0'
-								: 'flex-col items-stretch @md:flex-row',
-							layout === 'stack' && 'order-3 @md:order-none'
+								: 'flex-col items-stretch @md:flex-row'
 						)}
 					>
 						{@render secondary()}
@@ -274,20 +272,10 @@
 					     breaks. Busy, the basis is 0 and the Button's locked width stands
 					     in: the longer busy label wraps inside it, the row stays put. -->
 					{@render submitButton(
-						layout === 'inline'
-							? cn('grow-[999] @md:grow-0', submitting && 'basis-0 @md:basis-auto')
-							: layout === 'stack'
-								? 'order-1 @md:order-none'
-								: undefined
+						inline ? cn('grow-[999] @md:grow-0', submitting && 'basis-0 @md:basis-auto') : undefined
 					)}
 				</div>
-				{@render reason(
-					cn(
-						'@md:order-first @md:flex-1 @md:basis-48',
-						layout === 'inline' && 'order-first basis-full',
-						layout === 'stack' && 'order-2'
-					)
-				)}
+				{@render reason(cn('order-first @md:flex-1 @md:basis-48', inline && 'basis-full'))}
 			</div>
 		</div>
 	{:else if submitWidth === 'fill'}

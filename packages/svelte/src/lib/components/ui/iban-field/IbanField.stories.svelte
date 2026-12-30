@@ -603,7 +603,7 @@
 			{/each}
 			{#each DOUBT_OPTIONS as o (o.look)}
 				<SmartMoment title={o.t} how={o.h} focused={false} frozen={false} ready={loadIbanRegistry}>
-					<form class="flex flex-col gap-3" onsubmit={(e) => e.preventDefault()}>
+					<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
 						<FieldGroup label="IBAN" for="opt-{t}-doubt-{o.look}">{#snippet children({ describedBy, invalid })}<IbanField id="opt-{t}-doubt-{o.look}" name="opt-{t}-doubt-{o.look}" value={DEMO_IBANS.unknownBank} resolveBank={demoResolveBank(0)} doubtCharge={o.look} {describedBy} {invalid} />{/snippet}</FieldGroup>
 						<Button type="submit" size="cta" class="w-full" chargeFor="opt-{t}-doubt-{o.look}">Weiter</Button>
 					</form>
@@ -655,6 +655,22 @@
 				</div>
 			{/snippet}
 		</StatesRow>
+	{/snippet}
+</Story>
+
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div lang="de" class="flex flex-wrap items-start gap-8">
+			{#each ["w-[17rem]", "w-[20rem]"] as column (column)}
+				<div class="form-rows flex {column} max-w-full flex-col">
+					<FieldGroup label="IBAN" for="{ctx.id}-{column}">
+						{#snippet children({ describedBy, invalid })}
+							<IbanField id="{ctx.id}-{column}" name="iban" value="DE89370400440532013000" {describedBy} {invalid} />
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/each}
+		</div>
 	{/snippet}
 </Story>
 

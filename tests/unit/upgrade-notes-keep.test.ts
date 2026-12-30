@@ -6,7 +6,8 @@
  * is gone without a word. So no recipe is as strong as a rule of the part that
  * sets the same property on the same element, the class Svelte adds counted in.
  * A rule of the part that is stronger is left alone: a state should win.
- * An element that only a tag or another attribute names is not compared.
+ * An element without such a name is compared by the attributes with a value it
+ * has; one that only a tag names is not compared.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -78,6 +79,11 @@ function names(parts: Node[]): string[] {
 
 /** The names that say which element it is, not which state it is in. */
 const NAMED = /^\[(?:data-(?:slot|testid)=|role=|data-overlay-surface\])|^\./;
+/** Those, or else the attributes that carry a value (`data-aurora-form-rhythm`). */
+function called(all: string[]) {
+  const named = all.filter((n) => NAMED.test(n));
+  return named.length ? named : all.filter((n) => n.includes("="));
+}
 
 /**
  * Ties that decide nothing, or that are open: the look, a word of the selector
@@ -137,7 +143,7 @@ function rulesOf(css: string, file: string, scoped = false): Rule[] {
           text: text(complex),
           strength: sum([written, [0, own ? 1 : 0, 0]]),
           written,
-          on: new Set(names(last).filter((n) => NAMED.test(n))),
+          on: new Set(called(names(last))),
           pseudo: last
             .filter((p) => p.type === "PseudoElementSelector")
             .map((p) => p.name)
@@ -211,6 +217,9 @@ describe("the recipe that keeps a look", () => {
     expect(said(".a { margin-top: 1px }")).toBe(1);
     expect(said(".d .a { animation-duration: 2s }")).toBe(1);
     expect(said(".a::before { color: blue }")).toBe(0);
+    const named = rulesOf('[data-pitch="x"] { gap: 0 }', "part.css");
+    expect(ties('[data-pitch="x"] { gap: 1px }', named)).toHaveLength(1);
+    expect(ties('[data-pitch="y"] { gap: 1px }', named)).toHaveLength(0);
     // Svelte adds a class to a component's own rules.
     const scoped = rulesOf(
       ".a { color: red } :global(.a) { margin: 0 }",

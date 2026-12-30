@@ -702,9 +702,12 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   size(
     "Density",
     "au-form-row-gap",
-    "1rem",
+    "0.75rem",
     "the gap between two fields of one form group, wider from 48rem; a field's own line (hint, status, error) opens its row, and stands inside the gap from 2rem on",
-    { wide: "1.25rem", density: { compact: { value: "1rem" } } },
+    {
+      wide: "1.25rem",
+      density: { compact: { value: "0.75rem", wide: "1rem" } },
+    },
   ),
   size(
     "Density",

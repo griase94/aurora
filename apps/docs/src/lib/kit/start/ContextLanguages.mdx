@@ -246,15 +246,19 @@ browser only.
   stands its minus and plus; unset it is `auto`: a pair at the end with a mouse,
   either side of the number under a finger. A field's own prop wins.
 - **Form rhythm.** `formRhythm` is `auto`, `dense`, `tight`, `snug`, `regular` or
-  `roomy`: how far a field's frame stands from the next label. `auto` is 16 px on
-  a phone and 20 px from 768 px on, in a Dialog or Sheet 10 px and from 640 px on
-  16 px; the others are 10, 16, 20, 32 and 40 px, with every
-  one-line sentence of a field inside that room from `regular` on. Unset, the
-  density decides: `compact` is tight, every other `auto`; in a Dialog or Sheet
-  each is `auto`. AuroraRoot stamps it. An app on `provideAurora` alone names it
+  `roomy`: how far a field's frame stands from the next label. `auto` is 12 px on
+  a phone and 20 px from 768 px on, in a Dialog or Sheet 16 px there; the others
+  are 12, 16, 20, 32 and 40 px, with every one-line sentence of a field inside
+  that room from `regular` on. Unset, it is `auto`, which a `compact` density
+  holds at 16 px on a wide screen. AuroraRoot stamps it. An app on `provideAurora` alone names it
   twice: in the provider, for the forms in dialogs and sheets, and on its root
   element, for the forms on its pages (`formRhythmAttrs`, or `data-aurora-form-rhythm="regular"` on `<html>`).
   A Fieldset names its own with `rhythm`.
+- **Hint beside an error.** `keepHint` leaves the hint of every field in its place
+  while the field shows an error, which then stands below it. Unset, an error takes
+  the hint's place, and a field whose hint says how to fill it in keeps it with its
+  own `keepHint` (`keepDescription` on `Field.Root`). A nested provider inherits it,
+  and a field's own prop wins.
 - **Toast face.** `toastFace` is `panel`, `tint` or `quiet` and says how a toast
   shows its tone; unset, the Toaster draws `panel`. A nested provider inherits it,
   the Toaster reads the provider it stands in, and its own `face` wins.

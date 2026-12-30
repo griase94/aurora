@@ -61,7 +61,7 @@ both, from the root's props, so it is in the server HTML.
 
 `group` reads its legend as a label, 8px above the controls. `section` puts a real
 heading inside the legend; it never draws a card of its
-own. The way to the next section follows the form's pitch: 40px on a phone and 48px
+own. The way to the next section follows the form's pitch: 32px on a phone and 48px
 from 768px on, 64px at `rhythm="regular"`.
 
 <Canvas of={Stories.Group} sourceState="none" withToolbar={false} />
@@ -102,6 +102,10 @@ its heading; with one, the message carries the icon.
 
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
 
+A disabled group, and a required one, which a screen reader hears and nothing draws.
+
+<Canvas of={Stories.MoreStates} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
 <KitCanon />
@@ -141,7 +145,7 @@ fieldset's id, variant and number of invalid Fields.
 horizontal Field inside; `--au-fieldset-scroll-margin` keeps a section clear of
 a sticky header. The fields inside keep one pitch, frame to next label:
 `rhythm` names it (`auto`, `dense`, `tight`, `snug`, `regular`, `roomy`), else the nearest scope
-around it does: the app's `formRhythm`, a density (`compact` starts at tight), or
+around it does: the app's `formRhythm`, a density (`compact` is at most tight), or
 `--au-form-row-gap`, which takes any length from `0.625rem` up. A caps heading reads the
 caps label's `--caps-label-size`, `-weight`, `-tracking`, `-leading` and `-ink`.
 

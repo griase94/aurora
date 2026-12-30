@@ -152,6 +152,35 @@ test("a form further down the page finds its bar when it comes into the window",
   await expect.poll(gap).toBe(0);
 });
 
+for (const anchoring of ["auto", "none"])
+  test(`a refused submit leaves the first gap in view, scroll anchoring ${anchoring}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(storyUrl("patterns-form--long-form"), {
+      waitUntil: "load",
+    });
+    const footer = page.locator('[data-slot="form-footer"]');
+    await footer.waitFor();
+    // Safari does not follow what is put in above the window.
+    await page.addStyleTag({
+      content: `html, body { overflow-anchor: ${anchoring} }`,
+    });
+    // A submit no gate holds back: the guard refuses it.
+    await page.locator("form").evaluate((form: HTMLFormElement) => {
+      form.requestSubmit();
+    });
+    const gap = page.getByLabel("IBAN");
+    await expect(gap).toBeFocused();
+    await expect(page.locator('[data-slot="error-summary"]')).toBeAttached();
+    await expect
+      .poll(async () => {
+        const field = (await gap.boundingBox())!;
+        return (await footer.boundingBox())!.y - (field.y + field.height);
+      })
+      .toBeGreaterThan(24);
+  });
+
 test("in a page that scrolls as a whole the footer sits on AppShell's bar, clear of its raised action", async ({
   page,
 }) => {
