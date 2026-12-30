@@ -107,13 +107,6 @@ const KNOWN: [look: string, rule: string, why: string][] = [
     '[data-size="hero"]',
     "its next recipe sets the hero size",
   ],
-  // Open: which of the two should win there takes a look at the page.
-  ["frame-structure.2", "brand-mark", "the home link without a mark"],
-  ["frame-structure.2", "app-shell-scope", "the bar with a scope"],
-  ["frame-structure.2", '="rail"', "the home link of a rail"],
-  ["frame-structure.2", "app-shell-command", "the search in a wide bar"],
-  ["frame-structure.12", '[data-nav-mark="bar"]', "the mark drawn as a bar"],
-  ["frame-structure.12", '[data-layout="rail"]', "a rail"],
 ];
 
 /** @param scoped whether the rule stands in a component's own style block */
