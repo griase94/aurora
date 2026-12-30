@@ -3,13 +3,17 @@
  * which search opens, what Back closes, what the shell's bar is told. What is
  * drawn is the stylesheet's alone (`@max-[34rem]/list:`), on the server too.
  *
- * `probe` is an element inside the head that the same container query makes a
- * pixel wide from 34rem and nothing wide under it. So script has no number of
+ * `probe` is an element inside the head that the same container query makes two
+ * pixels wide from 34rem and one pixel wide under it. So script has no width of
  * its own: it hears the stylesheet's answer when that changes, by the head's
  * width or by the text size, and never comes to another one.
  *
- * The probe's height answers for the window in the same way: a pixel from
- * 48rem of it, nothing under it, where a selection's bar is the window's foot.
+ * The probe's height answers for the window in the same way: two pixels from
+ * 48rem of it, one under it, where a selection's bar is the window's foot.
+ *
+ * No answer is a size of nothing: that is what a hidden head measures, and an
+ * observer does not report a head that is shown again with the size it had
+ * hidden, though the form may have changed meanwhile.
  */
 export function watchPhoneForm(
   probe: HTMLElement,
@@ -18,7 +22,7 @@ export function watchPhoneForm(
   const read = () => {
     // Not drawn at all (a closed tab, a hidden pane): the last answer stands.
     if (probe.offsetWidth > 0 || probe.getClientRects().length > 0)
-      report(probe.offsetWidth === 0, probe.offsetHeight === 0);
+      report(probe.offsetWidth < 2, probe.offsetHeight < 2);
   };
   read();
   if (typeof ResizeObserver === "undefined") return () => {};

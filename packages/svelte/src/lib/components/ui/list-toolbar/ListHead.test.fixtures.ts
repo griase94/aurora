@@ -37,7 +37,7 @@ export const threeViews = (): ListHeadView => ({
 });
 
 /**
- * No layout here: the element that is a pixel wide in the head's wide form
+ * No layout here: the element that is two pixels wide in the head's wide form
  * (phone-form.ts) answers what the test says. Without a call every head is
  * in its phone form. Undone by `vi.restoreAllMocks()`.
  */
@@ -45,15 +45,16 @@ export const wideHead = (wide: () => boolean = () => true) =>
   vi
     .spyOn(HTMLElement.prototype, "offsetWidth", "get")
     .mockImplementation(function (this: HTMLElement) {
-      return wide() && this.className.includes("/list:w-px") ? 1 : 0;
+      if (!this.className.includes("/list:w-[2px]")) return 0;
+      return wide() ? 2 : 1;
     });
 
-/** The same element is a pixel high in a window from 48rem. Without a call the window is a phone's. */
+/** The same element is two pixels high in a window from 48rem. Without a call the window is a phone's. */
 export const wideWindow = () =>
   vi
     .spyOn(HTMLElement.prototype, "offsetHeight", "get")
     .mockImplementation(function (this: HTMLElement) {
-      return this.className.includes("md:h-px") ? 1 : 0;
+      return this.className.includes("md:h-[2px]") ? 2 : 0;
     });
 
 export const selection = (over: Partial<BarProps> = {}): BarProps => ({

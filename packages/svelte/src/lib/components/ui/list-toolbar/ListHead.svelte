@@ -313,7 +313,7 @@
 	/** A docked bar stands under what follows it in the DOM, so that steps aside in the phone's form at every window. */
 	const DOCKED = '@max-[34rem]/list:[[data-list-measure=head]:has([data-slot=selection-dock])_&]:hidden';
 	// kit-api-allow C-RESP-1: the foot is fixed to the window
-	const PROBE = 'h-0 w-0 @min-[34rem]/list:w-px md:h-px';
+	const PROBE = 'h-px w-px @min-[34rem]/list:w-[2px] md:h-[2px]';
 </script>
 
 <script lang="ts" generics="S extends ListHeadSelection = ListHeadSelection">
@@ -1037,7 +1037,7 @@
 				barLine > 0 && '-mt-(--list-head-air)'
 			]}
 		>
-			<!-- A pixel wide in the wide form, a pixel high from a 48rem window: what script reads (phone-form.ts). -->
+			<!-- Two pixels wide in the wide form, two high from a 48rem window, else one: what script reads (phone-form.ts). -->
 			<div bind:this={formProbe} class={PROBE}></div>
 		</div>
 
