@@ -120,22 +120,22 @@ one-line comment beside it. The person has not chosen yet? Then it is no decisio
 
 ## 4. Check
 
-Paste this list into your hand-back and fill every line: what you saw, or "not verified"; a line left out reads as checked. No browser in reach: all but the last two are "not verified".
+Paste this list into your hand-back and fill every line: what you saw, or "not verified"; a line left out reads as checked. No browser in reach: only the last two lines can hold more than "not verified".
 
 ```text
 Light, changed screens:                  Dark, changed screens:
 390, 744, 1024, 1440, 3440 px:
-More contrast (the system's setting, or emulated):
+More contrast on (outlines and text at their firmest, nothing lost):
 A second brand (grey):
 Given up by the preset, by look-axes.md:
-Nothing forced:
+Nothing forced:                          The brand's contract, when you made one:
 ```
 
-- **Dark is new in the app?** `pnpm exec aurora-skills check-screen src` names, under `fixed-colour`,
+- **More contrast** is the system's setting, or emulated in the browser. **Dark is new in the app?** `pnpm exec aurora-skills check-screen src` names, under `fixed-colour`,
   places that will stay light: hand the list over, and look for the rest on the screens.
 - **Given up.** A quieter preset trades contrast for calm on purpose: say what [look-axes.md](references/look-axes.md)
   says it no longer guarantees, and hold an app with a stated accessibility requirement against it.
-- **A brand passes the contract** (a line of its own when you made one): `createBrand` reports no `error` diagnostic,
+- **The brand's contract**: `createBrand` reports no `error` diagnostic,
   and a brand from data fails no pair beyond the default palette's known gaps; the test is in [brand.md](references/brand.md).
 - **A second brand.** Look once under the grey one (import `@aurora/tokens/brands/neutral.css` after Aurora, `data-aurora-brand="neutral"`
   on the root) and take both out again. A colour of the first brand that stays is a value, no token: fix the screen, not the brand.
