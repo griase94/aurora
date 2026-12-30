@@ -41,12 +41,9 @@
 		rowHover?: TableRowHover;
 		/**
 		 * What the rows are for, which sets their height under a coarse
-		 * pointer. `read`: nothing in them can be pressed, they keep the
-		 * density's height. `press`: they are 44 px targets. `auto` (default)
-		 * looks at the rows the table starts with. One that starts without rows,
-		 * or comes from the server, keeps 44 px, so nothing moves when they
-		 * arrive: say `read` there.
-		 * A row that can be pressed after all lifts a `read` table.
+		 * pointer. `press` (default): they are 44 px targets. `read`: nothing in
+		 * them can be pressed, they keep the density's height, also while they
+		 * load. A row that can be pressed after all lifts a `read` table.
 		 */
 		rowUse?: TableRowUse;
 		/**
@@ -92,7 +89,7 @@
 		type TableRootContext,
 	} from "./context.js";
 	import { tableMessages } from "./messages.js";
-	import { watchRows } from "./row-use.js";
+	import { watchForPress } from "./row-use.js";
 	import type { TableBodyState, TableColumnFacts } from "./types.js";
 
 	let {
@@ -104,7 +101,7 @@
 		onSortChange,
 		stickyHead = false,
 		rowHover = "auto",
-		rowUse = "auto",
+		rowUse = "press",
 		justify,
 		pending = false,
 		error,
@@ -250,22 +247,10 @@
 	});
 
 	const uid = $props.id();
-	/** The server drew this table: while hydrating, the id is one the page has already. */
-	const shown =
-		typeof document !== "undefined" && document.getElementById(uid) !== null;
-	let seen = $state<"read" | "press">();
-	/** Derived, so props passed anew with the same value do not start the look again. */
-	const use = $derived(rowUse);
-	/** A press found once stays. Untracked: the attachment that calls it must not run again for it. */
-	const found = (next: "read" | "press" | undefined) =>
-		untrack(() => {
-			if (seen !== "press") seen = next;
-		});
+	/** A press found once stays, so a filter never moves the rows. */
+	let pressed = $state(false);
 	/** The rows only read, all of them: one press anywhere holds every row at 44 px. */
-	const reads = $derived(
-		seen !== "press" &&
-			(rowUse === "read" || (rowUse === "auto" && seen === "read")),
-	);
+	const reads = $derived(rowUse === "read" && !pressed);
 
 	/**
 	 * How the scroller holds the table, measured after mount:
@@ -431,7 +416,7 @@
 			<div data-slot="table-track">
 				<span id={uid} data-slot="table-sentinel" data-edge="start" aria-hidden="true"></span>
 				<table
-					{@attach watchRows(use, shown, found)}
+					{@attach reads && watchForPress(() => (pressed = true))}
 					aria-label={ariaLabel}
 					aria-labelledby={ariaLabelledby}
 					aria-busy={pending || loading ? "true" : undefined}
@@ -464,7 +449,7 @@
 			/*   --au-table-control-gap: the air above and below a row's control
 			     (0.25rem); a length, so zero is `0rem` */
 			/*   --au-table-read-h: under a coarse pointer, the height of what only reads: the
-			     rows of a table nothing can be pressed in, and a head without a control.
+			     rows of a table with `rowUse="read"`, and a head without a control.
 			     Unset it is `--au-row-read-h`; `var(--au-table-press-height)` gives every row, and the
 			     head, the touch height. On `.au-table`, one or all */
 			/*   --au-table-inset: the edge to the first and last column's content; read from

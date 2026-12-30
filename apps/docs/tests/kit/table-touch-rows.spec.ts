@@ -1,6 +1,6 @@
 /**
- * Under a finger only what can be pressed takes a touch height. A table decides
- * it once for all its rows; its head goes by itself.
+ * Under a finger rows are touch targets until a table says it only reads; a
+ * press in it after all lifts all its rows. Its head goes by itself.
  * Emulated at 390 with a coarse pointer; the pointer decides, not the width.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -95,6 +95,24 @@ test.describe("table rows under a finger", () => {
       content: ".au-table { --au-row-h: 3.5rem !important; }",
     });
     expect((await heights(page, "Twelve months")).body[0]).toBe(56);
+  });
+
+  test("a table that does not say it reads has 44 px rows", async ({
+    page,
+  }) => {
+    await open(page, "rows-to-read");
+    for (const density of ["comfortable", "compact"]) {
+      await page
+        .locator('[data-slot="table"][data-row-use]')
+        .evaluateAll((tables) =>
+          tables.forEach((table) => table.removeAttribute("data-row-use")),
+        );
+      const h = await heights(page, "Twelve months", density);
+      expect([...h.body, ...h.foot], density).toEqual(
+        all(44, [...h.body, ...h.foot]),
+      );
+      expect(h.head, density).toEqual([density === "compact" ? 32 : 36]);
+    }
   });
 
   test("one press in a table holds all its rows at 44 px", async ({ page }) => {
