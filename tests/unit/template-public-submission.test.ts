@@ -131,7 +131,7 @@ describe("public-submission: the receipt after a refusal", () => {
     const { rerender } = render(PublicSubmission, { props: filled() });
     await rerender({ form: refused({ proof: word }) });
     expect(field("claim-proof").queryByText(word)).not.toBeNull();
-    expect(file().files?.[0]?.name).toBe("receipt-hardware-store.pdf");
+    expect(file().files?.[0]?.name).toBe("receipt-hardware-store.jpg");
     await fireEvent.click(screen.getByRole("button", { name: /^Remove / }));
     expect(field("claim-proof").queryByText(word)).toBeNull();
     expect(file().files).toHaveLength(0);
@@ -146,6 +146,8 @@ describe("public-submission: the receipt after a refusal", () => {
       props: { ...filled(), proof: null, form: answer },
     });
     expect(field("claim-proof").queryByText(again)).not.toBeNull();
+    // A press speaks the sentence that stands there, not another one.
+    expect(file().validationMessage).toBe(again);
   });
 });
 

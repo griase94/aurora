@@ -159,6 +159,8 @@
 		if (!offline) heldOffline = false;
 	});
 	const errors = $derived<Partial<Record<ClaimField, string>>>(refused?.errors ?? {});
+	/** What the receipt's field asks for: the line under it and the word a press speaks are one sentence. */
+	const askForProof = $derived(refused ? "Add the receipt again." : "Add the receipt.");
 
 	/** Runs once every field has passed. */
 	function submit(event: SubmitEvent) {
@@ -309,7 +311,7 @@
 								</FieldGroup>
 							</HeroPair>
 							<!-- A page that came back without the file it was sent says so at once, not on the next press. -->
-							<Field.Root for="claim-proof" name="proof" required requiredMessage="Add the receipt." description="The date and the total must be readable." error={errors.proof ?? (refused && !receipt ? "Add the receipt again." : undefined)} errorKey={form}>
+							<Field.Root for="claim-proof" name="proof" required requiredMessage={askForProof} description="The date and the total must be readable." error={errors.proof ?? (refused && !receipt ? askForProof : undefined)} errorKey={form}>
 								<Field.Label>{label("proof")}</Field.Label>
 								<FileField bind:value={receipt} accept="image/*,application/pdf" maxBytes={10 * 1024 * 1024} capture />
 							</Field.Root>
