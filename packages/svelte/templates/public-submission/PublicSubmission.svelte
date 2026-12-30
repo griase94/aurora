@@ -159,7 +159,7 @@
 		if (!offline) heldOffline = false;
 	});
 	const errors = $derived<Partial<Record<ClaimField, string>>>(refused?.errors ?? {});
-	/** What the receipt's field asks for: the line under it and the word a press speaks are one sentence. */
+	/** What the receipt's field asks for while it is empty, under it and on a press; a line of the server's own about the file comes first. */
 	const askForProof = $derived(refused ? "Add the receipt again." : "Add the receipt.");
 
 	/** Runs once every field has passed. */

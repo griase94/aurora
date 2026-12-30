@@ -146,7 +146,7 @@ describe("public-submission: the receipt after a refusal", () => {
       props: { ...filled(), proof: null, form: answer },
     });
     expect(field("claim-proof").queryByText(again)).not.toBeNull();
-    // A press speaks the sentence that stands there, not another one.
+    // What a press speaks is the sentence that stands there, not another one.
     expect(file().validationMessage).toBe(again);
   });
 });
