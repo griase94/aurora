@@ -33,12 +33,12 @@
       "now": "The home link is 8.25rem wide, the search stands at the end with up to 24rem, and the glyph and the picture stand on the gutter.",
       "keep": {
         "css": [
-          "[data-slot=\"app-shell\"][data-model] [data-slot=\"app-shell-topbar-row\"] > [data-slot=\"app-shell-home\"] { flex: 1 1 auto; min-inline-size: 6rem; }",
-          "@container app-shell (min-width: 40rem) { [data-slot=\"app-shell\"][data-model=\"top\"] [data-slot=\"app-shell-topbar-row\"] > [data-slot=\"app-shell-home\"] { flex: none; min-inline-size: 0; } }",
-          "[data-slot=\"app-shell\"][data-model] [data-slot=\"app-shell-topbar-row\"] > [data-slot=\"app-shell-lead\"] { flex: 1 1 auto; min-inline-size: 6rem; }",
-          "[data-slot=\"app-shell\"][data-model] [data-slot=\"app-shell-lead\"] > [data-slot=\"app-shell-home\"] { inline-size: 100%; }",
-          "@container app-shell (min-width: 40rem) { [data-slot=\"app-shell\"][data-model=\"top\"] [data-slot=\"app-shell-topbar-row\"] > [data-slot=\"app-shell-lead\"] { flex: none; min-inline-size: 0; } [data-slot=\"app-shell\"][data-model=\"top\"] [data-slot=\"app-shell-lead\"] > [data-slot=\"app-shell-home\"] { inline-size: auto; } }",
-          "[data-slot=\"app-shell\"][data-measured] [data-slot=\"app-shell-command\"]:not([data-icon-only]) { justify-content: center; flex: 0 1 36rem; min-inline-size: 0; margin-inline: auto; }",
+          "[data-slot=\"app-shell\"][data-model] [data-slot=\"app-shell-topbar-row\"]:not(:has(> [data-slot=\"app-shell-scope\"] > *)) > [data-slot=\"app-shell-home\"].app-shell-home[data-slot][data-slot][data-slot] { flex: 1 1 auto; min-inline-size: 6rem; }",
+          "@container app-shell (min-width: 40rem) { [data-slot=\"app-shell\"][data-model=\"top\"] [data-slot=\"app-shell-topbar-row\"]:not(:has(> [data-slot=\"app-shell-scope\"] > *)) > [data-slot=\"app-shell-home\"].app-shell-home[data-slot][data-slot][data-slot] { flex: none; min-inline-size: 0; } }",
+          "[data-slot=\"app-shell\"][data-model] [data-slot=\"app-shell-topbar-row\"]:not(:has(> [data-slot=\"app-shell-scope\"] > *)) > [data-slot=\"app-shell-lead\"].app-shell-lead[data-slot][data-slot][data-slot] { flex: 1 1 auto; min-inline-size: 6rem; }",
+          "[data-slot=\"app-shell\"][data-model] [data-slot=\"app-shell-topbar-row\"]:not(:has(> [data-slot=\"app-shell-scope\"] > *)) > [data-slot=\"app-shell-lead\"] > .app-shell-home { inline-size: 100%; }",
+          "@container app-shell (min-width: 40rem) { [data-slot=\"app-shell\"][data-model=\"top\"] [data-slot=\"app-shell-topbar-row\"]:not(:has(> [data-slot=\"app-shell-scope\"] > *)) > [data-slot=\"app-shell-lead\"].app-shell-lead[data-slot][data-slot][data-slot] { flex: none; min-inline-size: 0; } [data-slot=\"app-shell\"][data-model=\"top\"] [data-slot=\"app-shell-topbar-row\"]:not(:has(> [data-slot=\"app-shell-scope\"] > *)) > [data-slot=\"app-shell-lead\"] > .app-shell-home { inline-size: auto; } }",
+          "[data-slot=\"app-shell\"][data-measured] [data-slot=\"app-shell-topbar-row\"]:not(:has(> [data-slot=\"app-shell-scope\"] > *)) > .app-shell-command:not([data-icon-only]) { justify-content: center; flex: 0 1 36rem; min-inline-size: 0; margin-inline: auto; }",
           "[data-slot=\"app-shell-menu-button\"][data-slot] { margin-inline-start: 0; }",
           "[data-slot=\"app-shell-account\"][data-slot] { margin-inline-end: 0; }"
         ]
@@ -165,10 +165,10 @@
       "now": "Every pill is as wide as its parent's with the label stepped in, an arrow marks a new tab, and a pressed row sinks by a pixel.",
       "keep": {
         "css": [
-          "[data-slot=\"side-nav\"][data-layout] [data-slot=\"side-nav-panel\"] > [data-slot=\"side-nav-children\"] { padding-inline-start: 1.875rem; }",
-          "[data-slot=\"side-nav\"][data-layout] [data-slot=\"side-nav-children\"] [data-slot=\"side-nav-children\"] { padding-inline-start: 0.75rem; }",
-          "[data-slot=\"side-nav\"][data-layout] [data-slot=\"side-nav-children\"] :is([data-slot=\"side-nav-link\"], [data-slot=\"side-nav-toggle\"][data-row], [data-slot=\"side-nav-group-label\"]) { padding-inline-start: 0.75rem; }",
-          "[data-slot=\"side-nav\"][data-layout] [data-slot=\"side-nav-link\"] + [data-slot=\"side-nav-toggle\"]:not([data-row]) { padding-inline-start: 0; }",
+          "[data-slot=\"side-nav\"][data-layout]:not([data-nav-mark=\"bar\"]) [data-slot=\"side-nav-panel\"] > [data-slot=\"side-nav-children\"] { padding-inline-start: 1.875rem; } [data-slot=\"side-nav\"][data-layout][data-nav-mark=\"bar\"] [data-slot=\"side-nav-panel\"] > [data-slot=\"side-nav-children\"] { padding-inline-start: calc(1.875rem + var(--_panel-pad, 0px)); }",
+          "[data-slot=\"side-nav\"][data-layout]:not([data-nav-mark=\"bar\"]) [data-slot=\"side-nav-children\"] [data-slot=\"side-nav-children\"] { padding-inline-start: 0.75rem; } [data-slot=\"side-nav\"][data-layout][data-nav-mark=\"bar\"] [data-slot=\"side-nav-children\"] [data-slot=\"side-nav-children\"][data-slot] { padding-inline-start: calc(0.75rem + var(--_panel-pad, 0px)); }",
+          "[data-slot=\"side-nav\"][data-layout][data-slot] [data-slot=\"side-nav-children\"] :is([data-slot=\"side-nav-link\"], [data-slot=\"side-nav-toggle\"][data-row], [data-slot=\"side-nav-group-label\"]) { padding-inline-start: 0.75rem; }",
+          "[data-slot=\"side-nav\"][data-layout] [data-slot=\"side-nav-link\"] + .side-nav-toggle:not([data-row]) { padding-inline-start: 0; }",
           "[data-slot=\"side-nav\"][data-layout] [data-slot=\"side-nav-external\"] { display: none; }",
           "[data-slot=\"side-nav\"][data-layout] :is([data-slot=\"side-nav-link\"], [data-slot=\"side-nav-toggle\"][data-row], a[data-slot=\"side-nav-flyout-title\"]):active { translate: none; }"
         ]

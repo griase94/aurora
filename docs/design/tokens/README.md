@@ -91,7 +91,7 @@ field. Tailwind: `bg-skeleton`.
 card, so text uses `--primary-text` (a unit guard bans a bare `text-primary`)
 and decorative tints and glows use `--brand-vivid`, which keeps the P3 lift. The
 selected row mixes from `--au-primary-mix-source`: the same colour, or a step of its
-ramp where that would not show on the card. `::selection` (`--highlight`) keeps the vivid tint
+ramp where that does not stand 3:1 off the card. `::selection` (`--highlight`) keeps the vivid tint
 (Einnahme 2.94:1); it is a component exemption in the pair table until it moves to the
 `-text` role.
 

@@ -72,4 +72,19 @@ describe("--field-readonly-icon follows --ink-500", () => {
       px("--ink-500", tokens).toLowerCase(),
     );
   });
+
+  // Every scope that sets the lock's grey itself needs the one of forced
+  // colours too: `!important` on the page does not reach past its own value.
+  it("forced colours take one grey in every scope that draws the lock", () => {
+    const forced = fields.slice(
+      fields.indexOf("@media (forced-colors: active)"),
+    );
+    expect(
+      iconStroke(
+        forced,
+        ":root,\n  [data-aurora-brand],\n  [data-theme],\n  .dark,\n  [data-aurora-mode]",
+        "--field-readonly-icon",
+      ),
+    ).toBe("#767676");
+  });
 });
