@@ -283,7 +283,7 @@ export const LOOK_AXES = {
       overlay: {
         for: "A dialog, a sheet, a menu, a popover: in Dark they are lighter than a card, so a card's tint is hardly there. Not a fullscreen dialog, which is the page.",
         promises:
-          "In Dark a tint is mixed into the page's ground and lies in the overlay like a well, told apart from it in every tone; its text gains contrast. Light does not change.",
+          "In Dark a tint is mixed into a darker ground and lies in the overlay like a well: it keeps its hue, stands about as far off the overlay as it does off a card, and its text gains contrast. Light does not change.",
       },
     },
     default: "page",

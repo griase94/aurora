@@ -2,7 +2,7 @@
 /**
  * What a tint lies on (`data-aurora-plane`). In Dark an overlay is lighter than
  * a card, so a tint made for the card is hardly there: on an overlay it is
- * mixed into the page's ground and lies there like a well.
+ * mixed into a darker ground and lies there like a well, in its own hue.
  */
 import { describe, expect, it } from "vitest";
 import { NEUTRAL_BRAND_INPUT } from "../../scripts/generate-extra.js";
@@ -110,6 +110,25 @@ describe("a tint on an overlay", () => {
       expect(lost).toEqual([]);
     },
   );
+
+  // A ground with the brand's hue would turn an amber brown and a green blue.
+  it.each(CASES)("%s, %s: a tone keeps its hue", (id, tones) => {
+    const hue = (plane: LookPreset<"plane">, name: string) =>
+      parseColor(
+        toHex(
+          resolveColor(
+            `var(--${name})`,
+            maps(id, plane, tones, "dark"),
+            "dark",
+          ),
+        ),
+      ).h;
+    for (const tone of ["critical", "warn", "success", "info"]) {
+      const name = `au-${tone}-tint`;
+      const turn = Math.abs(hue("overlay", name) - hue("page", name)) % 360;
+      expect(Math.min(turn, 360 - turn), name).toBeLessThan(8);
+    }
+  });
 
   // A fullscreen dialog drops the light of its step: on that bare ground a well would be the ground itself.
   it.each(CASES)(

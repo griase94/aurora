@@ -55,7 +55,7 @@ A component reads the part through `toneTokens`, never a palette name.
 
 One tint formula for every tinted surface: the accent at `--tint-mix` (13 %) mixed in oklab into `--au-tint-ground`. In Dark
 the mix is 18 % into the card's lightness without its violet, so a green tint stays green.
-On an overlay in Dark it is mixed into the page's ground instead (`--au-tint-plane`), because the overlay is as light as the tint would be.
+On an overlay in Dark it is mixed into a darker step of that ground instead (`--au-tint-plane`), because the overlay is as light as the tint would be.
 The tints of critical, warn and success take their shares and the space they mix in from
 [the tones axis](?path=/docs/foundations-theming-and-brands--docs).
 In Dark critical is the one tint with a share of its own, 24 % of a cooler red: a share of its fill turns brown there, like a warning.

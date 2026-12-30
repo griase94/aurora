@@ -643,8 +643,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "plane",
     "au-plane-well",
     "percentage",
-    { page: "0%", overlay: "100%" },
-    "plane: how far a tint in Dark is mixed into the page's ground instead of the card's: 0% on the page, 100% on an overlay",
+    { page: "0%", overlay: "30%" },
+    "plane: how much black goes into the ground a tint is mixed into in Dark: none on the page, enough on an overlay that a tint lies below it",
   ),
   knob(
     "marks",
@@ -1210,9 +1210,9 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "Tint",
     "au-tint-plane",
     "var(--au-tint-ground)",
-    "what a tint is mixed into where it lies: the tint ground, and on an overlay in Dark the page's ground",
+    "what a tint is mixed into where it lies: the tint ground, and on an overlay in Dark a darker step of it, with no colour of its own",
     {
-      dark: "color-mix(in oklab, var(--au-surface) var(--au-plane-well), var(--au-tint-ground))",
+      dark: "color-mix(in oklab, var(--au-ref-black) var(--au-plane-well), var(--au-tint-ground))",
     },
   ),
   core(

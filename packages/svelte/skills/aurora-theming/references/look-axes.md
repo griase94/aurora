@@ -315,15 +315,15 @@ look when it opens moves everything below.
 
 `data-aurora-plane`
 
-| Preset    | What it is for                                                             | What it promises                                                                                                      |
-| --------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `page`    | the default: the page and the cards on it                                  | every tint is mixed into the card's colour; its text passes the contrast contract                                     |
-| `overlay` | a dialog, a sheet, a menu, a popover: in Dark they are lighter than a card | in Dark a tint is mixed into the page's ground and lies there like a well; its text gains contrast; Light is the same |
-| `custom`  | a look between the two                                                     | nothing: the element sets the knob itself                                                                             |
+| Preset    | What it is for                                                             | What it promises                                                                                  |
+| --------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `page`    | the default: the page and the cards on it                                  | every tint is mixed into the card's colour; its text passes the contrast contract                 |
+| `overlay` | a dialog, a sheet, a menu, a popover: in Dark they are lighter than a card | in Dark a tint lies in it like a well, in its own hue; its text gains contrast; Light is the same |
+| `custom`  | a look between the two                                                     | nothing: the element sets the knob itself                                                         |
 
-| Knob              | What it is                                                                                    |
-| ----------------- | --------------------------------------------------------------------------------------------- |
-| `--au-plane-well` | how far a tint in Dark is mixed into the page's ground: `0%` the card's colour, `100%` a well |
+| Knob              | What it is                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| `--au-plane-well` | how much black goes into `--au-tint-ground` in Dark: `0%` a card's tint, `30%` a well |
 
 - **This axis is no taste of the app.** Dialog, ConfirmDialog, Sheet, BottomSheet, Popover,
   DropdownMenu, Combobox, Toggletip, the search field's suggestions, the panel of GlobalSearch,

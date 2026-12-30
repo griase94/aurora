@@ -601,12 +601,12 @@
     );
 
     /* ── Tint ── */
-    /* what a tint is mixed into where it lies: the tint ground, and on an overlay in Dark the page's ground */
+    /* what a tint is mixed into where it lies: the tint ground, and on an overlay in Dark a darker step of it, with no colour of its own */
     --au-tint-plane: light-dark(
       var(--au-tint-ground),
       color-mix(
         in oklab,
-        var(--au-surface) var(--au-plane-well),
+        var(--au-ref-black) var(--au-plane-well),
         var(--au-tint-ground)
       )
     );
@@ -1898,7 +1898,7 @@
      the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-plane] *)),
   :where([data-aurora-plane]):where(:not([data-aurora-plane] *)) {
-    /* plane: how far a tint in Dark is mixed into the page's ground instead of the card's: 0% on the page, 100% on an overlay */
+    /* plane: how much black goes into the ground a tint is mixed into in Dark: none on the page, enough on an overlay that a tint lies below it */
     --au-plane-well: 0%;
   }
 
@@ -1909,7 +1909,7 @@
 
   /* Look axis plane, overlay: the values this scope restates. */
   :where([data-aurora-plane="overlay"]) {
-    --au-plane-well: 100%;
+    --au-plane-well: 30%;
   }
 
   /* Look axis marks, outside every scope of it and on the outermost one: the
@@ -2418,7 +2418,7 @@
       var(--au-tint-ground),
       color-mix(
         in oklab,
-        var(--au-surface) var(--au-plane-well),
+        var(--au-ref-black) var(--au-plane-well),
         var(--au-tint-ground)
       )
     );

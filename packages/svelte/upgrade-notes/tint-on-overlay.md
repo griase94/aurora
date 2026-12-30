@@ -1,14 +1,14 @@
 # In Dark a tint on a dialog, a sheet or a menu lies below it
 
 - In Dark an overlay is lighter than a card, about as light as a tint made for the card, so a callout or a chosen row in a
-  dialog was hardly set off from it. On an overlay a tint is mixed into the page's ground now and lies there like a well. Text
-  on it gains contrast. Light does not change, nor does a tint on a page or a card.
+  dialog was hardly set off from it. On an overlay a tint is mixed into a darker ground now and lies there like a well, in its
+  own hue. Text on it gains contrast. Light does not change, nor does a tint on a page or a card.
 - Dialog, ConfirmDialog, Sheet, BottomSheet, Popover, DropdownMenu, Combobox, Toggletip, the search field's suggestions, the
   panel of GlobalSearch, the flyout of a navigation rail and the toasts do it themselves, with the new attribute `data-aurora-plane="overlay"`. A toast
   with the `tint` face stays as it is, and so does a dialog in `presentation="fullscreen"` on a phone: it is the page.
 - The phone drawer of an AppShell is the sidebar over the page: in Dark it has the sidebar's own ground now, without the light
   step of an overlay, so the row of the current page shows in it as it does in the sidebar.
-- An app that draws an overlay itself: put the attribute on it. Find: `grep -rnE "bg-popover|surface-overlay|--(color-)?popover\b" src`.
+- An app that draws an overlay itself: put the attribute on it. Find: `grep -rnE "bg-popover|surface-overlay|--(color-)?popover([^-a-z]|$)" src`.
 - An app that sets a tint role itself, by its new or its old name (`--au-warn-tint`, `--sev-warn-tint`), sets it for the page
   only: the overlays compute the role again, in Light too. Find:
   `grep -rnE -- "--([a-z-]+-tint(-hover)?|au-current-fill|au-pill-on-ground)([\"'],|[\"']?\s*(:|=|$))" src`.
@@ -18,10 +18,9 @@
   entry `critical-tint-in-dark` gives to keep the old ground of an error reaches the overlays by itself.
 - A test that reads the colour of a tint inside an overlay in Dark finds another one. Find:
   `grep -rnE -A6 "getComputedStyle|toHaveCSS" src tests | grep -iE "background|-tint"`. Roles, names and slots are as before.
-- `--au-tint-ground` (old name `--tint-ground`) is the ground of a tint on a page or a card. An app that sets it changes the overlays in
-  Dark no longer: they mix into `--au-surface`; set `--au-tint-plane` for `[data-aurora-plane="overlay"]` to have them follow. An app with a tint
-  of its own, mixed into it: mix it into `--au-tint-plane` and declare it for `[data-aurora-plane]` too, so it lies in a Dark
-  dialog like the others. Until then it looks as before. Find both: `grep -rnE -- "--(au-)?tint-ground" src`.
+- An app that sets `--au-tint-ground` (old name `--tint-ground`) sets it for the overlays too: in Dark they put 30 % black into it. An
+  app with a tint of its own, mixed into it: mix it into `--au-tint-plane` and declare it for `[data-aurora-plane]` too, so it lies in a
+  Dark dialog like the others. Until then it looks as before. Find both: `grep -rnE -- "--(au-)?tint-ground" src`.
 - Check in Dark: an error in a form dialog, a warning in a sheet, a chosen option in a menu, a toast of each tone.
 
 ```json aurora-entry
@@ -43,7 +42,7 @@
       ],
       "look": "changed",
       "was": "In Dark a tint on an overlay had the overlay's own lightness (1.0 to 1.1:1).",
-      "now": "It lies below the overlay, told apart from it in every tone; its text gains contrast.",
+      "now": "It lies below the overlay, about as far off it as off a card (1.1 to 1.3:1), in its own hue.",
       "keep": {
         "css": "[data-aurora-plane=\"overlay\"] { --au-plane-well: 0%; }"
       },
