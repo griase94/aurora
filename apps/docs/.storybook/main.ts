@@ -236,6 +236,11 @@ ${MANAGER_FONT_FACES}
     return {
       ...config,
       root: DOCS,
+      // `import.meta.env?.["…"]` (handbuch/build.ts) makes Vite inline the whole
+      // env object, and its default prefix `VITE_` is where Vercel repeats its
+      // own variables: a commit's author, message, branch and URLs. The
+      // Handbook reads STORYBOOK_ only.
+      envPrefix: "STORYBOOK_",
       plugins: [
         // Before the Svelte CSF plugin reads a stories file (public-elide.ts).
         ...(KIT_PUBLIC ? [publicStoryMeta()] : []),
