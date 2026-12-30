@@ -30,6 +30,7 @@
         "button",
         "dialog",
         "field",
+        "field-group",
         "fieldset",
         "hero-field",
         "list-toolbar",
