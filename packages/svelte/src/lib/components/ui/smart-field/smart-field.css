@@ -444,9 +444,8 @@
     > .smart-status[data-s="none"] {
     position: absolute;
     inset-inline-end: calc(var(--smart-pad-x, 0.75rem) * var(--field-box, 1));
-    top: 50%;
-    translate: 0 -50%;
-    margin: 0;
+    inset-block: 0;
+    margin: auto 0;
     pointer-events: none;
   }
   /* A shown status sits right against the trail. Only a shown one: an empty

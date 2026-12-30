@@ -17,14 +17,14 @@ const FIELDS: { name: string; story: string; at?: string; lead?: boolean }[] = [
   { name: "IbanField", story: "components-fields-ibanfield--playground" },
   { name: "IbanField, compact", story: "components-fields-ibanfield--compact" },
   { name: "PostcodeCity", story: "components-fields-postcodecity--playground" },
-  { name: "MoneyField", story: "components-fields-moneyfield--playground" },
+  { name: "MoneyField", story: "components-fields-moneyfield--all-variants" },
   {
     name: "MoneyField without sums",
     story: "components-fields-moneyfield--no-calculate",
   },
   {
-    name: "MoneyField in pounds",
-    story: "components-fields-moneyfield--english",
+    name: "MoneyField, the symbol first",
+    story: "components-fields-moneyfield--playground",
     lead: true,
   },
   {

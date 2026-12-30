@@ -1418,12 +1418,12 @@
 			:global(.money-shell[data-fits]:not([data-composing]) .smart-trail) {
 			display: none;
 		}
-		.money-field:not([data-plus], [data-size='hero'], [data-currency='edge']) :global(.smart-status[data-s='none']) {
+		.money-field:not([data-charge='none'], [data-plus], [data-size='hero'], [data-currency='edge'])
+			:global(.smart-status[data-s='none']) {
 			position: absolute;
 			inset-inline-end: calc(var(--smart-pad-x, 0.75rem) * var(--field-box, 1));
-			top: 50%;
-			translate: 0 -50%;
-			margin: 0;
+			inset-block: 0;
+			margin: auto 0;
 			pointer-events: none;
 		}
 
