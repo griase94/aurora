@@ -1576,7 +1576,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "Charts",
     "au-chart-positive",
     "var(--au-ref-chart-positive)",
-    "the positive series (income, a surplus): its line, dot or bar (>= 3:1 on card and page)",
+    "the positive series (income, a surplus): its line, dot or bar (>= 3:1 on a card and the plain page; 2.98:1 in Light where a page's wash is darkest)",
   ),
   core(
     "Charts",

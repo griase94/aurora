@@ -853,7 +853,7 @@
       ),
       var(--au-ref-chart-negative-ground)
     );
-    /* the positive series (income, a surplus): its line, dot or bar (>= 3:1 on card and page) */
+    /* the positive series (income, a surplus): its line, dot or bar (>= 3:1 on a card and the plain page; 2.98:1 in Light where a page's wash is darkest) */
     --au-chart-positive: var(--au-ref-chart-positive);
     /* the ground of an area or a chip of the positive series */
     --au-chart-positive-tint: light-dark(

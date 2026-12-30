@@ -259,13 +259,15 @@
     background-color: var(--sev-critical-tint);
     color: var(--sev-critical-on-tint);
   }
-  /* The lighter of the two layers: under the press layer the critical ink
-     falls to 4:1 in Dark. */
+  /* In Light the lighter of the two layers. In Dark every light layer takes the
+     critical ink under 4.5:1, so the press goes towards black, as on a critical
+     button. */
   [data-menu-row][data-tone="critical"]:active {
-    background-image: linear-gradient(
+    --_step: light-dark(
       var(--au-state-hover),
-      var(--au-state-hover)
+      color-mix(in srgb, black 12%, transparent)
     );
+    background-image: linear-gradient(var(--_step), var(--_step));
   }
 
   [data-menu-row]:is([data-disabled], [data-locked]) {

@@ -16,10 +16,9 @@
   and tile of critical and success are drawn from a step of their own now (`critical-8`,
   `success-8`), and the critical mark has one too (`critical-mark`): changing the fill alone no
   longer moves them. In Dark the critical edge and tile are drawn from the critical text (`critical-11`).
-- An app that kept its old edges with the CSS of `tone-edges.md`, or its old critical tile with that
-  of `feedback-finish.md`, adds `:not([data-aurora-tones="pop"], [data-aurora-tones="custom"])` to
-  that rule's selector before it sets another tone: the rule would paint over the new colours.
-- In the same way, overriding `--au-success-mark` no longer moves the success tint, edge and
+- An app that copied the CSS of `tone-edges.md` or `feedback-finish.md` into a stylesheet of its own copies it again before it
+  sets another tone: the old rule would paint over the new colours. `aurora-keep.css` gets the new rule from `aurora-upgrade`.
+- Overriding `--au-success-mark` no longer moves the success tint, edge and
   tile (set `--au-tones-success-8`), and overriding `--au-critical-text` no longer moves the
   critical mark in Dark (set `--au-tones-critical-mark`).
 - `--au-tint-mix` no longer reaches the Light tints of critical, warn and success: they read
