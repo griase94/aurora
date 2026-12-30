@@ -960,15 +960,15 @@
   }
 
   /* While the row has the room the brand is as wide as it is without a cut: `--au-app-shell-brand-width` at most, more
-     only for what cannot wrap. A name with `truncate` gets there by itself, and ends in dots. */
+     only for what cannot wrap. One name with `truncate`, alone or after an svg, gets there by itself and ends in dots. */
   @container app-shell (min-width: 40rem) {
-    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand:is(:has(img), :not(:has(.truncate:last-child))) {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand:not(:has(> * > .truncate:only-child, > * > svg:first-child + .truncate:last-child, > * > :only-child > svg:first-child + .truncate:last-child)) {
       --_brand-part-min: auto;
       display: grid;
       grid-template-columns: fit-content(var(--_home-w));
     }
 
-    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand:is(:has(img), :not(:has(.truncate:last-child))) > .app-shell-brand-parts {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand:not(:has(> * > .truncate:only-child, > * > svg:first-child + .truncate:last-child, > * > :only-child > svg:first-child + .truncate:last-child)) > .app-shell-brand-parts {
       display: flex;
       align-items: center;
     }

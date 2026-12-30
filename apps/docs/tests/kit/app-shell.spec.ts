@@ -1190,6 +1190,14 @@ test("from a tablet on a logo and a brand that wraps are as wide as the brand's 
       brand.textContent = "Fieldwork of the northern district";
     });
   await widths(132);
+  // Also over a last line that ends in dots.
+  await slot(page, "app-shell-topbar-row")
+    .locator(".app-shell-brand-parts")
+    .evaluate((brand) => {
+      brand.innerHTML =
+        '<span><b style="display:block">Fieldwork of the northern district</b><small class="truncate" style="display:block">North depot</small></span>';
+    });
+  await widths(132);
   await shell(page).evaluate((el) =>
     el.style.setProperty("--au-app-shell-brand-width", "10rem"),
   );
