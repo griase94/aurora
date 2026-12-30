@@ -62,7 +62,7 @@
 {#snippet trailingOpen()}<StatusPill tone="open" dot>Offen</StatusPill><Money valueInCents={REGELBEITRAG_CENTS} class="text-lead font-semibold" />{/snippet}
 {#snippet archived()}<StatusPill tone="neutral" dot>archiviert</StatusPill>{/snippet}
 {#snippet leading()}
-  <span class="grid size-9 place-items-center rounded-full text-meta font-semibold text-white [background-image:var(--gradient-brand-strong)]" aria-hidden="true">KW</span>
+  <span class="grid size-9 place-items-center rounded-full text-meta font-semibold text-primary-foreground [background-image:var(--gradient-brand-strong)]" aria-hidden="true">KW</span>
 {/snippet}
 {#snippet menuItems({ close }: { close: () => void })}
   <DropdownMenuItem onSelect={close}>Bearbeiten</DropdownMenuItem>

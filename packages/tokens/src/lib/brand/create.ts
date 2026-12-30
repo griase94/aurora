@@ -274,6 +274,21 @@ const FAINT_HUE = 0.06;
 const chosenInk = (p: { primaryText: Lch }): "ink1" | "primaryText" =>
   p.primaryText.c < FAINT_HUE ? "ink1" : "primaryText";
 
+/**
+ * How much of a colour is hue: none up to a chroma of 0.02, all from
+ * FAINT_HUE. What a grey may not do (glow, stand as a link in the grey of
+ * muted text) fades in between instead of turning over at one value. The
+ * icon tile of EmptyState has the same share in CSS.
+ */
+const hueShare = (c: number): number =>
+  Math.min(1, Math.max(0, (c - ACHROMATIC) / (FAINT_HUE - ACHROMATIC)));
+
+/**
+ * The lightness of links and brand text in an ink without a hue: near ink-1,
+ * and with what hue it has. At the usual one it is the grey of muted text.
+ */
+const FAINT_TEXT_L: Record<Mode, number> = { light: 0.28, dark: 0.92 };
+
 /** Closer than this (OKLab) a chosen ground and a row under a pointer look the same. */
 const CHOSEN_STEP = 0.016;
 
@@ -861,6 +876,24 @@ export function createBrand(input: BrandInput): Brand {
         c,
       ),
     );
+    const brandText = solve(
+      tone(seed, light ? Math.min(seed.l, 0.55) : Math.max(seed.l, 0.72)),
+      grounds.slice(0, 5),
+      MINIMUM.text,
+      dir,
+      seed,
+    );
+    /** The less hue the ink has, the nearer to ink-1; never more colourful than it was. */
+    const strongText = (): Lch => {
+      const strongest = light
+        ? Math.min(brandText.l, FAINT_TEXT_L.light)
+        : Math.max(brandText.l, FAINT_TEXT_L.dark);
+      const near = tone(
+        seed,
+        strongest + (brandText.l - strongest) * hueShare(brandText.c),
+      );
+      return inSrgb({ ...near, c: Math.min(near.c, brandText.c) });
+    };
     return {
       ...surfaces,
       ink1,
@@ -875,13 +908,7 @@ export function createBrand(input: BrandInput): Brand {
       fill,
       on,
       partner,
-      primaryText: solve(
-        tone(seed, light ? Math.min(seed.l, 0.55) : Math.max(seed.l, 0.72)),
-        grounds.slice(0, 5),
-        MINIMUM.text,
-        dir,
-        seed,
-      ),
+      primaryText: brandText.c < FAINT_HUE ? strongText() : brandText,
       selection: solve(
         tone(
           accent,
@@ -925,17 +952,32 @@ export function createBrand(input: BrandInput): Brand {
    */
   const tintSource = (p: Palette, l = p.tintL): Lch =>
     duo ? mixOklab(tone(seed, l), tone(accent, l), 0.3) : tone(seed, l);
-  /** The edge and highlight source: the seed where it shows on the card. */
-  const mixSource = (mode: Mode): Lch =>
-    deltaE(seed, palette[mode].raised) >= 0.2
-      ? seed
-      : tone(seed, SOLID_L[mode]);
+  /**
+   * A brand colour where it shows on the card, else a step of its ramp. In
+   * Dark a colour darker than the card never shows, a black one included.
+   */
+  const shown = (c: Lch, mode: Mode): Lch =>
+    deltaE(c, palette[mode].raised) >= 0.2 &&
+    (mode === "light" || c.l > palette.dark.raised.l)
+      ? c
+      : tone(c, SOLID_L[mode]);
+  /** The edge and highlight source. */
+  const mixSource = (mode: Mode): Lch => shown(seed, mode);
+  const wideMix = (mode: Mode): string =>
+    mixSource(mode) === seed ? oklchText(seedRaw) : hex(mixSource(mode));
 
   function valuesOf(): Record<string, BrandValue> {
     const L = palette.light;
     const D = palette.dark;
     const edgeL = L.ink1;
     const white: Lch = { l: 1, c: 0, h: 0 };
+    // In Dark a button and a chosen pill cast their own colour. A pale one
+    // without a hue (a grey or near-black seed) would cast white smoke, so it
+    // casts a shadow; its own colour comes in with its hue.
+    const darkCast = (own: Lch): Lch =>
+      own.l > LIGHT_FILL_FROM
+        ? mixOklab(own, { l: 0, c: 0, h: 0 }, hueShare(own.c))
+        : own;
     const chosenRole = (p: Palette) =>
       chosenInk(p) === "ink1" ? "var(--au-ink-1)" : "var(--au-primary-text)";
     const pair = (pick: (p: Palette) => Lch): BrandValue =>
@@ -968,18 +1010,29 @@ export function createBrand(input: BrandInput): Brand {
     });
     const [inner, control, surfaceRadius, stage] =
       RADII[input.radius ?? "default"];
-    const brandStops = (p: Palette) => [
-      hex(seed),
-      hex(p.strong[1]!),
-      hex(accent),
+    // The brand's gradients hold its exact colours. Only where the seed itself
+    // would not show on the Dark card is what does not show a step of its ramp:
+    // one stop lifted alone would run from a navy into a bright blue.
+    const lifted = shown(seed, "dark") !== seed;
+    const stop = (c: Lch, mode: Mode): Lch =>
+      mode === "dark" && lifted ? shown(c, mode) : c;
+    const brandStops = (mode: Mode) => [
+      hex(stop(seed, mode)),
+      hex(stop(L.strong[1]!, mode)),
+      hex(stop(accent, mode)),
     ];
-    const wideStops = (p: Palette) => [
-      wide(seedRaw) ? oklchText(seedRaw) : hex(seed),
-      hex(p.strong[1]!),
-      accentRaw && wide(accentRaw) ? oklchText(accentRaw) : hex(accent),
-    ];
-    const softStops = (alpha: number) =>
-      [seed, palette.light.strong[1]!, accent].map((c) => withAlpha(c, alpha));
+    const wideStops = (mode: Mode) => {
+      const [from, middle, to] = brandStops(mode);
+      // A lifted stop is the same colour on every screen.
+      const exact = (raw: Lch, c: Lch) => wide(raw) && stop(c, mode) === c;
+      return [
+        exact(seedRaw, seed) ? oklchText(seedRaw) : from!,
+        middle!,
+        accentRaw && exact(accentRaw, accent) ? oklchText(accentRaw) : to!,
+      ];
+    };
+    const softStops = (mode: Mode, alpha: number) =>
+      [seed, L.strong[1]!, accent].map((c) => withAlpha(stop(c, mode), alpha));
 
     return {
       ...DEFAULT_BRAND_VALUES,
@@ -1048,10 +1101,13 @@ export function createBrand(input: BrandInput): Brand {
       "au-primary-text": pair((p) => p.primaryText),
       "au-primary-partner": pair((p) => p.partner),
       "au-primary-tint-source": pair(tintSource),
-      "au-primary-mix-source": ld(
-        hex(mixSource("light")),
-        hex(mixSource("dark")),
-      ),
+      "au-primary-mix-source": {
+        ...ld(hex(mixSource("light")), hex(mixSource("dark"))),
+        // The seed itself keeps its exact colour, a step of its ramp has none.
+        ...(wide(seedRaw) && {
+          p3: ld(wideMix("light"), wideMix("dark")),
+        }),
+      },
       // The chosen tint shares the brand tint's solved source: mixed from the
       // fill itself, it is a shade deeper, and mid-tone seeds left the chosen
       // label just under 4.5:1 on it. `withChosenGround` measures the result.
@@ -1060,15 +1116,20 @@ export function createBrand(input: BrandInput): Brand {
       "au-focus-ring": { light: "var(--au-primary-text)" },
       "au-selection": pair((p) => p.selection),
       "au-gradient-brand": {
-        light: gradient("92deg", brandStops(L), brandStops(L), ["", "55%", ""]),
+        light: gradient("92deg", brandStops("light"), brandStops("dark"), [
+          "",
+          "55%",
+          "",
+        ]),
         ...(wide(seedRaw) || wide(accentRaw)
           ? {
               p3: {
-                light: gradient("92deg", wideStops(L), wideStops(L), [
-                  "",
-                  "55%",
-                  "",
-                ]),
+                light: gradient(
+                  "92deg",
+                  wideStops("light"),
+                  wideStops("dark"),
+                  ["", "55%", ""],
+                ),
               },
             }
           : {}),
@@ -1081,19 +1142,23 @@ export function createBrand(input: BrandInput): Brand {
         ]),
       },
       "au-gradient-brand-soft": {
-        light: gradient("92deg", softStops(0.1), softStops(0.18)),
+        light: gradient(
+          "92deg",
+          softStops("light", 0.1),
+          softStops("dark", 0.18),
+        ),
       },
       "au-glow-brand": {
         light: `0 3px 10px ${withAlpha(seed, 0.3)}`,
-        dark: `0 3px 14px ${withAlpha(seed, 0.42)}`,
+        dark: `0 3px 14px ${withAlpha(darkCast(seed), 0.42)}`,
       },
       "au-button-primary-elev": {
         light: `var(--au-button-primary-lip), 0 1px 2px ${withAlpha(L.fill, 0.28)}, 0 6px 16px -6px ${withAlpha(L.partner, 0.34)}`,
-        dark: `var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 20px -6px ${withAlpha(D.fill, 0.44)}`,
+        dark: `var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 20px -6px ${withAlpha(darkCast(D.fill), 0.44)}`,
       },
       "au-button-primary-elev-hover": {
         light: `var(--au-button-primary-lip), 0 2px 4px ${withAlpha(L.fill, 0.32)}, 0 12px 26px -8px ${withAlpha(L.partner, 0.46)}`,
-        dark: `var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55), 0 14px 30px -8px ${withAlpha(D.fill, 0.58)}`,
+        dark: `var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55), 0 14px 30px -8px ${withAlpha(darkCast(D.fill), 0.58)}`,
       },
       "au-button-primary-press": {
         light: `0 1px 1px ${withAlpha(L.fill, 0.34)}, inset 0 2px 5px -1px ${withAlpha(deep(L, 0.22), 0.34)}`,
