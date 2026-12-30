@@ -27,8 +27,8 @@
  *                         beyond its padding (default: 0.1875rem)
  *   --au-row-trail-shift  where status and amount of such a row with facts stand,
  *                         down from its padding (default: on the name's line)
- *   --au-row-arrow-out    how far the row's arrow goes out towards the edge of the
- *                         card's text (default: until its tip is on it)
+ *   --au-row-arrow-out    how far the row's arrow and menu go out towards the edge
+ *                         of the card's text (default: until their ink is on it)
  *   --selection-bar-bg    surface of the core SelectionBar (see ui/selection-bar)
  *   --selection-bar-text  its secondary text (gate, select-all label); default
  *                         0.8125rem, the ramp's 13 step
@@ -390,9 +390,13 @@
     [data-slot="entity-row-grid"][data-row-head] {
       --_row-air: 0px;
     }
-    /* What stands beside two lines of text keeps to their middle. A `:has()`
-     * on the row itself: a change in it restyles this row and no other. */
-    [data-slot="entity-row-grid"]:has([data-slot="entity-row-meta"]) {
+    /* What stands beside two lines of text keeps to their middle. A meta whose
+     * snippet wrote nothing is no second line (`:empty` looks past comments).
+     * A `:has()` on the row itself: a change in it restyles this row and no
+     * other. */
+    [data-slot="entity-row-grid"]:has(
+      [data-slot="entity-row-meta"]:not(:empty)
+    ) {
       --_row-mid: calc(1.25rem + var(--_row-air));
       /* Status and amount stand on the name's line, centred on it. A trail
        * taller than 28px (a button, an amount over a note) starts where the
@@ -407,12 +411,17 @@
         )
       );
     }
-    /* Without facts the name has both lines' height, or it stood in the upper
-     * half of a row its action makes taller. No weight: a list's own rows win. */
-    [data-slot="entity-row-grid"]:where(
-      :not([data-row-head], :has([data-slot="entity-row-meta"]))
-    ) {
+    /* An EntityRow without facts: the name has both lines' height, or it stood
+     * in the upper half of a row its action makes taller, and what stands
+     * beside it shares its middle. Not an app's own row on this grid, which may
+     * have a second line of another name. No weight: a list's own rows win. */
+    :where([data-slot="entity-row"])
+      > [data-slot="entity-row-grid"]:where(
+        :not([data-row-head], :has([data-slot="entity-row-meta"]:not(:empty)))
+      ) {
       grid-template-rows: 1fr 0px;
+      --_row-side: center;
+      --_row-side-y: none;
     }
     [data-slot="entity-row-lead"] {
       margin-inline-end: 1rem;
@@ -672,8 +681,8 @@
   @container (30rem <= width < 48rem) {
     [data-slot="entity-row-grid"]:not([data-row-head])
       [data-slot="entity-row-trail"] {
-      align-self: start;
-      translate: 0 var(--_row-trail-y, calc(1.25rem - 50%));
+      align-self: var(--_row-side, start);
+      translate: var(--_row-side-y, 0 var(--_row-trail-y, calc(1.25rem - 50%)));
     }
   }
   /* A row with an EMPTY status track (TransactionRow's
@@ -701,8 +710,8 @@
     [data-row-band="off"]
       [data-slot="entity-row-grid"]:not([data-row-head])
       [data-slot="entity-row-trail"] {
-      align-self: start;
-      translate: 0 var(--_row-trail-y, calc(1.25rem - 50%));
+      align-self: var(--_row-side, start);
+      translate: var(--_row-side-y, 0 var(--_row-trail-y, calc(1.25rem - 50%)));
     }
   }
 
@@ -1348,18 +1357,54 @@
     [data-slot="entity-row-act"][data-chevron-only] {
       display: flex;
     }
-    /* The arrow's tip ends on the card's text edge, where buttons, switches
-     * and the amounts of other parts end. Only the glyph's cell goes out: the
-     * action's column keeps its width, so no amount moves. Half the cell less
-     * the column's own way out and a sixth of the 1rem glyph. */
-    [data-slot="entity-row-chevron"] {
-      margin-inline-end: calc(-1 * var(--au-row-arrow-out, 0.7083rem));
+    /* The arrow's tip and the menu's dots end on the card's text edge, where
+     * buttons, switches and the amounts of other parts end. The action's
+     * column keeps its width, so no amount moves. The way out is half the
+     * square less the column's own 0.5rem and the ink's distance from the
+     * glyph's box. The arrow goes inside its cell (centred, so twice the
+     * way). */
+    [data-slot="entity-row-chevron"] > [data-slot="chevron-slide"] {
+      margin-inline-start: calc(2 * var(--au-row-arrow-out, 0.7083rem));
+    }
+    /* A button goes as a whole, or its ground would not centre its glyph, and
+     * stops 4px before the row's edge, the room of its focus ring. */
+    [data-slot="entity-row-act"]
+      :is(
+        .row-menu-trigger,
+        [data-slot="icon-button"][data-look^="ghost"].size-control-md
+      ) {
+      position: relative;
+      inset-inline-start: max(
+        0px,
+        min(
+          var(--au-row-arrow-out, var(--_row-ink-out)),
+          var(--card-pad, 1rem) - 0.75rem
+        )
+      );
+    }
+    [data-slot="entity-row-act"] {
+      --_row-ink-out: calc(
+        0.875rem - var(--au-row-menu-glyph, 1.375rem) *
+          (2 + var(--au-row-menu-stroke, 2.25)) / 48
+      );
+    }
+    /* An IconButton's glyph is 1.25rem in 2.75rem; its drawing starts about a
+     * twelfth in. */
+    [data-slot="entity-row-act"] [data-slot="icon-button"] {
+      --_row-ink-out: 0.375rem;
     }
   }
   @media (width >= 48rem) {
     @container (width >= 30rem) {
-      [data-slot="entity-row-chevron"] {
-        margin-inline-end: calc(-1 * var(--au-row-arrow-out, 0.5833rem));
+      [data-slot="entity-row-chevron"] > [data-slot="chevron-slide"] {
+        margin-inline-start: calc(2 * var(--au-row-arrow-out, 0.5833rem));
+      }
+    }
+  }
+  @media (width >= 48rem) and (not (pointer: coarse)) {
+    @container (width >= 30rem) {
+      [data-slot="entity-row-act"] {
+        --_row-ink-out: calc(0.75rem - var(--icon-md) * 3.75 / 48);
       }
     }
   }

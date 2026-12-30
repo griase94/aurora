@@ -114,6 +114,16 @@
 	setListPhoneLayout(() => phoneLayout);
 
 	/**
+	 * A list that loads again shows its placeholders in the form its rows had: a
+	 * list that stood on two lines (row-fit.ts wrote it) keeps that height.
+	 */
+	let ledgerEl = $state<HTMLElement>();
+	let lastBand = $state<'off'>();
+	$effect.pre(() => {
+		if (loading && ledgerEl) lastBand = ledgerEl.dataset.rowBand === 'off' ? 'off' : undefined;
+	});
+
+	/**
 	 * The column header is pinned chrome while it sticks: opaque fill, its
 	 * rule drops out (the 1px stays reserved, so no row moves) and the rows
 	 * fade into it instead. `data-stuck` comes from the stuck action, whose
@@ -172,6 +182,7 @@
 		data-list-measure=""
 		data-variant="ledger"
 		data-loading=""
+		data-row-band={lastBand}
 		aria-busy="true"
 		class={cn(CARD_SURFACE, 'overflow-clip', className)}
 	>
@@ -179,6 +190,7 @@
 	</div>
 {:else if variant === 'ledger'}
 	<div
+		bind:this={ledgerEl}
 		data-testid={testId}
 		data-slot="entity-list"
 		data-list-measure=""

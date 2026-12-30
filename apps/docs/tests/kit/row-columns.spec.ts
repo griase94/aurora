@@ -680,7 +680,7 @@ interface Space {
   trail: number[];
   /** The middle of what stands in the action's column, from the row's. */
   action: number | null;
-  /** From the arrow's tip out to the edge of the card's text. */
+  /** From the arrow's tip, or the menu's dots, out to the edge of the card's text. */
   tip: number | null;
 }
 
@@ -709,10 +709,15 @@ const space = (list: Locator): Promise<Space[]> =>
         const act = slot("act")?.firstElementChild?.getBoundingClientRect();
         // The drawing's box is the path without its stroke; the round tip
         // reaches half a stroke of 2/24 of the glyph further.
-        const svg = slot("chevron")?.querySelector("svg");
-        const path = svg?.querySelector("path")?.getBoundingClientRect();
+        const svg = slot("act")?.querySelector("svg");
+        const path = svg
+          ?.querySelector("path, circle")
+          ?.getBoundingClientRect();
         const pad = Number.parseFloat(style.paddingInlineEnd);
-        const stroke = (svg?.getBoundingClientRect().width ?? 0) / 24;
+        const stroke = svg
+          ? (svg.getBoundingClientRect().width / 48) *
+            Number.parseFloat(getComputedStyle(svg).strokeWidth)
+          : 0;
         return {
           height: box.height,
           above: name.length ? name[0]!.top - box.top : 0,
@@ -820,6 +825,157 @@ for (const width of [744, 1440]) {
   }
 }
 
+for (const { width, touch } of [
+  { width: 744, touch: true },
+  { width: 1024, touch: true },
+  { width: 1440, touch: false },
+]) {
+  test.describe(`at ${width}${touch ? " under a finger" : ""}`, () => {
+    test.use({ hasTouch: touch });
+    for (const dir of ["ltr", "rtl"]) {
+      test(`arrows and menus of one list end on one edge, ${dir}`, async ({
+        page,
+      }) => {
+        const list = await stacked(page, width);
+        await page.evaluate((d) => {
+          document.documentElement.dir = d;
+        }, dir);
+        await settled(page);
+        const tips = (await space(list)).flatMap((r) => r.tip ?? []);
+        expect(tips).toHaveLength(5);
+        for (const tip of tips) expect(Math.abs(tip)).toBeLessThan(0.5);
+        const menu = await list
+          .locator('[data-slot="row-actions-trigger"]')
+          .evaluate((el) => {
+            const row = el.closest('[data-slot="entity-row"]')!;
+            const a = el.getBoundingClientRect();
+            const b = row.getBoundingClientRect();
+            return {
+              size: Math.min(a.width, a.height),
+              // The room of the focus ring stays inside the row.
+              room: Math.min(a.left - b.left, b.right - a.right),
+              scrolls:
+                document.documentElement.scrollWidth >
+                document.documentElement.clientWidth,
+            };
+          });
+        expect(menu.size).toBeGreaterThanOrEqual(touch ? 44 : 40);
+        expect(menu.room).toBeGreaterThanOrEqual(3.9);
+        expect(menu.scrolls).toBe(false);
+      });
+    }
+  });
+}
+
+test("in a card with 16px at the side nothing leaves the row", async ({
+  page,
+}) => {
+  const list = await stacked(page, 744);
+  const amounts = amountEnds(await measure(list));
+  await list.evaluate((el) => {
+    (el as HTMLElement).style.setProperty("--card-pad", "1rem");
+  });
+  await settled(page);
+  expect(spread(amountEnds(await measure(list)))).toBeLessThan(0.5);
+  expect(amounts).toHaveLength(5);
+  const out = await list
+    .locator('[data-slot="entity-row-chevron"], .row-menu-trigger')
+    .evaluateAll((cells) =>
+      cells.map(
+        (cell) =>
+          cell.getBoundingClientRect().right -
+          cell.closest('[data-slot="entity-row"]')!.getBoundingClientRect()
+            .right,
+      ),
+    );
+  expect(out).toHaveLength(5);
+  for (const past of out) expect(past).toBeLessThanOrEqual(-3.9);
+});
+
+for (const width of [744, 1440]) {
+  test(`a row whose facts write nothing stands on one line at ${width}`, async ({
+    page,
+  }) => {
+    const list = await stacked(page, width);
+    // One row without a meta, one with an empty one, as Svelte leaves it.
+    await list.evaluate((el) => {
+      const metas = el.querySelectorAll('[data-slot="entity-row-meta"]');
+      metas[0]!.remove();
+      metas[1]!.replaceChildren(document.createComment(""));
+    });
+    await settled(page);
+    for (const row of (await space(list)).slice(0, 2)) {
+      expect(Math.abs(row.above - row.below)).toBeLessThanOrEqual(1);
+      expect(Math.abs(row.height - (width < 768 ? 60 : 56))).toBeLessThan(0.5);
+      expect(Math.abs(row.action!)).toBeLessThan(0.5);
+      expect(row.trail).toHaveLength(2);
+      for (const under of row.trail) expect(Math.abs(under)).toBeLessThan(1);
+    }
+  });
+}
+
+test("an app's own row keeps a second line of another name", async ({
+  page,
+}) => {
+  const list = await stacked(page, 1440);
+  const gap = await list.evaluate((el) => {
+    const row = el.querySelector<HTMLElement>('[data-slot="entity-row"]')!;
+    row.dataset.slot = "own-row";
+    const meta = row.querySelector<HTMLElement>(
+      '[data-slot="entity-row-meta"]',
+    )!;
+    meta.removeAttribute("data-slot");
+    meta.style.gridArea = "meta";
+    return (
+      row.getBoundingClientRect().bottom - meta.getBoundingClientRect().bottom
+    );
+  });
+  expect(gap).toBeGreaterThan(7);
+});
+
+/** Sets the arguments of the story on the page. */
+const args = (page: Page, storyId: string, updatedArgs: object) =>
+  page.evaluate(
+    (event) => {
+      (
+        window as unknown as {
+          __STORYBOOK_ADDONS_CHANNEL__: {
+            emit: (name: string, event: object) => void;
+          };
+        }
+      ).__STORYBOOK_ADDONS_CHANNEL__.emit("updateStoryArgs", event);
+    },
+    { storyId, updatedArgs },
+  );
+
+test("a list that has loaded does not jump, and loads again as high", async ({
+  page,
+}) => {
+  const id = "components-data-display-entitylist--playground";
+  await open(page, id, 1440);
+  const rows = page.locator('[data-slot="entity-row"]');
+  const bones = page.locator('[data-slot="skeleton-row"]');
+  const height = (at: Locator) =>
+    at.first().evaluate((el) => el.getBoundingClientRect().height);
+  await args(page, id, { loading: true });
+  await bones.first().waitFor();
+  const loading = await height(bones);
+  await args(page, id, { loading: false });
+  await rows.first().waitFor();
+  await settled(page);
+  expect(Math.abs((await height(rows)) - loading)).toBeLessThan(0.6);
+
+  // The same list where its rows need two lines.
+  const list = page.locator('[data-slot="entity-list"]');
+  await expect(list).toHaveAttribute("data-row-band", "on");
+  await list.evaluate((el) => el.setAttribute("data-row-band", "off"));
+  const two = await height(rows);
+  expect(two).toBeGreaterThan(loading + 4);
+  await args(page, id, { loading: true });
+  await bones.first().waitFor();
+  expect(Math.abs((await height(bones)) - two)).toBeLessThan(0.6);
+});
+
 test("on a phone the three settings change nothing", async ({ page }) => {
   await open(page, `${ROW}--states`, 390);
   const list = page.locator('[data-slot="entity-list"]');
@@ -850,7 +1006,7 @@ test("the look before can be kept, alone and with a list's own trail", async ({
   for (const under of own.flatMap((r) => r.trail))
     expect(Math.abs(under)).toBeLessThan(1);
   await page.addStyleTag({
-    content: `@layer aurora.components { :root { ${KEPT} } [data-slot="entity-row-grid"][data-slot] { grid-template-rows: none; } }`,
+    content: `@layer aurora.components { :root { ${KEPT} } [data-slot="entity-row-grid"][data-slot] { grid-template-rows: none; --_row-side: initial; --_row-side-y: initial; } }`,
   });
   for (const [i, row] of (await space(list)).entries()) {
     expect(row.above).toBeCloseTo(9, 0);

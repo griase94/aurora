@@ -57,7 +57,7 @@ side panel and a phone (`rows-selection.css`, EntityRow anatomy).
 | `trailing` is set | it is presentational by default: a click on the amount opens the row | `EntityRow.svelte` |
 | a control lives in the trailing slot | it carries `pointer-events-auto relative z-20` itself — the exception, and it sits with the caller | `EntityRow.svelte` |
 | `trailingClass` is passed | merged onto the trailing wrapper beside `items-center` | `EntityRow.svelte` |
-| `chevron` is not set | it follows from `href`, but only for a row WITHOUT `actions`: a row shows one trailing control, the kebab or the chevron, in one 44px column. It rests visible in `ink-300` (hover promises nothing on touch), nudges 2px on hover or focus (ChevronSlide) and drops out of a narrow row, where it would cost the name 44px. Its tip ends on the card's text edge. Once one row of a list has either, a row without one keeps the column free, so its amount and its height match the others; a list where no row has one keeps nothing free | `EntityRow.svelte`, `rows-selection.css` |
+| `chevron` is not set | it follows from `href`, but only for a row WITHOUT `actions`: a row shows one trailing control, the kebab or the chevron, in one 44px column. It rests visible in `ink-300` (hover promises nothing on touch), nudges 2px on hover or focus (ChevronSlide) and drops out of a narrow row, where it would cost the name 44px. Its tip ends on the card's text edge, and so do the dots of a `RowActionsMenu` and a bare `IconButton`; where the card's inset is 16px the button stops 4px before the row's edge, and its dots a little before the text edge. Once one row of a list has either, a row without one keeps the column free, so its amount and its height match the others; a list where no row has one keeps nothing free | `EntityRow.svelte`, `rows-selection.css` |
 | the name is long | it WRAPS, at every width (`text-pretty`, hyphenated at German syllables, broken inside a word only as a last resort); `truncate` opts into one line with an ellipsis and a `title` tooltip | `EntityRow.svelte` |
 | the meta is long | „ · " drawn by the row, every fact separated by the same dot, chips included. In a stacked row (below 48rem, or a list that turned its band off) the facts WRAP onto further lines and none is lost; a fact longer than the line wraps inside itself. In a list's band an outlier row's facts wrap whole inside the meta column, so nothing is cut; a lone row's fixed column lets a fact step off whole, tail first (never a stub like „O."), the first fact always shows, and a fact with `truncate` shrinks with an ellipsis down to 4rem instead. A Sphäre takes its short name („Wirtsch. GB") in every row of a list where that keeps more rows on one line or the full one would not fit a line (`data-sphere-names`), so a list never mixes the two, a phone list included. A `w-full` child (a second line of facts) makes the meta wrap at every width | `rows-selection.css`, `row-fit.ts` |
 | `muted` | the name, the money and the status step down to `ink-500` and neutral, the leading mark loses its colour; nothing fades (opacity measured 2.3 to 3.4:1) | `EntityRow.svelte`, `rows-selection.css` |
@@ -66,16 +66,18 @@ side panel and a phone (`rows-selection.css`, EntityRow anatomy).
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
-Three properties set the place of a row's parts from 30rem, for one list or on
-`:root` for the whole app; a phone row reads none of them. `--au-row-air`
+Three properties set the place of a row's parts from 30rem, on `:root` for the
+whole app or on one list; a phone row reads none of them. `--au-row-air`
 (0.1875rem) is the room above and below the text beyond the row's padding of
-0.5rem: a row whose text has one line only does not grow with it before its
-least height is used up. `--au-row-trail-shift` places status and amount beside
-a name with facts, down from the row's padding: unset they stand on the name's
-line, `calc(1.25rem + var(--au-row-air, 0.1875rem) - 50%)` puts them between the
-two lines. `--au-row-arrow-out` is how far the arrow goes out of its column,
-until its tip is on the card's text edge; `0px` leaves it in the column's
-middle. No amount moves with it.
+0.5rem; a row with one line of text keeps its least height. `--au-row-trail-shift`
+places status and amount beside a name with facts, down from the row's padding:
+unset they stand on the name's line,
+`calc(1.25rem + var(--au-row-air, 0.1875rem) - 50%)` puts them between the two
+lines. It takes the air of the element it is set on, so a list that sets
+`--au-row-air` for itself while the shift stands on `:root` sets both.
+`--au-row-arrow-out` is how far the arrow and the menu go out, until their ink
+is on the card's text edge; `0px` leaves them in the middle of their column. No
+amount moves with them.
 
 `phoneLayout` is set per row, per `EntityList`, or app-wide with
 `entityRowPhoneLayout` on `AuroraRoot`; the nearest one wins. It is a container

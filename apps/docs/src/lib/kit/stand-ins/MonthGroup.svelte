@@ -97,6 +97,12 @@
 		.month-group[style*='--month-rows'] {
 			contain-intrinsic-size: auto calc(var(--month-rows) * var(--row-est) + 2.5rem);
 		}
+		/* Rows on two lines. */
+		@media (width < 48rem) {
+			.month-group {
+				--row-est: 3.9rem;
+			}
+		}
 		@media (width < 32rem) {
 			.month-group {
 				--row-est: 4.35rem;
