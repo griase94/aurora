@@ -68,7 +68,7 @@ never on one site served alone at its own root: base-path bugs exist only in the
   commands, headers and redirects come from `apps/docs/vercel.json`, never from the dashboard.
   Production: https://aurora-atlas-delta.vercel.app, the Handbook under `/handbook/`.
 - A failed build leaves the last good site online, so an old site looks healthy. Did a merge
-  arrive? The status `Vercel – aurora-atlas` on main's commit says so
+  arrive? The status `Vercel` on main's commit says so
   (`gh api repos/{owner}/{repo}/commits/main/status`); no such status at all means the project is
   not connected to this repository. The log:
   `vercel ls aurora-atlas`, then `vercel inspect <url> --logs`.
@@ -77,11 +77,12 @@ never on one site served alone at its own root: base-path bugs exist only in the
 - **The build host's variables stay out of the bundle.** Vercel sets its system variables a second
   time as `VITE_VERCEL_*` (commit author, message, branch, URLs), and Vite inlines the whole env
   object, every `VITE_` variable with it, wherever code reads `import.meta.env` with a bracket or
-  as a whole. In the Handbook `envPrefix` (`apps/docs/.storybook/main.ts`) admits `STORYBOOK_`
-  alone; the Atlas has no such setting, so read `import.meta.env.DEV` there by its plain name.
-  `check-atlas-public.mjs` fails on a leaked one, but CI sets none. To test for it, run
-  `VITE_VERCEL_GIT_COMMIT_MESSAGE=probe pnpm -C apps/docs site:atlas` in a shallow clone like the
-  host's: green means nothing leaks.
+  as a whole. `envPrefix` keeps them out: the Handbook (`apps/docs/.storybook/main.ts`) admits
+  `STORYBOOK_` alone, the Atlas (`atlas-config.ts`) `ATLAS_CLIENT_`, which nothing sets.
+  `check-atlas-public.mjs` fails on the name of a host variable in any public file, and on the
+  value `build-host-probe`, which CI's `site` job gives to one of them. By hand:
+  `VITE_VERCEL_GIT_COMMIT_MESSAGE=build-host-probe pnpm -C apps/docs site:atlas`, in a shallow
+  clone like the host's.
 
 ## Measuring delivery
 

@@ -30,7 +30,8 @@
 	import { listMessages } from '../list-query/messages.js';
 	import { Button } from '../button/index.js';
 	import { CountBadge } from '../count-badge/index.js';
-	import { BottomSheet, useNavigateFromSheet } from '../bottom-sheet/index.js';
+	import { BottomSheet } from '../bottom-sheet/index.js';
+	import { leaveSurface } from '../overlay/traversal.js';
 	import { closeRouterFlag } from '../bottom-sheet/legacy.js';
 	import * as DropdownMenu from '../dropdown-menu/index.js';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
@@ -64,7 +65,6 @@
 
 	const aurora = useAurora();
 	const { router } = aurora;
-	const navigateFromSheet = useNavigateFromSheet();
 
 	const visibility = $derived(overflowClass(actions));
 	const dotClass = $derived(overflowDotClass(actions));
@@ -92,7 +92,7 @@
 	}
 
 	/**
-	 * A page replaces the sheet's history entry; a file is the browser's own
+	 * A page opens once the sheet's history entry has gone; a file is the browser's own
 	 * business, and the sheet closes once the click has started it. For
 	 * another origin the browser drops `download` and navigates until the
 	 * answer turns out to be a file: going Back over the sheet's entry could
@@ -105,8 +105,10 @@
 			setTimeout(() => closeRouterFlag(router, 'listHeadOverflow'), 0);
 			return;
 		}
+		// With a modifier key it opens elsewhere, and the sheet stays.
+		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();
-		navigateFromSheet(action.href!);
+		leaveSurface(router, action.href!, sheetOpen);
 	}
 </script>
 

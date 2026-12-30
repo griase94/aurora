@@ -29,6 +29,7 @@
 	import type { BoundMessage } from '../../../engines/date/input.js';
 	import { dateChromeMessages, type DateChromeMessages } from './date-chrome.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { popEntry } from '../overlay/traversal.js';
 	import type { DateQuick } from './quick-picks.js';
 	import type { Snippet } from 'svelte';
 
@@ -234,7 +235,7 @@
 	function closeSheet() {
 		const mine = ownEntry !== null && router.historyIndex() === ownEntry && router.hasShallowEntry();
 		ownEntry = null;
-		if (mine) history.back();
+		if (mine) popEntry(router);
 		else router.replaceState('', { ...router.state, datePicker: undefined });
 	}
 
