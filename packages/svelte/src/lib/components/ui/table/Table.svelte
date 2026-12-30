@@ -254,6 +254,8 @@
 	const shown =
 		typeof document !== "undefined" && document.getElementById(uid) !== null;
 	let seen = $state<"read" | "press">();
+	/** Derived, so props passed anew with the same value do not start the look again. */
+	const use = $derived(rowUse);
 	/** The rows only read, all of them: one press anywhere holds every row at 44 px. */
 	const reads = $derived(
 		seen !== "press" &&
@@ -424,7 +426,7 @@
 			<div data-slot="table-track">
 				<span id={uid} data-slot="table-sentinel" data-edge="start" aria-hidden="true"></span>
 				<table
-					{@attach watchRows(rowUse, shown, (use) => (seen = use))}
+					{@attach watchRows(use, shown, (found) => (seen = found))}
 					aria-label={ariaLabel}
 					aria-labelledby={ariaLabelledby}
 					aria-busy={pending || loading ? "true" : undefined}

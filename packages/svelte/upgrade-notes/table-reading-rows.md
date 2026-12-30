@@ -33,6 +33,11 @@
       },
       "story": "components-data-display-table--rows-to-read",
       "design": ["lists"]
+    },
+    {
+      "components": ["tokens"],
+      "look": "same",
+      "why": "The new token --au-row-read-h is read by the Table alone."
     }
   ]
 }
