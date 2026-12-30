@@ -182,10 +182,10 @@
 <div aria-live="polite" class="min-w-0 not-empty:mt-3">{#if minError}<p
 				id="{idPrefix}-min-error"
 				data-slot="field-error"
-				class="max-w-[70ch] text-meta text-balance text-severity-critical-text"
+				class="max-w-(--au-field-line-width,60ch) text-meta text-balance text-severity-critical-text"
 			>{minError}</p>{/if}{#if maxError}<p
 				id="{idPrefix}-max-error"
 				data-slot="field-error"
-				class="max-w-[70ch] text-meta text-balance text-severity-critical-text"
+				class="max-w-(--au-field-line-width,60ch) text-meta text-balance text-severity-critical-text"
 			>{maxError}</p>{/if}</div>
 </div>

@@ -84,23 +84,23 @@ page — and where that stands in the source.
 | When | then | Source |
 | --- | --- | --- |
 | a page passes children | the list stands under hero, key figures and tools — the order belongs to the Kit, not the page | `ListHead.svelte:355` |
-| `state` is `null` | row 2 does not exist; it is not rendered empty | `ListHead.svelte:237`, `1640` |
+| `state` is `null` | row 2 does not exist; it is not rendered empty | `ListHead.svelte:237`, `1652` |
 | `state` is set | row 1 still measures the same — everything whose width depends on the filter lives in row 2 | `ListStateLine.svelte:49` |
-| `selection` is set | in a window under 48rem the head draws the exit, the count and select-all, from there the bar does, and the head's own width says where the head puts them: in the title's place under 34rem, in row 1 from there. From 48rem the title stays, and the bar has row 1 (Δy 0 from 34rem of the head). The state band steps aside under 34rem in a window under 48rem, and over a docked bar | `ListHead.svelte:243`, `1070` |
-| `search.value` (or, with `query`, the draft) is not empty | the search mode is open, even without a click — a link to `?q=` shows the field that explains the short list | `ListHead.svelte:688-692` |
-| in the phone's form the search mode or a selection's line has the title's place | meta and key figures fold away and are invisible, not just collapsed | `ListHead.svelte:694-705`, `1390-1394` |
+| `selection` is set | in a window under 48rem the head draws the exit, the count and select-all, from there the bar does, and the head's own width says where the head puts them: in the title's place under 34rem, in row 1 from there. From 48rem the title stays, and the bar has row 1 (Δy 0 from 34rem of the head). The state band steps aside under 34rem in a window under 48rem, and over a docked bar | `ListHead.svelte:243`, `1081` |
+| `search.value` (or, with `query`, the draft) is not empty | the search mode is open, even without a click — a link to `?q=` shows the field that explains the short list | `ListHead.svelte:689-693` |
+| in the phone's form the search mode or a selection's line has the title's place | meta and key figures fold away and are invisible, not just collapsed | `ListHead.svelte:695-706`, `1402-1406` |
 | `filter` or `sort` is passed | the head calls the snippet twice, with `'row'` and `'bar'`; the caller renders exactly one carrier per placement | `ListHead.svelte:224-235` |
-| `lensFrom="own"` | the lens stands in the DOM AFTER the action group — not moved by `order`, or focus jumps down a line and back | `ListHead.svelte:1592-1607` |
-| the head has a `title` inside an `AppShell` | the shell's top bar shows it once the heading has gone under the bar (`titleInBar`); in the head's phone form not while its own line is pinned, nor while search or a selection has the title's place | `ListHead.svelte:922` |
-| `view` has exactly two options | the phone's form shows the glyph of the view you are NOT in; with three options the segment renders at every width | `ListHead.svelte:951-961` |
+| `lensFrom="own"` | the lens stands in the DOM AFTER the action group — not moved by `order`, or focus jumps down a line and back | `ListHead.svelte:1604-1619` |
+| the head has a `title` inside an `AppShell` | the shell's top bar shows it once the heading has gone under the bar (`titleInBar`); in the head's phone form not while its own line is pinned, nor while search or a selection has the title's place | `ListHead.svelte:933` |
+| `view` has exactly two options | the phone's form shows the glyph of the view you are NOT in; with three options the segment renders at every width | `ListHead.svelte:962-972` |
 | `actions` holds an entry with `inlineFrom: "never"` | it gets no inline node at all, not one with `display: none` | `ToolbarActions.svelte:22-37` |
 | an action with `href` has `download` (`true`, or the file name) | the link is the browser's: it downloads the file and the client router leaves it alone, inline, in the ⋯ menu and in the phone's sheet, which closes. Without it a route that serves a file is opened as a page. Browsers honour `download` for the page's own origin only: another origin has to answer with `Content-Disposition`, and the phone's sheet then stays open | `ToolbarActions.svelte`, `ToolbarOverflow.svelte` |
 | `rail` is set | the key-figure strip docks beside the list from 2240 px — one grid, not a wrapper the page must remember to add in the right order | `ListHead.svelte:267-272` |
-| `query` is set | the page hands in the layer's components with it (`parts: LIST_QUERY_PARTS` from `list-query/parts.js`), so ListHead imports none of them and a list without a query never loads the layer. Row 1 is the QueryRow: views, search, facets, sort, the quick row and the ResultLine; `search`, `lens`, `filter` and `state` are not rendered. Under 34rem the search mode is the query's own field, with its suggestions and the live count. In a selection mode only line 1 gives way to the SelectionBar (from 34rem, in the row's place); the views, the quick row and the ResultLine stay. Under 34rem the line with „Filter“ steps aside; the views, the quick rows and the ResultLine do so in a window under 48rem, where the bar is the phone's foot and is never reached before them. In a wider window they stay, so „All 37 results“ stands beside what it means; over a docked bar the quick rows and the reset step aside there too. The filter sheet's open state is a history entry (Back closes it). A quiet list keeps its view switch and tools, and still gets its bar | `ListHead.svelte:1405-1430` |
-| `query.rail` is set | the FacetRail docks in the rail column from 2240 px; the row keeps only its search | `ListHead.svelte:442` |
-| `kpi` with `query.rail` | the key figures stand above the docked facets in the same rail column (`rail:grid-rows-[auto_1fr]`), the facets stick under them; `kpiFrom="rail"` hides the strip below 2240 px when the page shows its own key figures there (the Inbox's QueueCockpit beside the list from lg) | `ListHead.svelte:1339-1354` |
+| `query` is set | the page hands in the layer's components with it (`parts: LIST_QUERY_PARTS` from `list-query/parts.js`), so ListHead imports none of them and a list without a query never loads the layer. Row 1 is the QueryRow: views, search, facets, sort, the quick row and the ResultLine; `search`, `lens`, `filter` and `state` are not rendered. Under 34rem the search mode is the query's own field, with its suggestions and the live count. In a selection mode only line 1 gives way to the SelectionBar (from 34rem, in the row's place); the views, the quick row and the ResultLine stay. Under 34rem the line with „Filter“ steps aside; the views, the quick rows and the ResultLine do so in a window under 48rem, where the bar is the phone's foot and is never reached before them. In a wider window they stay, so „All 37 results“ stands beside what it means; over a docked bar the quick rows and the reset step aside there too. The filter sheet's open state is a history entry (Back closes it). A quiet list keeps its view switch and tools, and still gets its bar | `ListHead.svelte:1417-1442` |
+| `query.rail` is set | the FacetRail docks in the rail column from 2240 px; the row keeps only its search | `ListHead.svelte:443` |
+| `kpi` with `query.rail` | the key figures stand above the docked facets in the same rail column (`rail:grid-rows-[auto_1fr]`), the facets stick under them; `kpiFrom="rail"` hides the strip below 2240 px when the page shows its own key figures there (the Inbox's QueueCockpit beside the list from lg) | `ListHead.svelte:1351-1366` |
 | the filter sheet closes (X, Esc, scrim) | it leaves through `history.back()` while its own history entry is current, so one Back after it leaves the page and no stale entry stays behind | `ListHead.svelte` |
-| `selectAll` is set with `selection` and `query` | ONE control owns „all“: the bar's box (and the phone's in the title bar) becomes the list family's `allHits` (“All 37 results”; German „Alle 37 Treffer“), checked for every match (five of five ticked counts), mixed for some, disabled at zero, scoped to the filtered set; the status region names the scope (“All results (Fees 2026: Open) are selected.”) | `ListHead.svelte:479-506`, `1766-1768` |
+| `selectAll` is set with `selection` and `query` | ONE control owns „all“: the bar's box (and the phone's in the title bar) becomes the list family's `allHits` (“All 37 results”; German „Alle 37 Treffer“), checked for every match (five of five ticked counts), mixed for some, disabled at zero, scoped to the filtered set; the status region names the scope (“All results (Fees 2026: Open) are selected.”) | `ListHead.svelte:480-507`, `1778-1780` |
 
 **Deprecated aliases (until the next major version).** `search` and `ListStateLine` stay for the
 lists that have not moved to `list-query` yet. A list on `list-query` passes
@@ -210,23 +210,23 @@ a page header or a table, belongs in a `PageShell` or in the head's children.
 
 The head is a `<header>` landmark in both forms: in the phone's, `display: contents`
 takes it out of the box tree so the title bar can stick to a container as tall
-as the page; the landmark role is untouched by that (`ListHead.svelte:985-1001`).
+as the page; the landmark role is untouched by that (`ListHead.svelte:996-1012`).
 
 **Sets** — `aria-live="polite"` and `aria-atomic` on the result reading:
 filtering is a keystroke, and „3 von 20“ is the only feedback a screen reader
 gets from it (`ListStateLine.svelte:119`, `126`, `135`). The phone's view toggle
 deliberately carries NO `aria-pressed`: its picture shows where you are not —
 „pressed“ on top of that would be two contradictions in one button
-(`ListHead.svelte:1503-1509`).
+(`ListHead.svelte:1515-1521`).
 
 **Expects** — the caller names search, filter, sort and every action
 (`search.ariaLabel`, `action.ariaLabel`); the head builds the name of the ⋯ menu
-itself from the title and the list family's `moreActions` (`ListHead.svelte:949`).
+itself from the title and the list family's `moreActions` (`ListHead.svelte:960`).
 
 Folded bands are `visibility: hidden`, not merely collapsed to `0fr`. On any
 other list that would be harmless; on Mitglieder a Kasse door lives in that
 band, and tabbing on from „Abbrechen“ landed on a link at y 160 inside an
-ancestor under 2 px tall (WCAG 2.4.7, 2.4.11 — `ListHead.svelte:1261-1274`).
+ancestor under 2 px tall (WCAG 2.4.7, 2.4.11 — `ListHead.svelte:1273-1286`).
 `visibility` rather than `inert`, because `inert` is an attribute and cannot
 carry a width, and the fold only exists in the phone's form.
 

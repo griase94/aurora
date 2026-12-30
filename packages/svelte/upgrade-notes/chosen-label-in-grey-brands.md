@@ -36,7 +36,8 @@
       "was": "In a grey brand the label of a chosen tab, segment, navigation entry, quick pick or set filter was a mid grey, paler than the labels beside it.",
       "now": "It is the strongest ink of the page, so the chosen one reads first.",
       "keep": {
-        "manual": "Write `--au-selected-text: var(--au-primary-text)` into the generated rule of the brand, or in a rule for the same `data-aurora-brand` after it: that sheet is outside the layers, so a value on `:root` does not reach it."
+        "manual": "Write `--au-selected-text: var(--au-primary-text)` into the generated rule of the brand, or in a rule for the same `data-aurora-brand` after it: that sheet is outside the layers, so a value on `:root` does not reach it.",
+        "find": "\\bcreateBrand\\b|\\bdata-aurora-brand\\b|\\bauroraBrand\\b|\\bbrands/neutral\\b|--au-primary-text\\s*:|(?<![\\w-])brand\\s*[=:]|[{,]\\s*brand\\s*[,}]"
       },
       "design": ["colour", "navigation"]
     },

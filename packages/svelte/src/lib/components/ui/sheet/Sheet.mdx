@@ -96,6 +96,10 @@ sheet's own colour. Leave out `Sheet.Footer` then, so the sheet has one place fo
 
 <Canvas of={Stories.PinnedFormFooter} sourceState="none" withToolbar={false} />
 
+**An icon beside the title.** `Sheet.Header` takes `icon` with `tone`, or `leading` for a part of your own, as `Dialog.Header` does: a 40px tile at the leading edge, on one line with the title and the X.
+
+<Canvas of={Stories.IconTile} sourceState="none" withToolbar={false} />
+
 **Short window.** In a box lower than 30rem (400 % zoom, a phone on its side) the sheet stamps `data-short` and pins nothing but the X: the whole surface scrolls as one and the footer stands at the end of the content, so a form keeps the height. A `top` or `bottom` sheet may take all but 1rem there, whatever its `size`.
 
 <Canvas of={Stories.ShortWindow} sourceState="none" withToolbar={false} />
@@ -104,13 +108,13 @@ sheet's own colour. Leave out `Sheet.Footer` then, so the sheet has one place fo
 
 **The camera of a phone on its side.** A `start` or `end` sheet lies on the screen's edge; where the camera is, its title, X, fields and buttons keep clear of it (`safe-area-inset-left` and `-right`). Content of your own outside `Sheet.Header`, `Sheet.Body` and `Sheet.Footer` brings its own padding, so it reads the inset itself, and leaves the X the room it moves in by.
 
-**Grabber and drag.** The bottom side wears a grabber across the top of its header, and a pull down on it (96 px or a flick) dismisses with `onDismiss({ reason: "drag" })`. No other side has one. `dragToDismiss={false}` removes it; so do `dismissible={false}`, `pending` and kiosk density. The overlay policy's `grabber` decides which bottom surfaces wear one (`all`, `bottom-sheet` for the BottomSheet preset only, or `none`); the story's control compares them.
+**Grabber and drag.** The bottom side wears a grabber across the top of its header, and a pull down on it (96 px or a flick) dismisses with `onDismiss({ reason: "drag" })`. No other side has one. `dragToDismiss={false}` removes it, for a sheet that holds typed input; `dragToDismiss="resist"` keeps it there as a mark: a pull gives way by a few pixels, springs back and never closes. Also without one: `dismissible={false}` and kiosk density; `pending` hides it. The overlay policy's `grabber` decides which bottom surfaces wear one (`all`, `bottom-sheet` for the BottomSheet preset only, or `none`); the story's control compares them.
 
 <Canvas of={Stories.Drag} />
 
-**Back.** While open, Back closes the sheet instead of leaving the page (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet owns a shallow history entry under that key: Back pops it, and a dismissal by Esc, the scrim, the X or a drag pops it once. Pass `closeOnBack={false}` when the caller still owns the history entry.
+**Back.** While open, Back closes the sheet instead of leaving the page (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet owns a shallow history entry under that key: Back pops it, and a dismissal by Esc, the scrim, the X or a drag pops it once. Navigate out of such a sheet with `useNavigateFromOverlay()` from `@aurora/svelte/overlay`: it lets the entry go and then opens the page, so Back from there shows this page with the sheet closed. Pass `closeOnBack={false}` when the caller still owns the history entry.
 
-**Presentation.** The surface stamps `data-presentation`: `docked` in a compact box (a phone: the tighter padding and a footer stacked full width), `sheet` otherwise. A sheet inside an OverlayScope reads the scope's box, not the window's.
+**Presentation.** The surface stamps `data-presentation`: `docked` in a compact box (a phone: the tighter padding, and a footer whose buttons fill the row), `sheet` otherwise. A sheet inside an OverlayScope reads the scope's box, not the window's.
 
 **Dismissal.** Esc, the scrim, the X, Back and (bottom side) the drag each report through `onDismiss` with their reason, once per open cycle (once per attempt while a controlled `open` refuses the close), before `onOpenChange(false)`. `pending` refuses all of them while a save is in flight; `dismissible={false}` makes a sheet that must be answered, with no X and no grabber. A controlled `open` that stays true (unsaved input) refuses too: the sheet plays the refuse motion without an announcement, stays open with Back armed (its history entry too), and the next attempt reports `onDismiss` again. What can refuse is a function binding (`bind:open={get, set}` whose setter keeps it true), or a `bind:open` that `onOpenChange` sets back at once. A one-way `open={x}` cannot: Svelte writes a local override and the sheet closes.
 
@@ -138,11 +142,13 @@ An exact size goes through `--au-sheet-size`.
 <Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
 
 Header and footer pad 20px, 24px from `sm`. The footer sticks to the sheet's
-bottom edge, actions in reading order with the act last (stacked full width on
-a phone, one right-aligned row from `sm`, stacked again where the row is too
-short), and raises its hairline only while
-content continues under it. Without a footer the body's last stretch fades
-instead, until its end is reached. In a side sheet of size `sm`, as narrow as a phone,
+bottom edge, actions in reading order with the act last: one end-aligned row,
+on a phone filled from edge to edge, and where the words do not fit a line
+each. `layout="stacked"` on `Sheet.Footer` gives each a line on a phone from
+the start; an app says it once with `overlayActions` on `AuroraRoot`. While
+contents go on under the header or the footer they fade towards it, until
+their end is reached; `scrollEdge="line"` on `Sheet.Content` draws a hairline
+instead, `both` the two together (`overlayScrollEdge` for an app). In a side sheet of size `sm`, as narrow as a phone,
 the buttons fill the row and stack where two do not fit.
 
 ## 07 Accessibility

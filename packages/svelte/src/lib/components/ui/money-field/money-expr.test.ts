@@ -813,7 +813,8 @@ describe("displayMoney", () => {
   it("spaces the operators, not the sign", () => {
     expect(displayMoney("12,50+3,20x2").text).toBe("12,50 + 3,20 x 2");
     expect(displayMoney("12+").text).toBe("12 + ");
-    expect(displayMoney("-12-3").text).toBe("-12 - 3");
+    // The sign is the true minus; an operator stays as it was typed.
+    expect(displayMoney("-12-3").text).toBe("−12 - 3");
     expect(displayMoney("3*4/2-1", { glyphs: "math" }).text).toBe(
       "3 × 4 : 2 − 1",
     );

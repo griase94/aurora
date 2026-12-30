@@ -18,9 +18,16 @@
  * - the X: its centre lies on the centre of the title's first line, in the
  *   Dialog and on every side of the Sheet, and on the badge's centre in a
  *   ConfirmDialog, in a tall window and in a low one;
+ * - an icon tile beside the title: its centre and the X's lie on the title's
+ *   first line beside a title alone, on the middle of title and description
+ *   beside both, in dialogs and sheets; larger text sends the title under it;
  * - drag to dismiss: on the Drag story a 120 px pull on the grabber closes
  *   the dialog with reason drag, a slow 40 px pull settles it back, and the
  *   grabber policy `none` takes the grabber away;
+ * - the footer on a phone: Cancel and the act share a row and fill it, stand
+ *   under each other where the words do not fit, and always under `stacked`;
+ * - more below: the Body fades towards the header and the footer while its
+ *   contents go on there and nowhere else, or a line says it;
  * - closing early: a centred dialog closed while it still rises leaves on the
  *   exit's timing, every property of it.
  */
@@ -31,6 +38,13 @@ import { storyUrl } from "./_helpers/story-url";
 const LONG_FORM = "components-overlays-dialog--long-form";
 const PLAYGROUND = "components-overlays-dialog--playground";
 const DRAG = "components-overlays-dialog--drag";
+const DRAG_CHOICES = "components-overlays-dialog--drag-choices";
+const ICON_TILES = [
+  "components-overlays-dialog--icon-tile",
+  "components-overlays-sheet--icon-tile",
+];
+const PHONE_FOOTER = "components-overlays-dialog--phone-footer";
+const SCROLL_EDGES = "components-overlays-dialog--scroll-edges";
 const PRESENTATIONS = "components-overlays-dialog--presentations";
 const SHORT_VIEWPORT = "components-overlays-dialog--short-viewport";
 const CONFIRM = "components-overlays-confirmdialog--playground";
@@ -154,6 +168,224 @@ test("a docked dialog in a short window keeps the act after Cancel when they sta
   expect(act.y).toBeGreaterThanOrEqual(cancel.y + cancel.height);
 });
 
+test("on a phone Cancel and the act share a row and fill it, or stand under each other", async ({
+  page,
+}) => {
+  await open(page, storyUrl(PHONE_FOOTER), 1440, 900);
+  const footers = page.locator(`${SURFACE} [data-slot="dialog-footer"]`);
+  await expect(footers).toHaveCount(6);
+  await expect(footers.nth(3)).toHaveAttribute("data-stacked", "");
+  const rows = await footers.evaluateAll((all) =>
+    all.map((el) => {
+      const cs = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      const [cancel, act] = [...el.querySelectorAll("button")].map((b) =>
+        b.getBoundingClientRect(),
+      );
+      return {
+        start: box.left + parseFloat(cs.paddingLeft),
+        end: box.right - parseFloat(cs.paddingRight),
+        cancel: { ...cancel!.toJSON() } as DOMRect,
+        act: { ...act!.toJSON() } as DOMRect,
+      };
+    }),
+  );
+  const [inline, short, narrow, broken, stacked, peers] = rows;
+  for (const row of [inline!, short!, narrow!]) {
+    expect(row.act.top).toBe(row.cancel.top);
+    expect(Math.abs(row.cancel.left - row.start)).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.act.right - row.end)).toBeLessThanOrEqual(1);
+    // However short its word, the act is never the smaller of the two.
+    expect(row.act.width).toBeGreaterThanOrEqual(row.cancel.width - 0.5);
+  }
+  expect(peers!.act.top).toBe(peers!.cancel.top);
+  expect(Math.abs(peers!.act.width - peers!.cancel.width)).toBeLessThanOrEqual(
+    1,
+  );
+  for (const row of [broken!, stacked!]) {
+    expect(row.act.top).toBeGreaterThanOrEqual(row.cancel.bottom);
+    for (const button of [row.cancel, row.act]) {
+      expect(Math.abs(button.left - row.start)).toBeLessThanOrEqual(1);
+      expect(Math.abs(button.right - row.end)).toBeLessThanOrEqual(1);
+    }
+  }
+  for (const row of rows)
+    for (const button of [row.cancel, row.act])
+      expect(button.height).toBeGreaterThanOrEqual(44);
+});
+
+test("a grid or a column an app made of the footer keeps its own widths", async ({
+  page,
+}) => {
+  await open(page, storyUrl(PHONE_FOOTER), 1440, 900);
+  const footer = page.locator(`${SURFACE} [data-slot="dialog-footer"]`).first();
+  await expect(footer).toHaveAttribute("data-row", "");
+  for (const style of [
+    "display: grid; grid-template-columns: 1fr 1fr",
+    "flex-direction: column-reverse",
+  ]) {
+    await footer.evaluate((el, css) => {
+      el.style.cssText = css;
+    }, style);
+    await expect(footer).not.toHaveAttribute("data-row");
+    const [cancel, act] = await footer.evaluate((el) =>
+      [...el.querySelectorAll("button")].map(
+        (b) => b.getBoundingClientRect().width,
+      ),
+    );
+    expect(Math.abs(cancel! - act!), style).toBeLessThanOrEqual(1);
+  }
+});
+
+test("an act in a form without a box shares the row, and wraps as any other", async ({
+  page,
+}) => {
+  await open(page, storyUrl(PHONE_FOOTER), 1440, 900);
+  const footer = page.locator(`${SURFACE} [data-slot="dialog-footer"]`).first();
+  await expect(footer).toHaveAttribute("data-row", "");
+  const [before, after] = await footer.evaluate((el) => {
+    const boxes = () =>
+      [...el.querySelectorAll("button")].map((b) => {
+        const { top, width } = b.getBoundingClientRect();
+        return { top, width };
+      });
+    const plain = boxes();
+    const act = el.lastElementChild!;
+    const form = document.createElement("form");
+    form.className = "contents";
+    act.replaceWith(form);
+    form.append(act);
+    return [plain, boxes()];
+  });
+  expect(after![1]!.top).toBe(after![0]!.top);
+  expect(Math.abs(after![1]!.width - before![1]!.width)).toBeLessThanOrEqual(1);
+  await footer.evaluate((el) => {
+    const act = el.querySelector("form button")!;
+    act.append(" and every entry that hangs on it");
+  });
+  await expect(footer).toHaveAttribute("data-stacked", "");
+  await expect(footer).not.toHaveAttribute("data-row");
+});
+
+test("under stacked, the row of a short window holds no button back", async ({
+  page,
+}) => {
+  await open(page, storyUrl(PHONE_FOOTER), 1440, 900);
+  const footer = page.locator(`${SURFACE} [data-slot="dialog-footer"]`).first();
+  await expect(footer).toHaveAttribute("data-row", "");
+  const cap = () =>
+    footer.evaluate(
+      (el) => getComputedStyle(el.querySelector("button")!).maxWidth,
+    );
+  expect(await cap()).toContain("50%");
+  await footer.evaluate((el) => {
+    el.closest("[data-overlay-surface]")!.setAttribute("data-short", "");
+    el.setAttribute("data-layout", "stacked");
+  });
+  expect(await cap()).toBe("100%");
+});
+
+test("a long dialog fades where its fields go on, or draws a line there", async ({
+  page,
+}) => {
+  await open(page, storyUrl(SCROLL_EDGES), 1440, 900);
+  const look = (edge: string) =>
+    page.locator(`${SURFACE}[data-scroll-edge="${edge}"]`).evaluate((el) => {
+      const body = el.querySelector('[data-slot="dialog-body"]')!;
+      const header = el.querySelector('[data-slot="dialog-header"]')!;
+      const footer = el.querySelector('[data-slot="dialog-footer"]')!;
+      const cs = getComputedStyle(body);
+      const clear = "rgba(0, 0, 0, 0)";
+      return {
+        mask: cs.maskImage !== "none",
+        above: cs.getPropertyValue("--_fade-above"),
+        below: cs.getPropertyValue("--_fade-below"),
+        headLine: getComputedStyle(header, "::after").backgroundColor !== clear,
+        footLine: !/^(rgba\(0, 0, 0, 0\)|transparent)/.test(
+          getComputedStyle(footer).boxShadow,
+        ),
+      };
+    });
+  const body = page.locator(`${SURFACE} [data-slot="dialog-body"]`);
+  for (const i of [0, 1, 2]) {
+    await expect(body.nth(i)).toHaveAttribute("data-more", "");
+    await expect(body.nth(i)).toHaveAttribute("data-more-above", "");
+  }
+  // The footer's line comes in on a transition.
+  await expect
+    .poll(() => look("fade"))
+    .toMatchObject({
+      mask: true,
+      above: "calc(1 * min(80px, 1.5rem))",
+      below: "calc(1 * min(80px, 2.5rem))",
+      headLine: false,
+      footLine: false,
+    });
+  await expect
+    .poll(() => look("line"))
+    .toMatchObject({
+      above: "calc(0 * min(80px, 1.5rem))",
+      below: "calc(0 * min(80px, 2.5rem))",
+      headLine: true,
+      footLine: true,
+    });
+  await expect
+    .poll(() => look("both"))
+    .toMatchObject({
+      mask: true,
+      below: "calc(1 * min(80px, 2.5rem))",
+      headLine: true,
+      footLine: true,
+    });
+  const first = body.first();
+  // A list's head that is stuck at the top stays whole, the fields below go on fading.
+  const mark = (on: boolean) =>
+    first.evaluate((el, stuck) => {
+      const head = el.firstElementChild!.firstElementChild!;
+      head.toggleAttribute("data-pinned-under", stuck);
+      head.toggleAttribute("data-stuck", stuck);
+    }, on);
+  await mark(true);
+  expect(await look("fade")).toMatchObject({
+    above: "0px",
+    below: "calc(1 * min(80px, 2.5rem))",
+  });
+  await mark(false);
+  // At its end nothing is faded below, at its start nothing above.
+  await first.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(first).not.toHaveAttribute("data-more");
+  expect((await look("fade")).below).toContain("min(0px,");
+  await first.evaluate((el) => el.scrollTo(0, 0));
+  await expect(first).not.toHaveAttribute("data-more-above");
+  expect((await look("fade")).above).toContain("min(0px,");
+});
+
+test("a long dialog without a Body fades under its footer, and a line stays a line", async ({
+  page,
+}) => {
+  await open(page, storyUrl(PLAYGROUND), 390, 640);
+  await page.getByRole("button", { name: "Create customer" }).click();
+  const surface = page.locator(SURFACE);
+  const footer = surface.locator('[data-slot="dialog-footer"]');
+  await expect(footer).toBeVisible();
+  await footer.evaluate((el) => {
+    const tall = document.createElement("div");
+    tall.style.minHeight = "1200px";
+    el.before(tall);
+  });
+  await expect(footer).toHaveAttribute("data-scrolled", "");
+  const ramp = () =>
+    footer.evaluate((el) => getComputedStyle(el, "::before").opacity);
+  await expect.poll(ramp).toBe("1");
+  await surface.evaluate((el) => {
+    el.setAttribute("data-scroll-edge", "line");
+  });
+  await expect.poll(ramp).toBe("0");
+  await expect
+    .poll(() => footer.evaluate((el) => getComputedStyle(el).boxShadow))
+    .not.toMatch(/^(rgba\(0, 0, 0, 0\)|transparent)/);
+});
+
 test.describe("Dialog focus not obscured", () => {
   for (const width of [390, 1440]) {
     test(`every LongForm field takes focus fully above the footer at ${width}`, async ({
@@ -197,6 +429,195 @@ test.describe("Dialog focus not obscured", () => {
       }
     });
   }
+});
+
+test.describe("Icon tile beside the title", () => {
+  /** Every open surface with a leading part, in px from the centre of the title's first line. */
+  const leads = (page: Page) =>
+    page
+      .locator('[data-overlay-surface]:has([data-slot="overlay-head-lead"])')
+      .evaluateAll((surfaces) =>
+        surfaces.map((surface) => {
+          const lineOf = (slot: string) => {
+            const el = surface.querySelector(`[data-slot$="-${slot}"]`);
+            if (!el) return null;
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const r = range.getClientRects()[0]!;
+            return {
+              top: r.top,
+              middle: r.top + r.height / 2,
+              bottom: r.bottom,
+            };
+          };
+          const middle = (selector: string) => {
+            const r = surface.querySelector(selector)!.getBoundingClientRect();
+            return r.top + r.height / 2;
+          };
+          const title = lineOf("title")!;
+          const text = lineOf("description");
+          const lead = surface
+            .querySelector('[data-slot="overlay-head-lead"]')!
+            .firstElementChild!.getBoundingClientRect();
+          const words = surface
+            .querySelector('[data-slot="overlay-head-text"]')!
+            .getBoundingClientRect();
+          return {
+            name: surface.textContent!.trim().slice(0, 40),
+            short: surface.hasAttribute("data-short"),
+            look: [
+              surface.getAttribute("data-side"),
+              surface.getAttribute("data-presentation"),
+              surface.hasAttribute("data-short") ? "short" : "tall",
+              text ? "described" : "alone",
+            ]
+              .filter(Boolean)
+              .join(" "),
+            under: surface.getAttribute("data-head-lead") === "under",
+            own: !surface.querySelector('[data-slot="overlay-head-tile"]'),
+            described: !!text,
+            size: lead.height,
+            x: middle("[data-overlay-close]") - title.middle,
+            tile: lead.top + lead.height / 2 - title.middle,
+            gap: Math.max(words.left - lead.right, lead.left - words.right),
+            wide: surface.scrollWidth - surface.clientWidth,
+          };
+        }),
+      );
+
+  for (const width of [320, 390, 1440])
+    test(`tile, title and X stand on one line at ${width}`, async ({
+      page,
+    }) => {
+      const looks = new Set<string>();
+      for (const story of ICON_TILES) {
+        await open(page, storyUrl(story), width, 900);
+        await expect(
+          page.locator('[data-slot="overlay-head-lead"]').first(),
+        ).toBeVisible();
+        const all = await leads(page);
+        expect(all.length).toBeGreaterThanOrEqual(4);
+        expect(all.some((l) => l.described)).toBe(true);
+        expect(all.some((l) => !l.described)).toBe(true);
+        for (const l of all) {
+          looks.add(l.look);
+          const at = `${story}: ${l.look} ${l.name}`;
+          if (!l.own)
+            expect(l.size, `${at}: size`).toBeCloseTo(l.short ? 32 : 40, 0);
+          expect(l.wide, `${at}: overflow`).toBeLessThanOrEqual(0);
+          if (l.under) {
+            // Less than 10rem beside the tile: the X keeps to the tile's line.
+            expect(width, `${at}: under`).toBe(320);
+            expect(Math.abs(l.x - l.tile), `${at}: X`).toBeLessThanOrEqual(1);
+            continue;
+          }
+          expect(Math.abs(l.x), `${at}: X`).toBeLessThanOrEqual(1);
+          expect(l.gap, `${at}: gap`).toBeCloseTo(12, 0);
+          if (!l.described)
+            expect(Math.abs(l.tile), `${at}: tile`).toBeLessThanOrEqual(1);
+          // The middle of the title's line, 6px and one line of the description.
+          else
+            expect(Math.abs(l.tile - 14), `${at}: tile`).toBeLessThanOrEqual(
+              1.5,
+            );
+        }
+      }
+      expect([...looks]).toEqual(
+        expect.arrayContaining([
+          "centered tall alone",
+          "docked tall alone",
+          "docked tall described",
+          "docked short alone",
+          "docked short described",
+          "fullscreen tall alone",
+          "fullscreen short alone",
+          "bottom docked short described",
+          // A frame is narrower than 40rem at every width.
+          "start docked tall alone",
+          "end docked tall alone",
+          "top docked tall alone",
+        ]),
+      );
+    });
+
+  test("at twice the text size the title goes under the tile and keeps the full measure", async ({
+    page,
+  }) => {
+    await open(page, storyUrl(ICON_TILES[0]!), 390, 900);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+    });
+    const surface = page
+      .locator('[data-overlay-surface]:has([data-slot="overlay-head-lead"])')
+      .first();
+    const lead = (await surface
+      .locator('[data-slot="overlay-head-lead"]')
+      .boundingBox())!;
+    const words = (await surface
+      .locator('[data-slot="overlay-head-text"]')
+      .boundingBox())!;
+    expect(words.y).toBeGreaterThanOrEqual(lead.y + lead.height);
+    expect(words.x).toBeCloseTo(lead.x, 0);
+    const x = (await surface.locator("[data-overlay-close]").boundingBox())!;
+    expect(
+      Math.abs(x.y + x.height / 2 - (lead.y + lead.height / 2)),
+    ).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe("A grabber that only gives way", () => {
+  const start = async (
+    page: Page,
+    reducedMotion: "reduce" | "no-preference" = "no-preference",
+  ) => {
+    // The suite runs under reduced motion, where the pull is ignored.
+    await page.emulateMedia({ reducedMotion });
+    await open(page, storyUrl(DRAG_CHOICES), 390, 844);
+    await page.getByRole("button", { name: 'dragToDismiss="resist"' }).click();
+    const dialog = page.getByRole("dialog", { name: "New customer" }).last();
+    await dialog.getByLabel("Name").fill("Kranich Café");
+    const rest = async () => (await dialog.boundingBox())!.y;
+    await expect
+      .poll(async () => {
+        const a = await rest();
+        await page.waitForTimeout(80);
+        return Math.abs((await rest()) - a);
+      })
+      .toBeLessThan(0.1);
+    const grabber = (await dialog
+      .locator('[data-slot="dialog-grabber"]')
+      .boundingBox())!;
+    return { dialog, rest, x: grabber.x + grabber.width / 2, y: grabber.y + 8 };
+  };
+
+  test("a long pull moves it by less than 24 px, and it springs back with what was typed", async ({
+    page,
+  }) => {
+    const { dialog, rest, x, y } = await start(page);
+    const before = await rest();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 300, { steps: 6 });
+    const pulled = (await rest()) - before;
+    expect(pulled).toBeGreaterThan(12);
+    expect(pulled).toBeLessThan(24);
+    await page.mouse.up();
+    await expect
+      .poll(async () => Math.abs((await rest()) - before))
+      .toBeLessThan(0.5);
+    await expect(dialog.getByLabel("Name")).toHaveValue("Kranich Café");
+  });
+
+  test("under reduced motion a pull moves nothing", async ({ page }) => {
+    const { dialog, rest, x, y } = await start(page, "reduce");
+    const before = await rest();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 200, { steps: 4 });
+    expect(Math.abs((await rest()) - before)).toBeLessThan(0.5);
+    await page.mouse.up();
+    await expect(dialog).toBeVisible();
+  });
 });
 
 test.describe("Overlay edges", () => {

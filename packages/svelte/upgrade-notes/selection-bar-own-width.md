@@ -2,8 +2,10 @@
 
 - `SelectionBar` asked the window at 768 px whether its button takes a line of its own. It asks its
   own width now, in both placements: under 34rem (544 px) the button has a full-width line, from
-  there everything stands on one line, and from 100rem the button follows the content instead of
+  there everything stands on one line while it fits, and from 100rem the button follows the content instead of
   standing at the far end. In a narrow column of a wide window the bar is stacked now.
+- On one line a long `countLabel` takes the room that is free and ends in "…" when room is short. The
+  number belongs first in it, a sum in `extra`.
 - `placement="dock"`: the card on its ground starts at a 640 px window (it was 768). Between the two
   it stood flush across the page and wider than the list.
 - The exit and "select all" are 44 px high under a finger and 32 px with a mouse at every width. They
@@ -15,6 +17,8 @@
 - The bar's parts stand in an element of their own (`data-slot="selection-bar-row"`), which holds the
   padding. Padding, gap or flex classes in the bar's `class` land on the frame around it now.
   In the exported `selectionBarVariants`, `root` lost the layout classes; the slots `row` and `extra` are new.
+  Markup of your own with its `status()` and `count()` classes needs the count's words as
+  `data-count-label` on the `status()` element too: without it the count can be cut to 6.5rem on one line.
 - The dock's card keeps the page's own gutter to the edges where that is narrower than 24 px. In forced
   colours the bar has a visible edge.
 - `ListContinuation`: the size control reads its full label from 34rem (it was 40rem).
@@ -23,8 +27,11 @@
   For a frame of your own: `grep -rnE "selection-bar-dock-inset-start|selection-dock-bottom" src`.
 - Do: take padding, gap and flex classes and content widths (`w-fit`, `w-max`, `w-auto`, `inline-flex`)
   off the bar's `class`. In a flex row that holds more than the
-  bar, give the bar's neighbours `shrink-0`, or the bar a width. A test that expects the button on its
+  bar, give the bar's neighbours `shrink-0`, or the bar a width. In a row that wraps (`flex-wrap`)
+  `shrink-0` does not help: give the bar a width. A test that expects the button on its
   own line sets the width of the bar's box, not only the window's.
+- Do, for a popover opened from `extra`: put it in a portal or the top layer. The bar is a container, and
+  some browsers place a `position: fixed` box inside `extra` on the bar instead of the window.
 - Do, in a frame of your own: `--au-selection-bar-dock-inset-start` applies from a 640 px window now, not 768. Set it only where the sidebar shows, or the dock leaves a gap beside it from 640 to 767 px. Set
   `--selection-dock-bottom` to 0 where the bottom bar is hidden, in the same range.
 - Check: a list with rows selected at 390, 744 and 1440 px, docked and in the flow.

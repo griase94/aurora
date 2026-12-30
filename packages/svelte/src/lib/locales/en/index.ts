@@ -35,6 +35,7 @@ import { postcodeMessagesEn } from "../../components/ui/postcode-city/messages.j
 import { selectionBarMessagesEn } from "../../components/ui/selection-bar/messages.js";
 import { appShellMessagesEn } from "../../components/ui/app-shell/messages.js";
 import { bannerMessagesEn } from "../../components/ui/banner/messages.js";
+import { globalSearchMessagesEn } from "../../components/ui/global-search/messages.js";
 import { bottomNavMessagesEn } from "../../components/ui/bottom-nav/messages.js";
 import { sideNavMessagesEn } from "../../components/ui/side-nav/messages.js";
 import { breadcrumbsMessagesEn } from "../../components/ui/breadcrumbs/messages.js";
@@ -46,6 +47,7 @@ import { sparklineMessagesEn } from "../../components/ui/sparkline/messages.js";
 import { statusMessagesEn } from "../../components/ui/skeleton/messages.js";
 import { stepperMessagesEn } from "../../components/ui/stepper/messages.js";
 import { tableMessagesEn } from "../../components/ui/table/messages.js";
+import { timeFieldMessagesEn } from "../../components/ui/time-field/messages.js";
 import { toastMessagesEn } from "../../components/ui/toast/messages.js";
 import { radioGroupMessagesEn } from "../../components/ui/radio-group/messages.js";
 import { switchMessagesEn } from "../../components/ui/switch/messages.js";
@@ -55,6 +57,7 @@ import { toggletipMessagesEn } from "../../components/ui/toggletip/messages.js";
 export const en: CompletePack = {
   appShell: appShellMessagesEn,
   banner: bannerMessagesEn,
+  globalSearch: globalSearchMessagesEn,
   bottomNav: bottomNavMessagesEn,
   breadcrumbs: breadcrumbsMessagesEn,
   checklist: checklistMessagesEn,
@@ -94,6 +97,7 @@ export const en: CompletePack = {
   switch: switchMessagesEn,
   table: tableMessagesEn,
   textarea: textareaMessagesEn,
+  timeField: timeFieldMessagesEn,
   toast: toastMessagesEn,
   toggletip: toggletipMessagesEn,
 };

@@ -370,6 +370,12 @@
     "--au-ink-4": {
       "source": "brands/default.css"
     },
+    "--au-marks-fill": {
+      "source": "core.css"
+    },
+    "--au-marks-frame": {
+      "source": "core.css"
+    },
     "--au-neutral-edge": {
       "source": "core.css"
     },
@@ -421,7 +427,13 @@
     "--au-pill-fill-press": {
       "source": "core.css"
     },
+    "--au-pinned-edge": {
+      "source": "core.css"
+    },
     "--au-pinned-fade": {
+      "source": "core.css"
+    },
+    "--au-pinned-line": {
       "source": "core.css"
     },
     "--au-pinned-shade": {
@@ -535,6 +547,9 @@
     "--au-row-pad-y": {
       "source": "core.css"
     },
+    "--au-row-read-h": {
+      "source": "core.css"
+    },
     "--au-scrim": {
       "source": "brands/default.css"
     },
@@ -581,6 +596,9 @@
       "source": "core.css"
     },
     "--au-state-press-mix": {
+      "source": "core.css"
+    },
+    "--au-status-edge": {
       "source": "core.css"
     },
     "--au-success-edge": {

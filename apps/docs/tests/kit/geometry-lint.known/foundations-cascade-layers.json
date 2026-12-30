@@ -7,7 +7,7 @@
     "max": 21,
     "kind": "allow",
     "reason": "The story shows an app's own plain button.",
-    "widths": [320, 390]
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "foundations-cascade-layers--*",

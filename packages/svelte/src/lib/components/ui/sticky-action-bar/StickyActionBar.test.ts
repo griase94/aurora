@@ -104,6 +104,27 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
     expect(bar.getAttribute("data-testid")).toBe("bericht-actions");
   });
 
+  it("leaves its content as it is without `actions`", () => {
+    const { container } = render(Harness, { props: {} });
+    const bar = container.querySelector('[data-slot="sticky-action-bar"]')!;
+    expect(bar.firstElementChild?.tagName).toBe("BUTTON");
+    expect(bar.querySelector('[data-slot="sticky-action-bar-row"]')).toBeNull();
+  });
+
+  it("puts what stands beside the actions before them, and no empty place for it", () => {
+    const parts = (slots: "actions" | "both") =>
+      [
+        ...render(Harness, { props: { slots } }).container.querySelectorAll(
+          '[data-slot="sticky-action-bar-row"] > *',
+        ),
+      ].map((el) => [el.getAttribute("data-slot"), el.textContent?.trim()]);
+    expect(parts("both")).toEqual([
+      ["sticky-action-bar-note", "3 selected"],
+      ["sticky-action-bar-actions", "Save"],
+    ]);
+    expect(parts("actions")).toEqual([["sticky-action-bar-actions", "Save"]]);
+  });
+
   it("is pinned chrome: opaque, no blur, no line, no shadow, the fade above", () => {
     for (const desktop of ["hidden", "inset"] as const) {
       const classes = barClasses(

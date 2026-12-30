@@ -148,7 +148,7 @@
 		<PeriodScope>
 			<div class="grid max-w-5xl gap-6 md:grid-cols-3">
 				{#each UNITS as u (u.unit)}
-					<OverlayFrame height="27rem" label={u.name} page={false}>
+					<OverlayFrame height="30rem" label={u.name} page={false}>
 						<div class="flex justify-center p-4">
 							<PeriodPicker
 								aria-label={u.name}

@@ -370,6 +370,7 @@
 	 */
 	import { flushSync, onMount, untrack } from 'svelte';
 	import { useAurora } from '../_shared/aurora-context.js';
+	import { popEntry } from '../overlay/traversal.js';
 	import Search from '@lucide/svelte/icons/search';
 	import { Button } from '../button/index.js';
 	import { SegmentedControl } from '../segmented-control/index.js';
@@ -736,8 +737,13 @@
 		// A line that sticks is in view, but above the scroll padding it sets itself: to
 		// "reveal" a focus in it the browser would scroll the list back to its start.
 		flushSync();
+		// WebKit reveals a field focused straight after it was mounted all the same: the place is read
+		// before (which lays the field out) and put back after.
+		const scroller = stickNow ? (stickyBox ?? document.scrollingElement) : null;
+		const place = scroller?.scrollTop ?? 0;
 		if (query) queryInput?.focus({ preventScroll: stickNow });
 		else searchBar?.focus({ preventScroll: stickNow });
+		if (scroller) scroller.scrollTop = place;
 	}
 
 	/** The title bar's search button: where focus returns when the mode closes. */
@@ -749,7 +755,7 @@
 		if (query && searchEntry !== null && historyIndex() === searchEntry) {
 			searchEntry = null;
 			searchRequested = false;
-			history.back();
+			popEntry(router);
 			flushSync();
 			searchButton?.focus({ preventScroll: stickNow });
 			return;
@@ -868,8 +874,13 @@
 	let barWidth = $state(0);
 	/** The gap under the hero, 1rem tall under 34rem: its box says when the text size changes. */
 	let gap = $state<DOMRectReadOnly>();
-	/** What the title line's height before the cut hangs on. */
-	const restFor = $derived(`${barWidth} ${gap?.height} ${title}`);
+	/** The box of the tools and the square primary: one that arrives late may send them to a line of their own. */
+	let tools = $state<DOMRectReadOnly>();
+	/**
+	 * What the title line's height before the cut hangs on. The cut itself changes none of it: the title gives
+	 * way before the tools do, so their box is the same either way.
+	 */
+	const restFor = $derived(`${barWidth} ${barLine} ${gap?.height} ${tools?.width}x${tools?.height} ${title}`);
 	/** That height, px, and what it was measured for. Search and selection are one height, pinned or not. */
 	let rest = $state.raw<{ for: string; px: number } | null>(null);
 	/** Its height once cut, px: the bar's, until it has been measured. */
@@ -886,7 +897,7 @@
 	/**
 	 * Pinned there the title keeps to one line and gives way before the tools do. A title that comes for the
 	 * first time in a pinned line, out of a search, is drawn whole and measured first, before anything is painted,
-	 * and again after a turn of the phone, another text size or another title.
+	 * and again after a turn of the phone, another text size, another title or another tool.
 	 */
 	const cut = $derived(takesBar && stuck && !folded && rest?.for === restFor);
 	$effect(() => {
@@ -1057,14 +1068,14 @@
 				stickNow && '@max-[34rem]/list:sticky @max-[34rem]/list:top-(--list-head-top) @max-[34rem]/list:z-30',
 				// Pinned chrome under 34rem: opaque, no line, no blur. The 1px edge is
 				// reserved at rest (transparent), so sticking moves no row by a
-				// pixel; the rows fade into the bar while they run beneath it.
-				stickNow && (barLine ? 'pinned-fade-below' : '@max-[34rem]/list:border-b border-transparent @max-[34rem]/list:pinned-fade-below'),
+				// pixel, and `data-aurora-pinned="line"` draws its line on it; the rows fade into the bar while they run beneath it.
+				stickNow && (barLine ? 'pinned-fade-below' : '@max-[34rem]/list:border-b border-transparent @max-[34rem]/list:pinned-fade-below [--_pinned-border:1px]'),
 				// As tall as the shell's bar, its content on the middle of that height.
 				barLine > 0 && 'justify-center py-(--list-head-air)',
 				phone && stickNow && stuck && '@max-[34rem]/list:chrome-pinned',
 				// The room the scroller keeps free for this line (scroll-padding) is where its controls stand: to reveal
 				// one that Tab reaches, the browser would scroll the list back. Their reveal box lies below that room.
-				stickNow && stuck && phone && '[&_:is(a,button,input)]:[scroll-margin-block:calc(-1*(var(--list-head-bar-h)+8px))_calc(var(--list-head-bar-h)+8px)]'
+				stickNow && stuck && phone && '[&_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-block:calc(-1*(var(--list-head-bar-h)+8px))_calc(var(--list-head-bar-h)+8px)]'
 			]}
 		>
 			{#if selection}
@@ -1191,6 +1202,7 @@
 				     stands outside the bar (below). -->
 				<div
 					data-slot="list-head-tools"
+					bind:contentRect={tools}
 					class={[
 						'flex shrink-0 items-center gap-2 @max-[34rem]/list:ms-auto @max-[34rem]/list:min-w-0 @max-[34rem]/list:shrink @max-[34rem]/list:flex-wrap @max-[34rem]/list:justify-end @min-[34rem]/list:row-span-2 @min-[34rem]/list:self-center',
 						primaryRow && '@min-[34rem]/list:hidden',

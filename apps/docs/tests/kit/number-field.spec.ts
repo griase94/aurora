@@ -5,6 +5,8 @@
  * glyphs: a sign or a mark counted too narrow shows up here only.
  *
  *  - no number is cut while its column has room, under a mouse and a finger;
+ *  - in a narrow column the buttons go first, then the type gets smaller, then
+ *    the unit goes: the number stays whole;
  *  - a longer number makes the field grow while it is typed;
  *  - the mark of an invalid field takes room that was already there.
  */
@@ -27,7 +29,10 @@ const cut = (page: Page) =>
       const copy = document.createElement("span");
       copy.textContent = input.value;
       copy.style.cssText = "position: absolute; white-space: pre;";
-      copy.style.font = style.font;
+      // The shorthand reads as "" beside tabular figures, so each part by name.
+      copy.style.fontFamily = style.fontFamily;
+      copy.style.fontSize = style.fontSize;
+      copy.style.fontWeight = style.fontWeight;
       copy.style.fontVariantNumeric = style.fontVariantNumeric;
       copy.style.fontFeatureSettings = style.fontFeatureSettings;
       copy.style.letterSpacing = style.letterSpacing;
@@ -53,7 +58,7 @@ for (const pointer of ["mouse", "finger"] as const) {
         : { viewport: { width: 1440, height: 900 } },
     );
 
-    for (const story of ["kinds", "all-variants", "sizes"])
+    for (const story of ["kinds", "all-variants", "sizes", "narrow"])
       test(`${story}: every number shows whole`, async ({ page }) => {
         await open(page, story);
         expect(await cut(page)).toEqual([]);
@@ -114,6 +119,90 @@ test("NumberField: a digit added to a grouped number, and a text that is none", 
   await page.keyboard.press("End");
   await page.keyboard.insertText("10-12");
   await expect(input).toHaveValue("7");
+});
+
+test("NumberField: what gives way in a narrow column, and in which order", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "narrow");
+  const field = page.locator('[data-slot="number-field"]').first();
+  const at = async (width: number) => {
+    await field.evaluate((el, w) => (el.style.width = `${w}px`), width);
+    return field.evaluate((el) => {
+      const wide = (slot: string) =>
+        [...el.querySelectorAll(`[data-slot="number-field-${slot}"]`)].some(
+          (part) => {
+            const box = part.getBoundingClientRect();
+            const hit = document.elementFromPoint(
+              box.x + box.width / 2,
+              box.y + box.height / 2,
+            );
+            return box.width > 1 && (hit === part || part.contains(hit));
+          },
+        );
+      const type = (node: Element) =>
+        parseFloat(getComputedStyle(node).fontSize);
+      return {
+        buttons: wide("increase"),
+        unit: wide("unit"),
+        smaller: type(el.querySelector("input")!) < type(el),
+      };
+    });
+  };
+  // A parent as wide as its content still learns the number's own width.
+  const own = await field.evaluate((el) =>
+    parseFloat(
+      getComputedStyle(el)
+        .getPropertyValue("contain-intrinsic-inline-size")
+        .replace("auto ", ""),
+    ),
+  );
+  expect(own).toBeGreaterThan(100);
+  await field.evaluate((el) => (el.parentElement!.style.width = "400px"));
+  expect(await at(320)).toEqual({ buttons: true, unit: true, smaller: false });
+  expect(await at(208)).toEqual({ buttons: false, unit: true, smaller: false });
+  expect(await at(168)).toEqual({ buttons: false, unit: true, smaller: true });
+  expect(await at(128)).toEqual({ buttons: false, unit: false, smaller: true });
+  expect(await cut(page)).toEqual([]);
+});
+
+test("NumberField: the mark of an invalid field stands at the end, before the buttons", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "states");
+  const field = page
+    .locator('[data-slot="number-field"][data-invalid]')
+    .first();
+  const at = (width: number) =>
+    field.evaluate((el, w) => {
+      el.style.width = `${w}px`;
+      const mark = el.querySelector('[data-slot="input-status"]')!;
+      // The buttons at the end: a pair for `split` waits, hidden, at the start.
+      const minus = el.querySelector(
+        '[data-slot="input-trailing"] [data-slot="number-field-decrease"]',
+      )!;
+      const edge = el.getBoundingClientRect().right;
+      const buttons = minus.parentElement!.getBoundingClientRect();
+      return {
+        buttons: buttons.width > 1,
+        // To the first button, or to the edge where there is none.
+        gap: Math.round(
+          (buttons.width > 1 ? buttons.left : edge) -
+            mark.getBoundingClientRect().right,
+        ),
+      };
+    }, width);
+  // The two digits of "0 to 24" leave room for both in a narrow column.
+  const narrow = await at(150);
+  expect(narrow.buttons).toBe(true);
+  expect(narrow.gap).toBeLessThanOrEqual(12);
+  const wide = await at(320);
+  expect(wide).toEqual(narrow);
+  const none = await at(112);
+  expect(none.buttons).toBe(false);
+  expect(none.gap).toBeLessThanOrEqual(16);
 });
 
 test("NumberField: an invalid field is as wide as before", async ({ page }) => {

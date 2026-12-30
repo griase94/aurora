@@ -28,6 +28,16 @@
 				"n": 1,
 				"label": "The bar: offsets from the shell tokens",
 				"selector": "[data-slot=\"sticky-action-bar\"]"
+			},
+			{
+				"n": 2,
+				"label": "children beside actions: a count or a short status, at the start",
+				"selector": "[data-slot=\"sticky-action-bar-note\"]"
+			},
+			{
+				"n": 3,
+				"label": "actions: the whole width on a phone, as wide as their words at the end from 34rem of the bar",
+				"selector": "[data-slot=\"sticky-action-bar-actions\"]"
 			}
 		],
 		"keymap": [
@@ -108,15 +118,9 @@
 	});
 </script>
 
-{#snippet commit()}
-	<!-- The bar's composition: the count and the commit share a line while
-	     they fit and wrap onto two when they do not (320, 200 % text); the
-	     commit never grows past the bar and wraps its own label instead. -->
-	<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-		<span class="text-meta whitespace-nowrap text-ink-700">3 ausgewählt</span>
-		<Button variant="success" class="max-w-full max-md:grow"><Check />Als bezahlt markieren</Button>
-	</div>
-{/snippet}
+<!-- The bar lays the two out: they share a line while they fit and take two when they do not (320, 200 % text). -->
+{#snippet count()}3 ausgewählt{/snippet}
+{#snippet commit()}<Button variant="success"><Check />Als bezahlt markieren</Button>{/snippet}
 {#snippet page(desktop: "hidden" | "inset" | "static" = "inset")}
 	<!-- A phone-height page: the frame contains the fixed bar (contain), the
 	     list scrolls in its own scroller under it, so the bar reads that
@@ -128,8 +132,8 @@
 		<div class="h-full overflow-y-auto">
 			{#if desktop === "static"}
 				<!-- static: from md the same actions are the page's toolbar row. -->
-				<StickyActionBar {desktop} class="md:border-b md:border-hairline md:bg-card md:px-4 md:py-3">
-					{@render commit()}
+				<StickyActionBar {desktop} actions={commit} class="md:border-b md:border-hairline md:bg-card md:px-4 md:py-3">
+					{@render count()}
 				</StickyActionBar>
 			{/if}
 			<div class="flex flex-col gap-2 p-4 pb-24 {desktop === 'static' ? 'md:pb-4' : ''}">
@@ -138,7 +142,7 @@
 				{/each}
 			</div>
 			{#if desktop !== "static"}
-				<StickyActionBar {desktop}>{@render commit()}</StickyActionBar>
+				<StickyActionBar {desktop} actions={commit}>{@render count()}</StickyActionBar>
 			{/if}
 		</div>
 	</div>
@@ -159,20 +163,24 @@
 					</div>
 					<div data-testid="beside-side" class="flex min-w-0 flex-col gap-3">
 						<div class="text-body rounded-control bg-card px-3 py-2.5 text-ink-700 shadow-elev-1">Rechnung Muster 1 · offen</div>
-						<StickyActionBar desktop="static" staticFrom="@64rem" reserve>
-							<Button variant="success" class="w-full max-w-full"><Check />Als bezahlt markieren</Button>
-						</StickyActionBar>
+						<StickyActionBar desktop="static" staticFrom="@64rem" reserve actions={commit} />
 					</div>
 				</div>
 			</div>
 		</div>
 	</div>
 {/snippet}
+{#snippet visitStatus()}14 of 14 steps done{/snippet}
+{#snippet visitActions()}
+	<Button variant="outline">Reschedule</Button>
+	<Button>Complete visit</Button>
+{/snippet}
+{#snippet visitCommit()}<Button>Complete visit</Button>{/snippet}
 {#snippet overview()}{@render page()}{/snippet}
 {#snippet anatomy()}
 	<!-- In flow and narrower than the page, so its pin has room beside it. -->
-	<StickyActionBar desktop="static" class="static max-w-sm">
-		{@render commit()}
+	<StickyActionBar desktop="static" actions={commit} class="static max-w-sm">
+		{@render count()}
 	</StickyActionBar>
 {/snippet}
 {#snippet dodont()}
@@ -201,6 +209,25 @@
 
 <Story name="Beside the content" exportName="BesideContent">
 	{#snippet template()}<div class="sm:p-4">{@render besideContent()}</div>{/snippet}
+</Story>
+
+<!-- The bar's own width decides, whatever the window: 543 px is the last width of the phone form, 544 px (34rem) the first of the other. -->
+<Story name="Its own width" exportName="ByWidth">
+	{#snippet template()}
+		<div class="flex flex-col gap-6 p-4">
+			{#each [320, 400, 543, 544, 700] as width (width)}
+				<figure class="m-0 flex flex-col gap-2">
+					<figcaption class="text-meta text-ink-500">{width} px</figcaption>
+					<div class="w-fit max-w-full rounded-surface bg-card p-4 shadow-elev-1">
+						<div data-testid="own-{width}" class="flex flex-col gap-4" style="inline-size: {width}px; max-inline-size: 100%">
+							<StickyActionBar desktop="static" inFlow actions={visitCommit} />
+							<StickyActionBar desktop="static" inFlow actions={visitActions} children={visitStatus} />
+						</div>
+					</div>
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
 </Story>
 
 {#snippet visitNav()}
@@ -252,13 +279,7 @@
 						{/each}
 					</div>
 					<!-- A URL's args take no "@": the container widths are named without it here. -->
-					<StickyActionBar desktop={a.desktop as never} staticFrom={a.desktop !== "static" ? undefined : a.staticFrom === "md" ? "md" : (`@${a.staticFrom}` as never)} reserve class={[a.gutter === "fixed" && "[--au-page-pad:1rem]", a.ends === "window" && "[--au-page-room-start:0px] [--au-page-room-end:0px]"].filter(Boolean).join(" ")}>
-						<div class="flex flex-wrap items-center justify-end gap-3">
-							{#if a.status}<p class="me-auto text-sm text-(--au-ink-2) max-md:w-full">14 of 14 steps done</p>{/if}
-							<Button variant="outline" class="max-md:grow">Reschedule</Button>
-							<Button class="max-md:grow">Complete visit</Button>
-						</div>
-					</StickyActionBar>
+					<StickyActionBar desktop={a.desktop as never} staticFrom={a.desktop !== "static" ? undefined : a.staticFrom === "md" ? "md" : (`@${a.staticFrom}` as never)} reserve class={[a.gutter === "fixed" && "[--au-page-pad:1rem]", a.ends === "window" && "[--au-page-room-start:0px] [--au-page-room-end:0px]"].filter(Boolean).join(" ")} actions={visitActions} children={a.status ? visitStatus : undefined} />
 				</PageShell>
 			</AppShell>
 		</AuroraRoot>

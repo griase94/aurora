@@ -230,6 +230,10 @@ The states a page can hold for good:
 
 <Canvas of={Stories.StatesSheet} sourceState="none" withToolbar={false} />
 
+A confirmation and an error, each over more than one line.
+
+<Canvas of={Stories.MoreStates} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
 <KitCanon />
@@ -287,6 +291,10 @@ not fit, the line grows by one row instead of clamping.
 ## 10 API
 
 <KitProps of={Stories} />
+
+A field built on SmartField passes what the input still needs (`aria-label`, `title`, a test id)
+through `inputProps`, and binds the element as `ref`. A fact about the value, such as how long a
+meeting takes, is a `confirmation` with `confirmationTone: "idle"`: quiet ink beside the check.
 
 ## 11 Tokens
 

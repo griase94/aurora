@@ -23,8 +23,15 @@ import {
   waitFor,
 } from "@testing-library/svelte";
 import { describe, it, expect, afterEach, beforeAll, afterAll } from "vitest";
+import { createRawSnippet } from "svelte";
+import Building from "@lucide/svelte/icons/building-2";
 import Harness from "./dialog.test.svelte";
-import { setAuroraFallback } from "../_shared/aurora-context.js";
+import {
+  AURORA_CONTEXT_KEY,
+  createAuroraContext,
+  setAuroraFallback,
+  type AuroraContextInput,
+} from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
 
 // These tests pin the German copy of the reference configuration.
@@ -177,6 +184,47 @@ describe("ui/dialog — every caller renders a title", () => {
   });
 });
 
+describe("ui/dialog — the header's leading part", () => {
+  const header = () => document.querySelector<HTMLElement>('[data-slot="dialog-header"]')!;
+  const lead = () => header().querySelector<HTMLElement>('[data-slot="overlay-head-lead"]');
+
+  it("without an icon the title and the description are the header's own children", async () => {
+    render(Harness, { props: { open: true } });
+    await waitFor(() => expect(header()).toBeTruthy());
+    expect(lead()).toBeNull();
+    expect([...header().children].map((c) => c.getAttribute("data-slot"))).toEqual([
+      "dialog-title",
+      "dialog-description",
+    ]);
+    expect(header().className).toBe("flex flex-col gap-1.5");
+  });
+
+  it("an icon stands in a toned tile hidden from assistive technology, before the text", async () => {
+    render(Harness, { props: { open: true, header: { icon: Building, tone: "success" } } });
+    await waitFor(() => expect(lead()).toBeTruthy());
+    const tile = lead()!.querySelector<HTMLElement>('[data-slot="overlay-head-tile"]')!;
+    expect(tile.getAttribute("aria-hidden")).toBe("true");
+    expect(tile.getAttribute("style")).toContain("--sev-success-on-tint");
+    expect(tile.querySelector("svg")).toBeTruthy();
+    expect(header().firstElementChild).toBe(lead());
+    expect(lead()!.nextElementSibling!.contains(screen.getByText("Delete project"))).toBe(true);
+    // The name is still the title's alone.
+    expect(screen.getByRole("dialog", { name: "Delete project" })).toBeTruthy();
+  });
+
+  it("the tile is the brand's by default, and a part of your own takes its place", async () => {
+    render(Harness, { props: { open: true, header: { icon: Building } } });
+    await waitFor(() => expect(lead()).toBeTruthy());
+    expect(lead()!.innerHTML).toContain("--brand-on-tint");
+    cleanup();
+    const leading = createRawSnippet(() => ({ render: () => "<b data-testid='own'>MK</b>" }));
+    render(Harness, { props: { open: true, header: { icon: Building, leading } } });
+    await waitFor(() => expect(lead()).toBeTruthy());
+    expect(lead()!.contains(screen.getByTestId("own"))).toBe(true);
+    expect(lead()!.querySelector("svg")).toBeNull();
+  });
+});
+
 describe("ui/dialog — density", () => {
   it("stamps data-aurora-density on the surface and the scrim, never data-density", async () => {
     render(Harness, { props: { content: { density: "touch" } } });
@@ -187,6 +235,31 @@ describe("ui/dialog — density", () => {
     expect(
       document.querySelector("[data-overlay-scrim]")!.getAttribute("data-aurora-density"),
     ).toBe("touch");
+  });
+
+  it("takes the footer's layout and the scroll edge from the app, and a dialog's own wins", async () => {
+    const looks = async (
+      app: AuroraContextInput,
+      content_: Record<string, unknown> = {},
+    ) => {
+      render(Harness, {
+        props: { footer: true, content: content_ },
+        context: new Map([[AURORA_CONTEXT_KEY, createAuroraContext(app)]]),
+      });
+      await fireEvent.click(screen.getByTestId("dialog-opener"));
+      await waitFor(() => expect(content()).toBeTruthy());
+      const footer = content()!.querySelector('[data-slot="dialog-footer"]')!;
+      const found = [
+        footer.getAttribute("data-layout"),
+        content()!.getAttribute("data-scroll-edge"),
+      ];
+      cleanup();
+      return found;
+    };
+    expect(await looks({})).toEqual(["inline", "fade"]);
+    const app = { overlayActions: "stacked", overlayScrollEdge: "line" } as const;
+    expect(await looks(app)).toEqual(["stacked", "line"]);
+    expect(await looks(app, { scrollEdge: "both" })).toEqual(["stacked", "both"]);
   });
 
   it("never docks under kiosk density", async () => {

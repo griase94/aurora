@@ -195,13 +195,13 @@
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1260",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1272",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1642",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1654",
 			},
 			{
 				date: "2026-09-28",
@@ -306,7 +306,7 @@
 		{ value: "newest", label: "Newest first" },
 		{ value: "amount", label: "Amount" },
 	];
-	type BarPlaceArgs = { pinAt: "under-bar" | "bar"; scroll: "document" | "main"; heads: "months" | "columns"; selection: boolean; sticky: boolean; title: string; navigation: "auto" | "top"; banner: boolean; listed: boolean };
+	type BarPlaceArgs = { pinAt: "under-bar" | "bar"; scroll: "document" | "main"; heads: "months" | "columns"; selection: boolean; sticky: boolean; title: string; navigation: "auto" | "top"; banner: boolean; primary: boolean; listed: boolean };
 </script>
 
 <script lang="ts">
@@ -812,6 +812,8 @@
 
 {#snippet offlineBand()}<Banner tone="warn">You are offline.</Banner>{/snippet}
 
+{#snippet newInvoice()}<Button size="md">New invoice</Button>{/snippet}
+
 {#snippet invoiceMeta()}
 	<span data-meta-fact>36 invoices</span>
 	<span data-meta-fact>4 of them open</span>
@@ -860,14 +862,14 @@
 <!--
 	pinAt="bar": on a phone the list's title and tools slide over the shell's bar and pin in its place.
 	`heads` is a story arg: what pins right under the line, month rows or the list's column heads.
-	`banner` puts the app's band above the bar, `listed` off is a page without the list.
+	`banner` puts the app's band above the bar, `primary` a button beside the tools, `listed` off is a page without the list.
 -->
 <Story
 	name="In bar's place"
 	exportName="InBarPlace"
 	parameters={{ layout: "fullscreen" }}
-	argTypes={{ pinAt: { control: "inline-radio", options: ["under-bar", "bar"] }, scroll: { control: "inline-radio", options: ["document", "main"] }, heads: { control: "inline-radio", options: ["months", "columns"] }, navigation: { control: "inline-radio", options: ["auto", "top"] }, selection: { control: "boolean" }, banner: { control: "boolean" }, listed: { control: "boolean" } } as never}
-	args={{ title: "Invoices", pinAt: "bar", scroll: "document", heads: "months", navigation: "auto", selection: false, sticky: true, banner: false, listed: true } as never}
+	argTypes={{ pinAt: { control: "inline-radio", options: ["under-bar", "bar"] }, scroll: { control: "inline-radio", options: ["document", "main"] }, heads: { control: "inline-radio", options: ["months", "columns"] }, navigation: { control: "inline-radio", options: ["auto", "top"] }, selection: { control: "boolean" }, banner: { control: "boolean" }, primary: { control: "boolean" }, listed: { control: "boolean" } } as never}
+	args={{ title: "Invoices", pinAt: "bar", scroll: "document", heads: "months", navigation: "auto", selection: false, sticky: true, banner: false, primary: false, listed: true } as never}
 >
 	{#snippet template(args)}
 		{@const a = args as unknown as BarPlaceArgs}
@@ -893,6 +895,8 @@
 						search={{ value: invoiceTerm, placeholder: "Job or number", "aria-label": "Search invoices", testId: "invoice-search", onValueChange: (v) => (invoiceTerm = v) }}
 						sort={invoiceSorter}
 						actions={startPicking}
+						primary={a.primary ? newInvoice : undefined}
+						primaryPlacement="square"
 						selection={selecting
 							? {
 									count: picked.length,
@@ -945,7 +949,7 @@
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:691) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:692) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>

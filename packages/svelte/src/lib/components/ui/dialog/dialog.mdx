@@ -10,8 +10,8 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitM
 
 The surface that halts the page until a question is answered. In a box of 40rem
 or more it is centred, 32.5rem wide by default; in a narrower one (a phone, or
-an OverlayScope) it docks to the bottom edge as a sheet, with the act last,
-nearest the thumb. It speaks the overlay foundation: see
+an OverlayScope) it docks to the bottom edge as a sheet, with Cancel and the
+act side by side near the thumb. It speaks the overlay foundation: see
 [Overlay](?path=/docs/foundations-overlay--docs) for layering, background
 hiding, dismiss reasons, Back and nesting.
 
@@ -20,7 +20,8 @@ hiding, dismiss reasons, Back and nesting.
 | create or edit something in a focused step      | `Dialog.Content` (size `md`)               |
 | ask a short yes or no                           | `size="sm"`                                |
 | show a table or a list before a decision        | `size="lg"`                                |
-| a command palette or a search over everything   | `placement="top"` (with `size="lg"`)       |
+| run a command by its name                       | `placement="top"` (with `size="lg"`)       |
+| search over the whole app                       | GlobalSearch                               |
 | a long form on a phone                          | `Dialog.Body`, or `presentation="fullscreen"` |
 | confirm something that cannot be undone         | ConfirmDialog                              |
 
@@ -142,8 +143,8 @@ form. The resolved value is stamped as `data-presentation`. Under
 <Canvas of={Stories.Kiosk} sourceState="none" withToolbar={false} />
 
 **A long form.** With a `Dialog.Body` only the body scrolls; the header, the X
-and the footer stay pinned. The footer's hairline says that more follows;
-without a footer the body's last stretch fades until its end is reached.
+and the footer stay pinned. Its fields fade towards them until the start or the
+end is reached ("More below" has the other looks).
 
 <Canvas of={Stories.LongForm} sourceState="none" withToolbar={false} />
 
@@ -181,10 +182,43 @@ the refuse motion without an announcement. `onDismiss` reports every refused
 attempt, so the app can ask whether to discard, and Back stays armed (its
 history entry too). The dialog asks the controlled `open` by setting it to
 `false`, so `onOpenChange(false)` fires on every attempt as well: ask in one of
-the two, not both. `dragToDismiss={false}` removes it from one dialog; the overlay policy's
-grabber rule (`all` by default, `bottom-sheet`, `none`) sets it for the family.
+the two, not both. The overlay policy's grabber rule (`all` by default,
+`bottom-sheet`, `none`) sets it for the family.
+
+A dialog that holds typed input is never pulled away. `dragToDismiss={false}`
+removes the grabber from it. `dragToDismiss="resist"` keeps the grabber as the
+mark of a surface that comes from the bottom edge: a pull moves the dialog by
+less than 24 px, less the further the finger goes, and it springs back; nothing
+closes. Under reduced motion the pull is ignored. To ask before the input is
+lost instead, leave dragging on and refuse the close as described above.
 
 <Canvas of={Stories.Drag} />
+
+<Canvas of={Stories.DragChoices} sourceState="none" withToolbar={false} />
+
+**The footer on a phone.** Docked or fullscreen, Cancel and the act stand side
+by side and fill the row. Cancel takes more than half of it only where its own
+words need that. Where the words do not fit, the act wraps under Cancel and
+both fill their lines. `layout="stacked"` on `Dialog.Footer` gives
+each its own line from the start, the act at the bottom; `overlayActions` on
+`AuroraRoot` says it for every dialog, sheet and confirm of an app. The row is
+the default because it leaves a phone more of the form. Wider, and in a low
+window, the actions share a row whatever the layout.
+
+<Canvas of={Stories.PhoneFooter} sourceState="none" withToolbar={false} />
+
+**More below.** While contents go on under the header or the footer of a
+dialog with a `Dialog.Body`, they fade towards it, and nothing is faded at
+their end. `scrollEdge="line"` on `Dialog.Content` draws a hairline instead,
+`both` the two together; `overlayScrollEdge` on `AuroraRoot` says it for an app.
+An app whose pinned bars end with a line (`data-aurora-pinned="line"`) sets it to
+`line` too: a `Dialog.Body` does not follow the bars.
+Fading is the default: a line looks the same whether something follows or not.
+A body without a footer under it always fades. The sticky head of a list or a
+table in the body stays whole; mark one of your own with `data-pinned-under` and
+the `stuck` action.
+
+<Canvas of={Stories.ScrollEdges} sourceState="none" withToolbar={false} />
 
 **Nesting.** Render the confirm inside the parent's Content: one scrim shows,
 the parent steps back (`data-nested-open`), and Esc closes one layer at a time.
@@ -234,6 +268,13 @@ the close):
 `closeOnBack` (default `true`) arms the platform Back where the browser has a
 CloseWatcher. `historyEntry="<key>"` makes the dialog own a shallow history
 entry through the Aurora router instead, so Back closes it in every browser.
+Navigate out of such a dialog with `useNavigateFromOverlay()` from
+`@aurora/svelte/overlay`, called during component initialisation: the function
+it returns lets the entry go and then opens the page, so Back from there shows
+this page with the dialog closed. A dialog over a sheet takes only its own entry
+along: Back shows the sheet it lay on, open. A `goto` of your own races with that entry.
+Such a dialog closes before the page opens, also where a `beforeNavigate` of the app
+then cancels, so ask about unsaved changes before you call it.
 To keep a dialog open (unsaved changes), call `preventDefault()` in
 `onEscapeKeydown` or `onInteractOutside`, or bind `open` with a function binding.
 
@@ -279,6 +320,25 @@ level; the corner is the overlay corner knob. ConfirmDialog's `wide` is
 <KitCanon />
 
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+**An icon beside the title.** `Dialog.Header` takes an `icon`, a component
+reference, and draws it in a 40px tile at the leading edge, for an app where the
+kind of thing (a customer, a project, a payment) has a mark of its own. `tone`
+colours the tile, `brand` by default; `--au-overlay-head-tile` and
+`--au-overlay-head-tile-ink` on the header set a colour of your own. The square
+tile says what kind of thing this is; the round badge of a `ConfirmDialog` says
+how serious the question is. So a form's dialog takes no `warn` or `critical`
+for the colour alone. `leading` puts a part of yours there
+instead, such as an avatar up to 40px. The icon is decorative, the title names
+the dialog. One line runs through the tile, the title and the X: beside a title
+alone the title's first line stands on the tile's middle, beside a title and a
+description the tile stands on the middle of the two, and a long text never pulls
+it down. In a low window the tile is 32px. Where larger text leaves the title
+less than 10rem, the text goes under the tile and the X stands on the tile's
+line. `Sheet.Header` and `BottomSheet`
+take the same three props.
+
+<Canvas of={Stories.IconTile} sourceState="none" withToolbar={false} />
 
 Right to left, the X moves to the inline-end corner and the footer reads from
 the right.
@@ -330,8 +390,8 @@ portals the content to `document.body`, outside Storybook's `canvasElement`.
 - The act repeats the verb with its object: "Create customer", "Decline
   expense", "Close 2025". Never "OK", and never a "Yes" in front.
 - One footer rule: Cancel first, the act last, end-aligned from 40rem, each
-  button its own width (docked, or where they do not share a row: stacked at
-  full width, the act nearest the thumb). `equal` is
+  button its own width; docked they fill the row, and where they do not share
+  one each fills its line, the act at the bottom. `equal` is
   only for two peer acts with no Cancel ("Approve" | "Decline"). A confirm is
   ConfirmDialog, which follows the same rule.
 - Its own words (the X's name, the pending refusal) come from the `overlay`
@@ -382,6 +442,8 @@ Custom properties a host may set on or above the dialog:
 | `--dialog-pad`                    | 1.5rem (1.25rem docked)  | padding; the footer and body bleed to the edges by it |
 | `--overlay-radius`                | the surface radius       | corner of a centred dialog                          |
 | `--overlay-radius-docked`         | the surface radius       | top corners of a docked dialog                      |
+| `--au-overlay-head-tile`          | 18 % of the tone         | ground of the icon's tile in a header               |
+| `--au-overlay-head-tile-ink`      | the tone's ink on it     | its icon                                            |
 | `--au-overlay-scrim`              | 55 % of `--au-scrim`     | the scrim colour, for overlays alone                |
 | `--au-overlay-scrim-blur`         | 6px (8px Dark)           | the scrim's blur; 0 under reduced transparency      |
 | `--au-overlay-behind-scale`       | 0.98                     | how far a parent steps back while a nested one is open |

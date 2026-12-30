@@ -42,6 +42,7 @@ import { postcodeMessagesDe } from "./postcode.js";
 import { selectionBarMessagesDe } from "./selection-bar.js";
 import { appShellMessagesDe } from "./app-shell.js";
 import { bannerMessagesDe } from "./banner.js";
+import { globalSearchMessagesDe } from "./global-search.js";
 import { bottomNavMessagesDe } from "./bottom-nav.js";
 import { sideNavMessagesDe } from "./side-nav.js";
 import { breadcrumbsMessagesDe } from "./breadcrumbs.js";
@@ -53,6 +54,7 @@ import { radioGroupMessagesDe } from "./radio-group.js";
 import { stepperMessagesDe } from "./stepper.js";
 import { switchMessagesDe } from "./switch.js";
 import { tableMessagesDe } from "./table.js";
+import { timeFieldMessagesDe } from "./time-field.js";
 import { toggletipMessagesDe } from "./toggletip.js";
 
 export * from "./chrome.js";
@@ -84,6 +86,7 @@ export { postcodeMessagesDe } from "./postcode.js";
 export { selectionBarMessagesDe } from "./selection-bar.js";
 export { appShellMessagesDe } from "./app-shell.js";
 export { bannerMessagesDe } from "./banner.js";
+export { globalSearchMessagesDe } from "./global-search.js";
 export { bottomNavMessagesDe } from "./bottom-nav.js";
 export { radioGroupMessagesDe } from "./radio-group.js";
 export { sideNavMessagesDe } from "./side-nav.js";
@@ -94,6 +97,7 @@ export { stepperMessagesDe } from "./stepper.js";
 export { switchMessagesDe } from "./switch.js";
 export { tableMessagesDe } from "./table.js";
 export { textareaMessagesDe } from "./textarea.js";
+export { timeFieldMessagesDe } from "./time-field.js";
 export { toggletipMessagesDe } from "./toggletip.js";
 
 /**
@@ -106,6 +110,7 @@ export { toggletipMessagesDe } from "./toggletip.js";
 export const de: CompletePack = {
   appShell: appShellMessagesDe,
   banner: bannerMessagesDe,
+  globalSearch: globalSearchMessagesDe,
   bottomNav: bottomNavMessagesDe,
   breadcrumbs: breadcrumbsMessagesDe,
   checklist: checklistMessagesDe,
@@ -145,6 +150,7 @@ export const de: CompletePack = {
   switch: switchMessagesDe,
   table: tableMessagesDe,
   textarea: textareaMessagesDe,
+  timeField: timeFieldMessagesDe,
   toast: toastMessagesDe,
   toggletip: toggletipMessagesDe,
 };

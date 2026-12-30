@@ -43,6 +43,7 @@ import type { PostcodeMessages } from "../components/ui/postcode-city/messages.j
 import type { SelectionBarMessages } from "../components/ui/selection-bar/messages.js";
 import type { AppShellMessages } from "../components/ui/app-shell/messages.js";
 import type { BannerMessages } from "../components/ui/banner/messages.js";
+import type { GlobalSearchMessages } from "../components/ui/global-search/messages.js";
 import type { BottomNavMessages } from "../components/ui/bottom-nav/messages.js";
 import type { SideNavMessages } from "../components/ui/side-nav/messages.js";
 import type { BreadcrumbsMessages } from "../components/ui/breadcrumbs/messages.js";
@@ -54,6 +55,7 @@ import type { SparklineMessages } from "../components/ui/sparkline/messages.js";
 import type { StatusMessages } from "../components/ui/skeleton/messages.js";
 import type { StepperMessages } from "../components/ui/stepper/messages.js";
 import type { TableMessages } from "../components/ui/table/messages.js";
+import type { TimeFieldMessages } from "../components/ui/time-field/messages.js";
 import type { ToastMessages } from "../components/ui/toast/messages.js";
 import type { RadioGroupMessages } from "../components/ui/radio-group/messages.js";
 import type { SwitchMessages } from "../components/ui/switch/messages.js";
@@ -63,6 +65,7 @@ import type { ToggletipMessages } from "../components/ui/toggletip/messages.js";
 export interface AuroraMessages {
   appShell: AppShellMessages;
   banner: BannerMessages;
+  globalSearch: GlobalSearchMessages;
   bottomNav: BottomNavMessages;
   breadcrumbs: BreadcrumbsMessages;
   checklist: ChecklistMessages;
@@ -102,6 +105,7 @@ export interface AuroraMessages {
   switch: SwitchMessages;
   table: TableMessages;
   textarea: TextareaMessages;
+  timeField: TimeFieldMessages;
   toast: ToastMessages;
   toggletip: ToggletipMessages;
 }

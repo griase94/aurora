@@ -3,7 +3,7 @@
 //   storybook-static/showcase/         (`pnpm kit:showcase:build`)
 //   storybook-static/showcase-single/  (`pnpm kit:showcase:single`)
 //
-//   initial JS   ≤ 250 KB gzip   the entry script and its modulepreloads
+//   initial JS   ≤ baseline + 10 %, gzip: the entry script and its modulepreloads
 //   CSS share    ≤ baseline + 10 %, gzip: every stylesheet index.html links,
 //                minus the kit's own sheet (@aurora/svelte/css with its fonts
 //                and Tailwind, compiled here as an app of the kit compiles it)

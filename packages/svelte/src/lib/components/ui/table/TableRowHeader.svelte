@@ -53,6 +53,7 @@
 	import { cn } from "../../../utils.js";
 	import { useFooter, useRow, useTable } from "./context.js";
 	import { cutText } from "./cut-text.js";
+	import { pressMark } from "./row-use.js";
 
 	let {
 		ref = $bindable(null),
@@ -116,6 +117,7 @@
 	data-wrap={how}
 	data-pin={pinned}
 	data-leads={leads ? "" : undefined}
+	data-press={pressMark(rest)}
 	class={cn(className)}
 	{...rest}
 >

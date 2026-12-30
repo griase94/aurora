@@ -94,7 +94,7 @@
       "now": "Labels are 15 px (`sm` 13, `xl` 18) and the legend is 13 px.",
       "keep": {
         "css": [
-          "[data-slot=\"radio-group\"][data-size] :is([data-slot=\"radio-group-item\"], [data-slot=\"radio-group-legend\"]) { font-size: inherit; line-height: inherit; }"
+          "[data-slot=\"radio-group\"][data-slot][data-size] :is([data-slot=\"radio-group-item\"], [data-slot=\"radio-group-legend\"]) { font-size: inherit; line-height: inherit; }"
         ]
       },
       "design": ["fields", "type"]

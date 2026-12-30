@@ -167,6 +167,32 @@ describe.each(SURFACES)("$name", ({ host, opener, surface, beside }) => {
     expect(find(surface)).toBeTruthy();
   });
 
+  it.each(["touch", "mouse"])("asks once when it opens a question: the answer to it is no second press beside (%s)", async (pointerType) => {
+    let asked: { unmount: () => void } | undefined;
+    const onInteractOutside = vi.fn((e: Event) => {
+      e.preventDefault();
+      if (onInteractOutside.mock.calls.length === 1) asked = render(DialogHost, { props: { open: true } });
+    });
+    await open({ onInteractOutside });
+    const below = find(surface)!;
+    tap(beside());
+    const question = () => [...document.querySelectorAll('[data-slot="dialog-content"]')].find((node) => node !== below);
+    await waitFor(() => expect(question()).toBeTruthy());
+    // bits-ui came too late for that click, and waits for the next one.
+    await settle();
+    tap(question()!, pointerType);
+    await settle();
+    expect(onInteractOutside).toHaveBeenCalledTimes(1);
+    expect(below.isConnected).toBe(true);
+    // With the question gone, a new press beside asks again.
+    asked!.unmount();
+    await waitFor(() => expect(question()).toBeUndefined());
+    await settle();
+    tap(beside());
+    await waitFor(() => expect(onInteractOutside).toHaveBeenCalledTimes(2));
+    expect(below.isConnected).toBe(true);
+  });
+
   it.each([0, 30])("stays on a tap on a toast, whose act is not cancelled (the finger lifts after %i ms)", async (held) => {
     const { onOpenChange } = await open();
     const toaster = document.createElement("section");

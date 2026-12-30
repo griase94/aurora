@@ -361,6 +361,47 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "readonly: 1 draws the lock at the inline end of a read-only field, 0 leaves it out",
   ),
   knob(
+    "marks",
+    "au-marks-frame",
+    "number",
+    { plain: "0", outline: "1", solid: "1" },
+    "marks: 1 frames the check and the cross of a status pill, 0 lets them stand alone",
+  ),
+  knob(
+    "marks",
+    "au-marks-fill",
+    "number",
+    { plain: "0", outline: "0", solid: "1" },
+    "marks: 1 fills the shape of a status pill's mark and cuts the sign out, 0 draws lines",
+  ),
+  knob(
+    "status",
+    "au-status-edge",
+    "percentage",
+    { plain: "0%", edged: "100%" },
+    "status: the share of its tone's edge a status pill draws",
+  ),
+  knob(
+    "pinned",
+    "au-pinned-fade",
+    "dimension",
+    { fade: "24px", line: "0px" },
+    "pinned: how far content dissolves before it reaches a pinned bar",
+  ),
+  knob(
+    "pinned",
+    "au-pinned-line",
+    "percentage",
+    { fade: "0%", line: "12%" },
+    "pinned: the share of the ink in the line on a pinned bar's edge; seen only without a fade",
+  ),
+  core(
+    "Edges",
+    "au-pinned-edge",
+    "color-mix(in srgb, var(--au-ink-1) var(--au-pinned-line), transparent)",
+    "the line on a pinned bar's edge, drawn while content runs under it",
+  ),
+  knob(
     "fields",
     "au-fields-white",
     "percentage",
@@ -405,13 +446,6 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     type: "dimension",
     aliases: ["blur-glass"],
   }),
-  core(
-    "Surfaces",
-    "au-pinned-fade",
-    "24px",
-    "how far content fades into pinned chrome (the pinned-fade ramp)",
-    { type: "dimension" },
-  ),
   core(
     "Surfaces",
     "au-pinned-shade",
@@ -617,6 +651,15 @@ export const CORE_TOKENS: readonly TokenDef[] = [
       },
     },
   ),
+  size(
+    "Density",
+    "au-row-read-h",
+    "2.5rem",
+    "a table row nobody can press: the same under every pointer",
+    {
+      density: { compact: { value: "2rem" }, touch: { value: "3rem" } },
+    },
+  ),
   size("Density", "au-option-h", "2.25rem", "a listbox option or a menu item", {
     coarse: "2.75rem",
     density: {
@@ -668,9 +711,12 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   size(
     "Density",
     "au-form-row-gap",
-    "1rem",
+    "0.75rem",
     "the gap between two fields of one form group, wider from 48rem; a field's own line (hint, status, error) opens its row, and stands inside the gap from 2rem on",
-    { wide: "1.25rem", density: { compact: { value: "1rem" } } },
+    {
+      wide: "1.25rem",
+      density: { compact: { value: "0.75rem", wide: "1rem" } },
+    },
   ),
   size(
     "Density",

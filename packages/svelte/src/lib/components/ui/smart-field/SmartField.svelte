@@ -60,9 +60,10 @@
 		 * The confirmation's tone (default success; an `unusual` value's hint is
 		 * nudge). nudge / warn: a sentence that is not an all-clear („Name und
 		 * IBAN passen laut Bank nicht zusammen") — the status shows the quiet „?",
-		 * never the green check beside it.
+		 * never the green check beside it. `idle`: a fact about the value (how
+		 * long a meeting lasts), in quiet ink beside the check.
 		 */
-		confirmationTone?: 'success' | 'nudge' | 'warn';
+		confirmationTone?: 'success' | 'idle' | 'nudge' | 'warn';
 	}
 
 	/** A raw range the overlay underlines (IBAN: the groups a failed checksum suspects). */
@@ -265,6 +266,8 @@
 		invalid?: boolean;
 		/** Static hint, only when the field stands alone (inside a FieldGroup, the group's hint). */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		/** The field's name for gaps and "suggestion below" (default: the text of its `<label>`). */
 		label?: string;
 		/** A fixed affix before the value (`AUS-`, a sign). Never part of the value. It is where the refusal tint plays. */
@@ -282,10 +285,10 @@
 		 * `edge` (default): the status is the trailing edge, its slot
 		 * always reserved; `inside`: the trail keeps the edge, the status sits
 		 * just inside it and takes no room while it shows nothing; `badge`: the
-		 * status rides on the trail's corner, small. Without a trail, `inside`
-		 * keeps the status at the edge, collapsed while empty, and `badge`
-		 * rides on the lead's corner (the date's figure, whose calendar
-		 * leads), or keeps the edge when there is no lead either.
+		 * status stands in the place of the trail's glyph while it shows.
+		 * Without a trail, `inside` keeps the status at the edge, collapsed
+		 * while empty, and `badge` takes the lead's place (the date's figure,
+		 * whose calendar leads), or keeps the edge when there is no lead either.
 		 * @studio
 		 */
 		statusAt?: 'edge' | 'inside' | 'badge';
@@ -328,7 +331,10 @@
 		suggestionDescribe?: string;
 		/** The first submit with a confident, unanswered suggestion stops once and keeps focus in the field. */
 		softStop?: boolean;
-		/** An async resolver is running: spinner after 300 ms. */
+		/**
+		 * An answer is under way: a spinner after 300 ms. A value that is right on its own keeps its
+		 * check until then; where the answer decides whether it is right, pass `check={!resolving}` too.
+		 */
 		resolving?: boolean;
 		/** Where the field shows how far it has got: `ring` in the status slot, `edge` along the bottom edge, `ring+edge` both, `none` nowhere. */
 		fieldCharge?: FieldCharge;
@@ -404,13 +410,22 @@
 		atRest?: Snippet;
 		/** Bindable: the input element. */
 		input?: HTMLInputElement;
+		/** Bindable: the input element, by the name every component has for it; `null` while there is none. */
+		ref?: HTMLInputElement | null;
+		/**
+		 * More attributes for the input, on the server too: `aria-label`, `title`, a
+		 * test id. What the field sets itself wins. `onkeydown`, `onfocus`, `onblur`
+		 * and `onscroll` run before the field's own; a prevented `onkeydown` keeps the
+		 * key from the ghost and from the `onkeydown` prop.
+		 */
+		inputProps?: Omit<HTMLInputAttributes, 'value' | 'type' | 'class' | 'id' | 'name' | 'size'>;
 		class?: string;
 		'data-testid'?: string;
 	}
 </script>
 
 <script lang="ts" generics="V = unknown">
-	import { useMessages } from '../_shared/aurora-context.js';
+	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	import { onFormReset } from '../_shared/form-reset.js';
 	/**
 	 * SmartField — the shell every smart input is built from. A field (email, IBAN, amount, date, postcode) brings a `Mask`
@@ -502,6 +517,7 @@
 		describedBy,
 		invalid = false,
 		hint,
+		keepHint,
 		label,
 		lead,
 		leadInteractive = false,
@@ -540,12 +556,16 @@
 		problemLook = PROBLEM_LOOK,
 		invalidOnLeave = false,
 		input = $bindable(),
+		// eslint-disable-next-line no-useless-assignment -- read by the caller, through the binding
+		ref = $bindable(null),
+		inputProps,
 		class: className,
 		'data-testid': testId
 	}: SmartFieldProps<V> = $props();
 
 	const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 	const host = getFieldLineHost();
+	const aurora = useAurora();
 	// A docs-page still (SmartStill): the field acts focused without the
 	// document's focus, and a frozen still never ends its typing pause.
 	const still = getSmartStill();
@@ -945,7 +965,10 @@
 		onleave?.();
 	}
 
-	function handleFocus() {
+	type OnInput<E extends Event> = E & { currentTarget: EventTarget & HTMLInputElement };
+
+	function handleFocus(e?: OnInput<FocusEvent>) {
+		if (e) inputProps?.onfocus?.(e);
 		// Read-only runs no engine (readonly-edge note): a keyboard focus is
 		// the native read-only field's, to read and copy the value; a pointer's
 		// is given back at once (readonlyPointer).
@@ -969,7 +992,11 @@
 		return accessibleLabelText(el) || id;
 	}
 
-	function handleKeydown(e: KeyboardEvent) {
+	function handleKeydown(e: OnInput<KeyboardEvent>) {
+		if (inputProps?.onkeydown) {
+			inputProps.onkeydown(e);
+			if (e.defaultPrevented) return;
+		}
 		onkeydown?.(e);
 		if (e.defaultPrevented || !input) return;
 		const atEnd =
@@ -1532,7 +1559,8 @@
 							// red sentence. An alert mark (an error the field did not produce is
 							// not a question) until the next edit clears it.
 							'alert'
-						: view.status === 'check' && (result.confirmationTone ?? 'success') !== 'success'
+						: view.status === 'check' &&
+							  (result.confirmationTone === 'nudge' || result.confirmationTone === 'warn')
 							? 'q'
 						: view.status === 'ring' && askOnly
 							? 'q'
@@ -1574,7 +1602,7 @@
 
 	// The status slot of a read-only field holds the lock; an alert takes its place.
 	const locked = $derived(readonly && !disabled && shellTone !== 'critical');
-	/** A badge with no trail to ride on takes the lead's corner instead. */
+	/** Without a trail the status takes the place of the lead's glyph. */
 	const leadBadge = $derived(statusAt === 'badge' && !trail && !!lead && !locked);
 
 	// Marks as display segments: [text before, marked text, …]. The end is one
@@ -2044,7 +2072,14 @@
 	{/if}
 	<span class="smart-slot">
 		<input
-			bind:this={input}
+			{...inputProps}
+			bind:this={
+				() => input ?? null,
+				(el) => {
+					input = el ?? undefined;
+					ref = el;
+				}
+			}
 			{id}
 			{name}
 			type="text"
@@ -2058,17 +2093,21 @@
 			{disabled}
 			{readonly}
 			{...ssrValue}
-			placeholder={raw || ghost ? '' : placeholder}
+			placeholder={raw || (ghost && mounted) ? '' : placeholder}
 			aria-describedby={describedBy ?? (host ? host.hintId : lineId)}
 			aria-invalid={ariaInvalidNow ? 'true' : 'false'}
 			data-slot="smart-input"
-			data-testid={testId}
+			data-testid={testId ?? inputProps?.['data-testid']}
 			class="smart-input"
 			use:readonlyPointer={readonly && !disabled}
 			onkeydown={handleKeydown}
 			onfocus={handleFocus}
-			onscroll={measure}
-			onblur={() => {
+			onscroll={(e) => {
+				inputProps?.onscroll?.(e);
+				measure();
+			}}
+			onblur={(e) => {
+				inputProps?.onblur?.(e);
 				// An input without the caret (left, or focus on a trail key) shows the
 				// START of its value. Chromium keeps the selection's end in view even
 				// unfocused, so a long value moves the selection to its start too.
@@ -2131,14 +2170,15 @@
 	<FieldLine
 		id={lineId}
 		forId={id}
-		content={lineContent ?? (restAt === 'line' && atRest ? restContent(atRest) : null)}
+		content={lineContent ?? (restAt === 'line' && atRest && !restRow.open ? restContent(atRest) : null)}
 		hinted={!!hint}
+		kept={(keepHint ?? aurora.keepHint) ? hint : undefined}
 		hold={focused}
 		reserve={!disabled && !readonly && lineRows}
 		roomBelow={!!atRest && restRow.open}
 	/>
 	{#if afterLine}<div data-slot="field-after">{@render afterLine()}</div>{/if}
-	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row>
-			{#if restAt === 'after'}{@render atRest()}{/if}
+	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row onfocusin={restRow.focusin} onfocusout={restRow.focusout}>
+			{#if restAt}{@render atRest()}{/if}
 		</div>{/if}
 {/if}
