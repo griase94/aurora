@@ -157,7 +157,7 @@ function isWide(selector, strict, asked = false) {
 function asksSlot(compound) {
   const { found, rest } = functions(compound);
   return (
-    rest.includes("[data-slot") ||
+    /\[data-slot\b(?!-)/.test(rest) ||
     found.some(
       ([name, list]) =>
         ["is", "where"].includes(name) &&

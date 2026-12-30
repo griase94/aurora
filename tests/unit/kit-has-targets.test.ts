@@ -163,6 +163,7 @@ describe("a + or a ~ behind a data-slot", () => {
     "[data-slot=a]:not(.a~*)",
     "li+li",
     ":checked+*",
+    "[data-slots]+*",
     ".a>*+.b",
     ".a>:where(:not(:first-child))",
   ])("is no fault: %s", (selector) => {

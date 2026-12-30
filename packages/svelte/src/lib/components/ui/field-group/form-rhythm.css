@@ -316,7 +316,7 @@
       [data-slot="field"]:not(:has([data-slot="field-label"])),
       [data-slot="fieldset"][data-variant="group"]:not(:has([data-slot="field-label"], [data-slot="field-group"]))
     ):where(
-      :has(+ :not([data-slot="checkbox-row"], [data-slot="fieldset-line"], [data-slot="field"], [data-slot="form-footer"]:not(.form-footer-sticky), [type="hidden"], [hidden])),
+      :has(+ :not([data-slot="checkbox-row"], [data-slot="fieldset-line"], [data-slot="field"], [data-slot="form-footer"]:not(.form-footer-sticky), [type="hidden"], [hidden], .sr-only)),
       :has(+ [data-slot="field"] [data-slot="field-label"])
     ) {
     margin-block-end: max(0px, var(--_form-pitch) - var(--_form-gap));

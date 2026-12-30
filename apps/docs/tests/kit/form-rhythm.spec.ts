@@ -696,6 +696,7 @@ const steps = (page: Page, css = "") =>
       pinned: '<div class="form-footer-sticky" data-slot="form-footer">x</div>',
       row,
       hidden: '<input type="hidden">',
+      spoken: '<p class="sr-only">x</p>',
     };
     const out: Record<string, number> = {};
     for (const [a, first] of Object.entries(before))
@@ -710,7 +711,7 @@ const steps = (page: Page, css = "") =>
           el.getBoundingClientRect(),
         );
         out[`${a} > ${b}`] = Math.round(
-          b === "hidden"
+          b === "hidden" || b === "spoken"
             ? form.getBoundingClientRect().bottom - one!.bottom
             : two!.top - one!.bottom,
         );
@@ -732,18 +733,21 @@ test("what follows a checkbox row or a group of them stands a pitch away", async
     "row > pinned": 24,
     "row > row": 0,
     "row > hidden": -8,
+    "row > spoken": -8,
     "group > text": 32,
     "group > field": 32,
     "group > footer": 28,
     "group > pinned": 32,
     "group > row": 8,
     "group > hidden": 0,
+    "group > spoken": 0,
     "field > text": 32,
     "field > field": 32,
     "field > footer": 28,
     "field > pinned": 32,
     "field > row": 8,
     "field > hidden": 0,
+    "field > spoken": 0,
   });
 });
 
