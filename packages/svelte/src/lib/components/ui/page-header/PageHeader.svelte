@@ -100,11 +100,8 @@
 
 	/* The page's own title, not a pane's, goes to the bar of the app shell around it, and its way back with it. */
 	const handTitle = handPageTitle();
-	/** The title is meant for the bar alone, and the shell's bar takes one. */
-	const forBar = $derived(titlePlacement === "bar" && headingLevel === 1 && title !== undefined && !!handTitle?.takesTitle());
-	/** Another header's bar-only title came later and has the bar: this one is drawn, so no page is without a name in sight. */
-	let barLost = $state(false);
-	const barOnly = $derived(forBar && !barLost);
+	/** The bar alone shows the title. Asked of the shell, so no page is left without a name in sight. */
+	const barOnly = $derived(titlePlacement === "bar" && headingLevel === 1 && title !== undefined && !!handTitle?.takesTitle());
 	/** The largest box that holds nothing but the heading then: it takes no room, nor a gap around it. */
 	const away = $derived.by(() => {
 		if (!barOnly) return undefined;
@@ -128,7 +125,7 @@
 	let claim: PageTitleClaim | undefined;
 	$effect(() => {
 		if (!handTitle || !watched || headingLevel !== 1) return;
-		claim = handTitle(watched, ...untrack(() => [title ?? "", wayBack, forBar] as const), (has) => (barLost = !has));
+		claim = handTitle(watched, ...untrack(() => [title ?? "", wayBack, barOnly] as const));
 		return () => {
 			claim?.leave();
 			claim = undefined;
@@ -137,7 +134,7 @@
 	$effect(() => {
 		const words = title ?? "";
 		const way = wayBack;
-		const only = forBar;
+		const only = barOnly;
 		claim?.rename(words, way, only);
 	});
 </script>

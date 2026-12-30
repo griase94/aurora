@@ -415,14 +415,14 @@ describe("AppShell in the browser", () => {
         expect(title()!.hasAttribute("data-shown")).toBe(false);
       });
 
-      it("of two the later one has the bar, and the other is drawn until it has it again", async () => {
+      it("of two the later one has the bar, and the page that leaves does not draw its title meanwhile", async () => {
         const { rerender } = render(Host, {
           props: { items: ITEMS, url: at("/"), title: "Overview", titlePlacement: "bar", nextTitle: "Reports", nextPlacement: "bar" },
         });
         await tick();
         flushSync();
         expect(title()!.dataset.title).toBe("Reports");
-        expect([drawn("Overview"), drawn("Reports")]).toEqual([true, false]);
+        expect([drawn("Overview"), drawn("Reports")]).toEqual([false, false]);
         await rerender({ nextPlacement: "page" });
         flushSync();
         expect(title()!.dataset.title).toBe("Overview");
