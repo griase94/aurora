@@ -24,10 +24,10 @@
     line: { en: "One preset of a few, as real radios", de: "Eine Vorgabe aus wenigen, echte Radios" },
     keywords: ["radio", "choice", "reason", "grund", "option", "preset", "ablehnen"],
     stage: { mode: "inline", width: "narrow", maxZoom: 1.1 },
-    controls: { value: { type: "select", options: GRUENDE.map((g) => g.value), default: "beleg" } },
+    controls: { value: { type: "select", options: GRUENDE.map((g) => g.value), default: "beleg" }, variant: { type: "select", options: ["dot", "ring"], default: "dot" } },
     strip: false,
     playground,
-    code: () => `<OptionGrid legend="Grund der Ablehnung" name="grund" {options} bind:value={grund} />`,
+    code: (a) => `<OptionGrid legend="Grund der Ablehnung" name="grund" {options}${a["variant"] === "ring" ? ' variant="ring"' : ""} bind:value={grund} />`,
     codeScript: (a) =>
       `const options = [\n  { value: "beleg", label: "Beleg fehlt" },\n  { value: "doppelt", label: "Doppelt eingereicht" },\n  { value: "sonstiges", label: "Sonstiges", full: true },\n];\nlet grund = $state("${a["value"] ?? "beleg"}");`,
     a11y: {
@@ -40,7 +40,7 @@
 {#snippet playground(a: Args)}
   <div class="w-full {CARD_SURFACE} p-4">
     <Stateful initial={String(a.value ?? "beleg")}>
-      {#snippet children(v, set)}<OptionGrid legend="Grund der Ablehnung" name="sc-grund" options={GRUENDE} value={v} onselect={set} />{/snippet}
+      {#snippet children(v, set)}<OptionGrid legend="Grund der Ablehnung" name="sc-grund" options={GRUENDE} variant={(a.variant as never) ?? "dot"} value={v} onselect={set} />{/snippet}
     </Stateful>
   </div>
 {/snippet}

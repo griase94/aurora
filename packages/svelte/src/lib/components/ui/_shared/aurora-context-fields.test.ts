@@ -72,6 +72,19 @@ describe("tabsVariant", () => {
   });
 });
 
+describe("choiceCardVariant", () => {
+  it("is unset by default, takes the input, is inherited and follows update()", () => {
+    expect(createAuroraContext().choiceCardVariant).toBeUndefined();
+    const outer = createAuroraContext({ choiceCardVariant: "ring" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).choiceCardVariant).toBe("ring");
+    expect(createAuroraContext({ choiceCardVariant: "dot" }, outer).choiceCardVariant).toBe("dot");
+    outer.update({ choiceCardVariant: "dot" });
+    expect(outer.choiceCardVariant).toBe("dot");
+    outer.update(null);
+    expect(outer.choiceCardVariant).toBe("ring");
+  });
+});
+
 describe("overlayActions and overlayScrollEdge", () => {
   it("are unset by default, take the input, are inherited and overridden one by one", () => {
     const unset = createAuroraContext();

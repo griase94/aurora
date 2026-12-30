@@ -2,7 +2,7 @@
  * The states of checkbox, radio and switch that only the cascade decides: a
  * read-only control keeps its focus ring, an invalid one its red and a chosen
  * card its tint under the pointer, and the mark stands on the label's first
- * line.
+ * line, in a card in its middle (more on cards: choice-card.spec.ts).
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -118,6 +118,13 @@ test("under the pointer, invalid stays red and a chosen card stays chosen", asyn
     .getByRole("radiogroup", { name: "Cards", exact: true })
     .locator('[data-slot="radio-group-item"][data-state="checked"]');
   await still(chosen, chosen, ["background-color", "box-shadow"]);
+
+  // A fieldset around it switches it off, and says so on no card.
+  await open(page, "components-choice-optiongrid--looks");
+  const off = page.locator("[data-choice-card]:not(:has(:checked))").first();
+  await off.evaluate((card) => (card.closest("fieldset")!.disabled = true));
+  await still(off, off, ["background-color", "box-shadow"]);
+  expect(await style(off, "cursor")).toBe("not-allowed");
 
   await open(page, "components-choice-switch--states");
   const control = page.locator('[data-slot="switch"][data-invalid]').first();
@@ -289,7 +296,7 @@ test.describe("forced colours", () => {
   });
 });
 
-test("a card of one line is centred, and cards side by side start on one height", async ({
+test("mark and text stand in the middle of a card at every size, also beside a taller one", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -304,18 +311,15 @@ test("a card of one line is centred, and cards side by side start on one height"
               const box = el.getBoundingClientRect();
               return (box.top + box.bottom) / 2;
             };
-            const label = card.querySelector(
-              '[data-slot="radio-group-label"]',
-            )!;
-            const mark = card.querySelector(
-              '[data-slot="radio-group-indicator"]',
-            )!;
+            const part = (slot: string) =>
+              middle(card.querySelector(`[data-slot="radio-group-${slot}"]`)!);
             return {
-              top: Math.round(card.getBoundingClientRect().top),
-              plain: label.matches(":only-child"),
+              plain: !card.querySelector(
+                '[data-slot="radio-group-item-description"]',
+              ),
               card: middle(card),
-              label: middle(label),
-              mark: middle(mark),
+              text: part("text"),
+              mark: part("indicator"),
             };
           },
         ),
@@ -323,15 +327,11 @@ test("a card of one line is centred, and cards side by side start on one height"
     );
   expect(groups.length).toBe(4);
   for (const cards of groups) {
-    for (const card of cards) {
-      expect(Math.abs(card.mark - card.label)).toBeLessThan(1);
-      const row = cards.filter((other) => other.top === card.top);
-      for (const other of row)
-        expect(Math.abs(other.label - card.label)).toBeLessThan(1);
-      if (row.every((other) => other.plain))
-        expect(Math.abs(card.card - card.label)).toBeLessThan(1);
+    expect(new Set(cards.map((card) => card.plain)).size).toBe(2);
+    for (const { card, text, mark } of cards) {
+      expect(Math.abs(text - card)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(mark - card)).toBeLessThanOrEqual(0.5);
     }
-    expect(cards.some((card) => card.plain)).toBe(true);
   }
 });
 

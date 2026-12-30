@@ -19,13 +19,17 @@ import {
 } from "../smart-field/edit-model.js";
 import { graphemeCount } from "../smart-field/normalize-text.js";
 import {
+  carryCut,
+  deleteAsking,
   deleteFrom,
   displayMoney,
   formatAmountRaw,
   evaluateMoney,
   isOp,
+  markCuts,
   moneyAtRest,
   prettyExpression,
+  readCuts,
   settleMoney,
   typeInto,
   type MoneyConfig,
@@ -118,6 +122,7 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
         const r = typeInto(raw, at, chars, cfg, standing);
         auto = null;
         typed = r.refused ? null : { before: raw, after: r.raw };
+        carryCut(raw, r.raw, cfg);
         if (r.refused) {
           const no = refusal(r.refused.key, r.refused.glyph, at, undefined, r.refused.say);
           // A minus typed before the amount, where none is taken: „-5" becomes
@@ -142,6 +147,10 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
       // What the field writes back itself is no foreign text to be judged as a day or a time.
       if (kind === "replace" && raw === "" && h.own?.(chars))
         return { insert: "", refused: null, replace: { raw: chars, caret: chars.length } };
+      // A text that left a field with its question open asks it again.
+      const cut = kind === "replace" && raw === "" ? readCuts(chars, cfg) : null;
+      if (cut !== null)
+        return { insert: "", refused: null, replace: { raw: cut, caret: cut.length } };
       const p = pasteInto(raw, at, at, chars, cfg);
       const m = h.messages();
       // „Minus und „Summe“ weggelassen“: one sentence, not two (one line at 390).
@@ -194,6 +203,7 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
           notes,
         };
       }
+      carryCut(raw, p.raw, cfg);
       return {
         insert: "",
         refused: null,
@@ -217,7 +227,8 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
       const plain = raw.slice(0, from) + raw.slice(to);
       const back = typed?.after === raw && typed.before === plain;
       typed = null;
-      return back ? { raw: plain, caret: from } : deleteFrom(raw, from, to, h.config());
+      if (back) return { raw: plain, caret: from };
+      return deleteAsking(raw, from, to, h.config());
     },
     display: (raw) => displayMoney(raw, { glyphs: h.glyphs?.() ?? "typed" }),
     settle(raw) {
@@ -246,7 +257,8 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
  * - progress is NaN: nothing honest can be counted;
  * - the live sum is the progress voice: shown while focused, never announced;
  *   an amount that will be rounded says so there too (the fourth moment);
- * - the `1,234` question is a chip suggestion, never confident (no soft stop).
+ * - the `1,234` question is a chip suggestion, never confident (no soft stop);
+ *   that of a cut group leaves the field as a mark in its text (`draft`).
  */
 export function validateMoney(
   raw: string,
@@ -256,10 +268,12 @@ export function validateMoney(
 ): Validation<MoneyParsed> {
   const ev = evaluateMoney(raw, cfg);
   const valid = ev.verdict === "valid" && ev.minor !== null;
+  const marked = ev.ambiguous ? markCuts(raw, cfg) : raw;
   return {
     verdict: ev.verdict,
     progress: NaN,
     canonical: valid ? String(ev.minor) : undefined,
+    draft: marked === raw ? undefined : marked,
     parsed: valid
       ? {
           cents: ev.minor!,

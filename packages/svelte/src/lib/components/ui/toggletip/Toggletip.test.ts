@@ -204,6 +204,47 @@ describe("Toggletip", () => {
     expect(trigger().querySelector("svg")!.getAttribute("style")).toMatch(/width: 14px; height: 14px/);
   });
 
+  it("draws one i with a foot and a flag, in the middle of the circle at every size", () => {
+    const circles = { sm: 16, md: 20, lg: 24, xl: 32 } as const;
+    const letter = "M8.45 9.05h1.65v5.1M8.3 14.2h3.6";
+    const stems = { sm: "M6.75 7.5H8v4M6.5 11.5h3", md: letter, lg: letter, xl: letter } as const;
+    for (const size of ["sm", "md", "lg", "xl"] as const) {
+      render(Host, { props: { size } });
+      expect(trigger().querySelectorAll("svg")).toHaveLength(1);
+      const svg = trigger().querySelector("svg")!;
+      expect(svg.getAttribute("data-glyph")).toBe("info-letter");
+      expect(svg.children).toHaveLength(2);
+      const stem = svg.querySelector("path")!;
+      expect(stem.getAttribute("d")).toBe(stems[size]);
+
+      // The drawing's box, from the dot down to the foot, against the middle of the circle.
+      const half = Number(stem.getAttribute("stroke-width")) / 2;
+      const dot = svg.querySelector("circle")!;
+      const of = (name: string) => Number(dot.getAttribute(name));
+      const xs = [of("cx") - of("r"), of("cx") + of("r")];
+      const ys = [of("cy") - of("r"), of("cy") + of("r")];
+      let [x, y] = [0, 0];
+      for (const [, command, numbers] of stems[size].matchAll(/([MHhv])([\d. ]+)/g)) {
+        const [a = 0, b = 0] = numbers!.trim().split(" ").map(Number);
+        if (command === "M") [x, y] = [a, b];
+        else if (command === "H") x = a;
+        else if (command === "h") x += a;
+        else y += a;
+        xs.push(x - half, x + half);
+        ys.push(y - half, y + half);
+      }
+      const [left = 0, top = 0, width = 0] = svg.getAttribute("viewBox")!.split(" ").map(Number);
+      const px = Number(/width: (\d+)px/.exec(svg.getAttribute("style")!)![1]) / width;
+      const off = (all: number[], start: number) =>
+        ((Math.min(...all) + Math.max(...all)) / 2 - start - width / 2) * px;
+      expect(Math.abs(off(xs, left))).toBeLessThanOrEqual(0.25);
+      expect(Math.abs(off(ys, top))).toBeLessThanOrEqual(0.25);
+      // Drawn to the circle's scale: 20 units across it, 16 at 16px.
+      expect(circles[size] / px).toBeCloseTo(size === "sm" ? 16 : 20, 1);
+      cleanup();
+    }
+  });
+
   it("wears a ring unless a look is named", () => {
     render(Host);
     expect(trigger().getAttribute("data-variant")).toBe("outline");
