@@ -852,7 +852,11 @@
 		const words = titleDue ? titleEl : null;
 		// Everything that puts another part into the row, or other words into the title.
 		void [pageTitle, rootFont, iconOnly, maxActions, scope, command, actions, account, navigation, mode];
-		if (!row || !(wayUp || (words && scope)) || typeof ResizeObserver === "undefined") return;
+		if (!row || !(wayUp || (words && scope)) || typeof ResizeObserver === "undefined") {
+			// Nobody asks for the room from here on: a title left out beside a scope comes back when the scope has gone.
+			titleFits = true;
+			return;
+		}
 		const ask = () => {
 			besideScope = (row.querySelector(':scope > [data-slot="app-shell-scope"]')?.getClientRects().length ?? 0) > 0;
 			fits = roomAtStart(row, words);

@@ -1043,6 +1043,53 @@ for (const args of [
     }
   });
 
+test("beside links the scope keeps its width, because the links scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await page.goto(`${storyUrl(SCOPE)}&args=navigation:top;about:client`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const wide = async () =>
+    Math.round((await slot(page, "app-shell-scope").boundingBox())!.width);
+  const whole = await wide();
+  expect(whole).toBeGreaterThan(200);
+  for (const width of [1023, 960, 896]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expect.poll(wide, `${width} px`).toBe(whole);
+  }
+});
+
+test("a title left out beside a scope comes back when the scope has gone", async ({
+  page,
+}) => {
+  await openRecord(
+    page,
+    650,
+    "titleInBar:always;backInBar:never;longTitle:!true;scoped:!true",
+    false,
+  );
+  const title = slot(page, "app-shell-title");
+  await expect(title).not.toHaveAttribute("data-shown");
+  await page.evaluate(
+    ([storyId]) =>
+      (
+        window as unknown as {
+          __STORYBOOK_ADDONS_CHANNEL__: {
+            emit: (name: string, data: unknown) => void;
+          };
+        }
+      ).__STORYBOOK_ADDONS_CHANNEL__.emit("updateStoryArgs", {
+        storyId,
+        updatedArgs: { scoped: false },
+      }),
+    [BACK_IN_BAR],
+  );
+  await expect(slot(page, "app-shell-scope")).toHaveCount(0);
+  await expect(title).toHaveAttribute("data-shown", "");
+});
+
 test("on a tablet a title leaves whole before it cuts the scope to a stump", async ({
   page,
 }) => {

@@ -669,7 +669,8 @@
     overflow: clip;
   }
 
-  /* On a tablet the row is one line, and the field grows with it to its whole width at 64rem. Where the parts do not
+  /* On a tablet the row is one line, and the field grows with it, beside a rail or no panel to its whole width at
+     64rem. Where the parts do not
      fit, the brand leaves first (below), a title is cut to 6rem (TITLE_MIN_REM), the scope ends in dots down to 5rem
      (SCOPE_MIN_REM), and the search gives way last. */
   @container app-shell (40rem <= width < 64rem) {
@@ -908,7 +909,7 @@
     }
   }
 
-  /* A tablet's bar has a brand only beside the menu button, no wider than it is on a desktop; beside links it keeps
+  /* A tablet's bar has a brand only beside the menu button, its link no wider than on a desktop; beside links it keeps
      its width. */
   @container app-shell (40rem <= width < 64rem) {
     [data-slot="app-shell"]:not([data-model="drawer"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead::after {
@@ -1651,6 +1652,11 @@
       order: 0;
       flex: 1 1 auto;
       margin-inline: 1rem 0.5rem;
+    }
+
+    /* The links scroll, so a control beside them keeps its words. */
+    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-scope"] {
+      flex: none;
     }
 
     /* The links keep their room before the search does. */

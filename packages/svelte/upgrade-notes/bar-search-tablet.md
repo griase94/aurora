@@ -2,11 +2,13 @@
 
 - `AppShell` tells the `command` snippet `iconOnly` below a 40rem shell, where a phone ends. Before, it did so below 52rem,
   so an upright tablet had a search behind an icon. Beside a docked sidebar (`navigation="sidebar"`) it is still 52rem.
-- Below a 64rem shell the field is 16rem wide, 14rem beside a `scope`, and grows with the bar to 24rem. Before, it was 24rem
-  from 52rem on. From 64rem on nothing changes.
+- Below a 64rem shell the field is 16rem wide, 14rem beside a `scope`, and grows with the bar to 24rem. Beside a docked
+  sidebar there is less room, so there it keeps to 16rem or 14rem. Before, it was 24rem from 52rem on. From 64rem on
+  nothing changes: there a long scope can still send the search to a second line.
 - Between 40rem and 64rem the bar stays on one line. Where its parts do not fit, the brand leaves first, then the title is
   cut to 6rem, then the scope ends in dots, and the search gives way last. Before, a long scope sent the search to a second
-  line. A title that would leave the scope less than 9rem stays out of the bar, also with `titleInBar="always"`.
+  line. In a `top` bar from 56rem on the scope keeps its width, because the links scroll. A title that would leave the
+  scope less than 9rem stays out of the bar, also with `titleInBar="always"`.
 - There a scope that is a button or a link is cut at its own edge, as on a phone: a dot that hangs over its side does not show.
 - Find: `grep -rnE "iconOnly|--au-app-shell-command-width" src`. Look for a `command` snippet that draws a button with
   words in place of a field, and for a width of your own: it now counts from 40rem on.
@@ -38,7 +40,7 @@
       "was": "Between 52rem and 64rem the search field was 24rem wide.",
       "now": "It grows from 16rem, or 14rem beside a scope, to 24rem with the bar.",
       "keep": {
-        "css": "@container app-shell (min-width: 52rem) { [data-slot=\"app-shell\"] [data-slot=\"app-shell-topbar-row\"] > [data-slot=\"app-shell-command\"][data-slot]:not([data-icon-only]) { flex-basis: 24rem; } }"
+        "css": "@container app-shell (52rem <= width < 64rem) { [data-slot=\"app-shell\"] [data-slot=\"app-shell-topbar-row\"] > [data-slot=\"app-shell-command\"][data-slot]:not([data-icon-only]) { flex-basis: var(--au-app-shell-command-width, 24rem); } }"
       },
       "story": "components-page-frames-appshell--scope",
       "design": ["layout"]

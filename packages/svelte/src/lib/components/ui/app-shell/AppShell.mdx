@@ -154,7 +154,8 @@ width; main has no inline padding.
   button in the top bar (`iconOnly`); the palette it opens is its own
   component and opens from the top. From a 40rem shell it is a field, 16rem wide,
   14rem beside a scope, and it grows with the bar to 24rem. Beside a docked sidebar
-  (`navigation="sidebar"`) the bar is narrower, so the field starts at 52rem.
+  (`navigation="sidebar"`) the bar is narrower, so the field starts at 52rem and
+  keeps its smaller width up to 64rem.
   `commandFieldFrom` moves the start: `wide` is 52rem, or give a length;
   `--au-app-shell-command-width` sets the width.
 - **One line on a tablet.** From 40rem to 64rem, where the parts of the bar do not
@@ -303,7 +304,7 @@ logo, up to 14rem for a name that is written out.
 On a phone the bar stays one row and the brand gives way first: `BrandMark`
 changes to its mark, a snippet of your own ends where the controls begin. Let
 the name in it be cut with dots (`truncate`), or show the mark alone there. The search is `--au-app-shell-command-width` wide: 24rem by default,
-20rem for a small one, 36rem for a large one, or any length. Below a 52rem shell
+20rem for a small one, 36rem for a large one, or any length. Below a 40rem shell
 it is a 44 px button.
 
 ### Top navigation
