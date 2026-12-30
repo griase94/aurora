@@ -474,7 +474,11 @@ async function main() {
     const next = await pinRelease(manifest, cli);
     writeFileSync(file, JSON.stringify(next, null, indent) + "\n");
     console.log(`aurora-pin: package.json pinned to Aurora ${cli.version}`);
-    if (cli.install) execFileSync("pnpm", ["install"], { stdio: "inherit" });
+    // The overrides changed, so the lockfile has to: in CI pnpm would freeze it.
+    if (cli.install)
+      execFileSync("pnpm", ["install", "--no-frozen-lockfile"], {
+        stdio: "inherit",
+      });
   } catch (e) {
     console.error(`aurora-pin: ${/** @type {Error} */ (e).message}`);
     process.exit(1);
