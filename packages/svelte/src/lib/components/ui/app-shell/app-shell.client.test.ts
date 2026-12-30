@@ -1055,6 +1055,33 @@ describe("AppShell in the browser", () => {
     expect(shell().hasAttribute("data-sidebar-fits")).toBe(true);
   });
 
+  it("the search is a field from 40rem, or from where commandFieldFrom says", async () => {
+    const icon = () => slot("app-shell-command").hasAttribute("data-icon-only");
+    shellWidth = 639;
+    const props = { items: ITEMS, url: at("/") };
+    const { rerender } = render(Host, { props });
+    await tick();
+    expect(icon()).toBe(true);
+    shellWidth = 640;
+    remeasure();
+    await tick();
+    expect(icon()).toBe(false);
+    await rerender({ commandFieldFrom: "wide" });
+    expect(icon()).toBe(true);
+    await rerender({ commandFieldFrom: "600px" });
+    expect(icon()).toBe(false);
+    // Beside a docked sidebar the bar is a phone's until 52rem.
+    await rerender({ commandFieldFrom: "tablet", navigation: "sidebar" });
+    expect(icon()).toBe(true);
+    await rerender({ sidebarCollapsed: true });
+    expect(icon()).toBe(false);
+    await rerender({ sidebarCollapsed: false });
+    shellWidth = 832;
+    remeasure();
+    await tick();
+    expect(icon()).toBe(false);
+  });
+
   it("navigation=sidebar on a phone draws a rail without labels", async () => {
     const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), navigation: "sidebar" } });
     await tick();
