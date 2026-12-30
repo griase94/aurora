@@ -3,7 +3,6 @@
 - A heading with `tabindex="-1"` that a script focuses, after a route change or when a list was
   cleared, drew the focus ring of a control. It draws none now. In forced colours the system's outline
   stays, and a heading that carries `focus-ring` itself keeps its ring.
-- Do: take out an `outline-none` an app put on such a heading, or leave it.
 - In a brand made with `createBrand` whose button is pale and has hardly any hue in Dark (from black,
   a near-black, white, a pale sand), the button cast that pale colour: a white haze. It casts a
   shadow now. The same goes for the glow under a chosen pill, where the brand's own colour is that pale. A
@@ -18,8 +17,13 @@
 - The shipped `neutral` brand is made from `#262626` instead of `#737373`: buttons and chosen pills are
   near-black in Light and near-white in Dark, links and the focus ring too. All of them were a mid
   grey.
-- Do: write the stylesheet of a brand again with `createBrand`; until then its shadows stay as they
+- Find: `grep -rnE -A6 "<h[1-6]" src | grep -E "tabindex=.?.?-1"` and `grep -rniE "(heading|title)[a-z]*\??\.focus\(" src`
+  for headings a script focuses, in wrappers of your own too; `grep -rlE "createBrand|brandStyleTag|applyBrand|data-aurora-brand" src scripts`
+  for brands; `grep -rnE "brand-vivid|glow-brand|primary-text|gradient-brand" src` for markup of your own that reads the colours that move.
+- Do: take out an `outline-none` an app put on such a heading, or leave it. Write the stylesheet of a brand again with `createBrand`; until then its shadows and links stay as they
   were. A brand an app builds while it runs (`brandStyleTag`, `applyBrand`) changes with the upgrade.
+- Tests: `grep -rnE "outline|toHaveScreenshot|toMatchSnapshot" src tests | grep -iE "heading|title|brand|h[1-6]"`: a test that waits for the ring to
+  know that a heading has the focus asks for `toBeFocused()` instead; a snapshot of a generated brand is written again.
 - Check: the primary button, a link, a chosen filter and a selected row of a grey or pale brand in Dark, and a
   page whose heading takes the focus.
 
