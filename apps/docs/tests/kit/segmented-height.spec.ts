@@ -162,27 +162,39 @@ test.describe("under a finger at 390", () => {
   test("a glyph stands beside its words, on one line and on two", async ({
     page,
   }) => {
-    for (const width of [390, 320]) {
-      await page.setViewportSize({ width, height: 844 });
-      await open(page, GATE);
-      const apart = await page
-        .getByRole("radio")
-        .filter({ has: page.locator("svg") })
-        .evaluateAll((all) =>
-          all.map((el) => {
-            const words = document.createRange();
-            words.selectNodeContents(
-              el.querySelector('[data-slot="segment-label"]')!,
-            );
-            const left = [...words.getClientRects()].map((r) => r.left);
-            const glyph = el.querySelector("svg")!.getBoundingClientRect();
-            return Math.min(...left) - glyph.right;
-          }),
-        );
-      expect(apart.length, `at ${width}`).toBeGreaterThan(1);
-      for (const gap of apart) {
+    await open(page, LONG_WORDS);
+    const track = page.getByRole("radiogroup", { name: "Ansicht mit Zeichen" });
+    for (const [width, lines] of [
+      [420, 1],
+      [256, 2],
+    ] as const) {
+      const segments = await track.evaluate((el, w) => {
+        // The specimen decides the width, not the phone round it.
+        el.parentElement!.style.cssText = `width: ${w}px; max-width: none`;
+        return [...el.querySelectorAll('[role="radio"]')].map((segment) => {
+          const words = document.createRange();
+          words.selectNodeContents(
+            segment.querySelector('[data-slot="segment-label"]')!,
+          );
+          const rects = [...words.getClientRects()];
+          const left = Math.min(...rects.map((r) => r.left));
+          const right = Math.max(...rects.map((r) => r.right));
+          const box = segment.getBoundingClientRect();
+          const glyph = segment.querySelector("svg")!.getBoundingClientRect();
+          return {
+            lines: new Set(rects.map((r) => Math.round(r.top))).size,
+            gap: left - glyph.right,
+            aside: glyph.left - box.left - (box.right - right),
+          };
+        });
+      }, width);
+      expect(segments).toHaveLength(2);
+      for (const { lines: drawn, gap, aside } of segments) {
+        expect(drawn, `at ${width}`).toBe(lines);
         expect(gap, `at ${width}`).toBeGreaterThan(4);
         expect(gap, `at ${width}`).toBeLessThan(14);
+        // Glyph and words together stand in the middle of the segment.
+        expect(Math.abs(aside), `at ${width}`).toBeLessThan(12);
       }
     }
   });

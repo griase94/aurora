@@ -287,6 +287,18 @@ Stacked, the stretch track takes the card. -->
 				]}
 				value="zuwendung"
 			/>
+			<!-- Two lines beside an icon: both stand together in the middle. -->
+			<div class="max-w-64">
+				<SegmentedControl
+					stretch
+					aria-label="Ansicht mit Zeichen"
+					options={[
+						{ value: "liste", label: "Liste mit Beträgen", icon: listSmall },
+						{ value: "karte", label: "Karte mit Orten", icon: tilesSmall },
+					]}
+					value="liste"
+				/>
+			</div>
 		</div>
 	{/snippet}
 </Story>
@@ -521,6 +533,8 @@ Stacked, the stretch track takes the card. -->
 <!-- A festgeschrieben year carries the lock, as YearSwitcher draws it: the
      disabled ink alone (ink-300 against ink-500) was not a cue. -->
 {#snippet lockGlyph(value: string)}<LockIcon class="size-3.5" aria-hidden="true" data-for={value} />{/snippet}
+{#snippet listSmall(value: string)}<ListIcon class="size-4" aria-hidden="true" data-for={value} />{/snippet}
+{#snippet tilesSmall(value: string)}<LayoutGridIcon class="size-4" aria-hidden="true" data-for={value} />{/snippet}
 {#snippet listGlyph(value: string)}<ListIcon aria-hidden="true" data-for={value} />{/snippet}
 {#snippet kartenGlyph(value: string)}<LayoutGridIcon aria-hidden="true" data-for={value} />{/snippet}
 

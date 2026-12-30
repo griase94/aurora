@@ -58,7 +58,7 @@
       "design": ["forms", "status"]
     },
     {
-      "components": ["segmented-control", "gate-line"],
+      "components": ["segmented-control"],
       "look": "changed",
       "was": "Two lines in a stretched segment stood 1 to 3px from its edge, under the focus ring.",
       "now": "They keep 6px, less in a compact row, and the track grows with them.",
@@ -67,12 +67,12 @@
       "design": ["forms"]
     },
     {
-      "components": ["segmented-control", "gate-line"],
+      "components": ["segmented-control"],
       "look": "changed",
       "was": "Where a label wrapped in a stretched segment, its icon stood at the segment's edge, apart from the words.",
       "now": "The icon stands beside the two lines, and both stand in the middle.",
       "keep": { "none": "defect", "why": "The icon belongs to its words." },
-      "story": "components-fields-gateline--all-variants",
+      "story": "components-choice-segmentedcontrol--long-words",
       "design": ["forms"]
     },
     {
