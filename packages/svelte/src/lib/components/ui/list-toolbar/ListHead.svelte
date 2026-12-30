@@ -270,7 +270,7 @@
 		 * wrapper the page has to remember to add in the right order.
 		 */
 		rail?: boolean;
-		/** The title bar sticks to the top of the scroller under 34rem. */
+		/** The title bar sticks to the top of the scroller under 34rem of the head. From there it scrolls away, in any shell. */
 		sticky?: boolean;
 		/**
 		 * Where the title line pins inside an AppShell while the head is under 34rem wide: from there it does

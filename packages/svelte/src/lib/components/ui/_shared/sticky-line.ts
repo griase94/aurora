@@ -27,7 +27,7 @@ export function scrollParent(node: Element): Element | null {
  */
 export function inPinnedSight(el: Element): boolean {
   const pinned = el.closest("[data-stuck]");
-  // ListHead's line says so too where it does not pin.
+  // The attribute says where it stands, not that it is sticky at this width.
   if (!pinned || getComputedStyle(pinned).position !== "sticky") return false;
   const { top, bottom } = el.getBoundingClientRect();
   if (top < 0 || bottom > window.innerHeight) return false;
