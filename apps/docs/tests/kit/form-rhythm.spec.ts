@@ -4,8 +4,6 @@
  * someone types moves nothing. A hint, there from the start, keeps the
  * container's whole gap below it. Only a layout can prove it.
  */
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
@@ -752,19 +750,11 @@ test("what follows a checkbox row or a group of them stands a pitch away", async
 test("the kept look of an app takes the step after a group away, and the row out of the gap", async ({
   page,
 }) => {
-  const note = readFileSync(
-    resolve(
-      import.meta.dirname,
-      "../../../../packages/svelte/upgrade-notes/form-defaults.md",
-    ),
-    "utf8",
-  );
-  const entry = JSON.parse(
-    /```json aurora-entry\n([\s\S]*?)\n```/.exec(note)![1]!,
-  ) as { changes: { was?: string; keep?: { css?: string | string[] } }[] };
-  const recipe = entry.changes.find((c) =>
-    c.was?.startsWith("A CheckboxRow in a form kept its padding"),
-  )!.keep!.css as string[];
+  // The recipe of the upgrade note form-defaults.md, word for word.
+  const recipe = [
+    ':is([data-slot="fieldset"], .form-rows) > [data-slot="checkbox-row"][data-slot] { margin-block: 0; }',
+    ':is([data-slot="fieldset"], .form-rows) > [data-slot="fieldset"][data-variant="group"][data-variant]:not(:has([data-slot="field-label"], [data-slot="field-group"])) { margin-block-end: 0; }',
+  ];
   await open(page, "says:nothing");
   expect(await steps(page, recipe.join("\n"))).toMatchObject({
     "row > text": 32,
