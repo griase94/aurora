@@ -2,12 +2,12 @@
   "page": "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.mdx",
   "pins": {
     "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:15-27": "74cf55e9708ad1fa",
-    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:154-155": "dd72f7dcff3b4351",
-    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:162-165": "4700d56cc7693f80",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:169-170": "dd72f7dcff3b4351",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:178-181": "4700d56cc7693f80",
     "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:201-203": "1b88f7cd98aa8021",
     "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:205-219": "1ec526b914d3b59c",
     "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:212-219": "2e005439f91bed06",
-    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:5-12": "02ec5c2fccb8c0c2",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:7-14": "02ec5c2fccb8c0c2",
     "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:96-114": "24aaf00cc4dff9fb"
   }
 }

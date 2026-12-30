@@ -43,6 +43,13 @@
     [data-slot="query-row"][data-form-by="window"] {
       container-name: qr list-handheld;
     }
+
+    /* The wide form in a small window: its field is 44px high there
+       (toolbar-class.ts), and so are the buttons beside it, also with a mouse. */
+    [data-form-by="width"] [data-slot="toolbar-row"],
+    [data-slot="query-row"][data-form-by="width"] {
+      --au-control-h-row: 2.75rem;
+    }
   }
 
   [data-slot="toolbar-row"] > [data-slot="query-row"][data-form-by] {

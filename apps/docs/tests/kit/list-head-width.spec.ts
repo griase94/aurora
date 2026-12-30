@@ -179,7 +179,7 @@ for (const [width, height] of [
     for (const id of [PLAIN, QUERY, QUERY_FORM, IN_SHELL]) {
       await open(page, id, width, height);
       const head = await form(page);
-      expect(head.width, id).toBeGreaterThan(544);
+      expect(head.width, id).toBeGreaterThanOrEqual(544);
       expect(head, id).toMatchObject(PHONE);
       expect(head.overflow).toBeLessThanOrEqual(0);
     }
@@ -812,6 +812,23 @@ test("the filters' line stands 16px under the search's where the row wraps", asy
   expect(await gap()).toBe(16);
   await setOnRoot(page, "--au-list-line-gap", "0.5rem");
   expect(await gap()).toBe(8);
+});
+
+test("the list stays where it is when a selection starts under tools of two lines", async ({
+  page,
+}) => {
+  const top = async (selecting: boolean) => {
+    await open(page, IN_SHELL, 1440, 900, `selecting:!${selecting}`);
+    // A lens too wide to stand beside the search.
+    await page.addStyleTag({
+      content: "[data-slot=toolbar-lens] { min-width: 900px; }",
+    });
+    await box(page, 1000);
+    return page
+      .locator('[data-slot="list-body"]')
+      .evaluate((el) => el.getBoundingClientRect().top);
+  };
+  expect(await top(true)).toBe(await top(false));
 });
 
 test("a lens on its own line stands 8px under the filters", async ({

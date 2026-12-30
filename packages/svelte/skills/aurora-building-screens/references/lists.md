@@ -48,12 +48,14 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
    needs: a short list gets search only. Read its card
    (`pnpm exec aurora-skills component QueryRow`), and set the definition's `tier` only when
    the list needs more than its size suggests.
-   The head and the row arrange themselves by their own width: under 34rem (544 px) the phone's
-   form (icons on a pinned title line, filters behind one button, the act on its own line), from
-   there the open search, the triggers, the sort and the key figures in a row. Give them their
-   column and add no window breakpoint around or inside them: the head shows the right one of a
-   `filter` or `sort` snippet's two carriers by itself. A class of your own that has to know the
-   form asks `list-phone:` or `list-wide:`, never `md:`. Look at the list at 390,
+   The head and the row have two forms: the phone form (icons on a pinned title line, filters
+   behind one button, the act on its own line) and the wide one (the open search, the triggers,
+   the sort and the key figures in a row). `formBy` on the ListHead says what decides. `"window"`,
+   the default: the phone form in a window under 48rem and in a head under 34rem (544 px).
+   `"width"`: the head's 34rem alone, for lists in columns or a small tablet that should show its
+   tools. Give the head its column and add no window breakpoint around or inside it: it shows the
+   right one of a `filter` or `sort` snippet's two carriers by itself. A class of your own that
+   has to know the form asks `list-phone:` or `list-wide:`, never `md:`. Look at the list at 390,
    744 and 1440 px.
 5. **Selection and bulk actions.** Selection is page state, not URL state, and covers only
    rows that are shown: a filter that hides a selected row drops it from the selection. A

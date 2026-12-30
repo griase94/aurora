@@ -179,7 +179,7 @@
 				guard: "apps/docs/tests/kit/lists-chrome-geometry.spec.ts",
 			},
 		],
-		tokens: ["--hairline", "--ink-900", "--ink-500", "--card", "--au-list-max-width", "--au-list-center", "--au-page-pad"],
+		tokens: ["--hairline", "--ink-900", "--ink-500", "--card", "--au-list-max-width", "--au-list-center", "--au-list-line-gap", "--au-list-quick-align", "--au-page-pad"],
 		related: ["FilterChips", "SelectionBar", "StatCardStrip", "EntityRow", "PageHeader"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
@@ -190,19 +190,19 @@
 				date: "2026-09-15",
 				ruling:
 					"ListHead replaces PageHeader + ListToolbar on every list; the order hero → KPI → tools → list belongs to the Kit, not the page.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:322",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:332",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1283",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1298",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1671",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1688",
 			},
 			{
 				date: "2026-09-28",
@@ -241,7 +241,7 @@
 				control: "inline-radio",
 				options: ["row", "own"],
 				description:
-					"Row 1 or a line of its own — measured, not chosen: from 1280 up the row cannot hold five counted chips beside the search: at 1440 it stands at its 1136 cap and they still spill (ListHead.svelte:203-214).",
+					"Row 1 or a line of its own — measured, not chosen: from 1280 up the row cannot hold five counted chips beside the search: at 1440 it stands at its 1136 cap and they still spill (ListHead.svelte:204-215).",
 			},
 			formBy: { control: "inline-radio", options: ["window", "width"] },
 			rail: { control: "boolean" },
@@ -607,7 +607,7 @@
 <!--
 	The spill is a measurement, not a taste: at 1280 the chips run over by 169 px,
 	and at 1440 the row stands at its 1136 cap and they still run over by 9
-	(ListHead.svelte:203-214). Three fixed frames, so the reason for `lensFrom="own"`
+	(ListHead.svelte:204-215). Three fixed frames, so the reason for `lensFrom="own"`
 	is visible rather than asserted.
 -->
 <Story name="Lens spill" exportName="LensSpill" asChild>
@@ -981,7 +981,7 @@
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:693) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:708) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>

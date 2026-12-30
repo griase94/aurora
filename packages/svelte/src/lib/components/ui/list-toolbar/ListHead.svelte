@@ -1368,11 +1368,10 @@
 
 	<div
 		class={[
-			// The wide gap is the plain one: a container's variant would beat `rail:gap-8`.
 			'grid min-w-0 gap-5 list-phone:gap-4',
 			// Where a head in the list may pin: under this line too, where it sticks.
 			stickNow && 'list-phone:[--list-head-h:calc(var(--list-head-top)+var(--list-head-bar-h,0px))]',
-			rail && 'rail:grid-cols-[minmax(0,1fr)_320px] rail:items-start rail:gap-8',
+			rail && 'rail:grid-cols-[minmax(0,1fr)_320px] rail:items-start',
 			// Figures above docked facets: the list column spans both rows, and
 			// its height goes to the second (flexible) one, so the facets start
 			// right under the figures instead of after the whole list.
@@ -1642,7 +1641,7 @@
 							is the same node in the same place.
 						-->
 						<!-- 8px under the filters, whatever stands between the search and them. -->
-						<div class="flex w-full min-w-0 list-wide:mt-[calc(0.5rem-var(--_list-line-gap))] list-wide:[&>*]:max-w-full" data-slot="toolbar-lens-line">{@render lens()}</div>
+						<div class="flex w-full min-w-0 list-wide:mt-[calc(0.5rem_-_var(--_list-line-gap))] list-wide:[&>*]:max-w-full" data-slot="toolbar-lens-line">{@render lens()}</div>
 					{/if}
 				</div>
 				{@render legacySelection()}

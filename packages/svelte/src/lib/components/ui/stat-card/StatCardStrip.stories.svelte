@@ -16,7 +16,7 @@
 		importLine: IMPORT_LINE,
 		status: "gap",
 		purpose:
-			"The container that gives a row of StatCards its discipline: two columns on a phone, an equal-width row in the wide form of its own width, the rail from 2240.",
+			"The container that gives a row of StatCards its discipline: two columns on a phone, an equal-width row in the wide form, the rail from 2240.",
 		source: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte",
 		lineage: "kit-original",
 		anatomy: [
@@ -70,6 +70,11 @@
 				date: "2026-09-29",
 				what: "The Enter / Space row has no play() behind it. The summary button shows in the phone form only, so on the preview's wide canvas there is nothing to focus; the toggle is proven by a click in stat-card-strip-compact.test.ts, not by keys.",
 				where: "packages/svelte/src/lib/components/ui/stat-card/stat-card-strip-compact.test.ts:56",
+			},
+			{
+				date: "2026-10-29",
+				what: "Four cards wrap 3 + 1 in a window from 768 px while the strip is narrower than about 676 px (four 160 px cards and three gaps). `formBy=\"width\"` has them in one row.",
+				where: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte",
 			},
 		],
 	};

@@ -37,15 +37,17 @@ visualisation (Charts › StatTiles, a page of the app's product workshop, `pnpm
 
 | When | then | Source |
 | --- | --- | --- |
-| `density="compact"` | it is ONE box with hairlines under 34rem of its own width and N cards from there: one DOM, not two strips | `StatCardStrip.svelte:15-27` |
+| `formBy="window"` (default) | the phone form, two columns, in a window under 48rem and in a strip under 34rem; a row of equal widths where both are wider, each card at least 160 px, past that the row wraps | `StatCardStrip.svelte` |
+| `formBy="width"` | the strip's own 34rem alone: a small tablet has the row, with cards of at least 120 px up to 45rem, so four stand side by side | `StatCardStrip.svelte` |
+| the strip stands in a `ListHead` | it follows the head's `formBy`, unless it has its own | `StatCardStrip.svelte` |
+| `density="compact"` | it is ONE box with hairlines in the phone form and N cards in the wide one: one DOM, not two strips | `StatCardStrip.svelte:15-27` |
 | an odd number of tiles | the last takes the whole row: a last child at an odd position is by definition alone in its row; its figure still sizes from one column, so it matches its neighbours | `StatCardStrip.svelte:96-114` |
 | `collapsible` and folded | the cells are `visibility: hidden`, not merely folded to `0fr` — they are links and would otherwise run through the tab ring | `StatCardStrip.svelte:205-219` |
-| from 34rem | CSS opens the fold, because the button that would reopen it is not rendered there | `StatCardStrip.svelte:201-203` |
-| from 34rem of its own width | the cards stand in one row of equal widths, at least 120 px each and 160 px from 45rem, so four stand side by side on a small tablet; past that the row wraps. In a narrow column of a wide window the strip keeps two columns | `StatCardStrip.svelte` |
+| in the wide form | CSS opens the fold, because the button that would reopen it is not rendered there | `StatCardStrip.svelte:201-203` |
 | `class` | lands on the box around the cards in both densities, so it places the strip; it is no class of the cards' row | `StatCardStrip.svelte` |
-| `orientation="rail"` | from 2240 px the strip becomes a 320 px column beside the list — the same children, the same DOM | `StatCardStrip.svelte:5-12` |
-| a `meter` is passed | it stands above the cells and decides its own inset: full-bleed, the first segment vanishes into the corner radius | `StatCardStrip.svelte:162-165` |
-| `label` is set | the strip gets `role="group"` with that name; no label, no role | `StatCardStrip.svelte:154-155` |
+| `orientation="rail"` | from 2240 px the strip becomes a 320 px column beside the list — the same children, the same DOM | `StatCardStrip.svelte:7-14` |
+| a `meter` is passed | it stands above the cells and decides its own inset: full-bleed, the first segment vanishes into the corner radius | `StatCardStrip.svelte:178-181` |
+| `label` is set | the strip gets `role="group"` with that name; no label, no role | `StatCardStrip.svelte:169-170` |
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
@@ -81,11 +83,11 @@ the cells panel; folded, the content really is not there (WCAG 2.4.3, 2.4.7).
 
 `visibility` instead of `inert`, and that is the whole care here: `inert` is an
 attribute and cannot carry a width, while `open` is state.
-From 34rem CSS opens the fold while `open` is still false — so `inert={!open}`
+In the wide form CSS opens the fold while `open` is still false — so `inert={!open}`
 would have made every figure on a desktop unfocusable, on a page nobody had
 clicked (`StatCardStrip.svelte:212-219`).
 
-The keyboard row below is a known gap: the summary button shows under 34rem only, so
+The keyboard row below is a known gap: the summary button shows in the phone form only, so
 the preview's wide canvas has nothing to focus, and no `play()` proves it.
 The toggle itself is proven by a click in `stat-card-strip-compact.test.ts`.
 

@@ -35,7 +35,7 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 | unfiltered | the collection's size, or with `headCount` the sum alone; empty (`data-empty`, no height, the QueryRow gives its gap back) when there is neither. No reset: there is nothing to undo | `ResultLine.svelte` |
 | filtered, result-line B | count · summary, reset, the sum on the amount column (mixed lists: + Einnahmen · − Ausgaben). „N von N“ collapses to the count noun; a sum of 0 is not shown | `ResultLine.svelte` |
 | `scoped` (a home view such as the Inbox's „Offen“) | the denominator is `totalScope` (the scope's size, not the collection's) and the sum shows although nothing beyond the scope is asked; no reset | `ResultLine.svelte` |
-| under 34rem | the same reading order as wide (count · summary, reset, sum at the end); the line wraps, the sum keeps the end of its line | `ResultLine.svelte` |
+| in the phone form (the query row's, or alone by its own `formBy`) | the same reading order as wide (count · summary, reset, sum at the end); the line wraps, the sum keeps the end of its line | `ResultLine.svelte` |
 | filtered, result-line A | count · summary and „Zurücksetzen“; no sum | `ResultLine.svelte` |
 | result-line C | no line; the count sits in the field | `ResultLine.svelte`, `SearchField.svelte` |
 | `status="error"` / `"offline"` | one inline line in the line's own height: a warn icon, „Liste nicht aktualisiert. Sie zeigt den letzten Stand.“ and a „Nochmal versuchen“ link button (`onRetry`; `aria-busy` while `retrying`, never disabled so focus stays) / a quiet offline line | `ResultLine.svelte` |
