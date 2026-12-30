@@ -1,4 +1,4 @@
-Neu buchen Auslage Einnahme Spende Rechnung AuslageEinnahmeSpendeRechnungMitgliedProjekt Neu buchen Auslage Einnahme Spende Rechnung Neu buchen Auslage Einnahme Spende Rechnung
+New entry Expense Income Donation Invoice ExpenseIncomeDonationInvoiceMemberProject New entry Expense Income Donation Invoice New entry Expense Income Donation Invoice
 --
 title=Zum Schließen nach unten ziehen
 aria-label=Schließen

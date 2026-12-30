@@ -243,19 +243,19 @@ test("a Sheet footer raises its edge when the region grows without a scroll", as
   await expect(footer).toHaveAttribute("data-scrolled", "");
 });
 
-// An Abbrechen wrapped in Dialog.Close carries bits-ui's
+// A Cancel wrapped in Dialog.Close carries bits-ui's
 // data-slot="dialog-close", and the docked ground keyed on data-slot=button
 // missed it in six app dialogs. The kit now keys on [data-button-size].
-test("docked at 390, an Abbrechen wrapped in Dialog.Close rests on the neutral ink well", async ({
+test("docked at 390, a Cancel wrapped in Dialog.Close rests on the neutral ink well", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await story(page, "foundations-overlay-motion--dialog-curves");
-  await page.getByRole("button", { name: "Öffnen" }).first().click();
+  await page.getByRole("button", { name: "Open", exact: true }).first().click();
   const cancel = page
     .locator('[data-slot="dialog-footer"]')
     .first()
-    .getByRole("button", { name: "Abbrechen" });
+    .getByRole("button", { name: "Cancel" });
   await cancel.waitFor();
   await settled(page, '[data-slot="dialog-content"]');
   const m = await cancel.evaluate((el) => {
