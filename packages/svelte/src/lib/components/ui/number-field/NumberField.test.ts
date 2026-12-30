@@ -645,6 +645,30 @@ describe("onStateChange", () => {
   });
 });
 
+describe("a negative number", () => {
+  it("is read with the true minus and typed with the key's", async () => {
+    const f = setup({ start: -1234.5 });
+    expect(f.input.value).toBe("\u22121.234,5");
+    expect(f.input.getAttribute("aria-valuetext")).toBe("\u22121.234,5");
+    f.input.focus();
+    f.input.setSelectionRange(4, 4); // −1.2|34,5
+    await tick();
+    await tick();
+    expect(f.input.value).toBe("-1234,5");
+    expect(f.input.selectionStart).toBe(3);
+    await f.leave();
+    expect(f.input.value).toBe("\u22121.234,5");
+    expect(f.onValueChange).not.toHaveBeenCalled();
+  });
+
+  it.each(["-7", "\u22127"])("is taken from %j", async (text) => {
+    const f = setup();
+    await f.type(text);
+    await f.leave();
+    expect(f.value()).toBe(-7);
+  });
+});
+
 describe("the sign key", () => {
   it("turns a long number negative and back", async () => {
     const f = setup({ start: 1234 });

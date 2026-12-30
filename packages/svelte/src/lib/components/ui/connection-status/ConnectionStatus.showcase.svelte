@@ -26,18 +26,18 @@
 </script>
 
 {#snippet playground(a: Args)}<ConnectionStatus online={a.offline === false} />{/snippet}
-<!-- The wall shows both states its line names. "Wieder online" lives for
+<!-- The wall shows both states its line names. "Back online" lives for
      RECONNECT_MS after a reconnect, so it is drawn with the component's own
      pill recipe (state "back"), the markup the component renders then. -->
 {#snippet tile()}
   <div class="flex flex-wrap items-start justify-center gap-x-8 gap-y-4">
     <div class="flex flex-col items-center gap-2">
       <ConnectionStatus online={false} />
-      <span class="text-meta text-ink-500">Kein Empfang</span>
+      <span class="text-meta text-ink-500">No connection</span>
     </div>
     <div class="flex flex-col items-center gap-2">
-      <span class="inline-flex items-center"><span class={connectionPill({ state: "back" })}><Wifi aria-hidden="true" />Wieder online</span></span>
-      <span class="text-meta text-ink-500">{RECONNECT_MS / 1000}&nbsp;s nach dem Empfang</span>
+      <span class="inline-flex items-center"><span class={connectionPill({ state: "back" })}><Wifi aria-hidden="true" />Back online</span></span>
+      <span class="text-meta text-ink-500">{RECONNECT_MS / 1000}&nbsp;s after reconnecting</span>
     </div>
   </div>
 {/snippet}

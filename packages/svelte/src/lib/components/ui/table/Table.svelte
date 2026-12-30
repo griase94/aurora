@@ -7,6 +7,7 @@
 	import type {
 		TableJustify,
 		TableRowHover,
+		TableRowUse,
 		TableSort,
 		TableVariant,
 	} from "./types.js";
@@ -38,6 +39,13 @@
 		 * that is one cell across the table never takes it.
 		 */
 		rowHover?: TableRowHover;
+		/**
+		 * What the rows are for, which sets their height under a coarse
+		 * pointer. `press` (default): they are 44 px targets. `read`: nothing in
+		 * them can be pressed, they keep the density's height, also while they
+		 * load. A row that can be pressed after all lifts a `read` table.
+		 */
+		rowUse?: TableRowUse;
 		/**
 		 * Where the table stands when `--au-table-max-width` caps it; default
 		 * `center` for `surface`, `start` for `plain`, under its card's title.
@@ -81,6 +89,7 @@
 		type TableRootContext,
 	} from "./context.js";
 	import { tableMessages } from "./messages.js";
+	import { watchForPress } from "./row-use.js";
 	import type { TableBodyState, TableColumnFacts } from "./types.js";
 
 	let {
@@ -92,6 +101,7 @@
 		onSortChange,
 		stickyHead = false,
 		rowHover = "auto",
+		rowUse = "press",
 		justify,
 		pending = false,
 		error,
@@ -236,6 +246,11 @@
 		return () => clearTimeout(id);
 	});
 
+	/** A press found once stays, so a filter never moves the rows. */
+	let pressed = $state(false);
+	/** The rows only read, all of them: one press anywhere holds every row at 44 px. */
+	const reads = $derived(rowUse === "read" && !pressed);
+
 	/**
 	 * How the scroller holds the table, measured after mount:
 	 *  - `fit`: it fits; nothing scrolls, so a sticky head sticks to the page;
@@ -365,6 +380,7 @@
 	data-justify={justify ?? (variant === "plain" ? undefined : "center")}
 	data-scroll={scroll}
 	data-gutter={gutter}
+	data-row-use={reads ? "read" : undefined}
 	data-sticky-head={stickyHead ? "" : undefined}
 	data-head-stuck={headStuck ? "" : undefined}
 	data-overflow-start={overflowStart ? "" : undefined}
@@ -399,6 +415,7 @@
 			<div data-slot="table-track">
 				<span data-slot="table-sentinel" data-edge="start" aria-hidden="true"></span>
 				<table
+					{@attach reads && watchForPress(() => (pressed = true))}
 					aria-label={ariaLabel}
 					aria-labelledby={ariaLabelledby}
 					aria-busy={pending || loading ? "true" : undefined}
@@ -430,6 +447,10 @@
 			     on `.au-table`, one or all, never on a cell */
 			/*   --au-table-control-gap: the air above and below a row's control
 			     (0.25rem); a length, so zero is `0rem` */
+			/*   --au-table-read-h: under a coarse pointer, the height of what only reads: the
+			     rows of a table with `rowUse="read"`, and a head without a control.
+			     Unset it is `--au-row-read-h`; `var(--au-table-press-height)` gives every row, and the
+			     head, the touch height. On `.au-table`, one or all */
 			/*   --au-table-inset: the edge to the first and last column's content; read from
 			     any ancestor, so an app or a card sets it once (`var(--inset-card)`) */
 			--au-table-edge: var(--au-table-inset, 1rem);
@@ -441,15 +462,19 @@
 			     the table's box); `100vw`: as wide as its longest name */
 			--au-table-gutter: var(--au-table-pad, 0.75rem);
 			/* What one line, a small status pill included, leaves of the row's height. */
-			--au-table-air: var(--au-table-pad-block, min(0.5rem, calc((var(--au-row-h) - 1.5rem) / 2)));
+			--au-table-press-air: var(--au-table-pad-block, min(0.5rem, calc((var(--au-row-h) - 1.5rem) / 2)));
+			--au-table-air: var(--au-table-press-air);
 			/* Reset on every root: a table in a tinted row's cell is not tinted. */
 			--au-table-row-tint: initial;
+			--au-table-row-hover: initial;
 			--au-table-ground: var(--card);
 			/* Reset on every root, so a table inside another's cell keeps its own.
 			   Unset means the table's ground, read at the head cell. */
 			--au-table-head-ground: initial;
 			/* Whole pixels at any text size, so no hairline blurs. */
-			--au-table-row-height: round(var(--au-row-h), 1px);
+			--au-table-press-height: round(var(--au-row-h), 1px);
+			/* A row's own height; under a coarse pointer those that only read are lower. */
+			--au-table-row-height: var(--au-table-press-height);
 			--au-table-head-height: round(max(2rem, calc(var(--au-row-h) - 0.25rem)), 1px);
 			--au-table-rule: var(--au-edge-hairline);
 			--au-table-sum-rule: var(--au-ink-4);
@@ -488,7 +513,7 @@
 			> [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > tbody > tr > * > [data-control-scope="row"],
 			> [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > tbody > tr > * > :not([data-slot="table"], table) > [data-control-scope="row"]
 		)) {
-			--au-table-row-height: round(max(var(--au-row-h), calc(var(--au-table-control-h, var(--au-control-h-sm)) + 2 * var(--au-table-control-gap, 0.25rem))), 1px);
+			--au-table-press-height: round(max(var(--au-row-h), calc(var(--au-table-control-h, var(--au-control-h-sm)) + 2 * var(--au-table-control-gap, 0.25rem))), 1px);
 		}
 		/* A marked control takes the table's height for it, at the depths above, so
 		   a row with a button is as high as one without. A default button gives up
@@ -504,6 +529,7 @@
 			--au-button-pad-inline: clamp(0.75rem, calc((var(--au-control-h-row) - 0.5rem) / 2), 1rem);
 		}
 		.au-table[data-kiosk] {
+			--au-table-press-height: 4rem;
 			--au-table-row-height: 4rem;
 			font-size: 1.25rem;
 			line-height: 1.75rem;
@@ -634,8 +660,7 @@
 		.au-table :global(tfoot tr) {
 			block-size: var(--au-table-row-height);
 		}
-		.au-table :global([data-align="end"]),
-		.au-table :global([data-numeric]) {
+		.au-table :global([data-align="end"]) {
 			text-align: end;
 		}
 		.au-table :global([data-align="center"]) {
@@ -778,7 +803,7 @@
 		}
 		/* An end-aligned column carries its arrow before the label, so the
 		   label keeps the digits' edge in every sort state. */
-		.au-table :global(:is([data-align="end"], [data-numeric]) [data-slot="table-sort"]) {
+		.au-table :global([data-align="end"] [data-slot="table-sort"]) {
 			flex-direction: row-reverse;
 		}
 		.au-table :global([data-slot="table-sort-icon"]) {
@@ -933,6 +958,8 @@
 		}
 		.au-table :global(tr[data-tone="critical"]:not([data-current])) {
 			--au-table-row-tint: var(--au-critical-tint);
+			/* In Dark the band over this tint takes a critical label to 4.3:1; the tint's own hover ground holds it. */
+			--au-table-row-hover: light-dark(var(--au-state-hover), var(--au-critical-tint-hover));
 		}
 		.au-table :global(tr[data-tone="info"]:not([data-current])) {
 			--au-table-row-tint: var(--au-info-tint);
@@ -957,7 +984,7 @@
 			   `data-slot` makes the browser restyle every row when one changes. */
 			.au-table :global(tbody tr:where([data-slot="table-row"]):where([data-hover], :has(> [data-leads], > * > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover > [data-row-cell]) {
 				background-image:
-					linear-gradient(var(--au-state-hover), var(--au-state-hover)),
+					linear-gradient(var(--au-table-row-hover, var(--au-state-hover)), var(--au-table-row-hover, var(--au-state-hover))),
 					linear-gradient(var(--au-table-row-tint, transparent), var(--au-table-row-tint, transparent));
 				background-color: var(--au-table-ground);
 			}
@@ -972,8 +999,21 @@
 			}
 		}
 		@media (pointer: coarse) {
-			/* The head is as tall as a row, so its sort buttons are 44 px targets. */
+			/* The touch height belongs to what can be pressed. A row token above the
+			   touch height, an app's own say, holds for what only reads too. */
 			.au-table {
+				--au-table-read-own: min(var(--au-row-h), max(var(--au-row-read-h, var(--au-row-h)), calc((var(--au-row-h) - var(--au-hit-min)) * 99)));
+				--au-table-head-height: round(max(2rem, min(var(--au-row-h), var(--au-table-read-h, calc(var(--au-table-read-own) - 0.25rem)))), 1px);
+			}
+			/* The table says it, never the rows one by one (`row-use.ts`): a `:has()`
+			   over the rows would be asked again with every change in them. */
+			.au-table[data-row-use="read"]:not([data-kiosk]) {
+				--au-table-row-height: round(var(--au-table-read-h, var(--au-table-read-own)), 1px);
+				--au-table-air: var(--au-table-pad-block, min(0.5rem, calc((var(--au-table-read-h, var(--au-table-read-own)) - 1.5rem) / 2)));
+			}
+			/* A head that sorts, or holds a control, is as tall as a row in each of
+			   its lines, so its buttons are 44 px targets. */
+			.au-table :global(thead:has(a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="combobox"], [data-press])) {
 				--au-table-head-height: round(var(--au-row-h), 1px);
 			}
 			.au-table :global([data-slot="table-sort"]) {
@@ -1068,10 +1108,11 @@
 			position: absolute;
 			inset-inline: 0;
 			inset-block-start: 100%;
-			block-size: var(--au-pinned-fade, 24px);
+			/* `data-aurora-pinned="line"`: no fade, and the line is the one row that is left. */
+			block-size: max(1px, var(--au-pinned-fade, 24px));
 			pointer-events: none;
 			opacity: 0;
-			background: linear-gradient(
+			background: linear-gradient(var(--au-pinned-edge, transparent) 0 0) top / 100% max(0px, 1px - var(--au-pinned-fade, 24px) * 99) no-repeat, linear-gradient(
 				to bottom,
 				var(--au-table-ground) 0%,
 				color-mix(in oklab, var(--au-table-ground) 82%, transparent) 22%,
@@ -1173,6 +1214,11 @@
 
 	@layer aurora-states {
 		@media (forced-colors: active) {
+			/* No fade on system colours: the stuck head has an edge. */
+			.au-table[data-head-stuck] :global(thead tr:last-child > th::before) {
+				background: none;
+				border-block-start: 1px solid CanvasText;
+			}
 			.au-table :global([data-slot="table-row-action"]:focus-visible) {
 				outline: 2px solid CanvasText;
 				outline-offset: -2px;

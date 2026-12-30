@@ -23,6 +23,7 @@
 
 	import BoundDemo from "./DateFieldBound.demo.svelte";
 	import QuickPicksDemo from "./DateQuickPicks.demo.svelte";
+	import HeroDateSides from "./HeroDateSides.demo.svelte";
 	import { DATE_QUICK_AT, type DateQuickAt } from "./index.js";
 	const QUICK_AT: DateQuickAt[] = ["auto", "line", "inside", "label", "calendar"];
 
@@ -129,6 +130,7 @@
 			engine: { control: "inline-radio", options: ["mask", "smart"], description: "What runs inside the field: `mask` (the plain mask) or `smart` (words, the year that arrives, arrow steps, the one live line). Default `smart`." },
 			statusAt: { control: "inline-radio", options: ["edge", "inside", "badge"], description: "`engine=\"smart\"` only: where the status sits beside the calendar (default DATE_STATUS_AT, `inside`)." },
 			heroAnatomy: { control: "inline-radio", options: ["field", "figure"], description: "`size=\"hero\"` only: `field` (default) or `figure`, the Betrag's twin figure." },
+			calendarAt: { control: "inline-radio", options: ["start", "end"], description: "`size=\"hero\"` as a figure, smart engine: the calendar at the `start` (default), like an amount's sign, or at the `end`, as in every other date field." },
 			min: { control: "text", description: "Earliest date, ISO, inclusive." },
 			max: { control: "text", description: "Latest date, ISO, inclusive." },
 			disabled: { control: "boolean" },
@@ -247,11 +249,13 @@
 			{#snippet cell(v)}
 				{@const id = nextId()}
 				{#if v === "hero" || v === "hero field"}
-					<!-- A matrix cell is a table cell: the pair takes an explicit width
-					     (capped by the viewport less the matrix furniture). HeroPair
-					     stacks it on a phone and in any row too narrow for a whole date
-					     in each half, as in the app. -->
-					<HeroPair style="width: min(28rem, 100vw - 12rem)">
+					<!-- A matrix cell is a table cell: from sm the pair takes an explicit
+					     width (capped by the viewport less the matrix furniture), on a
+					     phone the stacked cell is a block and the pair fills it, as in an
+					     app. HeroPair stacks it in any row too narrow for a whole date in
+					     each half. -->
+					<div class="sm:w-[min(28rem,calc(100vw-12rem))]">
+					<HeroPair>
 						<FieldGroup label="Betrag" for="{id}-betrag">
 							{#snippet children({ describedBy })}
 								<AmountField id="{id}-betrag" name="betrag" value="42,80" direction="out" sign="minus" aria-describedby={describedBy} />
@@ -263,11 +267,9 @@
 							{/snippet}
 						</FieldGroup>
 					</HeroPair>
+					</div>
 				{:else}
-					<!-- 100vw - 10.5rem: at 320 the compact field gets the 148px a full
-					     „12.10.2026" needs beside its trigger (12rem left it 128 and
-					     clipped the year). The paired hero steps down on its own. -->
-					<div style:width="min(16rem, 100vw - 10.5rem)">
+					<div class="sm:w-64">
 						<FieldGroup label="Belegdatum" for={id}>
 							{#snippet children({ describedBy })}
 								<DateField {id} size={v as "field" | "row"} name="datum" value={BELEG} aria-describedby={describedBy} />
@@ -277,6 +279,13 @@
 				{/if}
 			{/snippet}
 		</VariantMatrix>
+	{/snippet}
+</Story>
+
+<!-- The large date over a plain one: its calendar at either side, in every state. -->
+<Story name="Calendar sides" exportName="HeroDateSides">
+	{#snippet template()}
+		<HeroDateSides />
 	{/snippet}
 </Story>
 
@@ -295,7 +304,7 @@
 							? "The shell takes the critical edge (`HERO_WRAP_ERROR`) and the alert icon at the ruler (`HERO_INVALID_ICON`). A read-only figure has a lock in the calendar trigger's place."
 							: size === "hero field"
 								? "The field grammar at the Betrag's 56px: the same edge, icon, read-only and disabled states as every date field, so the row keeps one height and the Betrag stays the only figure."
-								: "`aria-invalid` draws the critical edge and the icon inside the field; read-only keeps the box with a quieter edge and a lock, disabled sits in the well."}
+								: "`aria-invalid` draws the critical edge and the icon inside the field; read-only keeps the box with a quieter edge and a lock, disabled is quiet, and flat in Dark."}
 						ruleSource={size === "hero" ? "ui/hero-field/hero-field-class.ts" : "ui/field-class/index.ts"}
 					>
 						{#snippet specimen(state)}
@@ -399,7 +408,8 @@
 		picks: { control: "inline-radio", options: ["today-yesterday", "today-tomorrow", "due", "long"], description: "The list: named days, or picks of the app's own." },
 		size: { control: "inline-radio", options: ["field", "hero"] },
 		beside: { control: "boolean", description: "Whether the amount stands beside the date. Beside it the frame has no room for the picks." },
-		hint: { control: "boolean", description: "A hint keeps the picks in a row of their own under it." },
+		// Its type, or a link's `args=hint:!true` is read as the field's own text prop and dropped.
+		hint: { control: "boolean", type: "boolean", description: "A hint keeps the picks in a row of their own under it." },
 	}}
 >
 	{#snippet template(args)}
@@ -436,7 +446,7 @@
 			frame holds the same sheet and calendar open, in a phone-sized frame.
 		-->
 		<div class="max-w-[390px]">
-			<OverlayFrame fit height="38rem">
+			<OverlayFrame fit height="41rem">
 				{#snippet children(to)}
 					<BottomSheet
 						open
@@ -444,7 +454,7 @@
 						description={dateChromeMessagesDe.selectable(undefined, `${YEAR}-10-14`, `${YEAR}-10-14`)}
 						portal={to}
 					>
-						<div class="px-[18px] pt-4 pb-3">
+						<div class="px-5">
 							<DateCalendar value={BELEG} max={`${YEAR}-10-14`} label="Belegdatum" quick={["heute", "gestern"]} cellPx={44} onselect={() => {}} />
 						</div>
 					</BottomSheet>
@@ -631,18 +641,21 @@
 		.filter((el) => el.scrollWidth > el.clientWidth + 1)
 		.map((el) => `${el.id} (${el.clientWidth}px for ${el.scrollWidth})`);
 	if (clipped.length) throw new Error(`Clipped: ${clipped.join(", ")}`);
-	// A status riding on the calendar stays inside the field, 4 px clear of
-	// its border, never on its corner.
+	// A status in the calendar's place stands where the glyph did, on the
+	// text's line, and the glyph is not under it.
 	const outside = [...canvasElement.querySelectorAll<HTMLElement>("[data-slot=smart-shell]")]
 		.map((shell) => {
 			const badge = shell.querySelector<HTMLElement>(":is(.smart-trail, .smart-lead) > .smart-status:not([data-s=none])");
 			if (!badge) return null;
 			const s = shell.getBoundingClientRect();
 			const b = badge.getBoundingClientRect();
-			return b.right > s.right - 4 || b.top < s.top || b.left < s.left ? shell.querySelector("input")?.id : null;
+			const line = Math.abs((b.top + b.bottom) / 2 - (s.top + s.bottom) / 2) <= 1;
+			const glyph = badge.parentElement?.querySelector("button svg");
+			const alone = !glyph || badge.dataset.s === "check" || getComputedStyle(glyph).opacity === "0";
+			return b.right > s.right - 4 || b.left < s.left || !line || !alone ? shell.querySelector("input")?.id : null;
 		})
 		.filter(Boolean);
-	if (outside.length) throw new Error(`Badge outside the field: ${outside.join(", ")}`);
+	if (outside.length) throw new Error(`Status off the calendar's place: ${outside.join(", ")}`);
 }}>
 	{#snippet template()}
 		<div class="flex flex-col gap-4">
@@ -800,6 +813,49 @@
 	{#snippet template()}
 		<div class="w-80 max-w-full">
 			<DateCalendar value={`${YEAR}-09-14`} today={`${YEAR}-10-12`} years={[YEAR - 2, YEAR + 1]} onselect={() => {}} />
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="flex flex-col gap-8">
+			{#each ["mask", "smart"] as const as engine (engine)}
+				<div class="flex flex-col gap-3">
+					<span class="text-meta text-ink-500">engine="{engine}"</span>
+					<div class="flex flex-wrap items-start gap-8">
+						<div class="form-rows flex w-44 max-w-full flex-col">
+							<FieldGroup label="Belegdatum" for="{ctx.id}-{engine}-invalid" error="Spätestens heute.">
+								{#snippet children({ describedBy, invalid })}
+									<DateField id="{ctx.id}-{engine}-invalid" {engine} name="invalid" value={FUTURE} aria-describedby={describedBy} aria-invalid={invalid} />
+								{/snippet}
+							</FieldGroup>
+							<FieldGroup label="Buchungsdatum" for="{ctx.id}-{engine}-readonly">
+								{#snippet children({ describedBy })}
+									<DateField id="{ctx.id}-{engine}-readonly" {engine} name="readonly" value={BELEG} readonly aria-describedby={describedBy} />
+								{/snippet}
+							</FieldGroup>
+							<FieldGroup label="Zahlungsdatum" for="{ctx.id}-{engine}-disabled">
+								{#snippet children({ describedBy })}
+									<DateField id="{ctx.id}-{engine}-disabled" {engine} name="disabled" value={BELEG} disabled aria-describedby={describedBy} />
+								{/snippet}
+							</FieldGroup>
+							<FieldGroup label="Kaufdatum" for="{ctx.id}-{engine}-required" required>
+								{#snippet children({ describedBy })}
+									<DateField id="{ctx.id}-{engine}-required" {engine} name="required" required aria-describedby={describedBy} />
+								{/snippet}
+							</FieldGroup>
+						</div>
+						<div class="form-rows flex w-full sm:w-80 flex-col">
+							<FieldGroup label="Kaufdatum" for="{ctx.id}-{engine}-required-full" required>
+								{#snippet children({ describedBy })}
+									<DateField id="{ctx.id}-{engine}-required-full" {engine} name="required-full" required aria-describedby={describedBy} />
+								{/snippet}
+							</FieldGroup>
+						</div>
+					</div>
+				</div>
+			{/each}
 		</div>
 	{/snippet}
 </Story>

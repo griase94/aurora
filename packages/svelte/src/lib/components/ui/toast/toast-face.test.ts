@@ -17,8 +17,8 @@ describe("toast faces speak the core Tone", () => {
     expect(TOAST_FACE).toBe("panel");
     const shipped = parse(TOAST_FACE);
     for (const [type, tone] of Object.entries(TOAST_TYPE_TONE)) {
-      expect(shipped[`--${type}-bg`], type).toBe("var(--color-popover)");
-      expect(shipped[`--${type}-text`], type).toBe("var(--color-popover-foreground)");
+      expect(shipped[`--${type}-bg`], type).toBe("var(--au-surface-overlay)");
+      expect(shipped[`--${type}-text`], type).toBe("var(--au-ink-1)");
       // The tile, one step above the ground: the tint is darker than the raised surface in Dark and reads as a hole.
       expect(shipped[`--${type}-tile`], type).toBe(`var(--sev-${tone}-tile)`);
       expect(shipped[`--${type}-mark`], type).toBe(toneVar(tone, "onTint"));
@@ -51,7 +51,7 @@ describe("toast faces speak the core Tone", () => {
   it("quiet tints none: the tone only in the icon tile", () => {
     const quiet = parse("quiet");
     for (const type of Object.keys(TOAST_TYPE_TONE)) {
-      expect(quiet[`--${type}-bg`]).toBe("var(--color-popover)");
+      expect(quiet[`--${type}-bg`]).toBe("var(--au-surface-overlay)");
       expect(quiet[`--${type}-desc`]).toBe("var(--ink-700)");
     }
   });

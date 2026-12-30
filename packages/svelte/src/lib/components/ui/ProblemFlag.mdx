@@ -24,7 +24,8 @@ import {
 ## 02 Anatomy
 
 One node: the tone's glyph (an octagon for `critical`, a triangle for
-`warn`), the text, the capsule in the tone's tint and edge. With an `href` a
+`warn`), the text, the capsule in the tone's tint. A gap is not a refusal, so it
+does not wear the cross of a `critical` StatusPill. With an `href` a
 14 px chevron ends it, the one a `Checklist`'s fix link has: a finger never sees
 the underline on hover. Whether it becomes
 an `<a>` or a `<span>` is decided by `href` alone, and that is not a formality
@@ -101,8 +102,8 @@ the statement; the symbols only double it for the eye.
 **Expects** the text to name the gap completely. Read as a link it becomes
 „Keine IBAN hinterlegt, link“, which works. „Fehlt“ alone does not.
 
-Colour is **never** the only channel: triangle and text carry the statement
-without it. That is why the triangle may not be dropped, even though it looks
+Colour is **never** the only channel: the glyph and the text carry the statement
+without it. That is why the glyph may not be dropped, even though it looks
 redundant.
 
 The focus ring on the link is the kit's `focus-visible:focus-ring`: a 2px

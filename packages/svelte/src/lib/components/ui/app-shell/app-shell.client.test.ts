@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/svelte";
 import { flushSync, tick } from "svelte";
 import { ITEMS } from "../bottom-nav/bottom-nav.test.fixtures.js";
+import { memoryRouter } from "../_shared/aurora-router.js";
 
 const trap = vi.hoisted(() => ({
   attach: vi.fn(),
@@ -169,6 +170,7 @@ describe("AppShell in the browser", () => {
   describe("the page's title in the top bar", () => {
     interface Watch {
       options: IntersectionObserverInit;
+      el: Element | null;
       done: boolean;
       say: (...bottoms: number[]) => void;
     }
@@ -194,13 +196,16 @@ describe("AppShell in the browser", () => {
           constructor(cb: (entries: unknown[]) => void, options: IntersectionObserverInit) {
             this.mine = {
               options,
+              el: null,
               done: false,
               say: (...bottoms) =>
                 cb(bottoms.map((bottom) => ({ isIntersecting: bottom > 56, rootBounds: { top: 56 }, boundingClientRect: { bottom, height } }))),
             };
             watches.push(this.mine);
           }
-          observe() {}
+          observe(el: Element) {
+            this.mine.el = el;
+          }
           disconnect() {
             this.mine.done = true;
           }
@@ -276,6 +281,29 @@ describe("AppShell in the browser", () => {
       expect(live().length).toBe(1);
     });
 
+    it("shows no title while the page holds it, and looks again when it lets go", async () => {
+      const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Members", held: false } });
+      await tick();
+      say(20);
+      expect(title()!.hasAttribute("data-shown")).toBe(true);
+      await rerender({ held: true });
+      flushSync();
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
+      // The words stay for the way out.
+      expect(title()!.dataset.title).toBe("Members");
+      expect(live()).toHaveLength(0);
+      await rerender({ held: false });
+      flushSync();
+      // What the last watch said no longer counts.
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
+      expect(live()).toHaveLength(1);
+      say(20);
+      expect(title()!.hasAttribute("data-shown")).toBe(true);
+      await rerender({ held: true, titleInBar: "always" });
+      flushSync();
+      expect(title()!.hasAttribute("data-shown")).toBe(false);
+    });
+
     it("watches main where main scrolls, and nothing for always and never", async () => {
       const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Open jobs", scroll: "main" } });
       await tick();
@@ -310,6 +338,8 @@ describe("AppShell in the browser", () => {
         flushSync();
         observers.forEach((fn) => fn());
         flushSync();
+        // The watch starts anew with the arrow, and says at once how it stands.
+        say(20);
         expect(arrow()!.getAttribute("href")).toBe("/jobs");
         expect(arrow()!.getAttribute("aria-hidden")).toBe("true");
         expect(arrow()!.tabIndex).toBe(-1);
@@ -352,6 +382,83 @@ describe("AppShell in the browser", () => {
         flushSync();
         expect(title()!.dataset.title).toBe("Settings");
         expect(title()!.hasAttribute("data-shown")).toBe(true);
+      });
+
+      /** Says where the lower edge of one watched element stands. */
+      const sayOf = (selector: string, bottom: number) => {
+        const watch = live().find((w) => w.el?.matches(selector));
+        expect(watch, selector).toBeDefined();
+        watch!.say(bottom);
+        flushSync();
+      };
+      const LINK = '[data-slot="page-header-back"]';
+      const measure = async () => {
+        await tick();
+        observers.forEach((fn) => fn());
+        flushSync();
+      };
+
+      it("takes the way back from a header without a title and the title from the list under it", async () => {
+        render(Host, { props: { items: ITEMS, url: at("/"), title: "Members", held: false, back: BACK, backInBar: "scrolled" } });
+        await measure();
+        expect(live()).toHaveLength(2);
+        // Each waits for its own element.
+        sayOf(LINK, 20);
+        expect(arrow()!.getAttribute("href")).toBe("/jobs");
+        expect(title()!.dataset.title).toBe("Members");
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+        sayOf("h1", 20);
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+        expect(arrow()).not.toBeNull();
+        sayOf(LINK, 200);
+        expect(arrow()).toBeNull();
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+      });
+
+      it("keeps the arrow while the page holds its title", async () => {
+        const { rerender } = render(Host, {
+          props: { items: ITEMS, url: at("/"), title: "Members", held: false, back: BACK, backInBar: "scrolled" },
+        });
+        await measure();
+        sayOf(LINK, 20);
+        sayOf("h1", 20);
+        await rerender({ held: true });
+        flushSync();
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+        expect(arrow()).not.toBeNull();
+        await rerender({ held: false });
+        flushSync();
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+        expect(arrow()).not.toBeNull();
+        sayOf("h1", 20);
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+      });
+
+      it("goes from a header with a way back to a list without one and on to a header, each from its own top", async () => {
+        const { rerender } = render(Host, {
+          props: { items: ITEMS, url: at("/"), title: "Job 1041", back: BACK, backInBar: "scrolled" },
+        });
+        await measure();
+        // One heading for both is one watch.
+        expect(live()).toHaveLength(1);
+        sayOf("h1", 20);
+        expect(arrow()).not.toBeNull();
+        await rerender({ title: "Members", held: false, back: undefined });
+        await measure();
+        expect(title()!.dataset.title).toBe("Members");
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+        expect(arrow()).toBeNull();
+        sayOf("h1", 20);
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+        expect(arrow()).toBeNull();
+        await rerender({ title: "Job 1042", held: undefined, back: { href: "/members", label: "Members" } });
+        await measure();
+        expect(title()!.dataset.title).toBe("Job 1042");
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+        expect(arrow()).toBeNull();
+        expect(live()).toHaveLength(1);
+        sayOf("h1", 20);
+        expect(arrow()!.getAttribute("href")).toBe("/members");
       });
 
       it("passes a plain press to the page's link, and leaves one with a modifier to the browser", async () => {
@@ -631,6 +738,139 @@ describe("AppShell in the browser", () => {
     vi.unstubAllGlobals();
   });
 
+  describe("navHistoryEntry", () => {
+    /** A router whose entries sit in browser history; `land()` is the browser's Back arriving. */
+    function historyRouterStandIn() {
+      const router = memoryRouter("https://app.example.test/");
+      const stack: Record<string, unknown>[] = [{}];
+      let index = 0;
+      const push = router.pushState;
+      router.pushState = (href, state) => {
+        push(href, state);
+        stack.splice(++index, Infinity, state);
+      };
+      router.historyIndex = () => index;
+      router.hasShallowEntry = () => Object.keys(router.state).length > 0;
+      const land = () => {
+        index--;
+        router.replaceState("", stack[index]!);
+        flushSync();
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      };
+      return { router, land, index: () => index };
+    }
+    const menu = () => document.querySelector<HTMLButtonElement>('[data-slot="app-shell-menu-button"]')!;
+    const open = () => {
+      menu().click();
+      flushSync();
+    };
+    let back: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      back = vi.spyOn(history, "back").mockImplementation(() => {});
+    });
+    afterEach(() => back.mockRestore());
+
+    it("the open drawer has an entry, and Back closes it and reports it once", async () => {
+      const { router, land } = historyRouterStandIn();
+      const onNavOpenChange = vi.fn();
+      render(Host, { props: { items: ITEMS, url: at("/"), router, navHistoryEntry: "menu", onNavOpenChange } });
+      await tick();
+      expect(router.state).toEqual({});
+      open();
+      expect(router.state).toEqual({ menu: true });
+      land();
+      expect(shell().dataset.drawer).toBe("closed");
+      expect(back).not.toHaveBeenCalled();
+      expect(onNavOpenChange.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it("Escape goes back over the entry once", async () => {
+      const { router } = historyRouterStandIn();
+      render(Host, { props: { items: ITEMS, url: at("/"), router, navHistoryEntry: "menu" } });
+      await tick();
+      open();
+      panelOf().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      flushSync();
+      expect(shell().dataset.drawer).toBe("closed");
+      expect(back).toHaveBeenCalledTimes(1);
+    });
+
+    it("a link gives the entry back first and is followed after that, its own listeners run once", async () => {
+      const { router, land, index } = historyRouterStandIn();
+      render(Host, { props: { items: ITEMS, url: at("/"), router, navHistoryEntry: "menu" } });
+      await tick();
+      open();
+      const link = panelOf().querySelector<HTMLAnchorElement>('a[href="/schedule"]')!;
+      const own = vi.fn();
+      link.addEventListener("click", own);
+      const between = vi.fn();
+      link.parentElement!.addEventListener("click", between);
+      link.parentElement!.setAttribute("data-sveltekit-reload", "");
+      const around = vi.fn();
+      document.addEventListener("click", around);
+      /** What a host's client router sees: the presses nothing has stopped. */
+      const followed: { href: string; at: number; reload: boolean }[] = [];
+      const host = (e: Event) => {
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        const to = e.target as HTMLAnchorElement;
+        followed.push({ href: to.pathname, at: index(), reload: to.closest("[data-sveltekit-reload]") !== null });
+      };
+      window.addEventListener("click", host);
+      const links = panelOf().querySelectorAll("a").length;
+      link.click();
+      flushSync();
+      expect(shell().dataset.drawer).toBe("closed");
+      expect(back).toHaveBeenCalledTimes(1);
+      expect(followed).toEqual([]);
+      land();
+      await vi.waitFor(() => expect(followed).toEqual([{ href: "/schedule", at: 0, reload: true }]));
+      window.removeEventListener("click", host);
+      expect(own).toHaveBeenCalledTimes(1);
+      expect(between).toHaveBeenCalledTimes(1);
+      // An app's listener around the shell counts one press, not two.
+      expect(around).toHaveBeenCalledTimes(1);
+      document.removeEventListener("click", around);
+      expect(panelOf().querySelectorAll("a")).toHaveLength(links);
+    });
+
+    it("a link that left the page with the drawer is followed from the panel", async () => {
+      const { router, land } = historyRouterStandIn();
+      render(Host, { props: { items: ITEMS, url: at("/"), router, navHistoryEntry: "menu" } });
+      await tick();
+      open();
+      const box = document.createElement("div");
+      box.innerHTML = '<a href="/schedule">Own link</a>';
+      panelOf().append(box);
+      const link = box.querySelector("a")!;
+      const followed: boolean[] = [];
+      const host = (e: Event) => {
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        followed.push((e.target as Element).isConnected);
+      };
+      window.addEventListener("click", host);
+      link.click();
+      flushSync();
+      box.remove();
+      land();
+      await vi.waitFor(() => expect(followed).toEqual([true]));
+      window.removeEventListener("click", host);
+    });
+
+    it("Forward onto the entry leaves the drawer closed", async () => {
+      const { router, land } = historyRouterStandIn();
+      render(Host, { props: { items: ITEMS, url: at("/"), router, navHistoryEntry: "menu" } });
+      await tick();
+      open();
+      land();
+      router.pushState("", { menu: true });
+      flushSync();
+      expect(shell().dataset.drawer).toBe("closed");
+      expect(back).not.toHaveBeenCalled();
+    });
+  });
+
   it("tells the app once which groups the person opened, and hands it the main element", async () => {
     shellWidth = 1280;
     const onOpenGroupsChange = vi.fn();
@@ -844,6 +1084,76 @@ describe("AppShell in the browser", () => {
     history.replaceState(null, "", "/one");
     window.dispatchEvent(new PopStateEvent("popstate"));
     await rerender({ url: at("/one") });
+    expect(main.scrollTop).toBe(1800);
+  });
+
+  it("a press on the bar's title goes before the place Back returns to", async () => {
+    history.replaceState(null, "", "/one");
+    const { rerender } = render(Host, { props: { items: ITEMS, url: at("/one"), scroll: "main" } });
+    await tick();
+    const main = slot("app-shell-main");
+    let top = 0;
+    let end = 2000;
+    Object.defineProperty(main, "scrollTop", { get: () => top, set: (v: number) => (top = Math.min(v, end)) });
+    main.scrollTo = ((to: ScrollToOptions) => (main.scrollTop = to.top!)) as typeof main.scrollTo;
+    main.scrollTop = 1800;
+    main.dispatchEvent(new Event("scroll"));
+    history.pushState(null, "", "/two");
+    await rerender({ url: at("/two") });
+    // Back, and the list is short at first: main is held at its place.
+    end = 300;
+    history.replaceState(null, "", "/one");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await rerender({ url: at("/one") });
+    expect(main.scrollTop).toBe(300);
+    slot("app-shell-title").click();
+    expect(main.scrollTop).toBe(0);
+    end = 2000;
+    main.append(document.createElement("p"));
+    await new Promise((done) => setTimeout(done));
+    expect(main.scrollTop).toBe(0);
+  });
+
+  it("samePage joins a list and the route of a form over it: main keeps its place there and back", async () => {
+    history.replaceState(null, "", "/orders");
+    const under = (url: URL) => url.pathname.replace(/\/new$/, "");
+    const samePage = vi.fn((from: URL, to: URL) => under(from) === under(to));
+    const { rerender } = render(Host, { props: { items: ITEMS, url: at("/orders"), scroll: "main", samePage } });
+    await tick();
+    const main = slot("app-shell-main");
+    const go = async (path: string) => {
+      history.pushState(null, "", path);
+      await rerender({ url: at(path) });
+    };
+    main.scrollTop = 1800;
+    main.dispatchEvent(new Event("scroll"));
+    await go("/orders/new");
+    expect(main.scrollTop).toBe(1800);
+    expect(samePage.mock.lastCall!.map((url) => url.pathname)).toEqual(["/orders", "/orders/new"]);
+    // Saved: the app leads back by a new entry.
+    await go("/orders");
+    expect(main.scrollTop).toBe(1800);
+    // A record is a page of its own.
+    await go("/orders/1042");
+    expect(main.scrollTop).toBe(0);
+    history.replaceState(null, "", "/orders");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+
+  it("samePage: Back from the form's route finds the place of the list", async () => {
+    history.replaceState(null, "", "/orders");
+    const { rerender } = render(Host, { props: { items: ITEMS, url: at("/orders"), scroll: "main", samePage: () => true } });
+    await tick();
+    const main = slot("app-shell-main");
+    main.scrollTop = 1800;
+    main.dispatchEvent(new Event("scroll"));
+    history.pushState(null, "", "/orders/new");
+    await rerender({ url: at("/orders/new") });
+    main.scrollTop = 300;
+    main.dispatchEvent(new Event("scroll"));
+    history.replaceState(null, "", "/orders");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await rerender({ url: at("/orders") });
     expect(main.scrollTop).toBe(1800);
   });
 

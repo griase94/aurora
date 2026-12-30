@@ -1,4 +1,4 @@
-Offline Offline Kein Empfang Wieder online 2 s nach dem Empfang
+Offline Offline No connection Back online 2 s after reconnecting
 --
 aria-label=Offline, Details
 aria-label=Offline, Details

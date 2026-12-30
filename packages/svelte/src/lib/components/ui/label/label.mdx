@@ -38,10 +38,10 @@ opacity step, so a dead field's name stays readable.
 - For a form field. Almost every field in the app needs a hint or an error the
   second time someone touches it, and then all of that is missing here.
 - With an “(optional)” typed into the text. FieldGroup's `optional` draws the
-  word beside the label in its own quiet style (`FieldGroup.svelte:432`).
+  word beside the label in its own quiet style (`FieldGroup.svelte:506`).
 - With a typed `*`. There were seven ways to draw a required asterisk,
   including a bare `*` in the label text and one that wrote “(required)” in
-  prose (`FieldGroup.svelte:101-106`).
+  prose (`FieldGroup.svelte:109-114`).
 
 **Instead**
 
@@ -96,6 +96,10 @@ ways in, one per layout:
 The story shows the usual order, label on top.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+The optional word, the label of a required field, which draws nothing, and a label over two lines.
+
+<Canvas of={Stories.MoreStates} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 

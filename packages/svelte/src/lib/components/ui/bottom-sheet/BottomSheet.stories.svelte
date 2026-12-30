@@ -97,9 +97,9 @@
 
 {#snippet choices()}
 	<div class="flex flex-col gap-2 px-5 pt-3 pb-2">
-		<Button variant="secondary" size="cta">Auslage</Button>
-		<Button variant="secondary" size="cta">Einnahme</Button>
-		<Button variant="secondary" size="cta">Spende</Button>
+		<Button variant="secondary" size="cta">Expense</Button>
+		<Button variant="secondary" size="cta">Income</Button>
+		<Button variant="secondary" size="cta">Donation</Button>
 	</div>
 {/snippet}
 {#snippet actions()}
@@ -120,7 +120,7 @@
 	</ul>
 {/snippet}
 {#snippet framed(to: HTMLElement)}
-	<BottomSheet open title="Neu anlegen" description="Was möchtest du erfassen?" portal={to}>
+	<BottomSheet open title="Create new" description="What do you want to record?" portal={to}>
 		{@render choices()}
 	</BottomSheet>
 {/snippet}
@@ -135,15 +135,15 @@
 		goodWhy="Three to six choices a thumb picks from: the sheet rises where the thumb already is."
 		badWhy="A long form in a BottomSheet: the keyboard covers half of it. That is a page or a Dialog."
 	>
-		{#snippet good()}<span class="text-body text-ink-700">„Neu anlegen“: Auslage, Einnahme, Spende</span>{/snippet}
-		{#snippet bad()}<span class="text-body text-ink-700">Ein Formular mit zehn Feldern</span>{/snippet}
+		{#snippet good()}<span class="text-body text-ink-700">„Create new“: expense, income, donation</span>{/snippet}
+		{#snippet bad()}<span class="text-body text-ink-700">A form with ten fields</span>{/snippet}
 	</DoDont>
 {/snippet}
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template()}
-		<Button onclick={() => (playgroundOpen = true)}>Neu anlegen</Button>
-		<BottomSheet bind:open={playgroundOpen} title="Neu anlegen" description="Was möchtest du erfassen?">
+		<Button onclick={() => (playgroundOpen = true)}>Create new</Button>
+		<BottomSheet bind:open={playgroundOpen} title="Create new" description="What do you want to record?">
 			{@render choices()}
 		</BottomSheet>
 	{/snippet}
@@ -153,20 +153,27 @@
 	{#snippet template()}
 		<div class="grid max-w-3xl gap-6 sm:grid-cols-2">
 			<OverlayFrame page label="Open" height="24rem">{#snippet children(to)}{@render framed(to)}{/snippet}</OverlayFrame>
+			<OverlayFrame page label="An icon beside the title (icon, tone)" height="24rem">
+				{#snippet children(to)}
+					<BottomSheet open title="Create new" description="What do you want to record?" icon={Folder} portal={to}>
+						{@render choices()}
+					</BottomSheet>
+				{/snippet}
+			</OverlayFrame>
 			<OverlayFrame page label="Title for screen readers only (srOnlyHeader)" height="24rem">
 				{#snippet children(to)}
-					<BottomSheet open title="Mehr" srOnlyHeader portal={to}>
+					<BottomSheet open title="More" srOnlyHeader portal={to}>
 						{@render choices()}
 					</BottomSheet>
 				{/snippet}
 			</OverlayFrame>
 			<OverlayFrame page label="One choice is not available" height="24rem">
 				{#snippet children(to)}
-					<BottomSheet open title="Neu anlegen" description="Spenden sind für 2025 abgeschlossen." portal={to}>
+					<BottomSheet open title="Create new" description="Donations for 2025 are closed." portal={to}>
 						<div class="flex flex-col gap-2 px-5 pt-3 pb-2">
-							<Button variant="secondary" size="cta">Auslage</Button>
-							<Button variant="secondary" size="cta">Einnahme</Button>
-							<Button variant="secondary" size="cta" disabled>Spende</Button>
+							<Button variant="secondary" size="cta">Expense</Button>
+							<Button variant="secondary" size="cta">Income</Button>
+							<Button variant="secondary" size="cta" disabled>Donation</Button>
 						</div>
 					</BottomSheet>
 				{/snippet}
@@ -224,10 +231,10 @@
 		<div class="max-w-[390px]">
 			<OverlayFrame page fit height="20rem" label="SheetTile in a two-column grid">
 				{#snippet children(to)}
-					<BottomSheet open title="Neu anlegen" portal={to}>
+					<BottomSheet open title="Create new" portal={to}>
 						<div class="grid grid-cols-2 gap-2 px-5 pt-3 pb-2">
-							<SheetTile href="#expense" label="Auslage" icon={Receipt} aria-label="Neue Auslage" />
-							<SheetTile href="#income" label="Einnahme" icon={HandCoins} aria-label="Neue Einnahme" chipProps={{ class: "bg-none bg-positive-tint text-positive-text" }} />
+							<SheetTile href="#expense" label="Expense" icon={Receipt} aria-label="New expense" />
+							<SheetTile href="#income" label="Income" icon={HandCoins} aria-label="New income" chipProps={{ class: "bg-none bg-positive-tint text-positive-text" }} />
 						</div>
 					</BottomSheet>
 				{/snippet}
@@ -263,7 +270,7 @@
 	name="Keyboard"
 	exportName="Keyboard"
 	play={async ({ canvas, userEvent }) => {
-		const trigger = canvas.getByRole("button", { name: "Neu anlegen" });
+		const trigger = canvas.getByRole("button", { name: "Create new" });
 		const close = () => document.querySelector<HTMLElement>('[data-slot="sheet-content"] [data-overlay-close]');
 		// Open and settled: the close control exists and the spring has ended
 		// (a state wait, not a sleep: a loaded CI runner may take longer).
@@ -297,8 +304,8 @@
 	}}
 >
 	{#snippet template()}
-		<Button onclick={() => (keyboardOpen = true)}>Neu anlegen</Button>
-		<BottomSheet bind:open={keyboardOpen} title="Neu anlegen">
+		<Button onclick={() => (keyboardOpen = true)}>Create new</Button>
+		<BottomSheet bind:open={keyboardOpen} title="Create new">
 			{@render choices()}
 		</BottomSheet>
 	{/snippet}

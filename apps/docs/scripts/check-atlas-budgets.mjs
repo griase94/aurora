@@ -3,13 +3,13 @@
 //   storybook-static/showcase/         (`pnpm kit:showcase:build`)
 //   storybook-static/showcase-single/  (`pnpm kit:showcase:single`)
 //
-//   initial JS   ≤ 250 KB gzip   the entry script and its modulepreloads
+//   initial JS   ≤ baseline + 10 %, gzip: the entry script and its modulepreloads
 //   CSS share    ≤ baseline + 10 %, gzip: every stylesheet index.html links,
 //                minus the kit's own sheet (@aurora/svelte/css with its fonts
 //                and Tailwind, compiled here as an app of the kit compiles it)
 //   single file  Atlas's share ≤ baseline + 10 % + 25 KB per specimen past
 //                the baseline's count (below)
-//   frame entry  JS ≤ 70 KB in at most 16 files, CSS ≤ 68 KB (below)
+//   frame entry  JS ≤ 70 KB in at most 16 files, CSS ≤ baseline + 10 %
 //
 // The two shares grow with every specimen and page, and they protect only
 // the docs site: each is its baseline in apps/docs/site-budgets.json plus a
@@ -47,7 +47,7 @@
 // (the entry list of frame.html), CSS 64.8 KB (the app's own sheet, which the
 // frame needs whole for the specimen). Its own budget so the Atlas strings, the
 // measuring layers and the compose screen cannot creep back into a plain
-// frame: JS 70 KB (measured plus 10 %), at most 16 files; CSS 68 KB.
+// frame: JS 70 KB (measured plus 10 %), at most 16 files; CSS baseline + 10 %.
 //
 // Exits 1 with one line per budget it breaks. A missing build is an error,
 // never a pass. Usage: node apps/docs/scripts/check-atlas-budgets.mjs [repo]

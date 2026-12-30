@@ -54,6 +54,7 @@
 	import { dateChromeMessages, datePlaceholder } from './date-chrome.js';
 	import { dateOrderOf } from '../../../engines/date/order.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { getFieldLineHost } from '../field-group/field-line.js';
 	import { onFormReset } from '../_shared/form-reset.js';
 
 	export interface DateFieldCoreProps {
@@ -180,6 +181,7 @@
 	 * the quick picks all count from it.
 	 */
 	const aurora = useAurora();
+	const lineHost = getFieldLineHost();
 	/** The order digits are typed and shown in: the context locale's (en-US `03/15/2026`). */
 	const order = $derived(dateOrderOf(aurora.locale));
 	/**
@@ -396,10 +398,11 @@
 	// While the field shows its own error, that error replaces the caller's
 	// hint (FieldGroup hides the hint line; showing both stacked them), so
 	// the field stops pointing at it too: a screen reader would otherwise read
-	// the hint it can no longer see after the reason it was rejected.
+	// the hint it can no longer see after the reason it was rejected. A hint
+	// the group keeps (`keepHint`) is still there to be read.
 	const describedBy = $derived(
 		(errorMessage !== null
-			? [errorId, formatHintId]
+			? [errorId, lineHost?.keptHintId, formatHintId]
 			: [ariaDescribedBy, formatHintId]
 		)
 			.filter(Boolean)
@@ -482,8 +485,10 @@
 	// and stole taps meant for the value. On a phone 44px of width is not there
 	// to give without clipping a full date at 375px (see HERO_PREFIX), so the
 	// zone is the honest maximum; it still clears the 24px minimum by a margin.
+	// In a narrow half the picker's 44px box is 24px again, or the year is cut.
 	const heroTrigger = cn(
 		HERO_PREFIX,
+		'@max-[9rem]:min-w-6 sm:@max-[12rem]:min-w-6',
 		'before:left-[-6px] before:w-8 before:translate-x-0 sm:before:left-[-14px] sm:before:w-[46px]'
 	);
 
@@ -562,7 +567,7 @@
 			/>
 			{#if ariaInvalid}
 				<CircleAlertIcon
-					class={cn(HERO_INVALID_ICON, 'mr-2.5 sm:mr-4')}
+					class={cn(HERO_INVALID_ICON, 'me-2.5 @min-[12.01rem]:me-3')}
 					aria-hidden="true"
 					data-slot="hero-invalid-icon"
 				/>

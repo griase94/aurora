@@ -31,7 +31,17 @@
 	export type StickyActionBarStaticFrom = 'md' | '@45rem' | '@60rem' | '@64rem';
 
 	export interface StickyActionBarProps {
-		children: Snippet;
+		/** The bar's content, laid out by you. With `actions`: what stands beside them, a count or a short status. */
+		children?: Snippet;
+		/**
+		 * The buttons, laid out by the width the bar has for its content: below 34rem they share
+		 * all of it, from there on each is as wide as its words and they stand at the end.
+		 * Where `children` and the buttons do not fit side by side, the buttons take the next line.
+		 * Give the buttons themselves, with no width of their own and nothing around them: a form
+		 * or a wrapper would grow in their place. In a flex row give the bar room (`flex-1`): it
+		 * does not take its width from the buttons.
+		 */
+		actions?: Snippet;
 		/** What the bar does from `md` up: `hidden` (default) when the header carries the actions, `inset` keeps it as a pinned bar, `static` turns it into an inline row. */
 		desktop?: StickyActionBarDesktop;
 		/**
@@ -122,8 +132,8 @@
 	 * `--au-page-room-end`), so the last action ends where the page's content ends
 	 * at every width.
 	 *
-	 * It is pinned chrome (`chrome-pinned`): opaque `--card`, no blur, no line,
-	 * no shadow. On an AppShell's sheet it wears the sheet's colour and draws the
+	 * It is pinned chrome (`chrome-pinned`): opaque `--card`, no blur, no shadow,
+	 * and no line unless the app asks for one (`data-aurora-pinned`). On an AppShell's sheet it wears the sheet's colour and draws the
 	 * piece of the sheet's line it covers. While content continues under it, the content fades into the
 	 * bar over `--au-pinned-fade` (`pinned-fade-above`), and with the
 	 * software keyboard open it sits on the keyboard instead of behind it (the
@@ -135,6 +145,7 @@
 
 	let {
 		children,
+		actions,
 		desktop = 'hidden',
 		staticFrom,
 		inFlow,
@@ -194,7 +205,32 @@
 		className
 	)}
 >
-	{@render children()}
+	{#if actions}
+		<!-- A size container has no width of its own: in a parent as wide as its
+		     content the intrinsic size stands in. It is not the bar itself, which
+		     stands in the flow of any parent with `static`. -->
+		<div class="@container w-full [contain-intrinsic-inline-size:min(15rem,100vw_-_6rem)]">
+			<div data-slot="sticky-action-bar-row" class="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+				{#if children}
+					<!-- Beside the buttons a long text wraps from 12rem on; a short one asks for no more than it needs. -->
+					<div
+						data-slot="sticky-action-bar-note"
+						class="me-auto max-w-full min-w-0 text-sm text-(--au-ink-2) tabular-nums @[34rem]:max-w-max @[34rem]:flex-1 @[34rem]:basis-48"
+					>
+						{@render children()}
+					</div>
+				{/if}
+				<div
+					data-slot="sticky-action-bar-actions"
+					class="flex max-w-full grow flex-wrap items-center justify-end gap-x-3 gap-y-2 *:max-w-full *:grow @[34rem]:grow-0 @[34rem]:*:flex-none"
+				>
+					{@render actions()}
+				</div>
+			</div>
+		</div>
+	{:else}
+		{@render children?.()}
+	{/if}
 </div>
 
 {#if reserve && !flows}

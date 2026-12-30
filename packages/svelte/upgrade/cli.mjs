@@ -13,7 +13,8 @@
  *   pnpm exec aurora-upgrade take <id>…            use the new look (`<note>` or `<note>.<n>`)
  *   pnpm exec aurora-upgrade keep <id>…            go back to the old one
  *   pnpm exec aurora-upgrade done <id>…            a person has seen to what was left of it
- *   pnpm exec aurora-upgrade check                 for CI: exit 1 when the record is behind
+ *   pnpm exec aurora-upgrade check                 for CI: exit 1 when the record is behind, work
+ *                                                  is left, or a part of Aurora does not build
  *
  *   --from <v>   the version the app comes from (default: the recorded one)
  *   --css <f>    the stylesheet that imports `@aurora/svelte/css` (default: src/app.css)
@@ -42,6 +43,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { toolsOf, unbuildable } from "./compiles.mjs";
 import {
   KEEP_HEAD,
   addImport,
@@ -50,13 +52,31 @@ import {
   compareVersions,
   keepCss,
   looksOf,
+  slugOf,
+  tasksOf,
   matching,
   parseVersion,
   removeImport,
   wanted,
   wayToKeep,
 } from "./looks.mjs";
-import { ASIDE, bare, codeOf, isForeign, reach, textOf } from "./reach.mjs";
+import {
+  before as standsBefore,
+  belowTheTop,
+  readAtTheTop,
+  setAtTheTop,
+  setIn,
+  unset,
+} from "./names.mjs";
+import {
+  ASIDE,
+  bare,
+  blanked,
+  codeOf,
+  isForeign,
+  reach,
+  textOf,
+} from "./reach.mjs";
 import {
   applyEdits,
   attribute,
@@ -66,6 +86,7 @@ import {
   without,
 } from "./sites.mjs";
 
+/** @typedef {import("./compiles.mjs").Tools} Tools */
 /** @typedef {import("./looks.mjs").Entry} Entry */
 /** @typedef {import("./looks.mjs").Look} Look */
 /** @typedef {import("./looks.mjs").Record_} Record_ */
@@ -188,8 +209,9 @@ const compilerOf = (cwd) => {
 
 /**
  * @param {string[]} argv
- * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log?: (line: string) => void, parse?: import("./sites.mjs").Parse }} [opts]
- *   pkg: the folder of the installed package
+ * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log?: (line: string) => void, parse?: import("./sites.mjs").Parse, tools?: Tools | { missing: string } }} [opts]
+ *   pkg: the folder of the installed package. tools: the app's compiler; without
+ *   it `check` builds nothing
  * @returns {number} the exit code
  */
 export function main(argv, opts = {}) {
@@ -204,7 +226,7 @@ export function main(argv, opts = {}) {
 
 /**
  * @param {string[]} argv
- * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log: (line: string) => void, parse?: import("./sites.mjs").Parse }} opts
+ * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log: (line: string) => void, parse?: import("./sites.mjs").Parse, tools?: Tools | { missing: string } }} opts
  */
 function run(
   argv,
@@ -216,6 +238,7 @@ function run(
       .version,
     log,
     parse,
+    tools,
   },
 ) {
   /** @type {{ values: Record<string, string | boolean | undefined>, positionals: string[] }} */
@@ -264,31 +287,37 @@ function run(
     paths[k] = String(values[k] ?? record?.paths?.[k] ?? usual);
   const { css: cssPath = "", html: htmlPath = "", src = "" } = paths;
   const keepPath = join(dirname(cssPath), KEEP);
-  const all = looksOf(entries);
+  const all = [...looksOf(entries), ...tasksOf(entries)];
   const known = new Set(all.map((l) => l.id));
 
   /** All of the app's code, found once. @type {ReturnType<typeof codeOf> | null} */
   let found = null;
   const codeRead = () => (found ??= codeOf(pkg, cwd));
 
+  /** The app's own files without comments, read once. @type {{ file: string, text: string }[] | null} */
+  let owned = null;
   /**
-   * The hooks of the recipes that the app's own files set further out: its
-   * value stays, because nothing changed there for this app.
-   * @param {Look[]} kept
-   * @param {Todo[]} todo
+   * The app's own files that give a custom property a value, the generated
+   * stylesheet aside.
+   * @param {string} name
+   * @param {(text: string, file: string) => string} [part] what of a file counts
    */
-  const ownHooks = (kept, todo) => {
-    /** @type {Set<string>} */
-    const own = new Set();
-    const asked = kept.flatMap((l) =>
-      (l.keep?.hooks ?? []).map((name) => ({ name, id: l.id })),
-    );
-    if (!asked.length) return own;
+  const setting = (name, part = (text) => text) => {
     // A brand may lie in a package of its own, beside the app. Another app of
     // the repository has values of its own, and kept looks of its own.
+    owned ??= ownTexts();
+    // As a declaration, a directive, a key, or in `setProperty(name, value)`.
+    const sets = new RegExp(
+      `(?<![\\w-])${name}(?:["'\`]?\\]?\\s*[:=]|["'\`]\\s*,)`,
+    );
+    return owned
+      .filter((f) => sets.test(f.text) && sets.test(part(f.text, f.file)))
+      .map((f) => f.file);
+  };
+  const ownTexts = () => {
     const code = codeRead();
     const foreign = isForeign(code, cwd);
-    const files = [
+    return [
       ...new Set([
         ...[...code.styles, ...code.files],
         ...[htmlPath, cssPath].filter((f) => existsSync(at(f))).map(at),
@@ -307,12 +336,37 @@ function run(
           .replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, "")
           .replace(/(^|[\s;{}])\/\/.*$/gm, "$1"),
       }));
-    for (const { name, id } of asked) {
-      // As a declaration, a directive, a key, or in `setProperty(name, value)`.
-      const sets = new RegExp(
-        `(?<![\\w-])${name}(?:["'\`]?\\]?\\s*[:=]|["'\`]\\s*,)`,
-      );
-      const where = files.filter((f) => sets.test(f.text)).map((f) => f.file);
+  };
+  /**
+   * The same for a person to look at: the app's pages first, and nothing out
+   * of a tool's folder (`.name`), which may hold copies of them.
+   * @param {string} name
+   * @param {(text: string, file: string) => string} [part]
+   */
+  const settingHere = (name, part) => {
+    const files = setting(name, part).filter(
+      (f) => !/(^|\/)\.(?!storybook\/)[^/.]/.test(f),
+    );
+    const page = (/** @type {string} */ f) => f.startsWith(`${src}/`);
+    return [...files.filter(page), ...files.filter((f) => !page(f))];
+  };
+  /** Files as the subject of a sentence. @param {string[]} files */
+  const theySet = (files) =>
+    `${files.slice(0, 3).join(", ")}${files.length > 3 ? " and more" : ""} ${files.length > 1 ? "set" : "sets"}`;
+
+  /**
+   * The hooks of the recipes that the app's own files set further out: its
+   * value stays, because nothing changed there for this app.
+   * @param {Look[]} kept
+   * @param {Todo[]} todo
+   */
+  const ownHooks = (kept, todo) => {
+    /** @type {Set<string>} */
+    const own = new Set();
+    for (const { name, id } of kept.flatMap((l) =>
+      (l.keep?.hooks ?? []).map((name) => ({ name, id: l.id })),
+    )) {
+      const where = setting(name);
       if (!where.length) continue;
       own.add(name);
       todo.push({
@@ -321,6 +375,147 @@ function run(
       });
     }
     return own;
+  };
+
+  /**
+   * Declarations as a person writes them again; where one name has a value
+   * per mode, each with its rule.
+   * @param {{ into: string, value: string, rule: string, modes: boolean }[]} all
+   */
+  const repeated = (all) => {
+    /** @type {Map<string, typeof all>} */
+    const values = new Map();
+    for (const d of all) {
+      const line = `${d.into}: ${d.value};`;
+      values.set(line, [...(values.get(line) ?? []), d]);
+    }
+    return [...values]
+      .map(([line, [d, ...more]]) =>
+        d?.modes
+          ? `${line} (as in ${[d, ...more].map((x) => x?.rule).join(" and in ")})`
+          : line,
+      )
+      .join(" ");
+  };
+  /**
+   * A recipe that reads a name at the top of the page does not see the value
+   * the app gives it further in. The same declaration, repeated there, does.
+   * @param {Look[]} kept
+   * @param {ReadonlySet<string>} own the hooks nothing was written for
+   * @returns {Todo[]}
+   */
+  const furtherIn = (kept, own) =>
+    kept.flatMap(({ id, keep }) =>
+      [...readAtTheTop([keep?.css ?? []].flat().join("\n"))].flatMap(
+        ([name, into]) => {
+          const to = into.filter((d) => !own.has(d.into));
+          const where = to.length
+            ? settingHere(name, belowTheTop).filter(
+                (f) =>
+                  /\.(svelte|css|scss|less|pcss)$/.test(f) &&
+                  !to.every((d) => setting(d.into).includes(f)),
+              )
+            : [];
+          return where.length
+            ? [
+                {
+                  id,
+                  text: `${theySet(where)} ${name}, which the kept look reads at the top of the page only. Where the part shows there, repeat beside it: ${repeated(to)}`,
+                },
+              ]
+            : [];
+        },
+      ),
+    );
+
+  /**
+   * What leaves a look that was just taken without effect in places: another
+   * look the app keeps, or a value of the app's own. Another look counts where
+   * its rule is for the whole page or for a part they share.
+   * @param {Look[]} looks
+   * @param {Record_["looks"]} state
+   */
+  const heldBack = (looks, state) => {
+    const kept = all.filter((l) => state[l.id]?.state === "kept");
+    const cssOf = (/** @type {Look["keep"]} */ keep) =>
+      [keep?.css ?? []].flat().join("\n");
+    /** @type {ReturnType<typeof standsBefore> | null} */
+    let over = null;
+    /** @type {ReturnType<typeof unset>} */
+    let free = new Set();
+    return looks.flatMap(({ id, keep, components }) => {
+      const names = setIn(cssOf(keep));
+      const told = setIn(keep?.manual ?? "");
+      if (!names.size && !told.size) return [];
+      if (!over) {
+        const texts = libraryTexts();
+        over = standsBefore(texts.map((f) => f.text));
+        free = unset(
+          texts.map((f) => f.text),
+          [...texts, ...tokenTexts()]
+            .filter((f) => f.file.endsWith(".css"))
+            .map((f) => f.text),
+        );
+      }
+      const above = (/** @type {Set<string>} */ of) =>
+        [...of].flatMap((n) => [...(over?.get(n) ?? [])]);
+      const hides = new Set([...names, ...above(names)]);
+      const asked = new Set([...hides, ...told, ...above(told)]);
+      const page = setAtTheTop(cssOf(keep));
+      const wide = new Set([...page, ...above(page)]);
+      // What the recipe set inside a part alone, and the library sets for the
+      // page, comes from there now, as the new look means it: the app's own
+      // value at the top hides nothing.
+      const own = (/** @type {string} */ name) =>
+        wide.has(name) || !names.has(name) || free.has(name);
+      return [
+        ...kept.flatMap((l) => {
+          const css = cssOf(l.keep);
+          const top = setAtTheTop(css);
+          const shared = l.components.some((c) => components.includes(c));
+          const by = [...setIn(css)].filter(
+            (n) => hides.has(n) && (shared || top.has(n) || wide.has(n)),
+          );
+          return by.length
+            ? [
+                `${id}: the app keeps ${l.id}, which sets ${by.join(", ")}. Where the new look does not show, that is why: take that one too, unless it is meant to stay`,
+              ]
+            : [];
+        }),
+        ...[...asked].flatMap((name) => {
+          const where = settingHere(name, own(name) ? undefined : belowTheTop);
+          return where.length
+            ? [`${id}: ${theySet(where)} ${name} itself: that value stays`]
+            : [];
+        }),
+      ];
+    });
+  };
+  /** The library's code and styles, as the app has them. */
+  const libraryTexts = () => {
+    const dir = join(pkg, "dist");
+    return existsSync(dir)
+      ? walk(dir)
+          .filter(
+            (f) =>
+              /\.(css|svelte|js|ts)$/.test(f) &&
+              !/\.d\.ts$/.test(f) &&
+              !ASIDE.test(f),
+          )
+          .map((file) => ({ file, text: bare(textOf(file)) }))
+      : [];
+  };
+  /** The stylesheets of the tokens, wherever they are installed. */
+  const tokenTexts = () => {
+    const beside = [pkg, existsSync(pkg) ? realpathSync(pkg) : pkg].map((p) =>
+      join(dirname(p), "tokens", "dist"),
+    );
+    const dir = beside.find(existsSync);
+    return dir
+      ? walk(dir)
+          .filter((f) => f.endsWith(".css"))
+          .map((file) => ({ file, text: textOf(file) }))
+      : [];
   };
 
   /**
@@ -344,7 +539,9 @@ function run(
     };
 
     // The stylesheet of kept looks, and its import.
-    const css = keepCss(kept, ownHooks(kept, todo));
+    const mine = ownHooks(kept, todo);
+    const css = keepCss(kept, mine);
+    todo.push(...furtherIn(kept, mine));
     const there = existsSync(at(keepPath))
       ? readFileSync(at(keepPath), "utf8")
       : "";
@@ -762,11 +959,16 @@ function run(
   let reached = null;
   const reaching = () =>
     (reached ??= reach(pkg, { cwd, src, code: codeRead() }));
-  /** All of the app's code, read once. @type {{ file: string, text: string }[] | null} */
+  /** All of the app's code, read once. @type {{ file: string, text: string, foreign: boolean }[] | null} */
   let whole = null;
-  /** The files that hold what a person has to change. @param {string} find */
-  const holding = (find) => {
+  /**
+   * The files that hold what a person has to change.
+   * @param {string} find
+   * @param {boolean} [own] only the app's own code, not another app's beside it
+   */
+  const holding = (find, own = false) => {
     const { files: code, styles, markdown } = codeRead();
+    const foreign = whole ? () => false : isForeign(codeRead(), cwd);
     // The app's own styles too: they may reach into a part's markup.
     whole ??= [...code, ...styles.filter((f) => basename(f) !== KEEP)]
       .filter(
@@ -778,23 +980,30 @@ function run(
       .map((f) => ({
         file: relative(cwd, f).split(sep).join("/"),
         text: bare(textOf(f)),
+        foreign: foreign(f),
       }));
     const some = new RegExp(find);
-    const files = whole.filter((s) => some.test(s.text)).map((s) => s.file);
+    const files = whole
+      .filter((s) => !(own && s.foreign) && some.test(s.text))
+      .map((s) => s.file);
     const page = (/** @type {string} */ f) => f.startsWith(`${src}/`);
     return [...files.filter(page), ...files.filter((f) => !page(f))];
   };
   /**
    * Whether the app may show a look, by itself or inside another part, and
    * has a place where a person could keep it. Where some code was not read, a
-   * search that finds nothing proves nothing.
+   * search that finds nothing proves nothing. A task is about the app's own
+   * code alone, whatever is known of the library's parts.
    * @param {Look} l
    */
   const mayShow = (l) =>
-    (l.keep?.prop ? draws : shows)(l.components) &&
-    (!l.keep?.find ||
-      reaching().unread === true ||
-      holding(l.keep.find).length > 0);
+    l.task
+      ? codeRead().unsure === true ||
+        holding(l.keep?.find ?? "", true).length > 0
+      : (l.keep?.prop ? draws : shows)(l.components) &&
+        (!l.keep?.find ||
+          reaching().unread === true ||
+          holding(l.keep.find).length > 0);
   const shows = (/** @type {string[]} */ parts) => parts.some(reaching());
   /**
    * The same for a look that a prop keeps: a part that only lends a class or
@@ -822,7 +1031,8 @@ function run(
   const reading = (prose) => {
     const GENERAL = new Set(["styles", "tokens", "_shared"]);
     const near = (/** @type {Entry} */ n) =>
-      n.changes?.some((c) => {
+      tasksOf([n]).some(mayShow) ||
+      (n.changes?.some((c) => {
         const named = c.components.filter((name) => !GENERAL.has(name));
         // A changed look is never far where it is asked about.
         return (
@@ -830,7 +1040,8 @@ function run(
           (c.look === "changed" &&
             mayShow(/** @type {Look} */ (/** @type {unknown} */ (c))))
         );
-      }) ?? true;
+      }) ??
+        true);
     const show = (/** @type {Entry[]} */ notes) =>
       `pnpm exec aurora-upgrade show ${notes.map((n) => n.slug).join(" ")}`;
     const slugs = (/** @type {Entry[]} */ notes) =>
@@ -870,8 +1081,26 @@ function run(
       .filter((s) => some.test(s.text))
       .map((s) => s.file);
   };
+  /** The lines of a file a search finds, as `file:12, 40`. */
+  const linesIn = (/** @type {string} */ file, /** @type {string} */ find) => {
+    const text = blanked(textOf(at(file)));
+    const lines = [...text.matchAll(new RegExp(find, "g"))].map(
+      (m) => text.slice(0, m.index).split("\n").length,
+    );
+    return lines.length ? `${file}:${[...new Set(lines)].join(", ")}` : file;
+  };
   /** Where a look that a person keeps may show. @param {Look} l */
   const where = (l) => {
+    if (l.task) {
+      const find = l.keep?.find ?? "";
+      const files = holding(find, true);
+      // Each of them has to change, so all are named.
+      return files.length
+        ? files.map((f) => `\n    ${linesIn(f, find)}`).join("")
+        : codeRead().unsure
+          ? `\n    Some of the app's code is not here to be read, and the rest does not hold it: search for ${find}`
+          : "\n    Nothing holds it any more.";
+    }
     const { find } = l.keep ?? {};
     const files = find
       ? holding(find)
@@ -895,18 +1124,19 @@ function run(
 
   /** @param {Look} l */
   const show = (l) =>
-    [
-      `  ${l.id}  (${l.version}, ${l.components.join(", ")})`,
-      `    was: ${l.was}`,
-      `    now: ${l.now}`,
-      ...(l.story ? [`    see: story ${l.story}`] : []),
-    ].join("\n");
+    l.task
+      ? `  ${l.id}  (${l.version})\n    do:  ${l.keep?.manual}`
+      : [
+          `  ${l.id}  (${l.version}, ${l.components.join(", ")})`,
+          `    was: ${l.was}`,
+          `    now: ${l.now}`,
+          ...(l.story ? [`    see: story ${l.story}`] : []),
+        ].join("\n");
   /** A note as people read it. @param {string} slug */
   const note = (slug) => {
     const e = entries.find((n) => n.slug === slug);
     return `\n# ${e?.title}\n\n${e?.body ?? ""}\n`;
   };
-  const slugOf = (/** @type {string} */ id) => id.replace(/\.\d+$/, "");
 
   const range = () => {
     const from =
@@ -925,6 +1155,7 @@ function run(
       from,
       notes,
       looks: looksOf(notes),
+      tasks: tasksOf(notes),
       prose: notes.filter((n) => !n.silent && n.body),
     };
   };
@@ -939,17 +1170,26 @@ function run(
         "name at least one id (aurora-upgrade offers lists them)",
       );
     return words.map((word) => {
-      const hits = matching(all, word).filter((l) => looks[l.id]);
-      if (!hits.length) throw new Error(`the app has no look "${word}"`);
+      const found = matching(all, word).filter((l) => looks[l.id]);
+      // Its own code is no look to take or to keep.
+      const hits = found.filter((l) => command === "done" || !l.task);
+      if (!hits.length)
+        throw new Error(
+          found.length
+            ? `${word} is something to do, not a look: pnpm exec aurora-upgrade done ${word}`
+            : `the app has no look "${word}"`,
+        );
       return { word, hits, one: hits[0]?.id === word };
     });
   };
 
   switch (command) {
     case "plan": {
-      const { from, notes, looks, prose } = range();
+      const { from, notes, looks, tasks, prose } = range();
       if (values["json"]) {
-        log(JSON.stringify({ from, to: version, notes, looks }, null, 2));
+        log(
+          JSON.stringify({ from, to: version, notes, looks, tasks }, null, 2),
+        );
         return 0;
       }
       const of = (/** @type {string} */ way) =>
@@ -966,6 +1206,10 @@ function run(
         ),
       );
       section(
+        "Has to change in this app's own code:",
+        tasks.filter(mayShow).map((l) => `${show(l)}${where(l)}`),
+      );
+      section(
         "Only a person can keep:",
         of("manual").map(
           (l) =>
@@ -975,9 +1219,9 @@ function run(
       section("`apply` keeps as it is:", of("recipe").map(show));
       section(
         "Nothing in this app to change for:",
-        looks.some((l) => !mayShow(l))
+        [...looks, ...tasks].some((l) => !mayShow(l))
           ? [
-              `  ${looks
+              `  ${[...looks, ...tasks]
                 .filter((l) => !mayShow(l))
                 .map((l) => l.id)
                 .join(", ")}`,
@@ -1000,14 +1244,14 @@ function run(
       return 0;
     }
     case "apply": {
-      const { from, looks, prose } = range();
+      const { from, looks, tasks, prose } = range();
       /** @type {Record_} */
       const next = { ...record, version, looks: { ...record?.looks } };
       /** @type {Look[]} */
       const lost = [];
       /** @type {Look[]} of parts the app does not show: one that comes later is new */
       const unused = [];
-      const fresh = looks.filter((l) => !next.looks[l.id]);
+      const fresh = [...looks, ...tasks].filter((l) => !next.looks[l.id]);
       for (const l of fresh) {
         const way = wayToKeep(l);
         const idle = !mayShow(l);
@@ -1150,9 +1394,20 @@ function run(
           : [];
       if (still.length)
         log(`Still set by hand:\n${still.map((x) => `  ${x}`).join("\n")}`);
+      const held =
+        command === "take"
+          ? heldBack(
+              words.flatMap((w) => w.hits),
+              next.looks,
+            )
+          : [];
+      if (held.length)
+        log(
+          `May hold the new look back:\n${held.map((x) => `  ${x}`).join("\n")}`,
+        );
       if (left.length)
         log(`Left for you:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`);
-      return left.length || still.length ? 1 : 0;
+      return left.length || still.length || held.length ? 1 : 0;
     }
     case "check": {
       if (!record) {
@@ -1174,11 +1429,30 @@ function run(
         log(
           `Waits for a person:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`,
         );
+      const { files } = reaching();
+      const able = tools && "compile" in tools ? tools : null;
+      const built = existsSync(join(pkg, "dist"));
+      const broken = able && built ? unbuildable(pkg, able, files) : [];
+      if (able && !built)
+        log("Did not try to build Aurora's parts: the package has no dist.");
+      if (tools && !able)
+        log(
+          `Did not try to build Aurora's parts, the app's Svelte did not load: ${/** @type {{ missing: string }} */ (tools).missing}`,
+        );
+      if (broken.length)
+        log(
+          [
+            `Svelte ${able?.version} with esrap ${able?.printer} cannot build these parts of Aurora${files ? ", and what shows one does not build either" : "; which of them the app uses could not be told"}:`,
+            ...broken.map((b) => `  ${b.file}: ${b.why}`),
+            "Did the lock file move svelte or esrap beside Aurora? Put them back where they were, or raise Svelte. If neither moved, the fault is the library's: report it.",
+          ].join("\n"),
+        );
       for (const id of strange)
         log(
           `${id}: Aurora ${version} knows no such look. Look at what it kept, then: pnpm exec aurora-upgrade done ${id}`,
         );
-      if (behind.length || left.length || strange.length) return 1;
+      if (behind.length || left.length || strange.length || broken.length)
+        return 1;
       log(`aurora-upgrade: the app is at ${version}, every kept look in place`);
       return 0;
     }
@@ -1193,6 +1467,12 @@ if (
   invoked &&
   statSync(invoked, { throwIfNoEntry: false }) &&
   realpathSync(invoked) === realpathSync(fileURLToPath(import.meta.url))
-)
+) {
+  const argv = process.argv.slice(2);
+  // Only `check` builds anything; the compiler loads as a module, so it waits.
+  const tools = argv.includes("check")
+    ? await toolsOf(process.cwd())
+    : undefined;
   // Not process.exit(): it would cut off what a pipe has not read yet.
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = main(argv, tools ? { tools } : {});
+}

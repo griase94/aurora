@@ -5,20 +5,8 @@
 	import type { OverlayBackProps } from '../overlay/back.svelte.js';
 	import type { OverlayDismissDetails, OverlayInitialFocus } from '../overlay/types.js';
 	import type { OverlayMessages } from '../close-button/messages.js';
+	import type { HeadLeadProps } from '../overlay/head-lead.js';
 	import { useAurora } from '../_shared/aurora-context.js';
-
-	/**
-	 * Navigate OUT of an open sheet. `replaceState` consumes the sheet's own
-	 * history entry, so the destination replaces it instead of leaving a sheet
-	 * the Back button would re-open.
-	 *
-	 * Call it during component initialisation: it reads the AuroraContext
-	 * router there and returns the function that navigates.
-	 */
-	export function useNavigateFromSheet(): (href: string) => void {
-		const { router } = useAurora();
-		return (href) => void router.goto(href, { replaceState: true });
-	}
 
 	/**
 	 * The named way out besides Esc, the scrim, the drag and Back (none of
@@ -43,7 +31,8 @@
 		WithElementRef<HTMLAttributes<HTMLDivElement>, HTMLElement>,
 		'title' | 'children'
 	> &
-		OverlayBackProps & {
+		OverlayBackProps &
+		HeadLeadProps & {
 			/** Open state; bindable. */
 			open?: boolean;
 			/** Called when the sheet opens or closes. */
@@ -56,7 +45,7 @@
 			description?: string;
 			/** Title level; default 2. */
 			titleLevel?: HeadingLevel;
-			/** Title and description for screen readers only. */
+			/** Title and description for screen readers only; `icon` and `leading` are not drawn then. */
 			srOnlyHeader?: boolean;
 			/** The named close X: `always` visible (default) or shown on keyboard `focus`. */
 			closeButton?: BottomSheetCloseButton;
@@ -136,6 +125,9 @@ use `Sheet side="bottom"`.
 		onDismiss,
 		title,
 		description,
+		icon,
+		tone,
+		leading,
 		titleLevel = 2,
 		srOnlyHeader = false,
 		closeButton,
@@ -227,7 +219,7 @@ use `Sheet side="bottom"`.
 		{...contentProps}
 		{...restProps}
 	>
-		<Sheet.Header class={srOnlyHeader ? 'sr-only' : undefined}>
+		<Sheet.Header {...srOnlyHeader ? { class: 'sr-only' } : { icon, tone, leading }}>
 			<Sheet.Title level={titleLevel}>{title}</Sheet.Title>
 			{#if description}
 				<Sheet.Description>{description}</Sheet.Description>

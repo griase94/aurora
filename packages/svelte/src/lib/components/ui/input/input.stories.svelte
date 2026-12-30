@@ -6,6 +6,8 @@
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
 	import StatesRow from "$kit/handbuch/StatesRow.svelte";
+	import MapPin from "@lucide/svelte/icons/map-pin";
+	import * as Field from "../field/index.js";
 	import { FieldGroup } from "../field-group/index.js";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 
@@ -167,7 +169,7 @@
 			<div class="flex flex-col gap-1"><span class="text-meta text-ink-500">disabled, filled</span><Input value="Beitrag 2026" disabled aria-label="disabled, filled" /></div>
 			<div class="flex flex-col gap-1"><span class="text-meta text-ink-500">disabled, empty</span><Input placeholder="z. B. Beitrag 2026" disabled aria-label="disabled, empty" /></div>
 		</div>
-		<div class="grid max-w-md gap-3" data-testid="input-readonly-form">
+		<div class="form-rows grid max-w-md" data-testid="input-readonly-form">
 			<FieldGroup label="Mitgliedsnummer" for="input-ro-nr">
 				{#snippet children({ describedBy })}<Input id="input-ro-nr" value="M-0412" readonly aria-describedby={describedBy} />{/snippet}
 			</FieldGroup>
@@ -178,6 +180,38 @@
 				{#snippet children({ describedBy })}<Input id="input-ro-eintritt" value="01.03.2021" readonly aria-describedby={describedBy} />{/snippet}
 			</FieldGroup>
 		</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A column narrower than its values, as in a sheet's two columns or on a phone. -->
+<Story name="Long content" exportName="LongContent" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="form-rows flex w-56 max-w-full flex-col" data-testid="input-long">
+			<Field.Root>
+				<Field.Label>Straße und Hausnummer</Field.Label>
+				<Input icon={MapPin} value="Ferdinand-Freiherr-von-Müller-Allee 128, Hinterhaus" />
+			</Field.Root>
+			<Field.Root error="Höchstens 35 Zeichen.">
+				<Field.Label>Verwendungszweck</Field.Label>
+				<Input value="Mitgliedsbeitrag 2026 für Annegret Hohenlohe" />
+			</Field.Root>
+			<Field.Root>
+				<Field.Label>Gewicht</Field.Label>
+				<Input value="1.250" inputmode="numeric">{#snippet trailing()}kg{/snippet}</Input>
+			</Field.Root>
+			<Field.Root readonly>
+				<Field.Label>Empfänger</Field.Label>
+				<Input value="Förderverein der Grundschule am Lindenplatz" />
+			</Field.Root>
+			<Field.Root disabled>
+				<Field.Label>Konto</Field.Label>
+				<Input value="Vereinskonto bei der Sparkasse am Lindenplatz" />
+			</Field.Root>
+			<Field.Root>
+				<Field.Label>Suche</Field.Label>
+				<Input type="search" placeholder="Name, Betrag oder Verwendungszweck" />
+			</Field.Root>
 		</div>
 	{/snippet}
 </Story>

@@ -35,7 +35,15 @@
 		 */
 		hint?: string | Snippet;
 		/**
-		 * Validation message; replaces the hint. Read with the field through
+		 * The hint stays while the field shows an error, which then stands below
+		 * it: for a hint that says how to fill the field in ("Eight characters or
+		 * more."), needed most when something was wrong. The field grows by a line
+		 * then. Default: what `AuroraRoot keepHint` says, else the error takes the
+		 * hint's place.
+		 */
+		keepHint?: boolean;
+		/**
+		 * Validation message; replaces the hint (see `keepHint`). Read with the field through
 		 * `aria-describedby`, and announced politely when it APPEARS (a blur
 		 * check, a returned form action): round 1 dropped every announcement on
 		 * the promise of a submit summary, which left a screen-reader user unaware
@@ -124,7 +132,9 @@
 	 *  - stack `label` (6 px)
 	 *
 	 * The error REPLACES the hint rather than stacking under it: two lines of
-	 * small print under a red-bordered field is where people stop reading.
+	 * small print under a red-bordered field is where people stop reading. A
+	 * hint that says how to fill the field in is the exception a form names
+	 * (`keepHint`): there the second line is the way out.
 	 *
 	 * WHICH RED: `--sev-critical` is the FILL — it sits behind white on
 	 * buttons and badges and is tuned for that job. As 12 px ink on the card it
@@ -144,6 +154,7 @@
 		type FieldLineContent
 	} from './field-line.js';
 	import { createRestRow } from './rest-row.svelte.js';
+	import { useAurora } from '../_shared/aurora-context.js';
 	import './form-rhythm.css';
 	import { PROBLEM_LOOK, problemTone } from '../smart-field/problem-look.js';
 	import type { FieldRefuseDetail } from '../smart-field/refusable.js';
@@ -155,6 +166,7 @@
 		requiredMessage,
 		optional = false,
 		hint,
+		keepHint,
 		error,
 		errorKey,
 		lineOverflow,
@@ -174,6 +186,8 @@
 	// reads the field and never the reason it was rejected.
 	const errorId = $derived(`${forId}-error`);
 	const hintId = $derived(`${forId}-hint`);
+	const aurora = useAurora();
+	const keepsHint = $derived(!!hint && (keepHint ?? aurora.keepHint ?? false));
 
 	// THE LINE PROVIDER: a smart field inside claims the
 	// one line under the control and speaks through it (a refusal reason, a
@@ -193,9 +207,14 @@
 	let smartRest = $state<Snippet | null>(null);
 	let smartAside = $state<Snippet | null>(null);
 	const after = $derived(smartAfter ?? afterLine ?? null);
-	// The server's word about the old value steps back on the next edit,
-	// but only for a smart field, which says so through the host.
+	// The server's word about the old value steps back on the next edit of a
+	// smart field, which says so through the host, and while a native control
+	// answers what the person just did (a refused file).
 	let dismissedError = $state<string | undefined>(undefined);
+	/** A native control has answered in its place: the word stays away once that answer is settled too. */
+	let answered = $state(false);
+	/** What a native control answers in the line (see `refusalText` below). */
+	let nativeProblem = $state<string | null>(null);
 	// The dismissal is about ONE showing of the server's word: it lapses when
 	// the error changes (also through undefined) and on every submit that
 	// reaches the server, so an action that fails again with the same
@@ -208,6 +227,7 @@
 			if (e === lastError) return;
 			lastError = e;
 			dismissedError = undefined;
+			answered = false;
 		});
 	});
 	// svelte-ignore state_referenced_locally
@@ -218,10 +238,11 @@
 			if (k === lastKey) return;
 			lastKey = k;
 			dismissedError = undefined;
+			answered = false;
 		});
 	});
 	const errorShown = $derived(
-		smartClaims > 0 && error !== undefined && error === dismissedError ? undefined : error
+		(smartClaims > 0 || nativeProblem || answered) && error !== undefined && error === dismissedError ? undefined : error
 	);
 
 	// A plain control with `use:refusable` refused a character: its reason
@@ -233,7 +254,6 @@
 	let refusalTimer: ReturnType<typeof setTimeout> | undefined;
 	/** The control that reason is about: another one in the group takes nothing back. */
 	let refusalOf: EventTarget | null = null;
-	let nativeProblem = $state<string | null>(null);
 	let problemOf: EventTarget | null = null;
 	// A plain control with a refusal registered: the group reserves the line's
 	// row from the start and describes the control by it, so a refused key
@@ -262,6 +282,10 @@
 		const of = detail?.of ?? e.target;
 		if (!detail?.message && of !== problemOf) return; // another control of the group is in order
 		nativeProblem = detail?.message ?? null;
+		if (nativeProblem && detail?.answers) {
+			dismissedError = error;
+			answered = true;
+		} else if (!answered) dismissedError = undefined;
 		problemOf = of;
 	}
 	const onRefusalReady = () => (plainRefusal = true);
@@ -274,20 +298,28 @@
 	// the line keeps the icon; its tone follows `PROBLEM_LOOK` (a submit is
 	// always a moment the field is invalid).
 	const nativeTone = problemTone(PROBLEM_LOOK, true);
-	const describedBy = $derived(
+	// A plain control's hint that stayed beside its problem, in a paragraph of
+	// its own. In a line it stands in the line, which one id describes; a server
+	// that has not met the smart field yet names the paragraph too, an id that
+	// is then not there, and the page corrects it as it wakes up.
+	const keptId = $derived(`${forId}-kept-hint`);
+	const keptBeside = $derived(keepsHint && !lineOwned() && !!(errorShown || nativeProblem));
+	const lineId = $derived(
 		errorShown
 			? errorId
 			: hintText || hintSnippet || lineOwned() || nativeProblem
 				? hintId
 				: undefined
 	);
+	const describedBy = $derived(keptBeside ? `${keptId} ${lineId}` : lineId);
 
 	setFieldLineHost({
 		get forId() {
 			return forId;
 		},
 		get hintId() {
-			return hintId;
+			// The line wears the error's id while it says the group's error.
+			return lineId ?? hintId;
 		},
 		get errorId() {
 			return errorId;
@@ -330,6 +362,13 @@
 		},
 		get hinted() {
 			return !!hint;
+		},
+		get keptHintId() {
+			if (!keepsHint) return undefined;
+			if (keptBeside) return keptId;
+			// In a line one id covers the hint and what stands below it.
+			if (lineOwned()) return lineId;
+			return errorShown ? undefined : hintId;
 		},
 		get aside() {
 			return aside
@@ -383,7 +422,9 @@
 		// reaches the server and re-arms nothing.
 		const form = el.closest('form');
 		const rearm = () => {
-			if (errorKey === undefined) dismissedError = undefined;
+			if (errorKey !== undefined) return;
+			dismissedError = undefined;
+			answered = false;
 		};
 		form?.addEventListener('submit', rearm);
 		return () => {
@@ -397,6 +438,48 @@
 		};
 	});
 </script>
+
+{#snippet quietHint(id: string)}
+	{#if hintSnippet}
+		<!-- A hint with markup: the same slot, the same id, the same quiet type. -->
+		<div
+			{id}
+			data-slot="field-hint"
+			class={['text-meta text-balance text-ink-500', !keepsHint && '[display:var(--field-verdict-owned,block)]']}
+		>
+			{@render hintSnippet()}
+		</div>
+	{:else if hintText}
+		<!-- text-pretty + hyphens-auto: hints are the only running text in a
+		     form, and German compounds („Verwendungszweck",
+		     „Beitragsjahr-Zuordnung") tear ugly gaps into a 320px column.
+		     lang="de" is set in app.html, so hyphenation applies. Only words
+		     of 10+ letters break, with 4 on each side („di-rekt" and
+		     „Bu-chungsjahr" broke short words); Safari reads the -webkit
+		     pair, the rest `hyphenate-limit-chars`. Hidden while
+		     the control shows an error of its own (DateField), because an
+		     error replaces the hint (round 1 stacked both). A short hint (up
+		     to two lines in a field column) balances instead: `pretty` only
+		     keeps a single word off the last line, so „… erstattet dir / den
+		     Betrag." still broke with two. Both lines stop at
+		     60ch, about 80 letters (`--au-field-line-width`): a full-width column
+		     at 1440 ran the Beleg hint to 100 letters a line. A short hint takes the field's width instead: under
+		     that cap a 95-letter hint balanced into two 290px lines beneath a
+		     735px field; at most 100 letters is still one readable
+		     line. -->
+		<p
+			{id}
+			data-slot="field-hint"
+			class={[
+				'text-meta hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-before:4] [-webkit-hyphenate-limit-after:4] text-ink-500',
+				hintText.length <= SHORT_HINT ? 'text-balance' : 'max-w-(--au-field-line-width,60ch) text-pretty',
+				!keepsHint && '[display:var(--field-verdict-owned,block)]'
+			]}
+		>
+			{hintText}
+		</p>
+	{/if}
+{/snippet}
 
 <div
 	bind:this={groupEl}
@@ -456,14 +539,17 @@
 			id={errorShown ? errorId : hintId}
 			{forId}
 			slot={errorShown ? 'field-error' : 'field-hint'}
-			content={voice ?? (restAt === 'line' && smartRest ? restContent(smartRest) : null)}
+			content={voice ?? (restAt === 'line' && smartRest && !restRow.open ? restContent(smartRest) : null)}
 			hint={hintText}
 			{hintSnippet}
+			kept={keepsHint ? hint : undefined}
 			hold={smartClaims > 0 && smartHold}
 			reserve={smartClaims > 0 ? smartReserve && smartRows : (lineRows ?? true)}
 			roomBelow={!!smartRest && restRow.open}
 		/>
 	{:else}
+
+	{#if keptBeside}{@render quietHint(keptId)}{/if}
 
 	<!-- The error line sits inside a live region that is always there, so the
 	     sentence is announced (politely) the moment it APPEARS; a region that
@@ -479,17 +565,17 @@
 	     refused), that sentence is the current one: this line hides, as the
 	     hint does, and the field already points only at its own (round 2
 	     stacked a server „Ende vor Start" over a client „gibt's nicht"). -->
-	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:mt-[calc(-1*var(--space-label,0.375rem))]">{#if error}<p
+	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:mt-[calc(-1*var(--space-label,0.375rem))]">{#if errorShown}<p
 				id={errorId}
 				data-slot="field-error"
-				class="[display:var(--field-verdict-owned,flex)] max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text"
+				class="[display:var(--field-verdict-owned,flex)] max-w-(--au-field-line-width,60ch) items-start gap-1.5 text-meta text-severity-critical-text"
 			><CircleAlertIcon
 					data-slot="field-error-icon"
 					class="mt-px size-3.5 flex-none [display:var(--field-icon-owned,inline)]"
 					aria-hidden="true"
-				/><span class="text-balance">{error}</span></p>{/if}</div>
+				/><span class="text-balance">{errorShown}</span></p>{/if}</div>
 
-	{#if !error && nativeProblem}
+	{#if !errorShown && nativeProblem}
 		<!-- A native control the submit guard stopped, with no refusal
 		     registered: its sentence is the field's problem until it changes. -->
 		<p
@@ -497,7 +583,7 @@
 			data-slot="field-hint"
 			data-tone={nativeTone}
 			class={[
-				'[display:var(--field-verdict-owned,flex)] max-w-[70ch] items-start gap-1.5 text-meta',
+				'[display:var(--field-verdict-owned,flex)] max-w-(--au-field-line-width,60ch) items-start gap-1.5 text-meta',
 				nativeTone === 'critical' ? 'text-severity-critical-text' : 'text-ink-900'
 			]}
 		><CircleAlertIcon
@@ -507,46 +593,14 @@
 				]}
 				aria-hidden="true"
 			/><span class="text-balance">{nativeProblem}</span></p>
-	{:else if !error && hintSnippet}
-		<!-- A hint with markup: the same slot, the same id, the same quiet type. -->
-		<div
-			id={hintId}
-			data-slot="field-hint"
-			class="text-meta text-balance text-ink-500 [display:var(--field-verdict-owned,block)]"
-		>
-			{@render hintSnippet()}
-		</div>
-	{:else if !error && hintText}
-		<!-- text-pretty + hyphens-auto: hints are the only running text in a
-		     form, and German compounds („Verwendungszweck",
-		     „Beitragsjahr-Zuordnung") tear ugly gaps into a 320px column.
-		     lang="de" is set in app.html, so hyphenation applies. Only words
-		     of 10+ letters break, with 4 on each side („di-rekt" and
-		     „Bu-chungsjahr" broke short words); Safari reads the -webkit
-		     pair, the rest `hyphenate-limit-chars`. Hidden while
-		     the control shows an error of its own (DateField), because an
-		     error replaces the hint (round 1 stacked both). A short hint (up
-		     to two lines in a field column) balances instead: `pretty` only
-		     keeps a single word off the last line, so „… erstattet dir / den
-		     Betrag." still broke with two. Both lines stop at
-		     70ch: a full-width column at 1440 ran the Beleg hint to 100 letters
-		     a line (polish). A short hint takes the field's width instead: under
-		     the 70ch cap a 95-letter hint balanced into two 290px lines beneath a
-		     735px field; at most 100 letters is still one readable
-		     line. -->
-		<p
-			id={hintId}
-			data-slot="field-hint"
-			class="text-meta {hintText.length <= SHORT_HINT ? 'text-balance' : 'max-w-[70ch] text-pretty'} hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-before:4] [-webkit-hyphenate-limit-after:4] text-ink-500 [display:var(--field-verdict-owned,block)]"
-		>
-			{hintText}
-		</p>
+	{:else if !errorShown && hint}
+		{@render quietHint(hintId)}
 	{/if}
 	{/if}
 
 	<!-- After the line, whatever voice it has: quick chips follow it in tab order. -->
 	{#if after}<div data-slot="field-after">{@render after()}</div>{/if}
-	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row>
-			{#if restAt === 'after'}{@render smartRest()}{/if}
+	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row onfocusin={restRow.focusin} onfocusout={restRow.focusout}>
+			{#if restAt}{@render smartRest()}{/if}
 		</div>{/if}
 </div>

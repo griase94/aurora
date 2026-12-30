@@ -14,11 +14,13 @@ import { copyMessagesEn } from "../../components/ui/copy-field/messages.js";
 import { textareaMessagesEn } from "../../components/ui/textarea/messages.js";
 import { dateChromeMessagesEn } from "../../components/ui/date-field/date-chrome.js";
 import { dateMessagesEn } from "../../components/ui/date-field/smart-date.js";
+import { dateRangeFieldMessagesEn } from "../../components/ui/date-range-field/messages.js";
 import { deltaMessagesEn } from "../../components/ui/delta/messages.js";
 import { emailMessagesEn } from "../../components/ui/email-field/email-messages.js";
 import { disclosureMessagesEn } from "../../components/ui/disclosure/messages.js";
 import { entityRowMessagesEn } from "../../components/ui/entity-row/messages.js";
 import { fieldMessagesEn } from "../../components/ui/field-messages/messages.js";
+import { fileFieldMessagesEn } from "../../components/ui/file-field/messages.js";
 import { formMessagesEn } from "../../components/ui/form-messages.js";
 import { ibanMessagesEn } from "../../components/ui/iban-field/iban-messages.js";
 import { kbdMessagesEn } from "../../components/ui/kbd/messages.js";
@@ -35,6 +37,7 @@ import { postcodeMessagesEn } from "../../components/ui/postcode-city/messages.j
 import { selectionBarMessagesEn } from "../../components/ui/selection-bar/messages.js";
 import { appShellMessagesEn } from "../../components/ui/app-shell/messages.js";
 import { bannerMessagesEn } from "../../components/ui/banner/messages.js";
+import { globalSearchMessagesEn } from "../../components/ui/global-search/messages.js";
 import { bottomNavMessagesEn } from "../../components/ui/bottom-nav/messages.js";
 import { sideNavMessagesEn } from "../../components/ui/side-nav/messages.js";
 import { breadcrumbsMessagesEn } from "../../components/ui/breadcrumbs/messages.js";
@@ -46,6 +49,7 @@ import { sparklineMessagesEn } from "../../components/ui/sparkline/messages.js";
 import { statusMessagesEn } from "../../components/ui/skeleton/messages.js";
 import { stepperMessagesEn } from "../../components/ui/stepper/messages.js";
 import { tableMessagesEn } from "../../components/ui/table/messages.js";
+import { timeFieldMessagesEn } from "../../components/ui/time-field/messages.js";
 import { toastMessagesEn } from "../../components/ui/toast/messages.js";
 import { radioGroupMessagesEn } from "../../components/ui/radio-group/messages.js";
 import { switchMessagesEn } from "../../components/ui/switch/messages.js";
@@ -55,6 +59,7 @@ import { toggletipMessagesEn } from "../../components/ui/toggletip/messages.js";
 export const en: CompletePack = {
   appShell: appShellMessagesEn,
   banner: bannerMessagesEn,
+  globalSearch: globalSearchMessagesEn,
   bottomNav: bottomNavMessagesEn,
   breadcrumbs: breadcrumbsMessagesEn,
   checklist: checklistMessagesEn,
@@ -63,11 +68,13 @@ export const en: CompletePack = {
   copy: copyMessagesEn,
   date: dateMessagesEn,
   dateChrome: dateChromeMessagesEn,
+  dateRangeField: dateRangeFieldMessagesEn,
   delta: deltaMessagesEn,
   email: emailMessagesEn,
   disclosure: disclosureMessagesEn,
   entityRow: entityRowMessagesEn,
   field: fieldMessagesEn,
+  fileField: fileFieldMessagesEn,
   form: formMessagesEn,
   iban: ibanMessagesEn,
   kbd: kbdMessagesEn,
@@ -94,6 +101,7 @@ export const en: CompletePack = {
   switch: switchMessagesEn,
   table: tableMessagesEn,
   textarea: textareaMessagesEn,
+  timeField: timeFieldMessagesEn,
   toast: toastMessagesEn,
   toggletip: toggletipMessagesEn,
 };

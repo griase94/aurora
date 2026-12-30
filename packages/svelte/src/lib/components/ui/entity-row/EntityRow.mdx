@@ -57,7 +57,7 @@ side panel and a phone (`rows-selection.css`, EntityRow anatomy).
 | `trailing` is set | it is presentational by default: a click on the amount opens the row | `EntityRow.svelte` |
 | a control lives in the trailing slot | it carries `pointer-events-auto relative z-20` itself — the exception, and it sits with the caller | `EntityRow.svelte` |
 | `trailingClass` is passed | merged onto the trailing wrapper beside `items-center` | `EntityRow.svelte` |
-| `chevron` is not set | it follows from `href`, but only for a row WITHOUT `actions`: a row shows one trailing control, the kebab or the chevron, in one 44px column. It rests visible in `ink-300` (hover promises nothing on touch), nudges 2px on hover or focus (ChevronSlide) and drops out of a narrow row, where it would cost the name 44px | `EntityRow.svelte` |
+| `chevron` is not set | it follows from `href`, but only for a row WITHOUT `actions`: a row shows one trailing control, the kebab or the chevron, in one 44px column. It rests visible in `ink-300` (hover promises nothing on touch), nudges 2px on hover or focus (ChevronSlide) and drops out of a narrow row, where it would cost the name 44px. Once one row of a list has either, a row without one keeps the column free, so its amount and its height match the others; a list where no row has one keeps nothing free | `EntityRow.svelte`, `rows-selection.css` |
 | the name is long | it WRAPS, at every width (`text-pretty`, hyphenated at German syllables, broken inside a word only as a last resort); `truncate` opts into one line with an ellipsis and a `title` tooltip | `EntityRow.svelte` |
 | the meta is long | „ · " drawn by the row, every fact separated by the same dot, chips included. In a stacked row (below 48rem, or a list that turned its band off) the facts WRAP onto further lines and none is lost; a fact longer than the line wraps inside itself. In a list's band an outlier row's facts wrap whole inside the meta column, so nothing is cut; a lone row's fixed column lets a fact step off whole, tail first (never a stub like „O."), the first fact always shows, and a fact with `truncate` shrinks with an ellipsis down to 4rem instead. A Sphäre takes its short name („Wirtsch. GB") in every row of a list where that keeps more rows on one line or the full one would not fit a line (`data-sphere-names`), so a list never mixes the two, a phone list included. A `w-full` child (a second line of facts) makes the meta wrap at every width | `rows-selection.css`, `row-fit.ts` |
 | `muted` | the name, the money and the status step down to `ink-500` and neutral, the leading mark loses its colour; nothing fades (opacity measured 2.3 to 3.4:1) | `EntityRow.svelte`, `rows-selection.css` |
@@ -77,9 +77,12 @@ in a compact phone row.
 <Canvas of={Stories.PhoneStatusFirst} sourceState="none" withToolbar={false} />
 
 In a `compact` row a status keeps one line in its pill and takes no room from
-the name. The name wraps between words; a word that does not fit beside the
-amount sends the amount to the next line, and only a word longer than the row is
-broken or, where the page's `lang` allows it, hyphenated. Once one row of a list
+the name. The name wraps between words; a long word that does not fit beside the
+amount is hyphenated, so the amount stays on the first line. That needs the
+page's `lang` and a browser with a dictionary for it: without one the word stays
+whole, the amount goes to the next line, and only a word longer than the row is
+broken. Which words count as long depends on the row's width: from 13 letters
+under 22rem, from 16 under 24rem, from 20 above. Once one row of a list
 has actions, its other rows keep that column free, so all amounts end on one
 edge. A list none of whose rows has actions keeps nothing free.
 Lists that stand as one, a list per month, share the edge inside a box with
@@ -162,7 +165,8 @@ Pass each fact as its own element and no dot: the row draws the dots.
 
 The trailing slot carries status, then the amount from `Money` (15/600,
 tabular, the role's ink): the amounts end on one right edge whatever the
-pill's width, on a phone too.
+pill's width, on a phone too. Give neither a width: from 30rem the list makes
+them columns, so the statuses start on one edge as well.
 
 ## 09 Playground
 

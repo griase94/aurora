@@ -3,8 +3,9 @@
 	import AppShell from './AppShell.svelte';
 	import type { AppShellProps, AppShellSlotState } from './AppShell.svelte';
 	import type { NavItem } from '../../../nav/index.js';
-	import { provideAurora } from '../context/index.js';
+	import { provideAurora, type AuroraRouter } from '../context/index.js';
 	import { PageHeader } from '../page-header/index.js';
+	import HeldTitle from './held-title.test.svelte';
 
 	let {
 		items,
@@ -26,8 +27,13 @@
 		actionLook,
 		bannerTitle,
 		title,
+		held,
 		nextTitle,
 		navCloseOnBack,
+		navHistoryEntry,
+		router,
+		onNavOpenChange,
+		samePage,
 		onOpenGroupsChange,
 		mainId,
 		onMain,
@@ -55,16 +61,22 @@
 		bannerTitle?: string;
 		/** The page's title, in a PageHeader. */
 		title?: string;
+		/** Set: the title comes from a page that can hold it out of the bar. */
+		held?: boolean;
 		/** The title of a second page, which comes before the first one leaves. */
 		nextTitle?: string;
 		navCloseOnBack?: boolean;
+		navHistoryEntry?: string;
+		router?: AuroraRouter;
+		onNavOpenChange?: (open: boolean) => void;
+		samePage?: AppShellProps['samePage'];
 		onOpenGroupsChange?: AppShellProps['onOpenGroupsChange'];
 		mainId?: string;
 		/** Hears the element `mainRef` was bound to. */
 		onMain?: (el: HTMLElement | null) => void;
 	} = $props();
 
-	provideAurora(() => (brandName ? { brand: { name: brandName } } : {}));
+	provideAurora(() => ({ ...(brandName ? { brand: { name: brandName } } : {}), ...(router ? { router } : {}) }));
 
 	let main = $state<HTMLElement | null>(null);
 	$effect(() => onMain?.(main));
@@ -74,12 +86,12 @@
 
 {#snippet foot(state: AppShellSlotState)}<span data-testid="foot" data-layout={state.layout}>foot</span>{/snippet}
 
-<AppShell {items} {bottomItems} {url} {navigation} {scroll} {sidebarFrom} {pending} {frame} {titleInBar} {backInBar} {actionLook} {navCloseOnBack} {onOpenGroupsChange} {mainId} bind:mainRef={main} navFoot={withFoot ? foot : undefined} action={withAction ? act : undefined} bind:navOpen>
+<AppShell {items} {bottomItems} {url} {navigation} {scroll} {sidebarFrom} {pending} {frame} {titleInBar} {backInBar} {actionLook} {navCloseOnBack} {navHistoryEntry} {onNavOpenChange} {samePage} {onOpenGroupsChange} {mainId} bind:mainRef={main} navFoot={withFoot ? foot : undefined} action={withAction ? act : undefined} bind:navOpen>
 	{#snippet actions(state)}<span data-testid="actions" data-max={state.actionsMax} data-layout={state.layout}>a</span>{/snippet}
 	{#snippet command(state)}<button type="button" data-testid="search" data-icon-only={state.iconOnly}>Search</button>{/snippet}
 	{#snippet banner(state)}<span data-testid="banner" data-layout={state.layout}>b</span>{#if bannerTitle}<PageHeader title={bannerTitle} />{/if}{/snippet}
 	{#snippet notice(state)}<span data-testid="notice" data-layout={state.layout}>n</span>{/snippet}
-	{#if title !== undefined || back}<PageHeader {title} {back} backProps={{ onclick: onBack }} />{/if}
+	{#if held !== undefined}{#if back}<PageHeader {back} />{/if}<HeldTitle title={title ?? ""} {held} />{:else if title !== undefined || back}<PageHeader {title} {back} backProps={{ onclick: onBack }} />{/if}
 	{#if nextTitle !== undefined}<PageHeader title={nextTitle} />{/if}
 	<label>Name<input data-testid="field" /></label>
 </AppShell>

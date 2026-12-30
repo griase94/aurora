@@ -77,7 +77,17 @@ Roles, by family:
   `0.625rem`), `--au-radius-{inner|control|surface|stage}`, `--au-font-sans`.
 
 **Tints** are one formula: `color-mix(in oklab, X var(--au-tint-mix),
-var(--au-tint-ground))`. Retune the mix or the ground, never a tint.
+var(--au-tint-ground))`. Retune the mix or the ground, never a tint. The tints
+of critical, warn and success take their space and their Light share from the
+`tones` axis (section 4). In Dark critical takes 24 % of a cooler red
+(`--au-tones-critical-8`): a share of its fill turns brown there, like a warning.
+
+- **Data**, the same in every set of status tones: `--au-chart-{negative|positive}`
+  with `-tint`, and `--au-chart-negative-strong`. A balance that stands as a
+  figure reads `--au-figure-{negative|positive}` (its text), `-mark` (its curve,
+  dot or bar) and `-tint` (a chip or an area). A figure below zero is no error,
+  so it wears no status tone. One above zero keeps the strong ink. A brand's
+  stylesheet may set them.
 
 ### Tailwind
 
@@ -193,7 +203,8 @@ names only what it changes.
 **Generate one from data** (a build script, for an app's own brand):
 `renderBrandCss({ id, values })` from `@aurora/tokens/generate`, with the
 contract walked in a test (`checkContrast(values)` from
-`@aurora/tokens/brand`).
+`@aurora/tokens/brand`; an app that offers `pop` passes
+`{ tones: ["classic", "pop"] }` as well).
 
 **Generate one from two colours** (a tenant, at runtime):
 
@@ -241,8 +252,8 @@ experimental. Status tones are not brandable.
 A look axis is a choice about how the interface looks that an app makes for
 all of it and may make again for a part of it. It is an attribute on any
 element, `data-aurora-<axis>`, with named presets and `custom`; the nearest
-one wins, like `data-aurora-density`. A preset is a set of knobs, plain
-numbers. A role is a formula, the same in every brand, that reads the knobs
+one wins, like `data-aurora-density`. A preset is a set of knobs: plain
+numbers or a keyword, and in `tones` literal colours too. A role is a formula, the same in every brand, that reads the knobs
 and the brand's slots. So an axis works in every brand, in Light and Dark, and
 under a brand stylesheet that is served without a build.
 
@@ -293,7 +304,7 @@ and the filter menus' check marks read `--au-edges-mark-width`.
 **Custom.** The element sets the knobs, inline or in its own CSS, and
 everything below inherits them. A knob it leaves out keeps the value of the
 scope around it, or the default preset's where there is none. Write a plain
-number, never a `var()`.
+value, never a `var()`.
 
 ```css
 .booking-form {
@@ -452,6 +463,142 @@ before the axis.
 axis scope cannot tell which mode it is in. A shadow layer that differs by mode
 writes the difference inside the value, as `light-dark()`.
 
+### `tones`: how lively the status tones are
+
+| `data-aurora-tones` | What it is for |
+| --- | --- |
+| `classic` | the default: a sober red, amber and green that sit back behind the brand |
+| `pop` | a livelier traffic light: a rose red in text and marks, a sunnier amber, a fresher green, and grounds that carry the colour |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+The axis moves critical, warn and success in every role they have: fill, text,
+mark, tint, edge and tile, and what reads one of them, such as the lift of a
+raised critical button. Both sets hold the contrast contract in Light and Dark
+on the default brand; the one known gap is `classic`'s: its warn text measures
+4.42:1 on the Light page ground of that brand. `createBrand` solves and measures
+both sets and warns per set when a primary sits too close to a status fill;
+`checkContrast` walks the sets its `tones` option names, `classic` alone by
+default.
+
+| Knob | classic, Light / Dark | pop, Light / Dark | What it is |
+| --- | --- | --- | --- |
+| `--au-tones-critical-8` | `#dc2626` / `#fe135f` | `#e11d48` / `#f43f5e` | the tone the critical tint is drawn from, in Light the edge and the tile too |
+| `--au-tones-critical-9` | `#dc2626` / `#d32f2f` | `#d90d14` | the fill behind white |
+| `--au-tones-critical-10` | `#b91c1c` / `#be2a2a` | `#b90a10` / `#c20b11` | the fill under a pointer |
+| `--au-tones-critical-11` | `#b91c1c` / `#ff7777` | `#b41039` / `#ff7682` | text; in Dark the edge and the tile are drawn from it |
+| `--au-tones-critical-mark` | `#dc2626` / `#ff7777` | `#e11d48` / `#f43f5e` | the mark: a dot, an icon |
+| `--au-tones-warn-9` | `#f59e0b` | `#fdb913` | the fill, and the tone the tint, edge and tile are drawn from |
+| `--au-tones-warn-10` | `#ba7c16` | `#b57209` | the mark in Light; Dark takes the fill |
+| `--au-tones-warn-11` | `#b45309` / `#fbbf24` | `#a85207` / `#ffc933` | text |
+| `--au-tones-warn-12` | `#451a03` | `#3d2200` | the dark ink on the fill |
+| `--au-tones-success-8` | `#0d7654` / `#4dd3a5` | `#1acb26` / `#3ed97b` | the tone the tint, edge and tile are drawn from |
+| `--au-tones-success-9` | `#0d7654` | `#007608` / `#007e47` | the fill behind white, and the mark in Light |
+| `--au-tones-success-11` | `#0d7654` / `#4dd3a5` | `#007608` / `#3ed97b` | text, and the mark in Dark |
+
+| Share of the tone, in Light | classic | pop |
+| --- | --- | --- |
+| `--au-tones-critical-tint` | 13% | 15% |
+| `--au-tones-critical-tint-hover` | 20% | 19% |
+| `--au-tones-critical-edge` | 40% | 42% |
+| `--au-tones-critical-tile` | 15% | 12% |
+| `--au-tones-warn-tint` | 13% | 22% |
+| `--au-tones-warn-edge` | 60% | 80% |
+| `--au-tones-warn-tile` | 20% | 20% |
+| `--au-tones-success-tint` | 13% | 20% |
+| `--au-tones-success-edge` | 40% | 50% |
+| `--au-tones-success-tile` | 15% | 16% |
+
+Dark keeps one share per role in every set. `--au-tones-mix` is the colour
+space of these mixes: `oklab` in `classic`, `srgb` in `pop`, where a rose stays
+a rose in its tint.
+
+The primitives `--au-ref-critical-*`, `--au-ref-warn-*` and
+`--au-ref-success-*` read the knobs, and the roles read the primitives.
+`--au-ref-critical-chart` is data and reads none.
+
+**Per app**, on the root; **per use**, on any part of it:
+
+```html
+<html data-aurora-brand="aurora" data-aurora-tones="pop">
+  …
+  <section data-aurora-tones="classic">…</section>
+</html>
+```
+
+**Custom.** The element sets the knobs: a literal colour, `light-dark(a, b)`
+where the modes differ, a share, never a `var()`. One it leaves out keeps the
+value of the scope around it. Check what you set: no preset promises anything
+for it.
+
+```css
+.control-room {
+  /* <section class="control-room" data-aurora-tones="custom"> */
+  --au-tones-warn-9: #ffb000;
+  --au-tones-warn-11: light-dark(#8f4a00, #ffc94d);
+  --au-tones-warn-tint: 18%;
+}
+```
+
+A production build lowers `light-dark()` on the element that declares a colour.
+A preset restates its colours on a brand scope inside it, so a Dark island in a
+Light page is right. A `custom` scope cannot: a mode island of the other mode
+inside it inherits the outer half of every colour pair of the axis, not only of
+those the app changed. Such an island carries a named preset, or the app
+restates all colour knobs of the axis on it; `data-aurora-tones="custom"` on the
+island alone does not help.
+
+**What is not on the axis.** Info, the neutrals and the brand's colours; and
+data: the chart roles and the figure roles have one value in every set. So
+under `pop` a status green and a data green differ in hue: one is a judgement,
+the other a quantity.
+
+**When not to take `pop`.** Where a sober register asks for restraint, or under
+a brand whose primary is itself a rose, a crimson or a leaf green. The default
+brand's magenta is close to that: there a critical tint and a brand tint part by
+lightness, icon and word, hardly by hue. And not where a loss and an error stand
+on one page: in Light the critical text of `pop` and `--au-figure-negative` look
+the same, so only the sign, the word and the place tell them apart. Such an app
+stays on `classic`, where the two are close as well but not the same. In Dark the
+error of `pop` is nearly that of `classic`; its amber and green differ more.
+Colour is never the only sign: a status keeps its icon, its word or its sign.
+
+### `marks`: how a status pill draws its sign
+
+| `data-aurora-marks` | What it is for |
+| --- | --- |
+| `plain` | the default: the check and the cross stand alone, the pill is their frame; the i keeps its ring, the warning its triangle |
+| `outline` | the circled glyphs a Callout draws |
+| `solid` | filled shapes with the sign cut out: found from across the room, loud in a long list |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | plain | outline | solid | What it is |
+| --- | --- | --- | --- | --- |
+| `--au-marks-frame` | 0 | 1 | 1 | 1 frames the check and the cross; a filled mark always has its shape |
+| `--au-marks-fill` | 0 | 0 | 1 | 1 fills the shape and cuts the sign out |
+
+At 12px a circle and the sign in it are two pixels apart, so the circled check,
+the i and the octagon look like one ring with a speck. Under `plain` every tone
+has an outline of its own. The axis reaches the StatusPill and what is built on
+it; a Callout, a toast and a medallion are larger and keep their glyphs, and a
+pill with an `icon` of its own keeps that.
+
+### `status`: whether a status pill has an edge
+
+| `data-aurora-status` | What it is for |
+| --- | --- |
+| `plain` | the default: a soft fill and nothing round it, quieter than the names and amounts beside it |
+| `edged` | a hairline in the tone, for pills on a card or a row with a colour of its own; also what `prefers-contrast: more` takes |
+| `custom` | nothing is set: the element sets the knob itself |
+
+| Knob | plain | edged | What it is |
+| --- | --- | --- | --- |
+| `--au-status-edge` | 0% | 100% | the share of its tone's edge a status pill draws |
+
+The edge is drawn in the pill's border, which is there in both, so the choice
+moves nothing. A ProblemFlag is a status pill and follows. A Callout is not on
+this axis: it is a block of the page, and its `container` and tone say whether it
+has an edge. Nor is a filter pill: its edge is all that makes it a shape at rest.
+
 ### `gated`: how a filled button waits
 
 | `data-aurora-gated` | What it is for |
@@ -510,6 +657,30 @@ the sign of an amount. An amount too wide for its field shows no lock. In `plain
 the figure starts where the label starts; a browser without
 `field-sizing: content` indents it there.
 
+### `pinned`: how a pinned bar ends
+
+| `data-aurora-pinned` | What it is for |
+| --- | --- |
+| `fade` | the default: content dissolves into the bar; for calm pages, where bar and page have one colour |
+| `line` | a hairline on the bar's edge, the content whole up to it; for dense pages, and bars that read as a place of their own |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | fade | line | What it is |
+| --- | --- | --- | --- |
+| `--au-pinned-fade` | 24px | 0px | how far content dissolves before it reaches the bar |
+| `--au-pinned-line` | 0% | 12% | the share of the ink in the line, `--au-pinned-edge` |
+
+The bar is opaque in both, and an edge shows only while something is beneath it.
+The line lies in the last row of the bar and is 1px high without a fade, gone
+with one: a bar has the fade or this line. A phone's bottom bar shows a
+hairline with the fade as well: its own, or this one while something is beneath;
+it has none while an action bar rests on it. In the app frame the bars follow
+the attribute as well; on a sheet the line runs along the sheet's upper edge.
+Two fades are no bar's and stay in every
+preset: where the sheet ends at its round lower corners, and over a page's line
+(`data-takes-bar`) on its way into the top bar's place. In forced colours the
+line is a border in the system's text colour.
+
 **Forced colours.** Every scope is `boxed` with its lock, a custom one too
 (`packages/svelte/src/lib/styles/form-fields.css`). `prefers-contrast: more`
 does not touch the axis.
@@ -521,6 +692,41 @@ and stays as it is; the `Select` component has one and follows the axis.
 A brand that still pins `--au-field-edge-readonly` (see `edges`) keeps that edge
 colour on its own element in `plain` too; it does not show, because the edge has
 no width there.
+
+### `chosen`: how a chosen filter pill is marked
+
+| `data-aurora-chosen` | What it is for |
+| --- | --- |
+| `solid` | the default: the brand's fill with its glow; for one row of filters, where the chosen one is found from across the room |
+| `tint` | the chosen tint, brand ink and a ring; for lists with several filters on at once, or a view whose primary button should stay the one lit thing |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | tint | solid | What it is |
+| --- | --- | --- | --- |
+| `--au-chosen-fill` | 0% | 100% | 100% paints the brand's fill and its glow, 0% leaves the tint and the ring; a value between is a mix no contrast pair covers |
+| `--au-chosen-ring` | 1px | 1.5px | the ring of a chosen pill without the fill, and of a chosen All that narrows nothing |
+
+It reaches every pill with that surface: FilterChips in both modes, TogglePill,
+and a set filter trigger: tone `a` in both looks, tone `b` under `tint`, where it
+is a chosen pill like the others. The size of a pill is the same in both looks.
+
+**Why the tint has a ring.** The tint stands about 1.1 to 1.2:1 off the card. The
+ring holds 3:1 in every brand, so the state is a shape as well as a colour. The
+label is `--au-selected-text`: the brand's ink, or the strongest ink where a
+generated brand's own is nearly grey.
+
+**What stays in both looks.** The chosen All of a list that nothing narrows is an
+ink ring, as wide as the ring of a chosen filter under `tint` and no louder than
+it. A locked pill that is on keeps the brand tint, a soft edge and its lock.
+Forced colours paint the Highlight pair.
+
+**Not on the axis.** The chosen segment of a SegmentedControl, a chosen option
+card, the current navigation entry and the chosen day of a calendar have one
+look each.
+
+```html
+<html data-aurora-brand="aurora" data-aurora-chosen="tint">
+```
 
 ### `fields`: which way a field leaves its surface in Dark
 

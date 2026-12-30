@@ -1,6 +1,6 @@
-Bernd pseudonymisieren… Abbrechen Rechnung stornieren Nein Ja Mitglied pseudonymisieren… Entwurf löschen? Mitglied pseudonymisieren? Name und Adresse von Bernd werden unumkehrbar ersetzt. Seine Buchungen bleiben erhalten. Abbrechen Bernd pseudonymisieren Mitglied pseudonymisieren? Name und Adresse von Bernd werden unumkehrbar ersetzt. Seine Buchungen bleiben erhalten. Abbrechen Bernd pseudonymisieren
+Anonymise Bernd… Cancel Void the invoice No Yes Anonymise member… Delete the draft? Anonymise this member? Bernd's name and address are replaced for good. His entries are kept. Abbrechen Anonymise Bernd Anonymise this member? Bernd's name and address are replaced for good. His entries are kept. Abbrechen Anonymise Bernd
 --
-aria-label=Bestätigung
-placeholder=Zum Bestätigen LÖSCHEN tippen
+aria-label=Confirmation
+placeholder=Type DELETE to confirm
 aria-label=Schließen
 aria-label=Schließen

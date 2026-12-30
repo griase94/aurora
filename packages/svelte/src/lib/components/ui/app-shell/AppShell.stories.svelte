@@ -12,6 +12,7 @@
 	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Banner } from "@aurora/svelte/banner";
 	import { Button } from "@aurora/svelte/button";
+	import * as Dialog from "@aurora/svelte/dialog";
 	import { Input } from "@aurora/svelte/input";
 	import { PageHeader } from "@aurora/svelte/page-header";
 	import { PageShell } from "@aurora/svelte/page-shell";
@@ -206,7 +207,8 @@
 		e.preventDefault();
 		pages[key] = fieldUrl(href);
 	};
-	let searchOpen = $state(false);
+	/** The page an address shows: "/new" is the form over its list, a record is a page of its own. */
+	const under = (url: URL) => url.pathname.replace(/\/new$/, "");
 	let saved = $state(false);
 </script>
 
@@ -256,9 +258,9 @@
 
 {#snippet search(s: AppShellSlotState & { iconOnly: boolean })}
 	{#if s.iconOnly}
-		<Button size="icon" variant="ghost" aria-label="Search" aria-expanded={searchOpen} onclick={() => (searchOpen = !searchOpen)}><Search /></Button>
+		<Button size="icon" variant="ghost" aria-label="Search"><Search /></Button>
 	{:else}
-		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)" onclick={() => (searchOpen = !searchOpen)}><Search />Search jobs, customers</Button>
+		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)"><Search />Search jobs, customers</Button>
 	{/if}
 {/snippet}
 
@@ -627,22 +629,6 @@
 	{/snippet}
 </Story>
 
-<Story name="Phone search" exportName="PhoneSearchTop" tags={["!dev"]}>
-	{#snippet template(_args, ctx)}
-		{#snippet body()}
-			{@render app("search", "/schedule")}
-			{#if searchOpen}
-				<!-- A stand-in for the command palette: it opens at the top, under the search button. -->
-				<div data-search-panel class="fixed inset-x-2 top-2 z-[var(--au-overlay-layer,50)] rounded-xl bg-(--au-surface-raised) p-3 shadow-(--au-elev-4)">
-					<input aria-label="Search" placeholder="Search jobs, customers" class="h-11 w-full rounded-lg border border-(--au-edge-input) bg-(--au-surface) px-3 text-(--au-ink-1)" />
-					<Button variant="ghost" class="mt-2" onclick={() => (searchOpen = false)}>Close</Button>
-				</div>
-			{/if}
-		{/snippet}
-		{@render box(ctx.viewMode, 390, body)}
-	{/snippet}
-</Story>
-
 <Story name="Tablet rail" exportName="Tablet" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		{#snippet body()}{@render app("tablet", "/customers")}{/snippet}
@@ -691,13 +677,52 @@
 				<!-- Positioned text at the end of main: the scroller must hold it, or the document scrolls too. -->
 				<p class="sr-only" data-scroll-end>End of job 1041.</p>
 				<!-- One pair of buttons: a phone's foot, and from md the end of the page. -->
-				<StickyActionBar desktop="static">
-					<div class="flex gap-2 md:mx-auto md:max-w-(--page-max,1200px) md:justify-end md:px-(--page-pad,1rem) md:pb-6">
-						<Button variant="outline" class="max-md:flex-1">Cancel</Button>
-						<Button class="max-md:flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
-					</div>
+				<StickyActionBar desktop="static" class="[--au-page-pad:var(--page-pad,1rem)] md:mx-auto md:max-w-(--page-max,1200px) md:px-(--page-pad,1rem) md:pb-6">
+					{#snippet actions()}
+						<Button variant="outline">Cancel</Button>
+						<Button onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
+					{/snippet}
 				</StickyActionBar>
 			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 390, body)}
+	{/snippet}
+</Story>
+
+<!-- Two routes, each with the list of its own: "New job" has an address and opens over the list. -->
+<Story name="Same page" exportName="SamePage" tags={["!dev"]} argTypes={{ joined: { control: "boolean" } } as never} args={{ joined: true } as never}>
+	{#snippet template(args, ctx)}
+		{@const url = pageOf("same-page", "/jobs/open")}
+		{@const close = () => (pages["same-page"] = fieldUrl("/jobs/open"))}
+		{#snippet openForm()}
+			<Button size="icon" href="/jobs/open/new" aria-label="New job"><Plus /></Button>
+		{/snippet}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={BOTTOM}
+				{url}
+				scroll="main"
+				samePage={(args as { joined?: boolean }).joined === false ? undefined : (from, to) => under(from) === under(to)}
+				onclick={follow("same-page")}
+				actions={openForm}
+				account={me}
+			>
+				{#key url.pathname}{@render standIn("Open jobs", false)}{/key}
+			</AppShell>
+			<Dialog.Root bind:open={() => url.pathname.endsWith("/new"), (open) => { if (!open) close(); }}>
+				<Dialog.Content>
+					<Dialog.Header>
+						<Dialog.Title>New job</Dialog.Title>
+						<Dialog.Description>The list behind it stands where it stood.</Dialog.Description>
+					</Dialog.Header>
+					<label class="flex flex-col gap-1 text-sm text-(--au-ink-2)">Unit<Input name="unit" autocomplete="off" /></label>
+					<Dialog.Footer>
+						<Button variant="outline" onclick={close}>Cancel</Button>
+						<Button onclick={close}>Save job</Button>
+					</Dialog.Footer>
+				</Dialog.Content>
+			</Dialog.Root>
 		{/snippet}
 		{@render box(ctx.viewMode, 390, body)}
 	{/snippet}

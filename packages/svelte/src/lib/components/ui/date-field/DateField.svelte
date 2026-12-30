@@ -44,6 +44,7 @@
 	import { DEV } from 'esm-env';
 	import DateFieldCore, { type DateFieldCoreProps } from './DateFieldCore.svelte';
 	import { useAurora } from '../_shared/aurora-context.js';
+	import type { HeroCalendarAt } from './date-trail.js';
 	import SmartDateField, { type SmartDateFieldProps } from './SmartDateField.svelte';
 
 	export type DateEngine = 'mask' | 'smart';
@@ -72,6 +73,7 @@
 		| 'seededCheck'
 		| 'timing'
 		| 'hint'
+		| 'keepHint'
 		| 'placeholder'
 		| 'error'
 		| 'messages'
@@ -107,6 +109,12 @@
 		 */
 		heroAnatomy?: HeroDateAnatomy;
 		/**
+		 * `size="hero"` only, with the `figure` of the smart engine: the calendar
+		 * at the `start` (default), as the sign of an amount beside it, or at the
+		 * `end`, as in every other date field, for a large date above plain ones.
+		 */
+		calendarAt?: HeroCalendarAt;
+		/**
 		 * `mask` (the classic mask) or `smart` (words, year, steps, the
 		 * live line). Defaults to `DATE_ENGINE`; set it only to show both side by
 		 * side in a specimen, or in a form that has adopted the smart engine.
@@ -131,6 +139,7 @@
 	let {
 		size = 'field',
 		heroAnatomy = HERO_DATE_ANATOMY,
+		calendarAt,
 		engine = DATE_ENGINE,
 		value = $bindable(''),
 		onValueChange,
@@ -149,6 +158,7 @@
 		seededCheck,
 		timing,
 		hint,
+		keepHint,
 		placeholder,
 		error,
 		messages,
@@ -162,7 +172,7 @@
 	if (DEV) {
 		$effect(() => {
 			if (engine === 'smart') return;
-			const given = Object.entries({ direction, phrases, yearRequired, plausible, stepKeys, echo, keyboard, fieldCharge, refusal, problemLook, statusAt, seededCheck, timing, hint, placeholder, error, messages, onstate, openAt })
+			const given = Object.entries({ direction, phrases, yearRequired, plausible, stepKeys, echo, keyboard, fieldCharge, refusal, problemLook, statusAt, calendarAt, seededCheck, timing, hint, keepHint, placeholder, error, messages, onstate, openAt })
 				.filter(([, v]) => v !== undefined)
 				.map(([k]) => k);
 			if (given.length) {
@@ -219,6 +229,7 @@
 		size={smartSize}
 		width={props.width}
 		{variant}
+		{calendarAt}
 		{inputTestId}
 		{wrapperTestId}
 		today={smartToday}
@@ -236,6 +247,7 @@
 		{seededCheck}
 		{timing}
 		{hint}
+		{keepHint}
 		{placeholder}
 		{error}
 		{messages}

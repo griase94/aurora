@@ -10,7 +10,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
-import { createRawSnippet } from "svelte";
+import { createRawSnippet, tick } from "svelte";
 import { SelectionBar } from "./index.js";
 import Harness from "./SelectionBar.test.svelte";
 import DockHarness from "./SelectionBarDock.test.svelte";
@@ -54,12 +54,17 @@ describe("SelectionBar", () => {
     expect(props.oncommit).not.toHaveBeenCalled();
   });
 
-  it("gates the commit at zero and says why, linked by aria-describedby", () => {
+  it("gates the commit at zero and says why, linked by aria-describedby", async () => {
     const gate = createRawSnippet(() => ({
       render: () => "<span>Erst Belege auswählen</span>",
     }));
-    render(SelectionBar, { props: { ...base(), count: 0, gate } });
-    expect(commit().disabled).toBe(true);
+    const props = { ...base(), count: 0, gate };
+    render(SelectionBar, { props });
+    // Not `disabled`: the keyboard reaches the button and hears the reason.
+    expect(commit().disabled).toBe(false);
+    expect(commit().getAttribute("aria-disabled")).toBe("true");
+    await fireEvent.click(commit());
+    expect(props.oncommit).not.toHaveBeenCalled();
     const id = commit().getAttribute("aria-describedby");
     expect(id).toBeTruthy();
     expect(document.getElementById(id!)?.textContent).toContain(
@@ -88,6 +93,19 @@ describe("SelectionBar", () => {
     dialog.remove();
   });
 
+  it("an inline bar that is removed gives focus back to where it came from", async () => {
+    const row = document.createElement("button");
+    document.body.prepend(row);
+    const { unmount } = render(SelectionBar, { props: { ...base(), placement: "inline" as const } });
+    row.focus();
+    document.querySelector<HTMLElement>('[data-slot="selection-exit"]')!.focus();
+    unmount();
+    await tick();
+    await tick();
+    expect(document.activeElement).toBe(row);
+    row.remove();
+  });
+
   it("escape={false} leaves Escape to the page", async () => {
     const props = { ...base(), escape: false };
     render(SelectionBar, { props });
@@ -114,22 +132,59 @@ describe("SelectionBar", () => {
     expect(onchange).toHaveBeenCalledWith(true);
   });
 
-  it("inline placement also gives the commit a full-width 44px row on phones", () => {
+  it("select all is off while submitting", () => {
+    const selectAll = {
+      checked: false,
+      indeterminate: true,
+      label: "Alle",
+      onchange: vi.fn(),
+    };
+    render(SelectionBar, { props: { ...base(), submitting: true, selectAll } });
+    const all = screen.getByRole("checkbox") as HTMLInputElement;
+    expect(all.disabled).toBe(true);
+  });
+
+  it("inline placement: a narrow bar gives the commit a full-width row", () => {
     render(SelectionBar, { props: { ...base(), placement: "inline" } });
-    expect(commit().className).toContain("max-md:w-full");
-    expect(commit().className).toContain("max-md:h-11");
+    expect(commit().className).toContain("@max-[34rem]/sel:w-full");
+    expect(commit().className).toContain("min-h-11");
     expect(
       document.querySelector('[data-slot="selection-bar"]')!.className,
     ).not.toContain("sticky");
   });
 
-  it("dock placement makes the commit a full-width 44px row on phones", () => {
+  it("dock placement: a narrow bar gives the commit a full-width row", () => {
     render(SelectionBar, { props: { ...base(), placement: "dock" } });
-    expect(commit().className).toContain("max-md:w-full");
-    expect(commit().className).toContain("max-md:h-11");
+    expect(commit().className).toContain("@max-[34rem]/sel:w-full");
+    expect(commit().className).toContain("min-h-11");
     const dock = document.querySelector<HTMLElement>('[data-slot="selection-dock"]')!;
     expect(dock, "the dock wraps the bar").toBeTruthy();
     expect(dock.contains(document.querySelector('[data-slot="selection-bar"]'))).toBe(true);
+  });
+
+  it("answers to its own width: the root is the container, the row in it holds the padding", () => {
+    for (const placement of ["inline", "dock"] as const) {
+      render(SelectionBar, { props: { ...base(), placement } });
+      const root = document.querySelector<HTMLElement>('[data-slot="selection-bar"]')!;
+      const row = document.querySelector<HTMLElement>('[data-slot="selection-bar-row"]')!;
+      expect(root.className).toContain("@container/sel");
+      // Padding on the root would take its width off the one that is asked.
+      expect(root.className).not.toMatch(/(^|\s)(p|px|ps|pe)-/);
+      expect(row.parentElement).toBe(root);
+      expect(row.contains(commit())).toBe(true);
+      // No part inside asks the window.
+      expect(root.outerHTML).not.toMatch(/[\s"](max-)?(sm|md|lg):/);
+      cleanup();
+    }
+  });
+
+  it("the exit and select-all read the small control height, whatever the width", () => {
+    const selectAll = { checked: false, indeterminate: true, label: "Alle", onchange: vi.fn() };
+    render(SelectionBar, { props: { ...base(), selectAll } });
+    const exit = document.querySelector<HTMLElement>('[data-slot="selection-exit"]')!;
+    expect(exit.className).toContain("size-control-sm");
+    expect(exit.className).not.toMatch(/size-(8|11)/);
+    expect(screen.getByRole("checkbox").closest(".min-h-control-sm")).toBeTruthy();
   });
 
   it("the dock is pinned chrome: fixed, opaque, no blur, the fade above", () => {
@@ -168,7 +223,10 @@ describe("SelectionBar", () => {
     expect(dock().hasAttribute("data-open")).toBe(false);
     expect(dock().inert).toBe(true);
     expect(screen.getByText("3 selected", { ignore: "x" })).toBeTruthy();
-    expect(commit().disabled, "a kept count keeps the commit as it was").toBe(false);
+    expect(
+      commit().hasAttribute("aria-disabled"),
+      "a kept count keeps the commit as it was",
+    ).toBe(false);
   });
 
   it("publishes its height on the document root while mounted", () => {

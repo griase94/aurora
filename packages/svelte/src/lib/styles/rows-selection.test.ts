@@ -59,7 +59,7 @@ describe("rows-selection.css", () => {
   it("is brand-safe: no raw hex, radius only through tokens", () => {
     expect(code).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(code).toMatch(
-      /border-radius:\s*var\(--row-radius,\s*var\(--radius-lg/,
+      /border-radius:\s*var\(--row-radius,\s*var\(--au-radius-control/,
     );
   });
 

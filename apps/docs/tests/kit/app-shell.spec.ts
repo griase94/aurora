@@ -36,6 +36,7 @@ async function fixedBox(page: Page) {
 const OVERVIEW = "components-page-frames-appshell--overview";
 const RTL = "components-page-frames-appshell--rtl";
 const SCROLL_MAIN = "components-page-frames-appshell--scroll-main";
+const SAME_PAGE = "components-page-frames-appshell--same-page";
 const AS_IT_COMES = "components-page-frames-appshell--as-it-comes";
 const FORMER_LOOK = "components-page-frames-appshell--former-look";
 const PLAYGROUND = "components-page-frames-appshell--playground";
@@ -1360,11 +1361,35 @@ test("top: the links are a strip under the row below 56rem and stand in it from 
   expect(
     await links.evaluate((el) => getComputedStyle(el).borderTopWidth),
   ).toBe("0px");
+  // The current link's mark does not touch the sheet.
+  const mark = (await links.locator("[aria-current]").boundingBox())!;
+  const sheet = (await slot(page, "app-shell-main").boundingBox())!;
+  expect(sheet.y - (mark.y + mark.height)).toBeGreaterThanOrEqual(8);
   await page.setViewportSize({ width: 1000, height: 800 });
   await expect(links).toHaveAttribute("data-form", "inline");
   await expect(row.locator('[data-slot="app-shell-top-nav"]')).toHaveCount(1);
   const home = (await slot(page, "app-shell-home").boundingBox())!;
   expect(home.width).toBeGreaterThan(24);
+});
+
+test("top: under a finger the current link's mark keeps its distance from the sheet too", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 744, height: 1133 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await open(page, TOP, 744);
+  const link = slot(page, "app-shell-top-nav").locator("[aria-current]");
+  const mark = (await link.boundingBox())!;
+  expect(mark.height, "the taller link of a touch screen").toBe(44);
+  const sheet = (await slot(page, "app-shell-main").boundingBox())!;
+  const gap = sheet.y - (mark.y + mark.height);
+  expect(gap).toBeGreaterThanOrEqual(8);
+  expect(gap).toBeLessThanOrEqual(9.5);
+  await context.close();
 });
 
 test("top: a strip that scrolls fades where links wait and shows the current one", async ({
@@ -2611,6 +2636,16 @@ const scrollRecord = (page: Page, top: number) =>
 
 const arrow = (page: Page) => slot(page, "app-shell-back");
 
+/**
+ * Presses the arrow where it stands, as a finger does. `click()` first brings its target into view, and while the
+ * arrow is still coming in that scrolls the page back to its start, which takes the arrow away again.
+ */
+async function pressArrow(page: Page) {
+  await expect(arrow(page)).toBeVisible();
+  const box = (await arrow(page).boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
 for (const scroll of ["document", "main"])
   for (const width of [390, 1440])
     test(`scroll="${scroll}", ${width} px: the arrow comes with the title, leads back and leaves with it`, async ({
@@ -2635,7 +2670,7 @@ for (const scroll of ["document", "main"])
       await scrollRecord(page, 0);
       await expect(arrow(page)).toHaveCount(0);
       await scrollRecord(page, 260);
-      await arrow(page).click();
+      await pressArrow(page);
       await expect(page.locator("main h1")).toHaveText("Open jobs");
       await expect(arrow(page)).toHaveCount(0);
       expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
@@ -2734,7 +2769,7 @@ test("a handler around the header that keeps the back link from leaving keeps th
         e.preventDefault();
       });
   });
-  await arrow(page).click();
+  await pressArrow(page);
   expect(
     await page.evaluate(
       () => (window as unknown as { presses: number }).presses,
@@ -3588,4 +3623,56 @@ test("Tab reaches the scope before the search", async ({ page }) => {
   await expect(slot(page, "app-shell-command").locator(":focus")).toHaveCount(
     1,
   );
+});
+
+test.describe("samePage: a form with an address of its own over its list", () => {
+  /** The first card in view, and where it stands. */
+  const first = (page: Page) =>
+    page.evaluate(() => {
+      const main = document.querySelector<HTMLElement>(
+        '[data-slot="app-shell-main"]',
+      )!;
+      const edge = main.getBoundingClientRect().top;
+      const card = [...main.querySelectorAll<HTMLElement>(".grid > *")].find(
+        (el) => el.getBoundingClientRect().bottom > edge,
+      )!;
+      return `${card.querySelector("p")!.textContent} ${Math.round(card.getBoundingClientRect().top - edge)}`;
+    });
+  const scrolled = (page: Page) =>
+    page.locator('[data-slot="app-shell-main"]').evaluate((main) => {
+      main.scrollTop = 700;
+      return new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      );
+    });
+
+  for (const width of [390, 1440])
+    test(`the list is drawn anew and stands where it stood, before, during and after (${width})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto(storyUrl(SAME_PAGE, "Light"));
+      await expect(shell(page)).toBeVisible();
+      await scrolled(page);
+      const before = await first(page);
+      expect(before).not.toMatch(/^Job 1041 /);
+      for (const close of ["Cancel", "Save job"]) {
+        await page.getByRole("link", { name: "New job" }).click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        expect(await first(page)).toBe(before);
+        await page.getByRole("button", { name: close }).click();
+        await expect(page.getByRole("dialog")).toBeHidden();
+        expect(await first(page)).toBe(before);
+      }
+    });
+
+  test("without it another path starts at its top", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.goto(`${storyUrl(SAME_PAGE, "Light")}&args=joined:!false`);
+    await expect(shell(page)).toBeVisible();
+    await scrolled(page);
+    await page.getByRole("link", { name: "New job" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    expect(await first(page)).toMatch(/^Job 1041 /);
+  });
 });

@@ -1,46 +1,20 @@
 [
   {
     "story": "components-fields-postcodecity--*",
-    "rule": "row-fill",
-    "part": "button · button",
-    "name": "Bestätigung erstellen",
-    "max": 111,
-    "kind": "known",
-    "reason": "The part ends before its column does inside a stacked form.",
-    "owner": "fields",
-    "widths": [320]
+    "rule": "touch-target",
+    "part": "field-hint > postcode-city-pick · button",
+    "max": 28,
+    "kind": "allow",
+    "reason": "The area has its 44 px. Its lower end lies on the button 12 px below: between the two a press takes the suggestion and does not send the form.",
+    "widths": [320, 390, 744, 1024]
   },
   {
     "story": "components-fields-postcodecity--*",
-    "rule": "row-fill",
-    "part": "button · button",
-    "name": "Bestätigung erstellen",
-    "max": 181,
-    "kind": "known",
-    "reason": "The part ends before its column does inside a stacked form.",
-    "owner": "fields",
-    "widths": [390]
-  },
-  {
-    "story": "components-fields-postcodecity--*",
-    "rule": "row-fill",
-    "part": "button · button",
-    "name": "Create receipt",
-    "max": 158,
-    "kind": "known",
-    "reason": "The part ends before its column does inside a stacked form.",
-    "owner": "fields",
-    "widths": [320]
-  },
-  {
-    "story": "components-fields-postcodecity--*",
-    "rule": "row-fill",
-    "part": "button · button",
-    "name": "Create receipt",
-    "max": 228,
-    "kind": "known",
-    "reason": "The part ends before its column does inside a stacked form.",
-    "owner": "fields",
-    "widths": [390]
+    "rule": "touch-target",
+    "part": "field-hint > postcode-city-sentence · button",
+    "max": 28,
+    "kind": "allow",
+    "reason": "The area has its 44 px. Its lower end lies on the button 12 px below: between the two a press takes the suggestion and does not send the form.",
+    "widths": [320, 390, 744, 1024]
   }
 ]

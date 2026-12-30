@@ -47,7 +47,15 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { delimiter, dirname, join, relative, resolve, sep } from "node:path";
+import {
+  basename,
+  delimiter,
+  dirname,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import {
@@ -83,7 +91,7 @@ import {
  *   kind: "case" | "job", told: boolean, id: string, skills: string[], prints: Record<string, string>,
  *   model: string, effort: string, run: number, date: string, commit: string,
  *   verdict: "passed" | "failed" | "unjudged", reason: string, lines: Line[],
- *   loaded: string[], loadedFirst: string[], turns: number, seconds: number, dollars: number, tokens: Tokens,
+ *   loaded: string[], loadedFirst: string[], cut?: boolean, turns: number, seconds: number, dollars: number, tokens: Tokens,
  *   prompt?: string, grader?: { model: string, dollars: number },
  * }} Result
  */
@@ -112,6 +120,15 @@ export const cut = (/** @type {string} */ text, max = CUT) => {
 };
 
 /**
+ * Where the machine owner's own instructions lie. The one in the home folder
+ * counts with a config folder elsewhere too: it is above a copy that lies in home.
+ */
+export const owners = (/** @type {NodeJS.ProcessEnv} */ env = process.env) =>
+  [
+    ...new Set([join(homedir(), ".claude"), env.CLAUDE_CONFIG_DIR ?? ""]),
+  ].flatMap((dir) => (dir ? [`${dir}/**`] : []));
+
+/**
  * What a session may touch: its own copy, and nothing on the network. The
  * machine owner's settings and instructions stay out, so a round measures the
  * skill and not the machine. What the round wrote so far, the other copies, this
@@ -119,9 +136,11 @@ export const cut = (/** @type {string} */ text, max = CUT) => {
  * tools that live in it can.
  * @param {string} cwd @param {string[]} hidden
  */
-const settings = (cwd, hidden) =>
+export const settings = (cwd, hidden) =>
   JSON.stringify({
     autoMemoryEnabled: false,
+    // `--setting-sources project` alone lets them in when the copy lies in a folder its owner trusts
+    claudeMdExcludes: owners(),
     sandbox: {
       enabled: true,
       autoAllowBashIfSandboxed: true,
@@ -243,11 +262,25 @@ export const unfinished = (rows) =>
   rows.findLastIndex((r) => r.type === "assistant") >
   rows.findLastIndex((r) => r.type === "result");
 
+const ENDED = { code: 0, signal: null };
+
+/** Whether the last thing a session printed is its last word so far. @param {string} out */
+export const hasSpoken = (out) => {
+  if (!out.endsWith("\n")) return false;
+  try {
+    const last = out.slice(out.lastIndexOf("\n", out.length - 2) + 1);
+    return JSON.parse(last).type === "result";
+  } catch {
+    return false;
+  }
+};
+
 /**
  * A program in a process group of its own, with a deadline. What it left running ends with it.
+ * With `quiet` it also ends, as if by itself, when it says nothing for that long after `after` holds.
  * @param {string} file @param {string[]} args
- * @param {{ cwd: string, copy: string, env: NodeJS.ProcessEnv, seconds: number, input?: string }} o `copy`: the folder it works in
- * @returns {Promise<{ out: string, err: string, late: boolean, code: number | null, signal: NodeJS.Signals | null }>}
+ * @param {{ cwd: string, copy: string, env: NodeJS.ProcessEnv, seconds: number, input?: string, quiet?: { after: (out: string) => boolean, seconds: number } }} o `copy`: the folder it works in
+ * @returns {Promise<{ out: string, err: string, late: boolean, cut: boolean, code: number | null, signal: NodeJS.Signals | null }>} `cut`: ended by its silence
  */
 export function guarded(file, args, o) {
   return new Promise((done) => {
@@ -266,6 +299,9 @@ export function guarded(file, args, o) {
     let late = false;
     /** @type {NodeJS.Timeout | undefined} */
     let last;
+    /** @type {NodeJS.Timeout | undefined} */
+    let silence;
+    let cut = false;
     const timer = setTimeout(() => {
       late = true;
       stop("SIGTERM");
@@ -277,10 +313,22 @@ export function guarded(file, args, o) {
     ) => {
       clearTimeout(timer);
       clearTimeout(last);
+      clearTimeout(silence);
       stops.delete(stop);
-      done({ out, err, late, code, signal });
+      done({ out, err, late, cut, ...(cut ? ENDED : { code, signal }) });
     };
-    child.stdout.on("data", (d) => (out += d));
+    child.stdout.on("data", (d) => {
+      out += d;
+      clearTimeout(silence);
+      if (!o.quiet?.after(out)) return;
+      silence = setTimeout(() => {
+        if (late) return;
+        cut = true;
+        clearTimeout(timer);
+        stop("SIGTERM");
+        last ??= setTimeout(() => stop("SIGKILL"), 10_000);
+      }, o.quiet.seconds * 1000);
+    });
     child.stderr.on("data", (d) => (err += d));
     // it may end before it read its input
     child.stdin.on("error", () => {});
@@ -303,8 +351,8 @@ export function guarded(file, args, o) {
 
 /**
  * One session of Claude Code, from its first message to its end.
- * @param {{ cwd: string, prompt: string, model: string, effort: string, tools: string[], system?: string, schema?: object, turns?: number, seconds: number, dollars: number, env?: NodeJS.ProcessEnv, hidden?: string[] }} o
- * @returns {Promise<{ rows: any[], error: string }>}
+ * @param {{ cwd: string, prompt: string, model: string, effort: string, tools: string[], system?: string, schema?: object, turns?: number, seconds: number, quiet?: number, dollars: number, env?: NodeJS.ProcessEnv, hidden?: string[] }} o
+ * @returns {Promise<{ rows: any[], cut: boolean, error: string }>}
  */
 async function session(o) {
   const args = [
@@ -327,13 +375,18 @@ async function session(o) {
     "--no-session-persistence",
   ];
   /** @type {NodeJS.ProcessEnv} */
-  const env = { ...bare(SIGN_IN), ...o.env };
-  const { out, err, late, code, signal } = await guarded("claude", args, {
+  const env = {
+    ...bare(SIGN_IN),
+    ...o.env,
+  };
+  const { out, err, late, cut, code, signal } = await guarded("claude", args, {
     cwd: o.cwd,
     copy: o.cwd,
     env,
     seconds: o.seconds,
     input: o.prompt,
+    // a server it left running holds the session open; a check it waits for gets this long
+    quiet: { after: hasSpoken, seconds: o.quiet ?? 180 },
   });
   const rows = out
     .split("\n")
@@ -348,6 +401,7 @@ async function session(o) {
   const how = { late: late ? o.seconds : 0, code, signal, err };
   return {
     rows,
+    cut,
     error: trouble(ending(rows), { ...how, open: unfinished(rows) }),
   };
 }
@@ -717,12 +771,19 @@ function prepareCase(c, dir, from) {
     for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" }))
       if (f.endsWith(".eval.txt"))
         renameSync(join(dir, f), join(dir, f.slice(0, -".eval.txt".length)));
-    const at = join(dir, "package.json");
     // a case that is about the installed version cannot know which one that is
+    for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" }))
+      if (["package.json", "gap.json"].includes(basename(f)))
+        writeFileSync(
+          join(dir, f),
+          readFileSync(join(dir, f), "utf8").replaceAll(
+            "{{installed}}",
+            nextVersion(),
+          ),
+        );
+    const at = join(dir, "package.json");
     const pkg = existsSync(at)
-      ? JSON.parse(
-          readFileSync(at, "utf8").replaceAll("{{installed}}", nextVersion()),
-        )
+      ? JSON.parse(readFileSync(at, "utf8"))
       : { name: "app", private: true, type: "module" };
     // another pnpm would have to be fetched, or would install before it runs a
     // command, and there is no network: the one this repository runs is here
@@ -744,10 +805,16 @@ function prepareCase(c, dir, from) {
     }
     const ignore = join(dir, ".gitignore");
     if (!existsSync(ignore)) writeFileSync(ignore, "node_modules\n");
-    execFileSync(process.execPath, [join(svelte, commands["aurora-skills"])], {
-      cwd: dir,
-      stdio: "pipe",
-    });
+    const skills = join(svelte, commands["aurora-skills"]);
+    execFileSync(process.execPath, [skills], { cwd: dir, stdio: "pipe" });
+    // the drafts whose page the person has seen: built here, since git ignores the page
+    const shown = files && join(files, "shown.txt");
+    if (shown && existsSync(shown))
+      for (const gap of readFileSync(shown, "utf8").trim().split(/\s+/))
+        execFileSync(process.execPath, [skills, "gap", "present", gap], {
+          cwd: dir,
+          stdio: "pipe",
+        });
   }
   noGithub(join(dir, "node_modules/.bin"));
   handOver(dir);
@@ -933,7 +1000,7 @@ async function main() {
     writeFileSync(join(out, name), `${JSON.stringify(data, null, 2)}\n`);
   const say = (/** @type {Result} */ r) =>
     console.log(
-      `${r.verdict.padEnd(8)} ${r.skills[0]} / ${r.id} ${r.model} (${r.turns} turns, $${r.dollars.toFixed(2)}) ${r.reason.slice(0, 200)}`,
+      `${r.verdict.padEnd(8)} ${r.skills[0]} / ${r.id} ${r.model} (${r.turns} turns, $${r.dollars.toFixed(2)})${r.cut ? " [left a command running]" : ""} ${r.reason.slice(0, 200)}`,
     );
 
   if (command === "grade") {
@@ -1086,6 +1153,7 @@ async function main() {
     const date = new Date().toISOString();
     /** @type {ReturnType<typeof deeds>} */
     let did = deeds([]);
+    let left = false;
     /** @type {Partial<Result>} */
     let said;
     /** @type {Record<string, string>} */
@@ -1103,7 +1171,7 @@ async function main() {
           ),
         ]),
       );
-      const { rows, error } = await session({
+      const { rows, cut, error } = await session({
         ...how,
         cwd: dir,
         prompt: v.tell
@@ -1116,6 +1184,7 @@ async function main() {
         hidden,
       });
       did = deeds(rows);
+      left = cut;
       const seen = masked({
         answer: did.answer,
         commands: did.commands,
@@ -1148,6 +1217,7 @@ async function main() {
       ...said,
       loaded: did.loaded,
       loadedFirst: did.loadedFirst,
+      ...(left && { cut: true }),
       turns: did.turns,
       seconds: did.seconds,
       dollars: did.dollars,
@@ -1226,6 +1296,7 @@ async function main() {
             tools: ["Read", "Glob", "Grep", "Skill", "Write", "Edit", "Bash"],
             system: INSTALLED,
             seconds: 2700,
+            quiet: 420, // it can wait for a build
           },
           async (name) => {
             const file = join(out, `${name}.check.json`);

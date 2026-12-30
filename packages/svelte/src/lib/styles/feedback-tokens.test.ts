@@ -235,20 +235,17 @@ import {
   TOAST_TYPE_TONE,
 } from "../components/ui/toast/Toaster.svelte";
 import type { ToastFace } from "../components/ui/toast/face";
-import { resolveValue } from "../test-support/aurora-tokens.test.helpers";
+import {
+  percent,
+  resolveValue,
+} from "../test-support/aurora-tokens.test.helpers";
 
-/** The face's custom properties as a map, with Tailwind's colour aliases mapped to the theme's tokens. */
+/** The face's custom properties as a map. */
 function faceVars(face: ToastFace): Record<string, string> {
   return Object.fromEntries(
     toastFaceStyle(face)
       .split("; ")
-      .map((d) => {
-        const [k, v] = d.split(/:\s(.+)/) as [string, string];
-        return [
-          k,
-          v.replace(/--color-(popover-foreground|popover|border)\b/g, "--$1"),
-        ];
-      }),
+      .map((d) => d.split(/:\s(.+)/).slice(0, 2) as [string, string]),
   );
 }
 
@@ -265,12 +262,17 @@ function onGround(
   let value = raw.trim();
   for (let name; (name = value.match(/^var\(\s*(--[\w-]+)\s*\)$/)?.[1]); )
     value = tokens[name]!.trim();
+  // The mix space of a status tile is a token of its own.
+  value = value.replace(
+    /\bin var\((--[\w-]+)\)/,
+    (_, name) => `in ${tokens[name]}`,
+  );
   const [, tone, share] =
     value.match(
-      /^color-mix\(\s*in oklab\s*,\s*(.+?)\s+([\d.]+)%\s*,\s*transparent\s*\)$/,
+      /^color-mix\(\s*in oklab\s*,\s*(.+?)\s+([\d.]+%|var\(--[\w-]+\))\s*,\s*transparent\s*\)$/,
     ) ?? [];
   if (!tone) return resolveValue(value, tokens);
-  return mixSrgb(resolveValue(tone, tokens), Number(share), ground);
+  return mixSrgb(resolveValue(tone, tokens), percent(share!, tokens), ground);
 }
 
 describe.each(MODES)("toast faces (%s)", (mode, tokens) => {

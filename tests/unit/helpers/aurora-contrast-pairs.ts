@@ -143,7 +143,7 @@ const heroWell = (m: Tokens): string =>
 // press is the hover look). A pointer presses
 // over the hover ground, a finger over the resting one: both are measured.
 export const PRESS_MIX: Record<string, number> = {
-  "critical-subtle": 6,
+  "critical-subtle": 12,
   "ghost-critical": 8,
   "warn-subtle": 0,
   link: 0,
@@ -255,6 +255,8 @@ type Press = {
   ground: (m: Tokens) => string;
   /** The step's ink; the label's own colour when left out. */
   ink?: string;
+  /** In Light half a step in the label's colour, in Dark a whole one in black. */
+  darkens?: boolean;
 };
 
 const token = (name: string) => (m: Tokens) => px(name, m);
@@ -282,18 +284,24 @@ const toned = (label: string, surface: string) => (m: Tokens) =>
   );
 
 const pressPair =
-  ({ look, from, label, ground, ink = label }: Press) =>
-  (m: Tokens): Pair => ({
-    name: `pressed ${look} button, ${from}`,
-    fg: px(label, m),
-    bg: mixSrgb(
-      ink.startsWith("#") ? ink : px(ink, m),
-      PRESS_MIX[look] ?? Number.parseFloat(m["--au-state-press-mix"]!),
-      ground(m),
-    ),
-    role: "body",
-    lcPin: PRESS_LC[`${look}, ${from}`]!,
-  });
+  ({ look, from, label, ground, ink = label, darkens }: Press) =>
+  (m: Tokens): Pair => {
+    const mix =
+      PRESS_MIX[look] ?? Number.parseFloat(m["--au-state-press-mix"]!);
+    const dark = hexToOklch(px("--card", m)).L < 0.5;
+    const step = darkens && dark ? "#000000" : ink;
+    return {
+      name: `pressed ${look} button, ${from}`,
+      fg: px(label, m),
+      bg: mixSrgb(
+        step.startsWith("#") ? step : px(step, m),
+        darkens && !dark ? mix / 2 : mix,
+        ground(m),
+      ),
+      role: "body",
+      lcPin: PRESS_LC[`${look}, ${from}`]!,
+    };
+  };
 
 const PRESSED: Press[] = [
   // The neutral button is a layer in Dark, so its ground is measured on what it
@@ -344,12 +352,14 @@ const PRESSED: Press[] = [
   {
     look: "critical-subtle",
     from: "from rest",
+    darkens: true,
     label: "--au-critical-on-tint",
     ground: token("--au-critical-tint"),
   },
   {
     look: "critical-subtle",
     from: "from hover",
+    darkens: true,
     label: "--au-critical-on-tint",
     ground: token("--destructive-tint-hover"),
   },
@@ -594,7 +604,7 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     fg: px("--sev-critical-text", m),
     bg: px("--sev-critical-tint", m),
     role: "body",
-    lcPin: [68, 48],
+    lcPin: [68, 47],
   }),
   // ── The destructive TINT (Button and Badge `destructive`) ──
   // It used to be the fill at an alpha step with the fill as text: 4.13:1 in
@@ -605,14 +615,14 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     fg: px("--destructive-text", m),
     bg: px("--destructive-tint", m),
     role: "body",
-    lcPin: [69, 49],
+    lcPin: [69, 47],
   }),
   (m) => ({
     name: "destructive-text on destructive-tint-hover (destructive button, hover)",
     fg: px("--destructive-text", m),
     bg: px("--destructive-tint-hover", m),
     role: "body",
-    lcPin: [63, 47],
+    lcPin: [63, 45],
   }),
   (m) => ({
     name: "brand-on-tint on brand-tint-hover (InstallPrompt, hover)",
@@ -740,6 +750,51 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     role: "nonbody",
     lcPin: [90, 90],
   }),
+
+  // ── Figures: a balance as data, the same in every set of status tones ──
+  (m) => ({
+    name: "figure-negative on card",
+    fg: px("--au-figure-negative", m),
+    bg: px("--card", m),
+    role: "body",
+    lcPin: [79, 49],
+  }),
+  (m) => ({
+    name: "figure-negative on its tint (a chip)",
+    fg: px("--au-figure-negative", m),
+    bg: px("--au-figure-negative-tint", m),
+    role: "body",
+    lcPin: [68, 45],
+  }),
+  (m) => ({
+    name: "figure-negative-mark on card (curve, dot)",
+    fg: px("--au-figure-negative-mark", m),
+    bg: px("--card", m),
+    role: "ui",
+    lcPin: [71, 40],
+  }),
+  (m) => ({
+    name: "figure-positive-mark on card (curve, dot)",
+    fg: px("--au-figure-positive-mark", m),
+    bg: px("--card", m),
+    role: "ui",
+    lcPin: [61, 66],
+  }),
+  (m) => {
+    // A known gap in Light: 2.98:1 on the darkest stop of the wash. A curve
+    // belongs on a card or the plain page, where it holds 3:1.
+    const mark = px("--au-figure-positive-mark", m);
+    return {
+      name: "figure-positive-mark on the worst bg-wash stop",
+      fg: mark,
+      bg: washStops(m).reduce((a, b) =>
+        wcag(mark, a) < wcag(mark, b) ? a : b,
+      ),
+      role: "ui",
+      lcPin: [52, 67],
+      wcagFloor: [2.98, 3],
+    };
+  },
 
   // ── Open money — the case that forced measuring against the tint ──
   (m) => ({
@@ -1040,6 +1095,17 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     role: "body",
     lcPin: [64, 49],
   }),
+  (m) => {
+    // The recipe of DateQuickPicks and the calendar's picks: a fifth of ink-900 in the word.
+    const word = mixOklab(px("--au-selected-text", m), 80, px("--ink-900", m));
+    return {
+      name: "chosen quick pick's word on its ground",
+      fg: word,
+      bg: mixOklab(word, 16, px("--au-surface-raised", m)),
+      role: "body",
+      lcPin: [66, 56],
+    };
+  },
   (m) => ({
     // Flat in Dark: the value stands on the surface itself, the lightest one
     // here. A dialog's film takes it to 4.35, under a rule that does not bind a

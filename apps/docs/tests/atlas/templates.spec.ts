@@ -807,6 +807,63 @@ test("a switch saves by itself, and closing the form asks first", async ({
   ).toBeFocused();
 });
 
+/** The period close as the frame's own document. */
+async function openClose(page: Page, state: string, width = 390) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`/frame.html#frame=/t/period-close?state=${state}&lang=en`);
+  const close = page.locator('[data-template="period-close"]');
+  await expect(close.locator(`[data-template-state="${state}"]`)).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.evaluate(() => document.fonts.ready);
+  return close;
+}
+
+test("the month's figures stand under what keeps it open on a phone, and beside it where there is room", async ({
+  page,
+}) => {
+  const tops = async (width: number) => {
+    const close = await openClose(page, "default", width);
+    const top = async (name: string) =>
+      (await close.getByRole("heading", { name, exact: true }).boundingBox())!;
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    return {
+      answer: await top("2 things keep August open"),
+      figures: await top("August so far"),
+      before: await top("The months before"),
+    };
+  };
+  const phone = await tops(390);
+  expect(phone.figures.y).toBeGreaterThan(phone.answer.y);
+  expect(phone.before.y).toBeGreaterThan(phone.figures.y);
+  for (const width of [1024, 1440]) {
+    const desk = await tops(width);
+    expect(Math.abs(desk.figures.y - desk.answer.y)).toBeLessThan(2);
+    expect(desk.figures.x).toBeGreaterThan(desk.answer.x);
+    expect(desk.before.x).toBe(desk.answer.x);
+  }
+  const wide = await tops(3440);
+  expect(Math.abs(wide.before.y - wide.answer.y)).toBeLessThan(2);
+  expect(wide.before.x).toBeGreaterThan(wide.figures.x);
+});
+
+test("a month is closed after a question, and reopened with a reason that everybody reads", async ({
+  page,
+}) => {
+  const close = await openClose(page, "ready");
+  await close.getByRole("button", { name: /^Close August/ }).click();
+  const question = page.getByRole("alertdialog").or(page.getByRole("dialog"));
+  await question.getByRole("button", { name: "Close August" }).click();
+  await expect(question).toHaveCount(0);
+  const answer = close.getByRole("heading", { name: "August is closed" });
+  await expect(answer).toBeFocused();
+  await close.getByRole("button", { name: /^Reopen August/ }).click();
+  await question.getByRole("textbox").fill("One invoice is missing.");
+  await question.getByRole("button", { name: "Reopen August" }).click();
+  await expect(question).toHaveCount(0);
+  await expect(close.getByText("One invoice is missing.")).toBeVisible();
+});
+
 /** The sectioned form as the frame's own document. */
 async function openForm(page: Page, state: string) {
   await page.goto(`/frame.html#frame=/t/form-sectioned?state=${state}&lang=en`);
@@ -839,6 +896,9 @@ test.describe("the sectioned form on a phone", () => {
       await question.evaluate((sheet) =>
         Promise.allSettled(sheet.getAnimations().map((a) => a.finished)),
       );
+      // "Keep editing" stands where the page's Cancel was tapped: within 700 ms a second tap
+      // there is a double tap, which answers no question. A person reads it first.
+      await page.waitForTimeout(700);
       await question.getByRole("button", { name }).tap();
     };
     // Nothing typed, nothing to lose: no question.

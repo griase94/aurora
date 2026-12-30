@@ -35,7 +35,7 @@
     playground,
     tile,
     code: (a) =>
-      `<Table.Root aria-label="Staff"${a["variant"] === "plain" ? ' variant="plain"' : ""}${a["density"] && a["density"] !== "comfortable" ? ` density="${a["density"]}"` : ""}>\n  <Table.Header>…</Table.Header>\n  <Table.Body${a["state"] && a["state"] !== "ready" ? ` state="${a["state"]}"` : ""}>…</Table.Body>\n</Table.Root>`,
+      `<Table.Root aria-label="Staff" rowUse="read"${a["variant"] === "plain" ? ' variant="plain"' : ""}${a["density"] && a["density"] !== "comfortable" ? ` density="${a["density"]}"` : ""}>\n  <Table.Header>…</Table.Header>\n  <Table.Body${a["state"] && a["state"] !== "ready" ? ` state="${a["state"]}"` : ""}>…</Table.Body>\n</Table.Root>`,
     rules: [
       {
         good: ruleDo,
@@ -65,6 +65,7 @@
     aria-label="Staff this week"
     variant={a.variant as never}
     density={a.density as never}
+    rowUse="read"
   >
     <Table.Header>
       <Table.Row>

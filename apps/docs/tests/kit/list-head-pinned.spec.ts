@@ -52,11 +52,11 @@ const box = (page: Page, selector: string) =>
     .first()
     .evaluate((el) => {
       const r = el.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom };
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
     });
 
 // At 700 the page is a sheet under a higher bar, and the head still pins.
-for (const width of [320, 390, 700]) {
+for (const width of [320, 390, 700, 744]) {
   test(`${IN_SHELL}: the head rests under the shell's bar at ${width}`, async ({
     page,
   }) => {
@@ -73,6 +73,15 @@ for (const width of [320, 390, 700]) {
       expect(Math.abs(head.top - shell.bottom)).toBeLessThanOrEqual(1);
       expect(title.top).toBeGreaterThanOrEqual(shell.bottom - 0.5);
       expect(await rowTextIn(page, 0, head.bottom)).toEqual([]);
+      // Its ground reaches both edges of the page's box, whatever the gutter.
+      const column = await page
+        .locator('[data-slot="list-head-bar"]')
+        .evaluate((el) => {
+          const r = el.closest(".px-4")!.getBoundingClientRect();
+          return { left: r.left, right: r.right };
+        });
+      expect(Math.abs(head.left - column.left)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(head.right - column.right)).toBeLessThanOrEqual(0.5);
       const fill = await page
         .locator('[data-slot="list-head-bar"]')
         .evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -190,3 +199,113 @@ test("a scrolling box that resets --list-head-h keeps a row's focus room at 390"
     .evaluate((el) => parseFloat(getComputedStyle(el).scrollMarginTop));
   expect(margin).toBeGreaterThanOrEqual(8);
 });
+
+// Only one of the two lines names a scrolled list: the head's own while it is
+// pinned, else the shell's bar.
+const barTitle = (page: Page) => page.locator('[data-slot="app-shell-title"]');
+
+async function openArgs(page: Page, args: string, width: number) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(`${storyUrl(IN_SHELL)}&args=${args}`, { waitUntil: "load" });
+  await page.locator('[data-slot="list-head-bar"]').first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+const scrollPage = (page: Page, top: number) =>
+  page.evaluate((y) => {
+    const main = document.querySelector<HTMLElement>("main");
+    if (main && main.scrollHeight > main.clientHeight + 1) main.scrollTop = y;
+    window.scrollTo(0, y);
+  }, top);
+
+for (const scroll of ["document", "main"])
+  test(`${IN_SHELL}: at 1440 the bar names a scrolled list, scroll=${scroll}`, async ({
+    page,
+  }) => {
+    await openArgs(page, `scroll:${scroll}`, 1440);
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    await scrollPage(page, 700);
+    await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+    await expect(barTitle(page)).toHaveAttribute("data-title", "Mitglieder");
+    // The page keeps one heading, and it is the list's.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await scrollPage(page, 0);
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+  });
+
+for (const titleInBar of ["scrolled", "always"])
+  test(`${IN_SHELL}: at 390 the bar has no title beside the head's own line, titleInBar=${titleInBar}`, async ({
+    page,
+  }) => {
+    await openArgs(page, `titleInBar:${titleInBar}`, 390);
+    if (titleInBar === "always") {
+      await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+      // At rest, nothing pinned: the search mode alone sends it away.
+      await page.getByTestId("list-head-search").click();
+      await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+      await page.keyboard.press("Escape");
+      await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+    }
+    await scrollPage(page, 700);
+    await expect(
+      page.locator('[data-slot="list-head-bar"][data-stuck]'),
+    ).toHaveCount(1);
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    // Search mode: the line holds the field, and the bar still says nothing.
+    await page.getByTestId("list-head-search").click();
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    await openArgs(page, `titleInBar:${titleInBar};selecting:!true`, 390);
+    // The line is the selection's from the first moment.
+    await expect(page.getByTestId("selection-exit")).toBeVisible();
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    await scrollPage(page, 700);
+    await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+  });
+
+test(`${IN_SHELL}: at 390 a head that does not pin hands its title to the bar`, async ({
+  page,
+}) => {
+  await openArgs(page, "sticky:!false", 390);
+  await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+  await scrollPage(page, 700);
+  await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+});
+
+// A header with nothing but a way back above the list: the bar's arrow is the
+// header's, its title the list's, and the pinned line that holds the title out
+// of the bar leaves the arrow there.
+for (const [width, titled] of [
+  [390, false],
+  [1440, true],
+] as const)
+  test(`${IN_SHELL}: at ${width} the way back above the list comes to the bar`, async ({
+    page,
+  }) => {
+    const arrow = page.locator('[data-slot="app-shell-back"]');
+    await openArgs(page, "way:!true", width);
+    await expect(arrow).toHaveCount(0);
+    await scrollPage(page, 700);
+    await expect(arrow).toBeVisible();
+    await expect(arrow).toHaveAttribute("href", "/");
+    if (titled) await expect(barTitle(page)).toHaveAttribute("data-shown", "");
+    else await expect(barTitle(page)).not.toHaveAttribute("data-shown");
+    await scrollPage(page, 0);
+    await expect(arrow).toHaveCount(0);
+  });
+
+// The pinned head reaches out by the page's own gutter. By more than that it
+// made the page wider than a small tablet's window.
+for (const story of ["playground", "compose", "states", "all-variants"]) {
+  for (const width of [390, 744]) {
+    test(`ListHead ${story}: the page is no wider than a window of ${width}`, async ({
+      page,
+    }) => {
+      await open(page, `components-data-display-listhead--${story}`, width);
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth,
+      );
+      expect(wide).toBeLessThanOrEqual(width);
+    });
+  }
+}
