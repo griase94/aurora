@@ -68,6 +68,18 @@ export const laneClass = (look: TabsLook, line: boolean) =>
  */
 const FADE = `${OVERFLOW_FADE} ${OVERFLOW_FADE_RTL} forced-colors:[mask-image:none]!`;
 
+/**
+ * The rule stands on the strip's edge. While its own tab holds the focus it
+ * moves inside the ring, which would lie on it: the ring says where the focus
+ * is, the rule which tab is open, and the two can differ: on a strip of links,
+ * with manual activation, on a tab that is off.
+ * The strip says it through a property: a `group-has-*` on the rule would be
+ * checked again for everything in the strip.
+ */
+const RULE = "bottom-(--rule-lift,0px) h-0.5 rounded-full";
+const RULE_LIFT =
+  "has-[[data-active=true]:focus-visible]:[--rule-lift:0.25rem]";
+
 const PAGE_STRIP = "group/track scroll-x-quiet relative isolate flex min-w-0";
 
 export const stripClass = (look: TabsLook) =>
@@ -84,7 +96,7 @@ export const stripClass = (look: TabsLook) =>
         "scroll-x-quiet -my-px flex min-w-0 flex-1 gap-1 overflow-y-hidden overscroll-x-contain py-[5px]",
         FADE,
       )
-    : cn(PAGE_STRIP, look === "soft" ? "gap-0" : "gap-2", FADE);
+    : cn(PAGE_STRIP, look === "soft" ? "gap-0" : ["gap-2", RULE_LIFT], FADE);
 
 /**
  * What both page-section looks share of the travelling indicator: its place
@@ -114,7 +126,8 @@ export function indicatorClass(look: TabsLook, rule: string): string {
       )
     : cn(
         INDICATOR,
-        "start-2 bottom-0 h-0.5 w-[calc(var(--ind-w)-1rem)] rounded-full",
+        "start-2 w-[calc(var(--ind-w)-1rem)]",
+        RULE,
         rule,
       );
 }
@@ -125,7 +138,7 @@ export const markClass = (look: "underline" | "soft", rule: string) =>
     "absolute group-data-[indicator]/track:opacity-0 forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight] forced-colors:group-data-[indicator]/track:opacity-100",
     look === "soft"
       ? "inset-1 -z-10 rounded-inner bg-(--au-selected-tint)"
-      : ["inset-x-2 bottom-0 h-0.5 rounded-full", rule],
+      : ["inset-x-2", RULE, rule],
   );
 
 // `text-body`, the same type role as the segmented variant: one strip,

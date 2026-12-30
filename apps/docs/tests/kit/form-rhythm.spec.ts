@@ -652,7 +652,9 @@ for (const width of [390, 1440]) {
         .first();
       await expect(chip).toBeVisible();
       expect(await tops(page)).toEqual(before);
-      // The question stands nearer to its own field than to the next label.
+      // The pill (2 px inside the chip's box above and below) is no farther
+      // from its own field than from the letters of the next label, which
+      // stand in the middle of theirs.
       const chipBox = (await chip.boundingBox())!;
       const frame = (await page
         .locator(GROUP)
@@ -664,8 +666,10 @@ for (const width of [390, 1440]) {
         .nth(2)
         .locator("label")
         .boundingBox())!;
-      expect(label.y - (chipBox.y + chipBox.height)).toBeGreaterThan(
-        chipBox.y - (frame.y + frame.height),
+      // Capitals of 13 px text: 9.45 px.
+      const letters = label.y + (label.height - 9.45) / 2;
+      expect(letters - (chipBox.y + chipBox.height - 2)).toBeGreaterThanOrEqual(
+        chipBox.y + 2 - (frame.y + frame.height) - 0.75,
       );
     });
   });

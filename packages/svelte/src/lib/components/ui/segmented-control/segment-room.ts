@@ -38,6 +38,9 @@ const LETTERS: readonly (readonly [RegExp, number])[] = [
 ];
 const ANY_LETTER = 0.645;
 
+/** A space between two words, in em. */
+const BLANK = 0.28;
+
 /** Where a line may end: any space but the two that hold a figure and its unit together. */
 const SPACE = /[^\S\u00a0\u202f]+/u;
 
@@ -45,6 +48,12 @@ const SPACE = /[^\S\u00a0\u202f]+/u;
 const GAP = 0.25;
 /** A glyph of 1rem before the label, and the gap after it, in rem. */
 const GLYPH = 1.375;
+/**
+ * The lock of a segment that is off, and the gap after it, in rem, and a
+ * hair: segmented-control.css draws it only where more than its own width is
+ * free. A hook, so that an app without the lock has the widths without it.
+ */
+const LOCK = "var(--segment-lock-room, 1.3125rem)";
 
 /** From how many letters on a word counts as long: the page's language may then divide its label. */
 const DIVIDED_FROM = 14;
@@ -84,9 +93,11 @@ const hundredths = (em: number) => Math.ceil(em * 100) / 100;
  * and "Vierteljährlich" becomes "Viertel-jährlich"; what is left goes to the
  * words that could use more. Both are shared fairly: nobody has more than an
  * equal part of what those with a smaller need leave. All of them together
- * always fit.
+ * always fit. A lock takes only what is left when every word has its room.
  */
-export function segmentRooms(segments: readonly { label: string; glyph: boolean }[]): string[] {
+export function segmentRooms(
+  segments: readonly { label: string; glyph: boolean; lock?: boolean }[],
+): string[] {
   const words = segments.map(({ label }) => {
     const need = hundredths(widest(label, least));
     return { need, more: hundredths(wordRoom(label)) - need };
@@ -106,9 +117,33 @@ export function segmentRooms(segments: readonly { label: string; glyph: boolean 
   const needs = words.map((w) => w.need);
   const first = fair([...needs], 0);
   const then = fair(words.map((w) => w.more).filter((more) => more > 0), sum(needs));
+  const locks = segments.filter((s) => s.lock).length;
+  const every = sum(words.map((w) => w.need + w.more)).toFixed(2);
   return words.map(({ need, more }, i) => {
-    const own = `2 * var(--_segment-pad)${segments[i]!.glyph ? ` + ${GLYPH}rem` : ""}`;
+    const { glyph, lock } = segments[i]!;
+    const own = `2 * var(--_segment-pad)${glyph ? ` + ${GLYPH}rem` : ""}`;
     const rest = more > 0 ? ` + min(${more.toFixed(2)}em, max(0px, ${then}))` : "";
-    return `calc(${own} + min(${need.toFixed(2)}em, max(0px, ${first}))${rest})`;
+    const sign = lock ? ` + clamp(0px, (${forWords} - ${every}em) / ${locks}, ${LOCK})` : "";
+    return `calc(${own} + min(${need.toFixed(2)}em, max(0px, ${first}))${rest}${sign})`;
   });
+}
+
+/**
+ * How wide the words beside a glyph may be, as CSS: all of them on one line
+ * where that fits, else as wide as two balanced lines. A box round wrapped text
+ * is as wide as it can get, so the glyph stood at the segment's edge and the
+ * words in its middle. Between the two an estimate a tenth too wide would wrap
+ * a label that fits, so the line keeps its room up to there, and two lines
+ * have a little more than they need, for a wider font.
+ */
+export function besideGlyph(label: string): string | undefined {
+  const words = label.split(SPACE).filter(Boolean).map(width);
+  if (words.length < 2) return undefined;
+  const line = (some: number[]) => sum(some) + (some.length - 1) * BLANK;
+  const two = Math.min(
+    ...words.slice(1).map((_, i) => Math.max(line(words.slice(0, i + 1)), line(words.slice(i + 1)))),
+  );
+  const one = line(words);
+  const fits = `(100% - ${GLYPH}rem - ${(0.9 * one).toFixed(2)}em) * 99`;
+  return `clamp(${(1.08 * two).toFixed(2)}em, ${fits}, 100%)`;
 }

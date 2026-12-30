@@ -188,12 +188,15 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   ]),
 ];
 
+/** The set of status tones a pair was measured under, in words, when it is not the default one. */
+export const toneSetName = (p: Pick<PairResult, "tones">): string =>
+  p.tones ? ` under data-aurora-tones="${p.tones}"` : "";
+
 /** The ground of a pair in words, its film included: `--a under --b`. */
 export const groundName = (
   p: Pick<PairResult, "bg" | "film" | "tones">,
 ): string =>
-  (p.film ? `--${p.bg} under --${p.film}` : `--${p.bg}`) +
-  (p.tones ? ` under data-aurora-tones="${p.tones}"` : "");
+  (p.film ? `--${p.bg} under --${p.film}` : `--${p.bg}`) + toneSetName(p);
 
 /**
  * Pairs of the contract that today's palette (the default brand, and the

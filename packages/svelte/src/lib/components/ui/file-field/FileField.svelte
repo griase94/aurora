@@ -313,8 +313,12 @@ browser's validation reach. Joins the nearest Field.
 			known.stored = kept;
 			// Read-only: only this script keeps the picker shut.
 			if (early.length && !file && !closed())
-				// What `prepare` made of it is news to a form that has read the raw file.
-				void take(early).then((done) => done && prepare && tell("input", "change"));
+				// The Field around drops an error about the file before, and listens only once it is awake itself.
+				void take(early).then(async (done) => {
+					if (!done) return;
+					await tick();
+					tell("input", "change");
+				});
 			else put(file);
 		});
 	});

@@ -144,3 +144,16 @@ describe("layout", () => {
     expect(words(hug.frame)).toEqual(expect.arrayContaining(["w-fit", "max-w-full"]));
   });
 });
+
+describe("an open tab that is off", () => {
+  it("segmented, it can be read: the ink a chosen segment that is off has", () => {
+    const { on } = draw({
+      tabs: undefined,
+      items: [{ value: "a", label: "Details" }, { value: "b", label: "Files", disabled: "Closed since March" }],
+      variant: "segmented",
+    } as unknown as Partial<TabsProps>);
+    expect(on.getAttribute("aria-disabled")).toBe("true");
+    expect(words(on)).toContain("aria-disabled:text-(--segment-on-off-ink,var(--ink-500))");
+    expect(words(on)).not.toContain("aria-disabled:text-ink-300");
+  });
+});
