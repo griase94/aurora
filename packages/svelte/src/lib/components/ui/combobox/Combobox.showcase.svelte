@@ -80,7 +80,7 @@
        narrowed by what was typed. A still picture in the kit's classes: the
        live list portals to the page body, outside an inert wall tile. -->
   <div class="flex w-72 flex-col">
-    <div class="flex flex-col rounded-surface bg-popover shadow-elev-3">
+    <div class="flex flex-col rounded-surface bg-popover shadow-elev-3" data-aurora-plane="overlay">
       <span class="flex h-control-md items-center border-b border-hairline px-3 text-lead text-ink-900">Gar<span class="ml-px h-5 w-px bg-ink-900"></span></span>
       <div class="flex flex-col p-1">
         {#each OPTIONS.filter((o) => o.label.toLowerCase().includes("gar")) as o, i (o.value)}
