@@ -23,6 +23,7 @@
 
 	import BoundDemo from "./DateFieldBound.demo.svelte";
 	import QuickPicksDemo from "./DateQuickPicks.demo.svelte";
+	import HeroDateSides from "./HeroDateSides.demo.svelte";
 	import { DATE_QUICK_AT, type DateQuickAt } from "./index.js";
 	const QUICK_AT: DateQuickAt[] = ["auto", "line", "inside", "label", "calendar"];
 
@@ -129,6 +130,7 @@
 			engine: { control: "inline-radio", options: ["mask", "smart"], description: "What runs inside the field: `mask` (the plain mask) or `smart` (words, the year that arrives, arrow steps, the one live line). Default `smart`." },
 			statusAt: { control: "inline-radio", options: ["edge", "inside", "badge"], description: "`engine=\"smart\"` only: where the status sits beside the calendar (default DATE_STATUS_AT, `inside`)." },
 			heroAnatomy: { control: "inline-radio", options: ["field", "figure"], description: "`size=\"hero\"` only: `field` (default) or `figure`, the Betrag's twin figure." },
+			calendarAt: { control: "inline-radio", options: ["start", "end"], description: "`size=\"hero\"` as a figure, smart engine: the calendar at the `start` (default), like an amount's sign, or at the `end`, as in every other date field." },
 			min: { control: "text", description: "Earliest date, ISO, inclusive." },
 			max: { control: "text", description: "Latest date, ISO, inclusive." },
 			disabled: { control: "boolean" },
@@ -277,6 +279,13 @@
 				{/if}
 			{/snippet}
 		</VariantMatrix>
+	{/snippet}
+</Story>
+
+<!-- The large date over a plain one: its calendar at either side, in every state. -->
+<Story name="Calendar sides" exportName="HeroDateSides">
+	{#snippet template()}
+		<HeroDateSides />
 	{/snippet}
 </Story>
 

@@ -28,6 +28,8 @@ export {
   type DateQuickName,
   type DateQuickOption,
 } from "./quick-picks.js";
+// Where the calendar of a large date stands (`calendarAt`).
+export { HERO_CALENDAR_AT, type HeroCalendarAt } from "./date-trail.js";
 // The `statusAt` comparison knob (DATE_STATUS_AT) is `@aurora/svelte/studio-looks`.
 export { dateMessages } from "./date-messages.js";
 export {
