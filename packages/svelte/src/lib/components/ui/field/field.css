@@ -80,12 +80,12 @@
       > * > select[aria-invalid="true"]
     )
     > [data-slot="field-line"]
-    [data-slot="field-error-icon"] {
+    .field-error-icon {
     display: none;
   }
 
   /* A date field that says its own verdict: the guard's copy of it steps back. */
-  [data-slot="field"]:has([data-slot="date-field-error"]) [data-slot="field-problem"] {
+  [data-slot="field"]:has([data-slot="date-field-error"]) .field-problem {
     display: none;
   }
 

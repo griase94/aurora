@@ -44,7 +44,7 @@
 }
 
 @layer aurora.components {
-  :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+  :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where(.app-shell-topbar, .app-shell-main)) {
     --_page-cap: var(--au-page-width-list, 75rem);
     --_page-nav: 0rem;
     --_page-aside: 0rem;
@@ -52,44 +52,44 @@
     --au-page-max: calc(var(--_page-cap) + var(--_page-nav) + var(--_page-aside));
   }
 
-  :is([data-page-shell][data-width="form"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="form"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+  :is([data-page-shell][data-width="form"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="form"]) > :where(.app-shell-topbar, .app-shell-main)) {
     --_page-cap: var(--au-page-width-form, 40rem);
   }
 
-  :is([data-page-shell][data-width="wide"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="wide"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+  :is([data-page-shell][data-width="wide"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="wide"]) > :where(.app-shell-topbar, .app-shell-main)) {
     --_page-cap: var(--au-page-width-wide, 105rem);
   }
 
-  :is([data-page-shell][data-width="full"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="full"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+  :is([data-page-shell][data-width="full"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="full"]) > :where(.app-shell-topbar, .app-shell-main)) {
     --_page-cap: var(--au-page-width-full, 150rem);
   }
 
   /* The shell's parts learn a custom width after hydration; until then they
      follow the list cap. */
-  :is([data-page-shell][data-width="custom"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="custom"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+  :is([data-page-shell][data-width="custom"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="custom"]) > :where(.app-shell-topbar, .app-shell-main)) {
     --_page-cap: var(--au-page-width-custom, var(--au-page-width-list, 75rem));
   }
 
   @container page-frame (min-width: 40rem) {
-    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where(.app-shell-topbar, .app-shell-main)) {
       --au-page-pad: 1.5rem;
     }
   }
 
   @container page-frame (min-width: 56rem) {
-    :is([data-page-shell][data-nav] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-nav]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+    :is([data-page-shell][data-nav] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-nav]) > :where(.app-shell-topbar, .app-shell-main)) {
       --_page-nav: calc(var(--au-page-nav-width, 14rem) + 2rem);
     }
   }
 
   @container page-frame (min-width: 64rem) {
-    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where(.app-shell-topbar, .app-shell-main)) {
       --au-page-pad: 2rem;
     }
   }
 
   @container page-frame (min-width: 72rem) {
-    :is([data-page-shell][data-aside] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-aside]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+    :is([data-page-shell][data-aside] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-aside]) > :where(.app-shell-topbar, .app-shell-main)) {
       --_page-aside: calc(var(--au-page-aside-width, 20rem) + 2rem);
     }
   }
@@ -97,7 +97,7 @@
   /* A list that docks its rail (ListHead) needs the wide cap. ListHead docks by
      the window's width (its `rail:` breakpoint), so this asks the window too. */
   @media (min-width: 140rem) {
-    :is([data-page-shell][data-width="list"]:has([data-list-rail]) > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="list"] [data-list-rail]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
+    :is([data-page-shell][data-width="list"]:has([data-list-rail]) > .page-shell-column, [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="list"] [data-list-rail]) > :where(.app-shell-topbar, .app-shell-main)) {
       --_page-cap: var(--au-page-width-wide, 105rem);
     }
   }

@@ -169,7 +169,7 @@
     inset: 0;
     pointer-events: none;
   }
-  [data-slot="switch-marks"] ~ [data-slot="switch-thumb"] {
+  .switch-marks ~ [data-slot="switch-thumb"] {
     /* Paint over the marks in both positions, translated or not. */
     position: relative;
   }
@@ -236,7 +236,7 @@
     [data-slot="switch-thumb"] {
     translate: calc((var(--au-switch-w) - var(--au-switch-h) - 0.25rem) * var(--au-switch-dir)) 0;
   }
-  [data-slot="switch-input"]:focus-visible + [data-slot="switch-track"] {
+  .switch-input:focus-visible + [data-slot="switch-track"] {
     outline: 2px solid var(--au-focus-ring);
     outline-offset: 2px;
   }
@@ -329,7 +329,7 @@
     [data-slot="switch"][data-disabled] [data-slot="switch-thumb"] {
       background: GrayText;
     }
-    [data-slot="switch-input"]:focus-visible + [data-slot="switch-track"] {
+    .switch-input:focus-visible + [data-slot="switch-track"] {
       outline-color: CanvasText;
     }
     [data-slot="switch-marks"]::before {

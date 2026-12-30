@@ -880,7 +880,7 @@ const ownBrand = (page: Page, name: string, size = 36) =>
     .locator('[data-slot="app-shell-home"]')
     .evaluate(
       (home, [words, px]) => {
-        home.innerHTML = `<span data-slot="app-shell-brand"><span style="display:flex;align-items:center;gap:${words ? 12 : 0}px"><svg width="${px}" height="${px}" style="flex:none"></svg><span data-name style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></span></span>`;
+        home.innerHTML = `<span data-slot="app-shell-brand" class="app-shell-brand"><span style="display:flex;align-items:center;gap:${words ? 12 : 0}px"><svg width="${px}" height="${px}" style="flex:none"></svg><span data-name style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></span></span>`;
         home.querySelector("[data-name]")!.textContent = words;
       },
       [name, size] as const,

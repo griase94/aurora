@@ -196,7 +196,7 @@ inside; its description and error sit under the Legend and describe the group.
 	data-disabled={disabled ? "" : undefined}
 	data-required={required ? "" : undefined}
 	{disabled}
-	class={cn(className)}
+	class={cn(variant === "section" && "fieldset-section", className)}
 	{...densityAttrs(density)}
 	{...formRhythmAttrs(rhythm)}
 	data-app-form-rhythm={aurora.formRhythm}

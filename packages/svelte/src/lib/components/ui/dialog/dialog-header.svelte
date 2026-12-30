@@ -36,7 +36,7 @@ under it (`scrollEdge`).
 <div
 	bind:this={ref}
 	data-slot="dialog-header"
-	class={cn(icon || leading ? "flex flex-wrap content-start gap-x-3 gap-y-2" : "flex flex-col gap-1.5", className)}
+	class={cn("dialog-header", icon || leading ? "flex flex-wrap content-start gap-x-3 gap-y-2" : "flex flex-col gap-1.5", className)}
 	{...restProps}
 >
 	<HeadLead {icon} {tone} {leading} {children} />
