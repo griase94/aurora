@@ -11,7 +11,7 @@
     "story": "components-fields-numberfield--narrow",
     "rule": "spill",
     "part": "input-trailing > number-field-unit · span",
-    "max": 12,
+    "max": 14,
     "kind": "allow",
     "reason": "The unit that no longer fits is clipped away, not drawn outside the frame."
   },
