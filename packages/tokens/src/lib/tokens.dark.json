@@ -971,6 +971,19 @@
         }
       }
     },
+    "au-plane-well": {
+      "$description": "plane: how much black goes into the ground a tint is mixed into in Dark: none on the page, enough on an overlay that a tint lies below it",
+      "$type": "number",
+      "$value": 0,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "0%"
+          }
+        }
+      }
+    },
     "au-status-edge": {
       "$description": "status: the share of its tone's edge a status pill draws",
       "$type": "number",
@@ -1305,7 +1318,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-primary-tint-source) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--au-primary-tint-source) var(--au-tint-mix), var(--au-tint-plane))"
           },
           "deprecatedAliases": ["--brand-tint"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -1340,8 +1353,8 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-primary-tint-source) 15%, var(--au-tint-ground))",
-            "dark": "color-mix(in oklab, var(--au-primary-tint-source) 28%, var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--au-primary-tint-source) 15%, var(--au-tint-plane))",
+            "dark": "color-mix(in oklab, var(--au-primary-tint-source) 28%, var(--au-tint-plane))"
           },
           "deprecatedAliases": ["--brand-tint-hover"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -1428,7 +1441,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-selected-tint-source) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--au-selected-tint-source) var(--au-tint-mix), var(--au-tint-plane))"
           }
         }
       }
@@ -1858,6 +1871,25 @@
         }
       }
     },
+    "au-tint-plane": {
+      "$description": "what a tint is mixed into where it lies: the tint ground, and on an overlay in Dark a darker step of it, with no colour of its own",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.095, 0.095, 0.095],
+        "alpha": 1,
+        "hex": "#181818"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-tint-ground)",
+            "dark": "color-mix(in oklab, var(--au-ref-black) var(--au-plane-well), var(--au-tint-ground))"
+          }
+        }
+      }
+    },
     "au-tint-mix": {
       "$description": "share of the tone in every tint (Light 13 %, Dark 18 %): the strongest tint on which muted text still reads at 4.5:1",
       "$type": "number",
@@ -1975,7 +2007,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 24%, var(--au-tint-ground)))"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint), var(--au-tint-plane)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 24%, var(--au-tint-plane)))"
           },
           "deprecatedAliases": [
             "--sev-critical-tint",
@@ -2034,7 +2066,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint-hover), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 30%, var(--au-tint-ground)))"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint-hover), var(--au-tint-plane)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 30%, var(--au-tint-plane)))"
           },
           "deprecatedAliases": ["--destructive-tint-hover"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2125,7 +2157,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-warn-fill) var(--au-tones-warn-tint), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-warn-fill) var(--au-tint-mix), var(--au-tint-ground)))"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-warn-fill) var(--au-tones-warn-tint), var(--au-tint-plane)), color-mix(in var(--au-tones-mix), var(--au-warn-fill) var(--au-tint-mix), var(--au-tint-plane)))"
           },
           "deprecatedAliases": ["--sev-warn-tint"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2275,7 +2307,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-info-tint-source) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--au-info-tint-source) var(--au-tint-mix), var(--au-tint-plane))"
           },
           "deprecatedAliases": ["--sev-info-tint"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2425,7 +2457,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-success-8) var(--au-tones-success-tint), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-success-8) var(--au-tint-mix), var(--au-tint-ground)))"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-success-8) var(--au-tones-success-tint), var(--au-tint-plane)), color-mix(in var(--au-tones-mix), var(--au-ref-success-8) var(--au-tint-mix), var(--au-tint-plane)))"
           },
           "deprecatedAliases": ["--positive-tint", "--sev-success-tint"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2480,7 +2512,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in srgb, color-mix(in oklab, var(--au-ink-3) var(--au-tint-mix), var(--au-tint-ground)) var(--au-quiet-fixed), var(--au-quiet-ground))"
+            "light": "color-mix(in srgb, color-mix(in oklab, var(--au-ink-3) var(--au-tint-mix), var(--au-tint-plane)) var(--au-quiet-fixed), var(--au-quiet-ground))"
           },
           "deprecatedAliases": ["--neutral-tint"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2535,7 +2567,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-open-mark) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--au-open-mark) var(--au-tint-mix), var(--au-tint-plane))"
           },
           "deprecatedAliases": ["--open-tint"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -4076,7 +4108,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--money-expense) var(--tint-mix-money), var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--money-expense) var(--tint-mix-money), var(--au-tint-plane))"
           }
         }
       }
@@ -4190,7 +4222,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--type-einnahme) var(--tint-mix-money), var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--type-einnahme) var(--tint-mix-money), var(--au-tint-plane))"
           }
         }
       }
@@ -4249,7 +4281,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--type-spende) var(--tint-mix-money), var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--type-spende) var(--tint-mix-money), var(--au-tint-plane))"
           }
         }
       }
@@ -4617,7 +4649,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--dataviz-series-ideeller) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--dataviz-series-ideeller) var(--au-tint-mix), var(--au-tint-plane))"
           }
         }
       }
@@ -4636,7 +4668,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--dataviz-series-zweckbetrieb) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--dataviz-series-zweckbetrieb) var(--au-tint-mix), var(--au-tint-plane))"
           }
         }
       }
@@ -4655,7 +4687,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--dataviz-series-vermoegen) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--dataviz-series-vermoegen) var(--au-tint-mix), var(--au-tint-plane))"
           }
         }
       }
@@ -4694,7 +4726,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--dataviz-series-wirtschaftlich-tint-source) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--dataviz-series-wirtschaftlich-tint-source) var(--au-tint-mix), var(--au-tint-plane))"
           }
         }
       }

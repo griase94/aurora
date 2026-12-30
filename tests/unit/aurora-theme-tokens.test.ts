@@ -235,7 +235,7 @@ describe("aurora.css token contract (names are law)", () => {
       const strip = (v: string) => v.replace(/\s+/g, "");
       expect(strip(raw!)).toBe(
         strip(
-          `color-mix(in oklab, var(${accent}) var(--tint-mix-money), var(--au-tint-ground))`,
+          `color-mix(in oklab, var(${accent}) var(--tint-mix-money), var(--au-tint-plane))`,
         ),
       );
     },

@@ -898,7 +898,7 @@ describe("Tint-Formel", () => {
   ];
   // A status tint takes its space, and in Light its share, from the tones axis.
   const FORMULA =
-    /^color-mix\(\s*in (?:oklab|var\(--au-tones-mix\)),\s*var\((--[\w-]+)\) var\(--(?:au-tint-mix|tint-mix-money|au-tones-(?:critical|warn|success)-tint)\),\s*var\(--au-tint-ground\)\s*\)$/;
+    /^color-mix\(\s*in (?:oklab|var\(--au-tones-mix\)),\s*var\((--[\w-]+)\) var\(--(?:au-tint-mix|tint-mix-money|au-tones-(?:critical|warn|success)-tint)\),\s*var\(--au-tint-plane\)\s*\)$/;
   const STATUS = /critical|warn|positive/;
 
   it.each(Object.entries(EXPECTED))("%s löst hell auf %s auf", (token, hex) => {
@@ -922,6 +922,8 @@ describe("Tint-Formel", () => {
           `${token} must not be restated in Nacht`,
         ).toBeUndefined();
     }
+    // The ground is the card's in Light, on every plane.
+    expect(LIGHT["--au-tint-plane"]).toBe("var(--au-tint-ground)");
     expect(LIGHT["--tint-mix"]).toBe("13%");
     // Money is lighter in Tag: the Einnahme mark holds 3:1 on its tint.
     expect(LIGHT["--tint-mix-money"]).toBe("10%");
