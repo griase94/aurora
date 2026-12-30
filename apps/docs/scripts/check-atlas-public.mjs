@@ -80,6 +80,10 @@ const PRIVATE = privateConfig();
 const NAMES = [
   ["a private name", new RegExp(namesSource(PRIVATE.names))],
   ...PRIVATE.denylist.map(({ id, re }) => [`a private name (${id})`, re]),
+  // The host copies its system variables under the bundler's public prefix
+  // (`VITE_VERCEL_GIT_COMMIT_AUTHOR_NAME`): a commit's author, message and
+  // branch. `envPrefix` in .storybook/main.ts keeps them out.
+  ["a build host variable", /\b[A-Z]+_VERCEL_[A-Z][A-Z_]*/],
 ];
 
 /** Files the walk does not read as text: images, fonts, archives, media. */
