@@ -158,7 +158,7 @@
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{/if}
 	{#if hasText || actions}
-		<div data-slot="page-header-title-row" class="title-row">
+		<div data-slot="page-header-title-row" class="title-row" class:on-line={!!actions && title !== undefined && !leading}>
 			{#if hasText}
 				<div data-slot="page-header-text" class="text" class:with-figure={!!figure} class:with-leading={!!leading && (!!description || !!meta)}>
 					{#if hasTitleLine}
@@ -283,7 +283,8 @@
 			gap: 0.75rem;
 		}
 
-		/* One band as tall as a button: the title and the actions beside it share its centre line. */
+		/* One band as tall as a button: the title and the actions beside it share its centre line. From 30rem a title
+		   without a leading part keeps its own line instead (below). */
 		.title-row:has(> .actions) {
 			--_band: var(--au-control-h-md, 2.75rem);
 		}
@@ -471,6 +472,32 @@
 			[data-leading-align="first-line"] .with-leading > .title-line > .leading {
 				min-block-size: var(--_band, 0px);
 			}
+		}
+
+		/* The title stands where it does without actions: they are centred on its first line and stand out above it,
+		   as far as there is room (--_air). Where there is less the band stays, so nothing touches or is cut. Below
+		   them the row holds their whole height: they may stand under the title. */
+		@container page-header (width >= 30rem) {
+			.title-row.on-line {
+				--_rise: min(var(--_air, 0px), (var(--au-control-h-md, 2.75rem) - 1.875rem) / 2);
+				--_band: calc(var(--au-control-h-md, 2.75rem) - 2 * var(--_rise));
+				row-gap: calc(0.75rem + var(--_rise));
+			}
+
+			.on-line > .actions {
+				margin-block-start: calc(-1 * var(--_rise));
+			}
+		}
+
+		/* At the top of a PageShell the room is the page's own; anywhere else it is not known, so there is none. */
+		:global([data-slot="page-shell-content"]) > .page-header:first-child {
+			--_air: var(--_page-air, 0px);
+		}
+
+		/* Under a way back it is the room below that line's words. */
+		.back + .title-row,
+		:global(.page-header-trail) + .title-row {
+			--_air: 0.5rem;
 		}
 
 		@container page-header (width < 30rem) {
