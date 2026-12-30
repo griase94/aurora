@@ -399,14 +399,9 @@ for (const width of [390, 320]) {
         const cut = [...el.querySelectorAll<HTMLElement>("*")].some(
           (p) => p.scrollWidth > p.clientWidth + 1,
         );
-        // The „?" tucks a sixteenth of a rem onto the pill's edge on purpose
-        // (SmartSuggestion's --smart-q-kern), so its box may start that far
-        // inside the chip's box; any more would print over the chip.
-        const kern =
-          parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
         return {
           inside: c.left >= line.left - 1 && c.right <= line.right + 1,
-          clear: !q || q.left >= c.right - kern - 1 || q.top >= c.bottom - 1,
+          clear: !q || q.left >= c.right - 1 || q.top >= c.bottom - 1,
           cut,
           text: el.textContent?.replace(/\s+/g, "") ?? "",
         };

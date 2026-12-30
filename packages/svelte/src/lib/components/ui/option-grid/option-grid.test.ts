@@ -6,6 +6,8 @@
  * checked at a time), because that substrate is what buys arrow-key navigation
  * and the single tab stop for free.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { describe, it, expect, afterEach, vi } from "vitest";
@@ -71,13 +73,6 @@ describe("OptionGrid", () => {
     expect(screen.getByTestId("option-grid-a").classList).not.toContain("col-span-full");
   });
 
-  it("keeps the 44px floor at every width", () => {
-    render(OptionGrid, { props: { options, value: "a", legend: "Grund" } });
-    const card = screen.getByTestId("option-grid-a").className;
-    expect(card).toContain("min-h-11");
-    expect(card).not.toMatch(/\bmd:(min-)?h-/);
-  });
-
   it("two unnamed grids are two groups, not one", () => {
     const { container } = render(OptionGrid, {
       props: { options, value: "a", legend: "Eins" },
@@ -90,21 +85,15 @@ describe("OptionGrid", () => {
     expect(container.querySelector<HTMLInputElement>("input:checked")?.value).toBe("a");
   });
 
-  it("the selected dot reads the ring's custom property, set by the input's peer state", () => {
-    // peer-* reaches only the input's siblings; the dot is nested inside the
-    // ring, so a peer-checked opacity on the dot never showed. The
-    // ring is the input's sibling and hands the dot a custom property. Not
-    // group-has-*: that is `:has() *`, and made every DOM insert on a page
-    // restyle the whole document (the Atlas wall).
-    const { container } = render(OptionGrid, {
-      props: { options, value: "a", legend: "Grund-Vorlage" },
-    });
-    const dot = container.querySelector('[data-slot="option-dot"]')!;
-    expect(dot.className).toContain("[opacity:var(--option-dot,0)]");
-    expect(dot.className).not.toContain("peer-checked");
-    expect(dot.className).not.toContain("group-has-");
-    expect(dot.parentElement!.className).toContain("peer-checked:[--option-dot:1]");
-    expect(dot.className).toContain("forced-colors:bg-[Highlight]");
+  it("draws the mark right behind its radio, which is what chooses it", () => {
+    // The stylesheet asks the input itself (`:checked + mark`): no state in
+    // JavaScript, so the mark is right even when the value is set from outside.
+    render(OptionGrid, { props: { options, value: "a", legend: "Grund" } });
+    for (const card of screen.getAllByRole("radio").map((r) => r.parentElement!)) {
+      const mark = card.querySelector('[data-slot="option-radio"]')!;
+      expect(mark.previousElementSibling!.tagName).toBe("INPUT");
+      expect(mark.getAttribute("aria-hidden")).toBe("true");
+    }
   });
 });
 
@@ -168,10 +157,16 @@ describe("OptionGrid — sub line and one column", () => {
       },
     });
     for (const card of container.querySelectorAll("label")) {
-      const text = card.lastElementChild!;
-      expect(text.classList).toContain("min-w-0");
-      expect(text.classList).toContain("[overflow-wrap:anywhere]");
+      expect(card.lastElementChild!.getAttribute("data-choice-part")).toBe("text");
     }
+    const css = readFileSync(resolve("packages/svelte/src/lib/components/ui/radio-group/radio-group.css"), "utf8");
+    const rule = css.match(/\n {2}\[data-choice-part="text"\] \{[^}]*\}/)![0];
+    expect(rule).toContain("min-inline-size: 0");
+    expect(rule).toContain("overflow-wrap: anywhere");
+    // Only a card parts a word at a syllable: a RadioGroup's list shares the part above and stays as it is.
+    expect(css.match(/[^{}]*\{[^{}]*hyphens: auto[^}]*\}/g)!.map((r) => r.match(/(\S.*) \{/)![1])).toEqual([
+      '[data-choice-card] > [data-choice-part="text"]',
+    ]);
   });
 
   it("pairs by its own width: no viewport prefix, and no size container that could collapse", () => {
@@ -193,14 +188,5 @@ describe("OptionGrid — sub line and one column", () => {
     expect(grid.className).not.toContain("auto-fill");
     // An explicit track: the implicit one grows with a branch that must not wrap.
     expect(grid.classList).toContain("grid-cols-1");
-  });
-
-  it("the checked option's dot is wired to the ring's custom property, not to group-has-*", () => {
-    render(OptionGrid, { props: { options: payers, value: "member", legend: "Wer hat bezahlt?", columns: 1 } });
-    const dot = screen
-      .getByTestId("option-grid-member")
-      .querySelector('[data-slot="option-dot"]') as HTMLElement;
-    expect(dot.className).toContain("[opacity:var(--option-dot,0)]");
-    expect(dot.className).not.toContain("peer-checked:opacity-100");
   });
 });

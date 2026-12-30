@@ -23,6 +23,7 @@
     stage: { mode: "inline", width: "narrow" },
     controls: {
       layout: { type: "select", options: ["list", "cards"], default: "cards" },
+      variant: { type: "select", options: ["dot", "ring"], default: "dot" },
       size: { type: "select", options: [...CONTROL_SIZES], default: "md" },
       required: { type: "boolean", default: false },
       readonly: { type: "boolean", default: false },
@@ -32,7 +33,7 @@
     playground,
     tile,
     code: (a) =>
-      `<RadioGroup label="Membership plan" items={plans} bind:value${a["layout"] && a["layout"] !== "list" ? ` layout="${a["layout"]}"` : ""}${a["size"] && a["size"] !== "md" ? ` size="${a["size"]}"` : ""}${a["required"] ? " required" : ""}${a["readonly"] ? " readonly" : ""}${a["disabled"] ? " disabled" : ""}${a["error"] ? ' error="Choose a plan to continue."' : ""} />`,
+      `<RadioGroup label="Membership plan" items={plans} bind:value${a["layout"] && a["layout"] !== "list" ? ` layout="${a["layout"]}"` : ""}${a["layout"] === "cards" && a["variant"] === "ring" ? ' variant="ring"' : ""}${a["size"] && a["size"] !== "md" ? ` size="${a["size"]}"` : ""}${a["required"] ? " required" : ""}${a["readonly"] ? " readonly" : ""}${a["disabled"] ? " disabled" : ""}${a["error"] ? ' error="Choose a plan to continue."' : ""} />`,
     codeScript: () =>
       `const plans = [\n  { value: "monthly", label: "Monthly", description: "Billed on the first of each month." },\n  { value: "yearly", label: "Yearly", description: "One payment, two months free." },\n];\nlet value = $state<string | null>("yearly");`,
     a11y: {
@@ -54,6 +55,7 @@
           value={v}
           onValueChange={set}
           layout={(a.layout as never) ?? "cards"}
+          variant={(a.variant as never) ?? "dot"}
           size={(a.size as never) ?? "md"}
           required={Boolean(a.required)}
           readonly={Boolean(a.readonly)}
