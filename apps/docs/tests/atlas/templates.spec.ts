@@ -605,6 +605,46 @@ test("a head's link ends on the edge of its card, and a checklist's signs stand 
   }
 });
 
+test("a link in a box as wide as its words stays on one line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/frame.html#frame=/t/overview?state=default&lang=en");
+  const link = page.getByRole("link", { name: "All claims" });
+  await expect(link).toBeVisible();
+  const lines = await link.evaluate((el) => {
+    const count = (boxes: string[]) => {
+      const host = document.createElement("div");
+      host.style.cssText = "display:flex;width:600px";
+      let at: HTMLElement = host;
+      for (const css of boxes) {
+        const box = document.createElement("div");
+        box.style.cssText = css;
+        at.append(box);
+        at = box;
+      }
+      const copy = el.cloneNode(true) as HTMLElement;
+      at.append(copy);
+      document.body.append(host);
+      const words = document.createRange();
+      words.selectNodeContents(
+        copy.querySelector('[data-slot="drill-link-label"]')!,
+      );
+      const tops = new Set(
+        [...words.getClientRects()].map((r) => Math.round(r.top)),
+      );
+      host.remove();
+      return tops.size;
+    };
+    return {
+      row: count(["display:block"]),
+      fit: count(["display:block;width:100%", "width:fit-content"]),
+      cell: count(["display:table", "display:table-row", "display:table-cell"]),
+    };
+  });
+  expect(lines).toEqual({ row: 1, fit: 1, cell: 1 });
+});
+
 test("on a tablet the overview keeps one large amount, and its button is as wide as its words", async ({
   page,
 }) => {

@@ -131,7 +131,7 @@
 			fold: {
 				// The chevron alone still makes a target 24 by 24px (WCAG 2.5.8).
 				true: {
-					root: '@max-[520px]:-me-1 @max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
+					root: '@max-[520px]:-me-1 @max-[520px]:max-w-[calc(100%+0.5rem)] @max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
 					label: '@max-[520px]:sr-only',
 					tail: '@max-[520px]:ms-0'
 				},
@@ -213,9 +213,10 @@
 	/**
 	 * The glyph's box has 4px of air after the arrow. A forward link gives it back beside its own air, so the
 	 * arrow itself ends on the edge the link is set on. On the root, not in the line: there it would
-	 * count as room for words and break the label.
+	 * count as room for words and break the label. The width allows for the margins on both sides, or a
+	 * link in a box as wide as its words would break.
 	 */
-	const end = $derived(back ? undefined : '-me-2');
+	const end = $derived(back ? undefined : '-me-2 max-w-[calc(100%+0.75rem)]');
 
 	// The types refuse `back` with `open`; untyped callers get told.
 	$effect(() => {
