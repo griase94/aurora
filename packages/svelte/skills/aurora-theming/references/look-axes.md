@@ -326,9 +326,10 @@ look when it opens moves everything below.
 | `--au-plane-well` | how far a tint in Dark is mixed into the page's ground: `0%` the card's colour, `100%` a well |
 
 - **This axis is no taste of the app.** Dialog, ConfirmDialog, Sheet, BottomSheet, Popover,
-  DropdownMenu, Combobox, Toggletip, the search field's suggestions, the flyout of a navigation
-  rail and the toasts set it themselves. Set it only on an overlay you draw yourself: whatever
-  has the ground `--au-surface-overlay`.
+  DropdownMenu, Combobox, Toggletip, the search field's suggestions, the panel of GlobalSearch,
+  the town list of PostcodeCity, the flyout of a navigation rail and the toasts set it
+  themselves; a fullscreen dialog is the page and says so. Set it only on an overlay you draw
+  yourself: whatever has the ground `--au-surface-overlay` under a step of elevation.
 - An app that pins a tint role (`--au-warn-tint: …`) on its root or its brand pins it for the
   page. The overlays compute the role again: name them in the selector too, as in
   `[data-aurora-brand="my-app"], [data-aurora-plane]`, and give both modes in one value,

@@ -278,10 +278,10 @@ export const LOOK_AXES = {
       page: {
         for: "The default: the page and the cards on it, whose colour every tint is mixed into.",
         promises:
-          "Every tint is lighter than the ground it lies on; its text passes the pairs of the contrast contract.",
+          "In Dark every tint is lighter than the card it lies on; its text passes the pairs of the contrast contract.",
       },
       overlay: {
-        for: "A dialog, a sheet, a menu, a popover: in Dark they are lighter than a card, so a card's tint is hardly there.",
+        for: "A dialog, a sheet, a menu, a popover: in Dark they are lighter than a card, so a card's tint is hardly there. Not a fullscreen dialog, which is the page.",
         promises:
           "In Dark a tint is mixed into the page's ground and lies in the overlay like a well, told apart from it in every tone; its text gains contrast. Light does not change.",
       },

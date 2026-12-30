@@ -42,6 +42,10 @@ describe("an overlay names its plane", () => {
     ).toEqual([]);
   });
 
+  it("no component mixes a tint into the card's ground: it would not follow into an overlay", () => {
+    expect(files.filter((file) => /--(?:au-)?tint-ground\b/.test(read(file)))).toEqual([]);
+  });
+
   it("the exceptions still paint it and still carry none", () => {
     expect(
       Object.keys(NOT_A_PLANE).filter(

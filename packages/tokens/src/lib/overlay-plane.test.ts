@@ -111,6 +111,25 @@ describe("a tint on an overlay", () => {
     },
   );
 
+  // A fullscreen dialog drops the light of its step: on that bare ground a well would be the ground itself.
+  it.each(CASES)(
+    "%s, %s: on the bare ground of a fullscreen dialog the page's tints show",
+    (id, tones) => {
+      const tokens = maps(id, "page", tones, "dark");
+      const ground = parseColor(
+        toHex(resolveColor("var(--au-surface-overlay)", tokens, "dark")),
+      );
+      const lost = GROUNDS.filter(
+        (name) =>
+          deltaE(
+            parseColor(toHex(resolveColor(`var(--${name})`, tokens, "dark"))),
+            ground,
+          ) < 0.02,
+      );
+      expect(lost).toEqual([]);
+    },
+  );
+
   it.each(CASES)("%s, %s: no text loses contrast in Dark", (id, tones) => {
     const pairs = CONTRAST_PAIRS.filter((p) => ROLES.includes(p.bg));
     expect(pairs.length).toBeGreaterThan(0);

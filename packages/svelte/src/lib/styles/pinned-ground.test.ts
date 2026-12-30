@@ -106,6 +106,15 @@ describe("the colour of pinned chrome", () => {
     ]);
   });
 
+  it("the shell's drawer keeps the sidebar's ground: no light film of the step", () => {
+    const shell = strip(
+      readFileSync(join(UI, "app-shell/app-shell.css"), "utf8"),
+    );
+    const shadow = /box-shadow:\s*var\(--au-elev-4[^;]*;/.exec(shell)?.[0];
+    expect(shadow).toContain("--_drawer-dir");
+    expect(shadow).not.toMatch(/--au-elev-4(?:-surface)?\)/);
+  });
+
   it("leaves a sticky form footer on the surface it stands on", () => {
     const source = readFileSync(join(UI, "FormFooter.svelte"), "utf8");
     const classes = /STICKY_FOOTER =\s*([^;]+);/.exec(source)?.[1] ?? "";

@@ -5,20 +5,23 @@
   on it gains contrast. Light does not change, nor does a tint on a page or a card.
 - Dialog, ConfirmDialog, Sheet, BottomSheet, Popover, DropdownMenu, Combobox, Toggletip, the search field's suggestions, the
   panel of GlobalSearch, the flyout of a navigation rail and the toasts do it themselves, with the new attribute `data-aurora-plane="overlay"`. A toast
-  with the `tint` face stays as it is.
+  with the `tint` face stays as it is, and so does a dialog in `presentation="fullscreen"` on a phone: it is the page.
 - The phone drawer of an AppShell is the sidebar over the page: in Dark it has the sidebar's own ground now, without the light
   step of an overlay, so the row of the current page shows in it as it does in the sidebar.
-- An app that draws an overlay itself: put the attribute on it. Find: `grep -rnE "bg-popover|surface-overlay" src`.
+- An app that draws an overlay itself: put the attribute on it. Find: `grep -rnE "bg-popover|surface-overlay|--(color-)?popover\b" src`.
 - An app that sets a tint role itself, by its new or its old name (`--au-warn-tint`, `--sev-warn-tint`), sets it for the page
-  only: the overlays compute the role again, in Light too. Find: `grep -rnE -- "--[a-z-]+-tint(-hover)?\s*:|--au-(current-fill|pill-on-ground)\s*:" src`.
+  only: the overlays compute the role again, in Light too. Find:
+  `grep -rnE -- "--([a-z-]+-tint(-hover)?|au-current-fill|au-pill-on-ground)([\"'],|[\"']?\s*(:|=|$))" src`.
   Do: one rule with the overlays in its selector and both modes in its value,
   `[data-aurora-brand], [data-aurora-plane] { --au-warn-tint: light-dark(<light>, <dark>); }`. A separate rule for Dark does not
   reach them that way: the overlay matches the first rule itself, so it would keep the Light tint. The CSS the
   entry `critical-tint-in-dark` gives to keep the old ground of an error reaches the overlays by itself.
 - A test that reads the colour of a tint inside an overlay in Dark finds another one. Find:
-  `grep -rnE -A6 "getComputedStyle|toHaveCSS" src tests | grep -iE "background"`. Roles, names and slots are as before.
-- An app with a tint of its own, mixed into `--au-tint-ground`: mix it into `--au-tint-plane` and declare it for
-  `[data-aurora-plane]` too, so it lies in a Dark dialog like the others. Until then it looks as before.
+  `grep -rnE -A6 "getComputedStyle|toHaveCSS" src tests | grep -iE "background|-tint"`. Roles, names and slots are as before.
+- `--au-tint-ground` (old name `--tint-ground`) is the ground of a tint on a page or a card. An app that sets it changes the overlays in
+  Dark no longer: they mix into `--au-surface`; set `--au-tint-plane` for `[data-aurora-plane="overlay"]` to have them follow. An app with a tint
+  of its own, mixed into it: mix it into `--au-tint-plane` and declare it for `[data-aurora-plane]` too, so it lies in a Dark
+  dialog like the others. Until then it looks as before. Find both: `grep -rnE -- "--(au-)?tint-ground" src`.
 - Check in Dark: an error in a form dialog, a warning in a sheet, a chosen option in a menu, a toast of each tone.
 
 ```json aurora-entry

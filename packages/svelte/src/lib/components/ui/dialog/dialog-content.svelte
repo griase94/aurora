@@ -482,8 +482,9 @@ through `onDismiss`), and returns focus to the trigger.
 		{...restProps as Omit<DialogPrimitive.ContentProps, "ref" | "class" | "child" | "children">}
 	>
 		{#snippet child({ props })}
+			<!-- Fullscreen the dialog is the page: without the light film of its step a tint in a well would be its own ground. -->
 			<div
-				data-aurora-plane="overlay"
+				data-aurora-plane={resolved === "fullscreen" ? "page" : "overlay"}
 				{...props}
 				{@attach framed ? undefined : keyboardEdge}
 				{@attach surfaceScrolled}

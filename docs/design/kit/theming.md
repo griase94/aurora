@@ -753,7 +753,9 @@ and gets lighter: it is a thing to act on, a tint says something about what is t
 Light has one white for cards and overlays, so nothing changes there.
 
 **What is not a well.** A toast with the `tint` face is itself the tinted surface,
-not something lying on one: it keeps the card's tint. A tooltip has no tints.
+not something lying on one: it keeps the card's tint. A dialog that fills a phone
+(`presentation="fullscreen"`) is the page: it drops the light film of its step, and on that
+darker ground a well would be the ground itself. A tooltip has no tints.
 
 ### `fields`: which way a field leaves its surface in Dark
 
