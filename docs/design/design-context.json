@@ -156,14 +156,14 @@
         "--space-*": "084c439c",
         "--au-form-row-gap": "24b86117",
         "--au-control-h*": "2551a997",
-        "--segment-*": "a6cebf56",
+        "--segment-*": "6559ecc0",
         "--au-card-pad": "2d088d11"
       },
       "parts": {
         "--space-*": "d2939b78",
         "--au-form-row-gap": "778a3316",
         "--au-control-h*": "b26be766",
-        "--segment-*": "3a76d562",
+        "--segment-*": "438e0ed4",
         "--au-card-pad": "64f0d01a"
       }
     },

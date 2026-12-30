@@ -1,7 +1,7 @@
 {
   "page": "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.mdx",
   "pins": {
-    "packages/svelte/src/lib/components/ui/segmented-control/segment-class.ts:220-226": "6a43a26d83a033a7",
+    "packages/svelte/src/lib/components/ui/segmented-control/segment-class.ts:221-227": "6a43a26d83a033a7",
     "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:231-236": "4f121734b937321c",
     "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:301": "77f5c41ce5958534",
     "packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:302": "4caec466a2266561"

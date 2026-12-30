@@ -20,6 +20,10 @@
 /* The mode default is a token: a brand theme's own setting, in the same
    layer or later, wins over it. */
 @layer aurora.tokens {
+  /* A Light part of a Dark page takes the Light one back; Dark follows. */
+  :where([data-theme], [data-aurora-brand]) {
+    --flash-blend: multiply;
+  }
   :where(.dark, [data-aurora-mode="dark"]) {
     --flash-blend: screen;
   }
