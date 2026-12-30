@@ -307,6 +307,19 @@ to the top. `navigation="top"` shows no title, its links stand there.
 
 <Canvas of={Stories.BarTitleCompared} sourceState="none" withToolbar={false} />
 
+A page that starts with its content and draws no title line, such as an overview
+with its figures, says so itself: `<PageHeader title="Overview"
+titlePlacement="bar" />`. Its title stands in the bar at rest with `scrolled`,
+`phone` and `always` alike, and the pages beside it keep what `titleInBar` says.
+So `phone` is for an app whose pages all want their title in the bar on a phone,
+drawn on the page or not; one page alone needs no other value. Such a title is
+the page's only name in sight: beside a `scope` it is cut to 6rem and the scope
+gives way, and beside the arrow of `backInBar` it stays where one of the two has
+room. Where the bar takes no title (`never`, `navigation="top"`, a `sidebar`
+shell below 30rem with a `scope`) the header draws it on the page.
+
+<Canvas of={Stories.TitleInBar} sourceState="none" withToolbar={false} />
+
 ### The way back in the bar
 
 `backInBar="scrolled"` puts an arrow before the title once the page's heading has

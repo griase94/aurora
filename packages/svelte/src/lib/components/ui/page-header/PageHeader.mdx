@@ -27,6 +27,7 @@ moves under a title too long to share its line.
 | You want to …                                   | Use                                           |
 | ----------------------------------------------- | --------------------------------------------- |
 | name the page                                   | `title` (an h1; `headingLevel` for a pane)    |
+| name the page in the app's top bar only         | `titlePlacement="bar"`                        |
 | lead back to the parent page                    | `back={{ href, label }}`                      |
 | show where the page sits                        | `breadcrumbs`, a `BreadcrumbItem[]`           |
 | give the page its buttons                       | the `actions` snippet                         |
@@ -85,6 +86,35 @@ moves under a title too long to share its line.
 
 ## 04 Variants
 
+### The title in the bar only
+
+A page that starts with its content, such as an overview whose first figure
+should not move down for a title line, sets `titlePlacement="bar"`. Inside an
+AppShell the top bar then shows the title from the first moment on, whatever the
+shell's `titleInBar` says for the other pages, and the brand steps back for it.
+
+```svelte
+<AppShell {items}>
+  <PageShell>
+    <PageHeader title="Overview" titlePlacement="bar" />
+    …
+  </PageShell>
+</AppShell>
+```
+
+The `h1` stays in the page, out of sight, so screen readers and a search on the
+page find it once. Only the title leaves: a back link, a pill, facts, actions and
+tabs stay, and a header with nothing else takes no room, nor a gap in a column.
+On paper there is no bar, and the title is drawn.
+
+Where no bar takes the title it is drawn as with `"page"`: without an AppShell
+around the page, with `titleInBar="never"` or `navigation="top"`, in a
+`navigation="sidebar"` shell below 30rem that has a `scope`, and for a pane's
+header (`headingLevel` from 2). Do not hide the header with a class of the app's
+own: that hides its actions as well, and the bar still waits for a scroll.
+
+The [AppShell page](?path=/docs/components-page-frames-appshell--docs) shows it under “Title in bar”.
+
 ### Actions on a phone
 
 Below a 30rem header `actionsLayout="row"` stacks the actions full width under
@@ -131,7 +161,8 @@ page. Money brings a weight of its own, so give it the title's:
 ## 05 States
 
 Inside an AppShell the title also appears in the top bar once the heading has
-scrolled under it (the shell's `titleInBar`). Only the page's own header and
+scrolled under it (the shell's `titleInBar`), or at rest with
+`titlePlacement="bar"`. Only the page's own header and
 a `ListHead` with a `title` do that, not a pane's with a `headingLevel` below 1.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
