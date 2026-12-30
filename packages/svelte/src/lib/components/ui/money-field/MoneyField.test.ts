@@ -1367,6 +1367,28 @@ describe("groupCut: a deletion inside a group", () => {
     await vi.waitFor(() => expect(askChips(container)).toHaveLength(2));
   });
 
+  it.each([
+    ["emptied first", (el: HTMLInputElement) => deleteRange(0, el.value.length)],
+    ["answered first", () => fireEvent.click(askChips(document.body)[1]!)],
+  ])("ask: the same text typed anew is an amount, %s", async (_, before) => {
+    const { container } = render(Harness, { props: ask });
+    deleteRange(4, 8);
+    await before(field());
+    await settle();
+    deleteRange(0, field().value.length);
+    typeChars("1.23");
+    expect(field().value).toBe("1.23");
+    expect(out("text")).not.toContain("?");
+    expect(out("value")).toBe("123");
+    await vi.waitFor(() => expect(askChips(container)).toHaveLength(0));
+    // Back to the text that was cut: its question is open again.
+    for (let i = 0; i < 9 && field().value !== "1.234,00"; i++) undoKey();
+    expect(field().value).toBe("1.234,00");
+    undoKey(true);
+    expect(field().value).toBe("1.23");
+    expect(out("value")).toBe("");
+  });
+
   it("ask: a paste over all of it is the new amount", () => {
     render(Harness, { props: ask });
     deleteRange(4, 8);

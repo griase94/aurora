@@ -282,7 +282,7 @@
 	import { onFormReset } from '../_shared/form-reset.js';
 	import { warnNoCurrency } from '../money/no-currency.js';
 	import { DEV } from 'esm-env';
-	import { evaluateMoney, formatAmountRaw, isOp, markCuts, moneyConfig, readCuts, type MoneySettled } from './money-expr.js';
+	import { evaluateMoney, formatAmountRaw, isOp, markCuts, moneyConfig, readCuts, recallCuts, type MoneySettled } from './money-expr.js';
 	import { createMoneyMask, validateMoney } from './money-mask.js';
 	import {
 		MONEY_COMPOSING,
@@ -376,13 +376,15 @@
 	const calcOn = $derived(calculate && !(phoneSums === 'off' && coarse));
 	/**
 	 * What a deletion has cut inside a group (`groupCut="ask"`), read together with the text it left.
-	 * Never cleared: the undo history may bring that text back, and then its question.
+	 * The same text typed anew is no question (`retyped`), until an undo brings the cut one back.
 	 */
 	const cuts = new Set<string>();
+	const retyped = new Set<string>();
 	const cfg = $derived({
 		...moneyConfig({ locale, currency, allowNegative, calculate: calcOn, min, max, pasteBeside }),
 		groupCut,
-		cuts
+		cuts,
+		retyped
 	});
 	/** An amount as a sentence shows it: `24,60 €` with the formatter's gap. */
 	const fmt = (minor: number) =>
@@ -1308,6 +1310,10 @@
 		{id}
 		{name}
 		{mask}
+		onhistory={() => {
+			recallCuts(cfg);
+			return false;
+		}}
 		{validate}
 		{required}
 		{requiredMessage}

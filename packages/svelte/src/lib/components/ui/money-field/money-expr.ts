@@ -100,6 +100,8 @@ export interface MoneyConfig {
    * (`readCuts`), whatever `groupCut` says by then.
    */
   cuts?: Set<string>;
+  /** What was in `cuts` until somebody typed or pasted the same text anew. An undo puts it back (`recallCuts`). */
+  retyped?: Set<string>;
 }
 
 const configCache = new Map<string, MoneyConfig>();
@@ -1062,20 +1064,34 @@ export function deleteAsking(
       caret: Math.min(from, end - 1),
     };
   if (!isCut(op, cfg)) return digits;
-  if (!wasCut && (cfg.groupCut !== "ask" || digits.raw === plain)) return digits;
+  if (!wasCut && (cfg.groupCut !== "ask" || digits.raw === plain)) {
+    forgetCut(op, cfg);
+    return digits;
+  }
   cfg.cuts.add(op);
   return { raw: plain, caret: from };
+}
+
+/** The text is somebody's own now, and no question; `recallCuts` brings it back. */
+function forgetCut(op: string, cfg: MoneyConfig): void {
+  if (cfg.cuts?.delete(op)) cfg.retyped?.add(op);
+}
+
+/** Before an undo or a redo: the text it brings back may be the one that was cut. */
+export function recallCuts(cfg: MoneyConfig): void {
+  for (const op of cfg.retyped ?? []) cfg.cuts?.add(op);
+  cfg.retyped?.clear();
 }
 
 /**
  * What is typed or pasted into a cut operand leaves it cut, until its groups are
  * whole again. An operand is the cut one where it holds a character of it, by its
- * place in the text: `5.5` typed behind `1.23+` is another amount.
+ * place in the text: `5.5` typed behind `1.23+` is another amount. So is `1.23`
+ * typed anew after the cut one is gone: nobody is asked about it.
  */
 export function carryCut(before: string, after: string, cfg: MoneyConfig): void {
   if (!cfg.cuts?.size || before === after) return;
   const cut = tokenize(before).operands.filter((o) => cfg.cuts!.has(o.text));
-  if (cut.length === 0) return;
   // What the edit left alone on either side.
   const most = Math.min(before.length, after.length);
   let head = 0;
@@ -1084,14 +1100,17 @@ export function carryCut(before: string, after: string, cfg: MoneyConfig): void 
   while (tail < most - head && before.at(-1 - tail) === after.at(-1 - tail)) tail++;
   const moved = after.length - before.length;
   const meets = (o: Operand, from: number, to: number) => from < to && o.start < to && o.end > from;
-  for (const o of tokenize(after).operands) {
-    if (!isCut(o.text, cfg)) continue;
-    const kept = cut.some(
+  const kept = (o: Operand) =>
+    cut.some(
       (c) =>
         meets(o, c.start, Math.min(c.end, head)) ||
         meets(o, Math.max(c.start, before.length - tail) + moved, c.end + moved),
     );
-    if (kept) cfg.cuts.add(o.text);
+  const partial = tokenize(after).operands.filter((o) => isCut(o.text, cfg));
+  const still = new Set(partial.filter(kept).map((o) => o.text));
+  for (const { text } of partial) {
+    if (still.has(text)) cfg.cuts.add(text);
+    else forgetCut(text, cfg);
   }
 }
 
