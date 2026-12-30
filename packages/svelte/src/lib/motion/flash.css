@@ -7,8 +7,8 @@
    the sweep too). Isolation keeps the blend inside the host.
 
    ROLE: `--flash-blend` says how the tint mixes with the surface under it.
-   Unset = multiply (light surfaces). The one MODE default lives here, beside
-   its consumer: `.dark`, `data-aurora-mode="dark"` and
+   Unset = multiply (light surfaces). The MODE default lives here, beside
+   its consumer: multiply again on a brand of its own, screen on `.dark`, `data-aurora-mode="dark"` and
    system-dark screens. A brand theme, or an inverse card inside
    Tag, sets the same role (`[--flash-blend:screen]`); the :where keeps any
    such setting ahead of this default. */

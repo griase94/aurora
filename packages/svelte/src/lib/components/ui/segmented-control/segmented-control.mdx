@@ -91,8 +91,7 @@ on top of the faint one `elev-1` draws, so its edge is about twice as strong.
 `chip="plain"` leaves one control the faint one alone, `segmentChip="plain"` on
 `AuroraRoot` every control, segmented Tabs and `GateLine` too.
 An app that wants another look sets the hooks below on the root, on the track
-or on anything round it. Only `--segment-chip` is declared, once per mode; nothing
-declares the others. `plain` does not read
+or on anything round it. On a control that can be used nothing declares them. `plain` does not read
 `--segment-chip-edge`; `edged` does, so while the page sets that hook, it draws
 the page's edge.
 
@@ -109,7 +108,7 @@ the page's edge.
 | `--segment-chip-edge` | 1 px edge of the chosen chip | `var(--hairline)`; not read with `chip="plain"` | every size |
 | `--segment-on-off-ink` | ink of the chosen label while it is off | `var(--ink-500)` | every size |
 | `--segment-lock-room` | room a stretched segment asks for beside its longest word when it has a lock | `1.3125rem` | stretched, every size |
-| `--segment-chip` | ground of the chosen chip | `var(--card)`, in Dark `var(--au-surface-overlay)` | every size |
+| `--segment-chip` | ground of the chosen chip | `var(--card)`, in Dark `var(--au-surface-overlay)` (`--segment-chip-ground`) | every size |
 | `--segment-chip-shadow` | its shadow | `var(--au-elev-1)` | every size |
 
 Segmented Tabs read the same hooks. Set back to the compact look, a control

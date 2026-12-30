@@ -98,8 +98,8 @@
  *
  * Dark follows the token sheet's three switches (aurora.css): `.dark`,
  * `data-aurora-mode="dark"`, and `data-aurora-mode="system"` while the OS
- * prefers dark. --segment-track and --segment-track-edge below use the same
- * three. The token sheet goes Dark only on an element that carries
+ * prefers dark. --segment-track, --segment-track-edge and --segment-chip-ground
+ * below use the same three. The token sheet goes Dark only on an element that carries
  * `data-aurora-brand` or `data-theme`. A Light part inside a
  * Dark page matches the Light rule on itself and resolves its own Light value.
  */
@@ -165,7 +165,7 @@
   /*
  * --segment-track — the recessed well of a SegmentedControl or a segmented
  * Tabs track (ui/segmented-control/segment-class.ts). The selected chip
- * (`--segment-chip` below) carries elev-1, so the well has to sit BELOW the card in both modes: the
+ * (`--segment-chip-ground` below) carries elev-1, so the well has to sit BELOW the card in both modes: the
  * quiet fill in Light, the page ground in Dark (where --secondary is lighter
  * than the card and a card chip on it read as a hole). A role on the theme
  * roots rather than a `dark:` utility, so a Light island inside a Dark page
@@ -216,28 +216,29 @@
   }
 
   /*
-   * --segment-chip — the ground of the chosen segment. In Light the card, white
-   * on the well. In Dark the overlay surface, two steps above the well: the card
-   * is one step above it, and on a phone in a bright room the chip was told from
-   * its track by the label alone. On a dialog the chip is a shade below the
-   * dialog, which has a film of light on the same surface; the well there is
+   * --segment-chip-ground — the ground of the chosen segment in Dark, where the
+   * app sets no `--segment-chip`: the overlay surface, two steps above the well.
+   * The card is one step above it, and on a phone in a bright room the chip was
+   * told from its track by the label alone. On a dialog the chip is a shade below
+   * the dialog, which has a film of light on the same surface; the well there is
    * still the page's ground, so the chip stands out from it as it does on a card.
+   * In Light it is unset, and the chip takes the card's colour where it lies.
    */
   :root,
   [data-aurora-brand],
   [data-theme] {
-    --segment-chip: var(--card);
+    --segment-chip-ground: initial;
   }
   .dark,
   [data-theme].dark,
   [data-aurora-mode="dark"],
   [data-theme][data-aurora-mode="dark"] {
-    --segment-chip: var(--au-surface-overlay);
+    --segment-chip-ground: var(--au-surface-overlay);
   }
   @media (prefers-color-scheme: dark) {
     [data-aurora-mode="system"],
     [data-theme][data-aurora-mode="system"] {
-      --segment-chip: var(--au-surface-overlay);
+      --segment-chip-ground: var(--au-surface-overlay);
     }
   }
 

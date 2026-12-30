@@ -14,7 +14,7 @@ const ROLES = [
   "--field-invalid-icon",
   "--segment-track",
   "--segment-track-edge",
-  "--segment-chip",
+  "--segment-chip-ground",
 ];
 
 /** Selector lists of every rule that declares `role`, with the enclosing at-rule prelude. */
@@ -83,17 +83,22 @@ describe.each(ROLES)(
   },
 );
 
-it("the chosen segment is the card in Light and the overlay surface in every Dark", () => {
-  const values = [...css.matchAll(/--segment-chip:\s*([^;]+);/g)].map(
+it("the chosen segment has a ground of its own in every Dark, and none in Light", () => {
+  const values = [...css.matchAll(/--segment-chip-ground:\s*([^;]+);/g)].map(
     (m) => m[1],
   );
   expect(values).toEqual([
-    "var(--card)",
+    "initial",
     "var(--au-surface-overlay)",
     "var(--au-surface-overlay)",
-    // The control in which nothing can be chosen.
-    "var(--au-disabled-fill)",
   ]);
+});
+
+it("--segment-chip stays the app's: only a control that is off as a whole sets it", () => {
+  const values = [...css.matchAll(/--segment-chip:\s*([^;]+);/g)].map(
+    (m) => m[1],
+  );
+  expect(values).toEqual(["var(--au-disabled-fill)"]);
 });
 
 it("a brand on a part of the page draws its own caret and scrollbar", () => {

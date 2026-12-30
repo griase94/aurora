@@ -72,6 +72,7 @@
 			"--segment-track",
 			"--segment-track-edge",
 			"--segment-chip-edge",
+			"--segment-chip-ground",
 			"--card",
 			"--elev-1",
 			"--au-selected-text",

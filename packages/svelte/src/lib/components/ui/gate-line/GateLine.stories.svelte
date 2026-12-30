@@ -87,6 +87,7 @@
 			},
 		],
 		tokens: [
+			"--segment-chip-ground",
 			"--card",
 			"--secondary",
 			"--border",

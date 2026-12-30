@@ -98,7 +98,7 @@
 			{ size: "soft", classes: "min-h-control-md, px-4; the shape is inset 4px on every side, so the label keeps 12px to its ends (10px after a count)", guard: "tabs.test.ts" },
 			{ size: "segmented", classes: "track min-h-control-md; chip + hit-area (44 under a coarse pointer)", guard: "tabs.test.ts" },
 		],
-		tokens: ["--au-selected-tint", "--au-selected-text", "--au-edge-hairline", "--segment-track", "--segment-track-edge", "--card", "--secondary", "--selection", "--foreground", "--primary", "--ink-500", "--ink-900", "--ring"],
+		tokens: ["--au-selected-tint", "--au-selected-text", "--au-edge-hairline", "--segment-track", "--segment-track-edge", "--segment-chip-ground", "--card", "--secondary", "--selection", "--foreground", "--primary", "--ink-500", "--ink-900", "--ring"],
 		related: ["Components/Choice/SegmentedControl", "Components/Status & identity/CountBadge", "Components/Choice/FilterChips"],
 		guards: ["packages/svelte/src/lib/components/ui/tabs/tabs.test.ts"],
 		knownIssues: [],
