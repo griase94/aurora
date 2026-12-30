@@ -144,7 +144,8 @@ test.describe("at 390 px", () => {
         const before = pill.left - m.lead.right;
         const after = m.mark.left - pill.right;
         expect(before, said).toBeGreaterThan(3);
-        expect(Math.abs(before - after), said).toBeLessThanOrEqual(0.75);
+        // Linux gives the ink of a word in whole pixels.
+        expect(Math.abs(before - after), said).toBeLessThanOrEqual(1);
       });
 
   for (const [name, rows] of [
