@@ -19,6 +19,21 @@
       "components": ["grouped-list"],
       "look": "same",
       "why": "A new part."
+    },
+    {
+      "components": ["actions"],
+      "look": "same",
+      "why": "The stuck action watches a wider area, so that a jump is seen. A pinned element looks as before."
+    },
+    {
+      "components": ["app-shell"],
+      "look": "same",
+      "why": "The main area names its ground in --au-page-ground, which only the new part reads."
+    },
+    {
+      "components": ["entity-row"],
+      "look": "same",
+      "why": "The context that tells a row its list's variant moved to a module of its own."
     }
   ]
 }
