@@ -551,9 +551,9 @@
 		/* A finger's 44 px start at the field's frame, not above it, or the chip
 		   takes taps from the field: they reach further down instead. The chip's
 		   middle stands 15 px and half a label's way under the frame. */
-		.smart-chip::after,
-		.smart-chip-x::after {
-			margin-block-start: max(0px, var(--hit-min, 44px) / 2 - 0.9375rem - var(--_form-label, 0.375rem) / 2);
+		.smart-chip,
+		.smart-chip-x {
+			--hit-shift: max(0px, var(--hit-min, 44px) / 2 - 0.9375rem - var(--_form-label, 0.375rem) / 2);
 		}
 		.smart-chip-x {
 			display: inline-grid;

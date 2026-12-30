@@ -249,9 +249,8 @@
   @media (any-pointer: coarse) {
     [data-chips] .hit-area {
       z-index: 1;
-      --hit-shift: 0.4375rem;
     }
-    /* A word is lower than a chip and stands closer. */
+    /* A word to press; a chip brings its own shift (SmartSuggestion). */
     [data-chips] .hit-area:not(.smart-chip, .smart-chip-x) {
       --hit-shift: 0.5625rem;
     }
