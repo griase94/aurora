@@ -377,6 +377,15 @@ Components/Choice/FilterChips, "Chosen looks".
 <html data-aurora-brand="aurora" data-aurora-chosen="tint"></html>
 ```
 
+### Tints on an overlay
+
+In Dark a dialog, a sheet, a menu or a popover is lighter than a card. A tint made for
+the card would hardly be there, so on an overlay it is mixed into a darker ground and
+lies there like a well. In Light nothing changes. Aurora's overlays carry the attribute
+themselves; put `data-aurora-plane="overlay"` on an overlay you draw yourself.
+
+<Canvas of={Stories.TintsOnAnOverlay} sourceState="none" withToolbar={false} />
+
 ### Marks of a status
 
 `data-aurora-marks` sets how the small mark of a status pill is drawn. `plain`,

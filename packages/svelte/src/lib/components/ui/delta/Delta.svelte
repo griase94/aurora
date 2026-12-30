@@ -202,7 +202,7 @@
 			background-color: var(--au-success-tint);
 		}
 		.delta[data-variant="tint"][data-judgement="bad"] {
-			background-color: color-mix(in oklab, var(--au-chart-negative-strong) var(--au-tint-mix), var(--au-tint-ground));
+			background-color: color-mix(in oklab, var(--au-chart-negative-strong) var(--au-tint-mix), var(--au-tint-plane));
 		}
 
 		.delta-figure {

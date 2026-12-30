@@ -499,6 +499,7 @@ closes it and moves on. Loaded on demand by Popover.Content
 		<PopoverPrimitive.Content
 			bind:ref={() => anchoredEl, (el) => (ref = refAfter("anchored", el))}
 			data-slot={slot}
+			data-aurora-plane="overlay"
 			id={contentId}
 			{role}
 			side={physicalSide}
