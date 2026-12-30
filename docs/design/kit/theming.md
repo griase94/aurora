@@ -760,7 +760,9 @@ Light has one white for cards and overlays, so nothing changes there.
 **What is not a well.** A toast with the `tint` face is itself the tinted surface,
 not something lying on one: it keeps the card's tint. A dialog that fills a phone
 (`presentation="fullscreen"`) is the page: it drops the light film of its step, and on that
-darker ground a well would be the ground itself. A tooltip has no tints.
+darker ground a well would be the ground itself. A tooltip has no tints. The grounds of a
+balance and of a chart (`--au-figure-*-tint`, `--au-chart-*-tint`) are fixed colours in Dark and do not follow.
+A card inside an overlay is part of it: its tints are wells too, unless it says `data-aurora-plane="page"`.
 
 ### `fields`: which way a field leaves its surface in Dark
 

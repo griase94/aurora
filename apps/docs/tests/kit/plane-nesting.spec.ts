@@ -135,3 +135,25 @@ test("the current page in a rail's flyout lies in the flyout's well", async ({
   expect(ground).toBe(tint);
   expect(ground).not.toBe(card);
 });
+
+test("a rail's flyout follows its own mark, not the one of a shell around it", async ({
+  page,
+}) => {
+  await page.goto(
+    storyUrl("components-page-frames-sidenav--rail-flyout", "Light"),
+    { waitUntil: "load" },
+  );
+  const flyout = page.locator('[data-slot="side-nav-flyout"]:not([hidden])');
+  await expect(flyout).toBeVisible();
+  const [alone, inShell] = await flyout.evaluate((el) => {
+    const nav = el.closest<HTMLElement>("[data-nav-mark]")!;
+    const shell = nav.parentElement!;
+    const active = () => getComputedStyle(el).getPropertyValue("--_active");
+    nav.dataset.navMark = "bar";
+    const alone = active();
+    shell.dataset.navMark = "tint";
+    const inShell = active();
+    return [alone, inShell];
+  });
+  expect(inShell).toBe(alone);
+});

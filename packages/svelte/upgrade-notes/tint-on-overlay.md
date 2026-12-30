@@ -2,7 +2,15 @@
 
 - In Dark an overlay is lighter than a card, about as light as a tint made for the card, so a callout or a chosen row in a
   dialog was hardly set off from it. On an overlay a tint is mixed into a darker ground now and lies there like a well, in its
-  own hue. Text on it gains contrast. Light does not change, nor does a tint on a page or a card.
+  own hue. Text on it gains contrast. Light does not change, nor does a tint on a page or
+  on a card of the page.
+- A card inside an overlay is part of it: its tints lie below it too, darker than the card, where they were lighter. An error
+  pill stands off such a card by 1.1:1 instead of 1.3:1, a chosen row by 1.04:1 instead of 1.2:1. Do, for the tints of a card on the page:
+  `data-aurora-plane="page"` on the card. Find the cards in your dialogs and sheets:
+  `grep -rlE "(Dialog|Sheet)\.Content|<(BottomSheet|Popover)" src | xargs grep -nHE "CARD_SURFACE|bg-card|surface-raised"`,
+  and look into the components they show.
+- The grounds of a balance and of a chart (`--au-figure-*-tint`, `--au-chart-*-tint`) are fixed colours in Dark and stay as they are on
+  an overlay.
 - Dialog, ConfirmDialog, Sheet, BottomSheet, Popover, DropdownMenu, Combobox, Toggletip, the search field's suggestions, the
   panel of GlobalSearch, the flyout of a navigation rail and the toasts do it themselves, with the new attribute `data-aurora-plane="overlay"`. A toast
   with the `tint` face stays as it is, and so does a dialog in `presentation="fullscreen"` on a phone: it is the page.
@@ -21,7 +29,7 @@
 - An app that sets `--au-tint-ground` (old name `--tint-ground`) sets it for the overlays too: in Dark they put 30 % black into it. An
   app with a tint of its own, mixed into it: mix it into `--au-tint-plane` and declare it for `[data-aurora-plane]` too, so it lies in a
   Dark dialog like the others. Until then it looks as before. Find both: `grep -rnE -- "--(au-)?tint-ground" src`.
-- Check in Dark: an error in a form dialog, a warning in a sheet, a chosen option in a menu, a toast of each tone.
+- Check in Dark: an error in a form dialog, a warning in a sheet, a chosen option in a menu, a status pill on a card in a dialog.
 
 ```json aurora-entry
 {
