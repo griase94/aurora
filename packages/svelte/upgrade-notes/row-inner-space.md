@@ -1,0 +1,52 @@
+# List rows have equal room above and below, and their arrow ends on the card's edge
+
+- From 30rem of row width an `EntityRow` with its name over its facts has 12px of room above its letters and
+  12px below them; it had 9 and 10. Such a row is about 5px taller with a mouse and 2px under a finger
+  (a list of ten: about 50px or 20px). Three lines the same. A row of one line keeps its height (56px beside an
+  arrow or a menu) and stands in its middle. In a one-line list a row that wraps gets 3px more below. Nothing
+  changes on a phone.
+- In such a row with facts the status and the amount stand on the name's line now, not between the name and
+  the facts. A button there, or an amount over a note, starts where the name starts.
+- The arrow of a row that is a link ends on the edge of the card's text, where buttons and switches end. It ended
+  9 to 11px before it. The amounts and the menus stay where they were.
+- `Skeleton` rows and an app's own rows on the row's grid (`data-slot="entity-row-grid"`) follow.
+- Find: `grep -rnE "<(EntityRow|EntityList)|shape=.row|entity-row-|--row-py" src tests`.
+- Do: nothing, unless a style or a margin of the app's own made up for one of the three; take that out. A list box
+  with a fixed height, and a test that pins a row's height or an arrow's place, takes the new number.
+- Check: at 768px a list of links with a status, an amount and facts, and one while it loads.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["entity-row", "skeleton", "styles"],
+      "look": "changed",
+      "was": "From 30rem a list row of two or three lines had 9px above its letters and 10px below.",
+      "now": "It has 12px above and below and is about 5px taller. A row of one line keeps its height.",
+      "keep": { "css": ":root { --au-row-air: 0px; }" },
+      "story": "components-data-display-entityrow--states",
+      "design": ["lists", "layout"]
+    },
+    {
+      "components": ["entity-row", "skeleton", "styles"],
+      "look": "changed",
+      "was": "From 30rem the status and the amount of a row with its facts under the name stood between the two lines.",
+      "now": "They stand on the name's line.",
+      "keep": {
+        "css": ":root { --au-row-trail-shift: calc(1.25rem + var(--au-row-air, 0.1875rem) - 50%); }"
+      },
+      "story": "components-data-display-entityrow--states",
+      "design": ["lists", "layout", "status"]
+    },
+    {
+      "components": ["entity-row", "styles"],
+      "look": "changed",
+      "was": "A list row's arrow ended 9 to 11px before the edge of the card's text.",
+      "now": "Its tip ends on that edge; no amount moves.",
+      "keep": { "css": ":root { --au-row-arrow-out: 0px; }" },
+      "story": "components-data-display-list-query-queryrow--many",
+      "design": ["lists", "layout"]
+    }
+  ]
+}
+```
