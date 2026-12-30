@@ -323,6 +323,7 @@
 	import { flushSync, onMount, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { useAurora } from '../_shared/aurora-context.js';
+	import { popEntry } from '../overlay/traversal.js';
 	import Search from '@lucide/svelte/icons/search';
 	import { Button } from '../button/index.js';
 	import { SegmentedControl } from '../segmented-control/index.js';
@@ -666,7 +667,7 @@
 		if (query && searchEntry !== null && historyIndex() === searchEntry) {
 			searchEntry = null;
 			searchRequested = false;
-			history.back();
+			popEntry(router);
 			flushSync();
 			searchButton?.focus({ preventScroll: stickNow });
 			return;
