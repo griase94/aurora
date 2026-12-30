@@ -334,10 +334,10 @@
 	</div>
 	{#if pinned && !wide}
 		<StickyActionBar reserve>
-			<div class="flex gap-2">
-				<Button variant="outline" class="flex-1">Reschedule</Button>
-				<Button class="flex-1">Complete job</Button>
-			</div>
+			{#snippet actions()}
+				<Button variant="outline">Reschedule</Button>
+				<Button>Complete job</Button>
+			{/snippet}
 		</StickyActionBar>
 	{/if}
 {/snippet}
