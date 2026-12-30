@@ -120,7 +120,7 @@
         "--au-tones-*": "42ea0491",
         "--au-figure-*": "43eceb6b",
         "--au-chart-*": "e7da2b69",
-        "--au-tint-*": "b0437ca5",
+        "--au-tint-*": "c55629de",
         "--au-ink-*": "970a72ce",
         "--au-surface*": "5f28af19",
         "--au-edge-*": "1fd4c12f",
@@ -132,15 +132,15 @@
         "--au-primary-partner": "e6287e69"
       },
       "parts": {
-        "--au-*-fill": "c798cab1",
+        "--au-*-fill": "fba396ac",
         "--au-*-text": "c5198a13",
         "--au-*-mark": "084c6ae7",
         "--au-tones-*": "999de408",
-        "--au-tint-*": "9e3f5ea4",
+        "--au-tint-*": "2039a95e",
         "--au-ink-*": "eca82352",
         "--au-surface*": "3c3398ba",
         "--au-button-edge": "f900db4e",
-        "--au-critical-*": "e0caaf5e",
+        "--au-critical-*": "e9da95b6",
         "--au-field-edge": "a42a118b"
       }
     },
@@ -207,6 +207,8 @@
       },
       "parts": {
         "--au-field-*": "33a6bebc",
+        "--au-selected-*": "27fac9b4",
+        "--au-current-*": "2805d9bf",
         "--press-scale": "99c52e20",
         "--dur-*": "61b0b4bd",
         "--ease-*": "e3854e1d"

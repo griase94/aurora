@@ -77,7 +77,8 @@ Roles, by family:
   `0.625rem`), `--au-radius-{inner|control|surface|stage}`, `--au-font-sans`.
 
 **Tints** are one formula: `color-mix(in oklab, X var(--au-tint-mix),
-var(--au-tint-ground))`. Retune the mix or the ground, never a tint. The tints
+var(--au-tint-plane))`. Retune the mix or the ground, never a tint. The ground
+is `--au-tint-ground`, and in Dark on an overlay the page's (section 4). The tints
 of critical, warn and success take their space and their Light share from the
 `tones` axis (section 4). In Dark critical takes 24 % of a cooler red
 (`--au-tones-critical-8`): a share of its fill turns brown there, like a warning.
@@ -725,6 +726,34 @@ look each.
 ```html
 <html data-aurora-brand="aurora" data-aurora-chosen="tint">
 ```
+
+### `plane`: what a tint lies on
+
+| `data-aurora-plane` | What it is for |
+| --- | --- |
+| `page` | the default: a tint is mixed into the card's colour (`--au-tint-ground`) |
+| `overlay` | a dialog, a sheet, a menu, a popover, a toast: in Dark a tint is mixed into the page's ground (`--au-surface`) |
+| `custom` | nothing is set: the element sets the knob itself |
+
+| Knob | page | overlay | What it is |
+| --- | --- | --- | --- |
+| `--au-plane-well` | 0% | 100% | how far a tint in Dark is mixed into the page's ground |
+
+The one axis the app does not choose: Aurora's overlays set it on themselves, and
+an app sets it on an overlay it draws itself. A new overlay in the package gets the
+attribute with its ground; `overlay-plane.test.ts` beside the overlay code holds
+every file that paints `--au-surface-overlay` to it.
+
+**Why a well.** In Dark an overlay is two steps lighter than a card, about as light
+as a tint made for the card: a neutral or a success ground was hardly there. Mixed
+into the overlay's own colour, a tint would be a light patch, and critical text on it
+would fall to 3.9:1. Mixed into the page's ground, every tone is told apart from the
+overlay, and its text has more contrast than on a card. A field goes the other way
+and gets lighter: it is a thing to act on, a tint says something about what is there.
+Light has one white for cards and overlays, so nothing changes there.
+
+**What is not a well.** A toast with the `tint` face is itself the tinted surface,
+not something lying on one: it keeps the card's tint. A tooltip has no tints.
 
 ### `fields`: which way a field leaves its surface in Dark
 

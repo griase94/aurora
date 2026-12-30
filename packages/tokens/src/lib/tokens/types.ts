@@ -152,6 +152,8 @@ export interface LookAxis {
  *            lock, or the value alone.
  * `chosen`   how a chosen filter pill is marked: filled and lit, or a tint
  *            with a ring.
+ * `plane`    what a tint lies on: the page and its cards, or an overlay.
+ *            Aurora's overlays set it themselves.
  * `marks`    how the small mark of a status chip is drawn: the sign alone, in
  *            an outline, or cut out of a filled shape.
  * `status`   whether a status chip draws an edge round its tint.
@@ -267,6 +269,24 @@ export const LOOK_AXES = {
       },
     },
     default: "solid",
+  },
+  plane: {
+    attribute: "data-aurora-plane",
+    does: "What a tint lies on, which decides its ground in Dark. Aurora's overlays set it themselves; an app sets it on an overlay of its own.",
+    presets: ["page", "overlay"],
+    about: {
+      page: {
+        for: "The default: the page and the cards on it, whose colour every tint is mixed into.",
+        promises:
+          "Every tint is lighter than the ground it lies on; its text passes the pairs of the contrast contract.",
+      },
+      overlay: {
+        for: "A dialog, a sheet, a menu, a popover: in Dark they are lighter than a card, so a card's tint is hardly there.",
+        promises:
+          "In Dark a tint is mixed into the page's ground and lies in the overlay like a well, told apart from it in every tone; its text gains contrast. Light does not change.",
+      },
+    },
+    default: "page",
   },
   marks: {
     attribute: "data-aurora-marks",

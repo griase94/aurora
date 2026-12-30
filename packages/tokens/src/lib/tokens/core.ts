@@ -85,7 +85,7 @@ const toneRef = (step: string, description: string) =>
 
 /** `X` at the tint share into the tint ground, mixed in OKLab. */
 const tint = (source: string) =>
-  `color-mix(in oklab, var(--${source}) var(--au-tint-mix), var(--au-tint-ground))`;
+  `color-mix(in oklab, var(--${source}) var(--au-tint-mix), var(--au-tint-plane))`;
 /** The edge of a toned surface: the tone at a fixed share into the card. */
 const edge = (source: string, share = 40) =>
   `color-mix(in oklab, var(--${source}) ${share}%, var(--au-surface-raised))`;
@@ -118,7 +118,7 @@ const statusTint = (
     source,
     `var(--au-tones-${tone}-${knobName})`,
     dark,
-    "var(--au-tint-ground)",
+    "var(--au-tint-plane)",
   );
 const statusEdge = (
   tone: string,
@@ -640,6 +640,13 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "chosen: the ring of a chosen pill without the fill, and of a chosen All that narrows nothing",
   ),
   knob(
+    "plane",
+    "au-plane-well",
+    "percentage",
+    { page: "0%", overlay: "100%" },
+    "plane: how far a tint in Dark is mixed into the page's ground instead of the card's: 0% on the page, 100% on an overlay",
+  ),
+  knob(
     "marks",
     "au-marks-frame",
     "number",
@@ -751,10 +758,10 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Primary",
     "au-primary-tint-hover",
-    "color-mix(in oklab, var(--au-primary-tint-source) 15%, var(--au-tint-ground))",
+    "color-mix(in oklab, var(--au-primary-tint-source) 15%, var(--au-tint-plane))",
     "hover of a brand-tint control: a step deeper instead of grey",
     {
-      dark: "color-mix(in oklab, var(--au-primary-tint-source) 28%, var(--au-tint-ground))",
+      dark: "color-mix(in oklab, var(--au-primary-tint-source) 28%, var(--au-tint-plane))",
       aliases: ["brand-tint-hover"],
     },
   ),
@@ -1199,6 +1206,15 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   ),
 
   // ── Tint formula ──
+  core(
+    "Tint",
+    "au-tint-plane",
+    "var(--au-tint-ground)",
+    "what a tint is mixed into where it lies: the tint ground, and on an overlay in Dark the page's ground",
+    {
+      dark: "color-mix(in oklab, var(--au-surface) var(--au-plane-well), var(--au-tint-ground))",
+    },
+  ),
   core(
     "Tint",
     "au-tint-mix",

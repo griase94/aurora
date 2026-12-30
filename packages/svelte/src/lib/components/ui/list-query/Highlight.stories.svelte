@@ -21,7 +21,7 @@
 			{ n: 1, label: "<mark>: weight 600 always, the match-mark look on top", selector: '[data-slot="highlight"]' },
 			{ n: 2, label: "The match-mark look, one data attribute (A weight, B indigo, C rose underline)", selector: '[data-match-mark]' },
 		],
-		tokens: ["--selection", "--tint-mix", "--tint-ground", "--primary-text", "--ink-900"],
+		tokens: ["--selection", "--tint-mix", "--au-tint-plane", "--primary-text", "--ink-900"],
 		related: ["Components/Data display/List query/SearchField", "Components/Data display/EntityRow"],
 		guards: ["tests/unit/list-query/highlight.test.ts", "packages/svelte/src/lib/components/ui/list-query/Highlight.test.ts"],
 		knownIssues: [],

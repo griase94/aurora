@@ -514,6 +514,7 @@
 		onpointerenter={() => (pointerInside = true)}
 		onpointerleave={() => (pointerInside = false)}
 		class="absolute inset-x-0 top-[calc(100%+4px)] z-50 flex flex-col rounded-surface bg-popover p-1 shadow-elev-3 forced-colors:border forced-colors:border-[CanvasText]"
+		data-aurora-plane="overlay"
 		data-testid="list-query-suggestions"
 	>
 		{#each items as s, i (s.id)}

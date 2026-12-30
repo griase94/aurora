@@ -93,7 +93,7 @@ describe("the colour of pinned chrome", () => {
   it("knows every surface of level 4 that holds an app's own content", () => {
     const raised = globSync("**/*.css", { cwd: UI })
       .filter((file) =>
-        /box-shadow:\s*var\(--(?:au-)?elev-4\)/.test(
+        /box-shadow:\s*var\(--(?:au-)?elev-4(?:-lip)?\)/.test(
           strip(readFileSync(join(UI, file), "utf8")),
         ),
       )

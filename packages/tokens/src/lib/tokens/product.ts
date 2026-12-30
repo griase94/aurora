@@ -33,9 +33,9 @@ function product(
 }
 
 const moneyTint = (source: string) =>
-  `color-mix(in oklab, var(--${source}) var(--tint-mix-money), var(--au-tint-ground))`;
+  `color-mix(in oklab, var(--${source}) var(--tint-mix-money), var(--au-tint-plane))`;
 const tint = (source: string) =>
-  `color-mix(in oklab, var(--${source}) var(--au-tint-mix), var(--au-tint-ground))`;
+  `color-mix(in oklab, var(--${source}) var(--au-tint-mix), var(--au-tint-plane))`;
 
 const SPHERES = [
   ["ideeller", "#0092b1", "#72dee8", "petrol"],

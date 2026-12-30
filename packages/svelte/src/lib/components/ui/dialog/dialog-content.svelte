@@ -483,6 +483,7 @@ through `onDismiss`), and returns focus to the trigger.
 	>
 		{#snippet child({ props })}
 			<div
+				data-aurora-plane="overlay"
 				{...props}
 				{@attach framed ? undefined : keyboardEdge}
 				{@attach surfaceScrolled}
