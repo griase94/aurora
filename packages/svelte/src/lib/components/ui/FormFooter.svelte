@@ -321,7 +321,7 @@
 		bind:this={ref}
 		data-slot="form-footer"
 		data-testid="form-footer"
-		class={cn('flex flex-col gap-3 pt-4', STICKY_FOOTER, className)}
+		class={cn('form-footer-sticky flex flex-col gap-3 pt-4', STICKY_FOOTER, className)}
 		use:stickyFooter
 		{...rest}
 	>

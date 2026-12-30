@@ -193,13 +193,13 @@
     padding-inline: var(--_sheet-pad-start) var(--_sheet-pad-end);
     gap: 1rem;
   }
-  [data-slot="sheet-content"][data-side="bottom"]:not(:has([data-slot="sheet-footer"])) [data-slot="sheet-body"] {
+  [data-slot="sheet-content"][data-side="bottom"]:not(:has([data-slot="sheet-footer"])) .sheet-body {
     padding-block-end: max(var(--sheet-pad), env(safe-area-inset-bottom));
   }
   /* A Body that ends the sheet stops 1px above its edge: the edge is painted
      inside the surface, and a form's pinned footer would cover it. */
   [data-slot="sheet-content"]:not([data-side="bottom"], :has([data-slot="sheet-footer"]))
-    [data-slot="sheet-body"] {
+    .sheet-body {
     margin-block-end: 1px;
     padding-block-end: calc(var(--sheet-pad) - 1px);
   }
@@ -272,7 +272,7 @@
       [data-short]:has([data-slot="sheet-header"], [data-slot="sheet-body"]),
       :has([data-slot="sheet-header"]):not(:has([data-slot="sheet-body"]))
     )
-    > [data-slot="sheet-close-anchor"] {
+    > .sheet-close-anchor {
     position: sticky;
     flex-shrink: 0;
     inset-block-start: 0;
