@@ -7,6 +7,7 @@
   a near-black, white, a pale sand), the button cast that pale colour: a white haze. It casts a
   shadow now. The same goes for the glow under a chosen pill, where the brand's own colour is that pale, and
   for the icon tile of EmptyState (`character="tile"`). A brand with a hue keeps its glow, a yellow one too.
+  In Light that tile's shadow is a little darker in a brand with little hue, such as a slate or sand one.
 - The edge and wash of a selected card row, and the dot of the tone `brand` (StatusPill, Timeline), are mixed from the
   brand's colour where it shows on the card, and from a step of its ramp where it would not: a pale brand (white, sand,
   a pale pink) in Light, a near-black or navy one in Dark had hardly an edge there. With the default brand nothing changes. For a
@@ -74,7 +75,7 @@
       "components": ["empty-state"],
       "look": "changed",
       "was": "In a brand with hardly any hue the icon tile (`character=\"tile\"`) cast a white haze in Dark.",
-      "now": "It casts a shadow.",
+      "now": "It casts a shadow, in Light a little darker than before.",
       "keep": {
         "css": "[data-slot=\"empty-state\"][data-character=\"tile\"] [data-slot=\"empty-state-icon\"] { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 14%, transparent), 0 6px 18px -10px color-mix(in oklab, var(--primary) 45%, transparent); }"
       },
@@ -97,7 +98,7 @@
       "was": "The shipped `neutral` brand was made from the mid grey `#737373`.",
       "now": "It is made from `#262626`: near-black buttons, pills, links and focus ring in Light, near-white ones in Dark.",
       "keep": {
-        "manual": "Before the upgrade copy `@aurora/tokens/brands/neutral.css` into the app, and import the copy instead of the shipped file."
+        "manual": "Before the upgrade copy `@aurora/tokens/brands/neutral.css` into the app, and import the copy instead of the shipped file. After it, take the file from the release you had."
       },
       "design": ["colour"]
     }

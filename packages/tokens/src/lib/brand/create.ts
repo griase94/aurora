@@ -276,7 +276,7 @@ const chosenInk = (p: { primaryText: Lch }): "ink1" | "primaryText" =>
 /**
  * How much of a colour is hue: none up to a chroma of 0.02, all from
  * FAINT_HUE. What a grey may not do (glow, stand as a link in the grey of
- * muted text) fades in between, so no two close seeds look far apart. The
+ * muted text) fades in between instead of turning over at one value. The
  * icon tile of EmptyState has the same share in CSS.
  */
 const hueShare = (c: number): number =>
