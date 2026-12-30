@@ -112,7 +112,7 @@
     {
       "prop": "proof",
       "type": "File | null",
-      "meaning": "A receipt to start with, kept on the device with the draft or shared with the app. A form that posts without leaving the page keeps the chosen one across a refusal by itself; after a full page load it is asked for again. The server has to accept a request as large as the field allows (`maxBytes`, 10 MB here): a host's own limit is often far lower (SvelteKit's node adapter stops at 512K until `BODY_SIZE_LIMIT` is raised), and a refused upload then never reaches the action."
+      "meaning": "A receipt to start with, kept on the device with the draft or shared with the app. It is read once, like `values`: load it before the screen mounts, and hold it to the types and the size the field takes. A form that posts without leaving the page keeps the chosen one across a refusal by itself; after a full page load it is asked for again. The server has to accept a request as large as the field allows (`maxBytes`, 10 MB here): a host's own limit is often far lower (SvelteKit's node adapter stops at 512K until `BODY_SIZE_LIMIT` is raised), and a refused upload then never reaches the action."
     },
     {
       "prop": "submitting",
@@ -256,6 +256,10 @@
     }
   ],
   "gaps": [
+    {
+      "what": "Upload progress: no part shows how far a posted file is. On a slow connection a large receipt only says that it is being sent.",
+      "standIn": "None: the button says \"Sending…\" until the answer is there."
+    },
     {
       "what": "Public page frame: there is no frame for a page outside the app shell (brand header, width, footer links).",
       "standIn": "PublicFrame.svelte, a layout file of this template."

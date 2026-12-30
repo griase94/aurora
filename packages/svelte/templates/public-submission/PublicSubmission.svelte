@@ -89,7 +89,8 @@
 		values?: Partial<ClaimValues>;
 		/**
 		 * A receipt to start with: one kept on the device with the draft, or shared
-		 * with the app. A form that posts without leaving the page keeps the chosen
+		 * with the app. Read once, like `values`: load it before the screen mounts,
+		 * and hold it to the field's types and size yourself. A form that posts without leaving the page keeps the chosen
 		 * one by itself; after a full page load it has to be chosen again.
 		 */
 		proof?: File | null;
