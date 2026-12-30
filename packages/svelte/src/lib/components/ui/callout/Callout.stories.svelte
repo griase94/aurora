@@ -509,7 +509,7 @@
 <Story name="Full width" exportName="FullWidth">
 	{#snippet template()}
 		{#snippet two()}
-			<Button variant="secondary" size="sm">Send reminder</Button>
+			<Button variant="secondary" size="sm">Send all three reminders</Button>
 			<Button variant="secondary" size="sm">Remind me later</Button>
 		{/snippet}
 		{@const title = "Three fees not yet paid"}
@@ -520,7 +520,7 @@
 			<div data-testid="wide-slim"><Callout slim tone="info" title="{title}." {subtitle} actions={two} /></div>
 			<div data-testid="wide-compact">
 				<Callout compact tone="info" title="Draft found." subtitle="It is from last night and holds three expenses totalling €1,234,567.89, two of them still without a receipt.">
-					{#snippet actions()}<Button variant="secondary" size="sm">Restore</Button>{/snippet}
+					{#snippet actions()}<Button variant="secondary" size="sm">Restore the draft</Button>{/snippet}
 				</Callout>
 			</div>
 			<div data-testid="wide-compact-two"><Callout compact tone="warn" {title} {subtitle} actions={two} /></div>
