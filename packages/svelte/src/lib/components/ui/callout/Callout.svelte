@@ -489,7 +489,7 @@
 			   measured on, which took that ink under 4.5:1 in Light (info 3.78,
 			   success 3.86, warn 4.02, critical 4.41). A third of the way to
 			   ink-900 (near-black in Light, near-white in Dark) keeps the tone's
-			   hue and clears AA in both modes, hover wash included. */
+			   hue and clears AA in both modes at rest. */
 			color: color-mix(in oklab, var(--tone-on-tint) 62%, var(--ink-900));
 		}
 		:global(
@@ -513,6 +513,29 @@
 			/* The one press here: the Button's own layer over this wash would cost the label its contrast. */
 			--button-press-mix: 0%;
 			background-image: linear-gradient(color-mix(in oklab, currentColor 14%, transparent) 0 0);
+		}
+		/* Under a wash every label goes one step further towards ink-900: a ghost
+		   label, on the tint itself, to the ink `tinted` has at rest, and
+		   `tinted`, on the deeper tile, past the middle. Both hold 4.5:1 there. */
+		:global(
+			[data-slot='callout-actions'][data-action-style='ghost']
+				[data-slot='button']:is([data-variant='secondary'], [data-variant='ghost']):not(
+					:disabled,
+					[aria-disabled='true'],
+					[data-gate]
+				):is(:hover, :active)
+		) {
+			color: color-mix(in oklab, var(--tone-on-tint) 62%, var(--ink-900));
+		}
+		:global(
+			[data-slot='callout-actions'][data-action-style='tinted']
+				[data-slot='button']:is([data-variant='secondary'], [data-variant='ghost']):not(
+					:disabled,
+					[aria-disabled='true'],
+					[data-gate]
+				):is(:hover, :active)
+		) {
+			color: color-mix(in oklab, var(--tone-on-tint) 40%, var(--ink-900));
 		}
 		/* ghost: at rest the first label stands on the text's edge, and its
 		   invisible well reaches out by the button's padding and border. The

@@ -20,7 +20,7 @@
       "was": "The edge of a critical surface was the faintest of all tones in Dark (#5e272d on a card), the edge of a warning the faintest in Light (#fdd5a8).",
       "now": "The critical edge is as firm as the others in Dark (#7a4249), the warning's comes closer to them in Light (#fbc689).",
       "keep": {
-        "css": ":is([data-aurora-brand], [data-theme]) { --au-critical-edge: color-mix(in oklab, var(--au-critical-fill) 40%, var(--au-surface-raised)); --au-warn-edge: color-mix(in oklab, var(--au-warn-fill) 45%, var(--au-surface-raised)); }"
+        "css": ":is([data-aurora-brand], [data-theme]):not([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"], :is([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"]) *), [data-aurora-tones=\"classic\"] { --au-critical-edge: color-mix(in oklab, var(--au-critical-fill) 40%, var(--au-surface-raised)); --au-warn-edge: color-mix(in oklab, var(--au-warn-fill) 45%, var(--au-surface-raised)); }"
       },
       "story": "components-status-identity-statuspill--all-variants",
       "design": ["buttons", "colour", "edges", "status"]
