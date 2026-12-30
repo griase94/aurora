@@ -438,10 +438,10 @@
 	{/if}
 {/snippet}
 
-<!-- A heading and a card of rows, while they load. -->
 <!-- As high as the title that comes, so nothing under it moves. -->
 {#snippet titleRoom()}<div class="flex h-[1lh] items-center text-title-s"><Skeleton class="w-24" label={null} /></div>{/snippet}
 
+<!-- A heading and a card of rows, while they load. -->
 {#snippet outline(place: string, rows: number)}
 	<div class="{BLOCK} {place}">
 		{@render titleRoom()}
