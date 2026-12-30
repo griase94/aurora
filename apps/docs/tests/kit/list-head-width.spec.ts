@@ -71,7 +71,12 @@ function form(page: Page, root = '[data-testid="list-head-scope"]') {
         'button:not([data-testid="toolbar-state-reset"]), input',
       ).map((el) => {
         const r = el.getBoundingClientRect();
-        return Math.max(left - r.left, r.right - right);
+        // A row of chips that scrolls sideways shows a chip up to its own edge.
+        const row = el.closest(".scroll-x-quiet")?.getBoundingClientRect();
+        return Math.max(
+          left - Math.max(r.left, row?.left ?? r.left),
+          Math.min(r.right, row?.right ?? r.right) - right,
+        );
       });
       return {
         width,
@@ -582,20 +587,19 @@ test("the label of a chip row that wraps stands on its first line", async ({
   page,
 }) => {
   await open(page, QUERY, 1440);
-  await box(page, 560);
+  // The chips wrap where their own row has 34rem; in a narrower one they scroll.
+  await box(page, 720);
   const chips = page.locator(
     '[data-testid^="list-query-quick-"] [role="radio"]',
   );
   const tops = await chips.evaluateAll((all) =>
     all.map((el) => Math.round(el.getBoundingClientRect().top)),
   );
-  // Narrower than any app's row, so that it wraps with these words.
-  if (new Set(tops).size === 1) {
-    await page
-      .locator('[data-testid^="list-query-quick-label-"]')
-      .first()
-      .evaluate((el) => (el.style.marginInlineEnd = "300px"));
-  }
+  // Wider than their words, so that they wrap.
+  if (new Set(tops).size === 1)
+    await chips.evaluateAll((all) =>
+      all.forEach((el) => (el.style.minWidth = "240px")),
+    );
   const middle = async (l: ReturnType<Page["locator"]>) => {
     const r = (await l.boundingBox())!;
     return r.y + r.height / 2;
