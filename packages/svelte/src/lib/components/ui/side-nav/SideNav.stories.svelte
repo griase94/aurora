@@ -290,7 +290,7 @@
 <Story name="Drawer" exportName="Drawer" tags={["!dev"]}>
 	{#snippet template()}
 		<!-- The expanded list inside a panel: no flyouts, the same rows. -->
-		<div class="w-80 max-w-full rounded-xl bg-(--au-surface-overlay) p-3 shadow-(--au-elev-3)">
+		<div class="w-80 max-w-full rounded-xl bg-(--au-surface-overlay) p-3 shadow-(--au-elev-3)" data-aurora-plane="overlay">
 			<SideNav items={FIELD_NAV_SECTIONS} layout="drawer" url={pageOf("drawer", "/schedule")} onclick={follow("drawer")} />
 		</div>
 	{/snippet}
