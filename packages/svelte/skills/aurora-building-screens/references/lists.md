@@ -68,7 +68,7 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
 | Rows of entities                                                | `EntityRow`, `EntityList`: `aurora-skills component <Name>`                                                                                   |
 | Tabular data                                                    | `@aurora/svelte/table` (`import * as Table`): presentational parts; the app renders rows                                                      |
 | Paging                                                          | `Pagination`, or `ListContinuation` for "show more"                                                                                           |
-| Selected rows and bulk actions                                  | `SelectionBar`; flush on phones, a wide floating card from medium widths                                                                      |
+| Selected rows and bulk actions                                  | `SelectionBar`; docked, flush on phones and a card from a 40rem (640 px) window                                                               |
 
 ## Rows and tables
 

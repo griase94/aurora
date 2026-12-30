@@ -57,8 +57,8 @@ wired: the label is written before the control runs any code.
   belongs in it.
 - Does the shared sentence for an empty required field say too little? Then `requiredMessage`, in
   the form's own words.
-- Must the description stay while the error shows? Then `keepDescription`; otherwise the error
-  takes its place.
+- Does the description say how to fill the field in? Then `keepDescription`: it stays while the
+  error shows. Otherwise the error takes its place. `keepHint` on `AuroraRoot` keeps every one.
 
 **Also called**
 
@@ -104,7 +104,9 @@ An error replaces the description (`keepDescription` keeps both) and marks the
 control invalid; the control points only at what is visible. A server error
 steps back on the next edit and returns when `error` or `errorKey` changes. A
 disabled field quiets its label to `ink-500`. `optional` draws the word after
-the label; `required` draws nothing.
+the label; `required` draws nothing. A field nobody can type in, disabled or
+read-only, does not show its placeholder: an example there reads as a value
+(`--au-locked-placeholder: 1` shows it).
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
@@ -122,7 +124,8 @@ In Light every one of them is white and so is the field; its edge carries it. In
 three steps, and a field is **one step lighter** than whichever it stands on, so it is told from
 its ground at a glance; a neutral `Button` beside it is lighter still. That is `--au-field-ground`: a
 layer over the surface, not a colour of its own, so it holds on a surface nobody told it about. A
-disabled field is flat there: it has the quiet edge and ink, and no ground of its own.
+disabled field is flat there: it has the quiet edge and ink, and no ground of its own. An
+empty checkbox or radio is filled in like a field and has the same ground.
 
 <Canvas of={Stories.Grounds} sourceState="none" withToolbar={false} />
 <Controls of={Stories.Grounds} />
@@ -163,6 +166,10 @@ RadioGroup and Switch keep a dashed mark in both looks.
 <Controls of={Stories.ReadOnly} />
 
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+A help text longer than its column wraps under the control.
+
+<Canvas of={Stories.MoreStates} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 

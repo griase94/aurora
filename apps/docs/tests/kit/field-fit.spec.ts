@@ -128,6 +128,25 @@ for (const id of [
   });
 }
 
+test("at rest a whole German IBAN shows on the narrowest phone, hardly smaller", async ({
+  page,
+}) => {
+  // Fields of 272 and 288 px: a page's and a card's column at 320.
+  await open(page, "components-fields-ibanfield--more-states", 320);
+  const cut = await page.locator("input").evaluateAll((inputs) =>
+    (inputs as HTMLInputElement[])
+      .filter((el) => /^DE[\d ]{25}$/.test(el.value))
+      .map((el) => ({
+        cut: el.scrollWidth - el.clientWidth,
+        size: parseFloat(getComputedStyle(el).fontSize),
+      })),
+  );
+  expect(cut.length).toBeGreaterThan(1);
+  expect(Math.max(...cut.map((c) => c.cut))).toBeLessThanOrEqual(1);
+  // 14 px and more on a phone; a browser that rounds each letter to whole pixels needs half a pixel less.
+  expect(Math.min(...cut.map((c) => c.size))).toBeGreaterThanOrEqual(13.5);
+});
+
 // The empty IBAN hero:
 // its structural ghost („DE·· ···· …") is exactly as wide as the IBAN it
 // stands for and steps down with the rest-fit, so it fits wherever the
@@ -365,4 +384,21 @@ test("a long name of a gap wraps on a phone, one that fits stays whole", async (
   });
   expect(after).toBeGreaterThan(before * 1.5);
   expect(room).toBeGreaterThanOrEqual(-1);
+});
+
+test("a text area is as tall as its rows, and never lower than two", async ({
+  page,
+}) => {
+  await open(page, "components-fields-textarea--all-variants", 1440);
+  const areas = await page
+    .locator('textarea[data-slot="textarea-input"]')
+    .evaluateAll((els) =>
+      (els as HTMLTextAreaElement[]).map((el) => {
+        const line = parseFloat(getComputedStyle(el).lineHeight);
+        return { tall: el.offsetHeight, asked: el.rows * line + 20 };
+      }),
+    );
+  expect(areas.length).toBeGreaterThan(2);
+  for (const { tall, asked } of areas)
+    expect(Math.abs(tall - Math.max(80, asked))).toBeLessThanOrEqual(1);
 });

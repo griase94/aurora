@@ -266,6 +266,8 @@
 		invalid?: boolean;
 		/** Static hint, only when the field stands alone (inside a FieldGroup, the group's hint). */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		/** The field's name for gaps and "suggestion below" (default: the text of its `<label>`). */
 		label?: string;
 		/** A fixed affix before the value (`AUS-`, a sign). Never part of the value. It is where the refusal tint plays. */
@@ -283,10 +285,10 @@
 		 * `edge` (default): the status is the trailing edge, its slot
 		 * always reserved; `inside`: the trail keeps the edge, the status sits
 		 * just inside it and takes no room while it shows nothing; `badge`: the
-		 * status rides on the trail's corner, small. Without a trail, `inside`
-		 * keeps the status at the edge, collapsed while empty, and `badge`
-		 * rides on the lead's corner (the date's figure, whose calendar
-		 * leads), or keeps the edge when there is no lead either.
+		 * status stands in the place of the trail's glyph while it shows.
+		 * Without a trail, `inside` keeps the status at the edge, collapsed
+		 * while empty, and `badge` takes the lead's place (the date's figure,
+		 * whose calendar leads), or keeps the edge when there is no lead either.
 		 * @studio
 		 */
 		statusAt?: 'edge' | 'inside' | 'badge';
@@ -329,7 +331,10 @@
 		suggestionDescribe?: string;
 		/** The first submit with a confident, unanswered suggestion stops once and keeps focus in the field. */
 		softStop?: boolean;
-		/** An async resolver is running: spinner after 300 ms. */
+		/**
+		 * An answer is under way: a spinner after 300 ms. A value that is right on its own keeps its
+		 * check until then; where the answer decides whether it is right, pass `check={!resolving}` too.
+		 */
 		resolving?: boolean;
 		/** Where the field shows how far it has got: `ring` in the status slot, `edge` along the bottom edge, `ring+edge` both, `none` nowhere. */
 		fieldCharge?: FieldCharge;
@@ -420,7 +425,7 @@
 </script>
 
 <script lang="ts" generics="V = unknown">
-	import { useMessages } from '../_shared/aurora-context.js';
+	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	import { onFormReset } from '../_shared/form-reset.js';
 	/**
 	 * SmartField — the shell every smart input is built from. A field (email, IBAN, amount, date, postcode) brings a `Mask`
@@ -512,6 +517,7 @@
 		describedBy,
 		invalid = false,
 		hint,
+		keepHint,
 		label,
 		lead,
 		leadInteractive = false,
@@ -559,6 +565,7 @@
 
 	const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 	const host = getFieldLineHost();
+	const aurora = useAurora();
 	// A docs-page still (SmartStill): the field acts focused without the
 	// document's focus, and a frozen still never ends its typing pause.
 	const still = getSmartStill();
@@ -1595,7 +1602,7 @@
 
 	// The status slot of a read-only field holds the lock; an alert takes its place.
 	const locked = $derived(readonly && !disabled && shellTone !== 'critical');
-	/** A badge with no trail to ride on takes the lead's corner instead. */
+	/** Without a trail the status takes the place of the lead's glyph. */
 	const leadBadge = $derived(statusAt === 'badge' && !trail && !!lead && !locked);
 
 	// Marks as display segments: [text before, marked text, …]. The end is one
@@ -2086,7 +2093,7 @@
 			{disabled}
 			{readonly}
 			{...ssrValue}
-			placeholder={raw || ghost ? '' : placeholder}
+			placeholder={raw || (ghost && mounted) ? '' : placeholder}
 			aria-describedby={describedBy ?? (host ? host.hintId : lineId)}
 			aria-invalid={ariaInvalidNow ? 'true' : 'false'}
 			data-slot="smart-input"
@@ -2163,14 +2170,15 @@
 	<FieldLine
 		id={lineId}
 		forId={id}
-		content={lineContent ?? (restAt === 'line' && atRest ? restContent(atRest) : null)}
+		content={lineContent ?? (restAt === 'line' && atRest && !restRow.open ? restContent(atRest) : null)}
 		hinted={!!hint}
+		kept={(keepHint ?? aurora.keepHint) ? hint : undefined}
 		hold={focused}
 		reserve={!disabled && !readonly && lineRows}
 		roomBelow={!!atRest && restRow.open}
 	/>
 	{#if afterLine}<div data-slot="field-after">{@render afterLine()}</div>{/if}
-	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row>
-			{#if restAt === 'after'}{@render atRest()}{/if}
+	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row onfocusin={restRow.focusin} onfocusout={restRow.focusout}>
+			{#if restAt}{@render atRest()}{/if}
 		</div>{/if}
 {/if}

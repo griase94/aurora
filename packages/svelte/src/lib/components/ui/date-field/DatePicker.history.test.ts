@@ -7,8 +7,8 @@
  * memory router stands in, and pushes a real entry on request.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/svelte";
-import { flushSync, tick } from "svelte";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { createRawSnippet, flushSync, tick } from "svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { memoryRouter, type MemoryRouter } from "../_shared/aurora-router.js";
 
@@ -110,6 +110,30 @@ describe("DatePicker sheet and history", () => {
     realEntry = true;
     await openAndPick(onselect);
     expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  // A browser turns both keys into a click; what must not happen is a second way in before it.
+  it.each(["Enter", " "])("the key %j opens the sheet on a phone, never the small calendar", async (key) => {
+    render(DatePicker, { props: { pickerId: "p1", label: "Belegdatum", onselect: vi.fn() } });
+    flushSync();
+    const button = screen.getByTestId("date-field-trigger");
+    button.focus();
+    await fireEvent.keyDown(button, { key });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("date-field-popover")).toBeNull();
+    button.click();
+    flushSync();
+    expect(router.state["datePicker"]).toBe("p1");
+    expect(screen.queryByTestId("date-field-popover")).toBeNull();
+  });
+
+  it("a trigger of the caller's keeps the ink its class names, under a finger too", () => {
+    const trigger = createRawSnippet(() => ({ render: () => "<span>Datum ändern</span>" }));
+    render(DatePicker, { props: { pickerId: "p1", label: "Belegdatum", variant: "bare", trigger, class: "text-primary", onselect: vi.fn() } });
+    flushSync();
+    const classes = screen.getByTestId("date-field-trigger").className;
+    expect(classes).toContain("text-primary");
+    expect(classes).not.toMatch(/text-ink-(500|700)(\s|$)/);
   });
 
   it("closed before the router has added its entry (SvelteKit 3): never Back", async () => {

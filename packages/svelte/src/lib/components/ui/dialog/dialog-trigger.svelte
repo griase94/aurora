@@ -16,27 +16,23 @@
 
 <!--
 @component
-The button that opens the dialog. Focus returns to it when the dialog closes.
+The button that opens the dialog. Focus returns to it when the dialog closes;
+around a menu's row that has left, to the menu's button. Where several open one
+dialog, to the one that was pressed.
 -->
 <script lang="ts">
 	import { Dialog as DialogPrimitive } from "bits-ui";
-	import { getDialogContext } from "./context.js";
+	import { dialogTrigger } from "./trigger.svelte.js";
 
-	let { ref = $bindable(null), type = "button", ...restProps }: DialogTriggerProps = $props();
+	let { ref = $bindable(null), type = "button", onclick, onkeydown, ...restProps }: DialogTriggerProps = $props();
 
-	const ctx = getDialogContext();
-	$effect(() => {
-		if (!ctx) return;
-		ctx.trigger = ref;
-		return () => {
-			if (ctx.trigger === ref) ctx.trigger = null;
-		};
-	});
+	const press = dialogTrigger(() => ref, () => ({ onclick, onkeydown }));
 </script>
 
 <DialogPrimitive.Trigger
 	bind:ref
 	data-slot="dialog-trigger"
 	{type}
-	{...restProps as Omit<DialogPrimitive.TriggerProps, "ref" | "type">}
+	{...restProps as Omit<DialogPrimitive.TriggerProps, "ref" | "type" | "onclick" | "onkeydown">}
+	{...press}
 />

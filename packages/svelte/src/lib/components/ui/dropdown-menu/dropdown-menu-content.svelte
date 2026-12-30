@@ -16,6 +16,7 @@
 	import { warnOnce } from "../dialog/context.js";
 	import { watchArrival } from "../overlay/arrival.svelte.js";
 	import { createFocusOnce } from "../overlay/focus-once.js";
+	import { nameMenuButton } from "../overlay/menu-row.js";
 	import { moreAbove, moreBelow } from "../overlay/more-below.js";
 	import { overlayPresentation } from "../overlay/presentation.svelte.js";
 	import { watchContent } from "../overlay/watch-content.js";
@@ -90,6 +91,10 @@
 			phase = form === "pending" ? "waiting" : "open";
 			opened = form === "pending" ? undefined : form;
 		}
+	});
+	// In either form: a dialog that a row opens comes back to the button.
+	$effect(() => {
+		if (ref) nameMenuButton(ref, () => menu?.trigger ?? null);
 	});
 	watchArrival(() => ref, () => !!menu?.open && shown === "anchored", () => menu?.complete(true));
 	$effect.pre(() => {
