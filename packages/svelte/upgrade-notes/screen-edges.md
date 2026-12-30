@@ -4,10 +4,9 @@
   bars' fill on a phone, and in `frame="tone"` at every width, else the frame's ground. It shows past the page's end and
   in an empty scrollbar gutter. A phone is reported to show it around its notch and under its own bars too; that is not yet
   seen on a device. Before, `body` had the page's background (`bg-background`) under every frame.
-  With `frame="blend"` and the default colours nothing changes, and nothing on a page without a shell.
+  With `frame="blend"` and the default colours no colour changes, and none on a page without a shell.
   It is plain CSS on `html` and `body`, so a change of mode, brand or theme while the app runs changes it with the rest of the page.
-  Safari on an iPhone keeps its old strips on a scrolled page, so there the shell lets `body` grow by one pixel for two frames after a change, and it reads
-  them again. A script that writes a colour on `html` or `body` when the theme changes has to go: it holds the old colour. A bar of your own at the
+  Safari on an iPhone or iPad keeps its old strips on a scrolled page, so there the page grows by one pixel for two frames after a change, also without a shell: that made it read them again in the iOS 27.3 simulator, with test pages. A script that writes a colour on `html` or `body` when the theme changes has to go: it holds the old colour. A bar of your own at the
   window's edge needs a solid `background-color`: one with only a blur or a gradient is not read.
 - One `theme-color` tag follows the theme at run time: the fill of the banner or the top bar, and the page's ground where
   there is no `AppShell` below `provideAurora` or `AuroraRoot`. `themeColor` on `AppShell` or in the context names another:

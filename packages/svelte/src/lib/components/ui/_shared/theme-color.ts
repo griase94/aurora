@@ -13,7 +13,7 @@
  * Aurora's goes before them.
  */
 
-import { edgeReader } from "./edge-reread.js";
+import { forgetEdges, readEdges } from "./edge-reread.js";
 
 /**
  * `top` (default) the fill at the page's upper edge, a banner or the top bar,
@@ -121,11 +121,10 @@ function watch(): () => void {
     frame ||= requestAnimationFrame(() => {
       frame = 0;
       write();
-      edges.read();
+      readEdges([document.documentElement, document.body, bar, ...(ground ?? [])], tag?.content);
     });
   };
   const { band, bar, ground } = claims.at(-1)?.() ?? {};
-  const edges = edgeReader(() => [document.documentElement, document.body, band, bar, ...(ground ?? [])]);
   const seen = new MutationObserver(later);
   // Any attribute can carry a look, an app's own included; what a write finds unchanged it leaves alone.
   let el: HTMLElement | null = ground?.find(Boolean) ?? document.body;
@@ -144,7 +143,6 @@ function watch(): () => void {
   later();
   return () => {
     cancelAnimationFrame(frame);
-    edges.stop();
     seen.disconnect();
     document.removeEventListener("transitionend", faded);
     dark?.removeEventListener?.("change", later);
@@ -156,7 +154,11 @@ function restart(): void {
   cancelAnimationFrame(idle);
   stop = claims.length > 0 ? watch() : null;
   // An effect that asks again lets go first: the tag stays until the frame says that nobody did.
-  if (!stop) idle = requestAnimationFrame(write);
+  if (!stop)
+    idle = requestAnimationFrame(() => {
+      write();
+      forgetEdges();
+    });
 }
 
 /**

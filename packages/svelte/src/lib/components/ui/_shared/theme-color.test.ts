@@ -92,40 +92,63 @@ describe("the page's theme-color", () => {
     document.documentElement.classList.toggle("dark");
   });
 
-  it("lets the page grow for two frames after a switch where Safari paints strips, and only there", async () => {
-    const { body } = document;
-    const bar = band("rgb(10, 20, 30)");
-    const grown: string[] = [];
-    const seen = new MutationObserver(() => grown.push(body.style.paddingBottom));
-    seen.observe(body, { attributes: true });
-    const turn = async (fill: string) => {
-      bar.style.background = fill;
-      document.documentElement.classList.toggle("dark");
-      await frame();
-      await frame();
-      await frame();
-    };
-    try {
-      for (const strips of [false, true]) {
-        vi.stubGlobal("CSS", { supports: (name: string) => strips && name === "-webkit-touch-callout" });
-        body.style.paddingBottom = "4px";
-        const release = await claim({ color: "none", bar });
-        await frame();
-        grown.length = 0;
-        // A change that leaves the fills alone asks for nothing.
-        await turn(bar.style.background);
-        expect(grown).toEqual([]);
-        await turn(strips ? "rgb(1, 1, 1)" : "rgb(2, 2, 2)");
-        expect(grown.some((value) => value.includes("1px"))).toBe(strips);
-        expect(body.style.paddingBottom).toBe("4px");
-        release();
-        releases = [];
+  describe("where Safari paints strips at the screen's edges", () => {
+    /** The rules that let the page grow, now. */
+    const grown = () => document.adoptedStyleSheets.length;
+    const strips = (yes: boolean) => vi.stubGlobal("CSS", { supports: (name: string) => yes && name === "-webkit-touch-callout" });
+    const next = () => new Promise((done) => requestAnimationFrame(done));
+    /** The most rules seen in the frames after a change. */
+    const most = async (change: () => void) => {
+      let max = 0;
+      change();
+      for (let i = 0; i < 6; i++) {
+        await next();
+        max = Math.max(max, grown());
       }
-    } finally {
-      seen.disconnect();
+      return max;
+    };
+    const paint = (el: HTMLElement, fill: string) => () => {
+      el.style.background = fill;
+      document.documentElement.classList.toggle("dark");
+    };
+    afterEach(() => {
       vi.unstubAllGlobals();
-      body.style.paddingBottom = "";
-    }
+      document.documentElement.classList.remove("dark");
+    });
+
+    it("lets the page grow for two frames after a change of the fills, and leaves body's own style alone", async () => {
+      strips(true);
+      const bar = band("rgb(10, 20, 30)");
+      const own = document.body.getAttribute("style");
+      await claim({ color: "none", bar });
+      expect(await most(paint(bar, "rgb(10, 20, 30)"))).toBe(0);
+      expect(await most(paint(bar, "rgb(1, 1, 1)"))).toBe(1);
+      expect(grown()).toBe(0);
+      expect(document.body.getAttribute("style")).toBe(own);
+      // Once more when a fade or a view transition is over.
+      await vi.waitFor(() => expect(grown()).toBe(1), { timeout: 1500, interval: 5 });
+      await vi.waitFor(() => expect(grown()).toBe(0));
+    });
+
+    it("does so too when the claim asks again in the same moment, as a new mode of the provider makes it", async () => {
+      strips(true);
+      const bar = band("rgb(10, 20, 30)");
+      const release = await claim({ color: undefined, bar });
+      expect(
+        await most(() => {
+          release();
+          paint(bar, "rgb(1, 1, 1)")();
+          releases = [claimThemeColor(() => ({ color: undefined, bar }))];
+        }),
+      ).toBe(1);
+    });
+
+    it("does nothing in another browser", async () => {
+      strips(false);
+      const bar = band("rgb(10, 20, 30)");
+      await claim({ color: undefined, bar });
+      expect(await most(paint(bar, "rgb(1, 1, 1)"))).toBe(0);
+    });
   });
 
   it("follows a band that changes its look at the same height", async () => {
