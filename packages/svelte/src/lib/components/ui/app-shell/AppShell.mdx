@@ -221,29 +221,34 @@ above and below. Below a 40rem shell `sheet` is `blend`.
 
 <Canvas of={Stories.FrameCompared} sourceState="none" withToolbar={false} />
 
-**The screen's edges.** The window around the shell wears the frame's ground, in
-every `frame`: past the page's end, at a phone's notch and under its home
-indicator. Nothing to build, as long as the app's own html says
-`viewport-fit=cover` and names the theme on `<html>`. Name the ground on `html`
-too (`--au-app-shell-ground`): a colour set on the shell alone stays in the shell.
-`--au-page-ground` on `html` gives the window another colour than the frame. A
-background of your own on `body` lies over both.
+**The screen's edges.** The window around the shell wears what stands at its
+edges: on a phone, and in `tone` at every width, the bars' fill, else the frame's
+ground. That is what shows past the page's end, at a phone's notch and under its
+home indicator. It asks two things of the app's own html: `viewport-fit=cover`,
+and the theme named on `<html>`. Name the colours of the bars and the ground on
+`html` too (`--au-app-shell-bar-surface`, `--au-app-shell-ground`): set on the
+shell alone they stay in the shell. `--au-page-ground` on `html` gives the window
+a colour of its own. These are flat colours; behind a gradient name one here.
+A background of the app's own on `html` or `body` is left alone; on `body` it
+lies over the window's, unless it stands in Tailwind's base layer, which Aurora's
+comes after.
 
 `themeColor` says which colour a browser may give its own bars, in one
 `theme-color` tag that follows the theme at run time:
 
-| `themeColor`    | The tag holds                                                       |
-| --------------- | ------------------------------------------------------------------- |
-| `top` (default) | the fill at the page's upper edge: a banner, else the top bar       |
-| `ground`        | the frame's ground                                                  |
-| `none`          | no tag from Aurora                                                  |
-| a CSS colour    | that colour, `var()` and `light-dark()` included                    |
+| `themeColor`    | The tag holds                                                 |
+| --------------- | ------------------------------------------------------------- |
+| `top` (default) | the fill at the page's upper edge: a banner, else the top bar |
+| `ground`        | the frame's ground                                            |
+| `none`          | no tag from Aurora                                            |
+| a CSS colour    | that colour, `var()` and `light-dark()` included              |
 
-Of a gradient it takes the colour at the upper edge, and a fill one can see
-through is laid over the ground. A `theme-color` tag the app wrote itself stays
-in force until `themeColor` is named here or in the context. Not every browser
-reads the tag: where it does not, the bar's own fill and the ground carry the
-colour.
+Of a gradient it takes the first colour, or the last where it runs upwards, and a
+fill one can see through is laid over the ground. A `theme-color` tag the app
+wrote itself stays in force until `themeColor` is named here or in the context.
+Tags that are only for the first paint, one for Light and one for Dark, carry
+`data-aurora`: Aurora's tag goes before them. Not every browser reads the tag:
+where it does not, the bar's own fill and the window's colour do the work.
 
 <Canvas of={Stories.ScreenEdges} sourceState="none" />
 

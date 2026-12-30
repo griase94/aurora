@@ -3,6 +3,7 @@
  * the notch, the bars under the safe areas, and the document's theme-color.
  * What the browser's own bars make of it is for a device.
  */
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
@@ -15,7 +16,10 @@ async function open(page: Page, width: number, height = 844, theme = "Light") {
   await page.goto(`${storyUrl(EDGES)}&globals=theme:${theme}`, {
     waitUntil: "load",
   });
-  await expect(slot(page, "app-shell")).toHaveAttribute("data-canvas", "");
+  await expect(slot(page, "app-shell")).toHaveAttribute(
+    "data-canvas",
+    width < 640 ? "phone" : "wide",
+  );
 }
 
 const pick = (page: Page, group: string, value: string) =>
@@ -57,32 +61,90 @@ const fills = (page: Page) =>
     };
   });
 
+/** What stands at the window's edges: the bars on a phone and in `tone`, else the ground. */
+const outside = async (page: Page, width: number, frame: string) => {
+  const seen = await fills(page);
+  return width < 640 || frame === "tone" ? seen.bar : seen.ground;
+};
+
 for (const width of [390, 744, 1280])
-  test(`the window around the frame is its ground in every frame, Light and Dark: ${width}`, async ({
+  test(`the window around the frame wears what stands at its edges, Light and Dark: ${width}`, async ({
     page,
   }) => {
     await open(page, width);
-    const grounds = new Set<string>();
+    const colours = new Set<string>();
     for (const theme of ["Light", "Dark"]) {
       await pick(page, "Theme", theme);
       for (const frame of ["sheet", "tone", "blend"]) {
         await pick(page, "Frame", frame);
-        await expect
-          .poll(async () => {
-            const { html, body, ground } = await fills(page);
-            return [html, body].every((fill) => fill === ground);
-          }, `${frame} ${theme}`)
-          .toBe(true);
-        grounds.add(`${theme} ${(await fills(page)).ground}`);
+        const agree = async () => {
+          const { html, body } = await fills(page);
+          const wanted = await outside(page, width, frame);
+          return html === wanted && body === wanted;
+        };
+        await expect.poll(agree, `${frame} ${theme}`).toBe(true);
+        colours.add(`${theme} ${(await fills(page)).body}`);
+        // The first paint, before the shell has measured itself.
+        await slot(page, "app-shell").evaluate((el) => {
+          el.dataset["was"] = el.dataset["canvas"];
+          el.removeAttribute("data-canvas");
+          el.removeAttribute("data-measured");
+        });
+        const { html, body } = await fills(page);
+        await slot(page, "app-shell").evaluate((el) => {
+          el.dataset["canvas"] = el.dataset["was"];
+          el.dataset["measured"] = "";
+        });
+        const settled = (await fills(page)).body;
+        expect([html, body], `${frame} ${theme}, first`).toEqual([
+          settled,
+          settled,
+        ]);
       }
     }
-    expect(grounds.size).toBeGreaterThanOrEqual(width < 640 ? 3 : 5);
+    // Light and Dark differ, and from a tablet on the sheet's ground from the others.
+    expect(colours.size).toBeGreaterThanOrEqual(width < 640 ? 3 : 5);
   });
 
-test("a theme on body alone keeps html bare, and the app's own ground wins", async ({
+test("a bar in the app's own colour goes on around a phone's page", async ({
   page,
 }) => {
   await open(page, 390);
+  const own = await page.addStyleTag({
+    content: "html { --au-app-shell-bar-surface: rgb(9, 8, 7); }",
+  });
+  await expect
+    .poll(async () => {
+      const { html, body, bar } = await fills(page);
+      return [html, body, bar];
+    })
+    .toEqual(["#090807", "#090807", "#090807"]);
+  await own.evaluate((el) => (el as HTMLElement).remove());
+});
+
+test("the app's own grounds win, and a theme on body alone keeps html bare", async ({
+  page,
+}) => {
+  await open(page, 744);
+  const set = async (content: string) => {
+    const tag = await page.addStyleTag({ content });
+    const { html, body } = await fills(page);
+    await tag.evaluate((el) => (el as HTMLElement).remove());
+    return { html, body };
+  };
+  expect(await set("html { --au-page-ground: rgb(1, 2, 3); }")).toEqual({
+    html: "#010203",
+    body: "#010203",
+  });
+  // In any layer, Tailwind's base included.
+  for (const css of [
+    "html { background: rgb(4, 5, 6); }",
+    "@layer base { html { background: rgb(4, 5, 6); } }",
+  ])
+    expect((await set(css)).html, css).toBe("#040506");
+  expect((await set("body { background: rgb(4, 5, 6); }")).body).toBe(
+    "#040506",
+  );
   await page.evaluate(() => {
     document.body.dataset["theme"] = "aurora";
     document.body.classList.add("dark");
@@ -91,20 +153,45 @@ test("a theme on body alone keeps html bare, and the app's own ground wins", asy
   const seen = await fills(page);
   expect(seen.body).toBe(seen.ground);
   expect(seen.body).not.toBe("#ffffff");
-  await page.evaluate(() => {
-    document.body.classList.remove("dark");
-    delete document.body.dataset["theme"];
-    document.documentElement.style.setProperty(
-      "--au-page-ground",
-      "rgb(1, 2, 3)",
-    );
+});
+
+test("without a shell the page keeps what the app gives it", async ({
+  page,
+}) => {
+  await open(page, 390);
+  await slot(page, "app-shell").evaluate((el) => el.remove());
+  const bare = await fills(page);
+  expect([bare.html, bare.body]).toEqual(["none", "#ffffff"]);
+  await page.addStyleTag({
+    content: "@layer base { html { background: rgb(4, 5, 6); } }",
   });
-  await expect
-    .poll(async () => {
-      const { html, body } = await fills(page);
-      return [html, body];
-    })
-    .toEqual(["#010203", "#010203"]);
+  expect((await fills(page)).html).toBe("#040506");
+});
+
+test("the note's way back gives the former colours", async ({ page }) => {
+  const note = readFileSync(
+    new URL(
+      "../../../../packages/svelte/upgrade-notes/screen-edges.md",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const entry = /```json aurora-entry\n([\s\S]*?)```/.exec(note)![1]!;
+  const { css } = JSON.parse(entry).changes[0].keep;
+  for (const [width, frame, html] of [
+    [744, "sheet", "ground"],
+    [744, "tone", "none"],
+    [390, "tone", "none"],
+  ] as const) {
+    await open(page, width);
+    await pick(page, "Frame", frame);
+    await page.addStyleTag({ content: css });
+    const seen = await fills(page);
+    expect(seen.body, `${frame} ${width}`).toBe("#ffffff");
+    expect(seen.html, `${frame} ${width}`).toBe(
+      html === "ground" ? seen.ground : "none",
+    );
+  }
 });
 
 test("a shell in a box leaves the page its own ground and writes no theme-color", async ({
@@ -145,6 +232,17 @@ test("the theme-color follows what stands at the upper edge, and the theme at ru
   await pick(page, "Banner", "on");
   await says("banner");
   await pick(page, "Banner", "off");
+  await says("bar");
+  // A bar that fades to its new colour is read where it arrives.
+  await page.addStyleTag({
+    content:
+      '[data-slot="app-shell-topbar"] { transition: background-color 0.2s linear !important; }',
+  });
+  await pick(page, "Theme", "Dark");
+  await page.waitForTimeout(500);
+  await says("bar");
+  await pick(page, "Theme", "Light");
+  await page.waitForTimeout(500);
   await says("bar");
   // Scrolling is no change of the theme.
   const still = (await fills(page)).tag;

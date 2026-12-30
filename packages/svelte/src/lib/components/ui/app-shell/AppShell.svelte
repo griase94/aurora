@@ -87,7 +87,7 @@
 		subitemHeight?: NavSubitemHeight | (string & {});
 		/** How the bars meet the page: `sheet` (default) the page is a raised sheet on the app's ground, `tone` a frame around a slightly tinted page, `blend` they are the page's own edge. Below a 40rem shell `sheet` is `blend`. */
 		frame?: AppShellFrame;
-		/** The page's `theme-color`, which some browsers paint around the page, while the shell fills the window: `top` (default) the fill of the banner or the top bar, `ground` the frame's ground, `none` no tag, or a CSS colour. It follows the theme at run time. Unset, the context's `themeColor` counts, and a `theme-color` tag of the app's own stays in force. */
+		/** The page's `theme-color`, which some browsers paint around the page, while the shell fills the window: `top` (default) the fill of the banner or the top bar, `ground` the frame's ground, `none` no tag, or a CSS colour. It follows the theme at run time. Unset, the context's `themeColor` counts, and a `theme-color` tag of the app's own stays in force; mark a tag that is only for the first paint with `data-aurora`. */
 		themeColor?: ThemeColor;
 		/** How the bottom bar's centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. While the page has a primary button or pins an action of its own, every look wears the tint. With `actionContent="label"` the default is `seated`. */
 		actionLook?: BottomNavActionVariant;
@@ -879,10 +879,8 @@
 		if (!fillsWindow || !ref) return;
 		// What paints the upper edge anew: another frame, a band that comes or goes, another form of the shell.
 		void [frame, bannerH, phone];
-		const color = themeColor ?? aurora.themeColor;
-		const ground = [ref, frameEl];
-		const top = [bannerEl, topEl];
-		return claimThemeColorLater(() => ({ color, top, ground }));
+		const claim = { color: themeColor ?? aurora.themeColor, band: bannerEl, bar: topEl, ground: [ref, frameEl] };
+		return claimThemeColorLater(() => claim);
 	});
 
 	// The latest mounted shell writes the insets and the shell tokens (`--tabbar-h`,
@@ -977,7 +975,7 @@
 	data-rail-labels={labels}
 	data-nav-mark={navMark}
 	data-frame={frame}
-	data-canvas={fillsWindow ? "" : undefined}
+	data-canvas={fillsWindow ? (phone ? "phone" : "wide") : undefined}
 	data-topbar-align={barAlign}
 	data-page-anchor={anchor}
 	{...rest}

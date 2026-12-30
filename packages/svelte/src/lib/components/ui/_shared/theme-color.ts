@@ -23,8 +23,10 @@ export type ThemeColor = "top" | "ground" | "none" | (string & {});
 export interface ThemeColorClaim {
   /** What the app named; undefined for the default. */
   readonly color: ThemeColor | undefined;
-  /** The parts that can stand at the upper edge, the uppermost first. */
-  readonly top?: readonly (HTMLElement | null | undefined)[];
+  /** The band over the bar, a box around whatever the app puts there. */
+  readonly band?: HTMLElement | null;
+  /** The bar at the upper edge where no band shows. */
+  readonly bar?: HTMLElement | null;
   /** The elements whose fills make the ground over the page's own, the lowest first. */
   readonly ground?: readonly (HTMLElement | null | undefined)[];
 }
@@ -60,7 +62,7 @@ function flat(all: string[]): string | null {
 
 const COLOUR = /(?:#[\da-f]{3,8}\b|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\))/gi;
 
-/** What an element paints at its upper edge: its colour, and over it a gradient's colour there. */
+/** What an element paints at its upper edge: its colour, and over it that of a gradient, exact for one from top to bottom. */
 function fillsOf(el: Element): string[] {
   const { backgroundColor, backgroundImage } = getComputedStyle(el);
   const stops = /gradient\(/.test(backgroundImage) ? backgroundImage.match(COLOUR) : null;
@@ -69,29 +71,27 @@ function fillsOf(el: Element): string[] {
   return edge ? [backgroundColor, edge] : [backgroundColor];
 }
 
-function resolve({ color = "top", top = [], ground = [] }: ThemeColorClaim): string | null {
+function resolve({ color = "top", band, bar, ground = [] }: ThemeColorClaim): string | null {
   if (color === "none") return null;
   if (color !== "top" && color !== "ground") {
-    // A variable or light-dark() is resolved where the theme stands.
+    // A variable or light-dark() is resolved where the theme stands; one without a value leaves the fill clear.
     const probe = (ground.find(Boolean) ?? document.body).appendChild(document.createElement("i"));
     probe.hidden = true;
-    probe.style.color = color;
-    const value = probe.style.color ? getComputedStyle(probe).color : "";
+    probe.style.backgroundColor = color;
+    const value = getComputedStyle(probe).backgroundColor;
     probe.remove();
-    return value ? flat([value]) : null;
+    return flat([value]);
   }
   const page = [document.documentElement, document.body, ...ground].flatMap((el) => (el ? fillsOf(el) : []));
-  const bar = color === "top" ? top.find((el) => el && el.getBoundingClientRect().height > 0) : null;
-  if (!bar) return flat(page);
-  // A band is often a plain box around the part that paints it: a child counts as long as it fills the band's edge.
-  const edge = bar.getBoundingClientRect();
-  const over = fillsOf(bar);
-  for (let el = bar.firstElementChild; el; el = el.firstElementChild) {
+  if (color === "ground") return flat(page);
+  const edge = band?.getBoundingClientRect();
+  if (!band || !edge?.height) return flat([...page, ...(bar && bar.getBoundingClientRect().height > 0 ? fillsOf(bar) : [])]);
+  // Whatever fills the band's upper edge from end to end paints it, however the app has wrapped it.
+  const over = [...band.querySelectorAll("*")].filter((el) => {
     const box = el.getBoundingClientRect();
-    if (box.top > edge.top + 1 || box.width < edge.width - 1) break;
-    over.push(...fillsOf(el));
-  }
-  return flat([...page, ...over]);
+    return box.height > 0 && box.top <= edge.top + 1 && box.width >= edge.width - 1;
+  });
+  return flat([...page, ...[band, ...over].flatMap(fillsOf)]);
 }
 
 function write(): void {
@@ -119,17 +119,27 @@ function watch(): () => void {
       write();
     });
   };
+  const { band, bar, ground } = claims.at(-1)?.() ?? {};
   const seen = new MutationObserver(later);
-  const attributes = { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-aurora-brand", "data-aurora-mode"] };
-  let el: HTMLElement | null = claims.at(-1)?.().ground?.find(Boolean) ?? document.body;
-  for (; el; el = el.parentElement) seen.observe(el, attributes);
+  // Any attribute can carry a look, an app's own included; what a write finds unchanged it leaves alone.
+  let el: HTMLElement | null = ground?.find(Boolean) ?? document.body;
+  for (; el; el = el.parentElement) seen.observe(el, { attributes: true });
+  if (bar) seen.observe(bar, { attributes: true });
+  if (band) seen.observe(band, { attributes: true, childList: true, subtree: true });
   seen.observe(document.head, { childList: true });
+  // A fill that fades is read again once it has arrived.
+  const faded = (e: TransitionEvent) => {
+    const at = e.target as Node;
+    if (e.propertyName.startsWith("background") && (at === bar || band?.contains(at) || ground?.includes(at as HTMLElement) || at === document.body || at === document.documentElement)) later();
+  };
+  document.addEventListener("transitionend", faded);
   const dark = globalThis.matchMedia?.("(prefers-color-scheme: dark)");
   dark?.addEventListener?.("change", later);
   later();
   return () => {
     cancelAnimationFrame(frame);
     seen.disconnect();
+    document.removeEventListener("transitionend", faded);
     dark?.removeEventListener?.("change", later);
   };
 }

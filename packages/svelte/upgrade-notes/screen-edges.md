@@ -1,35 +1,39 @@
 # The edges of a phone's screen follow the theme
 
-- The browser's window has the frame's ground. `body` paints `--au-page-ground`, and an `AppShell` that fills the window
-  sets it to its own ground, in every `frame` and at every width. It shows past the page's end, and where a phone paints
-  around the page. Before, `body` had `--background` under every frame, so a page with `frame="tone"` or `"sheet"` ended
-  in another colour. With `frame="blend"` and without a shell nothing changes.
+- Around an `AppShell` that fills the window, `html` and `body` have the colour of what stands at the window's edges: the
+  bars' fill on a phone, and in `frame="tone"` at every width, else the frame's ground. It shows past the page's end, in an
+  empty scrollbar gutter, and where a phone paints around the page. Before, `body` had `--background` under every frame.
+  With `frame="blend"` and the default colours nothing changes, and nothing on a page without a shell.
 - One `theme-color` tag follows the theme at run time: the fill of the banner or the top bar, and the page's ground where
   there is no `AppShell` below `provideAurora` or `AuroraRoot`. `themeColor` on `AppShell` or in the context names another:
   `top`, `ground`, `none` or a CSS colour. A `theme-color` tag of the app's own stays in force until the app names one.
-- Find: `grep -rnE "theme-color|themeColor" src` and `grep -rnE "(html|body)[^{]*\{[^}]*background|<body[^>]*bg-" src`.
-  A background of the app's own on `body` still wins, so it covers the frame's ground.
-- Do: take out a background on `html` or `body` that only repeats `--background`. Set another ground once, as
-  `--au-page-ground` on `html`. Take out a `theme-color` tag with one fixed colour, or a script that writes it.
-  Put `data-theme` and the class or attribute for Dark on `html`.
+- Find: `grep -rnE "theme-color|themeColor|--au-app-shell-(ground|bar-surface|nav-surface)" src`, and
+  `grep -rnE -A8 "(^|[ ,}])(html|body)[^{;]*\{|<(html|body)" src | grep -E "background|bg-"`. The second lists every
+  background near `html` and `body`; read the lines above each hit.
+- Do: take out a background on `html` or `body` that only repeats `--background`: outside Tailwind's base layer it covers
+  the new colour. Where a bar or the ground has a gradient, name a flat colour as `--au-page-ground` on `html`. Set the
+  shell's colours on `html`, not on the shell. Take out a `theme-color` tag with one fixed colour, and a script that writes
+  it; mark a pair for the first paint with `data-aurora`. Put `data-theme` and the class or attribute for Dark on `html`.
+- To keep the former look: the CSS below for the window, and for the tag `themeColor="none"` on `AppShell`, or once in
+  `provideAurora` or `AuroraRoot`, which also covers pages without a shell.
 - Check: on a phone the strip at the notch, the strip at the bottom and the page pulled at both ends, in Light and Dark.
 
 ```json aurora-entry
 {
   "changes": [
     {
-      "components": ["app-shell"],
+      "components": ["app-shell", "styles"],
       "look": "changed",
-      "was": "Past the page's end the window had --background, also around a frame with another ground.",
-      "now": "It has the frame's ground.",
+      "was": "body had --background around every frame, and only a sheet from 40rem gave html its ground.",
+      "now": "The window has the bars' fill on a phone and in tone, else the frame's ground.",
       "keep": {
-        "css": "html { --au-page-ground: var(--background); }"
+        "css": "body { background-color: var(--background); } html:not(:has([data-slot=\"app-shell\"][data-frame=\"sheet\"][data-canvas=\"wide\"])) { background-color: transparent; }"
       },
       "story": "components-page-frames-appshell--screen-edges",
       "design": ["colour"]
     },
     {
-      "components": ["app-shell", "aurora-root"],
+      "components": ["app-shell"],
       "look": "changed",
       "was": "The page had no theme-color tag unless the app wrote one.",
       "now": "One tag follows the bar's fill and the theme.",
@@ -41,6 +45,20 @@
         }
       },
       "story": "components-page-frames-appshell--screen-edges",
+      "design": ["colour"]
+    },
+    {
+      "components": ["aurora-root", "_shared"],
+      "look": "changed",
+      "was": "A page without a shell had no theme-color tag unless the app wrote one.",
+      "now": "One tag has the page's ground and follows the theme.",
+      "keep": {
+        "prop": {
+          "component": "AuroraRoot",
+          "name": "themeColor",
+          "value": "none"
+        }
+      },
       "design": ["colour"]
     }
   ]
