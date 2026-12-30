@@ -931,7 +931,7 @@
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (homeHref, NavItem.href) -->
 	<!-- A mark alone is narrower than a finger: hit-area is 44 px there and changes no look. -->
 	<a data-slot="app-shell-home" class="app-shell-home hit-area" href={home} inert={away} aria-label={t.home({ name: aurora.brand?.name })}>
-		{#if inBar}<span class="app-shell-brand" data-slot="app-shell-brand">{@render mark(state)}</span>{:else}{@render mark(state)}{/if}
+		{#if inBar}<span class="app-shell-brand" data-slot="app-shell-brand"><span class="app-shell-brand-parts">{@render mark(state)}</span></span>{:else}{@render mark(state)}{/if}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}

@@ -10,11 +10,10 @@
   line. With `navigation="top"` the brand keeps its width and the scope is cut; from 56rem on, where the links stand in the
   row, the search narrows to 10rem before they do, and the scope keeps its width. A title that would leave the
   scope less than 9rem stays out of the bar, also with `titleInBar="always"`.
-- From 40rem on, a desktop too, a brand of your own beside a scope is as wide as it is while the row has the room, and is
-  then cut at its end; before, it lay over the scope. A logo without a width of its own keeps `--au-app-shell-brand-width`. A name
-  with `truncate` ends in dots beside an `<svg>`, and is cut without them beside an `<img>`. Put an `<img>` icon and its name
-  in one box and give the icon `shrink-0`: without the box a cut brand loses the icon.
-- There a scope that is a button or a link is cut at its own edge, as on a phone: a dot that hangs over its side does not show.
+- With `navigation="drawer"` a brand of your own beside a scope is cut at its end where the row is short, on a desktop too;
+  before, it lay over the scope there. Where the row has the room it is as wide as before. A name with `truncate` ends in
+  dots beside an `<svg>`, and is cut without them beside an `<img>`.
+- Between 40rem and 64rem a scope that is a button or a link is cut at its own edge, as on a phone: a dot that hangs over its side does not show.
 - Find: `grep -rnE "iconOnly|--au-app-shell-command-width" src`. Look for a `command` snippet that draws a button with
   words in place of a field, and for a width of your own: it now counts from 40rem on.
 - Do: put such words in an element with `truncate`, so they end in dots in 14rem. To keep the icon up to 52rem, set
@@ -58,6 +57,18 @@
       "keep": {
         "none": "defect",
         "why": "a bar of two lines covers the page and moves it while one scrolls"
+      },
+      "story": "components-page-frames-appshell--scope",
+      "design": ["layout"]
+    },
+    {
+      "components": ["app-shell"],
+      "look": "changed",
+      "was": "In a bar with a menu button a long brand of the app's own lay over the scope where the row was short.",
+      "now": "It is cut 8 px before the scope.",
+      "keep": {
+        "none": "defect",
+        "why": "two texts over each other cannot be read"
       },
       "story": "components-page-frames-appshell--scope",
       "design": ["layout"]

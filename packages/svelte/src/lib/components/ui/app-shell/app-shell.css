@@ -418,7 +418,8 @@
   }
 
   /* The box around the brand in the top bar: there for a phone, which cuts it (below). */
-  [data-slot="app-shell-brand"] {
+  [data-slot="app-shell-brand"],
+  .app-shell-brand-parts {
     display: contents;
   }
 
@@ -841,7 +842,7 @@
   }
 
   /* Read from the box: a `:has()` on the way to an unnamed part restyles the whole page. */
-  :where([data-slot="app-shell-brand"]) > * {
+  :where([data-slot="app-shell-brand"], .app-shell-brand-parts) > * {
     min-inline-size: var(--_brand-part-min, auto);
   }
 
@@ -958,14 +959,26 @@
     }
   }
 
-  /* A picture that only fits its box has no width of its own: it gets the brand's, and words beside it stay whole
-     and on its line. */
+  /* While the row has the room the brand is as wide as it is without a cut: `--au-app-shell-brand-width` at most, more
+     only for what cannot wrap. A name with `truncate` gets there by itself, and ends in dots. */
   @container app-shell (min-width: 40rem) {
-    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand:has(img) {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand:is(:has(img), :not(:has(.truncate:last-child))) {
       --_brand-part-min: auto;
       display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: fit-content(var(--_home-w));
+      grid-template-columns: fit-content(var(--_home-w));
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand:is(:has(img), :not(:has(.truncate:last-child))) > .app-shell-brand-parts {
+      display: flex;
+      align-items: center;
+    }
+  }
+
+  /* Where a tablet's bar cuts it, words that wrap do not make the bar taller. */
+  @container app-shell (40rem <= width < 64rem) {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand {
+      max-block-size: var(--au-hit-min);
+      overflow-y: clip;
     }
   }
 

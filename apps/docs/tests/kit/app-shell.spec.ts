@@ -896,7 +896,7 @@ const ownBrand = (page: Page, name: string, size = 36) =>
     .locator('[data-slot="app-shell-home"]')
     .evaluate(
       (home, [words, px]) => {
-        home.innerHTML = `<span class="app-shell-brand" data-slot="app-shell-brand"><span style="display:flex;align-items:center;gap:${words ? 12 : 0}px"><svg width="${px}" height="${px}" style="flex:none"></svg><span data-name style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></span></span>`;
+        home.innerHTML = `<span class="app-shell-brand" data-slot="app-shell-brand"><span class="app-shell-brand-parts"><span style="display:flex;align-items:center;gap:${words ? 12 : 0}px"><svg width="${px}" height="${px}" style="flex:none"></svg><span data-name class="truncate" style="min-width:0"></span></span></span></span>`;
         home.querySelector("[data-name]")!.textContent = words;
       },
       [name, size] as const,
@@ -1141,7 +1141,7 @@ test("on a desktop a long brand of the app's own ends before a long scope", asyn
     .toBeGreaterThanOrEqual(28);
 });
 
-test("from a tablet on a logo without a width of its own has the brand's", async ({
+test("from a tablet on a logo and a brand that wraps are as wide as the brand's width", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
@@ -1151,7 +1151,7 @@ test("from a tablet on a logo without a width of its own has the brand's", async
   await expect(shell(page)).toHaveAttribute("data-measured", "");
   await ownBrand(page, "");
   await slot(page, "app-shell-topbar-row")
-    .locator('[data-slot="app-shell-brand"]')
+    .locator(".app-shell-brand-parts")
     .evaluate((brand) => {
       const svg =
         '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="120"/>';
@@ -1163,13 +1163,16 @@ test("from a tablet on a logo without a width of its own has the brand's", async
         .locator('[data-slot="app-shell-home"]')
         .boundingBox())!.width,
     );
-  for (const width of [1440, 1024, 900, 744]) {
-    await shellWide(page, width);
-    await expect.poll(wide, `${width} px`).toBe(132);
-  }
+  const widths = async (px: number) => {
+    for (const width of [1440, 1024, 900, 744]) {
+      await shellWide(page, width);
+      await expect.poll(wide, `${width} px`).toBe(px);
+    }
+  };
+  await widths(132);
   // An icon and a name without a box around them stay side by side.
   const beside = await slot(page, "app-shell-topbar-row")
-    .locator('[data-slot="app-shell-brand"]')
+    .locator(".app-shell-brand-parts")
     .evaluate((brand) => {
       const img = brand.querySelector("img")!;
       img.style.width = img.style.height = "28px";
@@ -1180,6 +1183,17 @@ test("from a tablet on a logo without a width of its own has the brand's", async
       );
     });
   expect(beside).toBeGreaterThanOrEqual(-1);
+  // Words that can wrap do, and the width is the app's to set.
+  await slot(page, "app-shell-topbar-row")
+    .locator(".app-shell-brand-parts")
+    .evaluate((brand) => {
+      brand.textContent = "Fieldwork of the northern district";
+    });
+  await widths(132);
+  await shell(page).evaluate((el) =>
+    el.style.setProperty("--au-app-shell-brand-width", "10rem"),
+  );
+  await widths(160);
 });
 
 test("on a tablet a title takes the room of a brand of the app's own, not more", async ({
