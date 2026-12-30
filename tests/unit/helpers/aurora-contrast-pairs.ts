@@ -1095,6 +1095,17 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     role: "body",
     lcPin: [64, 49],
   }),
+  (m) => {
+    // The recipe of DateQuickPicks and the calendar's picks: a fifth of ink-900 in the word.
+    const word = mixOklab(px("--au-selected-text", m), 80, px("--ink-900", m));
+    return {
+      name: "chosen quick pick's word on its ground",
+      fg: word,
+      bg: mixOklab(word, 16, px("--au-surface-raised", m)),
+      role: "body",
+      lcPin: [66, 56],
+    };
+  },
   (m) => ({
     // Flat in Dark: the value stands on the surface itself, the lightest one
     // here. A dialog's film takes it to 4.35, under a rule that does not bind a

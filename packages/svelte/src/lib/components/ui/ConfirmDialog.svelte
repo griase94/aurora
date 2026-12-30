@@ -158,8 +158,8 @@
 	/**
 	 * ConfirmDialog: the one confirm anatomy. It says WHAT HAPPENS before
 	 * anything happens, and brings the Dialog's focus trap, Esc, focus return
-	 * and its phone docking along: below `sm` it is a bottom sheet with the act
-	 * nearest the thumb.
+	 * and its phone docking along: below `sm` it is a bottom sheet with both
+	 * answers near the thumb.
 	 */
 	import * as Dialog from './dialog/index.js';
 	import { Button } from './button/index.js';

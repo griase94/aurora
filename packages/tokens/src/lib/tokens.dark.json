@@ -1534,6 +1534,22 @@
         }
       }
     },
+    "au-row-read-h": {
+      "$description": "a table row nobody can press: the same under every pointer",
+      "$type": "dimension",
+      "$value": {
+        "value": 2.5,
+        "unit": "rem"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "2.5rem"
+          }
+        }
+      }
+    },
     "au-option-h": {
       "$description": "a listbox option or a menu item",
       "$type": "dimension",
@@ -1618,14 +1634,14 @@
       "$description": "the gap between two fields of one form group, wider from 48rem; a field's own line (hint, status, error) opens its row, and stands inside the gap from 2rem on",
       "$type": "dimension",
       "$value": {
-        "value": 1,
+        "value": 0.75,
         "unit": "rem"
       },
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "1rem"
+            "light": "0.75rem"
           }
         }
       }

@@ -209,6 +209,14 @@ describe("Hero-Field-Familie", () => {
     expect(container.textContent?.trim()).toBe("einnahme");
   });
 
+  it("a read-only Betrag stays, cannot be changed and is still submitted", () => {
+    const { container } = render(AmountField, { props: { name: "cents", value: "42,80", readonly: true } });
+    const input = container.querySelector<HTMLInputElement>("[data-slot=smart-input]")!;
+    expect([input.readOnly, input.disabled, input.value]).toEqual([true, false, "42,80"]);
+    const cents = container.querySelector<HTMLInputElement>('input[name="cents"]')!;
+    expect([cents.value, cents.disabled]).toEqual(["4280", false]);
+  });
+
   it("a disabled Betrag drops its accent (sign, figure and € in the disabled ink)", () => {
     render(AmountField, { props: { name: "cents", disabled: true } });
     const field = document.querySelector(

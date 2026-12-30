@@ -144,11 +144,13 @@
     }
   }
 }
-/* An example longer than a narrow field ends in „…" instead of a letter cut
-   at the status mark („z. B. Münche" at 320). On the input, only while
-   the placeholder shows: a typed value keeps its own overflow handling. */
+/* An example or a text longer than the field ends in „…" instead of a letter cut
+   at the status mark („z. B. Münche" at 320); with the focus it scrolls. A still
+   that acts focused (data-force-state) reads as focused too. A figure (an amount,
+   a date, an IBAN) keeps its own way to fit. */
 @layer aurora.components {
-  .smart-input:placeholder-shown {
+  .smart-input:placeholder-shown,
+  .smart-shell:not([data-numeric]) .smart-input:not(:focus, [data-force-state~="focus-visible"] *) {
     text-overflow: ellipsis;
   }
   .smart-input:disabled {
@@ -442,74 +444,40 @@
     .smart-status:not([data-s="none"]):has(+ .smart-trail) {
     margin-left: 0;
   }
-  /* The status rides on the trail's top corner, small, on a
-   card-coloured ring so it reads over the glyph. */
+  /* `badge`: the status stands in the place of the trail's glyph (the lead's,
+   where a figure's calendar leads), at its full size and on the text's line,
+   so a field with no room for both shows one mark at a time. Who owns the
+   glyph says where it stands (`--smart-glyph-zone`, the box it is centred in
+   at the trailing edge; `--smart-glyph-start` on a lead) and lets it give way
+   while the status shows (SmartDateField). */
   .smart-trail:has(> .smart-status),
   .smart-lead:has(> .smart-status) {
     position: relative;
   }
-  /* On the calendar glyph's top-right corner, inside the field: 5 px from the
-   trail's edge, so it never rides on the border (at -0.4rem
-   it sat half outside the shell and the red edge ran through it). */
-  .smart-trail > .smart-status,
-  .smart-lead > .smart-status {
+  .smart-shell[data-status-at="badge"]
+    :is(.smart-trail, .smart-lead)
+    > .smart-status {
     position: absolute;
-    top: calc(50% - 1.05rem);
-    right: 0.3125rem;
-    width: 0.875rem;
-    height: 0.875rem;
+    top: calc(50% - 0.5625rem);
+    width: 1.125rem;
+    height: 1.125rem;
     margin: 0;
-    border-radius: 999px;
-    /* In Dark the field's ground is a layer: what the field stands on
-     (`--_field-on`, styles/surfaces-chrome.css) closes the disc under it. */
-    box-shadow:
-      0 0 0 2px var(--field-bg, var(--au-field-ground)),
-      0 0 0 2px var(--_field-on, var(--card));
+    translate: none;
     pointer-events: none;
   }
-  /* A shown badge is a plate, not an outline: the glyph's own strokes under
-   an outlined alert circle read as one tangle at 390 (the „!" printed over the calendar's rings). The plate takes the field's
-   surface, so it cuts a clean disc out of the glyph. */
-  .smart-trail > .smart-status:not([data-s="none"]),
-  .smart-lead > .smart-status:not([data-s="none"]) {
-    background: linear-gradient(
-        var(--field-bg, var(--au-field-ground)),
-        var(--field-bg, var(--au-field-ground))
-      )
-      var(--_field-on, var(--card));
+  .smart-shell[data-status-at="badge"] .smart-trail > .smart-status {
+    right: calc((var(--smart-glyph-zone, 2.25rem) - 1.125rem) / 2);
   }
-  /* In a 56 px pair shell there is room above the 18 px glyph: the plate
-   sits clear of it, 4 px inside the top edge, so it no longer hides the
-   calendar's top-right corner at phone widths. The
-   44 px field keeps the corner seat, where the shell has no such room. */
-  .smart-shell:is([data-size="pair"], [data-size="hero"])
-    > .smart-trail
-    > .smart-status {
-    top: calc(50% - 1.5rem);
-  }
-  .smart-trail > .smart-status[data-s="none"],
-  .smart-lead > .smart-status[data-s="none"] {
-    box-shadow: none;
-  }
-  /* A badge on the lead (a figure whose calendar leads, no trail): on the
-   glyph's top-right corner, where the trail's sits on its glyph. */
-  .smart-lead > .smart-status,
-  .smart-shell[data-size="hero"] .smart-lead > .smart-status {
-    right: -0.125rem;
-    top: calc(50% - 0.9rem);
-    width: 0.875rem;
-    height: 0.875rem;
+  .smart-shell[data-status-at="badge"] .smart-lead > .smart-status {
+    left: var(--smart-glyph-start, 0px);
   }
 }
-/* Forced colours: the badge on a Canvas plate with a CanvasText edge, so a
-   refused date never reads as valid because of a 12 px circle in a corner. */
+/* Forced colours: the mark in the glyph's place in CanvasText, as the glyph. */
 @layer aurora-states {
   @media (forced-colors: active) {
     :is(.smart-trail, .smart-lead) > .smart-status:not([data-s="none"]) {
       forced-color-adjust: none;
-      background: Canvas;
       color: CanvasText;
-      box-shadow: 0 0 0 1px CanvasText;
     }
     :is(.smart-trail, .smart-lead)
       > .smart-status:not([data-s="none"])
@@ -518,7 +486,7 @@
       stroke: CanvasText;
     }
     /* forced-color-adjust is inherited, so the check's own bloom fill would
-     survive on the plate and swallow its tick. */
+     survive and swallow its tick. */
     :is(.smart-trail, .smart-lead) > .smart-status .smart-check {
       background: Canvas;
       color: CanvasText;
@@ -619,7 +587,7 @@
     opacity: 0;
     transition: opacity var(--dur-fast) var(--smart-ease);
   }
-  /* As large as the one FIELD_CLASS paints; a badge on the trail is smaller. */
+  /* As large as the one FIELD_CLASS paints. */
   .smart-alert svg {
     width: min(1rem, 100%);
     height: auto;

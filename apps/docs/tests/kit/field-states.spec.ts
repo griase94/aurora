@@ -112,6 +112,35 @@ for (const dir of ["ltr", "rtl"] as const) {
   });
 }
 
+test("a unit after the text ends on the inset the text begins on, a button reaches into it", async ({
+  page,
+}) => {
+  await open(page, "components-fields-input--long-content");
+  const trailing = page.locator('[data-slot="input-trailing"]').first();
+  const ends = () =>
+    trailing.evaluate((el) => {
+      const frame = el.parentElement!.getBoundingClientRect();
+      const text = el
+        .parentElement!.querySelector("input")!
+        .getBoundingClientRect();
+      return {
+        start: text.left - frame.left,
+        end: frame.right - el.getBoundingClientRect().right,
+      };
+    });
+  const unit = await ends();
+  expect(unit.end).toBeCloseTo(unit.start, 0);
+  await trailing.evaluate((el) =>
+    el.replaceChildren(
+      Object.assign(document.createElement("button"), {
+        type: "button",
+        textContent: "x",
+      }),
+    ),
+  );
+  expect((await ends()).end).toBeCloseTo(unit.end - 8, 0);
+});
+
 test("an empty ErrorSummary takes no room in a form", async ({ page }) => {
   await open(page, "components-feedback-errorsummary--before-refusal");
   for (const layout of ["flex", "grid", "block"]) {
@@ -195,6 +224,46 @@ test("the error mark of a smart field is the plain field's: 16 px, 12 px from th
     expect(size).toBeCloseTo(16, 0);
     expect(inset).toBeCloseTo(12, 0);
   }
+});
+
+test("a disabled or read-only field shows no example, an empty open one does", async ({
+  page,
+}) => {
+  await open(page, "components-fields-input--states");
+  const shown = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLInputElement>("input[placeholder]")].map(
+      (el) => ({
+        locked: el.disabled || el.readOnly,
+        shows: getComputedStyle(el, "::placeholder").opacity !== "0",
+      }),
+    ),
+  );
+  expect(shown.some((field) => field.locked)).toBe(true);
+  expect(shown.some((field) => !field.locked)).toBe(true);
+  for (const { locked, shows } of shown) expect(shows).toBe(!locked);
+});
+
+test("a text longer than its field ends in an ellipsis, plain and smart", async ({
+  page,
+}) => {
+  await open(page, "components-fields-input--long-content");
+  const fields = page.getByTestId("input-long").locator("input");
+  const cut = await fields.evaluateAll((all) =>
+    all.map((el) => ({
+      long: el.scrollWidth > el.clientWidth,
+      end: getComputedStyle(el).textOverflow,
+    })),
+  );
+  expect(cut.filter((field) => field.long).length).toBeGreaterThan(3);
+  for (const { end } of cut) expect(end).toBe("ellipsis");
+
+  await open(page, "components-fields-emailfield--playground");
+  const smart = page.locator(".smart-shell:not([data-numeric]) .smart-input");
+  await smart
+    .first()
+    .fill("foerderverein.der.grundschule.am.lindenplatz@example.org");
+  await smart.first().blur();
+  await expect(smart.first()).toHaveCSS("text-overflow", "ellipsis");
 });
 
 test("a pinned form footer has no line and no shadow; the form fades into it", async ({

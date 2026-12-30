@@ -1361,11 +1361,35 @@ test("top: the links are a strip under the row below 56rem and stand in it from 
   expect(
     await links.evaluate((el) => getComputedStyle(el).borderTopWidth),
   ).toBe("0px");
+  // The current link's mark does not touch the sheet.
+  const mark = (await links.locator("[aria-current]").boundingBox())!;
+  const sheet = (await slot(page, "app-shell-main").boundingBox())!;
+  expect(sheet.y - (mark.y + mark.height)).toBeGreaterThanOrEqual(8);
   await page.setViewportSize({ width: 1000, height: 800 });
   await expect(links).toHaveAttribute("data-form", "inline");
   await expect(row.locator('[data-slot="app-shell-top-nav"]')).toHaveCount(1);
   const home = (await slot(page, "app-shell-home").boundingBox())!;
   expect(home.width).toBeGreaterThan(24);
+});
+
+test("top: under a finger the current link's mark keeps its distance from the sheet too", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 744, height: 1133 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await open(page, TOP, 744);
+  const link = slot(page, "app-shell-top-nav").locator("[aria-current]");
+  const mark = (await link.boundingBox())!;
+  expect(mark.height, "the taller link of a touch screen").toBe(44);
+  const sheet = (await slot(page, "app-shell-main").boundingBox())!;
+  const gap = sheet.y - (mark.y + mark.height);
+  expect(gap).toBeGreaterThanOrEqual(8);
+  expect(gap).toBeLessThanOrEqual(9.5);
+  await context.close();
 });
 
 test("top: a strip that scrolls fades where links wait and shows the current one", async ({

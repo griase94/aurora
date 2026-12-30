@@ -18,7 +18,10 @@ import { provideAurora, useMessages } from "../_shared/aurora-context.js";
 export interface SelectionBarMessages {
   /** Accessible name of the bar (its role=group). */
   label: string;
-  /** The live count, announced politely on change. A function, because plural and word order differ. */
+  /**
+   * The live count, announced politely on change. A function, because plural and word order differ.
+   * The number comes first: a long phrase is cut at its end when room is short.
+   */
   countLabel: (n: number) => string;
   /** Accessible name of the exit ✕. */
   exitLabel: string;

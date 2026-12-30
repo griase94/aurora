@@ -47,6 +47,7 @@
 	import { onDestroy, untrack } from "svelte";
 	import { cn } from "../../../utils.js";
 	import { useTable } from "./context.js";
+	import { pressMark } from "./row-use.js";
 
 	let {
 		ref = $bindable(null),
@@ -92,6 +93,7 @@
 	data-align={at}
 	data-numeric={numeric ? "" : undefined}
 	data-pin={pin}
+	data-press={pressMark(rest)}
 	aria-sort={sorted === "asc"
 		? "ascending"
 		: sorted === "desc"
