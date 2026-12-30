@@ -209,14 +209,14 @@ for (const width of [390, 768, 1440])
     page,
   }) => {
     await open(page, storyUrl(ACTION_SHEET), width, 900);
-    await page.getByRole("button", { name: "Neu anlegen" }).click();
+    await page.getByRole("button", { name: "Create new" }).click();
     const surface = page.locator(SURFACE);
     await expect(surface).toBeVisible();
     const title = (await surface
       .locator('[data-slot="sheet-title"]')
       .boundingBox())!;
     const choice = (await surface
-      .getByRole("button", { name: "Auslage" })
+      .getByRole("button", { name: "Expense" })
       .boundingBox())!;
     expect(Math.abs(title.x - choice.x)).toBeLessThanOrEqual(0.5);
   });

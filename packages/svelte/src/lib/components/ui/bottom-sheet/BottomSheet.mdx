@@ -27,7 +27,7 @@ The phone's menu of choices, rising from the bottom edge where the thumb already
 - Keep it to choices; a form belongs on a page or in a Dialog.
 
 ```svelte
-<BottomSheet bind:open historyEntry="create" title="Neu anlegen">…</BottomSheet>
+<BottomSheet bind:open historyEntry="create" title="Create new">…</BottomSheet>
 ```
 
 ## 02 Anatomy
@@ -100,7 +100,7 @@ SheetTile: a create menu as a grid of tiles, an icon chip over a short label. `c
 
 Focus is trapped while open and returns to the element that had it at open time (the sheet opens without a bits-ui trigger), or to `returnFocus()` when that element is gone. Dismissal is idempotent: Esc plus a drag pops history once.
 
-Besides Esc, the scrim, the drag and Back, the sheet has a named close control („Schließen“, the overlay CloseButton: 32px drawn, 44px to the touch, first in the tab order), because none of the gestures is something a voice-control, switch or screen-reader user on a phone can name (WCAG 2.5.7). It sits at the inline end of the title line, or in its own row when the title is for screen readers only. `closeButton="focus"` hides it until keyboard focus reaches it; the default is `always`.
+Besides Esc, the scrim, the drag and Back, the sheet has a named close control („Close“, the overlay CloseButton: 32px drawn, 44px to the touch, first in the tab order), because none of the gestures is something a voice-control, switch or screen-reader user on a phone can name (WCAG 2.5.7). It sits at the inline end of the title line, or in its own row when the title is for screen readers only. `closeButton="focus"` hides it until keyboard focus reaches it; the default is `always`.
 
 <KitKeymap />
 
@@ -108,8 +108,8 @@ Besides Esc, the scrim, the drag and Back, the sheet has a named close control (
 
 ## 08 Content & voice
 
-- The title names the menu: „Neu anlegen“, „Mehr“.
-- Choices are nouns of what gets created: „Auslage“, „Einnahme“.
+- The title names the menu: „Create new“, „More“.
+- Choices are nouns of what gets created: „Expense“, „Income“.
 
 ## 09 Playground
 

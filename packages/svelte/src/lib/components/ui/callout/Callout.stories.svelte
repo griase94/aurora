@@ -28,23 +28,23 @@
 	/** One body line per tone for the matrix, in the product's voice. A date
 	 *  and a count keep their number (no-break space: "1. März", "14 Tagen"). */
 	const TONE_BODY: Record<Tone, string> = {
-		neutral: "Noch kein Beleg hochgeladen.",
-		open: "Julia schaut sich die Auslage bis Freitag an.",
-		info: "Der Jahresbeitrag wird am 1.\u00a0März eingezogen.",
-		success: "Alles erstattet, nix mehr offen.",
-		warn: "Die Rechnung ist seit 14\u00a0Tagen fällig.",
-		critical: "Ohne IBAN kann nichts erstattet werden.",
-		brand: "Schön, dass du da bist.",
+		neutral: "No receipt uploaded yet.",
+		open: "Julia will look at the expense by Friday.",
+		info: "The annual fee is collected on 1\u00a0March.",
+		success: "All paid back, nothing left open.",
+		warn: "The invoice has been due for 14\u00a0days.",
+		critical: "Without an IBAN nothing can be paid back.",
+		brand: "Good to have you here.",
 	};
 	/** Product titles per tone: the row header names the tone, the callout speaks German. */
 	const TONE_TITLE: Record<Tone, string> = {
-		neutral: "Entwurf gespeichert",
-		open: "In Prüfung",
-		info: "Einzug im März",
-		success: "Erstattet",
-		warn: "Rechnung überfällig",
-		critical: "IBAN fehlt",
-		brand: "Servus!",
+		neutral: "Draft saved",
+		open: "In review",
+		info: "Collection in March",
+		success: "Paid back",
+		warn: "Invoice overdue",
+		critical: "IBAN missing",
+		brand: "Welcome",
 	};
 	const CONTAINERS: CalloutContainer[] = ["tint", "tile", "edge"];
 	const TILE_PLACES: CalloutTilePlace[] = ["lead", "middle"];
@@ -55,13 +55,13 @@
 	];
 	/** One way forward per tone, in the product's voice. */
 	const TONE_ACT: Record<Tone, string> = {
-		neutral: "Beleg hochladen",
-		open: "Auslage ansehen",
-		info: "Zum Kalender",
-		success: "Zur Übersicht",
-		warn: "Erinnerung schicken",
-		critical: "IBAN eintragen",
-		brand: "Los geht's",
+		neutral: "Upload receipt",
+		open: "View expense",
+		info: "Open calendar",
+		success: "Go to overview",
+		warn: "Send reminder",
+		critical: "Add IBAN",
+		brand: "Get started",
 	};
 	const CONTAINER_TONES: Tone[] = ["open", "info", "warn", "critical", "neutral"];
 
@@ -145,8 +145,8 @@
 		args: {
 			// A review wait is open everywhere in the app („In Prüfung").
 			tone: "open",
-			title: "Julia prüft gerade drei Auslagen",
-			subtitle: "Solange kannst du nichts daran ändern.",
+			title: "Julia is checking three expenses",
+			subtitle: "Until then you cannot change them.",
 			compact: false,
 			slim: false,
 			titleBreak: false,
@@ -163,27 +163,27 @@
 	{#snippet template()}
 		<div class="flex w-full max-w-lg flex-col gap-4">
 			<figure class="m-0 flex flex-col gap-1">
-				<Callout tone="warn" title="Drei Beiträge ohne Zahlungseingang" subtitle="Die Frist lief am 31. März ab." />
+				<Callout tone="warn" title="Three fees not yet paid" subtitle="The deadline passed on 31 March." />
 				<figcaption class="text-ink-500 text-xs"><code>default</code></figcaption>
 			</figure>
 			<figure class="m-0 flex flex-col gap-1">
 				<Callout
 					tone="warn"
-					title="Keine Internetverbindung."
-					subtitle="Dein Entwurf ist gespeichert. Sobald du wieder online bist, kannst du absenden."
+					title="No internet connection."
+					subtitle="Your draft is saved. You can send it as soon as you are back online."
 				>
 					{#snippet icon()}<WifiOffIcon />{/snippet}
 				</Callout>
 				<figcaption class="text-ink-500 text-xs"><code>default</code>, with the subject's own icon</figcaption>
 			</figure>
 			<figure class="m-0 flex flex-col gap-1">
-				<Callout compact tone="neutral" title="Du musst nichts tun." subtitle="Du kriegst eine Mail, sobald es weitergeht.">
+				<Callout compact tone="neutral" title="Nothing to do." subtitle="You get an email when things move on.">
 					{#snippet icon()}<ClockIcon />{/snippet}
 				</Callout>
 				<figcaption class="text-ink-500 text-xs"><code>compact</code></figcaption>
 			</figure>
 			<figure class="m-0 flex flex-col gap-1">
-				<Callout slim tone="info" title="Du bist abgemeldet." subtitle="Bis bald!">
+				<Callout slim tone="info" title="You are signed out." subtitle="See you soon.">
 					{#snippet icon()}<LogOutIcon />{/snippet}
 				</Callout>
 				<figcaption class="text-ink-500 text-xs"><code>slim</code></figcaption>
@@ -193,8 +193,8 @@
 					slim
 					titleBreak
 					tone="warn"
-					title="Noch kein Zugang mit dieser Adresse."
-					subtitle="Probier eine andere Adresse."
+					title="No access with this address yet."
+					subtitle="Try another address."
 				/>
 				<figcaption class="text-ink-500 text-xs"><code>slim titleBreak</code></figcaption>
 			</figure>
@@ -206,7 +206,7 @@
 	{#snippet template(_args, ctx)}
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
-				<Callout tone="neutral" title="Buchungsjahr 2025 ist festgeschrieben." subtitle="Einträge aus diesem Jahr können nicht mehr geändert werden (GoBD).">
+				<Callout tone="neutral" title="Financial year 2025 is locked." subtitle="Entries from this year can no longer be changed.">
 					{#snippet icon()}<LockIcon />{/snippet}
 				</Callout>
 			{/snippet}
@@ -218,9 +218,9 @@
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []} owningConstant="CALLOUT_CONTAINER / CALLOUT_ACTION">
 			{#snippet specimen()}
-				<Callout tone="warn" title="Drei Beiträge ohne Zahlungseingang" subtitle="Die Frist lief am 31. März ab.">
+				<Callout tone="warn" title="Three fees not yet paid" subtitle="The deadline passed on 31 March.">
 					{#snippet actions()}
-						<Button variant="secondary" size="sm">Erinnerung schicken</Button>
+						<Button variant="secondary" size="sm">Send reminder</Button>
 					{/snippet}
 				</Callout>
 			{/snippet}
@@ -446,13 +446,13 @@
 		>
 			{#snippet specimen()}
 				<div class="flex w-full flex-col gap-3">
-					<Callout tone="open" title="Julia prüft gerade drei Auslagen" subtitle="Solange kannst du nichts daran ändern." />
+					<Callout tone="open" title="Julia is checking three expenses" subtitle="Until then you cannot change them." />
 					<Callout tone="warn" role="status">
-						<strong>Ansicht: 2024</strong> – nicht das laufende Jahr
+						<strong>View: 2024</strong>, not the current year
 					</Callout>
-					<Callout tone="success" title="Alles erstattet" />
-					<Callout tone="critical" title="Keine IBAN hinterlegt" subtitle="Ohne IBAN kann nichts erstattet werden.">
-						{#snippet actions()}<Button variant="secondary" size="sm">IBAN eintragen</Button>{/snippet}
+					<Callout tone="success" title="All paid back" />
+					<Callout tone="critical" title="No IBAN on file" subtitle="Without an IBAN nothing can be paid back.">
+						{#snippet actions()}<Button variant="secondary" size="sm">Add IBAN</Button>{/snippet}
 					</Callout>
 				</div>
 			{/snippet}
@@ -467,10 +467,10 @@
 			badWhy="Brand pink on a warning. warn and critical never borrow the brand: otherwise pink means „important“ one moment and „our colour“ the next, and the reader can no longer tell the two apart."
 		>
 			{#snippet good()}
-				<Callout tone="warn" title="Drei Beiträge ohne Zahlungseingang" />
+				<Callout tone="warn" title="Three fees not yet paid" />
 			{/snippet}
 			{#snippet bad()}
-				<Callout tone="brand" title="Drei Beiträge ohne Zahlungseingang" />
+				<Callout tone="brand" title="Three fees not yet paid" />
 			{/snippet}
 		</DoDont>
 	{/snippet}
@@ -482,7 +482,7 @@
 	{#snippet template()}
 		{#snippet long()}<Button variant="secondary" size="sm">Zuwendungsbestätigung erneut verschicken</Button>{/snippet}
 		<div lang="de" class="flex w-full max-w-lg flex-col gap-4">
-			<div data-testid="default"><Callout tone="info" title="Zuwendungsbestätigungsformular" subtitle="Das Zuwendungsbestätigungsformular fehlt." actions={long} /></div>
+			<div data-testid="default"><Callout tone="info" title="Zuwendungsbestätigungsformular" subtitle="Das Zuwendungsbestätigungsformular ist noch nicht eingegangen." actions={long} /></div>
 			<div data-testid="link"><Callout tone="info" actionStyle="link" title="Beleg fehlt" actions={long} /></div>
 			<div data-testid="slim"><Callout slim tone="info" title="Zuwendungsbestätigungsformular." subtitle="Bitte prüfen." actions={long} /></div>
 			<div data-testid="compact"><Callout compact tone="neutral" title="Zuwendungsbestätigungsformular." subtitle="Bitte prüfen." actions={long}>{#snippet icon()}<ClockIcon />{/snippet}</Callout></div>
@@ -509,18 +509,18 @@
 <Story name="Full width" exportName="FullWidth">
 	{#snippet template()}
 		{#snippet two()}
-			<Button variant="secondary" size="sm">Erinnerung schicken</Button>
-			<Button variant="secondary" size="sm">Später erinnern</Button>
+			<Button variant="secondary" size="sm">Send reminder</Button>
+			<Button variant="secondary" size="sm">Remind me later</Button>
 		{/snippet}
-		{@const title = "Drei Beiträge ohne Zahlungseingang"}
-		{@const subtitle = "Die Frist lief am 31.\u00a0März ab, und auf dem Vereinskonto ist seitdem nichts eingegangen. Schick eine Erinnerung, dann bekommen alle drei noch einmal die Bankverbindung und den offenen Betrag."}
+		{@const title = "Three fees not yet paid"}
+		{@const subtitle = "The deadline passed on 31\u00a0March, and nothing has arrived in the club account since. Send a reminder, and all three get the bank details and the open amount once again."}
 		<div class="flex w-full flex-col gap-4">
 			<div data-testid="wide-default"><Callout tone="warn" {title} {subtitle} actions={two} /></div>
 			<div data-testid="wide-ghost"><Callout tone="info" actionStyle="ghost" {title} {subtitle} actions={two} /></div>
 			<div data-testid="wide-slim"><Callout slim tone="info" title="{title}." {subtitle} actions={two} /></div>
 			<div data-testid="wide-compact">
-				<Callout compact tone="info" title="Entwurf gefunden." subtitle="Er ist von gestern Abend und enthält drei Auslagen mit zusammen 1.234.567,89&nbsp;€, zwei davon noch ohne Beleg.">
-					{#snippet actions()}<Button variant="secondary" size="sm">Wiederherstellen</Button>{/snippet}
+				<Callout compact tone="info" title="Draft found." subtitle="It is from last night and holds three expenses totalling €1,234,567.89, two of them still without a receipt.">
+					{#snippet actions()}<Button variant="secondary" size="sm">Restore</Button>{/snippet}
 				</Callout>
 			</div>
 			<div data-testid="wide-compact-two"><Callout compact tone="warn" {title} {subtitle} actions={two} /></div>

@@ -86,7 +86,7 @@
 				<Sheet.Content side="end" portal={to}>
 					<Sheet.Header>
 						<Sheet.Title>Filter</Sheet.Title>
-						<Sheet.Description>Status, Sphäre und Zeitraum.</Sheet.Description>
+						<Sheet.Description>Status, category and period.</Sheet.Description>
 					</Sheet.Header>
 				</Sheet.Content>
 			</Sheet.Root>
@@ -94,20 +94,20 @@
 			<Dialog.Root bind:open={() => !!open[k], (v) => (v ? show(k) : hide(k))}>
 				<Dialog.Content portal={to}>
 					<Dialog.Header>
-						<Dialog.Title>Auslage ablehnen?</Dialog.Title>
-						<Dialog.Description>Leyla bekommt eine Mail mit deinem Grund.</Dialog.Description>
+						<Dialog.Title>Reject expense?</Dialog.Title>
+						<Dialog.Description>Leyla gets an email with your reason.</Dialog.Description>
 					</Dialog.Header>
 					<Dialog.Footer>
-						<Dialog.Close>{#snippet child({ props })}<Button {...props} variant="ghost" size="cta">Abbrechen</Button>{/snippet}</Dialog.Close>
-						<Button variant="critical" size="cta">Auslage ablehnen</Button>
+						<Dialog.Close>{#snippet child({ props })}<Button {...props} variant="ghost" size="cta">Cancel</Button>{/snippet}</Dialog.Close>
+						<Button variant="critical" size="cta">Reject expense</Button>
 					</Dialog.Footer>
 				</Dialog.Content>
 			</Dialog.Root>
 		{:else}
-			<BottomSheet bind:open={() => !!open[k], (v) => (v ? show(k) : hide(k))} title="Neu anlegen" description="Was möchtest du erfassen?" portal={to}>
+			<BottomSheet bind:open={() => !!open[k], (v) => (v ? show(k) : hide(k))} title="Create new" description="What do you want to record?" portal={to}>
 				<div class="flex flex-col gap-2 px-4 pt-3 pb-2">
-					<Button variant="secondary" size="cta">Auslage</Button>
-					<Button variant="secondary" size="cta">Einnahme</Button>
+					<Button variant="secondary" size="cta">Expense</Button>
+					<Button variant="secondary" size="cta">Income</Button>
 				</div>
 			</BottomSheet>
 		{/if}
@@ -165,18 +165,18 @@
 					{#snippet child({ props })}<Button {...props} variant="secondary">Filter</Button>{/snippet}
 				</Popover.Trigger>
 				<Popover.Content aria-label="Filter">
-					<p class="text-body m-0 text-ink-700">Status, Sphäre und Zeitraum.</p>
+					<p class="text-body m-0 text-ink-700">Status, category and period.</p>
 				</Popover.Content>
 			</Popover.Root>
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
-					{#snippet child({ props })}<Button {...props} variant="secondary">Aktionen</Button>{/snippet}
+					{#snippet child({ props })}<Button {...props} variant="secondary">Actions</Button>{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content>
-					<DropdownMenu.Item>Bearbeiten</DropdownMenu.Item>
-					<DropdownMenu.Item>Duplizieren</DropdownMenu.Item>
+					<DropdownMenu.Item>Edit</DropdownMenu.Item>
+					<DropdownMenu.Item>Duplicate</DropdownMenu.Item>
 					<DropdownMenu.Separator />
-					<DropdownMenu.Item tone="critical">Löschen</DropdownMenu.Item>
+					<DropdownMenu.Item tone="critical">Delete</DropdownMenu.Item>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		</div>

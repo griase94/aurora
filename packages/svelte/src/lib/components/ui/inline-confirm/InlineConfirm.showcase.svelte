@@ -20,15 +20,15 @@
     stage: { mode: "inline", width: "wide", maxZoom: 1.1 },
     controls: {
       armed: { type: "boolean", default: false },
-      label: { type: "text", default: "Stornieren" },
+      label: { type: "text", default: "Void" },
       confirmLabel: { type: "text", default: "", label: { en: "armed label", de: "geschärftes Label" } },
-      consequence: { type: "text", default: "Die Rechnung bleibt als storniert in der Liste." },
+      consequence: { type: "text", default: "The invoice stays in the list as void." },
       disabled: { type: "boolean", default: false },
     },
     playground,
     tile,
     code: (a) =>
-      `<InlineConfirm label="${a["label"] ?? "Stornieren"}"${a["confirmLabel"] ? ` confirmLabel="${a["confirmLabel"]}"` : ""}${a["consequence"] ? ` consequence="${a["consequence"]}"` : ""}${a["disabled"] ? " disabled" : ""} onConfirm={storno} />`,
+      `<InlineConfirm label="${a["label"] ?? "Void"}"${a["confirmLabel"] ? ` confirmLabel="${a["confirmLabel"]}"` : ""}${a["consequence"] ? ` consequence="${a["consequence"]}"` : ""}${a["disabled"] ? " disabled" : ""} onConfirm={storno} />`,
     codeScript: () => "function storno() {}",
     demos: [
       {
@@ -58,11 +58,11 @@
   <div class="flex w-full flex-wrap items-start justify-between gap-x-4 gap-y-2 {CARD_SURFACE} px-4 py-3">
     <div class="min-w-0">
       <p class="text-body font-semibold text-ink-900">{RECHNUNG.nummer} · {RECHNUNG.titel}</p>
-      <p class="text-meta text-ink-500 tabular-nums">{formatMoney(RECHNUNG.cents)} · fällig {RECHNUNG.faellig}</p>
+      <p class="text-meta text-ink-500 tabular-nums">{formatMoney(RECHNUNG.cents)} · due {RECHNUNG.faellig}</p>
     </div>
     <InlineConfirm
       {armed}
-      label={String(a.label || "Stornieren")}
+      label={String(a.label || "Void")}
       confirmLabel={a.confirmLabel ? String(a.confirmLabel) : undefined}
       consequence={a.consequence ? String(a.consequence) : undefined}
       disabled={Boolean(a.disabled)}
@@ -75,20 +75,20 @@
     {#snippet children(armed, set)}{@render row(armed, set, a)}{/snippet}
   </Stateful>
 {/snippet}
-{#snippet tile()}{@render row(true, () => {}, { label: "Stornieren", consequence: "Die Rechnung bleibt als storniert in der Liste." })}{/snippet}
+{#snippet tile()}{@render row(true, () => {}, { label: "Void", consequence: "The invoice stays in the list as void." })}{/snippet}
 {#snippet restArmed()}
   <div class="mx-auto flex w-full max-w-lg flex-col gap-3">
-    {@render row(false, () => {}, { label: "Stornieren", consequence: "Die Rechnung bleibt als storniert in der Liste." })}
-    {@render row(true, () => {}, { label: "Stornieren", consequence: "Die Rechnung bleibt als storniert in der Liste." })}
+    {@render row(false, () => {}, { label: "Void", consequence: "The invoice stays in the list as void." })}
+    {@render row(true, () => {}, { label: "Void", consequence: "The invoice stays in the list as void." })}
   </div>
 {/snippet}
 {#snippet goodRow()}
   <div class="flex w-full max-w-sm items-center justify-between gap-3 {CARD_SURFACE} px-4 py-3">
-    <span class="text-body text-ink-900 tabular-nums">{RECHNUNG.nummer} · {formatMoney(RECHNUNG.cents)}</span><InlineConfirm label="Stornieren" onConfirm={() => {}} />
+    <span class="text-body text-ink-900 tabular-nums">{RECHNUNG.nummer} · {formatMoney(RECHNUNG.cents)}</span><InlineConfirm label="Void" onConfirm={() => {}} />
   </div>
 {/snippet}
 {#snippet badRow()}
   <div class="flex w-full max-w-sm items-center justify-between gap-3 {CARD_SURFACE} px-4 py-3">
-    <span class="text-body text-ink-900">Anna Huber</span><InlineConfirm label="Pseudonymisieren" onConfirm={() => {}} />
+    <span class="text-body text-ink-900">Anna Huber</span><InlineConfirm label="Anonymise" onConfirm={() => {}} />
   </div>
 {/snippet}

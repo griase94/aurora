@@ -8,13 +8,13 @@
   import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const COPY: Record<string, [string, string]> = {
-    neutral: ["Anna wartet auf 23,80 €", "Beleg liegt vor. Ein Klick auf Freigeben, und es geht los."],
-    open: ["In Prüfung beim Vorstand", "Wir melden uns, sobald jemand draufgeschaut hat."],
-    info: ["Buchungsjahr 2025 ist festgeschrieben", "Änderungen daran gehen nur noch als Korrektur im laufenden Jahr."],
-    success: ["Unterwegs zurück zu Anna", "23,80 € gehen mit der nächsten Überweisung raus."],
-    warn: ["Ein Beitrag ist überfällig", "Bernd hat seit 38 Tagen nicht gezahlt."],
-    critical: ["Die IBAN fehlt", "Ohne IBAN kann die Auslage nicht überwiesen werden."],
-    brand: ["Servus Julia.", `Drei Auslagen warten auf dich, zusammen ${formatMoney(AUSLAGEN_OFFEN.cents)}.`],
+    neutral: ["Anna is waiting for €23.80", "The receipt is in. One click on Approve and it goes."],
+    open: ["In review by the board", "We will write as soon as someone has looked at it."],
+    info: ["Financial year 2025 is locked", "Changes to it now go in as a correction in the current year."],
+    success: ["On its way back to Anna", "€23.80 goes out with the next transfer."],
+    warn: ["A membership fee is overdue", "Bernd has not paid for 38 days."],
+    critical: ["The IBAN is missing", "Without an IBAN the expense cannot be paid out."],
+    brand: ["Hello Julia.", `Three expenses are waiting for you, ${formatMoney(AUSLAGEN_OFFEN.cents)} in total.`],
   };
 
   export const entry: ShowcaseEntry = {
@@ -42,7 +42,7 @@
       const [title, sub] = COPY[tone]!;
       const at = `${tone !== "info" ? ` tone="${tone}"` : ""}${a["compact"] ? " compact" : ""}${a["slim"] ? " slim" : ""}`;
       return a["actions"]
-        ? `<Callout${at} title="${title}" subtitle="${sub}">\n  {#snippet actions()}<Button size="sm" variant="secondary">Ansehen</Button>{/snippet}\n</Callout>`
+        ? `<Callout${at} title="${title}" subtitle="${sub}">\n  {#snippet actions()}<Button size="sm" variant="secondary">View</Button>{/snippet}\n</Callout>`
         : `<Callout${at} title="${title}" subtitle="${sub}" />`;
     },
     demos: [
@@ -77,7 +77,7 @@
   {@const c = COPY[String(a.tone)] ?? COPY["info"]!}
   <div class="w-full max-w-2xl">
     <Callout tone={a.tone as never} title={c[0]} subtitle={c[1]} compact={Boolean(a.compact)} slim={Boolean(a.slim)}>
-      {#snippet actions()}{#if a.actions}<Button size="sm" variant="secondary">Ansehen</Button>{/if}{/snippet}
+      {#snippet actions()}{#if a.actions}<Button size="sm" variant="secondary">View</Button>{/if}{/snippet}
     </Callout>
   </div>
 {/snippet}
@@ -88,11 +88,11 @@
 {/snippet}
 {#snippet iconDemo()}
   <div class="w-full">
-    <Callout tone="info" title="Buchungsjahr 2025 ist festgeschrieben" subtitle="Korrekturen gehen nur noch im laufenden Jahr.">
+    <Callout tone="info" title="Financial year 2025 is locked" subtitle="Corrections now go into the current year.">
       {#snippet icon()}<Lock />{/snippet}
-      {#snippet actions()}<Button size="sm" variant="secondary">Warum?</Button>{/snippet}
+      {#snippet actions()}<Button size="sm" variant="secondary">Why?</Button>{/snippet}
     </Callout>
   </div>
 {/snippet}
-{#snippet goodWarn()}<div class="w-full"><Callout tone="warn" title="Ein Beitrag ist überfällig" compact /></div>{/snippet}
-{#snippet badWarn()}<div class="w-full"><Callout tone="brand" title="Ein Beitrag ist überfällig" compact /></div>{/snippet}
+{#snippet goodWarn()}<div class="w-full"><Callout tone="warn" title="A membership fee is overdue" compact /></div>{/snippet}
+{#snippet badWarn()}<div class="w-full"><Callout tone="brand" title="A membership fee is overdue" compact /></div>{/snippet}

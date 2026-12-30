@@ -31,7 +31,7 @@
 			{ keys: "Tab", effect: "Reaches the gated act too, which then names what unlocks it.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "Buttons", classes: "md with 20px sides: Abbrechen ghost, the act critical or success", guard: "guardrails.test.ts" },
+			{ size: "Buttons", classes: "md with 20px sides: Cancel ghost, the act critical or success", guard: "guardrails.test.ts" },
 		],
 		tokens: ["--sev-critical", "--sev-critical-tint", "--sev-critical-on-tint", "--sev-warn-tint", "--sev-warn-on-tint", "--sev-success-tint", "--sev-success-on-tint", "--c-off"],
 		related: ["Patterns/Confirm", "Components/Overlays/Dialog", "Components/Actions/InlineConfirm"],
@@ -84,10 +84,10 @@
 {#snippet storno(to?: HTMLElement)}
 	<ConfirmDialog
 		open
-		title="Beitrag stornieren?"
-		subtitle="Anna Huber · Buchungsjahr 2026"
-		consequence="Die Zahlung wird aus der EÜR genommen. Der Vorgang bleibt im Verlauf sichtbar."
-		confirmLabel="Beitrag stornieren"
+		title="Void this fee?"
+		subtitle="Anna Huber · financial year 2026"
+		consequence="The payment is taken out of the accounts. The entry stays visible in the history."
+		confirmLabel="Void fee"
 		onConfirm={fn()}
 		portalProps={to ? { to } : undefined}
 		contentProps={to ? FRAMED : undefined}
@@ -177,11 +177,11 @@
 					{#snippet children(to)}
 						<ConfirmDialog
 							open
-							title="Person pseudo&shy;nymi&shy;sieren?"
-							subtitle="Unwiderruflich · Art. 17 DSGVO"
-							consequence="Name, Anschrift, E-Mail und IBAN werden durch Platzhalter ersetzt."
+							title="Anonymise this person?"
+							subtitle="Cannot be undone · Art. 17 GDPR"
+							consequence="Name, address, email and IBAN are replaced with placeholders."
 							requireTyped="anna.huber@example.org"
-							confirmLabel="Person pseudonymisieren"
+							confirmLabel="Anonymise person"
 							onConfirm={fn()}
 							portalProps={{ to }}
 							contentProps={FRAMED}
@@ -206,9 +206,9 @@
 					<ConfirmDialog
 						open
 						severity="warn"
-						title="Überall abmelden?"
-						consequence="Alle Geräte werden abgemeldet, auch dieses. Melde dich danach einfach neu an."
-						confirmLabel="Alle Geräte abmelden"
+						title="Sign out everywhere?"
+						consequence="Every device is signed out, this one too. Just sign in again afterwards."
+						confirmLabel="Sign out all devices"
 						onConfirm={fn()}
 						portalProps={{ to }}
 						contentProps={FRAMED}
@@ -221,9 +221,9 @@
 						open
 						severity="warn"
 						confirmVariant="success"
-						title="Rechnung als bezahlt markieren?"
-						consequence="Die Rechnung RE-2026-031 gilt danach als beglichen und verschwindet aus den offenen Posten."
-						confirmLabel="Als bezahlt markieren"
+						title="Mark the invoice as paid?"
+						consequence="Invoice 2026-031 then counts as settled and leaves the list of open items."
+						confirmLabel="Mark as paid"
 						onConfirm={fn()}
 						portalProps={{ to }}
 						contentProps={FRAMED}
@@ -237,11 +237,11 @@
 					<ConfirmDialog
 						open
 						wide
-						title="Buchungsjahr 2025 festschreiben?"
-						consequence="Danach lässt sich an den Buchungen des Jahres nichts mehr ändern (GoBD)."
+						title="Lock financial year 2025?"
+						consequence="After that, nothing in the year's bookings can be changed."
 						requireTyped="2025"
 						bind:typedValue={typed}
-						confirmLabel="2025 festschreiben"
+						confirmLabel="Lock 2025"
 						onConfirm={fn()}
 						portalProps={{ to }}
 						contentProps={FRAMED}
@@ -249,10 +249,10 @@
 						{#snippet content()}
 							<FactsTable
 								rows={[
-									{ label: "Buchungen geschützt", value: "214", variant: "num" },
-									{ label: "Einnahmen", value: formatMoney(1_842_350), variant: "amount", tone: "einnahme" },
-									{ label: "Ausgaben", value: formatMoney(1_296_040), variant: "amount", tone: "ausgabe" },
-									{ label: "Überschuss", value: formatMoney(546_310), variant: "amount" },
+									{ label: "Entries locked", value: "214", variant: "num" },
+									{ label: "Income", value: formatMoney(1_842_350), variant: "amount", tone: "einnahme" },
+									{ label: "Expenses", value: formatMoney(1_296_040), variant: "amount", tone: "ausgabe" },
+									{ label: "Surplus", value: formatMoney(546_310), variant: "amount" },
 								]}
 							/>
 						{/snippet}
@@ -333,7 +333,7 @@
 	name="Keyboard"
 	exportName="Keyboard"
 	play={async ({ canvas, userEvent }) => {
-		await userEvent.click(canvas.getByRole("button", { name: "Festschreiben…" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Lock year…" }));
 		// Wait on the dialog itself, never on the clock: open, and its initial
 		// focus landed inside (a loaded machine moves it a frame later).
 		const dialog = await waitFor(
@@ -363,13 +363,13 @@
 	}}
 >
 	{#snippet template()}
-		<Button variant="critical-subtle" onclick={() => (keyboardOpen = true)}>Festschreiben…</Button>
+		<Button variant="critical-subtle" onclick={() => (keyboardOpen = true)}>Lock year…</Button>
 		<ConfirmDialog
 			bind:open={keyboardOpen}
-			title="Buchungsjahr 2025 festschreiben?"
-			consequence="Danach lässt sich an den Buchungen des Jahres nichts mehr ändern."
+			title="Lock financial year 2025?"
+			consequence="After that, nothing in the year's bookings can be changed."
 			requireTyped="2025"
-			confirmLabel="2025 festschreiben"
+			confirmLabel="Lock 2025"
 			onConfirm={fn()}
 		/>
 	{/snippet}
@@ -379,18 +379,18 @@
 	{#snippet template()}
 		<DoDont
 			goodWhy="The button names the act and its object; the sentence above says what is different afterwards."
-			badWhy="„Bestätigen“ confirms nothing in particular, so the reader has to reconstruct what they agree to."
+			badWhy="„Confirm“ confirms nothing in particular, so the reader has to reconstruct what they agree to."
 		>
 			{#snippet good()}
 				<div class="flex gap-2">
-					<Button variant="ghost" size="cta">Abbrechen</Button>
-					<Button variant="critical" size="cta">Mitglied löschen</Button>
+					<Button variant="ghost" size="cta">Cancel</Button>
+					<Button variant="critical" size="cta">Delete member</Button>
 				</div>
 			{/snippet}
 			{#snippet bad()}
 				<div class="flex gap-2">
-					<Button variant="ghost" size="cta">Nein</Button>
-					<Button variant="critical" size="cta">Bestätigen</Button>
+					<Button variant="ghost" size="cta">No</Button>
+					<Button variant="critical" size="cta">Confirm</Button>
 				</div>
 			{/snippet}
 		</DoDont>
