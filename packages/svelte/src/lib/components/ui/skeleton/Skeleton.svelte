@@ -204,7 +204,7 @@
 			     grid slots, so rows-selection.css sets its line boxes, insets and
 			     band at every width exactly as for the row that replaces it. Each
 			     cell holds a bar on a zero-width space at the cell's type role. -->
-			<span data-slot="skeleton-row" class="block @container" aria-hidden="true">
+			<span data-slot="skeleton-row" class="skeleton-row block @container" aria-hidden="true">
 				<span data-slot="entity-row-grid" data-phone-layout={phoneLayout()}>
 					{#if leading}
 						<span data-slot="entity-row-lead">

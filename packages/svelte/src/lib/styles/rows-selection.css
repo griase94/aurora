@@ -264,6 +264,10 @@
       "lead status status act";
     align-items: center;
     padding: var(--row-py, 0.75rem) var(--card-pad, 1rem);
+    /* Each row answers for its own sides, also one that stands in another
+     * (row-phone.css). */
+    --_row-side: initial;
+    --_row-side-y: initial;
   }
   /* Holds title, meta and trail. No box of its own, so the three are the
    * grid's cells; only a compact phone row lays them out in it
@@ -566,16 +570,18 @@
    * two-line row would centre it anyway, and it stays there when the name
    * wraps or the status takes a third line, instead of floating down
    * between them. translate's percentage is the tile's own height, so any
-   * tile (34px glyph, 40px avatar) centres on that 20px line. */
+   * tile (34px glyph, 40px avatar) centres on that 20px line.
+   * `--_row-side` and `--_row-side-y`: a phone row of one line centres its
+   * sides instead, and says so on the row (row-phone.css). */
   @container (width < 48rem) {
     [data-slot="entity-row-lead"] {
-      align-self: start;
-      translate: 0 calc(1.25rem - 50%);
+      align-self: var(--_row-side, start);
+      translate: var(--_row-side-y, 0 calc(1.25rem - 50%));
     }
   }
   [data-row-band="off"] [data-slot="entity-row-lead"] {
-    align-self: start;
-    translate: 0 calc(1.25rem - 50%);
+    align-self: var(--_row-side, start);
+    translate: var(--_row-side-y, 0 calc(1.25rem - 50%));
   }
 
   /* The kebab (and, from 30rem, the trail) of a stacked row mirrors the
@@ -592,8 +598,8 @@
   @container (width < 48rem) {
     [data-slot="entity-row-grid"]:not([data-row-head])
       > [data-slot="entity-row-act"] {
-      align-self: start;
-      translate: 0 calc(var(--_row-act-c, 1.25rem) - 50%);
+      align-self: var(--_row-side, start);
+      translate: var(--_row-side-y, 0 calc(var(--_row-act-c, 1.25rem) - 50%));
     }
   }
   /* The menu's dots at arm's length: the sizes of the 44px button. `!important`:
@@ -635,8 +641,8 @@
   [data-row-band="off"]
     [data-slot="entity-row-grid"]:not([data-row-head])
     > [data-slot="entity-row-act"] {
-    align-self: start;
-    translate: 0 calc(var(--_row-act-c, 1.25rem) - 50%);
+    align-self: var(--_row-side, start);
+    translate: var(--_row-side-y, 0 calc(var(--_row-act-c, 1.25rem) - 50%));
   }
   @container (width >= 30rem) {
     [data-row-band="off"]
@@ -703,7 +709,7 @@
    * ledger they draw the same rule at the same text column (the title's
    * hairline above); the first skeleton row draws none, like the first row. */
   [data-slot="entity-list"][data-loading]
-    [data-slot="skeleton-row"]:not([data-slot="skeleton-row"] ~ *)
+    [data-slot="skeleton-row"]:not(.skeleton-row ~ *)
     [data-slot="entity-row-title"]::before {
     display: none;
   }

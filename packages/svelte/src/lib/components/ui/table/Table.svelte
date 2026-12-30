@@ -406,6 +406,7 @@
 		<div
 			{@attach measure}
 			data-slot="table-scroll"
+			class="table-scroll"
 			style:--au-table-box={box === undefined ? undefined : `${box}px`}
 			role={region ? "region" : undefined}
 			tabindex={region ? 0 : undefined}
@@ -884,33 +885,45 @@
 		/* A cell's own controls stand above the link by their place in the
 		   markup, with no layer of their own that could rise over a pinned
 		   column. No specificity: a control positioned otherwise stays so. */
-		:global(:where([data-slot="table-cell-link"] ~ *, [data-slot="table-cell-link"] ~ * *):where(a[href], button, input, select, textarea, label, summary, [title], [tabindex], [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role^="radio"], [contenteditable="true"])) {
+		:global(:where(.table-cell-link ~ *, .table-cell-link ~ * *):where(a[href], button, input, select, textarea, label, summary, [title], [tabindex], [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role^="radio"], [contenteditable="true"])) {
 			position: relative;
 		}
 		/* Keyboard focus rings the whole row, not the link. Painted by the cells
 		   (an outline on a row does not paint in WebKit): top and bottom on
-		   each, the sides on the first and the last. */
-		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td)) {
+		   each, the sides on the first and the last. The row says so in a
+		   variable, and its cells draw nothing while it is unset: a cell as the
+		   target behind the row's `:has()` makes the browser restyle the cells of
+		   every row when one row comes or goes. */
+		.au-table :global(tr) {
+			--_row-ring: initial;
+			--_row-band: initial;
+			--_row-ground: initial;
+		}
+		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible)) {
+			--_row-ring: var(--ring);
+		}
+		.au-table :global(tbody tr > [data-row-cell]) {
 			--au-table-focus-start: 0 0;
 			--au-table-focus-end: 0 0;
+			background-image: var(--_row-band);
 			box-shadow:
-				inset 0 2px var(--ring),
-				inset 0 -2px var(--ring),
-				inset var(--au-table-focus-start) var(--ring),
-				inset var(--au-table-focus-end) var(--ring);
+				inset 0 2px var(--_row-ring),
+				inset 0 -2px var(--_row-ring),
+				inset var(--au-table-focus-start) var(--_row-ring),
+				inset var(--au-table-focus-end) var(--_row-ring);
 		}
-		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):first-child) {
+		.au-table :global(tbody tr > [data-row-cell]:first-child) {
 			--au-table-focus-start: 2px 0;
 		}
-		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):last-child) {
+		.au-table :global(tbody tr > [data-row-cell]:last-child) {
 			--au-table-focus-end: -2px 0;
 		}
-		:global([dir="rtl"]) .au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):first-child),
-		.au-table:global([dir="rtl"]) :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):first-child) {
+		:global([dir="rtl"]) .au-table :global(tbody tr > [data-row-cell]:first-child),
+		.au-table:global([dir="rtl"]) :global(tbody tr > [data-row-cell]:first-child) {
 			--au-table-focus-start: -2px 0;
 		}
-		:global([dir="rtl"]) .au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):last-child),
-		.au-table:global([dir="rtl"]) :global(tbody tr:has([data-slot="table-row-action"]:focus-visible) > :is(th, td):last-child) {
+		:global([dir="rtl"]) .au-table :global(tbody tr > [data-row-cell]:last-child),
+		.au-table:global([dir="rtl"]) :global(tbody tr > [data-row-cell]:last-child) {
 			--au-table-focus-end: 2px 0;
 		}
 
@@ -967,6 +980,9 @@
 		.au-table :global(tr[data-tone]:not([data-current]) > :is(th, td)) {
 			background-image: linear-gradient(var(--au-table-row-tint), var(--au-table-row-tint));
 		}
+		.au-table :global(tr[data-tone]:not([data-current]) > [data-row-cell]) {
+			background-image: var(--_row-band, linear-gradient(var(--au-table-row-tint), var(--au-table-row-tint)));
+		}
 		.au-table :global(tbody tr[data-current] > :is(th, td)) {
 			background-color: var(--au-current-fill);
 		}
@@ -980,13 +996,16 @@
 		@media (hover: hover) and (pointer: fine) {
 			/* The band promises that a press does something (`rowHover` asks for it
 			   on every row); a row that is one cell across, a form say, has none.
-			   The cells go by an attribute of their own: behind a `:has()` a tag or a
-			   `data-slot` makes the browser restyle every row when one changes. */
-			.au-table :global(tbody tr:where([data-slot="table-row"]):where([data-hover], :has(> [data-leads], > * > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover > [data-row-cell]) {
-				background-image:
+			   The row hands the band to its cells in a variable, like the ring above. */
+			.au-table :global(tbody tr:where([data-slot="table-row"]):where([data-hover], :has(> [data-leads], > * > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover) {
+				--_row-band:
 					linear-gradient(var(--au-table-row-hover, var(--au-state-hover)), var(--au-table-row-hover, var(--au-state-hover))),
 					linear-gradient(var(--au-table-row-tint, transparent), var(--au-table-row-tint, transparent));
-				background-color: var(--au-table-ground);
+				--_row-ground: var(--au-table-ground);
+			}
+			/* The ground under the band. No weight: a pinned cell and the current row have their own. */
+			:global(:where(.au-table tbody tr:hover > [data-row-cell])) {
+				background-color: var(--_row-ground);
 			}
 			.au-table :global(tbody tr[data-current]:not([aria-disabled]):hover > :is(th, td)) {
 				background-color: var(--au-current-fill);
@@ -1149,10 +1168,10 @@
 		/* The scroll fade, on a side that holds no pinned column: a mask on the
 		   scroller, so the rows fade with their own grounds (a current row's
 		   tint, the hover band) instead of under a band of the table's ground. */
-		.au-table[data-overflow-start]:not(:has(:global([data-pin="start"]))) [data-slot="table-scroll"] {
+		.au-table[data-overflow-start]:not(:has(:global([data-pin="start"]))) .table-scroll {
 			--au-table-fade-start: 1.5rem;
 		}
-		.au-table[data-overflow-end]:not(:has(:global([data-pin="end"]))) [data-slot="table-scroll"] {
+		.au-table[data-overflow-end]:not(:has(:global([data-pin="end"]))) .table-scroll {
 			--au-table-fade-end: 1.5rem;
 		}
 		.au-table:is([data-overflow-start], [data-overflow-end]) [data-slot="table-scroll"] {
