@@ -37,6 +37,12 @@ test("a row under the pointer has the table's ground and the band, the others no
     expect(cell).toEqual({ ground: "rgb(1, 2, 3)", band: true });
   for (const cell of await cells(1)) expect(cell.band).toBe(false);
 
+  // A pinned cell stands on the same ground, so the row is one band.
+  await rows
+    .first()
+    .evaluate((tr) => tr.children[0]!.setAttribute("data-pin", "start"));
+  expect((await cells(0))[0]).toEqual({ ground: "rgb(1, 2, 3)", band: true });
+
   // The current row keeps its own ground under the pointer.
   await rows.first().evaluate((tr) => tr.setAttribute("data-current", ""));
   for (const cell of await cells(0))

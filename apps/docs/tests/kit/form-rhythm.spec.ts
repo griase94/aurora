@@ -764,6 +764,7 @@ test("the kept look of an app takes the step after a group away, and the row out
   await open(page, "says:nothing");
   expect(await steps(page, recipe.join("\n"))).toMatchObject({
     "row > text": 32,
+    "row > field": 32,
     "row > row": 16,
     "group > text": 16,
     "group > field": 16,

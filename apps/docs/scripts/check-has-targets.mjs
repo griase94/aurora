@@ -28,9 +28,9 @@
 // - The same, or no name at all, behind a `+` or a `~`: in a list the siblings are
 //   the list.
 // A class that all parts of a row share can cost as much; this check cannot see that.
-// Svelte's scope class is one: cheap in a part a page has once, not in a row.
 // There the row notes its state in a custom property and its parts read it (the ring
-// and the band in Table.svelte).
+// and the band in Table.svelte). Svelte's scope class is such a class: cheap in a part
+// that a page has once, dear in a row.
 //
 // A third kind has no `:has()` at all and costs the same: `[data-slot=a] + …` and
 // `[data-slot=a] ~ …`, when the target has no name of its own either. Chromium goes by

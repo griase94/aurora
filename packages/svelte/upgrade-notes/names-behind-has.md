@@ -12,14 +12,14 @@
   Do: bring another order, or a trail beside the body, into this one.
 - Find: `grep -rnE "<t[dh]\b" src`. A bare cell in a `Table.Row` whose row header is a link or a button
   draws no part of the focus ring. Do: use `Table.Cell`.
-- Find: `grep -rnE "variant=.group" src`. What follows a group of nothing but checkboxes in a form
-  (a `Fieldset.Root variant="group"`, or a `Field.Root` without a label) keeps its distance by the
-  group's margin, no longer by its own. Do: a margin class of your own (`mt-*`) on the part right
+- Find: `grep -rnE "<(Fieldset|Field)\.Root" src`, and of these the ones in a form that hold nothing
+  but checkboxes (a `Fieldset.Root` without `variant="section"`, a `Field.Root` without a label).
+  What follows such a group keeps its distance by the group's margin, no longer by its own. Do: a margin class of your own (`mt-*`) on the part right
   after such a group adds to that step now; make it smaller by the step. One on the group itself
   (`mb-*`, `my-*`) replaces the step.
-- Find: `grep -rn "margin-block-start: 0" src --include=aurora-keep.css`. The recipe that keeps the
-  older distance after such a group has another selector. Do: run the upgrade's keep step again, or
-  end the rule after its first `:not(…)` and write `margin-block-end: 0`.
+- Find: `grep -rn "data-variant=.group.*margin-block-start: 0" src --include=aurora-keep.css`. The
+  recipe that keeps the older distance after such a group has another selector. Do: run `apply` of the
+  upgrade command again, which writes the file anew.
 - Find: `grep -rnE "au-table-row-(tint|hover)" src`. The band under the pointer reads both at the row.
   Do: set them on the row or the table, not on a single cell.
 - One rule of this kind in an app's own CSS hides the gain on every page that loads it. Find:

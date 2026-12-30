@@ -902,10 +902,6 @@
 		.au-table :global(tbody tr:has([data-slot="table-row-action"]:focus-visible)) {
 			--_row-ring: var(--ring);
 		}
-		/* The ground under the band. No weight: a pinned cell and the current row have their own. */
-		:global(:where(.au-table tbody tr > [data-row-cell])) {
-			background-color: var(--_row-ground);
-		}
 		.au-table :global(tbody tr > [data-row-cell]) {
 			--au-table-focus-start: 0 0;
 			--au-table-focus-end: 0 0;
@@ -1006,6 +1002,10 @@
 					linear-gradient(var(--au-table-row-hover, var(--au-state-hover)), var(--au-table-row-hover, var(--au-state-hover))),
 					linear-gradient(var(--au-table-row-tint, transparent), var(--au-table-row-tint, transparent));
 				--_row-ground: var(--au-table-ground);
+			}
+			/* The ground under the band. No weight: a pinned cell and the current row have their own. */
+			:global(:where(.au-table tbody tr:hover > [data-row-cell])) {
+				background-color: var(--_row-ground);
 			}
 			.au-table :global(tbody tr[data-current]:not([aria-disabled]):hover > :is(th, td)) {
 				background-color: var(--au-current-fill);
