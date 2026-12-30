@@ -1263,7 +1263,7 @@
     }
   },
   "peerDependencies": {
-    "@lucide/svelte": "^1.16.0",
+    "@lucide/svelte": "^1.16.0 <1.97.0 || ^1.97.1",
     "@sveltejs/kit": "^2.21.0 || ^3.0.0",
     "svelte": "^5.55.0",
     "svelte-sonner": "^1.1.1",
