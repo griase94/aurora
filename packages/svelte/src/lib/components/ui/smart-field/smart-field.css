@@ -128,6 +128,16 @@
   .smart-shell:not([data-tone]) .smart-input:read-only:enabled {
     margin-block: calc(-1px * var(--au-readonly-box, 1));
   }
+  /* `size="strong"` of the amount and the date: the frame of every other field,
+   the value firmer and a step larger. The example keeps the plain weight: it
+   names a format and is no value. */
+  .smart-shell.smart-strong .smart-slot {
+    font-size: var(--text-title-s);
+    font-weight: 600;
+  }
+  .smart-shell.smart-strong .smart-input::placeholder {
+    font-weight: 400;
+  }
   .smart-input::placeholder {
     /* FIELD_SURFACE's placeholder role (AA 4.5:1): it carries format („name@beispiel.de"). */
     color: var(--placeholder);

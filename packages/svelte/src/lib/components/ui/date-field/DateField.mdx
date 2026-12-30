@@ -72,6 +72,7 @@ The three smart parts, on a field caught mid-date:
 **Yes**
 
 - For every visible date: a receipt's date, a payment date, a start date, a birth date.
+- `size="strong"` beside a MoneyField with `size="strong"`, for a form about one amount and its day.
 - `size="hero"` only in the entry modal's hero row, beside an AmountField.
 - `quick={["today", "yesterday"]}` for cash dates, where most entries are today
   or yesterday; `["today", "tomorrow"]` or picks of your own for a due date.
@@ -104,7 +105,7 @@ The three smart parts, on a field caught mid-date:
   the words of the rule.
 - Is it a birthday or a due date? Then `plausible="past"` or `"future"`, so a day far off is
   not called unusual.
-- Does it stand beside a hero amount? Then `size="hero"`; in a toolbar `size="row"`.
+- Does it stand beside a hero amount? Then `size="hero"`; beside a strong one, `size="strong"`; in a toolbar `size="row"`.
 
 **Also called**
 
@@ -114,7 +115,8 @@ The three smart parts, on a field caught mid-date:
 
 ## 04 Variants
 
-Three sizes of one control. `field` is the 44px form canon; `row` steps down to
+Four sizes of one control. `field` is the 44px form canon; `strong` is the same field with the
+date at 18px and weight 600; `row` steps down to
 40px from md for a toolbar; `hero` is the date beside a Betrag, shown here the
 way it ships (the figure in a HeroPair), and next to it the field grammar at
 56px, the other `heroAnatomy`.

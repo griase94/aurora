@@ -109,9 +109,10 @@
 		/**
 		 * `field` = the 44px form canon, `row` = the toolbar canon, `pair` = the
 		 * field grammar at the hero shell's 56px, for a date that shares a row
-		 * with a Betrag (compact only).
+		 * with a Betrag (compact only), `strong` = `field` with a firmer and
+		 * slightly larger date.
 		 */
-		size?: 'field' | 'row' | 'pair';
+		size?: 'field' | 'strong' | 'row' | 'pair';
 		/**
 		 * Caps the field's width by its content type; default `full` (the column's
 		 * width). The quick picks under the frame keep the column. With
@@ -445,6 +446,10 @@
 	/** The calendar zone of a paired date narrows with the field (see `PAIR_INPUT`). */
 	const PAIR_TRIGGER = '@min-[9rem]:@max-[11rem]:w-[min(2.25rem,36px)] @max-[9rem]:w-[min(2rem,32px)]';
 
+	/** The date of `size="strong"`, as the smart engine draws it (`.smart-strong`). */
+	const STRONG_INPUT =
+		'text-title-s pointer-fine:text-title-s font-semibold placeholder:font-normal';
+
 	const compactInput = $derived(
 		cn(
 			FIELD_CLASS,
@@ -466,6 +471,7 @@
 			// Betrag's hero shell beside it, so the row shares one top and one
 			// bottom edge without the date wearing a second display figure.
 			size === 'pair' && PAIR_INPUT,
+			size === 'strong' && STRONG_INPUT,
 			className
 		)
 	);

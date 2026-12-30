@@ -53,6 +53,7 @@ The hero is the same field on the AmountField anatomy:
 
 - Every amount a person types: an expense, an income row, a fee, a refund.
 - `calculate={false}` where a sum makes no sense (a unit price).
+- `size="strong"` for the amount a form is about, among fields that matter as well.
 - `size="hero"` for the one amount a step is about; the product maps the booking kind
   (ausgabe, einnahme, spende) to `accent` and `sign`.
 
@@ -67,7 +68,8 @@ The hero is the same field on the AmountField anatomy:
 - Do people add up receipts while they type? Then keep `calculate`; turn it off for a unit
   price.
 - Can the amount be a refund? Then `allowNegative`.
-- Is it the one amount of the step? Then `size="hero"`, with `accent` and `sign` for its
+- Does the amount only need a little more weight than its neighbours? Then `size="strong"`.
+- Is it the one amount of the step, with little else around it? Then `size="hero"`, with `accent` and `sign` for its
   direction.
 - Is there a limit? Then `min` and `max`, both in cents.
 
@@ -79,10 +81,17 @@ The hero is the same field on the AmountField anatomy:
 
 ## 04 Variants
 
-Two sizes of one field. `default` is the 44px form canon; `hero` is the amount figure on the
+Three sizes of one field. `default` is the 44px form canon; `strong` is the same field, as tall and
+inset as every other, with the figure at 18px and weight 600, in ink and without a sign; `hero` is the amount figure on the
 AmountField anatomy (56px on the hero ground, see AmountField, the figure at weight 700 stepping down with
 the container, the € in `text-title-s`, the sign in its 24px box). There is one money anatomy:
 AmountField and MoneyField's hero draw the same figure.
+
+`strong` keeps a form at one height: beside a DateField with `size="strong"` the amount and the date
+stand out by weight alone. `hero` makes the row 56px tall with a figure of up to 24px, so it belongs in a
+step that has little else.
+
+<Canvas of={Stories.SizesInForm} />
 
 An amount needs little room: `width="sm"` (10rem) fits one in a wide column. Choose `md` where
 people add up sums in the field. The messages keep the column.

@@ -223,8 +223,12 @@
 		ringAtRest?: boolean;
 		/** The foundation's timing switches (`{ problemAtRest: false }`: on leave only). */
 		timing?: Partial<TimingOptions>;
-		/** `default` is a regular form field; `hero` is the large amount figure of an entry form. */
-		size?: 'default' | 'hero';
+		/**
+		 * `default` is a regular form field; `strong` is the same field, as tall and
+		 * inset as every other, with a firmer and slightly larger figure, for the one
+		 * amount a form is about; `hero` is the large amount figure of an entry form.
+		 */
+		size?: 'default' | 'strong' | 'hero';
 		/** Caps the field's width by its content type; default `full` (the column's width). */
 		width?: FieldWidth;
 		required?: boolean;
@@ -1320,7 +1324,7 @@
 		{disabled}
 		{readonly}
 		{error}
-		{size}
+		size={size === 'hero' ? 'hero' : 'default'}
 		{width}
 		fit={false}
 		{enterkeyhint}
@@ -1356,7 +1360,7 @@
 		{ringAtRest}
 		{timing}
 		{onleave}
-		class="money-shell"
+		class={size === 'strong' ? 'money-shell smart-strong' : 'money-shell'}
 		data-testid={testId}
 	/>
 	<!-- The currency's name, read with the field's description; never on its
@@ -1408,6 +1412,12 @@
 		.money-field[data-currency='hairline'] :global(.money-shell[data-composing] .money-cur),
 		.money-field[data-currency='edge'] .money-cur {
 			display: inline-block;
+		}
+
+		/* `strong`: the symbol outside the overlay takes the figure's size (smart-field.css). */
+		.money-field[data-size='strong'] :is(.money-lead, .money-cur) {
+			font-size: var(--text-title-s);
+			font-weight: 600;
 		}
 
 		/* The leading symbol (£12.50): it hugs the value at the locale's gap. */
