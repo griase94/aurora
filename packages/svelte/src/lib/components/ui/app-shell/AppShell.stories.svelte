@@ -267,7 +267,7 @@
 	{#if s.iconOnly}
 		<Button size="icon" variant="ghost" aria-label="Search"><Search /></Button>
 	{:else}
-		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)"><Search />Search jobs, customers</Button>
+		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)"><Search /><span class="truncate">Search jobs, customers</span></Button>
 	{/if}
 {/snippet}
 
@@ -513,7 +513,7 @@
 </Story>
 
 <!-- One quiet control at the bar's start says what the pages are about; the title stands before it once the bar shows one. -->
-<Story name="Scope" exportName="Scope" argTypes={{ bottomBar: { type: "boolean" }, navigation: { control: "inline-radio", options: ["auto", "drawer", "sidebar", "top"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, about: { control: "inline-radio", options: ["year", "client"] } } as never} args={{ bottomBar: true, navigation: "auto", page: "jobs", titleInBar: "scrolled", about: "year" } as never}>
+<Story name="Scope" exportName="Scope" argTypes={{ bottomBar: { type: "boolean" }, navigation: { control: "inline-radio", options: ["auto", "drawer", "sidebar", "top"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, about: { control: "inline-radio", options: ["year", "client"] }, commandFieldFrom: { control: "inline-radio", options: ["tablet", "wide"] } } as never} args={{ bottomBar: true, commandFieldFrom: "tablet", navigation: "auto", page: "jobs", titleInBar: "scrolled", about: "year" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		{#snippet body()}
@@ -523,6 +523,7 @@
 				url={pageOf("scope", "/jobs/open")}
 				navigation={a.navigation as never}
 				titleInBar={a.titleInBar as never}
+				commandFieldFrom={a.commandFieldFrom as string}
 				onclick={follow("scope")}
 				action={newJob}
 				scope={a.page === "settings" ? noScope : a.about === "client" ? client : year}

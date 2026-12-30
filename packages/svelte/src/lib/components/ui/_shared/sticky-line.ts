@@ -17,6 +17,41 @@ export function scrollParent(node: Element): Element | null {
 }
 
 /**
+ * Whether `el` stands whole in the window inside chrome that is pinned over the
+ * page right now: sticky, and `data-stuck` (`use:stuck`, ListHead). Such chrome
+ * keeps the page's scroll padding free for itself, so a browser asked to reveal
+ * something in it, a focus included, scrolls the page back to where the chrome
+ * rests. There is nothing to reveal. Inside a box of the chrome that scrolls by
+ * itself there may be, and a cell pinned sideways may lie under the chrome. So
+ * may a head that the end of its group has pushed off its line.
+ */
+export function inPinnedSight(el: Element): boolean {
+  const pinned = el.closest("[data-stuck]");
+  // ListHead's line says so too where it does not pin.
+  if (!pinned || getComputedStyle(pinned).position !== "sticky") return false;
+  const { top, bottom } = el.getBoundingClientRect();
+  if (top < 0 || bottom > window.innerHeight) return false;
+  const root = scrollParent(pinned);
+  return scrollParent(el) === root && restsOnLine(pinned, root);
+}
+
+/** Whether a sticky `node` stands on the line it pins on, at either edge. */
+function restsOnLine(node: Element, root: Element | null): boolean {
+  const own = getComputedStyle(node);
+  const at = node.getBoundingClientRect();
+  const from = root ? root.getBoundingClientRect().top + root.clientTop : 0;
+  const to = root ? from + root.clientHeight : window.innerHeight;
+  // An edge that is `auto` holds nothing.
+  const rests = (edge: "top" | "bottom", off: (line: number) => number) =>
+    !Number.isNaN(parseFloat(own[edge])) &&
+    Math.abs(off(stickyLine(node, edge, root))) <= 1;
+  return (
+    rests("top", (line) => at.top - from - line) ||
+    rests("bottom", (line) => to - line - at.bottom)
+  );
+}
+
+/**
  * The line `node` pins on, px from the edge of `root`: its own computed `top`
  * (or `bottom`) plus the container's padding on that side.
  */

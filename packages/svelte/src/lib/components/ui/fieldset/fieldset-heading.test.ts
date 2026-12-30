@@ -108,7 +108,7 @@ describe("Fieldset: the heading of a section", () => {
     cleanup();
     // caps is styled in the components layer: only the caller's class is here.
     const caps = await section({ over: "dialog", legendClass: "normal-case" });
-    expect(caps.legend.className).toBe("normal-case");
+    expect(caps.legend.className).toBe("fieldset-legend normal-case");
   });
 
   it("a group has a label, not a heading, wherever it stands", async () => {

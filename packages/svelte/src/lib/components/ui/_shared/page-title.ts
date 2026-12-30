@@ -27,7 +27,10 @@ export interface PageWay extends PageBack {
   under: HTMLElement;
 }
 
-/** What a page holds while its title is with the shell. */
+/**
+ * What a page holds while its title is with the shell. A claim ends with its page: one that stays
+ * mounted for an exit transition keeps its way back in the bar until then, beside the next page's title.
+ */
 export interface PageTitleClaim {
   /** New words, or another way back, for the same heading: the bar goes from one title to the next, never through none. */
   rename: (title: string, back?: PageBack) => void;

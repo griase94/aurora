@@ -33,6 +33,22 @@ async function fixedBox(page: Page) {
   });
 }
 
+/**
+ * Makes the shell itself this wide. Its steps go by its own width, which a
+ * classic scrollbar or a reserved gutter keeps under the window's.
+ */
+async function shellWide(page: Page, width: number, height = 700) {
+  const missing = async () =>
+    width -
+    (await page
+      .locator('[data-slot="app-shell"]')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().width)));
+  await page.setViewportSize({ width, height });
+  const gutter = await missing();
+  if (gutter) await page.setViewportSize({ width: width + gutter, height });
+  await expect.poll(missing, `the shell at ${width} px`).toBe(0);
+}
+
 const OVERVIEW = "components-page-frames-appshell--overview";
 const RTL = "components-page-frames-appshell--rtl";
 const SCROLL_MAIN = "components-page-frames-appshell--scroll-main";
@@ -880,7 +896,7 @@ const ownBrand = (page: Page, name: string, size = 36) =>
     .locator('[data-slot="app-shell-home"]')
     .evaluate(
       (home, [words, px]) => {
-        home.innerHTML = `<span data-slot="app-shell-brand"><span style="display:flex;align-items:center;gap:${words ? 12 : 0}px"><svg width="${px}" height="${px}" style="flex:none"></svg><span data-name style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></span></span>`;
+        home.innerHTML = `<span class="app-shell-brand" data-slot="app-shell-brand"><span class="app-shell-brand-parts"><span style="display:flex;align-items:center;gap:${words ? 12 : 0}px"><svg width="${px}" height="${px}" style="flex:none"></svg><span data-name class="truncate" style="min-width:0"></span></span></span></span>`;
         home.querySelector("[data-name]")!.textContent = words;
       },
       [name, size] as const,
@@ -982,6 +998,469 @@ test("the search stands at the end beside the actions, and its width is a hook",
   await expect
     .poll(async () => (await command.boundingBox())!.width)
     .toBeCloseTo(320, 0);
+});
+
+for (const args of [
+  "",
+  "about:client",
+  "about:client;titleInBar:always;page:long",
+  "page:settings;titleInBar:always",
+  "navigation:drawer;about:client",
+  "navigation:top;about:client",
+  "navigation:sidebar;about:client;titleInBar:always;page:long",
+])
+  test(`from 40rem the search is a field and the bar one line: ${args || "a year"}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await page.goto(`${storyUrl(SCOPE)}&args=${args}`, { waitUntil: "load" });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    const docked = args.includes("sidebar");
+    for (const width of [639, 640, 700, 744, 800, 831, 832, 896, 960, 1008]) {
+      await shellWide(page, width);
+      const field = width >= (docked ? 832 : 640);
+      const read = () =>
+        slot(page, "app-shell-topbar-row").evaluate((row) => {
+          const parts = [...row.children]
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.width > 0);
+          const command = row.querySelector('[data-slot="app-shell-command"]')!;
+          return {
+            field: !command.hasAttribute("data-icon-only"),
+            lines: new Set(parts.map((r) => Math.round(r.top + r.height / 2)))
+              .size,
+            // Nothing lies on its neighbour or stands out of the bar.
+            clash: parts.some(
+              (r, at) =>
+                r.right >
+                (parts[at + 1]?.left ?? row.getBoundingClientRect().right) + 1,
+            ),
+          };
+        });
+      await expect
+        .poll(read, `${width} px`)
+        .toEqual(
+          width < 640
+            ? expect.objectContaining({ field })
+            : { field, lines: 1, clash: false },
+        );
+      // The links in a `top` bar keep their room before the search does.
+      const least =
+        args.includes("top") && width >= 896
+          ? 160
+          : args.includes("settings")
+            ? 256
+            : 224;
+      const { width: wide } = (await slot(
+        page,
+        "app-shell-command",
+      ).boundingBox())!;
+      if (field) expect(wide, `${width} px`).toBeGreaterThanOrEqual(least - 1);
+    }
+  });
+
+for (const navigation of ["drawer", "top"])
+  test(`on a tablet a brand of the app's own is whole where the row has the room: ${navigation}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 700 });
+    await page.goto(`${storyUrl(SCOPE)}&args=navigation:${navigation}`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    const read = () =>
+      slot(page, "app-shell-topbar-row").evaluate((row) => {
+        const home = row
+          .querySelector('[data-slot="app-shell-home"]')!
+          .getBoundingClientRect();
+        const next = row
+          .querySelector('[data-slot="app-shell-scope"] button')!
+          .getBoundingClientRect();
+        return { wide: home.width, gap: next.left - home.right };
+      });
+    await ownBrand(page, "Fieldwork north");
+    const short = (await read()).wide;
+    expect(short).toBeGreaterThan(132);
+    for (const width of [832, 960, 1023, 1024]) {
+      await shellWide(page, width);
+      await expect
+        .poll(async () => {
+          const { wide, gap } = await read();
+          return [Math.round(wide - short), Math.round(gap)];
+        }, `${width} px`)
+        .toEqual([0, 8]);
+    }
+    // Where the room ends the menu button's bar cuts it, beside links the scope is cut. Neither lies on the other.
+    await page.setViewportSize({ width: 1200, height: 700 });
+    await ownBrand(page, "Fieldwork of the northern district");
+    const whole = (await read()).wide;
+    for (const width of [900, 744, 640]) {
+      await shellWide(page, width);
+      await expect
+        .poll(async () => Math.round((await read()).gap), `${width} px`)
+        .toBe(8);
+      const { wide } = await read();
+      if (navigation === "top") expect(wide).toBeCloseTo(whole, 0);
+      else expect(wide, `${width} px`).toBeLessThan(whole - 8);
+    }
+  });
+
+test("on a desktop a long brand of the app's own ends before a long scope", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.goto(`${storyUrl(SCOPE)}&args=navigation:drawer;about:client`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await shellWide(page, 1024);
+  await ownBrand(page, "Fieldwork of the northern district");
+  const gap = () =>
+    slot(page, "app-shell-topbar-row").evaluate((row) =>
+      Math.round(
+        row
+          .querySelector('[data-slot="app-shell-scope"] button')!
+          .getBoundingClientRect().left -
+          row
+            .querySelector('[data-slot="app-shell-home"]')!
+            .getBoundingClientRect().right,
+      ),
+    );
+  await expect.poll(gap).toBe(8);
+  // A scope that takes the whole bar leaves the focused link a mark's width.
+  await slot(page, "app-shell-scope")
+    .locator("button")
+    .evaluate((el) => (el.style.minInlineSize = "40rem"));
+  await page.keyboard.press("Tab");
+  const home = slot(page, "app-shell-topbar-row").locator(
+    '[data-slot="app-shell-home"]',
+  );
+  await home.focus();
+  await expect
+    .poll(async () => (await home.boundingBox())!.width)
+    .toBeGreaterThanOrEqual(28);
+});
+
+test("from a tablet on a logo and a brand that wraps are as wide as the brand's width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto(`${storyUrl(SCOPE)}&args=navigation:drawer`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await ownBrand(page, "");
+  await slot(page, "app-shell-topbar-row")
+    .locator(".app-shell-brand-parts")
+    .evaluate((brand) => {
+      const svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="120"/>';
+      brand.innerHTML = `<img alt="" style="max-width:100%;height:auto" src="data:image/svg+xml,${encodeURIComponent(svg)}">`;
+    });
+  const wide = async () =>
+    Math.round(
+      (await slot(page, "app-shell-topbar-row")
+        .locator('[data-slot="app-shell-home"]')
+        .boundingBox())!.width,
+    );
+  const widths = async (px: number) => {
+    for (const width of [1440, 1024, 900, 744]) {
+      await shellWide(page, width);
+      await expect.poll(wide, `${width} px`).toBe(px);
+    }
+  };
+  await widths(132);
+  // An icon and a name without a box around them stay side by side.
+  const beside = await slot(page, "app-shell-topbar-row")
+    .locator(".app-shell-brand-parts")
+    .evaluate((brand) => {
+      const img = brand.querySelector("img")!;
+      img.style.width = img.style.height = "28px";
+      const name = brand.appendChild(document.createElement("b"));
+      name.textContent = "Fieldwork";
+      return (
+        name.getBoundingClientRect().left - img.getBoundingClientRect().right
+      );
+    });
+  expect(beside).toBeGreaterThanOrEqual(-1);
+  // Words that can wrap do, and the width is the app's to set.
+  await slot(page, "app-shell-topbar-row")
+    .locator(".app-shell-brand-parts")
+    .evaluate((brand) => {
+      brand.textContent = "Fieldwork of the northern district";
+    });
+  await widths(132);
+  // Also over a last line that ends in dots.
+  await slot(page, "app-shell-topbar-row")
+    .locator(".app-shell-brand-parts")
+    .evaluate((brand) => {
+      brand.innerHTML =
+        '<span><b style="display:block">Fieldwork of the northern district</b><small class="truncate" style="display:block">North depot</small></span>';
+    });
+  await widths(132);
+  await shell(page).evaluate((el) =>
+    el.style.setProperty("--au-app-shell-brand-width", "10rem"),
+  );
+  await widths(160);
+});
+
+test("on a tablet a name over a second line is whole where there is room, and takes no height once it has left", async ({
+  page,
+}) => {
+  const open = async (args: string) => {
+    await page.setViewportSize({ width: 960, height: 700 });
+    await page.goto(`${storyUrl(SCOPE)}&args=navigation:drawer${args}`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    const row = slot(page, "app-shell-topbar-row");
+    const without = (await row.boundingBox())!.height;
+    await row.locator(".app-shell-brand-parts").evaluate((parts) => {
+      parts.innerHTML =
+        '<span><b style="display:block">Fieldwork north</b><small style="display:block">North depot, since 1998</small></span>';
+    });
+    return { row, without };
+  };
+  const { row } = await open("");
+  await shellWide(page, 960);
+  // Nothing of the second line lies outside the box that would cut it.
+  expect(
+    await row.locator(".app-shell-brand").evaluate((brand) => {
+      const small = brand.querySelector("small")!.getBoundingClientRect();
+      const box = brand.getBoundingClientRect();
+      return Math.max(small.bottom - box.bottom, small.right - box.right);
+    }),
+  ).toBeLessThanOrEqual(0.5);
+  const gone = await open(";about:client");
+  await shellWide(page, 744);
+  await expect
+    .poll(
+      async () =>
+        (await gone.row.locator('[data-slot="app-shell-home"]').boundingBox())!
+          .width,
+    )
+    .toBe(0);
+  expect((await gone.row.boundingBox())!.height).toBeCloseTo(gone.without, 0);
+});
+
+test("on a tablet a title takes the room of a brand of the app's own, not more", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await page.goto(
+    `${storyUrl(SCOPE)}&args=navigation:drawer;titleInBar:always;page:jobs`,
+    { waitUntil: "load" },
+  );
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await ownBrand(page, "Fieldwork of the northern district");
+  await expect(slot(page, "app-shell-title")).toHaveAttribute("data-shown", "");
+  const lead = async () =>
+    Math.round(
+      (await slot(page, "app-shell-topbar-row")
+        .locator('[data-slot="app-shell-lead"]')
+        .boundingBox())!.width,
+    );
+  const desktop = await lead();
+  for (const width of [1023, 832, 744]) {
+    await shellWide(page, width);
+    await expect.poll(lead, `${width} px`).toBe(desktop);
+  }
+});
+
+test("on a tablet the search grows with the bar", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await page.goto(`${storyUrl(SCOPE)}&args=navigation:drawer`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  for (const [width, wide] of [
+    [744, 224],
+    [832, 276],
+    [960, 384],
+    [1023, 384],
+  ] as const) {
+    await shellWide(page, width);
+    await expect
+      .poll(
+        async () =>
+          Math.round(
+            (await slot(page, "app-shell-command").boundingBox())!.width,
+          ),
+        `${width} px`,
+      )
+      .toBe(wide);
+  }
+});
+
+test("beside links the scope keeps its width, because the links scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await page.goto(`${storyUrl(SCOPE)}&args=navigation:top;about:client`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const wide = async () =>
+    Math.round((await slot(page, "app-shell-scope").boundingBox())!.width);
+  const whole = await wide();
+  expect(whole).toBeGreaterThan(200);
+  for (const width of [1023, 960, 896]) {
+    await shellWide(page, width);
+    await expect.poll(wide, `${width} px`).toBe(whole);
+  }
+});
+
+test("a title left out beside a scope comes back when the scope has gone", async ({
+  page,
+}) => {
+  await openRecord(
+    page,
+    650,
+    "titleInBar:always;backInBar:never;longTitle:!true;scoped:!true",
+    false,
+  );
+  await shellWide(page, 650, 800);
+  const title = slot(page, "app-shell-title");
+  await expect(title).not.toHaveAttribute("data-shown");
+  await page.evaluate(
+    ([storyId]) =>
+      (
+        window as unknown as {
+          __STORYBOOK_ADDONS_CHANNEL__: {
+            emit: (name: string, data: unknown) => void;
+          };
+        }
+      ).__STORYBOOK_ADDONS_CHANNEL__.emit("updateStoryArgs", {
+        storyId,
+        updatedArgs: { scoped: false },
+      }),
+    [BACK_IN_BAR],
+  );
+  await expect(slot(page, "app-shell-scope")).toHaveCount(0);
+  await expect(title).toHaveAttribute("data-shown", "");
+});
+
+test("on a tablet a title leaves whole before it cuts the scope to a stump", async ({
+  page,
+}) => {
+  const open = async (width: number, args: string) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto(
+      `${storyUrl(SCOPE)}&args=about:client;titleInBar:always;${args}`,
+      { waitUntil: "load" },
+    );
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    await shellWide(page, width);
+    await page.waitForTimeout(300);
+    return {
+      title: await slot(page, "app-shell-title").evaluate((el) =>
+        el.hasAttribute("data-shown"),
+      ),
+      cut: await slot(page, "app-shell-scope")
+        .locator(".truncate")
+        .evaluate((el) => el.scrollWidth > el.clientWidth),
+      scope: (await slot(page, "app-shell-scope").boundingBox())!.width,
+    };
+  };
+  expect(await open(744, "page:long")).toMatchObject({
+    title: false,
+    cut: false,
+  });
+  expect(await open(744, "page:jobs")).toMatchObject({ title: true });
+  const both = await open(832, "page:long");
+  expect(both.title).toBe(true);
+  expect(both.scope).toBeGreaterThanOrEqual(143);
+});
+
+for (const navigation of ["auto", "drawer"])
+  test(`in a full bar the arrow and the title come to rest, the same from either side: ${navigation}`, async ({
+    page,
+  }) => {
+    await openRecord(
+      page,
+      1000,
+      `navigation:${navigation};scoped:!true;longTitle:!true`,
+    );
+    await scrollRecord(page, 300);
+    const seen = await page.evaluate(async () => {
+      const shell = document.querySelector<HTMLElement>(
+        '[data-slot="app-shell"]',
+      )!;
+      const actions = shell.querySelector<HTMLElement>(
+        '[data-slot="app-shell-actions"]',
+      )!;
+      const frames = async (count: number) => {
+        for (let i = 0; i < count; i++)
+          await new Promise((done) => requestAnimationFrame(done));
+      };
+      const lead = shell.querySelector<HTMLElement>(
+        '[data-slot="app-shell-topbar"] [data-slot="app-shell-lead"]',
+      )!;
+      const state = () =>
+        [
+          lead.hasAttribute("data-back"),
+          lead.hasAttribute("data-alone"),
+          lead.querySelector("[data-shown]") !== null,
+        ].join();
+      let changes = 0;
+      new MutationObserver((all) => (changes += all.length)).observe(shell, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: [
+          "data-back",
+          "data-alone",
+          "data-tight",
+          "data-shown",
+        ],
+      });
+      const restless: string[] = [];
+      const differ: string[] = [];
+      for (const room of [0, 270, 290, 320]) {
+        actions.style.minInlineSize = `${room}px`;
+        const down = new Map<number, string>();
+        const widths = [980, 920, 860, 800, 760, 720, 680, 660, 640];
+        for (const width of [...widths, ...[...widths].reverse()]) {
+          shell.style.inlineSize = `${width}px`;
+          await frames(8);
+          changes = 0;
+          await frames(10);
+          if (changes) restless.push(`${room} at ${width}: ${changes}`);
+          const before = down.get(width);
+          if (before === undefined) down.set(width, state());
+          else if (before !== state())
+            differ.push(`${room} at ${width}: ${before} or ${state()}`);
+        }
+      }
+      return { restless, differ };
+    });
+    expect(seen).toEqual({ restless: [], differ: [] });
+  });
+
+test("on a desktop the arrow alone keeps its own column beside a scope", async ({
+  page,
+}) => {
+  await openRecord(page, 1200, "scoped:!true;titleInBar:never");
+  await scrollRecord(page, 300);
+  await expect(arrow(page)).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (await slot(page, "app-shell-lead").first().boundingBox())!.width,
+    )
+    .toBeLessThan(40);
+});
+
+test("an app can keep the search an icon on a small tablet", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 744, height: 700 });
+  await page.goto(`${storyUrl(SCOPE)}&args=commandFieldFrom:wide`, {
+    waitUntil: "load",
+  });
+  const command = slot(page, "app-shell-command");
+  await expect(command).toHaveAttribute("data-icon-only", "");
+  await shellWide(page, 832);
+  await expect(command).not.toHaveAttribute("data-icon-only");
 });
 
 test("the glyphs, not their boxes, stand on the bar's text edges", async ({
@@ -2782,7 +3261,7 @@ test.describe("with motion", () => {
   test.use({ contextOptions: { reducedMotion: "no-preference" } });
   for (const [width, args] of [
     [1440, "scoped:!true"],
-    [744, "scoped:!true"],
+    [832, "scoped:!true"],
     [390, ""],
   ] as const)
     test(`the arrow comes beside the title at ${width} px, ${args ? "with" : "without"} a scope`, async ({
@@ -2932,7 +3411,7 @@ test("the brand's link under the keyboard stands in the arrow's place, on one li
   expect((await row.boundingBox())!.height).toBeCloseTo(before, 0);
 });
 
-test("a row the arrow puts on one line does not let the heading out again", async ({
+test("beside a long scope the bar stays on one line, and the arrow does not flicker", async ({
   page,
 }) => {
   await openRecord(
@@ -2959,16 +3438,18 @@ test("a row the arrow puts on one line does not let the heading out again", asyn
     const root = document.scrollingElement!;
     const lines = () => Math.round(row.getBoundingClientRect().height);
     const least = Math.round(parseFloat(getComputedStyle(row).minBlockSize));
-    // A width where the row has two lines at rest, and one beside the arrow alone.
+    // The row is one line at every width of a tablet, and at one of them the arrow stands alone.
+    const wrapped: number[] = [];
     let width = 1000;
     for (; width > 640; width -= 8) {
       shell.style.inlineSize = `${width}px`;
       root.scrollTop = 0;
       await frames(6);
-      if (lines() <= least + 1) continue;
+      if (lines() > least + 1) wrapped.push(width);
       root.scrollTop = 400;
       await frames(6);
-      if (lead.hasAttribute("data-alone") && lines() <= least + 1) break;
+      if (lines() > least + 1) wrapped.push(width);
+      if (lead.hasAttribute("data-alone")) break;
     }
     let toggles = 0;
     new MutationObserver((all) => (toggles += all.length)).observe(lead, {
@@ -2987,8 +3468,9 @@ test("a row the arrow puts on one line does not let the heading out again", asyn
       if (lead.hasAttribute("data-back")) shown++;
       steps++;
     }
-    return { width, restless, shown, steps };
+    return { width, wrapped, restless, shown, steps };
   });
+  expect(seen.wrapped).toEqual([]);
   expect(seen.width).toBeGreaterThan(640);
   expect(seen.shown).toBeGreaterThan(0);
   expect(seen.shown).toBeLessThan(seen.steps);

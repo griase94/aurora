@@ -486,7 +486,7 @@
   [data-testid="list-head-scope"]:has(
       :is([data-slot="entity-list-header"], [data-pinned-under])[data-stuck]
     )
-    [data-slot="list-head-bar"] {
+    .list-head-bar {
     --au-pinned-fade-shown: 0;
   }
 }

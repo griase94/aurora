@@ -84,6 +84,8 @@
 
 	// A press with something missing is answered by the fields.
 	const errors = $derived<Partial<Record<ReportField, string>>>({ ...refused?.errors });
+	/** What the photo's field asks for, under it and on a press. */
+	const askForPhoto = $derived(refused ? "Add the photo again." : "Add a photo.");
 
 	// The summary is the server's answer: it lists what a refused post names.
 	const summary = $derived(
@@ -171,7 +173,7 @@
 						{/snippet}
 					</FieldGroup>
 					<!-- A page that comes back refused cannot bring the file with it: it says so at once, not on the next press. -->
-					<Field.Root for="report-photo" name="photo" required requiredMessage="Add a photo." error={errors.photo ?? (refused && !photo ? "Add the photo again." : undefined)} errorKey={form}>
+					<Field.Root for="report-photo" name="photo" required requiredMessage={askForPhoto} error={errors.photo ?? (refused && !photo ? askForPhoto : undefined)} errorKey={form}>
 						<Field.Label>{label("photo")}</Field.Label>
 						<FileField bind:value={photo} accept="image/*" maxBytes={10 * 1024 * 1024} capture />
 					</Field.Root>

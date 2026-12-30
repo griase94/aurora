@@ -152,7 +152,18 @@ width; main has no inline padding.
   A `sidebar` shell below 30rem has no room for both and shows the scope alone.
 - **Search opens at the top.** On a phone the `command` slot is a 44 px icon
   button in the top bar (`iconOnly`); the palette it opens is its own
-  component and opens from the top.
+  component and opens from the top. From a 40rem shell it is a field, 16rem wide,
+  14rem beside a scope, and it grows with the bar to 24rem. Beside a docked sidebar
+  (`navigation="sidebar"`) the bar is narrower, so the field starts at 52rem and
+  keeps its smaller width up to 64rem.
+  `commandFieldFrom` moves the start: `wide` is 52rem, or give a length;
+  `--au-app-shell-command-width` sets the width.
+- **One line on a tablet.** From 40rem to 64rem, where the parts of the bar do not
+  fit, the brand leaves first, then the title is cut. Beside a scope the title stays
+  out where it would leave the scope less than 9rem. The search gives way last.
+  With `navigation="top"` the brand keeps its width and the scope is cut; from 56rem,
+  where the links stand in the row, the search narrows to 10rem before they do, and
+  the scope keeps its width.
 - **Render at most `actionsMax` actions** (1 below a 26rem shell, 2 from
   there). The shell never counts or moves children: put what does not fit
   into the account menu.
@@ -329,7 +340,7 @@ logo, up to 14rem for a name that is written out.
 On a phone the bar stays one row and the brand gives way first: `BrandMark`
 changes to its mark, a snippet of your own ends where the controls begin. Let
 the name in it be cut with dots (`truncate`), or show the mark alone there. The search is `--au-app-shell-command-width` wide: 24rem by default,
-20rem for a small one, 36rem for a large one, or any length. Below a 52rem shell
+20rem for a small one, 36rem for a large one, or any length. Below a 40rem shell
 it is a 44 px button.
 
 ### Top navigation
@@ -457,6 +468,8 @@ A page whose own line stays pinned, such as a list's title with its tools, may
 put it in the bar's place on a phone instead of under it. Mark the sticky line
 with `data-takes-bar`: below a 40rem shell it slides over the top bar with the
 scroll and pins where the bar was. Wider, it pins under the bar.
+`ListHead` does this for a list with `pinAt="bar"`; the markup below is for a line
+of your own.
 
 ```svelte
 <div

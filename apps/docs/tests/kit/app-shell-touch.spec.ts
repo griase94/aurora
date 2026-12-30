@@ -32,7 +32,7 @@ for (const own of [false, true])
       if (own)
         await home.evaluate((el) => {
           el.innerHTML =
-            '<span data-slot="app-shell-brand"><svg width="28" height="28" style="flex:none"></svg></span>';
+            '<span class="app-shell-brand" data-slot="app-shell-brand"><span class="app-shell-brand-parts"><svg width="28" height="28" style="flex:none"></svg></span></span>';
         });
       const hits = await row.evaluate((el) => {
         const link = el.querySelector('[data-slot="app-shell-home"]')!;
