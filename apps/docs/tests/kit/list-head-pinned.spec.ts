@@ -863,6 +863,29 @@ test(`${IN_BAR}: at 390 search and selection leave the line where it is`, async 
   await stays();
 });
 
+test(`${IN_BAR}: a shell of 390 in a window of 1440 has its whole bar covered`, async ({
+  page,
+}) => {
+  await openBar(page, "", 1440);
+  // The gutter such a shell's page has, which no window class knows.
+  await page.locator('[data-slot="app-shell"]').evaluate((shell) => {
+    shell.parentElement!.style.cssText = "width: 390px";
+    const gutter = shell.querySelector<HTMLElement>(
+      '[data-slot="app-shell-main"] .px-4',
+    )!;
+    gutter.style.cssText = "padding-inline: 1rem; --au-page-pad: 1rem";
+  });
+  await expect(page.locator(LINE)).toHaveAttribute("data-takes-bar", "");
+  await scrollPage(page, 600);
+  await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+  const line = await box(page, LINE);
+  const bar = await box(page, BAR);
+  expect(bar.right - bar.left).toBeLessThanOrEqual(390);
+  expect(line.left).toBeCloseTo(bar.left, 0);
+  expect(line.right).toBeCloseTo(bar.right, 0);
+  await expect.poll(() => barOpen(page)).toBe(0);
+});
+
 test(`${IN_BAR}: at 690 the line rests under the bar, with its meta`, async ({
   page,
 }) => {

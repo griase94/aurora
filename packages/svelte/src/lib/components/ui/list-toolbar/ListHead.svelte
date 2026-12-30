@@ -273,7 +273,8 @@
 		/** The title bar sticks to the top of the scroller under 34rem. */
 		sticky?: boolean;
 		/**
-		 * Where the title line pins on a phone inside an AppShell. "under-bar" (default): under the
+		 * Where the title line pins inside an AppShell while the head is under 34rem wide: from there it does
+		 * not pin at all, in any shell. "under-bar" (default): under the
 		 * shell's top bar. "bar": below a 40rem shell in the bar's place, with the title and the tools
 		 * on one line; `meta` scrolls away with the page, and a long title is cut while it is pinned.
 		 * What the bar holds is then away while the list is scrolled; keyboard focus brings it back.
@@ -865,11 +866,15 @@
 			barPlace = 0;
 		};
 	});
+	/**
+	 * Whether the line has anything to show. A selection hides the tools, and draws its own
+	 * controls here only where the bar is the window's foot.
+	 */
+	const filled = $derived.by(() => !!title || (!!primary && !primaryRow) || (selection ? handheld : hasTools));
 	/** An empty line would only hide the bar. */
-	const barLine = $derived.by(() => {
-		const filled = title || hasTools || (primary && !primaryRow) || selection;
-		return phone && filled ? barPlace : 0;
-	});
+	const barLine = $derived(phone && filled ? barPlace : 0);
+	/** Nor does an empty line pin over the rows. At rest the meta alone is worth it, under a selection's empty room it is not. */
+	const pins = $derived(sticky && (filled || (!!meta && !selection)));
 	let barEl = $state<HTMLElement | null>(null);
 	let barWidth = $state(0);
 	/** The gap under the hero, 1rem tall under 34rem: its box says when the text size changes. */
@@ -886,7 +891,7 @@
 	/** Its height once cut, px: the bar's, until it has been measured. */
 	let cutHeight = $state(0);
 	const stickNow = $derived(
-		sticky &&
+		pins &&
 			!(
 				viewH > 0 &&
 				(barLine ? Math.max(barHeight, folded ? 0 : (rest?.px ?? 0), barLine) : barHeight) + footH >
@@ -1063,13 +1068,19 @@
 				// shell chrome, so it belongs on the Topbar's tier, not the
 				// cards'.
 				// The page's own gutter, never past the window. A narrow column of a wide window has
-				// neighbours there instead of a gutter: the line is as wide as the column.
-				sticky && 'max-md:@max-[34rem]/list:-mx-[var(--au-page-pad,var(--page-pad,1rem))] max-md:@max-[34rem]/list:px-[var(--au-page-pad,var(--page-pad,1rem))]',
+				// neighbours there instead of a gutter: the line is as wide as the column. In the place of the
+				// shell's bar it is as wide as the bar in any window: a shell that narrow has one column.
+				sticky &&
+					(barLine
+						? '@max-[34rem]/list:-mx-[var(--au-page-pad,var(--page-pad,1rem))] @max-[34rem]/list:px-[var(--au-page-pad,var(--page-pad,1rem))]'
+						: 'max-md:@max-[34rem]/list:-mx-[var(--au-page-pad,var(--page-pad,1rem))] max-md:@max-[34rem]/list:px-[var(--au-page-pad,var(--page-pad,1rem))]'),
 				stickNow && '@max-[34rem]/list:sticky @max-[34rem]/list:top-(--list-head-top) @max-[34rem]/list:z-30',
 				// Pinned chrome under 34rem: opaque, no line, no blur. The 1px edge is
 				// reserved at rest (transparent), so sticking moves no row by a
 				// pixel, and `data-aurora-pinned="line"` draws its line on it; the rows fade into the bar while they run beneath it.
 				stickNow && (barLine ? 'pinned-fade-below' : '@max-[34rem]/list:border-b border-transparent @max-[34rem]/list:pinned-fade-below [--_pinned-border:1px]'),
+				// An empty line keeps that 1px: the rows stay where they are when a selection empties it.
+				sticky && !pins && '@max-[34rem]/list:border-b border-transparent',
 				// As tall as the shell's bar, its content on the middle of that height.
 				barLine > 0 && 'justify-center py-(--list-head-air)',
 				phone && stickNow && stuck && '@max-[34rem]/list:chrome-pinned',

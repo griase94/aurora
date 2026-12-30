@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Harness from "./ListHead.test.svelte";
-import { selection, wideHead } from "./ListHead.test.fixtures.js";
+import { selection, wideHead, wideWindow } from "./ListHead.test.fixtures.js";
 import { BAR_PLACE_FLAG } from "./bar-place.js";
 
 /** A stand-in for the app shell's markup, its bar 56px tall. */
@@ -199,6 +199,33 @@ describe("ListHead pinAt", () => {
   it("bar: a line without anything in it leaves the bar where it is", async () => {
     await mount({ pinAt: "bar", withTitle: false, withPrimary: false });
     expect(takes()).toBe(false);
+  });
+
+  it("a selection that empties the line lets it go, and its rows stay", async () => {
+    wideWindow();
+    const search = { value: "", placeholder: "Search", "aria-label": "Search", onValueChange: () => {} };
+    for (const pinAt of ["bar", "under-bar"]) {
+      const view = await mount({ pinAt, search, withTitle: false, withPrimary: false });
+      expect(takes()).toBe(pinAt === "bar");
+      expect(line().className).toContain("/list:sticky");
+      await view.rerender({ selection: selection() });
+      expect(takes()).toBe(false);
+      expect(line().className).not.toContain("/list:sticky");
+      expect(line().className).toContain("/list:border-b");
+      await view.rerender({ withTitle: true });
+      expect(takes()).toBe(pinAt === "bar");
+      expect(line().className).toContain("/list:sticky");
+      cleanup();
+    }
+  });
+
+  it("bar: as wide as the bar in every window, under the bar only in a phone's", async () => {
+    const bleed = () => line().className.split(" ").filter((c) => c.includes("list:-mx-"));
+    await mount({ pinAt: "bar" });
+    expect(bleed()).toEqual([expect.stringMatching(/^@max/)]);
+    cleanup();
+    await mount({});
+    expect(bleed()).toEqual([expect.stringMatching(/^max-md:/)]);
   });
 
   it("bar: a line too tall for the window leaves the bar where it is", async () => {
