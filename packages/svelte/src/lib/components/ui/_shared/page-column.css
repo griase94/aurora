@@ -17,7 +17,7 @@
      --au-page-width-anchor (the list width, 75rem): beside a navigation every
        page starts where a page of this width does, whatever its own width
      --au-page-gutter-max (8rem): the most free room before an anchored column
-     --au-page-top: the room above the page (1.5rem, 2rem from 48rem; less under a bar on the page's ground)
+     --au-page-top: the room above the page, a length with its unit (1.5rem, 2rem from 48rem; less under a bar on the page's ground)
    Published on the column and on the shell's parts:
      --au-page-pad: the content gutter
      --au-page-max: the column's cap, gutter included: the width's cap plus the
@@ -141,9 +141,10 @@
     margin-inline: var(--_page-start) auto;
     padding-inline: max(var(--au-page-pad), var(--au-app-shell-safe-start, 0px)) max(var(--au-page-pad), var(--au-app-shell-safe-end, 0px));
     /* A shell whose bar shares the page's ground hands in less room (--_page-top): the bar is part of it. */
-    padding-block: var(--au-page-top, var(--_page-top, 1.5rem)) 1.5rem;
+    --_page-above: var(--au-page-top, var(--_page-top, 1.5rem));
+    padding-block: var(--_page-above) 1.5rem;
     /* What the first line of the page may stand out into, a little air kept (PageHeader's actions, the navigation). */
-    --_page-air: max(0px, var(--au-page-top, var(--_page-top, 1.5rem)) - 0.25rem);
+    --_page-air: max(0px, var(--_page-above) - 0.25rem);
   }
 
   [data-slot="page-shell-column"] > * {
@@ -172,8 +173,8 @@
 
   @container page-frame (min-width: 48rem) {
     [data-page-shell] > [data-slot="page-shell-column"] {
-      padding-block: var(--au-page-top, var(--_page-top-wide, 2rem)) 3rem;
-      --_page-air: max(0px, var(--au-page-top, var(--_page-top-wide, 2rem)) - 0.25rem);
+      --_page-above: var(--au-page-top, var(--_page-top-wide, 2rem));
+      padding-block: var(--_page-above) 3rem;
     }
   }
 
@@ -208,13 +209,15 @@
     /* The first entry stands on the line of the page's title (1.875rem, PageHeader), whatever a row's height.
        A navigation that starts with a section's name, or with markup of the app's own, starts where the page does. */
     [data-page-shell][data-nav] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"]:has(> [data-slot="page-shell-nav"] > .side-nav:first-child > [data-slot="side-nav-list"] > .side-nav-item:first-child) {
-      margin-block-start: max(-1 * var(--_page-air), (1.875rem - var(--au-row-h)) / 2);
+      --_nav-lift: max(-1 * var(--_page-air), (1.875rem - var(--au-row-h)) / 2);
+      margin-block-start: var(--_nav-lift);
     }
 
-    /* A navigation taller than the space under the top bar scrolls by itself. */
+    /* A navigation taller than the space under the top bar scrolls by itself. It is held no lower than it stands
+       at rest: under a bar on the page's ground that is less than the fade, and it would leave the title's line. */
     [data-page-shell][data-nav] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"] {
       position: sticky;
-      inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + max(1rem, var(--au-pinned-fade, 24px)));
+      inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + min(max(1rem, var(--au-pinned-fade, 24px)), var(--_page-above) + var(--_nav-lift, 0px)));
       max-block-size: calc(
         var(--_page-view, 100dvh - var(--au-app-shell-inset-top, 0px) - var(--au-app-shell-inset-bottom, 0px)) - 2rem
       );

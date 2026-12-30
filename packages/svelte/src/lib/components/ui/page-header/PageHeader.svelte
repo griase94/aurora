@@ -500,6 +500,11 @@
 			--_air: 0.5rem;
 		}
 
+		/* A control in `trailing` is as tall as the actions: the whole line is centred on it, as before. */
+		.on-line:has(.trailing :global(:is(button, a, input))) {
+			--_air: 0px;
+		}
+
 		@container page-header (width < 30rem) {
 			[data-actions-layout="row"] .actions {
 				flex: 1 1 100%;

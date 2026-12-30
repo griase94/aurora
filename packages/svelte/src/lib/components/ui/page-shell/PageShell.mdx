@@ -154,7 +154,7 @@ section) and as wide as the content.
 Opening it shows the same navigation in place; following a link in
 it, or any other page change, closes it again. From 56rem the navigation is a
 14rem start column (a SideNav in it wears the neutral `ink` mark) that stays in view and scrolls by itself when it is taller
-than the window. Its first entry stands on the line of the page's title. The side pane stands under the content, in the content's
+than the window. Its first entry stands on the line of the page's title, where the title is the page's first line and has no `leading` part. The side pane stands under the content, in the content's
 column, and becomes a 20rem end column from 72rem. `--au-page-nav-width` and
 `--au-page-aside-width` change the two columns for an app.
 
@@ -166,7 +166,7 @@ Inline padding 1 / 1.5 / 2rem at 0 / 40 / 64rem of its own width, never less
 than the safe area inside an AppShell; block padding 1.5rem top and bottom, 2rem
 and 3rem from 48rem. Under a bar that shares the page's ground (AppShell's
 `frame="blend"`) the top is 0.75rem, 1rem from 48rem: the bar is room already. `--au-page-top`
-sets the room above the page yourself. Every size and threshold is in rem, so a larger root font
+sets the room above the page yourself, with a unit (`0px`, not `0`). Every size and threshold is in rem, so a larger root font
 size moves the thresholds with the text.
 
 <KitCanon />

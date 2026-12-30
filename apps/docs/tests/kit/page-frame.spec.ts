@@ -401,17 +401,18 @@ const placeOf = (page: Page) =>
   });
 
 // The start comes from the list width: min(128, (frame - 1200) / 2). In these
-// windows that is 0 up to 1440 px and 128 from 1920 px on.
+// windows that is 0 up to 1440 px, between the two at 1600 px and 128 from 1920 px on.
 for (const anchor of ["rail", "anchored"])
-  for (const [width, start] of [
+  for (const [width, whole] of [
     [390, 0],
     [1024, 0],
     [1440, 0],
+    [1600, null],
     [1920, 128],
     [2560, 128],
     [3440, 128],
   ] as const)
-    test(`at ${width}px (${anchor}) every kind of page starts ${start}px into the frame, the bar with it`, async ({
+    test(`at ${width}px (${anchor}) every kind of page starts ${whole ?? "the same way"}${whole === null ? "" : "px"} into the frame, the bar with it`, async ({
       page,
     }) => {
       await openAsItComes(page, IN_SHELL, width);
@@ -423,6 +424,9 @@ for (const anchor of ["rail", "anchored"])
         await setPage(page, attributes);
         const at = await placeOf(page);
         const name = JSON.stringify(attributes);
+        const start = whole ?? (at.frame - 1200) / 2;
+        expect(start, name).toBeGreaterThanOrEqual(whole ?? 1);
+        expect(start, name).toBeLessThanOrEqual(whole ?? 127);
         const column = Math.min(capIn(at.frame, kind), at.frame - 2 * start);
         const after = at.frame - start - column;
         expect(Math.abs(at.before - start), name).toBeLessThanOrEqual(1);
@@ -556,23 +560,30 @@ test("on a phone an icon action keeps the band it had, and a header outside a pa
   expect(await drop("figure-beside")).toBeCloseTo(7, 0);
 });
 
-test("the first entry of the local navigation stands on the title's line", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(storyUrl(SHELL_STATES), { waitUntil: "load" });
-  const off = await page.getByTestId("nav-columns").evaluate((el) => {
-    const middle = (sel: string) => {
-      const box = el.querySelector(sel)!.getBoundingClientRect();
-      return box.top + box.height / 2;
-    };
-    return (
-      middle('[data-slot="side-nav-link"]') -
-      middle('[data-slot="page-header-title"]')
-    );
+// 16 px is the room under a bar on the page's ground: less than the inset the navigation is held at.
+for (const above of [undefined, "16px"])
+  test(`the first entry of the local navigation stands on the title's line, ${above ?? "the page's own room"} above`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(storyUrl(SHELL_STATES), { waitUntil: "load" });
+    const off = await page.getByTestId("nav-columns").evaluate((el, room) => {
+      if (room) el.style.setProperty("--au-page-top", room);
+      // Taller than the navigation, or its area has no way to go.
+      el.querySelector<HTMLElement>(
+        '[data-slot="page-shell-content"]',
+      )!.style.minBlockSize = "40rem";
+      const middle = (sel: string) => {
+        const box = el.querySelector(sel)!.getBoundingClientRect();
+        return box.top + box.height / 2;
+      };
+      return (
+        middle('[data-slot="side-nav-link"]') -
+        middle('[data-slot="page-header-title"]')
+      );
+    }, above);
+    expect(Math.abs(off)).toBeLessThanOrEqual(TOLERANCE);
   });
-  expect(Math.abs(off)).toBeLessThanOrEqual(TOLERANCE);
-});
 
 test("the notice follows a custom width; the top bar keeps a list page's edges until the page is wider", async ({
   page,
