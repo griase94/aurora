@@ -36,6 +36,7 @@
       "answers": {
         "thing": "one thing with a head, some content and perhaps its buttons",
         "records": "records of one kind: members, invoices, projects",
+        "grouped": "records of one kind under a word everyone knows, such as their month or first letter",
         "more": "detail behind a row that already says enough",
         "facts": "labelled values about one record",
         "share": "how much of one whole is reached, used up or left",
@@ -77,6 +78,12 @@
       "use": "EntityList",
       "note": "With `EntityRow` for each record: one surface, hairlines between rows, amounts on one edge.",
       "why": "A thing with a name and actions is found by its row, on any width."
+    },
+    {
+      "when": { "shows": "grouped" },
+      "use": "GroupedList",
+      "note": "One `ListGroup` per group, `EntityRow` rows directly inside; `figure` for what a group comes to.",
+      "why": "The head stays in sight while its rows scroll, so one always knows where one is."
     },
     {
       "when": { "shows": "more" },

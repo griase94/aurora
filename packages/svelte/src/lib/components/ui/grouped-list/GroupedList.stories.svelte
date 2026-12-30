@@ -3,15 +3,19 @@
 	import { AppShell } from "@aurora/svelte/app-shell";
 	import { AuroraRoot } from "@aurora/svelte/aurora-root";
 	import { Button } from "@aurora/svelte/button";
+	import { Callout } from "@aurora/svelte/callout";
 	import { Card } from "@aurora/svelte/card";
+	import { EmptyState } from "@aurora/svelte/empty-state";
 	import { EntityRow } from "@aurora/svelte/entity-row";
 	import { GroupedList, ListGroup } from "@aurora/svelte/grouped-list";
 	import { ListHead } from "@aurora/svelte/list-toolbar";
+	import * as Sheet from "@aurora/svelte/sheet";
 	import type { GroupedListHead } from "@aurora/svelte/studio-looks";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
+	import OverlayFrame from "../dialog/OverlayFrame.svelte";
 	import { FIELD_BRAND, FIELD_NAV } from "../side-nav/demo-field-service-nav.js";
 	import type { DemoLang } from "./demo-months.js";
 	import GroupedMonths from "./GroupedMonths.demo.svelte";
@@ -234,8 +238,44 @@
 	{/snippet}
 </Story>
 
-<Story name="Loading" exportName="Loading" tags={["!dev"]}>
-	{#snippet template()}<div class="max-w-3xl"><GroupedMonths loading /></div>{/snippet}
+<Story name="On a sheet" exportName="InASheet" tags={["!dev"]} argTypes={{ head: PAGE_KNOBS.head } as never}>
+	{#snippet template(args)}
+		<div class="max-w-xl">
+			<OverlayFrame page height="32rem" label="Bookings on a sheet">
+				{#snippet children(to)}
+					<Sheet.Root open>
+						<Sheet.Content side="right" portal={to}>
+							<Sheet.Header>
+								<Sheet.Title>Bookings</Sheet.Title>
+								<Sheet.Description>Newest first, by month.</Sheet.Description>
+							</Sheet.Header>
+							<Sheet.Body>
+								<GroupedMonths head={(args as unknown as PageArgs).head} linked={false} />
+							</Sheet.Body>
+						</Sheet.Content>
+					</Sheet.Root>
+				{/snippet}
+			</OverlayFrame>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A list with nothing to group draws no list: the state stands in its place. -->
+<Story name="Loading, empty, error, no results" exportName="States" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-3xl flex-col gap-6">
+			<div data-state-frame="loading"><GroupedMonths loading loadingRows={3} /></div>
+			<div data-state-frame="empty">
+				<EmptyState headingLevel={3} size="inline" title="No bookings yet" description="The first one appears here under its month." />
+			</div>
+			<div data-state-frame="error">
+				<Callout tone="critical" title="The bookings could not be loaded." subtitle="Try again in a moment." />
+			</div>
+			<div data-state-frame="no-results">
+				<EmptyState headingLevel={3} size="inline" variant="no-results" title="No booking matches this search" onReset={() => {}} />
+			</div>
+		</div>
+	{/snippet}
 </Story>
 
 <Story name="Right to left" exportName="Rtl" tags={["!dev"]}>
