@@ -11,7 +11,8 @@
   row, the search narrows to 10rem before they do, and the scope keeps its width. A title that would leave the
   scope less than 9rem stays out of the bar, also with `titleInBar="always"`.
 - From 40rem on, a desktop too, a brand of your own beside a scope is as wide as it is while the row has the room, and is
-  then cut at its end; before, it lay over the scope. A logo without a width of its own keeps `--au-app-shell-brand-width`.
+  then cut at its end; before, it lay over the scope. A logo without a width of its own keeps `--au-app-shell-brand-width`. A name
+  with `truncate` ends in dots beside an `<svg>`, and is cut without them beside an `<img>`.
 - There a scope that is a button or a link is cut at its own edge, as on a phone: a dot that hangs over its side does not show.
 - Find: `grep -rnE "iconOnly|--au-app-shell-command-width" src`. Look for a `command` snippet that draws a button with
   words in place of a field, and for a width of your own: it now counts from 40rem on.

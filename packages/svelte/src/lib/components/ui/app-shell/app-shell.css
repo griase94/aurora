@@ -948,6 +948,7 @@
     }
 
     [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand {
+      --_brand-part-min: 0;
       display: flex;
       flex: 1 1 auto;
       align-items: center;
@@ -957,12 +958,14 @@
     }
   }
 
-  /* A picture that only fits its box has no width of its own: it gets the brand's, and words beside it stay whole. */
+  /* A picture that only fits its box has no width of its own: it gets the brand's, and words beside it stay whole
+     and on its line. */
   @container app-shell (min-width: 40rem) {
     [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand:has(img) {
       --_brand-part-min: auto;
       display: grid;
-      grid-template-columns: fit-content(var(--_home-w));
+      grid-auto-flow: column;
+      grid-auto-columns: fit-content(var(--_home-w));
     }
   }
 

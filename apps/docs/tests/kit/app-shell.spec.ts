@@ -1167,6 +1167,19 @@ test("from a tablet on a logo without a width of its own has the brand's", async
     await shellWide(page, width);
     await expect.poll(wide, `${width} px`).toBe(132);
   }
+  // An icon and a name without a box around them stay side by side.
+  const beside = await slot(page, "app-shell-topbar-row")
+    .locator('[data-slot="app-shell-brand"]')
+    .evaluate((brand) => {
+      const img = brand.querySelector("img")!;
+      img.style.width = img.style.height = "28px";
+      const name = brand.appendChild(document.createElement("b"));
+      name.textContent = "Fieldwork";
+      return (
+        name.getBoundingClientRect().left - img.getBoundingClientRect().right
+      );
+    });
+  expect(beside).toBeGreaterThanOrEqual(-1);
 });
 
 test("on a tablet a title takes the room of a brand of the app's own, not more", async ({
