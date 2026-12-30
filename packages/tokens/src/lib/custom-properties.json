@@ -490,6 +490,9 @@
     "--au-pinned-shade": {
       "source": "core.css"
     },
+    "--au-plane-well": {
+      "source": "core.css"
+    },
     "--au-press": {
       "source": "core.css"
     },
@@ -728,6 +731,9 @@
       "source": "brands/default.css"
     },
     "--au-tint-mix": {
+      "source": "core.css"
+    },
+    "--au-tint-plane": {
       "source": "core.css"
     },
     "--au-tones-critical-10": {

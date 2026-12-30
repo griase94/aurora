@@ -303,7 +303,7 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
     "Primary",
     "au-primary-mix-source",
     "var(--au-identity)",
-    "the colour the brand edge and the text highlight mix from: the identity, or a step of its ramp where the identity would not show on the card",
+    "the colour the brand edge, a chosen row, the brand dot and the text highlight mix from: the identity, or a step of its ramp where the identity does not stand 3:1 off the card",
   ),
   slot(
     "Primary",

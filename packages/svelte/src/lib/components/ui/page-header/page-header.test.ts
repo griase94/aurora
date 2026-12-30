@@ -112,6 +112,15 @@ describe("PageHeader on the server", () => {
     expect(out).toMatch(/data-slot="page-header-tabs"[^>]*><nav>tabs<\/nav>/);
   });
 
+  it("lets the actions stand on the title's line, except beside a leading part or without a title", () => {
+    const actions = snip("<button>New job</button>");
+    const row = (props: PageHeaderProps) => /<div [^>]*page-header-title-row[^>]*>/.exec(html(props))![0];
+    expect(row({ title: "Open jobs", actions })).toContain("on-line");
+    expect(row({ title: "Open jobs" })).not.toContain("on-line");
+    expect(row({ title: "Open jobs", actions, leading: snip("<i></i>") })).not.toContain("on-line");
+    expect(row({ description: "What is due.", actions })).not.toContain("on-line");
+  });
+
   it("names the props after the kit: headingLevel and actionsLayout, never level or actionsPlacement", () => {
     expectTypeOf<PageHeaderProps>().not.toHaveProperty("level");
     expectTypeOf<PageHeaderProps>().not.toHaveProperty("actionsPlacement");

@@ -324,7 +324,7 @@ describe("SegmentedControl", () => {
       });
       const on = screen.getByRole("radio", { name: "Option A" }).className.split(/\s+/);
       expect(on, variant).toContain("text-(--segment-on-ink,var(--au-selected-text))");
-      expect(on, variant).toContain("bg-(--segment-chip,var(--card))");
+      expect(on, variant).toContain("bg-(--segment-chip,var(--segment-chip-ground,var(--card)))");
       cleanup();
     }
   });

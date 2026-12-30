@@ -533,6 +533,7 @@
 			data-slot="side-nav-flyout"
 			id={flyoutId(it)}
 			hidden={!open}
+			data-aurora-plane="overlay"
 			onkeydown={(e) => onPanelKeydown(it, e)}
 			onfocusout={(e) => onFocusOut(it, e)}
 			onpointerenter={() => clearTimeout(closeTimer)}
@@ -1243,8 +1244,12 @@
 		[data-slot="side-nav-flyout"][hidden] {
 			display: none;
 		}
+		/* The tint again, on the flyout's own plane: the list's is mixed for the panel. */
+		.side-nav[data-nav-mark="tint"] [data-slot="side-nav-flyout"] {
+			--_active: var(--au-app-shell-nav-active-fill, var(--au-selected-tint));
+		}
 		/* In Dark the sunken surface is the overlay's own shade: a layer over it reads on both. */
-		[data-nav-mark="ink"] [data-slot="side-nav-flyout"] {
+		.side-nav[data-nav-mark="ink"] [data-slot="side-nav-flyout"] {
 			--_active: var(--au-app-shell-nav-active-fill, var(--au-state-press));
 		}
 		[data-slot="side-nav-flyout-title"] {

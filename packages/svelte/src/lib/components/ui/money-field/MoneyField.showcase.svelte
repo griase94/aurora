@@ -16,7 +16,7 @@
     stage: { mode: "inline", width: "narrow" },
     controls: {
       cents: { type: "number", default: 2460, min: 0, step: 1, label: { en: "the amount in cents", de: "der Betrag in Cent" } },
-      size: { type: "select", options: ["default", "hero"], default: "default" },
+      size: { type: "select", options: ["default", "strong", "hero"], default: "default" },
       calculate: { type: "boolean", default: true, label: { en: "sums (12,40 + 8,20)", de: "Summen (12,40 + 8,20)" } },
       pasteBeside: { type: "select", options: ["ask", "take"], default: "ask", label: { en: "a number beside a pasted amount", de: "eine Zahl neben einem eingefügten Betrag" } },
       groupCut: { type: "select", options: ["digits", "ask"], default: "digits", label: { en: "a deletion inside a group", de: "Löschen in einer Tausendergruppe" } },
