@@ -484,6 +484,55 @@ test("anchored with topbarAlign=column a wide page and the bars end together, be
   await expectAligned(page);
 });
 
+test("a width that is no length leaves the page without a cap, inside the frame", async ({
+  page,
+}) => {
+  await openAsItComes(page, IN_SHELL, 1920);
+  await setPage(page, { "data-width": "custom" });
+  for (const width of ["auto", "none", "max-content"]) {
+    await page.evaluate(
+      (value) =>
+        document.documentElement.style.setProperty(
+          "--au-page-width-custom",
+          value,
+        ),
+      width,
+    );
+    const at = await placeOf(page);
+    expect(at.before, width).toBeCloseTo(128, 0);
+    expect(at.frame - at.before - at.width, width).toBeCloseTo(128, 0);
+    expect(at.room[1], width).toBeCloseTo(128, 0);
+    const e = await edges(page);
+    expect(Math.abs(e.bar.start - e.column.start), width).toBeLessThanOrEqual(
+      TOLERANCE,
+    );
+  }
+});
+
+test("a centred shell inside another one keeps its page in the middle", async ({
+  page,
+}) => {
+  await openAsItComes(page, IN_SHELL, 1920);
+  await setPage(page, { "data-width": "form" });
+  const read = () =>
+    page.evaluate(() => {
+      const inner = document.querySelector('[data-testid="inner"]')!;
+      const at = getComputedStyle(inner);
+      return [
+        at.getPropertyValue("--_page-line"),
+        at.getPropertyValue("--_page-start-max"),
+      ];
+    });
+  await page.evaluate(() => {
+    const inner = document.createElement("div");
+    inner.dataset.slot = "app-shell";
+    inner.dataset.pageAnchor = "centred";
+    inner.dataset.testid = "inner";
+    document.querySelector('[data-slot="page-shell-content"]')!.append(inner);
+  });
+  expect(await read()).toEqual(["", ""]);
+});
+
 test("--au-page-width-anchor names another width every page starts by", async ({
   page,
 }) => {

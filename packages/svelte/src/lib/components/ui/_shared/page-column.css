@@ -53,6 +53,14 @@
   initial-value: 0px;
 }
 
+/* The width's cap. A keyword (auto, none, max-content) is no length: then this one holds, so the page has no cap and
+   the sums below stay sums. */
+@property --_page-cap {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 100000px;
+}
+
 @layer aurora.components {
   :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where(.app-shell-topbar, .app-shell-main)) {
     --_page-cap: var(--au-page-width-list, 75rem);
@@ -116,6 +124,12 @@
      before it worked out from one width for the whole app and capped, so every
      page starts on one edge and the rest gathers at the end. The page and the
      bars inherit both. */
+  [data-slot="app-shell"] {
+    /* A shell inside another one, such as a preview, answers for itself. */
+    --_page-start-max: initial;
+    --_page-line: initial;
+  }
+
   [data-slot="app-shell"]:is([data-page-anchor="anchored"], [data-page-anchor="rail"]) {
     --_page-start-max: var(--au-page-gutter-max, 8rem);
     --_page-line: var(--au-page-width-anchor, var(--au-page-width-list, 75rem));
