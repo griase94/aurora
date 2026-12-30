@@ -235,7 +235,9 @@ root. `applyBrand(element, brand, mode)` previews a brand on one element.
 
 The button fill stands 3:1 off the card and the page grounds in both modes
 (a pale seed deepens in Light, a dark one lifts in Dark; a grey seed takes
-the ink), a grey seed gives grey neutrals, the brand tint shows on the card
+the ink), the less hue a seed has the nearer its links are to the strongest ink, in Dark
+a seed that would not show on the card is a step of its ramp in edges, selected
+rows and the gradients, a grey seed gives grey neutrals, the brand tint shows on the card
 (ΔEok >= 0.02), ink-3 stays at least 1.3:1 from ink-2, and a pair the solver
 cannot fix is an `error` diagnostic. When an ink fails on the brand tint,
 the tint's source moves, not the ink tier. A diagnostic runs from a role's

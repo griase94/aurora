@@ -117,7 +117,7 @@ export const toneTokens: Record<Tone, ToneTokens> = {
     onTint: "--sev-critical-on-tint",
   },
   brand: {
-    dot: "--brand-vivid",
+    dot: "--au-primary-mix-source",
     text: "--primary-text",
     tint: "--brand-tint",
     edge: "--brand-edge",

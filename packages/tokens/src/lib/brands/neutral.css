@@ -57,42 +57,50 @@
       rgb(255 255 255 / 0.17)
     );
     --au-control-edge: light-dark(rgb(24 24 24 / 0.5), rgb(255 255 255 / 0.45));
-    --au-identity: #737373;
-    --au-primary-fill: #737373;
-    --au-primary-on: #ffffff;
-    --au-primary-text: light-dark(#6e6e6e, #a4a4a4);
-    --au-primary-partner: #737373;
-    --au-primary-tint-source: light-dark(#a8a8a8, #7d7d7d);
-    --au-primary-mix-source: #737373;
+    --au-identity: #262626;
+    --au-primary-fill: light-dark(#262626, #f0f0f0);
+    --au-primary-on: light-dark(#ffffff, #181818);
+    --au-primary-text: light-dark(#262626, #e4e4e4);
+    --au-primary-partner: light-dark(#262626, #f0f0f0);
+    --au-primary-tint-source: light-dark(#8c8c8c, #7d7d7d);
+    --au-primary-mix-source: light-dark(#262626, #868686);
     --au-selected-tint-source: var(--au-ink-3);
     --au-selected-text: var(--au-ink-1);
     --au-focus-ring: var(--au-primary-text);
-    --au-selection: light-dark(#696969, #aeaeae);
-    --au-gradient-brand: linear-gradient(92deg, #737373, #737373 55%, #737373);
+    --au-selection: light-dark(#262626, #aeaeae);
+    --au-gradient-brand: linear-gradient(
+      92deg,
+      light-dark(#262626, #868686),
+      light-dark(#2e2e2e, #868686) 55%,
+      light-dark(#262626, #868686)
+    );
     --au-gradient-brand-strong: linear-gradient(
       92deg,
-      #737373,
-      #737373 55%,
-      #737373
+      light-dark(#2e2e2e, #828282),
+      light-dark(#2e2e2e, #828282) 55%,
+      light-dark(#2e2e2e, #828282)
     );
     --au-gradient-brand-soft: linear-gradient(
       92deg,
-      light-dark(rgb(115 115 115 / 0.1), rgb(115 115 115 / 0.18)),
-      light-dark(rgb(115 115 115 / 0.1), rgb(115 115 115 / 0.18)),
-      light-dark(rgb(115 115 115 / 0.1), rgb(115 115 115 / 0.18))
+      light-dark(rgb(38 38 38 / 0.1), rgb(134 134 134 / 0.18)),
+      light-dark(rgb(46 46 46 / 0.1), rgb(134 134 134 / 0.18)),
+      light-dark(rgb(38 38 38 / 0.1), rgb(134 134 134 / 0.18))
     );
-    --au-glow-brand: 0 3px 10px rgb(115 115 115 / 0.3);
+    --au-glow-brand: 0 3px 10px rgb(38 38 38 / 0.3);
     --au-button-primary-lip: inset 0 1px 0 rgb(255 255 255 / 0.26);
     --au-button-primary-elev:
-      var(--au-button-primary-lip), 0 1px 2px rgb(115 115 115 / 0.28),
-      0 6px 16px -6px rgb(115 115 115 / 0.34);
+      var(--au-button-primary-lip), 0 1px 2px rgb(38 38 38 / 0.28),
+      0 6px 16px -6px rgb(38 38 38 / 0.34);
     --au-button-primary-elev-hover:
-      var(--au-button-primary-lip), 0 2px 4px rgb(115 115 115 / 0.32),
-      0 12px 26px -8px rgb(115 115 115 / 0.46);
+      var(--au-button-primary-lip), 0 2px 4px rgb(38 38 38 / 0.32),
+      0 12px 26px -8px rgb(38 38 38 / 0.46);
     --au-button-primary-press:
-      0 1px 1px rgb(115 115 115 / 0.34),
-      inset 0 2px 5px -1px rgb(27 27 27 / 0.34);
-    --au-pill-fill-on: linear-gradient(180deg, #737373 0%, #696969 100%);
+      0 1px 1px rgb(38 38 38 / 0.34), inset 0 2px 5px -1px rgb(27 27 27 / 0.34);
+    --au-pill-fill-on: linear-gradient(
+      180deg,
+      light-dark(#262626, #f0f0f0) 0%,
+      light-dark(#1e1e1e, #fcfcfc) 100%
+    );
     --au-tint-ground: light-dark(var(--au-surface-raised), #181818);
     --au-open-mark: light-dark(#8b8b8b, #868686);
     --au-chart-track: light-dark(rgb(24 24 24 / 0.06), rgb(255 255 255 / 0.08));
@@ -125,14 +133,14 @@
 
   /* Dark: the values this mode restates. */
   [data-aurora-brand="neutral"]:where(.dark, [data-aurora-mode="dark"]) {
-    --au-glow-brand: 0 3px 14px rgb(115 115 115 / 0.42);
+    --au-glow-brand: 0 3px 14px rgb(38 38 38 / 0.42);
     --au-button-primary-lip: inset 0 1px 0 rgb(255 255 255 / 0.18);
     --au-button-primary-elev:
       var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5),
-      0 8px 20px -6px rgb(115 115 115 / 0.44);
+      0 8px 20px -6px rgb(0 0 0 / 0.44);
     --au-button-primary-elev-hover:
       var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55),
-      0 14px 30px -8px rgb(115 115 115 / 0.58);
+      0 14px 30px -8px rgb(0 0 0 / 0.58);
     --au-button-primary-press:
       0 1px 1px rgb(0 0 0 / 0.5), inset 0 2px 5px -1px rgb(6 6 6 / 0.5);
     --au-elev-1-lip: inset 0 1px 0 rgb(255 255 255 / 0.05);
@@ -154,14 +162,14 @@
 
   @media (prefers-color-scheme: dark) {
     [data-aurora-brand="neutral"]:where([data-aurora-mode="system"]) {
-      --au-glow-brand: 0 3px 14px rgb(115 115 115 / 0.42);
+      --au-glow-brand: 0 3px 14px rgb(38 38 38 / 0.42);
       --au-button-primary-lip: inset 0 1px 0 rgb(255 255 255 / 0.18);
       --au-button-primary-elev:
         var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5),
-        0 8px 20px -6px rgb(115 115 115 / 0.44);
+        0 8px 20px -6px rgb(0 0 0 / 0.44);
       --au-button-primary-elev-hover:
         var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55),
-        0 14px 30px -8px rgb(115 115 115 / 0.58);
+        0 14px 30px -8px rgb(0 0 0 / 0.58);
       --au-button-primary-press:
         0 1px 1px rgb(0 0 0 / 0.5), inset 0 2px 5px -1px rgb(6 6 6 / 0.5);
       --au-elev-1-lip: inset 0 1px 0 rgb(255 255 255 / 0.05);

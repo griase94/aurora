@@ -14,7 +14,7 @@ import { TOKENS } from "../src/lib/tokens/index.js";
  */
 export const NEUTRAL_BRAND_INPUT = {
   id: "neutral",
-  primary: "#737373",
+  primary: "#262626",
   neutral: { chroma: 0 },
   ground: "flat",
 } as const;

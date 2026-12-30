@@ -97,7 +97,7 @@ take the first of these that does the job, in ONE place (a named constant, helpe
 
 1. a setting of the library: a prop, a size, a density, a look axis;
 2. another part, or several put together;
-3. for a kind of control Aurora does not have at all (a signature, a seat plan, a file upload), one of
+3. for a kind of control Aurora does not have at all (a signature, a seat plan, a colour picker), one of
    the app's own: it works with the keyboard alone, has a label, posts under a native `name`;
 4. for a `defect` that hides or breaks something, one CSS rule. A look you miss is no defect;
 5. nothing: the screen goes without that piece and the hand-back says so. A screen that is no use without it is the

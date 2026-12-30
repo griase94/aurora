@@ -35,15 +35,6 @@
     "code": "tint-moved",
     "level": "adjusted",
     "role": "--au-primary-tint-source",
-    "mode": "light",
-    "message": "The brand tint's source was lightened from lightness 0.64 to 0.73: --au-primary-on-tint measured 4.43:1 on --au-primary-tint, under 4.5:1, and the ink tier stays where it is.",
-    "from": "#8c8c8c",
-    "to": "#a8a8a8"
-  },
-  {
-    "code": "tint-moved",
-    "level": "adjusted",
-    "role": "--au-primary-tint-source",
     "mode": "dark",
     "message": "The brand tint's source was darkened from lightness 0.62 to 0.59: --au-ink-3 measured 4.47:1 on --au-primary-tint-hover, under 4.5:1, and the ink tier stays where it is.",
     "from": "#868686",

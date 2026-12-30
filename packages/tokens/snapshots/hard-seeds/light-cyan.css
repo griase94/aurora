@@ -100,10 +100,10 @@
   --au-selected-text: var(--au-ink-1);
   --au-selection: #f2f9ff;
   --au-gradient-brand-soft: linear-gradient(92deg, rgb(224 255 255 / 0.18), rgb(29 209 255 / 0.18), rgb(242 249 255 / 0.18));
-  --au-glow-brand: 0 3px 14px rgb(224 255 255 / 0.42);
+  --au-glow-brand: 0 3px 14px rgb(39 46 46 / 0.42);
   --au-button-primary-lip: inset 0 1px 0 rgb(255 255 255 / 0.18);
-  --au-button-primary-elev: var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 20px -6px rgb(224 255 255 / 0.44);
-  --au-button-primary-elev-hover: var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55), 0 14px 30px -8px rgb(224 255 255 / 0.58);
+  --au-button-primary-elev: var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 20px -6px rgb(39 46 46 / 0.44);
+  --au-button-primary-elev-hover: var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55), 0 14px 30px -8px rgb(39 46 46 / 0.58);
   --au-button-primary-press: 0 1px 1px rgb(0 0 0 / 0.5), inset 0 2px 5px -1px rgb(0 8 8 / 0.5);
   --au-pill-fill-on: linear-gradient(180deg, #e0ffff 0%, #ffffff 100%);
   --au-tint-ground: #181818;
@@ -157,10 +157,10 @@
     --au-selected-text: var(--au-ink-1);
     --au-selection: #f2f9ff;
     --au-gradient-brand-soft: linear-gradient(92deg, rgb(224 255 255 / 0.18), rgb(29 209 255 / 0.18), rgb(242 249 255 / 0.18));
-    --au-glow-brand: 0 3px 14px rgb(224 255 255 / 0.42);
+    --au-glow-brand: 0 3px 14px rgb(39 46 46 / 0.42);
     --au-button-primary-lip: inset 0 1px 0 rgb(255 255 255 / 0.18);
-    --au-button-primary-elev: var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 20px -6px rgb(224 255 255 / 0.44);
-    --au-button-primary-elev-hover: var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55), 0 14px 30px -8px rgb(224 255 255 / 0.58);
+    --au-button-primary-elev: var(--au-button-primary-lip), 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 20px -6px rgb(39 46 46 / 0.44);
+    --au-button-primary-elev-hover: var(--au-button-primary-lip), 0 2px 4px rgb(0 0 0 / 0.55), 0 14px 30px -8px rgb(39 46 46 / 0.58);
     --au-button-primary-press: 0 1px 1px rgb(0 0 0 / 0.5), inset 0 2px 5px -1px rgb(0 8 8 / 0.5);
     --au-pill-fill-on: linear-gradient(180deg, #e0ffff 0%, #ffffff 100%);
     --au-tint-ground: #181818;
