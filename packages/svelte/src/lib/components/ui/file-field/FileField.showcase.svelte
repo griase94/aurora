@@ -30,7 +30,7 @@
     code: (a) =>
       `<Field.Root name="receipt">\n  <Field.Label>Receipt</Field.Label>\n  <FileField bind:value={receipt} accept="image/*,application/pdf" maxBytes={10 * 1024 * 1024}${a["capture"] === false ? "" : " capture"}${a["variant"] === "quiet" ? ' variant="quiet"' : ""}${a["layout"] && a["layout"] !== "auto" ? ` layout="${a["layout"]}"` : ""}${a["stored"] ? " bind:stored" : ""}${a["invalid"] ? " invalid" : ""}${a["readonly"] ? " readonly" : ""}${a["disabled"] ? " disabled" : ""} />\n</Field.Root>`,
     codeScript: (a) =>
-      `import * as Field from "@aurora/svelte/field";\n\nlet receipt = $state<File | null>(null);${a["stored"] ? '\nlet stored = $state<FileFieldFile | null>({ name: "ferry-ticket.pdf", size: 184_320 });' : ""}`,
+      `import * as Field from "@aurora/svelte/field";${a["stored"] ? '\nimport type { FileFieldFile } from "@aurora/svelte/file-field";' : ""}\n\nlet receipt = $state<File | null>(null);${a["stored"] ? '\nlet stored = $state<FileFieldFile | null>({ name: "ferry-ticket.pdf", size: 184_320 });' : ""}`,
     a11y: {
       role: "a native file input",
       focus: { en: "Empty: the camera, where a finger gets one, then the input. With a file: its link, if it has one, then replace and remove. Read-only: its link, then the input." },
@@ -60,4 +60,9 @@
     </Field.Root>
   </div>
 {/snippet}
-{#snippet tile()}{@render playground({})}{/snippet}
+<!-- The field alone: with its label over it, a tile of the wall scales the words under its text floor. -->
+{#snippet tile()}
+  <div class="w-full {CARD_SURFACE} p-3">
+    <FileField aria-label="Receipt" accept="image/*,application/pdf" maxBytes={10 * 1024 * 1024} />
+  </div>
+{/snippet}
