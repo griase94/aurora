@@ -4007,14 +4007,19 @@ test("a title placed in the bar moves to the page where a narrow sidebar shell s
   expect((await pageStart(page)).line).toBeLessThanOrEqual(1);
 });
 
-for (const navigation of ["auto", "drawer", "sidebar"])
+// `auto` has its bottom bar on a phone, `drawer` a menu button in the top bar, which leaves the title less.
+for (const [navigation, least] of [
+  ["auto", 85],
+  ["drawer", 38],
+  ["sidebar", 90],
+] as const)
   test(`a long title placed in the bar stays beside a long scope, on one line and at rest: ${navigation}`, async ({
     page,
   }) => {
     await openOverview(
       page,
       1200,
-      `navigation:${navigation};about:client;longTitle:!true;bottomBar:!false`,
+      `navigation:${navigation};about:client;longTitle:!true;bottomBar:!${navigation === "auto"}`,
     );
     const title = slot(page, "app-shell-title");
     for (const width of [
@@ -4043,7 +4048,7 @@ for (const navigation of ["auto", "drawer", "sidebar"])
         .toEqual({ lines: 1, clash: false });
       const box = (await title.boundingBox())!;
       expect(box.width, `the title at ${width} px`).toBeGreaterThanOrEqual(
-        width >= 640 ? 90 : 24,
+        width >= 390 ? 90 : least,
       );
       const scope = (await slot(page, "app-shell-scope").boundingBox())!;
       expect(scope.width, `the scope at ${width} px`).toBeGreaterThanOrEqual(
@@ -4055,22 +4060,32 @@ for (const navigation of ["auto", "drawer", "sidebar"])
     }
   });
 
-for (const about of ["none", "client"])
-  test(`under a title placed in the bar the arrow waits for the back link, and the title stays: scope ${about}`, async ({
+for (const [about, width, both] of [
+  ["none", 390, true],
+  ["client", 700, false],
+  ["client", 1440, true],
+] as const)
+  test(`under a title placed in the bar the arrow waits for the back link, and the title stays: scope ${about} at ${width} px`, async ({
     page,
   }) => {
     await openOverview(
       page,
-      about === "none" ? 390 : 700,
+      width,
       `way:!true;backInBar:scrolled;about:${about};longTitle:!${about === "client"}`,
     );
     const title = slot(page, "app-shell-title");
     await expect(title).toHaveAttribute("data-shown", "");
     await expect(arrow(page)).toHaveCount(0);
     await scrollRecord(page, 300);
-    if (about === "none") await expect(arrow(page)).toBeVisible();
-    else await page.waitForTimeout(200);
+    await page.waitForTimeout(200);
+    await expect(arrow(page)).toHaveCount(both ? 1 : 0);
     await expect(title).toHaveAttribute("data-shown", "");
+    // Up to 6rem, or whole where it is shorter.
+    const { wide, whole } = await title.evaluate((el) => ({
+      wide: el.getBoundingClientRect().width,
+      whole: el.scrollWidth <= el.clientWidth,
+    }));
+    if (!whole) expect(wide).toBeGreaterThanOrEqual(90);
     await scrollRecord(page, 0);
     await expect(arrow(page)).toHaveCount(0);
     await expect(title).toHaveAttribute("data-shown", "");
