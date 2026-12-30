@@ -191,7 +191,7 @@
 				href="/jobs/open/{row.id}"
 				{...open ? { "aria-current": "true" } : {}}
 				data-open-beside={open ? "" : undefined}
-				class={open ? "bg-[color-mix(in_oklab,var(--au-identity)_6%,transparent)] forced-colors:outline-2 forced-colors:-outline-offset-2" : undefined}
+				class={open ? "bg-[color-mix(in_oklab,var(--au-primary-mix-source)_6%,transparent)] forced-colors:outline-2 forced-colors:-outline-offset-2" : undefined}
 				meta={facts}
 				trailing={figures}
 			/>

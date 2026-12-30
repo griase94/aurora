@@ -169,6 +169,7 @@
 			bind:ref
 			{id}
 			data-slot="dropdown-menu-content"
+			data-aurora-plane="overlay"
 			{sideOffset}
 			{collisionPadding}
 			{align}

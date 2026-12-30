@@ -35,7 +35,7 @@
 	});
 </script>
 
-<div data-slot="date-range-calendar-demo" class="max-w-full rounded-surface bg-popover p-3 text-popover-foreground shadow-elev-3" style:width="20.25rem">
+<div data-slot="date-range-calendar-demo" data-aurora-plane="overlay" class="max-w-full rounded-surface bg-popover p-3 text-popover-foreground shadow-elev-3" style:width="20.25rem">
 	<DateCalendar
 		value={own}
 		min={half === 'to' ? from : undefined}
