@@ -4,6 +4,7 @@
 	import type { Snippet } from "svelte";
 	import {
 		SEGMENT_BASE,
+		SEGMENT_BESIDE,
 		SEGMENT_CHIP_PLAIN,
 		SEGMENT_CORNER,
 		SEGMENT_ICON,
@@ -22,15 +23,19 @@
 		type SegmentSize
 	} from "./segment-class.js";
 	import { SEGMENT_CHIP, type SegmentChip } from "./segment-chip.js";
-	import { mayDivide, segmentRooms } from "./segment-room.js";
+	import { besideGlyph, mayDivide, segmentRooms, wordRoom } from "./segment-room.js";
 	import { isRtl, slidingIndicator } from "./sliding-indicator.js";
+	import LockIcon from "@lucide/svelte/icons/lock";
+	import "./segmented-control.css";
 
 	export type SegmentedOption = {
 		value: string;
 		label: string;
 		/**
 		 * Off. A string is the reason: the segment then stays within reach of the arrow keys, so a
-		 * keyboard or a screen reader can find out why, and shows it as its tooltip.
+		 * keyboard or a screen reader can find out why, and shows it as its tooltip. Either way the
+		 * segment draws a lock before its label, unless it has an `icon`, shows a glyph only, or every
+		 * option is off.
 		 */
 		disabled?: boolean | string;
 		/**
@@ -70,6 +75,13 @@
 		options: SegmentedOption[];
 		/** The selected option's value; bindable. */
 		value: string;
+		/**
+		 * The whole control is off: nothing can be chosen, the value stays readable. The track
+		 * loses its ground, so it does not look like one that waits for a choice. No segment is within
+		 * reach of the keys then, so the reason of an option is not told either: say beside the control why
+		 * all of it is off.
+		 */
+		disabled?: boolean;
 		/** Fires with the newly selected value (the kit's one value API). */
 		onValueChange?: (value: string) => void;
 		/** @deprecated Use `onValueChange`. */
@@ -120,8 +132,9 @@
 	let {
 		ref = $bindable(null),
 		class: className,
-		options,
+		options: optionsProp,
 		value = $bindable(),
+		disabled = false,
 		onValueChange,
 		onChange,
 		ariaLabel,
@@ -142,6 +155,18 @@
 	const iconOnly = $derived(iconOnlyProp ?? variant === "icons");
 	const stretch = $derived(stretchProp ?? (variant === "field" || variant === "gate"));
 	const isTabs = $derived(variant === "lens");
+	const options = $derived(disabled ? optionsProp.map((o) => ({ ...o, disabled: true })) : optionsProp);
+	const allOff = $derived(options.length > 0 && options.every((o) => o.disabled));
+
+	/**
+	 * The lock says that a segment is off by itself, the track that all of it is. So it does not
+	 * come and go with `disabled` or a fieldset, and a control keeps its width while a form is sent;
+	 * and where every option is off, the track says it once, without a lock on each.
+	 */
+	const someFree = $derived(optionsProp.some((o) => !o.disabled));
+	const locked = (opt: SegmentedOption, i: number) =>
+		someFree && !iconOnly && !opt.icon && Boolean(optionsProp[i]?.disabled);
+
 	// The app-wide look, by the context's well-known key, as Switch reads its thumb: without the whole context.
 	type Looks = { readonly segmentChip?: SegmentChip } | undefined;
 	const aurora = getContext<Looks>(Symbol.for("aurora.context"));
@@ -153,7 +178,7 @@
 	/** What the longest word of each segment asks of a stretched track. */
 	const rooms = $derived(
 		stretch && !iconOnly
-			? segmentRooms(options.map((o) => ({ label: o.label, glyph: Boolean(o.icon) })))
+			? segmentRooms(options.map((o, i) => ({ label: o.label, glyph: Boolean(o.icon), lock: locked(o, i) })))
 			: []
 	);
 
@@ -167,6 +192,10 @@
 
 	/** The segment that holds the focus, by value, so a changed list cannot leave a stale one. */
 	let focusedValue = $state<string | null>(null);
+	// A button that is switched off under the focus loses it without a `blur` in Chromium.
+	$effect(() => {
+		if (disabled) focusedValue = null;
+	});
 	const focusedIndex = $derived(options.findIndex((o) => o.value === focusedValue && o.disabled !== true));
 
 	/**
@@ -268,6 +297,7 @@
 	data-slot="segmented-control"
 	data-size={size}
 	data-variant={variant}
+	data-stretch={stretch ? "" : undefined}
 	role={isTabs ? "tablist" : "radiogroup"}
 	aria-label={ariaLabel}
 	onkeydown={handleKeydown}
@@ -279,6 +309,8 @@
 		className
 	)}
 	{...restProps}
+	aria-disabled={allOff ? "true" : restProps["aria-disabled"]}
+	data-disabled={allOff ? "" : undefined}
 >
 	<span data-slot="segment-indicator" aria-hidden="true" class={cn(SEGMENT_INDICATOR, SEGMENT_CORNER[size])}></span>
 	{#each options as opt, i (opt.value)}
@@ -304,6 +336,8 @@
 			onfocus={() => (focusedValue = opt.value)}
 			onblur={() => (focusedValue = null)}
 			style:--_segment-room={rooms[i]}
+			style:--_segment-two={stretch && opt.icon ? besideGlyph(opt.label) : undefined}
+			style:--_segment-word={stretch && locked(opt, i) ? `${wordRoom(opt.label).toFixed(2)}em` : undefined}
 			class={cn(
 				SEGMENT_BASE,
 				SEGMENT_SIZE[size],
@@ -319,10 +353,16 @@
 				selected ? SEGMENT_ON : SEGMENT_OFF
 			)}
 		>
-			{#if opt.icon}{@render opt.icon(opt.value)}{/if}
+			{#if opt.icon}{@render opt.icon(opt.value)}{:else if locked(opt, i)}<LockIcon
+					data-slot="segment-lock"
+					aria-hidden="true"
+				/>{#if stretch}<LockIcon data-slot="segment-lock-corner" strokeWidth={3} aria-hidden="true" />{/if}{/if}
 			<!-- `iconOnly` shows the glyph alone; the label is the button's
 			     accessible name and its `title`, so it still reads and hovers. -->
-			{#if !iconOnly}<span data-slot="segment-label" data-label={opt.label} class={SEGMENT_LABEL}>{opt.label}</span>{/if}
+			{#if !iconOnly}<span
+					data-slot="segment-label"
+					data-label={opt.label}
+					class={cn(SEGMENT_LABEL, stretch && opt.icon && SEGMENT_BESIDE)}>{opt.label}</span>{/if}
 		</button>
 		{#if reason !== undefined}<span id="{uid}-reason-{i}" hidden>{reason}</span>{/if}
 	{/each}

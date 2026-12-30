@@ -66,21 +66,16 @@ describe("a field's ground", () => {
       );
       if (!disabled) expect(line).toMatch(GROUND);
     }
-    const option = lines("option-grid/OptionGrid.svelte").filter((l) =>
-      l.includes("border-control-border"),
-    );
-    expect(option).toHaveLength(1);
-    expect(option[0]).toMatch(GROUND);
-    expect(option[0]).toContain(CLIP);
+    // One rule for a radio of a list, of a card and of an OptionGrid.
     const css = read("radio-group/radio-group.css");
     const rules = css.match(/background: var\(--au-field-ground\);[^}]*/g)!;
-    expect(rules).toHaveLength(2); // at rest, and the ring look when chosen
+    expect(rules).toHaveLength(1);
     for (const rule of rules)
       expect(rule).toContain("background-clip: var(--au-field-ground-clip)");
-    // The disabled mark, and the disabled card around it.
+    // The disabled mark, a chosen and disabled `ring`, and the disabled card around them.
     expect(
       css.match(/background: var\(--au-field-disabled-ground\)/g),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
   });
 
   it("no control with a field's edge keeps the card's colour, but the ones nothing is typed into", () => {
@@ -89,10 +84,7 @@ describe("a field's ground", () => {
         (l) => /border-field-edge\b/.test(l) && /(?<!:)\bbg-card\b/.test(l),
       ),
     );
-    expect(card.sort()).toEqual([
-      "copy-field/CopyField.svelte",
-      "option-grid/option-class.ts",
-    ]);
+    expect(card).toEqual(["copy-field/CopyField.svelte"]);
   });
 
   it("a disabled one takes its own ground, a list's search too", () => {
