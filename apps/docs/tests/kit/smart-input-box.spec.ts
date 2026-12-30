@@ -1,12 +1,12 @@
 /**
  * An empty smart field and a plain one have the same input box, so what a
  * browser extension places by it (a password manager's icon) stands in the same
- * spot in both. The text itself must not move when the box does.
+ * spot in both. A status takes room only while it shows, and the text stays.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
-const PLAIN = ".smart-input";
+const SMART = ".smart-input";
 /** `lead`: a currency symbol stands in front, so only the end can reach the frame. */
 const FIELDS: { name: string; story: string; at?: string; lead?: boolean }[] = [
   {
@@ -34,56 +34,40 @@ const FIELDS: { name: string; story: string; at?: string; lead?: boolean }[] = [
   },
 ];
 
-/** Where the input ends, against the frame a person sees, and where its text begins. */
+/** What an extension reads of an input, against the frame a person sees. */
 async function boxes(page: Page, at: string) {
   return page
     .locator(at)
     .first()
     .evaluate((input) => {
-      const shell = input.closest<HTMLElement>(".smart-shell")!;
-      const slot = input.closest<HTMLElement>(".smart-slot")!;
-      const [i, s, t] = [input, shell, slot].map((e) =>
-        e.getBoundingClientRect(),
-      );
+      const frame = input.closest<HTMLElement>(
+        '.smart-shell, [data-slot="input"]',
+      )!;
+      const [i, f] = [input, frame].map((e) => e.getBoundingClientRect());
       const css = getComputedStyle(input);
+      const mark = frame.querySelector(".smart-status");
       return {
-        start: i!.left - s!.left,
-        end: s!.right - i!.right,
-        top: i!.top - s!.top,
-        bottom: s!.bottom - i!.bottom,
+        start: i!.left - f!.left,
+        end: f!.right - i!.right,
+        middle: (i!.top + i!.bottom - f!.top - f!.bottom) / 2,
         padStart: parseFloat(css.paddingLeft),
         padEnd: parseFloat(css.paddingRight),
-        text: t!.left - s!.left,
-        inset: parseFloat(getComputedStyle(shell).paddingRight) + 1,
-        mark: shell.querySelector(".smart-status")!.getBoundingClientRect()
-          .width,
-        status: shell.dataset.status,
+        inset: parseFloat(getComputedStyle(frame).paddingRight) + 1,
+        mark: mark?.getBoundingClientRect().width ?? 0,
+        status: mark?.getAttribute("data-s") ?? "none",
       };
-    });
-}
-
-/** The plain input: its box is the frame, its text stands an edge and a padding inside. */
-async function plain(page: Page) {
-  await page.goto(storyUrl("components-fields-input--playground"));
-  return page
-    .locator('input[data-slot="input"]')
-    .first()
-    .evaluate((el) => {
-      const css = getComputedStyle(el);
-      return (
-        parseFloat(css.paddingRight) + parseFloat(css.borderInlineEndWidth)
-      );
     });
 }
 
 for (const width of [390, 1440])
   test.describe(`at ${width}`, () => {
     test.use({ viewport: { width, height: 900 } });
-    for (const { name, story, at = PLAIN, lead } of FIELDS)
-      test(`${name}: an empty input is as wide as its frame, its text where a plain input's is`, async ({
+    for (const { name, story, at = SMART, lead } of FIELDS)
+      test(`${name}: an empty input has the box of a plain one`, async ({
         page,
       }) => {
-        const inset = await plain(page);
+        await page.goto(storyUrl("components-fields-input--playground"));
+        const plain = await boxes(page, 'input[data-slot="input-input"]');
         await page.goto(storyUrl(story));
         const input = page.locator(at).first();
         await expect(input).toBeVisible();
@@ -92,17 +76,20 @@ for (const width of [390, 1440])
         const same = async () => {
           const b = await boxes(page, at);
           expect(b.status).toBe("none");
-          for (const side of ["start", "end", "top", "bottom"] as const)
-            if (!(lead && side === "start"))
-              expect(Math.abs(b[side]), side).toBeLessThan(0.6);
-          // Compact density has an inset of its own; the plain one holds elsewhere.
-          const want = name.includes("compact") ? b.inset : inset;
-          expect(b.padEnd).toBeCloseTo(want, 1);
-          if (!lead) expect(b.padStart).toBeCloseTo(want, 1);
+          // Compact density has an inset of its own, at both ends.
+          const inset = name.includes("compact") ? b.inset : plain.end;
+          expect(b.end).toBeCloseTo(inset, 0);
+          if (!lead) expect(b.start).toBeCloseTo(inset, 0);
+          expect(b.middle).toBeCloseTo(plain.middle, 0);
+          expect([b.padStart, b.padEnd]).toEqual([
+            plain.padStart,
+            plain.padEnd,
+          ]);
           // An unseen mark keeps its box: a completion flies from it.
           expect(b.mark).toBeGreaterThan(10);
           return b;
         };
+        await expect(async () => void (await same())).toPass({ timeout: 5000 });
         const rest = await same();
         await input.focus();
         await same();
@@ -110,19 +97,13 @@ for (const width of [390, 1440])
         await page.waitForTimeout(600);
         await same();
 
-        // A status takes its room at the end; the start of the text stays.
+        // The start of the text stays when something is typed.
         await input.pressSequentially("1");
-        const typed = await boxes(page, at);
-        if (!lead) expect(typed.text).toBeCloseTo(rest.text, 1);
-        expect(typed.start + typed.padStart).toBeCloseTo(
-          rest.start + rest.padStart,
-          lead ? -1 : 1,
-        );
+        if (!lead)
+          expect((await boxes(page, at)).start).toBeCloseTo(rest.start, 1);
         await input.fill("");
         await input.blur();
-        await expect
-          .poll(async () => Math.abs((await boxes(page, at)).end))
-          .toBeLessThan(0.6);
+        await expect(async () => void (await same())).toPass({ timeout: 5000 });
       });
   });
 
@@ -130,16 +111,15 @@ test("a status that shows stands beside the input, not on it, and the text stays
   page,
 }) => {
   await page.goto(storyUrl("components-fields-emailfield--playground"));
-  const input = page.locator(PLAIN).first();
+  const input = page.locator(SMART).first();
   await input.fill("");
-  const rest = await boxes(page, PLAIN);
+  const rest = await boxes(page, SMART);
   await input.pressSequentially("anna@example");
   await expect
-    .poll(async () => (await boxes(page, PLAIN)).status)
+    .poll(async () => (await boxes(page, SMART)).status)
     .not.toBe("none");
-  const now = await boxes(page, PLAIN);
-  expect(now.text).toBeCloseTo(rest.text, 1);
-  expect(now.start + now.padStart).toBeCloseTo(rest.start + rest.padStart, 1);
+  const now = await boxes(page, SMART);
+  expect(now.start).toBeCloseTo(rest.start, 1);
   const mark = await page.locator(".smart-status").first().boundingBox();
   const box = await input.boundingBox();
   expect(box!.x + box!.width).toBeLessThanOrEqual(mark!.x + 0.5);
@@ -155,7 +135,7 @@ test.describe("under a finger", () => {
     page,
   }) => {
     await page.goto(storyUrl("components-fields-ibanfield--playground"));
-    const input = page.locator(PLAIN).first();
+    const input = page.locator(SMART).first();
     await input.fill("");
     await input.focus();
     const key = page.locator(".iban-key");

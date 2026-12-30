@@ -744,7 +744,7 @@
 			// then the dots' pitch, so every group still shows (at 390 the
 			// focused ghost lost its last group under the key). Below these
 			// floors the field's edge fade takes over.
-			const over = valueW - textRoom(el) + 2;
+			const over = valueW - el.clientWidth + 2;
 			if (over > 0 && gaps > 0) {
 				const gapFloor = digit * 0.45 - space - ls;
 				const fromGaps = Math.min(over, Math.max(0, (ws - gapFloor) * gaps));
@@ -814,16 +814,6 @@
 		mirror.textContent = t;
 		return mirror.getBoundingClientRect().width;
 	}
-	/** The input's own padding: it reaches over the frame's (smart-field.css). */
-	function padsOf(el: HTMLInputElement): { start: number; end: number } {
-		const cs = getComputedStyle(el);
-		return { start: parseFloat(cs.paddingLeft) || 0, end: parseFloat(cs.paddingRight) || 0 };
-	}
-	/** The room of the value inside the input. */
-	function textRoom(el: HTMLInputElement): number {
-		const pad = padsOf(el);
-		return el.clientWidth - pad.start - pad.end;
-	}
 	function alignToGroup(el: HTMLInputElement, on: boolean) {
 		el.style.paddingRight = '';
 		const text = el.value;
@@ -844,7 +834,7 @@
 			}
 		}
 		if (g < 0) return;
-		el.style.paddingRight = `${g - needed + padsOf(el).end}px`;
+		el.style.paddingRight = `${g - needed}px`;
 		el.scrollLeft = el.scrollWidth;
 	}
 	const marks = $derived.by<SmartMark[]>(() => {
@@ -1022,13 +1012,10 @@
 			// value would (14 of 20 dots at 320).
 			const ghost = slot.querySelector<HTMLElement>('[data-slot=smart-ghost]');
 			const overlay = shell.querySelector<HTMLElement>('.smart-overlay');
-			const pad = padsOf(el);
 			const need = () =>
 				Math.max(
-					el.scrollWidth - pad.start - pad.end,
-					ghost
-						? ghost.getBoundingClientRect().right - el.getBoundingClientRect().left - pad.start
-						: 0
+					el.scrollWidth,
+					ghost ? ghost.getBoundingClientRect().right - el.getBoundingClientRect().left : 0
 				);
 			// The value's scrollWidth is a whole pixel, so it gets one pixel of
 			// slack. The ghost is a sub-pixel box drawn in the overlay, whose
@@ -1039,14 +1026,14 @@
 				if (!ghost) return true;
 				const edge =
 					overlay?.getBoundingClientRect().right ??
-					el.getBoundingClientRect().left + el.clientWidth - pad.end;
+					el.getBoundingClientRect().left + el.clientWidth;
 				return ghost.getBoundingClientRect().right <= edge + 0.01;
 			};
 			if (fits()) return;
 			const base = parseFloat(getComputedStyle(slot).fontSize) || 16;
 			// A first guess by proportion, then half-pixel steps: the group
 			// spaces and the caret's room do not scale exactly with the size.
-			let px = Math.max(13, Math.floor(((base * textRoom(el)) / need()) * 2) / 2);
+			let px = Math.max(13, Math.floor(((base * el.clientWidth) / need()) * 2) / 2);
 			slot.style.fontSize = `${px}px`;
 			while (px > 13 && !fits()) {
 				px -= 0.5;
@@ -1335,8 +1322,8 @@
 		   One class heavier than smart-field.css's scrolled-value mask, so this
 		   fade wins where both apply. */
 		:global(.smart-shell.iban-shell[data-iban-clip] [data-slot='smart-input']) {
-			mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem - var(--_reach-end)), transparent calc(100% - var(--_reach-end)));
-			-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem - var(--_reach-end)), transparent calc(100% - var(--_reach-end)));
+			mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
+			-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
 		}
 		.iban-key {
 			font: inherit;
@@ -1381,21 +1368,10 @@
 			:global(.iban-shell [data-slot='smart-trail']:has(> .iban-key)) {
 				display: none;
 			}
-			/* So the focused, empty field keeps the box it has at rest. */
-			:global(.iban-shell[data-trail]:not([data-lead])) {
-				--_reach-start: var(--_reach);
-			}
-			:global(.iban-shell[data-trail][data-status='none']) {
-				--_reach-end: var(--_reach);
-			}
 		}
 		/* A Handbuch still of the touch moment shows the key on any pointer. */
 		:global([data-iban-touch] .iban-shell [data-slot='smart-trail']:has(> .iban-key)) {
 			display: inline-flex;
-		}
-		:global([data-iban-touch] .iban-shell[data-trail]) {
-			--_reach-start: 0px;
-			--_reach-end: 0px;
 		}
 	}
 </style>

@@ -128,30 +128,6 @@
   .smart-shell:not([data-tone]) .smart-input:read-only:enabled {
     margin-block: calc(-1px * var(--au-readonly-box, 1));
   }
-  /* THE INPUT'S BOX IS THE FIELD'S, as a plain input's: on a side where no unit,
-   key or status stands it reaches over the shell's padding and edge and has them
-   as its own padding. A password manager puts its icon by the input's box, and in
-   a box that ends inside the frame that icon stood in the middle of nowhere. The
-   text does not move: what the box gains the padding takes. `--smart-reach` is the
-   shell's inset, for a part that sets another one. */
-  .smart-shell {
-    --_reach: var(
-      --smart-reach,
-      calc((var(--smart-pad-x, 0.75rem) + 1px) * var(--field-box, 1))
-    );
-    --_reach-start: 0px;
-    --_reach-end: 0px;
-  }
-  .smart-shell:not([data-lead], [data-trail]) {
-    --_reach-start: var(--_reach);
-  }
-  .smart-shell:not([data-trail])[data-status="none"] {
-    --_reach-end: var(--_reach);
-  }
-  .smart-shell .smart-input {
-    margin-inline: calc(-1 * var(--_reach-start)) calc(-1 * var(--_reach-end));
-    padding-inline: var(--_reach-start) var(--_reach-end);
-  }
   .smart-input::placeholder {
     /* FIELD_SURFACE's placeholder role (AA 4.5:1): it carries format („name@beispiel.de"). */
     color: var(--placeholder);
@@ -268,13 +244,8 @@
 /* A value scrolled from its start (focused, longer than the field) fades in
    at its leading edge instead of showing half a glyph there. */
 @layer aurora.components {
-  /* Past the padding the box reaches over, so the fade lies on the text. */
   .smart-shell[data-scrolled] .smart-input {
-    mask-image: linear-gradient(
-      to right,
-      transparent var(--_reach-start),
-      #000 calc(var(--_reach-start) + 1.25rem)
-    );
+    mask-image: linear-gradient(to right, transparent, #000 1.25rem);
   }
   .smart-shell[data-ghost-clip] .smart-overlay:not(.smart-popline) {
     mask-image: linear-gradient(
@@ -466,8 +437,9 @@
     overflow: hidden;
   }
   /* With no trail an empty status leaves the row and waits in its own place at
-   the edge: a ring that goes still fades out there, and the mark keeps the box a
-   completion flies from. */
+   the edge: the input ends where a plain one does, and with it what a browser
+   extension places by its box (a password manager's icon). A ring that goes
+   still fades out there, and the mark keeps the box a completion flies from. */
   .smart-shell:not([data-trail]) > .smart-status[data-s="none"] {
     position: absolute;
     inset-inline-end: calc(var(--smart-pad-x, 0.75rem) * var(--field-box, 1));

@@ -1411,10 +1411,11 @@
 		}
 
 		/* With the symbol in front or in the overlay, and the ＋ key only under a
-		   finger, nothing stands behind the amount: the trail goes, an empty status
-		   leaves the row, and the input reaches the field's edge (smart-field.css). */
+		   finger, nothing stands behind the amount: the trail goes and an empty
+		   status leaves the row, so the input ends where a plain one does. */
 		.money-field[data-currency='lead']:not([data-plus], [data-size='hero']) :global(.smart-trail),
-		.money-field[data-currency='hairline']:not([data-plus], [data-size='hero']) :global(.money-shell[data-fits]:not([data-composing]) .smart-trail) {
+		.money-field[data-currency='hairline']:not([data-plus], [data-size='hero'])
+			:global(.money-shell[data-fits]:not([data-composing]) .smart-trail) {
 			display: none;
 		}
 		.money-field:not([data-plus], [data-size='hero'], [data-currency='edge']) :global(.smart-status[data-s='none']) {
@@ -1424,17 +1425,6 @@
 			translate: 0 -50%;
 			margin: 0;
 			pointer-events: none;
-		}
-		.money-field[data-currency='hairline']:not([data-plus], [data-size='hero']) :global(.money-shell[data-fits]:not([data-lead], [data-composing])) {
-			--_reach-start: var(--_reach);
-		}
-		.money-field[data-currency='lead']:not([data-plus], [data-size='hero']) :global(.money-shell[data-status='none']),
-		.money-field[data-currency='hairline']:not([data-plus], [data-size='hero']) :global(.money-shell[data-fits]:not([data-composing])[data-status='none']) {
-			--_reach-end: var(--_reach);
-		}
-		.money-field[data-currency='lead']:not([data-plus], [data-size='hero'])[data-charge='none'] :global(.money-shell:not([data-status='alert'], [data-status='lock'])),
-		.money-field[data-currency='hairline']:not([data-plus], [data-size='hero'])[data-charge='none'] :global(.money-shell[data-fits]:not([data-composing]):not([data-status='alert'], [data-status='lock'])) {
-			--_reach-end: var(--_reach);
 		}
 
 		/* The leading symbol (£12.50): it hugs the value at the locale's gap. */
