@@ -13,7 +13,16 @@ const claim: ClaimValues = {
   iban: "DE89370400440532013000",
 };
 
-const receipt = { name: "receipt-hardware-store.jpg", size: 1_840_000 };
+/** A made-up file with the size of a real one, without its bytes. */
+const made = (name: string, type: string, size: number) =>
+  Object.defineProperty(new File(["made up"], name, { type }), "size", {
+    value: size,
+  });
+const receipt = made(
+  "receipt-hardware-store.pdf",
+  "application/pdf",
+  1_840_000,
+);
 
 /**
  * Props for every state the manifest lists. `demo.go` shows another state in
@@ -84,10 +93,11 @@ export function states(demo: {
         name: "Maximiliane Ottilie von Hohenfels-Wintersteiger",
         email: "maximiliane.von.hohenfels-wintersteiger@example.org",
       },
-      proof: {
-        name: "2026-09-12 invoice glazier workshop skylight replacement final version signed.pdf",
-        size: 9_700_000,
-      },
+      proof: made(
+        "2026-09-12 invoice glazier workshop skylight replacement final version signed.pdf",
+        "application/pdf",
+        9_700_000,
+      ),
     },
   };
 }
