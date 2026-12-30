@@ -127,13 +127,21 @@ describe("a download action", () => {
     back.mockRestore();
   });
 
-  it("sheet: a page still goes through the router, in place of the sheet's entry", async () => {
+  it("sheet: a page still goes through the router, once the sheet's entry has gone", async () => {
     render(ToolbarOverflow, {
       props: { actions: [file()], label: "More", placement: "bar" },
     });
     await fireEvent.click(screen.getByTestId("list-head-overflow"));
     const item = await screen.findByTestId("export-menu");
+    const elsewhere = new MouseEvent("click", { bubbles: true, cancelable: true, metaKey: true });
+    // happy-dom would follow it: only the component's own word counts.
+    let left = true;
+    window.addEventListener("click", (e) => ((left = !e.defaultPrevented), e.preventDefault()), { once: true });
+    item.dispatchEvent(elsewhere);
+    expect(left).toBe(true);
+    expect(goto).not.toHaveBeenCalled();
     expect(await follows(item)).toBe(false);
-    expect(goto).toHaveBeenCalledWith("/export/list.csv", { replaceState: true });
+    await waitFor(() => expect(goto).toHaveBeenCalledExactlyOnceWith("/export/list.csv"));
+    await waitFor(() => expect(screen.queryByTestId("export-menu")).toBeNull());
   });
 });

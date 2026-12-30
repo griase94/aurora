@@ -21,6 +21,7 @@ export {
   overlayPresentation,
   type OverlayPresentationState,
 } from "./presentation.svelte.js";
+export { useNavigateFromOverlay } from "./navigate.js";
 export { HIDE_OUTSIDE_KEEP, hideOutside, ignoreToasterPress } from "./hide-outside.js";
 export { focusFallback, returnFocus } from "./focus.js";
 export {

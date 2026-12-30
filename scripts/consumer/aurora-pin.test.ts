@@ -1,4 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import {
+  chmodSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   assetPins,
   checkAssets,
@@ -422,5 +433,53 @@ describe("pnpmProblem", () => {
   it("refuses pnpm 11 and newer, older majors and a missing pnpm, and says why", () => {
     for (const v of ["11.28.9", "12.10.0", "9.15.0", ""])
       expect(pnpmProblem(v)).toMatch(/need pnpm 10\.x.*ignore pnpm\.overrides/);
+  });
+});
+
+// The pin changes `pnpm.overrides`, and with CI set pnpm installs with a frozen
+// lockfile unless told otherwise: it stops with ERR_PNPM_LOCKFILE_CONFIG_MISMATCH.
+// A bump job in an app's CI is exactly that place.
+describe("the install after a pin", () => {
+  let dir = "";
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("lets pnpm rewrite the lockfile, in CI too", () => {
+    dir = mkdtempSync(join(tmpdir(), "aurora-pin-"));
+    writeFileSync(
+      join(dir, "package.json"),
+      JSON.stringify({
+        dependencies: {
+          "@aurora/svelte": `npm:${scoped("acme", "svelte")}@0.1.0`,
+        },
+      }),
+    );
+    // Stands in for pnpm: notes what it was asked.
+    writeFileSync(
+      join(dir, "pnpm"),
+      '#!/bin/sh\nprintf "%s\\n" "$*" >> "$PNPM_CALLS"\n',
+    );
+    chmodSync(join(dir, "pnpm"), 0o755);
+    const calls = join(dir, "calls.txt");
+    execFileSync(
+      process.execPath,
+      [
+        fileURLToPath(new URL("./aurora-pin.mjs", import.meta.url)),
+        "0.2.0",
+        "--registry",
+        "npm",
+      ],
+      {
+        cwd: dir,
+        env: {
+          ...process.env,
+          CI: "true",
+          PNPM_CALLS: calls,
+          PATH: `${dir}${delimiter}${process.env.PATH}`,
+        },
+      },
+    );
+    expect(readFileSync(calls, "utf8").trim()).toBe(
+      "install --no-frozen-lockfile",
+    );
   });
 });

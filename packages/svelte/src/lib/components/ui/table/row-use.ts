@@ -1,9 +1,8 @@
 /**
- * Whether a press does anything on the rows of a table. One look into its
- * bodies, taken when they change and stopped at the first find, so no style
- * has to ask it of every row.
+ * Whether a press does something on the rows of a table that says it only
+ * reads. One look into its bodies, taken when they change and stopped at the
+ * first find, so no style has to ask it of every row.
  */
-import type { TableRowUse } from "./types.js";
 
 /** Controls by element or role. `role^="radio"` is a radio and its group. */
 const CONTROLS =
@@ -12,8 +11,9 @@ const CONTROLS =
 /** A row with an `onclick` or a selection; `data-hover="always"` is a reading aid. */
 const PRESSED = '[data-hover=""]:not([aria-disabled])';
 
-/** Rows that stand for those to come. */
-const STAND_IN = new Set([
+/** Rows of the table itself: a retry button in one says nothing of the rows to come. */
+const OWN_ROWS = new Set([
+  "table-group",
   "table-skeleton-row",
   "table-empty",
   "table-error-row",
@@ -39,84 +39,58 @@ export function pressMark(props: object): "" | undefined {
   return HANDLERS.some((name) => given[name]) ? "" : undefined;
 }
 
-/** `press` or `read`; nothing while one of its bodies has yet to show its rows. */
-export function lookAtRows(
-  table: HTMLTableElement,
-): "press" | "read" | undefined {
-  let rows = 0;
-  // A body without a row of its own: what comes may bring a press.
-  let waits = table.tBodies.length === 0;
-  for (const section of [...table.tBodies, table.tFoot]) {
-    const before = rows;
+/** Something in the rows can be pressed, the totals included. */
+export function holdsPress(table: HTMLTableElement): boolean {
+  for (const section of [...table.tBodies, table.tFoot])
     for (const row of section?.children ?? []) {
-      const slot = row.getAttribute("data-slot") ?? "";
-      if (STAND_IN.has(slot) || slot === "table-group") continue;
+      if (OWN_ROWS.has(row.getAttribute("data-slot") ?? "")) continue;
       if (row.matches(`${PRESSED}, ${CONTROLS}`) || row.querySelector(CONTROLS))
-        return "press";
-      rows++;
+        return true;
     }
-    if (section !== table.tFoot && rows === before) waits = true;
-  }
-  return rows > 0 && !waits ? "read" : undefined;
+  return false;
 }
 
 /**
- * Tells what the rows are for, before the browser paints it. Under a coarse
- * pointer only: nothing else depends on it. With `auto`, that they only read is
- * told by the first look alone, and not if the table has been on screen already
- * (`shown`: the server drew it): rows that came later, or were seen before,
- * would get lower under the reader's eyes. A press is told whenever it comes
- * and stays true, so a filter never moves the rows. A table that has the touch
- * height anyway is not watched.
+ * Watches a table that says it only reads and tells once, before the browser
+ * paints it, when a press is there after all. Under a coarse pointer only:
+ * nothing else depends on it.
  */
-export function watchRows(
-  rowUse: TableRowUse,
-  shown: boolean,
-  tell: (use: "press" | "read" | undefined) => void,
+export function watchForPress(
+  found: () => void,
 ): (table: HTMLTableElement) => (() => void) | undefined {
   return (table) => {
     const coarse = window.matchMedia?.("(pointer: coarse)");
-    if (!coarse || rowUse === "press") return;
-    const observer = new MutationObserver(() => {
-      if (lookAtRows(table) === "press") found();
-    });
-    function found() {
-      tell("press");
+    if (!coarse) return;
+    const observer = new MutationObserver(look);
+    function look() {
+      if (!holdsPress(table)) return;
       stop();
+      found();
     }
-    function start(first: boolean) {
+    function start() {
       observer.disconnect();
       if (!coarse!.matches) return;
-      const use = lookAtRows(table);
-      if (use === "press") return found();
-      const reads = rowUse === "read" || (first && use === "read");
-      // Also takes back what an earlier look found: a table is low only while it is watched.
-      tell(reads ? "read" : undefined);
-      if (reads)
-        observer.observe(table, {
-          childList: true,
-          subtree: true,
-          attributeFilter: [
-            "data-hover",
-            "data-press",
-            "aria-disabled",
-            "href",
-            "role",
-            "contenteditable",
-            "data-control-scope",
-          ],
-        });
-    }
-    // Another pointer changes every height anyway: the table looks afresh.
-    function change() {
-      start(true);
+      observer.observe(table, {
+        childList: true,
+        subtree: true,
+        attributeFilter: [
+          "data-hover",
+          "data-press",
+          "aria-disabled",
+          "href",
+          "role",
+          "contenteditable",
+          "data-control-scope",
+        ],
+      });
+      look();
     }
     function stop() {
       observer.disconnect();
-      coarse!.removeEventListener("change", change);
+      coarse!.removeEventListener("change", start);
     }
-    coarse.addEventListener("change", change);
-    start(!shown);
+    coarse.addEventListener("change", start);
+    start();
     return stop;
   };
 }

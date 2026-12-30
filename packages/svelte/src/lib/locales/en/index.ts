@@ -14,11 +14,13 @@ import { copyMessagesEn } from "../../components/ui/copy-field/messages.js";
 import { textareaMessagesEn } from "../../components/ui/textarea/messages.js";
 import { dateChromeMessagesEn } from "../../components/ui/date-field/date-chrome.js";
 import { dateMessagesEn } from "../../components/ui/date-field/smart-date.js";
+import { dateRangeFieldMessagesEn } from "../../components/ui/date-range-field/messages.js";
 import { deltaMessagesEn } from "../../components/ui/delta/messages.js";
 import { emailMessagesEn } from "../../components/ui/email-field/email-messages.js";
 import { disclosureMessagesEn } from "../../components/ui/disclosure/messages.js";
 import { entityRowMessagesEn } from "../../components/ui/entity-row/messages.js";
 import { fieldMessagesEn } from "../../components/ui/field-messages/messages.js";
+import { fileFieldMessagesEn } from "../../components/ui/file-field/messages.js";
 import { formMessagesEn } from "../../components/ui/form-messages.js";
 import { ibanMessagesEn } from "../../components/ui/iban-field/iban-messages.js";
 import { kbdMessagesEn } from "../../components/ui/kbd/messages.js";
@@ -66,11 +68,13 @@ export const en: CompletePack = {
   copy: copyMessagesEn,
   date: dateMessagesEn,
   dateChrome: dateChromeMessagesEn,
+  dateRangeField: dateRangeFieldMessagesEn,
   delta: deltaMessagesEn,
   email: emailMessagesEn,
   disclosure: disclosureMessagesEn,
   entityRow: entityRowMessagesEn,
   field: fieldMessagesEn,
+  fileField: fileFieldMessagesEn,
   form: formMessagesEn,
   iban: ibanMessagesEn,
   kbd: kbdMessagesEn,

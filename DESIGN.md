@@ -133,8 +133,8 @@ Aurora is a library, so its look has three owners. The library fixes the grammar
 
 ### Who decides what
 
-- **The library fixes** the status tones, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
-- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), which way a field leaves its surface in Dark (`data-aurora-fields`: `raised`, `recessed` or `custom`), what a read-only field keeps of its box (`data-aurora-readonly`: `boxed`, `plain` or `custom`), how a pinned bar meets the content (`data-aurora-pinned`: `fade`, `line` or `custom`), how a filled button waits (`data-aurora-gated`: `tint`, `outline` or `custom`), how a status pill draws its sign (`data-aurora-marks`: `plain`, `outline`, `solid` or `custom`), whether it has an edge (`data-aurora-status`: `plain`, `edged` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`auto`, `dense`, `tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
+- **The library fixes** what each status tone means, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
+- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), which way a field leaves its surface in Dark (`data-aurora-fields`: `raised`, `recessed` or `custom`), what a read-only field keeps of its box (`data-aurora-readonly`: `boxed`, `plain` or `custom`), how a filled button waits (`data-aurora-gated`: `tint`, `outline` or `custom`), how a pinned bar meets the content (`data-aurora-pinned`: `fade`, `line` or `custom`), how lively the status tones are (`data-aurora-tones`: `classic`, `pop` or `custom`), how a chosen filter pill is marked (`data-aurora-chosen`: `tint`, `solid` or `custom`), how a status pill draws its sign (`data-aurora-marks`: `plain`, `outline`, `solid` or `custom`), whether it has an edge (`data-aurora-status`: `plain`, `edged` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`auto`, `dense`, `tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
 - **The brand contributes** the identity and primary colours, one or two of them in the button's fill, the surfaces and their tint, the inks, the full strength of edges, the corner radii, the typeface, the page ground, and the hue of drops and glows. None of it is a defect in itself; hold it against the contrast contract, not against a taste.
 
 The frontmatter holds the Light values of `aurora`, the brand that applies when an app names none. Every other brand has values of its own, such as the grey `neutral`, which shows the system in nobody's colour. Judge a screen by the brand it wears. Values: [default.css](packages/tokens/src/lib/brands/default.css), [neutral.css](packages/tokens/src/lib/brands/neutral.css), [core.css](packages/tokens/src/lib/core.css). How the owners fit together: [theming.md](docs/design/kit/theming.md).
@@ -150,23 +150,24 @@ Ink on paper, one brand colour for the act, and tones that are kept for judgemen
 
 ### Tertiary
 
-- **Critical, warn, info, success** (`--au-critical-*` and so on): how a thing stands. Red is a failure or a refusal, amber asks a person to act, green is settled. What is merely open wears the neutral `open` tone, never amber. These four are not brandable; the open mark is a brand slot.
+- **Critical, warn, info, success** (`--au-critical-*` and so on): how a thing stands. Red is a failure or a refusal, amber asks a person to act, green is settled. What is merely open wears the neutral `open` tone, never amber. These four are not brandable; the open mark is a brand slot. The app's tones setting picks between two checked sets of them, `classic` (the default) and the livelier `pop`; what a tone means is the same in both.
+- **Figures and charts** (`--au-figure-*`, `--au-chart-*`): a balance below zero is a rose, and it keeps that colour in every set. It is data, so it follows neither the tones setting nor, by default, the brand: a brand may set the figure roles.
 
 ### Neutral
 
 - **Surfaces** (`--au-surface`, `-raised`, `-overlay`, `-sunken`): page, card, what floats, and the well inside a card.
 - **Ink** (`--au-ink-1` to `--au-ink-4`): strong text, body, quiet text, marks. Step 3 is the floor for text; step 4 is for icons and separators only.
-- **Edges**: `--au-edge-hairline` rings a surface and parts rows; `--au-edge-rule` is the firmer line above a total; `--au-field-edge` and `--au-button-edge` follow the app's edges setting; `--au-control-edge` draws a checkbox, radio or switch at 3:1 in every setting.
+- **Edges**: `--au-edge-hairline` rings a surface and parts rows; `--au-edge-rule` is the firmer line above a total; `--au-field-edge` and `--au-button-edge` follow the app's edges setting; `--au-control-edge` draws a checkbox, radio or switch at 3:1 in every setting, and, dashed, the area that waits for a file.
 
 Dark is chosen, not inverted: every value that differs has a Dark half in the token files.
 
 ### Named Rules
 
-**The Judgement Rule.** A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours.
+**The Judgement Rule.** A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours (`--au-figure-*`, `--au-chart-*`). Under the `pop` tones a loss and an error look alike in Light, so an app that shows both on one page stays on `classic`.
 
 **The Never Colour Alone Rule.** A status has a word or a glyph, a selection a check, a fill or a weight, a field in error a message.
 
-**The One Tint Rule.** Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint.
+**The One Tint Rule.** Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint. The status tones are the exception: in Light the tints, edges and tiles of critical, warn and success have shares of their own on the tones axis (`--au-tones-<tone>-tint`, `-edge`, `-tile`). In Dark critical takes a larger share of a cooler red, so an error never reads as a warning.
 
 Contrast pairs and swatches: [Foundations/Color](apps/docs/src/lib/kit/foundations/Color.mdx). Charts: [dataviz.md](docs/design/kit/dataviz.md).
 
@@ -211,7 +212,7 @@ A control is 44px high by default (`sm` 32, `lg` 52, `xl` 64). In a toolbar, a f
 
 **The Full Row Rule.** In a stacked form every control fills its column, the date field and the submit button too. Two short controls share a row on purpose, never because one ended early. In a wider form footer two buttons may stand in a row at the end edge.
 
-**The One Row Height Rule.** Controls that stand in one row share one height.
+**The One Row Height Rule.** Controls that stand in one row share one height. A pill is lighter than a control: it keeps its own height on their centre line, with a 44px target under a finger.
 
 **The Writing Direction Rule.** Layout uses logical start and end, never left and right.
 
@@ -275,7 +276,9 @@ Pressable, and only one of them lit.
 
 ### Chips and pills
 
-A status or filter pill is fully round; a classification chip takes the inner corner. A filter pill at rest wears the button edge as a ring. In this release a chosen filter pill takes the brand's fill (`--au-pill-fill-on`) with the brand glow.
+A status or filter pill is fully round; a classification chip takes the inner corner. A filter pill at rest wears the button edge as a ring. A chosen filter pill takes the brand's fill (`--au-pill-fill-on`) with the brand glow by default; an app that sets `data-aurora-chosen="tint"` marks it with the chosen tint, its ink and a ring instead, so the primary button stays the one lit thing. There a set filter trigger is a chosen pill too. Where a generated brand's ink is nearly grey, a chosen label takes the strongest ink, so it never looks switched off beside the others.
+
+In a row of tools the form tells the meaning. A **pill filters**: 30px high on the row's centre line, 8px apart, with a 44px target under a finger. A **box searches or acts**, sorting included, and all boxes of a row share one height: 40px with a mouse, 44px under a finger.
 
 ### Cards and wells
 
@@ -290,7 +293,7 @@ A field is told by its fill, its label, its value and its outline. In Dark the f
 
 ### Navigation
 
-Where the user is wears `--au-current-*`: a tinted ground with its ink, or in the bottom bar its ink with a bar on the top edge. What the user chose wears `--au-selected-*`. Colour alone never tells the two apart.
+The current place wears the quiet tint of a chosen thing with its ink (`--au-selected-tint`, `--au-selected-text`), or a line in `--au-current-indicator`, such as the bar on the top edge of the bottom bar. A page's own navigation marks its place in ink, so two current places on one screen never wear the same mark. Colour alone never tells it: the label is heavier, or a line stands beside it.
 
 ### Status
 

@@ -30,7 +30,7 @@ A modal panel that slides in from an edge and keeps the page beside it in view: 
   with its own footer act.
 - Put the panel's action in `Sheet.Footer`, `size="cta"`, last (the Dialog
   footer's rule: the act at the bottom on a phone, on the right from `sm`; a
-  „Zurücksetzen“ or „Abbrechen“ before it is `ghost` without an icon).
+  „Reset“ or „Cancel“ before it is `ghost` without an icon).
 
 - Put a tall body in `Sheet.Body`, the sheet's one scroll region: header and
   footer stay pinned, and the footer hands the body its clearance.
@@ -112,7 +112,7 @@ sheet's own colour. Leave out `Sheet.Footer` then, so the sheet has one place fo
 
 <Canvas of={Stories.Drag} />
 
-**Back.** While open, Back closes the sheet instead of leaving the page (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet owns a shallow history entry under that key: Back pops it, and a dismissal by Esc, the scrim, the X or a drag pops it once. Pass `closeOnBack={false}` when the caller still owns the history entry.
+**Back.** While open, Back closes the sheet instead of leaving the page (`closeOnBack`, default `true`). With `historyEntry="key"` the sheet owns a shallow history entry under that key: Back pops it, and a dismissal by Esc, the scrim, the X or a drag pops it once. Navigate out of such a sheet with `useNavigateFromOverlay()` from `@aurora/svelte/overlay`: it lets the entry go and then opens the page, so Back from there shows this page with the sheet closed. Pass `closeOnBack={false}` when the caller still owns the history entry.
 
 **Presentation.** The surface stamps `data-presentation`: `docked` in a compact box (a phone: the tighter padding, and a footer whose buttons fill the row), `sheet` otherwise. A sheet inside an OverlayScope reads the scope's box, not the window's.
 
@@ -162,7 +162,7 @@ Focus is trapped inside while open and returns to the trigger (or to `returnFocu
 ## 08 Content & voice
 
 - The title names the panel: „Filter“, „Details“.
-- Actions name their result: „Filter anwenden“, not „OK“.
+- Actions name their result: „Apply filters“, not „OK“.
 
 ## 09 Playground
 

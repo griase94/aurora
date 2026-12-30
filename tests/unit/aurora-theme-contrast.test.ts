@@ -65,7 +65,9 @@ import {
   declMap,
   LIGHT,
   MODES,
+  percent,
   px,
+  TONE_MODES,
   washStops,
   type Tokens,
 } from "./helpers/aurora-tokens";
@@ -82,7 +84,33 @@ import {
 
 // ── Gates ─────────────────────────────────────────────────────────────────
 
-describe.each(MODES)(
+/**
+ * What Callout.svelte writes for its actions: the tone's share in each label
+ * and the wash of the label under it. Read from the source, so the sheet and
+ * the measure below cannot part.
+ */
+const CALLOUT_ACTION_CSS = (() => {
+  const css = readStripped(
+    resolve(
+      REPO,
+      "packages/svelte/src/lib/components/ui/callout/Callout.svelte",
+    ),
+  );
+  const numbers = (re: RegExp) =>
+    [...css.matchAll(re)].map((m) => Number(m[1]));
+  const [tinted, ghostWashed, tintedWashed] = numbers(
+    /[^-]color: color-mix\(in oklab, var\(--tone-on-tint\) (\d+)%, var\(--ink-900\)\)/g,
+  );
+  const [hover, press] = numbers(
+    /linear-gradient\(color-mix\(in oklab, currentColor (\d+)%, transparent\) 0 0\)/g,
+  );
+  return { tinted, ghostWashed, tintedWashed, hover, press } as Record<
+    "tinted" | "ghostWashed" | "tintedWashed" | "hover" | "press",
+    number
+  >;
+})();
+
+describe.each(TONE_MODES)(
   "Kontrast-Kontrakt (%s) — WCAG AA blockiert",
   (mode, tokens, dark) => {
     const i = dark ? 1 : 0;
@@ -129,7 +157,7 @@ it("the pressed pairs measure the steps button.css paints", () => {
   const looks = (selector: string) =>
     [...selector.matchAll(/data-look="([\w-]+)"/g)].map(([, look]) => look!);
   for (const [, selector, mix] of css.matchAll(
-    /([^{}]+)\{\s*--_press-mix:\s*(\d+)%;\s*\}/g,
+    /([^{}]+)\{[^{}]*--_press-mix:\s*(\d+)%;\s*\}/g,
   ))
     for (const look of looks(selector!)) painted[look] = Number(mix);
   // The looks the layer leaves out press as they hover; the primary has a press of its own.
@@ -146,6 +174,15 @@ it("the pressed pairs measure the steps button.css paints", () => {
   expect(inked.flatMap(([, selector]) => looks(selector!)).sort()).toEqual([
     "critical",
     "success",
+  ]);
+  // Half a step of the label's colour in Light, a whole one of black in Dark.
+  const halved = [
+    ...css.matchAll(
+      /([^{}]+)\{\s*--_press-ink:\s*light-dark\(color-mix\(in srgb, currentColor 50%, transparent\), black\);/g,
+    ),
+  ];
+  expect(halved.flatMap(([, selector]) => looks(selector!))).toEqual([
+    "critical-subtle",
   ]);
 });
 
@@ -859,8 +896,10 @@ describe("Tint-Formel", () => {
     "--dataviz-series-vermoegen-tint",
     "--dataviz-series-wirtschaftlich-tint",
   ];
+  // A status tint takes its space, and in Light its share, from the tones axis.
   const FORMULA =
-    /^color-mix\(\s*in oklab,\s*var\((--[\w-]+)\) var\(--(?:au-tint-mix|tint-mix-money)\),\s*var\(--au-tint-ground\)\s*\)$/;
+    /^color-mix\(\s*in (?:oklab|var\(--au-tones-mix\)),\s*var\((--[\w-]+)\) var\(--(?:au-tint-mix|tint-mix-money|au-tones-(?:critical|warn|success)-tint)\),\s*var\(--au-tint-ground\)\s*\)$/;
+  const STATUS = /critical|warn|positive/;
 
   it.each(Object.entries(EXPECTED))("%s löst hell auf %s auf", (token, hex) => {
     expect(px(token, LIGHT)).toBe(hex);
@@ -869,10 +908,19 @@ describe("Tint-Formel", () => {
   it("every tint carries the formula, declared once in the Tag block", () => {
     for (const token of TINTS) {
       expect(LIGHT[token], `${token} soll die Formel tragen`).toMatch(FORMULA);
-      expect(
-        DARK_ONLY[token],
-        `${token} must not be restated in Nacht`,
-      ).toBeUndefined();
+      if (STATUS.test(token))
+        expect(DARK[token], token).toBe(
+          LIGHT[token]!.replace(
+            /var\(--au-tones-(?:critical|warn|success)-tint\)/,
+            // In Dark critical takes more, so an error is no warning's brown.
+            token === "--sev-critical-tint" ? "24%" : "var(--au-tint-mix)",
+          ),
+        );
+      else
+        expect(
+          DARK_ONLY[token],
+          `${token} must not be restated in Nacht`,
+        ).toBeUndefined();
     }
     expect(LIGHT["--tint-mix"]).toBe("13%");
     // Money is lighter in Tag: the Einnahme mark holds 3:1 on its tint.
@@ -1546,7 +1594,7 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
     );
   });
 
-  describe.each(MODES)("%s", (mode, tokens) => {
+  describe.each(TONE_MODES)("%s", (mode, tokens) => {
     it.each([...FOREGROUND, ...ON_TINT])("%s on %s ≥ 4.5:1", (fg, bg) => {
       const ratio = Number(wcag(px(fg, tokens), px(bg, tokens)).toFixed(2));
       expect(ratio, `${mode}: ${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
@@ -1615,7 +1663,7 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
     });
   });
 
-  describe.each(MODES)("%s icon tile", (mode, tokens) => {
+  describe.each(TONE_MODES)("%s icon tile", (mode, tokens) => {
     // The Callout / ResultBalance / WirkungsKarte icon tile is the tone at
     // alpha (--sev-*-tile), so it sits one step deeper than its ground: the
     // callout's own tint, or the bare card. The glyph is the tone's -text
@@ -1626,7 +1674,9 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
       "%s: the glyph reads and the tile shows on card and tint",
       (tone) => {
         const raw = tokens[`--sev-${tone}-tile`]!;
-        const m = raw.match(/var\((--[\w-]+)\)\s+([\d.]+)%,\s*transparent/);
+        const m = raw.match(
+          /var\((--[\w-]+)\)\s+([\d.]+%|var\(--[\w-]+\)),\s*transparent/,
+        );
         expect(
           m,
           `${mode}: --sev-${tone}-tile is the tone over transparent`,
@@ -1634,7 +1684,7 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
         const mark = px(m![1]!, tokens);
         for (const ground of ["--card", `--sev-${tone}-tint`]) {
           const bg = px(ground, tokens);
-          const tile = mixSrgb(mark, Number(m![2]), bg);
+          const tile = mixSrgb(mark, percent(m![2]!, tokens), bg);
           expect(
             Number(wcag(px(`--sev-${tone}-text`, tokens), tile).toFixed(2)),
             `${mode}: --sev-${tone}-text on the ${tone} tile over ${ground}`,
@@ -1646,13 +1696,44 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
         }
       },
     );
+    it.each(TONES)(
+      "%s: a callout's action reads at rest, under a pointer and while pressed",
+      (tone) => {
+        const tint = px(`--sev-${tone}-tint`, tokens);
+        const m = tokens[`--sev-${tone}-tile`]!.match(
+          /var\((--[\w-]+)\)\s+([\d.]+%|var\(--[\w-]+\)),\s*transparent/,
+        )!;
+        const tile = mixSrgb(px(m[1]!, tokens), percent(m[2]!, tokens), tint);
+        const css = CALLOUT_ACTION_CSS;
+        for (const [look, ground, state, share, wash] of [
+          ["tinted", tile, "at rest", css.tinted, 0],
+          ["tinted", tile, "hover", css.tintedWashed, css.hover],
+          ["tinted", tile, "pressed", css.tintedWashed, css.press],
+          ["ghost", tint, "hover", css.ghostWashed, css.hover],
+          ["ghost", tint, "pressed", css.ghostWashed, css.press],
+        ] as const) {
+          const ink = mixOklab(
+            px(`--sev-${tone}-on-tint`, tokens),
+            share,
+            px("--ink-900", tokens),
+          );
+          expect(
+            wcag(ink, mixSrgb(ink, wash, ground)),
+            `${mode}: a ${look} ${tone} action, ${state}`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      },
+    );
     it("no tone's tile vanishes on its callout: critical steps as far as its siblings", () => {
       const step = (tone: string) => {
         const m = tokens[`--sev-${tone}-tile`]!.match(
-          /var\((--[\w-]+)\)\s+([\d.]+)%/,
+          /var\((--[\w-]+)\)\s+([\d.]+%|var\(--[\w-]+\)),\s*transparent/,
         )!;
         const tint = px(`--sev-${tone}-tint`, tokens);
-        return wcag(mixSrgb(px(m[1]!, tokens), Number(m[2]), tint), tint);
+        return wcag(
+          mixSrgb(px(m[1]!, tokens), percent(m[2]!, tokens), tint),
+          tint,
+        );
       };
       const siblings = Math.min(...["warn", "info", "success"].map(step));
       expect(
