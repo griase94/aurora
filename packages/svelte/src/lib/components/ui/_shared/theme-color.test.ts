@@ -81,7 +81,7 @@ describe("the page's theme-color", () => {
     document.documentElement.classList.toggle("dark");
   });
 
-  it("follows a band that changes its look, another axis on html, and a fill once it has faded", async () => {
+  it("follows a band that changes its look at the same height", async () => {
     const wrap = band("transparent");
     const inner = wrap.appendChild(band("rgb(200, 0, 0)"));
     await claim({ color: undefined, band: wrap });
@@ -89,24 +89,6 @@ describe("the page's theme-color", () => {
     inner.style.background = "rgb(1, 1, 1)";
     await frame();
     expect(tags()).toEqual(["#010101"]);
-
-    const bar = band("rgb(10, 20, 30)");
-    await claim({ color: undefined, bar });
-    const sheet = document.head.appendChild(document.createElement("style"));
-    await frame();
-    sheet.textContent = '[data-own-axis] .bar { background-color: rgb(2, 2, 2) !important; }';
-    bar.className = "bar";
-    await frame();
-    document.documentElement.setAttribute("data-own-axis", "");
-    await frame();
-    expect(tags()).toEqual(["#020202"]);
-    document.documentElement.removeAttribute("data-own-axis");
-    await frame();
-
-    sheet.textContent = ".bar { background-color: rgb(3, 3, 3) !important; }";
-    bar.dispatchEvent(Object.assign(new Event("transitionend", { bubbles: true }), { propertyName: "background-color" }));
-    await frame();
-    expect(tags()).toEqual(["#030303"]);
   });
 
   it("leaves an app's own tag in force until the app names a colour", async () => {

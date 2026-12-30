@@ -244,6 +244,20 @@ test("the theme-color follows what stands at the upper edge, and the theme at ru
   await pick(page, "Theme", "Light");
   await page.waitForTimeout(500);
   await says("bar");
+  // Any look axis counts, an app's own attribute on html included.
+  await page.addStyleTag({
+    content:
+      "html[data-own-look] { --au-app-shell-bar-surface: rgb(20, 40, 60); }",
+  });
+  await page.evaluate(() =>
+    document.documentElement.setAttribute("data-own-look", ""),
+  );
+  await expect.poll(async () => (await fills(page)).tag).toBe("#14283c");
+  await page.evaluate(() =>
+    document.documentElement.removeAttribute("data-own-look"),
+  );
+  await page.waitForTimeout(400);
+  await says("bar");
   // Scrolling is no change of the theme.
   const still = (await fills(page)).tag;
   await page.evaluate(() => scrollTo(0, 400));
