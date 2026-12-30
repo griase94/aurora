@@ -1089,6 +1089,13 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [75, 51],
   }),
   (m) => ({
+    name: "chosen label on the chip of a segment (Dark: the overlay surface)",
+    fg: px("--au-selected-text", m),
+    bg: px("--au-surface-overlay", m),
+    role: "body",
+    lcPin: [75, 50],
+  }),
+  (m) => ({
     name: "selected text on selected tint",
     fg: px("--au-selected-text", m),
     bg: px("--au-selected-tint", m),

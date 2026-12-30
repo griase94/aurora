@@ -26,7 +26,7 @@
        the mark of the current item, in every form (navMark sets their defaults)
      --au-app-shell-brand-width (8.25rem, 14rem for a written name): the home link in the top bar and the panel
      --au-app-shell-scope-inset (0.75rem): the inline padding of the control in the scope slot, which stands outside the page column
-     --au-app-shell-command-width (24rem): the search at the end of the top bar
+     --au-app-shell-command-width (24rem; below a 64rem shell less, down to 16rem, 14rem beside a scope): the search at the end of the top bar
      --au-pinned-fade (24px): how far content dissolves under a pinned bar (data-aurora-pinned="line": a line instead)
      --au-app-shell-edge-fade (0.625rem): the same under the top bar where the page has an edge of its own (sheet, tone)
      --au-app-shell-z-sticky  -z-bar  -z-drawer  -z-skip: aliases of the kit's
@@ -419,7 +419,8 @@
   }
 
   /* The box around the brand in the top bar: there for a phone, which cuts it (below). */
-  [data-slot="app-shell-brand"] {
+  [data-slot="app-shell-brand"],
+  .app-shell-brand-parts {
     display: contents;
   }
 
@@ -444,6 +445,11 @@
     align-items: center;
     flex: 1 1 min(6rem, var(--_brand-w));
     min-inline-size: min(6rem, var(--_brand-w));
+  }
+
+  /* The arrow alone needs its own column, not a title's least width. */
+  .app-shell-lead[data-alone] {
+    min-inline-size: var(--_back-w);
   }
 
   /* The title beside it hides how narrow a brand of the app's own can get: it keeps the whole width. */
@@ -665,6 +671,36 @@
     overflow: clip;
   }
 
+  /* On a tablet the row is one line, and the field grows with it, beside a rail or no panel to its whole width at
+     64rem. Where the parts do not
+     fit, the brand leaves first (below), a title is cut to 6rem (TITLE_MIN_REM), the scope ends in dots down to 5rem
+     (SCOPE_MIN_REM), and the search gives way last. Beside links the brand keeps its width, and from 56rem the search
+     gives way before them. */
+  @container app-shell (40rem <= width < 64rem) {
+    /* Until `top` is measured its links are the row's second line. */
+    [data-slot="app-shell"]:is(:not([data-model="top"]), [data-measured]) [data-slot="app-shell-topbar-row"] {
+      flex-wrap: nowrap;
+    }
+
+    [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-command"] {
+      flex-basis: var(--au-app-shell-command-width, clamp(var(--_command-min, 16rem), 100cqi - 33.25rem, 24rem));
+    }
+
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-command {
+      --_command-min: 14rem;
+    }
+
+    /* It takes the free room before the title, up to its own width. */
+    [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-scope"] {
+      flex: 100 0 5rem;
+      max-inline-size: max-content;
+    }
+
+    [data-slot="app-shell"][data-model] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:has(> [data-slot="app-shell-title"][data-shown]) {
+      flex: 1 0 calc(var(--_back-w) + 6rem);
+    }
+  }
+
   /* From a tablet's width on too the scope gives way before the arrow alone, and the row stays one line; the search
      keeps its width, so the room does not change with the arrow. Under the keyboard the mark stands in the arrow's
      place. */
@@ -804,10 +840,11 @@
       overflow-x: clip;
     }
 
-    /* Read from the box: a `:has()` on the way to an unnamed part restyles the whole page. */
-    :where([data-slot="app-shell-brand"]) > * {
-      min-inline-size: var(--_brand-part-min, auto);
-    }
+  }
+
+  /* Read from the box: a `:has()` on the way to an unnamed part restyles the whole page. */
+  :where([data-slot="app-shell-brand"], .app-shell-brand-parts) > * {
+    min-inline-size: var(--_brand-part-min, auto);
   }
 
   /* Beside a scope a phone's bar is one row as well, until the text is so large that its buttons alone fill it. */
@@ -820,7 +857,7 @@
   /* The brand gives way first, and where a mark has no room (1.75rem) it leaves whole: 1.7rem is a hair less, so
      the link is there or it is not. A wider brand of the app's own ends at the link's end until then. Its focus
      brings it back. Last the scope gives way, down to a finger's width. */
-  @container app-shell (width < 40rem) {
+  @container app-shell (width < 64rem) {
     /* A mark's width at least, also around a narrower brand: a lead without it says there is no room. */
     [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead::after {
       grid-area: 1 / 2;
@@ -850,6 +887,7 @@
     }
 
     [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] > .app-shell-brand {
+      --_brand-part-min: 0;
       display: flex;
       flex: 1 1 auto;
       align-items: center;
@@ -871,6 +909,81 @@
     /* The control itself: on a box around it the cut would take the sides of its focus ring. */
     [data-slot="app-shell-scope"] > :is(button, a) {
       overflow-x: clip;
+    }
+  }
+
+  /* A tablet's bar has a brand only beside the menu button: BrandMark no wider than on a desktop, a brand of the app's
+     own as wide as it is where the row has the room. Under a title it takes none. Beside links it keeps its width. */
+  @container app-shell (40rem <= width < 64rem) {
+    [data-slot="app-shell"]:not([data-model="drawer"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead::after {
+      content: none;
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown])) > .app-shell-home:not(:focus-visible) {
+      max-inline-size: min(var(--_home-w), max(0px, (100% - 1.7rem) * 999));
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home:not(:focus-visible) {
+      justify-self: start;
+      max-inline-size: max(0px, (100% - 1.7rem) * 999);
+    }
+
+    [data-slot="app-shell"]:not([data-model="drawer"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead > .app-shell-home:not(:focus-visible) {
+      min-inline-size: min-content;
+      max-inline-size: var(--_home-w);
+    }
+
+    [data-slot="app-shell"]:not([data-model="drawer"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead > .app-shell-home > .app-shell-brand {
+      --_brand-part-min: auto;
+    }
+  }
+
+  /* On a desktop it is whole while the row has the room too, and ends at its link's end after that. */
+  @container app-shell (min-width: 64rem) {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home {
+      min-inline-size: 0;
+      max-inline-size: none;
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home:focus-visible {
+      min-inline-size: 1.75rem;
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])):has(> .app-shell-home:focus-visible) {
+      min-inline-size: calc(var(--_back-w) + 1.75rem);
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand {
+      --_brand-part-min: 0;
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      overflow-x: clip;
+    }
+  }
+
+  /* While the row has the room the brand is as wide as it is without a cut: `--au-app-shell-brand-width` at most, more
+     only for what cannot wrap. One name with `truncate`, alone or after an svg, gets there by itself and ends in dots. */
+  @container app-shell (min-width: 40rem) {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand:not(:has(> * > .truncate:only-child, > * > svg:first-child + .truncate:last-child, > * > :only-child > svg:first-child + .truncate:last-child)) {
+      --_brand-part-min: auto;
+      display: grid;
+      grid-template-columns: fit-content(var(--_home-w));
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand:not(:has(> * > .truncate:only-child, > * > svg:first-child + .truncate:last-child, > * > :only-child > svg:first-child + .truncate:last-child)) > .app-shell-brand-parts {
+      display: flex;
+      align-items: center;
+    }
+  }
+
+  /* A brand that has left the bar would still wrap at no width and make it taller: the margin takes its height back. The
+     percentage is of the link's width, so with a mark's width or more there is none. */
+  @container app-shell (40rem <= width < 64rem) {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand {
+      margin-block: min(0px, (100% - 1.7rem) * 999);
     }
   }
 
@@ -1609,6 +1722,11 @@
       margin-inline: 1rem 0.5rem;
     }
 
+    /* The links scroll, so a control beside them keeps its words. */
+    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-scope"] {
+      flex: none;
+    }
+
     /* The links keep their room before the search does. */
     [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-command"]:not([data-icon-only]) {
       flex-shrink: 100;
@@ -1724,8 +1842,17 @@
     }
   }
 
-  @container app-shell (width < 52rem) {
+  @container app-shell (width < 40rem) {
     [data-slot="app-shell"]:not([data-measured]) [data-slot="app-shell-command"] {
+      flex: none;
+      inline-size: var(--au-hit-min);
+      justify-content: flex-start;
+      overflow: hidden;
+    }
+  }
+
+  @container app-shell (width < 52rem) {
+    [data-slot="app-shell"][data-command-from="wide"]:not([data-measured]) [data-slot="app-shell-command"] {
       flex: none;
       inline-size: var(--au-hit-min);
       justify-content: flex-start;
