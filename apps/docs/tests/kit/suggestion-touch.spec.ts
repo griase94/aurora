@@ -94,7 +94,7 @@ test("ready periods under a suggestion are pressed, not the suggestion", async (
           );
         }).length,
     );
-  // The pill, without its clear border, stands clear of them too.
+  // The pill, without its clear border, stands nearer to its field than to them.
   const pill = await chip.evaluate(
     (el) =>
       el.getBoundingClientRect().bottom -
@@ -104,7 +104,16 @@ test("ready periods under a suggestion are pressed, not the suggestion", async (
     .locator("span")
     .first()
     .evaluate((el) => el.getBoundingClientRect().top);
-  expect(cap - pill).toBeGreaterThanOrEqual(3.5);
+  const above = await chip.evaluate(
+    (el) =>
+      el.getBoundingClientRect().top +
+      parseFloat(getComputedStyle(el).borderTopWidth) -
+      el
+        .closest('[data-slot="field-group"]')!
+        .querySelector(".smart-shell")!
+        .getBoundingClientRect().bottom,
+  );
+  expect(cap - pill).toBeGreaterThan(above + 3);
   await expect.poll(own(chip)).toBe(0);
   await expect.poll(own(periods)).toBe(0);
 });

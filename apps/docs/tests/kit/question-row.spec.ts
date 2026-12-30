@@ -120,3 +120,30 @@ test("PostcodeCity: „Meintest du [München]?“ is one sentence on one baselin
     "the „?“ touches the pill",
   ).toBeLessThanOrEqual(1);
 });
+
+test("DateField: the days it asks about stand on the baseline of the question", async ({
+  page,
+}) => {
+  await page.goto(
+    storyUrl("components-fields-datefield-engine--weekday-enter"),
+    {
+      waitUntil: "load",
+    },
+  );
+  const row = page.locator(".date-choices").filter({ visible: true }).first();
+  await expect(row.locator(".smart-chip").first()).toBeVisible();
+  const [lead, day] = await row.evaluate((el) =>
+    [el.querySelector("span")!, el.querySelector(".smart-chip-part")!].map(
+      (part) => {
+        const range = document.createRange();
+        range.selectNodeContents(part);
+        return {
+          size: getComputedStyle(part).fontSize,
+          bottom: range.getBoundingClientRect().bottom,
+        };
+      },
+    ),
+  );
+  expect(lead!.size, "the question is the day's size").toBe(day!.size);
+  expect(Math.abs(lead!.bottom - day!.bottom)).toBeLessThanOrEqual(0.5);
+});
