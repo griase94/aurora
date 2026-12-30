@@ -964,7 +964,7 @@ export function createBrand(input: BrandInput): Brand {
       : tone(c, SOLID_L[mode]);
   /**
    * What the edge of a chosen row, the dot of the brand tone and the text
-   * highlight mix from. They say something, so it stands 3:1 off the card: a
+   * highlight mix from. They say something, so this colour stands 3:1 off the card: a
    * yellow in Light and a navy in Dark are a step of their ramp here.
    */
   const mixSource = (mode: Mode): Lch =>

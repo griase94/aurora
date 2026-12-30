@@ -778,7 +778,7 @@ describe("a brand is data", () => {
     expect(glow("#ff1e8c")).toBe("0 3px 14px rgb(255 30 140 / 0.42)");
   });
 
-  it("the edge of a chosen row and the brand's dot stand 3:1 off the card, for every hue and depth", () => {
+  it("the source of a chosen row's edge and the brand's dot stand 3:1 off the card, for every hue and depth", () => {
     const seeds = ["#000000", "#ffffff", "#808080", "#e7d8c0", "#475569"];
     for (let h = 0; h < 360; h += 30)
       for (const l of [0.25, 0.4, 0.55, 0.7, 0.85, 0.95])
