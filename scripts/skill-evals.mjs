@@ -262,10 +262,24 @@ export const unfinished = (rows) =>
   rows.findLastIndex((r) => r.type === "assistant") >
   rows.findLastIndex((r) => r.type === "result");
 
+const ENDED = { code: 0, signal: null };
+
+/** Whether the last thing a session printed is its last word so far. @param {string} out */
+export const hasSpoken = (out) => {
+  if (!out.endsWith("\n")) return false;
+  try {
+    const last = out.slice(out.lastIndexOf("\n", out.length - 2) + 1);
+    return JSON.parse(last).type === "result";
+  } catch {
+    return false;
+  }
+};
+
 /**
  * A program in a process group of its own, with a deadline. What it left running ends with it.
+ * With `quiet` it also ends, as if by itself, when it says nothing for that long after `after` holds.
  * @param {string} file @param {string[]} args
- * @param {{ cwd: string, copy: string, env: NodeJS.ProcessEnv, seconds: number, input?: string }} o `copy`: the folder it works in
+ * @param {{ cwd: string, copy: string, env: NodeJS.ProcessEnv, seconds: number, input?: string, quiet?: { after: (out: string) => boolean, seconds: number } }} o `copy`: the folder it works in
  * @returns {Promise<{ out: string, err: string, late: boolean, code: number | null, signal: NodeJS.Signals | null }>}
  */
 export function guarded(file, args, o) {
@@ -285,6 +299,9 @@ export function guarded(file, args, o) {
     let late = false;
     /** @type {NodeJS.Timeout | undefined} */
     let last;
+    /** @type {NodeJS.Timeout | undefined} */
+    let silence;
+    let over = false;
     const timer = setTimeout(() => {
       late = true;
       stop("SIGTERM");
@@ -296,10 +313,20 @@ export function guarded(file, args, o) {
     ) => {
       clearTimeout(timer);
       clearTimeout(last);
+      clearTimeout(silence);
       stops.delete(stop);
-      done({ out, err, late, code, signal });
+      done({ out, err, late, ...(over ? ENDED : { code, signal }) });
     };
-    child.stdout.on("data", (d) => (out += d));
+    child.stdout.on("data", (d) => {
+      out += d;
+      clearTimeout(silence);
+      if (!o.quiet?.after(out)) return;
+      silence = setTimeout(() => {
+        over = !late;
+        stop("SIGTERM");
+        last ??= setTimeout(() => stop("SIGKILL"), 10_000);
+      }, o.quiet.seconds * 1000);
+    });
     child.stderr.on("data", (d) => (err += d));
     // it may end before it read its input
     child.stdin.on("error", () => {});
@@ -348,8 +375,6 @@ async function session(o) {
   /** @type {NodeJS.ProcessEnv} */
   const env = {
     ...bare(SIGN_IN),
-    // a server it left running holds the session open, ten minutes by default
-    CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "60000",
     ...o.env,
   };
   const { out, err, late, code, signal } = await guarded("claude", args, {
@@ -358,6 +383,8 @@ async function session(o) {
     env,
     seconds: o.seconds,
     input: o.prompt,
+    // a server it left running holds the session open; a check it waits for gets this long
+    quiet: { after: hasSpoken, seconds: 180 },
   });
   const rows = out
     .split("\n")

@@ -27,6 +27,7 @@ import {
   trouble,
   unfinished,
   guarded,
+  hasSpoken,
   owners,
   settings,
   cut,
@@ -292,6 +293,22 @@ it("ends a program at its deadline, with what it started, and survives one that 
       seconds: 0.5,
     });
     expect(loop).toMatchObject({ late: true, out: "on\n" });
+    // its last word is out, and what it left running holds it open
+    const word = `echo '{"type":"result"}'`;
+    const quiet = { after: hasSpoken, seconds: 0.5 };
+    const held = await guarded("sh", ["-c", `${word}; sleep 60 & wait`], {
+      ...how,
+      seconds: 20,
+      quiet,
+    });
+    expect(held).toMatchObject({ late: false, code: 0, signal: null });
+    const more = `${word}; echo '{"type":"assistant"}'; sleep 1; ${word}`;
+    const goesOn = await guarded("sh", ["-c", more], {
+      ...how,
+      seconds: 20,
+      quiet,
+    });
+    expect(goesOn.out.trim().split("\n")).toHaveLength(3);
     const deaf = await guarded("sh", ["-c", "exit 3"], {
       ...how,
       seconds: 20,
