@@ -301,13 +301,14 @@ it("ends a program at its deadline, with what it started, and survives one that 
       seconds: 20,
       quiet,
     });
-    expect(held).toMatchObject({ late: false, code: 0, signal: null });
+    expect(held).toMatchObject({ late: false, cut: true, code: 0 });
     const more = `${word}; echo '{"type":"assistant"}'; sleep 1; ${word}`;
     const goesOn = await guarded("sh", ["-c", more], {
       ...how,
       seconds: 20,
       quiet,
     });
+    expect(goesOn.cut).toBe(false);
     expect(goesOn.out.trim().split("\n")).toHaveLength(3);
     const deaf = await guarded("sh", ["-c", "exit 3"], {
       ...how,
