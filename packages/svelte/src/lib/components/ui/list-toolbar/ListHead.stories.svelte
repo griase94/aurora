@@ -88,6 +88,7 @@
 		{ id: "members-select", label: "Auswählen", icon: CheckCheck, inlineFrom: "never", onclick: fn() },
 	];
 
+	const NARROW_BY = ["either", "window", "self"] as const;
 	const SEARCH = {
 		value: "",
 		placeholder: "Name oder E-Mail",
@@ -190,19 +191,19 @@
 				date: "2026-09-15",
 				ruling:
 					"ListHead replaces PageHeader + ListToolbar on every list; the order hero → KPI → tools → list belongs to the Kit, not the page.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:332",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:330",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1298",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1296",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1688",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1686",
 			},
 			{
 				date: "2026-09-28",
@@ -243,7 +244,7 @@
 				description:
 					"Row 1 or a line of its own — measured, not chosen: from 1280 up the row cannot hold five counted chips beside the search: at 1440 it stands at its 1136 cap and they still spill (ListHead.svelte:204-215).",
 			},
-			formBy: { control: "inline-radio", options: ["window", "width"] },
+			narrowBy: { control: "inline-radio", options: ["either", "window", "self"] },
 			rail: { control: "boolean" },
 			sticky: { control: "boolean" },
 			title: { control: "text" },
@@ -269,7 +270,7 @@
 		args: {
 			title: "Mitglieder",
 			lensFrom: "row",
-			formBy: "window",
+			narrowBy: "either",
 			rail: false,
 			sticky: true,
 			parts: ALL_PARTS,
@@ -660,7 +661,7 @@
 	{#snippet template(args)}
 	<ListHead
 		title="Mitglieder"
-		formBy={(args as { formBy?: "window" | "width" }).formBy}
+		narrowBy={(args as { narrowBy?: "either" | "window" | "self" }).narrowBy}
 		meta={metaLine}
 		kpi={kpiStrip}
 		search={SEARCH}
@@ -712,21 +713,20 @@
 </Story>
 
 <!--
-	Both values of `formBy` over each other. By the window (unset) a head has the
-	phone form in a window under 48rem and in a box under 34rem (544 px); by its
-	width in such a box alone. So the two differ in a window of 544 to 767 px, and
-	in a wide window the boxes show the two forms.
+	The values of `narrowBy` over each other. What makes a head narrow: the window
+	under 48rem, itself under 34rem (544 px), or `either` of the two (default). So
+	`self` differs in a window under 768 px, and `window` in a narrow box of a wider one.
 -->
 <Story name="Own width" exportName="OwnWidth" asChild>
 	<div class="flex flex-col gap-10">
 		{#each [0, 400, 543, 544, 720] as width (width)}
-			{#each ["window", "width"] as const as formBy (formBy)}
+			{#each NARROW_BY as narrowBy (narrowBy)}
 				<section>
-					<p class="mb-2 text-meta font-medium text-ink-500">{width ? `${width} px` : "The whole width"}, formBy="{formBy}"</p>
-					<div data-testid="own-width-{formBy}-{width}" class="max-w-full" style:width={width ? `${width}px` : undefined}>
+					<p class="mb-2 text-meta font-medium text-ink-500">{width ? `${width} px` : "The whole width"}, narrowBy="{narrowBy}"</p>
+					<div data-testid="own-width-{narrowBy}-{width}" class="max-w-full" style:width={width ? `${width}px` : undefined}>
 						<ListHead
 							title="Mitglieder"
-							{formBy}
+							{narrowBy}
 							meta={metaLine}
 							primary={primaryAction}
 							kpi={kpiStrip}
@@ -746,15 +746,15 @@
 
 <!-- Heads and strips inside a head of the other value: the nearest one answers. For the width spec. -->
 <Story name="Nested forms" exportName="NestedForms" asChild>
-	{#snippet head(formBy: "window" | "width", kpi: Snippet, body: Snippet)}
-		<div data-testid="nested-{formBy}">
-			<ListHead title="Mitglieder" {formBy} {kpi} search={SEARCH} sort={sortControl} children={body} />
+	{#snippet head(narrowBy: "either" | "window" | "self", kpi: Snippet, body: Snippet)}
+		<div data-testid="nested-{narrowBy}">
+			<ListHead title="Mitglieder" {narrowBy} {kpi} search={SEARCH} sort={sortControl} children={body} />
 		</div>
 	{/snippet}
 	<div class="flex flex-col gap-10">
-		{#each [["window", "width"], ["width", "window"]] as const as [outer, inner] (outer)}
-			<section data-testid="outer-{outer}">
-				{#snippet strip()}<StatCardStrip formBy={inner} children={kpiCards} />{/snippet}
+		{#each NARROW_BY.flatMap((o) => NARROW_BY.filter((i) => i !== o).map((i) => [o, i] as const)) as [outer, inner] (outer + inner)}
+			<section data-testid="outer-{outer}-{inner}">
+				{#snippet strip()}<StatCardStrip narrowBy={inner} children={kpiCards} />{/snippet}
 				{#snippet nestedStrip()}<StatCardStrip children={kpiCards} />{/snippet}
 				{#snippet nested()}{@render head(inner, nestedStrip, listBody)}{/snippet}
 				{@render head(outer, strip, nested)}
@@ -813,11 +813,11 @@
 	name="In a shell"
 	exportName="InShell"
 	parameters={{ layout: "fullscreen" }}
-	argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, selecting: { control: "boolean" }, sticky: { control: "boolean" }, way: { control: "boolean" }, formBy: { control: "inline-radio", options: ["window", "width"] } } as never}
-	args={{ scroll: "document", titleInBar: "scrolled", selecting: false, sticky: true, way: false, formBy: "window" } as never}
+	argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, selecting: { control: "boolean" }, sticky: { control: "boolean" }, way: { control: "boolean" }, narrowBy: { control: "inline-radio", options: ["either", "window", "self"] } } as never}
+	args={{ scroll: "document", titleInBar: "scrolled", selecting: false, sticky: true, way: false, narrowBy: "either" } as never}
 >
 	{#snippet template(args)}
-		{@const a = args as unknown as { scroll: "document" | "main"; titleInBar: "scrolled"; selecting: boolean; sticky: boolean; way: boolean; formBy: "window" | "width" }}
+		{@const a = args as unknown as { scroll: "document" | "main"; titleInBar: "scrolled"; selecting: boolean; sticky: boolean; way: boolean; narrowBy: "either" | "window" | "self" }}
 		<AuroraRoot brand={FIELD_BRAND}>
 			<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL} scroll={a.scroll} titleInBar={a.titleInBar} backInBar={a.way ? "scrolled" : "never"}>
 				<div class="px-4 py-6 sm:px-6 sm:[--au-page-pad:1.5rem]">
@@ -828,7 +828,7 @@
 						primary={primaryAction}
 						search={SEARCH}
 						lens={lensChips}
-						formBy={a.formBy}
+						narrowBy={a.narrowBy}
 						sticky={a.sticky}
 						selectionBar={BulkBar}
 						selection={a.selecting ? SHELL_SELECTION : null}
@@ -981,7 +981,7 @@
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:708) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:706) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>

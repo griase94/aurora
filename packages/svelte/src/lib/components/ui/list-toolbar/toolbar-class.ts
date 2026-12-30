@@ -20,7 +20,7 @@
 /**
  * The ONE control geometry of a list toolbar: 44px in a window under 48rem,
  * 40px from there and 44 under a finger, `rounded-control`. The window decides
- * at both values of `formBy`. Every control in the row wears it — the
+ * at every value of `narrowBy`. Every control in the row wears it — the
  * mixed 44/40/36 heights were what made the old toolbar read as a pile of
  * loose controls instead of one line.
  *

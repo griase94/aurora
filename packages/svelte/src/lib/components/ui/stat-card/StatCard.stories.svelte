@@ -117,7 +117,7 @@
 
 <!-- The four format classes. A strip may MIX them — that is ratified (the Spenden
      strip is money + count + ratio). What must not drift is how a number is
-     written, not which kind of number it is (StatCardStrip.svelte:85). -->
+     written, not which kind of number it is (StatCardStrip.svelte:84). -->
 <Story name="All variants" exportName="AllVariants" asChild>
 	<!-- Columns of at least 9rem: at 200 % text a phone shows one card per row
 	     instead of two cards too narrow for their own figure. -->

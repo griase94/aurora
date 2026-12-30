@@ -106,7 +106,7 @@
 				pr: "app#331",
 				ruling:
 					"The order hero → key figures → toolbar → list belongs to the kit: three booking lists put their toolbar between the hero and the key figures, and nothing but habit kept the other six from drifting the same way.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:367",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:365",
 			},
 			{
 				date: "2026-09-15",

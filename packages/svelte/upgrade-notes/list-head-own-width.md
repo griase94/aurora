@@ -1,20 +1,24 @@
-# A list in a narrow column has the phone form, and `formBy="width"` offers a small tablet the wide one
+# A list in a narrow column has the phone form, and `narrowBy` says what makes it narrow
 
 - With nothing set, a list that fills its window keeps its form: the phone form in a window under 768 px,
   the wide one from there. New is a narrow part of a wide window: a `ListHead`, a `QueryRow` or a
   `StatCardStrip` under 34rem (544 px) of its own width has the phone form there too. The head: icons on a
   title line that pins, the act on a line of its own, the filters behind one button. The strip: two columns,
-  in `density="compact"` one card with hairlines. `ResultLine`, `ListStateLine` and `ViewTabs` go with it.
-- Offered: `formBy="width"` on `ListHead`, `QueryRow` or `StatCardStrip` asks that part's own 34rem and no
-  window. A small tablet then has the wide form: the search open, the sort and the filters beside it, the act
-  as wide as its words, the key figures in one row, nothing pinned. The parts inside a `ListHead` follow it.
-- With `formBy="width"` a selection in a window under 768 px has its exit, its count and "select all" in the
+  in `density="compact"` one card with hairlines. A `ResultLine` and a `ListStateLine` go with it, in a head
+  or a query row and alone.
+- `narrowBy` on these five says what makes it narrow: the window under 48rem, itself under 34rem, or
+  `either` of the two (default). The parts inside a `ListHead` follow it, `ViewTabs` too.
+- To keep a narrow column as it was: `narrowBy="window"`. There the window alone decides, and the wide form
+  takes as many lines as it needs.
+- Offered: `narrowBy="self"` asks the part's own 34rem and no window. A small tablet then has the wide form:
+  the search open, the sort and the filters beside it, the act as wide as its words, the key figures in one
+  row, nothing pinned.
+- With `narrowBy="self"` a selection in a window under 768 px has its exit, its count and "select all" in the
   row's place where the head is in its wide form; by default they stand in the title's place, as before.
 - A `ListHead` without `query` whose tools take two lines keeps their room while a selection runs, so the
   list does not move.
 - Where the search and the filters of a `ListHead` take two lines, 16 px stand between them, not 8. The
-  name of a quick row stands on the first line of chips that wrap, not on the middle of them; beside chips
-  on one line that is a pixel.
+  name of a quick row stands on the first line of chips that wrap, not on the middle of them.
 - `data-stuck` stands on the head's title line only while it is pinned; it said so at every width before.
 - The `class` of a `StatCardStrip` lands on the box around the cards in `density="compact"` too, so it
   places the strip and no longer styles the card inside.
@@ -33,7 +37,7 @@
 - Do: take `max-md:hidden` and `md:hidden` out of a `filter` or `sort` snippet: the head shows the one for
   its form. On the snippet's outermost element they are harmless now. Deeper inside, or written
   `hidden md:flex`, they lose the filter in a head under 544 px in a wider window, and with
-  `formBy="width"` in a head from 544 px in a window under 768 px. A class that has to know the form asks
+  `narrowBy="self"` in a head from 544 px in a window under 768 px. A class that has to know the form asks
   `list-phone:` or `list-wide:`, two variants of the library's stylesheet.
 - `inlineClass` and `menuClass` still ask the window at every tier. A row of your own that uses them
   needs no change, inside a head too.
@@ -73,6 +77,81 @@
         "why": "The docs of `selection` promise that the list below does not jump when the mode opens."
       },
       "story": "components-data-display-listhead--selection-mode",
+      "design": ["lists"]
+    },
+    {
+      "components": ["list-toolbar"],
+      "look": "changed",
+      "was": "In a narrow column of a wide window a list head spread the search, the filters, the sort and the act over many lines.",
+      "now": "Under 544 px of its own width it has the phone form: in a 400 px column the rows start about 290 px higher, and the filters stand behind one button.",
+      "keep": {
+        "prop": {
+          "component": "ListHead",
+          "name": "narrowBy",
+          "value": "window"
+        }
+      },
+      "story": "components-data-display-listhead--own-width",
+      "design": ["lists"]
+    },
+    {
+      "components": ["list-query"],
+      "look": "changed",
+      "was": "In a narrow column of a wide window a query row showed the search, the filters and the sort on lines of their own.",
+      "now": "Under 544 px of its own width it has the phone form, the filters behind one button: at rest a line of about 50 px less, with a selection a little more.",
+      "keep": {
+        "prop": {
+          "component": "QueryRow",
+          "name": "narrowBy",
+          "value": "window"
+        }
+      },
+      "story": "components-data-display-list-query-queryrow--narrow-by",
+      "design": ["lists"]
+    },
+    {
+      "components": ["stat-card"],
+      "look": "changed",
+      "was": "In a narrow column of a wide window the cards of a strip wrapped as they fitted, 2 + 2 or 3 + 1, and one under the other in the narrowest.",
+      "now": "Under 544 px of its own width a strip has two columns; with `density=\"compact\"` it is one card with hairlines, in a 400 px column half as high.",
+      "keep": {
+        "prop": {
+          "component": "StatCardStrip",
+          "name": "narrowBy",
+          "value": "window"
+        }
+      },
+      "story": "components-data-display-statcardstrip--playground",
+      "design": ["lists"]
+    },
+    {
+      "components": ["list-query"],
+      "look": "changed",
+      "was": "In a narrow column of a wide window a result line that stands alone kept its wide form, with the column heads in it.",
+      "now": "Under 544 px of its own width it has the phone form, without the column heads.",
+      "keep": {
+        "prop": {
+          "component": "ResultLine",
+          "name": "narrowBy",
+          "value": "window"
+        }
+      },
+      "story": "components-data-display-list-query-resultline--states",
+      "design": ["lists"]
+    },
+    {
+      "components": ["list-toolbar"],
+      "look": "changed",
+      "was": "In a narrow column of a wide window a state line that stands alone named its filters as chips.",
+      "now": "Under 544 px of its own width it names them in one line of text, as on a phone.",
+      "keep": {
+        "prop": {
+          "component": "ListStateLine",
+          "name": "narrowBy",
+          "value": "window"
+        }
+      },
+      "story": "components-data-display-listhead--own-width",
       "design": ["lists"]
     },
     {

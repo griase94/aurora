@@ -66,8 +66,8 @@
 		slashShortcut?: boolean;
 		/** A crowded row: a view switch before the search, two actions after the sort. */
 		tools?: boolean;
-		/** What the head asks for its phone form (ListHead's `formBy`). */
-		formBy?: 'window' | 'width';
+		/** What the head asks for its phone form (ListHead's `narrowBy`). */
+		narrowBy?: 'either' | 'window' | 'self';
 		/** A strip of key figures over the row. */
 		figures?: boolean;
 		/**
@@ -164,7 +164,7 @@
 		groupByMonth = false,
 		slashShortcut = false,
 		tools = false,
-		formBy,
+		narrowBy,
 		figures = false,
 		legacy = false
 	}: QueryScreenProps = $props();
@@ -309,7 +309,7 @@
 		{:else}
 		<ListHead
 			title={setup.title}
-			{formBy}
+			{narrowBy}
 			kpi={figures ? keyFigures : undefined}
 			view={tools ? VIEW : undefined}
 			actions={tools ? ACTIONS : []}

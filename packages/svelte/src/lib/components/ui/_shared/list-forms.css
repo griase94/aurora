@@ -4,7 +4,7 @@
    1. The part as a container. `list-phone:` and `list-wide:` ask it, and its name
    says what they hear (the rule: styles/list-variants.css). A part inside
    another one leaves the answer to that. A strip of key figures has names of its
-   own (`kpis-phone:`), and `kpis-box`, its width whatever `formBy` says.
+   own (`kpis-phone:`), and `kpis-box`, its width whatever `narrowBy` says.
 
    2. The carrier of a form. ListHead and QueryRow draw a snippet once per form
    and show the one of the form they have.
@@ -19,7 +19,7 @@
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 @layer aurora.components {
-  [data-form-by] {
+  [data-narrow-by] {
     container: list / inline-size;
   }
 
@@ -27,32 +27,47 @@
     container-name: qr list;
   }
 
-  [data-kpis-by] {
+  [data-kpis-narrow-by] {
     container: kpis kpis-box / inline-size;
   }
 
+  /* From 48rem a part that asks the window alone is wide, whatever it measures. */
+  @media (width >= 48rem) {
+    [data-narrow-by="window"] {
+      container-name: list-roomy;
+    }
+
+    [data-kpis-narrow-by="window"] {
+      container-name: kpis-roomy kpis-box;
+    }
+
+    [data-slot="query-row"][data-narrow-by="window"] {
+      container-name: qr list-roomy;
+    }
+  }
+
   @media (width < 48rem) {
-    [data-form-by="window"] {
+    :is([data-narrow-by="either"], [data-narrow-by="window"]) {
       container-name: list-handheld;
     }
 
-    [data-kpis-by="window"] {
+    :is([data-kpis-narrow-by="either"], [data-kpis-narrow-by="window"]) {
       container-name: kpis-handheld kpis-box;
     }
 
-    [data-slot="query-row"][data-form-by="window"] {
+    [data-slot="query-row"]:is([data-narrow-by="either"], [data-narrow-by="window"]) {
       container-name: qr list-handheld;
     }
 
     /* The wide form in a small window: its field is 44px high there
        (toolbar-class.ts), and so are the buttons beside it, also with a mouse. */
-    [data-form-by="width"] [data-slot="toolbar-row"],
-    [data-slot="query-row"][data-form-by="width"] {
+    [data-narrow-by="self"] [data-slot="toolbar-row"],
+    [data-slot="query-row"][data-narrow-by="self"] {
       --au-control-h-row: 2.75rem;
     }
   }
 
-  [data-slot="toolbar-row"] > [data-slot="query-row"][data-form-by] {
+  [data-slot="toolbar-row"] > [data-slot="query-row"][data-narrow-by] {
     container-name: qr;
   }
 
@@ -65,7 +80,7 @@
        --au-list-line-gap: between the search and the filters of a ListHead where they
          take two lines. Unset it is 1rem, as in a QueryRow.
        --au-list-quick-align: where the name of a quick row stands beside chips that
-         wrap. Unset it is `baseline`, their first line; `center` is their middle. */
+         wrap. Unset it is `flex-start`, their first line; `center` is their middle. */
   [data-list-measure="head"] {
     --_list-line-gap: var(--au-list-line-gap, 1rem);
   }

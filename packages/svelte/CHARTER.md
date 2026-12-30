@@ -1452,8 +1452,8 @@ place:
 
 - The list family takes its widths from the scale in `list-query/layout.ts`; the
   band for its phone form is `LIST_BANDS.compact`. A list head, a query row and a
-  strip of key figures ask the window as well, unless `formBy="width"` is set: an
-  app that never set it keeps the form it has on a small tablet (R-KEEP-1).
+  strip of key figures ask the window as well, or alone: `narrowBy` says which, and
+  its default `either` keeps the form an app has on a small tablet (R-KEEP-1).
 - An overlay asks `overlayPresentation()` and has no query of its own:
   `compact` (the window under 40rem, or the box of an `OverlayScope`) for a
   dialog or a sheet, `sheet` for a surface with an anchor.

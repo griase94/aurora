@@ -15,7 +15,7 @@
 	} from './knobs.js';
 	import type { QueryToken } from '../../../engines/query/tokens.js';
 	import type { SumAtRest } from './ResultLine.svelte';
-	import type { FormBy } from '../_shared/form-by.js';
+	import type { NarrowBy } from '../_shared/narrow-by.js';
 	import type { FacetOption, ListQueryState } from '../../../engines/query/types.js';
 
 	export interface QueryRowProps<T = unknown> {
@@ -162,12 +162,11 @@
 		errorInBody?: boolean;
 		/**
 		 * What decides between the phone form and the wide one. Unset, a row in a list
-		 * head's body follows that head, else `"window"`: the phone form in a window
-		 * under 48rem, and in a row under 34rem. `"width"` asks the row's own 34rem
-		 * alone: a small tablet has the wide form. As ListHead's `query` the row is the
-		 * head's, which has the prop.
+		 * head's body follows that head. What makes it narrow: the window under 48rem,
+		 * itself under 34rem, or `either` of the two (default). As ListHead's `query` the
+		 * row is the head's, which has the prop.
 		 */
-		formBy?: FormBy;
+		narrowBy?: NarrowBy;
 		class?: string;
 	}
 
@@ -191,7 +190,7 @@
 	 * and the sum), so the layer grows with the data and never per screen.
 	 *
 	 * Two questions, two containers. "Phone or not" (`list-phone:`, `list-wide:`;
-	 * what they ask is `formBy`, styles/list-variants.css) is answered by
+	 * what they ask is `narrowBy`, styles/list-variants.css) is answered by
 	 * this row when it stands alone, and by ListHead's root when the head draws the
 	 * row, because the head's title bar then holds the phone's search and the two
 	 * must agree, also beside a rail that makes the row narrower than the head.
@@ -236,7 +235,7 @@
 	} from './row-model.js';
 	import { focusListSearch } from './focus-search.js';
 	import '../_shared/list-forms.css'; // the row as a container, a sort that hides its carriers by the window
-	import { shareFormBy, useFormBy } from '../_shared/form-by.js';
+	import { shareNarrowBy, useNarrowBy } from '../_shared/narrow-by.js';
 	import SearchField from './SearchField.svelte';
 	import FacetPopover from './FacetPopover.svelte';
 	import FacetTrigger from './FacetTrigger.svelte';
@@ -292,14 +291,14 @@
 		sumHidden = false,
 		errorInBody = false,
 		heads,
-		formBy: ownFormBy,
+		narrowBy: ownNarrowBy,
 		class: className,
 		messages: ownMessages,
 	}: QueryRowProps<T> = $props();
-	const formBy = useFormBy(() => ownFormBy);
-	shareFormBy(formBy);
+	const narrowBy = useNarrowBy(() => ownNarrowBy);
+	shareNarrowBy(narrowBy);
 	/** The row asks its own width alone: what that form does its own way hangs on this. */
-	const byWidth = $derived(formBy() === 'width');
+	const bySelf = $derived(narrowBy() === 'self');
 	const lf = useListFormat(() => ownMessages);
 	const t = lf.messages;
 
@@ -630,9 +629,9 @@
 	     it, without „Filter“, as in the wide form. -->
 	<div
 		class={cn(
-			// In the wide form the chips may wrap: the label stands on their first line,
+			// In the wide form the chips may wrap: the label, as high as a chip, stands on their first line,
 			// or where an app says (--au-list-quick-align, list-forms.css).
-			'flex min-w-0 items-center gap-2 list-wide:[align-items:var(--au-list-quick-align,baseline)]',
+			'flex min-w-0 items-center gap-2 list-wide:[align-items:var(--au-list-quick-align,flex-start)]',
 			// TF2-quick-phone „legend“ and „wrap“: the label on its own line
 			// in the phone form, the chips take the whole width under it.
 			quickPhone !== 'scroll' && 'list-phone:flex-wrap list-phone:gap-y-1',
@@ -651,7 +650,7 @@
 		     from it rather than read twice. -->
 		<span
 			class={cn(
-				'shrink-0 text-meta font-semibold whitespace-nowrap text-ink-500',
+				'shrink-0 text-meta font-semibold whitespace-nowrap text-ink-500 list-wide:flex list-wide:min-h-control-row list-wide:items-center',
 				quickPhone !== 'scroll' && (legendFilter ? 'list-phone:flex-1' : 'list-phone:basis-full')
 			)}
 			aria-hidden="true"
@@ -750,7 +749,7 @@
 	     count announced while the list reloads. -->
 	<div
 		class={cn('flex min-w-0 flex-col gap-2', className)}
-		data-form-by={formBy()}
+		data-narrow-by={narrowBy()}
 		data-slot="query-row"
 		data-anatomy={anatomy}
 		data-tier={tier}
@@ -830,10 +829,10 @@
 					facetsShown && oneLineField,
 					// Before there are facets the field has the line to itself and sends the tools
 					// to one of their own; a row by its own width lets them share it up to the one-line width.
-					byWidth && !facetsShown && tools && 'list-wide:@max-[60rem]/qr:basis-0 list-wide:@max-[60rem]/qr:max-w-[22rem]',
+					bySelf && !facetsShown && tools && 'list-wide:@max-[60rem]/qr:basis-0 list-wide:@max-[60rem]/qr:max-w-[22rem]',
 					rail && 'rail:max-w-[25rem] rail:shrink-0 rail:basis-[25rem]',
 					// A wide row in a small window: as high as the sort and the tools beside it.
-					byWidth && 'list-wide:[&>div]:min-h-control-row',
+					bySelf && 'list-wide:[&>div]:min-h-control-row',
 					!phoneSearch && 'list-phone:hidden'
 				)}
 				{def}
@@ -943,8 +942,8 @@
 		     position: fixed, and a hidden ancestor would take it along. -->
 		<!-- In the wide form the bar stands in the query row's line (40px, 44 on touch or in a
 		     small window), so the rows under it do not move when the mode opens (Δy 0). Over a
-		     row of two lines it stands on the first; by the row's own width on their middle. -->
-		{#if selecting && selectionBar}<div class={['list-wide:flex list-wide:min-h-11 list-wide:items-center list-wide:md:pointer-fine:min-h-10 list-wide:[grid-area:1/1] list-wide:[&>*]:flex-1', byWidth ? 'list-wide:self-center' : 'list-wide:self-start']}>{@render selectionBar()}</div>{/if}
+		     row of two lines it stands on the first; with `narrowBy="self"` on their middle. -->
+		{#if selecting && selectionBar}<div class={['list-wide:flex list-wide:min-h-11 list-wide:items-center list-wide:md:pointer-fine:min-h-10 list-wide:[grid-area:1/1] list-wide:[&>*]:flex-1', bySelf ? 'list-wide:self-center' : 'list-wide:self-start']}>{@render selectionBar()}</div>{/if}
 		</div>
 
 		{#each parts.quick as facet, qi (facet.key)}{@render quickRow(facet, qi)}{/each}
@@ -1009,7 +1008,7 @@
 	     ⋯ with „Auswählen“). A Verein of seven still draws its Matrix. -->
 	<div
 		class={cn('flex min-w-0 flex-col gap-2', className)}
-		data-form-by={formBy()}
+		data-narrow-by={narrowBy()}
 		data-slot="query-row"
 		data-tier={tier}
 	>

@@ -115,8 +115,8 @@ for (const [width, args] of [
   [768, ""],
   [1440, ""],
   [3440, ""],
-  [700, "formBy:width"],
-  [744, "formBy:width"],
+  [700, "narrowBy:self"],
+  [744, "narrowBy:self"],
 ] as const) {
   test(`${IN_SHELL}: the head scrolls away and no row stands behind the bar at ${width}${args && ` (${args})`}`, async ({
     page,

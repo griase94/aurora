@@ -39,7 +39,7 @@ h1, and an h3 after it would break the page's heading order. */}
 | row-layout a (default), a single quick row unfiltered | „Alle“ is the checked radio but looks at rest: no lit chip means nothing narrows, as on a multiple row, and pink is a real pick only. row-layout b pinks it, c draws the ink ring | `QueryRow.svelte`, `knobs.ts` |
 | facet-trigger A | one „Filter“ button; active filters as a band of chips | `QueryRow.svelte` |
 | facet-trigger C | tokens in the field; the „Filter“ button stays | `QueryRow.svelte` |
-| in the phone form: by default a window under 48rem or a row under 34rem, with `formBy="width"` the row's 34rem alone; inside a ListHead that head's | the quick row with „Filter (n)“ ahead of it, the summary line, the FilterSheet | `QueryRow.svelte` |
+| in the phone form: by default a window under 48rem or a row under 34rem, with `narrowBy="window"` or `"self"` one of the two alone; inside a ListHead that head's | the quick row with „Filter (n)“ ahead of it, the summary line, the FilterSheet | `QueryRow.svelte` |
 | in the wide form up to 60rem of its own width | two lines: the search on the first, the triggers, „+ Filter“, the sort and the tools on the second. A trigger that does not fit whole folds into „+ Filter“; none is cut | `QueryRow.svelte` |
 | ≥ 2240 with `rail` | the FacetRail holds the facets; only the search stays inline | `QueryRow.svelte`, `ListHead.svelte` |
 | in the wide form, a one-line ResultLine | the last quick row and the ResultLine share one line, on one baseline, when both fit; when they do not, the ResultLine wraps to a band of its own and the chips keep their width. An error callout, the honesty hint or a year offer always give the ResultLine its own full-width band | `QueryRow.svelte` (`combine`) |
@@ -50,8 +50,8 @@ h1, and an h3 after it would break the page's heading order. */}
 
 <Canvas of={Stories.Anatomies} sourceState="none" withToolbar={false} />
 
-<a href="?path=/story/components-data-display-list-query-queryrow--form-by">Form by</a> shows a
-whole list page at either value of `formBy`; the rule stands on the page of ListHead.
+<a href="?path=/story/components-data-display-list-query-queryrow--narrow-by">Narrow by</a> shows a
+whole list page at every value of `narrowBy`; the rule stands on the page of ListHead.
 
 ## 05 States
 

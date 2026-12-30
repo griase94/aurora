@@ -2,7 +2,7 @@
 	import type { ListMessages } from './messages.js';
 	import type { ListQueryDef, ListQueryResult } from '../../../engines/query/types.js';
 	import type { ResultLineForm } from './knobs.js';
-	import type { FormBy } from '../_shared/form-by.js';
+	import type { NarrowBy } from '../_shared/narrow-by.js';
 
 	import type { ResultStatus } from './row-model.js';
 	import type { Snippet } from 'svelte';
@@ -114,11 +114,10 @@
 		heads?: Snippet;
 		/**
 		 * What decides between the phone form and the wide one while the line stands
-		 * alone. Unset it is `"window"`: the phone form in a window under 48rem, and in
-		 * a line under 34rem. `"width"` asks the line's own 34rem alone. In a query row it
-		 * follows that.
+		 * alone. What makes it narrow: the window under 48rem, itself under 34rem, or
+		 * `either` of the two (default). In a query row it follows that.
 		 */
-		formBy?: FormBy;
+		narrowBy?: NarrowBy;
 	}
 </script>
 
@@ -132,7 +131,7 @@
 	 * apart in their money roles, never one net figure. Never pink.
 	 *
 	 * - Phone or not is the answer of the query row around it; alone the line
-	 *   asks for itself (`formBy`).
+	 *   asks for itself (`narrowBy`).
 	 * - One always-mounted line with reserved height: the count changing never
 	 *   shifts the list (CLS 0). The figures crossfade in 150 ms; no digit roll.
 	 * - Announced politely through its own status region, 500 ms after the
@@ -154,7 +153,7 @@
 	import { countNoun as countNounIn, formatCount, hitsLabel } from './labels.js';
 	import { useListFormat } from './use-list-format.js';
 	import { handOffFocus } from '../_shared/hand-off-focus.js';
-	import { useFormBy } from '../_shared/form-by.js';
+	import { useNarrowBy } from '../_shared/narrow-by.js';
 	import '../_shared/list-forms.css'; // the container of the line that stands alone
 
 	let {
@@ -179,10 +178,10 @@
 		unsearched,
 		errorInBody = false,
 		heads,
-		formBy: ownFormBy,
+		narrowBy: ownNarrowBy,
 		messages: ownMessages,
 	}: ResultLineProps = $props();
-	const formBy = useFormBy(() => ownFormBy);
+	const narrowBy = useNarrowBy(() => ownNarrowBy);
 	const lf = useListFormat(() => ownMessages);
 	const t = lf.messages;
 	const countNoun = (n: number, noun: ListQueryDef['noun']) => countNounIn(n, noun, lf);
@@ -340,7 +339,7 @@
 
 <div
 	class="flex w-full min-w-0 flex-col gap-2"
-	data-form-by={formBy()}
+	data-narrow-by={narrowBy()}
 	data-slot="result-line"
 	data-form={form}
 	data-empty={empty || undefined}

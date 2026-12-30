@@ -52,12 +52,12 @@
 				date: "2026-09-09",
 				ruling:
 					"Folded means invisible — the cells are links, and a 0fr fold alone does not take them out of the tab ring.",
-				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:221-235",
+				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:220-234",
 			},
 			{
 				date: "2026-09-10",
 				ruling: "An odd last tile takes the whole row — the rule is the geometry, not a count the caller passes.",
-				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:110-128",
+				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:109-127",
 			},
 		],
 		knownIssues: [
@@ -73,7 +73,7 @@
 			},
 			{
 				date: "2026-10-29",
-				what: "Four cards wrap 3 + 1 in a window from 768 px while the strip is narrower than about 676 px (four 160 px cards and three gaps). `formBy=\"width\"` has them in one row.",
+				what: "Four cards wrap 3 + 1 in a window from 768 px while the strip is narrower than about 676 px (four 160 px cards and three gaps). `narrowBy=\"self\"` has them in one row.",
 				where: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte",
 			},
 		],
@@ -110,7 +110,7 @@
 {/snippet}
 
 <!-- Three tiles: the last one sits at an odd position AND is last, so it takes
-     the whole row rather than leaving half a row empty (StatCardStrip.svelte:110-128). -->
+     the whole row rather than leaving half a row empty (StatCardStrip.svelte:109-127). -->
 {#snippet three()}
 	<StatCard label="Spenden" value={formatMoney(84_500)} format="money" sub={`Buchungsjahr ${YEAR}`} accentClass="bg-type-spende" />
 	<StatCard label="Bescheinigungen" value="12" format="count" sub="ausgestellt" />

@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	import type { ListMessages } from '../list-query/messages.js';
-	import type { FormBy } from '../_shared/form-by.js';
+	import type { NarrowBy } from '../_shared/narrow-by.js';
 	import type { Snippet } from 'svelte';
 
 	export interface ListStateLineProps {
@@ -35,11 +35,10 @@
 		onEdit?: () => void;
 		/**
 		 * What decides between the phone form and the wide one while the line stands
-		 * alone. Unset it is `"window"`: the phone form in a window under 48rem, and in
-		 * a line under 34rem. `"width"` asks the line's own 34rem alone. In a list head it
-		 * follows that.
+		 * alone. What makes it narrow: the window under 48rem, itself under 34rem, or
+		 * `either` of the two (default). In a list head it follows that.
 		 */
-		formBy?: FormBy;
+		narrowBy?: NarrowBy;
 	}
 </script>
 
@@ -83,7 +82,7 @@
 	import { MultiselectChip } from '../multiselect-chip/index.js';
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { listMessages } from '../list-query/messages.js';
-	import { useFormBy } from '../_shared/form-by.js';
+	import { useNarrowBy } from '../_shared/narrow-by.js';
 	import '../_shared/list-forms.css'; // the container of the line that stands alone
 
 	let {
@@ -94,10 +93,10 @@
 		sumLabel,
 		onReset,
 		onEdit,
-		formBy: ownFormBy,
+		narrowBy: ownNarrowBy,
 		messages: ownMessages,
 	}: ListStateLineProps = $props();
-	const formBy = useFormBy(() => ownFormBy);
+	const narrowBy = useNarrowBy(() => ownNarrowBy);
 	const t = useMessages(listMessages, () => ownMessages);
 
 	// An empty collection has no count to report: „0 von 0" reads as a filter
@@ -112,8 +111,8 @@
 	const mobileText = $derived([countLabel, summaryText, sumLabel].filter(Boolean).join(' · '));
 </script>
 
-<!-- Phone or not is the head's answer inside one, also beside a rail; alone the line asks for itself (`formBy`). -->
-<div class="w-full min-w-0" data-slot="list-state-frame" data-form-by={formBy()}>
+<!-- Phone or not is the head's answer inside one, also beside a rail; alone the line asks for itself (`narrowBy`). -->
+<div class="w-full min-w-0" data-slot="list-state-frame" data-narrow-by={narrowBy()}>
 <div
 	data-testid="toolbar-state"
 	data-slot="list-state"

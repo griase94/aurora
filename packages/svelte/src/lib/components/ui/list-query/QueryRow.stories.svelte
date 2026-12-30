@@ -196,27 +196,27 @@
 </Story>
 
 <!--
-	A whole list page (head, key figures, query row, rows) at either value of
-	`formBy`. In a window of 744 or 1024 px the two differ at 744 alone.
+	A whole list page (head, key figures, query row, rows) at every value of
+	`narrowBy`. At full width `self` differs from the others in a window of 744 px, none at 1024.
 -->
 <Story
-	name="Form by"
-	exportName="FormBy"
+	name="Narrow by"
+	exportName="NarrowBy"
 	argTypes={{
-		formBy: { control: "inline-radio", options: ["window", "width"], description: "The list head's `formBy`: the row in it follows." },
+		narrowBy: { control: "inline-radio", options: ["either", "window", "self"], description: "The list head's `narrowBy`: the row in it follows." },
 		selecting: { control: "boolean", description: "Story arg, not a component prop: a selection runs." },
 		filtered: { control: "boolean", description: "Story arg, not a component prop: a filter is set." },
 		tools: { control: "boolean", description: "Story arg, not a component prop: a view switch and two actions." },
 	} as never}
-	args={{ formBy: "window", selecting: false, filtered: false, tools: true } as never}
+	args={{ narrowBy: "either", selecting: false, filtered: false, tools: true } as never}
 >
 	{#snippet template(args)}
-		{@const a = args as unknown as { formBy: "window" | "width"; selecting: boolean; filtered: boolean; tools: boolean }}
+		{@const a = args as unknown as { narrowBy: "either" | "window" | "self"; selecting: boolean; filtered: boolean; tools: boolean }}
 		{#snippet body()}
 			{#key `${a.selecting} ${a.filtered}`}
 				<QueryScreen
 					kind="members"
-					formBy={a.formBy}
+					narrowBy={a.narrowBy}
 					figures
 					tools={a.tools}
 					search={a.selecting || a.filtered ? "?beitrag=offen" : undefined}

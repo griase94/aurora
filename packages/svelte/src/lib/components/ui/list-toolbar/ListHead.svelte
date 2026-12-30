@@ -7,7 +7,7 @@
 	import type { QueryRowProps } from '../list-query/QueryRow.svelte';
 	import type { SelectAllMatchingProps } from '../list-query/SelectAllMatching.svelte';
 	import type { ListQueryParts } from '../list-query/parts.js';
-	import type { FormBy } from '../_shared/form-by.js';
+	import type { NarrowBy } from '../_shared/narrow-by.js';
 
 	/**
 	 * The list's query: a `createListQuery` controller and what the
@@ -15,10 +15,10 @@
 	 * `--list-head-h`, SearchMode, the selection mode) and hands row 1 and
 	 * the state band to the QueryRow: search, facets, sort, views and the
 	 * ResultLine. ListHead owns `sort` and the phone's search placement, so
-	 * they are not part of this object; nor is `formBy`, which is the head's.
+	 * they are not part of this object; nor is `narrowBy`, which is the head's.
 	 */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListHead is not generic over the row type; the controller's T only matters to the page.
-	export type ListHeadQuery = Omit<QueryRowProps<any>, 'phoneSearch' | 'sort' | 'lead' | 'tools' | 'formBy' | 'class'> & {
+	export type ListHeadQuery = Omit<QueryRowProps<any>, 'phoneSearch' | 'sort' | 'lead' | 'tools' | 'narrowBy' | 'class'> & {
 		/**
 		 * The query layer's components (`LIST_QUERY_PARTS` from
 		 * `list-query/parts.js`). The page that queries hands them in, so
@@ -246,7 +246,7 @@
 		 * foot, and the title bar becomes „✕ · n ausgewählt · ☑ Alle offenen".
 		 *
 		 * The window says who draws those three: under 48rem the head, in the title's
-		 * place or, in the wide form (`formBy="width"`), in row 1; from 48rem the bar, and the
+		 * place or, in the wide form (`narrowBy="self"`), in row 1; from 48rem the bar, and the
 		 * title stays.
 		 *
 		 * The lens row survives at both widths. The selection happens INSIDE the
@@ -284,13 +284,11 @@
 		pinAt?: 'under-bar' | 'bar';
 		/**
 		 * What decides between the phone form and the wide one, for the head and the parts
-		 * inside it (query row, state line, key figures). `"window"` (default): the phone
-		 * form in a window under 48rem, and in a head under 34rem. `"width"`: the head's
-		 * own 34rem alone, so a small tablet has the wide form. The width is right for a
-		 * head of an app whose lists stand in columns, the window where a page's other
-		 * parts change with it.
+		 * inside it (query row, state line, key figures). What makes it narrow: the window
+		 * under 48rem, itself under 34rem, or `either` of the two (default). `"self"`
+		 * gives a small tablet the wide form, `"window"` a narrow column of a wide window.
 		 */
-		formBy?: FormBy;
+		narrowBy?: NarrowBy;
 		/** The list itself: rows, empty state, pagination. */
 		children: Snippet;
 		class?: string;
@@ -351,10 +349,10 @@
 	 *          L 44  [Alle][Offen 3][Überfällig 3] →
 	 *          S 44  [3 von 7 · Helfer:innen ....... Zurücksetzen]  card head
 	 *
-	 * TWO FORMS, and `formBy` says what decides (the rule and its variants,
+	 * TWO FORMS, and `narrowBy` says what decides (the rule and its variants,
 	 * `list-phone:` and `list-wide:`, stand in styles/list-variants.css). A column of
-	 * a laptop has the phone form at either value; a small tablet has it by the
-	 * window and not by the width. The root is the
+	 * a laptop has the phone form unless the window alone decides; a small tablet has
+	 * it unless the head's own width does. The root is the
 	 * container, so what changes stands inside it, and its box has to be
 	 * given its width from outside. A container of this kind contains the inline
 	 * size only: the foot of a selection stays fixed to the window. (Before
@@ -362,7 +360,7 @@
 	 * box, the app shell's own included.) The query row asks the same container
 	 * and not itself, so the title bar and the row never both hold the search,
 	 * nor neither. Script follows the same answer (phone-form.ts) for what only
-	 * script can do. Heights follow the window and the pointer, at both values.
+	 * script can do. Heights follow the window and the pointer, at every value.
 	 *
 	 * THE ORDER IS THE KIT'S, not the page's. Hero → KPI → toolbar → list holds
 	 * for every consumer because it is written here once; the three booking
@@ -400,7 +398,7 @@
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
 	import { overflowClass } from './tiers.js'; import '../_shared/list-measure.css'; // the cap, --au-list-max-width
 	import '../_shared/list-forms.css'; // the root as a container, the carriers of a form
-	import { shareFormBy } from '../_shared/form-by.js';
+	import { shareNarrowBy } from '../_shared/narrow-by.js';
 	import { watchBarPlace } from './bar-place.js';
 	import { watchPhoneForm } from './phone-form.js';
 	import { readPageAnchor } from '../_shared/page-anchor.js';
@@ -440,12 +438,12 @@
 		rail: railProp = false,
 		sticky = true,
 		pinAt = 'under-bar',
-		formBy = 'window',
+		narrowBy = 'either',
 		children,
 		class: className,
 		messages: ownMessages,
 	}: ListHeadProps<S> = $props();
-	shareFormBy(() => formBy);
+	shareNarrowBy(() => narrowBy);
 	const lf = useListFormat(() => ownMessages);
 	const t = lf.messages;
 
@@ -635,7 +633,7 @@
 	 * selection's exit, count and select-all: under 48rem the head, because the bar
 	 * is the window's foot; from there the bar. Where the head draws them is its
 	 * form's: the title's place in the phone form, line 1's in the wide one, which only
-	 * `formBy="width"` has in such a window.
+	 * `narrowBy="self"` has in such a window.
 	 */
 	let handheld = $state(true);
 	/** Until script has measured, both places are there and the stylesheet shows the right one; then one is. */
@@ -1002,7 +1000,7 @@
 
 <div
 	bind:this={rootEl}
-	data-testid="list-head-scope" data-list-measure="head" data-form-by={formBy}
+	data-testid="list-head-scope" data-list-measure="head" data-narrow-by={narrowBy}
 	class={[
 		'flex min-w-0 flex-col',
 		'[--list-head-h:var(--list-head-top)]',
@@ -1673,7 +1671,7 @@
 						SelectionBar &&
 							[
 								'list-wide:flex list-wide:w-full list-wide:min-w-0 list-wide:items-center list-wide:[grid-area:1/1] list-wide:[&>*]:flex-1',
-								formBy === 'width' ? 'list-wide:self-center' : 'list-wide:self-start'
+								narrowBy === 'self' ? 'list-wide:self-center' : 'list-wide:self-start'
 							]
 					]}
 				>

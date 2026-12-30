@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import '../_shared/list-measure.css'; // the cap, --au-list-max-width
 	import '../_shared/list-forms.css'; // the frame as a container
-	import type { FormBy } from '../_shared/form-by.js';
+	import type { NarrowBy } from '../_shared/narrow-by.js';
 	/**
 	 * Layout axis: the strip couples to the rail.
 	 *
@@ -52,11 +52,10 @@
 		label?: string;
 		/**
 		 * What decides between two columns (the phone form) and a row. Unset, the
-		 * strip follows the list head around it, else `"window"`: two columns in a
-		 * window under 48rem, and in a strip under 34rem. `"width"` asks the strip's
-		 * own 34rem alone: a small tablet has the row.
+		 * strip follows the list head around it. What makes it narrow: the window under
+		 * 48rem, itself under 34rem, or `either` of the two (default).
 		 */
-		formBy?: FormBy;
+		narrowBy?: NarrowBy;
 		class?: string;
 		[key: `data-${string}`]: string | undefined;
 	}
@@ -70,7 +69,7 @@
 	 *
 	 * The outer box is the container and fills its parent; `class` lands
 	 * on it. The plain classes are the row's, the phone form is what
-	 * `kpis-phone:` adds (what it asks: `formBy`, styles/list-variants.css): a
+	 * `kpis-phone:` adds (what it asks: `narrowBy`, styles/list-variants.css): a
 	 * strip docked in a rail drops the container's NAMES, so the
 	 * narrow column of a very wide window keeps the framed cards.
 	 *
@@ -88,7 +87,7 @@
 	 * is money + count + ratio by design. What must not drift is how a number is
 	 * written, not which kind of number it is.
 	 */
-	import { useFormBy } from '../_shared/form-by.js';
+	import { useNarrowBy } from '../_shared/narrow-by.js';
 
 	let {
 		children,
@@ -98,11 +97,11 @@
 		collapsible = false,
 		summary,
 		label,
-		formBy: ownFormBy,
+		narrowBy: ownNarrowBy,
 		class: className,
 		...rest
 	}: StatCardStripProps = $props();
-	const formBy = useFormBy(() => ownFormBy);
+	const narrowBy = useNarrowBy(() => ownNarrowBy);
 
 	let open = $state(false);
 	const panelId = $props.id();
@@ -141,7 +140,7 @@
 	 * A strip that asks its own width has the row on a small tablet too, where 160px
 	 * would break four figures 3+1: up to 45rem its cards take 120px.
 	 */
-	const narrowCards = $derived(formBy() === 'width' && 'kpis-wide:@max-[45rem]/kpis:[&>*]:min-w-30');
+	const narrowCards = $derived(narrowBy() === 'self' && 'kpis-wide:@max-[45rem]/kpis:[&>*]:min-w-30');
 
 	/** The container, on the frame. A docked strip answers to no phone query: see above. */
 	const frame = $derived(['kpi-cq w-full min-w-0', orientation === 'rail' && 'rail:[container-name:none]']);
@@ -171,7 +170,7 @@
 		aria-label={label}
 		role={label ? 'group' : undefined}
 		class={[frame, className]}
-		data-kpis-by={formBy()}
+		data-kpis-narrow-by={narrowBy()}
 		{...rest}
 	>
 	<div class="kpis-phone:overflow-clip kpis-phone:rounded-surface kpis-phone:bg-card kpis-phone:shadow-elev-1">
@@ -261,7 +260,7 @@
 	     style of its own. It is the outer element, so a caller's `class`
 	     (placement: col-span, self-*, order-*) lands here; the attributes
 	     stay on the strip itself. -->
-	<div data-list-measure="" class={[frame, className]} data-kpis-by={formBy()}>
+	<div data-list-measure="" class={[frame, className]} data-kpis-narrow-by={narrowBy()}>
 		<div
 			data-slot="stat-card-strip"
 			data-orientation={orientation}
