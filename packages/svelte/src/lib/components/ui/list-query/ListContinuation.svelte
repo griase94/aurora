@@ -357,7 +357,7 @@
 			<SegmentedControl
 				aria-labelledby="{uid}-size-name"
 				size="sm"
-				options={sizes.map((n) => ({ value: String(n), label: String(n), testId: `list-query-page-size-${n}` }))}
+				items={sizes.map((n) => ({ value: String(n), label: String(n), testId: `list-query-page-size-${n}` }))}
 				value={String(pageSize)}
 				onValueChange={pickSize}
 				class="tabular-nums"

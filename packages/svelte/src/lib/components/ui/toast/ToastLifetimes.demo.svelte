@@ -156,7 +156,7 @@
 				<SegmentedControl
 					stretch
 					aria-label="Short / long"
-					options={[...PRESETS.map(({ value, label }) => ({ value, label })), { value: "custom", label: "Custom" }]}
+					items={[...PRESETS.map(({ value, label }) => ({ value, label })), { value: "custom", label: "Custom" }]}
 					value={preset}
 					onValueChange={pickPreset}
 				/>
@@ -182,7 +182,7 @@
 				<SegmentedControl
 					stretch
 					aria-label="Critical toasts"
-					options={[
+					items={[
 						{ value: "off", label: "Off (stay)" },
 						{ value: "long", label: "Long" },
 					]}

@@ -5,9 +5,9 @@
 1. **Every control has a label, its errors and its ids wired by the library**, through one of
    two wrappers. Which one depends on the control:
    - `Field.Root` (`@aurora/svelte/field`) for the controls that join a Field: `Input`,
-     `Textarea`, `Select`, `Combobox`, `Checkbox`, `RadioGroup`, `Switch`, `FileField`,
-     `TimeField`. The control takes its id, `name`, `required` and the error wiring from the
-     Field; set none of them on the control.
+     `Textarea`, `Select`, `Combobox`, `Checkbox`, `RadioGroup`, `SegmentedControl`,
+     `Switch`, `FileField`, `TimeField`. The control takes its id, `name`, `required` and the
+     error wiring from the Field; set none of them on the control.
    - `FieldGroup` (`@aurora/svelte/field-group`) for every other control, the specialised
      fields below included: `label`, `for` (the control's `id`) and `error` go on the group,
      and its `children` snippet hands `describedBy` and `invalid` to the control. The names

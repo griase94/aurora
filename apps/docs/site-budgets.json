@@ -27,8 +27,8 @@
       "why": "at most 16: apps/docs/src/lib/kit/showcase/frame.html loads 12 files; before it had an entry of its own it loaded 64"
     },
     "frameCss": {
-      "bytes": 75325,
-      "why": "75325 + 10 %: apps/docs/src/lib/kit/showcase/frame.html loads the app's own sheet, which a specimen needs whole, so it grows with every component's styles: up from 68000, which main had used up to 0.1 KB. The last 0.5 KB are the utility classes of the filters' dialog, one element that is a sheet or centred (packages/svelte/src/lib/components/ui/list-query/FilterSheet.svelte). Before that mostly a new component (packages/svelte/src/lib/components/ui/file-field), the values of the tones and of a chosen ground (packages/tokens/src/lib/aurora.css, packages/tokens/src/lib/core.css), overlays (packages/svelte/src/lib/components/ui/overlay/overlay.css) and a list's rows (packages/svelte/src/lib/styles/rows-selection.css)"
+      "bytes": 74815,
+      "why": "74815 + 10 %: apps/docs/src/lib/kit/showcase/frame.html loads the app's own sheet, which a specimen needs whole, so it grows with every component's styles: up from 68000, about 2.8 of the 6.8 KB by the tokens (packages/tokens/src/lib/aurora.css, packages/tokens/src/lib/core.css), the rest by the utility classes in the components' markup, the last 80 bytes by the bubble with a segment's reason (packages/svelte/src/lib/components/ui/segmented-control/segment-class.ts)"
     }
   },
   "handbook": {
