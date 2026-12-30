@@ -167,6 +167,8 @@ browser's validation reach. Joins the nearest Field.
 	let gone = $state.raw<FileFieldFile | null>(null);
 	/** The page let go of a file chosen after that removal, as after a save: what it stores next is news. */
 	let replaced = false;
+	/** What the page handed over while that file was here. A save may store first and let go of the file after it. */
+	let withheld: FileFieldFile | null = null;
 	/** The page is awake: with a file, the tab stops are the buttons, not the input. */
 	let awake = $state(false);
 
@@ -241,8 +243,19 @@ browser's validation reach. Joins the nearest Field.
 			.join(". "),
 	);
 
-	// The group around may have words of its own for an empty press.
-	$effect(() => ref?.setCustomValidity(job ? t.wait : asked && !value ? (ownRequiredWords(ref) ?? t.required) : ""));
+	/** The words the group around has for an empty press. They stand in its markup, and may change with the language. */
+	let words = $state<string>();
+	$effect(() => {
+		if (!asked || !ref) return;
+		const read = () => (words = ownRequiredWords(ref));
+		read();
+		const around = ref.closest('[data-slot="field"], [data-slot="field-group"]');
+		if (!around) return;
+		const watch = new MutationObserver(read);
+		watch.observe(around, { attributeFilter: ["data-required-message"] });
+		return () => watch.disconnect();
+	});
+	$effect(() => ref?.setCustomValidity(job ? t.wait : asked && !value ? (words ?? t.required) : ""));
 
 	// ── The input ───────────────────────────────────────────────────────────
 	/** Put the field's own file into the input, which is what posts. */
@@ -276,17 +289,24 @@ browser's validation reach. Joins the nearest Field.
 		untrack(() => {
 			// A file chosen before the page woke up, or kept by the browser over a way back.
 			const early = awake ? [] : [...(ref?.files ?? [])];
-			if (gone && !file && known.file) replaced = true;
+			if (gone && !file && known.file) {
+				replaced = true;
+				if (withheld && !stored) {
+					stored = withheld;
+					kept = JSON.stringify(stored ?? null);
+				}
+			}
 			// The person removed it here, and a page that loads its data again hands it over once more:
 			// it stays removed. The very object that was removed is a page that takes the removal back.
 			if (awake && gone && !replaced && stored && stored !== gone && kept === JSON.stringify(gone)) {
+				withheld = file && stored;
 				stored = null;
 				if (!stored) kept = "null";
 			}
 			if (awake && (file !== known.file || kept !== known.stored)) {
 				halt();
 				settle();
-				if (kept !== known.stored) gone = null;
+				if (kept !== known.stored) gone = withheld = null;
 			}
 			awake = true;
 			known.file = file;
@@ -467,6 +487,7 @@ browser's validation reach. Joins the nearest Field.
 	function remove() {
 		if (value) {
 			if (!commit(null)) return;
+			withheld = null;
 		} else {
 			const before = stored ?? null;
 			settle();
@@ -475,6 +496,7 @@ browser's validation reach. Joins the nearest Field.
 			known.stored = "null";
 			gone = before;
 			replaced = false;
+			withheld = null;
 			onStoredChange?.(null);
 		}
 		tell("input", "change");
