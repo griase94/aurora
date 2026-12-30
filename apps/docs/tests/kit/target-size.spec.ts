@@ -123,9 +123,12 @@ const measureSmall = ({
     // A bare input or textarea inside its field frame is tapped through the
     // frame, which forwards a press to it: measure the frame.
     const frame = el.closest<HTMLElement>(
-      '[data-slot="input"], [data-slot="textarea"], [data-slot="number-field"], [data-slot="file-field-frame"]',
+      '[data-slot="input"], [data-slot="textarea"], [data-slot="number-field"]',
     );
     if (frame && frame !== el) target = frame;
+    // A file input that holds a file is a point; the buttons in the same frame are targets of their own.
+    if (el.matches('[data-slot="file-field-input"]'))
+      target = el.closest<HTMLElement>('[data-slot="file-field-frame"]')!;
     const r = target.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
     // Visually hidden until focused (a skip link): not a tap target.

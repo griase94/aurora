@@ -13,7 +13,7 @@ const pdf = (name = "receipt-march.pdf", bytes = 5) => new File(["x".repeat(byte
 const text = () => new File(["hello"], "notes.txt", { type: "text/plain" });
 const STORED = { name: "ferry-ticket.pdf", size: 184_320 };
 
-type Props = FileFieldProps & { around?: "group" | "field" | "none"; error?: string; app?: FileFieldVariant };
+type Props = FileFieldProps & { around?: "group" | "field" | "none"; error?: string; app?: FileFieldVariant; words?: string };
 function setup(props: Props = {}) {
   const onValueChange = vi.fn();
   const view = render(Harness, { props: { accept: "application/pdf", onValueChange, ...props } });
@@ -23,6 +23,8 @@ function setup(props: Props = {}) {
   const frame = view.container.querySelector<HTMLElement>('[data-slot="file-field-frame"]')!;
   return { ...view, form, input, root, frame, onValueChange, state: () => root.dataset["state"] };
 }
+
+type Page = ReturnType<typeof setup>;
 
 /** The native picker's answer: the browser fills the input, then says so. */
 async function pick(input: HTMLInputElement, ...files: File[]) {
@@ -115,6 +117,16 @@ describe("FileField: one native input", () => {
     expect(input.validationMessage).toBe("Choose a file.");
     await pick(input, pdf());
     expect(input.validationMessage).toBe("");
+  });
+
+  it.each(["group", "field"] as const)("asks for a required file in the words of the %s around it", async (around) => {
+    const { form, input } = setup({ required: true, around, words: "Add the receipt." });
+    await tick();
+    expect(input.validationMessage).toBe("Add the receipt.");
+    smartSubmitGuard(form);
+    await fireEvent.submit(form);
+    expect(described(input)).toContain("Add the receipt.");
+    expect(described(input)).not.toContain("Choose a file.");
   });
 
   it("the submit guard says its sentence in the group and focuses the input", async () => {
@@ -483,6 +495,21 @@ describe("FileField: a stored file", () => {
   });
 });
 
+describe("FileField: an older error of the form", () => {
+  it.each(["group", "field"] as const)("in a %s it gives way to a refusal, and to the good file after it", async (around) => {
+    const { input, rerender } = setup({ around, error: "Not readable." });
+    expect(described(input)).toContain("Not readable.");
+    await pick(input, text());
+    expect(described(input)).not.toContain("Not readable.");
+    await pick(input, pdf());
+    expect(described(input)).not.toContain("Not readable.");
+    expect(input.getAttribute("aria-invalid")).toBeNull();
+    // The next word of the server is news.
+    await rerender({ error: "Too old." });
+    expect(described(input)).toContain("Too old.");
+  });
+});
+
 describe("FileField: what the page writes after a refusal", () => {
   it.each([
     ["value", { value: pdf("page.pdf") }],
@@ -540,6 +567,33 @@ describe("FileField: a removed stored file", () => {
     await rerender({ stored: STORED });
     expect(state()).toBe("filled");
     expect(mark()).toBeUndefined();
+  });
+
+  it.each([
+    ["at once", async (page: Page) => page.rerender({ value: null, stored: { ...STORED } })],
+    [
+      "one after the other",
+      async (page: Page) => {
+        await page.rerender({ value: null });
+        await page.rerender({ stored: { ...STORED } });
+      },
+    ],
+  ])("the same file, chosen again and saved, is there: the page writes both %s", async (_name, saved) => {
+    const page = setup({ stored: STORED, removedName: "receiptRemoved" });
+    const mark = () => page.form.querySelector<HTMLInputElement>('input[name="receiptRemoved"]')?.value;
+    await fireEvent.click(screen.getByRole("button", { name: "Remove ferry-ticket.pdf" }));
+    await pick(page.input, pdf(STORED.name));
+    // The same data once more before the save: the new file is still the one shown.
+    await page.rerender({ stored: { ...STORED } });
+    expect(held(page.input)).toEqual([STORED.name]);
+    await saved(page);
+    await waitFor(() => expect(page.state()).toBe("filled"));
+    expect(held(page.input)).toEqual([]);
+    expect(mark()).toBeUndefined();
+    // Removed once more, it stays removed as the first time.
+    await fireEvent.click(screen.getByRole("button", { name: "Remove ferry-ticket.pdf" }));
+    await page.rerender({ stored: { ...STORED } });
+    expect([page.state(), mark()]).toEqual(["empty", "true"]);
   });
 
   it("does not come back once the page has written `stored`", async () => {

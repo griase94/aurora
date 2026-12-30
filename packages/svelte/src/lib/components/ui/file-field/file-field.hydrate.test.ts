@@ -3,7 +3,7 @@
  * and a file chosen in it is not lost.
  */
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { flushSync, hydrate, unmount } from "svelte";
+import { flushSync, hydrate, tick, unmount } from "svelte";
 import { join } from "node:path";
 import { buildServer, type ServerBuild } from "../../../test-support/server-render.test.helpers";
 import Harness from "./FileField.test.svelte";
@@ -50,6 +50,22 @@ it("a file chosen before the page woke up becomes the value", () => {
   expect(onValueChange).toHaveBeenCalledExactlyOnceWith(file);
   expect(input.files![0]).toBe(file);
   expect(target.querySelector('[data-slot="file-field"]')!.getAttribute("data-state")).toBe("filled");
+  void unmount(app);
+  target.remove();
+});
+
+it.each(["group", "field", "none"])("a file refused as the page wakes up says why (%s)", async (around) => {
+  const props = { accept: "application/pdf", around };
+  const { target, input } = served(props);
+  const list = new DataTransfer();
+  list.items.add(new File(["x"], "early.txt", { type: "text/plain" }));
+  input.files = list.files;
+  const app = hydrate(Harness, { target, props });
+  flushSync();
+  await tick();
+  flushSync();
+  expect(target.querySelector('[data-slot="file-field"]')!.getAttribute("data-state")).toBe("refused");
+  expect(target.textContent).toContain("early.txt");
   void unmount(app);
   target.remove();
 });

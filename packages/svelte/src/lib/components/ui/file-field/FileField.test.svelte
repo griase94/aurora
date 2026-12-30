@@ -10,22 +10,23 @@
 		around = "group",
 		error,
 		app,
+		words,
 		value = $bindable(null),
 		stored = $bindable(null),
 		...rest
-	}: FileFieldProps & { around?: "group" | "field" | "none"; error?: string; app?: FileFieldVariant; stored?: FileFieldFile | null } = $props();
+	}: FileFieldProps & { around?: "group" | "field" | "none"; error?: string; app?: FileFieldVariant; words?: string; stored?: FileFieldFile | null } = $props();
 	provideAurora(untrack(() => (app ? { fileFieldVariant: app } : {})));
 </script>
 
 <form>
 	{#if around === "group"}
-		<FieldGroup label="Receipt" for="receipt" hint="A PDF" {error}>
+		<FieldGroup label="Receipt" for="receipt" hint="A PDF" {error} requiredMessage={words}>
 			{#snippet children({ describedBy, invalid })}
 				<FileField id="receipt" name="receipt" bind:value bind:stored aria-describedby={describedBy} {invalid} {...rest} />
 			{/snippet}
 		</FieldGroup>
 	{:else if around === "field"}
-		<Field.Root name="receipt" required description="A PDF" {error}>
+		<Field.Root name="receipt" required description="A PDF" {error} requiredMessage={words}>
 			<Field.Label>Receipt</Field.Label>
 			<FileField bind:value bind:stored {...rest} />
 		</Field.Root>
