@@ -71,8 +71,8 @@ line (`inline-confirm-consequence`); the button's `data-testid` is configurable.
 ## 04 Variants
 
 None. What you can set is the armed text. The default is the `confirm` family's `armed`
-(`"{label}?"` in English) with the label lower-cased (`armedLabel`), which fits
-„Stornieren“ and usually does not fit longer actions.
+(`"{label}?"` in English), which fits „Void“ and usually does not fit longer
+actions.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
@@ -102,7 +102,7 @@ Right to left, the consequence pins to the mirrored edge.
 
 **Announces** arming through the shared polite region (`$lib/a11y/announce`),
 not a live span inside the focused button, which readers treat unreliably.
-Without it the switch from „Stornieren“ to „Wirklich stornieren?“ would be a
+Without it the switch from „Void“ to „Void?“ would be a
 purely visual change, and the second click would come out of nowhere for a
 screen reader user.
 
@@ -128,12 +128,12 @@ action is genuinely unavailable rather than waiting for a selection.
 
 ## 08 Content & voice
 
-- The resting label is a verb in the infinitive: „Stornieren“, „Freigabe
-  aufheben“.
+- The resting label is a verb in the infinitive: „Void“, „Revoke
+  approval“.
 - The armed text is a **question**, and it names the object whenever the
-  label alone does not: „Wirklich Rechnung stornieren?“
+  label alone does not: „Really void the invoice?“
 - No exclamation mark. The colour change carries the urgency.
-- Never „Sind Sie sicher?“: the question is what happens, not how sure someone
+- Never „Are you sure?“: the question is what happens, not how sure someone
   feels.
 
 ## 09 Playground

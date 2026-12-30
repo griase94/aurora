@@ -7,10 +7,10 @@
   import type { Args, ShowcaseEntry } from "$atlas/contract";
 
   const SPHERES = [
-    { value: "ideeller", label: "Ideeller Bereich" },
-    { value: "zweck", label: "Zweckbetrieb" },
-    { value: "vermoegen", label: "Vermögensverwaltung" },
-    { value: "wirtschaftlich", label: "Wirtschaftlich" },
+    { value: "travel", label: "Travel" },
+    { value: "office", label: "Office" },
+    { value: "events", label: "Events" },
+    { value: "membership", label: "Membership" },
   ];
 
   export const entry: ShowcaseEntry = {
@@ -32,9 +32,9 @@
     playground,
     tile,
     code: (a) =>
-      `<Sheet.Root bind:open>\n  <Sheet.Content${a["side"] ? ` side="${a["side"]}"` : ""}>\n    <Sheet.Header>\n      <Sheet.Title>Filter</Sheet.Title>\n      <Sheet.Description>Welche Buchungen willst du sehen?</Sheet.Description>\n    </Sheet.Header>\n    <FilterChips mode="multiple" bind:value={sphaeren} options={SPHAEREN} ariaLabel="Sphäre" />\n    <Sheet.Footer>\n      <Button size="cta">12 Buchungen zeigen</Button>\n    </Sheet.Footer>\n  </Sheet.Content>\n</Sheet.Root>`,
+      `<Sheet.Root bind:open>\n  <Sheet.Content${a["side"] ? ` side="${a["side"]}"` : ""}>\n    <Sheet.Header>\n      <Sheet.Title>Filter</Sheet.Title>\n      <Sheet.Description>Which invoices do you want to see?</Sheet.Description>\n    </Sheet.Header>\n    <FilterChips mode="multiple" bind:value={categories} options={CATEGORIES} ariaLabel="Category" />\n    <Sheet.Footer>\n      <Button size="cta">Show 12 invoices</Button>\n    </Sheet.Footer>\n  </Sheet.Content>\n</Sheet.Root>`,
     codeScript: () =>
-      `import { Button } from "@aurora/svelte/button";\nimport { FilterChips } from "@aurora/svelte/filter-chips";\nlet open = $state(true);\nlet sphaeren = $state(["ideeller"]);\nconst SPHAEREN = [\n  { value: "ideeller", label: "Ideeller Bereich" },\n  { value: "zweckbetrieb", label: "Zweckbetrieb" },\n];`,
+      `import { Button } from "@aurora/svelte/button";\nimport { FilterChips } from "@aurora/svelte/filter-chips";\nlet open = $state(true);\nlet categories = $state(["travel"]);\nconst CATEGORIES = [\n  { value: "travel", label: "Travel" },\n  { value: "office", label: "Office" },\n];`,
     demos: [
       {
         id: "sides",
@@ -50,8 +50,8 @@
       {
         good: goodCount,
         bad: badApply,
-        goodWhy: { en: "The sheet's action says what you will get: '12 Buchungen zeigen'.", de: "Die Handlung des Sheets sagt, was man bekommt: „12 Buchungen zeigen“." },
-        badWhy: { en: "'Anwenden': the reader has to close the sheet to find out whether anything is left.", de: "„Anwenden“: man muss das Sheet schließen, um zu sehen, ob noch etwas übrig ist." },
+        goodWhy: { en: "The sheet's action says what you will get: 'Show 12 invoices'.", de: "Die Handlung des Sheets sagt, was man bekommt: „Show 12 invoices“." },
+        badWhy: { en: "'Apply': the reader has to close the sheet to find out whether anything is left.", de: "„Apply“: man muss das Sheet schließen, um zu sehen, ob noch etwas übrig ist." },
       },
     ],
     a11y: {
@@ -71,18 +71,18 @@
           <Sheet.Content side={a.side as never}>
             <Sheet.Header>
               <Sheet.Title>Filter</Sheet.Title>
-              <Sheet.Description>Welche Buchungen willst du sehen?</Sheet.Description>
+              <Sheet.Description>Which invoices do you want to see?</Sheet.Description>
             </Sheet.Header>
             <Sheet.Body class="gap-2">
-              <p class="text-meta font-semibold text-ink-700" id="sc-sheet-sph">Sphäre</p>
-              <Stateful initial={["ideeller"]}>
+              <p class="text-meta font-semibold text-ink-700" id="sc-sheet-sph">Category</p>
+              <Stateful initial={["travel"]}>
                 {#snippet children(v, setv)}
-                  <FilterChips mode="multiple" options={SPHERES} value={v} onValueChange={setv} ariaLabel="Sphäre" testIdPrefix="sc-sheet" />
+                  <FilterChips mode="multiple" options={SPHERES} value={v} onValueChange={setv} ariaLabel="Category" testIdPrefix="sc-sheet" />
                 {/snippet}
               </Stateful>
             </Sheet.Body>
             <Sheet.Footer>
-              <Button size="cta" onclick={() => set(false)}>12 Buchungen zeigen</Button>
+              <Button size="cta" onclick={() => set(false)}>Show 12 invoices</Button>
             </Sheet.Footer>
           </Sheet.Content>
         </Sheet.Root>
@@ -91,7 +91,7 @@
   </Stateful>
 {/snippet}
 {#snippet tile()}
-  <!-- Tall enough that all four Sphären and the reset link sit above the
+  <!-- Tall enough that all four categories and the reset link sit above the
        pinned footer at phone width (at 23rem two hid under the CTA). -->
   <OverlayFrame page height="30rem">
     {#snippet children(to)}
@@ -99,12 +99,12 @@
         <Sheet.Content side="end" portal={to}>
           <Sheet.Header>
             <Sheet.Title>Filter</Sheet.Title>
-            <Sheet.Description>Welche Buchungen willst du sehen?</Sheet.Description>
+            <Sheet.Description>Which invoices do you want to see?</Sheet.Description>
           </Sheet.Header>
           <div class="px-5 sm:px-6">
-            <FilterChips mode="multiple" options={SPHERES} value={["ideeller"]} ariaLabel="Sphäre" testIdPrefix="sc-sheet-tile" />
+            <FilterChips mode="multiple" options={SPHERES} value={["travel"]} ariaLabel="Category" testIdPrefix="sc-sheet-tile" />
           </div>
-          <Sheet.Footer><Button size="cta">12 Buchungen zeigen</Button></Sheet.Footer>
+          <Sheet.Footer><Button size="cta">Show 12 invoices</Button></Sheet.Footer>
         </Sheet.Content>
       </Sheet.Root>
     {/snippet}
@@ -113,8 +113,8 @@
 {#snippet sides()}
   <div class="flex flex-wrap items-center justify-center gap-2">
     <Button variant="secondary">Filter</Button>
-    <Button variant="secondary">Details zu AUS-2026-0042</Button>
+    <Button variant="secondary">Details for EXP-2026-0042</Button>
   </div>
 {/snippet}
-{#snippet goodCount()}<Button>12 Buchungen zeigen</Button>{/snippet}
-{#snippet badApply()}<Button>Anwenden</Button>{/snippet}
+{#snippet goodCount()}<Button>Show 12 invoices</Button>{/snippet}
+{#snippet badApply()}<Button>Apply</Button>{/snippet}

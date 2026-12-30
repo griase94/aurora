@@ -13,7 +13,8 @@
      and its `children` snippet hands `describedBy` and `invalid` to the control. The names
      differ, and the control's card has them: `MoneyField`, `IbanField` and `EmailField` take
      `{describedBy} {invalid}`, a `DateField` and a native control take them as
-     `aria-describedby` and `aria-invalid`.
+     `aria-describedby` and `aria-invalid`. A control of the app's own takes both as props and sets
+     them on the element that gets the focus, or nobody hears that its value was refused.
      The first list is complete for this version for the controls that join by themselves
      (a test in the library holds it against the code). `NumberField` joins too, through the
      `Input` inside it; either wrapper shows under the field why a number was refused or
@@ -28,6 +29,7 @@
    | The value                                            | The field                                                                              |
    | ---------------------------------------------------- | -------------------------------------------------------------------------------------- |
    | A date                                               | `DateField`: an ISO `YYYY-MM-DD` string, empty for none                                |
+   | A period of days, from and to                        | `DateRangeField`: `{ from, to }`, both labels included, so no wrapper goes around it   |
    | A time of day                                        | `TimeField`: an `HH:mm` string, empty for none; `durationFrom` makes it an end         |
    | An amount of money                                   | `MoneyField`: integer minor units in `cents` (`AmountField` only as a form's headline) |
    | A quantity, a rate, a percentage, days or hours      | `NumberField`: `number \| null`, with `unit`, `min`, `max` and `step`                  |

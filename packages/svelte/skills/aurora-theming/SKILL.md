@@ -7,8 +7,8 @@ description: >-
 # Theming an app with Aurora
 
 How an app looks is set in four places, each an attribute on an element (the root, or one
-part): everything below it follows, and the nearest one wins. A look is done when these four
-reach it and it holds in Light and Dark; a component is never restyled to get there.
+part): everything below it follows, and the nearest one wins. A look is done when these four reach it, it
+holds in Light and Dark, and your hand-back ends with the filled list of step 4; a component is never restyled to get there.
 
 | Setting   | Attribute             | What it decides                                                         |
 | --------- | --------------------- | ----------------------------------------------------------------------- |
@@ -118,33 +118,33 @@ Record an app-wide setting with its reason where the app keeps its design decisi
 one-line comment beside it. The person has not chosen yet? Then it is no decision: mark it as
 [look-axes.md](references/look-axes.md) says at its end, and ask in your hand-back.
 
-## 4. Check
+## 4. Check, and hand back the list
 
-Each line has to hold; hand back any you could not look at as "not verified".
+The last step: end your hand-back with this list, copied as it stands, and fill every line: what you saw, or "not verified"; a line left out reads as checked. No browser in reach: only the last two lines can hold more than "not verified".
 
-- **Both modes.** The changed screens in Light and Dark, at 390, 744, 1024, 1440 and 3440 px. Dark is
-  new in the app? `pnpm exec aurora-skills check-screen src` names, under `fixed-colour`,
+```text
+Light, changed screens:                  Dark, changed screens:
+390, 744, 1024, 1440, 3440 px:
+More contrast on (outlines and text at their firmest, nothing lost):
+A second brand (grey):
+Given up by the preset, by look-axes.md:
+Nothing forced:                          The brand's contract, when you made one:
+```
+
+- **More contrast** is the system's setting, or emulated in the browser. **Dark is new in the app?** `pnpm exec aurora-skills check-screen src` names, under `fixed-colour`,
   places that will stay light: hand the list over, and look for the rest on the screens.
-- **More contrast.** With the system's "increase contrast" on, or emulated in the browser,
-  outlines and text are at their firmest and nothing is lost.
-- **What the preset promises.** A quieter preset trades contrast for calm on purpose. An
-  app with a stated accessibility requirement is held against what
-  [look-axes.md](references/look-axes.md) says each one still guarantees.
-- **A brand passes the contract**: `createBrand` reports no `error` diagnostic, and a
-  brand from data fails no pair beyond the default palette's known gaps; the test is in
-  [brand.md](references/brand.md).
-- **A second brand.** Look once under the grey brand of the tokens package (import
-  `@aurora/tokens/brands/neutral.css` after Aurora, `data-aurora-brand="neutral"` on the
-  root) and take both out again. A colour of the first brand that stays is a value instead
-  of a token: fix the screen, not the brand.
-- **Nothing forced.** In the files you touched, no hex or `rgb()` colour, no `!important`,
-  no class that overrides a component's colour, border, radius or height, and no role
-  (`--au-…` that is neither a knob nor a brand slot) set by hand.
+- **Given up.** A quieter preset trades contrast for calm on purpose: say what [look-axes.md](references/look-axes.md)
+  says it no longer guarantees, and hold an app with a stated accessibility requirement against it.
+- **The brand's contract**: `createBrand` reports no `error` diagnostic,
+  and a brand from data fails no pair beyond the default palette's known gaps; the test is in [brand.md](references/brand.md).
+- **A second brand.** Look once under the grey one (import `@aurora/tokens/brands/neutral.css` after Aurora, `data-aurora-brand="neutral"`
+  on the root) and take both out again. A colour of the first brand that stays is a value, no token: fix the screen, not the brand.
+- **Nothing forced.** In the files you touched, no hex or `rgb()` colour, no `!important`, no class that overrides a
+  component's colour, border, radius or height, no role (`--au-…` that is neither a knob nor a brand slot) set by hand.
 
 ## If this skill misled you
 
-One line in `.aurora/skill-notes.md`: the skill, the Aurora version, what it said or left
-out, what was right. `aurora-upgrading` offers these notes to the person at the next bump.
+One line in `.aurora/skill-notes.md`: the skill, the Aurora version, what it said or left out, what was right. `aurora-upgrading` offers these notes to the person at the next bump.
 
 ## Sources
 

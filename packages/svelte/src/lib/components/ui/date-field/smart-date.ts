@@ -34,6 +34,7 @@ import {
 import type { DateDisplayOrder } from "../../../engines/date/order.js";
 import {
   DATE_PHRASES_EN,
+  periodEnd,
   readDateText,
   type DateGhost,
   type DatePhrasePack,
@@ -266,6 +267,11 @@ export interface SmartDateOptions {
   quoteMax?: number;
   /** Which side of today a year-less date falls on. Default derived from min/max. */
   direction?: DateDirection;
+  /**
+   * The first day of the period this date ends, ISO. Without a year the date is the first such day on
+   * or after it, as `periodEnd` reads it: after 05.06.2025 a `15.7.` is that summer's.
+   */
+  start?: string;
   /** The earliest date the field accepts, an ISO date. */
   min?: string;
   /** The latest date the field accepts, an ISO date. */
@@ -433,12 +439,15 @@ export function readDate(
   options: SmartDateOptions = {},
 ): DateReading {
   const { today, direction, messages } = resolve(options);
-  const r = readDateText(text, {
-    today,
-    direction,
-    phrases: options.phrases === false ? false : messages.phrases,
-    ...(options.order ? { order: options.order } : {}),
-  });
+  const r = periodEnd(
+    readDateText(text, {
+      today,
+      direction,
+      phrases: options.phrases === false ? false : messages.phrases,
+      ...(options.order ? { order: options.order } : {}),
+    }),
+    options.start,
+  );
   const trimmed = text.trim();
   const base = {
     mode: r.mode,
