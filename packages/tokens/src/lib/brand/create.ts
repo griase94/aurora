@@ -1010,10 +1010,12 @@ export function createBrand(input: BrandInput): Brand {
     });
     const [inner, control, surfaceRadius, stage] =
       RADII[input.radius ?? "default"];
-    // The brand's gradients hold its exact colours; in Dark, one that would not
-    // show on the card is a step of its ramp.
+    // The brand's gradients hold its exact colours. Only where the seed itself
+    // would not show on the Dark card is what does not show a step of its ramp:
+    // one stop lifted alone would run from a navy into a bright blue.
+    const lifted = shown(seed, "dark") !== seed;
     const stop = (c: Lch, mode: Mode): Lch =>
-      mode === "dark" ? shown(c, mode) : c;
+      mode === "dark" && lifted ? shown(c, mode) : c;
     const brandStops = (mode: Mode) => [
       hex(stop(seed, mode)),
       hex(stop(L.strong[1]!, mode)),

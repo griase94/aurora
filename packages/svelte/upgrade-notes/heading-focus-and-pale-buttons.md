@@ -7,7 +7,7 @@
   a near-black, white, a pale sand), the button cast that pale colour: a white haze. It casts a
   shadow now. The same goes for the glow under a chosen pill, where the brand's own colour is that pale, and
   for the icon tile of EmptyState (`character="tile"`). A brand with a hue keeps its glow, a yellow one too.
-  In Light that tile's shadow is a little darker in a brand with little hue, such as a slate or sand one.
+  With little hue, such as a slate, sage or sand one, that tile's shadow is a little darker in both modes.
 - The edge and wash of a selected card row, and the dot of the tone `brand` (StatusPill, Timeline), are mixed from the
   brand's colour where it shows on the card, and from a step of its ramp where it would not: a pale brand (white, sand,
   a pale pink) in Light, a near-black or navy one in Dark had hardly an edge there. With the default brand nothing changes. For a
@@ -16,11 +16,13 @@
 - Links and brand text (`--au-primary-text`) of a generated brand with little hue were as pale as muted text. The less
   hue, the nearer they are to the strongest ink now: a grey one's almost reach it, a slate or sage one's go part of the way
   and keep their hue. The focus ring, the edge of a chosen thing, the ink on a brand tint and the current entry of a
-  navigation follow; in Light the brand tint of such a brand is a touch stronger too.
+  navigation follow; in Light the brand tint of such a brand is a touch stronger too, and the ground of a
+  chosen thing can move by a shade.
 - `brand.mail` and `brand.pdf` of such a brand change with it, also in an app that keeps its stylesheet: they are made
   while the app runs.
-- In Dark the brand's gradients (`--au-gradient-brand`, `--au-gradient-brand-soft`: the tile of a sheet, the circle of an
-  empty state) lift a colour that would not show on the card.
+- In Dark the gradients (`--au-gradient-brand`, `--au-gradient-brand-soft`: the tile of a sheet, the icon tile of an
+  empty state) of a brand too dark to show on the card, near-black or a deep hue such as `#1e1b4b`, are lifted
+  until they show. A dark brand that shows, such as `#1e3a8a`, keeps its own colours.
 - The shipped `neutral` brand is made from `#262626` instead of `#737373`: buttons and chosen pills are
   near-black in Light and near-white in Dark, links and the focus ring too. All of them were a mid
   grey.
@@ -75,7 +77,7 @@
       "components": ["empty-state"],
       "look": "changed",
       "was": "In a brand with hardly any hue the icon tile (`character=\"tile\"`) cast a white haze in Dark.",
-      "now": "It casts a shadow, in Light a little darker than before.",
+      "now": "It casts a shadow, a little darker than before in a brand with little hue too, in both modes.",
       "keep": {
         "css": "[data-slot=\"empty-state\"][data-character=\"tile\"] [data-slot=\"empty-state-icon\"] { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 14%, transparent), 0 6px 18px -10px color-mix(in oklab, var(--primary) 45%, transparent); }"
       },
@@ -85,10 +87,10 @@
     {
       "components": ["tokens"],
       "look": "changed",
-      "was": "In a generated brand with little hue, links were as pale as muted text, and in Dark the soft ground of a near-black brand did not show.",
-      "now": "The less hue, the nearer links are to the strongest ink; the brand tint is a touch stronger in Light, and in Dark that ground is a step of the brand's ramp.",
+      "was": "In a generated brand with little hue, links were as pale as muted text, and in Dark the gradients of a brand too dark for the card, near-black or a deep hue, did not show.",
+      "now": "The less hue, the nearer links are to the strongest ink; the brand tint is a touch stronger in Light, and the ground of a chosen thing can move by a shade. In Dark those gradients are steps of the brand's ramp.",
       "keep": {
-        "manual": "Keep the brand's generated stylesheet as it is. For a brand built while the app runs, write its old `--au-primary-text`, `--au-primary-tint-source`, `--au-gradient-brand` and `--au-gradient-brand-soft`, each value with `light-dark()`: with `applyBrand` on the same element after the call, with `brandStyleTag` in a rule for the same `data-aurora-brand` after it. For mails and PDFs pass the old colours instead of `brand.mail` and `brand.pdf`."
+        "manual": "Keep the brand's generated stylesheet as it is. For a brand built while the app runs, write its old `--au-primary-text`, `--au-primary-tint-source`, `--au-selected-tint-source`, `--au-gradient-brand` and `--au-gradient-brand-soft`, each colour that differs by mode with `light-dark()`: with `applyBrand` on the same element after the call, with `brandStyleTag` in a rule for the same `data-aurora-brand` after it. For mails and PDFs pass the old colours instead of `brand.mail` and `brand.pdf`."
       },
       "design": ["colour"]
     },

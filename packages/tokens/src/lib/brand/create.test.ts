@@ -808,6 +808,20 @@ describe("a brand is data", () => {
     expect(pale["au-gradient-brand"]!.light).toContain("#f5b8cf");
   });
 
+  it.each(["#1e3a8a", "#14532d"])(
+    "%s shows on the Dark card, so its gradients keep their colours",
+    (primary) => {
+      const { values } = createBrand({ id: "t", primary });
+      for (const slot of ["au-gradient-brand", "au-gradient-brand-soft"])
+        expect(
+          values[slot]!.light.replace(
+            /light-dark\((rgb\([\d ]+)\/ 0\.1\), \1\/ 0\.18\)\)/g,
+            "same",
+          ),
+        ).not.toContain("light-dark");
+    },
+  );
+
   it("a deep wide-gamut seed lifted in Dark is lifted on a P3 screen too", () => {
     const gradient = createBrand({
       id: "t",
