@@ -911,17 +911,17 @@
   }
 
   /* A tablet's bar has a brand only beside the menu button: BrandMark no wider than on a desktop, a brand of the app's
-     own as wide as it is where the row has the room. Beside links it keeps its width. */
+     own as wide as it is where the row has the room. Under a title it takes none. Beside links it keeps its width. */
   @container app-shell (40rem <= width < 64rem) {
     [data-slot="app-shell"]:not([data-model="drawer"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead::after {
       content: none;
     }
 
-    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead > .app-shell-home:not(:focus-visible) {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown])) > .app-shell-home:not(:focus-visible) {
       max-inline-size: min(var(--_home-w), max(0px, (100% - 1.7rem) * 999));
     }
 
-    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has([data-slot="brand-mark"])) > .app-shell-home:not(:focus-visible) {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home:not(:focus-visible) {
       justify-self: start;
       max-inline-size: max(0px, (100% - 1.7rem) * 999);
     }

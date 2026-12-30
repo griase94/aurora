@@ -1096,14 +1096,43 @@ for (const navigation of ["drawer", "top"])
           .toEqual([0, 8]);
       }
     }
-    // Where the room ends it is cut, and never lies over the scope.
+    // Where the room ends the menu button's bar cuts it, beside links the scope is cut. Neither lies on the other.
+    await page.setViewportSize({ width: 1200, height: 700 });
+    const whole = (await read()).wide;
     for (const width of [900, 744, 640]) {
       await shellWide(page, width);
       await expect
         .poll(async () => Math.round((await read()).gap), `${width} px`)
         .toBe(8);
+      const { wide } = await read();
+      if (navigation === "top") expect(wide).toBeCloseTo(whole, 0);
+      else expect(wide, `${width} px`).toBeLessThan(whole - 8);
     }
   });
+
+test("on a tablet a title takes the room of a brand of the app's own, not more", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await page.goto(
+    `${storyUrl(SCOPE)}&args=navigation:drawer;titleInBar:always;page:jobs`,
+    { waitUntil: "load" },
+  );
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await ownBrand(page, "Fieldwork of the northern district");
+  await expect(slot(page, "app-shell-title")).toHaveAttribute("data-shown", "");
+  const lead = async () =>
+    Math.round(
+      (await slot(page, "app-shell-topbar-row")
+        .locator('[data-slot="app-shell-lead"]')
+        .boundingBox())!.width,
+    );
+  const desktop = await lead();
+  for (const width of [1023, 832, 744]) {
+    await shellWide(page, width);
+    await expect.poll(lead, `${width} px`).toBe(desktop);
+  }
+});
 
 test("on a tablet the search grows with the bar", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 700 });
