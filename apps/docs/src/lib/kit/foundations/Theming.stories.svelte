@@ -498,7 +498,7 @@
 			<span class="text-body font-medium">A well</span>
 			<span class="text-meta text-ink-500">The hall is booked until 22:00.</span>
 		</div>
-		<button type="button" class="quiet-pressable focus-ring rounded-control flex items-center gap-3 p-3 text-start">
+		<button type="button" class="quiet-pressable focus-visible:focus-ring rounded-control flex items-center gap-3 p-3 text-start">
 			<span
 				class="quiet-icon rounded-inner text-body inline-flex size-8 shrink-0 items-center justify-center font-semibold"
 				aria-hidden="true">42</span
@@ -522,7 +522,7 @@
 			{#each QUIET_TILES as tile (tile.name)}
 				<button
 					type="button"
-					class="quiet-pressable focus-ring rounded-control text-body min-h-11 px-3 py-2 text-start font-medium"
+					class="quiet-pressable focus-visible:focus-ring rounded-control text-body min-h-11 px-3 py-2 text-start font-medium"
 					{...tile.attrs}>{tile.name}</button
 				>
 			{/each}
@@ -551,7 +551,7 @@
 					class="rounded-surface bg-wash text-ink-900 grid gap-3 p-4"
 				>
 					<p class="text-meta text-ink-700 m-0">{mode === "light" ? "Light" : "Dark"}</p>
-					<div class="grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr))">
+					<div class="grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr))">
 						{#each QUIET.presets as preset (preset)}
 							<figure class="m-0 grid content-start gap-2" data-aurora-quiet={preset}>
 								<figcaption class="text-meta text-ink-700">

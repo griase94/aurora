@@ -347,7 +347,7 @@ look when it opens moves everything below.
 - A band or a track of your own that wants no edge adds `shadow-none`.
 - New code says what it means: `quiet-surface` for a well, `quiet-icon` for the box round an
   icon in it, `quiet-pressable` for a tile that is a link or a button. The last one has hover,
-  press, chosen (`data-selected`, `aria-current`) and disabled; add `focus-ring`.
+  press, chosen (`data-selected`, `aria-current`) and disabled; add `focus-visible:focus-ring`.
 - Quiet text in it, `text-ink-500` or `text-muted-foreground`, is a good half step stronger by itself.
   A colour of your own that reads `--au-ink-3` is not: read `--au-quiet-ink` there.
 - The hue is a brand slot, `--au-quiet-source`. `createBrand` fills it. A brand written by hand

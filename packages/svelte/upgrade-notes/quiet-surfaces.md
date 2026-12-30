@@ -19,7 +19,7 @@
   changes nothing. Such a tile is one to press: replace both classes with `quiet-pressable`, which has hover, press, chosen
   (`data-selected`, `aria-current`) and disabled. Find:
   `grep -rnE ":bg-(muted|secondary)([^[:alnum:]_/-]|$)" src`.
-- A link tile of your own takes `quiet-pressable` with `focus-ring`; a white box round an icon in a tile
+- A link tile of your own takes `quiet-pressable` with `focus-visible:focus-ring`; a white box round an icon in a tile
   takes `quiet-icon` in place of `bg-card`, because a surface that is nearly white, and a white tile under `lift`, need it tinted. Find:
   `grep -rnE "bg-(card|white|background)([^[:alnum:]_/-]|$)" src`, and look at the boxes round an icon.
 - A brand written by hand sets the new slot `--au-quiet-source`, one hue for Light and one for Dark
