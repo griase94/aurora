@@ -5,6 +5,7 @@
 	import type { Accessors, OptionKey } from "../../../engines/collection/index.js";
 	import {
 		SEGMENT_BASE,
+		SEGMENT_BESIDE,
 		SEGMENT_CHIP_PLAIN,
 		SEGMENT_CORNER,
 		SEGMENT_ICON,
@@ -26,9 +27,11 @@
 		type SegmentSize
 	} from "./segment-class.js";
 	import { SEGMENT_CHIP, type SegmentChip } from "./segment-chip.js";
-	import { mayDivide, segmentRooms } from "./segment-room.js";
+	import { besideGlyph, mayDivide, segmentRooms, wordRoom } from "./segment-room.js";
 	import { segmentReasons } from "./segment-reason.js";
 	import { isRtl, slidingIndicator } from "./sliding-indicator.js";
+	import LockIcon from "@lucide/svelte/icons/lock";
+	import "./segmented-control.css";
 
 	/** The default item shape: the collection's `Option`, with a glyph and a test id. */
 	export type SegmentedOption<K extends string = string> = {
@@ -36,7 +39,9 @@
 		label: string;
 		/**
 		 * `true`: off, and the arrow keys skip it. A string is the reason: the
-		 * segment stays reachable and says why it cannot be chosen.
+		 * segment stays reachable and says why it cannot be chosen. Either way it
+		 * draws a lock before its label, unless it has an icon, shows a glyph only,
+		 * or every item is off.
 		 */
 		disabled?: boolean | string;
 		/**
@@ -97,6 +102,12 @@
 		form?: string;
 		/** A native submit stops while nothing is chosen. */
 		required?: boolean;
+		/**
+		 * The whole control is off: nothing can be chosen, the value stays readable. The track
+		 * loses its ground, so it does not look like one that waits for a choice. No segment is within
+		 * reach of the keys then, so the reason of an item is not told either: say beside the control why
+		 * all of it is off.
+		 */
 		disabled?: boolean;
 		/** Shows the answer, cannot be changed, stays focusable and is submitted (`aria-readonly`). */
 		readonly?: boolean;
@@ -208,10 +219,18 @@
 			(aurora ?? (globalThis as { [k: symbol]: Looks })[Symbol.for("aurora.fallback")])?.segmentChip ??
 			SEGMENT_CHIP) === "plain"
 	);
+	const hasIcon = (it: T) => Boolean(getIcon ? getIcon(it) : (it as SegmentedOption).icon);
+	/**
+	 * The lock says that a segment is off by itself, the track that all of it is. So it does not
+	 * come and go with `disabled` or a fieldset, and a control keeps its width while a form is sent;
+	 * and where every item is off, the track says it once, without a lock on each.
+	 */
+	const someFree = $derived(items.some((it) => !getDisabled(it)));
+	const hasLock = (it: T) => someFree && !iconOnly && !hasIcon(it) && Boolean(getDisabled(it));
 	/** What the longest word of each segment asks of a stretched track. */
 	const rooms = $derived(
 		stretch && !iconOnly
-			? segmentRooms(items.map((it) => ({ label: getLabel(it), glyph: Boolean(getIcon?.(it) ?? (it as SegmentedOption).icon) })))
+			? segmentRooms(items.map((it) => ({ label: getLabel(it), glyph: hasIcon(it), lock: hasLock(it) })))
 			: []
 	);
 
@@ -245,6 +264,7 @@
 			);
 	const fa = $derived(field?.attrs);
 	const off = $derived(field ? field.disabled : !!disabled);
+	const allOff = $derived(off || (items.length > 0 && !someFree));
 	const locked = $derived(field ? field.readonly : !!readonly);
 	const needed = $derived(field ? field.required : !!required);
 	const bad = $derived(
@@ -287,7 +307,9 @@
 		const i = at === null ? -1 : stop(at);
 		if (i !== -1) return i;
 		const answer = stop(value);
-		return answer !== -1 ? answer : Math.max(0, items.findIndex(reachable));
+		if (answer !== -1) return answer;
+		const free = items.findIndex((it) => !getDisabled(it));
+		return free !== -1 ? free : Math.max(0, items.findIndex(reachable));
 	});
 	const focusStop = () => buttons[focusIndex]?.focus();
 
@@ -299,7 +321,7 @@
 
 	/** The bubble for the reasons, rendered while an item has one. */
 	let bubble = $state<HTMLElement | null>(null);
-	const reasoned = $derived(items.some((it) => typeof getDisabled(it) === "string" && getDisabled(it) !== ""));
+	const reasoned = $derived(!off && items.some((it) => typeof getDisabled(it) === "string" && getDisabled(it) !== ""));
 	$effect(() => {
 		if (!bubble) return;
 		const reasons = segmentReasons(bubble);
@@ -395,9 +417,9 @@
 	data-slot="segmented-control"
 	data-size={size}
 	data-variant={variant}
-	data-disabled={off ? "" : undefined}
 	data-readonly={locked ? "" : undefined}
 	data-invalid={bad ? "" : undefined}
+	data-stretch={stretch ? "" : undefined}
 	role={isTabs ? "tablist" : "radiogroup"}
 	aria-label={ariaLabel}
 	aria-readonly={locked ? "true" : undefined}
@@ -419,6 +441,8 @@
 	aria-labelledby={labelledBy}
 	aria-describedby={fa ? fa["aria-describedby"] : describedBy}
 	aria-invalid={bad ? "true" : undefined}
+	aria-disabled={allOff ? "true" : restProps["aria-disabled"]}
+	data-disabled={allOff ? "" : undefined}
 >
 	<span data-slot="segment-indicator" aria-hidden="true" class={cn(SEGMENT_INDICATOR, SEGMENT_CORNER[size])}></span>
 	{#if formName || needed || field}
@@ -454,7 +478,7 @@
 		{@const label = getLabel(it)}
 		{@const selected = key === value}
 		{@const why = getDisabled(it)}
-		{@const reason = typeof why === "string" ? why : ""}
+		{@const reason = !off && typeof why === "string" ? why : ""}
 		{@const Icon = getIcon?.(it) as Component<{ class?: string; "aria-hidden"?: "true" }> | undefined}
 		{@const { icon, testId } = it as SegmentedOption}
 		<button
@@ -481,6 +505,8 @@
 				choose(it);
 			}}
 			style:--_segment-room={rooms[i]}
+			style:--_segment-two={stretch && hasIcon(it) ? besideGlyph(label) : undefined}
+			style:--_segment-word={stretch && hasLock(it) ? `${wordRoom(label).toFixed(2)}em` : undefined}
 			class={cn(
 				SEGMENT_BASE,
 				SEGMENT_SIZE[size],
@@ -498,10 +524,13 @@
 				reason && SEGMENT_REASONED
 			)}
 		>
-			{#if Icon}<Icon class="size-4" aria-hidden="true" />{:else if icon && !getIcon}{@render icon(key)}{/if}
+			{#if Icon}<Icon class="size-4" aria-hidden="true" />{:else if icon && !getIcon}{@render icon(key)}{:else if hasLock(it)}<LockIcon
+					data-slot="segment-lock"
+					aria-hidden="true"
+				/>{#if stretch}<LockIcon data-slot="segment-lock-corner" strokeWidth={3} aria-hidden="true" />{/if}{/if}
 			<!-- `iconOnly` shows the glyph alone; the label is the button's
 			     accessible name and its `title`, so it still reads and hovers. -->
-			{#if !iconOnly}<span data-slot="segment-label" data-label={label} class={SEGMENT_LABEL}>{label}</span>{/if}
+			{#if !iconOnly}<span data-slot="segment-label" data-label={label} class={cn(SEGMENT_LABEL, stretch && hasIcon(it) && SEGMENT_BESIDE)}>{label}</span>{/if}
 			<!-- Hidden from the name, read as the description; the bubble shows it. -->
 			{#if reason}<span id="{uid}-{i}" data-slot="segment-reason" hidden>{reason}</span>{/if}
 		</button>

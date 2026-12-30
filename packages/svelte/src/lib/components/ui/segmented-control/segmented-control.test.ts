@@ -1,7 +1,8 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
-import { flushSync, tick } from "svelte";
+import { createRawSnippet, flushSync, tick } from "svelte";
 import ListIcon from "@lucide/svelte/icons/list";
+import { wordRoom } from "./segment-room.js";
 import { AURORA_CONTEXT_KEY, createAuroraContext, setAuroraFallback } from "../_shared/aurora-context.js";
 import { smartSubmitGuard } from "../smart-field/submit-guard.js";
 import SegmentedControl from "./segmented-control.svelte";
@@ -323,7 +324,7 @@ describe("SegmentedControl", () => {
       });
       const on = screen.getByRole("radio", { name: "Option A" }).className.split(/\s+/);
       expect(on, variant).toContain("text-(--segment-on-ink,var(--au-selected-text))");
-      expect(on, variant).toContain("bg-card");
+      expect(on, variant).toContain("bg-(--segment-chip,var(--card))");
       cleanup();
     }
   });
@@ -563,6 +564,136 @@ describe("SegmentedControl — the chosen segment", () => {
   });
 });
 
+describe("the look of off", () => {
+  const lock = (name: string) => screen.getByRole("radio", { name }).querySelector('[data-slot="segment-lock"]');
+  const icon = createRawSnippet<[string]>(() => ({ render: () => `<i data-own-icon></i>` }));
+
+  it("a segment that is off draws the lock, with a reason or without, and the others none", () => {
+    render(SegmentedControl, {
+      props: {
+        "aria-label": "Auswahl",
+        options: [
+          { value: "a", label: "Option A" },
+          { value: "b", label: "Option B", disabled: true },
+          { value: "c", label: "Option C", disabled: "Closed since March" },
+        ],
+        value: "a",
+      },
+    });
+    expect(lock("Option A")).toBeNull();
+    expect(lock("Option B")?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Option B" }).querySelectorAll("svg")).toHaveLength(1);
+    expect(lock("Option C")).not.toBeNull();
+  });
+
+  it("an icon of the option's own stands in for the lock, and a glyph alone gets none", () => {
+    const off = [
+      { value: "a", label: "Option A", icon },
+      { value: "b", label: "Option B", icon, disabled: true },
+    ];
+    const { unmount } = render(SegmentedControl, { props: { "aria-label": "Auswahl", options: off, value: "a" } });
+    expect(lock("Option B")).toBeNull();
+    unmount();
+    render(SegmentedControl, {
+      props: { "aria-label": "Auswahl", options: off.map(({ icon: _, ...o }) => o), value: "a", iconOnly: true },
+    });
+    expect(lock("Option B")).toBeNull();
+  });
+
+  it("`disabled` takes every segment out of reach, keeps the value and leaves the locks as they are", async () => {
+    const onValueChange = vi.fn();
+    render(SegmentedControl, {
+      props: {
+        "aria-label": "Auswahl",
+        options: [
+          { value: "a", label: "Option A" },
+          { value: "b", label: "Option B", disabled: "Closed since March" },
+        ],
+        value: "a",
+        disabled: true,
+        onValueChange,
+      },
+    });
+    const group = screen.getByRole("radiogroup");
+    expect(group.getAttribute("aria-disabled")).toBe("true");
+    expect(group.hasAttribute("data-disabled")).toBe(true);
+    for (const name of ["Option A", "Option B"])
+      expect(screen.getByRole("radio", { name }).hasAttribute("disabled")).toBe(true);
+    expect(lock("Option A")).toBeNull();
+    expect(lock("Option B")).not.toBeNull();
+    expect(screen.getByRole("radio", { name: "Option A" }).getAttribute("aria-checked")).toBe("true");
+    await fireEvent.click(screen.getByRole("radio", { name: "Option B" }));
+    await fireEvent.keyDown(group, { key: "ArrowRight" });
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("a stretched segment knows the longest word its lock has to leave room for, and has a second lock for its corner", () => {
+    render(SegmentedControl, {
+      props: {
+        "aria-label": "Auswahl",
+        stretch: true,
+        options: [{ value: "a", label: "Option A" }, { value: "b", label: "Privat verauslagt", disabled: true }],
+        value: "a",
+      },
+    });
+    const off = screen.getByRole("radio", { name: "Privat verauslagt" });
+    expect(off.style.getPropertyValue("--_segment-word").trim()).toBe(`${wordRoom("verauslagt").toFixed(2)}em`);
+    expect(off.querySelector('[data-slot="segment-lock-corner"]')?.getAttribute("aria-hidden")).toBe("true");
+    const free = screen.getByRole("radio", { name: "Option A" });
+    expect(free.style.getPropertyValue("--_segment-word")).toBe("");
+    expect(free.querySelector("svg")).toBeNull();
+  });
+
+  it("after a while off, the way in is the chosen segment and not the one that had the focus", async () => {
+    const props = {
+      "aria-label": "Auswahl",
+      options: [{ value: "a", label: "Option A" }, { value: "b", label: "Option B" }],
+      value: "b",
+    };
+    const { rerender } = render(SegmentedControl, { props });
+    await fireEvent.focus(screen.getByRole("radio", { name: "Option B" }));
+    // Chromium takes the focus from a button that goes off and fires no `blur`.
+    await rerender({ ...props, disabled: true });
+    await rerender({ ...props, value: "a", disabled: false });
+    expect(screen.getByRole("radio", { name: "Option A" }).tabIndex).toBe(0);
+    expect(screen.getByRole("radio", { name: "Option B" }).tabIndex).toBe(-1);
+  });
+
+  it("where every option is off the track says it, and no segment has a lock", () => {
+    const { container } = render(SegmentedControl, {
+      props: {
+        "aria-label": "Auswahl",
+        stretch: true,
+        options: [
+          { value: "a", label: "Option A", disabled: true },
+          { value: "b", label: "Option B", disabled: "Closed since March" },
+        ],
+        value: "a",
+      },
+    });
+    expect(screen.getByRole("radiogroup").hasAttribute("data-disabled")).toBe(true);
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("a wrapper that hands `data-disabled` through neither sets the look nor takes it away", async () => {
+    const props = { "aria-label": "Auswahl", options, value: "a" };
+    const { rerender } = render(SegmentedControl, { props: { ...props, "data-disabled": false } as never });
+    expect(screen.getByRole("radiogroup").hasAttribute("data-disabled")).toBe(false);
+    await rerender({ ...props, disabled: true, "data-disabled": undefined } as never);
+    expect(screen.getByRole("radiogroup").getAttribute("data-disabled")).toBe("");
+  });
+
+  it("a control without options yet does not say that it is off", () => {
+    render(SegmentedControl, { props: { "aria-label": "Auswahl", options: [], value: "" } });
+    expect(screen.getByRole("radiogroup").hasAttribute("aria-disabled")).toBe(false);
+  });
+
+  it("a control with one segment left to choose does not say that it is off", () => {
+    render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a" } });
+    expect(screen.getByRole("radiogroup").hasAttribute("aria-disabled")).toBe(false);
+  });
+});
+
 describe("SegmentedControl — the old names", () => {
   const RADIO = [
     { role: "radio", "aria-checked": "true" },
@@ -620,6 +751,7 @@ describe("SegmentedControl — the old names", () => {
         "data-slot": "segmented-control",
         "data-size": was.size,
         "data-variant": variant,
+        ...(was.now && "stretch" in was.now ? { "data-stretch": "" } : {}),
         role: variant === "lens" ? "tablist" : "radiogroup",
         "aria-label": "Auswahl",
       });

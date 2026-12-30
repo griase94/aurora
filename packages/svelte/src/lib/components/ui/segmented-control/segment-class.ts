@@ -18,7 +18,12 @@
  * `--segment-on-ink` (the label's ink, else `--au-selected-text`, the active nav
  * item's ink), `--segment-on-weight` (else 600; the hidden twin that reserves
  * the label's width follows it) and `--segment-chip-edge` (a 1px edge, else
- * the hairline). `chip="plain"` leaves the lift's own (segment-chip.ts).
+ * the hairline). `chip="plain"` leaves the lift's own (segment-chip.ts). Two more hold
+ * the chip itself: `--segment-chip` (its ground) and `--segment-chip-shadow`.
+ *
+ * OFF: a segment that is off draws a lock before its label; the chosen one keeps
+ * its place and loses the brand's ink (`--segment-on-off-ink`). When the control is off as a
+ * whole, the well loses its ground and the chip lies flat (form-fields.css).
  *
  * HEIGHT: standing alone, the segment is the control; in a row, the track is.
  * `md` gives each segment the control height (`--au-control-h-row`: 40 with a
@@ -78,6 +83,14 @@ export const SEGMENT_LABEL =
   "inline-flex min-w-0 max-w-full flex-col items-center " +
   "after:pointer-events-none after:invisible after:h-0 after:overflow-hidden after:font-(weight:--segment-on-weight,600) after:select-none " +
   "after:content-[attr(data-label)_/_'']";
+
+/**
+ * The words beside an icon in a stretched segment: as wide as `besideGlyph`
+ * says (`--_segment-two`, segment-room.ts). `--_segment-beside` takes that back
+ * for a track that never wraps a label and may hide its icons (GateLine).
+ */
+export const SEGMENT_BESIDE =
+  "max-w-(--_segment-beside,var(--_segment-two,100%))";
 
 /**
  * `md` stands alone (the segment is the control), `row` shares a line with
@@ -156,11 +169,13 @@ export const SEGMENT_TRACK_LAYOUT = {
  * (SEGMENT_DIVIDED), or they would run into the next one; a label without one
  * is never hyphenated. That also takes the word's width out of
  * the track's smallest one, so a stretched track needs a parent with a width
- * of its own, not a table cell or an `auto` column. A hugging segment keeps
- * its label on one line.
+ * of its own, not a table cell or an `auto` column. Two lines keep 6px to the
+ * edge, clear of the focus ring. Only in a row scope it may be less, where a
+ * single line would grow a compact row by it (its height without the well's 10px). A hugging segment
+ * keeps its label on one line.
  */
 export const SEGMENT_STRETCH =
-  "min-w-(--_segment-room,0) flex-1 basis-0 text-center leading-tight whitespace-normal [text-wrap:balance] " +
+  "min-w-(--_segment-room,0) flex-1 basis-0 py-1.5 in-data-[control-scope=row]:py-[clamp(0px,(var(--au-control-h-row)_-_0.625rem_-_1lh)/2,0.375rem)] text-center leading-tight whitespace-normal [text-wrap:balance] " +
   "[overflow-wrap:anywhere]";
 
 /**
@@ -188,10 +203,15 @@ export const SEGMENT_STRETCH_PAD: Record<SegmentSize, string> = {
   field: "[--_segment-pad:0.75rem] px-(--_segment-pad)",
 };
 
+/** The chip's ground and shadow, each a role with today's value as its fallback. */
+const SEGMENT_CHIP =
+  "bg-(--segment-chip,var(--card)) shadow-(--segment-chip-shadow,var(--au-elev-1))";
+
 /** The sliding chip. Hidden until the action has measured (see sliding-indicator.ts). */
 export const SEGMENT_INDICATOR =
   "pointer-events-none absolute top-0 left-0 -z-10 hidden h-(--ind-h) w-(--ind-w) translate-x-(--ind-x) translate-y-(--ind-y) " +
-  "bg-card shadow-elev-1 " +
+  SEGMENT_CHIP +
+  " " +
   SEGMENT_CHIP_EDGE +
   " transition-[translate,width,height] duration-(--dur-fast) ease-(--ease-out) motion-reduce:transition-none " +
   "group-data-[indicator=placing]/track:block group-data-[indicator=placing]/track:transition-none " +
@@ -232,7 +252,9 @@ export const SEGMENT_ICON: Record<SegmentSize, string> = {
 
 /** Selected: the chip is the segment's own until the indicator takes over. */
 export const SEGMENT_ON =
-  "text-(--segment-on-ink,var(--au-selected-text)) bg-card shadow-elev-1 " +
+  "text-(--segment-on-ink,var(--au-selected-text)) disabled:text-(--segment-on-off-ink,var(--ink-500)) aria-disabled:text-(--segment-on-off-ink,var(--ink-500)) " +
+  SEGMENT_CHIP +
+  " " +
   SEGMENT_ON_WEIGHT +
   " " +
   SEGMENT_CHIP_EDGE +

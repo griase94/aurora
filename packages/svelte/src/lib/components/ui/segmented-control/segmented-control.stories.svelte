@@ -307,6 +307,18 @@ Stacked, the stretch track takes the card. -->
 				]}
 				value="zuwendung"
 			/>
+			<!-- Two lines beside an icon: both stand together in the middle. -->
+			<div class="max-w-64">
+				<SegmentedControl
+					stretch
+					aria-label="Ansicht mit Zeichen"
+					items={[
+						{ value: "liste", label: "Liste mit Beträgen", icon: listSmall },
+						{ value: "karte", label: "Karte mit Orten", icon: tilesSmall },
+					]}
+					value="liste"
+				/>
+			</div>
 		</div>
 	{/snippet}
 </Story>
@@ -402,6 +414,44 @@ Stacked, the stretch track takes the card. -->
 				</div>
 			{/snippet}
 		</StatesRow>
+	{/snippet}
+</Story>
+
+<!-- Off in three amounts: one segment, all of it, and for the second in which the form round it is sent. -->
+<Story name="Off" exportName="Off" tags={["!dev"]}>
+	{#snippet template()}
+		<div lang="de" class="flex w-[21rem] max-w-full flex-col gap-4">
+			{#each [
+				{ name: "Ein Segment", off: false, fieldset: false },
+				{ name: "Alles", off: true, fieldset: false },
+				{ name: "Alles, durch das Formular", off: false, fieldset: true },
+			] as specimen (specimen.name)}
+				<fieldset disabled={specimen.fieldset} class="flex min-w-0 flex-col gap-2 rounded-card bg-card p-4" data-testid="off-{specimen.fieldset ? "fieldset" : specimen.off ? "all" : "one"}">
+					<p class="text-meta text-ink-500">{specimen.name}</p>
+					<SegmentedControl
+						stretch
+						disabled={specimen.off}
+						aria-label="Bezahlt von, {specimen.name}"
+						items={[
+							{ value: "privat", label: "Privat" },
+							{ value: "verein", label: "Vereinskonto", disabled: !specimen.off && !specimen.fieldset },
+						]}
+						value="privat"
+					/>
+					<SegmentedControl
+						stretch
+						disabled={specimen.off}
+						aria-label="Turnus, {specimen.name}"
+						items={[
+							{ value: "monat", label: "Monatlich" },
+							{ value: "quartal", label: "Vierteljährlich", disabled: !specimen.off && !specimen.fieldset },
+							{ value: "jahr", label: "Jährlich" },
+						]}
+						value="monat"
+					/>
+				</fieldset>
+			{/each}
+		</div>
 	{/snippet}
 </Story>
 
@@ -541,6 +591,8 @@ Stacked, the stretch track takes the card. -->
 <!-- A festgeschrieben year carries the lock, as YearSwitcher draws it: the
      disabled ink alone (ink-300 against ink-500) was not a cue. -->
 {#snippet lockGlyph(value: string)}<LockIcon class="size-3.5" aria-hidden="true" data-for={value} />{/snippet}
+{#snippet listSmall(value: string)}<ListIcon class="size-4" aria-hidden="true" data-for={value} />{/snippet}
+{#snippet tilesSmall(value: string)}<LayoutGridIcon class="size-4" aria-hidden="true" data-for={value} />{/snippet}
 
 <style>
 	:global(.look-before) {
