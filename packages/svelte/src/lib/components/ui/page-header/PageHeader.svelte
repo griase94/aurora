@@ -475,6 +475,7 @@
 
 			/* The link is no wider than its words. */
 			.actions-only > .back {
+				align-self: center;
 				max-inline-size: max-content;
 			}
 
