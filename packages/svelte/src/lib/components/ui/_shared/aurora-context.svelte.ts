@@ -34,6 +34,7 @@ import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
 import type { TabsStripVariant } from "../tabs/variant.js";
 import type { OverlayActions, OverlayScrollEdge } from "../overlay/footer-looks.js";
 import type { DateQuickAt } from "../date-field/quick-picks.js";
+import type { FileFieldVariant } from "../file-field/variant.js";
 import type { NumberFieldSteppers } from "../number-field/steppers.js";
 import type { FormRhythm } from "../field-group/form-rhythm.js";
 import type { ToastFace } from "../toast/face.js";
@@ -156,6 +157,8 @@ export interface AuroraContext {
    * stand. Unset, a NumberField uses its default (`auto`).
    */
   readonly numberSteppers: NumberFieldSteppers | undefined;
+  /** How every FileField that names no `variant` asks for a file. Unset, a FileField is a `dropzone`. */
+  readonly fileFieldVariant: FileFieldVariant | undefined;
   /**
    * The pitch of every form that names none: `auto`, `dense`, `tight`, `snug`,
    * `regular` or `roomy`. Unset, it is `auto`, which a `compact` density holds
@@ -291,6 +294,12 @@ export interface AuroraContextInput {
    * Default: unset, so each NumberField uses `auto`.
    */
   numberSteppers?: NumberFieldSteppers;
+  /**
+   * How every FileField below that names no `variant` asks for a file:
+   * `dropzone` (a dashed area with the buttons in it) or `quiet` (the frame of
+   * every field). Default: unset, so each FileField is a `dropzone`.
+   */
+  fileFieldVariant?: FileFieldVariant;
   /**
    * The pitch of the forms below, from a field's frame to the next label:
    * `auto` (`dense` on a phone, `snug` from 48rem, in a Dialog or Sheet
@@ -476,6 +485,7 @@ function resolve(
     overlayScrollEdge: input.overlayScrollEdge ?? base?.overlayScrollEdge,
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
     numberSteppers: input.numberSteppers ?? base?.numberSteppers,
+    fileFieldVariant: input.fileFieldVariant ?? base?.fileFieldVariant,
     formRhythm: input.formRhythm ?? base?.formRhythm,
     keepHint: input.keepHint ?? base?.keepHint,
     toastFace: input.toastFace ?? base?.toastFace,
@@ -578,6 +588,9 @@ class AuroraContextState implements AuroraContext {
   }
   get numberSteppers() {
     return this.#r.numberSteppers;
+  }
+  get fileFieldVariant() {
+    return this.#r.fileFieldVariant;
   }
   get formRhythm() {
     return this.#r.formRhythm;

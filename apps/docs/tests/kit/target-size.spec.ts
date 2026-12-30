@@ -126,6 +126,9 @@ const measureSmall = ({
       '[data-slot="input"], [data-slot="textarea"], [data-slot="number-field"]',
     );
     if (frame && frame !== el) target = frame;
+    // A file input that holds a file is a point; the buttons in the same frame are targets of their own.
+    if (el.matches('[data-slot="file-field-input"]'))
+      target = el.closest<HTMLElement>('[data-slot="file-field-frame"]')!;
     const r = target.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
     // Visually hidden until focused (a skip link): not a tap target.
