@@ -37,7 +37,6 @@ import { FIELD_CLASS } from "@aurora/svelte/field-class";
 import { TOOLBAR_CONTROL, TOOLBAR_BUTTON } from "@aurora/svelte/list-toolbar";
 import { buttonVariants } from "@aurora/svelte/button";
 import { PILL_HULL } from "../../packages/svelte/src/lib/components/ui/pill-class.js";
-import { OPTION_CLASS } from "../../packages/svelte/src/lib/components/ui/option-grid/option-class.js";
 import {
   SEGMENT_SIZE,
   SEGMENT_TRACK_SIZE,
@@ -126,14 +125,11 @@ function assertMinHeightReleased(cls: string, name: string) {
   }
 }
 
-describe("not yet on the tokens: form fields, option rows and the form CTA — flat h-11 on every viewport", () => {
+describe("not yet on the tokens: form fields and the form CTA — flat h-11 on every viewport", () => {
   const FIELDS: Array<[string, string]> = [
-    // `min-h-11` with no fixed `h-11`, on purpose: an option row grows when its
-    // label wraps. `toContain("h-11")` below passes on the substring; do not
-    // "fix" that by giving the row a fixed height.
-    ["OptionGrid option", OPTION_CLASS],
     // A form choice is a field: a min-height, so a track whose
-    // segments wrap at 200 % text can grow.
+    // segments wrap at 200 % text can grow. `toContain("h-11")` below passes on
+    // the substring; do not "fix" that by giving it a fixed height.
     ["SegmentedControl size=field track", SEGMENT_TRACK_SIZE.field],
   ];
 

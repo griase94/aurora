@@ -230,6 +230,10 @@ browser only.
 - **Tabs look.** `tabsVariant` is `underline` or `soft` and is the app-wide
   look of every Tabs strip that names no `variant`; unset, a strip draws
   `underline`. A nested provider inherits it, and a strip's own prop wins.
+- **Choice cards.** `choiceCardVariant` is `dot` or `ring` and is the app-wide
+  look of every card one chooses from, in a `RadioGroup` with `layout="cards"`
+  and in an `OptionGrid`, that names no `variant`; unset, they draw `dot`. A
+  nested provider inherits it, and a component's own prop wins.
 - **Actions of a dialog.** `overlayActions` is `inline` or `stacked` and says
   how the actions of every Dialog, Sheet and ConfirmDialog stand on a phone;
   unset, they stand side by side. A footer's own `layout` wins.

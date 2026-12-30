@@ -32,6 +32,7 @@ import type { EntityRowPhoneLayout } from "../entity-row/phone-layout.js";
 import type { SegmentChip } from "../segmented-control/segment-chip.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
 import type { TabsStripVariant } from "../tabs/variant.js";
+import type { ChoiceCardVariant } from "../radio-group/choice-card.js";
 import type { OverlayActions, OverlayScrollEdge } from "../overlay/footer-looks.js";
 import type { DateQuickAt } from "../date-field/quick-picks.js";
 import type { FileFieldVariant } from "../file-field/variant.js";
@@ -136,6 +137,11 @@ export interface AuroraContext {
    * Unset, Tabs draws its default (`underline`).
    */
   readonly tabsVariant: TabsStripVariant | undefined;
+  /**
+   * The look of every card one chooses from (RadioGroup's cards, OptionGrid)
+   * that names none: `dot` or `ring`. Unset, they draw their default (`dot`).
+   */
+  readonly choiceCardVariant: ChoiceCardVariant | undefined;
   /**
    * How the actions of every Dialog and Sheet footer that names no `layout`
    * stand on a phone: `inline` or `stacked`. Unset, they stand `inline`.
@@ -266,6 +272,14 @@ export interface AuroraContextInput {
    * or `soft`. Default: unset, so each strip draws `underline`.
    */
   tabsVariant?: TabsStripVariant;
+  /**
+   * The look of every card one chooses from below that names no `variant`, in
+   * a RadioGroup with `layout="cards"` and in an OptionGrid: `dot` (a filled
+   * mark, a strong edge round the chosen card) or `ring` (an open circle with a
+   * dot, a thin edge, a lower card with a smaller label). Default: unset, so
+   * each draws `dot`.
+   */
+  choiceCardVariant?: ChoiceCardVariant;
   /**
    * How the actions of every Dialog and Sheet footer below that names no
    * `layout` stand on a phone: `inline` (side by side, broken where the words
@@ -481,6 +495,7 @@ function resolve(
     entityRowPhoneLayout:
       input.entityRowPhoneLayout ?? base?.entityRowPhoneLayout,
     tabsVariant: input.tabsVariant ?? base?.tabsVariant,
+    choiceCardVariant: input.choiceCardVariant ?? base?.choiceCardVariant,
     overlayActions: input.overlayActions ?? base?.overlayActions,
     overlayScrollEdge: input.overlayScrollEdge ?? base?.overlayScrollEdge,
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
@@ -576,6 +591,9 @@ class AuroraContextState implements AuroraContext {
   }
   get tabsVariant() {
     return this.#r.tabsVariant;
+  }
+  get choiceCardVariant() {
+    return this.#r.choiceCardVariant;
   }
   get overlayActions() {
     return this.#r.overlayActions;
