@@ -28,6 +28,7 @@
 // - The same, or no name at all, behind a `+` or a `~`: in a list the siblings are
 //   the list.
 // A class that all parts of a row share can cost as much; this check cannot see that.
+// Svelte's scope class is one: cheap in a part a page has once, not in a row.
 // There the row notes its state in a custom property and its parts read it (the ring
 // and the band in Table.svelte).
 //
@@ -38,13 +39,13 @@
 // way out: ask for the part in front by a class only it has (`.a + …`, without the
 // `[data-slot]`), and then the target may be anything.
 //
-// The few that stay are in KNOWN, each with its reason.
+// The few that stay are in KNOWN, with the reason.
 //
 // The shapes in tests/unit/kit-has-targets.test.ts were measured in Chromium, those of
 // the first list on a page of 2,000 elements, most of the second on one of 6,200.
 //
 // Reads every .css file of the build and exits 1 with one line per selector. Not
-// judged: the prelude of an `@scope`.
+// judged: the prelude of an `@scope`, and a `:not([data-slot=a])` in front of a `+`.
 // Usage: node apps/docs/scripts/check-has-targets.mjs [storybook-static]
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -270,7 +271,7 @@ export function besideSlotTargets(css) {
 
 /** The rules of the second kind that stay, by how the built selector begins. */
 const KNOWN = [
-  // The Handbook's own pages; no app loads these.
+  // The Handbook's own pages, whatever stands behind these: no app loads them.
   ".sbdocs ",
   ".dark .docblock-argstable ",
 ];

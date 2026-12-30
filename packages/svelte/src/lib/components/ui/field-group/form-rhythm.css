@@ -147,7 +147,6 @@
      Fieldset inside is a form again, and brings its own). */
   :is([data-slot="fieldset"], .form-rows) {
     --_form-pitch: var(--au-form-row-gap, 1.25rem);
-    --_row-lift: 0px;
     --_form-gap: min(var(--space-stack, 1rem), var(--_form-pitch));
   }
   .form-rows {
@@ -296,24 +295,30 @@
   /* A checkbox row brings padding for the finger. In a form it lies in the
      gap, so the box one sees stands at the pitch, and two rows touch. */
   :is([data-slot="fieldset"], .form-rows) > [data-slot="checkbox-row"] {
-    --_row-lift: calc(var(--_form-gap) / -2);
-    margin-block: var(--_row-lift);
+    margin-block: calc(var(--_form-gap) / -2);
   }
   /* A checkbox is a row of the form as well: what follows it, or follows a
      group that holds nothing but such rows, stands a pitch away. The rows of
-     one list of checkboxes stay together. The step is the row's own margin:
-     what follows can be anything, and a target without a name behind a `+`
-     makes the browser restyle whole lists elsewhere on the page. A FormFooter
-     brings a distance of its own. */
+     one list of checkboxes stay together. The row goes by its class: a
+     `[data-slot]` in front of a `+` makes the browser restyle whole lists
+     elsewhere on the page. The class three times, to weigh what a group did. */
+  :is([data-slot="fieldset"], .form-rows)
+    > .checkbox-row.checkbox-row.checkbox-row
+    + :not([data-slot="checkbox-row"], [data-slot="fieldset-line"], [data-slot="field"]:not(:has([data-slot="field-label"]))) {
+    margin-block-start: max(0px, var(--_form-pitch) - var(--_form-gap));
+  }
+  /* A group is told by what it holds, and behind a `:has()` what follows would
+     need a name, which it cannot have: it can be anything. So the step is the
+     group's own margin. A FormFooter in the flow brings a distance of its own,
+     and what is hidden takes none. */
   :is([data-slot="fieldset"], .form-rows)
     > :is(
-      [data-slot="checkbox-row"],
       [data-slot="field"]:not(:has([data-slot="field-label"])),
       [data-slot="fieldset"][data-variant="group"]:not(:has([data-slot="field-label"], [data-slot="field-group"]))
-    ):is(
-      :has(+ :not([data-slot="checkbox-row"], [data-slot="fieldset-line"], [data-slot="field"], [data-slot="form-footer"])),
+    ):where(
+      :has(+ :not([data-slot="checkbox-row"], [data-slot="fieldset-line"], [data-slot="field"], [data-slot="form-footer"]:not(.form-footer-sticky), [type="hidden"], [hidden])),
       :has(+ [data-slot="field"] [data-slot="field-label"])
     ) {
-    margin-block-end: calc(var(--_row-lift) + max(0px, var(--_form-pitch) - var(--_form-gap)));
+    margin-block-end: max(0px, var(--_form-pitch) - var(--_form-gap));
   }
 }

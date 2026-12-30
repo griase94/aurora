@@ -4,6 +4,8 @@
  * someone types moves nothing. A hint, there from the start, keeps the
  * container's whole gap below it. Only a layout can prove it.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
@@ -670,3 +672,100 @@ for (const width of [390, 1440]) {
     });
   });
 }
+
+/** The way from a checkbox row, or a group of them, to what follows it in a form of 32 px. */
+const steps = (page: Page, css = "") =>
+  page.evaluate((css) => {
+    const style = document.createElement("style");
+    style.textContent = `@layer aurora.components { ${css} }`;
+    document.head.append(style);
+    const row = '<div class="checkbox-row" data-slot="checkbox-row">x</div>';
+    const before = {
+      row,
+      group: `<div class="fieldset-group" data-slot="fieldset" data-variant="group">${row}</div>`,
+      field: `<div data-slot="field">${row}</div>`,
+    };
+    const after = {
+      text: "<p>x</p>",
+      field:
+        '<div data-slot="field"><span data-slot="field-label">x</span></div>',
+      footer:
+        '<div class="mt-(--_footer-gap,1.5rem)" data-slot="form-footer">x</div>',
+      pinned: '<div class="form-footer-sticky" data-slot="form-footer">x</div>',
+      row,
+      hidden: '<input type="hidden">',
+    };
+    const out: Record<string, number> = {};
+    for (const [a, first] of Object.entries(before))
+      for (const [b, next] of Object.entries(after)) {
+        const form = document.createElement("div");
+        form.className = "form-rows";
+        form.style.cssText =
+          "display:flex;flex-direction:column;--au-form-row-gap:32px;--space-stack:16px";
+        form.innerHTML = first + next;
+        document.body.append(form);
+        const [one, two] = [...form.children].map((el) =>
+          el.getBoundingClientRect(),
+        );
+        out[`${a} > ${b}`] = Math.round(
+          b === "hidden"
+            ? form.getBoundingClientRect().bottom - one!.bottom
+            : two!.top - one!.bottom,
+        );
+        form.remove();
+      }
+    style.remove();
+    return out;
+  }, css);
+
+test("what follows a checkbox row or a group of them stands a pitch away", async ({
+  page,
+}) => {
+  await open(page, "says:nothing");
+  // A row lies 8 px in the gap on either side. The footer in the flow brings 12 px of its own.
+  expect(await steps(page)).toEqual({
+    "row > text": 24,
+    "row > field": 24,
+    "row > footer": 20,
+    "row > pinned": 24,
+    "row > row": 0,
+    "row > hidden": -8,
+    "group > text": 32,
+    "group > field": 32,
+    "group > footer": 28,
+    "group > pinned": 32,
+    "group > row": 8,
+    "group > hidden": 0,
+    "field > text": 32,
+    "field > field": 32,
+    "field > footer": 28,
+    "field > pinned": 32,
+    "field > row": 8,
+    "field > hidden": 0,
+  });
+});
+
+test("the kept look of an app takes the step after a group away, and the row out of the gap", async ({
+  page,
+}) => {
+  const note = readFileSync(
+    resolve(
+      import.meta.dirname,
+      "../../../../packages/svelte/upgrade-notes/form-defaults.md",
+    ),
+    "utf8",
+  );
+  const entry = JSON.parse(
+    /```json aurora-entry\n([\s\S]*?)\n```/.exec(note)![1]!,
+  ) as { changes: { was?: string; keep?: { css?: string | string[] } }[] };
+  const recipe = entry.changes.find((c) =>
+    c.was?.startsWith("A CheckboxRow in a form kept its padding"),
+  )!.keep!.css as string[];
+  await open(page, "says:nothing");
+  expect(await steps(page, recipe.join("\n"))).toMatchObject({
+    "row > text": 32,
+    "row > row": 16,
+    "group > text": 16,
+    "group > field": 16,
+  });
+});
