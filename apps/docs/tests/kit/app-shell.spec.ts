@@ -1132,7 +1132,9 @@ test("on a desktop a long brand of the app's own ends before a long scope", asyn
     .locator("button")
     .evaluate((el) => (el.style.minInlineSize = "40rem"));
   await page.keyboard.press("Tab");
-  const home = slot(page, "app-shell-home").first();
+  const home = slot(page, "app-shell-topbar-row").locator(
+    '[data-slot="app-shell-home"]',
+  );
   await home.focus();
   await expect
     .poll(async () => (await home.boundingBox())!.width)
