@@ -15,7 +15,7 @@ for (const width of [390, 744, 1440])
     const read = await page.evaluate(() => {
       const of = (size: string) => {
         const root = document.querySelector(`[data-size-sample="${size}"]`)!;
-        const plain = root.querySelector('input[data-slot="input"]')!;
+        const plain = root.querySelector('[data-slot="input"]')!;
         return {
           plain: plain.getBoundingClientRect().height,
           fields: [...root.querySelectorAll<HTMLElement>(".smart-shell")].map(
