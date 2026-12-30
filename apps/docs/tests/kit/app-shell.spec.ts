@@ -2799,7 +2799,7 @@ test.describe("with motion", () => {
 });
 
 /**
- * The widths from `from` down to `to`, in parts of at most 27: a width takes a third of a second in CI.
+ * The widths from `from` down to `to`, in parts of at most 27 new ones: a width takes a third of a second in CI.
  * A part begins with the last width of the one before, so every step from one width to the next is made.
  */
 function widthParts(from: number, to: number): number[][] {
