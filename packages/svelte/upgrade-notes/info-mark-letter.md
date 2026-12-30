@@ -3,8 +3,11 @@
 - The i in `Toggletip`'s mark is drawn as in text, with a foot and a small flag, and its strokes are lighter. It was a
   dot over a bar, both thicker than the ring. The ring, the sizes and the tap target stay as they are.
 - The drawing is `svg[data-glyph="info-letter"]`; it was `info-mark`, which stays the glyph of the info status.
-- Find: `grep -rnE "info-mark|toggletip-trigger" src`.
+- Find: `grep -rnE "info-mark|toggletip-trigger" src tests`.
 - Do: point a style or a test that reached the old drawing inside a `Toggletip` at the new name.
+- Decide: a style that kept the mark's older, thinner i (`stroke-width: 2` and a `scale` on the trigger's `svg`) does not
+  thin the new drawing. Delete it for the new i, or keep that one with the recipe below and `stroke-width='2'` in it
+  instead of `3.25`, beside the `scale`.
 - Check: a mark beside a label, in Light and Dark, at rest and open.
 
 ```json aurora-entry

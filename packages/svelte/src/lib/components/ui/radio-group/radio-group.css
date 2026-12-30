@@ -145,14 +145,16 @@
     flex-direction: column;
     gap: 0.125rem;
     min-inline-size: 0;
-    /* A long word breaks at a syllable where the page has a language. Safari
-       does not read hyphenate-limit-chars: its own pair keeps short words
-       whole there. */
+    overflow-wrap: anywhere;
+  }
+  /* In a card a long word breaks at a syllable where the page has a language.
+     Safari does not read hyphenate-limit-chars: its own pair keeps short words
+     whole there. */
+  [data-choice-card] > [data-choice-part="text"] {
     hyphens: auto;
     hyphenate-limit-chars: 12 5 5;
     -webkit-hyphenate-limit-before: 5;
     -webkit-hyphenate-limit-after: 5;
-    overflow-wrap: anywhere;
   }
   [data-layout="list"] [data-slot="radio-group-text"] {
     /* A circle higher than the line (xl): the first line stands in its middle. */

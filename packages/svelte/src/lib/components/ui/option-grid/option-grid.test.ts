@@ -163,6 +163,10 @@ describe("OptionGrid — sub line and one column", () => {
     const rule = css.match(/\n {2}\[data-choice-part="text"\] \{[^}]*\}/)![0];
     expect(rule).toContain("min-inline-size: 0");
     expect(rule).toContain("overflow-wrap: anywhere");
+    // Only a card parts a word at a syllable: a RadioGroup's list shares the part above and stays as it is.
+    expect(css.match(/[^{}]*\{[^{}]*hyphens: auto[^}]*\}/g)!.map((r) => r.match(/(\S.*) \{/)![1])).toEqual([
+      '[data-choice-card] > [data-choice-part="text"]',
+    ]);
   });
 
   it("pairs by its own width: no viewport prefix, and no size container that could collapse", () => {
