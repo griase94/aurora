@@ -7,9 +7,9 @@
   Dark blend and could not be seen. It is drawn with the Light one now.
 - An app that sets `--segment-chip` keeps its colour, wherever it set it. An app that gives a part of the page a `--card` of its
   own keeps it on the chosen segment in Light, not in Dark. Do: `--segment-chip-ground: initial` beside that `--card`. Find:
-  `grep -rnE "\-\-card([^-a-z]|$)" src`.
-- An app that sets `--flash-blend` in `@layer base` or in `@theme`: put it outside the layers, on the element that names the brand
-  or the theme. Find: `grep -rn "flash-blend" src`.
+  `grep -rnE "\-\-card[\"']?[[:space:]]*([:=,]|$)" src`.
+- An app that sets `--flash-blend` in `@layer base`, in `@theme` or further out than the element that names the brand or the theme:
+  put it outside the layers, on that element. Find: `grep -rn "flash-blend" src`.
 - Check: a segmented switch in Dark on a page, on a card and in a dialog.
 
 ```json aurora-entry
