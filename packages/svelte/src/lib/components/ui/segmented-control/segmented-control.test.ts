@@ -747,17 +747,21 @@ describe("SegmentedControl — the old names", () => {
         } as never,
       });
       const [track, on, off] = parts(old.container);
+      const stretched = was.now !== null && "stretch" in was.now;
+      // The room its longest word asks for (segment-room.ts).
+      const room = stretched ? { style: expect.any(String) } : {};
       expect(attributes(track!)).toEqual({
         "data-slot": "segmented-control",
         "data-size": was.size,
         "data-variant": variant,
-        ...(was.now && "stretch" in was.now ? { "data-stretch": "" } : {}),
+        ...(stretched ? { "data-stretch": "" } : {}),
         role: variant === "lens" ? "tablist" : "radiogroup",
         "aria-label": "Auswahl",
       });
       expect(attributes(on!)).toEqual({
         type: "button",
         ...was.says[0],
+        ...room,
         "data-value": "a",
         "data-state": "on",
         tabindex: "0",
@@ -765,6 +769,7 @@ describe("SegmentedControl — the old names", () => {
       expect(attributes(off!)).toEqual({
         type: "button",
         ...was.says[1],
+        ...room,
         "data-value": "b",
         "data-state": "off",
         tabindex: "-1",
