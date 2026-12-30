@@ -75,7 +75,7 @@
   <!-- A picture of a toast, not a live one: the page's one Toaster draws the
        faces demo, and a second would draw every toast twice. The bar under it
        is the few seconds it stays. -->
-  <div class="w-full max-w-80 overflow-hidden rounded-surface border border-(--color-border) bg-popover text-popover-foreground shadow-md" aria-hidden="true">
+  <div class="w-full max-w-80 overflow-hidden rounded-surface border border-(--color-border) bg-popover text-popover-foreground shadow-md" data-aurora-plane="overlay" aria-hidden="true">
     <div class="flex">
       <div class="grid w-12 shrink-0 place-items-center" style="background: var(--sev-critical-tint)">
         <OctagonAlertIcon class="size-6 text-(--sev-critical-on-tint)" />

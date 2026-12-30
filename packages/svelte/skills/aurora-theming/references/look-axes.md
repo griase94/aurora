@@ -311,6 +311,39 @@ look when it opens moves everything below.
 }
 ```
 
+## `plane`: what a tint lies on
+
+`data-aurora-plane`
+
+| Preset    | What it is for                                                             | What it promises                                                                                  |
+| --------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `page`    | the default: the page and the cards on it                                  | every tint is mixed into the card's colour; its text passes the contrast contract                 |
+| `overlay` | a dialog, a sheet, a menu, a popover: in Dark they are lighter than a card | in Dark a tint lies in it like a well, in its own hue; its text gains contrast; Light is the same |
+| `custom`  | a look between the two                                                     | nothing: the element sets the knob itself                                                         |
+
+| Knob              | What it is                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| `--au-plane-well` | how much black goes into `--au-tint-ground` in Dark: `0%` a card's tint, `30%` a well |
+
+- **This axis is no taste of the app.** Dialog, ConfirmDialog, Sheet, BottomSheet, Popover,
+  DropdownMenu, Combobox, Toggletip, the search field's suggestions, the panel of GlobalSearch,
+  the town list of PostcodeCity, the flyout of a navigation rail and the toasts set it
+  themselves; a fullscreen dialog is the page and says so. Set it only on an overlay you draw
+  yourself: whatever has the ground `--au-surface-overlay` under a step of elevation.
+- An app that pins a tint role (`--au-warn-tint: …`) on its root or its brand pins it for the
+  page. The overlays compute the role again: name them in the selector too, as in
+  `[data-aurora-brand="my-app"], [data-aurora-plane]`, and give both modes in one value,
+  `light-dark(<light>, <dark>)`. A rule of its own for Dark is not enough: the overlay matches the
+  first rule itself and keeps the Light tint.
+- A tint of the app's own is mixed into `--au-tint-plane`, and declared for `[data-aurora-plane]` too.
+- A card inside an overlay is still inside it: its tints are the deeper ones too and stand off the card less. `data-aurora-plane="page"`
+  on the card gives it the page's tints.
+- The grounds of a balance and of a chart (`--au-figure-*-tint`, `--au-chart-*-tint`) are fixed in Dark and do not follow the axis.
+
+```html
+<div class="bg-popover shadow-elev-4" data-aurora-plane="overlay">…</div>
+```
+
 ## `pinned`: how a bar ends while content runs under it
 
 `data-aurora-pinned`

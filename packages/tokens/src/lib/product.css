@@ -25,7 +25,7 @@
     --money-expense-tint: color-mix(
       in oklab,
       var(--money-expense) var(--tint-mix-money),
-      var(--au-tint-ground)
+      var(--au-tint-plane)
     );
     /* white-label expense fill, both modes */
     --money-expense-fill: #a64d79;
@@ -43,7 +43,7 @@
     --type-einnahme-tint: color-mix(
       in oklab,
       var(--type-einnahme) var(--tint-mix-money),
-      var(--au-tint-ground)
+      var(--au-tint-plane)
     );
     /* income amounts as text */
     --einnahme-text: light-dark(
@@ -56,7 +56,7 @@
     --type-spende-tint: color-mix(
       in oklab,
       var(--type-spende) var(--tint-mix-money),
-      var(--au-tint-ground)
+      var(--au-tint-plane)
     );
     /* donation amounts as text */
     --spende-text: light-dark(
@@ -113,19 +113,19 @@
     --dataviz-series-ideeller-tint: color-mix(
       in oklab,
       var(--dataviz-series-ideeller) var(--au-tint-mix),
-      var(--au-tint-ground)
+      var(--au-tint-plane)
     );
     /* zweckbetrieb tint */
     --dataviz-series-zweckbetrieb-tint: color-mix(
       in oklab,
       var(--dataviz-series-zweckbetrieb) var(--au-tint-mix),
-      var(--au-tint-ground)
+      var(--au-tint-plane)
     );
     /* vermoegen tint */
     --dataviz-series-vermoegen-tint: color-mix(
       in oklab,
       var(--dataviz-series-vermoegen) var(--au-tint-mix),
-      var(--au-tint-ground)
+      var(--au-tint-plane)
     );
     /* a brighter olive the wirtschaftlich tint mixes from, so it does not read as grey beige; Dark keeps the series */
     --dataviz-series-wirtschaftlich-tint-source: oklch(0.66 0.16 120);
@@ -133,7 +133,7 @@
     --dataviz-series-wirtschaftlich-tint: color-mix(
       in oklab,
       var(--dataviz-series-wirtschaftlich-tint-source) var(--au-tint-mix),
-      var(--au-tint-ground)
+      var(--au-tint-plane)
     );
     /* the ideeller sphere */
     --sphere-ideeller: var(--dataviz-series-ideeller);
@@ -225,6 +225,54 @@
         --dataviz-series-wirtschaftlich
       );
     }
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-plane]) {
+    --money-expense-tint: color-mix(
+      in oklab,
+      var(--money-expense) var(--tint-mix-money),
+      var(--au-tint-plane)
+    );
+    --type-ausgabe-tint: var(--money-expense-tint);
+    --type-einnahme-tint: color-mix(
+      in oklab,
+      var(--type-einnahme) var(--tint-mix-money),
+      var(--au-tint-plane)
+    );
+    --type-spende-tint: color-mix(
+      in oklab,
+      var(--type-spende) var(--tint-mix-money),
+      var(--au-tint-plane)
+    );
+    --color-type-ausgabe-tint: var(--money-expense-tint);
+    --color-type-einnahme-tint: var(--type-einnahme-tint);
+    --color-type-spende-tint: var(--type-spende-tint);
+    --dataviz-series-ideeller-tint: color-mix(
+      in oklab,
+      var(--dataviz-series-ideeller) var(--au-tint-mix),
+      var(--au-tint-plane)
+    );
+    --dataviz-series-zweckbetrieb-tint: color-mix(
+      in oklab,
+      var(--dataviz-series-zweckbetrieb) var(--au-tint-mix),
+      var(--au-tint-plane)
+    );
+    --dataviz-series-vermoegen-tint: color-mix(
+      in oklab,
+      var(--dataviz-series-vermoegen) var(--au-tint-mix),
+      var(--au-tint-plane)
+    );
+    --dataviz-series-wirtschaftlich-tint: color-mix(
+      in oklab,
+      var(--dataviz-series-wirtschaftlich-tint-source) var(--au-tint-mix),
+      var(--au-tint-plane)
+    );
+    --sphere-ideeller-tint: var(--dataviz-series-ideeller-tint);
+    --sphere-zweckbetrieb-tint: var(--dataviz-series-zweckbetrieb-tint);
+    --sphere-vermoegen-tint: var(--dataviz-series-vermoegen-tint);
+    --sphere-wirtschaftlich-tint: var(--dataviz-series-wirtschaftlich-tint);
   }
 
   /* The roles that read a look axis, on every scope of it: a formula
