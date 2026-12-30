@@ -97,6 +97,8 @@
 		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
 		requiredMessage?: string;
 		disabled?: boolean;
+		/** A value to read and copy, not to change; it is still submitted. */
+		readonly?: boolean;
 		id?: string;
 		placeholder?: string;
 		'aria-invalid'?: boolean;
@@ -168,6 +170,7 @@
 		required = false,
 		requiredMessage,
 		disabled = false,
+		readonly = false,
 		id,
 		placeholder,
 		'aria-invalid': ariaInvalid,
@@ -213,6 +216,7 @@
 		{required}
 		{requiredMessage}
 		{disabled}
+		{readonly}
 		{placeholder}
 		invalid={ariaInvalid === true}
 		describedBy={ariaDescribedBy}

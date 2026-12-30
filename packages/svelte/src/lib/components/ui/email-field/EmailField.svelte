@@ -86,6 +86,8 @@
 		invalid?: boolean;
 		/** Static hint, only when the field stands alone. */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		/** The field's name for "suggestion below" (default: the text of its `<label>`). */
 		label?: string;
 		/** Extra domains, merged over the core list; weight defaults to "above every provider". */
@@ -293,6 +295,7 @@
 		describedBy,
 		invalid = false,
 		hint,
+		keepHint,
 		label,
 		domains = [],
 		remembered = [],
@@ -1043,6 +1046,7 @@
 	{describedBy}
 	{invalid}
 	{hint}
+	{keepHint}
 	{label}
 	{seededCheck}
 	inputmode="email"
@@ -1079,12 +1083,6 @@
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 	@layer aurora.components {
-		/* A left address longer than the field ends in an ellipsis, never a
-		   letter cut in half beside the check; focused, it scrolls as typed.
-		   A still that acts focused (data-force-state) reads as focused too. */
-		:global(.email-shell .smart-input:not(:focus):not([data-force-state~='focus-visible'] *)) {
-			text-overflow: ellipsis;
-		}
 		.email-at {
 			color: var(--smart-ghost);
 			transition: color var(--dur-fast) var(--ease-out);

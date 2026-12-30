@@ -32,6 +32,7 @@
  * The footer moves focus to its first gap; pressed with Enter from that gap,
  * focus has nowhere to go, so its sentence is spoken, as after a blocked submit.
  */
+import { tick } from "svelte";
 import { announce } from "../../../a11y/announce.js";
 import { ownRequiredWords } from "../_shared/required-words.js";
 import { accessibleLabelText } from "./label-text.js";
@@ -233,7 +234,9 @@ export function smartSubmitGuard(
       else if (form.ownerDocument.activeElement === first!.input)
         first!.speak(first!.problemText());
       else first!.focus();
+      const stay = holdInView(form.ownerDocument.activeElement);
       notify("blocked");
+      stay();
       return;
     }
     for (const f of list) {
@@ -250,6 +253,20 @@ export function smartSubmitGuard(
     }
     softStopped = false;
     notify("passed");
+  }
+
+  /**
+   * The page answers a refusal, often with a summary above the fields, and that pushes the field
+   * in focus down: where the browser does not anchor the scroll, under a pinned footer. Looked at
+   * once the page has drawn its answer, before the next paint.
+   */
+  function holdInView(el: Element | null) {
+    const top = el?.getBoundingClientRect().top ?? 0;
+    return () =>
+      void tick().then(() => {
+        if (!el || !form.contains(el) || el !== form.ownerDocument.activeElement) return;
+        if (Math.abs(el.getBoundingClientRect().top - top) > 1) el.scrollIntoView({ block: "center" });
+      });
   }
 
   // A native control that blocks gets the same voice as a smart field: focus,
