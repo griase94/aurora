@@ -1275,7 +1275,7 @@
     }
   },
   "peerDependencies": {
-    "@lucide/svelte": "^1.16.0",
+    "@lucide/svelte": "^1.16.0 <1.97.0 || ^1.97.1",
     "@sveltejs/kit": "^2.21.0 || ^3.0.0",
     "svelte": "^5.55.0",
     "svelte-sonner": "^1.1.1",
@@ -1296,7 +1296,7 @@
     "tailwind-variants": "^3.2.2"
   },
   "devDependencies": {
-    "@lucide/svelte": "^1.16.0",
+    "@lucide/svelte": "^1.16.0 <1.97.0 || ^1.97.1",
     "@sveltejs/kit": "^3.5.3",
     "@sveltejs/package": "3.0.1",
     "@sveltejs/vite-plugin-svelte": "^7.0.0",
