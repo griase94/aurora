@@ -9,10 +9,10 @@
   there is no `AppShell` below `provideAurora` or `AuroraRoot`. `themeColor` on `AppShell` or in the context names another:
   `top`, `ground`, `none` or a CSS colour. A `theme-color` tag of the app's own stays in force until the app names one.
 - Find: `grep -rnE "theme-color|themeColor|--au-app-shell-(ground|bar-surface|nav-surface)" src`, and
-  `grep -rnE -A8 "(^|[[:space:],}(])(:root|html|body)[^{;]*\{|<(html|body)" src | grep -E "[^-]background(-color)?:|bg-"`. The second lists every
+  `grep -rnE -A8 "(^|[[:space:],}(])(:root|html|body)[^{;]*\{|<(html|body)" src | grep -E "(^|[^-]|-[0-9]+-)background(-color)?:|bg-"`. The second lists every
   background near `:root`, `html` and `body`; read the lines above each hit.
 - Do: take out a background on `html` or `body` that only repeats the page's background: outside Tailwind's base layer it covers
-  the new colour. One with a colour of its own on `html` inside that layer no longer counts beside a shell: name it as
+  the new colour. One with a colour of its own on `html` inside that layer, or in `aurora.base`, no longer counts beside a shell: name it as
   `--au-page-ground` on `html`. That paints `body` too, also on a page without a shell. Where a bar or the ground has a gradient, name a flat colour as `--au-page-ground` on `html`. Set the
   shell's colours on `html`, not on the shell. Take out a `theme-color` tag with one fixed colour, and a script that writes
   it; mark a pair for the first paint with `data-aurora`. Put `data-theme` and the class or attribute for Dark on `html`.

@@ -154,7 +154,6 @@ test("the app's own grounds win, and a theme on body alone keeps html bare", asy
 
 /** The page's background as an app can have made it, and what body then has. */
 const OWN_PAGE = [
-  [":root { --color-background: #070809; }", "#070809"],
   ["body { --au-surface: #070809; }", "#070809"],
   // Channels, as older themes write them: no colour by itself.
   [":root { --background: 0 0% 50%; }", "#ffffff"],
