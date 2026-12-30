@@ -14,12 +14,15 @@
      --au-page-width-form (40rem)   --au-page-width-list (75rem)
      --au-page-width-wide (105rem)  --au-page-width-full (150rem)
      --au-page-nav-width (14rem)    --au-page-aside-width (20rem)
+     --au-page-width-anchor (the list width, 75rem): beside a navigation every
+       page starts where a page of this width does, whatever its own width
      --au-page-gutter-max (8rem): the most free room before an anchored column
      --au-page-top: the room above the page (1.5rem, 2rem from 48rem; less under a bar on the page's ground)
    Published on the column and on the shell's parts:
      --au-page-pad: the content gutter
      --au-page-max: the column's cap, gutter included: the width's cap plus the
-       side tracks that are columns at this container width
+       side tracks that are columns at this container width. Anchored, a page
+       that is wider than the frame less its start on both sides ends before it
    Published on the column, for a part inside it that spans the window
    (StickyActionBar):
      --au-page-room-start, --au-page-room-end: the free room beside the column,
@@ -102,24 +105,29 @@
     }
   }
 
-  /* Where the column stands: centred, or with the free room before it capped,
-     so the rest gathers at the end. The page and the bars inherit the cap. */
+  /* Where the column stands: centred by its own width, or with the free room
+     before it worked out from one width for the whole app and capped, so every
+     page starts on one edge and the rest gathers at the end. The page and the
+     bars inherit both. */
   [data-slot="app-shell"]:is([data-page-anchor="anchored"], [data-page-anchor="rail"]) {
     --_page-start-max: var(--au-page-gutter-max, 8rem);
+    --_page-line: var(--au-page-width-anchor, var(--au-page-width-list, 75rem));
   }
 
   /* Without a PageShell the page is a frame of the app's own, and that centres itself: the bar's start stays
      over it, until the app names the cap its frame keeps. */
   [data-slot="app-shell"]:is([data-page-anchor="anchored"], [data-page-anchor="rail"]):not(:has([data-slot="page-shell"])) {
     --_page-start-max: var(--au-page-gutter-max, 100%);
+    --_page-line: initial;
   }
 
   /* ── PageShell's column ── */
   [data-page-shell] > [data-slot="page-shell-column"] {
     /* The margins below as lengths: 100cqi is the page frame's width, on a sheet the sheet's, whose edges a
        bar pinned by the shell starts from. A main that scrolls holds the scrollbar. */
-    --_room-start: calc(min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2)));
-    --_room-end: calc(max(0px, 100cqi - var(--au-page-max)) - min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2)) + var(--_main-sb, 0px));
+    --_room-start: calc(min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--_page-line, var(--au-page-max))) / 2)));
+    --_room-end: calc(100cqi - var(--_room-start) - min(var(--au-page-max), 100cqi - 2 * var(--_room-start)) + var(--_main-sb, 0px));
+    --_page-start: min(var(--_page-start-max, 100%), max(0px, (100% - var(--_page-line, var(--au-page-max))) / 2));
     --au-page-room-start: var(--_room-start);
     --au-page-room-end: var(--_room-end);
     box-sizing: border-box;
@@ -128,8 +136,9 @@
     align-items: start;
     gap: 1.5rem 2rem;
     inline-size: 100%;
-    max-inline-size: var(--au-page-max);
-    margin-inline: min(var(--_page-start-max, 100%), max(0px, (100% - var(--au-page-max)) / 2)) auto;
+    /* The start is the same on every page; a wide one ends as far before the frame's end at the latest. */
+    max-inline-size: min(var(--au-page-max), 100% - 2 * var(--_page-start));
+    margin-inline: var(--_page-start) auto;
     padding-inline: max(var(--au-page-pad), var(--au-app-shell-safe-start, 0px)) max(var(--au-page-pad), var(--au-app-shell-safe-end, 0px));
     /* A shell whose bar shares the page's ground hands in less room (--_page-top): the bar is part of it. */
     padding-block: var(--au-page-top, var(--_page-top, 1.5rem)) 1.5rem;

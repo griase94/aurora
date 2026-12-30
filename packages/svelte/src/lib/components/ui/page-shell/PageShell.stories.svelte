@@ -37,7 +37,7 @@
 			{ size: "gutter", classes: "--au-page-pad 1rem, 1.5rem from a 40rem container, 2rem from 64rem", guard: "page-frame.spec.ts" },
 			{ size: "widths", classes: "--au-page-width-form 40rem, -list 75rem, -wide 105rem, -full 150rem; side columns add to the cap", guard: "page-frame.spec.ts" },
 			{ size: "side columns", classes: "local nav --au-page-nav-width 14rem from 56rem, side pane --au-page-aside-width 20rem from 72rem, 2rem apart", guard: "page-frame.spec.ts" },
-			{ size: "anchored", classes: "free room before the column at most --au-page-gutter-max 8rem", guard: "page-frame.spec.ts" },
+			{ size: "anchored", classes: "beside a navigation every page starts where one of --au-page-width-anchor (the list width) does, at most --au-page-gutter-max 8rem in", guard: "page-frame.spec.ts" },
 		],
 		tokens: [
 			"--au-page-width-form",
@@ -46,6 +46,7 @@
 			"--au-page-width-full",
 			"--au-page-nav-width",
 			"--au-page-aside-width",
+			"--au-page-width-anchor",
 			"--au-page-gutter-max",
 			"--au-page-room-start",
 			"--au-page-room-end",
