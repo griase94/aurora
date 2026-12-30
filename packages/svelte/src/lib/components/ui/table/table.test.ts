@@ -655,3 +655,35 @@ describe("what the rows are for", () => {
     expect(use()).toBeUndefined();
   });
 });
+
+describe("where a capped table stands", () => {
+  it.each([
+    [{}, "center"],
+    [{ variant: "plain" }, undefined],
+    [{ variant: "plain", justify: "center" }, "center"],
+    [{ justify: "start" }, "start"],
+  ] as const)("%o is %s", (props, at) => {
+    const { getByTestId } = render(Host, { props });
+    expect(getByTestId("table").dataset["justify"]).toBe(at);
+  });
+});
+
+describe("a pinned name", () => {
+  const name = (c: HTMLElement) => c.querySelector("tbody th")!;
+  it("keeps its whole text in the markup, however it is cut", () => {
+    for (const nameWrap of [
+      undefined,
+      "wrap",
+      "nowrap",
+      "truncate",
+      "truncate-middle",
+    ] as const) {
+      const { container } = render(Host, { props: { nameWrap } });
+      expect(name(container).textContent?.trim()).toBe("Ada Brook");
+      expect(
+        name(container).querySelector('[data-slot="table-pin-text"]') !== null,
+      ).toBe(!nameWrap?.startsWith("truncate"));
+      cleanup();
+    }
+  });
+});

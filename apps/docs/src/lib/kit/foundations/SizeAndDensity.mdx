@@ -45,7 +45,8 @@ coarse)`, so no component reads the density to size itself.
 
 - `compact` only holds or shrinks a value, never grows one.
 - Under a coarse pointer no row or control floor drops below 2.75rem (44 px),
-  in any density.
+  in any density. Rows nobody can press are no targets: a Table that says so
+  (`rowUse="read"`) keeps its density's height for them.
 - `touch` grows rows and options to 3rem.
 - `kiosk` restates no size yet: it reads the comfortable values, which on a
   kiosk's coarse pointer are the 44 px floors.

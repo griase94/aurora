@@ -18,7 +18,8 @@
   `grep -nE "data-hover|use:|@attach|addEventListener|\bon(click|dblclick|pointer|mouse|touch|key)"` finds a handler on a
   line of its own too.
 - Do: `rowUse="read"` on those tables. Leave a table alone whose handler it cannot see, on its rows or in its head; for such a
-  head set `--au-table-read-h: var(--au-table-press-height)` on that table.
+  head set `--au-table-read-h: var(--au-table-press-height)` on that table. The `keep` rule below holds `read` rows at 44 px
+  too: take it out before you say `read`, or give those tables their own `--au-table-read-h`.
 - Check: a table of figures on a phone, also while it loads, and the head of a table without sorting.
 
 ```json aurora-entry
