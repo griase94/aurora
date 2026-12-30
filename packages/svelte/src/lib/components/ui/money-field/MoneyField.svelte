@@ -1424,6 +1424,25 @@
 			}
 		}
 
+||||||| 1c05537dc
+
+		/* With the symbol in front or in the overlay, and the ＋ key only under a
+		   finger, nothing stands behind the amount: the trail goes and an empty
+		   status leaves the row, so the input ends where a plain one does. */
+		.money-field[data-currency='lead']:not([data-plus], [data-size='hero']) :global(.smart-trail),
+		.money-field[data-currency='hairline']:not([data-plus], [data-size='hero'])
+			:global(.money-shell[data-fits]:not([data-composing]) .smart-trail) {
+			display: none;
+		}
+		.money-field:not([data-charge='none'], [data-plus], [data-size='hero'], [data-currency='edge'])
+			:global(.smart-status[data-s='none']) {
+			position: absolute;
+			inset-inline-end: calc(var(--smart-pad-x, 0.75rem) * var(--field-box, 1));
+			inset-block: 0;
+			margin: auto 0;
+			pointer-events: none;
+		}
+
 		/* The leading symbol (£12.50): it hugs the value at the locale's gap. */
 	}
 

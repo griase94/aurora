@@ -38,7 +38,7 @@
 </script>
 
 {#snippet playground(a: Args)}
-  <div class="rounded-surface bg-popover p-3 text-popover-foreground shadow-elev-3">
+  <div class="rounded-surface bg-popover p-3 text-popover-foreground shadow-elev-3" data-aurora-plane="overlay">
     <Stateful initial={String(a.value ?? "2026-09-15")}>
       {#snippet children(v, set)}
         {#key `${a.cellPx}-${a.bounded}`}
