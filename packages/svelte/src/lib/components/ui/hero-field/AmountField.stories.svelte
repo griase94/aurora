@@ -76,6 +76,7 @@
 		parameters: { kit },
 		argTypes: {
 			direction: { control: "select", options: ["out", "in", "gift", "neutral"], description: "Which way the money goes: colours the figure, the sign and the €; `neutral` is ink." },
+			size: { control: "inline-radio", options: ["hero", "strong", "field"], description: "`hero` the large figure with its direction, `strong` the plain field with a firmer, slightly larger figure, `field` the plain field." },
 			sign: { control: "select", options: ["none", "minus", "plus"] },
 			disabled: { control: "boolean" },
 		},

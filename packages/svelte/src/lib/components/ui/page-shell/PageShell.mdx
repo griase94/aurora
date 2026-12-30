@@ -19,7 +19,8 @@ import * as Stories from "./PageShell.stories.svelte";
 ## 01 Overview
 
 A page's column. It caps the content at a named or a custom width, centres it
-in the space it gets and owns the content gutter: 1rem, 1.5rem from a 40rem
+in the space it gets (beside an AppShell's navigation it starts on the one edge
+of all pages) and owns the content gutter: 1rem, 1.5rem from a 40rem
 container and 2rem from a 64rem container. It answers to its own width, not
 the window's, so it pads the same inside a shell with a sidebar, a rail or
 none. A local navigation and a side pane become columns beside the content
@@ -109,6 +110,8 @@ the `wide` cap from a 2240px window, where ListHead docks it.
 
 An app changes a width once, on `:root`, with `--au-page-width-form`,
 `--au-page-width-list`, `--au-page-width-wide` or `--au-page-width-full`.
+`--au-page-width-anchor` (the `list` width) is the one every page's start comes from
+beside a navigation.
 
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
 
@@ -126,7 +129,7 @@ has hydrated; in the server's markup they still stand on the `list` cap, so pref
 
 The shell's notice lines up with the column at every width, and so does the top
 bar for `list` and wider. On a narrower page the bar keeps the edges of a `list`
-page, so its controls do not move between pages.
+page where controls stand on them, so they do not move between pages.
 
 <Canvas of={Stories.InShell} sourceState="none" withToolbar={false} />
 
@@ -134,10 +137,12 @@ With `scroll="main"` the bar also steps in by main's own scrollbar.
 
 <Canvas of={Stories.InShellScrollMain} sourceState="none" withToolbar={false} />
 
-On a very wide screen AppShell's `pageAnchor` decides where the column stands.
-With `rail`, the default beside a navigation, and with `anchored` the free room before the
-column stops at `--au-page-gutter-max` (8rem) and the rest gathers at the end;
-`centred` shares it out on both sides.
+AppShell's `pageAnchor` decides where the column stands.
+With `rail`, the default beside a navigation, and with `anchored` every page
+starts on the same edge, whatever its `width`: where a `list` page in the middle would start, at
+most `--au-page-gutter-max` (8rem) in. The width moves the end only, and a page too
+wide for the frame keeps at its end the room it has at its start.
+`centred` shares the free room out on both sides, by the page's own width.
 
 <Canvas of={Stories.InShellAnchored} sourceState="none" withToolbar={false} />
 
@@ -145,11 +150,11 @@ column stops at `--au-page-gutter-max` (8rem) and the rest gathers at the end;
 
 Below a 56rem container the local navigation folds into one 44 px
 disclosure button above the content, labelled with `navLabel` (the current
-section). Up to 34rem it is as wide as the content, from there on 20rem at most, or `--au-page-nav-width` where that is more.
+section) and as wide as the content.
 Opening it shows the same navigation in place; following a link in
 it, or any other page change, closes it again. From 56rem the navigation is a
 14rem start column (a SideNav in it wears the neutral `ink` mark) that stays in view and scrolls by itself when it is taller
-than the window. The side pane stands under the content, in the content's
+than the window. Its first entry stands on the line of the page's title, where the title is the page's first line and has no `leading` part. The side pane stands under the content, in the content's
 column, and becomes a 20rem end column from 72rem. `--au-page-nav-width` and
 `--au-page-aside-width` change the two columns for an app.
 

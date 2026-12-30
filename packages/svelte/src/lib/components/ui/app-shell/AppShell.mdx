@@ -71,8 +71,9 @@ the rail's column, and the search is no wider than its button.
 `data-navigation` on the root names the mode after measuring
 (`bottom | drawer | rail | sidebar | top`). On a very wide screen the
 navigation stays pinned to the inline-start edge and the page column stands near
-it: `pageAnchor="rail"`, the default, and `"anchored"` stop the free room before
-the column at `--au-page-gutter-max` (8rem), `"centred"` shares it out. The top
+it: with `pageAnchor="rail"`, the default, and `"anchored"` every page starts on
+one edge, at most `--au-page-gutter-max` (8rem) in, and a page's own width moves
+only its end; `"centred"` shares the free room out. The top
 bar has two ends (`topbarAlign="split"`, the default): what stands at its start,
 the page's title, is on the page column's edge; the search, the actions and the
 account stand in the frame's corner, on the same spot on every page. With
@@ -137,7 +138,7 @@ width; main has no inline padding.
 - **One control may say what the pages are about.** A year, a client, a project:
   the `scope` slot stands at the bar's start, right after the brand or the title,
   and alone on the page column's edge beside a sidebar at rest. With it the start
-  of the bar keeps one edge on every page, also on a narrow form. Make it quiet (a
+  of the bar keeps one edge on every page, also on a narrow form in a `centred` frame. Make it quiet (a
   `ghost` button), because the title is louder than its scope. It is no action, so
   it does not count for `actionsMax`. `--au-app-shell-scope-inset` (12px) is the
   control's own inline padding, which then stands outside the column. On a phone
@@ -285,10 +286,20 @@ shows none. The default is `never`.
 
 A page never grows with the window: past its cap there is free room, and
 `pageAnchor` says where it goes. `rail`, the default, keeps the page near the
-navigation, at most `--au-page-gutter-max` (8rem) away, and leaves the rest at
-the end; in a window from 140rem a list docks its key figures (the `kpi` of a
+navigation and leaves the rest at the end. A form, a list, a record and a
+workspace all start on the same edge: the free room before them is what a page of the
+`list` width would have in the middle, at most `--au-page-gutter-max` (8rem). A
+page too wide for that ends as far before the frame's end as it starts after its
+beginning. In a window from 140rem a list docks its key figures (the `kpi` of a
 `ListHead`) beside its rows, and a page of the `list` width takes the `wide`
-cap. `anchored` stands there too, without docking. `centred` shares the free
+cap. An app whose main width is another names it once on `:root`:
+
+| Hook                     | Default                | What it sets                                      |
+| ------------------------ | ---------------------- | ------------------------------------------------- |
+| `--au-page-width-anchor` | `--au-page-width-list` | the width every page's start is worked out from   |
+| `--au-page-gutter-max`   | `8rem`                 | the most free room before a page                  |
+
+`anchored` stands there too, without docking. `centred` shares the free
 room out on both sides. On a laptop, where a list fills the room beside
 the navigation, the three are the same.
 

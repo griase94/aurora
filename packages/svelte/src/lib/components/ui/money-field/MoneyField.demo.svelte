@@ -54,7 +54,7 @@
 
 <!-- German product copy: the demo provides the German pack (provideDemoLanguage)
      and marks lang="de"; the English story provides and marks English. -->
-{#snippet mf(id: string, o: { cents?: number; size?: 'default' | 'hero'; role?: 'ausgabe' | 'einnahme' | 'spende'; error?: string; disabled?: boolean; readonly?: boolean; touch?: boolean; required?: boolean; edge?: boolean; label?: string } = {})}
+{#snippet mf(id: string, o: { cents?: number; size?: 'default' | 'strong' | 'hero'; role?: 'ausgabe' | 'einnahme' | 'spende'; error?: string; disabled?: boolean; readonly?: boolean; touch?: boolean; required?: boolean; edge?: boolean; label?: string } = {})}
 	<FieldGroup label={o.label ?? 'Betrag'} for={id} hint={o.size === 'hero' ? 'Der Betrag vom Beleg.' : 'Mehrere Belege? Einfach mit + rechnen.'} required={o.required} error={o.error}>
 		{#snippet children({ describedBy, invalid })}
 			<MoneyField
