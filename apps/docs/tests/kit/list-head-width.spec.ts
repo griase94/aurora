@@ -187,6 +187,27 @@ for (const width of [390, 744, 768, 1440])
       });
   });
 
+test("by the window alone a head is no container and as wide as its content asks", async ({
+  page,
+}) => {
+  const seen = async (args: string) => {
+    await open(page, PLAIN, 1440, 900, args);
+    return page
+      .getByTestId("list-head-scope")
+      .first()
+      .evaluate((head) => {
+        const parent = head.parentElement!;
+        parent.style.cssText = "display: flex; max-width: none; width: 1400px";
+        return [
+          getComputedStyle(head).containerType,
+          head.getBoundingClientRect().width < 1400,
+        ];
+      });
+  };
+  expect(await seen("narrowBy:window")).toEqual(["normal", true]);
+  expect(await seen("")).toEqual(["inline-size", false]);
+});
+
 test("a container named in a part's class does not take its form away", async ({
   page,
 }) => {
