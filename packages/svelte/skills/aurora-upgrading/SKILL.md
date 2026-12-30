@@ -141,12 +141,8 @@ pnpm exec aurora-skills check-screen <files>          # the files this upgrade c
 pnpm exec aurora-check-css                            # after the build: no rule restyles a whole page or list
 ```
 
-Run `check-screen` on `src` once as well; in files the upgrade did not touch, list what it finds
-in the pull request, unfixed. `aurora-check-css` lists every built rule, the app's and the packages', and prints
-the mend under each kind. Search the names it gives in `src`: a rule found there takes the mend if the
-look stays the same. One found only in `node_modules/@aurora/svelte` is a defect of Aurora (step 9), one from
-another package is reported there. What has to stay goes behind `--allow '<start of its selector>'`,
-each with its reason in the pull request. Green: every command in the block exits 0, and the app's type check, lint, unit and build pass.
+Run `check-screen` on `src` once as well; in files the upgrade did not touch, list what it finds in the pull request, unfixed. `aurora-check-css` lists the packages' rules too: search its names in `src`, and take the printed mend there if the look stays. A rule only in
+`node_modules/@aurora/svelte` is a defect (step 9). What has to stay goes behind `--allow '<start of its selector>'`, its reason in the pull request. Green: every command in the block exits 0, and the app's type check, lint, unit and build pass.
 
 ## If this skill misled you
 
