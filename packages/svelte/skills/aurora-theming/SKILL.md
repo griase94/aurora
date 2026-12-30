@@ -1,7 +1,7 @@
 ---
 name: aurora-theming
 description: >-
-  Sets how an app built on the Aurora design system (@aurora/svelte, @aurora/tokens) looks, for the whole app or for one part of it: Light, Dark or system mode, density, the look axes (named presets plus custom values, such as how firmly fields draw their outline or how far buttons are raised) and a brand of the app's own or a tenant's, with its contrast check. Use when asked to change the app's colours, brand, dark mode, spacing or density, to make screens calmer, firmer, quieter, flatter, more tactile or higher in contrast, to give one section a different look from the rest, or when a look is being forced with classes, hex values or copied component CSS.
+  Sets how an app built on the Aurora design system (@aurora/svelte, @aurora/tokens) looks, for the whole app or for one part of it: Light, Dark or system mode, density, the look axes (named presets plus custom values, such as how firmly fields draw their outline, how far buttons are raised or how lively the status colours are) and a brand of the app's own or a tenant's, with its contrast check. Use when asked to change the app's colours, brand, dark mode, spacing or density, to make screens calmer, firmer, quieter, flatter, more tactile or higher in contrast, to give one section a different look from the rest, or when a look is being forced with classes, hex values or copied component CSS.
 ---
 
 # Theming an app with Aurora
@@ -33,13 +33,13 @@ its knobs, and where the stylesheet lies when that path does not exist; an axis 
 
 First, what the person's words name:
 
-| They say                                       | It names                                                                                                                                      |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| "calmer", "firmer", "flatter", "more contrast" | a preset of a look axis                                                                                                                       |
-| "tighter", "more on the screen"                | the density `compact`                                                                                                                         |
-| "some of us work with fingers"                 | nothing to set: a finger gets 44 px controls and rows in every density, a mouse keeps its room; `touch` is for an app that no mouse ever uses |
-| "dark in the evening, by itself"               | the mode `system`: the device keeps the hours, the app has no clock                                                                           |
-| "our colours", "our green"                     | a brand (rung 4)                                                                                                                              |
+| They say                                                                  | It names                                                                                                                                      |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| "calmer", "firmer", "flatter", "livelier status colours", "more contrast" | a preset of a look axis                                                                                                                       |
+| "tighter", "more on the screen"                                           | the density `compact`                                                                                                                         |
+| "some of us work with fingers"                                            | nothing to set: a finger gets 44 px controls and rows in every density, a mouse keeps its room; `touch` is for an app that no mouse ever uses |
+| "dark in the evening, by itself"                                          | the mode `system`: the device keeps the hours, the app has no clock                                                                           |
+| "our colours", "our green"                                                | a brand (rung 4)                                                                                                                              |
 
 Then work down this ladder and stop at the first rung that does it. Each rung further down
 costs the app more to keep, and takes more away from people who pick their own settings.
@@ -54,9 +54,9 @@ workaround, and report it (the skill `aurora-reporting-gaps`), so the default ca
    say: a dense table inside a roomy page, firm outlines on the one form that is filled in
    on a bad screen outdoors. Write that reason beside it, in a comment of one line. (A
    part in another mode: the end of [look-axes.md](references/look-axes.md).)
-3. **`custom` on a look axis**: the element sets the axis's knobs itself, as plain numbers.
-   For a value between two presets, or beyond them. A knob it leaves out keeps the value
-   around it.
+3. **`custom` on a look axis**: the element sets the axis's knobs itself, as plain numbers
+   (in `tones`, literal colours too). For a value between two presets, or beyond them. A knob
+   it leaves out keeps the value around it.
 4. **A brand**: the app's own, or one per tenant, filling the brand's slots. Colours,
    the base radius and the font live here and nowhere else.
    [brand.md](references/brand.md) has the three ways to make one and the contrast check.
@@ -65,11 +65,11 @@ workaround, and report it (the skill `aurora-reporting-gaps`), so the default ca
    keeps the nearest preset.
 
 What stays the library's on every rung: a component's own classes and CSS, the status tones
-(critical, warning, info and success mean the same in every brand), and the roles components
-read (`--au-surface`, `--au-field-edge`, …). A role is a formula over knobs and brand slots;
-set the knob or the slot and the role follows, in every brand and both modes. A role set by
-hand is pinned: it stops following the presets, and a person who asks their system for more
-contrast no longer gets it there.
+(critical, warning, info and success mean the same in every brand; the `tones` axis picks the
+set they come from), and the roles components read (`--au-surface`, `--au-field-edge`, …). A
+role is a formula over knobs and brand slots; set the knob or the slot and the role follows, in
+every brand and both modes. A role set by hand is pinned: it stops following the presets, and a
+person who asks their system for more contrast no longer gets it there.
 
 ## 3. Set it
 
@@ -98,7 +98,7 @@ contrast no longer gets it there.
   ```
 
 - **Custom.** `data-aurora-<axis>="custom"` on the element, and the knobs in its own CSS.
-  A plain number, never a `var()`:
+  A plain value, never a `var()`:
 
   ```css
   .booking-form {

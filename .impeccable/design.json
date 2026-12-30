@@ -492,7 +492,7 @@
     "rules": [
       {
         "name": "The Judgement Rule",
-        "body": "A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours.",
+        "body": "A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours (`--au-figure-*`, `--au-chart-*`). Under the `pop` tones a loss and an error look alike in Light, so an app that shows both on one page stays on `classic`.",
         "section": "colors"
       },
       {
@@ -502,7 +502,7 @@
       },
       {
         "name": "The One Tint Rule",
-        "body": "Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint.",
+        "body": "Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint. The status tones are the exception: in Light the tints, edges and tiles of critical, warn and success have shares of their own on the tones axis (`--au-tones-<tone>-tint`, `-edge`, `-tile`). In Dark critical takes a larger share of a cooler red, so an error never reads as a warning.",
         "section": "colors"
       },
       {

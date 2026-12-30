@@ -226,4 +226,12 @@
       );
     }
   }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-tones]) {
+    --st-paid-ink: var(--au-success-text);
+    --st-over: var(--au-critical-fill);
+    --st-over-ink: var(--au-critical-text);
+  }
 }
