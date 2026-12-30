@@ -138,10 +138,11 @@ pnpm exec aurora-codemods --rule <id> --check src     # each rule from step 5: n
 pnpm exec aurora-upgrade check                       # every kept look in the files (the page: step 6), nothing open
 pnpm exec aurora-context check                       # only with a design-context.json: DESIGN.md is current
 pnpm exec aurora-skills check-screen <files>          # the files this upgrade changed
+pnpm exec aurora-check-css                            # after the build: no rule restyles a whole page or list
 ```
 
-Run `check-screen` on `src` once as well; in files the upgrade did not touch, list what it finds
-in the pull request, unfixed. Green: every command in the block exits 0, and the app's type check, lint, unit and build pass.
+Run `check-screen` on `src` once as well; in files the upgrade did not touch, list what it finds in the pull request, unfixed. `aurora-check-css` lists the packages' rules too: search its names in `src`, and take the printed mend there if the look stays. A rule only in
+`node_modules/@aurora/svelte` is a defect (step 9). What has to stay goes behind `--allow '<start of its selector>'`, its reason in the pull request. Green: every command in the block exits 0, and the app's type check, lint, unit and build pass.
 
 ## If this skill misled you
 

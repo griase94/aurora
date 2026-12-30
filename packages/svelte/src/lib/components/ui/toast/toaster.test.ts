@@ -455,6 +455,20 @@ function fakeTime() {
   };
 }
 
+describe("what its tints lie on", () => {
+  it("an overlay, but not where the toast is itself the tinted surface", () => {
+    const plane = (face: ToastFace) => {
+      render(Toaster, { props: { face } });
+      const found = document.querySelector<HTMLElement>('[data-slot="toaster"]')!.dataset["auroraPlane"];
+      cleanup();
+      return found;
+    };
+    expect(plane("panel")).toBe("overlay");
+    expect(plane("quiet")).toBe("overlay");
+    expect(plane("tint")).toBeUndefined();
+  });
+});
+
 describe("the face", () => {
   const face = () => list()?.getAttribute("data-face");
   const mountIn = async (toastFace: ToastFace | undefined, own?: ToastFace) => {

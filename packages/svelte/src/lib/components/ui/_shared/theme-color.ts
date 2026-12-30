@@ -13,6 +13,8 @@
  * Aurora's goes before them.
  */
 
+import { forgetEdges, readEdges } from "./edge-reread.js";
+
 /**
  * `top` (default) the fill at the page's upper edge, a banner or the top bar,
  * and the ground on a page without a shell; `ground` the page's ground;
@@ -119,6 +121,7 @@ function watch(): () => void {
     frame ||= requestAnimationFrame(() => {
       frame = 0;
       write();
+      readEdges([document.documentElement, document.body, bar, ...(ground ?? [])], tag?.content);
     });
   };
   const { band, bar, ground } = claims.at(-1)?.() ?? {};
@@ -151,7 +154,11 @@ function restart(): void {
   cancelAnimationFrame(idle);
   stop = claims.length > 0 ? watch() : null;
   // An effect that asks again lets go first: the tag stays until the frame says that nobody did.
-  if (!stop) idle = requestAnimationFrame(write);
+  if (!stop)
+    idle = requestAnimationFrame(() => {
+      write();
+      forgetEdges();
+    });
 }
 
 /**

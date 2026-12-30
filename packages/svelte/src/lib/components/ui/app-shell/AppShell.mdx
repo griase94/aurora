@@ -267,6 +267,12 @@ A background of the app's own on `html` or `body` wins, unless it stands in
 Tailwind's base layer or in `aurora.base`, which Aurora's come after: give `--au-page-ground` that
 colour instead.
 
+The edges follow a change of theme while the app runs. On a scrolled page
+Safari on an iPhone or iPad keeps the old ones until something moves (seen in the iOS 27.3
+simulator with test pages, not with this shell), so after a change `body` grows by one pixel for two frames there. A `body` with
+a fixed height does not grow. A bar of your own at the window's edge needs a
+solid `background-color`: a blur or a gradient alone is not read.
+
 `themeColor` says which colour a browser may give its own bars, in one
 `theme-color` tag that follows the theme at run time:
 

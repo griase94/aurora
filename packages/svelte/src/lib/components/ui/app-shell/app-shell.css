@@ -1347,8 +1347,14 @@
     padding-block-end: env(safe-area-inset-bottom, 0px);
     overflow: hidden;
     background: var(--_surface);
-    /* The bleed behind the entering edge covers the arrival's overshoot. */
-    box-shadow: var(--au-elev-4), calc(1.5rem * var(--_drawer-dir)) 0 0 var(--_surface);
+    /* The highest step without its Dark film (--au-elev-4-surface): the drawer is the sidebar over the page
+       and keeps the sidebar's ground, or the tint of the current page would melt into it. The last shadow
+       is the bleed behind the entering edge, for the arrival's overshoot. */
+    box-shadow:
+      var(--au-elev-4-lip),
+      inset 0 0 0 1px var(--au-edge-hairline),
+      var(--au-elev-4-drop),
+      calc(1.5rem * var(--_drawer-dir)) 0 0 var(--_surface);
     border-start-end-radius: var(--au-radius-surface);
     border-end-end-radius: var(--au-radius-surface);
     outline: none;
