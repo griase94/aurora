@@ -54,6 +54,35 @@ describe("a field's ground", () => {
     },
   );
 
+  it("an empty checkbox or radio is filled in like a field: it has the same ground and end", () => {
+    const boxes = lines("checkbox/Checkbox.svelte").filter((l) =>
+      /border-control-border\b|border-severity-critical-accent/.test(l),
+    );
+    expect(boxes).toHaveLength(4);
+    for (const line of boxes) {
+      const disabled = line.includes("border-control-border/60");
+      expect(line).toContain(
+        disabled ? "bg-(--au-field-disabled-ground)" : CLIP,
+      );
+      if (!disabled) expect(line).toMatch(GROUND);
+    }
+    const option = lines("option-grid/OptionGrid.svelte").filter((l) =>
+      l.includes("border-control-border"),
+    );
+    expect(option).toHaveLength(1);
+    expect(option[0]).toMatch(GROUND);
+    expect(option[0]).toContain(CLIP);
+    const css = read("radio-group/radio-group.css");
+    const rules = css.match(/background: var\(--au-field-ground\);[^}]*/g)!;
+    expect(rules).toHaveLength(2); // at rest, and the ring look when chosen
+    for (const rule of rules)
+      expect(rule).toContain("background-clip: var(--au-field-ground-clip)");
+    // The disabled mark, and the disabled card around it.
+    expect(
+      css.match(/background: var\(--au-field-disabled-ground\)/g),
+    ).toHaveLength(2);
+  });
+
   it("no control with a field's edge keeps the card's colour, but the ones nothing is typed into", () => {
     const card = sources.filter((f) =>
       lines(f).some(

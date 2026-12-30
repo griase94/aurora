@@ -361,6 +361,27 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "readonly: 1 draws the lock at the inline end of a read-only field, 0 leaves it out",
   ),
   knob(
+    "marks",
+    "au-marks-frame",
+    "number",
+    { plain: "0", outline: "1", solid: "1" },
+    "marks: 1 frames the check and the cross of a status pill, 0 lets them stand alone",
+  ),
+  knob(
+    "marks",
+    "au-marks-fill",
+    "number",
+    { plain: "0", outline: "0", solid: "1" },
+    "marks: 1 fills the shape of a status pill's mark and cuts the sign out, 0 draws lines",
+  ),
+  knob(
+    "status",
+    "au-status-edge",
+    "percentage",
+    { plain: "0%", edged: "100%" },
+    "status: the share of its tone's edge a status pill draws",
+  ),
+  knob(
     "pinned",
     "au-pinned-fade",
     "dimension",
@@ -681,9 +702,12 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   size(
     "Density",
     "au-form-row-gap",
-    "1rem",
+    "0.75rem",
     "the gap between two fields of one form group, wider from 48rem; a field's own line (hint, status, error) opens its row, and stands inside the gap from 2rem on",
-    { wide: "1.25rem", density: { compact: { value: "1rem" } } },
+    {
+      wide: "1.25rem",
+      density: { compact: { value: "0.75rem", wide: "1rem" } },
+    },
   ),
   size(
     "Density",

@@ -658,7 +658,6 @@ describe("C-DENSITY-1: control heights come from the size tokens", () => {
       "list-toolbar/ListStateLine.svelte",
       "list-toolbar/SearchMode.svelte",
       "pagination/pagination.svelte",
-      "selection-bar/SelectionBar.svelte",
       "stat-card/StatCardStrip.svelte",
     ]);
   });

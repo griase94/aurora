@@ -2149,19 +2149,15 @@ The same idea has the same prop name on every component:
 Do:
 
 ```svelte
-<FormField label="IBAN" description="Without spaces">
-	<IbanField />
-</FormField>
-<Card.Title headingLevel={3}>Payouts</Card.Title>
+<Checkbox description="To your own address">Send a copy</Checkbox>
+<Card title="Payouts" headingLevel={3} />
 ```
 
 Don't:
 
 ```svelte
-<FormField label="IBAN" hint="Without spaces">
-	<IbanField />
-</FormField>
-<Card.Title level={3} as="h3">Payouts</Card.Title>
+<Checkbox hint="To your own address">Send a copy</Checkbox>
+<Card title="Payouts" level={3} as="h3" />
 ```
 
 ### R-NAMES-2: Names are English

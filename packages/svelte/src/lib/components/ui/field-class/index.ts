@@ -113,9 +113,10 @@ export const FIELD_SURFACE = [
   // engine (High Contrast White paints GrayText #600000, the dark red the
   // r5 finish review saw under the Bezeichnung).
   "forced-colors:placeholder:text-[GrayText]",
-  // An example longer than a narrow field ends in „…" rather than a cut
-  // letter beside the invalid mark („z. B. Münche" at 320).
-  "placeholder-shown:text-ellipsis",
+  // A value or example longer than the field ends in „…" rather than a cut
+  // letter beside the invalid mark („z. B. Münche" at 320). While someone
+  // types there the browser scrolls the text and draws no ellipsis.
+  "text-ellipsis",
   // State order: invalid beats hover; a read-only field promises no hover.
   "enabled:hover:not-aria-invalid:[&:not([readonly])]:border-field-edge-hover",
   "aria-invalid:border-severity-critical-accent",
