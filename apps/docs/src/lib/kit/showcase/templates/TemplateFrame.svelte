@@ -26,6 +26,7 @@
     overview: { at: "/" },
     settings: { at: "/settings/claims" },
     "period-close": { at: "/ledger" },
+    import: { at: "/people/import" },
     // A pinned form footer rests on the phone's tab bar only where main scrolls.
     "form-sectioned": { at: "/people/p-0031/edit", scroll: "main" },
   };

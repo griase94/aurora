@@ -358,8 +358,15 @@
 
 	@layer aurora.components {
 		/* C, the dawn-wash tile: the soft brand gradient lit from the top left,
-		   a hairline in the brand and a soft offset shadow. */
+		   a hairline in the brand and a soft offset shadow. A colour with hardly any
+		   hue casts black: a pale grey would cast a white haze in Dark (the share of
+		   hue is `hueShare` of createBrand). A browser without relative colours
+		   keeps the brand's own. */
 		.empty-tile {
+			--_cast: var(--primary);
+			@supports (color: oklch(from light-dark(red, red) l c h)) {
+				--_cast: oklch(from var(--primary) calc(l * clamp(0, (c - 0.02) / 0.04, 1)) c h);
+			}
 			background:
 				radial-gradient(
 					120% 100% at 22% 0%,
@@ -369,7 +376,7 @@
 				var(--gradient-brand-soft);
 			box-shadow:
 				inset 0 0 0 1px color-mix(in oklab, var(--primary) 14%, transparent),
-				0 6px 18px -10px color-mix(in oklab, var(--primary) 45%, transparent);
+				0 6px 18px -10px color-mix(in oklab, var(--_cast) 45%, transparent);
 		}
 	}
 </style>

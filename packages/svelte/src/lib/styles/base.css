@@ -102,6 +102,12 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* A heading that takes the focus from a script, so that a screen reader
+     reads on from there, is no control: a ring round it reads as an error.
+     Forced colours keep theirs (below), and a `focus-ring` still wins. */
+  :where(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus-visible {
+    outline: none;
+  }
   /* Forced colours drop box-shadow rings, so a control that styles focus
      with `ring-*` and `outline-none` would show nothing. The system outline
      comes back here (important in the base layer beats any utility, even an
