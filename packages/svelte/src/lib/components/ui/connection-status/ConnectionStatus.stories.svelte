@@ -48,7 +48,7 @@
 <Story name="Offline" exportName="Offline">
 	{#snippet template()}
 		<div class="flex h-14 max-w-md items-center gap-3 rounded-lg bg-card px-3 shadow-(--shadow-card-edge)">
-			<span class="min-w-0 flex-1 truncate text-base font-semibold">Auslagen</span>
+			<span class="min-w-0 flex-1 truncate text-base font-semibold">Expenses</span>
 			<ConnectionStatus online={false} />
 		</div>
 	{/snippet}
@@ -70,12 +70,12 @@
 </Story>
 
 <!-- Reconnect: toggle the simulated network. Going offline settles for 1s
-     (flaps never show); coming back shows „Wieder online“ for 2s, then nothing. -->
+     (flaps never show); coming back shows „Back online“ for 2s, then nothing. -->
 <Story name="Reconnect" exportName="Reconnect">
 	{#snippet template()}
 		<div class="flex max-w-md flex-col gap-3">
 			<div class="flex h-14 items-center gap-3 rounded-lg bg-card px-3 shadow-(--shadow-card-edge)">
-				<span class="min-w-0 flex-1 truncate text-base font-semibold">Auslagen</span>
+				<span class="min-w-0 flex-1 truncate text-base font-semibold">Expenses</span>
 				<ConnectionStatus online={net} />
 			</div>
 			<label class="flex items-center gap-2 text-sm text-ink-700">
