@@ -8,14 +8,15 @@
   there is no `AppShell` below `provideAurora` or `AuroraRoot`. `themeColor` on `AppShell` or in the context names another:
   `top`, `ground`, `none` or a CSS colour. A `theme-color` tag of the app's own stays in force until the app names one.
 - Find: `grep -rnE "theme-color|themeColor|--au-app-shell-(ground|bar-surface|nav-surface)" src`, and
-  `grep -rnE -A8 "(^|[ ,}])(html|body)[^{;]*\{|<(html|body)" src | grep -E "background|bg-"`. The second lists every
+  `grep -rnE -A8 "(^|[[:space:],}(])(html|body)[^{;]*\{|<(html|body)" src | grep -E "background|bg-"`. The second lists every
   background near `html` and `body`; read the lines above each hit.
 - Do: take out a background on `html` or `body` that only repeats `--background`: outside Tailwind's base layer it covers
   the new colour. Where a bar or the ground has a gradient, name a flat colour as `--au-page-ground` on `html`. Set the
   shell's colours on `html`, not on the shell. Take out a `theme-color` tag with one fixed colour, and a script that writes
   it; mark a pair for the first paint with `data-aurora`. Put `data-theme` and the class or attribute for Dark on `html`.
 - To keep the former look: the CSS below for the window, and for the tag `themeColor="none"` on `AppShell`, or once in
-  `provideAurora` or `AuroraRoot`, which also covers pages without a shell.
+  `provideAurora` or `AuroraRoot`, which also covers pages without a shell. A shell takes the context's value unless it
+  names its own.
 - Check: on a phone the strip at the notch, the strip at the bottom and the page pulled at both ends, in Light and Dark.
 
 ```json aurora-entry
@@ -27,7 +28,7 @@
       "was": "body had --background around every frame, and only a sheet from 40rem gave html its ground.",
       "now": "The window has the bars' fill on a phone and in tone, else the frame's ground.",
       "keep": {
-        "css": "body { background-color: var(--background); } html:not(:has([data-slot=\"app-shell\"][data-frame=\"sheet\"][data-canvas=\"wide\"])) { background-color: transparent; }"
+        "css": ":is(body, html:not(:has([data-slot=\"app-shell\"][data-frame=\"sheet\"][data-canvas=\"wide\"]))) { --_page-ground: initial; }"
       },
       "story": "components-page-frames-appshell--screen-edges",
       "design": ["colour"]

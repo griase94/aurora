@@ -89,7 +89,8 @@ function resolve({ color = "top", band, bar, ground = [] }: ThemeColorClaim): st
   // Whatever fills the band's upper edge from end to end paints it, however the app has wrapped it.
   const over = [...band.querySelectorAll("*")].filter((el) => {
     const box = el.getBoundingClientRect();
-    return box.height > 0 && box.top <= edge.top + 1 && box.width >= edge.width - 1;
+    const fills = box.height > 0 && box.top <= edge.top + 1 && box.width >= edge.width - 1;
+    return fills && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   });
   return flat([...page, ...[band, ...over].flatMap(fillsOf)]);
 }

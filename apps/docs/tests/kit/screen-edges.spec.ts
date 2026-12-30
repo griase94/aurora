@@ -185,12 +185,18 @@ test("the note's way back gives the former colours", async ({ page }) => {
   ] as const) {
     await open(page, width);
     await pick(page, "Frame", frame);
-    await page.addStyleTag({ content: css });
+    // Where the upgrade command puts it.
+    await page.addStyleTag({ content: `@layer aurora.components { ${css} }` });
     const seen = await fills(page);
     expect(seen.body, `${frame} ${width}`).toBe("#ffffff");
     expect(seen.html, `${frame} ${width}`).toBe(
       html === "ground" ? seen.ground : "none",
     );
+    // A background the app gives html itself stays.
+    await page.addStyleTag({
+      content: "@layer base { html { background: #040506; } }",
+    });
+    expect((await fills(page)).html).toBe("#040506");
   }
 });
 
