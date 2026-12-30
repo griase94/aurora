@@ -108,6 +108,7 @@
 	import { overlayMessages } from '../close-button/messages.js';
 	import { listMessages } from './messages.js';
 	import { handOffFocus, ignoreHeldEnter } from '../_shared/hand-off-focus.js';
+	import { useFormBy } from '../_shared/form-by.js';
 	import { tick, untrack } from 'svelte';
 
 	let {
@@ -131,6 +132,12 @@
 	}: ViewTabsProps = $props();
 	const t = useMessages(listMessages, () => ownMessages);
 	const overlay = useMessages(overlayMessages, () => ownMessages);
+	/**
+	 * The phone form, as the list head or the query row around it asks for it (`formBy`),
+	 * else by the window: the views ask their own box, not the row's container.
+	 */
+	const formBy = useFormBy(() => undefined);
+	const byWindow = $derived(formBy() === 'window');
 	const homeLabel = $derived(homeLabelProp ?? t.viewHome);
 
 	const ALL = ALL_VIEW_ID;
@@ -336,7 +343,7 @@
 						<!-- At rest a phone shows the „+“ alone at the strip's end
 						     (named for what it saves); a changed view spells its
 						     offer out at every width. -->
-						<span class={cn(!dirty && '@max-[34rem]/vt:sr-only')}>{t.viewAdd(dirty || saveable)}</span>
+						<span class={cn(!dirty && ['@max-[34rem]/vt:sr-only', byWindow && 'max-md:sr-only'])}>{t.viewAdd(dirty || saveable)}</span>
 					</button>
 				{/snippet}
 			</Popover.Trigger>
@@ -472,7 +479,7 @@
 	     tabs and the actions alike and has the same length in every state. -->
 	<div class="@container/vt min-w-0" data-slot="view-tabs" data-placement="B" bind:this={rootEl}>
 		<div
-			class="flex min-w-0 items-end gap-x-3 border-b border-border/60 @max-[34rem]/vt:gap-x-1"
+			class={['flex min-w-0 items-end gap-x-3 border-b border-border/60 @max-[34rem]/vt:gap-x-1', byWindow && 'max-md:gap-x-1']}
 			onclickcapture={onClickCapture}
 		>
 			<!-- 40px under a mouse and 44px under a finger, in every density: the
@@ -539,10 +546,13 @@
 	<!-- „+ Ansicht“ ends the chip line it belongs to, as it ends B's tab
 	     bar: on a line of its own it cost C a whole band that B and A do not
 	     pay, so a side-by-side comparison was not fair. A phone's chips
-	     scroll in the room left of it; from 34rem they take what they need,
+	     scroll in the room left of it; in the wide form they take what they need,
 	     and when they wrap it stays on their FIRST line (hull to hull, 44
 	     and 40px alike), never centred between two. -->
-	<div class="@container/vt flex min-w-0 items-start gap-x-2 [&>:first-child]:min-w-0 [&>:first-child]:flex-[1_1_0%] @min-[34rem]/vt:[&>:first-child]:flex-[0_1_auto]" data-slot="view-tabs" data-placement="C" bind:this={rootEl}>
+	<div class={[
+			'@container/vt flex min-w-0 items-start gap-x-2 [&>:first-child]:min-w-0 [&>:first-child]:flex-[1_1_0%]',
+			byWindow ? 'md:@min-[34rem]/vt:[&>:first-child]:flex-[0_1_auto]' : '@min-[34rem]/vt:[&>:first-child]:flex-[0_1_auto]'
+		]} data-slot="view-tabs" data-placement="C" bind:this={rootEl}>
 		<FilterChips
 			options={all.map((v) => ({ value: v.id === ALL ? '' : v.id, label: v.label }))}
 			active={active ?? ''}

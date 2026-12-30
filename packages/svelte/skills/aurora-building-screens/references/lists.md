@@ -53,7 +53,7 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
    there the open search, the triggers, the sort and the key figures in a row. Give them their
    column and add no window breakpoint around or inside them: the head shows the right one of a
    `filter` or `sort` snippet's two carriers by itself. A class of your own that has to know the
-   form asks `@max-[34rem]/list:` or `@min-[34rem]/list:`, never `md:`. Look at the list at 390,
+   form asks `list-phone:` or `list-wide:`, never `md:`. Look at the list at 390,
    744 and 1440 px.
 5. **Selection and bulk actions.** Selection is page state, not URL state, and covers only
    rows that are shown: a filter that hides a selected row drops it from the selection. A

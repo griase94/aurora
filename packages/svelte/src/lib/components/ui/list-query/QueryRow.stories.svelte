@@ -195,6 +195,39 @@
 	{#snippet template()}{#snippet body()}<QueryScreen kind="inbox" search="?kategorie=Bewirtung" />{/snippet}{@render screen(body)}{/snippet}
 </Story>
 
+<!--
+	A whole list page (head, key figures, query row, rows) at either value of
+	`formBy`. In a window of 744 or 1024 px the two differ at 744 alone.
+-->
+<Story
+	name="Form by"
+	exportName="FormBy"
+	argTypes={{
+		formBy: { control: "inline-radio", options: ["window", "width"], description: "The list head's `formBy`: the row in it follows." },
+		selecting: { control: "boolean", description: "Story arg, not a component prop: a selection runs." },
+		filtered: { control: "boolean", description: "Story arg, not a component prop: a filter is set." },
+		tools: { control: "boolean", description: "Story arg, not a component prop: a view switch and two actions." },
+	} as never}
+	args={{ formBy: "window", selecting: false, filtered: false, tools: true } as never}
+>
+	{#snippet template(args)}
+		{@const a = args as unknown as { formBy: "window" | "width"; selecting: boolean; filtered: boolean; tools: boolean }}
+		{#snippet body()}
+			{#key `${a.selecting} ${a.filtered}`}
+				<QueryScreen
+					kind="members"
+					formBy={a.formBy}
+					figures
+					tools={a.tools}
+					search={a.selecting || a.filtered ? "?beitrag=offen" : undefined}
+					selecting={a.selecting ? "visible" : undefined}
+				/>
+			{/key}
+		{/snippet}
+		{@render screen(body)}
+	{/snippet}
+</Story>
+
 <!-- The three anatomies on the same list. -->
 <Story name="Anatomies" exportName="Anatomies">
 	{#snippet template()}

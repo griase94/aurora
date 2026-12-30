@@ -1,0 +1,60 @@
+/*
+ * The two forms of a list's parts as variants: `list-phone:` and `list-wide:`
+ * for the list head, the query row and the lines under them, `kpis-phone:` and
+ * `kpis-wide:` for a strip of key figures.
+ *
+ * THE RULE, once. `formBy` says what a part asks. "window" (the default): the
+ * phone form in a window under 48rem and in a part under 34rem, the wide form
+ * only where both are wide. "width": the part's own 34rem alone.
+ *
+ * No variant asks the window. The part's box changes its container's NAME
+ * instead (ui/_shared/list-forms.css): it is `list-handheld` where the window
+ * decides for the phone, `list` everywhere else, so one of the two answers and
+ * the server's markup is right before any script runs.
+ *
+ * A container of another name does not stop a query on its way up: a head
+ * inside another head's rows would get two answers where one asks the window
+ * and the other its width. The `:not()` drops the outer one's answer. It knows
+ * one change of `formBy` on the way down, not a second one inside that.
+ *
+ * Variants only: no rule here reaches the cascade, so the file needs no layer.
+ */
+
+@custom-variant list-phone {
+  @container list (width < 34rem) {
+    @slot;
+  }
+  @container list-handheld (width >= 0) {
+    &:where(:not([data-form-by="window"] [data-form-by="width"] *)) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant list-wide {
+  @container list (width >= 34rem) {
+    @media (width >= 48rem) {
+      @slot;
+    }
+    @media (width < 48rem) {
+      &:where(:not([data-form-by="width"] [data-form-by="window"] *)) {
+        @slot;
+      }
+    }
+  }
+}
+
+@custom-variant kpis-phone {
+  @container kpis (width < 34rem) {
+    @slot;
+  }
+  @container kpis-handheld (width >= 0) {
+    @slot;
+  }
+}
+
+@custom-variant kpis-wide {
+  @container kpis (width >= 34rem) {
+    @slot;
+  }
+}

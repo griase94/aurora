@@ -13,6 +13,7 @@
 	import { TOOLBAR_BUTTON, PRIMARY_COMPACT, PRIMARY_LABEL } from "./toolbar-class.js";
 	import type { ToolbarAction } from "./tiers.js";
 	import { Button } from "../button/index.js";
+	import type { Snippet } from "svelte";
 	import { StatCard, StatCardStrip } from "../stat-card/index.js";
 	import { EntityList, EntityRow } from "../entity-row/index.js";
 	import { AppShell } from "../app-shell/index.js";
@@ -116,7 +117,7 @@
 	/** Proof for the Escape row of the keymap table. */
 	async function proveEscapeClears({ canvasElement }: { canvasElement: HTMLElement }) {
 		const canvas = within(canvasElement);
-		// The width decides which field stands: the row's input from 34rem of the head, the
+		// The width decides which field stands: the row's input in the wide form, the
 		// title bar's SearchMode below it. Both clear on Escape, so the play
 		// proves whichever one a reader sees (it threw at 390 by focusing the
 		// hidden row input).
@@ -143,7 +144,7 @@
 		source: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte",
 		anatomy: [
 			{ n: 1, label: "Hero — h1, meta, the one primary action", selector: '[data-slot="list-head-hero"]' },
-			{ n: 2, label: "Title bar — sticks under 34rem of the head and carries the tools there", selector: '[data-slot="list-head-bar"]' },
+			{ n: 2, label: "Title bar — sticks in the phone form and carries the tools there", selector: '[data-slot="list-head-bar"]' },
 			{ n: 3, label: "Row 1 — lens, search, filter, sort, actions", selector: '[data-slot="toolbar-row"]' },
 			{ n: 4, label: "Row 2 — the state band (ListStateLine)", selector: '[data-slot="list-state"]' },
 			{ n: 5, label: "The list body — rows, empty state, pagination", selector: '[data-slot="list-body"]' },
@@ -164,11 +165,11 @@
 			},
 			{
 				size: "Head primary",
-				classes: 'Button size="md" + PRIMARY_COMPACT — a square under 34rem of the head, with its word from there',
+				classes: 'Button size="md" + PRIMARY_COMPACT — a square in the phone form, with its word from there',
 				guard: "tests/unit/kit-adoption-guard.test.ts",
 			},
 			{
-				size: "Title bar under 34rem",
+				size: "Title bar in the phone form",
 				classes: "h-11 — 44 px, the touch floor",
 				guard: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
 			},
@@ -242,6 +243,7 @@
 				description:
 					"Row 1 or a line of its own — measured, not chosen: from 1280 up the row cannot hold five counted chips beside the search: at 1440 it stands at its 1136 cap and they still spill (ListHead.svelte:203-214).",
 			},
+			formBy: { control: "inline-radio", options: ["window", "width"] },
 			rail: { control: "boolean" },
 			sticky: { control: "boolean" },
 			title: { control: "text" },
@@ -267,6 +269,7 @@
 		args: {
 			title: "Mitglieder",
 			lensFrom: "row",
+			formBy: "window",
 			rail: false,
 			sticky: true,
 			parts: ALL_PARTS,
@@ -653,9 +656,11 @@
 	</div>
 </Story>
 
-<Story name="Selection mode" exportName="SelectionMode" asChild>
+<Story name="Selection mode" exportName="SelectionMode">
+	{#snippet template(args)}
 	<ListHead
 		title="Mitglieder"
+		formBy={(args as { formBy?: "window" | "width" }).formBy}
 		meta={metaLine}
 		kpi={kpiStrip}
 		search={SEARCH}
@@ -685,6 +690,7 @@
 		}}
 		children={listBody}
 	/>
+	{/snippet}
 </Story>
 
 <!--
@@ -706,29 +712,52 @@
 </Story>
 
 <!--
-	The head asks its own width, not the window's: under 34rem (544 px) it has the
-	phone's form in every window, from there the wide one. Look at it in a wide
-	window: four boxes, two forms.
+	Both values of `formBy` over each other. By the window (unset) a head has the
+	phone form in a window under 48rem and in a box under 34rem (544 px); by its
+	width in such a box alone. So the two differ in a window of 544 to 767 px, and
+	in a wide window the boxes show the two forms.
 -->
 <Story name="Own width" exportName="OwnWidth" asChild>
 	<div class="flex flex-col gap-10">
-		{#each [400, 543, 544, 720] as width (width)}
-			<section>
-				<p class="mb-2 text-meta font-medium text-ink-500">{width} px: {width < 544 ? "the phone's form" : "the wide form"}</p>
-				<div data-testid="own-width-{width}" class="max-w-full" style="width: {width}px">
-					<ListHead
-						title="Mitglieder"
-						meta={metaLine}
-						primary={primaryAction}
-						kpi={kpiStrip}
-						search={SEARCH}
-						lens={lensChips}
-						filter={filterTrigger}
-						sort={sortControl}
-						actions={ACTIONS}
-						children={listBody}
-					/>
-				</div>
+		{#each [0, 400, 543, 544, 720] as width (width)}
+			{#each ["window", "width"] as const as formBy (formBy)}
+				<section>
+					<p class="mb-2 text-meta font-medium text-ink-500">{width ? `${width} px` : "The whole width"}, formBy="{formBy}"</p>
+					<div data-testid="own-width-{formBy}-{width}" class="max-w-full" style:width={width ? `${width}px` : undefined}>
+						<ListHead
+							title="Mitglieder"
+							{formBy}
+							meta={metaLine}
+							primary={primaryAction}
+							kpi={kpiStrip}
+							search={SEARCH}
+							lens={lensChips}
+							filter={filterTrigger}
+							sort={sortControl}
+							actions={ACTIONS}
+							children={listBody}
+						/>
+					</div>
+				</section>
+			{/each}
+		{/each}
+	</div>
+</Story>
+
+<!-- Heads and strips inside a head of the other value: the nearest one answers. For the width spec. -->
+<Story name="Nested forms" exportName="NestedForms" tags={["!dev"]} asChild>
+	{#snippet head(formBy: "window" | "width", kpi: Snippet, body: Snippet)}
+		<div data-testid="nested-{formBy}">
+			<ListHead title="Mitglieder" {formBy} {kpi} search={SEARCH} sort={sortControl} children={body} />
+		</div>
+	{/snippet}
+	<div class="flex flex-col gap-10">
+		{#each [["window", "width"], ["width", "window"]] as const as [outer, inner] (outer)}
+			<section data-testid="outer-{outer}">
+				{#snippet strip()}<StatCardStrip formBy={inner} children={kpiCards} />{/snippet}
+				{#snippet nestedStrip()}<StatCardStrip children={kpiCards} />{/snippet}
+				{#snippet nested()}{@render head(inner, nestedStrip, listBody)}{/snippet}
+				{@render head(outer, strip, nested)}
 			</section>
 		{/each}
 	</div>
@@ -784,11 +813,11 @@
 	name="In a shell"
 	exportName="InShell"
 	parameters={{ layout: "fullscreen" }}
-	argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, selecting: { control: "boolean" }, sticky: { control: "boolean" }, way: { control: "boolean" } } as never}
-	args={{ scroll: "document", titleInBar: "scrolled", selecting: false, sticky: true, way: false } as never}
+	argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, selecting: { control: "boolean" }, sticky: { control: "boolean" }, way: { control: "boolean" }, formBy: { control: "inline-radio", options: ["window", "width"] } } as never}
+	args={{ scroll: "document", titleInBar: "scrolled", selecting: false, sticky: true, way: false, formBy: "window" } as never}
 >
 	{#snippet template(args)}
-		{@const a = args as unknown as { scroll: "document" | "main"; titleInBar: "scrolled"; selecting: boolean; sticky: boolean; way: boolean }}
+		{@const a = args as unknown as { scroll: "document" | "main"; titleInBar: "scrolled"; selecting: boolean; sticky: boolean; way: boolean; formBy: "window" | "width" }}
 		<AuroraRoot brand={FIELD_BRAND}>
 			<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL} scroll={a.scroll} titleInBar={a.titleInBar} backInBar={a.way ? "scrolled" : "never"}>
 				<div class="px-4 py-6 sm:px-6 sm:[--au-page-pad:1.5rem]">
@@ -799,6 +828,7 @@
 						primary={primaryAction}
 						search={SEARCH}
 						lens={lensChips}
+						formBy={a.formBy}
 						sticky={a.sticky}
 						selectionBar={BulkBar}
 						selection={a.selecting ? SHELL_SELECTION : null}

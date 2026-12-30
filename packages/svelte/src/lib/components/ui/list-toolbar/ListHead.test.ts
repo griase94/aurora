@@ -64,19 +64,19 @@ describe("ListHead — the bands and their order", () => {
     }
   });
 
-  it("puts the title in the page h1 and the primary beside the bar, on a row of its own under 34rem", () => {
+  it("puts the title in the page h1 and the primary beside the bar, on a row of its own in the phone form", () => {
     const { container } = render(Harness, { props: { title: "Rechnungen" } });
     const h1 = screen.getByRole("heading", { level: 1, name: "Rechnungen" });
     const primary = screen.getByTestId("primary-content");
     // HEADER_ACTION "row": the primary is the bar's sibling in the
-    // hero, so a stuck bar stays one title line; from 34rem the hero's grid
+    // hero, so a stuck bar stays one title line; in the wide form the hero's grid
     // puts it in the bar's right column.
     const slot = primary.closest('[data-slot="list-head-primary"]')!;
     expect(slot.getAttribute("data-primary-placement")).toBe("row");
     const bar = container.querySelector('[data-slot="list-head-bar"]')!;
     expect(bar.contains(primary)).toBe(false);
     expect(slot.parentElement).toBe(bar.parentElement);
-    expect(slot.className).toContain("@min-[34rem]/list:col-start-2");
+    expect(slot.className).toContain("list-wide:col-start-2");
     // ONE text node for the name: two spans behind a media query would put it
     // in the accessible tree twice („Rechnungen Rechnungen").
     expect(h1.textContent!.trim()).toBe("Rechnungen");
@@ -473,7 +473,7 @@ describe("ListHead — the title is optional", () => {
   });
 
   it("gives the phone no 44px title line when nothing else sits on it", () => {
-    const PHONE_LINE = "@max-[34rem]/list:min-h-11";
+    const PHONE_LINE = "list-phone:min-h-11";
     const line = (c: HTMLElement) =>
       c.querySelector('[data-slot="list-head-title-line"]');
     const bare = render(Harness, {

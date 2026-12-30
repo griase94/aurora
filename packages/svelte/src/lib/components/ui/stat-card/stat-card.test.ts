@@ -227,14 +227,14 @@ describe("StatCard — locale", () => {
 });
 
 describe("StatCardStrip — axis", () => {
-  it("is a 2-col grid under 34rem of its width and an equal-width row from there", () => {
+  it("is a 2-col grid in the phone form and an equal-width row in the wide one", () => {
     const { container } = render(StripHarness, { props: {} });
     const strip = container.querySelector<HTMLElement>(
       '[data-slot="stat-card-strip"]',
     )!;
     expect(strip.dataset["orientation"]).toBe("horizontal");
     const words = strip.className.split(/\s+/);
-    expect(words).toContain("@max-[34rem]/kpis:grid-cols-2");
+    expect(words).toContain("kpis-phone:grid-cols-2");
     expect(words).toContain("flex");
     // The strip cannot ask about itself: the box around it is the container.
     expect(strip.parentElement!.className).toContain("kpi-cq");
@@ -248,9 +248,9 @@ describe("StatCardStrip — axis", () => {
       '[data-slot="stat-card-strip"]',
     )!;
     // Below the rail breakpoint it is byte-identical to the horizontal strip …
-    expect(strip.className).toContain("@max-[34rem]/kpis:grid-cols-2");
+    expect(strip.className).toContain("kpis-phone:grid-cols-2");
     // … and only the container flips axis at 2240px. The docked column is
-    // narrower than 34rem and no phone: it answers to no phone query.
+    // narrow and no phone: it answers to no phone query.
     expect(strip.className).toContain("rail:flex-col");
     expect(strip.parentElement!.className).toContain("rail:[container-name:none]");
     // Exactly one copy of each card exists (a duplicated strip would break
@@ -270,9 +270,9 @@ describe("StatCardStrip — axis", () => {
       '[data-slot="stat-card-strip"]',
     )!;
     expect(strip.className).toContain(
-      "@max-[34rem]/kpis:[&>*:nth-child(odd):last-child]:col-span-2",
+      "kpis-phone:[&>*:nth-child(odd):last-child]:col-span-2",
     );
-    // … and only under 34rem, where the strip is a grid. From there it is a
+    // … and only in the phone form, where the strip is a grid. In the wide one it is a
     // flex row, where a column span means nothing at all.
     expect(strip.className).not.toMatch(
       /(^|\s)\[&>\*:nth-child\(odd\):last-child\]/,
@@ -286,8 +286,8 @@ describe("StatCardStrip — axis", () => {
     // neighbour's value with it, and no card reserves an empty second line.
     const { container } = render(StatCard, { props: base });
     const card = container.querySelector<HTMLElement>('[data-slot="stat-card"]')!;
-    expect(card.className).toContain("in-data-[density=card]:@max-[34rem]/kpis:grid-rows-subgrid");
-    expect(card.className).toContain("in-data-[density=card]:@max-[34rem]/kpis:row-span-4");
+    expect(card.className).toContain("in-data-[density=card]:kpis-phone:grid-rows-subgrid");
+    expect(card.className).toContain("in-data-[density=card]:kpis-phone:row-span-4");
     expect(card.innerHTML).not.toContain("min-h-8.5");
     // A size container on the card itself would bring layout containment,
     // and a contained grid ignores subgrid: the baseline would split again

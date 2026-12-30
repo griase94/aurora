@@ -513,7 +513,7 @@
     "list-query/QueryRow.svelte": {
       "C-COLL-2": 1,
       "C-OPEN-1": 1,
-      "C-RESP-1": 2,
+      "C-RESP-1": 3,
       "C-ROOT-1": 1,
       "C-ROOT-3": 1,
       "C-TESTID-1": 2,
@@ -545,6 +545,7 @@
       "C-ROOT-3": 1
     },
     "list-query/ViewTabs.svelte": {
+      "C-RESP-1": 3,
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
@@ -599,7 +600,7 @@
     },
     "list-toolbar/ToolbarOverflow.svelte": {
       "C-DOC-1": 3,
-      "C-RESP-1": 2,
+      "C-RESP-1": 3,
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,

@@ -66,6 +66,10 @@
 		slashShortcut?: boolean;
 		/** A crowded row: a view switch before the search, two actions after the sort. */
 		tools?: boolean;
+		/** What the head asks for its phone form (ListHead's `formBy`). */
+		formBy?: 'window' | 'width';
+		/** A strip of key figures over the row. */
+		figures?: boolean;
 		/**
 		 * The shipped head over the same rows (today's list): ListHead
 		 * without `query`, as the routes ship it before adoption: a title,
@@ -91,6 +95,7 @@
 	import List from '@lucide/svelte/icons/list';
 	import type { ToolbarAction } from '../../../../../../packages/svelte/src/lib/components/ui/list-toolbar/tiers.js';
 	import ListHead from '../../../../../../packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte';
+	import { StatCard, StatCardStrip } from '../../../../../../packages/svelte/src/lib/components/ui/stat-card/index.js';
 	// The demo's bulk bar is the Mitglieder one, as on the page it mirrors.
 	import BulkBar from '../stand-ins/BulkBar.svelte';
 	import QueryHarness from './QueryHarness.svelte';
@@ -159,6 +164,8 @@
 		groupByMonth = false,
 		slashShortcut = false,
 		tools = false,
+		formBy,
+		figures = false,
 		legacy = false
 	}: QueryScreenProps = $props();
 	const lf = useListFormat();
@@ -244,6 +251,15 @@
 	});
 </script>
 
+{#snippet keyFigures()}
+	<StatCardStrip label="Key figures">
+		<StatCard label="Collected" value="€25,875.00" format="money" />
+		<StatCard label="Open" value="€4,120.00" format="money" />
+		<StatCard label="Overdue" value="€980.00" format="money" />
+		<StatCard label="Exempt" value="12" format="count" />
+	</StatCardStrip>
+{/snippet}
+
 <!-- An article: a demo screen is a self-contained composition, and its
      ListHead <header> must not become the docs page's banner landmark. -->
 <article class="min-w-0">
@@ -293,6 +309,8 @@
 		{:else}
 		<ListHead
 			title={setup.title}
+			{formBy}
+			kpi={figures ? keyFigures : undefined}
 			view={tools ? VIEW : undefined}
 			actions={tools ? ACTIONS : []}
 			query={{

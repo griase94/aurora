@@ -45,7 +45,7 @@ export const wideHead = (wide: () => boolean = () => true) =>
   vi
     .spyOn(HTMLElement.prototype, "offsetWidth", "get")
     .mockImplementation(function (this: HTMLElement) {
-      if (!this.className.includes("/list:w-[2px]")) return 0;
+      if (!this.className.includes("list-wide:w-[2px]")) return 0;
       return wide() ? 2 : 1;
     });
 

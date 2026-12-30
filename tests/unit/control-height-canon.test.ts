@@ -163,7 +163,7 @@ describe("not yet on the tokens: form fields, option rows and the form CTA — f
   });
 });
 
-describe("not yet on the tokens: row controls — 40px with a mouse, 44px under a finger", () => {
+describe("not yet on the tokens: row controls — h-11 md:h-10, with the min-height released", () => {
   const ROWS: Array<[string, string]> = [
     ["TOOLBAR_CONTROL", TOOLBAR_CONTROL],
     ["TOOLBAR_BUTTON", TOOLBAR_BUTTON],
@@ -171,15 +171,22 @@ describe("not yet on the tokens: row controls — 40px with a mouse, 44px under 
 
   // A height or, for the Button's text sizes, a minimum height (a label
   // that wraps at 200 % text grows the button instead of being clipped).
-  it.each(ROWS)("%s steps 40 → 44 with the pointer", (name, cls) => {
-    expect(cls, name).toMatch(/(^|\s)h-10(\s|$)/);
-    expect(cls, name).toMatch(/(^|\s)min-h-10(\s|$)/);
-    expect(cls, name).toMatch(/(^|\s)pointer-coarse:h-11(\s|$)/);
-    expect(cls, name).toMatch(/(^|\s)pointer-coarse:min-h-11(\s|$)/);
+  it.each(ROWS)("%s steps 44 → 40 at md", (name, cls) => {
+    expect(cls, name).toMatch(/(^|\s)(min-)?h-11(\s|$)/);
+    expect(cls, name).toMatch(/(^|\s)md:(min-)?h-10(\s|$)/);
   });
 
-  it.each(ROWS)("%s has no height that hangs on a width", (name, cls) => {
-    expect(cls, name).not.toMatch(/(^|\s)(max-)?(sm|md|lg|xl):(min-)?h-/);
+  it.each(ROWS)(
+    "%s releases its min-height at md (the bug class)",
+    (name, cls) => {
+      assertMinHeightReleased(cls, name);
+    },
+  );
+
+  it.each(ROWS)("%s never uses the lg breakpoint", (name, cls) => {
+    expect(cls, `${name}: the breakpoint is always md`).not.toMatch(
+      /\blg:h-\d/,
+    );
   });
 });
 

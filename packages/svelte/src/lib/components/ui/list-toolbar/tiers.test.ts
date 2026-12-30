@@ -99,7 +99,7 @@ describe("the exported pair and the head's own row", () => {
 
   it("adds the head's width to `md` in the head's row, and to nothing else", () => {
     expect(rowInlineClass("md")).toBe(
-      `${inlineClass("md")} @min-[34rem]/list:block`,
+      `${inlineClass("md")} list-wide:block`,
     );
     for (const tier of ["lg", "xl", "never"] as const)
       expect(rowInlineClass(tier)).toBe(inlineClass(tier));

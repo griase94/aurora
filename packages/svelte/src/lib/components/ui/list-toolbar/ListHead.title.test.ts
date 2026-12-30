@@ -55,7 +55,7 @@ describe("ListHead hands its title to the shell", () => {
     expect(last(onTitle)).toBe("Members");
   });
 
-  it("takes it back in selection in the phone's form, and keeps it from 34rem of the head", async () => {
+  it("takes it back in selection in the phone's form, and keeps it in the wide form", async () => {
     for (const [phone, during] of [
       [true, null],
       [false, "Members"],

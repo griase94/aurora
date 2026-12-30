@@ -63,7 +63,7 @@ describe("ListHead query — row 1 and the state band", () => {
     d.destroy();
   });
 
-  it("asks the sort snippet for each placement once: the row from 34rem, the bar on a phone", () => {
+  it("asks the sort snippet for each placement once: the row in the wide form, the bar on a phone", () => {
     const d = demo();
     render(Harness, { props: { controller: d.controller, withSort: true } });
     const placements = screen

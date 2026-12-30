@@ -16,8 +16,8 @@
  *
  * The tiers are the measured ones from the width probe:
  *
- *   'md'    a head from 34rem of its own width (outside a list's head: a
- *                    window from 768): the query row's second line, beside the
+ *   'md'    a head in its wide form (outside a list's head: a window
+ *                    from 768): the query row's second line, beside the
  *                    triggers that fold into „+ Filter“ as the room runs out:
  *                    the one primary bulk action of a list (Mitglieder's
  *                    „Erinnern“, at 768 it hid behind a dot on the ⋯)
@@ -31,12 +31,12 @@
  * 'lg' and 'xl' stay steps of the WINDOW: an app chose them by name against
  * its own shell, and no width of the head gives today's answer at 1024, 1280
  * and 1440 at once (a page without a shell is 60rem wide at 1024, one beside a
- * sidebar at 1280 just over that). A head under 34rem holds every action in
+ * sidebar at 1280 just over that). A head in the phone form holds every action in
  * its ⋯, whatever the window measures; that is ListHead's doing.
  */
 import type { Component } from "svelte";
 
-/** The width from which an action may claim its inline place: `md` of the list's head (34rem), `lg` and `xl` of the window. */
+/** The width from which an action may claim its inline place: `md` is the list head's wide form, `lg` and `xl` of the window. */
 export type ActionTier = "md" | "lg" | "xl" | "never";
 
 export interface ToolbarAction {
@@ -134,15 +134,15 @@ export function inlineClass(tier: ActionTier): string {
 }
 
 /**
- * {@link inlineClass} for the row of a list's head, where `md` is 34rem of the
- * head: a container variant sorts after the window's, so inside a head its own
- * width answers and outside one the window does. The menu is portalled out of
+ * {@link inlineClass} for the row of a list's head, where `md` is the head's
+ * wide form: `list-wide:` sorts after the window's variants, so inside a head its
+ * form answers and outside one the window does. The menu is portalled out of
  * the head and cannot ask it, so ToolbarOverflow leaves `md` out of the row's
  * menu: where the row is drawn, that action stands in it.
  */
 export function rowInlineClass(tier: ActionTier): string {
   return tier === "md"
-    ? `${inlineClass(tier)} @min-[34rem]/list:block`
+    ? `${inlineClass(tier)} list-wide:block`
     : inlineClass(tier);
 }
 

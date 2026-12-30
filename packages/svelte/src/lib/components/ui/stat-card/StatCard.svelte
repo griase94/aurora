@@ -92,13 +92,13 @@
 	 * people read values from, or a figure with its own jump-off, belongs in the
 	 * dataviz `StatTile` (that family is locked); a local KPI tile is a drift finding.
 	 *
-	 * DENSITY comes from the STRIP and only UNDER 34rem: a card reads
-	 * `data-density` off its container and every override is `@max-[34rem]/kpis:`. Four
+	 * DENSITY comes from the STRIP and only IN THE PHONE FORM: a card reads
+	 * `data-density` off its container and every override is `kpis-phone:`. Four
 	 * full cards cost a phone 168px before the first row of the list, and a KPI
 	 * strip that pushes the work below the fold is one nobody scrolls back up
 	 * to. Compact turns the card into one CELL of a single card: 56px, label
 	 * text-meta, value 16 instead of 30, no surface of its own — the strip draws the one surface
-	 * and the hairlines between the cells. From 34rem the same node is a framed
+	 * and the hairlines between the cells. In the wide form the same node is a framed
 	 * card again, which is why this is a set of overrides rather than a variant.
 	 */
 	import { Skeleton } from '../skeleton/index.js';
@@ -134,9 +134,9 @@
 	 * selector is written against the container attribute directly.
 	 */
 	const COMPACT =
-		'in-data-[density=compact]:@max-[34rem]/kpis:gap-1 in-data-[density=compact]:@max-[34rem]/kpis:rounded-none ' +
-		'in-data-[density=compact]:@max-[34rem]/kpis:shadow-none in-data-[density=compact]:@max-[34rem]/kpis:bg-transparent ' +
-		'in-data-[density=compact]:@max-[34rem]/kpis:px-3 in-data-[density=compact]:@max-[34rem]/kpis:py-2';
+		'in-data-[density=compact]:kpis-phone:gap-1 in-data-[density=compact]:kpis-phone:rounded-none ' +
+		'in-data-[density=compact]:kpis-phone:shadow-none in-data-[density=compact]:kpis-phone:bg-transparent ' +
+		'in-data-[density=compact]:kpis-phone:px-3 in-data-[density=compact]:kpis-phone:py-2';
 
 	/**
 	 * In the two-column phone grid of a card strip, the cards share their
@@ -145,14 +145,14 @@
 	 * two, and no card reserves an empty second label line.
 	 */
 	const SUBGRID =
-		'in-data-[density=card]:@max-[34rem]/kpis:row-span-4 in-data-[density=card]:@max-[34rem]/kpis:grid in-data-[density=card]:@max-[34rem]/kpis:grid-rows-subgrid in-data-[density=card]:@max-[34rem]/kpis:content-start ' +
+		'in-data-[density=card]:kpis-phone:row-span-4 in-data-[density=card]:kpis-phone:grid in-data-[density=card]:kpis-phone:grid-rows-subgrid in-data-[density=card]:kpis-phone:content-start ' +
 		// The compact cell shares its rows the same way (label, value, meta;
 		// the sub is hidden there). Sinking the value to the cell's floor
 		// aligned two values only while neither cell had a meta: the Spenden
 		// „Versandt" pill lifted „1 von 4" 43px above „1.650,00 €".
 		// The row gap is the value's and the meta's own top space, so the
 		// third track costs nothing when no cell in the row has a meta.
-		'in-data-[density=compact]:@max-[34rem]/kpis:row-span-3 in-data-[density=compact]:@max-[34rem]/kpis:grid in-data-[density=compact]:@max-[34rem]/kpis:grid-rows-subgrid in-data-[density=compact]:@max-[34rem]/kpis:content-start in-data-[density=compact]:@max-[34rem]/kpis:gap-y-0';
+		'in-data-[density=compact]:kpis-phone:row-span-3 in-data-[density=compact]:kpis-phone:grid in-data-[density=compact]:kpis-phone:grid-rows-subgrid in-data-[density=compact]:kpis-phone:content-start in-data-[density=compact]:kpis-phone:gap-y-0';
 
 	/**
 	 * The value split before its cents, for the demoted cents (never a break
@@ -209,7 +209,7 @@
 			></span>
 		{/if}
 		<span
-			class="text-figure-label min-w-0 break-words hyphens-auto [hyphenate-limit-chars:8_4_4] in-data-[density=compact]:@max-[34rem]/kpis:leading-4"
+			class="text-figure-label min-w-0 break-words hyphens-auto [hyphenate-limit-chars:8_4_4] in-data-[density=compact]:kpis-phone:leading-4"
 		>
 			{label}
 		</span>
@@ -219,11 +219,11 @@
 	     (text-figure-fit reads 100cqi). It sits here and not on the card,
 	     because a container's layout containment would cut the card out of
 	     the strip's subgrid, and the shared baseline with it. -->
-	<span class="@container block min-w-0 tabular-nums in-data-[density=compact]:@max-[34rem]/kpis:pt-1">
+	<span class="@container block min-w-0 tabular-nums in-data-[density=compact]:kpis-phone:pt-1">
 	<span
 		data-slot="stat-card-value"
 		class={[
-			'block text-figure-fit tabular-nums [--figure-fit-max:var(--text-figure-s)] in-data-[density=compact]:@max-[34rem]/kpis:[--figure-fit-size:1rem] in-data-[density=compact]:@max-[34rem]/kpis:leading-5',
+			'block text-figure-fit tabular-nums [--figure-fit-max:var(--text-figure-s)] in-data-[density=compact]:kpis-phone:[--figure-fit-size:1rem] in-data-[density=compact]:kpis-phone:leading-5',
 			// The floor gives way where even it would not fit (a narrow card),
 			// but never below the body size (at 200 % text a value shrank to 8.5px, smaller than at 100 %). A grid that can be that
 			// narrow stacks its cards instead (auto-fit, ~14rem a card).
@@ -241,13 +241,13 @@
 		<!-- The sub-line is the first thing a 56px cell has no room for, and on a
 		     phone the strip's summary already carries the year it anchors. -->
 		<span
-			class="min-w-0 break-words hyphens-auto [hyphenate-limit-chars:8_4_4] text-meta tabular-nums text-ink-500 in-data-[density=compact]:@max-[34rem]/kpis:hidden"
+			class="min-w-0 break-words hyphens-auto [hyphenate-limit-chars:8_4_4] text-meta tabular-nums text-ink-500 in-data-[density=compact]:kpis-phone:hidden"
 			>{sub}</span
 		>
 	{/if}
 
 	{#if meta}
-		<span class="mt-0.5 flex flex-wrap items-center gap-1.5 in-data-[density=compact]:@max-[34rem]/kpis:mt-1.5">{@render meta()}</span>
+		<span class="mt-0.5 flex flex-wrap items-center gap-1.5 in-data-[density=compact]:kpis-phone:mt-1.5">{@render meta()}</span>
 	{/if}
 	{/if}
 </svelte:element>

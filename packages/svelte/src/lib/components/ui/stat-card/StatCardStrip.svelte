@@ -1,6 +1,8 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
 	import '../_shared/list-measure.css'; // the cap, --au-list-max-width
+	import '../_shared/list-forms.css'; // the frame as a container
+	import type { FormBy } from '../_shared/form-by.js';
 	/**
 	 * Layout axis: the strip couples to the rail.
 	 *
@@ -15,7 +17,7 @@
 	/**
 	 * `card` — N framed cards at every width.
 	 * `compact` — ONE card whose cells are divided by inset hairlines in a strip
-	 *   UNDER 34rem, and the framed cards again from there. Four framed cards
+	 *   IN THE PHONE FORM, and the framed cards again from there. Four framed cards
 	 *   cost 168px on a 375px screen; the same four figures cost 56 in one card.
 	 *
 	 * It is a width switch inside ONE DOM, not two strips behind two
@@ -44,10 +46,17 @@
 		 * posture, not a view.
 		 */
 		collapsible?: boolean;
-		/** The one-line summary a strip under 34rem shows while it is folded. */
+		/** The one-line summary a strip in the phone form shows while it is folded. */
 		summary?: Snippet;
 		/** Accessible name when the strip is a meaningful group. */
 		label?: string;
+		/**
+		 * What decides between two columns (the phone form) and a row. Unset, the
+		 * strip follows the list head around it, else `"window"`: two columns in a
+		 * window under 48rem, and in a strip under 34rem. `"width"` asks the strip's
+		 * own 34rem alone: a small tablet has the row.
+		 */
+		formBy?: FormBy;
 		class?: string;
 		[key: `data-${string}`]: string | undefined;
 	}
@@ -56,12 +65,13 @@
 <script lang="ts">
 	/**
 	 * StatCardStrip — the container that gives a row of StatCards its discipline:
-	 * 2 columns under 34rem of its own width, an equal-width flex row from there,
+	 * 2 columns in the phone form, an equal-width flex row in the wide one,
 	 * and the rail axis at ultra-wide.
 	 *
-	 * The outer box is the container (`kpis`) and fills its parent; `class` lands
-	 * on it. The plain classes are the row's, the phone's form is what the
-	 * container adds: a strip docked in a rail drops the container's NAME, so the
+	 * The outer box is the container and fills its parent; `class` lands
+	 * on it. The plain classes are the row's, the phone form is what
+	 * `kpis-phone:` adds (what it asks: `formBy`, styles/list-variants.css): a
+	 * strip docked in a rail drops the container's NAMES, so the
 	 * narrow column of a very wide window keeps the framed cards.
 	 *
 	 * Strip grammar (enforced by tests/unit/stat-card-strip-grammar.test.ts):
@@ -78,6 +88,8 @@
 	 * is money + count + ratio by design. What must not drift is how a number is
 	 * written, not which kind of number it is.
 	 */
+	import { useFormBy } from '../_shared/form-by.js';
+
 	let {
 		children,
 		orientation = 'horizontal',
@@ -86,9 +98,11 @@
 		collapsible = false,
 		summary,
 		label,
+		formBy: ownFormBy,
 		class: className,
 		...rest
 	}: StatCardStripProps = $props();
+	const formBy = useFormBy(() => ownFormBy);
 
 	let open = $state(false);
 	const panelId = $props.id();
@@ -103,48 +117,49 @@
 	 * the row. Even counts never match and pay nothing; a strip that gains or
 	 * loses a tile keeps filling without anyone editing a prop.
 	 *
-	 * Only under 34rem: from there the strip is a flex row, where `col-span`
+	 * Only in the phone form: from there the strip is a flex row, where `col-span`
 	 * means nothing and the wrap already balances (a 5-up degrades to 4+1). The spanning tile grows WIDER, never taller — no second anatomy.
 	 */
 	const FILL_ODD =
-		'@max-[34rem]/kpis:[&>*:nth-child(odd):last-child]:col-span-2 ' +
+		'kpis-phone:[&>*:nth-child(odd):last-child]:col-span-2 ' +
 		// The spanning tile is two columns plus a gap wide. Its figure is sized
 		// from ONE column's content width (text-figure-fit's basis), so it
 		// matches the figures beside it instead of growing to 40px.
-		'@max-[34rem]/kpis:[&>*:nth-child(odd):last-child]:[--figure-fit-basis:calc((100cqi-0.75rem)/2-var(--card-pad))]';
+		'kpis-phone:[&>*:nth-child(odd):last-child]:[--figure-fit-basis:calc((100cqi-0.75rem)/2-var(--card-pad))]';
 
 	// An equal-width row that wraps once the cards would fall below a readable
-	// 160px, so a 5-up strip degrades to 4+1 instead of five slivers. A strip
-	// between the phone's form and 45rem takes 120px: four figures stand in one
-	// row on a small tablet, where 160 broke them 3+1.
-	const ROW =
-		'flex flex-wrap gap-3 [&>*]:min-w-40 [&>*]:flex-1 @min-[34rem]/kpis:@max-[45rem]/kpis:[&>*]:min-w-30';
+	// 160px, so a 5-up strip degrades to 4+1 instead of five slivers.
+	const ROW = 'flex flex-wrap gap-3 [&>*]:min-w-40 [&>*]:flex-1';
 
-	// Under 34rem two columns. `rail` additionally flips to a column at 2240px.
-	const BASE = `${ROW} @max-[34rem]/kpis:grid @max-[34rem]/kpis:grid-cols-2 @max-[34rem]/kpis:[&>*]:min-w-0 ${FILL_ODD}`;
+	// In the phone form two columns.
+	const BASE = `${ROW} kpis-phone:grid kpis-phone:grid-cols-2 kpis-phone:[&>*]:min-w-0 ${FILL_ODD}`;
 
-	const AXIS: Record<StatCardStripOrientation, string> = {
-		horizontal: BASE,
-		rail: `${BASE} rail:flex-col rail:[&>*]:flex-none`
-	};
+	/** `rail` additionally flips to a column at 2240px. */
+	const axis = $derived(orientation === 'rail' && 'rail:flex-col rail:[&>*]:flex-none');
+
+	/**
+	 * A strip that asks its own width has the row on a small tablet too, where 160px
+	 * would break four figures 3+1: up to 45rem its cards take 120px.
+	 */
+	const narrowCards = $derived(formBy() === 'width' && 'kpis-wide:@max-[45rem]/kpis:[&>*]:min-w-30');
 
 	/** The container, on the frame. A docked strip answers to no phone query: see above. */
 	const frame = $derived(['kpi-cq w-full min-w-0', orientation === 'rail' && 'rail:[container-name:none]']);
 
 	/**
-	 * Under 34rem: ONE card with inset hairlines, not N cards with gaps. The
+	 * In the phone form: ONE card with inset hairlines, not N cards with gaps. The
 	 * dividers are `divide-x`/`divide-y` on the grid rather than borders on the
 	 * cells — a border per cell doubles up between neighbours and draws the
 	 * outer edge twice over the card's own. Two columns, because three 56px
 	 * cells on a 375px screen leave each label 104px and „Wirtsch.
 	 * Geschäftsbetrieb" wants three lines in that.
 	 *
-	 * From 34rem the same children are the flex row of `BASE` again: no
+	 * In the wide form the same children are the flex row of `BASE` again: no
 	 * dividers, the gap back, and every card has its frame
 	 * from `StatCard`'s own `card` surface.
 	 */
 	const COMPACT_CELLS =
-		`${BASE} @max-[34rem]/kpis:gap-0 @max-[34rem]/kpis:divide-x @max-[34rem]/kpis:divide-y @max-[34rem]/kpis:divide-hairline`;
+		`${BASE} kpis-phone:gap-0 kpis-phone:divide-x kpis-phone:divide-y kpis-phone:divide-hairline`;
 </script>
 
 {#if density === 'compact'}
@@ -156,14 +171,15 @@
 		aria-label={label}
 		role={label ? 'group' : undefined}
 		class={[frame, className]}
+		data-kpis-by={formBy()}
 		{...rest}
 	>
-	<div class="@max-[34rem]/kpis:overflow-clip @max-[34rem]/kpis:rounded-surface @max-[34rem]/kpis:bg-card @max-[34rem]/kpis:shadow-elev-1">
+	<div class="kpis-phone:overflow-clip kpis-phone:rounded-surface kpis-phone:bg-card kpis-phone:shadow-elev-1">
 		<!-- Above the summary, with a hairline of its own — the plate's
 		     `.lkm-meter` (`listenkopf-v2-mobile.html:482`). The meter itself
 		     decides its inset: full-bleed runs the first segment into the card's
 		     corner radius, where a 4px sphere disappears. -->
-		{#if meter}<div class="hidden pt-2 @max-[34rem]/kpis:block">{@render meter()}</div>{/if}
+		{#if meter}<div class="hidden pt-2 kpis-phone:block">{@render meter()}</div>{/if}
 
 		{#if collapsible}
 			<button
@@ -172,7 +188,7 @@
 				aria-expanded={open}
 				aria-controls={panelId}
 				onclick={() => (open = !open)}
-				class="hidden min-h-11 w-full items-center gap-2 px-3 py-1.5 text-start @max-[34rem]/kpis:flex text-sm text-ink-700 focus-visible:focus-ring-inset"
+				class="hidden min-h-11 w-full items-center gap-2 px-3 py-1.5 text-start kpis-phone:flex text-sm text-ink-700 focus-visible:focus-ring-inset"
 			>
 				<!-- The slot is a flex row, not a truncating span: a summary that
 				     wants a right-hand fact („3 Sphären") has to be able to place
@@ -199,7 +215,7 @@
 
 		<!--
 			The fold is a grid-rows transition, and only the phone's form folds: a
-			strip that is closed there is fully open from 34rem, where the
+			strip that is closed there is fully open in the wide form, where the
 			summary button that would reopen it is not drawn.
 
 			`invisible` WHILE FOLDED. The cells are
@@ -211,7 +227,7 @@
 
 			`visibility` rather than `inert`, and that is the whole care here.
 			`inert` is an attribute, so it cannot carry a breakpoint — and `open`
-			is state, not a width. From 34rem the fold is opened by CSS while `open`
+			is state, not a width. In the wide form the fold is opened by CSS while `open`
 			is still false, so `inert={!open}` would have made every desktop KPI
 			card unfocusable on a page nobody had clicked. The container's variant is
 			scoped to the width where the fold is real, and `visibility: hidden`
@@ -226,13 +242,13 @@
 			id={panelId}
 			class={[
 				'grid grid-rows-[1fr] transition-[grid-template-rows,visibility] duration-(--dur-base) ease-(--ease-out) motion-reduce:transition-none',
-				collapsible && !open && '@max-[34rem]/kpis:invisible @max-[34rem]/kpis:grid-rows-[0fr]'
+				collapsible && !open && 'kpis-phone:invisible kpis-phone:grid-rows-[0fr]'
 			]}
 		>
-			<div class="min-h-0 min-w-0 @max-[34rem]/kpis:overflow-clip">
+			<div class="min-h-0 min-w-0 kpis-phone:overflow-clip">
 				<div
 					data-testid="kpi-strip-cells"
-					class={['kpi-cells', COMPACT_CELLS, collapsible && '@max-[34rem]/kpis:border-t @max-[34rem]/kpis:border-hairline']}
+					class={['kpi-cells', COMPACT_CELLS, narrowCards, collapsible && 'kpis-phone:border-t kpis-phone:border-hairline']}
 				>
 					{@render children()}
 				</div>
@@ -245,14 +261,14 @@
 	     style of its own. It is the outer element, so a caller's `class`
 	     (placement: col-span, self-*, order-*) lands here; the attributes
 	     stay on the strip itself. -->
-	<div data-list-measure="" class={[frame, className]}>
+	<div data-list-measure="" class={[frame, className]} data-kpis-by={formBy()}>
 		<div
 			data-slot="stat-card-strip"
 			data-orientation={orientation}
 			data-density="card"
 			aria-label={label}
 			role={label ? 'group' : undefined}
-			class={['kpi-cells', AXIS[orientation]]}
+			class={['kpi-cells', BASE, axis, narrowCards]}
 			{...rest}
 		>
 			{@render children()}
@@ -264,16 +280,13 @@
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 	@layer aurora.components {
-		.kpi-cq {
-			container: kpis / inline-size;
-		}
 		/* Two tiles side by side need about 17rem: at 150 % text and
 		   up on a phone (or 125 % on a 320 screen) two columns left „1.242,00 €"
 		   running into its neighbour in the compact cells and an 11px figure
 		   under a larger caption in the cards. One column then:
 		   every tile full width, the odd last tile no longer spans, its figure
 		   sized from its own width, and the compact dividers horizontal only. */
-		@container kpis (max-width: 17rem) {
+		@container kpis-box (max-width: 17rem) {
 			.kpi-cells {
 				grid-template-columns: minmax(0, 1fr);
 			}

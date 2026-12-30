@@ -9,9 +9,9 @@
     "viewport": 9
   },
   "list-toolbar/toolbar-class.ts": {
-    "viewport": 6
+    "viewport": 8
   },
   "list-toolbar/ToolbarOverflow.svelte": {
-    "viewport": 2
+    "viewport": 3
   }
 }

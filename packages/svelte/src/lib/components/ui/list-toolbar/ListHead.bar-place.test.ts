@@ -96,7 +96,7 @@ describe("ListHead pinAt", () => {
     expect(takes()).toBe(false);
     expect(line().contains(screen.getByTestId("meta-content"))).toBe(true);
     expect(line().hasAttribute("style")).toBe(false);
-    expect(line().className).toContain("@max-[34rem]/list:border-b");
+    expect(line().className).toContain("list-phone:border-b");
     expect(screen.getByTestId("list-head-scope").className).not.toContain(
       BAR_PLACE_FLAG,
     );
@@ -172,7 +172,7 @@ describe("ListHead pinAt", () => {
     expect(takes()).toBe(true);
   });
 
-  it("bar: does nothing without a shell, unpinned, in a wide shell, in a head from 34rem, or over a strip of links", async () => {
+  it("bar: does nothing without a shell, unpinned, in a wide shell, in the wide form, or over a strip of links", async () => {
     await mount({ pinAt: "bar" }, document.body);
     expect(takes()).toBe(false);
     cleanup();
@@ -207,22 +207,22 @@ describe("ListHead pinAt", () => {
     for (const pinAt of ["bar", "under-bar"]) {
       const view = await mount({ pinAt, search, withTitle: false, withPrimary: false });
       expect(takes()).toBe(pinAt === "bar");
-      expect(line().className).toContain("/list:sticky");
+      expect(line().className).toContain("list-phone:sticky");
       await view.rerender({ selection: selection() });
       expect(takes()).toBe(false);
-      expect(line().className).not.toContain("/list:sticky");
-      expect(line().className).toContain("/list:border-b");
+      expect(line().className).not.toContain("list-phone:sticky");
+      expect(line().className).toContain("list-phone:border-b");
       await view.rerender({ withTitle: true });
       expect(takes()).toBe(pinAt === "bar");
-      expect(line().className).toContain("/list:sticky");
+      expect(line().className).toContain("list-phone:sticky");
       cleanup();
     }
   });
 
   it("bar: as wide as the bar in every window, under the bar only in a phone's", async () => {
-    const bleed = () => line().className.split(" ").filter((c) => c.includes("list:-mx-"));
+    const bleed = () => line().className.split(" ").filter((c) => c.includes("list-phone:-mx-"));
     await mount({ pinAt: "bar" });
-    expect(bleed()).toEqual([expect.stringMatching(/^@max/)]);
+    expect(bleed()).toEqual([expect.stringMatching(/^list-phone:/)]);
     cleanup();
     await mount({});
     expect(bleed()).toEqual([expect.stringMatching(/^max-md:/)]);

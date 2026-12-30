@@ -1,8 +1,9 @@
 /**
- * The list head and the query row leave the phone's form by their own width
- * (34rem, 544px at the default text size), what is fixed to the window by the
- * window, targets by the pointer. Measured, because the unit tests have no
- * layout.
+ * The two forms of a list's parts (`formBy`). By the window, the default: the
+ * phone form in a window under 48rem and in a part under 34rem (544px at the
+ * default text size). By the width: the part's own 34rem alone. What is fixed
+ * to the window follows the window at both, a target the window and the
+ * pointer. Measured, because the unit tests have no layout.
  */
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -19,6 +20,16 @@ const OWN_WIDTH = `${HEAD}--own-width`;
 const QUERY = "components-data-display-list-query-queryrow--playground";
 const QUERY_SELECTION =
   "components-data-display-list-query-queryrow--selection";
+/** The same page as QUERY with key figures, `formBy` and a selection as args. */
+const QUERY_FORM = "components-data-display-list-query-queryrow--form-by";
+const STRIP = "components-data-display-statcardstrip--playground";
+const NESTED = `${HEAD}--nested-forms`;
+const BY_WIDTH = "formBy:width";
+/** The story of a selection whose `formBy` is an arg, and the args that start it. */
+const SELECTIONS = [
+  [SELECTION, ""],
+  [QUERY_FORM, "selecting:!true"],
+] as const;
 
 async function open(
   page: Page,
@@ -139,21 +150,121 @@ for (const [px, expected] of [
   });
 }
 
-test("every head of a page asks its own width", async ({ page }) => {
-  await open(page, OWN_WIDTH, 1440);
-  for (const px of [400, 543, 544, 720]) {
-    const head = await form(
-      page,
-      `[data-testid="own-width-${px}"] [data-testid="list-head-scope"]`,
-    );
-    expect(head).toMatchObject(px < 544 ? PHONE : WIDE);
-  }
-});
+for (const width of [390, 744, 767, 768, 1440])
+  test(`every head of a page has the form its formBy asks for at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, OWN_WIDTH, width);
+    await settled(page);
+    for (const by of ["window", "width"])
+      for (const px of [0, 400, 543, 544, 720]) {
+        const head = await form(
+          page,
+          `[data-testid="own-width-${by}-${px}"] [data-testid="list-head-scope"]`,
+        );
+        const phone = head.width < 544 || (by === "window" && width < 768);
+        expect(head, `${by} ${px}`).toMatchObject(phone ? PHONE : WIDE);
+        expect(head.overflow, `${by} ${px}`).toBeLessThanOrEqual(0);
+      }
+  });
 
-test("a small tablet has the wide form, in the shell and in a card there", async ({
+for (const [width, height] of [
+  [700, 900],
+  [744, 1133],
+  [767, 900],
+] as const)
+  test(`by default a full-width list keeps the phone form at ${width}`, async ({
+    page,
+  }) => {
+    for (const id of [PLAIN, QUERY, QUERY_FORM, IN_SHELL]) {
+      await open(page, id, width, height);
+      const head = await form(page);
+      expect(head.width, id).toBeGreaterThan(544);
+      expect(head, id).toMatchObject(PHONE);
+      expect(head.overflow).toBeLessThanOrEqual(0);
+    }
+    const bar = page.locator('[data-slot="list-head-bar"]').first();
+    expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe(
+      "sticky",
+    );
+  });
+
+/** How many cards of the first strip stand in its first row, and whether the strip is a grid. */
+const strip = (page: Page, root = "body") =>
+  page
+    .locator(`${root} .kpi-cells`)
+    .first()
+    .evaluate((cells) => {
+      const tops = [...cells.children].map((c) =>
+        Math.round(c.getBoundingClientRect().top),
+      );
+      return {
+        inRow: tops.filter((t) => t === tops[0]).length,
+        display: getComputedStyle(cells).display,
+      };
+    });
+
+for (const [args, width, expected] of [
+  ["", 744, { display: "grid", inRow: 2 }],
+  ["", 1440, { display: "flex", inRow: 4 }],
+  [BY_WIDTH, 390, { display: "grid", inRow: 2 }],
+  [BY_WIDTH, 744, { display: "flex", inRow: 4 }],
+] as const)
+  test(`a strip alone at ${width}${args && ", by its width"}: ${expected.inRow} in a row`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${storyUrl(STRIP)}${args && `&args=${args}`}`);
+    await page.locator(".kpi-cells").first().waitFor();
+    expect(await strip(page)).toEqual(expected);
+  });
+
+for (const width of [744, 1440])
+  test(`the nearest head answers for what stands in it at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, NESTED, width);
+    await settled(page);
+    const byWindow = width < 768;
+    for (const [outer, inner] of [
+      ["window", "width"],
+      ["width", "window"],
+    ]) {
+      const at = `[data-testid="outer-${outer}"]`;
+      const nested = `${at} [data-testid="nested-${inner}"]`;
+      const phone = (by: string) => by === "window" && byWindow;
+      // The outer head's own line: its nested head has tools of its own.
+      const own = await page.locator(at).evaluate((root) => {
+        const head = root.querySelector('[data-testid="list-head-scope"]')!;
+        const nearest = (el: Element) =>
+          el.parentElement!.closest('[data-testid="list-head-scope"]');
+        const drawn = (selector: string) =>
+          [...head.querySelectorAll(selector)].filter(
+            (el) => nearest(el) === head && el.getClientRects().length > 0,
+          ).length;
+        return {
+          searchButton: drawn('[data-testid="list-head-search"]'),
+          fields: drawn('[data-testid="member-search"]'),
+        };
+      });
+      expect(own, `outer ${outer}`).toEqual({
+        searchButton: phone(outer!) ? 1 : 0,
+        fields: phone(outer!) ? 0 : 1,
+      });
+      expect(
+        await form(page, `${nested} [data-testid="list-head-scope"]`),
+      ).toMatchObject(phone(inner!) ? PHONE : WIDE);
+      // The outer head's strip has the other value by its own prop, the inner one follows its head.
+      const grid = { display: phone(inner!) ? "grid" : "flex" };
+      expect(await strip(page, at)).toMatchObject(grid);
+      expect(await strip(page, nested)).toMatchObject(grid);
+    }
+  });
+
+test("by its width a small tablet has the wide form, in the shell and in a card there", async ({
   page,
 }) => {
-  await open(page, IN_SHELL, 744);
+  await open(page, IN_SHELL, 744, 900, BY_WIDTH);
   const inShell = await form(page);
   expect(inShell.width).toBeLessThan(744 - 80);
   expect(inShell).toMatchObject({ ...WIDE });
@@ -201,34 +312,41 @@ function selection(page: Page) {
   });
 }
 
-for (const id of [SELECTION, QUERY_SELECTION])
-  for (const width of [390, 640, 744, 767])
-    test(`${id}: one line for the selection, and its foot on the window at ${width}`, async ({
-      page,
-    }) => {
-      await open(page, id, width);
-      await settled(page);
-      const s = await selection(page);
-      expect([s.exits, s.counts]).toEqual([1, 1]);
-      // The container does not tie a fixed foot to the head's box.
-      expect(s.fixed).toBe(true);
-      expect(s.bottom).toBe(0);
-      expect(s.left).toBe(0);
-      expect(s.width).toBe(width);
-      // The list keeps room for the foot: its last row can stand above it.
-      await page.evaluate(() =>
-        window.scrollTo(0, document.documentElement.scrollHeight),
-      );
-      const free = await page.evaluate(() => {
-        const rows = document.querySelectorAll('[data-slot="entity-row"]');
-        const last = rows[rows.length - 1]!.getBoundingClientRect();
-        const foot = document
-          .querySelector('[data-slot="sticky-action-bar"]')!
-          .getBoundingClientRect();
-        return foot.top - last.bottom;
-      });
-      expect(free).toBeGreaterThanOrEqual(0);
+for (const [id, width, args] of [
+  ...[SELECTION, QUERY_SELECTION].flatMap((id) =>
+    [390, 640, 744, 767].map((width) => [id, width, ""] as const),
+  ),
+  ...SELECTIONS.map(
+    ([id, args]) =>
+      [id, 744, [args, BY_WIDTH].filter(Boolean).join(";")] as const,
+  ),
+])
+  test(`${id}: one line for the selection, and its foot on the window at ${width}${args && ` (${args})`}`, async ({
+    page,
+  }) => {
+    await open(page, id, width, 900, args);
+    await settled(page);
+    const s = await selection(page);
+    expect([s.exits, s.counts]).toEqual([1, 1]);
+    // The container does not tie a fixed foot to the head's box.
+    expect(s.fixed).toBe(true);
+    expect(s.bottom).toBe(0);
+    expect(s.left).toBe(0);
+    expect(s.width).toBe(width);
+    // The list keeps room for the foot: its last row can stand above it.
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    const free = await page.evaluate(() => {
+      const rows = document.querySelectorAll('[data-slot="entity-row"]');
+      const last = rows[rows.length - 1]!.getBoundingClientRect();
+      const foot = document
+        .querySelector('[data-slot="sticky-action-bar"]')!
+        .getBoundingClientRect();
+      return foot.top - last.bottom;
     });
+    expect(free).toBeGreaterThanOrEqual(0);
+  });
 
 /** Puts the box the first head stands in out of sight, or back, as a closed tab does. */
 async function hide(page: Page, hidden: boolean) {
@@ -249,24 +367,24 @@ for (const [from, to] of [
   test(`a head hidden at ${from} and shown at ${to} has the form it is shown in`, async ({
     page,
   }) => {
-    const turn = async (id: string) => {
-      await open(page, id, from);
+    const turn = async (id: string, args: string) => {
+      await open(page, id, from, 900, args);
       await box(page, from - 32);
       await hide(page, true);
       await page.setViewportSize({ width: to, height: 900 });
       await box(page, to - 32);
       await hide(page, false);
     };
-    for (const id of [PLAIN, QUERY]) {
-      await turn(id);
+    for (const id of [PLAIN, QUERY_FORM]) {
+      await turn(id, BY_WIDTH);
       expect(await form(page)).toMatchObject(to < 544 ? PHONE : WIDE);
       if (to < 544) {
         await page.getByTestId("list-head-search").click();
         await expect(page.getByTestId("list-head-search-input")).toBeFocused();
       }
     }
-    for (const id of [SELECTION, QUERY_SELECTION]) {
-      await turn(id);
+    for (const [id, args] of SELECTIONS) {
+      await turn(id, [args, BY_WIDTH].filter(Boolean).join(";"));
       expect(await said(page)).toMatchObject({ exits: 1, counts: 1, own: 1 });
       await expect(page.getByTestId("selection-exit")).toBeVisible();
     }
@@ -377,16 +495,25 @@ for (const id of [SELECTION, QUERY_SELECTION]) {
   });
 }
 
-for (const [head, width, inRow] of [
-  [390, 390, false],
-  [660, 700, true],
-  [600, 767, true],
+for (const [head, width, by, inRow] of [
+  [390, 390, "window", false],
+  [390, 390, "width", false],
+  [660, 700, "window", false],
+  [660, 700, "width", true],
+  [600, 767, "window", false],
+  [600, 767, "width", true],
 ] as const)
-  test(`a head of ${head} at ${width} draws the selection's controls in the ${inRow ? "row" : "title"}'s place`, async ({
+  test(`by the ${by} a head of ${head} at ${width} draws the selection's controls in the ${inRow ? "row" : "title"}'s place`, async ({
     page,
   }) => {
-    for (const id of [SELECTION, QUERY_SELECTION]) {
-      await open(page, id, width);
+    for (const [id, args] of SELECTIONS) {
+      await open(
+        page,
+        id,
+        width,
+        900,
+        [args, `formBy:${by}`].filter(Boolean).join(";"),
+      );
       await box(page, head);
       expect(await said(page)).toEqual({
         exits: 1,
@@ -408,7 +535,7 @@ test("the exit and select-all keep the focus when their line changes its place",
   page,
 }) => {
   for (const id of ["selection-exit", "selection-all-open"]) {
-    await open(page, SELECTION, 767);
+    await open(page, SELECTION, 767, 900, BY_WIDTH);
     await box(page, 700);
     for (const px of [420, 700]) {
       if (px === 420) await page.getByTestId(id).focus();
@@ -461,6 +588,7 @@ test("a bar in the flow stands 16px over the quick rows of a narrow head", async
 test.describe("first paint", () => {
   test.use({ javaScriptEnabled: false });
   const BARS = ["sticky", "docked", "plain"] as const;
+  const FORMS = ["window", "width"] as const;
   const html: Record<string, string> = {};
 
   test.beforeAll(async () => {
@@ -512,10 +640,14 @@ test.describe("first paint", () => {
           ),
       };
       /* eslint-enable @typescript-eslint/no-explicit-any */
-      for (const name of BARS)
-        html[name] = render(ListHead, {
+      for (const [name, formBy] of BARS.flatMap((b) =>
+        FORMS.map((f) => [b, f] as const),
+      ))
+        html[`${name} ${formBy}`] = render(ListHead, {
           props: {
             title: "Members",
+            // Unset is the window: the default has to be right without a word.
+            formBy: formBy === "width" ? formBy : undefined,
             state: { resultCount: 3, totalCount: 20, onReset: noop },
             children: createRawSnippet(() => ({ render: () => "<p>Rows</p>" })),
             selectionBar: bars[name],
@@ -539,14 +671,19 @@ test.describe("first paint", () => {
   });
 
   for (const name of BARS)
-    for (const [head, width, own, title] of [
-      [390, 390, 1, false],
-      [400, 1440, 0, true],
-      [660, 700, 1, true],
-      [600, 767, 1, true],
-      [600, 768, 0, true],
+    for (const [head, width, own, title, formBy] of [
+      [390, 390, 1, false, "window"],
+      [400, 1440, 0, true, "window"],
+      [660, 700, 1, false, "window"],
+      [600, 767, 1, false, "window"],
+      [600, 768, 0, true, "window"],
+      [390, 390, 1, false, "width"],
+      [400, 1440, 0, true, "width"],
+      [660, 700, 1, true, "width"],
+      [600, 767, 1, true, "width"],
+      [600, 768, 0, true, "width"],
     ] as const)
-      test(`a ${name} bar, a head of ${head} at ${width}: the ${own ? "head" : "bar"} draws the exit before any script`, async ({
+      test(`by the ${formBy}, a ${name} bar, a head of ${head} at ${width}: the ${own ? "head" : "bar"} draws the exit before any script`, async ({
         page,
       }) => {
         const styles = readdirSync(
@@ -559,7 +696,7 @@ test.describe("first paint", () => {
               .map((f) => `<link rel="stylesheet" href="/assets/${f}">`)
               .join(
                 "",
-              )}</head><body style="margin:0"><div style="width:${head}px">${html[name]}</div></body></html>`,
+              )}</head><body style="margin:0"><div style="width:${head}px">${html[`${name} ${formBy}`]}</div></body></html>`,
           }),
         );
         await page.setViewportSize({ width, height: 900 });
@@ -573,22 +710,24 @@ test.describe("first paint", () => {
         expect(s.exits + docked).toBe(name === "docked" ? own + 1 : 1);
         expect(s.titles).toEqual([title]);
         const band = page.getByTestId("toolbar-state");
-        const aside = head < 544 && (own === 1 || name === "docked");
+        const phone = head < 544 || (formBy === "window" && width < 768);
+        const aside = phone && (own === 1 || name === "docked");
         if (aside) await expect(band).toBeHidden();
         else await expect(band).toBeVisible();
       });
 });
 
-for (const [head, width, form] of [
-  [600, 700, "wide"],
-  [400, 1440, "phone"],
-  [400, 700, "phone"],
-  [600, 1440, "wide"],
+for (const [head, width, form, args] of [
+  [600, 700, "wide", BY_WIDTH],
+  [600, 700, "phone", ""],
+  [400, 1440, "phone", ""],
+  [400, 700, "phone", ""],
+  [600, 1440, "wide", ""],
 ] as const)
-  test(`a filter that hides its carriers by the window is there in a head of ${head} at ${width}`, async ({
+  test(`a filter that hides its carriers by the window is there in a head of ${head} at ${width}${args && ` (${args})`}`, async ({
     page,
   }) => {
-    await open(page, PLAIN, width);
+    await open(page, PLAIN, width, 900, args);
     const row = page
       .locator('[data-slot="toolbar-row"]')
       .getByRole("button", { name: "Filter", includeHidden: true })
@@ -661,28 +800,36 @@ test("the filters' line stands 16px under the search's where the row wraps", asy
 }) => {
   await open(page, PLAIN, 1440);
   await box(page, 700);
-  const [find, narrow] = await Promise.all(
-    ["toolbar-row-find", "toolbar-row-narrow"].map(
-      async (slot) =>
-        (await page.locator(`[data-slot="${slot}"]`).boundingBox())!,
-    ),
-  );
-  expect(narrow!.y - (find!.y + find!.height)).toBe(16);
+  const gap = async () => {
+    const [find, narrow] = await Promise.all(
+      ["toolbar-row-find", "toolbar-row-narrow"].map(
+        async (slot) =>
+          (await page.locator(`[data-slot="${slot}"]`).boundingBox())!,
+      ),
+    );
+    return narrow!.y - (find!.y + find!.height);
+  };
+  expect(await gap()).toBe(16);
+  await setOnRoot(page, "--au-list-line-gap", "0.5rem");
+  expect(await gap()).toBe(8);
 });
 
 test("a lens on its own line stands 8px under the filters", async ({
   page,
 }) => {
   await open(page, `${HEAD}--all-variants`, 1440);
-  const gap = await page
-    .locator('[data-slot="toolbar-lens-line"]')
-    .first()
-    .evaluate(
-      (el) =>
-        el.getBoundingClientRect().top -
-        el.previousElementSibling!.getBoundingClientRect().bottom,
-    );
-  expect(gap).toBe(8);
+  const gap = () =>
+    page
+      .locator('[data-slot="toolbar-lens-line"]')
+      .first()
+      .evaluate(
+        (el) =>
+          el.getBoundingClientRect().top -
+          el.previousElementSibling!.getBoundingClientRect().bottom,
+      );
+  expect(await gap()).toBe(8);
+  await setOnRoot(page, "--au-list-line-gap", "0.5rem");
+  expect(await gap()).toBe(8);
 });
 
 test("the label of a chip row that wraps stands on its first line", async ({
@@ -713,6 +860,16 @@ test("the label of a chip row that wraps stands on its first line", async ({
     page.locator('[data-testid^="list-query-quick-label-"]').first(),
   );
   expect(Math.abs(label - first)).toBeLessThanOrEqual(2);
+  // An app that keeps the middle.
+  await setOnRoot(page, "--au-list-quick-align", "center");
+  const row = (await page
+    .locator('[data-slot="query-row"] [data-quick-phone]')
+    .first()
+    .boundingBox())!;
+  const kept = await middle(
+    page.locator('[data-testid^="list-query-quick-label-"]').first(),
+  );
+  expect(Math.abs(kept - row.y - row.height / 2)).toBeLessThanOrEqual(1);
 });
 
 test("the state band beside a rail has the head's form, not one of its own", async ({
@@ -821,6 +978,10 @@ test("the pinned line is the phone form's: from 34rem the head scrolls away", as
   await expect.poll(position).not.toBe("sticky");
 });
 
+/** An app's setting in its own stylesheet. */
+const setOnRoot = (page: Page, name: string, value: string) =>
+  page.addStyleTag({ content: `:root { ${name}: ${value}; }` });
+
 test("a phone on its side: the wide form, nothing pinned, no sideways scroll", async ({
   page,
 }) => {
@@ -831,9 +992,19 @@ test("a phone on its side: the wide form, nothing pinned, no sideways scroll", a
 });
 
 for (const width of [320, 390, 544, 744])
-  for (const id of [PLAIN, SELECTION, QUERY, QUERY_SELECTION])
-    test(`${id}: no sideways scroll at ${width}`, async ({ page }) => {
-      await open(page, id, width);
+  for (const [id, args] of [
+    ...[PLAIN, SELECTION, QUERY, QUERY_SELECTION].map(
+      (id) => [id, ""] as const,
+    ),
+    [PLAIN, BY_WIDTH] as const,
+    ...SELECTIONS.map(
+      ([id, args]) => [id, [args, BY_WIDTH].filter(Boolean).join(";")] as const,
+    ),
+  ])
+    test(`${id}: no sideways scroll at ${width}${args && ` (${args})`}`, async ({
+      page,
+    }) => {
+      await open(page, id, width, 900, args);
       expect(
         await page.evaluate(
           () =>
@@ -851,7 +1022,9 @@ const heights = (page: Page) =>
     )
     .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
 
-test("with a mouse a tool is 40px high at every width", async ({ page }) => {
+test("with a mouse a tool is 40px high from a 48rem window, 44px under it", async ({
+  page,
+}) => {
   await open(page, PLAIN, 1440);
   for (const px of [544, 1200]) {
     await box(page, px);
@@ -859,6 +1032,10 @@ test("with a mouse a tool is 40px high at every width", async ({ page }) => {
     expect(seen.length).toBeGreaterThan(1);
     expect(new Set(seen)).toEqual(new Set([40]));
   }
+  await open(page, PLAIN, 744, 900, BY_WIDTH);
+  const seen = await heights(page);
+  expect(seen.length).toBeGreaterThan(1);
+  expect(new Set(seen)).toEqual(new Set([44]));
 });
 
 test.describe("touch", () => {
@@ -868,7 +1045,7 @@ test.describe("touch", () => {
     page,
   }) => {
     for (const width of [744, 1180]) {
-      await open(page, PLAIN, width);
+      await open(page, PLAIN, width, 900, BY_WIDTH);
       const seen = await heights(page);
       expect(seen.length).toBeGreaterThan(1);
       expect(Math.min(...seen)).toBeGreaterThanOrEqual(44);

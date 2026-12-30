@@ -2,13 +2,14 @@
 	import type { ListMessages } from './messages.js';
 	import type { ListQueryDef, ListQueryResult } from '../../../engines/query/types.js';
 	import type { ResultLineForm } from './knobs.js';
+	import type { FormBy } from '../_shared/form-by.js';
 
 	import type { ResultStatus } from './row-model.js';
 	import type { Snippet } from 'svelte';
 
 	/**
 	 * Where the unfiltered sum stands: everywhere (`true`), nowhere (`false`),
-	 * or only while the list is narrow (`'md'`: under 34rem of the list;
+	 * or only while the list is narrow (`'md'`: in the phone form;
 	 * `'lg'`: up to a 64rem window) where no KPI or column head already says it.
 	 */
 	export type SumAtRest = boolean | 'md' | 'lg';
@@ -82,14 +83,14 @@
 		 */
 		headCount?: boolean;
 		/**
-		 * Under 34rem: the active filters in one reading (“Open · Customer ·
+		 * In the phone form: the active filters in one reading (“Open · Customer ·
 		 * 2026”) after the count. One block instead of a summary line plus a
 		 * count line, so a phone's head stays short; “Filter (n)” right above
-		 * opens the sheet, and from 34rem the triggers say it.
+		 * opens the sheet, and in the wide form the triggers say it.
 		 */
 		summary?: string;
 		/**
-		 * From 34rem: the active facets the query row folded into “Add filter”
+		 * In the wide form: the active facets the query row folded into “Add filter”
 		 * (“Project: Website relaunch”), after the count. A folded value
 		 * stands on no trigger, and its number alone does not say which.
 		 */
@@ -98,12 +99,12 @@
 		 * Unfiltered, the line still states the scope's sum on the right
 		 * (“open €25,875.00”): the answer in the ledger's own numbers before
 		 * anything narrows. Off where a KPI strip already says it (ListHead
-		 * with `kpi`); `'md'` keeps it under 34rem of the list, `'lg'` up to a
+		 * with `kpi`); `'md'` keeps it in the phone form only, `'lg'` up to a
 		 * 64rem window (an inbox: from there its cockpit says it). Default true.
 		 */
 		sumUnfiltered?: SumAtRest;
 		/**
-		 * What the line holds on its trailing side from 34rem while it shows no
+		 * What the line holds on its trailing side in the wide form while it shows no
 		 * sum: the list's column heads (“Fee 2026 · unpaid”). The
 		 * heads then share the line's band instead of a row of their own, so
 		 * the band is there at rest and the first keystroke or chip moves no
@@ -111,6 +112,13 @@
 		 * pointer), so a head can sit on its column's own grid track.
 		 */
 		heads?: Snippet;
+		/**
+		 * What decides between the phone form and the wide one while the line stands
+		 * alone. Unset it is `"window"`: the phone form in a window under 48rem, and in
+		 * a line under 34rem. `"width"` asks the line's own 34rem alone. In a query row it
+		 * follows that.
+		 */
+		formBy?: FormBy;
 	}
 </script>
 
@@ -123,8 +131,8 @@
 	 * („offen 1.284,50 €“). A mixed list (Transaktionen) shows its two signs
 	 * apart in their money roles, never one net figure. Never pink.
 	 *
-	 * - Phone or not is the answer of the query row around it (its `list`
-	 *   container, under 34rem); alone the line asks its own width.
+	 * - Phone or not is the answer of the query row around it; alone the line
+	 *   asks for itself (`formBy`).
 	 * - One always-mounted line with reserved height: the count changing never
 	 *   shifts the list (CLS 0). The figures crossfade in 150 ms; no digit roll.
 	 * - Announced politely through its own status region, 500 ms after the
@@ -146,6 +154,8 @@
 	import { countNoun as countNounIn, formatCount, hitsLabel } from './labels.js';
 	import { useListFormat } from './use-list-format.js';
 	import { handOffFocus } from '../_shared/hand-off-focus.js';
+	import { useFormBy } from '../_shared/form-by.js';
+	import '../_shared/list-forms.css'; // the container of the line that stands alone
 
 	let {
 		def,
@@ -169,8 +179,10 @@
 		unsearched,
 		errorInBody = false,
 		heads,
+		formBy: ownFormBy,
 		messages: ownMessages,
 	}: ResultLineProps = $props();
+	const formBy = useFormBy(() => ownFormBy);
 	const lf = useListFormat(() => ownMessages);
 	const t = lf.messages;
 	const countNoun = (n: number, noun: ListQueryDef['noun']) => countNounIn(n, noun, lf);
@@ -247,17 +259,17 @@
 	 */
 	const quietStatus = $derived(status === 'ok' || (status === 'error' && errorInBody));
 	/**
-	 * The heads stand in the band from 34rem wherever no sum takes their place:
-	 * a sum at rest that stands under 34rem only leaves the band to them there.
+	 * The heads stand in the band in the wide form wherever no sum takes their place:
+	 * a sum at rest that stands in the phone form only leaves the band to them there.
 	 */
 	const showHeads = $derived(!!heads && form !== 'C' && quietStatus && (!showSum || sumUntil !== null));
-	/** Where the heads give way to the sum (`sumUnfiltered: 'lg'`: 34rem to lg). */
-	const headsHidden = $derived(showSum && sumUntil === 'lg' ? 'max-lg:hidden @max-[34rem]/list:hidden' : '@max-[34rem]/list:hidden');
+	/** Where the heads give way to the sum (`sumUnfiltered: 'lg'`: the wide form up to lg). */
+	const headsHidden = $derived(showSum && sumUntil === 'lg' ? 'max-lg:hidden list-phone:hidden' : 'list-phone:hidden');
 	/** The line holds words at every width (the sum at rest may not). */
 	const lineFull = $derived(!!countText || canReset || !!summary || (!!unsearched && status === 'ok'));
 	/**
 	 * Where the band has nothing to show, it gives its height back (and the
-	 * QueryRow its gap): under 34rem, from 34rem to lg, from lg. An unfiltered
+	 * QueryRow its gap): the phone form, the wide one up to lg, from lg. An unfiltered
 	 * list with its count in the head and no sum keeps no dead band; one
 	 * with its sum or its heads at rest keeps the band, so the first
 	 * keystroke moves no row.
@@ -276,7 +288,7 @@
 
 	/** The count line's classes for the widths where it has nothing to show. */
 	const lineHidden = $derived(
-		cn(emptyAt.includes('sm') && '@max-[34rem]/list:hidden', emptyAt.includes('md') && '@min-[34rem]/list:max-lg:hidden', emptyAt.includes('lg') && '@min-[34rem]/list:lg:hidden')
+		cn(emptyAt.includes('sm') && 'list-phone:hidden', emptyAt.includes('md') && 'list-wide:max-lg:hidden', emptyAt.includes('lg') && 'list-wide:lg:hidden')
 	);
 
 	// ── the announcement ───────────────────────────────────────────────────
@@ -327,7 +339,8 @@
 </script>
 
 <div
-	class="@container/list flex w-full min-w-0 flex-col gap-2 in-data-[slot=query-row]:[container-type:normal] in-data-[slot=query-row]:[container-name:none]"
+	class="flex w-full min-w-0 flex-col gap-2"
+	data-form-by={formBy()}
 	data-slot="result-line"
 	data-form={form}
 	data-empty={empty || undefined}
@@ -361,7 +374,7 @@
 			{#if status === 'error' && onRetry}
 				<button
 					type="button"
-					class={cn(LQ_LINK_BOX, '@max-[34rem]/list:-ms-1')}
+					class={cn(LQ_LINK_BOX, 'list-phone:-ms-1')}
 					aria-busy={retrying || undefined}
 					onclick={onRetry}
 					{@attach handOffFocus()}
@@ -397,11 +410,11 @@
 				<!-- Count and summary touch (no whitespace between them): the „ · “
 				     carries its own equal space on both sides. -->
 				{#if !countText}&#8203;{/if}{#key countText}<span class="lq-fade font-medium tabular-nums text-ink-900">{countText}</span>{/key}{#if summary}<span
-						class="@min-[34rem]/list:hidden"
+						class="list-wide:hidden"
 						data-testid="list-query-summary"
 						><span aria-hidden="true">&nbsp;·&nbsp;</span><span class="sr-only">{t.activeFiltersPrefix}&nbsp;</span>{summary}</span
 					>{/if}{#if foldedSummary}<span
-						class="@max-[34rem]/list:hidden"
+						class="list-phone:hidden"
 						data-testid="list-query-folded"
 						><span aria-hidden="true">&nbsp;·&nbsp;</span><span class="sr-only">{t.alsoFilteredPrefix}&nbsp;</span>{foldedSummary}</span
 					>{/if}
@@ -416,7 +429,7 @@
 			{#if canReset}
 				<button
 					type="button"
-					class={cn(LQ_LINK_BOX, 'relative @max-[34rem]/list:-ms-1')}
+					class={cn(LQ_LINK_BOX, 'relative list-phone:-ms-1')}
 					onclick={() => onReset?.()}
 					data-testid="list-query-reset"
 				>
@@ -430,8 +443,8 @@
 					class={cn(
 						'ms-auto min-w-0 text-end tabular-nums',
 						!sumInset && 'pe-4 @[30rem]/qr:pe-16',
-						sumUntil === 'md' && '@min-[34rem]/list:hidden',
-						sumUntil === 'lg' && '@min-[34rem]/list:lg:hidden'
+						sumUntil === 'md' && 'list-wide:hidden',
+						sumUntil === 'lg' && 'list-wide:lg:hidden'
 					)}
 					style:padding-inline-end={sumInset}
 					data-testid="list-query-sum"

@@ -16,7 +16,7 @@
 		importLine: IMPORT_LINE,
 		status: "gap",
 		purpose:
-			"The container that gives a row of StatCards its discipline: two columns on a phone, an equal-width row from 34rem of its own width, the rail from 2240.",
+			"The container that gives a row of StatCards its discipline: two columns on a phone, an equal-width row in the wide form of its own width, the rail from 2240.",
 		source: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte",
 		lineage: "kit-original",
 		anatomy: [
@@ -34,7 +34,7 @@
 		],
 		canon: [
 			{ size: "summary", classes: "h-11 — 44 px", guard: "44 px hit area — no test pins it (see Known gaps)" },
-			{ size: "cell (compact, under 34rem)", classes: "56 px budget, label 11 px mixed case", guard: "stat-card-strip-compact.test.ts — every override is @max-[34rem]/kpis:" },
+			{ size: "cell (compact, in the phone form)", classes: "56 px budget, label 11 px mixed case", guard: "stat-card-strip-compact.test.ts — every override is kpis-phone:" },
 		],
 		tokens: ["--card", "--hairline", "--ink-700", "--ink-500", "--ring", "--au-list-max-width"],
 		related: ["StatCard", "ListHead", "PageShell"],
@@ -68,7 +68,7 @@
 			},
 			{
 				date: "2026-09-29",
-				what: "The Enter / Space row has no play() behind it. The summary button shows under 34rem only, so on the preview's wide canvas there is nothing to focus; the toggle is proven by a click in stat-card-strip-compact.test.ts, not by keys.",
+				what: "The Enter / Space row has no play() behind it. The summary button shows in the phone form only, so on the preview's wide canvas there is nothing to focus; the toggle is proven by a click in stat-card-strip-compact.test.ts, not by keys.",
 				where: "packages/svelte/src/lib/components/ui/stat-card/stat-card-strip-compact.test.ts:56",
 			},
 		],
@@ -138,7 +138,7 @@
 		</div>
 		<div>
 			<p class="mb-2 text-caps-label">
-				density="compact" — under 34rem ONE card with hairlines, from there cards
+				density="compact" — in the phone form ONE card with hairlines, from there cards
 			</p>
 			<StatCardStrip density="compact" label="Beitrags-Kennzahlen" children={four} />
 		</div>
@@ -155,7 +155,7 @@
 	<div class="flex flex-col gap-8">
 		<div>
 			<p class="mb-2 text-caps-label">
-				Collapsible, closed — from 34rem CSS opens the fold, because the button is not rendered there at all
+				Collapsible, closed — in the wide form CSS opens the fold, because the button is not rendered there at all
 			</p>
 			<StatCardStrip density="compact" collapsible {summary} {meter} label="Beitrags-Kennzahlen" children={four} />
 		</div>

@@ -7,6 +7,7 @@
 	import type { QueryRowProps } from '../list-query/QueryRow.svelte';
 	import type { SelectAllMatchingProps } from '../list-query/SelectAllMatching.svelte';
 	import type { ListQueryParts } from '../list-query/parts.js';
+	import type { FormBy } from '../_shared/form-by.js';
 
 	/**
 	 * The list's query: a `createListQuery` controller and what the
@@ -14,10 +15,10 @@
 	 * `--list-head-h`, SearchMode, the selection mode) and hands row 1 and
 	 * the state band to the QueryRow: search, facets, sort, views and the
 	 * ResultLine. ListHead owns `sort` and the phone's search placement, so
-	 * they are not part of this object.
+	 * they are not part of this object; nor is `formBy`, which is the head's.
 	 */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListHead is not generic over the row type; the controller's T only matters to the page.
-	export type ListHeadQuery = Omit<QueryRowProps<any>, 'phoneSearch' | 'sort' | 'lead' | 'tools' | 'class'> & {
+	export type ListHeadQuery = Omit<QueryRowProps<any>, 'phoneSearch' | 'sort' | 'lead' | 'tools' | 'formBy' | 'class'> & {
 		/**
 		 * The query layer's components (`LIST_QUERY_PARTS` from
 		 * `list-query/parts.js`). The page that queries hands them in, so
@@ -32,7 +33,7 @@
 		/** „N von M", when the page can say both. */
 		resultCount?: number;
 		totalCount?: number;
-		/** Removable chips (≥ 34rem). */
+		/** Removable chips (wide). */
 		chips?: Snippet;
 		/** One-line reading for the phone band. */
 		summaryText?: string;
@@ -52,9 +53,9 @@
 	 * search in row 1 rather than among the tools: everything to its right narrows
 	 * the set, and this changes the shape the set is drawn in.
 	 *
-	 * TWO OPTIONS, TWO SHAPES. From 34rem it is a `SegmentedControl variant="icons"` —
+	 * TWO OPTIONS, TWO SHAPES. In the wide form it is a `SegmentedControl variant="icons"` —
 	 * both destinations visible, the current one marked, which is what a 40px rail
-	 * is for. Under 34rem a segment would spend 80 of 343px in the title bar saying
+	 * is for. In the phone form a segment would spend 80 of 343px in the title bar saying
 	 * what one square can say: the toggle shows the glyph of the view you are NOT
 	 * in, and its name is where it goes („Zur Beitrags-Matrix wechseln"). With
 	 * anything other than exactly two options „the other one" has no meaning, so
@@ -76,7 +77,7 @@
 		value: string;
 		/**
 		 * Glyph per option value: the segments show them (an option's own `icon`
-		 * wins), and under 34rem the TARGET view's glyph is the toggle.
+		 * wins), and in the phone form the TARGET view's glyph is the toggle.
 		 */
 		glyphs: Record<string, Component>;
 		/** Accessible name of the toggle, per TARGET value („Zur Liste wechseln"). */
@@ -149,13 +150,13 @@
 		/** One quiet line under the title (the year, a count). */
 		meta?: Snippet;
 		/**
-		 * The one primary action, on the title line from 34rem. Under 34rem it stands
+		 * The one primary action, on the title line in the wide form. In the phone form it stands
 		 * where `primaryPlacement` says. Pages whose ⊕ tab already leads the
-		 * same route pass nothing (or hide theirs under 34rem).
+		 * same route pass nothing (or hide theirs in the phone form).
 		 */
 		primary?: Snippet;
 		/**
-		 * Where the primary stands under 34rem (HEADER_ACTION in
+		 * Where the primary stands in the phone form (HEADER_ACTION in
 		 * toolbar-class.ts): "row", a full-width labelled
 		 * button under the title and meta that scrolls away with the page, or
 		 * "square", a 44px square on the stuck title line.
@@ -226,8 +227,8 @@
 		 * for the desktop popover in row 1, `'bar'` for the phone's sheet
 		 * trigger in the title bar. The caller renders exactly one carrier per
 		 * placement, so the section content is never in the DOM twice. The head
-		 * shows the carrier of the form it has and hides the other, by its own
-		 * width: neither needs a class for that.
+		 * shows the carrier of the form it has and hides the other, by its
+		 * form: neither needs a class for that.
 		 */
 		filter?: Snippet<[placement: 'row' | 'bar']>;
 		/** The sort control, rendered per placement as `filter` is: `'row'` in row 1, `'bar'` in the phone's title bar. */
@@ -240,12 +241,12 @@
 		 * Bulk selection. `null` while the mode is off — the bar then does not exist
 		 * at all, rather than existing empty.
 		 *
-		 * Active, it REPLACES row 1 from 34rem (Δy 0: both rows measure 40, so the list
-		 * below does not jump when the mode opens). Under 34rem it is the sticky
+		 * Active, it REPLACES row 1 in the wide form (Δy 0: both rows measure 40, so the list
+		 * below does not jump when the mode opens). In the phone form it is the sticky
 		 * foot, and the title bar becomes „✕ · n ausgewählt · ☑ Alle offenen".
 		 *
 		 * The window says who draws those three: under 48rem the head, in the title's
-		 * place or, from 34rem of its own width, in row 1; from 48rem the bar, and the
+		 * place or, in the wide form (`formBy="width"`), in row 1; from 48rem the bar, and the
 		 * title stays.
 		 *
 		 * The lens row survives at both widths. The selection happens INSIDE the
@@ -270,10 +271,10 @@
 		 * wrapper the page has to remember to add in the right order.
 		 */
 		rail?: boolean;
-		/** The title bar sticks to the top of the scroller under 34rem of the head. From there it scrolls away, in any shell. */
+		/** The title bar sticks to the top of the scroller in the phone form. In the wide one it scrolls away, in any shell. */
 		sticky?: boolean;
 		/**
-		 * Where the title line pins inside an AppShell while the head is under 34rem wide: from there it does
+		 * Where the title line pins inside an AppShell while the head has its phone form: in the wide one it does
 		 * not pin at all, in any shell. "under-bar" (default): under the
 		 * shell's top bar. "bar": below a 40rem shell in the bar's place, with the title and the tools
 		 * on one line; `meta` scrolls away with the page, and a long title is cut while it is pinned.
@@ -281,6 +282,15 @@
 		 * Without an AppShell, with `sticky={false}` or in a box of its own that scrolls, "bar" does nothing.
 		 */
 		pinAt?: 'under-bar' | 'bar';
+		/**
+		 * What decides between the phone form and the wide one, for the head and the parts
+		 * inside it (query row, state line, key figures). `"window"` (default): the phone
+		 * form in a window under 48rem, and in a head under 34rem. `"width"`: the head's
+		 * own 34rem alone, so a small tablet has the wide form. The width is right for a
+		 * head of an app whose lists stand in columns, the window where a page's other
+		 * parts change with it.
+		 */
+		formBy?: FormBy;
 		/** The list itself: rows, empty state, pagination. */
 		children: Snippet;
 		class?: string;
@@ -292,29 +302,29 @@
 	 * list's card under the state band that is its head.
 	 */
 	const FORM = {
-		box: '@max-[34rem]/list:hidden',
-		rows: '@max-[34rem]/list:grid-rows-[0fr]',
-		words: '@max-[34rem]/list:invisible',
-		joined: '@max-[34rem]/list:-mt-4 @max-[34rem]/list:[&>*:first-child]:rounded-t-none'
+		box: 'list-phone:hidden',
+		rows: 'list-phone:grid-rows-[0fr]',
+		words: 'list-phone:invisible',
+		joined: 'list-phone:-mt-4 list-phone:[&>*:first-child]:rounded-t-none'
 	};
 	/** The same for a selection, whose bar is the window's foot under 48rem only; `line` is the head's own line. */
 	const FOOT = {
 		// kit-api-allow C-RESP-1: the foot is fixed to the window
-		box: 'max-md:@max-[34rem]/list:hidden',
+		box: 'max-md:list-phone:hidden',
 		// kit-api-allow C-RESP-1: the foot is fixed to the window
-		rows: 'max-md:@max-[34rem]/list:grid-rows-[0fr]',
+		rows: 'max-md:list-phone:grid-rows-[0fr]',
 		// kit-api-allow C-RESP-1: the foot is fixed to the window
-		words: 'max-md:@max-[34rem]/list:invisible',
+		words: 'max-md:list-phone:invisible',
 		// kit-api-allow C-RESP-1: the foot is fixed to the window
 		line: 'md:hidden',
 		joined:
 			// kit-api-allow C-RESP-1: the foot is fixed to the window
-			'md:@max-[34rem]/list:[[data-list-measure=head]:not(:has([data-slot=selection-dock]))_&]:-mt-4 md:@max-[34rem]/list:[[data-list-measure=head]:not(:has([data-slot=selection-dock]))_&]:[&>*:first-child]:rounded-t-none'
+			'md:list-phone:[[data-list-measure=head]:not(:has([data-slot=selection-dock]))_&]:-mt-4 md:list-phone:[[data-list-measure=head]:not(:has([data-slot=selection-dock]))_&]:[&>*:first-child]:rounded-t-none'
 	};
 	/** A docked bar stands under what follows it in the DOM, so that steps aside in the phone's form at every window. */
-	const DOCKED = '@max-[34rem]/list:[[data-list-measure=head]:has([data-slot=selection-dock])_&]:hidden';
+	const DOCKED = 'list-phone:[[data-list-measure=head]:has([data-slot=selection-dock])_&]:hidden';
 	// kit-api-allow C-RESP-1: the foot is fixed to the window
-	const PROBE = 'h-px w-px @min-[34rem]/list:w-[2px] md:h-[2px]';
+	const PROBE = 'h-px w-px list-wide:w-[2px] md:h-[2px]';
 </script>
 
 <script lang="ts" generics="S extends ListHeadSelection = ListHeadSelection">
@@ -341,17 +351,18 @@
 	 *          L 44  [Alle][Offen 3][Überfällig 3] →
 	 *          S 44  [3 von 7 · Helfer:innen ....... Zurücksetzen]  card head
 	 *
-	 * THE HEAD ASKS ITS OWN WIDTH. From 34rem of it (LIST_BANDS.compact) it is
-	 * wide, under that it has the phone's form, whatever the window measures: a
-	 * column of a laptop is a phone here, a small tablet is not. The root is the
-	 * container `list`, so what changes stands inside it, and its box has to be
+	 * TWO FORMS, and `formBy` says what decides (the rule and its variants,
+	 * `list-phone:` and `list-wide:`, stand in styles/list-variants.css). A column of
+	 * a laptop has the phone form at either value; a small tablet has it by the
+	 * window and not by the width. The root is the
+	 * container, so what changes stands inside it, and its box has to be
 	 * given its width from outside. A container of this kind contains the inline
 	 * size only: the foot of a selection stays fixed to the window. (Before
 	 * Chrome 129, Firefox 133 and Safari 18.4 any query container held a fixed
 	 * box, the app shell's own included.) The query row asks the same container
 	 * and not itself, so the title bar and the row never both hold the search,
 	 * nor neither. Script follows the same answer (phone-form.ts) for what only
-	 * script can do. Heights follow the pointer, never a width.
+	 * script can do. Heights follow the window and the pointer, at both values.
 	 *
 	 * THE ORDER IS THE KIT'S, not the page's. Hero → KPI → toolbar → list holds
 	 * for every consumer because it is written here once; the three booking
@@ -388,7 +399,8 @@
 	import ToolbarOverflow from './ToolbarOverflow.svelte';
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
 	import { overflowClass } from './tiers.js'; import '../_shared/list-measure.css'; // the cap, --au-list-max-width
-	import '../_shared/list-forms.css'; // the carriers of a form
+	import '../_shared/list-forms.css'; // the root as a container, the carriers of a form
+	import { shareFormBy } from '../_shared/form-by.js';
 	import { watchBarPlace } from './bar-place.js';
 	import { watchPhoneForm } from './phone-form.js';
 	import { readPageAnchor } from '../_shared/page-anchor.js';
@@ -428,10 +440,12 @@
 		rail: railProp = false,
 		sticky = true,
 		pinAt = 'under-bar',
+		formBy = 'window',
 		children,
 		class: className,
 		messages: ownMessages,
 	}: ListHeadProps<S> = $props();
+	shareFormBy(() => formBy);
 	const lf = useListFormat(() => ownMessages);
 	const t = lf.messages;
 
@@ -513,7 +527,7 @@
 
 	/**
 	 * The phone's title bar sticks over the list: a control that takes focus
-	 * by Shift+Tab must scroll clear of it, not under it (WCAG 2.4.11). While the bar sticks (under 34rem) its scroller gets a
+	 * by Shift+Tab must scroll clear of it, not under it (WCAG 2.4.11). While the bar sticks (in the phone form) its scroller gets a
 	 * `scroll-padding-top` down to the bar's lower edge, and its own value back after.
 	 */
 	$effect(() => {
@@ -619,8 +633,9 @@
 	/**
 	 * Whether the window is under 48rem. The WINDOW alone says who draws a
 	 * selection's exit, count and select-all: under 48rem the head, because the bar
-	 * is the window's foot; from there the bar. Where the head draws them is its own
-	 * width's: the title's place in the phone form, line 1's from 34rem.
+	 * is the window's foot; from there the bar. Where the head draws them is its
+	 * form's: the title's place in the phone form, line 1's in the wide one, which only
+	 * `formBy="width"` has in such a window.
 	 */
 	let handheld = $state(true);
 	/** Until script has measured, both places are there and the stylesheet shows the right one; then one is. */
@@ -663,7 +678,7 @@
 	}
 
 	/**
-	 * Search is a MODE under 34rem. It is open while the user asked for it OR
+	 * Search is a MODE in the phone form. It is open while the user asked for it OR
 	 * while a term is active — arriving on `?q=hub` from a link must show the
 	 * field that explains why the list is short, not a title bar that hides it.
 	 */
@@ -828,7 +843,7 @@
 	});
 	// Where a head of the list below may pin (a MonthGroup's, EntityList's
 	// columns), published as --list-head-h: under the shell's bar at every
-	// width, and under this bar too where it sticks (under 34rem).
+	// width, and under this bar too where it sticks (in the phone form).
 	let barHeight = $state(0);
 	/**
 	 * The phone's fixed chrome, the sticky title bar and the selection's
@@ -877,7 +892,7 @@
 	const pins = $derived(sticky && (filled || (!!meta && !selection)));
 	let barEl = $state<HTMLElement | null>(null);
 	let barWidth = $state(0);
-	/** The gap under the hero, 1rem tall under 34rem: its box says when the text size changes. */
+	/** The gap under the hero, 1rem tall in the phone form: its box says when the text size changes. */
 	let gap = $state<DOMRectReadOnly>();
 	/** The box of the tools and the square primary: one that arrives late may send them to a line of their own. */
 	let tools = $state<DOMRectReadOnly>();
@@ -929,7 +944,7 @@
 
 	/*
 	 * The shell's bar names the list once this heading has gone under it, as it
-	 * does for PageHeader's. Under 34rem this head names it itself while its line is
+	 * does for PageHeader's. In the phone form this head names it itself while its line is
 	 * pinned, and in search and selection the line is about something else: then
 	 * the bar has no title, not even with `titleInBar="always"`.
 	 */
@@ -981,15 +996,15 @@
 		view?.options.map((o) => (o.icon || !view.glyphs[o.value] ? o : { ...o, icon: viewGlyph })) ?? []
 	);
 
-	/** The primary on a line of its own under 34rem (header-action "row"). */
+	/** The primary on a line of its own in the phone form (header-action "row"). */
 	const primaryRow = $derived(!!primary && primaryPlacement === 'row');
 </script>
 
 <div
 	bind:this={rootEl}
-	data-testid="list-head-scope" data-list-measure="head"
+	data-testid="list-head-scope" data-list-measure="head" data-form-by={formBy}
 	class={[
-		'@container/list flex min-w-0 flex-col',
+		'flex min-w-0 flex-col',
 		'[--list-head-h:var(--list-head-top)]',
 		stickyBox && !barLine ? '[--list-head-top:0px]' : '[--list-head-top:var(--au-app-shell-inset-top,0px)]',
 		className
@@ -999,7 +1014,7 @@
 	data-has-state={listState ? 'true' : undefined}
 >
 	<!--
-		THE HERO IS `display: contents` UNDER 34rem, AND THAT IS THE STICKY.
+		THE HERO IS `display: contents` IN THE PHONE FORM, AND THAT IS THE STICKY.
 
 		A `position: sticky` element only sticks inside its containing block, and
 		this `<header>` is 81px tall — sentinel, bar, spacer. So the bar stuck to
@@ -1008,17 +1023,17 @@
 		`data-stuck` and painted glass on a bar that was already gone. Ruling 22
 		says the title bar sticks; it did not.
 
-		`contents` takes the header out of the box tree under 34rem, so the bar's
+		`contents` takes the header out of the box tree in the phone form, so the bar's
 		containing block becomes `list-head-scope`, which is as tall as the page.
-		From 34rem it is an ordinary flex column again — the desktop hero has no
+		In the wide form it is an ordinary flex column again — the desktop hero has no
 		sticky and wants a real box. The header keeps its landmark role either
 		way; `list-head` names the BAR, which is what the spec means by
 		„T / Kopf-Container" and what a test wants to measure.
 	-->
 	<!--
-		With the primary on a row of its own under 34rem ("row"), the primary is a
-		sibling of the bar, not a part of it: under 34rem the header is `contents`,
-		so it stands under the bar and scrolls away while the bar sticks; from 34rem
+		With the primary on a row of its own in the phone form ("row"), the primary is a
+		sibling of the bar, not a part of it: in the phone form the header is `contents`,
+		so it stands under the bar and scrolls away while the bar sticks; in the wide form
 		the header is a two-column grid and the primary takes the bar's right
 		column, centred on title and meta, exactly where "square" puts it.
 	-->
@@ -1027,8 +1042,8 @@
 		class={[
 			'contents',
 			primaryRow
-				? '@min-[34rem]/list:grid @min-[34rem]/list:min-w-0 @min-[34rem]/list:grid-cols-[minmax(0,1fr)_auto] @min-[34rem]/list:gap-x-4'
-				: '@min-[34rem]/list:flex @min-[34rem]/list:min-w-0 @min-[34rem]/list:flex-col'
+				? 'list-wide:grid list-wide:min-w-0 list-wide:grid-cols-[minmax(0,1fr)_auto] list-wide:gap-x-4'
+				: 'list-wide:flex list-wide:min-w-0 list-wide:flex-col'
 		]}
 	>
 
@@ -1037,7 +1052,7 @@
 			bind:this={sentinel}
 			aria-hidden="true"
 			class={[
-				'h-px w-full shrink-0 scroll-mt-(--list-head-top) @min-[34rem]/list:col-span-2',
+				'h-px w-full shrink-0 scroll-mt-(--list-head-top) list-wide:col-span-2',
 				// The taller line reaches up into the page's room: the title stays where it was.
 				barLine > 0 && '-mt-(--list-head-air)'
 			]}
@@ -1056,7 +1071,7 @@
 			data-takes-bar={takesBar ? '' : undefined}
 			style:margin-block-end={heldRoom ? `${heldRoom}px` : undefined}
 			class={[
-				'flex min-w-0 flex-col @min-[34rem]/list:col-start-1',
+				'flex min-w-0 flex-col list-wide:col-start-1',
 				// z-30, and the scale says why. The shell
 				// reads: 10 in-card affordances · 20 a card's own controls, above
 				// its `absolute inset-0` link · 30 shell chrome that STICKS
@@ -1072,18 +1087,18 @@
 				// shell's bar it is as wide as the bar in any window: a shell that narrow has one column.
 				sticky &&
 					(barLine
-						? '@max-[34rem]/list:-mx-[var(--au-page-pad,var(--page-pad,1rem))] @max-[34rem]/list:px-[var(--au-page-pad,var(--page-pad,1rem))]'
-						: 'max-md:@max-[34rem]/list:-mx-[var(--au-page-pad,var(--page-pad,1rem))] max-md:@max-[34rem]/list:px-[var(--au-page-pad,var(--page-pad,1rem))]'),
-				stickNow && '@max-[34rem]/list:sticky @max-[34rem]/list:top-(--list-head-top) @max-[34rem]/list:z-30',
-				// Pinned chrome under 34rem: opaque, no line, no blur. The 1px edge is
+						? 'list-phone:-mx-[var(--au-page-pad,var(--page-pad,1rem))] list-phone:px-[var(--au-page-pad,var(--page-pad,1rem))]'
+						: 'max-md:list-phone:-mx-[var(--au-page-pad,var(--page-pad,1rem))] max-md:list-phone:px-[var(--au-page-pad,var(--page-pad,1rem))]'),
+				stickNow && 'list-phone:sticky list-phone:top-(--list-head-top) list-phone:z-30',
+				// Pinned chrome in the phone form: opaque, no line, no blur. The 1px edge is
 				// reserved at rest (transparent), so sticking moves no row by a
 				// pixel, and `data-aurora-pinned="line"` draws its line on it; the rows fade into the bar while they run beneath it.
-				stickNow && (barLine ? 'pinned-fade-below' : '@max-[34rem]/list:border-b border-transparent @max-[34rem]/list:pinned-fade-below [--_pinned-border:1px]'),
+				stickNow && (barLine ? 'pinned-fade-below' : 'list-phone:border-b border-transparent list-phone:pinned-fade-below [--_pinned-border:1px]'),
 				// An empty line keeps that 1px: the rows stay where they are when a selection empties it.
-				sticky && !pins && '@max-[34rem]/list:border-b border-transparent',
+				sticky && !pins && 'list-phone:border-b border-transparent',
 				// As tall as the shell's bar, its content on the middle of that height.
 				barLine > 0 && 'justify-center py-(--list-head-air)',
-				phone && stickNow && stuck && '@max-[34rem]/list:chrome-pinned',
+				phone && stickNow && stuck && 'list-phone:chrome-pinned',
 				// The room the scroller keeps free for this line (scroll-padding) is where its controls stand: to reveal
 				// one that Tab reaches, the browser would scroll the list back. Their reveal box lies below that room.
 				stickNow && stuck && phone && '[&_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-block:calc(-1*(var(--list-head-bar-h)+8px))_calc(var(--list-head-bar-h)+8px)]'
@@ -1092,7 +1107,7 @@
 			{#if selection}
 				<!-- Here for the phone's form, in line 1 of a wide head (`selectionStand`),
 				     and nowhere from a 48rem window (`handheld`). -->
-				{#if handheld && (phone || !measured)}<div class={['flex @min-[34rem]/list:hidden', FOOT.line]}>{@render selectionHead()}</div>{/if}
+				{#if handheld && (phone || !measured)}<div class={['flex list-wide:hidden', FOOT.line]}>{@render selectionHead()}</div>{/if}
 			{:else if searchOpen && phone && query && qsnap && SearchField}
 				<!-- Mounted in the phone's form only: in the wide one it would be a second
 				     field built on the first keystroke (its own suggestions, its own
@@ -1103,7 +1118,7 @@
 				     takes a line under the field instead of pushing its clear
 				     button out (320 at 200 %). The field's basis is
 				     9rem, so a 320 phone at 100 % keeps both on one line (12rem sent „Abbrechen“ under the field there). -->
-				<div class="@min-[34rem]/list:hidden flex min-h-11 w-full flex-wrap items-center gap-x-2" data-testid="list-head-search-bar">
+				<div class="list-wide:hidden flex min-h-11 w-full flex-wrap items-center gap-x-2" data-testid="list-head-search-bar">
 					<SearchField
 						bind:ref={queryInput}
 						class="min-w-0 flex-[1_1_9rem]"
@@ -1146,7 +1161,7 @@
 				</div>
 			{:else if searchOpen && !query}
 				<!-- The bar IS the search field while the mode is on (Δy 0). -->
-				<div class="@min-[34rem]/list:hidden">
+				<div class="list-wide:hidden">
 					<SearchMode
 						bind:this={searchBar}
 						value={search!.value}
@@ -1159,14 +1174,14 @@
 				</div>
 			{/if}
 
-			<!-- Under 34rem a mode (search, selection) takes the title bar's place,
+			<!-- In the phone form a mode (search, selection) takes the title bar's place,
 			     and the h1 must not leave the page with it (axe
 			     page-has-heading-one): the name stays, for assistive tech only.
-			     From 34rem the visible h1 below is the one. -->
-			{#if title && folded}<h1 class={['sr-only @min-[34rem]/list:hidden', selection && FOOT.line]}>{title}</h1>{/if}
+			     In the wide form the visible h1 below is the one. -->
+			{#if title && folded}<h1 class={['sr-only list-wide:hidden', selection && FOOT.line]}>{title}</h1>{/if}
 
 			<!--
-				Under 34rem the title line is a WRAPPING flex row, not a grid („Mitglie…" at 320, „Transaktio…" at 360). The title asks for its
+				In the phone form the title line is a WRAPPING flex row, not a grid („Mitglie…" at 320, „Transaktio…" at 360). The title asks for its
 				whole width; when the title and the tools do not fit side by side,
 				the tools step down to a line of their own under the title instead
 				of cutting it. The name is never truncated at any width, except on a line
@@ -1174,10 +1189,10 @@
 			-->
 			<div
 				class={[
-					'min-w-0 @max-[34rem]/list:flex @max-[34rem]/list:flex-wrap @max-[34rem]/list:items-center @max-[34rem]/list:gap-x-2',
+					'min-w-0 list-phone:flex list-phone:flex-wrap list-phone:items-center list-phone:gap-x-2',
 					primaryRow
-						? '@min-[34rem]/list:grid @min-[34rem]/list:grid-cols-[minmax(0,1fr)] @min-[34rem]/list:items-center'
-						: '@min-[34rem]/list:grid @min-[34rem]/list:grid-cols-[minmax(0,1fr)_auto] @min-[34rem]/list:items-center @min-[34rem]/list:gap-x-4',
+						? 'list-wide:grid list-wide:grid-cols-[minmax(0,1fr)] list-wide:items-center'
+						: 'list-wide:grid list-wide:grid-cols-[minmax(0,1fr)_auto] list-wide:items-center list-wide:gap-x-4',
 					fold?.box
 				]}
 			>
@@ -1185,8 +1200,8 @@
 					data-slot="list-head-title-line"
 					class={[
 						'flex min-w-0 flex-col justify-center',
-						cut ? 'flex-[1_1_4.5rem]' : '@max-[34rem]/list:flex-[1_1_auto]',
-						title && '@max-[34rem]/list:min-h-11'
+						cut ? 'flex-[1_1_4.5rem]' : 'list-phone:flex-[1_1_auto]',
+						title && 'list-phone:min-h-11'
 					]}
 				>
 					<!-- ONE text node: two spans behind a media query would put the
@@ -1205,8 +1220,8 @@
 					{/if}
 				</div>
 
-				<!-- Tools (< 34rem) + the "square" primary, on the title line at every
-				     width. Under 34rem they may wrap among themselves, the primary last
+				<!-- Tools (phone) + the "square" primary, on the title line at every
+				     width. In the phone form they may wrap among themselves, the primary last
 				     and on the right: at 200% text four 88px controls did not fit a
 				     390 phone, and the primary sat behind the right edge. At a
 				     normal size they are one 44px line, as before. A "row" primary
@@ -1215,9 +1230,9 @@
 					data-slot="list-head-tools"
 					bind:contentRect={tools}
 					class={[
-						'flex shrink-0 items-center gap-2 @max-[34rem]/list:ms-auto @max-[34rem]/list:min-w-0 @max-[34rem]/list:shrink @max-[34rem]/list:flex-wrap @max-[34rem]/list:justify-end @min-[34rem]/list:row-span-2 @min-[34rem]/list:self-center',
-						primaryRow && '@min-[34rem]/list:hidden',
-						(title || hasTools || (primary && !primaryRow)) && '@max-[34rem]/list:min-h-11'
+						'flex shrink-0 items-center gap-2 list-phone:ms-auto list-phone:min-w-0 list-phone:shrink list-phone:flex-wrap list-phone:justify-end list-wide:row-span-2 list-wide:self-center',
+						primaryRow && 'list-wide:hidden',
+						(title || hasTools || (primary && !primaryRow)) && 'list-phone:min-h-11'
 					]}
 				>
 					{#if hasTools}
@@ -1226,7 +1241,7 @@
 						     differs, not the reach. While a selection's bar draws
 						     its controls the title keeps its line, and these keep their room only:
 						     the scope is frozen, as line 1's is in the wide form. -->
-						<div class={['@min-[34rem]/list:hidden flex items-center gap-2', selection && 'invisible']}>
+						<div class={['list-wide:hidden flex items-center gap-2', selection && 'invisible']}>
 							{#if search || querySearch}
 								<Button
 									bind:ref={searchButton}
@@ -1248,9 +1263,9 @@
 				</div>
 
 				<!--
-					Meta: its own line under 34rem, the third hero row from 34rem.
+					Meta: its own line in the phone form, the third hero row in the wide form.
 
-					`@max-[34rem]/list:col-span-2` is not decoration. Column 2
+					`list-phone:col-span-2` is not decoration. Column 2
 					holds the tools in row 1 and is EMPTY in row 2 — but it keeps the
 					tools' width, so the meta had 195 of 343px on a phone and every
 					list truncated: „6 Buchungen · Buchungsja…", „7 Projekte · 6 aktiv
@@ -1266,7 +1281,7 @@
 			{#if meta}
 				<div
 					class={[
-						'min-w-0 text-sm text-pretty text-ink-500 @max-[34rem]/list:basis-full @min-[34rem]/list:col-start-1',
+						'min-w-0 text-sm text-pretty text-ink-500 list-phone:basis-full list-wide:col-start-1',
 						'grid transition-[grid-template-rows,visibility] duration-(--dur-base) ease-(--ease-out)',
 						'motion-reduce:transition-none',
 						'grid-rows-[1fr]',
@@ -1288,7 +1303,7 @@
 						2px tall (WCAG 2.4.7, 2.4.11).
 
 						`visibility`, not `inert`, and the reason is the breakpoint:
-						`inert` is an attribute, so it cannot be `@max-[34rem]/list:`, and the fold is
+						`inert` is an attribute, so it cannot be `list-phone:`, and the fold is
 						phone-only — an `inert` keyed on `folded` would have taken the
 						desktop's KPI band out of the tab ring while it was plainly visible.
 						`visibility: hidden` takes descendants out of focus, the pointer and
@@ -1319,18 +1334,18 @@
 		{#if barLine}{@render metaBand()}{/if}
 
 		{#if primaryRow}
-			<!-- The "row" primary: under 34rem a full-width labelled button under
+			<!-- The "row" primary: in the phone form a full-width labelled button under
 			     the title and meta, outside the sticky bar, so a stuck bar stays
 			     one title line tall; it folds away with the meta in search and
-			     selection. From 34rem it is the bar's right column, as "square"
+			     selection. In the wide form it is the bar's right column, as "square"
 			     draws it. The margin sits on the button, so a primary that is
-			     itself `@max-[34rem]/list:hidden` (the ⊕ tab leads that route) leaves no
+			     itself `list-phone:hidden` (the ⊕ tab leads that route) leaves no
 			     gap. -->
 			<div
 				data-slot="list-head-primary"
 				data-primary-placement="row"
 				class={[
-					'flex min-w-0 @max-[34rem]/list:*:mt-3 @max-[34rem]/list:*:w-full @min-[34rem]/list:col-start-2 @min-[34rem]/list:row-start-2 @min-[34rem]/list:items-center @min-[34rem]/list:self-center',
+					'flex min-w-0 list-phone:*:mt-3 list-phone:*:w-full list-wide:col-start-2 list-wide:row-start-2 list-wide:items-center list-wide:self-center',
 					fold?.box
 				]}
 			>
@@ -1343,7 +1358,7 @@
 		<div
 			bind:contentRect={gap}
 			class={[
-				'h-4 shrink-0 @min-[34rem]/list:col-span-2 @min-[34rem]/list:h-6',
+				'h-4 shrink-0 list-wide:col-span-2 list-wide:h-6',
 				// Less what the taller line adds under the title: the rows stay where they were.
 				barLine > 0 && 'mt-[calc(1px_-_min(var(--list-head-air),0.5rem))]'
 			]}
@@ -1354,9 +1369,9 @@
 	<div
 		class={[
 			// The wide gap is the plain one: a container's variant would beat `rail:gap-8`.
-			'grid min-w-0 gap-5 @max-[34rem]/list:gap-4',
+			'grid min-w-0 gap-5 list-phone:gap-4',
 			// Where a head in the list may pin: under this line too, where it sticks.
-			stickNow && '@max-[34rem]/list:[--list-head-h:calc(var(--list-head-top)+var(--list-head-bar-h,0px))]',
+			stickNow && 'list-phone:[--list-head-h:calc(var(--list-head-top)+var(--list-head-bar-h,0px))]',
 			rail && 'rail:grid-cols-[minmax(0,1fr)_320px] rail:items-start rail:gap-8',
 			// Figures above docked facets: the list column spans both rows, and
 			// its height goes to the second (flexible) one, so the facets start
@@ -1428,13 +1443,13 @@
 			{#if rowQuery && QueryRow}
 				<!--
 					Row 1 IS the query row. The view switch leads it, the
-					tiered actions close it; the sort renders here only from 34rem (the
+					tiered actions close it; the sort renders here only in the wide form (the
 					phone's sort is a tool in the title bar). The ResultLine inside
 					it takes over the state band's count (ListStateLine's job).
 				-->
 				<!-- In a selection mode only line 1 gives way, to the SelectionBar
 				     (Δy 0); views, the quick row and the ResultLine stay, so
-				     the count and the sum stay in sight. Under 34rem they step aside
+				     the count and the sum stay in sight. In the phone form they step aside
 				     where the bar is the phone's foot, as the band does. -->
 				<div class="flex min-w-0 flex-col" data-slot="toolbar-row" data-testid="toolbar-row">
 					<QueryRow
@@ -1457,7 +1472,7 @@
 					floor. Where they do not (a tablet, a narrow column, 200% text),
 					the second group takes the next line and the search
 					fills the first: no field shrinks to a stub, and the tools stay
-					with the lens. Under 34rem the groups have no box and the row
+					with the lens. In the phone form the groups have no box and the row
 					holds the lens alone — everything else moved into the title bar —
 					and the 12px vertical gap is load-bearing: the lens row extends
 					its own box 12px up and down so a focus ring and the active
@@ -1465,31 +1480,31 @@
 					neighbour closer than that would lose the top of its touch area
 					to it (measured 4px on the feed's search field).
 				-->
-				<div class={selection && SelectionBar ? 'contents @min-[34rem]/list:grid' : 'contents'}>
+				<div class={selection && SelectionBar ? 'contents list-wide:grid' : 'contents'}>
 				<div
 					data-testid="toolbar-row"
 					data-slot="toolbar-row"
 					class={[
-						// 16px between the search's line and the filters' where they wrap, as in QueryRow.
-						'flex min-w-0 flex-wrap items-center gap-2 @max-[34rem]/list:my-1 @min-[34rem]/list:gap-y-4',
-						// From 34rem the selection STANDS HERE instead, in the row's own cell: the
+						// Between the search's line and the filters' where they wrap: 16px, as in QueryRow (--au-list-line-gap, list-forms.css).
+						'flex min-w-0 flex-wrap items-center gap-2 list-phone:my-1 list-wide:gap-y-(--_list-line-gap)',
+						// In the wide form the selection STANDS HERE instead, in the row's own cell: the
 						// row keeps its height under it, one line or two, so the list below does
-						// not move when the mode opens (Δy 0). Under 34rem the row keeps its
+						// not move when the mode opens (Δy 0). In the phone form the row keeps its
 						// lens, because the selection happens inside that scope and the foot
 						// is somewhere else entirely.
-						selection && (SelectionBar ? '@min-[34rem]/list:invisible @min-[34rem]/list:[grid-area:1/1]' : '@min-[34rem]/list:hidden'),
-						// Under 34rem the row holds the lens and the view toggle and nothing
+						selection && (SelectionBar ? 'list-wide:invisible list-wide:[grid-area:1/1]' : 'list-wide:hidden'),
+						// In the phone form the row holds the lens and the view toggle and nothing
 						// else — search is a mode of the title bar, filter/sort/⋯ are tools
 						// in it. With neither the row would be an empty 8px band between the
 						// KPI and the list, which is 8px of nothing on the narrowest screen.
-						!lens && !switchTarget && '@max-[34rem]/list:hidden'
+						!lens && !switchTarget && 'list-phone:hidden'
 					]}
 				>
 					{#if view || search}
 					<div
 						data-slot="toolbar-row-find"
 						class={[
-							'flex min-w-0 items-center gap-2 @max-[34rem]/list:contents',
+							'flex min-w-0 items-center gap-2 list-phone:contents',
 							// The cap (a field of 20rem) holds in a row wider than 90rem. In a narrower
 							// one the bound is a very large number: there the group may have the line to
 							// itself, in a page column on a very wide window too, and fills it.
@@ -1512,7 +1527,7 @@
 							of it narrows the set, and this changes the shape the set is drawn
 							in — so the reading runs „which view · which rows", left to right.
 						-->
-						<div class="@max-[34rem]/list:hidden shrink-0">
+						<div class="list-phone:hidden shrink-0">
 							<SegmentedControl
 								variant="icons"
 								options={viewOptions}
@@ -1533,7 +1548,7 @@
 							<Button
 								variant="outline"
 								size="icon-toolbar"
-								class="@min-[34rem]/list:hidden shadow-(--pill-edge-ring)"
+								class="list-wide:hidden shadow-(--pill-edge-ring)"
 								data-testid="toolbar-view-{switchTarget.value}"
 								aria-label={view.switchLabels[switchTarget.value] ?? switchTarget.label}
 								onclick={() => (view.onValueChange ?? view.onChange)?.(switchTarget.value)}
@@ -1560,7 +1575,7 @@
 						     clientWidth` check, because an overflow that is VISIBLE
 						     does not scroll. -->
 						<div
-							class="@max-[34rem]/list:hidden w-50 min-w-50 grow"
+							class="list-phone:hidden w-50 min-w-50 grow"
 						>
 							<input
 								type="search"
@@ -1572,7 +1587,7 @@
 								class="search-bare w-full {TOOLBAR_CONTROL}"
 								oninput={(e) => searchInput(e.currentTarget.value)}
 								onkeydown={(e) => {
-									// Escape clears the term from 34rem too, as the keymap
+									// Escape clears the term in the wide form too, as the keymap
 									// says and the phone's SearchMode does: Chromium's
 									// native clear fired no `input`, so the list stayed
 									// filtered under an empty field (the Keyboard play's
@@ -1589,21 +1604,21 @@
 					{/if}
 					<div
 						data-slot="toolbar-row-narrow"
-						class="flex min-w-0 grow-4 flex-wrap items-center gap-2 @max-[34rem]/list:contents"
+						class="flex min-w-0 grow-4 flex-wrap items-center gap-2 list-phone:contents"
 					>
 					{#if lens && lensFrom === 'row'}
-						<!-- `max-w-full` on the lens from 34rem: a call site's chip row
-						     keeps its width (`@min-[34rem]/list:shrink-0`) beside the search, but on a
+						<!-- `max-w-full` on the lens in the wide form: a call site's chip row
+						     keeps its width (`list-wide:shrink-0`) beside the search, but on a
 						     line of its own (large text) it never runs past the edge.
-						     Under 34rem the chip row bleeds to the screen edge on purpose
+						     In the phone form the chip row bleeds to the screen edge on purpose
 						     (`-mr-4`), unclamped. A row scope: it shares this line. -->
-						<div class="flex min-w-0 @min-[34rem]/list:[&>*]:max-w-full" data-slot="toolbar-lens" {...CONTROL_ROW_SCOPE.attrs}>{@render lens()}</div>
+						<div class="flex min-w-0 list-wide:[&>*]:max-w-full" data-slot="toolbar-lens" {...CONTROL_ROW_SCOPE.attrs}>{@render lens()}</div>
 					{/if}
-					{#if filter}<div class="contents @max-[34rem]/list:hidden" data-form-slot="wide">{@render filter('row')}</div>{/if}
+					{#if filter}<div class="contents list-phone:hidden" data-form-slot="wide">{@render filter('row')}</div>{/if}
 					<!-- The tools may wrap among themselves (right-aligned) when the
 					     text is large (200%) or the row narrow: they never push
 					     the page sideways (WCAG 1.4.4). At 100% they fit one line. -->
-					<div class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2 @max-[34rem]/list:*:hidden">
+					<div class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2 list-phone:*:hidden">
 						{#if sort}
 							<div class="contents" data-slot="toolbar-sort" data-form-slot="wide" {...CONTROL_ROW_SCOPE.attrs}>{@render sort('row')}</div>
 						{/if}
@@ -1623,11 +1638,11 @@
 							way — one before the action group when the lens shares the row,
 							one after it when the lens owns the line below.
 
-							Under 34rem the lens is the only thing in this row, so the branch
+							In the phone form the lens is the only thing in this row, so the branch
 							is the same node in the same place.
 						-->
-						<!-- 8px under the filters, not the 16 between the search and them. -->
-						<div class="flex w-full min-w-0 @min-[34rem]/list:-mt-2 @min-[34rem]/list:[&>*]:max-w-full" data-slot="toolbar-lens-line">{@render lens()}</div>
+						<!-- 8px under the filters, whatever stands between the search and them. -->
+						<div class="flex w-full min-w-0 list-wide:mt-[calc(0.5rem-var(--_list-line-gap))] list-wide:[&>*]:max-w-full" data-slot="toolbar-lens-line">{@render lens()}</div>
 					{/if}
 				</div>
 				{@render legacySelection()}
@@ -1645,7 +1660,7 @@
 					itself what it is — the window's foot, or this row. Fixed, it leaves the
 					row to the head's own line.
 
-					BEFORE the state line, because from 34rem this IS row 1 and row 1 is above
+					BEFORE the state line, because in the wide form this IS row 1 and row 1 is above
 					the state band („Zeile 1 wird SelectionBar … Δy 0"). Round 1
 					moved it below to repair the phone's tab ring and broke that at the desk:
 					measured at 1280 and 1440 with `?filter=offen`, entering the mode lifted
@@ -1657,7 +1672,10 @@
 					class={[
 						'contents',
 						SelectionBar &&
-							'@min-[34rem]/list:flex @min-[34rem]/list:w-full @min-[34rem]/list:min-w-0 @min-[34rem]/list:items-center @min-[34rem]/list:self-center @min-[34rem]/list:[grid-area:1/1] @min-[34rem]/list:[&>*]:flex-1'
+							[
+								'list-wide:flex list-wide:w-full list-wide:min-w-0 list-wide:items-center list-wide:[grid-area:1/1] list-wide:[&>*]:flex-1',
+								formBy === 'width' ? 'list-wide:self-center' : 'list-wide:self-start'
+							]
 					]}
 				>
 					{@render selectionStand()}
@@ -1671,10 +1689,10 @@
 					THE BAND STEPS ASIDE FOR A PHONE'S FOOT WHILE A SELECTION RUNS, and that is
 					what lets one node each satisfy both widths.
 
-					The two orders genuinely disagree: from 34rem the bar must come BEFORE the
-					band (it is row 1), under 34rem it must come AFTER it (it is a fixed foot,
+					The two orders genuinely disagree: in the wide form the bar must come BEFORE the
+					band (it is row 1), in the phone form it must come AFTER it (it is a fixed foot,
 					and a foot reached before the head chrome is the WCAG 2.4.3 defect M1
-					was about). No single DOM order satisfies both, and `@min-[34rem]/list:order-*` only
+					was about). No single DOM order satisfies both, and `list-wide:order-*` only
 					moves the non-monotonicity to the desk. The way out is not
 					a second bar — that would turn „exactly one control in this document
 					writes `member_beitrags` rows" from a `toHaveCount(1)` into a claim about
@@ -1684,7 +1702,7 @@
 					thing the band adds is a „Zurücksetzen" that would widen the very scope
 					the mode has frozen.
 
-					So: hidden under 34rem while selecting, in the DOM after the bar at every
+					So: hidden in the phone form while selecting, in the DOM after the bar at every
 					width. From a 48rem window it stays there too: the bar is no foot, and the
 					band says what „all“ means, unless the bar is docked: then its reset would
 					come after a bar it stands above. One `SelectionBar`, one
@@ -1703,7 +1721,7 @@
 				</div>
 			{/if}
 
-			<!-- The list. Under 34rem the state band is the card's head, so the card
+			<!-- The list. In the phone form the state band is the card's head, so the card
 			     gives up its own top corners and the gap between them goes — but only
 			     while the band is actually there. Over a phone's foot it is not (see
 			     above), and a card with squared-off top corners under nothing at all is
@@ -1748,7 +1766,7 @@
 		     large text) it starts on the title's edge, never floating
 		     right under nothing. On one line the spacer
 		     takes the free room and the box ends on the right. -->
-		<div class="flex min-h-11 min-w-0 flex-1 items-center gap-x-2 @min-[34rem]/list:pointer-fine:min-h-10" data-slot="selection-head">
+		<div class="flex min-h-11 min-w-0 flex-1 items-center gap-x-2" data-slot="selection-head">
 			<Button
 				variant="ghost"
 				size="icon-toolbar"
@@ -1758,7 +1776,7 @@
 			>
 				<X class="size-5" aria-hidden="true" />
 			</Button>
-			<div class="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 @min-[34rem]/list:pointer-fine:min-h-10" data-slot="selection-head-group">
+			<div class="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2" data-slot="selection-head-group">
 				<!-- The count is the mode's only status line (aria-live): it never
 				     gives way. The select-all label does instead, wrapping to two
 				     lines on a narrow phone („Alle offenen / (2026)"). -->
@@ -1786,7 +1804,7 @@
 					onchange={barSelection!.onToggleAllOpen}
 					disabled={barSelection!.allOpenDisabled}
 					data-testid="selection-all-open"
-					class="min-h-11 min-w-0 max-w-full px-1 @min-[34rem]/list:pointer-fine:min-h-10 text-sm leading-tight font-medium text-balance text-ink-700"
+					class="min-h-11 min-w-0 max-w-full px-1 text-sm leading-tight font-medium text-balance text-ink-700"
 				>
 					{barSelection!.allOpenLabel}
 				</Checkbox>
@@ -1804,10 +1822,10 @@
 {#snippet selectionStand()}
 	<!-- Where the head's own line stands in line 1, the bar's box comes after it: the
 	     bar is the window's foot there, or takes a line of its own. No box
-	     under 34rem, nor without a bar: around a fixed foot alone, or around nothing, it
+	     in the phone form, nor without a bar: around a fixed foot alone, or around nothing, it
 	     would be an empty item that takes a gap. -->
-	<div class={['contents', SelectionBar && '@min-[34rem]/list:flex @min-[34rem]/list:min-w-0 @min-[34rem]/list:flex-col @min-[34rem]/list:gap-2']}>
-		{#if handheld && (!phone || !measured)}<div class={['flex w-full min-w-0 @max-[34rem]/list:hidden', FOOT.line]}>{@render selectionHead()}</div>{/if}
+	<div class={['contents', SelectionBar && 'list-wide:flex list-wide:min-w-0 list-wide:flex-col list-wide:gap-2']}>
+		{#if handheld && (!phone || !measured)}<div class={['flex w-full min-w-0 list-phone:hidden', FOOT.line]}>{@render selectionHead()}</div>{/if}
 		{#if SelectionBar && barSelection}
 			<!-- The step to every match lives IN the bar (one band, not two), and
 			     on a phone in its foot, right above the commit it widens. -->
@@ -1854,7 +1872,7 @@
 
 {#snippet rowTools()}
 	<!-- An action's own step is the window's: the phone's form holds them all in the title bar's ⋯. -->
-	<div class="contents @max-[34rem]/list:hidden">
+	<div class="contents list-phone:hidden">
 		<ToolbarActions {actions} />
 		<ToolbarOverflow {actions} label={overflowLabel} placement="row" />
 	</div>

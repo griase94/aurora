@@ -18,9 +18,9 @@
  */
 
 /**
- * The ONE control geometry of a list toolbar: 40px with a mouse, 44px under
- * a finger, `rounded-control`. The pointer decides, never a width: a touch
- * tablet has a finger too. Every control in the row wears it — the
+ * The ONE control geometry of a list toolbar: 44px in a window under 48rem,
+ * 40px from there and 44 under a finger, `rounded-control`. The window decides
+ * at both values of `formBy`. Every control in the row wears it — the
  * mixed 44/40/36 heights were what made the old toolbar read as a pile of
  * loose controls instead of one line.
  *
@@ -34,14 +34,14 @@
  * one outline.
  *
  * It deliberately sets NO display utility. Callers hide a control with
- * `@max-[34rem]/list:hidden` in a list's head (`max-md:hidden` outside one),
+ * `list-phone:hidden` in a list's head (`max-md:hidden` outside one),
  * and a bare `hidden` would lose to an unprefixed
  * `inline-flex` if this string carried one — which is exactly what
  * TOOLBAR_BUTTON below does carry, and why the guard in
  * `responsive-visibility.test.ts` pins the difference.
  */
 const TOOLBAR_GEOMETRY =
-  "h-10 min-h-10 rounded-control border px-3 text-ink-700 transition-colors pointer-coarse:h-11 pointer-coarse:min-h-11";
+  "h-11 min-h-11 rounded-control border px-3 text-ink-700 transition-colors md:h-10 md:min-h-10 pointer-coarse:h-11 pointer-coarse:min-h-11";
 
 /**
  * A field you type into keeps 16px under a coarse pointer at every width:
@@ -53,21 +53,21 @@ export const TOOLBAR_CONTROL = `${TOOLBAR_GEOMETRY} bg-(--au-field-ground) [back
  * TOOLBAR_CONTROL for things you click rather than type into.
  *
  * The row's single primary CTA is NOT defined here: it is the Kit
- * `Button size="md"` in a row scope (rounded-control), which matches this scale
+ * `Button size="md"` (h-11 md:h-10 rounded-control), which matches this scale
  * exactly. Never rebuild that geometry as a chain.
  */
 export const TOOLBAR_BUTTON = `inline-flex items-center gap-1.5 whitespace-nowrap font-medium bg-(--au-button-secondary-ground) hover:bg-(--au-button-secondary-ground-hover) ${TOOLBAR_GEOMETRY} text-base sm:text-sm border-button-edge focus-visible:focus-ring`;
 
 /**
  * header-action: where a list's ONE primary action
- * stands in the phone's form (a head under 34rem).
+ * stands in the head's phone form.
  *   "row" (recommended, the spec's rule): a full-width labelled button
  *     on a line of its own under the title and meta. It names the action in
  *     words; it scrolls away with the page while the stuck title bar keeps
  *     title, meta and tools.
  *   "square": a 44px square with the glyph on the title line, the
  *     word for screen readers only. It stays in the stuck title bar.
- * From 34rem both read the same: a button with its word, on the title line.
+ * In the wide form both read the same: a button with its word, on the title line.
  * ListHead and PageHeader take it as `primaryPlacement`, defaulting to this.
  */
 export type HeaderAction = "row" | "square";
@@ -76,7 +76,7 @@ export const HEADER_ACTION: HeaderAction = "row";
 /**
  * The one primary CTA of a list, as ONE node in both forms.
  *
- * Under the "square" placement a head under 34rem drops the word and makes the
+ * Under the "square" placement a head in the phone form drops the word and makes the
  * box a square (a title line of the app's own that is no ListHead does so in a
  * window under 48rem);
  * under "row" (the default) the head gives the button the full width and the
@@ -102,8 +102,8 @@ export const HEADER_ACTION: HeaderAction = "row";
  * components in it, so that importing a string costs a string.
  */
 export const PRIMARY_COMPACT =
-  "in-data-[primary-placement=square]:@max-[34rem]/list:w-11 in-data-[primary-placement=square]:@max-[34rem]/list:justify-center in-data-[primary-placement=square]:@max-[34rem]/list:px-0 [[data-primary-placement=square]:not([data-slot=list-head-primary])_&]:max-md:w-11 [[data-primary-placement=square]:not([data-slot=list-head-primary])_&]:max-md:justify-center [[data-primary-placement=square]:not([data-slot=list-head-primary])_&]:max-md:px-0";
+  "in-data-[primary-placement=square]:list-phone:w-11 in-data-[primary-placement=square]:list-phone:justify-center in-data-[primary-placement=square]:list-phone:px-0 [[data-primary-placement=square]:not([data-slot=list-head-primary])_&]:max-md:w-11 [[data-primary-placement=square]:not([data-slot=list-head-primary])_&]:max-md:justify-center [[data-primary-placement=square]:not([data-slot=list-head-primary])_&]:max-md:px-0";
 
 /** The primary's word: hidden in the phone's form only, under the "square" placement. */
 export const PRIMARY_LABEL =
-  "in-data-[primary-placement=square]:@max-[34rem]/list:sr-only [[data-primary-placement=square]:not([data-slot=list-head-primary])_&]:max-md:sr-only";
+  "in-data-[primary-placement=square]:list-phone:sr-only [[data-primary-placement=square]:not([data-slot=list-head-primary])_&]:max-md:sr-only";

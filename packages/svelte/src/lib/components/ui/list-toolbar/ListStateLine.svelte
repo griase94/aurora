@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { ListMessages } from '../list-query/messages.js';
+	import type { FormBy } from '../_shared/form-by.js';
 	import type { Snippet } from 'svelte';
 
 	export interface ListStateLineProps {
@@ -13,11 +14,11 @@
 		 */
 		resultCount?: number;
 		totalCount?: number;
-		/** The removable chips (≥ 34rem only). One `MultiselectChip` per dimension. */
+		/** The removable chips (wide only). One `MultiselectChip` per dimension. */
 		chips?: Snippet;
 		/**
 		 * A compact reading of the same filters for the phone („Helfer:innen",
-		 * „„hub""). Under 34rem there are no chips: a row of removable lozenges
+		 * „„hub""). In the phone form there are no chips: a row of removable lozenges
 		 * needs a second scroll axis on a 343px band, and the question you have
 		 * there is „what is filtered", which one sentence answers.
 		 */
@@ -32,6 +33,13 @@
 		 * because a button that opens nothing is worse than no button.
 		 */
 		onEdit?: () => void;
+		/**
+		 * What decides between the phone form and the wide one while the line stands
+		 * alone. Unset it is `"window"`: the phone form in a window under 48rem, and in
+		 * a line under 34rem. `"width"` asks the line's own 34rem alone. In a list head it
+		 * follows that.
+		 */
+		formBy?: FormBy;
 	}
 </script>
 
@@ -53,8 +61,8 @@
 	 *
 	 * Two shapes, one element tree, because it is one statement:
 	 *
-	 *   ≥ 34rem   [3 von 7] [Mitgliedsart: Helfer:innen ✕] ······ Zurücksetzen
-	 *   < 34rem   [3 von 7 · Helfer:innen ................] [Zurücksetzen]   44px
+	 *   wide   [3 von 7] [Mitgliedsart: Helfer:innen ✕] ······ Zurücksetzen
+	 *   phone  [3 von 7 · Helfer:innen ................] [Zurücksetzen]   44px
 	 *
 	 * The RESET is a single node across both, not one per breakpoint: it is the
 	 * same button doing the same thing, and a second copy would put
@@ -63,7 +71,7 @@
 	 * whole reading inside it, versus a meta plus removable chips) exist twice,
 	 * and each of those carries its own name.
 	 *
-	 * Under 34rem the band is the LIST CARD's head rather than a floating line: it
+	 * In the phone form the band is the LIST CARD's head rather than a floating line: it
 	 * wears the card's surface and radius, and the list under it drops its own
 	 * top corners (`data-has-state`). A separate band with its own gap would
 	 * spend 12px saying the same thing twice.
@@ -75,6 +83,8 @@
 	import { MultiselectChip } from '../multiselect-chip/index.js';
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { listMessages } from '../list-query/messages.js';
+	import { useFormBy } from '../_shared/form-by.js';
+	import '../_shared/list-forms.css'; // the container of the line that stands alone
 
 	let {
 		resultCount,
@@ -84,8 +94,10 @@
 		sumLabel,
 		onReset,
 		onEdit,
+		formBy: ownFormBy,
 		messages: ownMessages,
 	}: ListStateLineProps = $props();
+	const formBy = useFormBy(() => ownFormBy);
 	const t = useMessages(listMessages, () => ownMessages);
 
 	// An empty collection has no count to report: „0 von 0" reads as a filter
@@ -100,47 +112,47 @@
 	const mobileText = $derived([countLabel, summaryText, sumLabel].filter(Boolean).join(' · '));
 </script>
 
-<!-- Phone or not is the head's answer inside one, also beside a rail; alone the line asks its own width. -->
-<div class="@container/list w-full min-w-0 in-data-[list-measure=head]:[container-type:normal] in-data-[list-measure=head]:[container-name:none]">
+<!-- Phone or not is the head's answer inside one, also beside a rail; alone the line asks for itself (`formBy`). -->
+<div class="w-full min-w-0" data-slot="list-state-frame" data-form-by={formBy()}>
 <div
 	data-testid="toolbar-state"
 	data-slot="list-state"
-	class="flex w-full flex-wrap items-center gap-x-2 @max-[34rem]/list:min-h-11 @max-[34rem]/list:rounded-t-2xl @max-[34rem]/list:bg-secondary @max-[34rem]/list:ps-2 @max-[34rem]/list:pe-1 @min-[34rem]/list:min-h-7 @min-[34rem]/list:gap-y-2"
+	class="flex w-full flex-wrap items-center gap-x-2 list-phone:min-h-11 list-phone:rounded-t-2xl list-phone:bg-secondary list-phone:ps-2 list-phone:pe-1 list-wide:min-h-7 list-wide:gap-y-2"
 >
-	<!-- < 34rem: the whole reading, tappable when there is a filter surface. Under 7rem it says nothing: the reset goes under it. -->
+	<!-- phone: the whole reading, tappable when there is a filter surface. Under 7rem it says nothing: the reset goes under it. -->
 	{#if onEdit}
 		<button
 			type="button"
 			data-testid="toolbar-state-edit"
 			onclick={onEdit}
 			title={mobileText}
-			class="@min-[34rem]/list:hidden flex h-11 min-w-0 flex-[1_1_7rem] items-center rounded-control px-1 text-start text-sm text-ink-700 focus-visible:focus-ring"
+			class="list-wide:hidden flex h-11 min-w-0 flex-[1_1_7rem] items-center rounded-control px-1 text-start text-sm text-ink-700 focus-visible:focus-ring"
 		>
 			<span class="truncate" aria-live="polite" aria-atomic="true">{mobileText}</span>
 			<span class="sr-only">{t.editFiltersSuffix}</span>
 		</button>
 	{:else}
 		<span
-			class="@min-[34rem]/list:hidden min-w-0 flex-[1_1_7rem] truncate px-1 text-sm text-ink-700"
+			class="list-wide:hidden min-w-0 flex-[1_1_7rem] truncate px-1 text-sm text-ink-700"
 			title={mobileText}
 			aria-live="polite"
 			aria-atomic="true">{mobileText}</span
 		>
 	{/if}
 
-	<!-- ≥ 34rem: meta + removable chips. -->
+	<!-- wide: meta + removable chips. -->
 	{#if countLabel}
 		<span
 			data-testid="toolbar-result-meta"
 			aria-live="polite"
 			aria-atomic="true"
-			class="@max-[34rem]/list:hidden whitespace-nowrap text-sm tabular-nums text-ink-500"
+			class="list-phone:hidden whitespace-nowrap text-sm tabular-nums text-ink-500"
 		>
 			{countLabel}{#if sumLabel}<span class="mx-1.5 text-ink-300" aria-hidden="true">·</span>{sumLabel}{/if}
 		</span>
 	{/if}
 	{#if chips}
-		<div class="@max-[34rem]/list:hidden flex flex-wrap items-center gap-2">{@render chips()}</div>
+		<div class="list-phone:hidden flex flex-wrap items-center gap-2">{@render chips()}</div>
 	{/if}
 	{#if summaryText && !chips}
 		<!-- A page whose filter has no removable dimensions (Rechnungen: the lens
@@ -149,18 +161,18 @@
 			label={t.filter}
 			value={summaryText}
 			onRemove={onReset}
-			class="@max-[34rem]/list:hidden"
+			class="list-phone:hidden"
 		/>
 	{/if}
 
-	<!-- Shared across both shapes — ONE reset in the DOM. From 34rem it is 32px
+	<!-- Shared across both shapes — ONE reset in the DOM. In the wide form it is 32px
 	     tall (a 24px target at least, WCAG 2.5.8; it was 20) and pulls its
 	     padding back with a negative end margin, so the WORD ends on the
 	     card's text edge rather than 4–8px inside it. -->
 	<button
 		type="button"
 		data-testid="toolbar-state-reset"
-		class="hit-area ms-auto flex h-11 shrink-0 items-center rounded-control px-2 text-sm font-medium text-primary-text focus-visible:focus-ring @min-[34rem]/list:-me-2 @min-[34rem]/list:h-8 @min-[34rem]/list:px-2 @min-[34rem]/list:hover:underline"
+		class="hit-area ms-auto flex h-11 shrink-0 items-center rounded-control px-2 text-sm font-medium text-primary-text focus-visible:focus-ring list-wide:-me-2 list-wide:h-8 list-wide:px-2 list-wide:hover:underline"
 		onclick={onReset}>{t.reset}</button
 	>
 </div>

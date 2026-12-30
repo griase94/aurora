@@ -1,6 +1,13 @@
-/* ── The carrier of a list's form ─────────────────────────────────────────
-   Read by ListHead and QueryRow. Both draw a snippet once per form and show the
-   one of the form they have, by their own width (34rem).
+/* ── The form of a list's parts ───────────────────────────────────────────
+   Read by ListHead, QueryRow, ResultLine, ListStateLine and StatCardStrip.
+
+   1. The part as a container. `list-phone:` and `list-wide:` ask it, and its name
+   says what they hear (the rule: styles/list-variants.css). A part inside
+   another one leaves the answer to that. A strip of key figures has names of its
+   own (`kpis-phone:`), and `kpis-box`, its width whatever `formBy` says.
+
+   2. The carrier of a form. ListHead and QueryRow draw a snippet once per form
+   and show the one of the form they have.
 
    A snippet that hides its own carrier by the window (`max-md:hidden` on the
    wide form's, `md:hidden` on the phone's) would leave a head no filter where
@@ -10,6 +17,52 @@
 
    Window queries on purpose: they answer classes that ask the window. */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  [data-form-by] {
+    container: list / inline-size;
+  }
+
+  [data-slot="query-row"] {
+    container-name: qr list;
+  }
+
+  [data-kpis-by] {
+    container: kpis kpis-box / inline-size;
+  }
+
+  @media (width < 48rem) {
+    [data-form-by="window"] {
+      container-name: list-handheld;
+    }
+
+    [data-kpis-by="window"] {
+      container-name: kpis-handheld kpis-box;
+    }
+
+    [data-slot="query-row"][data-form-by="window"] {
+      container-name: qr list-handheld;
+    }
+  }
+
+  [data-slot="toolbar-row"] > [data-slot="query-row"][data-form-by] {
+    container-name: qr;
+  }
+
+  [data-slot="query-row"] [data-slot="result-line"],
+  [data-list-measure="head"] [data-slot="list-state-frame"] {
+    container: none / normal;
+  }
+
+  /* Hooks, set on :root by an app or on the list itself:
+       --au-list-line-gap: between the search and the filters of a ListHead where they
+         take two lines. Unset it is 1rem, as in a QueryRow.
+       --au-list-quick-align: where the name of a quick row stands beside chips that
+         wrap. Unset it is `baseline`, their first line; `center` is their middle. */
+  [data-list-measure="head"] {
+    --_list-line-gap: var(--au-list-line-gap, 1rem);
+  }
+}
 
 @layer utilities {
   [data-form-slot] > * {

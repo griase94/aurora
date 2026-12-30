@@ -1,12 +1,12 @@
 /**
  * Whether a list's head stands in its phone form, for what script has to know:
  * which search opens, what Back closes, what the shell's bar is told. What is
- * drawn is the stylesheet's alone (`@max-[34rem]/list:`), on the server too.
+ * drawn is the stylesheet's alone (`list-phone:`), on the server too.
  *
- * `probe` is an element inside the head that the same container query makes two
- * pixels wide from 34rem and one pixel wide under it. So script has no width of
- * its own: it hears the stylesheet's answer when that changes, by the head's
- * width or by the text size, and never comes to another one.
+ * `probe` is an element inside the head that the same variant makes two
+ * pixels wide in the wide form and one pixel wide in the phone form. So script has no width of
+ * its own: it hears the stylesheet's answer when that changes, by the window's
+ * width, the head's or the text size, and never comes to another one.
  *
  * The probe's height answers for the window in the same way: two pixels from
  * 48rem of it, one under it, where a selection's bar is the window's foot.

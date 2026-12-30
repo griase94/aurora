@@ -4,9 +4,9 @@
 	 * ToolbarOverflow — the ⋯ half of the action budget.
 	 *
 	 * Two triggers, one contract — and they live in DIFFERENT places, which is
-	 * why this takes a `placement` rather than rendering both. From 34rem of the
+	 * why this takes a `placement` rather than rendering both. In the wide form of the
 	 * head (outside one: a 48rem window) the ⋯
-	 * belongs at the right end of row 1; under that row 1 is the lens row and the
+	 * belongs at the right end of row 1; in the phone form row 1 is the lens row and the
 	 * ⋯ belongs in the title bar's tool cluster, 44px from the thumb. So the
 	 * caller renders `'row'` in one slot and `'bar'` in the other, each hidden
 	 * by CSS where the other rules — the shape the reference app's filter bar has used for its two
@@ -118,7 +118,7 @@
 {#if visibility !== null && placement === 'row'}
 	<!-- The wide form: dropdown. The outer box says which form, the inner one
 	     the tier and nothing else, so no `block` of the first undoes the second. -->
-	<div class="max-md:hidden @max-[34rem]/list:hidden @min-[34rem]/list:block">
+	<div class="max-md:hidden list-phone:hidden list-wide:block">
 	<div class={visibility}>
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger
@@ -128,7 +128,7 @@
 					// Button's transparent edge won over the edge laid on top of
 					// it (Erinnern bordered, ⋯ not).
 					TOOLBAR_BUTTON,
-					'relative w-10 justify-center px-0 pointer-coarse:w-11'
+					'relative w-11 justify-center px-0 md:w-10 pointer-coarse:w-11'
 				]}
 				data-testid="toolbar-overflow"
 				data-count={total > 0 ? String(total) : undefined}
@@ -182,7 +182,7 @@
 {#if visibility !== null && placement === 'bar'}
 	<!-- The phone's form: bottom sheet. Everything is folded here; the trigger wears the
 	     row's dot and the sheet names each count beside its action. -->
-	<div class="md:hidden @max-[34rem]/list:block @min-[34rem]/list:hidden">
+	<div class="md:hidden list-phone:block list-wide:hidden">
 		<Button
 			variant="ghost"
 			size="icon-toolbar"
