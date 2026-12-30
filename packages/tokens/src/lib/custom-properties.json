@@ -535,6 +535,12 @@
     "--au-quiet-elev": {
       "source": "core.css"
     },
+    "--au-quiet-film": {
+      "source": "core.css"
+    },
+    "--au-quiet-film-press": {
+      "source": "core.css"
+    },
     "--au-quiet-fixed": {
       "source": "core.css"
     },
@@ -548,6 +554,9 @@
       "source": "core.css"
     },
     "--au-quiet-icon": {
+      "source": "core.css"
+    },
+    "--au-quiet-ink": {
       "source": "core.css"
     },
     "--au-quiet-layer": {
@@ -570,6 +579,15 @@
     },
     "--au-quiet-source": {
       "source": "brands/default.css"
+    },
+    "--au-quiet-tile": {
+      "source": "core.css"
+    },
+    "--au-quiet-tile-elev": {
+      "source": "core.css"
+    },
+    "--au-quiet-tile-icon": {
+      "source": "core.css"
     },
     "--au-quiet-track": {
       "source": "core.css"

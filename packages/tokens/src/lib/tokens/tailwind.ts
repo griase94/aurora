@@ -207,4 +207,6 @@ export const TAILWIND_SHADOWS: Readonly<Record<string, string>> = {
 export const TAILWIND_AT_REST: Readonly<Record<string, string>> = {
   muted: "au-quiet-here",
   secondary: "au-quiet-here",
+  "muted-foreground": "au-quiet-ink-here",
+  "ink-500": "au-quiet-ink-here",
 };

@@ -377,6 +377,34 @@ Components/Choice/FilterChips, "Chosen looks".
 <html data-aurora-brand="aurora" data-aurora-chosen="tint"></html>
 ```
 
+### Quiet surfaces
+
+`data-aurora-quiet` sets what a well, a tile, a neutral chip and a neutral notice are
+made of, and the ground of a row under a pointer. `grey`, the default, is one fixed
+fill. `outline` is a firm line with hardly a fill, `tint` a layer in the brand's quiet hue,
+`inset` a surface let into its ground, and `lift` a white
+tile with a soft shadow for what can be pressed and a pale tint for the rest.
+`custom` sets the `--au-quiet-…` knobs itself; start it with `--au-quiet-fixed: 0%`.
+
+Take `tint` where the page has a colour: a fixed grey can hardly be told from it.
+`outline` sits close to a field and a secondary button. Under `lift` what floats can be
+pressed: a well or a chip stays flat.
+
+```html
+<html data-aurora-brand="aurora" data-aurora-quiet="tint"></html>
+```
+
+`bg-muted` and `bg-secondary` on an element make it a quiet surface. Behind a variant
+(`hover:bg-muted`) they are a fill alone. On a link or a button they are a tile one can press. `shadow-none` takes the edge off a band or a
+track. In new code write `quiet-surface`, `quiet-icon` for the box round an icon, and
+`quiet-pressable` for a tile that is a link or a button.
+
+<Canvas
+  of={Stories.QuietSurfacesSideBySide}
+  sourceState="none"
+  withToolbar={false}
+/>
+
 ### Tints on an overlay
 
 In Dark a dialog, a sheet, a menu or a popover is lighter than a card. A tint made for

@@ -946,18 +946,18 @@ export function createBrand(input: BrandInput): Brand {
   // ── from the palette to the slots ──
   /**
    * The hue of the quiet surfaces: the greys' own hue at a chroma one can see.
-   * Yellow and its neighbours go brown when they are dark, so theirs is
-   * lighter; a brand without a hue takes a cool slate, since a plain grey
-   * fill reads as switched off.
+   * Yellow and its neighbours go khaki when they are dark, so they share a
+   * lighter amber; a brand without a hue takes a cool slate, since a plain
+   * grey fill reads as switched off.
    */
   const quietSource = (mode: Mode): string => {
     const hueless =
       neutralChroma === 0 || (achromatic && input.neutral?.hue === undefined);
-    const h = hueless ? 262 : neutralHue;
-    const warm = h > 55 && h < 125;
+    const warm = !hueless && neutralHue > 55 && neutralHue < 125;
+    const h = hueless ? 262 : warm ? 78 : neutralHue;
     const [l, c] =
       mode === "light"
-        ? [warm ? 0.7 : 0.55, hueless ? 0.07 : 0.18]
+        ? [warm ? 0.64 : 0.55, hueless ? 0.07 : 0.18]
         : [0.77, hueless ? 0.04 : 0.1];
     return hex(inSrgb({ l, c, h }));
   };

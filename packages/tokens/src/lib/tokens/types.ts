@@ -397,7 +397,7 @@ export const LOOK_AXES = {
           "Nothing about the distance to its ground: about 1.1:1 on a white card, less on a tinted page.",
       },
       outline: {
-        for: "Dense, factual screens: no fill, a firm line in the brand's quiet hue.",
+        for: "Dense, factual screens: hardly a fill, a firm line in the brand's quiet hue.",
         promises:
           "The line stands at least 1.4:1 off any ground; what lies under a pointer still gets a fill.",
       },
@@ -407,14 +407,14 @@ export const LOOK_AXES = {
           "A layer, so it is the same step off the page, a card, a sheet and a tinted ground.",
       },
       inset: {
-        for: "A surface let into its ground: a shallow fill, shade under the upper edge, light on the lower one.",
+        for: "A surface let into its ground: a shallow fill, shade under the upper edge, light on the lower one; in Dark a firmer line.",
         promises:
           "The counterpart of a raised button: what is let in holds content, what is raised can be pressed.",
       },
       lift: {
-        for: "A white tile with a soft shadow; in Dark a step lighter with a lit upper edge.",
+        for: "A white tile with a soft shadow for what can be pressed, in Dark a step lighter with a lit upper edge; a well or a chip is a pale tint with a firm edge.",
         promises:
-          "Stands off a tinted page as well as off a white card; flat inside another lifted surface's fill.",
+          "What floats can be pressed: a well or a chip never has the shadow.",
       },
     },
     default: "grey",

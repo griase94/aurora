@@ -131,6 +131,13 @@ carry the outer scope's ink along. It also means a preset needs no value per
 brand or per mode. The mechanism, the knobs and how a brand pins the role are
 in `docs/design/kit/theming.md`.
 
+The fill of a quiet surface has the same problem from the other side. One fixed
+grey is about 1.1:1 off a white card and less off a page with a colour, and no
+fixed value is right on both. So `data-aurora-quiet` offers looks that lay a share
+of a hue (`--au-quiet-source`, a brand slot) over the ground they meet. Quiet text on such a layer is half a step stronger
+(`--au-quiet-ink`), because the third ink was chosen for white and near white. `grey`, the
+default, keeps the fixed fill.
+
 ## Elevation
 
 `--elev-0` (hairline only) to `--elev-4` (modal). Each rung is a top lip, a

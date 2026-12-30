@@ -208,7 +208,9 @@ const quietLayer = (pct: string) =>
 const QUIET_PAPER =
   "light-dark(var(--au-surface-raised), color-mix(in srgb, color-mix(in oklab, var(--au-quiet-source) 45%, var(--au-ref-white)) 9%, transparent))";
 /** The ground of a surface let into its own: a shallow tint in Light, shade in Dark. */
-const QUIET_SUNK = `light-dark(${quietLayer("8%")}, color-mix(in srgb, var(--au-ref-black) 30%, transparent))`;
+const QUIET_SUNK = `light-dark(${quietLayer("8%")}, color-mix(in srgb, color-mix(in srgb, var(--au-quiet-source) 9%, var(--au-ref-black)) 38%, transparent))`;
+/** The box round an icon on a filled surface: paper in Light, a step up in Dark. */
+const QUIET_PLATE = `light-dark(var(--au-surface-raised), ${quietLayer("14%")})`;
 /** A shade of a quiet surface's depth: an alpha per mode, times the knob. */
 const quietShade = (
   of: "sink" | "rise",
@@ -221,6 +223,12 @@ const quietShade = (
     `color-mix(in srgb, color-mix(in srgb, var(--${from}) ${pct}%, transparent) var(--au-quiet-${of}), transparent)`;
   return `light-dark(${at(lightSource, light)}, ${at(darkSource, dark)})`;
 };
+
+/** What a surface let into its ground shows inside: shade above, light below. */
+const QUIET_SINK_SHADE = [
+  `inset 0 1.5px 3px ${quietShade("sink", 22, 50, "au-quiet-source", "au-ref-black")}`,
+  `inset 0 -1px 0 ${quietShade("sink", 80, 8, "au-ref-white", "au-ref-white")}`,
+].join(", ");
 
 /** The brand's strong edge at the share an edges knob holds. */
 const share = (strong: string, of: string) =>
@@ -754,7 +762,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "quiet",
     "au-quiet-layer",
     "percentage",
-    { grey: "0%", outline: "0%", tint: "10%", inset: "0%", lift: "0%" },
+    { grey: "0%", outline: "3%", tint: "11%", inset: "0%", lift: "7%" },
     "quiet: the share of the quiet hue in the layer a surface lays over its ground",
   ),
   knob(
@@ -762,13 +770,13 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "au-quiet-paper",
     "percentage",
     { grey: "0%", outline: "0%", tint: "0%", inset: "0%", lift: "100%" },
-    "quiet: 100% gives a quiet surface a ground of its own, white in Light and a step up in Dark",
+    "quiet: 100% gives a tile one can press a ground of its own, white in Light and a step up in Dark",
   ),
   knob(
     "quiet",
     "au-quiet-line",
     "percentage",
-    { grey: "0%", outline: "34%", tint: "13%", inset: "9%", lift: "14%" },
+    { grey: "0%", outline: "34%", tint: "15%", inset: "17%", lift: "20%" },
     "quiet: the share of the quiet hue in a surface's edge",
   ),
   knob(
@@ -783,20 +791,26 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "au-quiet-rise",
     "percentage",
     { grey: "0%", outline: "0%", tint: "0%", inset: "0%", lift: "100%" },
-    "quiet: how strongly a surface is raised off its ground",
+    "quiet: how strongly a tile one can press is raised off its ground",
   ),
   knob(
     "quiet",
     "au-quiet-plain",
     "percentage",
-    { grey: "0%", outline: "100%", tint: "0%", inset: "0%", lift: "100%" },
-    "quiet: 100% tints the icon box, because the surface under it is as white as the card",
+    { grey: "0%", outline: "100%", tint: "0%", inset: "0%", lift: "0%" },
+    "quiet: 100% tints the icon box, because the surface under it is nearly as white as the card",
   ),
   core(
     "Surfaces",
     "au-quiet-ground",
-    `color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in srgb, ${QUIET_PAPER} var(--au-quiet-paper), color-mix(in srgb, ${QUIET_SUNK} var(--au-quiet-sink), ${quietLayer("var(--au-quiet-layer)")})))`,
-    "ground of a quiet surface: a well, a tile, a neutral chip",
+    `color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in srgb, ${QUIET_SUNK} var(--au-quiet-sink), ${quietLayer("var(--au-quiet-layer)")}))`,
+    "ground of a quiet surface: a well, a note, a neutral chip",
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-tile",
+    `color-mix(in srgb, ${QUIET_PAPER} var(--au-quiet-paper), var(--au-quiet-ground))`,
+    "ground of a quiet surface one can press: a tile that is a link or a button",
   ),
   core(
     "Surfaces",
@@ -808,26 +822,44 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Surfaces",
     "au-quiet-icon",
-    `color-mix(in srgb, ${quietLayer("11%")} var(--au-quiet-plain), var(--au-surface-raised))`,
-    "ground of the icon box in a quiet surface: the card's where the surface has a fill, tinted where it has none",
+    `color-mix(in srgb, var(--au-surface-raised) var(--au-quiet-fixed), color-mix(in srgb, ${quietLayer("11%")} var(--au-quiet-plain), ${QUIET_PLATE}))`,
+    "ground of the icon box in a quiet surface: the card's in Light and a step up in Dark, tinted where the surface has hardly a fill",
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-tile-icon",
+    `color-mix(in srgb, ${quietLayer("11%")} var(--au-quiet-paper), var(--au-quiet-icon))`,
+    "ground of the icon box in a tile one can press",
   ),
   core(
     "Surfaces",
     "au-quiet-edge",
-    quietLayer("var(--au-quiet-line)"),
-    "edge of a quiet surface",
+    `light-dark(${quietLayer("var(--au-quiet-line)")}, color-mix(in srgb, ${quietLayer("30%")} var(--au-quiet-sink), ${quietLayer("var(--au-quiet-line)")}))`,
+    "edge of a quiet surface; let in, it is firmer in Dark, where shade alone does not show",
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-ink",
+    "color-mix(in srgb, var(--au-ink-3) var(--au-quiet-fixed), color-mix(in srgb, var(--au-ink-2) 60%, var(--au-ink-3)))",
+    "quiet ink on a quiet surface: a good half step up, so it holds 4.5:1 on a tint, on a tinted page and under a pointer",
   ),
   core(
     "Surfaces",
     "au-quiet-elev",
+    QUIET_SINK_SHADE,
+    "the depth of a quiet surface: shade inside where it is let in, else none",
+    { type: "shadow" },
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-tile-elev",
     [
-      `inset 0 1.5px 3px ${quietShade("sink", 22, 50, "au-quiet-source", "au-ref-black")}`,
-      `inset 0 -1px 0 ${quietShade("sink", 80, 8, "au-ref-white", "au-ref-white")}`,
+      QUIET_SINK_SHADE,
       `inset 0 1px 0 ${quietShade("rise", 0, 10, "au-ref-white", "au-ref-white")}`,
       `0 1px 2px ${quietShade("rise", 8, 40)}`,
       `0 6px 16px -6px ${quietShade("rise", 16, 50)}`,
     ].join(", "),
-    "the depth of a quiet surface: shade inside where it is let in, a soft drop where it is raised",
+    "the depth of a tile one can press: let in like its look, or raised with a soft drop",
     { type: "shadow" },
   ),
   core(
@@ -842,6 +874,18 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "au-quiet-band",
     "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-source) 7%, var(--au-surface)))",
     "opaque quiet ground, for what has to cover the page under it: the shell round the page",
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-film",
+    `color-mix(in srgb, var(--au-state-hover) var(--au-quiet-fixed), ${quietLayer("8%")})`,
+    "the layer a pressable quiet surface gets under a pointer, in its own hue",
+  ),
+  core(
+    "Surfaces",
+    "au-quiet-film-press",
+    `color-mix(in srgb, var(--au-state-press) var(--au-quiet-fixed), ${quietLayer("16%")})`,
+    "the layer a pressable quiet surface gets while it is held",
   ),
   core(
     "Surfaces",
@@ -1681,7 +1725,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Open",
     "au-open-tint",
-    `color-mix(in srgb, ${tint("au-open-mark")} var(--au-quiet-fixed), ${quietLayer("9%")})`,
+    `color-mix(in srgb, ${tint("au-open-mark")} var(--au-quiet-fixed), var(--au-quiet-ground))`,
     "tint of something merely open",
     {
       aliases: ["open-tint"],
