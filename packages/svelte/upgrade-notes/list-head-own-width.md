@@ -139,6 +139,11 @@
       "components": ["styles"],
       "look": "same",
       "why": "The variants `list-phone:`, `list-wide:`, `kpis-phone:` and `kpis-wide:` came to the stylesheet; nothing looks different until a class uses one."
+    },
+    {
+      "components": ["_shared", "app-shell"],
+      "look": "same",
+      "why": "The rules the entries above need: the two forms, the width of the head's box, and the frame's fade, which a pinned head line now takes from the bar in every window. A head that keeps the window's form looks as before."
     }
   ]
 }

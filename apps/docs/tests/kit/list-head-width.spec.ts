@@ -4,7 +4,8 @@
  * either of the two (the default). What is fixed to the window follows the
  * window at every value, a target the window and the pointer. Measured, because the unit tests have no layout.
  */
-import { readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
@@ -724,8 +725,11 @@ test.describe("first paint", () => {
     const root = fileURLToPath(new URL("../../../../", import.meta.url));
     const { createServer } = await import("vite");
     const { svelte } = await import("@sveltejs/vite-plugin-svelte");
+    // A cache of its own: workers that share one move it away under each other.
+    const cacheDir = mkdtempSync(join(tmpdir(), "first-paint-"));
     const vite = await createServer({
       configFile: false,
+      cacheDir,
       root: join(root, "apps/docs"),
       logLevel: "error",
       appType: "custom",
@@ -796,6 +800,7 @@ test.describe("first paint", () => {
         }).body;
     } finally {
       await vite.close();
+      rmSync(cacheDir, { recursive: true, force: true });
     }
   });
 
