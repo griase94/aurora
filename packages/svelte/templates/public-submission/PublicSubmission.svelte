@@ -220,11 +220,11 @@
 	</p>
 {/snippet}
 
-<!-- The form with its aside from 56rem; one column of 34rem, in the middle, where it stands alone. The confirmation gives the second more room, for what was sent. -->
+<!-- The form with its aside from 56rem; one column of 34rem, in the middle, where it stands alone, and the frame's mark and links with it. -->
 <div class="@container">
 	{#if received}
 		<CopyAnnouncer bind:this={announcer} />
-		<div class="mx-auto grid max-w-[34rem] gap-x-16 gap-y-section @4xl:mx-0 @4xl:max-w-none @4xl:grid-cols-[minmax(0,34rem)_minmax(0,24rem)] @4xl:grid-rows-[auto_auto_1fr] @4xl:justify-between">
+		<div class="mx-auto grid max-w-[34rem] gap-x-16 gap-y-section @4xl:mx-0 @4xl:max-w-none @4xl:grid-cols-[34rem_minmax(0,24rem)] @4xl:grid-rows-[auto_auto_1fr] @4xl:justify-between">
 			<!-- Where the answer arrives in place, its title takes the focus: the page scrolls to it and a screen reader starts there. After a page load the page is read from the top. -->
 			<Result title="We have your claim" headingLevel={1} size="lg" align="start" focusTitle class="[--au-result-mark:3rem]">
 				Thank you, {received.values.name.split(" ")[0]}. The confirmation is on its way to <span class="hyphens-none">{received.values.email}</span>.
@@ -244,7 +244,8 @@
 				{@render steps(true)}
 			</section>
 
-			<section class="flex min-w-0 flex-col gap-stack @4xl:col-start-2 @4xl:row-span-3 @4xl:row-start-1 @4xl:pt-2" aria-labelledby="claim-sent">
+			<!-- Beside the answer its title stands on the line of the answer's: the mark of 3rem, the step under it, and what is left between the two sizes. -->
+			<section class="flex min-w-0 flex-col gap-stack @4xl:col-start-2 @4xl:row-span-3 @4xl:row-start-1 @4xl:pt-[calc(3rem+var(--space-stack-loose)+0.25rem)]" aria-labelledby="claim-sent">
 				<h2 id="claim-sent" class="text-title-s font-semibold text-ink-900">What you sent</h2>
 				<FactsTable rows={facts} />
 			</section>
@@ -262,7 +263,7 @@
 		</div>
 	{:else if closed}
 		<!-- A shut door, said plainly: the reason is the heading, and it says when the door opens again. -->
-		<div class="mx-auto flex max-w-[34rem] flex-col gap-stack-loose">
+		<div class="mx-auto flex max-w-[34rem] flex-col gap-stack-loose @4xl:mx-0">
 			<header class="flex flex-col gap-stack-tight">
 				<h1 class="text-display font-semibold text-balance text-ink-900">{closed.title}</h1>
 				<p class="text-lead text-pretty text-ink-700">{closed.description}</p>
@@ -270,7 +271,8 @@
 			<div><Button variant="secondary" href="mailto:{contact}">Write to us</Button></div>
 		</div>
 	{:else}
-		<div class="grid gap-x-16 gap-y-section @4xl:grid-cols-[minmax(0,34rem)_minmax(0,20rem)] @4xl:justify-between">
+		<!-- The two titles stand on one baseline. -->
+		<div class="grid gap-x-16 gap-y-section @4xl:grid-cols-[34rem_minmax(0,24rem)] @4xl:items-baseline @4xl:justify-between">
 			<div class="mx-auto flex w-full max-w-[34rem] min-w-0 flex-col gap-stack-loose @4xl:mx-0 @4xl:gap-section">
 				<header class="flex flex-col gap-stack-tight">
 					<h1 class="text-display font-semibold text-balance text-ink-900">Claim an expense</h1>
@@ -363,7 +365,7 @@
 					</form>
 			</div>
 
-			<aside class="hidden flex-col gap-stack-loose @4xl:flex @4xl:pt-2" aria-labelledby="claim-steps">
+			<aside class="hidden flex-col gap-stack-loose @4xl:flex" aria-labelledby="claim-steps">
 				<div class="flex flex-col gap-stack">
 					<h2 id="claim-steps" class="text-title-s font-semibold text-ink-900">What happens next</h2>
 					{@render steps(false)}
