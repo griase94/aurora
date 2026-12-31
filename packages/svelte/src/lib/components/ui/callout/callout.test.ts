@@ -131,7 +131,8 @@ describe("Callout: the owner's picks", () => {
     for (const tone of TONES) {
       render(Callout, { props: { tone, title: "x", subtitle: "y" } });
       expect(el().getAttribute("data-container"), tone).toBe("tile");
-      expect(el().className, tone).toContain("border-transparent");
+      // The neutral one is a quiet surface: its edge is the look axis's, transparent by default.
+      expect(el().className, tone).toContain(tone === "neutral" ? "border-(--au-quiet-edge)" : "border-transparent");
       expect(el().className, tone).not.toContain("border-(--tone-edge)");
       if (tone !== "neutral") expect(tile().className, tone).toContain("bg-(--callout-tile)");
       cleanup();

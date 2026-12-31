@@ -197,6 +197,7 @@
 	import { appShellMessages } from "./messages.js";
 	import { createOverlayBack } from "../overlay/back.svelte.js";
 	import { claimInsets, editable, keyboardHeld, keyboardOpen, type InsetClaim } from "./shell-state.js";
+	import { watchFocus } from "./focus-rests.js";
 	import { restoreScroll, scrollerOf, scrollMemory, watchEdges, watchEntries, type ScrollEdges } from "./scroll-state.js";
 	import { DRAWER_EXIT_MS, KEYBOARD_SETTLE_MS } from "./timing.js";
 	import "../overlay/overlay.css";
@@ -624,6 +625,8 @@
 		};
 	});
 	$effect(() => () => clearTimeout(settle));
+
+	$effect(() => (ref ? watchFocus(ref) : undefined));
 
 	/* ── Scrolling: the bars' fades, and main's position per page when main is the scroller ── */
 	let pageEdges = $state<ScrollEdges>({ before: false, after: false });

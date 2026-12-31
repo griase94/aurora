@@ -730,4 +730,33 @@ describe("FileField: the camera", () => {
     expect(input.hasAttribute("capture")).toBe(false);
     expect(input.accept).toBe("image/*,application/pdf");
   });
+
+  it("a press on the picker right after it does not open the camera again", async () => {
+    vi.useFakeTimers();
+    const heard = vi.fn();
+    const { input } = setup({
+      capture: true,
+      accept: "image/*,application/pdf",
+      onclickcapture: heard,
+    });
+    const asked: (string | null)[] = [];
+    input.addEventListener("click", (e) => {
+      e.preventDefault();
+      asked.push(input.getAttribute("capture"), input.accept);
+    });
+    const camera = screen.getAllByRole("button", { name: "Take a photo" })[0]!;
+    // No timer runs in between: a quick tap overtakes it.
+    await fireEvent.click(camera);
+    await fireEvent.click(input);
+    await fireEvent.click(camera);
+    expect(asked).toEqual([
+      "environment",
+      "image/*",
+      null,
+      "image/*,application/pdf",
+      "environment",
+      "image/*",
+    ]);
+    expect(heard).toHaveBeenCalledTimes(3);
+  });
 });
