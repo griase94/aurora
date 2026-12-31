@@ -16,6 +16,26 @@
 	const EDGES = LOOK_AXES.edges;
 	const DEPTH = LOOK_AXES.depth;
 	const TONES = LOOK_AXES.tones;
+	const QUIET = LOOK_AXES.quiet;
+
+	/** The grounds of the "Quiet surfaces" boards: a card, and a page with a colour of its own. */
+	const QUIET_GROUNDS = [
+		{ id: "card", name: "On a card", class: "bg-card shadow-elev-1", style: undefined },
+		{ id: "page", name: "On a tinted page", class: "border-hairline border", style: "background: light-dark(#fdeef5, #100315)" },
+	] as const;
+
+	/** A pressable tile per state. Hover and press are drawn still, with what the utility sets there. */
+	const QUIET_TILES = [
+		{ name: "At rest", attrs: {} },
+		{ name: "Under a pointer", attrs: { style: "--_film: var(--au-quiet-film)" } },
+		{
+			name: "Held",
+			attrs: { style: "--_film: var(--au-quiet-film-press); box-shadow: inset 0 0 0 1px var(--au-quiet-edge)" },
+		},
+		{ name: "Chosen", attrs: { "data-selected": "" } },
+		{ name: "Current", attrs: { "aria-current": "true" as const } },
+		{ name: "Disabled", attrs: { disabled: true } },
+	];
 
 	/** The planes of the "Tints on an overlay" board; the last one is the overlay without the axis. */
 	const PLANES = [
@@ -120,6 +140,18 @@
 		},
 	};
 
+	/** The control of the Quiet surfaces story, in place of the edges ones. */
+	const QUIET_ARG_TYPES = {
+		edges: HIDDEN,
+		rest: HIDDEN,
+		quiet: {
+			control: "inline-radio" as const,
+			options: [...QUIET.presets],
+			description: "The value of data-aurora-quiet on the boards.",
+			table: { disable: false },
+		},
+	};
+
 	const { Story } = defineMeta({
 		title: "Foundations/Theming and brands",
 		argTypes: {
@@ -135,6 +167,7 @@
 			},
 			depth: HIDDEN,
 			tones: HIDDEN,
+			quiet: HIDDEN,
 			commit: HIDDEN,
 			contact: HIDDEN,
 			key: HIDDEN,
@@ -145,6 +178,7 @@
 			rest: 35,
 			depth: DEPTH.default as string,
 			tones: TONES.default as string,
+			quiet: QUIET.default as string,
 			commit: 60,
 			contact: 100,
 			key: 40,
@@ -446,6 +480,90 @@
 										<Button>Close the year</Button>
 									</div>
 								</div>
+							</figure>
+						{/each}
+					</div>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- What the axis moves, on the two grounds a quiet surface meets. The hovered row is a
+     still copy: it wears the fill a row takes under a pointer. -->
+{#snippet quietBoard(ground: (typeof QUIET_GROUNDS)[number])}
+	<div
+		class={["rounded-surface text-ink-900 grid content-start gap-3 p-4", ground.class]}
+		style={ground.style}
+		data-quiet-ground={ground.id}
+	>
+		<p class="text-meta text-ink-700 m-0">{ground.name}</p>
+		<div class="bg-muted rounded-control grid gap-1 p-3">
+			<span class="text-body font-medium">A well</span>
+			<span class="text-meta text-ink-500">The hall is booked until 22:00.</span>
+		</div>
+		<button type="button" class="quiet-pressable focus-visible:focus-ring rounded-control flex items-center gap-3 p-3 text-start">
+			<span
+				class="quiet-icon rounded-inner text-body inline-flex size-8 shrink-0 items-center justify-center font-semibold"
+				aria-hidden="true">42</span
+			>
+			<span class="grid gap-0.5">
+				<span class="text-body font-medium">Seats left</span>
+				<span class="text-meta text-ink-500">Of 120 in the large hall</span>
+			</span>
+		</button>
+		<div class="flex flex-wrap gap-2">
+			<StatusPill tone="neutral">Draft</StatusPill>
+			<StatusPill tone="open">Open</StatusPill>
+			<StatusPill intent="classification">Members only</StatusPill>
+		</div>
+		<div class="rounded-control flex items-center justify-between gap-3 bg-(--au-quiet-hover) px-3 py-2">
+			<span class="text-body">A row under a pointer</span>
+			<span class="text-meta text-ink-700">14 June</span>
+		</div>
+		<Callout role="note" tone="neutral" title="The list closes on Friday" subtitle="You can still change it until then." />
+		<div class="grid grid-cols-2 gap-2">
+			{#each QUIET_TILES as tile (tile.name)}
+				<button
+					type="button"
+					class="quiet-pressable focus-visible:focus-ring rounded-control text-body min-h-11 px-3 py-2 text-start font-medium"
+					{...tile.attrs}>{tile.name}</button
+				>
+			{/each}
+		</div>
+	</div>
+{/snippet}
+
+<Story name="Quiet surfaces" exportName="QuietSurfaces" argTypes={QUIET_ARG_TYPES}>
+	{#snippet template(args)}
+		<div class="grid max-w-3xl gap-4 sm:grid-cols-2" data-aurora-quiet={args.quiet}>
+			{#each QUIET_GROUNDS as ground (ground.id)}
+				{@render quietBoard(ground)}
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Quiet surfaces side by side" exportName="QuietSurfacesSideBySide" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="grid gap-4">
+			{#each ["light", "dark"] as const as mode (mode)}
+				<!-- A brand scope per mode; the presets inside it are plain elements. -->
+				<div
+					data-theme="aurora"
+					data-aurora-mode={mode}
+					class="rounded-surface bg-wash text-ink-900 grid gap-3 p-4"
+				>
+					<p class="text-meta text-ink-700 m-0">{mode === "light" ? "Light" : "Dark"}</p>
+					<div class="grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr))">
+						{#each QUIET.presets as preset (preset)}
+							<figure class="m-0 grid content-start gap-2" data-aurora-quiet={preset}>
+								<figcaption class="text-meta text-ink-700">
+									<code>{preset}</code>{preset === (QUIET.default as string) ? " (default)" : ""}
+								</figcaption>
+								{#each QUIET_GROUNDS as ground (ground.id)}
+									{@render quietBoard(ground)}
+								{/each}
 							</figure>
 						{/each}
 					</div>

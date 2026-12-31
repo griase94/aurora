@@ -311,6 +311,62 @@ look when it opens moves everything below.
 }
 ```
 
+## `quiet`: what a well, a tile and a neutral chip are made of
+
+`data-aurora-quiet`
+
+| Preset    | What it is for                                                                          | What it promises                                                                                                                           |
+| --------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fixed`   | the default: the brand's one fixed fill, for white pages and cards                      | nothing about the distance to its ground: about 1.1:1 on a white card, less on a tinted page                                               |
+| `outline` | dense, factual screens: hardly a fill, a firm line in the brand's quiet hue             | the line stands 1.4:1 off any ground; what lies under a pointer still gets a fill                                                          |
+| `tint`    | a page or cards with a colour of their own, and livelier screens                        | a layer in the quiet hue with a fine edge: the same step off the page, a card, a sheet and a tinted ground                                 |
+| `inset`   | an app with raised buttons: what is let in holds content, what is raised can be pressed | a shallow fill with shade under the upper edge; in Dark a firmer line carries it                                                           |
+| `lift`    | an app where tiles are the way through it                                               | what can be pressed is white with a soft shadow, in Dark a step lighter; a well or a chip is a pale tint with a firm edge and never floats |
+| `custom`  | a firmer line or a stronger fill than a preset has                                      | nothing: the element sets the knobs itself, and the app checks what it set                                                                 |
+
+| Knob               | What it is                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------- |
+| `--au-quiet-fixed` | the share of the brand's fixed fill; `100%` hides every other ground, so a custom scope sets `0%` |
+| `--au-quiet-layer` | the share of the quiet hue in the layer a surface lays over its ground                            |
+| `--au-quiet-line`  | the share of the quiet hue in the edge                                                            |
+| `--au-quiet-paper` | `100%` gives a tile one can press a ground of its own: white, in Dark a step up                   |
+| `--au-quiet-sink`  | how strongly the surface is let into its ground                                                   |
+| `--au-quiet-rise`  | how strongly a tile one can press is raised off its ground                                        |
+| `--au-quiet-plain` | `100%` tints the icon box, for a surface that has no fill                                         |
+
+- **Two kinds.** A well, a note or a chip is passive; a tile one can press is `quiet-pressable`, or
+  `bg-muted` and `bg-secondary` on a link or a button. `lift` raises the second kind only.
+- **When not.** `lift` reads as something to press: a tile that is no link and no button does not
+  wear `quiet-pressable`.
+  `outline` sits close to a field and a secondary button: not beside many of either.
+  `inset` beside flat buttons loses its counterpart.
+- It reaches `bg-muted` and `bg-secondary` on an element at rest, a neutral StatusPill and
+  Callout, a Disclosure in a card, Kbd, the file field, and the ground of the app shell.
+- Behind a variant the same class is a fill alone: `hover:bg-muted` is the hover fill,
+  `hover:bg-secondary` the track. It has no edge and no depth.
+- A band or a track of your own that wants no edge adds `shadow-none`.
+- New code says what it means: `quiet-surface` for a well, `quiet-icon` for the box round an
+  icon in it, `quiet-pressable` for a tile that is a link or a button. The last one has hover,
+  press, chosen (`data-selected`, `aria-current`) and disabled; add `focus-visible:focus-ring`.
+- Quiet text in it, `text-ink-500` or `text-muted-foreground`, is a good half step stronger by itself.
+  A colour of your own that reads `--au-ink-3` is not: read `--au-quiet-ink` there.
+- The hue is a brand slot, `--au-quiet-source`. `createBrand` fills it. A brand written by hand
+  sets it too, or its quiet surfaces keep the default brand's hue in every preset but `fixed`.
+- Set it once, on the root. Two kinds of well in one app read as two kinds of thing.
+
+```html
+<html data-aurora-brand="my-app" data-aurora-quiet="tint"></html>
+```
+
+```css
+.firm-wells {
+  /* <section class="firm-wells" data-aurora-quiet="custom">: the tint with a firmer line */
+  --au-quiet-fixed: 0%;
+  --au-quiet-layer: 10%;
+  --au-quiet-line: 24%;
+}
+```
+
 ## `plane`: what a tint lies on
 
 `data-aurora-plane`

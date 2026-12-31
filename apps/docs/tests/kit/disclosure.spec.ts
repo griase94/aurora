@@ -348,7 +348,17 @@ test("a card inside a card has no frame of its own", async ({ page }) => {
   await openStory(page, `${STORY}--variants`);
   const cards = page.locator('[data-slot="disclosure"][data-variant="card"]');
   await expect(cards.first()).not.toHaveCSS("box-shadow", "none");
-  await expect(cards.last()).toHaveCSS("box-shadow", "none");
+  // The frame of a quiet surface: every layer is drawn in a colour without any alpha while it has none.
+  const layers = await cards
+    .last()
+    .evaluate((el) =>
+      getComputedStyle(el).boxShadow.match(
+        /(rgba?|oklab|oklch|color)\([^)]*\)/g,
+      ),
+    );
+  expect(
+    (layers ?? []).filter((c) => !/(\/ 0|^rgba\(.*, 0)\)$/.test(c)),
+  ).toEqual([]);
 });
 
 test("print shows a closed row's content, unless told not to", async ({

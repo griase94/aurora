@@ -14,7 +14,7 @@ node -p 'Object.entries(require("./node_modules/@aurora/tokens/dist/custom-prope
 ```
 
 - **Its own colours:** the identity colour and the primary fill and text, the inks, the
-  surfaces, the edges (for fields the strong ones, `--au-field-edge-strong` and its hover
+  surfaces, the hue of the quiet ones (`--au-quiet-source`), the edges (for fields the strong ones, `--au-field-edge-strong` and its hover
   and read-only steps), the focus ring, the shadows.
 - **Its shape and type:** the radii (`--au-radius` and its steps) and `--au-font-sans`.
 - **Not the status tones.** Critical, warning, info and success mean the same in every

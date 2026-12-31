@@ -193,7 +193,7 @@
 	const INVERSE_INK = "text-current";
 	const LOOK: Record<KbdVariant, string> = {
 		// The lip is a shadow in Light and a light edge in Dark, where a shadow would vanish in the card; it is listed first so it paints over the ring.
-		cap: "bg-(--au-surface-sunken) text-(--au-ink-2) shadow-[inset_0_-1px_0_light-dark(color-mix(in_oklab,var(--au-scrim)_70%,transparent),color-mix(in_oklab,var(--au-ink-1)_30%,transparent)),inset_0_0_0_1px_var(--au-edge-hairline)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
+		cap: "bg-(--au-quiet-ground) text-(--au-ink-2) shadow-[inset_0_-1px_0_light-dark(color-mix(in_oklab,var(--au-scrim)_70%,transparent),color-mix(in_oklab,var(--au-ink-1)_30%,transparent)),inset_0_0_0_1px_var(--au-edge-hairline)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
 		plain: "text-(--au-ink-3)",
 		inverse:
 			INVERSE_INK +

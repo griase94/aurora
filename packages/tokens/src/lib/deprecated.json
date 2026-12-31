@@ -2,7 +2,7 @@
   "version": 1,
   "names": {
     "--accent": {
-      "replacedBy": "--au-surface-hover",
+      "replacedBy": "--au-quiet-hover",
       "since": "0.1"
     },
     "--accent-foreground": {
@@ -346,7 +346,7 @@
       "since": "0.1"
     },
     "--muted": {
-      "replacedBy": "--au-surface-hover",
+      "replacedBy": "--au-quiet-hover",
       "since": "0.1"
     },
     "--muted-foreground": {
@@ -490,7 +490,7 @@
       "since": "0.1"
     },
     "--secondary": {
-      "replacedBy": "--au-surface-sunken",
+      "replacedBy": "--au-quiet-track",
       "since": "0.1"
     },
     "--secondary-foreground": {
