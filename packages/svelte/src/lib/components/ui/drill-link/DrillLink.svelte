@@ -94,10 +94,12 @@
 			// so the chevron follows the last word of a label that wraps.
 			body: 'text-action min-w-0 text-balance [overflow-wrap:break-word]',
 			label: 'underline-offset-3 decoration-1',
-			// The label's end padding is its place (4px and its own 14px), and padding
-			// never parts from the last word; pulled into it, the chevron adds no
-			// width, so no line breaks before it. The lift centres it on the text.
-			tail: '-ms-3.5 inline-flex align-[calc(0.365em-0.4375rem)]',
+			// The label's end padding is its place (4px and the 10px up to the end of its
+			// arrow), and padding never parts from the last word; pulled into it, the
+			// chevron adds no width, so no line breaks before it. The last 4px of its
+			// box are air: they lie on the root's own padding, and the arrow ends on the
+			// edge the link is set on. The lift centres it on the text.
+			tail: '-ms-2.5 -me-1 inline-flex align-[calc(0.365em-0.4375rem)]',
 			lead: 'inline-flex h-(--action-leading,1.25rem) shrink-0 items-center self-start rotate-180',
 			// The merge with ChevronSlide's own list: under reduced motion the colour still fades.
 			chevron: 'size-3.5 transition-colors duration-(--dur-fast) motion-reduce:transition-colors'
@@ -210,6 +212,8 @@
 
 	const tag = $derived(href !== undefined ? 'a' : onclick ? 'button' : 'span');
 	const s = $derived(drillLink({ tone, fold, interactive: tag !== 'span' }));
+	/** Alone, a forward chevron stands at the end of its 24px, on the same edge as beside its label. */
+	const end = $derived(fold && !back ? '@max-[520px]:justify-end' : undefined);
 
 	// The types refuse `back` with `open`; untyped callers get told.
 	$effect(() => {
@@ -236,10 +240,10 @@
 	data-chevron-host=""
 	data-tone={tone}
 	data-back={back ? '' : undefined}
-	class={s.root({ class: className })}
+	class={s.root({ class: [end, className] })}
 	{...rest}
 >
 	{#if back}{@render chevron()}{/if}
-	<span class={s.body()}><span class={s.label({ class: back ? undefined : 'pe-4.5' })} data-slot="drill-link-label">{@render children()}</span>{#if !back}{@render chevron()}{/if}</span>
+	<span class={s.body()}><span class={s.label({ class: back ? undefined : 'pe-3.5' })} data-slot="drill-link-label">{@render children()}</span>{#if !back}{@render chevron()}{/if}</span>
 </svelte:element>
 <!-- eslint-enable svelte/no-navigation-without-resolve -->

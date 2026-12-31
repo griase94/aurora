@@ -233,6 +233,45 @@ above and below. Below a 40rem shell `sheet` is `blend`.
 
 <Canvas of={Stories.FrameCompared} sourceState="none" withToolbar={false} />
 
+**The screen's edges.** The window around the shell wears what stands at its
+edges: on a phone, and in `tone` at every width, the bars' fill, else the frame's
+ground. That is what shows past the page's end, and by report at a phone's notch and
+under its home indicator. It asks two things of the app's own html: `viewport-fit=cover`,
+and the theme named on `<html>`. Name the colours of the bars and the ground on
+`html` too (`--au-app-shell-bar-surface`, `--au-app-shell-ground`): set on the
+shell alone they stay in the shell. `--au-page-ground` on `html` gives the window
+a colour of its own, and `body` on a page without a shell too. These are flat colours; behind a gradient name one here,
+and let the gradient end in it at the top and the bottom, or a seam shows there.
+A background of the app's own on `html` or `body` wins, unless it stands in
+Tailwind's base layer or in `aurora.base`, which Aurora's come after: give `--au-page-ground` that
+colour instead.
+
+The edges follow a change of theme while the app runs. On a scrolled page
+Safari on an iPhone or iPad keeps the old ones until something moves (seen in the iOS 27.3
+simulator with test pages, not with this shell), so after a change `body` grows by one pixel for two frames there. A `body` with
+a fixed height does not grow. A bar of your own at the window's edge needs a
+solid `background-color`: a blur or a gradient alone is not read.
+
+`themeColor` says which colour a browser may give its own bars, in one
+`theme-color` tag that follows the theme at run time:
+
+| `themeColor`    | The tag holds                                                 |
+| --------------- | ------------------------------------------------------------- |
+| `top` (default) | the fill at the page's upper edge: a banner, else the top bar |
+| `ground`        | the frame's ground                                            |
+| `none`          | no tag from Aurora                                            |
+| a CSS colour    | that colour, `var()` and `light-dark()` included              |
+
+Of a gradient it takes the first colour, or the last where it runs upwards, and a
+fill one can see through is laid over the ground; a `themeColor` of your own that
+one can see through, or that has no value, writes no tag. A `theme-color` tag the app
+wrote itself stays in force until `themeColor` is named here or in the context.
+Tags that are only for the first paint, one for Light and one for Dark, carry
+`data-aurora`: Aurora's tag goes before them. Not every browser reads the tag:
+where it does not, the bar's own fill and the window's colour do the work.
+
+<Canvas of={Stories.ScreenEdges} sourceState="none" />
+
 There is one lit button per view. While the page has a primary Button of its
 own, or pins an action (a `StickyActionBar`, a sticky form footer, a selection
 dock), the centre action wears the tint in every look and keeps its place. The

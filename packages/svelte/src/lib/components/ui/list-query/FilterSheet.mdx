@@ -18,7 +18,7 @@ import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, K
 
 ## 03 When to use
 
-**Yes** — the phone's filter surface, opened by “Filter (n)”. Every facet but the quick one is a section; changes collect in a draft until “Show N results”.
+**Yes** — the filter surface behind “Filter (n)”: a bottom sheet on a phone, a centred dialog from a 40rem window. Every facet but the quick one is a section; changes collect in a draft until “Show N results”.
 
 **Why it batches** — on a phone each tap would reshuffle the list under the thumb; the quick row outside the sheet still applies at once (decided by craft: Baymard, Carbon, NSW).
 
@@ -34,7 +34,13 @@ import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, K
 
 | When | then | Source |
 | --- | --- | --- |
-| open | sections in the def's order, the live count on the one pink button; each option's count follows the draft (`countsFor`). A facet that offers no choice (fewer than two options) gets no section. Once the sections scroll, a hairline marks the header's edge | `FilterSheet.svelte` |
+| a window under 40rem (or an OverlayScope that narrow) | a bottom sheet as wide as the window, with a grabber; the act fills the foot beside the reset | `FilterSheet.svelte` |
+| from 40rem | a centred dialog, 30rem wide; the reset starts the foot, the act ends it, as wide as its words, and keeps its width while the count changes | `FilterSheet.svelte` |
+| `presentation="docked"` (on a QueryRow `sheetPresentation="docked"`) | the bottom sheet at every width, 40rem wide at most | `FilterSheet.svelte` |
+| a `max-w-*` or `max-h-*` class in `contentProps` | your size in place of the sheet's, docked and centred | `FilterSheet.svelte` |
+| `kiosk` density | centred at every width, `docked` included: a shared screen docks nothing | `Dialog.Content` |
+| turned while open | the same element changes place: the draft, the drilled facet, half-typed text and the focus stay | `FilterSheet.svelte` |
+| open | sections in the def's order, the live count on the one pink button; each option's count follows the draft (`countsFor`). A facet that offers no choice (fewer than two options) gets no section. Once the sections scroll, a hairline marks the header's edge; the centred footer has its line only while sections run on under it | `FilterSheet.svelte` |
 | narrow foot | below a 21rem foot the button drops „Treffer“ („37 anzeigen“); only below 15rem do the two buttons stack | `FilterSheet.svelte` |
 | an entity facet | drills in inside the same sheet with a back button, never a second sheet | `FilterSheet.svelte` |
 | zero hits | the button reads „Keine Treffer“ and stays enabled | `FilterSheet.svelte` |
@@ -42,17 +48,21 @@ import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, K
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+Opened from a page it follows the window: make it narrower than 40rem while it is open.
+
+<Canvas of={Stories.InThePage} sourceState="none" withToolbar={false} />
+
 ## 05 States
 
 The states are the variants above; each is its own frame there.
 
 ## 06 Sizes & canon
 
-Two `size="cta"` buttons (44px) in a sticky footer above the keyboard and the safe area.
+Two `size="cta"` buttons (44px) in a footer that stays while the sections scroll, above the keyboard and the safe area. In a window lower than 30rem the whole surface scrolls instead.
 
 ## 07 Accessibility
 
-**Sets** — a modal BottomSheet: focus is trapped, Esc and Back close it without applying, focus returns to „Filter (n)“. The apply button's label is live (`aria-live="polite"`).
+**Sets** — a modal Dialog, docked or centred: focus is trapped, Esc and Back close it without applying, focus returns to „Filter (n)“. The apply button's label is live (`aria-live="polite"`).
 
 <KitKeymap />
 <KitKnownGaps />
