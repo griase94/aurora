@@ -644,7 +644,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "au-plane-well",
     "percentage",
     { page: "0%", overlay: "30%" },
-    "plane: how much black goes into the ground a tint is mixed into in Dark: none on the page, enough on an overlay that a tint lies below it",
+    "plane: how much black goes into the ground a tint is mixed into in Dark, and half of it into the fixed grounds of a balance and a chart: none on the page, enough on an overlay that a tint lies below it",
   ),
   knob(
     "marks",
@@ -1585,8 +1585,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Charts",
     "au-chart-negative-tint",
-    "light-dark(color-mix(in srgb, var(--au-chart-negative) 10.5%, var(--au-surface-raised)), var(--au-ref-chart-negative-ground))",
-    "the ground of an area or a chip of the negative series",
+    "light-dark(color-mix(in srgb, var(--au-chart-negative) 10.5%, var(--au-surface-raised)), color-mix(in oklab, var(--au-ref-black) calc(var(--au-plane-well) * 0.5), var(--au-ref-chart-negative-ground)))",
+    "the ground of an area or a chip of the negative series; on an overlay in Dark a darker step of it, like every tint",
   ),
   core(
     "Charts",
@@ -1597,8 +1597,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Charts",
     "au-chart-positive-tint",
-    "light-dark(color-mix(in srgb, var(--au-chart-positive) 10%, var(--au-surface-raised)), var(--au-ref-chart-positive-ground))",
-    "the ground of an area or a chip of the positive series",
+    "light-dark(color-mix(in srgb, var(--au-chart-positive) 10%, var(--au-surface-raised)), color-mix(in oklab, var(--au-ref-black) calc(var(--au-plane-well) * 0.5), var(--au-ref-chart-positive-ground)))",
+    "the ground of an area or a chip of the positive series; on an overlay in Dark a darker step of it, like every tint",
   ),
 
   // ── Figures: a balance that stands as a figure ──

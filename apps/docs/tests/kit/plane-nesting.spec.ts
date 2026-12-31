@@ -67,6 +67,27 @@ test("Dark: a tint on an overlay is darker than the overlay and than on a card",
   expect(well).toBeLessThan(sum(seen));
 });
 
+for (const token of ["au-figure-negative-tint", "au-chart-positive-tint"])
+  test(`Dark: ${token} is a well on an overlay, and the card's again on a page plane`, async ({
+    page,
+  }) => {
+    const sum = (rgb: number[]) => rgb.reduce((a, b) => a + b, 0);
+    const card = await paint(page, token, [DARK]);
+    const well = await paint(page, token, [DARK, OVERLAY]);
+    expect(sum(well)).toBeLessThan(sum(card));
+    expect(await paint(page, token, [DARK, OVERLAY, DARK])).toEqual(well);
+    expect(
+      await paint(page, token, [
+        DARK,
+        OVERLAY,
+        { "data-aurora-plane": "page" },
+      ]),
+    ).toEqual(card);
+    expect(await paint(page, token, [BRAND, OVERLAY])).toEqual(
+      await paint(page, token, [BRAND]),
+    );
+  });
+
 test("a set of tones named inside an overlay keeps the well", async ({
   page,
 }) => {

@@ -118,8 +118,8 @@
         "--au-*-text": "fee88a94",
         "--au-*-mark": "3c927b12",
         "--au-tones-*": "42ea0491",
-        "--au-figure-*": "43eceb6b",
-        "--au-chart-*": "e7da2b69",
+        "--au-figure-*": "d659877b",
+        "--au-chart-*": "08d595a5",
         "--au-tint-*": "c55629de",
         "--au-ink-*": "970a72ce",
         "--au-surface*": "5f28af19",
@@ -136,6 +136,8 @@
         "--au-*-text": "c5198a13",
         "--au-*-mark": "084c6ae7",
         "--au-tones-*": "999de408",
+        "--au-figure-*": "370550a8",
+        "--au-chart-*": "d9dc6809",
         "--au-tint-*": "f122fd94",
         "--au-ink-*": "eca82352",
         "--au-surface*": "3c3398ba",
@@ -195,7 +197,7 @@
     },
     "Components": {
       "hash": {
-        "--au-field-*": "d7c5c9ab",
+        "--au-field-*": "9748996f",
         "--au-selected-*": "f927b384",
         "--au-current-*": "0c060e80",
         "--press-scale": "4141515a",

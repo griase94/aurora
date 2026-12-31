@@ -238,8 +238,10 @@ describe("the value", () => {
     ["in srgb, transparent, #000 10%", "rgb(0 0 0 / 0.1)"],
     ["in srgb, #000, #fff", "rgb(127.5 127.5 127.5)"],
     ["in oklab, #000, #fff", "oklab(0.5 0 0)"],
+    ["in oklab, #000 calc(50% * 0.5), #fff", "oklab(0.75 0 0)"],
+    ["in srgb, #000 calc(var(--part) * 0.5), #fff", "rgb(204 204 204)"],
   ])("mixes %s", (inner, out) => {
-    expect(x(`:root { --x: color-mix(${inner}) }`)).toBe(out);
+    expect(x(`:root { --part: 40%; --x: color-mix(${inner}) }`)).toBe(out);
   });
 
   it("gives null for what it cannot compute, and never the fallback", () => {
@@ -247,6 +249,7 @@ describe("the value", () => {
       "in hsl, #000, #fff",
       "in srgb, currentColor, #fff",
       "in srgb, #000 max(1%, 2%), #fff",
+      "in srgb, #000 calc(1% + 2%), #fff",
     ])
       expect(x(`:root { --x: color-mix(${inner}) }`)).toBeNull();
     expect(

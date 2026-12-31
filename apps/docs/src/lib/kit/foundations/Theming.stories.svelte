@@ -434,6 +434,10 @@
 										<StatusPill tone="warn">Due soon</StatusPill>
 										<StatusPill tone="success">Paid</StatusPill>
 									</div>
+									<div class="flex flex-wrap gap-2 tabular-nums" data-tint-figures>
+										<span class="bg-figure-negative-tint text-figure-negative text-meta rounded-full px-2.5 py-1 font-medium">−1,240.50 €</span>
+										<span class="bg-figure-positive-tint text-figure-positive text-meta rounded-full px-2.5 py-1 font-medium">3,180.00 €</span>
+									</div>
 									<div class="rounded-control bg-selected-tint text-(--au-selected-text) text-body px-3 py-2 font-medium" id="{context.id}-{mode}-{plane.id}">
 										The chosen row
 									</div>
