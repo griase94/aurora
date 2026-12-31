@@ -151,7 +151,9 @@ export function resolveValue(raw: string, mode: Tokens, seen = 0): string {
   const mix = value.match(/^color-mix\(\s*in (oklch|oklab|srgb)\s*,(.*)\)$/);
   if (mix) {
     const parts = topLevel(mix[2]!).map((part) => {
-      const m = part.match(/^(.+?)\s+([\d.]+%|var\(--[\w-]+\))$/);
+      const m = part.match(
+        /^(.+?)\s+([\d.]+%|var\(--[\w-]+\)|calc\(var\(--[\w-]+\) \* [\d.]+\))$/,
+      );
       return m && closes(m[1]!)
         ? { color: m[1]!, share: percent(m[2]!, mode) }
         : { color: part, share: undefined };
@@ -203,6 +205,8 @@ const MIX: Record<string, (a: string, pct: number, b: string) => string> = {
 
 /** A mix percentage: a literal `14%` or a token that holds one. */
 export function percent(raw: string, mode: Tokens): number {
+  const share = raw.match(/^calc\((var\(--[\w-]+\)) \* ([\d.]+)\)$/);
+  if (share) return percent(share[1]!, mode) * Number(share[2]);
   const v = raw.match(/^var\((--[\w-]+)\)$/);
   const literal = v ? mode[v[1]!] : raw;
   if (literal === undefined || !/^[\d.]+%$/.test(literal.trim())) {

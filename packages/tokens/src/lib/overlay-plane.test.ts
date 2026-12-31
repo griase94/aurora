@@ -38,9 +38,7 @@ const ROLES = axisRoles(AURORA_TOKENS)
   .filter((t) => t.type === "color")
   .map((t) => t.name);
 /** The grounds among them that say what something is, not that it is pointed at. */
-const GROUNDS = ROLES.filter(
-  (name) => name.endsWith("-tint") && !name.startsWith("au-figure"),
-);
+const GROUNDS = ROLES.filter((name) => name.endsWith("-tint"));
 
 const maps = (
   id: string,
@@ -78,6 +76,10 @@ describe("a tint on an overlay", () => {
         "au-neutral-tint",
         "au-primary-tint",
         "au-selected-tint",
+        "au-chart-negative-tint",
+        "au-chart-positive-tint",
+        "au-figure-negative-tint",
+        "au-figure-positive-tint",
       ]),
     );
   });
@@ -123,8 +125,9 @@ describe("a tint on an overlay", () => {
           ),
         ),
       ).h;
-    for (const tone of ["critical", "warn", "success", "info"]) {
-      const name = `au-${tone}-tint`;
+    for (const name of GROUNDS.filter((g) =>
+      /critical|warn|success|info|chart|figure/.test(g),
+    )) {
       const turn = Math.abs(hue("overlay", name) - hue("page", name)) % 360;
       expect(Math.min(turn, 360 - turn), name).toBeLessThan(8);
     }

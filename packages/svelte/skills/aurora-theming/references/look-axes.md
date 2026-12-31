@@ -377,9 +377,9 @@ look when it opens moves everything below.
 | `overlay` | a dialog, a sheet, a menu, a popover: in Dark they are lighter than a card | in Dark a tint lies in it like a well, in its own hue; its text gains contrast; Light is the same |
 | `custom`  | a look between the two                                                     | nothing: the element sets the knob itself                                                         |
 
-| Knob              | What it is                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------- |
-| `--au-plane-well` | how much black goes into `--au-tint-ground` in Dark: `0%` a card's tint, `30%` a well |
+| Knob              | What it is                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--au-plane-well` | how much black goes into `--au-tint-ground` in Dark: `0%` a card's tint, `30%` a well; half of it goes into the grounds of a balance and a chart |
 
 - **This axis is no taste of the app.** Dialog, ConfirmDialog, Sheet, BottomSheet, Popover,
   DropdownMenu, Combobox, Toggletip, the search field's suggestions, the panel of GlobalSearch,
@@ -394,7 +394,8 @@ look when it opens moves everything below.
 - A tint of the app's own is mixed into `--au-tint-plane`, and declared for `[data-aurora-plane]` too.
 - A card inside an overlay is still inside it: its tints are the deeper ones too and stand off the card less. `data-aurora-plane="page"`
   on the card gives it the page's tints.
-- The grounds of a balance and of a chart (`--au-figure-*-tint`, `--au-chart-*-tint`) are fixed in Dark and do not follow the axis.
+- The grounds of a balance and of a chart (`--au-figure-*-tint`, `--au-chart-*-tint`) follow the axis too. A brand that sets
+  one of them itself sets it for the page, like any tint role: name the overlays in the selector.
 
 ```html
 <div class="bg-popover shadow-elev-4" data-aurora-plane="overlay">…</div>
