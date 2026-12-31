@@ -463,7 +463,7 @@
 					{/if}
 					<div class={CARD}>
 						<!-- Over the list the mark and the words stand in the list's own columns. -->
-						<div class={["flex", final && !closed && checks.length > 0 ? "gap-3 px-0.5" : "gap-2"]}>
+						<div class={["flex", final && !closed && checks.length > 0 ? "gap-3" : "gap-2"]}>
 							{#if closed}
 								<Lock class="mt-0.5 size-4 shrink-0 text-ink-500" aria-hidden="true" />
 							{:else if final}

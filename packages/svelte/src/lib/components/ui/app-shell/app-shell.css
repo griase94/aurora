@@ -22,6 +22,8 @@
      --au-app-shell-nav-edge                --au-app-shell-ground
      --au-app-shell-bar-surface             --au-app-shell-main-surface
        (frame sets the defaults of the surfaces above; a fade needs a flat colour)
+     --au-page-ground (the bars' fill or the ground): what the browser shows around the page; a flat colour, read on
+       html and body (styles/base.css)
      --au-app-shell-nav-active-fill  -nav-active-ink  -nav-indicator  -nav-radius:
        the mark of the current item, in every form (navMark sets their defaults)
      --au-app-shell-brand-width (8.25rem, 14rem for a written name): the home link in the top bar and the panel
@@ -39,8 +41,16 @@
        add to its own padding while a banner shows (the shell's bars then do not)
    Shell tokens (written to html by the component; theme defaults in tokens):
      --tabbar-h, --fab-overhang (0px while the bottom bar is not shown)
-   No viewport media query: widths are container queries (C-RESP-1). */
+   No viewport media query for a part's width: widths are container queries (C-RESP-1).
+     Until the shell has measured itself, the ground of html asks the window. */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+/* Without a colour of the page's here, html keeps what the app's base layer gives it. */
+@layer aurora.base {
+  html:has([data-slot="app-shell"]:is([data-canvas], :not([data-measured]))) {
+    background-color: var(--au-page-ground, var(--_page-ground, revert-layer));
+  }
+}
 
 @layer aurora.tokens {
   /* Static defaults before the script measures; the measured inline values
@@ -83,10 +93,35 @@
     scrollbar-gutter: stable;
   }
 
-  /* The window beside the frame is the app's ground too: the empty gutter of a short page, and what shows when
-     the page is pulled past its end. */
-  html:has([data-slot="app-shell"][data-canvas]) {
-    background-color: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
+  /* The window around the frame wears what stands at its edges: the bars' fill on a phone, and in `tone` at every width;
+     from 40rem the ground of the other two. It is the empty gutter of a short page, and what a phone shows past the
+     page's end, around its notch and under its own bars. body paints it (base.css), whose colour lies over html's, and
+     html below; each reads its own theme, and where body carries one of its own, html stays bare and takes body's.
+     Until the shell has measured itself it counts as the page, and the window's width as its own. */
+  :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"]:is([data-canvas], :not([data-measured]))) {
+    --_page-ground: var(--au-app-shell-bar-surface, var(--au-app-shell-nav-surface, var(--au-app-shell-ground, var(--au-surface))));
+  }
+
+  :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"][data-canvas="wide"]) {
+    --_page-ground: var(--au-app-shell-ground, var(--au-surface));
+  }
+
+  :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"][data-frame="sheet"][data-canvas="wide"]) {
+    --_page-ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
+  }
+
+  @media (width >= 40rem) {
+    :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"]:not([data-measured])) {
+      --_page-ground: var(--au-app-shell-ground, var(--au-surface));
+    }
+
+    :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"][data-frame="sheet"]:not([data-measured])) {
+      --_page-ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
+    }
+  }
+
+  :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"][data-frame="tone"]:is([data-canvas], :not([data-measured]))) {
+    --_page-ground: var(--au-app-shell-bar-surface, var(--au-app-shell-nav-surface, var(--au-surface-raised)));
   }
 
   /* The open drawer locks the document; the stable gutter keeps it still. */
