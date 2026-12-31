@@ -3,16 +3,18 @@
     "story": "components-choice-segmentedcontrol--off",
     "rule": "glyph-line",
     "part": "segmented-control · button[role=radio]",
-    "max": 14,
+    "name": "Vierteljährlich",
+    "max": 18,
     "kind": "allow",
-    "reason": "The lock of an option that is off stands in the segment's upper corner, so the label keeps its place and its width."
+    "reason": "The small lock of an option whose word leaves no room for a lock beside it stands in the segment's upper corner, 1 px from the top, so the word keeps its place. Its distance from the word follows the segment's height: 15 px at 40 px, 17 px at 44 px for a finger; one more for another font."
   },
   {
     "story": "components-choice-segmentedcontrol--states",
     "rule": "glyph-line",
     "part": "segmented-control · button[role=radio]",
-    "max": 14,
+    "name": "Sammelbestätigung",
+    "max": 18,
     "kind": "allow",
-    "reason": "The lock of an option that is off stands in the segment's upper corner, so the label keeps its place and its width."
+    "reason": "The small lock of an option whose word leaves no room for a lock beside it stands in the segment's upper corner, 1 px from the top, so the word keeps its place. Its distance from the word follows the segment's height: 15 px at 40 px, 17 px at 44 px for a finger; one more for another font."
   }
 ]
