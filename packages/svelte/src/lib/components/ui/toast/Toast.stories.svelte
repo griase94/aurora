@@ -14,7 +14,7 @@
 	import { AppShell } from "../app-shell/index.js";
 	import type { NavItem } from "@aurora/svelte/nav";
 	import UsersIcon from "@lucide/svelte/icons/users";
-	import ReceiptIcon from "@lucide/svelte/icons/receipt";
+	import ReceiptIcon from "@lucide/svelte/icons/receipt-euro";
 	import SettingsIcon from "@lucide/svelte/icons/settings";
 	import { StickyActionBar } from "../sticky-action-bar/index.js";
 	import FormFooter from "../FormFooter.svelte";
