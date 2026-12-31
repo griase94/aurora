@@ -38,7 +38,7 @@
     },
     "previewCss": {
       "bytes": 609397,
-      "why": "609397 + 10 %: up from 509906. The parts of a list answer to their own width and to the window (packages/svelte/src/lib/styles/list-variants.css), so each class with list-phone:, list-wide: or kpis-phone: in packages/svelte/src/lib/components/ui/list-toolbar, packages/svelte/src/lib/components/ui/list-query and packages/svelte/src/lib/components/ui/stat-card is written once for the box, once for a handheld and once for the window alone. The copies are alike and pack well: 4 KB more with brotli. About 6 KB are the filter dialog of packages/svelte/src/lib/components/ui/list-query"
+      "why": "609397 + 10 %: up from 509906. The parts of a list answer to their own width and to the window (packages/svelte/src/lib/styles/list-variants.css), so each class with list-phone:, list-wide: or kpis-phone: in packages/svelte/src/lib/components/ui/list-toolbar, packages/svelte/src/lib/components/ui/list-query and packages/svelte/src/lib/components/ui/stat-card is written three or four times, for the box, for a handheld where the form has one, and for the window alone. The copies are alike and pack well: 4 KB more with brotli. About 6 KB are the filter dialog of packages/svelte/src/lib/components/ui/list-query, which came within the room before"
     },
     "previewJs": {
       "bytes": 949100,

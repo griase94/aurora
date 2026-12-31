@@ -26,12 +26,13 @@
   width before.
 - Unless `narrowBy="window"`: the `class` of a `StatCardStrip` lands on the box around the cards in
   `density="compact"` too, so it places the strip and no longer styles the card inside. To style the card,
-  write for the child: `*:p-4 *:bg-muted`.
+  write for the child, its ground with the form it has one in: `*:p-4 kpis-phone:*:bg-muted`.
 - Unless `narrowBy="window"`: the head and a strip in `density="compact"` fill their box, also as an item
   of a flex row. In a box that takes its width from its content (`inline-flex`, `w-fit`, `max-content`, an
   `auto` grid column) they have nothing to fill and collapse: give that box a width. A query row and a strip
   of cards needed one before, and need it at every value.
-- Find: `grep -rnE "<(ListHead|QueryRow|StatCardStrip)" src`, and in the snippets you pass to `filter`,
+- Find: `grep -rnE "<(ListHead|QueryRow|StatCardStrip)" src`, a style or a test that reads the pinned line,
+  `grep -rnE "list-head-bar|data-stuck" src tests e2e`, and in the snippets you pass to `filter`,
   `sort`, `primary` and `lens`: `grep -rnE "max-md:|\bmd:" src`.
 - Unless `narrowBy="window"`: the head is a size container now, around your rows too. A container variant
   without a name (`@lg:`, `@max-md:`) and a `cqi` length in its children resolve against the head where no
