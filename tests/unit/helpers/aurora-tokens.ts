@@ -159,9 +159,9 @@ export function resolveValue(raw: string, mode: Tokens, seen = 0): string {
   }
 
   // color-mix(in <space>, <A> N%, <B>); N may be a var() holding a percentage
-  // (the tint formula reads --tint-mix, which the Nacht block retunes).
+  // (the tint formula reads --tint-mix, which the Nacht block retunes), or a share of one.
   const head = value.match(
-    /^color-mix\(\s*in (oklch|oklab|srgb)\s*,\s*(.+?)\s+([\d.]+%|var\(--[\w-]+\))\s*,\s*(.+?)\s*\)$/,
+    /^color-mix\(\s*in (oklch|oklab|srgb)\s*,\s*(.+?)\s+([\d.]+%|var\(--[\w-]+\)|calc\(var\(--[\w-]+\) \* [\d.]+\))\s*,\s*(.+?)\s*\)$/,
   );
   if (head) {
     const [, space, a, pct, b] = head;
@@ -199,6 +199,8 @@ const MIX: Record<string, (a: string, pct: number, b: string) => string> = {
 
 /** A mix percentage: a literal `14%` or a token that holds one. */
 export function percent(raw: string, mode: Tokens): number {
+  const share = raw.match(/^calc\((var\(--[\w-]+\)) \* ([\d.]+)\)$/);
+  if (share) return percent(share[1]!, mode) * Number(share[2]);
   const v = raw.match(/^var\((--[\w-]+)\)$/);
   const literal = v ? mode[v[1]!] : raw;
   if (literal === undefined || !/^[\d.]+%$/.test(literal.trim())) {
