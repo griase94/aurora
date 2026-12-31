@@ -294,13 +294,15 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 		};
 		return followModal(ref, place, (next) => (room = next));
 	});
+	// Beside a sheet, or beside the page.
+	const ownEnd = $derived(room?.end || (besideThePage && endInset !== null ? endInset : 0));
 	// Clear of a menu that opens in the stack's own corner at the top.
 	let menuEnd = $state(0);
 	const atTopEnd = $derived(active && !specimen && !compact && position === "top-end");
 	$effect(() => {
-		if (atTopEnd && showing && ref) return followMenus(ref, dir, (next) => (menuEnd = next));
+		if (atTopEnd && showing && ref) return followMenus(ref, dir, ownEnd || TOAST_EDGE, (next) => (menuEnd = next));
 	});
-	const end = $derived(room?.end || (atTopEnd && menuEnd) || (besideThePage && endInset !== null ? endInset : 0));
+	const end = $derived((atTopEnd && menuEnd) || ownEnd);
 	const offset = $derived({
 		top: TOAST_TOP_OFFSET,
 		bottom: room?.bottom ? `calc(${room.bottom}px + 1rem + var(--_au-toast-kb, 0px))` : TOAST_BOTTOM_OFFSET,

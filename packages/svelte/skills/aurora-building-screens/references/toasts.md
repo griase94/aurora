@@ -57,7 +57,8 @@ settable once per app and per use. Take a named value first.
 
 One `Toaster` at the app root. It chooses its place by the window: full width at the
 bottom on a phone, the logical `bottom-end` corner on a desktop, and `top-end` from a 2240px
-window where the page leaves that corner free; the first toast decides for all that stand. It clears
+window where the page leaves that corner free; the first toast decides for all that stand,
+until the next page reaches under it. It clears
 AppShell's bottom bar, a docked `SelectionBar`, a `StickyActionBar`, a sticky `FormFooter` (or a
 footer with `use:stickyFooter`) and an open dialog or sheet by itself; for another bottom bar
 set `--au-toast-inset` on the root to the bar's height instead of moving toasts by hand.

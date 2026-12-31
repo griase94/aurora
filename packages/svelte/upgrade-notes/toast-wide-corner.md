@@ -5,15 +5,15 @@
 - It stays in the bottom end corner where the `PageShell` column runs on into the top one, since a
   page's main button stands there. Beside AppShell's open sidebar that is a `wide` page, and a list
   that docks its rail, up to about 2430 px, and a `full` page up to about 3150 px; with the sidebar
-  collapsed 176 px less.
+  collapsed 144 px less.
 - The first toast decides, and the stack keeps its corner until the last one has left. Only where
   the next page reaches under it, or the window gets narrower than 2240 px, it moves down, and the
   timers of its toasts start anew. Beside a side sheet, and beside a menu that opens in the corner,
   it steps aside.
 - Below 2240 px a toast stands in the bottom end corner of the window at every width. It had moved
   next to a narrow page there: beside AppShell's open sidebar a `form` page from about 1720 px, so
-  at 1920 its toasts stand some 550 px further out now; with the sidebar collapsed a `form` page
-  from about 1545 px and a `list` page from about 2105 px.
+  at 1920 its toasts stand some 530 px further out now; with the sidebar collapsed a `form` page
+  from about 1575 px and a `list` page from about 2135 px.
 - A Toaster with a `position` keeps that corner of the window at every width; an end corner no
   longer moves beside the page. `anchor` is deprecated: it still works and goes in a cleanup release, and the place beside the
   page has no replacement then.

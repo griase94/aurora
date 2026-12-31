@@ -20,7 +20,7 @@ import { toast as sonnerToast } from "svelte-sonner";
 import type { ToastFace } from "./face.js";
 import { besideColumn, followColumn } from "./place.js";
 import { followModal, roomOver, type ModalRoom } from "./modal-room.js";
-import { besideMenus } from "./menu-room.js";
+import { besideMenus, followMenus } from "./menu-room.js";
 import { HEARD_MS } from "./modal-speech.js";
 import { toast } from "./toast.js";
 import { undoToast } from "./undo-toast.js";
@@ -271,6 +271,36 @@ describe("<Toaster>", () => {
       ["a menu that leaves no room", [{ near: 24, far: 2300, top: 60, bottom: 200 }], 0],
     ])("beside an open menu: %s", (_name, menus, end) => {
       expect(besideMenus(menus, 92, 2560)).toBe(end);
+    });
+
+    it("starts from where the stack stands: a menu it is clear of moves nothing", () => {
+      const menu = { near: 24, far: 224, top: 60, bottom: 200 };
+      expect(besideMenus([menu], 92, 3440, 700)).toBe(0);
+      expect(besideMenus([{ ...menu, far: 800 }], 92, 3440, 700)).toBe(816);
+    });
+
+    it("steps aside for an open menu, not for a tooltip or a closed surface", async () => {
+      vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(2560);
+      const wrapper = document.createElement("div");
+      wrapper.setAttribute("data-bits-floating-content-wrapper", "");
+      wrapper.getBoundingClientRect = () => ({ left: 2336, right: 2536, top: 20, bottom: 200, width: 200 }) as DOMRect;
+      const surface = document.createElement("div");
+      wrapper.append(surface);
+      const ends: number[] = [];
+      const stop = followMenus(document.createElement("div"), "ltr", 24, (end) => ends.push(end));
+      surface.dataset.slot = "tooltip-content";
+      document.body.append(wrapper);
+      await settle();
+      expect(ends.at(-1)).toBe(0);
+      surface.dataset.slot = "dropdown-menu-content";
+      surface.dataset.state = "open";
+      await settle();
+      expect(ends.at(-1)).toBe(240);
+      surface.dataset.state = "closed";
+      await settle();
+      expect(ends.at(-1)).toBe(0);
+      stop();
+      wrapper.remove();
     });
 
     it("takes the top end corner of a very wide window without a PageShell, mirrored in RTL", async () => {
