@@ -496,16 +496,15 @@
 			}
 
 			/* A trail folds into its link back below 40rem of its own width. Beside the actions it is the header that is
-			   40rem wide: the trail keeps its steps on the one line, long names ending in dots, down to 24rem. */
+			   40rem wide: the trail keeps its steps on the one line down to 24rem. Columns share what is missing among the long
+			   names, which end in dots; a short one stays whole. */
 			@container page-header (width >= 40rem) {
 				@container breadcrumbs (width >= 24rem) {
 					.actions-only > :global(.page-header-trail > .list:has(+ .back)) {
-						display: flex;
-						flex-wrap: nowrap;
-					}
-
-					.actions-only > :global(.page-header-trail > .list > li:has(.overflow-trigger)) {
-						flex: none;
+						display: grid;
+						grid-auto-flow: column;
+						grid-auto-columns: minmax(0, max-content);
+						justify-content: start;
 					}
 
 					.actions-only > :global(.page-header-trail > .list + .back) {

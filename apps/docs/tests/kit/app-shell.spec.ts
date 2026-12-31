@@ -4160,6 +4160,13 @@ const trailLine = (page: Page) =>
       steps: steps.filter((step) => step.width > 0).length,
       // One line, and nothing of it under the actions.
       rows: new Set(steps.map((step) => Math.round(step.top))).size,
+      // The first step's name is short: whole, whatever the others are.
+      first: (() => {
+        const el = header.querySelector(
+          '[data-slot="breadcrumbs-item"] .crumb-label',
+        )!;
+        return el.scrollWidth - el.clientWidth;
+      })(),
       over: Math.max(...steps.map((step) => step.right)) - trail.right,
       beside: actions.top < trail.bottom && actions.left >= trail.right,
     };
@@ -4174,9 +4181,11 @@ test("beside a trail the actions keep its line, and from 40rem the trail keeps i
       await page
         .locator('[data-slot="breadcrumbs-item"] .crumb-label')
         .evaluateAll((els) =>
-          els.forEach(
-            (el) => (el.textContent = "A name of many words ".repeat(3)),
-          ),
+          els
+            .slice(1)
+            .forEach(
+              (el) => (el.textContent = "A name of many words ".repeat(3)),
+            ),
         );
     for (const width of [700, 820, 900, 1024, 1440]) {
       await shellWide(page, width, 800);
@@ -4188,6 +4197,7 @@ test("beside a trail the actions keep its line, and from 40rem the trail keeps i
       if (at.link) continue;
       expect(at.steps, `${where}: steps`).toBeGreaterThan(1);
       expect(at.rows, `${where}: rows`).toBe(1);
+      expect(at.first, `${where}: a short name whole`).toBeLessThanOrEqual(1);
       expect(at.over, `${where}: cut inside`).toBeLessThanOrEqual(1);
     }
   }
@@ -4237,6 +4247,12 @@ for (const args of ["", "extras:!true;trail:!true"])
       copy.querySelector("head")!.append(style);
       return `<!doctype html>${copy.outerHTML}`;
     });
+    // With script the copy hides it: its styles arrived.
+    const scripted = await browser.newContext();
+    const copy = await scripted.newPage();
+    await copy.setContent(html);
+    expect((await headingSize(copy)).height).toBeLessThanOrEqual(1);
+    await scripted.close();
     const context = await browser.newContext({ javaScriptEnabled: false });
     const plain = await context.newPage();
     await plain.setContent(html);
