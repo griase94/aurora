@@ -20,6 +20,7 @@ import { toast as sonnerToast } from "svelte-sonner";
 import type { ToastFace } from "./face.js";
 import { besideColumn, followColumn } from "./place.js";
 import { followModal, roomOver, type ModalRoom } from "./modal-room.js";
+import { besideMenus } from "./menu-room.js";
 import { HEARD_MS } from "./modal-speech.js";
 import { toast } from "./toast.js";
 import { undoToast } from "./undo-toast.js";
@@ -259,6 +260,17 @@ describe("<Toaster>", () => {
       expect(list()?.hasAttribute("data-focus-hold")).toBe(false);
       expect(document.querySelector('[data-sonner-toast][data-expanded="true"]')).toBeNull();
       column.remove();
+    });
+
+    it.each([
+      ["no menu", [], 0],
+      ["a menu in the corner", [{ near: 24, far: 224, top: 60, bottom: 200 }], 240],
+      ["a submenu beside it", [{ near: 220, far: 420, top: 90, bottom: 200 }, { near: 24, far: 224, top: 60, bottom: 200 }], 436],
+      ["a menu far from the corner", [{ near: 900, far: 1100, top: 60, bottom: 200 }], 0],
+      ["a menu below the stack", [{ near: 24, far: 224, top: 400, bottom: 600 }], 0],
+      ["a menu that leaves no room", [{ near: 24, far: 2300, top: 60, bottom: 200 }], 0],
+    ])("beside an open menu: %s", (_name, menus, end) => {
+      expect(besideMenus(menus, 92, 2560)).toBe(end);
     });
 
     it("takes the top end corner of a very wide window without a PageShell, mirrored in RTL", async () => {

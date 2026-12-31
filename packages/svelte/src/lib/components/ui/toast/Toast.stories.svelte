@@ -6,6 +6,7 @@
 	import ToastLifetimesDemo, { LIFETIME_CHOICES, type LifetimesDemoProps } from "./ToastLifetimes.demo.svelte";
 	import ToastSpecimen from "./ToastSpecimen.svelte";
 	import { Button } from "../button/index.js";
+	import * as DropdownMenu from "../dropdown-menu/index.js";
 	import * as Dialog from "../dialog/index.js";
 	import * as Sheet from "../sheet/index.js";
 	import { FieldGroup } from "../field-group/index.js";
@@ -70,6 +71,8 @@
 		{ id: "invoices", label: "Invoices", href: "#invoices", icon: ReceiptIcon },
 		{ id: "settings", label: "Settings", href: "#settings", icon: SettingsIcon },
 	];
+
+	type PageWidth = "form" | "list" | "wide" | "full";
 
 	const FACES: ToastFace[] = ["panel", "tint", "quiet"];
 	/** Made-up values for the form behind a toast. */
@@ -378,7 +381,7 @@
 	{/snippet}
 </Story>
 
-{#snippet membersPage(width: "list" | "full")}
+{#snippet membersPage(width: PageWidth)}
 	<PageShell {width}>
 		<div class="mb-4 flex items-center justify-between gap-4">
 			<h1 class="m-0 text-title font-semibold text-ink-900">Members</h1>
@@ -401,16 +404,17 @@
 {/snippet}
 
 <!-- Where the stack stands by the window's width: bottom end, and top end from
-     2240px where the page leaves that corner free (a `full` page does not,
-     up to about 2800px). A `position` is that corner at every width. -->
+     2240px where the page leaves that corner free. A `position` is that corner
+     at every width. The export's name is the story's id, which a released
+     upgrade note links to. -->
 <Story
 	name="Wide window"
-	exportName="WideWindow"
+	exportName="BesideThePage"
 	args={{ width: "list", inMain: false }}
 	argTypes={{
 		position: { control: "select", options: ["bottom-end", "bottom-center", "top-end", "top-center"] },
 		anchor: { control: "inline-radio", options: ["page", "window"], table: { category: "Deprecated" } },
-		width: { control: "inline-radio", options: ["list", "full"] },
+		width: { control: "inline-radio", options: ["form", "list", "wide", "full"] },
 		/** The Toaster inside a main that scrolls, instead of beside the shell. */
 		inMain: { control: "boolean" },
 	}}
@@ -421,7 +425,19 @@
 			<Toaster position={args.position as ToasterPosition | undefined} anchor={args.anchor as ToasterAnchor | undefined} />
 		{/snippet}
 		<AppShell items={NAV} bottomItems={["members", "invoices", "settings"]} scroll={args.inMain ? "main" : "document"}>
-			{@render membersPage(args.width as "list" | "full")}
+			{#snippet account()}
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}<Button {...props} variant="ghost">Account</Button>{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="end">
+						<DropdownMenu.Item>Your profile</DropdownMenu.Item>
+						<DropdownMenu.Item>Notifications</DropdownMenu.Item>
+						<DropdownMenu.Item>Sign out</DropdownMenu.Item>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			{/snippet}
+			{@render membersPage(args.width as PageWidth)}
 			{#if args.inMain}{@render toaster()}{/if}
 		</AppShell>
 		{#if !args.inMain}{@render toaster()}{/if}

@@ -31,7 +31,7 @@
 		 * The placement before `position` followed the window's width: `page` stands
 		 * an end corner beside the page column on a window much wider than the
 		 * page, `window` keeps `bottom-end` at every width.
-		 * @deprecated Use `position`, or neither for the default.
+		 * @deprecated Drop it for the default, or name a `position`. The place beside the page has no replacement.
 		 */
 		anchor?: ToasterAnchor;
 		/** `deck` (collapsed, hover or focus fans out) or `responsive` (deck when compact, list otherwise). */
@@ -181,6 +181,7 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 	import { TOAST_FACE } from "./face.js";
 	import { followColumn, holdWideCorner } from "./place.js";
 	import { followModal, type ModalRoom } from "./modal-room.js";
+	import { followMenus } from "./menu-room.js";
 	import { speakInModal } from "./modal-speech.js";
 	import { followWidth } from "./remeasure.js";
 	import { attachToaster, markClosePress } from "./toast.js";
@@ -293,7 +294,13 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 		};
 		return followModal(ref, place, (next) => (room = next));
 	});
-	const end = $derived(room?.end || (besideThePage && endInset !== null ? endInset : 0));
+	// Clear of a menu that opens in the stack's own corner at the top.
+	let menuEnd = $state(0);
+	const atTopEnd = $derived(active && !specimen && !compact && position === "top-end");
+	$effect(() => {
+		if (atTopEnd && showing && ref) return followMenus(ref, dir, (next) => (menuEnd = next));
+	});
+	const end = $derived(room?.end || (atTopEnd && menuEnd) || (besideThePage && endInset !== null ? endInset : 0));
 	const offset = $derived({
 		top: TOAST_TOP_OFFSET,
 		bottom: room?.bottom ? `calc(${room.bottom}px + 1rem + var(--_au-toast-kb, 0px))` : TOAST_BOTTOM_OFFSET,

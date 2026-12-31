@@ -35,7 +35,7 @@
           "value": "page"
         }
       },
-      "story": "components-feedback-toast--wide-window",
+      "story": "components-feedback-toast--beside-the-page",
       "design": ["overlays", "layout"]
     },
     {

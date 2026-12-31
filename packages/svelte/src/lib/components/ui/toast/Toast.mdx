@@ -166,9 +166,11 @@ room. Buttons that stand elsewhere in such a surface can be covered.
 A page's main button stands at its top end, so a toast must not lie there:
 where the PageShell column runs on into the corner, the stack stays at the bottom
 end on a very wide window too. The first toast decides, and the stack keeps its
-corner until the last one has left, unless the next page reaches under it.
+corner until the last one has left, unless the next page reaches
+under it or the window gets narrower than 2240px: then it moves down, and its timers
+start anew. While a menu is open in the corner, the stack stands beside it.
 
-<Canvas of={Stories.WideWindow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.BesideThePage} sourceState="none" withToolbar={false} />
 
 `position` names a corner of your own (`bottom-end`, `bottom-center`, `top-end`,
 `top-center`, logical, mirrored in RTL), the same at every width; a compact box

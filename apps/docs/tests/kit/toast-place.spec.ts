@@ -7,7 +7,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
-const WIDE = "components-feedback-toast--wide-window";
+const WIDE = "components-feedback-toast--beside-the-page";
 
 async function raise(page: Page, story: string, args = "") {
   await page.goto(`${storyUrl(story)}${args && `&args=${args}`}`, {
@@ -103,6 +103,28 @@ test("a toast arrives at the top of a very wide window, it does not travel there
   expect(
     await page.evaluate(() => (window as unknown as { seen: string[] }).seen),
   ).toEqual(["top"]);
+});
+
+test("the stack stands beside a menu that opens in its corner, and goes back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 2560, height: 1200 });
+  const { toast } = await raise(page, WIDE);
+  await expect.poll(() => corner(page, toast)).toEqual(TOP);
+  await page.getByRole("button", { name: "Account" }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [t, m] = [
+        (await toast.boundingBox())!,
+        (await menu.boundingBox())!,
+      ];
+      return Math.round(m.x - (t.x + t.width));
+    })
+    .toBe(16);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => corner(page, toast)).toEqual(TOP);
 });
 
 test("an open toast goes to the bottom with a window that gets narrower", async ({

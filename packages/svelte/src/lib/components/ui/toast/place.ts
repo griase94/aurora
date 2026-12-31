@@ -4,7 +4,7 @@
  *  - `page`: beside the page column, once the window's corner is more than a
  *    toast's width away from there.
  *  - `window`: the window's corner at every width.
- * @deprecated Use `position`: a named corner is the window's at every width.
+ * @deprecated Drop it for the default, or name a `position`. The place beside the page has no replacement.
  */
 export type ToasterAnchor = "page" | "window";
 
