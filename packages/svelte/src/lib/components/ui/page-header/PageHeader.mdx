@@ -27,6 +27,7 @@ moves under a title too long to share its line.
 | You want to …                                   | Use                                           |
 | ----------------------------------------------- | --------------------------------------------- |
 | name the page                                   | `title` (an h1; `headingLevel` for a pane)    |
+| name the page in the app's top bar only         | `titlePlacement="bar"`                        |
 | lead back to the parent page                    | `back={{ href, label }}`                      |
 | show where the page sits                        | `breadcrumbs`, a `BreadcrumbItem[]`           |
 | give the page its buttons                       | the `actions` snippet                         |
@@ -85,6 +86,50 @@ moves under a title too long to share its line.
 
 ## 04 Variants
 
+### The title in the bar only
+
+A page that starts with its content, such as an overview whose first figure
+should not move down for a title line, sets `titlePlacement="bar"`. Inside an
+AppShell the top bar then shows the title at rest, before any scroll, whatever
+the shell's `titleInBar` says for the other pages, and the brand steps back for it.
+
+```svelte
+<AppShell {items}>
+  <PageShell>
+    <PageHeader title="Overview" titlePlacement="bar" />
+    …
+  </PageShell>
+</AppShell>
+```
+
+The `h1` stays in the page, out of sight, so screen readers and a search on the
+page find it once. Only the title leaves: a back link, a pill, facts, actions and
+tabs stay, and a header with nothing else takes no room, nor a gap in a column.
+With only a way back and actions left, both stand on one line, the actions at its end.
+From a 40rem header a trail keeps its steps there, long names ending in dots, as long
+as it has 24rem beside the actions; with less it is the one link back. Where that has
+no room either, and for a row of actions below 30rem, the actions take the line below.
+While the title still loads pass `title=""`, not `undefined`: the header then has its
+final height from the start.
+On paper there is no bar, and the title is drawn. So it is in a browser without
+script: the bar gets its words when the page hydrates. Until then a page from the
+server shows the title in neither place; its `h1` and `<title>` are there from the start.
+A header with nothing but its title is positioned `absolute`: a class of your own that
+sets `relative` or `sticky` on it gives it room in the page again.
+
+Where no bar takes the title it is drawn as with `"page"`: without an AppShell
+around the page, with `titleInBar="never"` or `navigation="top"`, and for a pane's
+header (`headingLevel` from 2). One case waits for the width, which a server does
+not know: in a `navigation="sidebar"` shell below 30rem that has a `scope` the
+page draws the title once the shell has measured itself. Do not hide the header with a class of the app's
+own: that hides its actions as well, and the bar still waits for a scroll.
+
+The title keeps the bar beside a drawn one, such as a list's under it or a
+sheet's. Two headers that both ask for the bar are a page change: the later one
+has it, and the one that leaves stays as it was.
+
+The [AppShell page](?path=/docs/components-page-frames-appshell--docs) shows it under “Title in bar”.
+
 ### Actions on a phone
 
 Below a 30rem header `actionsLayout="row"` stacks the actions full width under
@@ -94,7 +139,7 @@ width.
 
 ### Actions beside the title
 
-The title stands on the same line with actions and without them. From a 30rem
+A title drawn on the page stands on the same line with actions and without them. From a 30rem
 header the actions are centred on its first line and stand out above it, into the
 room over the page or under the way back. That needs room the header knows of: it
 is the first part of a `PageShell`, or it has a back link or a trail. Anywhere
@@ -139,7 +184,8 @@ page. Money brings a weight of its own, so give it the title's:
 ## 05 States
 
 Inside an AppShell the title also appears in the top bar once the heading has
-scrolled under it (the shell's `titleInBar`). Only the page's own header and
+scrolled under it (the shell's `titleInBar`), or at rest with
+`titlePlacement="bar"`. Only the page's own header and
 a `ListHead` with a `title` do that, not a pane's with a `headingLevel` below 1.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />

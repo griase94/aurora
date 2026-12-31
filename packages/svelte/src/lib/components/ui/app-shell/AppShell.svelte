@@ -101,9 +101,9 @@
 		mainId?: string;
 		/** The main landmark, for code that scrolls or measures; with `scroll="main"` it is the page's scroller. Bindable, read only. */
 		mainRef?: HTMLElement | null;
-		/** When the top bar shows the title of the page's PageHeader or ListHead: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell (`railFrom`), `scrolled` from there. Beside a `scope` a `sidebar` shell below 30rem shows none, and from a 40rem shell (`railFrom`) to 64rem a title that would leave the scope less than 9rem stays out, with every value. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
+		/** When the top bar shows the title of the page's PageHeader or ListHead: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell (`railFrom`), `scrolled` from there. A PageHeader with `titlePlacement="bar"` stands there at rest with every value but `never`, and is cut rather than left out. Beside a `scope` a `sidebar` shell below 30rem shows none, and from a 40rem shell (`railFrom`) to 64rem a title that would leave the scope less than 9rem stays out, with every value. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
 		titleInBar?: AppShellTitleInBar;
-		/** An arrow back in the top bar, before the title or the brand: `never` (default), or `scrolled`, once the heading of the page's PageHeader has gone under the bar. It leads where the header's `back` leads, or the parent of a trail that is narrow enough to be one link; a page without either has none. Not with `navigation="top"`. */
+		/** An arrow back in the top bar, before the title or the brand: `never` (default), or `scrolled`, once the heading of the page's PageHeader has gone under the bar, or its back link where the header has no title or `titlePlacement="bar"`. It leads where the header's `back` leads, or the parent of a trail that is narrow enough to be one link; a page without either has none. Not with `navigation="top"`. */
 		backInBar?: AppShellBackInBar;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
@@ -276,10 +276,13 @@
 	let heading = $state.raw<PageHeading | null>(null);
 	/** Its way back, for the arrow: another header's than the title's where a list names the page. */
 	let pageWay = $state.raw<PageWay | null>(null);
-	providePageTitle((title, back) => {
-		heading = title;
-		pageWay = back;
-	});
+	providePageTitle(
+		(title, back) => {
+			heading = title;
+			pageWay = back;
+		},
+		() => barTakesTitle,
+	);
 
 	const page = $derived(url ?? aurora.router.url);
 	const match = $derived(matchNav(items, page));
@@ -744,6 +747,23 @@
 
 	/* ── The page's title in the top bar (titleInBar) ── */
 	const barTitled = $derived(titleInBar !== "never" && navigation !== "top");
+	/** Below this width the stylesheet gives a `sidebar` bar's title no room beside a scope. */
+	const scopeAlone = $derived(!!scope && navigation === "sidebar" && width !== null && width < SCOPE_ALONE_REM * rootFont);
+	let scopeSlot = $state<HTMLElement | null>(null);
+	/** A scope that renders nothing takes no room, and the title has the bar. */
+	let scopeFilled = $state(true);
+	$effect(() => {
+		const el = scopeSlot;
+		if (!el || !scopeAlone || typeof ResizeObserver === "undefined") return;
+		const look = () => (scopeFilled = el.childElementCount > 0);
+		look();
+		// An empty one is not drawn, so its size says when that changes.
+		const ro = new ResizeObserver(look);
+		ro.observe(el);
+		return () => ro.disconnect();
+	});
+	/** The bar has a place for a title: what a page asks before it leaves its own out (titlePlacement). */
+	const barTakesTitle = $derived(barTitled && !(scopeAlone && scopeFilled));
 	const pageTitle = $derived(heading?.title ?? "");
 	/** Derived, so new words for the same heading do not start the watch again. */
 	const headingEl = $derived(heading?.el ?? null);
@@ -751,8 +771,10 @@
 	const headingHeld = $derived(!!heading?.held);
 	/** The heading has gone under the bar. */
 	let headingUnder = $state(false);
+	/** The page draws no title of its own: the bar's is its only name in sight. */
+	const barOnly = $derived(!!heading?.barOnly);
 	/** The title stands in the bar at rest too. */
-	const titleStays = $derived(titleInBar === "always" || (titleInBar === "phone" && phone));
+	const titleStays = $derived(barOnly || titleInBar === "always" || (titleInBar === "phone" && phone));
 	/** Its turn has come; beside an arrow the room decides whether it is drawn. */
 	const titleDue = $derived(barTitled && pageTitle !== "" && !headingHeld && (titleStays || headingUnder));
 	/** Derived for the same reason: the watch depends on the answer, not on every new prop. */
@@ -811,12 +833,14 @@
 	 * arrow, `arrow` the arrow without the title or the brand, `rest` the bar as it is without an arrow.
 	 */
 	let fits = $state<"both" | "title" | "arrow" | "rest">("both");
-	const backShown = $derived(wayUp && (fits === "both" || fits === "arrow"));
+	/** It is the page's only name, so it never leaves for the arrow or the scope: it is cut, and they give way. */
+	const titleOnly = $derived(titleDue && barOnly);
+	const backShown = $derived(wayUp && (fits === "both" || (fits === "arrow" && !titleOnly)));
 	/** Where the stylesheet keeps the bar on one line and the scope ends in dots: from a phone's end to 64rem. */
 	const tablet = $derived(width !== null && !phone && width < parseFloat(NAV_WIDTHS.sidebarLg) * rootFont);
 	/** On a tablet a title leaves whole where it would cut the scope beside it to a stump. */
 	let titleFits = $state(true);
-	const titleShown = $derived(titleDue && titleFits && !(wayUp && fits === "arrow"));
+	const titleShown = $derived(titleOnly || (titleDue && titleFits && !(wayUp && fits === "arrow")));
 	/** The arrow alone beside a scope that can get narrower. `top` keeps its links and wraps. */
 	let besideScope = $state(false);
 	const tight = $derived(backShown && fits === "arrow" && besideScope && navigation !== "top");
@@ -836,7 +860,7 @@
 	 * stretch is the same whatever stands in it, and the answer never depends on the one before, nor on a title that
 	 * still grows. The search counts with its whole width for the same reason: a full bar narrows it.
 	 */
-	function roomAtStart(row: HTMLElement, words: HTMLElement | null): typeof fits {
+	function roomAtStart(row: HTMLElement, words: HTMLElement | null, stays: boolean): typeof fits {
 		const drawn = [...row.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.getClientRects().length > 0);
 		const lead = drawn.findIndex((el) => el.dataset.slot === "app-shell-lead");
 		const scopeEl = drawn[lead + 1]?.dataset.slot === "app-shell-scope" ? drawn[lead + 1]! : null;
@@ -868,7 +892,7 @@
 			const holds = (left: number) => left >= TITLE_MIN_REM * rootFont || title.scrollWidth <= left;
 			const room = beside(tablet ? Math.min(named, SCOPE_NAMED_REM * rootFont) : named);
 			if (holds(room - arrow)) return "both";
-			if (holds(room)) return "title";
+			if (stays || holds(room)) return "title";
 		} else if (beside(named) - arrow >= MARK_REM * rootFont) return "both";
 		if (!scopeEl) return "arrow";
 		// Its target and the arrow's meet: an arrow that left the scope a letter would cost more than it gives. Where
@@ -880,6 +904,7 @@
 	$effect(() => {
 		const row = rowEl;
 		const words = titleDue ? titleEl : null;
+		const only = titleOnly;
 		// Everything that puts another part into the row, or other words into the title.
 		void [pageTitle, rootFont, iconOnly, maxActions, scope, command, actions, account, navigation, mode];
 		if (!row || !(wayUp || (words && scope)) || typeof ResizeObserver === "undefined") {
@@ -889,7 +914,7 @@
 		}
 		const ask = () => {
 			besideScope = (row.querySelector(':scope > [data-slot="app-shell-scope"]')?.getClientRects().length ?? 0) > 0;
-			fits = roomAtStart(row, words);
+			fits = roomAtStart(row, words, only);
 			titleFits = !(tablet && besideScope && (fits === "arrow" || fits === "rest"));
 		};
 		ask();
@@ -1123,7 +1148,7 @@
 
 		<div data-slot="app-shell-column" class="app-shell-column" inert={drawerOpen} style:--au-page-width-custom={pageWidth}>
 			<header data-slot="app-shell-topbar" class="app-shell-topbar pinned-fade-below" data-scrolled={pageEdges.before ? "" : undefined} bind:this={topEl}>
-				<div bind:this={rowEl} data-slot="app-shell-topbar-row" data-tight={tight ? "" : undefined}>
+				<div bind:this={rowEl} data-slot="app-shell-topbar-row" data-tight={tight ? "" : undefined} data-title-only={titleOnly ? "" : undefined}>
 					{#if navigation !== "top"}
 						<button
 							type="button"
@@ -1182,7 +1207,7 @@
 						{@render homeLink(topState, true)}
 					{/if}
 					{#if scope}
-						<div data-slot="app-shell-scope">{@render scope({ ...topState, compact: maxActions === 1 })}</div>
+						<div bind:this={scopeSlot} data-slot="app-shell-scope">{@render scope({ ...topState, compact: maxActions === 1 })}</div>
 					{/if}
 					{#if navigation === "top" && topInline}
 						{@render topNav("inline")}
