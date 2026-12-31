@@ -8,6 +8,7 @@
 	let {
 		title,
 		header,
+		titlePlacement,
 		sticky = true,
 		selection = null,
 		onTitle
@@ -15,6 +16,7 @@
 		title?: string;
 		/** The title of a PageHeader above the list. */
 		header?: string;
+		titlePlacement?: 'page' | 'bar';
 		sticky?: boolean;
 		selection?: BarProps | null;
 		onTitle: (title: string | null) => void;
@@ -22,7 +24,7 @@
 	providePageTitle((heading) => onTitle(heading && !heading.held ? heading.title : null));
 </script>
 
-{#if header}<PageHeader title={header} />{/if}
+{#if header}<PageHeader title={header} {titlePlacement} />{/if}
 <ListHead {title} {sticky} {selection}>
 	<p>Rows</p>
 </ListHead>

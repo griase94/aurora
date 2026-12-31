@@ -32,7 +32,7 @@
     --_open: 1rem;
     --_after: 1.25rem;
     --_ink: var(--au-ink-1);
-    --_ground: var(--au-surface-hover);
+    --_ground: var(--au-quiet-hover);
     --_lead: 0rem;
     --_chevron-start: 0rem;
     --_chevron-end: calc(var(--_glyph) + var(--_gap));
@@ -441,6 +441,7 @@
     --_ground: color-mix(in oklab, var(--au-ink-1) 5%, transparent);
     --_pad: 1rem;
     --_after: 1rem;
+    --au-quiet-ink-here: var(--au-quiet-ink);
     --au-field-hero-ground: initial;
   }
 

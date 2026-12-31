@@ -147,6 +147,9 @@ export function resolveValue(raw: string, mode: Tokens, seen = 0): string {
 
   const varOnly = value.match(/^var\(\s*(--[\w-]+)\s*\)$/);
   if (varOnly) return px(varOnly[1]!, mode, seen + 1);
+  const orElse = value.match(/^var\(\s*(--[\w-]+)\s*,(.*)\)$/);
+  if (orElse)
+    return resolveValue(mode[orElse[1]!] ?? orElse[2]!, mode, seen + 1);
 
   // oklch(L C H): the token layer writes perceptual values directly.
   const lch = value.match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/);
@@ -158,37 +161,56 @@ export function resolveValue(raw: string, mode: Tokens, seen = 0): string {
     });
   }
 
-  // color-mix(in <space>, <A> N%, <B>); N may be a var() holding a percentage
-  // (the tint formula reads --tint-mix, which the Nacht block retunes).
-  const head = value.match(
-    /^color-mix\(\s*in (oklch|oklab|srgb)\s*,\s*(.+?)\s+([\d.]+%|var\(--[\w-]+\))\s*,\s*(.+?)\s*\)$/,
-  );
-  if (head) {
-    const [, space, a, pct, b] = head;
-    return MIX[space!]!(
-      resolveValue(a!, mode, seen + 1),
-      percent(pct!, mode),
-      resolveValue(b!, mode, seen + 1),
-    );
-  }
-
-  // color-mix(in <space>, <A>, <B> N%) — Prozent am ZWEITEN Argument
-  const tail = value.match(
-    /^color-mix\(\s*in (oklch|oklab|srgb)\s*,\s*(.+?)\s*,\s*(.+?)\s+([\d.]+)%\s*\)$/,
-  );
-  if (tail) {
-    const [, space, a, b, pct] = tail;
-    return MIX[space!]!(
-      resolveValue(b!, mode, seen + 1),
-      Number(pct),
-      resolveValue(a!, mode, seen + 1),
-    );
+  // color-mix(in <space>, <A> N%, <B>), or the share on <B>. N may be a var()
+  // holding a percentage (the tint formula reads --tint-mix, which the Nacht
+  // block retunes); either part may be a mix of its own.
+  const mix = value.match(/^color-mix\(\s*in (oklch|oklab|srgb)\s*,(.*)\)$/);
+  if (mix) {
+    const parts = topLevel(mix[2]!).map((part) => {
+      const m = part.match(
+        /^(.+?)\s+([\d.]+%|var\(--[\w-]+\)|calc\(var\(--[\w-]+\) \* [\d.]+\))$/,
+      );
+      return m && closes(m[1]!)
+        ? { color: m[1]!, share: percent(m[2]!, mode) }
+        : { color: part, share: undefined };
+    });
+    if (parts.length === 2) {
+      const [a, b] = parts as [(typeof parts)[0], (typeof parts)[0]];
+      const [first, share, second] =
+        a.share === undefined && b.share !== undefined
+          ? [b.color, b.share, a.color]
+          : [a.color, a.share ?? 50, b.color];
+      // The whole of one colour is that colour: a look that is switched off
+      // may stand on a layer, which has no hex of its own.
+      if (share >= 100) return resolveValue(first, mode, seen + 1);
+      if (share <= 0) return resolveValue(second, mode, seen + 1);
+      return MIX[mix[1]!]!(
+        resolveValue(first, mode, seen + 1),
+        share,
+        resolveValue(second, mode, seen + 1),
+      );
+    }
   }
 
   if (/^#[0-9a-f]{3,8}$/i.test(value)) return value;
   if (/^rgb\(/.test(value)) return value; // only resolvable over a surface
 
   throw new Error(`Value cannot be resolved: ${raw}`);
+}
+
+/** Every bracket that opens in it closes in it. */
+const closes = (text: string) =>
+  text.split("(").length === text.split(")").length;
+
+/** The arguments of a function, split at the commas outside any bracket. */
+function topLevel(args: string): string[] {
+  const out: string[] = [];
+  for (const piece of args.split(",")) {
+    if (out.length > 0 && !closes(out.at(-1)!))
+      out[out.length - 1] += `,${piece}`;
+    else out.push(piece);
+  }
+  return out.map((part) => part.trim());
 }
 
 const MIX: Record<string, (a: string, pct: number, b: string) => string> = {
@@ -199,6 +221,8 @@ const MIX: Record<string, (a: string, pct: number, b: string) => string> = {
 
 /** A mix percentage: a literal `14%` or a token that holds one. */
 export function percent(raw: string, mode: Tokens): number {
+  const share = raw.match(/^calc\((var\(--[\w-]+\)) \* ([\d.]+)\)$/);
+  if (share) return percent(share[1]!, mode) * Number(share[2]);
   const v = raw.match(/^var\((--[\w-]+)\)$/);
   const literal = v ? mode[v[1]!] : raw;
   if (literal === undefined || !/^[\d.]+%$/.test(literal.trim())) {

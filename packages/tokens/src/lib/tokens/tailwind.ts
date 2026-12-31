@@ -16,11 +16,11 @@ export const TAILWIND_COLORS: Readonly<Record<string, string>> = {
   border: "au-edge",
   destructive: "au-critical-fill",
   "accent-foreground": "au-ink-2",
-  accent: "au-surface-hover",
+  accent: "au-quiet-hover",
   "muted-foreground": "au-ink-3",
-  muted: "au-surface-hover",
+  muted: "au-quiet-hover",
   "secondary-foreground": "au-ink-2",
-  secondary: "au-surface-sunken",
+  secondary: "au-quiet-track",
   "primary-foreground": "au-primary-on",
   primary: "au-primary-fill",
   "popover-foreground": "au-ink-1",
@@ -196,4 +196,17 @@ export const TAILWIND_SHADOWS: Readonly<Record<string, string>> = {
   "elev-2": "au-elev-2",
   "elev-3": "au-elev-3",
   "elev-4": "au-elev-4",
+};
+
+/**
+ * A utility that is a surface at rest and a state under a variant: `bg-muted`
+ * on a well, `hover:bg-muted` on a row. The first reads the name here, which
+ * never inherits and which the kit sets on an element that wears the bare
+ * class; every other use falls back to the token of TAILWIND_COLORS.
+ */
+export const TAILWIND_AT_REST: Readonly<Record<string, string>> = {
+  muted: "au-quiet-here",
+  secondary: "au-quiet-here",
+  "muted-foreground": "au-quiet-ink-here",
+  "ink-500": "au-quiet-ink-here",
 };

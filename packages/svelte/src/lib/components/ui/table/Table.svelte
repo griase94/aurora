@@ -963,6 +963,10 @@
 		.au-table :global(tr[data-tone]:not([data-current])) {
 			--au-table-row-tint: var(--au-neutral-tint);
 		}
+		/* A neutral row is a quiet surface: its quiet text steps up with it. */
+		.au-table :global(tr[data-tone="neutral"]:not([data-current])) {
+			--au-quiet-ink-here: var(--au-quiet-ink);
+		}
 		.au-table :global(tr[data-tone="success"]:not([data-current])) {
 			--au-table-row-tint: var(--au-success-tint);
 		}

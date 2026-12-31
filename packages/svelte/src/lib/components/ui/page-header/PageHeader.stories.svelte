@@ -59,6 +59,7 @@
 		argTypes: {
 			actionsLayout: { control: "inline-radio", options: ["row", "icon"] },
 			leadingAlign: { control: "inline-radio", options: ["center", "first-line"] },
+			titlePlacement: { control: "inline-radio", options: ["page", "bar"] },
 			headingLevel: { control: "inline-radio", options: [1, 2, 3] },
 		},
 		args: { title: "Job 1042", headingLevel: 2, actionsLayout: "row", back: { href: "/jobs", label: "Jobs" } },

@@ -3895,6 +3895,608 @@ test("beside links in the bar there is no arrow", async ({ page }) => {
   await expect(arrow(page)).toHaveCount(0);
 });
 
+// ── A title that stands in the bar only (PageHeader's titlePlacement) ──
+const TITLE_IN_BAR = "components-page-frames-appshell--title-in-bar";
+
+async function openOverview(page: Page, width: number, args = "") {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height: 800 });
+  await page.goto(`${storyUrl(TITLE_IN_BAR)}&args=${args}`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await shellWide(page, width, 800);
+}
+
+/** How far the page's content starts below its column's upper edge, and how large the heading is drawn. */
+const pageStart = (page: Page) =>
+  page.evaluate(() => {
+    const content = document.querySelector('[data-testid="content"]')!;
+    const column = content.parentElement!;
+    const heading = document.querySelector("main h1")!;
+    const hidden = heading.closest(".away");
+    return {
+      gap:
+        content.getBoundingClientRect().top -
+        column.getBoundingClientRect().top -
+        parseFloat(getComputedStyle(column).paddingTop),
+      // Storybook's own page around the story has headings too, out of sight.
+      headings: [
+        ...document.querySelectorAll('[data-slot="app-shell"] h1'),
+      ].map((el) => el.textContent!.trim()),
+      line: (hidden ?? heading).getBoundingClientRect().height,
+      wide: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+
+for (const width of [390, 1440])
+  test(`at ${width} px a title placed in the bar shows at rest, and the page starts with its content`, async ({
+    page,
+  }) => {
+    await openOverview(page, width);
+    const title = slot(page, "app-shell-title");
+    await expect(title).toHaveAttribute("data-shown", "");
+    await expect(title).toHaveAttribute("data-title", "Overview");
+    const at = await pageStart(page);
+    expect(at.headings).toEqual(["Overview"]);
+    expect(at.gap).toBeCloseTo(0, 0);
+    expect(at.line).toBeLessThanOrEqual(1);
+    expect(at.wide).toBeLessThanOrEqual(0);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Overview" }),
+    ).toHaveCount(1);
+    // In a column with a gap the header asks for none.
+    await page.locator('[data-testid="content"]').evaluate((el) => {
+      el.parentElement!.style.cssText +=
+        ";display:flex;flex-direction:column;gap:2rem";
+    });
+    expect((await pageStart(page)).gap).toBeCloseTo(0, 0);
+    // A page beside it draws its title, and the bar has it once it is scrolled.
+    const nav = slot(
+      page,
+      width === 390 ? "bottom-nav" : "app-shell-nav-panel",
+    );
+    await nav.locator('a[href="/schedule"]').first().click();
+    await expect(page.locator("main h1")).toHaveText("Jobs");
+    await expect(title).not.toHaveAttribute("data-shown");
+    expect(
+      (await page.locator("main h1").boundingBox())!.height,
+    ).toBeGreaterThan(20);
+    await scrollRecord(page, 400);
+    await expect(title).toHaveAttribute("data-shown", "");
+    await expect(title).toHaveAttribute("data-title", "Jobs");
+    await nav.locator('a[href="/"]:visible').last().click();
+    await expect(title).toHaveAttribute("data-title", "Overview");
+    await expect(title).toHaveAttribute("data-shown", "");
+  });
+
+for (const args of ["titleInBar:never", "navigation:top"])
+  test(`a title placed in the bar is drawn on the page where the bar takes none: ${args}`, async ({
+    page,
+  }) => {
+    await openOverview(page, 1200, args);
+    await expect(slot(page, "app-shell-title")).toHaveCount(0);
+    const at = await pageStart(page);
+    expect(at.line).toBeGreaterThan(20);
+    expect(at.gap).toBeGreaterThan(at.line);
+  });
+
+test("a title placed in the bar is drawn without a shell around the page", async ({
+  page,
+}) => {
+  await page.goto(
+    `${storyUrl("components-page-frames-pageheader--playground")}&args=titlePlacement:bar;headingLevel:1`,
+    { waitUntil: "load" },
+  );
+  const heading = page.getByRole("heading", { level: 1, name: "Job 1042" });
+  expect((await heading.boundingBox())!.height).toBeGreaterThan(20);
+});
+
+test("a title placed in the bar moves to the page where a narrow sidebar shell shows the scope alone", async ({
+  page,
+}) => {
+  await openOverview(page, 480, "navigation:sidebar;about:year");
+  const title = slot(page, "app-shell-title");
+  await expect(title).toHaveAttribute("data-shown", "");
+  expect((await title.boundingBox())!.width).toBeGreaterThan(30);
+  await shellWide(page, 479, 800);
+  await expect
+    .poll(async () => (await pageStart(page)).line)
+    .toBeGreaterThan(20);
+  await shellWide(page, 480, 800);
+  await expect
+    .poll(async () => (await pageStart(page)).line)
+    .toBeLessThanOrEqual(1);
+  // A scope that renders nothing leaves the bar to the title.
+  await openOverview(page, 390, "navigation:sidebar;about:empty");
+  await expect(title).toHaveAttribute("data-shown", "");
+  expect((await title.boundingBox())!.width).toBeGreaterThan(30);
+  expect((await pageStart(page)).line).toBeLessThanOrEqual(1);
+});
+
+// `auto` has its bottom bar on a phone, `drawer` a menu button in the top bar, which leaves the title less.
+for (const [navigation, least] of [
+  ["auto", 85],
+  ["drawer", 38],
+  ["sidebar", 90],
+] as const)
+  test(`a long title placed in the bar stays beside a long scope, on one line and at rest: ${navigation}`, async ({
+    page,
+  }) => {
+    await openOverview(
+      page,
+      1200,
+      `navigation:${navigation};about:client;longTitle:!true;bottomBar:!${navigation === "auto"}`,
+    );
+    const title = slot(page, "app-shell-title");
+    for (const width of [
+      1200, 1024, 1023, 960, 832, 744, 700, 640, 639, 560, 480, 390, 320,
+    ]) {
+      if (navigation === "sidebar" && width < 480) continue;
+      await shellWide(page, width, 800);
+      await expect(title, `${width} px`).toHaveAttribute("data-shown", "");
+      const read = () =>
+        slot(page, "app-shell-topbar-row").evaluate((row) => {
+          const parts = [...row.children]
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.width > 0);
+          return {
+            lines: new Set(parts.map((r) => Math.round(r.top + r.height / 2)))
+              .size,
+            clash: parts.some(
+              (r, at) =>
+                r.right >
+                (parts[at + 1]?.left ?? row.getBoundingClientRect().right) + 1,
+            ),
+          };
+        });
+      await expect
+        .poll(read, `${width} px`)
+        .toEqual({ lines: 1, clash: false });
+      const box = (await title.boundingBox())!;
+      expect(box.width, `the title at ${width} px`).toBeGreaterThanOrEqual(
+        width >= 390 ? 90 : least,
+      );
+      const scope = (await slot(page, "app-shell-scope").boundingBox())!;
+      expect(scope.width, `the scope at ${width} px`).toBeGreaterThanOrEqual(
+        43,
+      );
+      // Nothing goes on moving.
+      await page.waitForTimeout(100);
+      expect((await title.boundingBox())!, `${width} px`).toEqual(box);
+    }
+  });
+
+for (const [about, width, both] of [
+  ["none", 390, true],
+  ["client", 700, false],
+  ["client", 1440, true],
+] as const)
+  test(`under a title placed in the bar the arrow waits for the back link, and the title stays: scope ${about} at ${width} px`, async ({
+    page,
+  }) => {
+    await openOverview(
+      page,
+      width,
+      `way:!true;backInBar:scrolled;about:${about};longTitle:!${about === "client"}`,
+    );
+    const title = slot(page, "app-shell-title");
+    await expect(title).toHaveAttribute("data-shown", "");
+    await expect(arrow(page)).toHaveCount(0);
+    await scrollRecord(page, 300);
+    await page.waitForTimeout(200);
+    await expect(arrow(page)).toHaveCount(both ? 1 : 0);
+    await expect(title).toHaveAttribute("data-shown", "");
+    // Up to 6rem, or whole where it is shorter.
+    const { wide, whole } = await title.evaluate((el) => ({
+      wide: el.getBoundingClientRect().width,
+      whole: el.scrollWidth <= el.clientWidth,
+    }));
+    if (!whole) expect(wide).toBeGreaterThanOrEqual(90);
+    await scrollRecord(page, 0);
+    await expect(arrow(page)).toHaveCount(0);
+    await expect(title).toHaveAttribute("data-shown", "");
+  });
+
+for (const [width, args, line] of [
+  [390, "extras:!true;way:!true", "two"],
+  [744, "extras:!true;way:!true", "one"],
+  [1440, "extras:!true;way:!true", "one"],
+  [1200, "extras:!true", "none"],
+] as const)
+  test(`a header whose title stands in the bar keeps its actions at its end: ${args} at ${width} px`, async ({
+    page,
+  }) => {
+    await openOverview(page, width, args);
+    const at = await page.evaluate(() => {
+      const header = document.querySelector('[data-slot="page-header"]')!;
+      const box = (sel: string) => {
+        const r = header.querySelector(sel)?.getBoundingClientRect();
+        return (
+          r && {
+            top: r.top,
+            bottom: r.bottom,
+            end: r.right,
+            middle: r.top + r.height / 2,
+          }
+        );
+      };
+      const own = header.getBoundingClientRect();
+      return {
+        top: own.top,
+        end: own.right,
+        button: box('[data-slot="page-header-actions"] button')!,
+        link: box('[data-slot="page-header-back"]'),
+      };
+    });
+    expect(Math.abs(at.button.end - at.end)).toBeLessThanOrEqual(1);
+    if (line === "none") expect(at.button.top).toBeCloseTo(at.top, 0);
+    if (line === "one") {
+      expect(at.button.top).toBeCloseTo(at.top, 0);
+      expect(Math.abs(at.link!.middle - at.button.middle)).toBeLessThanOrEqual(
+        1,
+      );
+    }
+    if (line === "two")
+      expect(at.button.top).toBeGreaterThanOrEqual(at.link!.bottom);
+  });
+
+/** A trail beside the page's actions: which form it has, and where the actions stand. */
+const trailLine = (page: Page) =>
+  page.evaluate(() => {
+    const header = document.querySelector('[data-slot="page-header"]')!;
+    const box = (sel: string) =>
+      header.querySelector(sel)!.getBoundingClientRect();
+    const trail = box('[data-slot="breadcrumbs"]');
+    const actions = box('[data-slot="page-header-actions"]');
+    const steps = [
+      ...header.querySelectorAll('[data-slot="breadcrumbs-item"]'),
+    ].map((el) => el.getBoundingClientRect());
+    return {
+      wide: header.getBoundingClientRect().width,
+      room: trail.width,
+      end: Math.abs(header.getBoundingClientRect().right - actions.right),
+      link: box('[data-slot="breadcrumbs-back"]').width > 0,
+      steps: steps.filter((step) => step.width > 0).length,
+      // One line, and nothing of it under the actions.
+      rows: new Set(steps.map((step) => Math.round(step.top))).size,
+      // The first step's name is short: whole, whatever the others are.
+      first: (() => {
+        const el = header.querySelector(
+          '[data-slot="breadcrumbs-item"] .crumb-label',
+        )!;
+        return el.scrollWidth - el.clientWidth;
+      })(),
+      over: Math.max(...steps.map((step) => step.right)) - trail.right,
+      beside: actions.top < trail.bottom && actions.left >= trail.right,
+    };
+  });
+
+test("beside a trail the actions keep its line, and from 40rem the trail keeps its steps", async ({
+  page,
+}) => {
+  await openOverview(page, 700, "extras:!true;trail:!true");
+  for (const names of ["short", "long"]) {
+    if (names === "long")
+      await page
+        .locator('[data-slot="breadcrumbs-item"] .crumb-label')
+        .evaluateAll((els) =>
+          els
+            .slice(1)
+            .forEach(
+              (el) => (el.textContent = "A name of many words ".repeat(3)),
+            ),
+        );
+    for (const width of [700, 820, 900, 1024, 1440]) {
+      await shellWide(page, width, 800);
+      const at = await trailLine(page);
+      const where = `${names} names, ${width} px`;
+      expect(at.beside, `${where}: one line`).toBe(true);
+      expect(at.end, `${where}: at the end`).toBeLessThanOrEqual(1);
+      expect(at.link, `${where}: one link back`).toBe(at.wide < 640);
+      if (at.link) continue;
+      expect(at.steps, `${where}: steps`).toBeGreaterThan(1);
+      expect(at.rows, `${where}: rows`).toBe(1);
+      expect(at.first, `${where}: a short name whole`).toBeLessThanOrEqual(1);
+      expect(at.over, `${where}: cut inside`).toBeLessThanOrEqual(1);
+    }
+  }
+  // More actions leave it less than 24rem: one link back, still on the line.
+  await shellWide(page, 1024, 800);
+  await slot(page, "page-header-actions").evaluate((el) => {
+    const { width } = el.closest("header")!.getBoundingClientRect();
+    (el as HTMLElement).style.inlineSize = `${width - 16 - 360}px`;
+  });
+  const tight = await trailLine(page);
+  expect(tight.room).toBeLessThan(384);
+  expect(tight.link).toBe(true);
+  expect(tight.steps).toBe(0);
+  expect(tight.beside).toBe(true);
+});
+
+/** The heading as it is drawn: out of sight it is a pixel wide. */
+const headingSize = (page: Page) =>
+  page.locator('[data-slot="app-shell"] main h1').evaluate((el) => {
+    const { width, height } = (
+      el.closest(".away") ?? el
+    ).getBoundingClientRect();
+    return { width, height };
+  });
+
+for (const args of ["", "extras:!true;trail:!true"])
+  test(`a title placed in the bar is drawn on paper and without script: ${args || "alone"}`, async ({
+    page,
+    browser,
+  }) => {
+    await openOverview(page, 1024, args);
+    expect((await headingSize(page)).height).toBeLessThanOrEqual(1);
+    await page.emulateMedia({ media: "print" });
+    const paper = await headingSize(page);
+    expect(paper.height).toBeGreaterThan(20);
+    expect(paper.width).toBeGreaterThan(60);
+    await page.emulateMedia({ media: null });
+    // The story needs script to render: take its page along as plain HTML.
+    const html = await page.evaluate(() => {
+      const css = [...document.styleSheets]
+        .flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText))
+        .join("\n");
+      const copy = document.documentElement.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll("script, link, style").forEach((el) => el.remove());
+      const style = document.createElement("style");
+      style.textContent = css;
+      copy.querySelector("head")!.append(style);
+      return `<!doctype html>${copy.outerHTML}`;
+    });
+    // With script the copy hides it: its styles arrived.
+    const scripted = await browser.newContext();
+    const copy = await scripted.newPage();
+    await copy.setContent(html);
+    expect((await headingSize(copy)).height).toBeLessThanOrEqual(1);
+    await scripted.close();
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const plain = await context.newPage();
+    await plain.setContent(html);
+    const drawn = await headingSize(plain);
+    expect(drawn.height).toBeGreaterThan(20);
+    expect(drawn.width).toBeGreaterThan(60);
+    await context.close();
+  });
+
+for (const navigation of ["auto", "drawer"])
+  test(`a long title placed in the bar keeps 16 px from the search field: ${navigation}`, async ({
+    page,
+  }) => {
+    await openOverview(page, 744, `navigation:${navigation};longTitle:!true`);
+    for (const width of [744, 640]) {
+      await shellWide(page, width, 800);
+      // Cut, so the room beside it is kept and not only left over.
+      await expect
+        .poll(() =>
+          slot(page, "app-shell-title").evaluate(
+            (el) => el.scrollWidth - el.clientWidth,
+          ),
+        )
+        .toBeGreaterThan(0);
+      await expect
+        .poll(
+          async () => {
+            const title = (await slot(page, "app-shell-title").boundingBox())!;
+            const field = (await slot(
+              page,
+              "app-shell-command",
+            ).boundingBox())!;
+            return field.x - title.x - title.width;
+          },
+          { message: `${width} px` },
+        )
+        .toBeGreaterThanOrEqual(15.5);
+    }
+  });
+
+// ── Focus in the frame leaves the page where it is ──
+for (const [width, model] of [
+  [390, "auto"],
+  [744, "auto"],
+  [1440, "auto"],
+  [1440, "drawer"],
+  [1440, "sidebar"],
+  [1440, "top"],
+  [390, "banner"],
+  [1440, "banner"],
+] as const)
+  test(`a control of the frame that takes focus does not scroll the page: ${model} at ${width} px`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(
+      model === "banner"
+        ? storyUrl("components-page-frames-appshell--banner-notice")
+        : `${storyUrl("components-page-frames-appshell--scope")}&args=navigation:${model}`,
+      { waitUntil: "load" },
+    );
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    // A pinned list head and an action bar write their room inline.
+    await page.evaluate(() => {
+      const { style } = document.documentElement;
+      style.scrollPaddingTop = "136px";
+      style.scrollPaddingBottom = "90px";
+      // Longer than any window here, so there is somewhere to scroll.
+      document.querySelector<HTMLElement>("main")!.style.minHeight = "3000px";
+      const button = document.createElement("button");
+      button.textContent = "Own";
+      document.querySelector('[data-slot="app-shell-banner"]')?.append(button);
+    });
+    const seen = await page.evaluate(async () => {
+      const frames = () =>
+        new Promise((ok) =>
+          requestAnimationFrame(() => requestAnimationFrame(ok)),
+        );
+      const controls = [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-slot="app-shell"] :is(a, button, input, [tabindex="0"])',
+        ),
+      ].filter(
+        (el) =>
+          !el.closest("main") &&
+          // The skip links stand outside the frame's parts and scroll by themselves.
+          el.dataset["slot"] !== "app-shell-skip-link" &&
+          el.checkVisibility({ visibilityProperty: true }) &&
+          el.getClientRects().length > 0,
+      );
+      const moved: string[] = [];
+      let count = 0;
+      for (const el of controls) {
+        (document.activeElement as HTMLElement | null)?.blur();
+        window.scrollTo(0, 300);
+        await frames();
+        // The brand steps aside where the title takes its place.
+        if (el.closest("[inert]")) continue;
+        const from = window.scrollY;
+        el.focus();
+        await frames();
+        if (document.activeElement !== el)
+          moved.push(`no focus: ${el.outerHTML}`);
+        count += 1;
+        if (Math.abs(window.scrollY - from) > 0.5)
+          moved.push(
+            `${el.getAttribute("aria-label") ?? el.textContent!.trim()}: ${window.scrollY - from}`,
+          );
+      }
+      return { count, moved, room: from() };
+      function from() {
+        return document.documentElement.scrollHeight - window.innerHeight;
+      }
+    });
+    expect(seen.room).toBeGreaterThan(300);
+    expect(seen.count).toBeGreaterThan(3);
+    expect(seen.moved).toEqual([]);
+  });
+
+test("what a link of the frame jumps to is clear of the top bar, and so is the next field of the page", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto(storyUrl("components-page-frames-appshell--scope"), {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const at = await page.evaluate(async () => {
+    const bar = document.querySelector('[data-slot="app-shell-topbar"]')!;
+    const link = document.querySelector<HTMLElement>(
+      '[data-slot="app-shell-nav-panel"] nav a[href]',
+    )!;
+    document.querySelector<HTMLElement>("main")!.style.minHeight = "3000px";
+    const target = document.querySelector<HTMLElement>("main h1")!;
+    target.tabIndex = -1;
+    const below = () =>
+      target.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
+    const away = () => window.scrollTo(0, 400);
+    const jump = () => target.scrollIntoView();
+    link.addEventListener("click", (e) => (e.preventDefault(), jump()));
+    away();
+    link.focus();
+    link.click();
+    const atOnce = below();
+    away();
+    jump();
+    const again = below();
+    away();
+    link.blur();
+    link.focus();
+    target.focus();
+    return { atOnce, again, field: below() };
+  });
+  expect(at.atOnce).toBeGreaterThanOrEqual(0);
+  expect(at.again).toBeGreaterThanOrEqual(0);
+  expect(at.field).toBeGreaterThanOrEqual(0);
+});
+
+/** A long page with a heading to jump to; the stories' own handlers let links work. */
+async function longPage(page: Page, story: string, width: number) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height: 800 });
+  await page.goto(storyUrl(story), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await page.evaluate(() => {
+    MouseEvent.prototype.preventDefault = () => {};
+    const main = document.querySelector<HTMLElement>("main")!;
+    main.style.minHeight = "3000px";
+    const target = document.createElement("h2");
+    target.id = "far-below";
+    target.textContent = "Far below";
+    target.style.cssText = "position:absolute;top:1500px";
+    document.body.append(target);
+    window.scrollTo(0, 300);
+  });
+}
+/** How far below the top bar the heading stands, once the page has jumped. */
+const belowBar = async (page: Page) => {
+  await expect
+    .poll(() => page.evaluate(() => location.hash))
+    .toBe("#far-below");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
+  return page.evaluate(
+    () =>
+      document.getElementById("far-below")!.getBoundingClientRect().top -
+      document
+        .querySelector('[data-slot="app-shell-topbar"]')!
+        .getBoundingClientRect().bottom,
+  );
+};
+const toHash = (el: Element) => el.setAttribute("href", "#far-below");
+
+for (const [width, drawer] of [
+  [390, true],
+  [1440, false],
+] as const)
+  test(`a pressed link of the ${drawer ? "drawer" : "sidebar"} that jumps down the page lands clear of the top bar`, async ({
+    page,
+  }) => {
+    await longPage(page, "components-page-frames-appshell--scope", width);
+    if (drawer)
+      await page
+        .locator(
+          'button[data-slot="bottom-nav-cell"], [data-slot="app-shell-menu-button"]',
+        )
+        .filter({ visible: true })
+        .first()
+        .click();
+    const link = slot(page, "app-shell-nav-panel")
+      .locator("nav a[href]")
+      .first();
+    await expect(link).toBeVisible();
+    await link.evaluate(toHash);
+    await link.click();
+    expect(await belowBar(page)).toBeGreaterThanOrEqual(0);
+  });
+
+test("Enter on a search hit that jumps down the page lands clear of the top bar", async ({
+  page,
+}) => {
+  await longPage(page, "components-page-frames-globalsearch--hits", 1440);
+  await page.locator('[data-slot="global-search-input"]').focus();
+  const hits = page.locator('[data-slot="global-search-hit"]');
+  await expect(hits.first()).toBeVisible();
+  for (const hit of await hits.all()) await hit.evaluate(toHash);
+  await page.keyboard.press("Enter");
+  expect(await belowBar(page)).toBeGreaterThanOrEqual(0);
+});
+
+test("a control of the frame that keeps the focus does not keep the page's room", async ({
+  page,
+}) => {
+  await longPage(page, "components-page-frames-appshell--scope", 1440);
+  await slot(page, "app-shell-nav-panel")
+    .locator("nav a[href]")
+    .first()
+    .focus();
+  await expect(shell(page)).toHaveAttribute("data-focus-rests", "");
+  await page.evaluate(() => (location.hash = "far-below"));
+  expect(await belowBar(page)).toBeGreaterThanOrEqual(0);
+});
+
 // ── What the pages are about (scope) ──
 const SCOPE = "components-page-frames-appshell--scope";
 

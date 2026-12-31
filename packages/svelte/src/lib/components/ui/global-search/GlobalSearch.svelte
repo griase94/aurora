@@ -477,10 +477,24 @@
 	let side = $state<"start" | "end">("start");
 	$effect(() => {
 		if (!expanded || layered || !box) return;
-		const at = box.getBoundingClientRect();
-		const rtl = getComputedStyle(box).direction === "rtl";
-		const least = 20 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
-		side = (rtl ? at.right : window.innerWidth - at.left) >= least ? "start" : "end";
+		const field = box;
+		const choose = () => {
+			const at = field.getBoundingClientRect();
+			const rtl = getComputedStyle(field).direction === "rtl";
+			const least = 20 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+			// The root's own box: a page that something widens, or a scrollbar beside it, does not count as room.
+			const page = document.documentElement.getBoundingClientRect();
+			side = (rtl ? at.right - page.left : page.right - at.left) >= least ? "start" : "end";
+		};
+		choose();
+		// It may stay open while a tablet is turned, or while the bar around it finds its widths.
+		const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(choose);
+		watch?.observe(field);
+		window.addEventListener("resize", choose);
+		return () => {
+			watch?.disconnect();
+			window.removeEventListener("resize", choose);
+		};
 	});
 
 	/** A press beside the field's own words must not take the cursor out of it. */

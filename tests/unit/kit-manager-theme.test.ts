@@ -76,7 +76,7 @@ const contrast = (a: string, b: string) => {
 describe("the Handbook manager theme", () => {
   it("reads every Light colour off the token file", () => {
     expect(LIGHT.ground).toBe(token(LIGHT_CSS, "--background"));
-    expect(LIGHT.secondary).toBe(token(LIGHT_CSS, "--secondary"));
+    expect(LIGHT.secondary).toBe(token(LIGHT_CSS, "--au-surface-sunken"));
     expect(LIGHT.ink900).toBe(token(LIGHT_CSS, "--ink-900"));
     expect(LIGHT.ink700).toBe(token(LIGHT_CSS, "--ink-700"));
     expect(LIGHT.ink500).toBe(token(LIGHT_CSS, "--ink-500"));
@@ -88,7 +88,7 @@ describe("the Handbook manager theme", () => {
   it("reads every Dark colour off the token file", () => {
     expect(DARK.ground).toBe(hex(token(DARK_CSS, "--background")));
     expect(DARK.card).toBe(hex(token(DARK_CSS, "--card")));
-    expect(DARK.secondary).toBe(hex(token(DARK_CSS, "--secondary")));
+    expect(DARK.secondary).toBe(hex(token(DARK_CSS, "--au-surface-sunken")));
     expect(DARK.ink900).toBe(hex(token(DARK_CSS, "--ink-900")));
     expect(DARK.ink700).toBe(hex(token(DARK_CSS, "--ink-700")));
     expect(DARK.ink500).toBe(hex(token(DARK_CSS, "--ink-500")));

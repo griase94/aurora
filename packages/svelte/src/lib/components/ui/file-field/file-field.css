@@ -41,7 +41,7 @@
     --_pad-block: 0.5625rem;
     --_place: 2.75rem;
     --_glyph: 1.25rem;
-    --_tile: var(--au-surface-sunken);
+    --_tile: var(--au-quiet-ground);
     --_place-ground: var(--_tile);
     --_wrap: nowrap;
     --_or: none;

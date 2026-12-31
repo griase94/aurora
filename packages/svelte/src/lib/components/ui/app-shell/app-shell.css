@@ -71,6 +71,14 @@
       calc(var(--au-app-shell-inset-bottom, 0px) + max(0.5rem, var(--au-pinned-fade, 24px)));
   }
 
+  /* The frame's own controls stand in that room and stay where they are: to reveal one that takes focus, the browser
+     would scroll the page under it, from the top bar back to its start. Only for that moment: `data-focus-rests` ends
+     it (focus-rests.ts), so what a link of the frame jumps to is clear of the bars. `!important` because a pinned list
+     head and an action bar write their room inline. */
+  html:has([data-slot="app-shell"]:not([data-focus-rests]) :is([data-slot="app-shell-banner"], [data-slot="app-shell-topbar"], [data-slot="app-shell-nav-panel"], [data-slot="app-shell-bottom-bar"]):focus-within) {
+    scroll-padding-block: 0px !important;
+  }
+
   html:has([data-slot="app-shell"][data-model="top"]) {
     --au-app-shell-inset-start: 0px;
     --au-app-shell-inset-bottom: 0px;
@@ -114,7 +122,7 @@
   }
 
   :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"][data-frame="sheet"][data-canvas="wide"]) {
-    --_page-ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
+    --_page-ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-quiet-band), color-mix(in oklab, var(--au-surface) 76%, black))));
   }
 
   @media (width >= 40rem) {
@@ -123,7 +131,7 @@
     }
 
     :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"][data-frame="sheet"]:not([data-measured]):where(:not([data-rail-from="md"]))) {
-      --_page-ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
+      --_page-ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-quiet-band), color-mix(in oklab, var(--au-surface) 76%, black))));
     }
   }
 
@@ -133,7 +141,7 @@
     }
 
     :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"][data-frame="sheet"]:not([data-measured]):where([data-rail-from="md"])) {
-      --_page-ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
+      --_page-ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-quiet-band), color-mix(in oklab, var(--au-surface) 76%, black))));
     }
   }
 
@@ -186,7 +194,7 @@
   /* frame="tone": the bars and the panel are one frame around a page a step off them.
      In Dark a step towards the sunken surface would meet the raised bars: the page's own ground lies under them. */
   [data-slot="app-shell"][data-frame="tone"] {
-    --_ground: var(--au-app-shell-ground, light-dark(color-mix(in oklab, var(--au-surface-sunken) 50%, var(--au-surface)), var(--au-surface)));
+    --_ground: var(--au-app-shell-ground, light-dark(color-mix(in oklab, var(--au-quiet-band) 50%, var(--au-surface)), var(--au-surface)));
     --_bar: var(--au-app-shell-bar-surface, var(--_surface));
     --_edge: var(--au-app-shell-nav-edge, transparent);
   }
@@ -209,7 +217,7 @@
 
   /* The top links wear the mark the side and bottom navigation wear (navMark). */
   [data-slot="app-shell"][data-nav-mark="ink"] {
-    --_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%)));
+    --_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-quiet-track), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%)));
     --_active-ink: var(--au-app-shell-nav-active-ink, var(--au-app-shell-nav-ink, var(--au-ink-1)));
   }
 
@@ -629,7 +637,8 @@
     transition-duration: var(--dur-instant);
   }
 
-  /* Who stands on the home link by keyboard sees it: the title steps back meanwhile. */
+  /* Who stands on the home link by keyboard sees it: the title steps back meanwhile. That holds for a page's only name
+     too (titlePlacement="bar"), because what has the focus must be seen. */
   [data-slot="app-shell-lead"]:has(> [data-shown]) > .app-shell-home:focus-visible {
     opacity: 1;
   }
@@ -797,6 +806,48 @@
     }
   }
   /* end of twins */
+
+  /* The title is the page's only name (titlePlacement="bar" on its header), so it never leaves the bar: with a scope
+     beside it, it keeps up to 6rem, the search gets narrower first, then the scope, down to a finger's width, and
+     only then the title, on a narrow phone. The weights are that order: 10000, 100, 1. */
+  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"][data-title-only]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead {
+    flex: 1 1 calc(var(--_back-w) + 6rem);
+  }
+
+  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"][data-title-only] > [data-slot="app-shell-scope"] {
+    flex: 100 100 5rem;
+    min-inline-size: var(--au-hit-min);
+    max-inline-size: max-content;
+  }
+
+  [data-slot="app-shell-topbar-row"][data-title-only] > [data-slot="app-shell-scope"] > * {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  [data-slot="app-shell-topbar-row"][data-title-only] > [data-slot="app-shell-scope"] > :is(button, a) {
+    overflow-x: clip;
+  }
+
+  [data-slot="app-shell-topbar-row"][data-title-only]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-command:not([data-icon-only]) {
+    flex-shrink: 10000;
+  }
+
+  /* A title cut beside the field keeps 1rem from it, the row's gap included. */
+  [data-slot="app-shell-topbar-row"][data-title-only]:has(> .app-shell-command:not([data-icon-only])):not(:has(> [data-slot="app-shell-scope"] > *)) > .app-shell-lead {
+    margin-inline-end: 0.75rem;
+  }
+
+  /* On a desktop the row would take a second line before the search gave way. */
+  @container app-shell (min-width: 64rem) {
+    [data-slot="app-shell-topbar-row"][data-title-only]:has(> [data-slot="app-shell-scope"] > *) {
+      flex-wrap: nowrap;
+    }
+
+    [data-slot="app-shell-topbar-row"][data-title-only]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-command:not([data-icon-only]) {
+      min-inline-size: min(14rem, var(--au-app-shell-command-width, 24rem));
+    }
+  }
 
   /* From a tablet's width on too the scope gives way before the arrow alone, and the row stays one line; the search
      keeps its width, so the room does not change with the arrow. Under the keyboard the mark stands in the arrow's
@@ -2459,7 +2510,7 @@
       /* In Dark the quiet fill is lighter than the sheet: the ground is the deepest plane there, a step under
          the page's own colour, or only the line would draw the sheet.
          An app's own navigation surface goes on around the sheet. */
-      --_ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
+      --_ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-quiet-band), color-mix(in oklab, var(--au-surface) 76%, black))));
       --_bar: var(--au-app-shell-bar-surface, var(--au-app-shell-nav-surface, var(--_ground)));
       /* In Dark half a step up, so a card on the sheet still stands out. */
       --_sheet: var(--au-app-shell-main-surface, light-dark(var(--au-surface-raised), color-mix(in oklab, var(--au-surface), var(--au-surface-raised))));
@@ -2647,7 +2698,7 @@
   /* twins: scripts/rail-from-twins.mjs */
   @container app-shell-md (min-width: 48rem) {
     [data-slot="app-shell"][data-frame="sheet"] > [data-slot="app-shell-frame"] {
-      --_ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
+      --_ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-quiet-band), color-mix(in oklab, var(--au-surface) 76%, black))));
       --_bar: var(--au-app-shell-bar-surface, var(--au-app-shell-nav-surface, var(--_ground)));
       --_sheet: var(--au-app-shell-main-surface, light-dark(var(--au-surface-raised), color-mix(in oklab, var(--au-surface), var(--au-surface-raised))));
       --_sheet-gap: var(--au-app-shell-sheet-gap, 0.75rem);
