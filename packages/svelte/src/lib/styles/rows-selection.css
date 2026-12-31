@@ -1361,10 +1361,13 @@
      * buttons, switches and the amounts of other parts end. The action's
      * column keeps its width, so no amount moves. The way out is half the
      * square less the column's own 0.5rem and the ink's distance from the
-     * glyph's box. The arrow goes inside its cell (centred, so twice the
-     * way). */
-    [data-slot="entity-row-chevron"] > [data-slot="chevron-slide"] {
-      margin-inline-start: calc(2 * var(--au-row-arrow-out, 0.7083rem));
+     * glyph's box. The arrow stands in the middle of a box that ends where the
+     * column does, so the box is twice the way narrower than the square. */
+    [data-slot="entity-row-chevron"] {
+      --_row-arrow-w: max(
+        0px,
+        2.75rem - 2 * var(--au-row-arrow-out, 0.7083rem)
+      );
     }
     /* A button goes as a whole, or its ground would not centre its glyph, and
      * stops 4px before the row's edge, the room of its focus ring. */
@@ -1382,6 +1385,28 @@
         )
       );
     }
+    /* Alone in the column it takes its box along: the box ends as far before
+     * the button's end as the button goes out. Beside another control it would
+     * take that room from the amount. */
+    [data-slot="entity-row-act"]
+      > *
+      > :is(
+        .row-menu-trigger,
+        [data-slot="icon-button"][data-look^="ghost"].size-control-md
+      ):only-child,
+    [data-slot="entity-row-act"]
+      > *
+      > .contents:only-child
+      > .row-menu-trigger:only-child {
+      inset-inline-start: 0;
+      margin-inline-end: min(
+        0px,
+        max(
+          -1 * var(--au-row-arrow-out, var(--_row-ink-out)),
+          0.75rem - var(--card-pad, 1rem)
+        )
+      );
+    }
     [data-slot="entity-row-act"] {
       --_row-ink-out: calc(
         0.875rem - var(--au-row-menu-glyph, 1.375rem) *
@@ -1396,8 +1421,11 @@
   }
   @media (width >= 48rem) {
     @container (width >= 30rem) {
-      [data-slot="entity-row-chevron"] > [data-slot="chevron-slide"] {
-        margin-inline-start: calc(2 * var(--au-row-arrow-out, 0.5833rem));
+      [data-slot="entity-row-chevron"] {
+        --_row-arrow-w: max(
+          0px,
+          2.5rem - 2 * var(--au-row-arrow-out, 0.5833rem)
+        );
       }
     }
   }
