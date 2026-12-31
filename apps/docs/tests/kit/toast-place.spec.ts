@@ -22,9 +22,14 @@ async function raise(page: Page, story: string, args = "") {
   return { toast, end: column.x + column.width };
 }
 
+/** The window without a scrollbar or the room kept for one. */
+const innerRoom = (page: Page) =>
+  page.evaluate(() => document.documentElement.getBoundingClientRect().width);
+
 /** The corner the toast rests in, and what it leaves free there. */
 async function corner(page: Page, toast: Locator) {
-  const { width, height } = page.viewportSize()!;
+  const { height } = page.viewportSize()!;
+  const width = await innerRoom(page);
   const box = (await toast.boundingBox())!;
   const top = box.y < height / 2;
   return {
@@ -193,7 +198,7 @@ test.describe("the deprecated anchor, on a 3440px window", () => {
   test("anchor=window keeps the corner", async ({ page }) => {
     const { toast } = await raise(page, WIDE, "anchor:window");
     const box = (await toast.boundingBox())!;
-    expect(3440 - (box.x + box.width)).toBeCloseTo(24, 0);
+    expect((await innerRoom(page)) - (box.x + box.width)).toBeCloseTo(24, 0);
   });
 
   test("the stack follows the window while a toast shows", async ({ page }) => {
@@ -202,7 +207,7 @@ test.describe("the deprecated anchor, on a 3440px window", () => {
     await expect
       .poll(async () => {
         const box = (await toast.boundingBox())!;
-        return Math.round(1440 - (box.x + box.width));
+        return Math.round((await innerRoom(page)) - (box.x + box.width));
       })
       .toBe(24);
   });

@@ -40,6 +40,16 @@ export function besideColumn(
   return inset >= TOAST_WIDTH ? inset : null;
 }
 
+/**
+ * The width a fixed stack stands in. With room kept for a scrollbar that does
+ * not show (`scrollbar-gutter`), clientWidth counts that room and the root's
+ * own box does not.
+ */
+export function innerRoom(): number {
+  const root = document.documentElement;
+  return root.getBoundingClientRect().width || root.clientWidth;
+}
+
 /** The page column on screen; one that is hidden has no place to stand beside. */
 function visibleColumn(): { el: Element; box: DOMRect } | null {
   for (const el of document.querySelectorAll(PAGE_COLUMN)) {
@@ -83,7 +93,7 @@ export function followColumn(
   onInset: (inset: number | null) => void,
 ): () => void {
   return followPage((column) =>
-    onInset(column && besideColumn(column, document.documentElement.clientWidth, dir)),
+    onInset(column && besideColumn(column, innerRoom(), dir)),
   );
 }
 
@@ -98,7 +108,7 @@ export function wideCornerFree(dir: "ltr" | "rtl"): boolean {
   const box = visibleColumn()?.box;
   if (!box) return true;
   // The stack stands inside a classic scrollbar, so the room is too.
-  const room = dir === "rtl" ? box.left : document.documentElement.clientWidth - box.right;
+  const room = dir === "rtl" ? box.left : innerRoom() - box.right;
   return room >= TOAST_WIDTH + TOAST_EDGE;
 }
 

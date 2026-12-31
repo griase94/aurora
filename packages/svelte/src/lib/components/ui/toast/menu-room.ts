@@ -3,7 +3,7 @@
  * stack stands on a very wide one, and the toasts' layer is above it. While
  * such a menu is open the stack stands beside it.
  */
-import { TOAST_EDGE, TOAST_WIDTH } from "./place.js";
+import { innerRoom, TOAST_EDGE, TOAST_WIDTH } from "./place.js";
 import { TOAST_ROOM } from "./modal-room.js";
 
 /** The gap between the stack and a menu beside it. */
@@ -52,7 +52,7 @@ export function followMenus(
       for (const el of all) placed.observe(el, { attributes: true, attributeFilter: ["style"] });
       watched = all;
     }
-    const width = document.documentElement.clientWidth;
+    const width = innerRoom();
     const top = toaster.querySelector("[data-sonner-toaster]")?.getBoundingClientRect().top ?? TOAST_EDGE;
     const boxes = all
       .map((el) => el.getBoundingClientRect())

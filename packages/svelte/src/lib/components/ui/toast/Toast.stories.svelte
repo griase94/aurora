@@ -404,7 +404,9 @@
 {/snippet}
 
 <!-- Where the stack stands by the window's width: bottom end, and top end from
-     2240px where the page leaves that corner free. A `position` is that corner
+     2240px where the page leaves that corner free: beside this open sidebar a
+     `list` page always, a `wide` one from about 2430px, a `full` one from about
+     3150px. A `position` is that corner
      at every width. The export's name is the story's id, which a released
      upgrade note links to. -->
 <Story
