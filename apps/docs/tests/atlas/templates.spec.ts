@@ -94,6 +94,195 @@ const said = (form: ReturnType<typeof screen>, id: string, text: string) =>
     .locator(`:is([data-slot="field-group"], [data-slot="field"]):has(#${id})`)
     .getByText(text, { exact: true });
 
+const inFrame = async (page: Page, id: string, width: number) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`/frame.html#frame=/t/${id}`);
+  await expect(page.locator("h1").first()).toBeVisible();
+};
+
+/** Where the first line of an element stands. */
+const baseline = (el: Element) => {
+  const mark = document.createElement("span");
+  mark.style.cssText = "display:inline-block;width:0;height:0";
+  el.prepend(mark);
+  const y = mark.getBoundingClientRect().bottom;
+  mark.remove();
+  return y;
+};
+
+for (const [id, width, titles] of [
+  ["overview", 1440, ["Waiting for you", "How things stand"]],
+  ["record-detail", 1440, ["The expense", "Receipt", "Your decision"]],
+  // A notice under the head does not push one column down.
+  ["record-detail?state=approved", 1440, ["The expense", "Receipt", "History"]],
+  ["review-queue", 1440, ["Receipt", "Your decision"]],
+  ["review-queue?state=noticed", 1440, ["Receipt", "Your decision"]],
+  ["review-queue", 1920, ["Receipt", "Your decision", "Next in line"]],
+  ["public-submission", 1440, ["Claim an expense", "What happens next"]],
+  [
+    "public-submission?state=submitted",
+    1440,
+    ["We have your claim", "What you sent"],
+  ],
+] as const)
+  test(`${id} at ${width}: the titles of neighbouring columns stand on one line`, async ({
+    page,
+  }) => {
+    await inFrame(page, id, width);
+    const lines: number[] = [];
+    for (const name of titles) {
+      const title = page.getByRole("heading", { name, exact: true });
+      await expect(title).toBeVisible();
+      lines.push(await title.evaluate(baseline));
+    }
+    expect(Math.max(...lines) - Math.min(...lines)).toBeLessThan(1);
+  });
+
+test("the receipt's picture holds its place before it arrives", async ({
+  page,
+}) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // The same address again would not load the page anew.
+    await page.goto("about:blank");
+    await page.goto("/frame.html#frame=/t/record-detail?state=default&lang=en");
+    const next = page.getByRole("heading", { name: "Pay to" });
+    await expect(next).toBeVisible();
+    const file = page.getByRole("link", { name: /receipt-hardware-store/ });
+    const picture = file.locator("img");
+    const place = async () => ({
+      file: Math.round((await file.boundingBox())!.height),
+      next: Math.round((await next.boundingBox())!.y),
+    });
+    const shown = await place();
+    // The sample is in the page itself, so it is there at once: a fresh picture of its size is held back instead.
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const address = `**/held-back-${width}.svg`;
+    await page.route(address, async (route) => {
+      await held;
+      await route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="372"/>',
+      });
+    });
+    const asked = page.waitForRequest(address);
+    await picture.evaluate((el: HTMLImageElement, src) => {
+      const fresh = el.cloneNode() as HTMLImageElement;
+      fresh.src = src;
+      el.replaceWith(fresh);
+    }, `/held-back-${width}.svg`);
+    await asked;
+    expect(await picture.evaluate((el: HTMLImageElement) => el.complete)).toBe(
+      false,
+    );
+    expect(await place(), `held back at ${width}`).toEqual(shown);
+    answer();
+    await expect
+      .poll(() => picture.evaluate((el: HTMLImageElement) => el.complete))
+      .toBe(true);
+    expect(await place(), `arrived at ${width}`).toEqual(shown);
+  }
+});
+
+test("a long word in the review queue's decision gets its room", async ({
+  page,
+}) => {
+  for (const width of [320, 390, 744, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("about:blank");
+    await page.goto("/frame.html#frame=/t/review-queue?state=default&lang=en");
+    const back = page.getByRole("button", { name: "Return", exact: true });
+    await expect(back).toBeVisible();
+    const seen = await back.evaluate((el) => {
+      const bar = el.closest("div:has(> form)")!;
+      const buttons = [...bar.querySelectorAll("button")];
+      const same = buttons.map((b) => b.getBoundingClientRect());
+      const words = ["Später", "Zurückgeben", "Genehmigen"];
+      buttons.forEach((b, i) => {
+        const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode())
+          if (n.textContent!.trim()) {
+            n.textContent = words[i]!;
+            break;
+          }
+      });
+      const edge = bar.getBoundingClientRect();
+      return {
+        rows: new Set(same.map((r) => Math.round(r.top))).size,
+        spread:
+          Math.max(...same.map((r) => r.width)) -
+          Math.min(...same.map((r) => r.width)),
+        broken: buttons.filter((b) => {
+          const words = document.createRange();
+          words.selectNodeContents(b);
+          const tops = [...words.getClientRects()].filter((r) => r.width > 1);
+          return (
+            Math.max(...tops.map((r) => r.bottom)) -
+              Math.min(...tops.map((r) => r.top)) >
+            30
+          );
+        }).length,
+        out: buttons.filter(
+          (b) => b.getBoundingClientRect().right > edge.right + 1,
+        ).length,
+      };
+    });
+    expect(seen.rows, `one row at ${width}`).toBe(1);
+    if (width !== 744 && width !== 320)
+      expect(seen.spread, `equal at ${width}`).toBeLessThan(2);
+    expect(seen.broken, `whole words at ${width}`).toBe(0);
+    expect(seen.out, `inside at ${width}`).toBe(0);
+  }
+});
+
+test("the month's picker is as wide as the last column under it", async ({
+  page,
+}) => {
+  for (const [width, last] of [
+    [1024, "August so far"],
+    [1440, "August so far"],
+    [3440, "The months before"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/frame.html#frame=/t/period-close?state=default&lang=en");
+    const title = page.getByRole("heading", { name: last });
+    await expect(title).toBeVisible();
+    const picker = await page
+      .getByRole("group", { name: "Month" })
+      .boundingBox();
+    const column = await title.evaluate((el) => {
+      const { left, right } = (
+        el.closest("section, aside") ?? el.parentElement!
+      ).getBoundingClientRect();
+      return { left, right };
+    });
+    expect(Math.abs(picker!.x - column.left)).toBeLessThan(1);
+    expect(Math.abs(picker!.x + picker!.width - column.right)).toBeLessThan(1);
+  }
+});
+
+test("the public page's mark, title and links share their edge at every width", async ({
+  page,
+}) => {
+  for (const width of [390, 744, 1024, 1440]) {
+    await inFrame(page, "public-submission", width);
+    const lefts = await Promise.all(
+      [
+        page.locator("header a").first(),
+        page.locator("h1"),
+        page
+          .getByRole("navigation", { name: "Legal" })
+          .getByRole("link")
+          .first(),
+      ].map(async (part) => (await part.boundingBox())!.x),
+    );
+    expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThan(1);
+  }
+});
+
 test("the public form answers a press with gaps in its fields", async ({
   page,
 }) => {

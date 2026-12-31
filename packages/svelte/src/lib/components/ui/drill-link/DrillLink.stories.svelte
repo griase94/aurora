@@ -161,6 +161,7 @@
 			     is clamped to the column, and folds like the narrow one. -->
 			<div class="@container max-w-full {CARD_SURFACE} {CARD_PAD}" style="width: {w}px" bind:clientWidth={foldWidths[i]}>
 				<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+					<DrillLink href="#uebersicht" tone="ink" fold back>Zur Übersicht</DrillLink>
 					<span class="text-body min-w-0 text-ink-700 tabular-nums [overflow-wrap:anywhere]">{foldWidths[i] || w}px container</span>
 					<DrillLink href="#werkstatt" tone="ink" fold>Zur Werkstatt</DrillLink>
 				</div>
