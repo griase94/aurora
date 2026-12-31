@@ -33,9 +33,10 @@ async function corner(page: Page, toast: Locator) {
     edge: Math.round(top ? box.y : height - (box.y + box.height)),
   };
 }
-/** Under AppShell's top bar, 3.5rem high. */
-const TOP = { corner: "top right", end: 24, edge: 80 };
-const BOTTOM = { corner: "bottom right", end: 24, edge: 16 };
+/** Under AppShell's top bar, 4.25rem high over a sheet. */
+const TOP = { corner: "top right", end: 24, edge: 68 + 24 };
+/** Above the ground AppShell leaves under its sheet. */
+const BOTTOM = { corner: "bottom right", end: 24, edge: 12 + 16 };
 
 for (const [width, args, place] of [
   [1440, "", BOTTOM],
@@ -254,7 +255,7 @@ test("a docked selection bar lifts the stack by its height", async ({
     const box = (await toast.boundingBox())!;
     return Math.round(800 - (box.y + box.height));
   };
-  await expect.poll(bottom).toBe(16);
+  await expect.poll(bottom).toBe(28);
   // What a docked SelectionBar publishes on the document root.
   await page.evaluate(() =>
     document.documentElement.style.setProperty(
