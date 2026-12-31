@@ -474,9 +474,10 @@
 				min-inline-size: 0;
 			}
 
-			/* A trail has no width of its own to ask for. Here it is one link back; from 40rem on see below. */
+			/* A trail has no width of its own to ask for. Here it is one link back, at most 16rem wide; from 40rem on
+			   see below. */
 			.actions-only > :global(.page-header-trail) {
-				flex: 1 1 8rem;
+				flex: 1 1 16rem;
 				min-inline-size: 0;
 				margin-block-end: 0;
 			}
