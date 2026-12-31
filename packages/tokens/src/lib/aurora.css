@@ -1687,12 +1687,12 @@
   }
 
   /* Look axis depth, outside every scope of it and on the outermost one: the
-     soft preset. A custom scope sets what it wants on top; further in,
+     raised preset. A custom scope sets what it wants on top; further in,
      the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-depth] *)),
   :where([data-aurora-depth]):where(:not([data-aurora-depth] *)) {
     /* depth: the share of its lift a filled commit other than the primary wears */
-    --au-depth-commit: 0%;
+    --au-depth-commit: 100%;
     /* depth: the share of the contact shadow under a neutral button */
     --au-depth-contact: 100%;
     /* depth: the share of the key (top light, face, underside) a neutral button wears */

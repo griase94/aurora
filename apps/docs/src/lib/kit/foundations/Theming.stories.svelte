@@ -15,6 +15,8 @@
 
 	const EDGES = LOOK_AXES.edges;
 	const DEPTH = LOOK_AXES.depth;
+	/** The values to choose from: a deprecated one still works, and is not offered. */
+	const DEPTHS = DEPTH.presets.filter((preset) => !("deprecated" in DEPTH.about[preset]));
 	const TONES = LOOK_AXES.tones;
 
 	/** The planes of the "Tints on an overlay" board; the last one is the overlay without the axis. */
@@ -93,7 +95,7 @@
 		rest: HIDDEN,
 		depth: {
 			control: "inline-radio" as const,
-			options: [...DEPTH.presets, "custom"],
+			options: [...DEPTHS, "custom"],
 			description: "The value of data-aurora-depth on the card.",
 			table: { disable: false },
 		},
@@ -282,9 +284,8 @@
 					class="rounded-surface bg-wash text-ink-900 @container grid gap-3 p-4"
 				>
 					<p class="text-meta text-ink-700 m-0">{mode === "light" ? "Light" : "Dark"}</p>
-					<!-- Four values: one column, two rows of two, or one row, never three and one. -->
-					<div class="grid grid-cols-1 gap-4 @xl:grid-cols-2 @6xl:grid-cols-4">
-						{#each DEPTH.presets as preset (preset)}
+					<div class="grid grid-cols-1 gap-4 @xl:grid-cols-2">
+						{#each DEPTHS as preset (preset)}
 							<figure class="m-0 grid content-start gap-2" data-aurora-depth={preset}>
 								<figcaption class="text-meta text-ink-700">
 									<code>{preset}</code>{preset === (DEPTH.default as string) ? " (default)" : ""}

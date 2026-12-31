@@ -369,15 +369,13 @@ element, the preset still sets the fields.
 
 ### `depth`: how far a button is raised
 
-Each value adds one thing to the one before it.
-
 | `data-aurora-depth` | What it is for |
 | --- | --- |
 | `flat` | tone and line: of the buttons, only the primary is raised |
-| `soft` | the default, and what a Button looks like without the attribute: a secondary one rests on a contact shadow, critical and success are flat fills |
-| `raised` | `soft`, and critical and success are raised the way the primary is, with a lip and a drop in their own colour |
-| `plastic` | `raised`, and a secondary Button is a key: a top light, a face and an underside |
+| `raised` | the default, and what a Button looks like without the attribute: critical and success are raised the way the primary is, with a lip and a drop in their own colour, and a secondary one rests on a contact shadow |
 | `custom` | nothing is set: the element sets the knobs itself |
+| `soft` | deprecated: only the contact shadow under a secondary Button; critical and success are flat fills. Use `raised` or `flat` |
+| `plastic` | deprecated: `raised`, and a secondary Button is a key with a top light, a face and an underside. Use `raised` |
 
 | Knob | flat | soft | raised | plastic | What it is |
 | --- | --- | --- | --- | --- | --- |
@@ -389,10 +387,11 @@ The Button reads the roles: `--au-button-critical-elev`, `-elev-hover` and
 `-press`, the same three for `success`, and `--au-button-secondary-elev`,
 `-press` and `-face`. An IconButton with one of these looks wears them too.
 
-**Which value.** `raised` looks like `soft` until a critical or success button is
-on the screen; beside one, the primary leads by its fill, no longer by its depth.
-`plastic` suits forms and panels. In a list toolbar a secondary Button would be a
-key among toolbar buttons that stay outlines.
+**Which value.** `raised` gives a commit in its own colour, a deletion or an approval, the
+grammar of the primary: it stands where it is the one commit of its view. Beside a primary, the primary
+leads by its fill and no longer by its depth. `flat` is for an app of tone and line, where the primary
+alone is raised. A deprecated value works until a cleanup release; `custom` keeps its look: `soft` is
+`--au-depth-commit: 0%`, `--au-depth-contact: 100%` and `--au-depth-key: 0%`, `plastic` is all three at `100%`.
 
 **What has no depth.** The tinted, ghost and link looks; a primary with a fill of its own
 (`--au-button-fill`), which has no glow either; toolbar buttons, which wear the
@@ -404,7 +403,7 @@ follow in a later release.
 ```html
 <html data-aurora-brand="aurora" data-aurora-depth="flat">
   …
-  <section data-aurora-depth="plastic">…</section>
+  <section data-aurora-depth="raised">…</section>
 </html>
 ```
 
@@ -427,7 +426,7 @@ it off. A brand still moves it, through its own slots:
 
 **A flat primary.** A brand takes the lift off its primary button with
 `FLAT_PRIMARY`. Set `data-aurora-depth="flat"` with it, then no button is raised:
-under the default a secondary button would have a shadow and the primary none.
+under the default the buttons beside it would be raised and the primary flat.
 It has a cost: the one action a screen is built around no longer stands out by
 depth, only by its colour. Two glows are separate. A selected pill keeps its own,
 the slot `--au-glow-brand`. The completion moment of the primary keeps its check

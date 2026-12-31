@@ -93,13 +93,13 @@ by the outline alone sets `strong` on its root.
 
 `data-aurora-depth`
 
-| Preset    | What it is for                                                                                 | What it promises                                                                                              |
-| --------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `flat`    | a look of tone and line: of the buttons, only the primary is raised                            | secondary, critical and success buttons paint no shadow                                                       |
-| `soft`    | the default: a secondary button rests on a contact shadow                                      | only the secondary look gains a shadow; critical and success stay flat fills                                  |
-| `raised`  | every filled commit is raised the way the primary is, critical and success in their own colour | everything `soft` does; the primary no longer stands out by depth beside a critical or success button         |
-| `plastic` | a tactile look: a secondary button is a key with a top light, a face and an underside          | everything `raised` does; a secondary button is as physical as the primary, so keep one primary action a view |
-| `custom`  | a look no preset reaches                                                                       | nothing: the element sets the knobs itself                                                                    |
+| Preset    | What it is for                                                                                                                                            | What it promises                                                              |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `flat`    | a look of tone and line: of the buttons, only the primary is raised                                                                                       | secondary, critical and success buttons paint no shadow                       |
+| `raised`  | the default: every filled commit is raised the way the primary is, critical and success in their own colour; a secondary button rests on a contact shadow | the primary no longer stands out by depth beside a critical or success button |
+| `custom`  | a look no preset reaches                                                                                                                                  | nothing: the element sets the knobs itself                                    |
+| `soft`    | deprecated: a contact shadow under a secondary button, critical and success flat fills                                                                    | use `raised` or `flat`                                                        |
+| `plastic` | deprecated: `raised`, and a secondary button is a key with a top light, a face and an underside                                                           | use `raised`                                                                  |
 
 | Knob                 | What it is                                                                 |
 | -------------------- | -------------------------------------------------------------------------- |
@@ -111,9 +111,9 @@ by the outline alone sets `strong` on its root.
   is the one action a screen is built around; only a primary that is given a fill of its own
   has none. A brand can flatten it with `FLAT_PRIMARY` from `@aurora/tokens/tokens`; do that
   only when the app was asked for a flat look as a whole, and set `data-aurora-depth="flat"`
-  with it: under the default a secondary button would have a shadow and the primary none.
-- `raised` looks like `soft` until a critical or success button is on the screen. `plastic`
-  suits forms and panels, not a list toolbar, whose own buttons stay outlines.
+  with it: under the default the buttons beside it would be raised and the primary flat.
+- `soft` and `plastic` are deprecated and work until a cleanup release. Write `raised` or `flat` for them; to keep the
+  look, `custom` with `--au-depth-commit: 0%`, `--au-depth-contact: 100%`, `--au-depth-key: 0%` (`soft`), or all three at `100%` (`plastic`).
 - The tinted, ghost and link looks have no depth in any preset. Toolbar buttons, fields and
   surfaces are not on the axis: a card keeps its own shadow, under `flat` too.
 - `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
