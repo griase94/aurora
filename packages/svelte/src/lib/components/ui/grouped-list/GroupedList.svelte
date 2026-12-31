@@ -217,6 +217,10 @@
 			--_page: var(--au-surface-raised);
 			--_lift: 0 0 transparent;
 		}
+		/* There the list often starts at the very top: its first head rests on its line, not above it. */
+		:global(:is([data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="popover-content"])) .grouped-list {
+			padding-block-start: var(--_over);
+		}
 		.grouped-list[data-own-box] {
 			--list-head-h: 0px;
 			--list-head-top: 0px;

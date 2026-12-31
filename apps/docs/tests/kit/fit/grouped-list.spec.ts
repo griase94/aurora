@@ -21,8 +21,11 @@ const stories = [
   ]),
 ];
 
-// The rows' hairline runs to the host's edge and is clipped there, by design.
-const options = { allowClip: ['[data-slot="list-group-rows"]'] };
+// By design: the rows' hairline is clipped at the host's edge, and so is the
+// band of light that crosses a skeleton.
+const options = {
+  allowClip: ['[data-slot="list-group-rows"]', '[data-slot="skeleton"]'],
+};
 
 for (const c of fitCases("grouped-list", stories, options)) {
   test.describe(c.group, () => {

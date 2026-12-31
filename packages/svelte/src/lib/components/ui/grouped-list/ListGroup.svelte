@@ -93,7 +93,7 @@
 				<div class="end" class:alone={!actions}>
 					{#if figure}
 						<p data-slot="list-group-figure" class="figure"
-							>{#if figureLabel}<span class="figure-label">{figureLabel}<span class="sr-only">{": "}</span></span>{/if}<bdi class="amount"
+							>{#if figureLabel}<span class="figure-label">{figureLabel}<span class="sr-only">:&nbsp;</span></span>{/if}<bdi class="amount"
 								>{#if typeof figure === "string"}{figure}{:else}{@render figure()}{/if}</bdi
 							></p
 						>
@@ -385,7 +385,8 @@
 			inset-block-start: calc(-1 * var(--_over, 0px));
 			border-radius: 0;
 			outline: 0.75rem solid var(--_page);
-			clip-path: inset(0 -0.75rem);
+			/* 1px above it too: a clip on part of a pixel lets a row's edge through. */
+			clip-path: inset(-1px -0.75rem 0);
 		}
 		:global([data-head="pill"]) > .list-group > .head > .plate {
 			padding: 0;
