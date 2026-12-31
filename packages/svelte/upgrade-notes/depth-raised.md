@@ -2,8 +2,10 @@
 
 - A filled critical or success Button has a light edge above and a drop below now, in its own red or green, as the primary has. A
   secondary Button keeps its contact shadow, and the primary, the tinted, ghost and link looks do not change. A disabled or gated button has no depth, as before.
-- Find: `grep -rnE "variant=[\"'{]+(critical|success)|variant: *[\"'](critical|success)|FLAT_PRIMARY|data-aurora-depth" src tests`. IconButton, a
-  ConfirmDialog with `tone="critical"` and every element that wears `buttonVariants` with one of the two look different too.
+- Find: `grep -rnE "(tone|[vV]ariant|severity) ?(=|:)[^>,]{0,40}(critical|success|danger|safe)|<ConfirmDialog|FLAT_PRIMARY|data-aurora-depth" src tests`. Of the
+  Buttons only the filled ones look different: `variant` left out or `primary`, with `tone="critical"` or `"success"`, and the old
+  names `critical`, `danger`, `success` and `safe`. So do an IconButton, the confirm button of a ConfirmDialog that deletes or
+  approves, and every element that wears `buttonVariants` with one of these looks.
 - Decide: `data-aurora-depth="flat"` on the root (`<html>` or `<body>`, so that overlays get it too) takes the depth from every button but the
   primary, from the secondary one as well. To keep exactly the look of before, use the rule below: it leaves the secondary Button its shadow.
 - An app that sets `data-aurora-depth` itself sees no change where it did. `soft` and `plastic` are deprecated and work until a cleanup release. Write
@@ -17,7 +19,7 @@
 {
   "changes": [
     {
-      "components": ["tokens", "button", "icon-button"],
+      "components": ["tokens", "button", "icon-button", "confirm-dialog"],
       "look": "changed",
       "was": "A filled critical or success button was flat.",
       "now": "It is raised like the primary, with a light edge and a drop in its own colour.",
