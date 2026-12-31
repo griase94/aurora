@@ -1,6 +1,6 @@
 {
   "page": "apps/docs/src/lib/kit/patterns/ListPage.mdx",
   "pins": {
-    "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:366-369": "cfc1fe03e4cddfb4"
+    "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:358-361": "cfc1fe03e4cddfb4"
   }
 }
