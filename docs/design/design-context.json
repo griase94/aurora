@@ -118,8 +118,8 @@
         "--au-*-text": "fee88a94",
         "--au-*-mark": "3c927b12",
         "--au-tones-*": "42ea0491",
-        "--au-figure-*": "ff7c8cb0",
-        "--au-chart-*": "5f8fe85e",
+        "--au-figure-*": "d659877b",
+        "--au-chart-*": "08d595a5",
         "--au-tint-*": "c55629de",
         "--au-ink-*": "970a72ce",
         "--au-surface*": "5f28af19",
@@ -197,7 +197,7 @@
     },
     "Components": {
       "hash": {
-        "--au-field-*": "d7c5c9ab",
+        "--au-field-*": "9748996f",
         "--au-selected-*": "f927b384",
         "--au-current-*": "0c060e80",
         "--press-scale": "4141515a",
