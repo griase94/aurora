@@ -39,7 +39,7 @@
 		afterLeave?: 'result' | 'expression' | 'ghost';
 		phoneSums?: 'key' | 'text' | 'off';
 		touch?: boolean;
-		size?: 'default' | 'hero';
+		size?: 'default' | 'strong' | 'hero';
 		sign?: 'minus' | 'plus' | 'none';
 		currencyPlace?: 'hairline' | 'edge';
 		calculate?: boolean;

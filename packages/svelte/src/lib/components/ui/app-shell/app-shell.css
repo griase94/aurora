@@ -22,11 +22,13 @@
      --au-app-shell-nav-edge                --au-app-shell-ground
      --au-app-shell-bar-surface             --au-app-shell-main-surface
        (frame sets the defaults of the surfaces above; a fade needs a flat colour)
+     --au-page-ground (the bars' fill or the ground): what the browser shows around the page; a flat colour, read on
+       html and body (styles/base.css)
      --au-app-shell-nav-active-fill  -nav-active-ink  -nav-indicator  -nav-radius:
        the mark of the current item, in every form (navMark sets their defaults)
      --au-app-shell-brand-width (8.25rem, 14rem for a written name): the home link in the top bar and the panel
      --au-app-shell-scope-inset (0.75rem): the inline padding of the control in the scope slot, which stands outside the page column
-     --au-app-shell-command-width (24rem): the search at the end of the top bar
+     --au-app-shell-command-width (24rem; below a 64rem shell less, down to 16rem, 14rem beside a scope): the search at the end of the top bar
      --au-pinned-fade (24px): how far content dissolves under a pinned bar (data-aurora-pinned="line": a line instead)
      --au-app-shell-edge-fade (0.625rem): the same under the top bar where the page has an edge of its own (sheet, tone)
      --au-app-shell-z-sticky  -z-bar  -z-drawer  -z-skip: aliases of the kit's
@@ -39,8 +41,16 @@
        add to its own padding while a banner shows (the shell's bars then do not)
    Shell tokens (written to html by the component; theme defaults in tokens):
      --tabbar-h, --fab-overhang (0px while the bottom bar is not shown)
-   No viewport media query: widths are container queries (C-RESP-1). */
+   No viewport media query for a part's width: widths are container queries (C-RESP-1).
+     Until the shell has measured itself, the ground of html asks the window. */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+/* Without a colour of the page's here, html keeps what the app's base layer gives it. */
+@layer aurora.base {
+  html:has([data-slot="app-shell"]:is([data-canvas], :not([data-measured]))) {
+    background-color: var(--au-page-ground, var(--_page-ground, revert-layer));
+  }
+}
 
 @layer aurora.tokens {
   /* Static defaults before the script measures; the measured inline values
@@ -83,10 +93,35 @@
     scrollbar-gutter: stable;
   }
 
-  /* The window beside the frame is the app's ground too: the empty gutter of a short page, and what shows when
-     the page is pulled past its end. */
-  html:has([data-slot="app-shell"][data-canvas]) {
-    background-color: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
+  /* The window around the frame wears what stands at its edges: the bars' fill on a phone, and in `tone` at every width;
+     from 40rem the ground of the other two. It is the empty gutter of a short page, and what a phone shows past the
+     page's end, around its notch and under its own bars. body paints it (base.css), whose colour lies over html's, and
+     html below; each reads its own theme, and where body carries one of its own, html stays bare and takes body's.
+     Until the shell has measured itself it counts as the page, and the window's width as its own. */
+  :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"]:is([data-canvas], :not([data-measured]))) {
+    --_page-ground: var(--au-app-shell-bar-surface, var(--au-app-shell-nav-surface, var(--au-app-shell-ground, var(--au-surface))));
+  }
+
+  :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"][data-canvas="wide"]) {
+    --_page-ground: var(--au-app-shell-ground, var(--au-surface));
+  }
+
+  :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"][data-frame="sheet"][data-canvas="wide"]) {
+    --_page-ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
+  }
+
+  @media (width >= 40rem) {
+    :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"]:not([data-measured])) {
+      --_page-ground: var(--au-app-shell-ground, var(--au-surface));
+    }
+
+    :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"][data-frame="sheet"]:not([data-measured])) {
+      --_page-ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
+    }
+  }
+
+  :is(body, html:not(:has(> body:is([data-theme], [data-aurora-brand], [data-aurora-mode], .dark)))):has([data-slot="app-shell"][data-frame="tone"]:is([data-canvas], :not([data-measured]))) {
+    --_page-ground: var(--au-app-shell-bar-surface, var(--au-app-shell-nav-surface, var(--au-surface-raised)));
   }
 
   /* The open drawer locks the document; the stable gutter keeps it still. */
@@ -314,15 +349,16 @@
      end into the frame's corner, where it stands still on every page. An app's own page frame may still name
      them --page-max and --page-pad; without either the bar keeps the shell's
      gutter. --_bar-sb is main's scrollbar, which narrows the page but not the
-     bar above it. */
+     bar above it. The start answers to the app's one width (--_page-line), not
+     to the page's own. */
   [data-slot="app-shell"]:is([data-topbar-align="column"], [data-topbar-align="split"]) :is([data-slot="app-shell-topbar-row"], [data-slot="app-shell-top-nav"][data-form="strip"], [data-slot="app-shell-notice"]) {
     --_bar-sb: 0px;
     --_bar-max: var(--au-page-max, var(--page-max, 100%));
     --_bar-pad: var(--au-page-pad, var(--page-pad, var(--_gutter)));
-    --_bar-start: min(var(--_page-start-max, 100%), max(0px, (100% - var(--_bar-sb) - var(--_bar-max)) / 2));
+    --_bar-start: min(var(--_page-start-max, 100%), max(0px, (100% - var(--_bar-sb) - var(--_page-line, var(--_bar-max))) / 2));
     padding-inline:
       calc(var(--_bar-start) + max(var(--_bar-pad), var(--au-app-shell-safe-start, 0px)))
-      calc(max(0px, 100% - var(--_bar-sb) - var(--_bar-start) - var(--_bar-max)) + var(--_bar-sb) + max(var(--_bar-pad), var(--au-app-shell-safe-end, 0px)));
+      calc(100% - var(--_bar-start) - min(var(--_bar-max), 100% - var(--_bar-sb) - 2 * var(--_bar-start)) + max(var(--_bar-pad), var(--au-app-shell-safe-end, 0px)));
   }
 
   /* The top bar outlives the page: on a page narrower than the floor it keeps
@@ -333,8 +369,8 @@
   }
 
   /* With `split` beside a docked panel only the page's title stands at the start, and every control in the
-     corner: nothing would jump, so the title follows a narrow page too. A scope at the start is a control: with it
-     the start keeps one edge on every page. */
+     corner: nothing would jump, so the title follows a narrow page that is centred too. A scope at the start is a
+     control: with it the start keeps one edge on every page. */
   [data-slot="app-shell"][data-topbar-align="split"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar-row"]:not(:has(> [data-slot="app-shell-scope"] > *)) {
     --_bar-max: var(--au-page-max, var(--page-max, 100%));
   }
@@ -418,7 +454,8 @@
   }
 
   /* The box around the brand in the top bar: there for a phone, which cuts it (below). */
-  [data-slot="app-shell-brand"] {
+  [data-slot="app-shell-brand"],
+  .app-shell-brand-parts {
     display: contents;
   }
 
@@ -443,6 +480,11 @@
     align-items: center;
     flex: 1 1 min(6rem, var(--_brand-w));
     min-inline-size: min(6rem, var(--_brand-w));
+  }
+
+  /* The arrow alone needs its own column, not a title's least width. */
+  .app-shell-lead[data-alone] {
+    min-inline-size: var(--_back-w);
   }
 
   /* The title beside it hides how narrow a brand of the app's own can get: it keeps the whole width. */
@@ -664,6 +706,36 @@
     overflow: clip;
   }
 
+  /* On a tablet the row is one line, and the field grows with it, beside a rail or no panel to its whole width at
+     64rem. Where the parts do not
+     fit, the brand leaves first (below), a title is cut to 6rem (TITLE_MIN_REM), the scope ends in dots down to 5rem
+     (SCOPE_MIN_REM), and the search gives way last. Beside links the brand keeps its width, and from 56rem the search
+     gives way before them. */
+  @container app-shell (40rem <= width < 64rem) {
+    /* Until `top` is measured its links are the row's second line. */
+    [data-slot="app-shell"]:is(:not([data-model="top"]), [data-measured]) [data-slot="app-shell-topbar-row"] {
+      flex-wrap: nowrap;
+    }
+
+    [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-command"] {
+      flex-basis: var(--au-app-shell-command-width, clamp(var(--_command-min, 16rem), 100cqi - 33.25rem, 24rem));
+    }
+
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-command {
+      --_command-min: 14rem;
+    }
+
+    /* It takes the free room before the title, up to its own width. */
+    [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-scope"] {
+      flex: 100 0 5rem;
+      max-inline-size: max-content;
+    }
+
+    [data-slot="app-shell"][data-model] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:has(> [data-slot="app-shell-title"][data-shown]) {
+      flex: 1 0 calc(var(--_back-w) + 6rem);
+    }
+  }
+
   /* From a tablet's width on too the scope gives way before the arrow alone, and the row stays one line; the search
      keeps its width, so the room does not change with the arrow. Under the keyboard the mark stands in the arrow's
      place. */
@@ -803,10 +875,11 @@
       overflow-x: clip;
     }
 
-    /* Read from the box: a `:has()` on the way to an unnamed part restyles the whole page. */
-    :where([data-slot="app-shell-brand"]) > * {
-      min-inline-size: var(--_brand-part-min, auto);
-    }
+  }
+
+  /* Read from the box: a `:has()` on the way to an unnamed part restyles the whole page. */
+  :where([data-slot="app-shell-brand"], .app-shell-brand-parts) > * {
+    min-inline-size: var(--_brand-part-min, auto);
   }
 
   /* Beside a scope a phone's bar is one row as well, until the text is so large that its buttons alone fill it. */
@@ -819,7 +892,7 @@
   /* The brand gives way first, and where a mark has no room (1.75rem) it leaves whole: 1.7rem is a hair less, so
      the link is there or it is not. A wider brand of the app's own ends at the link's end until then. Its focus
      brings it back. Last the scope gives way, down to a finger's width. */
-  @container app-shell (width < 40rem) {
+  @container app-shell (width < 64rem) {
     /* A mark's width at least, also around a narrower brand: a lead without it says there is no room. */
     [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead::after {
       grid-area: 1 / 2;
@@ -849,6 +922,7 @@
     }
 
     [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] > .app-shell-brand {
+      --_brand-part-min: 0;
       display: flex;
       flex: 1 1 auto;
       align-items: center;
@@ -870,6 +944,81 @@
     /* The control itself: on a box around it the cut would take the sides of its focus ring. */
     [data-slot="app-shell-scope"] > :is(button, a) {
       overflow-x: clip;
+    }
+  }
+
+  /* A tablet's bar has a brand only beside the menu button: BrandMark no wider than on a desktop, a brand of the app's
+     own as wide as it is where the row has the room. Under a title it takes none. Beside links it keeps its width. */
+  @container app-shell (40rem <= width < 64rem) {
+    [data-slot="app-shell"]:not([data-model="drawer"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead::after {
+      content: none;
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown])) > .app-shell-home:not(:focus-visible) {
+      max-inline-size: min(var(--_home-w), max(0px, (100% - 1.7rem) * 999));
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home:not(:focus-visible) {
+      justify-self: start;
+      max-inline-size: max(0px, (100% - 1.7rem) * 999);
+    }
+
+    [data-slot="app-shell"]:not([data-model="drawer"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead > .app-shell-home:not(:focus-visible) {
+      min-inline-size: min-content;
+      max-inline-size: var(--_home-w);
+    }
+
+    [data-slot="app-shell"]:not([data-model="drawer"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead > .app-shell-home > .app-shell-brand {
+      --_brand-part-min: auto;
+    }
+  }
+
+  /* On a desktop it is whole while the row has the room too, and ends at its link's end after that. */
+  @container app-shell (min-width: 64rem) {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home {
+      min-inline-size: 0;
+      max-inline-size: none;
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home:focus-visible {
+      min-inline-size: 1.75rem;
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])):has(> .app-shell-home:focus-visible) {
+      min-inline-size: calc(var(--_back-w) + 1.75rem);
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand {
+      --_brand-part-min: 0;
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      overflow-x: clip;
+    }
+  }
+
+  /* While the row has the room the brand is as wide as it is without a cut: `--au-app-shell-brand-width` at most, more
+     only for what cannot wrap. One name with `truncate`, alone or after an svg, gets there by itself and ends in dots. */
+  @container app-shell (min-width: 40rem) {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand:not(:has(> * > .truncate:only-child, > * > svg:first-child + .truncate:last-child, > * > :only-child > svg:first-child + .truncate:last-child)) {
+      --_brand-part-min: auto;
+      display: grid;
+      grid-template-columns: fit-content(var(--_home-w));
+    }
+
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand:not(:has(> * > .truncate:only-child, > * > svg:first-child + .truncate:last-child, > * > :only-child > svg:first-child + .truncate:last-child)) > .app-shell-brand-parts {
+      display: flex;
+      align-items: center;
+    }
+  }
+
+  /* A brand that has left the bar would still wrap at no width and make it taller: the margin takes its height back. The
+     percentage is of the link's width, so with a mark's width or more there is none. */
+  @container app-shell (40rem <= width < 64rem) {
+    [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > .app-shell-lead:not(:has(> [data-shown], [data-slot="brand-mark"])) > .app-shell-home > .app-shell-brand {
+      margin-block: min(0px, (100% - 1.7rem) * 999);
     }
   }
 
@@ -1000,8 +1149,14 @@
     padding-block-end: env(safe-area-inset-bottom, 0px);
     overflow: hidden;
     background: var(--_surface);
-    /* The bleed behind the entering edge covers the arrival's overshoot. */
-    box-shadow: var(--au-elev-4), calc(1.5rem * var(--_drawer-dir)) 0 0 var(--_surface);
+    /* The highest step without its Dark film (--au-elev-4-surface): the drawer is the sidebar over the page
+       and keeps the sidebar's ground, or the tint of the current page would melt into it. The last shadow
+       is the bleed behind the entering edge, for the arrival's overshoot. */
+    box-shadow:
+      var(--au-elev-4-lip),
+      inset 0 0 0 1px var(--au-edge-hairline),
+      var(--au-elev-4-drop),
+      calc(1.5rem * var(--_drawer-dir)) 0 0 var(--_surface);
     border-start-end-radius: var(--au-radius-surface);
     border-end-end-radius: var(--au-radius-surface);
     outline: none;
@@ -1602,6 +1757,11 @@
       margin-inline: 1rem 0.5rem;
     }
 
+    /* The links scroll, so a control beside them keeps its words. */
+    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-scope"] {
+      flex: none;
+    }
+
     /* The links keep their room before the search does. */
     [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-command"]:not([data-icon-only]) {
       flex-shrink: 100;
@@ -1717,8 +1877,17 @@
     }
   }
 
-  @container app-shell (width < 52rem) {
+  @container app-shell (width < 40rem) {
     [data-slot="app-shell"]:not([data-measured]) [data-slot="app-shell-command"] {
+      flex: none;
+      inline-size: var(--au-hit-min);
+      justify-content: flex-start;
+      overflow: hidden;
+    }
+  }
+
+  @container app-shell (width < 52rem) {
+    [data-slot="app-shell"][data-command-from="wide"]:not([data-measured]) [data-slot="app-shell-command"] {
       flex: none;
       inline-size: var(--au-hit-min);
       justify-content: flex-start;

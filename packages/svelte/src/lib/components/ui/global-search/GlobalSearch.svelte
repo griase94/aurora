@@ -741,6 +741,7 @@
 			<div
 				bind:this={scroller}
 				data-slot="global-search-panel"
+				data-aurora-plane="overlay"
 				data-side={side}
 				tabindex="-1"
 				onmousedown={keepFocus}

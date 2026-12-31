@@ -33,7 +33,7 @@
     keywords: ["date", "datum", "calendar", "field", "picker", "hero", "eintritt", "heute"],
     stage: { mode: "inline", width: "narrow" },
     controls: {
-      size: { type: "select", options: ["field", "row", "hero"], default: "field" },
+      size: { type: "select", options: ["field", "strong", "row", "hero"], default: "field" },
       engine: { type: "select", options: ["mask", "smart"], default: "mask" },
       value: { type: "text", default: "2026-09-14" },
       quick: { type: "boolean", default: false, label: { en: "Heute / Gestern picks", de: "Schnellauswahl Heute / Gestern" } },
@@ -107,7 +107,7 @@
 {/snippet}
 {#snippet sizes()}
   <div class="grid w-full max-w-3xl grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] items-end gap-4">
-    {#each ["field", "row", "hero"] as size (size)}
+    {#each ["field", "strong", "row", "hero"] as size (size)}
       <FieldGroup label="size {size}" for="sc-df-size-{size}">
         {#snippet children({ describedBy })}
           <DateField id="sc-df-size-{size}" name="d-{size}" label="Bezahlt am" value="2026-09-14" size={size as never} aria-describedby={describedBy} />

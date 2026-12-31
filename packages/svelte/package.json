@@ -11,6 +11,7 @@
     "directory": "packages/svelte"
   },
   "bin": {
+    "aurora-check-css": "./upgrade/check-css.mjs",
     "aurora-codemods": "./codemods/run.mjs",
     "aurora-context": "./upgrade/context.mjs",
     "aurora-skills": "./skills/install.mjs",

@@ -71,8 +71,9 @@ the rail's column, and the search is no wider than its button.
 `data-navigation` on the root names the mode after measuring
 (`bottom | drawer | rail | sidebar | top`). On a very wide screen the
 navigation stays pinned to the inline-start edge and the page column stands near
-it: `pageAnchor="rail"`, the default, and `"anchored"` stop the free room before
-the column at `--au-page-gutter-max` (8rem), `"centred"` shares it out. The top
+it: with `pageAnchor="rail"`, the default, and `"anchored"` every page starts on
+one edge, at most `--au-page-gutter-max` (8rem) in, and a page's own width moves
+only its end; `"centred"` shares the free room out. The top
 bar has two ends (`topbarAlign="split"`, the default): what stands at its start,
 the page's title, is on the page column's edge; the search, the actions and the
 account stand in the frame's corner, on the same spot on every page. With
@@ -137,7 +138,7 @@ width; main has no inline padding.
 - **One control may say what the pages are about.** A year, a client, a project:
   the `scope` slot stands at the bar's start, right after the brand or the title,
   and alone on the page column's edge beside a sidebar at rest. With it the start
-  of the bar keeps one edge on every page, also on a narrow form. Make it quiet (a
+  of the bar keeps one edge on every page, also on a narrow form in a `centred` frame. Make it quiet (a
   `ghost` button), because the title is louder than its scope. It is no action, so
   it does not count for `actionsMax`. `--au-app-shell-scope-inset` (12px) is the
   control's own inline padding, which then stands outside the column. On a phone
@@ -152,7 +153,18 @@ width; main has no inline padding.
   A `sidebar` shell below 30rem has no room for both and shows the scope alone.
 - **Search opens at the top.** On a phone the `command` slot is a 44 px icon
   button in the top bar (`iconOnly`); the palette it opens is its own
-  component and opens from the top.
+  component and opens from the top. From a 40rem shell it is a field, 16rem wide,
+  14rem beside a scope, and it grows with the bar to 24rem. Beside a docked sidebar
+  (`navigation="sidebar"`) the bar is narrower, so the field starts at 52rem and
+  keeps its smaller width up to 64rem.
+  `commandFieldFrom` moves the start: `wide` is 52rem, or give a length;
+  `--au-app-shell-command-width` sets the width.
+- **One line on a tablet.** From 40rem to 64rem, where the parts of the bar do not
+  fit, the brand leaves first, then the title is cut. Beside a scope the title stays
+  out where it would leave the scope less than 9rem. The search gives way last.
+  With `navigation="top"` the brand keeps its width and the scope is cut; from 56rem,
+  where the links stand in the row, the search narrows to 10rem before they do, and
+  the scope keeps its width.
 - **Render at most `actionsMax` actions** (1 below a 26rem shell, 2 from
   there). The shell never counts or moves children: put what does not fit
   into the account menu.
@@ -221,6 +233,45 @@ above and below. Below a 40rem shell `sheet` is `blend`.
 
 <Canvas of={Stories.FrameCompared} sourceState="none" withToolbar={false} />
 
+**The screen's edges.** The window around the shell wears what stands at its
+edges: on a phone, and in `tone` at every width, the bars' fill, else the frame's
+ground. That is what shows past the page's end, and by report at a phone's notch and
+under its home indicator. It asks two things of the app's own html: `viewport-fit=cover`,
+and the theme named on `<html>`. Name the colours of the bars and the ground on
+`html` too (`--au-app-shell-bar-surface`, `--au-app-shell-ground`): set on the
+shell alone they stay in the shell. `--au-page-ground` on `html` gives the window
+a colour of its own, and `body` on a page without a shell too. These are flat colours; behind a gradient name one here,
+and let the gradient end in it at the top and the bottom, or a seam shows there.
+A background of the app's own on `html` or `body` wins, unless it stands in
+Tailwind's base layer or in `aurora.base`, which Aurora's come after: give `--au-page-ground` that
+colour instead.
+
+The edges follow a change of theme while the app runs. On a scrolled page
+Safari on an iPhone or iPad keeps the old ones until something moves (seen in the iOS 27.3
+simulator with test pages, not with this shell), so after a change `body` grows by one pixel for two frames there. A `body` with
+a fixed height does not grow. A bar of your own at the window's edge needs a
+solid `background-color`: a blur or a gradient alone is not read.
+
+`themeColor` says which colour a browser may give its own bars, in one
+`theme-color` tag that follows the theme at run time:
+
+| `themeColor`    | The tag holds                                                 |
+| --------------- | ------------------------------------------------------------- |
+| `top` (default) | the fill at the page's upper edge: a banner, else the top bar |
+| `ground`        | the frame's ground                                            |
+| `none`          | no tag from Aurora                                            |
+| a CSS colour    | that colour, `var()` and `light-dark()` included              |
+
+Of a gradient it takes the first colour, or the last where it runs upwards, and a
+fill one can see through is laid over the ground; a `themeColor` of your own that
+one can see through, or that has no value, writes no tag. A `theme-color` tag the app
+wrote itself stays in force until `themeColor` is named here or in the context.
+Tags that are only for the first paint, one for Light and one for Dark, carry
+`data-aurora`: Aurora's tag goes before them. Not every browser reads the tag:
+where it does not, the bar's own fill and the window's colour do the work.
+
+<Canvas of={Stories.ScreenEdges} sourceState="none" />
+
 There is one lit button per view. While the page has a primary Button of its
 own, or pins an action (a `StickyActionBar`, a sticky form footer, a selection
 dock), the centre action wears the tint in every look and keeps its place. The
@@ -274,10 +325,20 @@ shows none. The default is `never`.
 
 A page never grows with the window: past its cap there is free room, and
 `pageAnchor` says where it goes. `rail`, the default, keeps the page near the
-navigation, at most `--au-page-gutter-max` (8rem) away, and leaves the rest at
-the end; in a window from 140rem a list docks its key figures (the `kpi` of a
+navigation and leaves the rest at the end. A form, a list, a record and a
+workspace all start on the same edge: the free room before them is what a page of the
+`list` width would have in the middle, at most `--au-page-gutter-max` (8rem). A
+page too wide for that ends as far before the frame's end as it starts after its
+beginning. In a window from 140rem a list docks its key figures (the `kpi` of a
 `ListHead`) beside its rows, and a page of the `list` width takes the `wide`
-cap. `anchored` stands there too, without docking. `centred` shares the free
+cap. An app whose main width is another names it once on `:root`:
+
+| Hook                     | Default                | What it sets                                      |
+| ------------------------ | ---------------------- | ------------------------------------------------- |
+| `--au-page-width-anchor` | `--au-page-width-list` | the width every page's start is worked out from   |
+| `--au-page-gutter-max`   | `8rem`                 | the most free room before a page                  |
+
+`anchored` stands there too, without docking. `centred` shares the free
 room out on both sides. On a laptop, where a list fills the room beside
 the navigation, the three are the same.
 
@@ -296,7 +357,7 @@ logo, up to 14rem for a name that is written out.
 On a phone the bar stays one row and the brand gives way first: `BrandMark`
 changes to its mark, a snippet of your own ends where the controls begin. Let
 the name in it be cut with dots (`truncate`), or show the mark alone there. The search is `--au-app-shell-command-width` wide: 24rem by default,
-20rem for a small one, 36rem for a large one, or any length. Below a 52rem shell
+20rem for a small one, 36rem for a large one, or any length. Below a 40rem shell
 it is a 44 px button.
 
 ### Top navigation

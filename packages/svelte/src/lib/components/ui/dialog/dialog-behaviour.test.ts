@@ -381,11 +381,14 @@ describe("ui/dialog — presentation", () => {
     // A column even without a Body, so the footer's auto margin pins it to the block end.
     expect(content()!.classList).toContain("flex-col");
     expect(content()!.classList).not.toContain("grid");
+    // It drops the overlay's light film, so its tints are the page's.
+    expect(content()!.dataset.auroraPlane).toBe("page");
     cleanup();
     stubMedia({});
     resetPresentationQueries();
     await openWith({ content: { presentation: "fullscreen" } });
     expect(content()!.dataset.presentation).toBe("centered");
+    expect(content()!.dataset.auroraPlane).toBe("overlay");
   });
 
   it("a forced presentation and a short box are stamped as given", async () => {

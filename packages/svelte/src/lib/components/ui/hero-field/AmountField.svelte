@@ -53,9 +53,10 @@
 	 * `hero` (default): the 56px Betrag of an entry form, the figure in its
 	 * money accent. `field`: a plain 44px form field, ink value in the body
 	 * size, for an amount among ordinary fields (a Beitragssatz beside its
-	 * Fälligkeit and Beschluss).
+	 * Fälligkeit and Beschluss). `strong`: the plain field with a firmer and
+	 * slightly larger figure, for the one amount a form is about.
 	 */
-	export type AmountFieldSize = 'hero' | 'field';
+	export type AmountFieldSize = 'hero' | 'strong' | 'field';
 
 	/**
 	 * how a SIGNED hero (an Ausgabe's −, an
@@ -95,7 +96,7 @@
 		type?: AmountType;
 		/** Optional leading sign glyph. */
 		sign?: AmountSign;
-		/** `hero` (default) is the large amount figure of an entry form; `field` is a regular 44px form field. */
+		/** `hero` (default) is the large amount figure of an entry form; `field` is a regular 44px form field; `strong` is that field with a firmer, slightly larger figure. */
 		size?: AmountFieldSize;
 		/** Upper bound in cents, inclusive. Default `HERO_AMOUNT_MAX_CENTS` (9.999.999,99 €). */
 		max?: number;
@@ -227,7 +228,7 @@
 		text={seedText}
 		{currency}
 		{locale}
-		size={size === 'hero' ? 'hero' : 'default'}
+		size={size === 'field' ? 'default' : size}
 		accent={size === 'hero' ? accentVar[direction] : undefined}
 		sign={size === 'hero' ? sign : 'none'}
 		{max}

@@ -9,13 +9,14 @@
 	import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
 	import { AppShell } from "@aurora/svelte/app-shell";
 	import { stuck } from "@aurora/svelte/actions";
-	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
+	import type { AppShellFrame, AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Banner } from "@aurora/svelte/banner";
 	import { Button } from "@aurora/svelte/button";
 	import * as Dialog from "@aurora/svelte/dialog";
 	import { Input } from "@aurora/svelte/input";
 	import { PageHeader } from "@aurora/svelte/page-header";
 	import { PageShell } from "@aurora/svelte/page-shell";
+	import { SegmentedControl } from "@aurora/svelte/segmented-control";
 	import { SelectionBar } from "@aurora/svelte/selection-bar";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
 	import type { NavItem } from "@aurora/svelte/nav";
@@ -73,6 +74,7 @@
 			"--au-app-shell-nav-focus-ring",
 			"--au-app-shell-nav-subitem-height",
 			"--au-app-shell-ground",
+			"--au-page-ground",
 			"--au-app-shell-bar-surface",
 			"--au-app-shell-bar-min",
 			"--au-app-shell-sheet-gap",
@@ -210,6 +212,11 @@
 	/** The page an address shows: "/new" is the form over its list, a record is a page of its own. */
 	const under = (url: URL) => url.pathname.replace(/\/new$/, "");
 	let saved = $state(false);
+	const edges = $state({ theme: document.documentElement.classList.contains("dark") ? "Dark" : "Light", frame: "sheet" as AppShellFrame, themeColor: "top", banner: "off" });
+	const setEdgeTheme = (theme: string) => {
+		edges.theme = theme;
+		document.documentElement.classList.toggle("dark", theme === "Dark");
+	};
 </script>
 
 <!-- In the docs page each shell sits in its own scrolling box (a fixed bar stays inside a transformed box); the story itself is the whole page. -->
@@ -260,7 +267,7 @@
 	{#if s.iconOnly}
 		<Button size="icon" variant="ghost" aria-label="Search"><Search /></Button>
 	{:else}
-		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)"><Search />Search jobs, customers</Button>
+		<Button variant="outline" class="w-full max-w-[36rem] justify-start text-(--au-ink-3)"><Search /><span class="truncate">Search jobs, customers</span></Button>
 	{/if}
 {/snippet}
 
@@ -437,6 +444,51 @@
 	{/snippet}
 </Story>
 
+{#snippet offline()}
+	<Banner tone="warn">You are offline. Changes are kept and sent when the connection returns.</Banner>
+{/snippet}
+
+{#snippet pick(label: string, names: string[], value: string, onValueChange: (v: string) => void)}
+	<div class="flex flex-col gap-1 text-sm text-(--au-ink-2)">
+		{label}
+		<SegmentedControl aria-label={label} options={names.map((name) => ({ value: name, label: name }))} {value} {onValueChange} />
+	</div>
+{/snippet}
+
+<!-- For a phone: the story as a page of its own, with the switches an app would have elsewhere. -->
+<Story name="Screen edges" exportName="ScreenEdges" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={BOTTOM}
+				url={pageOf("edges", "/jobs")}
+				onclick={follow("edges")}
+				action={newJob}
+				command={search}
+				actions={bell}
+				account={me}
+				frame={edges.frame}
+				themeColor={edges.themeColor}
+				banner={edges.banner === "on" ? offline : undefined}
+			>
+				<PageShell width="form">
+					<div class="flex flex-col gap-6 pb-6">
+						<PageHeader title="Screen edges" />
+						{@render pick("Theme", ["Light", "Dark"], edges.theme, setEdgeTheme)}
+						{@render pick("Frame", ["sheet", "tone", "blend"], edges.frame, (v) => (edges.frame = v as AppShellFrame))}
+						{@render pick("Theme colour", ["top", "ground", "none"], edges.themeColor, (v) => (edges.themeColor = v))}
+						{@render pick("Banner", ["off", "on"], edges.banner, (v) => (edges.banner = v))}
+						{@render jobs("Open jobs", false)}
+						<label class="flex flex-col gap-1 text-sm text-(--au-ink-2)">Note at the page's end<Input name="note" autocomplete="off" /></label>
+					</div>
+				</PageShell>
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 390, body)}
+	{/snippet}
+</Story>
+
 <!-- The bottom bar shows in a window under 40rem: open this one phone-wide. -->
 <Story name="Centre action" exportName="CentreAction" argTypes={{ ...PAGE_KNOBS, ...PINNED_KNOB } as never} args={{ ...PAGE_ARGS, pinned: false } as never}>
 	{#snippet template(args, ctx)}
@@ -461,7 +513,7 @@
 </Story>
 
 <!-- One quiet control at the bar's start says what the pages are about; the title stands before it once the bar shows one. -->
-<Story name="Scope" exportName="Scope" argTypes={{ bottomBar: { type: "boolean" }, navigation: { control: "inline-radio", options: ["auto", "drawer", "sidebar", "top"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, about: { control: "inline-radio", options: ["year", "client"] } } as never} args={{ bottomBar: true, navigation: "auto", page: "jobs", titleInBar: "scrolled", about: "year" } as never}>
+<Story name="Scope" exportName="Scope" argTypes={{ bottomBar: { type: "boolean" }, navigation: { control: "inline-radio", options: ["auto", "drawer", "sidebar", "top"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, about: { control: "inline-radio", options: ["year", "client"] }, commandFieldFrom: { control: "inline-radio", options: ["tablet", "wide"] } } as never} args={{ bottomBar: true, commandFieldFrom: "tablet", navigation: "auto", page: "jobs", titleInBar: "scrolled", about: "year" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		{#snippet body()}
@@ -471,6 +523,7 @@
 				url={pageOf("scope", "/jobs/open")}
 				navigation={a.navigation as never}
 				titleInBar={a.titleInBar as never}
+				commandFieldFrom={a.commandFieldFrom as string}
 				onclick={follow("scope")}
 				action={newJob}
 				scope={a.page === "settings" ? noScope : a.about === "client" ? client : year}

@@ -51,10 +51,12 @@ describe("MoneyRangeFacet", () => {
     await fireEvent.blur(max);
     expect(onChange).not.toHaveBeenCalled();
     expect(container.textContent).toContain("Bis ist kleiner als Von.");
-    // The sentence spans both columns and is still tied to Bis.
+    // The sentence stands under both columns, outside their grid (whose row
+    // gap an empty region would still take), and is still tied to Bis.
     const error = container.querySelector<HTMLElement>("#m-max-error")!;
     expect(error.textContent).toContain("Bis ist kleiner als Von.");
-    expect(error.parentElement!.className).toContain("col-span-2");
+    expect(error.closest('[data-slot="range-pair"]')).toBeNull();
+    expect(error.parentElement!.getAttribute("aria-live")).toBe("polite");
     expect(max.getAttribute("aria-describedby")).toBe("m-max-error");
     expect(max.getAttribute("aria-invalid")).toBe("true");
   });
