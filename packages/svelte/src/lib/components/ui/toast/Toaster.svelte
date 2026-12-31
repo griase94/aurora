@@ -258,7 +258,12 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 	const byWidth = $derived(active && !specimen && !compact && !named && !anchor);
 	let cornerFree = $state(false);
 	$effect.pre(() => {
-		if (byWidth && showing) return holdWideCorner(dir, (free) => (cornerFree = free));
+		if (!byWidth || !showing) return;
+		return holdWideCorner(dir, (free) => {
+			// The list goes: what held its toasts open goes with it.
+			if (untrack(() => cornerFree) && !free) letGo();
+			cornerFree = free;
+		});
 	});
 	const position = $derived<ToasterPosition>(named ?? (byWidth && cornerFree ? "top-end" : "bottom-end"));
 
@@ -323,6 +328,10 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 	let list: HTMLOListElement | null = null;
 	let returnFocus: HTMLElement | null = null;
 	const hold = () => list?.dispatchEvent(new MouseEvent("mouseenter"));
+	function letGo() {
+		focusHold = false;
+		ref?.querySelector("[data-sonner-toaster]")?.dispatchEvent(new MouseEvent("mouseleave"));
+	}
 	function release() {
 		focusHold = false;
 		// A pointer still over the list keeps sonner's own hover hold.

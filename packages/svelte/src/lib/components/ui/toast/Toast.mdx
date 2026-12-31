@@ -161,12 +161,12 @@ room. Buttons that stand elsewhere in such a surface can be covered.
 | --- | --- |
 | compact (the overlay family's `overlayPresentation().compact`) | bottom centre, full width |
 | up to 2240px | the bottom end corner |
-| from 2240px | the top end corner, under AppShell's top bar |
+| from 2240px | the top end corner under AppShell's top bar, where the page leaves it free |
 
 A page's main button stands at its top end, so a toast must not lie there:
 where the PageShell column runs on into the corner, the stack stays at the bottom
 end on a very wide window too. The first toast decides, and the stack keeps its
-corner until the last one has left.
+corner until the last one has left, unless the next page reaches under it.
 
 <Canvas of={Stories.WideWindow} sourceState="none" withToolbar={false} />
 

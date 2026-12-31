@@ -50,16 +50,13 @@ function visibleColumn(): { el: Element; box: DOMRect } | null {
 }
 
 /**
- * Follows the page column while toasts show: calls back with the inset at
- * once and whenever the column may stand elsewhere. That is when the window or
+ * Follows the page column while toasts show: calls back with its box, null
+ * without one, at once and whenever the column may stand elsewhere. That is when the window or
  * the column changes size, when its frame does (a sidebar opens: the column
  * moves at its own width), and when the page does (a navigation brings another
  * column, or the first one). Returns the way to stop.
  */
-export function followColumn(
-  dir: "ltr" | "rtl",
-  onInset: (inset: number | null) => void,
-): () => void {
+function followPage(onColumn: (column: DOMRect | null) => void): () => void {
   let watched: Element[] = [];
   const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
   function measure() {
@@ -69,7 +66,7 @@ export function followColumn(
     for (const el of watched) if (!next.includes(el)) observer?.unobserve(el);
     for (const el of next) if (!watched.includes(el)) observer?.observe(el);
     watched = next;
-    onInset(column ? besideColumn(column.box, document.documentElement.clientWidth, dir) : null);
+    onColumn(column?.box ?? null);
   }
   measure();
   observer?.observe(document.body);
@@ -78,6 +75,16 @@ export function followColumn(
     observer?.disconnect();
     window.removeEventListener("resize", measure);
   };
+}
+
+/** The inset that puts the stack beside the page column, while toasts show. */
+export function followColumn(
+  dir: "ltr" | "rtl",
+  onInset: (inset: number | null) => void,
+): () => void {
+  return followPage((column) =>
+    onInset(column && besideColumn(column, document.documentElement.clientWidth, dir)),
+  );
 }
 
 /**
@@ -96,16 +103,17 @@ export function wideCornerFree(dir: "ltr" | "rtl"): boolean {
 }
 
 /**
- * Chooses the corner once, for as long as toasts show: svelte-sonner draws
- * another corner as another list, which starts every toast anew, its timer and
- * its announcement too. Only a window that is no longer very wide takes the
- * corner back. Returns the way to stop.
+ * Chooses the corner when the first toast comes, and holds it while toasts
+ * show: svelte-sonner draws another corner as another list, which starts every
+ * toast anew, its timer and its announcement too. The stack only ever gives the
+ * corner back, where the page or a narrower window brings something to press
+ * under it. Returns the way to stop.
  */
 export function holdWideCorner(dir: "ltr" | "rtl", onFree: (free: boolean) => void): () => void {
-  onFree(wideCornerFree(dir));
-  const narrower = () => {
-    if (window.innerWidth < WIDE_WINDOW) onFree(false);
-  };
-  window.addEventListener("resize", narrower);
-  return () => window.removeEventListener("resize", narrower);
+  let held = true;
+  return followPage(() => {
+    if (!held) return;
+    held = wideCornerFree(dir);
+    onFree(held);
+  });
 }

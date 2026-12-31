@@ -4,7 +4,7 @@
   top bar. It stood at the bottom, beside the page where the window was much wider than that.
 - It stays in the bottom end corner where the `PageShell` column runs on into the top one, since a
   page's main button stands there. The first toast decides; the stack keeps its corner until the
-  last one has left.
+  last one has left, unless the next page reaches under it.
 - Below 2240 px a toast stands in the bottom end corner as before, also beside a narrow form page
   in a window from about 2060 px, where it had moved next to the page.
 - A Toaster with a `position` keeps that corner of the window at every width; an end corner no
@@ -16,7 +16,8 @@
   bottom corner at every width write `position="bottom-end"`. An app with a top bar of its own
   sets `--au-toast-inset-top` to the bar's height; without a `PageShell` the stack cannot see the
   page, so look at what stands in the corner.
-- In a test: from 2240 px the list has `data-y-position="top"`.
+- In a test: from 2240 px the list has `data-y-position="top"`, where the page leaves the corner free and the
+  Toaster has no `position` or `anchor`.
 - Check: raise a toast at 1440 and at 3440 on the page with the widest content.
 
 ```json aurora-entry

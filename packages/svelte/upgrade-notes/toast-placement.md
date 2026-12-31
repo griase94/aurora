@@ -28,7 +28,7 @@
           "value": "window"
         }
       },
-      "story": "components-feedback-toast--beside-the-page",
+      "story": "components-feedback-toast--wide-window",
       "design": ["overlays", "layout"]
     },
     {

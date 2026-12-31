@@ -220,24 +220,44 @@ describe("<Toaster>", () => {
       column.remove();
     });
 
-    it("keeps its corner, and its toasts, while the page changes under them", async () => {
+    it("holds its corner and its toasts while the page changes, and gives it back once", async () => {
       stubMatchMedia();
       const column = page(1568, 2560);
       render(Toaster);
       toast("Saved");
       await settle();
       const item = document.querySelector("[data-sonner-toast]");
-      column.getBoundingClientRect = () => ({ left: 240, right: 2500, width: 2260 }) as DOMRect;
-      window.dispatchEvent(new Event("resize"));
-      toast("Sent");
-      await settle();
+      const ends = async (right: number) => {
+        column.getBoundingClientRect = () => ({ left: 240, right, width: right - 240 }) as DOMRect;
+        window.dispatchEvent(new Event("resize"));
+        await settle();
+      };
+      await ends(2180);
       expect(at()).toBe("top right");
       expect(item?.isConnected).toBe(true);
-      // A window that is no longer very wide has the page's button there.
+      // The next page has its main button in the corner.
+      await ends(2500);
+      expect(at()).toBe("bottom right");
+      await ends(1568);
+      expect(at()).toBe("bottom right");
+      column.remove();
+    });
+
+    it("lets go of a focused toast when its list goes with the corner", async () => {
+      stubMatchMedia();
+      const column = page(1568, 2560);
+      render(Toaster);
+      toast("Saved");
+      await settle();
+      list()!.focus();
+      await settle();
+      expect(list()?.hasAttribute("data-focus-hold")).toBe(true);
       vi.stubGlobal("innerWidth", 1440);
       window.dispatchEvent(new Event("resize"));
       await settle();
       expect(at()).toBe("bottom right");
+      expect(list()?.hasAttribute("data-focus-hold")).toBe(false);
+      expect(document.querySelector('[data-sonner-toast][data-expanded="true"]')).toBeNull();
       column.remove();
     });
 
