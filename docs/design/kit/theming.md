@@ -740,7 +740,7 @@ look each.
 
 | Knob | page | overlay | What it is |
 | --- | --- | --- | --- |
-| `--au-plane-well` | 0% | 30% | how much black goes into `--au-tint-ground` in Dark |
+| `--au-plane-well` | 0% | 30% | how much black goes into `--au-tint-ground` in Dark; half of it goes into the fixed grounds of a balance and a chart |
 
 The one axis the app does not choose: Aurora's overlays set it on themselves, and
 an app sets it on an overlay it draws itself. A new overlay in the package gets the
