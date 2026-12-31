@@ -139,6 +139,15 @@ describe("AppShell on the server", () => {
     expect(attr(html({ sidebarFrom: "wide" }), "data-sidebar-from")).toBe("xl");
   });
 
+  it("stamps where the phone form ends: a preset, or a length that counts once measured", () => {
+    expect(attr(html(), "data-rail-from")).toBe("sm");
+    expect(attr(html({ railFrom: "md" }), "data-rail-from")).toBe("md");
+    expect(attr(html({ railFrom: "44rem" }), "data-rail-from")).toBe("sm");
+    expect(attr(html({ railFrom: "90rem" }), "data-rail-from")).toBe("md");
+    expect(attr(html({ railFrom: "90rem" }), "data-navigation")).toBe("sidebar");
+    expect(attr(html({ railFrom: "30rem" }), "data-rail-from")).toBe("sm");
+  });
+
   it("stamps where the search becomes a field, for the first paint", () => {
     expect(attr(html(), "data-command-from")).toBe("tablet");
     expect(attr(html({ commandFieldFrom: "wide" }), "data-command-from")).toBe("wide");
@@ -157,10 +166,34 @@ describe("AppShell on the server", () => {
     expect(out).not.toContain('role="progressbar"');
   });
 
-  it("keeps its container-query thresholds equal to the nav model's", () => {
+  it("gives the window's ground the same step at 40rem and, with railFrom md, at 48rem", () => {
     const css = readFileSync(new URL("./app-shell.css", import.meta.url), "utf8");
-    const queries = [...css.matchAll(/@container app-shell \(min-width: ([\d.]+rem)\)/g)].map((m) => m[1]);
-    expect(new Set(queries)).toEqual(new Set([NAV_WIDTHS.rail, NAV_WIDTHS.topLinks, NAV_WIDTHS.sidebarLg, NAV_WIDTHS.sidebar]));
+    const block = (width: string) => new RegExp(`\\n  @media \\(width >= ${width}\\) \\{\\n(.*?)\\n  \\}\\n`, "s").exec(css)![1]!;
+    const sm = block("40rem");
+    expect(sm.match(/--_page-ground:/g)).toHaveLength(2);
+    expect(block("48rem")).toBe(sm.replaceAll(':where(:not([data-rail-from="md"]))', ':where([data-rail-from="md"])'));
+  });
+
+  it("keeps its container-query thresholds equal to the nav model's", () => {
+    const sheet = readFileSync(new URL("./app-shell.css", import.meta.url), "utf8");
+    // The gutter alone goes by 40rem itself: it follows the shell's width, not the navigation's form.
+    const gutter = /@container app-shell \(min-width: 40rem\) \{\s*\[data-slot="app-shell-frame"\] \{\s*--_gutter: 1\.5rem;\s*\}\s*\}/g;
+    expect(sheet.match(gutter)).toHaveLength(1);
+    const css = sheet.replace(gutter, "");
+    const from = (name: string) => new Set([...css.matchAll(new RegExp(`@container ${name} \\(min-width: ([\\d.]+rem)\\)`, "g"))].map((m) => m[1]));
+    expect(from("app-shell")).toEqual(new Set([NAV_WIDTHS.topLinks, NAV_WIDTHS.sidebarLg, NAV_WIDTHS.sidebar]));
+    // A phone's width goes by the names of railFrom, on both sides of it, and by no other.
+    const steps = [
+      ["app-shell-sm", NAV_WIDTHS.rail],
+      ["app-shell-md", NAV_WIDTHS.railMd],
+    ] as const;
+    for (const [name, width] of steps) {
+      expect(from(name)).toEqual(new Set([width]));
+      const queries = [...css.matchAll(new RegExp(`@container ${name} (\\(.*\\)) \\{`, "g"))].map((m) => m[1]!);
+      expect(queries).toContain(`(width < ${width})`);
+      expect(queries.filter((q) => !q.includes(width))).toEqual([]);
+    }
+    expect(css).not.toMatch(new RegExp(`@container app-shell \\([^)]*\\b(${NAV_WIDTHS.rail}|${NAV_WIDTHS.railMd})`));
     expect(css).not.toMatch(/@media[^{]*(min|max)-width/);
   });
 
