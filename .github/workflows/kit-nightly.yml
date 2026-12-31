@@ -559,7 +559,7 @@ jobs:
             bad="${bad/audit-apps/audit-apps: $AUDIT_APPS}"
             advisory="
 
-          \`audit-apps\` turns red without a merge too: a new app would install a version with a security advisory through the packages' own dependencies, and so would every app with the next release. Raise the range in the package's \`package.json\` to a fixed version. When there is none, or the fault cannot reach an app, except it in \`scripts/ci/audit-exceptions.json\` with \`\"apps\": true\`, the reason and a day to look again. \`node scripts/ci/audit.mjs apps\` asks again."
+          \`audit-apps\` turns red without a merge too: a new app would install a version with a security advisory through the packages' own dependencies, and so would every app with the next release. Raise the range in the package's \`package.json\` to a fixed version. When there is none, or the fault cannot reach an app, except it in \`scripts/ci/audit-exceptions.json\` with \`\"apps\": true\`, the reason and a day to look again, and in \`pnpm.auditConfig.ignoreGhsas\`. \`node scripts/ci/audit.mjs apps\` asks again."
           fi
           file kit-nightly-red "The kit nightly is red" "$bad" \
             "Nothing merges until the cause is fixed or reverted, and no release goes out. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it. The next green nightly closes this issue.$advisory" "$range"
