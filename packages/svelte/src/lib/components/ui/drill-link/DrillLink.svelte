@@ -131,11 +131,12 @@
 			 * the chevron stands alone. Needs an ancestor with `@container`.
 			 */
 			fold: {
-				// The chevron alone still makes a target 24 by 24px (WCAG 2.5.8).
+				// The chevron alone still makes a target 24 by 24px (WCAG 2.5.8), and stands in its middle, as in any
+				// icon target; at the end of a row it therefore ends 5px further in than an arrow behind its label.
 				true: {
-					root: '@max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
+					root: '@max-[520px]:gap-0 @max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
 					label: '@max-[520px]:sr-only',
-					tail: '@max-[520px]:ms-0'
+					tail: '@max-[520px]:mx-0'
 				},
 				false: {}
 			},
@@ -212,8 +213,6 @@
 
 	const tag = $derived(href !== undefined ? 'a' : onclick ? 'button' : 'span');
 	const s = $derived(drillLink({ tone, fold, interactive: tag !== 'span' }));
-	/** Alone, a forward chevron stands at the end of its 24px, on the same edge as beside its label. */
-	const end = $derived(fold && !back ? '@max-[520px]:justify-end' : undefined);
 
 	// The types refuse `back` with `open`; untyped callers get told.
 	$effect(() => {
@@ -240,7 +239,7 @@
 	data-chevron-host=""
 	data-tone={tone}
 	data-back={back ? '' : undefined}
-	class={s.root({ class: [end, className] })}
+	class={s.root({ class: className })}
 	{...rest}
 >
 	{#if back}{@render chevron()}{/if}
