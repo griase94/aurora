@@ -10,7 +10,7 @@ import { storyUrl } from "../_helpers/story-url";
 import { fitCases, pickFitStories, runFitCase } from "./sweep";
 
 const LIST = "components-data-display-groupedlist";
-const HEADS = ["caps", "tint", "pill", "card"] as const;
+const HEADS = ["tint", "card"] as const;
 
 const stories = [
   ...new Set([
@@ -231,7 +231,7 @@ for (const story of ["in-a-card", "in-a-sheet", "bare"])
 test("a head pins under what is above it, and knows when that changes", async ({
   page,
 }) => {
-  await openBox(page, "card");
+  await openBox(page, "tint");
   const first = page.locator('[data-slot="list-group-head"]').first();
   const top = () => first.evaluate((h) => parseFloat(getComputedStyle(h).top));
   const gap = await top();
@@ -314,7 +314,7 @@ test("a head is as high pinned as at rest, and no row moves", async ({
 });
 
 test("after a jump the head knows it is pinned", async ({ page }) => {
-  await openBox(page, "card");
+  await openBox(page, "tint");
   const at = await measureBox(page);
   const third = at.groups[2]!;
   const heads = page.locator('[data-slot="list-group-head"]');
@@ -323,7 +323,7 @@ test("after a jump the head knows it is pinned", async ({ page }) => {
   await scrollBox(page, third.top + third.height / 2);
   await expect(heads.nth(2)).toHaveAttribute("data-stuck", "");
   // And by a link into the page.
-  await openBox(page, "card");
+  await openBox(page, "tint");
   await page
     .locator('[data-slot="list-group"]')
     .nth(2)

@@ -1,5 +1,6 @@
 export {
   default as GroupedList,
+  type GroupedListHead,
   type GroupedListProps,
   type GroupedListVariant,
 } from "./GroupedList.svelte";

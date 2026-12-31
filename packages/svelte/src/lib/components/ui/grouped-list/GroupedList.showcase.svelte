@@ -3,9 +3,9 @@
   import { EntityRow } from "../entity-row/index.js";
   import type { Args, ShowcaseEntry } from "$atlas/contract";
   import GroupedMonths from "./GroupedMonths.demo.svelte";
-  import { GROUPED_LIST_HEAD, type GroupedListHead } from "./grouped-list-looks.js";
+  import type { GroupedListHead } from "./index.js";
 
-  const HEADS: GroupedListHead[] = ["caps", "tint", "pill", "card"];
+  const HEADS: GroupedListHead[] = ["tint", "card"];
 
   export const entry: ShowcaseEntry = {
     id: "grouped-list",
@@ -19,14 +19,14 @@
     keywords: ["grouped list", "month groups", "sectioned list", "letter index"],
     stage: { mode: "inline", width: "narrow" },
     controls: {
-      head: { type: "select", options: HEADS, default: GROUPED_LIST_HEAD },
+      head: { type: "select", options: HEADS, default: "tint" },
       variant: { type: "select", options: ["card", "bare"], default: "card" },
       loading: { type: "boolean", default: false },
     },
     playground,
     tile,
     code: (a) =>
-      `<GroupedList label="Bookings"${a["variant"] === "bare" ? ' variant="bare"' : ""}${a["loading"] ? " loading" : ""}>\n  {#each months as month (month.key)}\n    <ListGroup title={month.title} figure={month.net} figureLabel="Net">\n      {#each month.jobs as job (job)}\n        <EntityRow role="listitem" title={job} />\n      {/each}\n    </ListGroup>\n  {/each}\n</GroupedList>`,
+      `<GroupedList label="Bookings"${a["head"] === "card" ? ' head="card"' : ""}${a["variant"] === "bare" ? ' variant="bare"' : ""}${a["loading"] ? " loading" : ""}>\n  {#each months as month (month.key)}\n    <ListGroup title={month.title} figure={month.net} figureLabel="Net">\n      {#each month.jobs as job (job)}\n        <EntityRow role="listitem" title={job} />\n      {/each}\n    </ListGroup>\n  {/each}\n</GroupedList>`,
     codeScript: () =>
       `import { EntityRow } from "@aurora/svelte/entity-row";\nimport { ListGroup } from "@aurora/svelte/grouped-list";\n\nconst months = [{ key: "2026-09", title: "September 2026", net: "+\u20ac199.00", jobs: ["Frame repair", "Brake pads"] }];`,
     rules: [

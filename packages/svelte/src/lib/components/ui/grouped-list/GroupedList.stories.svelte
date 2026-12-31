@@ -10,7 +10,7 @@
 	import { GroupedList, ListGroup } from "@aurora/svelte/grouped-list";
 	import { ListHead } from "@aurora/svelte/list-toolbar";
 	import * as Sheet from "@aurora/svelte/sheet";
-	import type { GroupedListHead } from "@aurora/svelte/studio-looks";
+	import type { GroupedListHead } from "@aurora/svelte/grouped-list";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -21,9 +21,7 @@
 	import GroupedMonths from "./GroupedMonths.demo.svelte";
 
 	const HEADS: { head: GroupedListHead; note: string }[] = [
-		{ head: "caps", note: "a quiet line of capitals; pinned it gets an edge" },
 		{ head: "tint", note: "a rounded tinted band, set in from the list's edge" },
-		{ head: "pill", note: "the title in a floating pill, the rows in cards" },
 		{ head: "card", note: "every month is a card, the head is its top" },
 	];
 	const BRANDS = { default: undefined, second: FIELD_BRAND } as const;
@@ -97,9 +95,10 @@
 			label: { control: "text" },
 			sticky: { control: "boolean" },
 			variant: { control: "inline-radio", options: ["card", "bare"] },
+			head: { control: "inline-radio", options: ["tint", "card"] },
 			loading: { control: "boolean" },
 		},
-		args: { label: "Bookings", sticky: true, variant: "card" },
+		args: { label: "Bookings", sticky: true, variant: "card", head: "tint" },
 	});
 </script>
 
@@ -177,7 +176,7 @@
 	{#snippet template()}<div class="max-w-3xl">{@render box(undefined, true)}</div>{/snippet}
 </Story>
 
-<Story name="Heads compared" exportName="Heads" tags={["!dev"]} argTypes={{ scrolled: { control: "boolean" } } as never} args={{ scrolled: true } as never}>
+<Story name="Heads" exportName="Heads" tags={["!dev"]} argTypes={{ scrolled: { control: "boolean" } } as never} args={{ scrolled: true } as never}>
 	{#snippet template(args)}
 		<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] gap-6">
 			{#each HEADS as h (h.head)}

@@ -2,6 +2,8 @@
 
 - New: `GroupedList` with `ListGroup` (`@aurora/svelte/grouped-list`) draws one list in groups by
   month, letter or place, whose head stays in sight while its rows scroll. Nothing changes by itself.
+- Two heads: `head="tint"` (the default) keeps all groups in one surface, each under a tinted band;
+  `head="card"` makes each group a card. Take one for all lists of an app.
 - Find lists that an app groups by hand: `grep -rniE "sticky[^\"'>]*top-|use:stuck|stuck\(|data-month-group|MonthGroup" src`.
 - Decide: where such a head stands over rows of an `EntityList`, `GroupedList` can take the place of
   both. It stands around the rows instead of `EntityList`, and each row is an `EntityRow` with

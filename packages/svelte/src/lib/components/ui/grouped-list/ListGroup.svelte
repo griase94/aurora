@@ -307,21 +307,8 @@
 		}
 	}
 
-	/* The heads' looks, side by side (grouped-list-looks.ts). */
+	/* The two heads: a tinted band in one list, or the top of a card for each group. */
 	@layer aurora.components {
-		:global([data-head="caps"]) > .list-group > .head > .plate > .words > .title {
-			font-size: var(--text-meta);
-			line-height: var(--text-meta--line-height);
-			letter-spacing: var(--caps-label-tracking, 0.06em);
-			text-transform: uppercase;
-		}
-		/* Without a surface of its own the head needs room to begin a group. */
-		:global([data-head="caps"]) > .list-group:not(:last-child) > .rows {
-			padding-block-end: 0.75rem;
-		}
-		:global([data-head="caps"]) > .list-group > .head:global([data-stuck]) > .plate {
-			box-shadow: inset 0 0 0 1px var(--au-edge-input);
-		}
 		:global([data-head="tint"]) > .list-group > .head > .plate {
 			/* A step past the sunken fill, which is lost on a white list. */
 			background: color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-2) 5%);
@@ -367,43 +354,6 @@
 				flex-flow: column;
 				align-items: flex-start;
 			}
-		}
-		:global([data-head="pill"]) > .list-group {
-			--_ground: var(--_page);
-			--_cut: none;
-			--_rim: 0px;
-			--_inset: 0px;
-			overflow: visible;
-		}
-		:global([data-head="pill"]) > .list-group > .head {
-			padding-block: 0.25rem 0.5rem;
-		}
-		:global([data-head="pill"]) > .list-group > .head > .base {
-			inset-block-start: calc(-1 * var(--_over, 0px));
-			border-radius: 0;
-			outline: 0.75rem solid var(--_page);
-			/* 1px above it too: a clip on part of a pixel lets a row's edge through. */
-			clip-path: inset(-1px -0.75rem 0);
-		}
-		:global([data-head="pill"]) > .list-group > .head > .plate {
-			padding: 0;
-			padding-inline-end: var(--card-pad);
-		}
-		:global([data-head="pill"]) > .list-group > .head > .plate > .words {
-			flex: 0 1 auto;
-			padding: 0.375rem 0.875rem;
-			border-radius: 1.125rem;
-			background: var(--_pill);
-			box-shadow: var(--_edge);
-		}
-		:global([data-head="pill"]) > .list-group > .head:global([data-stuck]) > .plate > .words {
-			box-shadow: var(--au-elev-2);
-		}
-		:global([data-head="pill"]) > .list-group > .rows {
-			border-radius: var(--_radius);
-			background: var(--_card);
-			box-shadow: var(--_edge);
-			overflow: clip;
 		}
 		.list-group:last-child {
 			border-end-start-radius: var(--_radius);

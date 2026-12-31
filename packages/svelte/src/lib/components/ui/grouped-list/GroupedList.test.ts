@@ -63,6 +63,14 @@ describe("GroupedList: structure", () => {
     ).not.toBeNull();
   });
 
+  it("keeps all groups in one surface by default, or makes each a card", () => {
+    render(Host);
+    expect(slots("grouped-list")[0]!.getAttribute("data-head")).toBe("tint");
+    cleanup();
+    render(Host, { head: "card" });
+    expect(slots("grouped-list")[0]!.getAttribute("data-head")).toBe("card");
+  });
+
   it("marks what pins under a bar only when the heads are sticky", () => {
     render(Host);
     expect(document.querySelectorAll("[data-pinned-under]")).toHaveLength(2);

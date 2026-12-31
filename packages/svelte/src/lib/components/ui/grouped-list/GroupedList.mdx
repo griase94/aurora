@@ -7,7 +7,6 @@ import {
   KitProps,
   KitControls,
   KitExample,
-  KitMaintainer,
 } from "$kit-blocks";
 import * as Stories from "./GroupedList.stories.svelte";
 
@@ -37,8 +36,8 @@ stays in sight until the next one takes its place.
 - `GroupedList` takes the place of `EntityList` around the rows. Never put an `EntityList`
   inside a group.
 - A row is an `EntityRow` with `role="listitem"`, or a list item of your own.
-- On a page the list needs no `Card`: each group is one. Where it belongs to a card with a title of
-  its own, put it into a `Card` with `inset="none"`, and it draws no surface.
+- On a page the list needs no `Card` around it, it brings its surface. Where it belongs to a card with a
+  title of its own, put it into a `Card` with `inset="none"`, and it draws none.
 - Group by what people look for, and name the group with that word.
 - Work the figure out yourself. The list adds nothing up.
 
@@ -99,13 +98,21 @@ On a phone, the list's own page shows the head under the pinned bar:
 
 <Canvas of={Stories.Pinned} sourceState="none" withToolbar={false} />
 
+### Heads
+
+<Canvas of={Stories.Heads} sourceState="none" withToolbar={false} />
+
+`head="tint"`, the default, keeps all groups in one surface, each under a rounded tinted band: months are
+found quickly, and the list stays one sheet. `head="card"` makes each group a card with a larger title and
+figure, for a page of few groups whose figures matter most. Take one of them for all lists of an app.
+
 ### Card and bare
 
 <Canvas of={Stories.InACard} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.InASheet} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Bare} sourceState="none" withToolbar={false} />
 
-With `variant="card"`, the default, the list brings its surface: a card for each group.
+With `variant="card"`, the default, the list brings its surface.
 `variant="bare"` has none, for a
 list that runs to the edges of a phone. Inside a `Card`, a `Sheet`, a `Dialog` or a `Popover` the
 list is bare by itself, so there is never a frame in a frame.
@@ -193,14 +200,3 @@ It also takes `ref`, `class` and the attributes of a `div`.
 where the head pins, `--au-page-ground` the ground it paints around the list.
 
 <KitTokens />
-
-<KitMaintainer>
-
-### Head looks
-
-The look of the head is still open. The `head` prop, from `@aurora/svelte/studio-looks`, shows the
-options side by side.
-
-<Canvas of={Stories.Heads} sourceState="none" withToolbar={false} />
-
-</KitMaintainer>

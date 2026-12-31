@@ -4,10 +4,12 @@
 	import type { HeadingLevel, WithElementRef } from "../../../utils.js";
 	import type { EntityRowPhoneLayout } from "../entity-row/phone-layout.js";
 	import type { StatusMessages } from "../skeleton/messages.js";
-	import type { GroupedListHead } from "./grouped-list-looks.js";
 
 	/** `card` the list brings its surface, `bare` the rows stand on what is there. */
 	export type GroupedListVariant = "card" | "bare";
+
+	/** `tint` a tinted band over the group's rows, `card` the top of a card for each group. */
+	export type GroupedListHead = "tint" | "card";
 
 	export type GroupedListProps = WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, "children">> & {
 		/** What the whole list holds, for screen readers ("Bookings"). */
@@ -17,11 +19,17 @@
 		/** A group's head stays in sight while its rows scroll. Default true. */
 		sticky?: boolean;
 		/**
-		 * `card` (default): the list brings its surface, a card for each group.
+		 * `card` (default): the list brings its surface.
 		 * `bare`: it has none, for a list that runs to the edges of a phone. Inside a Card, a sheet, a
 		 * dialog or a popover it is always bare.
 		 */
 		variant?: GroupedListVariant;
+		/**
+		 * `tint` (default): all groups in one surface, each under a rounded tinted
+		 * band. `card`: each group is a card of its own with a larger head, for a
+		 * page of few groups whose figures matter most.
+		 */
+		head?: GroupedListHead;
 		/** Where the rows put status and amount on a phone, as in EntityList. */
 		phoneLayout?: EntityRowPhoneLayout;
 		/** The rows are not there yet: one group of skeleton rows. */
@@ -32,12 +40,6 @@
 		messages?: Partial<StatusMessages>;
 		/** The groups: one `ListGroup` each. */
 		children?: Snippet;
-		/**
-		 * Overrides {@link GROUPED_LIST_HEAD} (the specimens show every option).
-		 * @studio
-		 * @internal
-		 */
-		head?: GroupedListHead;
 	};
 </script>
 
@@ -58,7 +60,6 @@
 	import { Skeleton } from "../skeleton/index.js";
 	import { statusMessages } from "../skeleton/messages.js";
 	import { setGroupedList } from "./context.js";
-	import { GROUPED_LIST_HEAD } from "./grouped-list-looks.js";
 
 	let {
 		ref = $bindable(null),
@@ -67,12 +68,12 @@
 		headingLevel = 2,
 		sticky = true,
 		variant = "card",
+		head = "tint",
 		phoneLayout,
 		loading = false,
 		loadingRows = 7,
 		messages,
 		children,
-		head = GROUPED_LIST_HEAD,
 		...rest
 	}: GroupedListProps = $props();
 	const status = useMessages(statusMessages, () => messages);
@@ -180,7 +181,6 @@
 			--_ground: var(--_card);
 			--_lift: 0 0 transparent;
 			--_edge: var(--au-elev-1);
-			--_pill: var(--au-surface-raised);
 			--_radius: var(--au-radius-surface);
 			/* A pinned head cuts round corners out of the list's surface. */
 			--_cut: block;
@@ -205,7 +205,6 @@
 			--_ground: var(--_page);
 			--_lift: var(--au-pinned-lift, 0 0 transparent);
 			--_edge: 0 0 transparent;
-			--_pill: var(--au-surface-sunken);
 			--_cut: none;
 			--_rim: 0px;
 			--_frame: 0px;
@@ -228,8 +227,8 @@
 			--list-head-h: 0px;
 			--list-head-top: 0px;
 		}
-		/* One surface for all groups; the other heads give each group its own. */
-		.grouped-list:is([data-head="caps"], [data-head="tint"]),
+		/* One surface for all groups; with `head="card"` each has its own. */
+		.grouped-list[data-head="tint"],
 		.waiting {
 			background: var(--_card);
 			box-shadow: var(--_edge);
@@ -242,35 +241,30 @@
 			display: flex;
 			align-items: center;
 			box-sizing: border-box;
-			min-block-size: 3.25rem;
+			min-block-size: 3rem;
 			max-inline-size: 12rem;
 			padding-inline: var(--card-pad);
 		}
-		.grouped-list:is([data-head="caps"], [data-head="tint"]) > .waiting {
+		.grouped-list[data-head="tint"] > .waiting {
 			background: none;
 			box-shadow: none;
 		}
-		.grouped-list:is([data-head="card"], [data-head="pill"]) {
+		.grouped-list[data-head="card"] {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr);
 			gap: 1rem;
-		}
-		/* So that a pill's ground does not cut the shadow of the card before it. */
-		.grouped-list[data-head="pill"] {
-			gap: 1.5rem;
 		}
 	}
 
 	@layer aurora-states {
 		@media (forced-colors: active) {
 			/* Shadows and tints are not painted: each surface gets its line, and the rows keep theirs. */
-			.grouped-list:is([data-head="caps"], [data-head="tint"]),
+			.grouped-list[data-head="tint"],
 			.grouped-list[data-head="card"] > :global(.list-group),
-			.grouped-list[data-head="pill"] > :global(.list-group > .rows),
 			.waiting {
 				border: var(--_frame) solid CanvasText;
 			}
-			.grouped-list:is([data-head="caps"], [data-head="tint"]) > .waiting {
+			.grouped-list[data-head="tint"] > .waiting {
 				border: 0;
 			}
 			.grouped-list > :global(.list-group > .rows [data-slot="entity-row-title"]::before) {
