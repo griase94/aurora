@@ -22,7 +22,9 @@ import {
  *   container's edge. Defaults to the line the node pins on: its own computed
  *   `top` / `bottom` plus the container's padding on that side (a sticky `top`
  *   counts from inside it), so it rarely needs saying. Read again when the
- *   window changes its size, because a frame's bars may come and go with it.
+ *   window changes its size, because a frame's bars may come and go with it,
+ *   and when the style or class of an element around it changes: a bar above
+ *   may say there how high it is (`--list-head-h`).
  * - `root`: the scroll container. Defaults to the nearest scrolling ancestor
  *   (an app shell's scroll pane), else the viewport.
  * - `onchange(stuck)`: fires once per change, never on an unchanged state.
@@ -157,8 +159,28 @@ export function stuck(node: HTMLElement, options: StuckOptions = {}) {
     start();
   }
 
+  /** Changes above that may move the line, at most once a frame. */
+  let watch: MutationObserver | null = null;
+  let frame = 0;
+  function follow() {
+    watch?.disconnect();
+    watch = null;
+    if (!observer || opts.offset !== undefined) return;
+    if (typeof MutationObserver === "undefined") return;
+    watch = new MutationObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(onresize);
+    });
+    for (let up = node.parentElement; up; up = up.parentElement)
+      watch.observe(up, {
+        attributes: true,
+        attributeFilter: ["style", "class"],
+      });
+  }
+
   start();
   if (observer) window.addEventListener("resize", onresize);
+  follow();
 
   return {
     update(next: StuckOptions = {}) {
@@ -170,9 +192,12 @@ export function stuck(node: HTMLElement, options: StuckOptions = {}) {
       if (restart) {
         stop();
         start();
+        follow();
       }
     },
     destroy() {
+      watch?.disconnect();
+      if (frame) cancelAnimationFrame(frame);
       if (typeof window !== "undefined")
         window.removeEventListener("resize", onresize);
       stop();

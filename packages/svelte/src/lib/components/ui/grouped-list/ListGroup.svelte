@@ -130,8 +130,9 @@
 			--_round: calc(var(--_radius) - var(--_inset));
 			position: relative;
 			min-inline-size: 0;
-			/* A head on its way out, its fade with it, ends where its group does. */
-			overflow: clip;
+			/* A head on its way out, its fade with it, ends where its group does. Beside
+			   the group the ground of a pinned head covers the surface's side lines. */
+			overflow: visible clip;
 		}
 		.head {
 			position: relative;
@@ -140,6 +141,8 @@
 			--au-pinned-fill: initial;
 			--au-pinned-ground: var(--_ground, var(--au-surface-raised));
 			--au-pinned-lift: var(--_lift, 0 0 transparent);
+			--au-pinned-offset: var(--_at-y, 0px);
+			--au-pinned-offset-x: var(--_at-x, 0px);
 		}
 		.head[data-pinned-under] {
 			position: sticky;
@@ -167,6 +170,10 @@
 			border: solid var(--au-edge-hairline);
 			border-width: 0 var(--_rim, 0px);
 		}
+		.base,
+		.ground {
+			--au-pinned-offset: calc(var(--_at-y, 0px) - var(--_over, 0px));
+		}
 		.base {
 			inset-block-start: calc(-1 * var(--_over, 0px));
 		}
@@ -179,10 +186,9 @@
 		}
 		.ground {
 			--au-pinned-fill: var(--_page);
-			inset-block: calc(-1 * var(--_over, 0px)) 50%;
-			/* Over the surface's shadow beside it; an outline takes no room. */
-			outline: 2px solid var(--_page);
-			clip-path: inset(0 -2px);
+			--au-pinned-offset-x: calc(var(--_at-x, 0px) - 2px);
+			/* 2px over the surface's own line beside it. */
+			inset: calc(-1 * var(--_over, 0px)) -2px 50%;
 		}
 		.sheet {
 			border-block-start-width: var(--_rim, 0px);
@@ -292,6 +298,12 @@
 			}
 		}
 
+		/* The group's round lower corners, for the fill of a row. */
+		.rows {
+			border-end-start-radius: inherit;
+			border-end-end-radius: inherit;
+			overflow: clip;
+		}
 		.rows[data-estimated] {
 			content-visibility: auto;
 			contain-intrinsic-block-size: auto calc(var(--_rows) * 3.75rem);

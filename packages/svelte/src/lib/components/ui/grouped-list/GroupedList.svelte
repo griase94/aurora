@@ -83,6 +83,8 @@
 	let line = $state<number>();
 	/** The list scrolls in a box of its own: what the page pins is not above it. */
 	let ownBox = $state(false);
+	/** Where a pinned head stands in the window, px: a gradient of the page's goes on behind it. */
+	let at = $state({ x: 0, y: 0 });
 	setGroupedList({
 		get headingLevel() {
 			return headingLevel;
@@ -100,7 +102,7 @@
 	$effect(() => {
 		if (!sticky || !ref) return;
 		const el = ref;
-		const above = (at: Element | null) => (at ? getComputedStyle(at).getPropertyValue("--list-head-h").trim() : "");
+		const above = (up: Element | null) => (up ? getComputedStyle(up).getPropertyValue("--list-head-h").trim() : "");
 		const read = () => {
 			const box = scrollParent(el);
 			// Said outside the box, the height is that of a bar outside it.
@@ -111,7 +113,12 @@
 				el.toggleAttribute("data-own-box", own);
 			}
 			const head = el.querySelector('[data-slot="list-group-head"]');
-			if (head) line = stickyLine(head, "top", box);
+			if (!head) return;
+			line = stickyLine(head, "top", box);
+			at = {
+				x: el.getBoundingClientRect().left,
+				y: line + (box ? box.getBoundingClientRect().top + box.clientTop : 0),
+			};
 		};
 		let frame = 0;
 		const later = () => {
@@ -123,8 +130,8 @@
 		const watch = typeof MutationObserver === "undefined" ? null : new MutationObserver(later);
 		// The groups may come after the list.
 		watch?.observe(el, { childList: true });
-		for (let at = el.parentElement; at; at = at.parentElement)
-			watch?.observe(at, { attributes: true, attributeFilter: ["style", "class"] });
+		for (let up = el.parentElement; up; up = up.parentElement)
+			watch?.observe(up, { attributes: true, attributeFilter: ["style", "class"] });
 		return () => {
 			cancelAnimationFrame(frame);
 			window.removeEventListener("resize", later);
@@ -145,6 +152,8 @@
 	data-row-fit-host=""
 	aria-busy={loading ? "true" : undefined}
 	class={cn("grouped-list", className)}
+	style:--_at-x="{at.x}px"
+	style:--_at-y="{at.y}px"
 	{...rest}
 >
 	{#if loading}

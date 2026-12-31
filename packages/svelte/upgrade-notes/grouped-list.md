@@ -9,6 +9,14 @@
 - Corrected: the `stuck` action now also marks an element stuck after a jump from below the view to
   past its edge (Back, a link into the page). Before, `data-stuck` stayed off until the element's own
   place in the page had been scrolled through the view again. A workaround for that can go.
+- Also in `stuck`: without an `offset` it reads its line again when a `style` or `class` around the
+  element changes, so a head under a `ListHead` knows the height that was measured after it started.
+- What an app can drop once its list is a `GroupedList`: the card it drew around the groups, a part that
+  laid round corners over the pinned head (the list paints the page's ground there), its own `scrollend`
+  or `IntersectionObserver` code that told a head it is pinned, and its group head. A pinned head outside a
+  list keeps a plain `use:stuck` in place of such code.
+- On a page whose ground is a gradient, give it to `--au-page-ground` (outside an `AppShell`'s main, on
+  `html`; in it, on an element there): the strip and the corners at a pinned head show the same part of it.
 - A test that expects the action's observer with a certain `rootMargin` sees another value now:
   `grep -rn "rootMargin" src tests`.
 - Check: a pinned head of your own after opening a link into the middle of the page.

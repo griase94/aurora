@@ -166,6 +166,33 @@ describe("use:stuck", () => {
     node.remove();
   });
 
+  it("reads the edge again when an element around it says how high a bar is", async () => {
+    const frames = async () => {
+      await new Promise((done) => setTimeout(done, 0));
+      await new Promise((done) => requestAnimationFrame(done));
+      await new Promise((done) => setTimeout(done, 0));
+    };
+    const { parent, node } = mount();
+    const margin = () => observers.at(-1)!.options.rootMargin;
+    const action = stuck(node);
+    const before = observers.length;
+    parent.style.setProperty("--list-head-h", "0px");
+    await frames();
+    expect(observers, "the line stands").toHaveLength(before);
+    node.style.top = "56px";
+    document.body.style.setProperty("--list-head-h", "56px");
+    await frames();
+    expect(margin()).toBe("-56px 0px 1000000px 0px");
+    // An offset is what the caller says it is.
+    action.update({ offset: 8 });
+    node.style.top = "90px";
+    document.body.style.setProperty("--list-head-h", "90px");
+    await frames();
+    expect(margin()).toBe("-8px 0px 1000000px 0px");
+    action.destroy();
+    document.body.removeAttribute("style");
+  });
+
   it("adds the scroll container's padding to the node's own edge, not to an offset", () => {
     const { parent, node } = mount();
     parent.style.overflowY = "auto";
