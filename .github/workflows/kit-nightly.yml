@@ -403,21 +403,32 @@ jobs:
   audit:
     name: audit of the lockfile (advisory)
     if: ${{ inputs.only != 'geometry' }}
-    # A red job would hold the release back; the verdict reports it all the same.
+    # Nothing here may hold the release back: a red job would, and so would one
+    # that runs into its limit (it ends "cancelled"). So every step has a limit
+    # of its own, together below the job's, and a failed one is passed over; the
+    # verdict says that the audit did not run to its end.
     continue-on-error: true
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     outputs:
       found: ${{ steps.audit.outputs.found }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        continue-on-error: true
+        timeout-minutes: 5
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        continue-on-error: true
+        timeout-minutes: 5
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        continue-on-error: true
+        timeout-minutes: 5
         with:
           node-version-file: .nvmrc
       - id: audit
+        continue-on-error: true
+        timeout-minutes: 10
         run: node scripts/ci/audit.mjs lock
 
   # Every commit of the repository, not only the tree: a secret that a commit
@@ -542,8 +553,16 @@ jobs:
           $5}"
             fi
           }
+          # An advisory has no merge behind it: the issue names it, and the way out.
+          advisory=""
+          if [ "$(jq -r '."audit-apps".result' <<<"$NEEDS")" = failure ] && [ -n "$AUDIT_APPS" ]; then
+            bad="${bad/audit-apps/audit-apps: $AUDIT_APPS}"
+            advisory="
+
+          \`audit-apps\` turns red without a merge too: a new app would install a version with a security advisory through the packages' own dependencies, and so would every app with the next release. Raise the range in the package's \`package.json\` to a fixed version. When there is none, or the fault cannot reach an app, except it in \`scripts/ci/audit-exceptions.json\` with \`\"apps\": true\`, the reason and a day to look again. \`node scripts/ci/audit.mjs apps\` asks again."
+          fi
           file kit-nightly-red "The kit nightly is red" "$bad" \
-            "Nothing merges until the cause is fixed or reverted, and no release goes out. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it. The next green nightly closes this issue." "$range"
+            "Nothing merges until the cause is fixed or reverted, and no release goes out. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it. The next green nightly closes this issue.$advisory" "$range"
           # After it, and failing nothing: this issue is advice. It lists no
           # merges: they count from the last green night, and a night is green
           # with a red sweep in it, so the cause would be missing. A sweep that
@@ -570,11 +589,12 @@ jobs:
           [ "$audit" != none ] || audit=""
           case "$AUDIT_APPS" in *"could not be read") audit="${audit:+$audit; }$AUDIT_APPS" ;; esac
           file audit-red "The dependency audit is red" "$audit" \
-            "An advisory of level high or critical covers a version in \`pnpm-lock.yaml\`. This stops neither the merges nor a release: advisories come out without a change here, and what a new app would install through the packages is audited apart and does turn the night red. \`node scripts/ci/audit.mjs lock\` asks again, \`pnpm audit --audit-level high\` names the paths.
+            "The brackets above say what it is: an advisory of level high or critical against a version in \`pnpm-lock.yaml\`, an exception that is due, or an audit without an answer. This stops neither the merges nor a release: advisories come out without a change here, and what a new app would install through the packages is audited apart and does turn the night red. \`node scripts/ci/audit.mjs lock\` asks again, \`pnpm audit --audit-level high\` names the paths.
 
           - A fixed version exists: lift that package in the lockfile, and nothing beside it. When a parent's range or an override holds it back, change \`pnpm.overrides\` in \`package.json\`.
           - It cannot reach anyone here, or no fix exists: except it in \`scripts/ci/audit-exceptions.json\` with the reason and a day to look again, and in \`pnpm.auditConfig.ignoreGhsas\`.
           - An exception is due: look again, then lift the package or set a new day.
+          - The audit could not be read or did not run to its end: nothing is known about that night. Run it by hand; when it happens again, look at the job's log.
 
           The next night without a finding closes this issue." ||
             echo "::warning title=audit::the audit's issue could not be written (${audit:-green})"

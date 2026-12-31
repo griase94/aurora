@@ -63,7 +63,9 @@ describe("the findings", () => {
   it("name what an app would install, but not an excepted advisory", () => {
     expect(appFindings(apps, [])).toEqual(["`inner <2.0.0` critical GHSA-a1"]);
     const excepted = { id: "GHSA-a1", reason: "", again: "2999-01-01" };
-    expect(appFindings(apps, [excepted])).toEqual([]);
+    expect(appFindings(apps, [{ ...excepted, apps: true }])).toEqual([]);
+    // One made for the tools here says nothing about an app.
+    expect(appFindings(apps, [excepted])).toHaveLength(1);
   });
 });
 

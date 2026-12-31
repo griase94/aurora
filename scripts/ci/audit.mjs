@@ -24,7 +24,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { listPackages, REPO } from "../lib/packages.mjs";
 
-/** @typedef {{ id: string, reason: string, again: string }} Exception */
+/**
+ * `apps`: the reason holds for an app too. Without it the exception counts for the lockfile alone: what
+ * cannot reach this repository's tools may well reach an app.
+ * @typedef {{ id: string, reason: string, again: string, apps?: boolean }} Exception
+ */
 
 /** @type {Exception[]} */
 export const EXCEPTIONS = JSON.parse(
@@ -77,7 +81,7 @@ export function appFindings(
       .flatMap((v) => v.via)
       .filter((via) => typeof via === "object" && grave(via.severity))
       .map((via) => ({ ...via, id: String(via.url).split("/").at(-1) }))
-      .filter((via) => !exceptions.some((e) => e.id === via.id))
+      .filter((via) => !exceptions.some((e) => e.apps && e.id === via.id))
       .map((via) => line(`${via.name} ${via.range}`, via.severity, via.id)),
   );
 }

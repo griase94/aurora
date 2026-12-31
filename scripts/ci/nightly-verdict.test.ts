@@ -24,7 +24,8 @@ type Step = {
   id?: string;
   if?: string;
   run?: string;
-  "continue-on-error"?: string;
+  "continue-on-error"?: string | boolean;
+  "timeout-minutes"?: number;
   with?: { name?: string; path?: string };
 };
 const workflow = parseYaml(
@@ -37,7 +38,12 @@ const workflow = parseYaml(
 ) as {
   jobs: Record<
     string,
-    { if?: string; "continue-on-error"?: boolean; steps: Step[] }
+    {
+      if?: string;
+      "continue-on-error"?: boolean;
+      "timeout-minutes"?: number;
+      steps: Step[];
+    }
   > & {
     verdict: { if: string; needs: string[]; steps: Step[] };
   };
@@ -224,6 +230,10 @@ describe("the kit nightly's verdict", () => {
     );
     expect(red.code).toBe(1);
     expect(red.calls).toContain("issue create --title The kit nightly is red");
+    expect(red.calls).toContain("(audit-apps: `bits-ui 2` high GHSA-1)");
+    expect(red.calls).toContain("turns red without a merge too");
+    expect(red.calls).toContain('with `"apps": true`, the reason');
+    expect(verdict({ kit: "failure" }).calls).not.toContain("without a merge too");
     expect(red.calls).not.toContain(
       "issue create --title The dependency audit",
     );
@@ -239,8 +249,17 @@ describe("the kit nightly's verdict", () => {
     );
   });
 
-  it("holds no release back when the setup of the lockfile's audit fails", () => {
-    expect(workflow.jobs["audit"]!["continue-on-error"]).toBe(true);
+  it("holds no release back when the lockfile's audit fails or hangs", () => {
+    const job = workflow.jobs["audit"]!;
+    expect(job["continue-on-error"]).toBe(true);
+    // A job at its limit ends "cancelled", which no flag covers: each step ends before.
+    let minutes = 0;
+    for (const step of job.steps) {
+      expect(step["continue-on-error"]).toBe(true);
+      minutes += step["timeout-minutes"]!;
+    }
+    expect(minutes).toBeLessThan(job["timeout-minutes"]!);
+    expect(verdict({ audit: "cancelled" }, { AUDIT: "" }).code).toBe(0);
     expect(workflow.jobs["audit-apps"]!["continue-on-error"]).toBeUndefined();
   });
 

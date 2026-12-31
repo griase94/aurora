@@ -244,7 +244,7 @@ Shared tooling: a change adds a file of its own, never a framework.
 - **A red nightly stops the merges and the day's release.** `kit-nightly.yml` runs the whole kit on `main` every night; when
   it is red, nothing merges until the cause is fixed or reverted. Its summary and its issue list the
   merges since the last green one. A finding of the geometry sweep or an advisory against the lockfile (high and critical) files an issue of its own and stops nothing; an advisory against what a new app installs through the packages makes the night red (`scripts/ci/audit.mjs`).
-  A job that ran out of time is red too (the advisory screenshots aside); a night cancelled as a whole is no verdict. The summary of `changes` in a selected run says
+  A job that ran out of time is red too (the advisory screenshots and the lockfile's audit aside); a night cancelled as a whole is no verdict. The summary of `changes` in a selected run says
   how old the last green night is, and warns after 48 hours.
 - **Public repo, forever:** every commit, commit message and pull request text is published, and
   history cannot be taken back. What never belongs here is listed under "What belongs here". English
