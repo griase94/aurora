@@ -61,11 +61,13 @@ const LINES: Line[][] = [
   ],
 ];
 
-export function demoMonths(lang: DemoLang): DemoMonth[] {
+/** `rows`: at most so many rows a month, whose count and sum follow. */
+export function demoMonths(lang: DemoLang, rows = Infinity): DemoMonth[] {
   const at = lang === "de" ? 1 : 0;
   const month = new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" });
   const day = new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", timeZone: "UTC" });
-  return LINES.map((lines, m) => {
+  return LINES.map((all, m) => {
+    const lines = all.slice(0, rows);
     const key = `2026-0${9 - m}`;
     return {
       key,

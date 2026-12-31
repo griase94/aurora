@@ -18,6 +18,8 @@
     line: { en: "One long list in groups, whose head stays while its rows scroll" },
     keywords: ["grouped list", "month groups", "sectioned list", "letter index"],
     stage: { mode: "inline", width: "narrow" },
+    tileShape: "tall",
+    tileWidth: 300,
     controls: {
       head: { type: "select", options: HEADS, default: "tint" },
       variant: { type: "select", options: ["card", "bare"], default: "card" },
@@ -51,7 +53,7 @@
   </div>
 {/snippet}
 {#snippet tile()}
-  <div class="w-80"><GroupedMonths months={1} linked={false} /></div>
+  <div class="w-full"><GroupedMonths months={2} rows={2} sticky={false} linked={false} /></div>
 {/snippet}
 {#snippet ruleDo()}<div class="w-full"><GroupedMonths months={1} linked={false} /></div>{/snippet}
 {#snippet ruleDont()}

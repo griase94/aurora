@@ -8,12 +8,15 @@
 	let {
 		lang = "en",
 		months = 4,
+		rows,
 		linked = true,
 		...rest
 	}: Omit<GroupedListProps, "label" | "children" | "ref"> & {
 		lang?: DemoLang;
 		/** How many months to draw. */
 		months?: number;
+		/** At most so many rows a month. */
+		rows?: number;
 		linked?: boolean;
 	} = $props();
 
@@ -21,7 +24,7 @@
 </script>
 
 <GroupedList label={lang === "de" ? "Buchungen" : "Bookings"} {...rest}>
-	{#each demoMonths(lang).slice(0, months) as month (month.key)}
+	{#each demoMonths(lang, rows).slice(0, months) as month (month.key)}
 		<ListGroup title={month.title} description={month.count} figure={money(month.cents)} figureLabel={lang === "de" ? "Ergebnis" : "Result"}>
 			{#each month.jobs as job (job.id)}
 				<EntityRow role="listitem" title={job.name} href={linked ? `#${job.id}` : undefined}>
