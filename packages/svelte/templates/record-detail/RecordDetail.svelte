@@ -360,7 +360,7 @@
 		<h1 class="sr-only">Claim</h1>
 		<PageHeader {back}>
 			{#snippet trailing()}<Skeleton shape="block" class="h-15 w-48 md:h-7.5 md:w-64" label="Loading the claim" />{/snippet}
-			{#snippet figure()}<Skeleton shape="block" class="h-7.5 w-20 max-md:mb-7.5" label={null} />{/snippet}
+			{#snippet figure()}<Skeleton shape="block" class="h-7.5 w-20" label={null} />{/snippet}
 			{#snippet meta()}<span class="flex flex-col gap-1.5"><span class="flex h-8 items-center pt-1"><Skeleton lineRole="meta" class="w-48" label={null} /></span><Skeleton lineRole="meta" class="w-56 md:hidden" label={null} /></span>{/snippet}
 		</PageHeader>
 		<div class={COLUMNS}>
