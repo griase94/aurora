@@ -317,6 +317,21 @@ to the top. `navigation="top"` shows no title, its links stand there.
 
 <Canvas of={Stories.BarTitleCompared} sourceState="none" withToolbar={false} />
 
+A page that starts with its content and draws no title line, such as an overview
+with its figures, says so itself: `<PageHeader title="Overview"
+titlePlacement="bar" />`. Once the page has hydrated its title stands in the bar at
+rest with `scrolled`, `phone` and `always` alike, and the pages beside it keep what `titleInBar` says.
+So `phone` is for an app whose pages all want their title in the bar on a phone,
+drawn on the page or not; one page alone needs no other value. Such a title is
+the page's only name in sight. Beside a `scope` it keeps up to 6rem: the search
+field gives way first, then the scope, down to 44 px, and only on a phone too
+narrow for that is the title cut further. Where the title and the arrow of
+`backInBar` do not both have room, the title stays. Where the bar takes no title
+(`never`, `navigation="top"`) the header draws it on the page; so it does in a
+`sidebar` shell below 30rem with a `scope`, once the shell has measured itself.
+
+<Canvas of={Stories.TitleInBar} sourceState="none" withToolbar={false} />
+
 ### The way back in the bar
 
 `backInBar="scrolled"` puts an arrow before the title once the page's heading has
@@ -324,8 +339,9 @@ gone under the bar, for people who read a long record to its end and go back to
 the list. There is nothing to pass here either: it leads where the `PageHeader`'s
 `back` leads. A trail (`breadcrumbs`) has an arrow only where it is narrow enough
 to be one link. A page without a way back has none, and in a header without a
-title the arrow comes when the back link itself has gone under the bar. Such a
-header may stand above a `ListHead` that names the page: the bar takes the title
+title the arrow comes when the back link itself has gone under the bar, and so it
+does with `titlePlacement="bar"`, whose heading is not drawn. A header without a
+title may stand above a `ListHead` that names the page: the bar takes the title
 from the list and the way back from the header, and the arrow stays while the
 list's own line holds the title.
 

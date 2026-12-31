@@ -319,6 +319,176 @@ describe("AppShell in the browser", () => {
       expect(home().hasAttribute("inert")).toBe(false);
     });
 
+    describe("a title that stands in the bar only", () => {
+      const heading = (text: string) => [...document.querySelectorAll("h1")].find((el) => el.textContent === text)!;
+      /** The heading or a box around it is out of sight. */
+      const drawn = (text: string) => heading(text).closest(".away") === null;
+      const resize = (width: number) => {
+        shellWidth = width;
+        observers.forEach((fn) => fn());
+        flushSync();
+      };
+
+      it("shows it at rest, watches nothing, and keeps one heading in a header that takes no room", async () => {
+        render(Host, { props: { items: ITEMS, url: at("/"), title: "Overview", titlePlacement: "bar" } });
+        await tick();
+        expect(title()!.dataset.title).toBe("Overview");
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+        expect(home().hasAttribute("inert")).toBe(true);
+        expect(live()).toHaveLength(0);
+        expect(document.querySelectorAll("h1")).toHaveLength(1);
+        expect(document.querySelector('main [data-slot="page-header"]')!.classList.contains("away")).toBe(true);
+      });
+
+      it.each([{ titleInBar: "never" as const }, { navigation: "top" as const }])("is drawn on the page where the bar takes none: %o", async (props) => {
+        render(Host, { props: { items: ITEMS, url: at("/"), title: "Overview", titlePlacement: "bar", ...props } });
+        await tick();
+        expect(title()).toBeNull();
+        expect(drawn("Overview")).toBe(true);
+      });
+
+      it("is a pane's own business at another heading level: nothing is handed over", async () => {
+        render(Host, { props: { items: ITEMS, url: at("/"), title: "Details", titlePlacement: "bar", headingLevel: 2, titleInBar: "always" } });
+        await tick();
+        expect(title()!.dataset.title).toBe("");
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+        expect(document.querySelector("main h2")!.closest(".away")).toBeNull();
+      });
+
+      it("moves with the shell's prop", async () => {
+        const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Overview", titlePlacement: "bar" } });
+        await tick();
+        const el = heading("Overview");
+        await rerender({ titleInBar: "never" });
+        flushSync();
+        expect(drawn("Overview")).toBe(true);
+        await rerender({ titleInBar: "scrolled" });
+        flushSync();
+        expect(drawn("Overview")).toBe(false);
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+        // The heading itself stays the same element throughout.
+        expect(heading("Overview")).toBe(el);
+      });
+
+      it("is drawn in a narrow sidebar shell with a scope, not beside an empty one", async () => {
+        const { rerender } = render(Host, {
+          props: { items: ITEMS, url: at("/"), navigation: "sidebar", title: "Overview", titlePlacement: "bar", about: "2026" },
+        });
+        await tick();
+        flushSync();
+        expect(drawn("Overview")).toBe(true);
+        resize(480);
+        expect(drawn("Overview")).toBe(false);
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+        resize(479);
+        expect(drawn("Overview")).toBe(true);
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+        await rerender({ about: "" });
+        resize(478);
+        expect(drawn("Overview")).toBe(false);
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+      });
+
+      it("keeps the bar beside a drawn title, whichever came first", async () => {
+        const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Overview", titlePlacement: "bar" } });
+        await tick();
+        const inBar = (words: string) => {
+          expect(title()!.dataset.title).toBe(words);
+          expect(title()!.hasAttribute("data-shown")).toBe(true);
+          expect(drawn(words)).toBe(false);
+        };
+        await rerender({ nextTitle: "Details" });
+        flushSync();
+        inBar("Overview");
+        expect(drawn("Details")).toBe(true);
+        // The other order: the drawn one was there first.
+        await rerender({ title: undefined, nextTitle: undefined });
+        await rerender({ title: "Jobs", titlePlacement: "page" });
+        await rerender({ nextTitle: "Reports", nextPlacement: "bar" });
+        flushSync();
+        inBar("Reports");
+        expect(drawn("Jobs")).toBe(true);
+        // Once it leaves, the drawn one has the bar again, from its own top.
+        await rerender({ nextTitle: undefined });
+        flushSync();
+        expect(title()!.dataset.title).toBe("Jobs");
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+      });
+
+      it("of two the later one has the bar, and the page that leaves does not draw its title meanwhile", async () => {
+        const { rerender } = render(Host, {
+          props: { items: ITEMS, url: at("/"), title: "Overview", titlePlacement: "bar", nextTitle: "Reports", nextPlacement: "bar" },
+        });
+        await tick();
+        flushSync();
+        expect(title()!.dataset.title).toBe("Reports");
+        expect([drawn("Overview"), drawn("Reports")]).toEqual([false, false]);
+        await rerender({ nextPlacement: "page" });
+        flushSync();
+        expect(title()!.dataset.title).toBe("Overview");
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+        expect([drawn("Overview"), drawn("Reports")]).toEqual([false, true]);
+        await rerender({ nextPlacement: "bar" });
+        flushSync();
+        await rerender({ nextTitle: undefined });
+        flushSync();
+        expect(title()!.dataset.title).toBe("Overview");
+        expect(drawn("Overview")).toBe(false);
+      });
+
+      it("without words yet it leaves the bar to a drawn title", async () => {
+        const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Jobs", nextTitle: "", nextPlacement: "bar" } });
+        await tick();
+        flushSync();
+        expect(title()!.dataset.title).toBe("Jobs");
+        await rerender({ nextTitle: "Overview" });
+        flushSync();
+        expect(title()!.dataset.title).toBe("Overview");
+      });
+
+      it("stays while another heading of the page holds its own title out of the bar", async () => {
+        const { rerender } = render(Host, {
+          props: { items: ITEMS, url: at("/"), title: "Members", held: false, nextTitle: "Overview", nextPlacement: "bar" },
+        });
+        await tick();
+        for (const held of [true, false, true]) {
+          await rerender({ held });
+          flushSync();
+          expect(title()!.dataset.title).toBe("Overview");
+          expect(title()!.hasAttribute("data-shown")).toBe(true);
+        }
+      });
+
+      it("changes places with a drawn title, also when the next page comes first, and never shows the brand between two of its kind", async () => {
+        const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), title: "Overview", titlePlacement: "bar" } });
+        await tick();
+        const gaps: string[] = [];
+        const seen = new MutationObserver(() => gaps.push(title()!.hasAttribute("data-shown") ? title()!.dataset.title! : "none"));
+        seen.observe(title()!, { attributes: true });
+        // To another one of its kind, which comes before the first one leaves.
+        await rerender({ nextTitle: "Reports", nextPlacement: "bar" });
+        flushSync();
+        await rerender({ title: undefined });
+        flushSync();
+        await tick();
+        expect(new Set(gaps)).toEqual(new Set(["Reports"]));
+        seen.disconnect();
+        // To a page that draws its title, from its own top.
+        await rerender({ title: undefined, nextTitle: "Jobs", nextPlacement: "page" });
+        flushSync();
+        expect(title()!.hasAttribute("data-shown")).toBe(false);
+        expect(live()).toHaveLength(1);
+        say(20);
+        expect(title()!.dataset.title).toBe("Jobs");
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+        // And back to one in the bar only.
+        await rerender({ nextPlacement: "bar" });
+        flushSync();
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+        expect(live()).toHaveLength(0);
+      });
+    });
+
     describe("with the way back", () => {
       const BACK = { href: "/jobs", label: "Jobs" };
       const arrow = () => document.querySelector<HTMLAnchorElement>('[data-slot="app-shell-back"]');
@@ -370,6 +540,37 @@ describe("AppShell in the browser", () => {
         say(20);
         expect(arrow()).not.toBeNull();
         expect(title()!.hasAttribute("data-shown")).toBe(false);
+      });
+
+      it("watches the back link under a title that stands in the bar only", async () => {
+        const { rerender } = render(Host, {
+          props: { items: ITEMS, url: at("/"), title: "Overview", titlePlacement: "bar", back: BACK, backInBar: "scrolled" },
+        });
+        await measure();
+        expect(live().map((w) => w.el?.getAttribute("data-slot"))).toEqual(["page-header-back"]);
+        expect(arrow()).toBeNull();
+        sayOf(LINK, 20);
+        expect(arrow()).not.toBeNull();
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+        sayOf(LINK, 200);
+        expect(arrow()).toBeNull();
+        expect(title()!.hasAttribute("data-shown")).toBe(true);
+        // A drawn header that comes later brings neither its title nor its way.
+        await rerender({ nextTitle: "Details", nextBack: { href: "/other", label: "Other" } });
+        await measure();
+        sayOf(LINK, 20);
+        expect(title()!.dataset.title).toBe("Overview");
+        expect(arrow()!.getAttribute("href")).toBe("/jobs");
+        await rerender({ back: undefined });
+        await measure();
+        expect(arrow()).toBeNull();
+        expect(live()).toHaveLength(0);
+        await rerender({ nextTitle: undefined, nextBack: undefined, back: BACK });
+        await measure();
+        // Drawn again, its heading is what both wait for.
+        await rerender({ titlePlacement: "page" });
+        await measure();
+        expect(live().map((w) => w.el?.tagName)).toEqual(["H1"]);
       });
 
       it("leaves the bar its title when a header without one comes later", async () => {
