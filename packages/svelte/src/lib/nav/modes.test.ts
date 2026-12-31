@@ -91,6 +91,55 @@ describe("navMode with sidebarFrom", () => {
   });
 });
 
+describe("navMode with railFrom", () => {
+  it("moves the end of the phone form for every navigation", () => {
+    const md = { railFrom: "md" } as const;
+    expect(navMode(700, { ...md, bottomItems: true })).toBe("bottom");
+    expect(navMode(700, md)).toBe("drawer");
+    expect(navMode(767, md)).toBe("drawer");
+    expect(navMode(768, md)).toBe("rail");
+    expect(navMode(700, { ...md, navigation: "sidebar" })).toBe("rail");
+    expect(navMode(768, { ...md, navigation: "sidebar" })).toBe("sidebar");
+    const drawer = { ...md, navigation: "drawer", bottomItems: true } as const;
+    expect(navMode(767, drawer)).toBe("bottom");
+    expect(navMode(768, drawer)).toBe("drawer");
+  });
+
+  it("reads a length in rem or px", () => {
+    expect(navMode(703, { railFrom: "44rem" })).toBe("drawer");
+    expect(navMode(704, { railFrom: "44rem" })).toBe("rail");
+    expect(navMode(744, { railFrom: "744px" })).toBe("rail");
+    expect(navMode(960, { railFrom: "md", rootFontPx: 20 })).toBe("rail");
+    expect(navMode(959, { railFrom: "md", rootFontPx: 20 })).toBe("drawer");
+  });
+
+  it("counts a length under 40rem and any other value as sm", () => {
+    for (const railFrom of ["30rem", "600px", "50%", "lg"]) {
+      expect(navMode(639, { railFrom })).toBe("drawer");
+      expect(navMode(640, { railFrom })).toBe("rail");
+    }
+  });
+
+  it("counts a length over 48rem as md", () => {
+    for (const railFrom of ["49rem", "80rem", "1000px"]) {
+      expect(navMode(767, { railFrom })).toBe("drawer");
+      expect(navMode(768, { railFrom })).toBe("rail");
+    }
+  });
+
+  it("leaves no rail where it ends at or above sidebarFrom", () => {
+    for (const sidebarFrom of ["44rem", "48rem"])
+      for (let w = 320; w <= 1600; w += 8) {
+        const o = { railFrom: "md", sidebarFrom, bottomItems: true };
+        const wide = w >= 768;
+        expect(navMode(w, o)).toBe(wide ? "sidebar" : "bottom");
+        expect(navMode(w, { ...o, sidebarCollapsed: true })).toBe(
+          wide ? "rail" : "bottom",
+        );
+      }
+  });
+});
+
 describe("NAV_WIDTHS", () => {
   it("lists every width with its pixel equivalent at 16px", () => {
     for (const key of Object.keys(NAV_WIDTHS) as (keyof typeof NAV_WIDTHS)[])

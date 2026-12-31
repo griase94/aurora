@@ -52,7 +52,7 @@
 		],
 		canon: [
 			{ size: "top bar", classes: "--au-app-shell-topbar-height (4.25rem over a sheet, else 3.5rem), sticky, never hides on scroll", guard: "app-shell.spec.ts" },
-			{ size: "rail", classes: "--au-app-shell-rail-width (4rem; 6rem with labels) from a 40rem shell", guard: "app-shell.spec.ts" },
+			{ size: "rail", classes: "--au-app-shell-rail-width (4rem; 6rem with labels) from a 40rem shell (railFrom)", guard: "app-shell.spec.ts" },
 			{ size: "sidebar", classes: "--au-app-shell-sidebar-width (15rem) from a 75rem shell (sidebarFrom), pinned to the inline start", guard: "app-shell.spec.ts" },
 			{ size: "drawer", classes: "min(20rem, 100% - 3.5rem), from the inline end with a bottom bar, else from the inline start", guard: "app-shell.spec.ts" },
 		],
@@ -188,13 +188,14 @@
 			scroll: { control: "inline-radio", options: ["document", "main"] },
 			// Named as a string: read from the prop, the type is a list, and a length from the URL would be dropped.
 			sidebarFrom: { control: "text", type: "string" },
+			railFrom: { control: "text", type: "string" },
 			pending: { control: "boolean" },
 			navMark: { control: "inline-radio", options: ["tint", "ink", "bar"] },
 			subitemHeight: { control: "text", type: "string" },
 			frame: { control: "inline-radio", options: ["sheet", "tone", "blend"] },
 			actionLook: { control: "inline-radio", options: ["tint", "raised", "seated"] },
 		} as never,
-		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false, navMark: "tint", subitemHeight: "compact", frame: "sheet", actionLook: "tint" } as never,
+		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", railFrom: "sm", pending: false, navMark: "tint", subitemHeight: "compact", frame: "sheet", actionLook: "tint" } as never,
 	});
 </script>
 
@@ -341,6 +342,7 @@
 				url={pageOf("playground", "/jobs/open")}
 				navigation={a.navigation as never}
 				sidebarFrom={a.sidebarFrom as string}
+				railFrom={a.railFrom as string}
 				scroll={a.scroll as never}
 				pending={a.pending as boolean}
 				navMark={a.navMark as never}
@@ -704,6 +706,28 @@
 			</AppShell>
 		{/snippet}
 		{@render box(ctx.viewMode, 1100, body)}
+	{/snippet}
+</Story>
+
+<!-- A small tablet held upright keeps the phone's form: the bar leaves the page the whole width and the action under the thumb. -->
+<Story name="Rail from 48rem" exportName="RailFrom" tags={["!dev"]} argTypes={{ pinned: { control: "inline-radio", options: ["none", "selection", "actions"] } } as never} args={{ railFrom: "md", pinned: "none" } as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{#snippet body()}
+			<AppShell items={FIELD_NAV} bottomItems={BOTTOM} navigation={a.navigation as never} railFrom={a.railFrom as string} sidebarFrom={a.sidebarFrom as string} url={pageOf("rail-from", "/jobs/open")} onclick={follow("rail-from")} action={newJob} command={search} account={me}>
+				<PageShell>
+					<div class="flex flex-col gap-4">{@render jobs("Open jobs", false)}</div>
+				</PageShell>
+				{#if a.pinned === "selection"}
+					<SelectionBar placement="dock" count={3} commitLabel="Assign to a technician" oncommit={() => {}} onexit={() => {}} />
+				{:else if a.pinned === "actions"}
+					<StickyActionBar desktop="inset">
+						{#snippet actions()}<Button>Save job</Button>{/snippet}
+					</StickyActionBar>
+				{/if}
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 700, body)}
 	{/snippet}
 </Story>
 

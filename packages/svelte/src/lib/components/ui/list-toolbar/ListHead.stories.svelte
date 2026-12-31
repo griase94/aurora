@@ -306,7 +306,7 @@
 		{ value: "newest", label: "Newest first" },
 		{ value: "amount", label: "Amount" },
 	];
-	type BarPlaceArgs = { pinAt: "under-bar" | "bar"; scroll: "document" | "main"; heads: "months" | "columns"; selection: boolean; sticky: boolean; title: string; navigation: "auto" | "top"; banner: boolean; primary: "none" | "square" | "wide"; listed: boolean };
+	type BarPlaceArgs = { pinAt: "under-bar" | "bar"; scroll: "document" | "main"; heads: "months" | "columns"; selection: boolean; sticky: boolean; title: string; navigation: "auto" | "top"; railFrom: string; banner: boolean; primary: "none" | "square" | "wide"; listed: boolean };
 </script>
 
 <script lang="ts">
@@ -841,8 +841,8 @@
 	name="In bar's place"
 	exportName="InBarPlace"
 	parameters={{ layout: "fullscreen" }}
-	argTypes={{ pinAt: { control: "inline-radio", options: ["under-bar", "bar"] }, scroll: { control: "inline-radio", options: ["document", "main"] }, heads: { control: "inline-radio", options: ["months", "columns"] }, navigation: { control: "inline-radio", options: ["auto", "top"] }, selection: { control: "boolean" }, banner: { control: "boolean" }, primary: { control: "inline-radio", options: ["none", "square", "wide"] }, listed: { control: "boolean" } } as never}
-	args={{ title: "Invoices", pinAt: "bar", scroll: "document", heads: "months", navigation: "auto", selection: false, sticky: true, banner: false, primary: "none", listed: true } as never}
+	argTypes={{ pinAt: { control: "inline-radio", options: ["under-bar", "bar"] }, scroll: { control: "inline-radio", options: ["document", "main"] }, heads: { control: "inline-radio", options: ["months", "columns"] }, navigation: { control: "inline-radio", options: ["auto", "top"] }, railFrom: { control: "text", type: "string" }, selection: { control: "boolean" }, banner: { control: "boolean" }, primary: { control: "inline-radio", options: ["none", "square", "wide"] }, listed: { control: "boolean" } } as never}
+	args={{ title: "Invoices", pinAt: "bar", scroll: "document", heads: "months", navigation: "auto", railFrom: "sm", selection: false, sticky: true, banner: false, primary: "none", listed: true } as never}
 >
 	{#snippet template(args)}
 		{@const a = args as unknown as BarPlaceArgs}
@@ -854,11 +854,13 @@
 				items={FIELD_NAV}
 				bottomItems={a.navigation === "top" ? undefined : ["dashboard", "jobs", "schedule"]}
 				navigation={a.navigation === "top" ? "top" : undefined}
+				railFrom={a.railFrom}
 				url={INVOICES_URL}
 				scroll={a.scroll}
 				banner={a.banner ? offlineBand : undefined}
 			>
-				<div class="px-4 py-6 sm:px-6">
+				<!-- The gutter goes by the page's width. A frame of the app's own names it, so the line in the bar's place reaches as far. -->
+				<div class={a.railFrom === "sm" ? "px-4 py-6 sm:px-6" : "px-4 py-6 sm:px-6 sm:[--au-page-pad:1.5rem]"}>
 					{#if a.listed}
 					<ListHead
 						title={a.title}
