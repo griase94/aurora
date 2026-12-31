@@ -78,7 +78,7 @@ describe("EntityList", () => {
       await rerender({ loading: true });
       expect(list().hasAttribute("data-loading")).toBe(true);
       expect(list().getAttribute("data-row-band")).toBe(kept);
-      await rerender({ label: "Andere Liste" });
+      await rerender({ class: "other" });
       expect(list().getAttribute("data-row-band")).toBe(kept);
     },
   );
