@@ -242,11 +242,33 @@ export function appPathsIn(
   return out;
 }
 
+/** A folder of the application as a whole piece of a string: `"src"`, `/tools/`, `}static/`. */
+const APP_WORD = /["'`/}](src|tools|static|tests)["'`/$]/;
+/** A string that starts as `$lib` or as a relative path does. */
+const SPECIFIER = /["'`]((?:\$lib|\.\.?\/)[^"'`]*)/g;
+
+/**
+ * Whether a source holds any text a finding can come from. Every finding is a
+ * string that names one of the folders above, `$lib`, or a relative path out
+ * of the kit, so a source without one needs no parsing. Parsing is nearly the
+ * whole cost of the scan, and most files hold none. It may say yes too often
+ * (a comment counts), never no where the parser would find something.
+ */
+function mayReachTheApp(file: string, source: string): boolean {
+  const code = codeOf(file, source);
+  if (APP_WORD.test(code)) return true;
+  for (const [, text = ""] of code.matchAll(SPECIFIER))
+    if (leavesTheKit(file, text)) return true;
+  return false;
+}
+
 export function offendersOf(
   file: string,
   source: string,
   neverMoves?: NeverMoves,
 ): string[] {
+  // `neverMoves` judges any path, so with one every source is parsed.
+  if (!neverMoves && !mayReachTheApp(file, source)) return [];
   const out: string[] = [];
   for (const spec of scriptsOf(file, source).flatMap(importsOf)) {
     const why = leavesTheKit(file, spec);
