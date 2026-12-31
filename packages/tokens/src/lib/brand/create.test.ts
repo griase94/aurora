@@ -861,7 +861,7 @@ describe("a brand is data", () => {
         if (t.type !== "color" || t.tier === "ref") continue;
         // A cool slate even without a hue in the brand, because a plain grey fill reads as
         // switched off. Every role that reads it is walked here and shows none of it by default.
-        if (t.name === "au-quiet-source") continue;
+        if (t.name === "au-quiet-source" || t.name === "au-quiet-hue") continue;
         if (
           /^au-(critical|warn|info|success|tones)-|^au-(chart|figure)-(negative|positive)/.test(
             t.name,

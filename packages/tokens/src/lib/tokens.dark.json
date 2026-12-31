@@ -1187,6 +1187,24 @@
         }
       }
     },
+    "au-quiet-hue": {
+      "$description": "the hue the quiet roles mix: the brand's, or its quiet ink where its stylesheet is older than the slot",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7158, 0.6326, 0.9619],
+        "alpha": 1,
+        "hex": "#b7a1f5"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-quiet-source, var(--au-ink-3))"
+          }
+        }
+      }
+    },
     "au-quiet-ground": {
       "$description": "ground of a quiet surface: a well, a note, a neutral chip",
       "$type": "color",
@@ -1200,7 +1218,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in srgb, light-dark(color-mix(in oklab, var(--au-quiet-source) 8%, transparent), color-mix(in srgb, color-mix(in srgb, var(--au-quiet-source) 9%, var(--au-ref-black)) 38%, transparent)) var(--au-quiet-sink), color-mix(in oklab, var(--au-quiet-source) var(--au-quiet-layer), transparent)))"
+            "light": "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in srgb, light-dark(color-mix(in oklab, var(--au-quiet-hue) 8%, transparent), color-mix(in srgb, color-mix(in srgb, var(--au-quiet-hue) 9%, var(--au-ref-black)) 38%, transparent)) var(--au-quiet-sink), color-mix(in oklab, var(--au-quiet-hue) var(--au-quiet-layer), transparent)))"
           }
         }
       }
@@ -1218,7 +1236,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-source) 10%, transparent))"
+            "light": "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-hue) 10%, transparent))"
           },
           "deprecatedAliases": ["--secondary"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -1238,7 +1256,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in srgb, var(--au-surface-raised) var(--au-quiet-fixed), color-mix(in srgb, color-mix(in oklab, var(--au-quiet-source) 11%, transparent) var(--au-quiet-plain), light-dark(var(--au-surface-raised), color-mix(in oklab, var(--au-quiet-source) 14%, transparent))))"
+            "light": "color-mix(in srgb, var(--au-surface-raised) var(--au-quiet-fixed), color-mix(in srgb, color-mix(in oklab, var(--au-quiet-hue) 11%, transparent) var(--au-quiet-plain), light-dark(var(--au-surface-raised), color-mix(in oklab, var(--au-quiet-hue) 14%, transparent))))"
           }
         }
       }
@@ -1256,7 +1274,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in srgb, color-mix(in oklab, var(--au-quiet-source) 11%, transparent) var(--au-quiet-paper), var(--au-quiet-icon))"
+            "light": "color-mix(in srgb, color-mix(in oklab, var(--au-quiet-hue) 11%, transparent) var(--au-quiet-paper), var(--au-quiet-icon))"
           }
         }
       }
@@ -1274,7 +1292,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "light-dark(color-mix(in oklab, var(--au-quiet-source) var(--au-quiet-line), transparent), color-mix(in srgb, color-mix(in oklab, var(--au-quiet-source) 30%, transparent) var(--au-quiet-sink), color-mix(in oklab, var(--au-quiet-source) var(--au-quiet-line), transparent)))"
+            "light": "light-dark(color-mix(in oklab, var(--au-quiet-hue) var(--au-quiet-line), transparent), color-mix(in srgb, color-mix(in oklab, var(--au-quiet-hue) 30%, transparent) var(--au-quiet-sink), color-mix(in oklab, var(--au-quiet-hue) var(--au-quiet-line), transparent)))"
           }
         }
       }
@@ -1310,7 +1328,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-source) 7%, var(--au-surface)))"
+            "light": "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-hue) 7%, var(--au-surface)))"
           }
         }
       }
@@ -1328,7 +1346,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in srgb, var(--au-state-hover) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-source) 8%, transparent))"
+            "light": "color-mix(in srgb, var(--au-state-hover) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-hue) 8%, transparent))"
           }
         }
       }
@@ -1346,7 +1364,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in srgb, var(--au-state-press) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-source) 16%, transparent))"
+            "light": "color-mix(in srgb, var(--au-state-press) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-hue) 16%, transparent))"
           }
         }
       }
@@ -1364,7 +1382,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in srgb, var(--au-surface-hover) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-source) 8%, transparent))"
+            "light": "color-mix(in srgb, var(--au-surface-hover) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-hue) 8%, transparent))"
           },
           "deprecatedAliases": ["--muted", "--accent"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -3618,7 +3636,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in srgb, light-dark(var(--au-surface-raised), color-mix(in srgb, color-mix(in oklab, var(--au-quiet-source) 45%, var(--au-ref-white)) 9%, transparent)) var(--au-quiet-paper), var(--au-quiet-ground))"
+            "light": "color-mix(in srgb, light-dark(var(--au-surface-raised), color-mix(in srgb, color-mix(in oklab, var(--au-quiet-hue) 45%, var(--au-ref-white)) 9%, transparent)) var(--au-quiet-paper), var(--au-quiet-ground))"
           }
         }
       }
@@ -3793,7 +3811,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in srgb, color-mix(in srgb, var(--au-ink-1) 7%, var(--au-surface-raised)) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-source) 13%, transparent))"
+            "light": "color-mix(in srgb, color-mix(in srgb, var(--au-ink-1) 7%, var(--au-surface-raised)) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-hue) 13%, transparent))"
           },
           "deprecatedAliases": ["--pill-count"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -5272,7 +5290,7 @@
         "--au-quiet-elev": {
           "type": "shadow",
           "description": "the depth of a quiet surface: shade inside where it is let in, else none",
-          "light": "inset 0 1.5px 3px light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-quiet-source) 22%, transparent) var(--au-quiet-sink), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-black) 50%, transparent) var(--au-quiet-sink), transparent)), inset 0 -1px 0 light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 80%, transparent) var(--au-quiet-sink), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 8%, transparent) var(--au-quiet-sink), transparent))"
+          "light": "inset 0 1.5px 3px light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-quiet-hue) 22%, transparent) var(--au-quiet-sink), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-black) 50%, transparent) var(--au-quiet-sink), transparent)), inset 0 -1px 0 light-dark(color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 80%, transparent) var(--au-quiet-sink), transparent), color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) 8%, transparent) var(--au-quiet-sink), transparent))"
         },
         "--au-quiet-tile-elev": {
           "type": "shadow",

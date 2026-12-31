@@ -553,6 +553,9 @@
     "--au-quiet-hover": {
       "source": "core.css"
     },
+    "--au-quiet-hue": {
+      "source": "core.css"
+    },
     "--au-quiet-icon": {
       "source": "core.css"
     },

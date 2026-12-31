@@ -205,7 +205,7 @@
         "--ease-*": "c07d32f1",
         "--au-focus-ring": "5817b908",
         "--au-pill-fill-on": "94b17761",
-        "--au-quiet-*": "05b555f0"
+        "--au-quiet-*": "4bd7795f"
       },
       "parts": {
         "--au-field-*": "33a6bebc",
@@ -214,7 +214,7 @@
         "--press-scale": "99c52e20",
         "--dur-*": "61b0b4bd",
         "--ease-*": "e3854e1d",
-        "--au-quiet-*": "bba71411"
+        "--au-quiet-*": "7e7c250c"
       }
     },
     "Do's and Don'ts": {

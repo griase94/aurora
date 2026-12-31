@@ -127,6 +127,8 @@
     );
 
     /* ── Surfaces ── */
+    /* the hue the quiet roles mix: the brand's, or its quiet ink where its stylesheet is older than the slot */
+    --au-quiet-hue: var(--au-quiet-source, var(--au-ink-3));
     /* ground of a quiet surface: a well, a note, a neutral chip */
     --au-quiet-ground: color-mix(
       in srgb,
@@ -134,10 +136,10 @@
       color-mix(
         in srgb,
         light-dark(
-            color-mix(in oklab, var(--au-quiet-source) 8%, transparent),
+            color-mix(in oklab, var(--au-quiet-hue) 8%, transparent),
             color-mix(
               in srgb,
-              color-mix(in srgb, var(--au-quiet-source) 9%, var(--au-ref-black))
+              color-mix(in srgb, var(--au-quiet-hue) 9%, var(--au-ref-black))
                 38%,
               transparent
             )
@@ -145,7 +147,7 @@
           var(--au-quiet-sink),
         color-mix(
           in oklab,
-          var(--au-quiet-source) var(--au-quiet-layer),
+          var(--au-quiet-hue) var(--au-quiet-layer),
           transparent
         )
       )
@@ -157,8 +159,7 @@
           var(--au-surface-raised),
           color-mix(
             in srgb,
-            color-mix(in oklab, var(--au-quiet-source) 45%, var(--au-ref-white))
-              9%,
+            color-mix(in oklab, var(--au-quiet-hue) 45%, var(--au-ref-white)) 9%,
             transparent
           )
         )
@@ -169,7 +170,7 @@
     --au-quiet-track: color-mix(
       in srgb,
       var(--au-surface-sunken) var(--au-quiet-fixed),
-      color-mix(in oklab, var(--au-quiet-source) 10%, transparent)
+      color-mix(in oklab, var(--au-quiet-hue) 10%, transparent)
     );
     /* ground of the icon box in a quiet surface: the card's in Light and a step up in Dark, tinted where the surface has hardly a fill */
     --au-quiet-icon: color-mix(
@@ -177,18 +178,18 @@
       var(--au-surface-raised) var(--au-quiet-fixed),
       color-mix(
         in srgb,
-        color-mix(in oklab, var(--au-quiet-source) 11%, transparent)
+        color-mix(in oklab, var(--au-quiet-hue) 11%, transparent)
           var(--au-quiet-plain),
         light-dark(
           var(--au-surface-raised),
-          color-mix(in oklab, var(--au-quiet-source) 14%, transparent)
+          color-mix(in oklab, var(--au-quiet-hue) 14%, transparent)
         )
       )
     );
     /* ground of the icon box in a tile one can press */
     --au-quiet-tile-icon: color-mix(
       in srgb,
-      color-mix(in oklab, var(--au-quiet-source) 11%, transparent)
+      color-mix(in oklab, var(--au-quiet-hue) 11%, transparent)
         var(--au-quiet-paper),
       var(--au-quiet-icon)
     );
@@ -196,16 +197,16 @@
     --au-quiet-edge: light-dark(
       color-mix(
         in oklab,
-        var(--au-quiet-source) var(--au-quiet-line),
+        var(--au-quiet-hue) var(--au-quiet-line),
         transparent
       ),
       color-mix(
         in srgb,
-        color-mix(in oklab, var(--au-quiet-source) 30%, transparent)
+        color-mix(in oklab, var(--au-quiet-hue) 30%, transparent)
           var(--au-quiet-sink),
         color-mix(
           in oklab,
-          var(--au-quiet-source) var(--au-quiet-line),
+          var(--au-quiet-hue) var(--au-quiet-line),
           transparent
         )
       )
@@ -222,7 +223,7 @@
         light-dark(
           color-mix(
             in srgb,
-            color-mix(in srgb, var(--au-quiet-source) 22%, transparent)
+            color-mix(in srgb, var(--au-quiet-hue) 22%, transparent)
               var(--au-quiet-sink),
             transparent
           ),
@@ -303,25 +304,25 @@
     --au-quiet-band: color-mix(
       in srgb,
       var(--au-surface-sunken) var(--au-quiet-fixed),
-      color-mix(in oklab, var(--au-quiet-source) 7%, var(--au-surface))
+      color-mix(in oklab, var(--au-quiet-hue) 7%, var(--au-surface))
     );
     /* the layer a pressable quiet surface gets under a pointer, in its own hue */
     --au-quiet-film: color-mix(
       in srgb,
       var(--au-state-hover) var(--au-quiet-fixed),
-      color-mix(in oklab, var(--au-quiet-source) 8%, transparent)
+      color-mix(in oklab, var(--au-quiet-hue) 8%, transparent)
     );
     /* the layer a pressable quiet surface gets while it is held */
     --au-quiet-film-press: color-mix(
       in srgb,
       var(--au-state-press) var(--au-quiet-fixed),
-      color-mix(in oklab, var(--au-quiet-source) 16%, transparent)
+      color-mix(in oklab, var(--au-quiet-hue) 16%, transparent)
     );
     /* ground of a row, a menu item or a ghost control under a pointer */
     --au-quiet-hover: color-mix(
       in srgb,
       var(--au-surface-hover) var(--au-quiet-fixed),
-      color-mix(in oklab, var(--au-quiet-source) 8%, transparent)
+      color-mix(in oklab, var(--au-quiet-hue) 8%, transparent)
     );
 
     /* ── Edges ── */
@@ -751,7 +752,7 @@
       in srgb,
       color-mix(in srgb, var(--au-ink-1) 7%, var(--au-surface-raised))
         var(--au-quiet-fixed),
-      color-mix(in oklab, var(--au-quiet-source) 13%, transparent)
+      color-mix(in oklab, var(--au-quiet-hue) 13%, transparent)
     );
     /* ground of a chosen pill: the chosen tint, nothing under the fill */
     --au-pill-on-ground: color-mix(
@@ -2689,10 +2690,10 @@
       color-mix(
         in srgb,
         light-dark(
-            color-mix(in oklab, var(--au-quiet-source) 8%, transparent),
+            color-mix(in oklab, var(--au-quiet-hue) 8%, transparent),
             color-mix(
               in srgb,
-              color-mix(in srgb, var(--au-quiet-source) 9%, var(--au-ref-black))
+              color-mix(in srgb, var(--au-quiet-hue) 9%, var(--au-ref-black))
                 38%,
               transparent
             )
@@ -2700,7 +2701,7 @@
           var(--au-quiet-sink),
         color-mix(
           in oklab,
-          var(--au-quiet-source) var(--au-quiet-layer),
+          var(--au-quiet-hue) var(--au-quiet-layer),
           transparent
         )
       )
@@ -2711,8 +2712,7 @@
           var(--au-surface-raised),
           color-mix(
             in srgb,
-            color-mix(in oklab, var(--au-quiet-source) 45%, var(--au-ref-white))
-              9%,
+            color-mix(in oklab, var(--au-quiet-hue) 45%, var(--au-ref-white)) 9%,
             transparent
           )
         )
@@ -2722,40 +2722,40 @@
     --au-quiet-track: color-mix(
       in srgb,
       var(--au-surface-sunken) var(--au-quiet-fixed),
-      color-mix(in oklab, var(--au-quiet-source) 10%, transparent)
+      color-mix(in oklab, var(--au-quiet-hue) 10%, transparent)
     );
     --au-quiet-icon: color-mix(
       in srgb,
       var(--au-surface-raised) var(--au-quiet-fixed),
       color-mix(
         in srgb,
-        color-mix(in oklab, var(--au-quiet-source) 11%, transparent)
+        color-mix(in oklab, var(--au-quiet-hue) 11%, transparent)
           var(--au-quiet-plain),
         light-dark(
           var(--au-surface-raised),
-          color-mix(in oklab, var(--au-quiet-source) 14%, transparent)
+          color-mix(in oklab, var(--au-quiet-hue) 14%, transparent)
         )
       )
     );
     --au-quiet-tile-icon: color-mix(
       in srgb,
-      color-mix(in oklab, var(--au-quiet-source) 11%, transparent)
+      color-mix(in oklab, var(--au-quiet-hue) 11%, transparent)
         var(--au-quiet-paper),
       var(--au-quiet-icon)
     );
     --au-quiet-edge: light-dark(
       color-mix(
         in oklab,
-        var(--au-quiet-source) var(--au-quiet-line),
+        var(--au-quiet-hue) var(--au-quiet-line),
         transparent
       ),
       color-mix(
         in srgb,
-        color-mix(in oklab, var(--au-quiet-source) 30%, transparent)
+        color-mix(in oklab, var(--au-quiet-hue) 30%, transparent)
           var(--au-quiet-sink),
         color-mix(
           in oklab,
-          var(--au-quiet-source) var(--au-quiet-line),
+          var(--au-quiet-hue) var(--au-quiet-line),
           transparent
         )
       )
@@ -2770,7 +2770,7 @@
         light-dark(
           color-mix(
             in srgb,
-            color-mix(in srgb, var(--au-quiet-source) 22%, transparent)
+            color-mix(in srgb, var(--au-quiet-hue) 22%, transparent)
               var(--au-quiet-sink),
             transparent
           ),
@@ -2848,28 +2848,28 @@
     --au-quiet-band: color-mix(
       in srgb,
       var(--au-surface-sunken) var(--au-quiet-fixed),
-      color-mix(in oklab, var(--au-quiet-source) 7%, var(--au-surface))
+      color-mix(in oklab, var(--au-quiet-hue) 7%, var(--au-surface))
     );
     --au-quiet-film: color-mix(
       in srgb,
       var(--au-state-hover) var(--au-quiet-fixed),
-      color-mix(in oklab, var(--au-quiet-source) 8%, transparent)
+      color-mix(in oklab, var(--au-quiet-hue) 8%, transparent)
     );
     --au-quiet-film-press: color-mix(
       in srgb,
       var(--au-state-press) var(--au-quiet-fixed),
-      color-mix(in oklab, var(--au-quiet-source) 16%, transparent)
+      color-mix(in oklab, var(--au-quiet-hue) 16%, transparent)
     );
     --au-quiet-hover: color-mix(
       in srgb,
       var(--au-surface-hover) var(--au-quiet-fixed),
-      color-mix(in oklab, var(--au-quiet-source) 8%, transparent)
+      color-mix(in oklab, var(--au-quiet-hue) 8%, transparent)
     );
     --au-pill-count: color-mix(
       in srgb,
       color-mix(in srgb, var(--au-ink-1) 7%, var(--au-surface-raised))
         var(--au-quiet-fixed),
-      color-mix(in oklab, var(--au-quiet-source) 13%, transparent)
+      color-mix(in oklab, var(--au-quiet-hue) 13%, transparent)
     );
     --au-neutral-edge: color-mix(
       in srgb,

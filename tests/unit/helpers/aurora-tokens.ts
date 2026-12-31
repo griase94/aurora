@@ -147,6 +147,9 @@ export function resolveValue(raw: string, mode: Tokens, seen = 0): string {
 
   const varOnly = value.match(/^var\(\s*(--[\w-]+)\s*\)$/);
   if (varOnly) return px(varOnly[1]!, mode, seen + 1);
+  const orElse = value.match(/^var\(\s*(--[\w-]+)\s*,(.*)\)$/);
+  if (orElse)
+    return resolveValue(mode[orElse[1]!] ?? orElse[2]!, mode, seen + 1);
 
   // oklch(L C H): the token layer writes perceptual values directly.
   const lch = value.match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/);

@@ -203,12 +203,12 @@ const toneKnob = <A extends LookAxisName>(
 
 /** The quiet hue at a share, as a layer over whatever lies under it. */
 const quietLayer = (pct: string) =>
-  `color-mix(in oklab, var(--au-quiet-source) ${pct}, transparent)`;
+  `color-mix(in oklab, var(--au-quiet-hue) ${pct}, transparent)`;
 /** A quiet surface's own ground, where it has one. */
 const QUIET_PAPER =
-  "light-dark(var(--au-surface-raised), color-mix(in srgb, color-mix(in oklab, var(--au-quiet-source) 45%, var(--au-ref-white)) 9%, transparent))";
+  "light-dark(var(--au-surface-raised), color-mix(in srgb, color-mix(in oklab, var(--au-quiet-hue) 45%, var(--au-ref-white)) 9%, transparent))";
 /** The ground of a surface let into its own: a shallow tint in Light, shade in Dark. */
-const QUIET_SUNK = `light-dark(${quietLayer("8%")}, color-mix(in srgb, color-mix(in srgb, var(--au-quiet-source) 9%, var(--au-ref-black)) 38%, transparent))`;
+const QUIET_SUNK = `light-dark(${quietLayer("8%")}, color-mix(in srgb, color-mix(in srgb, var(--au-quiet-hue) 9%, var(--au-ref-black)) 38%, transparent))`;
 /** The box round an icon on a filled surface: paper in Light, a step up in Dark. */
 const QUIET_PLATE = `light-dark(var(--au-surface-raised), ${quietLayer("14%")})`;
 /** A shade of a quiet surface's depth: an alpha per mode, times the knob. */
@@ -226,7 +226,7 @@ const quietShade = (
 
 /** What a surface let into its ground shows inside: shade above, light below. */
 const QUIET_SINK_SHADE = [
-  `inset 0 1.5px 3px ${quietShade("sink", 22, 50, "au-quiet-source", "au-ref-black")}`,
+  `inset 0 1.5px 3px ${quietShade("sink", 22, 50, "au-quiet-hue", "au-ref-black")}`,
   `inset 0 -1px 0 ${quietShade("sink", 80, 8, "au-ref-white", "au-ref-white")}`,
 ].join(", ");
 
@@ -802,6 +802,12 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   ),
   core(
     "Surfaces",
+    "au-quiet-hue",
+    "var(--au-quiet-source, var(--au-ink-3))",
+    "the hue the quiet roles mix: the brand's, or its quiet ink where its stylesheet is older than the slot",
+  ),
+  core(
+    "Surfaces",
     "au-quiet-ground",
     `color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in srgb, ${QUIET_SUNK} var(--au-quiet-sink), ${quietLayer("var(--au-quiet-layer)")}))`,
     "ground of a quiet surface: a well, a note, a neutral chip",
@@ -872,7 +878,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Surfaces",
     "au-quiet-band",
-    "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-source) 7%, var(--au-surface)))",
+    "color-mix(in srgb, var(--au-surface-sunken) var(--au-quiet-fixed), color-mix(in oklab, var(--au-quiet-hue) 7%, var(--au-surface)))",
     "opaque quiet ground, for what has to cover the page under it: the shell round the page",
   ),
   core(

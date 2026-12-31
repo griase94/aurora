@@ -18,7 +18,7 @@ import {
   type Mode,
   type TokenMap,
 } from "./brand/resolve.js";
-import { LOOK_AXES } from "./tokens/index.js";
+import { AURORA_TOKENS, LOOK_AXES } from "./tokens/index.js";
 import type { BrandValues, LookPreset } from "./tokens/types.js";
 
 const MODES = ["light", "dark"] as const;
@@ -262,6 +262,16 @@ describe("quiet: a surface keeps its distance from its ground", () => {
       expect(lost).toEqual([]);
     },
   );
+});
+
+it("a brand's stylesheet that is older than the slot still gives every surface a fill", () => {
+  // Without a value for the slot a role that read it alone would be no colour at all.
+  const readers = AURORA_TOKENS.filter((t) =>
+    `${t.light} ${t.dark ?? ""}`.includes("--au-quiet-source"),
+  );
+  expect(readers.map((t) => [t.name, t.light])).toEqual([
+    ["au-quiet-hue", "var(--au-quiet-source, var(--au-ink-3))"],
+  ]);
 });
 
 it("lift raises what can be pressed and nothing else", () => {
