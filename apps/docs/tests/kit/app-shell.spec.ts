@@ -3895,6 +3895,210 @@ test("beside links in the bar there is no arrow", async ({ page }) => {
   await expect(arrow(page)).toHaveCount(0);
 });
 
+// ── Focus in the frame leaves the page where it is ──
+for (const [width, model] of [
+  [390, "auto"],
+  [744, "auto"],
+  [1440, "auto"],
+  [1440, "drawer"],
+  [1440, "sidebar"],
+  [1440, "top"],
+  [390, "banner"],
+  [1440, "banner"],
+] as const)
+  test(`a control of the frame that takes focus does not scroll the page: ${model} at ${width} px`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(
+      model === "banner"
+        ? storyUrl("components-page-frames-appshell--banner-notice")
+        : `${storyUrl("components-page-frames-appshell--scope")}&args=navigation:${model}`,
+      { waitUntil: "load" },
+    );
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    // A pinned list head and an action bar write their room inline.
+    await page.evaluate(() => {
+      const { style } = document.documentElement;
+      style.scrollPaddingTop = "136px";
+      style.scrollPaddingBottom = "90px";
+      // Longer than any window here, so there is somewhere to scroll.
+      document.querySelector<HTMLElement>("main")!.style.minHeight = "3000px";
+      const button = document.createElement("button");
+      button.textContent = "Own";
+      document.querySelector('[data-slot="app-shell-banner"]')?.append(button);
+    });
+    const seen = await page.evaluate(async () => {
+      const frames = () =>
+        new Promise((ok) =>
+          requestAnimationFrame(() => requestAnimationFrame(ok)),
+        );
+      const controls = [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-slot="app-shell"] :is(a, button, input, [tabindex="0"])',
+        ),
+      ].filter(
+        (el) =>
+          !el.closest("main") &&
+          // The skip links stand outside the frame's parts and scroll by themselves.
+          el.dataset["slot"] !== "app-shell-skip-link" &&
+          el.checkVisibility({ visibilityProperty: true }) &&
+          el.getClientRects().length > 0,
+      );
+      const moved: string[] = [];
+      let count = 0;
+      for (const el of controls) {
+        (document.activeElement as HTMLElement | null)?.blur();
+        window.scrollTo(0, 300);
+        await frames();
+        // The brand steps aside where the title takes its place.
+        if (el.closest("[inert]")) continue;
+        const from = window.scrollY;
+        el.focus();
+        await frames();
+        if (document.activeElement !== el)
+          moved.push(`no focus: ${el.outerHTML}`);
+        count += 1;
+        if (Math.abs(window.scrollY - from) > 0.5)
+          moved.push(
+            `${el.getAttribute("aria-label") ?? el.textContent!.trim()}: ${window.scrollY - from}`,
+          );
+      }
+      return { count, moved, room: from() };
+      function from() {
+        return document.documentElement.scrollHeight - window.innerHeight;
+      }
+    });
+    expect(seen.room).toBeGreaterThan(300);
+    expect(seen.count).toBeGreaterThan(3);
+    expect(seen.moved).toEqual([]);
+  });
+
+test("what a link of the frame jumps to is clear of the top bar, and so is the next field of the page", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto(storyUrl("components-page-frames-appshell--scope"), {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const at = await page.evaluate(async () => {
+    const bar = document.querySelector('[data-slot="app-shell-topbar"]')!;
+    const link = document.querySelector<HTMLElement>(
+      '[data-slot="app-shell-nav-panel"] nav a[href]',
+    )!;
+    document.querySelector<HTMLElement>("main")!.style.minHeight = "3000px";
+    const target = document.querySelector<HTMLElement>("main h1")!;
+    target.tabIndex = -1;
+    const below = () =>
+      target.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
+    const away = () => window.scrollTo(0, 400);
+    const jump = () => target.scrollIntoView();
+    link.addEventListener("click", (e) => (e.preventDefault(), jump()));
+    away();
+    link.focus();
+    link.click();
+    const atOnce = below();
+    away();
+    jump();
+    const again = below();
+    away();
+    link.blur();
+    link.focus();
+    target.focus();
+    return { atOnce, again, field: below() };
+  });
+  expect(at.atOnce).toBeGreaterThanOrEqual(0);
+  expect(at.again).toBeGreaterThanOrEqual(0);
+  expect(at.field).toBeGreaterThanOrEqual(0);
+});
+
+/** A long page with a heading to jump to; the stories' own handlers let links work. */
+async function longPage(page: Page, story: string, width: number) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height: 800 });
+  await page.goto(storyUrl(story), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await page.evaluate(() => {
+    MouseEvent.prototype.preventDefault = () => {};
+    const main = document.querySelector<HTMLElement>("main")!;
+    main.style.minHeight = "3000px";
+    const target = document.createElement("h2");
+    target.id = "far-below";
+    target.textContent = "Far below";
+    target.style.cssText = "position:absolute;top:1500px";
+    document.body.append(target);
+    window.scrollTo(0, 300);
+  });
+}
+/** How far below the top bar the heading stands, once the page has jumped. */
+const belowBar = async (page: Page) => {
+  await expect
+    .poll(() => page.evaluate(() => location.hash))
+    .toBe("#far-below");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
+  return page.evaluate(
+    () =>
+      document.getElementById("far-below")!.getBoundingClientRect().top -
+      document
+        .querySelector('[data-slot="app-shell-topbar"]')!
+        .getBoundingClientRect().bottom,
+  );
+};
+const toHash = (el: Element) => el.setAttribute("href", "#far-below");
+
+for (const [width, drawer] of [
+  [390, true],
+  [1440, false],
+] as const)
+  test(`a pressed link of the ${drawer ? "drawer" : "sidebar"} that jumps down the page lands clear of the top bar`, async ({
+    page,
+  }) => {
+    await longPage(page, "components-page-frames-appshell--scope", width);
+    if (drawer)
+      await page
+        .locator(
+          'button[data-slot="bottom-nav-cell"], [data-slot="app-shell-menu-button"]',
+        )
+        .filter({ visible: true })
+        .first()
+        .click();
+    const link = slot(page, "app-shell-nav-panel")
+      .locator("nav a[href]")
+      .first();
+    await expect(link).toBeVisible();
+    await link.evaluate(toHash);
+    await link.click();
+    expect(await belowBar(page)).toBeGreaterThanOrEqual(0);
+  });
+
+test("Enter on a search hit that jumps down the page lands clear of the top bar", async ({
+  page,
+}) => {
+  await longPage(page, "components-page-frames-globalsearch--hits", 1440);
+  await page.locator('[data-slot="global-search-input"]').focus();
+  const hits = page.locator('[data-slot="global-search-hit"]');
+  await expect(hits.first()).toBeVisible();
+  for (const hit of await hits.all()) await hit.evaluate(toHash);
+  await page.keyboard.press("Enter");
+  expect(await belowBar(page)).toBeGreaterThanOrEqual(0);
+});
+
+test("a control of the frame that keeps the focus does not keep the page's room", async ({
+  page,
+}) => {
+  await longPage(page, "components-page-frames-appshell--scope", 1440);
+  await slot(page, "app-shell-nav-panel")
+    .locator("nav a[href]")
+    .first()
+    .focus();
+  await expect(shell(page)).toHaveAttribute("data-focus-rests", "");
+  await page.evaluate(() => (location.hash = "far-below"));
+  expect(await belowBar(page)).toBeGreaterThanOrEqual(0);
+});
+
 // ── What the pages are about (scope) ──
 const SCOPE = "components-page-frames-appshell--scope";
 
