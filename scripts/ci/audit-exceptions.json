@@ -1,0 +1,7 @@
+[
+  {
+    "id": "GHSA-3r8g-jcqq-3p5j",
+    "reason": "SvelteKit 2 has no fixed version. The lockfile holds it for the tests on SvelteKit 2, and nothing here uses the form of a remote function, which the advisory is about.",
+    "again": "2027-03-31"
+  }
+]
