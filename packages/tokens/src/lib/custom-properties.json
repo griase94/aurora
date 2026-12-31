@@ -526,6 +526,75 @@
     "--au-primary-tint-source": {
       "source": "brands/default.css"
     },
+    "--au-quiet-band": {
+      "source": "core.css"
+    },
+    "--au-quiet-edge": {
+      "source": "core.css"
+    },
+    "--au-quiet-elev": {
+      "source": "core.css"
+    },
+    "--au-quiet-film": {
+      "source": "core.css"
+    },
+    "--au-quiet-film-press": {
+      "source": "core.css"
+    },
+    "--au-quiet-fixed": {
+      "source": "core.css"
+    },
+    "--au-quiet-frame": {
+      "source": "core.css"
+    },
+    "--au-quiet-ground": {
+      "source": "core.css"
+    },
+    "--au-quiet-hover": {
+      "source": "core.css"
+    },
+    "--au-quiet-hue": {
+      "source": "core.css"
+    },
+    "--au-quiet-icon": {
+      "source": "core.css"
+    },
+    "--au-quiet-ink": {
+      "source": "core.css"
+    },
+    "--au-quiet-layer": {
+      "source": "core.css"
+    },
+    "--au-quiet-line": {
+      "source": "core.css"
+    },
+    "--au-quiet-paper": {
+      "source": "core.css"
+    },
+    "--au-quiet-plain": {
+      "source": "core.css"
+    },
+    "--au-quiet-rise": {
+      "source": "core.css"
+    },
+    "--au-quiet-sink": {
+      "source": "core.css"
+    },
+    "--au-quiet-source": {
+      "source": "brands/default.css"
+    },
+    "--au-quiet-tile": {
+      "source": "core.css"
+    },
+    "--au-quiet-tile-elev": {
+      "source": "core.css"
+    },
+    "--au-quiet-tile-icon": {
+      "source": "core.css"
+    },
+    "--au-quiet-track": {
+      "source": "core.css"
+    },
     "--au-radius": {
       "source": "brands/default.css"
     },

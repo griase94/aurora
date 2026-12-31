@@ -1,7 +1,7 @@
 ---
 name: aurora-theming
 description: >-
-  Sets how an app built on the Aurora design system (@aurora/svelte, @aurora/tokens) looks, for the whole app or for one part of it: Light, Dark or system mode, density, the look axes (named presets plus custom values, such as how firmly fields draw their outline, how far buttons are raised or how lively the status colours are) and a brand of the app's own or a tenant's, with its contrast check. Use when asked to change the app's colours, brand, dark mode, spacing or density, to make screens calmer, firmer, quieter, flatter, more tactile or higher in contrast, to give one section a different look from the rest, or when a look is being forced with classes, hex values or copied component CSS.
+  Sets how an app built on the Aurora design system (@aurora/svelte, @aurora/tokens) looks, for the whole app or for one part of it: Light, Dark or system mode, density, the look axes (named presets plus custom values, such as how firmly fields draw their outline, how far buttons are raised, what quiet tiles are made of or how lively the status colours are) and a brand of the app's own or a tenant's, with its contrast check. Use when asked to change the app's colours, brand, dark mode, spacing or density, to make screens calmer, firmer, quieter, flatter, more tactile or higher in contrast, to give one section a different look from the rest, or when a look is being forced with classes, hex values or copied component CSS.
 ---
 
 # Theming an app with Aurora

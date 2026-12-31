@@ -44,6 +44,7 @@ import {
   withRenamedSlots,
 } from "./tokens/index.js";
 import {
+  TAILWIND_AT_REST,
   TAILWIND_COLORS,
   TAILWIND_SHADOWS,
   TAILWIND_SPACING,
@@ -923,7 +924,12 @@ export function renderThemeLines(): string[] {
     (t.tier === "product" ? product : own).push(line);
   };
   for (const [utility, name] of Object.entries(TAILWIND_COLORS))
-    push(`--color-${utility}: var(--${name});`, name);
+    push(
+      TAILWIND_AT_REST[utility]
+        ? `--color-${utility}: var(--${TAILWIND_AT_REST[utility]}, var(--${name}));`
+        : `--color-${utility}: var(--${name});`,
+      name,
+    );
   for (const [utility, name] of Object.entries(TAILWIND_SHADOWS))
     push(`--shadow-${utility}: var(--${name});`, name);
   for (const [utility, name] of Object.entries(TAILWIND_SPACING))

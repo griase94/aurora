@@ -188,7 +188,7 @@
 		}
 
 		.nav-toggle:hover {
-			background: var(--au-surface-hover);
+			background: var(--au-quiet-hover);
 		}
 
 		.nav-toggle:focus-visible {

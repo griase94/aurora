@@ -900,6 +900,15 @@ describe("Tint-Formel", () => {
   const FORMULA =
     /^color-mix\(\s*in (?:oklab|var\(--au-tones-mix\)),\s*var\((--[\w-]+)\) var\(--(?:au-tint-mix|tint-mix-money|au-tones-(?:critical|warn|success)-tint)\),\s*var\(--au-tint-plane\)\s*\)$/;
   const STATUS = /critical|warn|positive/;
+  // The neutral and the open tint are quiet surfaces as well: the formula is the
+  // whole of them under `data-aurora-quiet="fixed"`, and gives way to a look of that axis.
+  const QUIET = ["--neutral-tint", "--open-tint"];
+  const WRAPPED =
+    /^color-mix\(in srgb, (color-mix\(.*\)) var\(--au-quiet-fixed\), var\(--au-quiet-ground\)\)$/;
+  const formulaOf = (token: string) =>
+    QUIET.includes(token)
+      ? (LIGHT[token]!.match(WRAPPED)?.[1] ?? "")
+      : LIGHT[token]!;
 
   it.each(Object.entries(EXPECTED))("%s löst hell auf %s auf", (token, hex) => {
     expect(px(token, LIGHT)).toBe(hex);
@@ -907,7 +916,9 @@ describe("Tint-Formel", () => {
 
   it("every tint carries the formula, declared once in the Tag block", () => {
     for (const token of TINTS) {
-      expect(LIGHT[token], `${token} soll die Formel tragen`).toMatch(FORMULA);
+      expect(formulaOf(token), `${token} soll die Formel tragen`).toMatch(
+        FORMULA,
+      );
       if (STATUS.test(token))
         expect(DARK[token], token).toBe(
           LIGHT[token]!.replace(
@@ -922,6 +933,9 @@ describe("Tint-Formel", () => {
           `${token} must not be restated in Nacht`,
         ).toBeUndefined();
     }
+    // By default the formula is all there is of a quiet tint, in both modes.
+    for (const mode of [LIGHT, DARK])
+      expect(mode["--au-quiet-fixed"]).toBe("100%");
     // The ground is the card's in Light, on every plane.
     expect(LIGHT["--au-tint-plane"]).toBe("var(--au-tint-ground)");
     expect(LIGHT["--tint-mix"]).toBe("13%");
@@ -935,7 +949,7 @@ describe("Tint-Formel", () => {
     "%s: every tint keeps its own accent's hue (drift ≤ 7°)",
     (mode, tokens) => {
       for (const token of TINTS) {
-        const accent = LIGHT[token]!.match(FORMULA)![1]!;
+        const accent = formulaOf(token).match(FORMULA)![1]!;
         const a = hexToOklch(px(accent, tokens));
         // the neutral, open and slate-info greys have too little hue to keep
         if (a.C < 0.05) continue;
