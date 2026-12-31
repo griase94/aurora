@@ -46,4 +46,4 @@
 <!-- Unmounted, not hidden, while a ToastSpecimen is on the page (see App.svelte).
      The region gets its own name: the page around the frame has its Toaster
      too, and two regions with one name are one landmark twice. -->
-{#if Toaster && !toastSpecimen}<Toaster position="bottom-end" messages={{ region: "Benachrichtigungen im Beispiel, anhalten mit" }} />{/if}
+{#if Toaster && !toastSpecimen}<Toaster messages={{ region: "Benachrichtigungen im Beispiel, anhalten mit" }} />{/if}

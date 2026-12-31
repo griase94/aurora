@@ -1,16 +1,17 @@
 /**
- * Where a toast stands: right beside the page column on a window much wider
- * than the page, in the window's corner otherwise, above a docked
+ * Where a toast stands: in the top end corner of a very wide window that the
+ * page leaves free, in the bottom end corner otherwise, above a docked
  * SelectionBar or a bar pinned at the foot, and clear of an open modal's act.
  * Measured, because the unit tests have no layout.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
-const STORY = "components-feedback-toast--beside-the-page";
+const WIDE = "components-feedback-toast--wide-window";
+const ANCHORED = "components-feedback-toast--beside-the-page";
 
-async function raise(page: Page, anchor: "page" | "window") {
-  await page.goto(`${storyUrl(STORY)}&args=anchor:${anchor}`, {
+async function raise(page: Page, story: string, args = "") {
+  await page.goto(`${storyUrl(story)}${args && `&args=${args}`}`, {
     waitUntil: "load",
   });
   await page.getByRole("button", { name: "Remove Lia Bruun" }).click();
@@ -22,11 +23,105 @@ async function raise(page: Page, anchor: "page" | "window") {
   return { toast, end: column.x + column.width };
 }
 
-test.describe("on a 3440px window", () => {
+/** The corner the toast rests in, and what it leaves free there. */
+async function corner(page: Page, toast: Locator) {
+  const { width, height } = page.viewportSize()!;
+  const box = (await toast.boundingBox())!;
+  const top = box.y < height / 2;
+  return {
+    corner: `${top ? "top" : "bottom"} ${box.x > width / 2 ? "right" : "left"}`,
+    end: Math.round(width - (box.x + box.width)),
+    edge: Math.round(top ? box.y : height - (box.y + box.height)),
+  };
+}
+const TOP = { corner: "top right", end: 24, edge: 24 };
+const BOTTOM = { corner: "bottom right", end: 24, edge: 16 };
+
+for (const [width, args, place] of [
+  [1440, "", BOTTOM],
+  [2239, "", BOTTOM],
+  [2240, "", TOP],
+  [3440, "", TOP],
+  // A page that runs on into the corner has its main button there.
+  [2560, "width:full", BOTTOM],
+  [3440, "width:full", TOP],
+  [3440, "position:bottom-end", BOTTOM],
+  [1440, "position:top-end", TOP],
+] as const)
+  test(`at ${width}${args && ` with ${args}`} the toast stands at the ${place.corner}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1200 });
+    const { toast } = await raise(page, WIDE, args);
+    await expect.poll(() => corner(page, toast)).toEqual(place);
+    if (args.startsWith("position")) return;
+    // Nothing to press lies under it.
+    const covered = await toast.evaluate((el) => {
+      const t = el.getBoundingClientRect();
+      return [...document.querySelectorAll("[data-page-shell] button")]
+        .filter((b) => {
+          const r = b.getBoundingClientRect();
+          return (
+            r.right > t.left &&
+            r.left < t.right &&
+            r.bottom > t.top &&
+            r.top < t.bottom
+          );
+        })
+        .map((b) => b.textContent);
+    });
+    expect(covered).toEqual([]);
+  });
+
+test("a toast arrives at the top of a very wide window, it does not travel there", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 3440, height: 1440 });
+  await page.goto(storyUrl(WIDE), { waitUntil: "load" });
+  await page.evaluate(() => {
+    const seen = ((window as unknown as { seen: string[] }).seen =
+      []) as string[];
+    new MutationObserver(() => {
+      const y = document.querySelector<HTMLElement>("[data-sonner-toast]")
+        ?.dataset.yPosition;
+      if (y && seen.at(-1) !== y) seen.push(y);
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+    });
+  });
+  await page.getByRole("button", { name: "Remove Lia Bruun" }).click();
+  const toast = page.locator("[data-sonner-toast]");
+  await expect.poll(() => corner(page, toast)).toEqual(TOP);
+  expect(
+    await page.evaluate(() => (window as unknown as { seen: string[] }).seen),
+  ).toEqual(["top"]);
+});
+
+test("an open toast changes its corner with the window, and stands under a top bar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 3440, height: 1200 });
+  const { toast } = await raise(page, WIDE);
+  await expect.poll(() => corner(page, toast)).toEqual(TOP);
+  // What AppShell publishes on the document root.
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty(
+      "--au-app-shell-inset-top",
+      "56px",
+    ),
+  );
+  await expect.poll(() => corner(page, toast)).toEqual({ ...TOP, edge: 80 });
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await expect.poll(() => corner(page, toast)).toEqual(BOTTOM);
+});
+
+test.describe("the deprecated anchor, on a 3440px window", () => {
   test.use({ viewport: { width: 3440, height: 1440 } });
 
   test("the toast starts where the page column ends", async ({ page }) => {
-    const { toast, end } = await raise(page, "page");
+    const { toast, end } = await raise(page, ANCHORED, "anchor:page");
     await expect
       .poll(async () => Math.abs((await toast.boundingBox())!.x - end))
       .toBeLessThanOrEqual(1);
@@ -55,7 +150,7 @@ test.describe("on a 3440px window", () => {
   test("the stack follows a column that moves without changing its width", async ({
     page,
   }) => {
-    const { toast, end } = await raise(page, "page");
+    const { toast, end } = await raise(page, ANCHORED, "anchor:page");
     await expect
       .poll(async () => Math.abs((await toast.boundingBox())!.x - end))
       .toBeLessThanOrEqual(1);
@@ -76,13 +171,13 @@ test.describe("on a 3440px window", () => {
   });
 
   test("anchor=window keeps the corner", async ({ page }) => {
-    const { toast } = await raise(page, "window");
+    const { toast } = await raise(page, ANCHORED, "anchor:window");
     const box = (await toast.boundingBox())!;
     expect(3440 - (box.x + box.width)).toBeCloseTo(24, 0);
   });
 
   test("the stack follows the window while a toast shows", async ({ page }) => {
-    const { toast } = await raise(page, "page");
+    const { toast } = await raise(page, ANCHORED, "anchor:page");
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect
       .poll(async () => {
@@ -157,7 +252,7 @@ test("a docked selection bar lifts the stack by its height", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  const { toast } = await raise(page, "page");
+  const { toast } = await raise(page, WIDE);
   const bottom = async () => {
     const box = (await toast.boundingBox())!;
     return Math.round(800 - (box.y + box.height));
@@ -227,6 +322,21 @@ test.describe("while a modal is open", () => {
         return Math.round(f.y - (t.y + t.height));
       })
       .toBe(16);
+  });
+
+  test("on a very wide window the toast stands beside a side sheet, at the top", async ({
+    page,
+  }) => {
+    const { toast, modal } = await openWithToast(page, "sheet", 3440);
+    await expect
+      .poll(async () => {
+        const [t, m] = [
+          (await toast.boundingBox())!,
+          (await modal.boundingBox())!,
+        ];
+        return [Math.round(m.x - (t.x + t.width)), Math.round(t.y)];
+      })
+      .toEqual([16, 24]);
   });
 
   test("on a desktop the toast stands beside a side sheet", async ({

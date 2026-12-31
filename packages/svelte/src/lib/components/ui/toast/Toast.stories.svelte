@@ -367,38 +367,59 @@
 	{/snippet}
 </Story>
 
-<!-- Where the stack stands on a window much wider than the page: right beside
-     the page column, in the window's corner, or in the window's middle by
-     `position`. The first two are the same until the corner is more than a
-     toast's width away from the page. -->
+{#snippet membersPage(width: "list" | "full" = "list")}
+	<PageShell {width}>
+		<div class="mb-4 flex items-center justify-between gap-4">
+			<h2 class="m-0 text-xl font-semibold text-ink-900">Members</h2>
+			<Button>Add member</Button>
+		</div>
+		<ul class="m-0 list-none divide-y divide-hairline rounded-surface bg-card p-0 shadow-elev-1">
+			{#each ["Ada Jensen", "Marek Holt", "Lia Bruun", "Tom Vidal", "Ines Calder"] as name (name)}
+				<li class="flex items-center justify-between gap-4 px-4 py-3 text-body text-ink-900">
+					{name}
+					<Button
+						size="sm"
+						variant="secondary"
+						aria-label="Remove {name}"
+						onclick={() => toast(`${name} removed`, { action: { label: "Undo", onAction: () => {} } })}>Remove</Button
+					>
+				</li>
+			{/each}
+		</ul>
+	</PageShell>
+{/snippet}
+
+<!-- Where the stack stands by the window's width: bottom end, and top end from
+     2240px where the page leaves that corner free (a `full` page does not,
+     up to about 2800px). A `position` is that corner at every width. -->
 <Story
-	name="Beside the page"
-	exportName="BesideThePage"
-	args={{ anchor: "page", position: "bottom-end" }}
+	name="Wide window"
+	exportName="WideWindow"
+	args={{ width: "list" }}
 	argTypes={{
-		anchor: { control: "inline-radio", options: ["page", "window"] },
-		position: { control: "inline-radio", options: ["bottom-end", "bottom-center"] },
+		position: { control: "select", options: ["bottom-end", "bottom-center", "top-end", "top-center"] },
+		width: { control: "inline-radio", options: ["list", "full"] },
 	}}
 	parameters={{ layout: "fullscreen" }}
 >
 	{#snippet template(args)}
-		<Toaster anchor={args.anchor as ToasterAnchor} position={args.position as ToasterPosition} />
-		<PageShell>
-			<h2 class="mb-4 text-xl font-semibold text-ink-900">Members</h2>
-			<ul class="m-0 list-none divide-y divide-hairline rounded-surface bg-card p-0 shadow-elev-1">
-				{#each ["Ada Jensen", "Marek Holt", "Lia Bruun", "Tom Vidal", "Ines Calder"] as name (name)}
-					<li class="flex items-center justify-between gap-4 px-4 py-3 text-body text-ink-900">
-						{name}
-						<Button
-							size="sm"
-							variant="secondary"
-							aria-label="Remove {name}"
-							onclick={() => toast(`${name} removed`, { action: { label: "Undo", onAction: () => {} } })}>Remove</Button
-						>
-					</li>
-				{/each}
-			</ul>
-		</PageShell>
+		<Toaster position={args.position as ToasterPosition | undefined} />
+		{@render membersPage(args.width as "list" | "full")}
+	{/snippet}
+</Story>
+
+<!-- The deprecated `anchor`, kept for its tests until it is removed. -->
+<Story
+	name="Beside the page"
+	exportName="BesideThePage"
+	args={{ anchor: "page" }}
+	argTypes={{ anchor: { control: "inline-radio", options: ["page", "window"] } }}
+	parameters={{ layout: "fullscreen" }}
+	tags={["!dev"]}
+>
+	{#snippet template(args)}
+		<Toaster anchor={args.anchor as ToasterAnchor} />
+		{@render membersPage()}
 	{/snippet}
 </Story>
 

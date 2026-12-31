@@ -1,15 +1,24 @@
 /**
- * What a toaster's end corner hangs on.
- *  - `page` (default): the page column. A window much wider than the page
- *    leaves the corner far from the work; the stack then stands right beside
- *    the column. While the corner is less than a toast's width away from
- *    there, or without a PageShell, it is the corner.
+ * What a toaster's end corner hangs on, as it was before the Toaster chose
+ * its corner by the window's width.
+ *  - `page`: beside the page column, once the window's corner is more than a
+ *    toast's width away from there.
  *  - `window`: the window's corner at every width.
+ * @deprecated Use `position`: a named corner is the window's at every width.
  */
 export type ToasterAnchor = "page" | "window";
 
 /** The width svelte-sonner gives a toast outside a compact box. */
 export const TOAST_WIDTH = 356;
+
+/** svelte-sonner's own distance from the window's edge outside a compact box, in px. */
+export const TOAST_EDGE = 24;
+
+/**
+ * The window from which a stack without a `position` takes the top end corner,
+ * in px: the kit's one breakpoint for a very wide window (`--breakpoint-rail`).
+ */
+export const WIDE_WINDOW = 2240;
 
 /** The column the page's content stands in, drawn by PageShell, and its frame. */
 const PAGE_COLUMN = '[data-slot="page-shell-column"]';
@@ -31,6 +40,23 @@ export function besideColumn(
   return inset >= TOAST_WIDTH ? inset : null;
 }
 
+/**
+ * Whether the top end corner is the stack's: a very wide window, and a page
+ * that does not reach under a toast there. A page's main button stands at its
+ * top end, so where the column runs on into the corner the stack stays at the
+ * bottom. Without a PageShell there is no column to ask, and the corner is free.
+ */
+export function wideCornerFree(
+  column: { left: number; right: number } | null,
+  windowWidth: number,
+  dir: "ltr" | "rtl",
+): boolean {
+  if (windowWidth < WIDE_WINDOW) return false;
+  if (!column) return true;
+  const room = dir === "rtl" ? column.left : windowWidth - column.right;
+  return room >= TOAST_WIDTH + TOAST_EDGE;
+}
+
 /** The page column on screen; one that is hidden has no place to stand beside. */
 function visibleColumn(): { el: Element; box: DOMRect } | null {
   for (const el of document.querySelectorAll(PAGE_COLUMN)) {
@@ -41,16 +67,13 @@ function visibleColumn(): { el: Element; box: DOMRect } | null {
 }
 
 /**
- * Follows the page column while toasts show: calls back with the inset at
- * once and whenever the column may stand elsewhere. That is when the window or
+ * Follows the page column while toasts show: calls back with its box (null
+ * without one) at once and whenever the column may stand elsewhere. That is when the window or
  * the column changes size, when its frame does (a sidebar opens: the column
  * moves at its own width), and when the page does (a navigation brings another
  * column, or the first one). Returns the way to stop.
  */
-export function followColumn(
-  dir: "ltr" | "rtl",
-  onInset: (inset: number | null) => void,
-): () => void {
+function followPage(onColumn: (column: DOMRect | null) => void): () => void {
   let watched: Element[] = [];
   const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
   function measure() {
@@ -60,7 +83,7 @@ export function followColumn(
     for (const el of watched) if (!next.includes(el)) observer?.unobserve(el);
     for (const el of next) if (!watched.includes(el)) observer?.observe(el);
     watched = next;
-    onInset(column ? besideColumn(column.box, document.documentElement.clientWidth, dir) : null);
+    onColumn(column?.box ?? null);
   }
   measure();
   observer?.observe(document.body);
@@ -69,4 +92,22 @@ export function followColumn(
     observer?.disconnect();
     window.removeEventListener("resize", measure);
   };
+}
+
+/** The inset that puts the stack beside the page column, while toasts show. */
+export function followColumn(
+  dir: "ltr" | "rtl",
+  onInset: (inset: number | null) => void,
+): () => void {
+  return followPage((column) =>
+    onInset(column && besideColumn(column, document.documentElement.clientWidth, dir)),
+  );
+}
+
+/** Whether the top end corner is the stack's, while toasts show. */
+export function followWideCorner(
+  dir: "ltr" | "rtl",
+  onFree: (free: boolean) => void,
+): () => void {
+  return followPage((column) => onFree(wideCornerFree(column, window.innerWidth, dir)));
 }

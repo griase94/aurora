@@ -5,7 +5,7 @@
 	import { toneVar } from "../_shared/tone.js";
 	import { TOAST_SHORT_MS } from "./timing.js";
 	import type { ToastFace } from "./face.js";
-	import type { ToasterAnchor } from "./place.js";
+	import { TOAST_EDGE, type ToasterAnchor } from "./place.js";
 	import type { ToastTone } from "./toast.js";
 
 	/** Where the stack sits: a logical corner, mapped by the writing direction. */
@@ -19,12 +19,17 @@
 	export type ToasterStacking = "deck" | "responsive";
 
 	export type ToasterProps = WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, "children">, HTMLDivElement> & {
-		/** Logical corner; default `bottom-end`. A compact box always uses the bottom centre, full width. */
+		/**
+		 * The window's corner, logical, at every width. Unset, the width decides:
+		 * `bottom-end`, and `top-end` from a 2240px window where the page leaves
+		 * that corner free. A compact box always uses the bottom centre, full width.
+		 */
 		position?: ToasterPosition;
 		/**
-		 * What an end corner hangs on: `page` (default) stands the stack right
-		 * beside the page column once the window's corner is more than a toast's
-		 * width away from there, `window` keeps the corner at every width.
+		 * The placement before `position` followed the window's width: `page` stands
+		 * an end corner beside the page column on a window much wider than the
+		 * page, `window` keeps `bottom-end` at every width.
+		 * @deprecated Use `position`, or neither for the default.
 		 */
 		anchor?: ToasterAnchor;
 		/** `deck` (collapsed, hover or focus fans out) or `responsive` (deck when compact, list otherwise). */
@@ -102,8 +107,12 @@
 	export const TOAST_BOTTOM_OFFSET =
 		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), max(var(--au-selection-bar-dock-h, 0px), var(--au-pinned-foot-h, 0px)) + 1rem - max(env(safe-area-inset-bottom, 0px), 1rem)))) + var(--_au-toast-kb, 0px))";
 
-	/** svelte-sonner's own distance from the window's edge outside a compact box, in px. */
-	const TOAST_EDGE = 24;
+	/**
+	 * The top offset of a stack at the top: svelte-sonner's own distance, under
+	 * the bar and the banners AppShell publishes the height of. An app with a
+	 * top bar of its own sets `--au-toast-inset-top` to that height.
+	 */
+	export const TOAST_TOP_OFFSET = `calc(max(env(safe-area-inset-top, 0px), var(--au-toast-inset-top, var(--au-app-shell-inset-top, 0px))) + ${TOAST_EDGE}px)`;
 
 	/** The default lifetime the Toaster hands svelte-sonner (a toast sets its own). */
 	export const TOASTER_DURATION = TOAST_SHORT_MS;
@@ -148,8 +157,9 @@
 The stack that draws every toast of the document. Mount it once, in the root
 layout; raise toasts with `toast()` and `undoToast()` from
 `@aurora/svelte/toast`. Bottom centre and full width in a compact box,
-`position` (default bottom end) otherwise, beside the page column where the
-window is much wider than the page (`anchor`); the bottom offset reads
+at the bottom end otherwise, and at the top end from a 2240px window where the
+page leaves that corner free; `position` names one corner for every width. The
+top offset clears AppShell's top bar (`--au-toast-inset-top`), the bottom one reads
 `--au-toast-inset`, which defaults to what stands at the window's foot (the
 shell's bottom inset, a SelectionBar's dock, a StickyActionBar or a sticky
 FormFooter), plus the on-screen keyboard on a coarse pointer.
@@ -167,7 +177,7 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 	import { lendToastMessages } from "./words.svelte.js";
 	import { lendToastLifetimes } from "./lifetime.js";
 	import { TOAST_FACE } from "./face.js";
-	import { followColumn } from "./place.js";
+	import { followColumn, followWideCorner } from "./place.js";
 	import { followModal, type ModalRoom } from "./modal-room.js";
 	import { speakInModal } from "./modal-speech.js";
 	import { followWidth } from "./remeasure.js";
@@ -181,8 +191,8 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 	let {
 		ref = $bindable(null),
 		class: className,
-		position = "bottom-end",
-		anchor = "page",
+		position: named,
+		anchor,
 		stacking = "deck",
 		limit = 3,
 		messages: ownMessages,
@@ -239,12 +249,25 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 		dir = from === "rtl" ? "rtl" : "ltr";
 	});
 
+	// Without a corner of the app's, the window's width chooses it: measured
+	// while toasts show, and before the list is drawn, so a toast arrives where
+	// it stays. The last answer stays, so it leaves from there too.
+	const showing = $derived(sonner.getActiveToasts().length > 0);
+	const byWidth = $derived(active && !specimen && !compact && !named && !anchor);
+	let cornerFree = $state(false);
+	$effect.pre(() => {
+		if (byWidth && showing) return followWideCorner(dir, (free) => (cornerFree = free));
+	});
+	let room = $state<ModalRoom | null>(null);
+	const position = $derived<ToasterPosition>(
+		named ?? (byWidth && cornerFree && !room?.topTaken ? "top-end" : "bottom-end"),
+	);
+
 	const corner = $derived(physicalPosition(compact && !specimen ? "bottom-center" : position, dir));
 	const expand = $derived(specimen || (stacking === "responsive" && !compact));
 
-	// Beside the page column: measured while toasts show, never before. The last
-	// inset stays, so a toast leaves from where it stood.
-	const showing = $derived(sonner.getActiveToasts().length > 0);
+	// The deprecated anchor="page": beside the page column. The last inset
+	// stays, so a toast leaves from where it stood.
 	const besideThePage = $derived(
 		active && !specimen && !compact && anchor === "page" && position.endsWith("-end"),
 	);
@@ -255,24 +278,26 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 	// Clear of an open modal: on top of a docked one, beside a sheet at the same
 	// side, else above its footer. Before the list is drawn, so a new toast does
 	// not travel from the place it would have had without the modal.
-	let room = $state<ModalRoom | null>(null);
 	$effect.pre(() => {
 		if (!active || specimen || !showing || !ref) return;
 		const place = {
 			compact,
 			end: position.endsWith("-end"),
-			top: !compact && position.startsWith("top"),
+			top: !compact && (named ? named.startsWith("top") : byWidth && cornerFree),
 			inset: (besideThePage ? endInset : null) ?? TOAST_EDGE,
 		};
 		return followModal(ref, place, (next) => (room = next));
 	});
 	const end = $derived(room?.end || (besideThePage && endInset !== null ? endInset : 0));
 	const offset = $derived({
+		top: TOAST_TOP_OFFSET,
 		bottom: room?.bottom ? `calc(${room.bottom}px + 1rem + var(--_au-toast-kb, 0px))` : TOAST_BOTTOM_OFFSET,
 		...(end ? { [dir === "rtl" ? "left" : "right"]: `${end}px` } : {}),
 	});
 	// A new width wraps the toasts anew: their gaps follow.
 	$effect(() => {
+		// Another corner is another list.
+		void corner;
 		if (active && showing && ref) return followWidth(ref);
 	});
 	// Heard over an open modal, once.
@@ -482,7 +507,7 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 	@media (prefers-reduced-motion: no-preference) {
 		:global([data-slot="toaster"] [data-sonner-toaster]) {
 			transition: var(--dur-overlay) var(--ease-out-expo);
-			transition-property: bottom, left, right;
+			transition-property: top, bottom, left, right;
 		}
 	}
 	/*
