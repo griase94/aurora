@@ -131,8 +131,8 @@
 			 * the chevron stands alone. Needs an ancestor with `@container`.
 			 */
 			fold: {
-				// The chevron alone still makes a target 24 by 24px (WCAG 2.5.8), and stands in its middle: there the target
-				// is what lines up, and the focus ring goes round it.
+				// The chevron alone still makes a target 24 by 24px (WCAG 2.5.8), and stands in its middle, as in any
+				// icon target; at the end of a row it therefore ends 5px further in than an arrow behind its label.
 				true: {
 					root: '@max-[520px]:gap-0 @max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
 					label: '@max-[520px]:sr-only',
