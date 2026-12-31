@@ -13,6 +13,6 @@ export type GroupedListHead = "caps" | "tint" | "pill" | "card";
 
 /**
  * The shipped head.
- * @default "tint"
+ * @default "card"
  */
-export const GROUPED_LIST_HEAD: GroupedListHead = "tint";
+export const GROUPED_LIST_HEAD: GroupedListHead = "card";

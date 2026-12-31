@@ -308,13 +308,20 @@
 			line-height: var(--text-meta--line-height);
 			letter-spacing: var(--caps-label-tracking, 0.06em);
 			text-transform: uppercase;
-			color: var(--au-ink-2);
+		}
+		/* Without a surface of its own the head needs room to begin a group. */
+		:global([data-head="caps"]) > .list-group:not(:last-child) .rows {
+			padding-block-end: 0.75rem;
 		}
 		:global([data-head="caps"]) > .list-group .head:global([data-stuck]) .plate {
 			box-shadow: inset 0 0 0 1px var(--au-edge-input);
 		}
 		:global([data-head="tint"]) > .list-group .plate {
-			background: var(--au-surface-sunken);
+			/* A step past the sunken fill, which is lost on a white list. */
+			background: color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-2) 5%);
+		}
+		:global([data-head="tint"]) > .list-group :is(.description, .figure-label) {
+			color: var(--au-ink-2);
 		}
 		:global([data-head="card"]) > .list-group {
 			--_inset: 0px;
@@ -339,6 +346,17 @@
 			font-size: var(--text-title-s);
 			line-height: var(--text-title-s--line-height);
 			letter-spacing: var(--text-title-s--letter-spacing);
+		}
+		/* On a phone every head is the title over its description: which month's
+		   name is short enough for one line would make the heads differ. */
+		@container list-group-head (inline-size < 24rem) {
+			:global([data-head="card"]) > .list-group .plate {
+				padding-block: 0.5rem;
+			}
+			:global([data-head="card"]) > .list-group .words {
+				flex-flow: column;
+				align-items: flex-start;
+			}
 		}
 		:global([data-head="pill"]) > .list-group {
 			--_ground: var(--_page);
