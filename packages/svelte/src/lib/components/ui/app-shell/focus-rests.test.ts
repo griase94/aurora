@@ -71,6 +71,32 @@ describe("watchFocus", () => {
     expect(rests()).toBe(false);
   });
 
+  it("keeps the room for a pressed link's jump while the focus goes back to a button of the frame", () => {
+    el("home").addEventListener("click", (e) => e.preventDefault());
+    el("home").focus();
+    el("home").click();
+    el("bell").focus();
+    expect(rests()).toBe(true);
+    frame();
+    frame();
+    el("search").focus();
+    expect(rests()).toBe(false);
+  });
+
+  it("ends by time for a checkbox, which nobody types into", () => {
+    (el("search") as HTMLInputElement).type = "checkbox";
+    el("search").focus();
+    frame();
+    frame();
+    expect(rests()).toBe(true);
+  });
+
+  it("clears a mark left by a control that went away with the focus", () => {
+    root.setAttribute("data-focus-rests", "");
+    el("page").focus();
+    expect(rests()).toBe(false);
+  });
+
   it("leaves the page's own controls alone", () => {
     el("page").focus();
     frame();
