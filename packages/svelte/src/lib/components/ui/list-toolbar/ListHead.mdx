@@ -116,7 +116,7 @@ the next major version removes the band.
 
 Inside an `AppShell` two lines stay at the top of a scrolled phone: the shell's
 bar and, under it, the list's title line. `pinAt="bar"` makes them one. Below a
-40rem shell the title line slides over the bar with the scroll and pins in its
+40rem shell (its `railFrom`) the title line slides over the bar with the scroll and pins in its
 place, with the title and the tools; `meta` scrolls away with the page.
 
 ```svelte
@@ -143,7 +143,7 @@ place, with the title and the tools; `meta` scrolls away with the page.
 - The line reaches into the standard phone gutter (1rem, 1.5rem from a 40rem
   window). With another page gutter it covers the bar only that far, and a wider
   one leaves a strip of the bar in sight at each side.
-- From a 40rem shell the line pins under the bar, as with the default
+- From a 40rem shell (its `railFrom`) the line pins under the bar, as with the default
   `"under-bar"`. Without an `AppShell`, with `sticky={false}`, in a box that
   scrolls by itself, or under a strip of links (`navigation="top"` without a
   bottom bar) the value does nothing.
