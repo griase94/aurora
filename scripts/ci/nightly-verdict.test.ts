@@ -24,7 +24,8 @@ type Step = {
   id?: string;
   if?: string;
   run?: string;
-  "continue-on-error"?: string;
+  "continue-on-error"?: string | boolean;
+  "timeout-minutes"?: number;
   with?: { name?: string; path?: string };
 };
 const workflow = parseYaml(
@@ -35,7 +36,15 @@ const workflow = parseYaml(
     "utf8",
   ),
 ) as {
-  jobs: Record<string, { if?: string; steps: Step[] }> & {
+  jobs: Record<
+    string,
+    {
+      if?: string;
+      "continue-on-error"?: boolean;
+      "timeout-minutes"?: number;
+      steps: Step[];
+    }
+  > & {
     verdict: { if: string; needs: string[]; steps: Step[] };
   };
 };
@@ -68,6 +77,8 @@ function verdict(
   results: Record<string, string>,
   env: Record<string, string> = {},
 ) {
+  // What an earlier run in the same test asked for is not this one's.
+  writeFileSync(join(dir, "calls"), "");
   const r = spawnSync("bash", ["-c", script], {
     encoding: "utf8",
     env: {
@@ -78,6 +89,8 @@ function verdict(
         ),
       ),
       VISUAL: "success",
+      AUDIT: "none",
+      AUDIT_APPS: "none",
       EVENT: "schedule",
       REF: "refs/heads/main",
       SHA: "0123456789abcdef",
@@ -189,6 +202,74 @@ describe("the kit nightly's verdict", () => {
     expect(code).toBe(1);
     expect(calls).not.toContain("--label geometry-red");
     expect(calls).toContain("issue comment 125 --body Still red");
+  });
+
+  it("files an advisory in an issue of its own, and the night stays green", () => {
+    const { code, calls } = verdict({}, { AUDIT: "`ws 8.0.0` high GHSA-1" });
+    expect(code).toBe(0);
+    expect(calls).toContain("issue create --title The dependency audit is red");
+    expect(calls).toContain("(`ws 8.0.0` high GHSA-1): https://example.test");
+    expect(calls).toContain("stops neither the merges nor a release");
+    expect(calls).toContain("`pnpm.overrides` in `package.json`");
+    expect(calls).not.toContain("--label kit-nightly-red --body");
+  });
+
+  it("closes the audit's issue on a night without a finding, and says when a night could not ask", () => {
+    const open = { OPEN_ISSUE: "125" };
+    expect(verdict({}, open).calls).toContain(
+      "issue close 125 --comment The dependency audit is green again",
+    );
+    const dead = verdict({ audit: "failure" }, { ...open, AUDIT: "" });
+    expect(dead.code).toBe(0);
+    expect(dead.calls).toContain("(the audit did not run to its end)");
+    expect(dead.calls).not.toContain("The dependency audit is green");
+  });
+
+  it("makes the night red for what an app would install, and says when it could not ask about it", () => {
+    const red = verdict(
+      { "audit-apps": "failure" },
+      { AUDIT_APPS: "`bits-ui 2` high GHSA-1" },
+    );
+    expect(red.code).toBe(1);
+    expect(red.calls).toContain("issue create --title The kit nightly is red");
+    expect(red.calls).toContain("(audit-apps: `bits-ui 2` high GHSA-1)");
+    expect(red.calls).toContain("turns red without a merge too");
+    expect(red.calls).toContain('with `"apps": true`, the reason');
+    expect(verdict({ kit: "failure" }).calls).not.toContain(
+      "without a merge too",
+    );
+    expect(red.calls).not.toContain(
+      "issue create --title The dependency audit",
+    );
+    const unread = verdict(
+      {},
+      {
+        AUDIT_APPS: "the advisories for what an app installs could not be read",
+      },
+    );
+    expect(unread.code).toBe(0);
+    expect(unread.calls).toMatch(
+      /issue create --title The dependency audit is red .*what an app installs could not be read/,
+    );
+  });
+
+  it("holds no release back when the lockfile's audit fails or hangs", () => {
+    const job = workflow.jobs["audit"]!;
+    expect(job["continue-on-error"]).toBe(true);
+    // A job at its limit ends "cancelled", which no flag covers: each step ends before.
+    let minutes = 0;
+    for (const step of job.steps) {
+      expect(step["continue-on-error"]).toBe(true);
+      minutes += step["timeout-minutes"]!;
+    }
+    expect(minutes).toBeLessThan(job["timeout-minutes"]!);
+    expect(verdict({ audit: "cancelled" }, { AUDIT: "" }).code).toBe(0);
+    expect(workflow.jobs["audit-apps"]!["continue-on-error"]).toBeUndefined();
+  });
+
+  it("leaves a green night green when the audit's issue cannot be written", () => {
+    const env = { AUDIT: "`a 1` high GHSA-1", GH_FAILS: "--label audit-red" };
+    expect(verdict({}, env).code).toBe(0);
   });
 
   it("lets the sweep be red without a whole run, and makes the sweep alone red", () => {
