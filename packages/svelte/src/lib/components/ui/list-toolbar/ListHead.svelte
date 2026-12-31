@@ -268,7 +268,7 @@
 		sticky?: boolean;
 		/**
 		 * Where the title line pins on a phone inside an AppShell. "under-bar" (default): under the
-		 * shell's top bar. "bar": below a 40rem shell in the bar's place, with the title and the tools
+		 * shell's top bar. "bar": below a 40rem shell (its `railFrom`) in the bar's place, with the title and the tools
 		 * on one line; `meta` scrolls away with the page, and a long title is cut while it is pinned.
 		 * What the bar holds is then away while the list is scrolled; keyboard focus brings it back.
 		 * Without an AppShell, with `sticky={false}` or in a box of its own that scrolls, "bar" does nothing.
