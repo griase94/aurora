@@ -200,8 +200,11 @@ describe("kit index", () => {
       const line = text
         .split("\n")
         .find((l) => l.startsWith(`- [${axis.attribute}](`));
+      // A deprecated value still works, and llms.txt no longer offers it.
       for (const value of [...axis.presets, "custom"])
-        expect(line, name).toContain(`\`${value}\``);
+        if (axis.about[value]?.deprecated)
+          expect(line, name).not.toContain(`\`${value}\``);
+        else expect(line, name).toContain(`\`${value}\``);
       expect(line, name).toContain(`\`${axis.default}\` (default)`);
     }
   });

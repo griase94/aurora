@@ -10,8 +10,8 @@ what a line below says. A finding outside those words still counts, also one abo
   them, never a checkbox, a radio or a switch.
 - One primary button per view is lit, with a top light, a drop in its own hue and a press that
   shrinks and darkens it. That depth is the system's signature. The buttons beside it have the depth the
-  app chose in `data-aurora-depth`; `soft`, the default, is a contact shadow under the neutral button and
-  nothing under critical and success.
+  app chose in `data-aurora-depth`; `raised`, the default, gives critical and success a top light and a
+  drop in their own hue and puts a contact shadow under the neutral button.
 - Gated buttons do not share one neutral look: primary and critical keep their colour, faded, success
   takes the grey secondary fill, the rest keep their ground with quiet ink. This covers the look alone: the contrast of its label is still reported,
   and a gated button without its reason beside it is a defect.
