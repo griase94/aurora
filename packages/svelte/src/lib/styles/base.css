@@ -199,6 +199,15 @@
     overflow-wrap: break-word;
   }
 }
+/* A ground of the page's own: --au-page-ground on html, which an app names, or
+   the one a frame that fills the window names (AppShell). It is what shows
+   past the page's end. Where neither is named, the page's background above
+   stays, whatever the app has made of it. */
+@layer aurora.components {
+  body {
+    background-color: var(--au-page-ground, var(--_page-ground, revert-layer));
+  }
+}
 
 /* ── Reduced motion ────────────────────────────────────────────────────
    Fewer and gentler, not none: movement goes, fades and colour changes that

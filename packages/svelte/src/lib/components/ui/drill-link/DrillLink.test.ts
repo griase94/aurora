@@ -178,4 +178,13 @@ describe("ui/drill-link — element, anatomy, access", () => {
     cleanup();
     expect(root(render(Harness, { props: {} }).container).className).not.toMatch(/min-[wh]-6/);
   });
+
+  it("folded, a forward chevron keeps the end edge and a back one stays in the middle", () => {
+    const forward = root(render(Harness, { props: { fold: true } }).container);
+    expect(forward.className).toContain("@max-[520px]:justify-end");
+    expect(forward.className).not.toContain("@max-[520px]:justify-center");
+    cleanup();
+    const back = root(render(Harness, { props: { fold: true, back: true } }).container);
+    expect(back.className).toContain("@max-[520px]:justify-center");
+  });
 });
