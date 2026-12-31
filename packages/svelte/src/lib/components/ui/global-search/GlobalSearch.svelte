@@ -482,7 +482,9 @@
 			const at = field.getBoundingClientRect();
 			const rtl = getComputedStyle(field).direction === "rtl";
 			const least = 20 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
-			side = (rtl ? at.right : window.innerWidth - at.left) >= least ? "start" : "end";
+			// The root's own box: a page that something widens, or a scrollbar beside it, does not count as room.
+			const page = document.documentElement.getBoundingClientRect();
+			side = (rtl ? at.right - page.left : page.right - at.left) >= least ? "start" : "end";
 		};
 		choose();
 		// It may stay open while a tablet is turned, or while the bar around it finds its widths.

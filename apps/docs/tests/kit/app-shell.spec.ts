@@ -3728,6 +3728,8 @@ for (const [width, model] of [
   [1440, "drawer"],
   [1440, "sidebar"],
   [1440, "top"],
+  [390, "banner"],
+  [1440, "banner"],
 ] as const)
   test(`a control of the frame that takes focus does not scroll the page: ${model} at ${width} px`, async ({
     page,
@@ -3735,10 +3737,21 @@ for (const [width, model] of [
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width, height: 800 });
     await page.goto(
-      `${storyUrl("components-page-frames-appshell--scope")}&args=navigation:${model}`,
+      model === "banner"
+        ? storyUrl("components-page-frames-appshell--banner-notice")
+        : `${storyUrl("components-page-frames-appshell--scope")}&args=navigation:${model}`,
       { waitUntil: "load" },
     );
     await expect(shell(page)).toHaveAttribute("data-measured", "");
+    // A pinned list head and an action bar write their room inline.
+    await page.evaluate(() => {
+      const { style } = document.documentElement;
+      style.scrollPaddingTop = "136px";
+      style.scrollPaddingBottom = "90px";
+      const button = document.createElement("button");
+      button.textContent = "Own";
+      document.querySelector('[data-slot="app-shell-banner"]')?.append(button);
+    });
     const seen = await page.evaluate(async () => {
       const frames = () =>
         new Promise((ok) =>
@@ -3765,7 +3778,8 @@ for (const [width, model] of [
         const from = window.scrollY;
         el.focus();
         await frames();
-        if (document.activeElement !== el) continue;
+        if (document.activeElement !== el)
+          moved.push(`no focus: ${el.outerHTML}`);
         count += 1;
         if (Math.abs(window.scrollY - from) > 0.5)
           moved.push(
@@ -3781,6 +3795,45 @@ for (const [width, model] of [
     expect(seen.count).toBeGreaterThan(3);
     expect(seen.moved).toEqual([]);
   });
+
+test("what a link of the frame jumps to is clear of the top bar, and so is the next field of the page", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto(storyUrl("components-page-frames-appshell--scope"), {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const at = await page.evaluate(async () => {
+    const bar = document.querySelector('[data-slot="app-shell-topbar"]')!;
+    const link = document.querySelector<HTMLElement>(
+      '[data-slot="app-shell-nav-panel"] nav a[href]',
+    )!;
+    const target = document.querySelector<HTMLElement>("main h1")!;
+    target.tabIndex = -1;
+    const below = () =>
+      target.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
+    const away = () => window.scrollTo(0, 400);
+    const jump = () => target.scrollIntoView();
+    link.addEventListener("click", (e) => (e.preventDefault(), jump()));
+    away();
+    link.focus();
+    link.click();
+    const atOnce = below();
+    away();
+    jump();
+    const again = below();
+    away();
+    link.blur();
+    link.focus();
+    target.focus();
+    return { atOnce, again, field: below() };
+  });
+  expect(at.atOnce).toBeGreaterThanOrEqual(0);
+  expect(at.again).toBeGreaterThanOrEqual(0);
+  expect(at.field).toBeGreaterThanOrEqual(0);
+});
 
 // ── What the pages are about (scope) ──
 const SCOPE = "components-page-frames-appshell--scope";

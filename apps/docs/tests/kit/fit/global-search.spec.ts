@@ -103,14 +103,13 @@ test("an open list stays inside the window while a tablet is turned", async ({
     await expect
       .poll(async () => {
         const list = await box(page, "-panel");
-        return list.x >= 0 && list.x + list.width <= width;
+        const over = await page.evaluate(() => {
+          const { scrollWidth, clientWidth } = document.documentElement;
+          return scrollWidth - clientWidth;
+        });
+        return list.x >= 0 && list.x + list.width <= width && over <= 0;
       })
       .toBe(true);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth - innerWidth,
-      ),
-    ).toBeLessThanOrEqual(0);
   }
 });
 
