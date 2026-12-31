@@ -179,12 +179,16 @@ describe("ui/drill-link — element, anatomy, access", () => {
     expect(root(render(Harness, { props: {} }).container).className).not.toMatch(/min-[wh]-6/);
   });
 
-  it("folded, a forward chevron keeps the end edge and a back one stays in the middle", () => {
-    const forward = root(render(Harness, { props: { fold: true } }).container);
-    expect(forward.className).toContain("@max-[520px]:justify-end");
-    expect(forward.className).not.toContain("@max-[520px]:justify-center");
-    cleanup();
-    const back = root(render(Harness, { props: { fold: true, back: true } }).container);
-    expect(back.className).toContain("@max-[520px]:justify-center");
+  it("folded, the chevron stands in the middle of its 24px, forward and back", () => {
+    for (const back of [false, true]) {
+      const el = root(render(Harness, { props: { fold: true, back } }).container);
+      expect(el.className).toContain("@max-[520px]:justify-center");
+      expect(el.className).not.toContain("justify-end");
+      // The hidden label keeps no room beside the arrow.
+      expect(el.className).toContain("@max-[520px]:gap-0");
+      if (!back)
+        expect(el.querySelector('[data-slot="drill-link-chevron"]')!.className).toContain("@max-[520px]:mx-0");
+      cleanup();
+    }
   });
 });

@@ -149,12 +149,14 @@
 	 * place for every claim. The action bar names that width as well. From 96rem what comes next has a column of its own,
 	 * beside the claim with its name and its amount.
 	 */
-	const PAGE = "@[96rem]:grid @[96rem]:grid-cols-[minmax(0,1fr)_24rem] @[96rem]:gap-x-10";
+	const PAGE = "@[96rem]:grid @[96rem]:grid-cols-[minmax(0,1fr)_24rem] @[96rem]:grid-rows-[auto_1fr] @[96rem]:gap-x-8";
 	const CLAIM =
-		"grid gap-x-10 gap-y-8 @[60rem]:grid-cols-[minmax(0,1fr)_22rem] @[60rem]:grid-rows-[auto_1fr] @[60rem]:gap-y-stack-loose @[96rem]:grid-cols-[minmax(0,1fr)_24rem]";
+		"grid gap-8 @[60rem]:grid-cols-[minmax(0,1fr)_22rem] @[60rem]:grid-rows-[auto_1fr] @[96rem]:grid-cols-[minmax(0,1fr)_24rem]";
 	const DECISION = "@[60rem]:col-start-2 @[60rem]:row-start-1";
 	const FACTS = "@[60rem]:col-start-2 @[60rem]:row-start-2";
-	const NEXT = "hidden pt-10 @[96rem]:flex";
+	/** The head over the claim, and the claim: with what comes next beside it, two rows that column shares, so its heading stands on the line of the others. */
+	const FRONT = "min-w-0 @[96rem]:row-span-2 @[96rem]:grid @[96rem]:grid-cols-[minmax(0,1fr)] @[96rem]:grid-rows-subgrid";
+	const NEXT = "hidden @[96rem]:col-start-2 @[96rem]:row-start-2 @[96rem]:flex";
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
 	const HEADING = "text-title-s font-semibold text-ink-900";
 
@@ -436,10 +438,13 @@
 	{/if}
 {/snippet}
 
+<!-- As high as the title that comes, so nothing under it moves. -->
+{#snippet titleRoom()}<div class="flex h-[1lh] items-center text-title-s"><Skeleton class="w-24" label={null} /></div>{/snippet}
+
 <!-- A heading and a card of rows, while they load. -->
 {#snippet outline(place: string, rows: number)}
 	<div class="{BLOCK} {place}">
-		<Skeleton class="w-24" label={null} />
+		{@render titleRoom()}
 		<div class="{CARD_SURFACE} px-(--card-pad) py-2">
 			{#each { length: rows } as _, i (i)}<div class="py-2.5"><Skeleton label={null} /></div>{/each}
 		</div>
@@ -450,23 +455,24 @@
 	{#if loading}
 		<h1 class="sr-only">Review claims</h1>
 		<div class={PAGE}>
-			<div class="min-w-0">
+			<div class={FRONT}>
 				<PageHeader {back}>
 					{#snippet trailing()}<Skeleton shape="block" class="h-15 w-48 md:h-7.5 md:w-64" label="Loading the next claim" />{/snippet}
 					{#snippet figure()}<Skeleton shape="block" class="h-7.5 w-20" label={null} />{/snippet}
 					{#snippet meta()}
-						<span class="flex flex-col gap-1"><Skeleton lineRole="meta" class="w-40 md:w-96" label={null} /><Skeleton lineRole="meta" class="w-56 md:hidden" label={null} /></span>
+						<span class="flex flex-col gap-1"><span class="flex h-5.5 items-center"><Skeleton lineRole="meta" class="w-40 md:w-96" label={null} /></span><Skeleton lineRole="meta" class="w-56 md:hidden" label={null} /></span>
 					{/snippet}
 				</PageHeader>
 				<div class={CLAIM}>
 					<div class="{BLOCK} @[60rem]:row-span-2">
-						<Skeleton class="w-24" label={null} />
+						{@render titleRoom()}
 						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton shape="block" class="h-104 w-full" label={null} /></div>
 					</div>
 					{@render outline(FACTS, 5)}
-					<div class={DECISION}>
+					<div class="{BLOCK} {DECISION}">
+						<div class="hidden @[60rem]:block">{@render titleRoom()}</div>
 						<StickyActionBar desktop="static" staticFrom="@60rem" reserve>
-							<div class="grid grid-cols-3 gap-3">
+							<div class="grid grid-cols-3 gap-2 @[34rem]:gap-3">
 								{#each { length: 3 } as _, i (i)}<Skeleton shape="block" class="h-11" label={null} />{/each}
 							</div>
 						</StickyActionBar>
@@ -505,67 +511,67 @@
 		{/if}
 	{:else}
 		<div class={next.length > 0 ? PAGE : undefined}>
-			<div class="relative min-w-0">
-				{@render before()}
-				<PageHeader title={claim.what} {back}>
-					{#snippet figure()}<Money valueInCents={claim.amountCents} class="font-semibold" />{/snippet}
-					{#snippet meta()}
-						<!-- Where one stands comes first: it is the one fact that changes with every press. -->
-						<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
-							<span class="font-medium text-ink-900 tabular-nums">{number(position)} of {number(total)}</span>
-							<IdChip value={claim.reference} />
-							<span>{claim.claimant.name} · <span class="whitespace-nowrap">sent {day(claim.sentAt)}</span></span>
-						</span>
-					{/snippet}
-				</PageHeader>
+			<div class={next.length > 0 ? FRONT : "min-w-0"}>
+				<div class="relative">
+					{@render before()}
+					<PageHeader title={claim.what} {back}>
+						{#snippet figure()}<Money valueInCents={claim.amountCents} class="font-semibold" />{/snippet}
+						{#snippet meta()}
+							<!-- Where one stands comes first: it is the one fact that changes with every press. -->
+							<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+								<span class="font-medium text-ink-900 tabular-nums">{number(position)} of {number(total)}</span>
+								<IdChip value={claim.reference} />
+								<span>{claim.claimant.name} · <span class="whitespace-nowrap">sent {day(claim.sentAt)}</span></span>
+							</span>
+						{/snippet}
+					</PageHeader>
+					{#if (refusal && (refusal.stale || !(returnOpen && refusal.decision === "return"))) || claim.notices?.length}
+						<!-- Over all columns, so their titles stay on one line. -->
+						<div class="mb-8 flex flex-col gap-stack">
+							{#if refusal?.stale}
+								<!-- Nothing went wrong, somebody was faster. The way on stands where the decision stood. -->
+								<div bind:this={refusalBox} class="scroll-my-4"><Callout tone="info" title="This claim already has an answer" subtitle={refusal.message} /></div>
+							{:else if refusal && !(returnOpen && refusal.decision === "return")}
+								<!-- A refused return is said in its dialog while that is open. -->
+								<div bind:this={refusalBox} class="scroll-my-4">
+									<Callout tone="critical" role={refusal === said ? "note" : undefined} title={REFUSED[refusal.decision]} subtitle={refusal.message} />
+								</div>
+							{/if}
+							{#each claim.notices ?? [] as { title, detail, href, linkLabel }, i (i)}
+								{#snippet look()}<Button size="sm" variant="secondary" {href}>{linkLabel ?? "Have a look"}</Button>{/snippet}
+								<Callout tone="warn" role="note" {title} subtitle={detail} actions={href ? look : undefined} />
+							{/each}
+						</div>
+					{/if}
+				</div>
 
 				<div class={CLAIM}>
-					<div class="flex min-w-0 flex-col gap-8 @[60rem]:row-span-2">
-						{#if refusal || claim.notices?.length}
-							<div class="flex flex-col gap-stack">
-								{#if refusal?.stale}
-									<!-- Nothing went wrong, somebody was faster. The way on stands where the decision stood. -->
-									<div bind:this={refusalBox} class="scroll-my-4"><Callout tone="info" title="This claim already has an answer" subtitle={refusal.message} /></div>
-								{:else if refusal && !(returnOpen && refusal.decision === "return")}
-									<!-- A refused return is said in its dialog while that is open. -->
-									<div bind:this={refusalBox} class="scroll-my-4">
-										<Callout tone="critical" role={refusal === said ? "note" : undefined} title={REFUSED[refusal.decision]} subtitle={refusal.message} />
-									</div>
-								{/if}
-								{#each claim.notices ?? [] as { title, detail, href, linkLabel }, i (i)}
-									{#snippet look()}<Button size="sm" variant="secondary" {href}>{linkLabel ?? "Have a look"}</Button>{/snippet}
-									<Callout tone="warn" role="note" {title} subtitle={detail} actions={href ? look : undefined} />
-								{/each}
-							</div>
-						{/if}
-
-						<section class={BLOCK} aria-labelledby="{uid}-receipt">
-							<h2 id="{uid}-receipt" class={HEADING}>Receipt</h2>
-							{#if claim.receipt}
-								{@const { previewUrl, alt, name, href } = claim.receipt}
-								<!-- One link: the whole receipt, never cut, with the file it opens under it. A total outside the frame is what a
-								     reviewer sends back. Without a picture the file's line stands alone. -->
-								<a {href} class="{CARD_SURFACE} flex flex-col overflow-clip focus-visible:focus-ring">
-									{#if previewUrl}
-										<span class="grid place-items-center bg-muted p-(--card-pad)">
-											<img src={previewUrl} alt={alt ?? name} class="max-h-[60svh] w-auto max-w-full object-contain @[60rem]:max-h-[70svh]" />
-										</span>
-									{/if}
-									<span class="flex items-center gap-3 px-(--card-pad) py-3">
-										{#if !previewUrl}<FileText class="size-5 shrink-0 text-ink-500" aria-hidden="true" />{/if}
-										<span class="min-w-0 flex-1 text-body font-medium wrap-anywhere text-ink-900"><span class="sr-only">Open </span>{name}</span>
-										<ArrowUpRight class="icon-sm shrink-0 text-ink-500" aria-hidden="true" />
+					<section class="{BLOCK} @[60rem]:row-span-2" aria-labelledby="{uid}-receipt">
+						<h2 id="{uid}-receipt" class={HEADING}>Receipt</h2>
+						{#if claim.receipt}
+							{@const { previewUrl, alt, name, href } = claim.receipt}
+							<!-- One link: the whole receipt, never cut, with the file it opens under it. A total outside the frame is what a
+							     reviewer sends back. Without a picture the file's line stands alone. -->
+							<a {href} class="{CARD_SURFACE} flex flex-col overflow-clip focus-visible:focus-ring">
+								{#if previewUrl}
+									<span class="grid place-items-center bg-muted p-(--card-pad)">
+										<img src={previewUrl} alt={alt ?? name} class="max-h-[60svh] w-auto max-w-full rounded-control @[60rem]:max-h-[70svh]" />
 									</span>
-								</a>
-							{:else}
-								{#snippet request()}<Button size="sm" variant="secondary" disabled={pending !== null} onclick={() => ask(reason || ASK_FOR_RECEIPT)}>Ask for the receipt</Button>{/snippet}
-								<!-- New with each claim, as the buttons of the decision are. -->
-								{#key claim.reference}
-									<Callout tone="warn" role="note" title="No receipt came with this claim" actions={decides ? request : undefined} />
-								{/key}
-							{/if}
-						</section>
-					</div>
+								{/if}
+								<span class="flex items-center gap-3 px-(--card-pad) py-3">
+									{#if !previewUrl}<FileText class="size-5 shrink-0 text-ink-500" aria-hidden="true" />{/if}
+									<span class="min-w-0 flex-1 text-body font-medium wrap-anywhere text-ink-900"><span class="sr-only">Open </span>{name}</span>
+									<ArrowUpRight class="icon-sm shrink-0 text-ink-500" aria-hidden="true" />
+								</span>
+							</a>
+						{:else}
+							{#snippet request()}<Button size="sm" variant="secondary" disabled={pending !== null} onclick={() => ask(reason || ASK_FOR_RECEIPT)}>Ask for the receipt</Button>{/snippet}
+							<!-- New with each claim, as the buttons of the decision are. -->
+							{#key claim.reference}
+								<Callout tone="warn" role="note" title="No receipt came with this claim" actions={decides ? request : undefined} />
+							{/key}
+						{/if}
+					</section>
 
 					<section class="{BLOCK} {FACTS}" aria-labelledby="{uid}-facts">
 						<div class="flex items-baseline justify-between gap-4">
@@ -576,17 +582,21 @@
 					</section>
 
 					<!-- Last in the claim: the page's pinned foot, until its own column appears and it stands there. -->
-					<div class={DECISION}>
+					<section class="{BLOCK} {DECISION}" aria-labelledby="{uid}-decision">
+						<!-- Its heading stands on one line with the receipt's, so the buttons start where the receipt does. In the pinned foot there is no line to keep. -->
+						<h2 id="{uid}-decision" class="hidden {HEADING} @[60rem]:block">{decides ? "Your decision" : "Go on"}</h2>
 						<StickyActionBar desktop="static" staticFrom="@60rem" reserve>
 							<!-- The buttons belong to one claim: with the next one they are new, so nothing hands the focus back to an old press. -->
 							{#key claim.reference}
 								{#if decides}
-									<div class="grid grid-cols-[auto_1fr_1fr] gap-3 md:flex md:justify-end @[60rem]:grid">
+									<!-- Three equal ones; a longer word takes more of the line, and one that finds no room starts a second. -->
+									<div class="flex flex-wrap gap-2 *:min-w-fit *:flex-1 @[34rem]:justify-end @[34rem]:gap-3 @[34rem]:*:flex-none @[60rem]:*:flex-1">
 										<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid">
 											{@render about(claim.reference)}
-											<Button type="submit" variant="ghost" pending={pending === "later"}>Later</Button>
+											<Button type="submit" variant="secondary" pending={pending === "later"}>Later</Button>
 										</form>
-										<Button bind:ref={returnButton} variant="secondary" disabled={pending !== null} onclick={() => ask()}>Return</Button>
+										<!-- In a box as the other two are in their forms: a button's own padding would make it the widest. -->
+										<div class="grid"><Button bind:ref={returnButton} variant="secondary" disabled={pending !== null} onclick={() => ask()}>Return</Button></div>
 										<form bind:this={approval} method="POST" action={formActions.approve} onsubmit={send("approve", claim.reference)} class="grid">
 											{@render about(claim.reference)}
 											<Tooltip label="Approve and go on" shortcut={["mod", "enter"]}>
@@ -595,14 +605,14 @@
 										</form>
 									</div>
 								{:else}
-									<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid md:flex md:justify-end @[60rem]:grid">
+									<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid @[34rem]:flex @[34rem]:justify-end @[60rem]:grid @[60rem]:justify-stretch">
 										{@render about(claim.reference)}
 										<Button type="submit" pending={pending === "later"}>Next claim</Button>
 									</form>
 								{/if}
 							{/key}
 						</StickyActionBar>
-					</div>
+					</section>
 				</div>
 			</div>
 

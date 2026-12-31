@@ -267,12 +267,12 @@ if (dataChunks.length)
 
 // --- Tailwind sources (HP-6) ------------------------------------------------
 // Utilities of the product components the Patterns pages render from the
-// repository's sources (PageShell: md:pt-8, me-auto; RecordDetail: object-contain;
+// repository's sources (PageShell: md:pt-8, me-auto; RecordDetail: max-h-88;
 // SphereBadge: bg-sphere-*-tint). Missing = preview.css no longer scans them.
 const SENTINELS = [
   [".md\\:pt-8", "PageShell"],
   [".me-auto", "PageShell"],
-  [".object-contain", "RecordDetail"],
+  [".max-h-88", "RecordDetail"],
   [".bg-sphere-ideeller-tint", "SphereBadge"],
 ];
 if (previewCss.length) {
