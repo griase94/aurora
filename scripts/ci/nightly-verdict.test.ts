@@ -77,6 +77,8 @@ function verdict(
   results: Record<string, string>,
   env: Record<string, string> = {},
 ) {
+  // What an earlier run in the same test asked for is not this one's.
+  writeFileSync(join(dir, "calls"), "");
   const r = spawnSync("bash", ["-c", script], {
     encoding: "utf8",
     env: {
