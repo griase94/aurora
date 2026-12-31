@@ -492,8 +492,8 @@
 							<a {href} class="{CARD_SURFACE} flex flex-col overflow-clip focus-visible:focus-ring">
 								{#if preview}
 									<span class="bg-muted p-(--card-pad)">
-										<!-- The width that makes it 22rem tall, or the column's: set, not left to the file, so its place is held before it arrives. -->
-										<img src={preview.url} alt={preview.alt} width={preview.width} height={preview.height} style:width="min(100%, {(22 * preview.width) / preview.height}rem)" class="mx-auto h-auto rounded-control" />
+										<!-- The width that makes it 22rem tall, never more than its own or the column's: set, not left to the file, so its place is held before it arrives. -->
+										<img src={preview.url} alt={preview.alt} width={preview.width} height={preview.height} style:width="min(100%, {preview.width}px, {(22 * preview.width) / preview.height}rem)" class="mx-auto h-auto rounded-control" />
 									</span>
 								{/if}
 								<span class="flex items-center gap-3 px-(--card-pad) py-3">

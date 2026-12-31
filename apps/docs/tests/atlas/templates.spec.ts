@@ -143,45 +143,47 @@ test("the receipt's picture holds its place before it arrives", async ({
 }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    // The same address again would not load the page anew.
+    await page.goto("about:blank");
     await page.goto("/frame.html#frame=/t/record-detail?state=default&lang=en");
     const next = page.getByRole("heading", { name: "Pay to" });
     await expect(next).toBeVisible();
-    const file = page.getByRole("link", { name: /^Open / });
+    const file = page.getByRole("link", { name: /receipt-hardware-store/ });
     const picture = file.locator("img");
-    const there = (await file.boundingBox())!.height;
-    const top = (await next.boundingBox())!.y;
-    // The sample is in the page itself, so it is there at once: hold back a file of its size instead.
+    const place = async () => ({
+      file: Math.round((await file.boundingBox())!.height),
+      next: Math.round((await next.boundingBox())!.y),
+    });
+    const shown = await place();
+    // The sample is in the page itself, so it is there at once: a fresh picture of its size is held back instead.
     let answer = () => {};
-    const asked = new Promise<void>((resolve) => {
+    const held = new Promise<void>((resolve) => {
       answer = resolve;
     });
-    await page.route("**/held-back.svg", async (route) => {
-      await asked;
-      const size = await picture.evaluate((el: HTMLImageElement) => ({
-        w: el.getAttribute("width"),
-        h: el.getAttribute("height"),
-      }));
+    const address = `**/held-back-${width}.svg`;
+    await page.route(address, async (route) => {
+      await held;
       await route.fulfill({
         contentType: "image/svg+xml",
-        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}"/>`,
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="372"/>',
       });
     });
-    await picture.evaluate((el: HTMLImageElement) => {
-      el.src = "/held-back.svg";
-    });
-    await page.waitForTimeout(100);
+    const asked = page.waitForRequest(address);
+    await picture.evaluate((el: HTMLImageElement, src) => {
+      const fresh = el.cloneNode() as HTMLImageElement;
+      fresh.src = src;
+      el.replaceWith(fresh);
+    }, `/held-back-${width}.svg`);
+    await asked;
     expect(await picture.evaluate((el: HTMLImageElement) => el.complete)).toBe(
       false,
     );
-    expect((await file.boundingBox())!.height).toBeCloseTo(there, 0);
-    expect((await next.boundingBox())!.y).toBeCloseTo(top, 0);
+    expect(await place(), `held back at ${width}`).toEqual(shown);
     answer();
     await expect
-      .poll(() => picture.evaluate((el: HTMLImageElement) => el.naturalWidth))
-      .toBeGreaterThan(0);
-    expect((await file.boundingBox())!.height).toBeCloseTo(there, 0);
-    expect((await next.boundingBox())!.y).toBeCloseTo(top, 0);
-    await page.unroute("**/held-back.svg");
+      .poll(() => picture.evaluate((el: HTMLImageElement) => el.complete))
+      .toBe(true);
+    expect(await place(), `arrived at ${width}`).toEqual(shown);
   }
 });
 
@@ -190,6 +192,7 @@ test("a long word in the review queue's decision gets its room", async ({
 }) => {
   for (const width of [320, 390, 744, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    await page.goto("about:blank");
     await page.goto("/frame.html#frame=/t/review-queue?state=default&lang=en");
     const back = page.getByRole("button", { name: "Return", exact: true });
     await expect(back).toBeVisible();
