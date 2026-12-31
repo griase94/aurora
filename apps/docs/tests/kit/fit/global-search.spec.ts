@@ -92,6 +92,28 @@ for (const width of [600, 700, 744, 1024, 1440, 3440])
     expect(onTop).toBe(true);
   });
 
+test("an open list stays inside the window while a tablet is turned", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 744 });
+  await openStory(page, `${SEARCH}--hits`);
+  await expect(slot(page, "-panel")).toBeVisible();
+  for (const width of [744, 1024, 832]) {
+    await page.setViewportSize({ width, height: 1024 });
+    await expect
+      .poll(async () => {
+        const list = await box(page, "-panel");
+        return list.x >= 0 && list.x + list.width <= width;
+      })
+      .toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  }
+});
+
 test("a low window: the list ends inside it and scrolls the chosen hit into view", async ({
   page,
 }) => {
