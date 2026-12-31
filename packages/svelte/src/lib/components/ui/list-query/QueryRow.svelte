@@ -69,6 +69,8 @@
 		searchTestId?: string;
 		/** The phone sheet's testid (a list keeps its old one, `member-filter-sheet`). */
 		sheetTestId?: string;
+		/** Where the filters open: `auto` (default) is a bottom sheet in a window under 40rem and a centred dialog from there, `docked` the bottom sheet at every width. */
+		sheetPresentation?: 'auto' | 'docked';
 		/** The search landmark's name, when a screen holds two lists (default: the `list` family's `searchList`, "Search expenses" in English). */
 		searchLabel?: string;
 		/**
@@ -244,6 +246,7 @@
 		sheet,
 		searchTestId,
 		sheetTestId,
+		sheetPresentation,
 		searchLabel,
 		anatomy = FILTER_ROW,
 		allChip = QUICK_ALL,
@@ -953,6 +956,7 @@
 				{ctx}
 				exclude={def.facets.filter((f) => parts.quick.includes(f) || noOffer.has(f.key)).map((f) => f.key)}
 				testId={sheetTestId}
+				presentation={sheetPresentation}
 			/>
 		{/if}
 	</div>
