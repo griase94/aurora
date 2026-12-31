@@ -2,14 +2,16 @@
 # sweep, the router adapter in a SvelteKit app on each major, the geometry of
 # every story, the kit's visual baselines in the pinned container (advisory),
 # the licences of what the packages install, the security advisories against
-# what the lockfile holds, and a secret scan of the whole history. Pull requests run only what their diff reaches (ci.yml), so this is
+# what a new app installs through them and against the whole lockfile, and a
+# secret scan of the whole history. Pull requests run only what their diff reaches (ci.yml), so this is
 # where two changes that break each other show up, and a style of one component
 # that changes another one with no import between them.
 #
 # A red scheduled run files one `kit-nightly-red` issue (or comments on the
 # open one) with the merges since the last green one: nothing merges until its
 # cause is fixed or reverted (AGENTS.md); a finding of the geometry sweep or of
-# the audit alone files `geometry-red` or `audit-red` and stops nothing. The next green scheduled run, or sweep, closes its issue. A run started by hand
+# the lockfile's audit alone files `geometry-red` or `audit-red` and stops
+# nothing. An advisory against what an app installs is a red night. The next green scheduled run, or sweep, closes its issue. A run started by hand
 # files nothing. Public-repo safety as in ci.yml: read-only token for every
 # job but the verdict, which may only write issues; actions pinned by commit
 # SHA; no secrets.
