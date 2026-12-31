@@ -18,6 +18,7 @@ export function watchFocus(root: HTMLElement): () => void {
   let frame = 0;
   /** A link was pressed; its jump may still be to come. */
   let leads = false;
+  let led = 0;
   const start = () => {
     cancelAnimationFrame(frame);
     root.removeAttribute(RESTS);
@@ -40,7 +41,8 @@ export function watchFocus(root: HTMLElement): () => void {
     rest();
     if (!control.matches("a[href]")) return;
     leads = true;
-    requestAnimationFrame(() => requestAnimationFrame(() => (leads = false)));
+    cancelAnimationFrame(led);
+    led = requestAnimationFrame(() => (led = requestAnimationFrame(() => (leads = false))));
   };
   const onKeydown = (e: KeyboardEvent) => {
     if (!inFrame(e.target)) return;
@@ -53,6 +55,7 @@ export function watchFocus(root: HTMLElement): () => void {
   root.addEventListener("keydown", onKeydown, true);
   return () => {
     start();
+    cancelAnimationFrame(led);
     root.removeEventListener("focusout", onFocusOut);
     root.removeEventListener("focusin", onFocusIn);
     root.removeEventListener("click", onClick, true);
