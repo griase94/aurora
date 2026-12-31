@@ -3748,6 +3748,8 @@ for (const [width, model] of [
       const { style } = document.documentElement;
       style.scrollPaddingTop = "136px";
       style.scrollPaddingBottom = "90px";
+      // Longer than any window here, so there is somewhere to scroll.
+      document.querySelector<HTMLElement>("main")!.style.minHeight = "3000px";
       const button = document.createElement("button");
       button.textContent = "Own";
       document.querySelector('[data-slot="app-shell-banner"]')?.append(button);
@@ -3775,6 +3777,8 @@ for (const [width, model] of [
         (document.activeElement as HTMLElement | null)?.blur();
         window.scrollTo(0, 300);
         await frames();
+        // The brand steps aside where the title takes its place.
+        if (el.closest("[inert]")) continue;
         const from = window.scrollY;
         el.focus();
         await frames();
@@ -3810,6 +3814,7 @@ test("what a link of the frame jumps to is clear of the top bar, and so is the n
     const link = document.querySelector<HTMLElement>(
       '[data-slot="app-shell-nav-panel"] nav a[href]',
     )!;
+    document.querySelector<HTMLElement>("main")!.style.minHeight = "3000px";
     const target = document.querySelector<HTMLElement>("main h1")!;
     target.tabIndex = -1;
     const below = () =>
