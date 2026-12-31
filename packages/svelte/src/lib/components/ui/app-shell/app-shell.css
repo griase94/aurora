@@ -3061,13 +3061,15 @@
    there, with its bottom bar still up: the action bar stays on it, padded as on a phone. `static` may stand in the flow,
    where it has no padding. */
 @layer aurora.components {
-  @container app-shell-md (width < 48rem) {
-    [data-slot="app-shell-main"] [data-slot="sticky-action-bar"].chrome-pinned:not([data-keyboard]) {
-      inset-block-end: calc(var(--tabbar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important;
-    }
+  @media (width >= 48rem) {
+    @container app-shell-md (width < 48rem) {
+      [data-slot="app-shell-main"] [data-slot="sticky-action-bar"].chrome-pinned:not([data-keyboard]) {
+        inset-block-end: calc(var(--tabbar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important;
+      }
 
-    [data-slot="app-shell-main"] [data-slot="sticky-action-bar"].chrome-pinned:not([data-keyboard], [data-desktop="static"]) {
-      padding-block-end: calc(0.75rem + var(--fab-overhang, 0px)) !important;
+      [data-slot="app-shell-main"] [data-slot="sticky-action-bar"].chrome-pinned:not([data-keyboard], [data-desktop="static"]) {
+        padding-block-end: calc(0.75rem + var(--fab-overhang, 0px)) !important;
+      }
     }
   }
 }
