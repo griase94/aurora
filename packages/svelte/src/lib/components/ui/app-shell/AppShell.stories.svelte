@@ -550,6 +550,67 @@
 	{/snippet}
 </Story>
 
+<!-- The overview starts with its figures and leaves its name to the bar; the other pages draw theirs. A link in the navigation goes from one to the other. -->
+<Story
+	name="Title in bar"
+	exportName="TitleInBar"
+	argTypes={{ ...BAR_TITLE_KNOB, navigation: { control: "inline-radio", options: ["auto", "drawer", "sidebar", "top"] }, about: { control: "inline-radio", options: ["none", "empty", "year", "client"] }, longTitle: { control: "boolean" }, way: { control: "boolean" }, trail: { control: "boolean" }, backInBar: { control: "inline-radio", options: ["never", "scrolled"] }, extras: { control: "boolean" }, bottomBar: { type: "boolean" } } as never}
+	args={{ titleInBar: "scrolled", navigation: "auto", scroll: "document", about: "none", longTitle: false, way: false, trail: false, backInBar: "never", extras: false, bottomBar: true } as never}
+>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{@const url = pageOf("title-in-bar", "/")}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={a.bottomBar === false ? undefined : BOTTOM}
+				{url}
+				navigation={a.navigation as never}
+				scroll={a.scroll as never}
+				titleInBar={a.titleInBar as never}
+				backInBar={a.backInBar as never}
+				onclick={follow("title-in-bar")}
+				action={newJob}
+				scope={a.about === "client" ? client : a.about === "year" ? year : a.about === "empty" ? noScope : undefined}
+				command={search}
+				actions={bell}
+				account={me}
+			>
+				{#if url.pathname === "/"}
+					<PageShell>
+						<PageHeader
+							title={a.longTitle === true ? "Overview of every depot and every technician on duty this week" : "Overview"}
+							titlePlacement="bar"
+							back={a.way === true ? { href: "/jobs/open", label: "Jobs" } : undefined}
+							breadcrumbs={a.trail === true ? [{ label: "Depots", href: "/jobs/open" }, { label: "North", href: "/jobs/open" }, { label: "Overview" }] : undefined}
+							actions={a.extras === true ? overviewAction : undefined}
+						/>
+						<div class="flex flex-col gap-4" data-testid="content">
+							<dl class="m-0 grid grid-cols-2 gap-3">
+								{#each [["Jobs today", "12"], ["Overdue", "3"]] as [label, count] (label)}
+									<div class="rounded-xl bg-(--au-surface-raised) p-4 shadow-(--au-elev-1)">
+										<dt class="text-sm text-(--au-ink-2)">{label}</dt>
+										<dd class="m-0 text-2xl font-semibold tabular-nums text-(--au-ink-1)">{count}</dd>
+									</div>
+								{/each}
+							</dl>
+							{@render jobs("Next visits", false)}
+						</div>
+					</PageShell>
+				{:else}
+					<PageShell>
+						<PageHeader title="Jobs" />
+						<div class="flex flex-col gap-4">{@render jobs("Open", false)}</div>
+					</PageShell>
+				{/if}
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
+{#snippet overviewAction()}<Button><Plus />New job</Button>{/snippet}
+
 <Story name="Bar title compared" exportName="BarTitleCompared" tags={["!dev"]} argTypes={PAGE_KNOBS as never} args={{ ...PAGE_ARGS, page: "record" } as never} parameters={{ layout: "padded" }}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
