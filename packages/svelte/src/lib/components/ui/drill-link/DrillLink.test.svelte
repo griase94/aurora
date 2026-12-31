@@ -23,7 +23,7 @@
 
 {#if form === 'a'}
 	{#if back}
-		<DrillLink href="/app/ausgaben" {tone} back>{label}</DrillLink>
+		<DrillLink href="/app/ausgaben" {tone} back {fold}>{label}</DrillLink>
 	{:else}
 		<DrillLink href="/app/ausgaben" {tone} {open} {fold}>{label}</DrillLink>
 	{/if}
