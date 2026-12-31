@@ -4060,7 +4060,7 @@ for (const [width, drawer] of [
     if (drawer)
       await page
         .locator(
-          '[data-slot="bottom-nav-more"], [data-slot="app-shell-menu-button"]',
+          'button[data-slot="bottom-nav-cell"], [data-slot="app-shell-menu-button"]',
         )
         .filter({ visible: true })
         .first()
