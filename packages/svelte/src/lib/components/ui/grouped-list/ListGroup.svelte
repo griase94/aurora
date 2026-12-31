@@ -93,7 +93,7 @@
 				<div class="end" class:alone={!actions}>
 					{#if figure}
 						<p data-slot="list-group-figure" class="figure"
-							>{#if figureLabel}<span class="figure-label">{figureLabel}<span class="sr-only">: </span></span>{/if}<bdi class="amount"
+							>{#if figureLabel}<span class="figure-label">{figureLabel}<span class="sr-only">{": "}</span></span>{/if}<bdi class="amount"
 								>{#if typeof figure === "string"}{figure}{:else}{@render figure()}{/if}</bdi
 							></p
 						>
@@ -239,8 +239,12 @@
 		}
 		.end {
 			display: flex;
+			/* Large text in a narrow list: the action goes under the figure, not out of sight. */
+			flex-wrap: wrap;
 			align-items: center;
-			gap: 0.5rem;
+			justify-content: end;
+			gap: 0.125rem 0.5rem;
+			min-inline-size: 0;
 			margin-inline-start: auto;
 		}
 		.figure {

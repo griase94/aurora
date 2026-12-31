@@ -43,7 +43,7 @@ describe("GroupedList: structure", () => {
     expect(words(first!.querySelector('[data-slot="list-group-description"]')!))
       .toBe("2 bookings");
     expect(words(first!.querySelector('[data-slot="list-group-figure"]')!)).toMatch(
-      /^Net:\s?\+€199\.00$/,
+      /^Net:\s\+€199\.00$/,
     );
   });
 

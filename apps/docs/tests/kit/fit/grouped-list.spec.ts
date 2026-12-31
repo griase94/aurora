@@ -7,7 +7,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openStory } from "../_helpers/open-story";
 import { storyUrl } from "../_helpers/story-url";
-import { fitCases, pickFitStories, runKnownFitCase } from "./sweep";
+import { fitCases, pickFitStories, runFitCase } from "./sweep";
 
 const LIST = "components-data-display-groupedlist";
 const HEADS = ["caps", "tint", "pill", "card"] as const;
@@ -21,27 +21,13 @@ const stories = [
   ]),
 ];
 
-// Open: at 200 % text in a narrow list a long figure and the group's action
-// do not wrap, and the action is cut at the list's edge.
-const CUT_ACTION = [
-  'list-group "Übungsleiterpauschalen und Auf" clips Npx sideways',
-];
-
 // The rows' hairline runs to the host's edge and is clipped there, by design.
 const options = { allowClip: ['[data-slot="list-group-rows"]'] };
 
 for (const c of fitCases("grouped-list", stories, options)) {
   test.describe(c.group, () => {
     test.use(c.use);
-    test(c.title, ({ page }, info) =>
-      runKnownFitCase(
-        page,
-        info,
-        c,
-        c.id === `${LIST}--long-words` ? CUT_ACTION : [],
-        "fit/grouped-list.spec.ts",
-      ),
-    );
+    test(c.title, ({ page }, info) => runFitCase(page, info, c));
   });
 }
 
