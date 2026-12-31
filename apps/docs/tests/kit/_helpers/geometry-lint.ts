@@ -168,7 +168,10 @@ export const lintGeometry = async ({
     if (s.backgroundImage !== "none") return true;
     if (parseFloat(s.borderTopWidth) > 0 && rgba(s.borderTopColor)[3] > 0.02)
       return true;
-    return s.boxShadow !== "none" && /[1-9]/.test(s.boxShadow);
+    // A layer in a colour without alpha is no edge: the frame of a quiet surface that has none.
+    return s.boxShadow
+      .split(/,(?![^(]*\))/)
+      .some((layer) => /[1-9]/.test(layer) && !/[/,] 0\)/.test(layer));
   };
 
   // --- the parts of the story ------------------------------------------------
