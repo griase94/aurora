@@ -110,10 +110,10 @@
   outline: none;
 }
 
-/* The docs page and the story canvas are the SAME document, so the page's own
- * ground has to be a token or a dark canvas shows a white gutter. */
+/* The docs page and the story canvas are the SAME document. Aurora's base paints
+ * body with the page's ground, a frame's own included: a background here would
+ * cover it. */
 body {
-  background: var(--background);
   color: var(--ink-900);
 }
 

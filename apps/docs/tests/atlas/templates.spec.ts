@@ -606,6 +606,78 @@ test("the overview leads with the work, and no block leaves a hole above another
   follows(widest.figures, widest.payout);
 });
 
+test("a head's link ends on the edge of its card, and a checklist's signs stand on their lines", async ({
+  page,
+}) => {
+  for (const width of [390, 744, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/frame.html#frame=/t/overview?state=default&lang=en");
+    const link = page.getByRole("link", { name: "All claims" });
+    await expect(link).toBeVisible();
+    // Under a mouse at rest: a hovered link's arrow moves.
+    await page.mouse.move(0, 0);
+    const { arrow, edge, signs } = await link.evaluate((el) => {
+      const right = (e: Element) => e.getBoundingClientRect().right;
+      return {
+        arrow: right(el.querySelector("svg path")!),
+        edge: right(el.parentElement!),
+        signs: [
+          ...el.ownerDocument.querySelectorAll('[data-slot="checklist"] > li'),
+        ].map((row) => {
+          const sign = row.querySelector("svg")!.getBoundingClientRect();
+          const words = document.createRange();
+          words.selectNodeContents(row.querySelector(".ck-label")!);
+          const line = words.getClientRects()[0]!;
+          return (sign.top + sign.bottom) / 2 - (line.top + line.bottom) / 2;
+        }),
+      };
+    });
+    expect(Math.abs(edge - arrow)).toBeLessThan(1.5);
+    expect(signs.length).toBeGreaterThan(0);
+    for (const miss of signs) expect(Math.abs(miss)).toBeLessThan(1);
+  }
+});
+
+test("a link in a box as wide as its words stays on one line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/frame.html#frame=/t/overview?state=default&lang=en");
+  const link = page.getByRole("link", { name: "All claims" });
+  await expect(link).toBeVisible();
+  const lines = await link.evaluate((el) => {
+    const count = (boxes: string[]) => {
+      const host = document.createElement("div");
+      host.style.cssText = "display:flex;width:600px";
+      let at: HTMLElement = host;
+      for (const css of boxes) {
+        const box = document.createElement("div");
+        box.style.cssText = css;
+        at.append(box);
+        at = box;
+      }
+      const copy = el.cloneNode(true) as HTMLElement;
+      at.append(copy);
+      document.body.append(host);
+      const words = document.createRange();
+      words.selectNodeContents(
+        copy.querySelector('[data-slot="drill-link-label"]')!,
+      );
+      const tops = new Set(
+        [...words.getClientRects()].map((r) => Math.round(r.top)),
+      );
+      host.remove();
+      return tops.size;
+    };
+    return {
+      row: count(["display:block"]),
+      fit: count(["display:block;width:100%", "width:fit-content"]),
+      cell: count(["display:table", "display:table-row", "display:table-cell"]),
+    };
+  });
+  expect(lines).toEqual({ row: 1, fit: 1, cell: 1 });
+});
+
 test("on a tablet the overview keeps one large amount, and its button is as wide as its words", async ({
   page,
 }) => {

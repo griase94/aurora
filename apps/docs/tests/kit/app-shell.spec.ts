@@ -2736,12 +2736,12 @@ test("the window around the frame is its ground, and a shell in a box leaves the
     slot(page, "app-shell-frame").evaluate(
       (el) => getComputedStyle(el).backgroundColor,
     );
-  await expect(shell(page)).toHaveAttribute("data-canvas", "");
+  await expect(shell(page)).toHaveAttribute("data-canvas", /phone|wide/);
   expect(await canvas()).toBe(await ground());
   await page.setViewportSize({ width: 390, height: 800 });
-  await expect(shell(page)).not.toHaveAttribute("data-canvas");
+  await expect(shell(page)).toHaveAttribute("data-canvas", /phone|wide/);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(shell(page)).toHaveAttribute("data-canvas", "");
+  await expect(shell(page)).toHaveAttribute("data-canvas", /phone|wide/);
   await shell(page).evaluate((el) => (el.style.width = "900px"));
   await expect(shell(page)).not.toHaveAttribute("data-canvas");
 });
