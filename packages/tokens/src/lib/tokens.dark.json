@@ -972,7 +972,7 @@
       }
     },
     "au-plane-well": {
-      "$description": "plane: how much black goes into the ground a tint is mixed into in Dark: none on the page, enough on an overlay that a tint lies below it",
+      "$description": "plane: how much black goes into the ground a tint is mixed into in Dark, and half of it into the fixed grounds of a balance and a chart: none on the page, enough on an overlay that a tint lies below it",
       "$type": "number",
       "$value": 0,
       "$extensions": {
@@ -3720,7 +3720,7 @@
       }
     },
     "au-chart-negative-tint": {
-      "$description": "the ground of an area or a chip of the negative series",
+      "$description": "the ground of an area or a chip of the negative series; on an overlay in Dark a darker step of it, like every tint",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -3732,7 +3732,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "light-dark(color-mix(in srgb, var(--au-chart-negative) 10.5%, var(--au-surface-raised)), var(--au-ref-chart-negative-ground))"
+            "light": "light-dark(color-mix(in srgb, var(--au-chart-negative) 10.5%, var(--au-surface-raised)), color-mix(in oklab, var(--au-ref-black) calc(var(--au-plane-well) * 0.5), var(--au-ref-chart-negative-ground)))"
           }
         }
       }
@@ -3751,7 +3751,7 @@
       }
     },
     "au-chart-positive-tint": {
-      "$description": "the ground of an area or a chip of the positive series",
+      "$description": "the ground of an area or a chip of the positive series; on an overlay in Dark a darker step of it, like every tint",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -3763,7 +3763,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "light-dark(color-mix(in srgb, var(--au-chart-positive) 10%, var(--au-surface-raised)), var(--au-ref-chart-positive-ground))"
+            "light": "light-dark(color-mix(in srgb, var(--au-chart-positive) 10%, var(--au-surface-raised)), color-mix(in oklab, var(--au-ref-black) calc(var(--au-plane-well) * 0.5), var(--au-ref-chart-positive-ground)))"
           }
         }
       }

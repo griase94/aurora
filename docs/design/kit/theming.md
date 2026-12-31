@@ -740,7 +740,7 @@ look each.
 
 | Knob | page | overlay | What it is |
 | --- | --- | --- | --- |
-| `--au-plane-well` | 0% | 30% | how much black goes into `--au-tint-ground` in Dark |
+| `--au-plane-well` | 0% | 30% | how much black goes into `--au-tint-ground` in Dark; half of it goes into the fixed grounds of a balance and a chart |
 
 The one axis the app does not choose: Aurora's overlays set it on themselves, and
 an app sets it on an overlay it draws itself. A new overlay in the package gets the
@@ -756,14 +756,13 @@ and a success more by hue than by lightness), and its text has more contrast tha
 is `--au-tint-ground` with black in it and not the page's own: that one carries the
 brand's hue, and an amber on it turns brown, a green blue. A field goes the other way
 and gets lighter: it is a thing to act on, a tint says something about what is there.
-Light has one white for cards and overlays, so nothing changes there.
+Light has one white for cards and overlays, so nothing changes there. The grounds of a balance and of a
+chart (`--au-figure-*-tint`, `--au-chart-*-tint`) are fixed colours in Dark and no mix; on an overlay they take half of that black, which brings them as deep as the others.
 
 **What is not a well.** A toast with the `tint` face is itself the tinted surface,
 not something lying on one: it keeps the card's tint. A dialog that fills a phone
 (`presentation="fullscreen"`) is the page: it drops the light film of its step, and on that
-darker ground a well would be the ground itself. A tooltip has no tints. The grounds of a
-balance and of a chart (`--au-figure-*-tint`, `--au-chart-*-tint`) are fixed colours in Dark and do not follow.
-A card inside an overlay is part of it: its tints are the deeper ones too and stand off it less, unless it says `data-aurora-plane="page"`.
+darker ground a well would be the ground itself. A tooltip has no tints. A card inside an overlay is part of it: its tints are the deeper ones too and stand off it less, unless it says `data-aurora-plane="page"`.
 
 ### `fields`: which way a field leaves its surface in Dark
 
