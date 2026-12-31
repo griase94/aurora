@@ -149,7 +149,8 @@
 		}
 		/* Behind the plate, from the back: the base is the list's own surface, up to the bar
 		   above, and always there, so nothing is read through the head whatever the script
-		   knows. While it is pinned the page's ground lies on that, and on it the surface
+		   knows. Where each group has round corners it ends at the head, and the ground
+		   covers the strip above. While it is pinned the page's ground lies on that, and on it the surface
 		   once more, with round corners: the list seems to begin here. */
 		.base,
 		.ground,
@@ -171,10 +172,10 @@
 		}
 		/* The head at the very top has the surface's corners. */
 		.list-group:first-child .base {
-			inset-block-start: 0;
+			inset-block-start: var(--_base-top, 0px);
 			border-block-start-width: var(--_rim, 0px);
-			border-start-start-radius: var(--_radius);
-			border-start-end-radius: var(--_radius);
+			border-start-start-radius: var(--_base-round, var(--_radius));
+			border-start-end-radius: var(--_base-round, var(--_radius));
 		}
 		.ground {
 			--au-pinned-fill: var(--_page);
@@ -293,34 +294,34 @@
 
 		.rows[data-estimated] {
 			content-visibility: auto;
-			contain-intrinsic-size: auto calc(var(--_rows) * 3.75rem);
+			contain-intrinsic-block-size: auto calc(var(--_rows) * 3.75rem);
 		}
 		/* A row reached with Tab is not left under the pinned head. */
 		.rows :global(:is(a, button, input, select, textarea, summary, [tabindex])) {
-			scroll-margin-block-start: calc(var(--_pin, 0px) + var(--_head-h, 3rem));
+			scroll-margin-block-start: calc(var(--_clear, 0px) + var(--_head-h, 3rem));
 		}
 	}
 
 	/* The heads' looks, side by side (grouped-list-looks.ts). */
 	@layer aurora.components {
-		:global([data-head="caps"]) > .list-group .title {
+		:global([data-head="caps"]) > .list-group > .head > .plate > .words > .title {
 			font-size: var(--text-meta);
 			line-height: var(--text-meta--line-height);
 			letter-spacing: var(--caps-label-tracking, 0.06em);
 			text-transform: uppercase;
 		}
 		/* Without a surface of its own the head needs room to begin a group. */
-		:global([data-head="caps"]) > .list-group:not(:last-child) .rows {
+		:global([data-head="caps"]) > .list-group:not(:last-child) > .rows {
 			padding-block-end: 0.75rem;
 		}
-		:global([data-head="caps"]) > .list-group .head:global([data-stuck]) .plate {
+		:global([data-head="caps"]) > .list-group > .head:global([data-stuck]) > .plate {
 			box-shadow: inset 0 0 0 1px var(--au-edge-input);
 		}
-		:global([data-head="tint"]) > .list-group .plate {
+		:global([data-head="tint"]) > .list-group > .head > .plate {
 			/* A step past the sunken fill, which is lost on a white list. */
 			background: color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-2) 5%);
 		}
-		:global([data-head="tint"]) > .list-group :is(.description, .figure-label) {
+		:global([data-head="tint"]) > .list-group > .head :is(.description, .figure-label) {
 			color: var(--au-ink-2);
 		}
 		:global([data-head="card"]) > .list-group {
@@ -329,20 +330,20 @@
 			background: var(--_card);
 			box-shadow: var(--_edge);
 		}
-		:global([data-head="card"]) > .list-group .base {
-			inset-block-start: 0;
+		:global([data-head="card"]) > .list-group > .head > .base {
+			inset-block-start: var(--_base-top, 0px);
 			border-block-start-width: var(--_rim, 0px);
-			border-start-start-radius: var(--_radius);
-			border-start-end-radius: var(--_radius);
+			border-start-start-radius: var(--_base-round, var(--_radius));
+			border-start-end-radius: var(--_base-round, var(--_radius));
 		}
-		:global([data-head="card"]) > .list-group .plate {
+		:global([data-head="card"]) > .list-group > .head > .plate {
 			min-block-size: 3.25rem;
 			padding-block: 0.75rem;
 		}
-		:global([data-head="card"]) > .list-group .head:global([data-stuck]) .plate {
+		:global([data-head="card"]) > .list-group > .head:global([data-stuck]) > .plate {
 			box-shadow: inset 0 0 0 1px var(--au-edge-input);
 		}
-		:global([data-head="card"]) > .list-group :is(.title, .amount) {
+		:global([data-head="card"]) > .list-group > .head :is(.title, .amount) {
 			font-size: var(--text-title-s);
 			line-height: var(--text-title-s--line-height);
 			letter-spacing: var(--text-title-s--letter-spacing);
@@ -350,10 +351,10 @@
 		/* On a phone every head is the title over its description: which month's
 		   name is short enough for one line would make the heads differ. */
 		@container list-group-head (inline-size < 24rem) {
-			:global([data-head="card"]) > .list-group .plate {
+			:global([data-head="card"]) > .list-group > .head > .plate {
 				padding-block: 0.5rem;
 			}
-			:global([data-head="card"]) > .list-group .words {
+			:global([data-head="card"]) > .list-group > .head > .plate > .words {
 				flex-flow: column;
 				align-items: flex-start;
 			}
@@ -365,30 +366,30 @@
 			--_inset: 0px;
 			overflow: visible;
 		}
-		:global([data-head="pill"]) > .list-group .head {
+		:global([data-head="pill"]) > .list-group > .head {
 			padding-block: 0.25rem 0.5rem;
 		}
-		:global([data-head="pill"]) > .list-group .base {
+		:global([data-head="pill"]) > .list-group > .head > .base {
 			inset-block-start: calc(-1 * var(--_over, 0px));
 			border-radius: 0;
 			outline: 0.75rem solid var(--_page);
 			clip-path: inset(0 -0.75rem);
 		}
-		:global([data-head="pill"]) > .list-group .plate {
+		:global([data-head="pill"]) > .list-group > .head > .plate {
 			padding: 0;
 			padding-inline-end: var(--card-pad);
 		}
-		:global([data-head="pill"]) > .list-group .words {
+		:global([data-head="pill"]) > .list-group > .head > .plate > .words {
 			flex: 0 1 auto;
 			padding: 0.375rem 0.875rem;
 			border-radius: 1.125rem;
 			background: var(--_pill);
 			box-shadow: var(--_edge);
 		}
-		:global([data-head="pill"]) > .list-group .head:global([data-stuck]) .words {
+		:global([data-head="pill"]) > .list-group > .head:global([data-stuck]) > .plate > .words {
 			box-shadow: var(--au-elev-2);
 		}
-		:global([data-head="pill"]) > .list-group .rows {
+		:global([data-head="pill"]) > .list-group > .rows {
 			border-radius: var(--_radius);
 			background: var(--_card);
 			box-shadow: var(--_edge);
@@ -409,6 +410,9 @@
 			.plate {
 				transition: none;
 			}
+			.head::after {
+				transition: none !important;
+			}
 		}
 		@media print {
 			.head[data-pinned-under] {
@@ -418,6 +422,11 @@
 			}
 			.plate {
 				print-color-adjust: exact;
+			}
+			/* Printed from the middle of the list, a head is still marked as pinned. */
+			.head :is(.ground, .sheet),
+			.head::after {
+				display: none !important;
 			}
 		}
 	}

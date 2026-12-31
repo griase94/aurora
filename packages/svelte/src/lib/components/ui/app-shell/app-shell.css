@@ -1114,6 +1114,8 @@
     min-inline-size: 0;
     outline: none;
     background: var(--au-app-shell-main-surface, transparent);
+    /* What a pinned head shows beside its round corners. */
+    --au-page-ground: var(--au-app-shell-main-surface, var(--_ground));
   }
 
   /* As the scroller main is a tab stop, so it shows where focus is. */
@@ -2412,11 +2414,6 @@
 
     [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-topbar"] {
       --au-pinned-fill: var(--au-app-shell-main-surface, var(--_ground));
-    }
-
-    /* What a pinned head shows beside its round corners. */
-    [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-main"] {
-      --au-page-ground: var(--au-app-shell-main-surface, var(--_ground));
     }
 
     /* As on the sheet, the line is the first row of the box. */

@@ -7,7 +7,8 @@
   both. It stands around the rows instead of `EntityList`, and each row is an `EntityRow` with
   `role="listitem"`. A group of your own that works can stay.
 - Corrected: the `stuck` action now also marks an element stuck after a jump from below the view to
-  past its edge (Back, a link into the page). Before, `data-stuck` stayed off until the next scroll.
+  past its edge (Back, a link into the page). Before, `data-stuck` stayed off until the element's own
+  place in the page had been scrolled through the view again. A workaround for that can go.
 - A test that expects the action's observer with a certain `rootMargin` sees another value now:
   `grep -rn "rootMargin" src tests`.
 - Check: a pinned head of your own after opening a link into the middle of the page.
@@ -28,7 +29,7 @@
     {
       "components": ["app-shell"],
       "look": "same",
-      "why": "The main area names its ground in --au-page-ground, which only the new part reads."
+      "why": "The main area names its ground in --au-page-ground, which inside it only the new part reads."
     },
     {
       "components": ["entity-row"],

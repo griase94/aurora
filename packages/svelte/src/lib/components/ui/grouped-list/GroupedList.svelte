@@ -6,7 +6,7 @@
 	import type { StatusMessages } from "../skeleton/messages.js";
 	import type { GroupedListHead } from "./grouped-list-looks.js";
 
-	/** `card` a surface of its own, `bare` the rows stand on what is there. */
+	/** `card` the list brings its surface, `bare` the rows stand on what is there. */
 	export type GroupedListVariant = "card" | "bare";
 
 	export type GroupedListProps = WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, "children">> & {
@@ -17,8 +17,8 @@
 		/** A group's head stays in sight while its rows scroll. Default true. */
 		sticky?: boolean;
 		/**
-		 * `card` (default): the list has a surface of its own. `bare`: it has none,
-		 * for a list that runs to the edges of a phone. Inside a Card, a sheet, a
+		 * `card` (default): the list brings its surface, a card for each group.
+		 * `bare`: it has none, for a list that runs to the edges of a phone. Inside a Card, a sheet, a
 		 * dialog or a popover it is always bare.
 		 */
 		variant?: GroupedListVariant;
@@ -52,7 +52,7 @@
 	import { useMessages } from "../_shared/aurora-context.js";
 	// The cap where no page column gives one: --au-list-max-width.
 	import "../_shared/list-measure.css";
-	import { scrollParent } from "../_shared/sticky-line.js";
+	import { scrollParent, stickyLine } from "../_shared/sticky-line.js";
 	import { setEntityListVariant } from "../entity-row/list-variant.js";
 	import { setListPhoneLayout } from "../entity-row/phone-layout.js";
 	import { Skeleton } from "../skeleton/index.js";
@@ -95,32 +95,39 @@
 		},
 	});
 
-	// A ListHead publishes its height once it has measured its bar, and an app
-	// shell its own on the root element: the line is read again when they do.
+	// Whatever is pinned above says how high it is in --list-head-h, on any
+	// element around the list: the line is read again when one of them changes.
 	$effect(() => {
 		if (!sticky || !ref) return;
 		const el = ref;
-		const scope = el.closest('[data-testid="list-head-scope"]');
+		const above = (at: Element | null) => (at ? getComputedStyle(at).getPropertyValue("--list-head-h").trim() : "");
 		const read = () => {
 			const box = scrollParent(el);
-			const own = !!box && !!scope?.contains(box) && box !== scope;
+			// Said outside the box, the height is that of a bar outside it.
+			const own = !!box && above(el.parentElement) === above(box.parentElement);
 			if (own !== ownBox) {
 				ownBox = own;
-				// Now, not with the next update: the margin is read below.
+				// Now, not with the next update: the line is read below.
 				el.toggleAttribute("data-own-box", own);
 			}
-			const pad = box ? parseFloat(getComputedStyle(box).paddingTop) || 0 : 0;
-			// The root's scroll margin is the line, so CSS does the sum.
-			line = pad + (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+			const head = el.querySelector('[data-slot="list-group-head"]');
+			if (head) line = stickyLine(head, "top", box);
 		};
-		const frame = requestAnimationFrame(read);
-		window.addEventListener("resize", read);
-		const watch = typeof MutationObserver === "undefined" ? null : new MutationObserver(read);
-		watch?.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
-		if (scope) watch?.observe(scope, { attributes: true, attributeFilter: ["style", "class"] });
+		let frame = 0;
+		const later = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(read);
+		};
+		later();
+		window.addEventListener("resize", later);
+		const watch = typeof MutationObserver === "undefined" ? null : new MutationObserver(later);
+		// The groups may come after the list.
+		watch?.observe(el, { childList: true });
+		for (let at = el.parentElement; at; at = at.parentElement)
+			watch?.observe(at, { attributes: true, attributeFilter: ["style", "class"] });
 		return () => {
 			cancelAnimationFrame(frame);
-			window.removeEventListener("resize", read);
+			window.removeEventListener("resize", later);
 			watch?.disconnect();
 		};
 	});
@@ -141,7 +148,10 @@
 	{...rest}
 >
 	{#if loading}
-		<div class="waiting"><Skeleton shape="row" count={loadingRows} label={status.loadingList(label)} /></div>
+		<div class="waiting" data-ledger="" data-loading="" data-row-act="">
+			<div class="waiting-head" aria-hidden="true"><Skeleton label={null} /></div>
+			<Skeleton shape="row" count={loadingRows} label={status.loadingList(label)} />
+		</div>
 	{:else}
 		{@render children?.()}
 	{/if}
@@ -167,12 +177,16 @@
 			--_cut: block;
 			--_rim: 1px;
 			--_over: var(--au-grouped-list-gap, 0.25rem);
-			--_pin: calc(var(--list-head-h, 0px) + var(--_over));
+			/* What is pinned above: a ListHead or a bar of the app's, else the shell's own bar. */
+			--_pin: calc(var(--list-head-h, var(--au-app-shell-inset-top, 0px)) + var(--_over));
+			/* The same without the shell's bar, which the page's scroll padding keeps free already. */
+			--_clear: max(0px, var(--_pin) - var(--list-head-top, var(--au-app-shell-inset-top, 0px)));
+			--_frame: 1px;
 			position: relative;
 			isolation: isolate;
 			min-inline-size: 0;
 			border-radius: var(--_radius);
-			scroll-margin-block-start: var(--_pin);
+			scroll-margin-block-start: var(--_clear);
 		}
 		/* No surface of its own: the rows stand on the page, or on what holds the list. */
 		.grouped-list[data-variant="bare"],
@@ -185,6 +199,10 @@
 			--_pill: var(--au-surface-sunken);
 			--_cut: none;
 			--_rim: 0px;
+			--_frame: 0px;
+			/* No corner is cut, so the base itself covers the strip above a pinned head. */
+			--_base-top: calc(-1 * var(--_over));
+			--_base-round: 0px;
 		}
 		:global([data-slot="card"]) .grouped-list[data-variant] {
 			--_page: var(--au-surface-raised);
@@ -192,6 +210,7 @@
 		}
 		.grouped-list[data-own-box] {
 			--list-head-h: 0px;
+			--list-head-top: 0px;
 		}
 		/* One surface for all groups; the other heads give each group its own. */
 		.grouped-list:is([data-head="caps"], [data-head="tint"]),
@@ -202,6 +221,14 @@
 		.waiting {
 			border-radius: var(--_radius);
 			overflow: clip;
+		}
+		.waiting-head {
+			display: flex;
+			align-items: center;
+			box-sizing: border-box;
+			min-block-size: 3.25rem;
+			max-inline-size: 12rem;
+			padding-inline: var(--card-pad);
 		}
 		.grouped-list:is([data-head="caps"], [data-head="tint"]) > .waiting {
 			background: none;
@@ -220,8 +247,19 @@
 
 	@layer aurora-states {
 		@media (forced-colors: active) {
-			.grouped-list[data-variant="card"] {
-				border: 1px solid CanvasText;
+			/* Shadows and tints are not painted: each surface gets its line, and the rows keep theirs. */
+			.grouped-list:is([data-head="caps"], [data-head="tint"]),
+			.grouped-list[data-head="card"] > :global(.list-group),
+			.grouped-list[data-head="pill"] > :global(.list-group > .rows),
+			.waiting {
+				border: var(--_frame) solid CanvasText;
+			}
+			.grouped-list:is([data-head="caps"], [data-head="tint"]) > .waiting {
+				border: 0;
+			}
+			.grouped-list > :global(.list-group > .rows [data-slot="entity-row-title"]::before) {
+				forced-color-adjust: none;
+				background: CanvasText;
 			}
 		}
 	}

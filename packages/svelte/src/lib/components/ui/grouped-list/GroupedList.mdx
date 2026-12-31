@@ -37,7 +37,8 @@ stays in sight until the next one takes its place.
 - `GroupedList` takes the place of `EntityList` around the rows. Never put an `EntityList`
   inside a group.
 - A row is an `EntityRow` with `role="listitem"`, or a list item of your own.
-- Around it, use a `Card` with `inset="none"`.
+- On a page the list needs no `Card`: each group is one. Where it belongs to a card with a title of
+  its own, put it into a `Card` with `inset="none"`, and it draws no surface.
 - Group by what people look for, and name the group with that word.
 - Work the figure out yourself. The list adds nothing up.
 
@@ -89,9 +90,10 @@ stays in sight until the next one takes its place.
 
 <Canvas of={Stories.OnAPage} sourceState="none" withToolbar={false} />
 
-The head pins under `--list-head-h`, the height that `ListHead` or `AppShell` publishes. Any bar
-of your own can set that property and the head pins under it. In a box that scrolls by itself
-it pins at the top of the box.
+The head pins under a `ListHead`, and without one under the bar of the `AppShell`. A bar of your own
+sets `--list-head-h`, its height with all that is pinned above it, on an element around the list. In a
+box that scrolls by itself the head pins at the top of the box; a bar inside that box sets the property
+inside it too.
 
 On a phone, the list's own page shows the head under the pinned bar:
 
@@ -103,12 +105,13 @@ On a phone, the list's own page shows the head under the pinned bar:
 <Canvas of={Stories.InASheet} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Bare} sourceState="none" withToolbar={false} />
 
-`variant="card"`, the default, gives the list a surface of its own. `variant="bare"` has none, for a
+With `variant="card"`, the default, the list brings its surface: a card for each group.
+`variant="bare"` has none, for a
 list that runs to the edges of a phone. Inside a `Card`, a `Sheet`, a `Dialog` or a `Popover` the
 list is bare by itself, so there is never a frame in a frame.
 
-A pinned head paints the ground around the list beside its round corners. A page with a ground of its
-own names it with `--au-page-ground`.
+A pinned head paints the ground around the list beside its round corners. In an `AppShell` that is the
+shell's. A page with another ground names it with `--au-page-ground`, on an element in the shell's main.
 
 ### Hand over
 
@@ -132,8 +135,8 @@ there to group, draw no list: an `EmptyState` stands in its place, and a failure
 <Canvas of={Stories.LongWords} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
-The head answers to its own width. A long title wraps, and the figure with it. The figure ends on
-the line of the rows' amounts. Below 30rem of the head, only screen readers get `figureLabel`.
+The head answers to its own width. A long title wraps, and the figure with it. Without an action,
+the figure ends on the line of the rows' amounts. Below 30rem of the head, only screen readers get `figureLabel`.
 
 For a long feed give every group `estimatedRows`, about as many rows as it draws: the browser then
 lays out rows only once they come near.
@@ -147,7 +150,7 @@ key of its own. A row that gets focus stays clear of the pinned head.
 
 **Expects**: a `label`, and rows that are list items.
 
-In forced colours a pinned head has an outline, and a list with a surface has a border. In print the
+In forced colours a pinned head has an outline, every surface a border, and the rows keep their lines. In print the
 heads stay in their place. Under reduced motion nothing fades in or out.
 
 <KitKnownGaps />
