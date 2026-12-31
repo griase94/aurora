@@ -244,8 +244,8 @@ export function appPathsIn(
 
 /** A folder of the application as a whole piece of a string: `"src"`, `/tools/`, `}static/`. */
 const APP_WORD = /["'`/}](src|tools|static|tests)["'`/$]/;
-/** A string that starts as `$lib` or as a relative path does. */
-const SPECIFIER = /["'`]((?:\$lib|\.\.?\/)[^"'`]*)/g;
+/** A string that starts as `$lib` or as a relative path does (a bare `..` too). */
+const SPECIFIER = /["'`]((?:\$lib|\.)[^"'`]*)/g;
 
 /**
  * Whether a source holds any text a finding can come from. Every finding is a

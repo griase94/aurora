@@ -175,6 +175,8 @@ describe("packages/**: tests, harnesses and scripts import nothing from the app"
     const app = (rest: string) => ["src", rest].join("/");
     const up = "../../../../../../../";
     expect(bad(imp("$lib/domain/year.js"))).toBe(1);
+    // a bare `..` leaves the kit from a package's own top folder
+    expect(offendersOf("packages/svelte/x.test.ts", imp(".."))).toHaveLength(1);
     expect(bad(imp(`${up}tests/unit/helpers/color`))).toBe(1);
     expect(bad(imp(`${up}${app("lib/x")}`))).toBe(1);
     expect(
