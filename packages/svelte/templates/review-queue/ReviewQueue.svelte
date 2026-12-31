@@ -595,7 +595,8 @@
 											{@render about(claim.reference)}
 											<Button type="submit" variant="secondary" pending={pending === "later"}>Later</Button>
 										</form>
-										<Button bind:ref={returnButton} variant="secondary" disabled={pending !== null} onclick={() => ask()}>Return</Button>
+										<!-- In a box as the other two are in their forms: a button's own padding would make it the widest. -->
+										<div class="grid"><Button bind:ref={returnButton} variant="secondary" disabled={pending !== null} onclick={() => ask()}>Return</Button></div>
 										<form bind:this={approval} method="POST" action={formActions.approve} onsubmit={send("approve", claim.reference)} class="grid">
 											{@render about(claim.reference)}
 											<Tooltip label="Approve and go on" shortcut={["mod", "enter"]}>

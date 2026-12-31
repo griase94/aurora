@@ -197,7 +197,7 @@ test("a long word in the review queue's decision gets its room", async ({
     const back = page.getByRole("button", { name: "Return", exact: true });
     await expect(back).toBeVisible();
     const seen = await back.evaluate((el) => {
-      const bar = el.parentElement!;
+      const bar = el.closest("div:has(> form)")!;
       const buttons = [...bar.querySelectorAll("button")];
       const same = buttons.map((b) => b.getBoundingClientRect());
       const words = ["Später", "Zurückgeben", "Genehmigen"];
