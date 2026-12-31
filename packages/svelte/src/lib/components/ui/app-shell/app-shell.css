@@ -64,6 +64,12 @@
       calc(var(--au-app-shell-inset-bottom, 0px) + max(0.5rem, var(--au-pinned-fade, 24px)));
   }
 
+  /* The frame's own controls stand in that room and stay where they are: to reveal one that takes focus, the browser
+     would scroll the page under it, from the top bar back to its start. */
+  html:has(:is([data-slot="app-shell-topbar"], [data-slot="app-shell-nav-panel"], [data-slot="app-shell-bottom-bar"]):focus-within) {
+    scroll-padding-block: 0px;
+  }
+
   html:has([data-slot="app-shell"][data-model="top"]) {
     --au-app-shell-inset-start: 0px;
     --au-app-shell-inset-bottom: 0px;

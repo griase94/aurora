@@ -3720,6 +3720,68 @@ test("beside links in the bar there is no arrow", async ({ page }) => {
   await expect(arrow(page)).toHaveCount(0);
 });
 
+// ── Focus in the frame leaves the page where it is ──
+for (const [width, model] of [
+  [390, "auto"],
+  [744, "auto"],
+  [1440, "auto"],
+  [1440, "drawer"],
+  [1440, "sidebar"],
+  [1440, "top"],
+] as const)
+  test(`a control of the frame that takes focus does not scroll the page: ${model} at ${width} px`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(
+      `${storyUrl("components-page-frames-appshell--scope")}&args=navigation:${model}`,
+      { waitUntil: "load" },
+    );
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    const seen = await page.evaluate(async () => {
+      const frames = () =>
+        new Promise((ok) =>
+          requestAnimationFrame(() => requestAnimationFrame(ok)),
+        );
+      const controls = [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-slot="app-shell"] :is(a, button, input, [tabindex="0"])',
+        ),
+      ].filter(
+        (el) =>
+          !el.closest("main") &&
+          // The skip links stand outside the frame's parts and scroll by themselves.
+          el.dataset["slot"] !== "app-shell-skip-link" &&
+          el.checkVisibility({ visibilityProperty: true }) &&
+          el.getClientRects().length > 0,
+      );
+      const moved: string[] = [];
+      let count = 0;
+      for (const el of controls) {
+        (document.activeElement as HTMLElement | null)?.blur();
+        window.scrollTo(0, 300);
+        await frames();
+        const from = window.scrollY;
+        el.focus();
+        await frames();
+        if (document.activeElement !== el) continue;
+        count += 1;
+        if (Math.abs(window.scrollY - from) > 0.5)
+          moved.push(
+            `${el.getAttribute("aria-label") ?? el.textContent!.trim()}: ${window.scrollY - from}`,
+          );
+      }
+      return { count, moved, room: from() };
+      function from() {
+        return document.documentElement.scrollHeight - window.innerHeight;
+      }
+    });
+    expect(seen.room).toBeGreaterThan(300);
+    expect(seen.count).toBeGreaterThan(3);
+    expect(seen.moved).toEqual([]);
+  });
+
 // ── What the pages are about (scope) ──
 const SCOPE = "components-page-frames-appshell--scope";
 

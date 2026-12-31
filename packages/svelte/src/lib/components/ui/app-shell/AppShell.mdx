@@ -546,7 +546,9 @@ them certain: `navigation="sidebar"` starts at the sidebar's width, `top`
 at 0. With `auto` and `drawer` no start or bottom default is published and
 a consumer's `var(--au-app-shell-inset-start, 0px)` falls back to 0; the top
 inset always has a default. The css also sets `scroll-padding-block` from the
-insets and the fade, so a focused field is never under a bar. A bottom bar exists only
+insets and the fade, so a focused field is never under a bar. While the focus is
+in the frame itself that room is 0: its controls stand still, and the page does
+not scroll when one of them takes the focus. A bottom bar exists only
 where the model can reach the bottom form (`auto`, `drawer` or `top` with
 `bottomItems`); with `navigation="sidebar"` the `bottomItems` are ignored.
 Two shells on one page: the one mounted last writes the properties, and when
