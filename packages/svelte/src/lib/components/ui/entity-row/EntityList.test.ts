@@ -52,6 +52,27 @@ describe("EntityList", () => {
     },
   );
 
+  it.each([
+    ["off", "off"],
+    ["on", null],
+  ])(
+    "loads again in the form its rows had (%s)",
+    async (band, kept) => {
+      const { container, rerender } = render(EntityList, {
+        props: { label: "Liste", children: rows, loading: true },
+      });
+      const list = () =>
+        container.querySelector<HTMLElement>('[data-slot="entity-list"]')!;
+      // Nothing is known at the first load.
+      expect(list().hasAttribute("data-row-band")).toBe(false);
+      await rerender({ loading: false });
+      list().setAttribute("data-row-band", band);
+      await rerender({ loading: true });
+      expect(list().hasAttribute("data-loading")).toBe(true);
+      expect(list().getAttribute("data-row-band")).toBe(kept);
+    },
+  );
+
   it("renders the optional column header above the rows, sticky", () => {
     const header = createRawSnippet(() => ({
       render: () => "<div>Name</div>",
