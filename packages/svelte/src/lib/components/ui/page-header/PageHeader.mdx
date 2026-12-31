@@ -105,12 +105,17 @@ the shell's `titleInBar` says for the other pages, and the brand steps back for 
 The `h1` stays in the page, out of sight, so screen readers and a search on the
 page find it once. Only the title leaves: a back link, a pill, facts, actions and
 tabs stay, and a header with nothing else takes no room, nor a gap in a column.
-With only a way back and actions left, both stand on one line, the actions at its end,
-where the link's words or the whole trail have room beside them; else, and for a row
-of actions below 30rem, the actions take the line below.
+With only a way back and actions left, both stand on one line, the actions at its end.
+From a 40rem header a trail keeps its steps there, long names ending in dots, as long
+as it has 24rem beside the actions; with less it is the one link back. Where that has
+no room either, and for a row of actions below 30rem, the actions take the line below.
 While the title still loads pass `title=""`, not `undefined`: the header then has its
 final height from the start.
-On paper there is no bar, and the title is drawn.
+On paper there is no bar, and the title is drawn. So it is in a browser without
+script: the bar gets its words when the page hydrates. Until then a page from the
+server shows the title in neither place; its `h1` and `<title>` are there from the start.
+A header with nothing but its title is positioned `absolute`: a class of your own that
+sets `relative` or `sticky` on it gives it room in the page again.
 
 Where no bar takes the title it is drawn as with `"page"`: without an AppShell
 around the page, with `titleInBar="never"` or `navigation="top"`, and for a pane's

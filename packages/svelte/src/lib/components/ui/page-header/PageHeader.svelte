@@ -439,8 +439,9 @@
 		}
 
 		/* The title stands in the shell's bar only: its heading is there for screen readers and a search on the page.
-		   Out of the flow, so a column around it has no gap for it either. Paper has no bar, so the title is drawn. */
-		@media not print {
+		   Out of the flow, so a column around it has no gap for it either. Paper has no bar, and without script the bar
+		   never gets the words: there the title is drawn. */
+		@media screen and (scripting: enabled) {
 			.away {
 				position: absolute;
 				inline-size: 1px;
@@ -474,8 +475,8 @@
 				min-inline-size: 0;
 			}
 
-			/* A trail has no width of its own to ask for. Here it is one link back, at most 16rem wide; from 40rem on
-			   see below. */
+			/* A trail has no width of its own to ask for: it takes what the actions leave, and they take a line of their
+			   own only where that is less than one link back needs. */
 			.actions-only > :global(.page-header-trail) {
 				flex: 1 1 16rem;
 				min-inline-size: 0;
@@ -494,10 +495,22 @@
 				margin-block-start: 0.75rem;
 			}
 
-			/* The trail shows its steps from 40rem of its own width: it shares the line only where it keeps them. */
+			/* A trail folds into its link back below 40rem of its own width. Beside the actions it is the header that is
+			   40rem wide: the trail keeps its steps on the one line, long names ending in dots, down to 24rem. */
 			@container page-header (width >= 40rem) {
-				.actions-only > :global(.page-header-trail) {
-					flex-basis: 40rem;
+				@container breadcrumbs (width >= 24rem) {
+					.actions-only > :global(.page-header-trail > .list:has(+ .back)) {
+						display: flex;
+						flex-wrap: nowrap;
+					}
+
+					.actions-only > :global(.page-header-trail > .list > li:has(.overflow-trigger)) {
+						flex: none;
+					}
+
+					.actions-only > :global(.page-header-trail > .list + .back) {
+						display: none;
+					}
 				}
 			}
 		}

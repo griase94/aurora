@@ -4141,35 +4141,110 @@ for (const [width, args, line] of [
       expect(at.button.top).toBeGreaterThanOrEqual(at.link!.bottom);
   });
 
-test("beside a trail the actions share its line only where the trail keeps its steps", async ({
+/** A trail beside the page's actions: which form it has, and where the actions stand. */
+const trailLine = (page: Page) =>
+  page.evaluate(() => {
+    const header = document.querySelector('[data-slot="page-header"]')!;
+    const box = (sel: string) =>
+      header.querySelector(sel)!.getBoundingClientRect();
+    const trail = box('[data-slot="breadcrumbs"]');
+    const actions = box('[data-slot="page-header-actions"]');
+    const steps = [
+      ...header.querySelectorAll('[data-slot="breadcrumbs-item"]'),
+    ].map((el) => el.getBoundingClientRect());
+    return {
+      wide: header.getBoundingClientRect().width,
+      room: trail.width,
+      end: Math.abs(header.getBoundingClientRect().right - actions.right),
+      link: box('[data-slot="breadcrumbs-back"]').width > 0,
+      steps: steps.filter((step) => step.width > 0).length,
+      // One line, and nothing of it under the actions.
+      rows: new Set(steps.map((step) => Math.round(step.top))).size,
+      over: Math.max(...steps.map((step) => step.right)) - trail.right,
+      beside: actions.top < trail.bottom && actions.left >= trail.right,
+    };
+  });
+
+test("beside a trail the actions keep its line, and from 40rem the trail keeps its steps", async ({
   page,
 }) => {
   await openOverview(page, 700, "extras:!true;trail:!true");
-  const lines = new Set<string>();
-  for (const width of [700, 820, 900, 1024, 1440]) {
-    await shellWide(page, width, 800);
-    const at = await page.evaluate(() => {
-      const header = document.querySelector('[data-slot="page-header"]')!;
-      const box = (sel: string) =>
-        header.querySelector(sel)!.getBoundingClientRect();
-      const trail = box('[data-slot="breadcrumbs"]');
-      const button = box('[data-slot="page-header-actions"] button');
-      return {
-        wide: header.getBoundingClientRect().width,
-        end: header.getBoundingClientRect().right - button.right,
-        link: box('[data-slot="breadcrumbs-back"]').width > 0,
-        below: button.top >= trail.bottom - 1,
-        beside: button.top < trail.bottom && button.left >= trail.right,
-      };
-    });
-    expect(at.link, `${width} px: one link back`).toBe(at.wide < 640);
-    expect(at.below || at.beside, `${width} px: no overlap`).toBe(true);
-    expect(Math.abs(at.end), `${width} px: at the end`).toBeLessThanOrEqual(1);
-    if (at.wide >= 640) lines.add(at.beside ? "one" : "two");
+  for (const names of ["short", "long"]) {
+    if (names === "long")
+      await page
+        .locator('[data-slot="breadcrumbs-item"] .crumb-label')
+        .evaluateAll((els) =>
+          els.forEach(
+            (el) => (el.textContent = "A name of many words ".repeat(3)),
+          ),
+        );
+    for (const width of [700, 820, 900, 1024, 1440]) {
+      await shellWide(page, width, 800);
+      const at = await trailLine(page);
+      const where = `${names} names, ${width} px`;
+      expect(at.beside, `${where}: one line`).toBe(true);
+      expect(at.end, `${where}: at the end`).toBeLessThanOrEqual(1);
+      expect(at.link, `${where}: one link back`).toBe(at.wide < 640);
+      if (at.link) continue;
+      expect(at.steps, `${where}: steps`).toBeGreaterThan(1);
+      expect(at.rows, `${where}: rows`).toBe(1);
+      expect(at.over, `${where}: cut inside`).toBeLessThanOrEqual(1);
+    }
   }
-  // Both cases were seen: a line of its own, and one for both.
-  expect([...lines].sort()).toEqual(["one", "two"]);
+  // More actions leave it less than 24rem: one link back, still on the line.
+  await shellWide(page, 1024, 800);
+  await slot(page, "page-header-actions").evaluate((el) => {
+    const { width } = el.closest("header")!.getBoundingClientRect();
+    (el as HTMLElement).style.inlineSize = `${width - 16 - 360}px`;
+  });
+  const tight = await trailLine(page);
+  expect(tight.room).toBeLessThan(384);
+  expect(tight.link).toBe(true);
+  expect(tight.steps).toBe(0);
+  expect(tight.beside).toBe(true);
 });
+
+/** The heading as it is drawn: out of sight it is a pixel wide. */
+const headingSize = (page: Page) =>
+  page.locator('[data-slot="app-shell"] main h1').evaluate((el) => {
+    const { width, height } = (
+      el.closest(".away") ?? el
+    ).getBoundingClientRect();
+    return { width, height };
+  });
+
+for (const args of ["", "extras:!true;trail:!true"])
+  test(`a title placed in the bar is drawn on paper and without script: ${args || "alone"}`, async ({
+    page,
+    browser,
+  }) => {
+    await openOverview(page, 1024, args);
+    expect((await headingSize(page)).height).toBeLessThanOrEqual(1);
+    await page.emulateMedia({ media: "print" });
+    const paper = await headingSize(page);
+    expect(paper.height).toBeGreaterThan(20);
+    expect(paper.width).toBeGreaterThan(60);
+    await page.emulateMedia({ media: null });
+    // The story needs script to render: take its page along as plain HTML.
+    const html = await page.evaluate(() => {
+      const css = [...document.styleSheets]
+        .flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText))
+        .join("\n");
+      const copy = document.documentElement.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll("script, link, style").forEach((el) => el.remove());
+      const style = document.createElement("style");
+      style.textContent = css;
+      copy.querySelector("head")!.append(style);
+      return `<!doctype html>${copy.outerHTML}`;
+    });
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const plain = await context.newPage();
+    await plain.setContent(html);
+    const drawn = await headingSize(plain);
+    expect(drawn.height).toBeGreaterThan(20);
+    expect(drawn.width).toBeGreaterThan(60);
+    await context.close();
+  });
 
 for (const navigation of ["auto", "drawer"])
   test(`a long title placed in the bar keeps 16 px from the search field: ${navigation}`, async ({
