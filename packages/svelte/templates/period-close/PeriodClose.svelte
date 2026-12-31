@@ -161,7 +161,7 @@
 	 * follow under the work in two and are the last of three, so the columns read in the order of the document.
 	 */
 	const COLUMNS =
-		"grid gap-x-8 gap-y-section @[52rem]:grid-cols-[minmax(0,1fr)_22rem] @[52rem]:grid-rows-[auto_1fr] @[60rem]:grid-cols-[minmax(0,1fr)_26rem] @[96rem]:grid-cols-[minmax(0,1fr)_28rem_minmax(0,1fr)] @[96rem]:grid-rows-none";
+		"grid gap-x-8 gap-y-section @[52rem]:grid-cols-[minmax(0,1fr)_22rem] @[52rem]:grid-rows-[auto_1fr] @[60rem]:grid-cols-[minmax(0,1fr)_26rem] @[96rem]:grid-cols-[minmax(0,1fr)_28rem_30rem] @[96rem]:grid-rows-none";
 	const FIGURES = "@[52rem]:col-start-2 @[52rem]:row-span-2 @[52rem]:row-start-1 @[96rem]:row-span-1";
 	const EARLIER = "@[52rem]:col-start-1 @[96rem]:col-start-3 @[96rem]:row-start-1";
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
@@ -421,10 +421,11 @@
 <PageShell width="wide" bind:ref={shell}>
 	<PageHeader title="Month end">
 		{#snippet actions()}
+			<!-- As wide as the last column under it: the figures' in two columns, the months' before in three. Without a month to show it keeps that width. -->
 			<PeriodPicker
 				aria-label="Month"
 				layout="fill"
-				class="w-full @[30rem]:w-80"
+				class="w-full @[30rem]:w-80 @[52rem]:w-88 @[60rem]:w-104 @[96rem]:w-120"
 				value={period}
 				min={firstPeriod}
 				max={today.slice(0, 7)}
@@ -454,8 +455,8 @@
 						<Skeleton shape="block" class="h-11 w-full @[30rem]:w-44 @[30rem]:self-end" label={null} />
 					</div>
 				{:else}
-					<!-- It only gets the focus from the script, to be read: nothing to press, so no ring but in forced colours. -->
-					<h2 bind:this={answer} id="{uid}-answer" class="{HEADING} outline-hidden">{verdict}</h2>
+					<!-- It only gets the focus from the script, to be read. -->
+					<h2 bind:this={answer} id="{uid}-answer" class={HEADING}>{verdict}</h2>
 					{#if refused}
 						<!-- Quiet: a refusal is spoken in the dialog, with the heading that takes the focus, or by itself once the dialog was given up. -->
 						<Callout role="note" tone="critical" title={refused.act === "close" ? `${name} was not closed` : `${name} was not reopened`} subtitle={refused.message} />

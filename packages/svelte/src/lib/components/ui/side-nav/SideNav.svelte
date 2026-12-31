@@ -671,7 +671,7 @@
 		}
 		/* A shell whose ground is the sunken surface itself hands in --_neutral-mark. */
 		.side-nav[data-nav-mark="ink"] {
-			--_active: var(--au-app-shell-nav-active-fill, var(--_neutral-mark, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%))));
+			--_active: var(--au-app-shell-nav-active-fill, var(--_neutral-mark, light-dark(var(--au-quiet-track), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%))));
 			--_active-ink: var(--au-app-shell-nav-active-ink, var(--_ink-strong));
 			--_active-icon: var(--au-app-shell-nav-indicator, var(--au-selected-text));
 		}

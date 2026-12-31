@@ -838,6 +838,15 @@ export function toSrgb(text) {
         .join("")}`;
 }
 
+/** `calc(30% * 0.5)`: a share of a percentage, as a role takes half of a knob. */
+const SHARE_OF = /^calc\(\s*([\d.]+%)\s*\*\s*([\d.]+)\s*\)$/i;
+
+/** @param {string} text */
+function shareOf(text) {
+  const [, whole, part] = SHARE_OF.exec(text) ?? [];
+  return whole ? amount(whole, 1) * Number(part) : amount(text, 1);
+}
+
 /** The colour of a `color-mix()`, by what stands in its brackets; null when it cannot be computed. @param {string} inner */
 function mix(inner) {
   const [space, ...sides] = split(inner, /,/);
@@ -847,12 +856,12 @@ function mix(inner) {
   if (!how || sides.length !== 2) return null;
   const [a, b] = sides.map((side) => {
     const words = split(side, /\s/).filter(Boolean);
-    const share = words.find((w) => w.endsWith("%"));
+    const share = words.find((w) => w.endsWith("%") || SHARE_OF.test(w));
     const text = words.filter((w) => w !== share).join(" ");
     return {
       text,
       colour: colour(text),
-      share: share === undefined ? undefined : amount(share, 1),
+      share: share === undefined ? undefined : shareOf(share),
     };
   });
   if (!a?.colour || !b?.colour) return null;

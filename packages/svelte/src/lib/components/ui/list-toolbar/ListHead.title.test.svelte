@@ -8,6 +8,7 @@
 	let {
 		title,
 		header,
+		titlePlacement,
 		sticky = true,
 		selection = null,
 		bar = false,
@@ -16,6 +17,7 @@
 		title?: string;
 		/** The title of a PageHeader above the list. */
 		header?: string;
+		titlePlacement?: 'page' | 'bar';
 		sticky?: boolean;
 		selection?: BarProps | null;
 		/** Dock the stand-in bar for the selection. */
@@ -25,7 +27,7 @@
 	providePageTitle((heading) => onTitle(heading && !heading.held ? heading.title : null));
 </script>
 
-{#if header}<PageHeader title={header} />{/if}
+{#if header}<PageHeader title={header} {titlePlacement} />{/if}
 <ListHead {title} {sticky} {selection} selectionBar={bar ? StandInBar : undefined}>
 	<p>Rows</p>
 </ListHead>

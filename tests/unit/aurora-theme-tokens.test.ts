@@ -304,9 +304,14 @@ describe("the CSS wiring", () => {
       "--shadow-card",
       "--shadow-glow-brand",
     ]) {
-      const line = new RegExp(`${name}: var\\((--[\\w-]+)\\);`).exec(mapping);
+      // A utility that a quiet surface turns reads that surface's name first.
+      const line = new RegExp(
+        `${name}: var\\((?:--au-quiet[\\w-]+, var\\((--[\\w-]+)\\)|(--[\\w-]+))\\);`,
+      ).exec(mapping);
       expect(line, `${name} is mapped`).not.toBeNull();
-      expect(line![1], `${name} must not point at itself`).not.toBe(name);
+      expect(line![1] ?? line![2], `${name} must not point at itself`).not.toBe(
+        name,
+      );
     }
   });
 

@@ -31,7 +31,7 @@
     --_fill: var(--au-surface-raised);
     --_ink: var(--au-ink-1);
     --_edge: var(--au-control-edge);
-    --_fill-hover: var(--au-surface-hover);
+    --_fill-hover: var(--au-quiet-hover);
     --_ink-hover: var(--au-ink-1);
     --_edge-hover: var(--au-ink-2);
     --_fill-open: var(--au-ink-1);

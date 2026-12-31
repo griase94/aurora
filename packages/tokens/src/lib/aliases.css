@@ -16,6 +16,9 @@
     --field-edge: var(--au-field-edge); /* old */
     --field-edge-hover: var(--au-field-edge-hover); /* old */
     --field-edge-readonly: var(--au-field-edge-readonly); /* old */
+    --secondary: var(--au-quiet-track); /* old */
+    --muted: var(--au-quiet-hover); /* old */
+    --accent: var(--au-quiet-hover); /* old */
     --blur-glass: var(--au-blur-glass); /* old */
     --brand-tint: var(--au-primary-tint); /* old */
     --brand-on-tint: var(--au-primary-on-tint); /* old */
@@ -114,9 +117,6 @@
     --background: var(--au-surface); /* old */
     --card: var(--au-surface-raised); /* old */
     --popover: var(--au-surface-overlay); /* old */
-    --secondary: var(--au-surface-sunken); /* old */
-    --muted: var(--au-surface-hover); /* old */
-    --accent: var(--au-surface-hover); /* old */
     --amount-surface: var(--au-surface-hero); /* old */
     --surface-glass: var(--au-surface-glass); /* old */
     --glass-bar: var(--au-surface-glass-bar); /* old */
@@ -192,12 +192,20 @@
   }
 
   /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-quiet]) {
+    --secondary: var(--au-quiet-track); /* old */
+    --muted: var(--au-quiet-hover); /* old */
+    --accent: var(--au-quiet-hover); /* old */
+    --pill-count: var(--au-pill-count); /* old */
+    --neutral-edge: var(--au-neutral-edge); /* old */
+    --open-on-tint: var(--au-open-on-tint); /* old */
+  }
+
+  /* The old names of the roles an axis scope restates. */
   :where([data-aurora-plane]) {
     --brand-tint: var(--au-primary-tint); /* old */
     --brand-tint-hover: var(--au-primary-tint-hover); /* old */
     --sev-info-tint: var(--au-info-tint); /* old */
-    --neutral-tint: var(--au-neutral-tint); /* old */
-    --open-tint: var(--au-open-tint); /* old */
   }
 
   /* The old names of the roles an axis scope restates. */
@@ -253,5 +261,11 @@
     --sev-warn-tint: var(--au-warn-tint); /* old */
     --positive-tint: var(--au-success-tint); /* old */
     --sev-success-tint: var(--au-success-tint); /* old */
+  }
+
+  /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-plane], [data-aurora-quiet]) {
+    --neutral-tint: var(--au-neutral-tint); /* old */
+    --open-tint: var(--au-open-tint); /* old */
   }
 }

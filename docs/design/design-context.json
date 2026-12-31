@@ -101,7 +101,8 @@
       "--au-dur-*",
       "--ease-*",
       "--au-focus-ring",
-      "--au-pill-fill-on"
+      "--au-pill-fill-on",
+      "--au-quiet-*"
     ],
     "Do's and Don'ts": []
   },
@@ -118,8 +119,8 @@
         "--au-*-text": "fee88a94",
         "--au-*-mark": "3c927b12",
         "--au-tones-*": "42ea0491",
-        "--au-figure-*": "43eceb6b",
-        "--au-chart-*": "e7da2b69",
+        "--au-figure-*": "d659877b",
+        "--au-chart-*": "08d595a5",
         "--au-tint-*": "c55629de",
         "--au-ink-*": "970a72ce",
         "--au-surface*": "5f28af19",
@@ -132,10 +133,12 @@
         "--au-primary-partner": "e6287e69"
       },
       "parts": {
-        "--au-*-fill": "fba396ac",
+        "--au-*-fill": "31920552",
         "--au-*-text": "c5198a13",
         "--au-*-mark": "084c6ae7",
         "--au-tones-*": "999de408",
+        "--au-figure-*": "370550a8",
+        "--au-chart-*": "d9dc6809",
         "--au-tint-*": "f122fd94",
         "--au-ink-*": "eca82352",
         "--au-surface*": "3c3398ba",
@@ -156,7 +159,7 @@
         "--space-*": "084c439c",
         "--au-form-row-gap": "24b86117",
         "--au-control-h*": "2551a997",
-        "--segment-*": "b70ac046",
+        "--segment-*": "e2922de6",
         "--au-card-pad": "2d088d11"
       },
       "parts": {
@@ -184,7 +187,7 @@
         "--au-button-*-press": "5f187e32",
         "--au-button-secondary-*": "ff494b7b",
         "--au-depth-*": "c464195c",
-        "--au-pinned-*": "613f0357"
+        "--au-pinned-*": "62a053ad"
       }
     },
     "Shapes": {
@@ -195,7 +198,7 @@
     },
     "Components": {
       "hash": {
-        "--au-field-*": "d7c5c9ab",
+        "--au-field-*": "9748996f",
         "--au-selected-*": "f927b384",
         "--au-current-*": "0c060e80",
         "--press-scale": "4141515a",
@@ -203,7 +206,8 @@
         "--au-dur-*": "0cc08e3f",
         "--ease-*": "c07d32f1",
         "--au-focus-ring": "5817b908",
-        "--au-pill-fill-on": "94b17761"
+        "--au-pill-fill-on": "94b17761",
+        "--au-quiet-*": "4bd7795f"
       },
       "parts": {
         "--au-field-*": "33a6bebc",
@@ -211,7 +215,8 @@
         "--au-current-*": "2805d9bf",
         "--press-scale": "99c52e20",
         "--dur-*": "61b0b4bd",
-        "--ease-*": "e3854e1d"
+        "--ease-*": "e3854e1d",
+        "--au-quiet-*": "f99681ca"
       }
     },
     "Do's and Don'ts": {

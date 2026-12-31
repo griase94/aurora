@@ -9,6 +9,8 @@
 - New in a narrow column of a wide window: the phone form. The head has icons on a title line that pins, the
   act on a line of its own and the filters behind one button. The strip has two columns, in
   `density="compact"` one card with hairlines.
+- The cards of a strip from 34 to 45rem wide may go down to 120 px, so five can stand in one row where they stood
+  4 + 1.
 - The old forms at these widths cannot be kept. There is nothing to set, and a head in a narrow column needs
   nothing.
 - `ResultLine`, `ListStateLine` and `ViewTabs` inside a head or a query row have its form; outside one they ask

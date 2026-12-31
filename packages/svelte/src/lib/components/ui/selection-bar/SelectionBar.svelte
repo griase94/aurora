@@ -33,7 +33,7 @@
 	 * stands at one y from the moment it appears until it leaves, at the top
 	 * of the list, in the middle and at its end (a sticky foot rode up by its
 	 * parent's padding at the end of the list). Its form asks the window, where
-	 * it is placed: below 40rem (where an app frame has its bottom bar) it is a flush bar on
+	 * it is placed: below 40rem it is a flush bar on
 	 * the bottom edge, full width; from 40rem a card on a page-coloured ground
 	 * that runs to the window's edge (or to `--au-selection-bar-dock-inset-start`,
 	 * which a shell with a sidebar sets), as wide as the list column it stands in
@@ -601,8 +601,8 @@
 					calc(var(--selection-dock-bottom, 0px) + 0.75rem)
 				);
 		}
-		/* The window's width on purpose: the dock is placed on the window, and
-		   this is where an app frame changes its bottom bar for a rail. */
+		/* The window's width on purpose: the dock is placed on the window. An
+		   app frame may keep its bottom bar past it: the card stands above. */
 		@media (width >= 40rem) {
 			.selection-dock {
 				--au-pinned-fill: var(--au-surface);

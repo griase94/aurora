@@ -39,7 +39,7 @@
 		/** The page the navigation marks as current. Default: the URL of the Aurora context's router. */
 		url?: URL;
 		/**
-		 * `auto` (default) follows the shell's width: below 40rem the bottom bar
+		 * `auto` (default) follows the shell's width: below 40rem (`railFrom`) the bottom bar
 		 * (with `bottomItems`) or the drawer, then the rail, from 75rem
 		 * (`sidebarFrom`) the sidebar. `sidebar` never becomes a drawer, `drawer` always is one,
 		 * `top` shows 2 to 6 top-level links in the top bar.
@@ -49,6 +49,8 @@
 		homeHref?: string;
 		/** The sidebar is collapsed to the rail. Bindable; persist it in the app if wanted. */
 		sidebarCollapsed?: boolean;
+		/** The shell width at which the phone form ends (bottom bar or drawer, and all that goes with a phone), for every `navigation`: `sm` (40rem, default), `md` (48rem), or a length in rem or px between the two, which takes effect once the shell has measured itself. A longer one counts as `md`, because parts of the page leave their phone form at a 48rem window. At or above `sidebarFrom` no rail stands between bar and sidebar. Shells in one another take the same name, `sm` or `md`, and no length. */
+		railFrom?: "sm" | "md" | (string & {});
 		/** The shell width at which `auto` turns the rail into the sidebar: `lg` (64rem), `xl` (75rem, default), or a length in rem or px ("70rem"), which takes effect once the shell has measured itself. */
 		sidebarFrom?: "lg" | "xl" | (string & {});
 		/** Called with the new value when the user collapses or expands the sidebar. */
@@ -85,7 +87,7 @@
 		navMark?: NavMark;
 		/** How tall the items under a parent are with a mouse, in the sidebar, the drawer and a rail's flyout: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Where the pointer is a finger never less than 44 px. */
 		subitemHeight?: NavSubitemHeight | (string & {});
-		/** How the bars meet the page: `sheet` (default) the page is a raised sheet on the app's ground, `tone` a frame around a slightly tinted page, `blend` they are the page's own edge. Below a 40rem shell `sheet` is `blend`. */
+		/** How the bars meet the page: `sheet` (default) the page is a raised sheet on the app's ground, `tone` a frame around a slightly tinted page, `blend` they are the page's own edge. Below a 40rem shell (`railFrom`) `sheet` is `blend`. */
 		frame?: AppShellFrame;
 		/** The page's `theme-color`, which some browsers paint around the page, while the shell fills the window: `top` (default) the fill of the banner or the top bar, `ground` the frame's ground, `none` no tag, or a CSS colour. It follows the theme at run time. Unset, the context's `themeColor` counts, and a `theme-color` tag of the app's own stays in force; mark a tag that is only for the first paint with `data-aurora`. */
 		themeColor?: ThemeColor;
@@ -99,9 +101,9 @@
 		mainId?: string;
 		/** The main landmark, for code that scrolls or measures; with `scroll="main"` it is the page's scroller. Bindable, read only. */
 		mainRef?: HTMLElement | null;
-		/** When the top bar shows the title of the page's PageHeader or ListHead: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell, `scrolled` from there. Beside a `scope` a `sidebar` shell below 30rem shows none, and between 40rem and 64rem a title that would leave the scope less than 9rem stays out, with every value. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
+		/** When the top bar shows the title of the page's PageHeader or ListHead: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell (`railFrom`), `scrolled` from there. A PageHeader with `titlePlacement="bar"` stands there at rest with every value but `never`, and is cut rather than left out. Beside a `scope` a `sidebar` shell below 30rem shows none, and from a 40rem shell (`railFrom`) to 64rem a title that would leave the scope less than 9rem stays out, with every value. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
 		titleInBar?: AppShellTitleInBar;
-		/** An arrow back in the top bar, before the title or the brand: `never` (default), or `scrolled`, once the heading of the page's PageHeader has gone under the bar. It leads where the header's `back` leads, or the parent of a trail that is narrow enough to be one link; a page without either has none. Not with `navigation="top"`. */
+		/** An arrow back in the top bar, before the title or the brand: `never` (default), or `scrolled`, once the heading of the page's PageHeader has gone under the bar, or its back link where the header has no title or `titlePlacement="bar"`. It leads where the header's `back` leads, or the parent of a trail that is narrow enough to be one link; a page without either has none. Not with `navigation="top"`. */
 		backInBar?: AppShellBackInBar;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
@@ -117,7 +119,7 @@
 		scope?: Snippet<[AppShellSlotState & { compact: boolean }]>;
 		/** Draws an item of the sidebar, the rail and the drawer: SideNav's `item` snippet. */
 		navItem?: Snippet<[NavItem, NavItemState]>;
-		/** From which width of the shell the top bar's search has room for a field: `tablet` (default) from 40rem, where a phone ends (beside a docked sidebar from 52rem), `wide` from 52rem, or a length in rem or px, which counts once the shell has measured itself. Below it `command` is told `iconOnly`. */
+		/** From which width of the shell the top bar's search has room for a field: `tablet` (default) from 40rem, where a phone ends (`railFrom`; beside a docked sidebar from 52rem), `wide` from 52rem, or a length in rem or px, which counts once the shell has measured itself. Below it `command` is told `iconOnly`. */
 		commandFieldFrom?: "tablet" | "wide" | (string & {});
 		/** The top bar's search; `iconOnly` asks for a 44px icon button, where the bar has no room for a field. */
 		command?: Snippet<[AppShellSlotState & { iconOnly: boolean }]>;
@@ -177,7 +179,7 @@
 	import PanelLeftOpen from "@lucide/svelte/icons/panel-left-open";
 	import { cn } from "../../../utils.js";
 	import { actionsMax as actionsAt, matchNav, navCurrentAttr, navMode, NAV_WIDTHS, rollupBadge } from "../../../nav/index.js";
-	import { navWidthPx } from "../../../nav/modes.js";
+	import { navWidthPx, railFromPx } from "../../../nav/modes.js";
 	import { focusTrap } from "../../../actions/focus-trap.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { providePageAnchor } from "../_shared/page-anchor.js";
@@ -195,6 +197,7 @@
 	import { appShellMessages } from "./messages.js";
 	import { createOverlayBack } from "../overlay/back.svelte.js";
 	import { claimInsets, editable, keyboardHeld, keyboardOpen, type InsetClaim } from "./shell-state.js";
+	import { watchFocus } from "./focus-rests.js";
 	import { restoreScroll, scrollerOf, scrollMemory, watchEdges, watchEntries, type ScrollEdges } from "./scroll-state.js";
 	import { DRAWER_EXIT_MS, KEYBOARD_SETTLE_MS } from "./timing.js";
 	import "../overlay/overlay.css";
@@ -210,6 +213,7 @@
 		navigation = "auto",
 		homeHref,
 		sidebarCollapsed = $bindable(false),
+		railFrom = "sm",
 		sidebarFrom = "xl",
 		commandFieldFrom = "tablet",
 		onSidebarCollapsedChange,
@@ -272,10 +276,13 @@
 	let heading = $state.raw<PageHeading | null>(null);
 	/** Its way back, for the arrow: another header's than the title's where a list names the page. */
 	let pageWay = $state.raw<PageWay | null>(null);
-	providePageTitle((title, back) => {
-		heading = title;
-		pageWay = back;
-	});
+	providePageTitle(
+		(title, back) => {
+			heading = title;
+			pageWay = back;
+		},
+		() => barTakesTitle,
+	);
 
 	const page = $derived(url ?? aurora.router.url);
 	const match = $derived(matchNav(items, page));
@@ -306,6 +313,21 @@
 	/** The bars would take more than SHORT_SHARE of the window: they step back. */
 	let short = $state(false);
 
+	/** Where the phone form ends: a preset's width, or a length between the two. A px length moves against rem with the text size. */
+	const railEnd = $derived(railFromPx(railFrom, rootFont));
+	const railCustom = $derived(railEnd > railFromPx("sm", rootFont) && railEnd < railFromPx("md", rootFont));
+	/** Until the shell has measured itself a length between the presets counts as `sm`, as in the stylesheet. */
+	const railStart = $derived(railCustom && width === null ? "sm" : railFrom);
+	const railPx = $derived(railFromPx(railStart, rootFont));
+	$effect(() => {
+		if (!DEV || railFrom === "sm" || railFrom === "md") return;
+		const asked = navWidthPx(railFrom);
+		if (asked === null || asked < railFromPx("sm"))
+			console.warn(`AppShell: railFrom="${railFrom}" is not "sm", "md" or a length in rem or px from 40rem to 48rem; the phone form ends at 40rem.`);
+		else if (asked > railFromPx("md"))
+			console.warn(`AppShell: railFrom="${railFrom}" is longer than 48rem; the phone form ends at 48rem, because parts of the page leave theirs at a 48rem window.`);
+	});
+
 	/** The named threshold, or a length: a container query cannot read one, so the measured mode decides. */
 	const sidebarAt = $derived(sidebarFrom === "lg" ? "lg" : navWidthPx(sidebarFrom) !== null ? "custom" : "xl");
 	$effect(() => {
@@ -321,13 +343,16 @@
 			navigation,
 			bottomItems: hasBottom,
 			sidebarCollapsed,
+			railFrom: railStart,
 			sidebarFrom: startsAt,
 			rootFontPx: rootFont,
 		}),
 	);
 	/** The shell has room for the sidebar, collapsed or not. */
-	const sidebarFits = $derived(navMode(width ?? SSR_WIDTH, { navigation, sidebarFrom: startsAt, rootFontPx: rootFont }) === "sidebar");
-	const phone = $derived(width !== null && width < parseFloat(NAV_WIDTHS.rail) * rootFont);
+	const sidebarFits = $derived(navMode(width ?? SSR_WIDTH, { navigation, railFrom: railStart, sidebarFrom: startsAt, rootFontPx: rootFont }) === "sidebar");
+	const phone = $derived(width !== null && width < railPx);
+	/** The preset whose container rules are in force: a query cannot read a length, so a measured shell below it is `md`, where it is under 48rem anyway, and `sm` from there. */
+	const railAt = $derived(railCustom ? (phone ? "md" : "sm") : railEnd > railFromPx("sm", rootFont) ? "md" : "sm");
 	const drawerMode = $derived(mode === "drawer" || mode === "bottom" || (mode === "top" && hasBottom && phone));
 	const drawerOpen = $derived(navOpen && drawerMode);
 	/** The sidebar can become a rail here; below its width the stylesheet hides the toggle. */
@@ -346,10 +371,10 @@
 	);
 	$effect(() => {
 		if (DEV && commandFrom !== "custom" && commandFieldFrom !== "tablet" && commandFieldFrom !== "wide")
-			console.warn(`AppShell: commandFieldFrom="${commandFieldFrom}" is not "tablet", "wide" or a length in rem or px; the field starts at 40rem.`);
+			console.warn(`AppShell: commandFieldFrom="${commandFieldFrom}" is not "tablet", "wide" or a length in rem or px; the field starts where the phone form ends.`);
 	});
 	const commandPx = $derived(
-		commandFrom === "custom" ? navWidthPx(commandFieldFrom, rootFont)! : parseFloat(commandFrom === "wide" ? NAV_WIDTHS.railWide : NAV_WIDTHS.rail) * rootFont,
+		commandFrom === "custom" ? navWidthPx(commandFieldFrom, rootFont)! : commandFrom === "wide" ? parseFloat(NAV_WIDTHS.railWide) * rootFont : railPx,
 	);
 	const iconOnly = $derived(width !== null && width < commandPx);
 	const topState = $derived<AppShellSlotState>({ mode, layout: "topbar", actionsMax: maxActions });
@@ -604,6 +629,8 @@
 	});
 	$effect(() => () => clearTimeout(settle));
 
+	$effect(() => (ref ? watchFocus(ref) : undefined));
+
 	/* ── Scrolling: the bars' fades, and main's position per page when main is the scroller ── */
 	let pageEdges = $state<ScrollEdges>({ before: false, after: false });
 	$effect(() => {
@@ -720,6 +747,23 @@
 
 	/* ── The page's title in the top bar (titleInBar) ── */
 	const barTitled = $derived(titleInBar !== "never" && navigation !== "top");
+	/** Below this width the stylesheet gives a `sidebar` bar's title no room beside a scope. */
+	const scopeAlone = $derived(!!scope && navigation === "sidebar" && width !== null && width < SCOPE_ALONE_REM * rootFont);
+	let scopeSlot = $state<HTMLElement | null>(null);
+	/** A scope that renders nothing takes no room, and the title has the bar. */
+	let scopeFilled = $state(true);
+	$effect(() => {
+		const el = scopeSlot;
+		if (!el || !scopeAlone || typeof ResizeObserver === "undefined") return;
+		const look = () => (scopeFilled = el.childElementCount > 0);
+		look();
+		// An empty one is not drawn, so its size says when that changes.
+		const ro = new ResizeObserver(look);
+		ro.observe(el);
+		return () => ro.disconnect();
+	});
+	/** The bar has a place for a title: what a page asks before it leaves its own out (titlePlacement). */
+	const barTakesTitle = $derived(barTitled && !(scopeAlone && scopeFilled));
 	const pageTitle = $derived(heading?.title ?? "");
 	/** Derived, so new words for the same heading do not start the watch again. */
 	const headingEl = $derived(heading?.el ?? null);
@@ -727,8 +771,10 @@
 	const headingHeld = $derived(!!heading?.held);
 	/** The heading has gone under the bar. */
 	let headingUnder = $state(false);
+	/** The page draws no title of its own: the bar's is its only name in sight. */
+	const barOnly = $derived(!!heading?.barOnly);
 	/** The title stands in the bar at rest too. */
-	const titleStays = $derived(titleInBar === "always" || (titleInBar === "phone" && phone));
+	const titleStays = $derived(barOnly || titleInBar === "always" || (titleInBar === "phone" && phone));
 	/** Its turn has come; beside an arrow the room decides whether it is drawn. */
 	const titleDue = $derived(barTitled && pageTitle !== "" && !headingHeld && (titleStays || headingUnder));
 	/** Derived for the same reason: the watch depends on the answer, not on every new prop. */
@@ -787,12 +833,14 @@
 	 * arrow, `arrow` the arrow without the title or the brand, `rest` the bar as it is without an arrow.
 	 */
 	let fits = $state<"both" | "title" | "arrow" | "rest">("both");
-	const backShown = $derived(wayUp && (fits === "both" || fits === "arrow"));
-	/** Where the stylesheet keeps the bar on one line and the scope ends in dots: 40rem to 64rem. */
+	/** It is the page's only name, so it never leaves for the arrow or the scope: it is cut, and they give way. */
+	const titleOnly = $derived(titleDue && barOnly);
+	const backShown = $derived(wayUp && (fits === "both" || (fits === "arrow" && !titleOnly)));
+	/** Where the stylesheet keeps the bar on one line and the scope ends in dots: from a phone's end to 64rem. */
 	const tablet = $derived(width !== null && !phone && width < parseFloat(NAV_WIDTHS.sidebarLg) * rootFont);
 	/** On a tablet a title leaves whole where it would cut the scope beside it to a stump. */
 	let titleFits = $state(true);
-	const titleShown = $derived(titleDue && titleFits && !(wayUp && fits === "arrow"));
+	const titleShown = $derived(titleOnly || (titleDue && titleFits && !(wayUp && fits === "arrow")));
 	/** The arrow alone beside a scope that can get narrower. `top` keeps its links and wraps. */
 	let besideScope = $state(false);
 	const tight = $derived(backShown && fits === "arrow" && besideScope && navigation !== "top");
@@ -812,7 +860,7 @@
 	 * stretch is the same whatever stands in it, and the answer never depends on the one before, nor on a title that
 	 * still grows. The search counts with its whole width for the same reason: a full bar narrows it.
 	 */
-	function roomAtStart(row: HTMLElement, words: HTMLElement | null): typeof fits {
+	function roomAtStart(row: HTMLElement, words: HTMLElement | null, stays: boolean): typeof fits {
 		const drawn = [...row.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.getClientRects().length > 0);
 		const lead = drawn.findIndex((el) => el.dataset.slot === "app-shell-lead");
 		const scopeEl = drawn[lead + 1]?.dataset.slot === "app-shell-scope" ? drawn[lead + 1]! : null;
@@ -844,18 +892,19 @@
 			const holds = (left: number) => left >= TITLE_MIN_REM * rootFont || title.scrollWidth <= left;
 			const room = beside(tablet ? Math.min(named, SCOPE_NAMED_REM * rootFont) : named);
 			if (holds(room - arrow)) return "both";
-			if (holds(room)) return "title";
+			if (stays || holds(room)) return "title";
 		} else if (beside(named) - arrow >= MARK_REM * rootFont) return "both";
 		if (!scopeEl) return "arrow";
 		// Its target and the arrow's meet: an arrow that left the scope a letter would cost more than it gives. Where
 		// the scope does not get narrower (`top`, and text so large that a phone's row wraps) it needs its whole width.
-		const gives = width !== null && width >= 40 * rootFont ? navigation !== "top" : style.flexWrap === "nowrap";
+		const gives = width !== null && !phone ? navigation !== "top" : style.flexWrap === "nowrap";
 		const least = gives ? Math.min(named, SCOPE_MIN_REM * rootFont) : named;
 		return stretch - arrow + quarter >= least ? "arrow" : "rest";
 	}
 	$effect(() => {
 		const row = rowEl;
 		const words = titleDue ? titleEl : null;
+		const only = titleOnly;
 		// Everything that puts another part into the row, or other words into the title.
 		void [pageTitle, rootFont, iconOnly, maxActions, scope, command, actions, account, navigation, mode];
 		if (!row || !(wayUp || (words && scope)) || typeof ResizeObserver === "undefined") {
@@ -865,7 +914,7 @@
 		}
 		const ask = () => {
 			besideScope = (row.querySelector(':scope > [data-slot="app-shell-scope"]')?.getClientRects().length ?? 0) > 0;
-			fits = roomAtStart(row, words);
+			fits = roomAtStart(row, words, only);
 			titleFits = !(tablet && besideScope && (fits === "arrow" || fits === "rest"));
 		};
 		ask();
@@ -999,6 +1048,7 @@
 	data-drawer={drawerOpen ? "open" : "closed"}
 	data-drawer-leaving={leaving ? "" : undefined}
 	data-drawer-side={barShown ? "end" : "start"}
+	data-rail-from={railAt}
 	data-sidebar-from={sidebarAt}
 	data-command-from={commandFrom}
 	data-sidebar-fits={sidebarFits ? "" : undefined}
@@ -1098,7 +1148,7 @@
 
 		<div data-slot="app-shell-column" class="app-shell-column" inert={drawerOpen} style:--au-page-width-custom={pageWidth}>
 			<header data-slot="app-shell-topbar" class="app-shell-topbar pinned-fade-below" data-scrolled={pageEdges.before ? "" : undefined} bind:this={topEl}>
-				<div bind:this={rowEl} data-slot="app-shell-topbar-row" data-tight={tight ? "" : undefined}>
+				<div bind:this={rowEl} data-slot="app-shell-topbar-row" data-tight={tight ? "" : undefined} data-title-only={titleOnly ? "" : undefined}>
 					{#if navigation !== "top"}
 						<button
 							type="button"
@@ -1157,7 +1207,7 @@
 						{@render homeLink(topState, true)}
 					{/if}
 					{#if scope}
-						<div data-slot="app-shell-scope">{@render scope({ ...topState, compact: maxActions === 1 })}</div>
+						<div bind:this={scopeSlot} data-slot="app-shell-scope">{@render scope({ ...topState, compact: maxActions === 1 })}</div>
 					{/if}
 					{#if navigation === "top" && topInline}
 						{@render topNav("inline")}

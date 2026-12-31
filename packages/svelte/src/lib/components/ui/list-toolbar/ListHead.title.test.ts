@@ -55,6 +55,21 @@ describe("ListHead hands its title to the shell", () => {
     expect(last(onTitle)).toBe("Members");
   });
 
+  it("but not before one that stands in the bar only, in selection neither", async () => {
+    width(true);
+    const onTitle = vi.fn();
+    const props = { header: "Members", titlePlacement: "bar" as const, title: "Open fees", onTitle };
+    const view = render(Harness, { props });
+    await tick();
+    expect(last(onTitle)).toBe("Members");
+    await view.rerender({ selection: selection() });
+    await tick();
+    expect(last(onTitle)).toBe("Members");
+    await view.rerender({ titlePlacement: "page", selection: null });
+    await tick();
+    expect(last(onTitle)).toBe("Open fees");
+  });
+
   it("takes it back in selection in the phone's form, and keeps it in the wide form", async () => {
     for (const [phone, during] of [
       [true, null],

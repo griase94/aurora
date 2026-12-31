@@ -389,6 +389,34 @@ for (const scroll of ["document", "main"]) {
       ).toHaveCount(1);
     });
 
+  test(`${IN_BAR}: with railFrom=md the line takes the bar's place at 700 too, scroll=${scroll}`, async ({
+    page,
+  }) => {
+    await openBar(page, `railFrom:md;scroll:${scroll}`, 700);
+    const bar = await box(page, BAR);
+    await expect(page.locator(LINE)).toHaveAttribute("data-takes-bar", "");
+    expect(await barOpen(page)).toBe(1);
+    await scrollPage(page, 600);
+    await expect.poll(() => lineTop(page)).toBeCloseTo(bar.top, 0);
+    await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+    expect(await barOpen(page)).toBe(0);
+    // From edge to edge, over a page gutter of 24 px. With scroll="main" a
+    // scrollbar that takes room stands beside the line, as above.
+    const at = await page.evaluate((sel) => {
+      const line = document.querySelector(sel)!.getBoundingClientRect();
+      const main = document.querySelector<HTMLElement>(
+        '[data-slot="app-shell-main"]',
+      )!;
+      const start = main.getBoundingClientRect().left + main.clientLeft;
+      return {
+        start: line.left - start,
+        end: start + main.clientWidth - line.right,
+      };
+    }, LINE);
+    expect(at.start).toBeLessThanOrEqual(1);
+    expect(at.end).toBeLessThanOrEqual(1);
+  });
+
   for (const heads of ["months", "columns"])
     test(`${IN_BAR}: at 390 the ${heads} pin right under the line, scroll=${scroll}`, async ({
       page,
