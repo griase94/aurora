@@ -120,7 +120,6 @@ html {
   /* The chrome's sticky top bar (TopBar.svelte, h-14). Its own name: the
      app's --tabbar-h is a different bar that happens to share the number. */
   --chrome-bar-h: 3.5rem;
-  background: var(--background);
   scrollbar-gutter: stable;
   /* Focus and in-page jumps never land under the 56 px sticky top bar
      (WCAG 2.2 2.4.11), nor flush against the bottom edge. */

@@ -222,6 +222,11 @@ browser only.
   edge of the chosen segment is, on SegmentedControl, GateLine and Tabs
   `variant="segmented"`; unset, it is `edged`. A nested provider inherits it,
   and the control's own `chip` wins.
+- **Theme colour.** `themeColor` is `top`, `ground`, `none` or a CSS colour and
+  says what the page's `theme-color` tag holds, for browsers that colour their own
+  bars with it; unset, it is `top`, and a tag the app wrote itself stays in
+  force. Without an `AppShell` the outermost provider writes the page's ground. A
+  shell's own `themeColor` wins.
 - **Phone rows.** `entityRowPhoneLayout` is `compact`, `status-first` or
   `regular` and places
   status and amount in the phone rows of every `EntityList` and `EntityRow`

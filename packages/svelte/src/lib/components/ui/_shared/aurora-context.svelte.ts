@@ -29,6 +29,8 @@ import {
 import { historyRouter, type AuroraRouter } from "./aurora-router.js";
 import type { EmptyIllustration } from "./illustration.js";
 import type { EntityRowPhoneLayout } from "../entity-row/phone-layout.js";
+import type { ThemeColor } from "./theme-color.js";
+import { claimThemeColorLater } from "./theme-color-later.js";
 import type { SegmentChip } from "../segmented-control/segment-chip.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
 import type { TabsStripVariant } from "../tabs/variant.js";
@@ -127,6 +129,12 @@ export interface AuroraContext {
    * none: `edged` or `plain`. Unset, they draw `edged`.
    */
   readonly segmentChip: SegmentChip | undefined;
+  /**
+   * The page's `theme-color`, for every AppShell that names none and for a page
+   * without one: `top`, `ground`, `none` or a CSS colour. Unset, it is `top`,
+   * and a tag of the app's own stays in force.
+   */
+  readonly themeColor: ThemeColor | undefined;
   /**
    * Where the phone rows of every EntityList and EntityRow that names none put
    * status and amount: `compact`, `status-first` or `regular`. Unset, they draw `compact`.
@@ -259,6 +267,14 @@ export interface AuroraContextInput {
    * faint one of its lift). Default: unset, so each draws `edged`.
    */
   segmentChip?: SegmentChip;
+  /**
+   * The page's `theme-color`, the colour some browsers give their own bars:
+   * `top` (the fill of the banner or bar at the page's upper edge; the ground
+   * on a page without an AppShell), `ground` (always the ground), `none` (no
+   * tag) or a CSS colour. It follows the theme at run time. Default: unset,
+   * which is `top` unless the app has a `theme-color` tag of its own.
+   */
+  themeColor?: ThemeColor;
   /**
    * Where the phone rows (below 30rem) of every EntityList and EntityRow below
    * that names no `phoneLayout` put status and amount: `compact` (beside the
@@ -492,6 +508,7 @@ function resolve(
     durationStyle,
     switchThumbGlyph: input.switchThumbGlyph ?? base?.switchThumbGlyph,
     segmentChip: input.segmentChip ?? base?.segmentChip,
+    themeColor: input.themeColor ?? base?.themeColor,
     entityRowPhoneLayout:
       input.entityRowPhoneLayout ?? base?.entityRowPhoneLayout,
     tabsVariant: input.tabsVariant ?? base?.tabsVariant,
@@ -585,6 +602,9 @@ class AuroraContextState implements AuroraContext {
   }
   get segmentChip() {
     return this.#r.segmentChip;
+  }
+  get themeColor() {
+    return this.#r.themeColor;
   }
   get entityRowPhoneLayout() {
     return this.#r.entityRowPhoneLayout;
@@ -780,4 +800,12 @@ export function messagesView<F extends MessageFamily>(
     });
   }
   return view;
+}
+
+/** The outermost provider answers for the page's `theme-color` where no shell does. */
+export function pageThemeColor(ctx: AuroraContext): void {
+  $effect(() => {
+    const color = ctx.themeColor;
+    return claimThemeColorLater(() => ({ color }), true);
+  });
 }
