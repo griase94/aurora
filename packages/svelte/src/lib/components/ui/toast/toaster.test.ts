@@ -220,6 +220,27 @@ describe("<Toaster>", () => {
       column.remove();
     });
 
+    it("keeps its corner, and its toasts, while the page changes under them", async () => {
+      stubMatchMedia();
+      const column = page(1568, 2560);
+      render(Toaster);
+      toast("Saved");
+      await settle();
+      const item = document.querySelector("[data-sonner-toast]");
+      column.getBoundingClientRect = () => ({ left: 240, right: 2500, width: 2260 }) as DOMRect;
+      window.dispatchEvent(new Event("resize"));
+      toast("Sent");
+      await settle();
+      expect(at()).toBe("top right");
+      expect(item?.isConnected).toBe(true);
+      // A window that is no longer very wide has the page's button there.
+      vi.stubGlobal("innerWidth", 1440);
+      window.dispatchEvent(new Event("resize"));
+      await settle();
+      expect(at()).toBe("bottom right");
+      column.remove();
+    });
+
     it("takes the top end corner of a very wide window without a PageShell, mirrored in RTL", async () => {
       stubMatchMedia();
       vi.stubGlobal("innerWidth", 3440);
@@ -246,6 +267,7 @@ describe("<Toaster>", () => {
       toast("Named");
       await settle();
       expect(at()).toBe(expected);
+      if (props.anchor !== "page" && expected !== "bottom center") expect(inset()).toBe("24px");
       column.remove();
     });
 
@@ -255,7 +277,7 @@ describe("<Toaster>", () => {
       toast("Under the bar");
       await settle();
       expect(list()?.style.getPropertyValue("--offset-top")).toBe(TOAST_TOP_OFFSET);
-      expect(TOAST_TOP_OFFSET).toContain("var(--au-toast-inset-top, var(--au-app-shell-inset-top, 0px))");
+      expect(TOAST_TOP_OFFSET).toContain("var(--au-toast-inset-top, var(--_au-toast-bar, 0px))");
     });
 
     const inset = () => list()?.style.getPropertyValue("--offset-right");
@@ -919,26 +941,6 @@ describe("over an open modal", () => {
     closeNext();
   });
 
-  it("leaves the top corner of a very wide window to a full-screen dialog, and takes it back", async () => {
-    stubMatchMedia();
-    vi.stubGlobal("innerWidth", 3440);
-    vi.stubGlobal("ResizeObserver", undefined);
-    render(Toaster);
-    toast("Placed");
-    await settle();
-    expect(list()?.dataset.yPosition).toBe("top");
-    const dialog = document.createElement("div");
-    Object.assign(dialog.dataset, { slot: "dialog-content", presentation: "fullscreen" });
-    document.body.append(dialog);
-    const close = pushOpenModal(dialog);
-    await settle();
-    expect(list()?.dataset.yPosition).toBe("bottom");
-    close();
-    dialog.remove();
-    await settle();
-    expect(list()?.dataset.yPosition).toBe("top");
-  });
-
   it("a toast raised as the modal closes belongs to the page: the list speaks it", async () => {
     stubMatchMedia();
     render(Toaster);
@@ -982,7 +984,6 @@ describe("over an open modal", () => {
     ["where it is, clear of a bottom sheet in the middle", surface(side("bottom"), 640, 300, 80), atEnd, desktop, null],
     ["where it is, past the far side of a bottom sheet", surface(side("bottom"), 640, 300, 80), { ...atEnd, inset: 2100 }, { width: 3440, height: 1440 }, null],
     ["on a bottom sheet it would touch", surface(side("bottom"), 640, 300, 80), { ...atEnd, end: false }, desktop, { bottom: 300, end: 0 }],
-    ["at the foot of a full-screen dialog, whose X is in the top corner", surface({ slot: "dialog-content", presentation: "fullscreen" }, 3440, 1440, 80), { ...atEnd, top: true }, { width: 3440, height: 1440 }, { bottom: 80, end: 0, topTaken: true }],
     ["at the top, beside a sheet at the same side", surface(side("end"), 384, 1440, 80), { ...atEnd, top: true }, { width: 3440, height: 1440 }, { bottom: 0, end: 400 }],
     ["where it is, over a centred dialog", surface({ slot: "dialog-content", presentation: "centered" }, 520, 400, 80), atEnd, desktop, null],
   ] as const)("the stack stands %s", (_, el, place, frame, room) => {

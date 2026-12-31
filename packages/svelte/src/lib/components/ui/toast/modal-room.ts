@@ -12,8 +12,6 @@ export interface ModalRoom {
   bottom: number;
   /** From the end edge: a sheet at that side. */
   end: number;
-  /** The surface reaches under a stack at the top edge, where its close button is. */
-  topTaken?: boolean;
 }
 
 /** Where the stack would stand on its own. */
@@ -66,7 +64,7 @@ export function roomOver(
   const width = surface.offsetWidth;
   const height = surface.offsetHeight;
   const footer = surface.querySelector<HTMLElement>(FOOTER)?.offsetHeight ?? 0;
-  const aboveFooter = { bottom: footer, end: 0, ...(place.top ? { topTaken: true } : {}) };
+  const aboveFooter = place.top ? null : { bottom: footer, end: 0 };
 
   if (place.compact) {
     if (edge === "bottom" && frame.height - height >= TOAST_ROOM) return { bottom: height, end: 0 };

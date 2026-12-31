@@ -164,8 +164,9 @@ room. Buttons that stand elsewhere in such a surface can be covered.
 | from 2240px | the top end corner, under AppShell's top bar |
 
 A page's main button stands at its top end, so a toast must not lie there:
-where the PageShell column runs on into the corner, or an open modal covers it,
-the stack stays at the bottom end on a very wide window too.
+where the PageShell column runs on into the corner, the stack stays at the bottom
+end on a very wide window too. The first toast decides, and the stack keeps its
+corner until the last one has left.
 
 <Canvas of={Stories.WideWindow} sourceState="none" withToolbar={false} />
 
