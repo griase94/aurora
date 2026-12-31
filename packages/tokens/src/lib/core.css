@@ -853,25 +853,33 @@
     --au-chart-negative: var(--au-ref-chart-negative);
     /* the stronger negative series (a loss, a shortfall) */
     --au-chart-negative-strong: var(--au-ref-critical-chart);
-    /* the ground of an area or a chip of the negative series */
+    /* the ground of an area or a chip of the negative series; on an overlay in Dark a darker step of it, like every tint */
     --au-chart-negative-tint: light-dark(
       color-mix(
         in srgb,
         var(--au-chart-negative) 10.5%,
         var(--au-surface-raised)
       ),
-      var(--au-ref-chart-negative-ground)
+      color-mix(
+        in oklab,
+        var(--au-ref-black) calc(var(--au-plane-well) * 0.5),
+        var(--au-ref-chart-negative-ground)
+      )
     );
     /* the positive series (income, a surplus): its line, dot or bar (>= 3:1 on a card and the plain page; 2.98:1 in Light where a page's wash is darkest) */
     --au-chart-positive: var(--au-ref-chart-positive);
-    /* the ground of an area or a chip of the positive series */
+    /* the ground of an area or a chip of the positive series; on an overlay in Dark a darker step of it, like every tint */
     --au-chart-positive-tint: light-dark(
       color-mix(
         in srgb,
         var(--au-chart-positive) 10%,
         var(--au-surface-raised)
       ),
-      var(--au-ref-chart-positive-ground)
+      color-mix(
+        in oklab,
+        var(--au-ref-black) calc(var(--au-plane-well) * 0.5),
+        var(--au-ref-chart-positive-ground)
+      )
     );
 
     /* ── Figures ── */
@@ -1226,7 +1234,7 @@
      the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-plane] *)),
   :where([data-aurora-plane]):where(:not([data-aurora-plane] *)) {
-    /* plane: how much black goes into the ground a tint is mixed into in Dark: none on the page, enough on an overlay that a tint lies below it */
+    /* plane: how much black goes into the ground a tint is mixed into in Dark, and half of it into the fixed grounds of a balance and a chart: none on the page, enough on an overlay that a tint lies below it */
     --au-plane-well: 0%;
   }
 
@@ -1762,6 +1770,32 @@
       var(--au-open-mark) var(--au-tint-mix),
       var(--au-tint-plane)
     );
+    --au-chart-negative-tint: light-dark(
+      color-mix(
+        in srgb,
+        var(--au-chart-negative) 10.5%,
+        var(--au-surface-raised)
+      ),
+      color-mix(
+        in oklab,
+        var(--au-ref-black) calc(var(--au-plane-well) * 0.5),
+        var(--au-ref-chart-negative-ground)
+      )
+    );
+    --au-chart-positive-tint: light-dark(
+      color-mix(
+        in srgb,
+        var(--au-chart-positive) 10%,
+        var(--au-surface-raised)
+      ),
+      color-mix(
+        in oklab,
+        var(--au-ref-black) calc(var(--au-plane-well) * 0.5),
+        var(--au-ref-chart-positive-ground)
+      )
+    );
+    --au-figure-negative-tint: var(--au-chart-negative-tint);
+    --au-figure-positive-tint: var(--au-chart-positive-tint);
   }
 
   /* The roles that read a look axis, on every scope of it: a formula
