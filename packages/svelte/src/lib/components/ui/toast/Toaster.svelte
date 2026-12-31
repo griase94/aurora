@@ -20,9 +20,11 @@
 
 	export type ToasterProps = WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, "children">, HTMLDivElement> & {
 		/**
-		 * The window's corner, logical, at every width. Unset, the width decides:
-		 * `bottom-end`, and `top-end` from a 2240px window where the page leaves
-		 * that corner free. A compact box always uses the bottom centre, full width.
+		 * The window's edge the stack stands at, logical, at every width:
+		 * `bottom-end`, `bottom-center`, `top-end` or `top-center`. Unset, the
+		 * width decides: `bottom-end`, and `top-end` from a 2240px window where the
+		 * page leaves that corner free. A compact box always uses the bottom
+		 * centre, full width.
 		 */
 		position?: ToasterPosition;
 		/**

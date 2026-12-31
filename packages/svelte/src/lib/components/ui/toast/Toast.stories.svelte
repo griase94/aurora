@@ -11,6 +11,11 @@
 	import { FieldGroup } from "../field-group/index.js";
 	import { Input } from "../input/index.js";
 	import { PageShell } from "../page-shell/index.js";
+	import { AppShell } from "../app-shell/index.js";
+	import type { NavItem } from "@aurora/svelte/nav";
+	import UsersIcon from "@lucide/svelte/icons/users";
+	import ReceiptIcon from "@lucide/svelte/icons/receipt";
+	import SettingsIcon from "@lucide/svelte/icons/settings";
 	import { StickyActionBar } from "../sticky-action-bar/index.js";
 	import FormFooter from "../FormFooter.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -59,6 +64,12 @@
 			},
 		],
 	};
+
+	const NAV: NavItem[] = [
+		{ id: "members", label: "Members", href: "#members", match: "exact", icon: UsersIcon },
+		{ id: "invoices", label: "Invoices", href: "#invoices", icon: ReceiptIcon },
+		{ id: "settings", label: "Settings", href: "#settings", icon: SettingsIcon },
+	];
 
 	const FACES: ToastFace[] = ["panel", "tint", "quiet"];
 	/** Made-up values for the form behind a toast. */
@@ -367,10 +378,10 @@
 	{/snippet}
 </Story>
 
-{#snippet membersPage(width: "list" | "full" = "list")}
+{#snippet membersPage(width: "list" | "full")}
 	<PageShell {width}>
 		<div class="mb-4 flex items-center justify-between gap-4">
-			<h2 class="m-0 text-xl font-semibold text-ink-900">Members</h2>
+			<h1 class="m-0 text-title font-semibold text-ink-900">Members</h1>
 			<Button>Add member</Button>
 		</div>
 		<ul class="m-0 list-none divide-y divide-hairline rounded-surface bg-card p-0 shadow-elev-1">
@@ -395,31 +406,25 @@
 <Story
 	name="Wide window"
 	exportName="WideWindow"
-	args={{ width: "list" }}
+	args={{ width: "list", inMain: false }}
 	argTypes={{
 		position: { control: "select", options: ["bottom-end", "bottom-center", "top-end", "top-center"] },
+		anchor: { control: "inline-radio", options: ["page", "window"], table: { category: "Deprecated" } },
 		width: { control: "inline-radio", options: ["list", "full"] },
+		/** The Toaster inside a main that scrolls, instead of beside the shell. */
+		inMain: { control: "boolean" },
 	}}
 	parameters={{ layout: "fullscreen" }}
 >
 	{#snippet template(args)}
-		<Toaster position={args.position as ToasterPosition | undefined} />
-		{@render membersPage(args.width as "list" | "full")}
-	{/snippet}
-</Story>
-
-<!-- The deprecated `anchor`, kept for its tests until it is removed. -->
-<Story
-	name="Beside the page"
-	exportName="BesideThePage"
-	args={{ anchor: "page" }}
-	argTypes={{ anchor: { control: "inline-radio", options: ["page", "window"] } }}
-	parameters={{ layout: "fullscreen" }}
-	tags={["!dev"]}
->
-	{#snippet template(args)}
-		<Toaster anchor={args.anchor as ToasterAnchor} />
-		{@render membersPage()}
+		{#snippet toaster()}
+			<Toaster position={args.position as ToasterPosition | undefined} anchor={args.anchor as ToasterAnchor | undefined} />
+		{/snippet}
+		<AppShell items={NAV} bottomItems={["members", "invoices", "settings"]} scroll={args.inMain ? "main" : "document"}>
+			{@render membersPage(args.width as "list" | "full")}
+			{#if args.inMain}{@render toaster()}{/if}
+		</AppShell>
+		{#if !args.inMain}{@render toaster()}{/if}
 	{/snippet}
 </Story>
 

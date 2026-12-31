@@ -8,7 +8,6 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
 const WIDE = "components-feedback-toast--wide-window";
-const ANCHORED = "components-feedback-toast--beside-the-page";
 
 async function raise(page: Page, story: string, args = "") {
   await page.goto(`${storyUrl(story)}${args && `&args=${args}`}`, {
@@ -34,7 +33,8 @@ async function corner(page: Page, toast: Locator) {
     edge: Math.round(top ? box.y : height - (box.y + box.height)),
   };
 }
-const TOP = { corner: "top right", end: 24, edge: 24 };
+/** Under AppShell's top bar, 3.5rem high. */
+const TOP = { corner: "top right", end: 24, edge: 80 };
 const BOTTOM = { corner: "bottom right", end: 24, edge: 16 };
 
 for (const [width, args, place] of [
@@ -45,6 +45,7 @@ for (const [width, args, place] of [
   // A page that runs on into the corner has its main button there.
   [2560, "width:full", BOTTOM],
   [3440, "width:full", TOP],
+  [3440, "inMain:!true", TOP],
   [3440, "position:bottom-end", BOTTOM],
   [1440, "position:top-end", TOP],
 ] as const)
@@ -58,7 +59,11 @@ for (const [width, args, place] of [
     // Nothing to press lies under it.
     const covered = await toast.evaluate((el) => {
       const t = el.getBoundingClientRect();
-      return [...document.querySelectorAll("[data-page-shell] button")]
+      return [
+        ...document.querySelectorAll(
+          "button:not([data-sonner-toaster] *), a[href]",
+        ),
+      ]
         .filter((b) => {
           const r = b.getBoundingClientRect();
           return (
@@ -99,20 +104,12 @@ test("a toast arrives at the top of a very wide window, it does not travel there
   ).toEqual(["top"]);
 });
 
-test("an open toast changes its corner with the window, and stands under a top bar", async ({
+test("an open toast goes to the bottom with a window that gets narrower", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 3440, height: 1200 });
   const { toast } = await raise(page, WIDE);
   await expect.poll(() => corner(page, toast)).toEqual(TOP);
-  // What AppShell publishes on the document root.
-  await page.evaluate(() =>
-    document.documentElement.style.setProperty(
-      "--au-app-shell-inset-top",
-      "56px",
-    ),
-  );
-  await expect.poll(() => corner(page, toast)).toEqual({ ...TOP, edge: 80 });
   await page.setViewportSize({ width: 1440, height: 1200 });
   await expect.poll(() => corner(page, toast)).toEqual(BOTTOM);
 });
@@ -121,7 +118,7 @@ test.describe("the deprecated anchor, on a 3440px window", () => {
   test.use({ viewport: { width: 3440, height: 1440 } });
 
   test("the toast starts where the page column ends", async ({ page }) => {
-    const { toast, end } = await raise(page, ANCHORED, "anchor:page");
+    const { toast, end } = await raise(page, WIDE, "anchor:page");
     await expect
       .poll(async () => Math.abs((await toast.boundingBox())!.x - end))
       .toBeLessThanOrEqual(1);
@@ -150,7 +147,7 @@ test.describe("the deprecated anchor, on a 3440px window", () => {
   test("the stack follows a column that moves without changing its width", async ({
     page,
   }) => {
-    const { toast, end } = await raise(page, ANCHORED, "anchor:page");
+    const { toast, end } = await raise(page, WIDE, "anchor:page");
     await expect
       .poll(async () => Math.abs((await toast.boundingBox())!.x - end))
       .toBeLessThanOrEqual(1);
@@ -171,13 +168,13 @@ test.describe("the deprecated anchor, on a 3440px window", () => {
   });
 
   test("anchor=window keeps the corner", async ({ page }) => {
-    const { toast } = await raise(page, ANCHORED, "anchor:window");
+    const { toast } = await raise(page, WIDE, "anchor:window");
     const box = (await toast.boundingBox())!;
     expect(3440 - (box.x + box.width)).toBeCloseTo(24, 0);
   });
 
   test("the stack follows the window while a toast shows", async ({ page }) => {
-    const { toast } = await raise(page, ANCHORED, "anchor:page");
+    const { toast } = await raise(page, WIDE, "anchor:page");
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect
       .poll(async () => {
