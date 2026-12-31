@@ -35,7 +35,10 @@ const workflow = parseYaml(
     "utf8",
   ),
 ) as {
-  jobs: Record<string, { if?: string; steps: Step[] }> & {
+  jobs: Record<
+    string,
+    { if?: string; "continue-on-error"?: boolean; steps: Step[] }
+  > & {
     verdict: { if: string; needs: string[]; steps: Step[] };
   };
 };
@@ -78,6 +81,7 @@ function verdict(
         ),
       ),
       VISUAL: "success",
+      AUDIT: "none",
       EVENT: "schedule",
       REF: "refs/heads/main",
       SHA: "0123456789abcdef",
@@ -191,6 +195,32 @@ describe("the kit nightly's verdict", () => {
     expect(calls).toContain("issue comment 125 --body Still red");
   });
 
+  it("files an advisory in an issue of its own, and the night stays green", () => {
+    const { code, calls } = verdict({}, { AUDIT: "`ws 8.0.0` high GHSA-1" });
+    expect(code).toBe(0);
+    expect(calls).toContain("issue create --title The dependency audit is red");
+    expect(calls).toContain("(`ws 8.0.0` high GHSA-1): https://example.test");
+    expect(calls).toContain("stops neither the merges nor a release");
+    expect(calls).toContain("`pnpm.overrides` in `package.json`");
+    expect(calls).not.toContain("--label kit-nightly-red --body");
+  });
+
+  it("closes the audit's issue on a night without a finding, and says when a night could not ask", () => {
+    const open = { OPEN_ISSUE: "125" };
+    expect(verdict({}, open).calls).toContain(
+      "issue close 125 --comment The dependency audit is green again",
+    );
+    const dead = verdict({ audit: "failure" }, { ...open, AUDIT: "" });
+    expect(dead.code).toBe(0);
+    expect(dead.calls).toContain("(the audit did not run to its end)");
+    expect(dead.calls).not.toContain("The dependency audit is green");
+  });
+
+  it("leaves a green night green when the audit's issue cannot be written", () => {
+    const env = { AUDIT: "`a 1` high GHSA-1", GH_FAILS: "--label audit-red" };
+    expect(verdict({}, env).code).toBe(0);
+  });
+
   it("lets the sweep be red without a whole run, and makes the sweep alone red", () => {
     const sweep = workflow.jobs["geometry"]!.steps.find(
       (s) => s.id === "sweep",
@@ -231,5 +261,81 @@ describe("the kit nightly's verdict", () => {
     // about the job, which nobody cancelled, and `always()` runs regardless.
     expect(workflow.jobs.verdict.if).toBe("${{ !cancelled() }}");
     expect(steps.filter((s) => s.if)).toEqual([]);
+  });
+});
+
+describe("the nightly's audit", () => {
+  const step = workflow.jobs["audit"]!.steps.find((s) => s.id === "audit")!;
+  /** Runs the step with a stand-in for pnpm that gives these answers, one a try. */
+  const audit = (...answers: string[]) => {
+    answers.forEach((text, i) => writeFileSync(join(dir, `answer-${i}`), text));
+    writeFileSync(
+      join(dir, "pnpm"),
+      `#!/bin/sh
+n=$(cat "${dir}/tries" 2>/dev/null || echo 0)
+echo $((n + 1)) >"${dir}/tries"
+cat "${dir}/answer-$n" 2>/dev/null
+exit 1
+`,
+    );
+    writeFileSync(join(dir, "sleep"), "#!/bin/sh\n");
+    chmodSync(join(dir, "pnpm"), 0o755);
+    chmodSync(join(dir, "sleep"), 0o755);
+    const r = spawnSync("bash", ["-c", step.run!], {
+      encoding: "utf8",
+      env: {
+        PATH: `${dir}:${process.env["PATH"]}`,
+        RUNNER_TEMP: dir,
+        GITHUB_OUTPUT: join(dir, "output"),
+        GITHUB_STEP_SUMMARY: join(dir, "summary"),
+      },
+    });
+    expect(r.status, r.stderr).toBe(0);
+    return readFileSync(join(dir, "output"), "utf8");
+  };
+  const answer = (...list: [string, string, string, string][]) =>
+    JSON.stringify({
+      advisories: Object.fromEntries(
+        list.map(([module_name, version, severity, github_advisory_id], i) => [
+          i,
+          {
+            module_name,
+            severity,
+            github_advisory_id,
+            findings: [{ version }, { version }],
+          },
+        ]),
+      ),
+    });
+
+  it("names what is high or critical, on one line, and no more than that", () => {
+    const found = audit(
+      answer(
+        ["vite", "8.1.6", "critical", "GHSA-a1"],
+        ["@x/y", "1.0.0\nfound=none", "high", "GHSA-b2"],
+        ["cookie", "0.6.0", "low", "GHSA-c3"],
+      ),
+    );
+    expect(found).toBe(
+      "found=`@x/y 1.0.0foundnone` high GHSA-b2; `vite 8.1.6` critical GHSA-a1\n",
+    );
+  });
+
+  it("holds no release back when its own setup fails", () => {
+    expect(workflow.jobs["audit"]!["continue-on-error"]).toBe(true);
+  });
+
+  it("says none for a lockfile without one", () => {
+    expect(audit(answer())).toBe("found=none\n");
+    expect(step.run).toContain("pnpm audit --json");
+  });
+
+  it("asks again when the registry does not answer, and does not call that clean", () => {
+    expect(audit("", "not json", answer())).toBe("found=none\n");
+    rmSync(join(dir, "tries"));
+    rmSync(join(dir, "output"));
+    expect(audit('{"error":{"code":"X"}}', "", "")).toBe(
+      "found=the advisories could not be read\n",
+    );
   });
 });

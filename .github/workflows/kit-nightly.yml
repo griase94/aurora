@@ -1,15 +1,15 @@
 # The whole of main, every night: lint, types and the unit lane, every kit shard, the Atlas build and
 # sweep, the router adapter in a SvelteKit app on each major, the geometry of
 # every story, the kit's visual baselines in the pinned container (advisory),
-# the licences of what the packages install, and a secret scan of the whole
-# history. Pull requests run only what their diff reaches (ci.yml), so this is
+# the licences of what the packages install, the security advisories against
+# what the lockfile holds, and a secret scan of the whole history. Pull requests run only what their diff reaches (ci.yml), so this is
 # where two changes that break each other show up, and a style of one component
 # that changes another one with no import between them.
 #
 # A red scheduled run files one `kit-nightly-red` issue (or comments on the
 # open one) with the merges since the last green one: nothing merges until its
-# cause is fixed or reverted (AGENTS.md); a finding of the geometry sweep alone
-# files `geometry-red` and stops nothing. The next green scheduled run, or sweep, closes its issue. A run started by hand
+# cause is fixed or reverted (AGENTS.md); a finding of the geometry sweep or of
+# the audit alone files `geometry-red` or `audit-red` and stops nothing. The next green scheduled run, or sweep, closes its issue. A run started by hand
 # files nothing. Public-repo safety as in ci.yml: read-only token for every
 # job but the verdict, which may only write issues; actions pinned by commit
 # SHA; no secrets.
@@ -375,6 +375,50 @@ jobs:
             exit 1
           fi
 
+  # The advisories against anything the lockfile holds, from `high` up. They
+  # come out without a change of ours, so this runs at night and not on pull
+  # requests, and a finding makes no night red: the verdict files it in an issue
+  # of its own. It installs nothing. An advisory that cannot reach anyone here
+  # goes into `pnpm.auditConfig.ignoreGhsas` in package.json.
+  audit:
+    name: audit (advisory)
+    if: ${{ inputs.only != 'geometry' }}
+    # A red job would hold the release back; the verdict reports it all the same.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      found: ${{ steps.audit.outputs.found }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Advisories against the lockfile, high and critical
+        id: audit
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/audit.json"
+          found="the advisories could not be read"
+          for wait in 0 20 60; do
+            sleep "$wait"
+            # Exit 1 stands for a finding and for a registry that did not
+            # answer: only the answer tells them apart.
+            pnpm audit --json >"$out" || true
+            if jq -e '.advisories | type == "object"' "$out" >/dev/null; then
+              # The backticks keep a scoped name from notifying anyone.
+              found="$(jq -r '[.advisories[] | select(.severity == "high" or .severity == "critical")
+                | "`\(.module_name) \([.findings[].version] | unique | join(", "))` \(.severity) \(.github_advisory_id)"
+                | gsub("[^\\w@/.,` -]"; "")] | unique | join("; ")' "$out")"
+              break
+            fi
+          done
+          echo "found=${found:-none}" >>"$GITHUB_OUTPUT"
+          echo "Audit, high and critical: ${found:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+
   # Every commit of the repository, not only the tree: a secret that a commit
   # added and a later one removed is still published. Go verifies the module
   # against the checksum database, so the version tag pins the bytes.
@@ -393,7 +437,8 @@ jobs:
 
   verdict:
     name: nightly verdict
-    needs: [fast, kit, atlas, sveltekit, geometry, visual, licenses, gitleaks]
+    needs:
+      [fast, kit, atlas, sveltekit, geometry, visual, licenses, audit, gitleaks]
     # After any result of those jobs, but not in a night that someone stopped:
     # that is no verdict on main either way. A job that ran into its time limit
     # ends "cancelled" too, and there this job runs, because the condition asks
@@ -413,6 +458,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           NEEDS: ${{ toJSON(needs) }}
           VISUAL: ${{ needs.visual.outputs.outcome }}
+          AUDIT: ${{ needs.audit.outputs.found }}
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -424,7 +470,7 @@ jobs:
           echo "- visual comparison (advisory): ${VISUAL:-not run}" | tee -a "$GITHUB_STEP_SUMMARY"
           # "cancelled" is a job that ran out of time (see the job's `if`): a
           # red night, or a hanging spec would keep every night silent.
-          bad="$(jq -r '[to_entries[] | select(.key != "visual")
+          bad="$(jq -r '[to_entries[] | select(.key != "visual" and .key != "audit")
             | if .value.result == "failure" then .key
               elif .value.result == "cancelled" then "\(.key): out of time"
               else empty end] | join(", ")' <<<"$NEEDS")"
@@ -505,4 +551,17 @@ jobs:
           To check a fix before it lands: \`gh workflow run kit-nightly.yml --ref <branch> -f only=geometry\`. The next night whose sweep is green closes this issue." ||
               echo "::warning title=geometry::the sweep's issue could not be written (${geometry:-green})"
           fi
+          # Advice as well. A night that could not ask says so in the issue: an
+          # audit that is silent looks like a clean one.
+          audit="${AUDIT:-the audit did not run to its end}"
+          [ "$audit" != none ] || audit=""
+          file audit-red "The dependency audit is red" "$audit" \
+            "An advisory of level high or critical covers a version in \`pnpm-lock.yaml\`. This stops neither the merges nor a release: advisories come out without a change here. \`pnpm audit --audit-level high\` names the paths.
+
+          - It reaches a published package: fix it first, and say so in the release entry.
+          - A fixed version exists: lift that package in the lockfile, and nothing beside it. When a parent's range or an override holds it back, change \`pnpm.overrides\` in \`package.json\`.
+          - It cannot reach anyone here, or no fix exists: add its id to \`pnpm.auditConfig.ignoreGhsas\`, with the reason in the pull request.
+
+          The next night without a finding closes this issue." ||
+            echo "::warning title=audit::the audit's issue could not be written (${audit:-green})"
           [ -z "$bad" ] || exit 1
