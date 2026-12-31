@@ -78,7 +78,7 @@
 	import { statusMessages } from '../skeleton/messages.js';
 	import { setListPhoneLayout } from './phone-layout.js';
 	import { useMessages } from '../_shared/aurora-context.js';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { stuck } from '../../../actions/stuck.js';
 	import { stickyLine } from '../_shared/sticky-line.js';
 	// The cap where no page column gives one: --au-list-max-width.
@@ -115,13 +115,13 @@
 
 	/**
 	 * A list that loads again shows its placeholders in the form its rows had: a
-	 * list that stood on two lines (row-fit.ts wrote it) keeps that height.
+	 * list that stood on two lines (row-fit.ts wrote it) keeps that height. Asked
+	 * once, while the placeholders are built and the rows still stand: the rows
+	 * take the mark with them, and an effect may run only after that.
 	 */
 	let ledgerEl = $state<HTMLElement>();
-	let lastBand = $state<'off'>();
-	$effect.pre(() => {
-		if (loading && ledgerEl) lastBand = ledgerEl.dataset.rowBand === 'off' ? 'off' : undefined;
-	});
+	const lastBand = () =>
+		untrack(() => (ledgerEl?.dataset.rowBand === 'off' ? 'off' : undefined));
 
 	/**
 	 * The column header is pinned chrome while it sticks: opaque fill, its
@@ -182,7 +182,7 @@
 		data-list-measure=""
 		data-variant="ledger"
 		data-loading=""
-		data-row-band={lastBand}
+		data-row-band={lastBand()}
 		aria-busy="true"
 		class={cn(CARD_SURFACE, 'overflow-clip', className)}
 	>

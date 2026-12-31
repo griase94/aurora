@@ -58,8 +58,16 @@ describe("EntityList", () => {
   ])(
     "loads again in the form its rows had (%s)",
     async (band, kept) => {
+      // As row-fit.ts does: the last row to go takes the mark with it.
+      const children = createRawSnippet(() => ({
+        render: () => '<div role="listitem">Anna Huber</div>',
+        setup: (el) => {
+          const host = el.closest('[data-slot="entity-list"]');
+          return () => host?.removeAttribute("data-row-band");
+        },
+      }));
       const { container, rerender } = render(EntityList, {
-        props: { label: "Liste", children: rows, loading: true },
+        props: { label: "Liste", children, loading: true },
       });
       const list = () =>
         container.querySelector<HTMLElement>('[data-slot="entity-list"]')!;
@@ -69,6 +77,8 @@ describe("EntityList", () => {
       list().setAttribute("data-row-band", band);
       await rerender({ loading: true });
       expect(list().hasAttribute("data-loading")).toBe(true);
+      expect(list().getAttribute("data-row-band")).toBe(kept);
+      await rerender({ label: "Andere Liste" });
       expect(list().getAttribute("data-row-band")).toBe(kept);
     },
   );
