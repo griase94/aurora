@@ -142,9 +142,9 @@
 		// the pill no least width, and its words break letter by letter.
 		// The share of the tone's edge is the look axis `data-aurora-status`: none by default.
 		status:
-			'items-start rounded-(--au-status-pill-radius,0.875rem) border-[color-mix(in_srgb,var(--tone-edge)_var(--au-status-edge,0%),transparent)] bg-(--tone-tint) text-(--tone-on-tint) ' +
+			'items-start rounded-(--au-status-pill-radius,0.875rem) border-[color-mix(in_srgb,var(--tone-edge)_var(--au-status-edge,0%),var(--_quiet-edge,transparent))] bg-(--tone-tint) text-(--tone-on-tint) ' +
 			'[&>:is([data-slot=status-pill-icon],.status-pill-ring)]:h-[1.25em] [&>[data-slot=status-pill-dot]:not(.status-pill-ring)]:mt-[calc((1.25em-0.375rem)/2)]',
-		classification: 'rounded-inner border-transparent bg-(--neutral-tint) text-ink-700',
+		classification: 'rounded-inner border-(--au-quiet-edge) bg-(--neutral-tint) text-ink-700',
 		// text-meta: `text-id` sets no size, so md's text-body would survive;
 		// a Kennung is 12/500 at every size.
 		identifier: 'rounded-none border-0 bg-transparent px-0 text-meta text-id text-ink-500',

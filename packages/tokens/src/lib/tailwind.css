@@ -151,11 +151,11 @@
     --color-border: var(--au-edge);
     --color-destructive: var(--au-critical-fill);
     --color-accent-foreground: var(--au-ink-2);
-    --color-accent: var(--au-surface-hover);
-    --color-muted-foreground: var(--au-ink-3);
-    --color-muted: var(--au-surface-hover);
+    --color-accent: var(--au-quiet-hover);
+    --color-muted-foreground: var(--au-quiet-ink-here, var(--au-ink-3));
+    --color-muted: var(--au-quiet-here, var(--au-quiet-hover));
     --color-secondary-foreground: var(--au-ink-2);
-    --color-secondary: var(--au-surface-sunken);
+    --color-secondary: var(--au-quiet-here, var(--au-quiet-track));
     --color-primary-foreground: var(--au-primary-on);
     --color-primary: var(--au-primary-fill);
     --color-popover-foreground: var(--au-ink-1);
@@ -168,7 +168,7 @@
     --color-primary-text: var(--au-primary-text);
     --color-ink-900: var(--au-ink-1);
     --color-ink-700: var(--au-ink-2);
-    --color-ink-500: var(--au-ink-3);
+    --color-ink-500: var(--au-quiet-ink-here, var(--au-ink-3));
     --color-ink-300: var(--au-ink-4);
     --color-hairline: var(--au-edge-hairline);
     --color-severity-critical: var(--au-critical-fill);
