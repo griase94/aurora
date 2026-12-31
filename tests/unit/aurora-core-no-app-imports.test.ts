@@ -17,7 +17,7 @@
  * as app code) is not an import.
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { importsOf, offendersOf, scriptsOf } from "./helpers/no-app-paths";
 
@@ -43,10 +43,15 @@ function banned(specifier: string): boolean {
   );
 }
 
+/** Every file under a folder, without what is installed or built there. */
 function walk(path: string): string[] {
-  const abs = join(REPO, path);
-  if (statSync(abs).isFile()) return [path];
-  return readdirSync(abs).flatMap((name) => walk(join(path, name)));
+  return readdirSync(join(REPO, path), { withFileTypes: true }).flatMap(
+    (entry) => {
+      if (entry.name === "node_modules" || entry.name === "dist") return [];
+      const child = join(path, entry.name);
+      return entry.isDirectory() ? walk(child) : [child];
+    },
+  );
 }
 
 const CORE_FILES = CORE_ROOTS.flatMap(walk)
@@ -93,6 +98,8 @@ describe("Aurora core: 0 $app imports", () => {
   it("no core file imports $app/* or the SvelteKit adapter", () => {
     const offenders = CORE_FILES.flatMap((file) => {
       const source = readFileSync(join(REPO, file), "utf8");
+      // A banned specifier holds one of these words; most files need no parsing.
+      if (!/\$app|sveltekit/.test(source)) return [];
       return scriptsOf(file, source)
         .flatMap(importsOf)
         .filter(banned)
@@ -115,10 +122,9 @@ describe("Aurora core: 0 $app imports", () => {
  */
 
 /** Files under packages/** that are code, tests and harnesses included. */
-const PACKAGE_CODE = walk("packages")
-  .filter((f) => !f.split("/").includes("node_modules"))
-  .filter((f) => !f.split("/").includes("dist"))
-  .filter((f) => /\.(ts|js|mjs|cjs|svelte)$/.test(f));
+const PACKAGE_CODE = walk("packages").filter((f) =>
+  /\.(ts|js|mjs|cjs|svelte)$/.test(f),
+);
 
 /**
  * Tools the package ships to run inside a consuming app read that app's own
@@ -169,6 +175,8 @@ describe("packages/**: tests, harnesses and scripts import nothing from the app"
     const app = (rest: string) => ["src", rest].join("/");
     const up = "../../../../../../../";
     expect(bad(imp("$lib/domain/year.js"))).toBe(1);
+    // a bare `..` leaves the kit from a package's own top folder
+    expect(offendersOf("packages/svelte/x.test.ts", imp(".."))).toHaveLength(1);
     expect(bad(imp(`${up}tests/unit/helpers/color`))).toBe(1);
     expect(bad(imp(`${up}${app("lib/x")}`))).toBe(1);
     expect(
