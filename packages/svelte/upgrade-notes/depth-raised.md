@@ -9,7 +9,7 @@
   approves, and every element that wears `buttonVariants` with one of these looks.
 - Decide: `data-aurora-depth="flat"` on the root (`<html>` or `<body>`, so that overlays get it too) takes the depth from every button but the
   primary, from the secondary one as well. To keep exactly the look of before, use the rule below: it leaves the secondary Button its shadow.
-- An app that sets `data-aurora-depth` itself sees no change where it did, with one exception: a `custom` scope that leaves out `--au-depth-commit`
+- An app that sets `data-aurora-depth` itself sees no change where it did, with one exception: an outermost `custom` scope that leaves out `--au-depth-commit`
   had `0%` and has `100%` now, so set it there. `soft` and `plastic` are deprecated and work until a cleanup release. Write
   `raised` or `flat` for them, or keep their look with `data-aurora-depth="custom"`: `soft` is `--au-depth-commit: 0%`,
   `--au-depth-contact: 100%` and `--au-depth-key: 0%`, `plastic` is all three at `100%`.
