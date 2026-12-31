@@ -43,6 +43,11 @@
       "components": ["entity-row"],
       "look": "same",
       "why": "The context that tells a row its list's variant moved to a module of its own."
+    },
+    {
+      "components": ["styles"],
+      "look": "same",
+      "why": "The first skeleton row of a loading list draws no line above it, now in the new part's box too."
     }
   ]
 }
