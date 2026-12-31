@@ -136,6 +136,8 @@
 	const ROWS = `${CARD_SURFACE} ps-(--card-pad)`;
 	const ROW = "flex-col gap-1 border-(--hairline) py-3 pe-(--card-pad) not-first:border-t";
 	const NAME = "min-w-0 text-lead font-medium break-words text-ink-900";
+	/** A button under a list: as wide as the list on a phone, as its words from there on. */
+	const UNDER = "grid @[34rem]:flex";
 	/** The headings the server reads, and what each one is for. */
 	const HEADINGS = [
 		{ name: "Name", needed: true, about: "First and last name." },
@@ -301,7 +303,7 @@
 	{/if}
 	{#if more}
 		<!-- One button for both ways, so the focus keeps its place. -->
-		<div class="noscript:hidden"><Button variant="outline" onclick={() => set(!all)}>{all ? "Show fewer" : given === count ? `Show all ${number(count)}` : `Show ${number(given - FIRST)} more`}<span class="sr-only">{` ${name}`}</span></Button></div>
+		<div class="{UNDER} noscript:hidden"><Button variant="outline" onclick={() => set(!all)}>{all ? "Show fewer" : given === count ? `Show all ${number(count)}` : `Show ${number(given - FIRST)} more`}<span class="sr-only">{` ${name}`}</span></Button></div>
 	{/if}
 {/snippet}
 
@@ -329,7 +331,7 @@
 		</ul>
 		{@render rest("rows that cannot be imported", of.problems.rows.length, of.problems.count, allProblems, (all) => (allProblems = all))}
 		{#if of.problems.fileHref}
-			<div><Button variant="outline" href={of.problems.fileHref} download><Download aria-hidden="true" />Download {of.problems.count === 1 ? "this row" : `all ${rowsOf(of.problems.count)}`} to put right</Button></div>
+			<div class={UNDER}><Button variant="outline" href={of.problems.fileHref} download><Download aria-hidden="true" />Download {of.problems.count === 1 ? "this row" : `all ${rowsOf(of.problems.count)}`} to put right</Button></div>
 		{/if}
 	</section>
 {/snippet}
@@ -344,9 +346,9 @@
 	<div class={[COLUMNS, stage === "checked" && writes > 0 && "pb-[calc(6rem+var(--fab-overhang,0px))] @[45rem]:pb-0"]}>
 		<section bind:clientHeight={stateHeight} style:--state-height="{stateHeight}px" class="{BLOCK} {STAYS}" aria-labelledby={stage === "done" ? undefined : `${uid}-title`}>
 			{#if stage !== "done"}
-				<!-- Focused only from the script, to be read: nothing to press, so no ring but in forced colours. -->
+				<!-- Focused only from the script, to be read. -->
 				<!-- A new element for every step: one that has the focus already would not be read again. -->
-				{#key stage}<h2 id="{uid}-title" tabindex="-1" class="{HEADING} outline-hidden">{heading}</h2>{/key}
+				{#key stage}<h2 id="{uid}-title" tabindex="-1" class={HEADING}>{heading}</h2>{/key}
 			{/if}
 			<div class={CARD}>
 				{#if result}
@@ -434,7 +436,7 @@
 						</li>
 					{/each}
 				</ul>
-				{#if exampleHref}<div><Button variant="outline" href={exampleHref} download><Download aria-hidden="true" />Download an example file</Button></div>{/if}
+				{#if exampleHref}<div class={UNDER}><Button variant="outline" href={exampleHref} download><Download aria-hidden="true" />Download an example file</Button></div>{/if}
 			</section>
 		{:else}
 			{@const left = check.problems.count > 0 || check.changed.count > 0}
@@ -451,15 +453,15 @@
 									{#each check.changed.rows as at, i (at.id)}
 										<li class={["col-span-full grid-cols-subgrid gap-y-1 border-(--hairline) py-3 pe-(--card-pad) not-first:border-t", waits(i, check.changed.rows.length, allChanged) ? "hidden noscript:grid" : "grid"]}>
 											<p class="col-span-full {NAME}"><bdi>{at.name}</bdi></p>
-											<!-- Where the list is wide enough, what stood there has a column, and the new values begin on one edge. -->
+											<!-- What stood there and what comes: under each other on a phone, in two columns where the list is wide enough, so the arrows stand on one edge at every width. -->
 											<dl class="col-span-full grid grid-cols-subgrid gap-y-1">
 												{#each at.changes as change (change.label)}
 													<div class="col-span-full grid grid-cols-subgrid text-body">
 														<dt class="min-w-16 break-words text-ink-500">{change.label}</dt>
-														<dd class="flex min-w-0 flex-wrap content-start items-baseline gap-x-2 text-ink-900 @[28rem]:grid @[28rem]:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] @[34rem]:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+														<dd class="grid min-w-0 content-start items-baseline gap-x-2 text-ink-900 @[28rem]:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] @[34rem]:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
 															{#if change.after === undefined}
 																<del class="min-w-0 break-words text-ink-500">{@render value(change.before ?? "")}</del>
-																<span class="font-medium @[28rem]:ps-5.5">removed</span>
+																<span class="ps-5.5 font-medium">removed</span>
 															{:else}
 																<span class="min-w-0 break-words text-ink-500"><span class="sr-only">{FROM}</span>{@render value(change.before ?? "empty")}</span>
 																<span class="inline-flex min-w-0 items-baseline gap-2">
@@ -477,7 +479,7 @@
 								</div>
 								{@render rest("changed people", check.changed.rows.length, check.changed.count, allChanged, (all) => (allChanged = all))}
 								{#if check.changed.fileHref}
-									<div><Button variant="outline" href={check.changed.fileHref} download><Download aria-hidden="true" />Download {check.changed.count === 1 ? "this change" : `all ${number(check.changed.count)} changes`}</Button></div>
+									<div class={UNDER}><Button variant="outline" href={check.changed.fileHref} download><Download aria-hidden="true" />Download {check.changed.count === 1 ? "this change" : `all ${number(check.changed.count)} changes`}</Button></div>
 								{/if}
 							</section>
 						{/if}
@@ -495,7 +497,7 @@
 						</EntityList>
 						{@render rest("new people", check.added.rows.length, check.added.count, allAdded, (all) => (allAdded = all))}
 						{#if check.added.fileHref}
-							<div><Button variant="outline" href={check.added.fileHref} download><Download aria-hidden="true" />Download {check.added.count === 1 ? "this person" : `all ${number(check.added.count)} new people`}</Button></div>
+							<div class={UNDER}><Button variant="outline" href={check.added.fileHref} download><Download aria-hidden="true" />Download {check.added.count === 1 ? "this person" : `all ${number(check.added.count)} new people`}</Button></div>
 						{/if}
 					</section>
 				{/if}

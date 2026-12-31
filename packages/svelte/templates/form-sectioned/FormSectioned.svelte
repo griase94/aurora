@@ -332,7 +332,8 @@
 	</div>
 {/snippet}
 
-<PageShell width="form" bind:ref={shell}>
+<!-- Where there is no form, its answer stands in the middle of the page as on every other screen, not of the form's column. -->
+<PageShell width={!loading && (problem || (!create && !person)) ? "list" : "form"} bind:ref={shell}>
 	{#if loading}
 		<PageHeader {title} back={{ href: listHref, label: "People" }} />
 		<div class="@container flex flex-col gap-stack-loose">
