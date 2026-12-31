@@ -274,8 +274,8 @@
     },
     {
       "id": "phone-facts",
-      "question": "Which facts of a row does a phone need? A row keeps every fact it is given and wraps them.",
-      "default": "All of them, in the order people look a claim up by: purpose, then person and date, the reference last; status and amount on the right."
+      "question": "Which facts of a row does a phone need? A row keeps every fact it is given and wraps them; what a narrow window can do without, the screen hides.",
+      "default": "Purpose, then person and date; status and amount on the right. The reference comes last from 64rem of window width, and below that while someone searches, because it can be what was searched for."
     },
     {
       "id": "empty-action",

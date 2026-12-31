@@ -472,7 +472,7 @@
 					<div class="{BLOCK} {DECISION}">
 						<div class="hidden @[60rem]:block">{@render titleRoom()}</div>
 						<StickyActionBar desktop="static" staticFrom="@60rem" reserve>
-							<div class="grid grid-cols-3 gap-3">
+							<div class="grid grid-cols-3 gap-2 @[34rem]:gap-3">
 								{#each { length: 3 } as _, i (i)}<Skeleton shape="block" class="h-11" label={null} />{/each}
 							</div>
 						</StickyActionBar>
@@ -589,7 +589,8 @@
 							<!-- The buttons belong to one claim: with the next one they are new, so nothing hands the focus back to an old press. -->
 							{#key claim.reference}
 								{#if decides}
-									<div class="grid grid-cols-3 gap-3 @[34rem]:flex @[34rem]:justify-end @[60rem]:grid">
+									<!-- Three equal ones; a longer word takes more of the line, and one that finds no room starts a second. -->
+									<div class="flex flex-wrap gap-2 *:min-w-fit *:flex-1 @[34rem]:justify-end @[34rem]:gap-3 @[34rem]:*:flex-none @[60rem]:*:flex-1">
 										<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid">
 											{@render about(claim.reference)}
 											<Button type="submit" variant="secondary" pending={pending === "later"}>Later</Button>

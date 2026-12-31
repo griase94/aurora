@@ -138,6 +138,103 @@ for (const [id, width, titles] of [
     expect(Math.max(...lines) - Math.min(...lines)).toBeLessThan(1);
   });
 
+test("the receipt's picture holds its place before it arrives", async ({
+  page,
+}) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/frame.html#frame=/t/record-detail?state=default&lang=en");
+    const next = page.getByRole("heading", { name: "Pay to" });
+    await expect(next).toBeVisible();
+    const file = page.getByRole("link", { name: /^Open / });
+    const picture = file.locator("img");
+    const there = (await file.boundingBox())!.height;
+    const top = (await next.boundingBox())!.y;
+    // The sample is in the page itself, so it is there at once: hold back a file of its size instead.
+    let answer = () => {};
+    const asked = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.route("**/held-back.svg", async (route) => {
+      await asked;
+      const size = await picture.evaluate((el: HTMLImageElement) => ({
+        w: el.getAttribute("width"),
+        h: el.getAttribute("height"),
+      }));
+      await route.fulfill({
+        contentType: "image/svg+xml",
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}"/>`,
+      });
+    });
+    await picture.evaluate((el: HTMLImageElement) => {
+      el.src = "/held-back.svg";
+    });
+    await page.waitForTimeout(100);
+    expect(await picture.evaluate((el: HTMLImageElement) => el.complete)).toBe(
+      false,
+    );
+    expect((await file.boundingBox())!.height).toBeCloseTo(there, 0);
+    expect((await next.boundingBox())!.y).toBeCloseTo(top, 0);
+    answer();
+    await expect
+      .poll(() => picture.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBeGreaterThan(0);
+    expect((await file.boundingBox())!.height).toBeCloseTo(there, 0);
+    expect((await next.boundingBox())!.y).toBeCloseTo(top, 0);
+    await page.unroute("**/held-back.svg");
+  }
+});
+
+test("a long word in the review queue's decision gets its room", async ({
+  page,
+}) => {
+  for (const width of [320, 390, 744, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/frame.html#frame=/t/review-queue?state=default&lang=en");
+    const back = page.getByRole("button", { name: "Return", exact: true });
+    await expect(back).toBeVisible();
+    const seen = await back.evaluate((el) => {
+      const bar = el.parentElement!;
+      const buttons = [...bar.querySelectorAll("button")];
+      const same = buttons.map((b) => b.getBoundingClientRect());
+      const words = ["Später", "Zurückgeben", "Genehmigen"];
+      buttons.forEach((b, i) => {
+        const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode())
+          if (n.textContent!.trim()) {
+            n.textContent = words[i]!;
+            break;
+          }
+      });
+      const edge = bar.getBoundingClientRect();
+      return {
+        rows: new Set(same.map((r) => Math.round(r.top))).size,
+        spread:
+          Math.max(...same.map((r) => r.width)) -
+          Math.min(...same.map((r) => r.width)),
+        broken: buttons.filter((b) => {
+          const words = document.createRange();
+          words.selectNodeContents(b);
+          const tops = [...words.getClientRects()].filter((r) => r.width > 1);
+          return (
+            Math.max(...tops.map((r) => r.bottom)) -
+              Math.min(...tops.map((r) => r.top)) >
+            30
+          );
+        }).length,
+        out: buttons.filter(
+          (b) => b.getBoundingClientRect().right > edge.right + 1,
+        ).length,
+      };
+    });
+    expect(seen.rows, `one row at ${width}`).toBe(1);
+    if (width !== 744 && width !== 320)
+      expect(seen.spread, `equal at ${width}`).toBeLessThan(2);
+    expect(seen.broken, `whole words at ${width}`).toBe(0);
+    expect(seen.out, `inside at ${width}`).toBe(0);
+  }
+});
+
 test("the month's picker is as wide as the last column under it", async ({
   page,
 }) => {

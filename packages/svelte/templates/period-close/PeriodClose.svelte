@@ -421,7 +421,7 @@
 <PageShell width="wide" bind:ref={shell}>
 	<PageHeader title="Month end">
 		{#snippet actions()}
-			<!-- As wide as the last column under it: the figures' in two columns, the months' before in three. -->
+			<!-- As wide as the last column under it: the figures' in two columns, the months' before in three. Without a month to show it keeps that width. -->
 			<PeriodPicker
 				aria-label="Month"
 				layout="fill"
