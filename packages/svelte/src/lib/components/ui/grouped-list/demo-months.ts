@@ -61,18 +61,18 @@ const LINES: Line[][] = [
   ],
 ];
 
-/** `rows`: at most so many rows a month, whose count and sum follow. */
-export function demoMonths(lang: DemoLang, rows = Infinity): DemoMonth[] {
+/** `rows`: how many rows a month shows, the newest first; its count and sum follow. */
+export function demoMonths(lang: DemoLang, rows: number[] = []): DemoMonth[] {
   const at = lang === "de" ? 1 : 0;
   const month = new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" });
   const day = new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", timeZone: "UTC" });
   return LINES.map((all, m) => {
-    const lines = all.slice(0, rows);
+    const lines = all.slice(0, rows[m]);
     const key = `2026-0${9 - m}`;
     return {
       key,
       title: month.format(new Date(`${key}-01T00:00:00Z`)),
-      count: lang === "de" ? `${lines.length} Buchungen` : `${lines.length} bookings`,
+      count: lang === "de" ? `${lines.length} ${lines.length === 1 ? "Buchung" : "Buchungen"}` : `${lines.length} ${lines.length === 1 ? "booking" : "bookings"}`,
       cents: lines.reduce((sum, l) => sum + l[2], 0),
       jobs: lines.map((l, i) => ({
         id: `${key}-${i}`,

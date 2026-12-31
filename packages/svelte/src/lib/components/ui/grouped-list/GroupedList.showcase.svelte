@@ -53,7 +53,7 @@
   </div>
 {/snippet}
 {#snippet tile()}
-  <div class="w-full"><GroupedMonths months={2} rows={2} sticky={false} linked={false} /></div>
+  <div class="w-full"><GroupedMonths months={2} rows={[2, 1]} sticky={false} linked={false} /></div>
 {/snippet}
 {#snippet ruleDo()}<div class="w-full"><GroupedMonths months={1} linked={false} /></div>{/snippet}
 {#snippet ruleDont()}

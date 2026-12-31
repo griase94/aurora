@@ -15,8 +15,8 @@
 		lang?: DemoLang;
 		/** How many months to draw. */
 		months?: number;
-		/** At most so many rows a month. */
-		rows?: number;
+		/** How many rows each month shows; all by default. */
+		rows?: number[];
 		linked?: boolean;
 	} = $props();
 
