@@ -1,7 +1,7 @@
 # A folded link's arrow stands in the middle of its target again
 
 - Since a link's arrow ends on its edge, the arrow of a DrillLink with `fold` stood 5 px off the middle of its
-  24 px target where only the arrow is left. It stands in the middle again. A link that shows its words is
+  24 px target where only the arrow is left. It stands in the middle again, and so does the arrow of a folded link back, which was 2 px off. A link that shows its words is
   unchanged.
 - Find: `grep -rnE -A6 "<(DrillLink|QuietAction)" src | grep fold`.
 - Do: nothing.
@@ -13,7 +13,7 @@
     {
       "components": ["drill-link", "quiet-action"],
       "look": "changed",
-      "was": "Folded to its arrow, a forward link had it 5 px off the middle of its 24 px target.",
+      "was": "Folded to its arrow, a link had it 5 px off the middle of its 24 px target, a link back 2 px.",
       "now": "The arrow stands in the middle of the target.",
       "keep": {
         "none": "defect",

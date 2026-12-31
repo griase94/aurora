@@ -134,7 +134,7 @@
 				// The chevron alone still makes a target 24 by 24px (WCAG 2.5.8), and stands in its middle: there the target
 				// is what lines up, and the focus ring goes round it.
 				true: {
-					root: '@max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
+					root: '@max-[520px]:gap-0 @max-[520px]:min-h-6 @max-[520px]:min-w-6 @max-[520px]:justify-center',
 					label: '@max-[520px]:sr-only',
 					tail: '@max-[520px]:mx-0'
 				},

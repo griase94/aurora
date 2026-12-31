@@ -163,6 +163,7 @@
 				<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 					<span class="text-body min-w-0 text-ink-700 tabular-nums [overflow-wrap:anywhere]">{foldWidths[i] || w}px container</span>
 					<DrillLink href="#werkstatt" tone="ink" fold>Zur Werkstatt</DrillLink>
+					<DrillLink href="#uebersicht" tone="ink" fold back>Zur Übersicht</DrillLink>
 				</div>
 			</div>
 		{/each}

@@ -184,6 +184,8 @@ describe("ui/drill-link — element, anatomy, access", () => {
       const el = root(render(Harness, { props: { fold: true, back } }).container);
       expect(el.className).toContain("@max-[520px]:justify-center");
       expect(el.className).not.toContain("justify-end");
+      // The hidden label keeps no room beside the arrow.
+      expect(el.className).toContain("@max-[520px]:gap-0");
       if (!back)
         expect(el.querySelector('[data-slot="drill-link-chevron"]')!.className).toContain("@max-[520px]:mx-0");
       cleanup();
