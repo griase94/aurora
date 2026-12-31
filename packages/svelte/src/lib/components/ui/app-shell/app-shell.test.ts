@@ -166,6 +166,14 @@ describe("AppShell on the server", () => {
     expect(out).not.toContain('role="progressbar"');
   });
 
+  it("gives the window's ground the same step at 40rem and, with railFrom md, at 48rem", () => {
+    const css = readFileSync(new URL("./app-shell.css", import.meta.url), "utf8");
+    const block = (width: string) => new RegExp(`\\n  @media \\(width >= ${width}\\) \\{\\n(.*?)\\n  \\}\\n`, "s").exec(css)![1]!;
+    const sm = block("40rem");
+    expect(sm.match(/--_page-ground:/g)).toHaveLength(2);
+    expect(block("48rem")).toBe(sm.replaceAll(':where(:not([data-rail-from="md"]))', ':where([data-rail-from="md"])'));
+  });
+
   it("keeps its container-query thresholds equal to the nav model's", () => {
     const sheet = readFileSync(new URL("./app-shell.css", import.meta.url), "utf8");
     // The gutter alone goes by 40rem itself: it follows the shell's width, not the navigation's form.

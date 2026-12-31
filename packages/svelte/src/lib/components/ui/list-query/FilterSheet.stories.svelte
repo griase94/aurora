@@ -4,13 +4,16 @@
 	import FilterSheet from "./FilterSheet.svelte";
 	import { parse } from "../../../engines/query/codec.js";
 	import { runClientQuery } from "../../../engines/query/matcher.js";
+	import OverlayScope from "../overlay/OverlayScope.svelte";
 	import OverlayFrame from "../dialog/OverlayFrame.svelte";
 	import { FRAMED } from "../overlay-motion/framed.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
+	import FilterSheetDemo from "$kit/list-query/FilterSheetDemo.svelte";
 	import StateGrid from "$kit/list-query/StateGrid.svelte";
+	import { AuroraRoot, historyRouter } from "../context/index.js";
 	import { KIT_INBOX_DEF, auslageGet, kitVerein } from "$kit/fixtures/list-query/defs.js";
 	import { buildIndex } from "../../../engines/query/matcher.js";
 
@@ -19,11 +22,11 @@
 	const kit: KitParameters = {
 		importLine: IMPORT_LINE,
 		status: "stable",
-		purpose: "The phone's filter surface: every facet in one sheet, changes collected until “Show N results”.",
+		purpose: "Every facet of a list in one overlay, a bottom sheet on a phone and a centred dialog from 40rem, changes collected until “Show N results”.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/list-query/FilterSheet.svelte",
 		anatomy: [
-			{ n: 1, label: "Sheet (BottomSheet): history-backed, drag or Back closes it", selector: '[data-testid="list-query-sheet"]' },
+			{ n: 1, label: "Dialog: docked under 40rem (a drag closes it), centred from there; Back closes both", selector: '[data-testid="list-query-sheet"]' },
 			{ n: 2, label: "One section per facet; an entity drills in, never a second sheet", selector: '[data-slot="sheet-section"]' },
 			{ n: 3, label: "Footer: Reset and the one pink “Show N results”, live", selector: '[data-testid="list-query-sheet-apply"]' },
 		],
@@ -34,8 +37,8 @@
 		],
 		canon: [{ size: "footer", classes: "two size=cta buttons, 44px, sticky under the scrolling sections", guard: "FilterSheet.test.ts" }],
 		tokens: ["--background", "--hairline", "--primary"],
-		related: ["Components/Overlays/BottomSheet", "Components/Data display/List query/Facet bodies", "Components/Data display/List query/QueryRow"],
-		guards: ["packages/svelte/src/lib/components/ui/list-query/FilterSheet.test.ts"],
+		related: ["Components/Overlays/Dialog", "Components/Data display/List query/Facet bodies", "Components/Data display/List query/QueryRow"],
+		guards: ["packages/svelte/src/lib/components/ui/list-query/FilterSheet.test.ts", "apps/docs/tests/kit/filter-sheet.spec.ts"],
 		knownIssues: [],
 		history: [
 			{ date: "2026-10-28", ruling: "Born. The sheet batches with a live count (decided by craft: Baymard, Carbon, NSW); the quick row outside it stays instant." },
@@ -127,6 +130,49 @@
 				</OverlayFrame>
 			{/snippet}
 		</StateGrid>
+	{/snippet}
+</Story>
+
+<!-- Opened from a page, by the window's own width: a bottom sheet under 40rem,
+     a centred dialog from there. The open state is a history entry, so Back
+     closes it; the Handbook's own router keeps no history. -->
+<Story name="In the page" exportName="InThePage">
+	{#snippet template()}
+		<AuroraRoot router={historyRouter()}><FilterSheetDemo /></AuroraRoot>
+	{/snippet}
+</Story>
+
+<!-- Three facets and a count that is a request (400 ms): the sheet is as high
+     as its sections, and the button keeps its width while it counts. -->
+<Story name="Few facets" exportName="FewFacets">
+	{#snippet template()}
+		<AuroraRoot router={historyRouter()}><FilterSheetDemo facets="few" latencyMs={400} portalTo="#few-facets-host" /><div id="few-facets-host"></div></AuroraRoot>
+	{/snippet}
+</Story>
+
+<!-- `presentation="docked"`: the bottom sheet at every width (QueryRow takes
+     it as `sheetPresentation`). -->
+<Story name="Docked" exportName="Docked">
+	{#snippet template()}
+		<AuroraRoot router={historyRouter()}><FilterSheetDemo presentation="docked" /></AuroraRoot>
+	{/snippet}
+</Story>
+
+<!-- A size of your own: a `max-w-*` or `max-h-*` class in `contentProps`
+     replaces the sheet's, docked and centred. -->
+<Story name="Own size" exportName="OwnSize">
+	{#snippet template()}
+		<AuroraRoot router={historyRouter()}><FilterSheetDemo contentProps={{ class: "max-h-96 max-w-96" }} /></AuroraRoot>
+	{/snippet}
+</Story>
+
+<!-- In an OverlayScope lower than the window: its box decides the place and
+     the height, so the header and the act stay inside it. -->
+<Story name="In a scope" exportName="InAScope">
+	{#snippet template()}
+		<AuroraRoot router={historyRouter()}>
+			<OverlayScope class="overflow-hidden rounded-surface bg-background shadow-elev-1" style="width: 744px; height: 600px"><FilterSheetDemo /></OverlayScope>
+		</AuroraRoot>
 	{/snippet}
 </Story>
 
