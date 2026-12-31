@@ -375,18 +375,38 @@ jobs:
             exit 1
           fi
 
-  # The advisories against anything the lockfile holds, from `high` up. They
-  # come out without a change of ours, so this runs at night and not on pull
-  # requests, and a finding makes no night red: the verdict files it in an issue
-  # of its own. It installs nothing. An advisory that cannot reach anyone here
-  # goes into `pnpm.auditConfig.ignoreGhsas` in package.json.
+  # The security advisories, high and critical, in two halves
+  # (scripts/ci/audit.mjs). They come out without a change of ours, so both run
+  # at night and not on pull requests; neither installs anything.
+  #
+  # What a new app would install through the released packages: a finding makes
+  # the night red, because the day's release would carry it into every app.
+  audit-apps:
+    name: audit of what an app installs
+    if: ${{ inputs.only != 'geometry' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      found: ${{ steps.audit.outputs.found }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - id: audit
+        run: node scripts/ci/audit.mjs apps
+
+  # Everything the lockfile holds, this repository's tools with it: a finding
+  # goes into an issue of its own and holds nothing back.
   audit:
-    name: audit (advisory)
+    name: audit of the lockfile (advisory)
     if: ${{ inputs.only != 'geometry' }}
     # A red job would hold the release back; the verdict reports it all the same.
     continue-on-error: true
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     outputs:
       found: ${{ steps.audit.outputs.found }}
     steps:
@@ -397,27 +417,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - name: Advisories against the lockfile, high and critical
-        id: audit
-        run: |
-          set -euo pipefail
-          out="$RUNNER_TEMP/audit.json"
-          found="the advisories could not be read"
-          for wait in 0 20 60; do
-            sleep "$wait"
-            # Exit 1 stands for a finding and for a registry that did not
-            # answer: only the answer tells them apart.
-            pnpm audit --json >"$out" || true
-            if jq -e '.advisories | type == "object"' "$out" >/dev/null; then
-              # The backticks keep a scoped name from notifying anyone.
-              found="$(jq -r '[.advisories[] | select(.severity == "high" or .severity == "critical")
-                | "`\(.module_name) \([.findings[].version] | unique | join(", "))` \(.severity) \(.github_advisory_id)"
-                | gsub("[^\\w@/.,` -]"; "")] | unique | join("; ")' "$out")"
-              break
-            fi
-          done
-          echo "found=${found:-none}" >>"$GITHUB_OUTPUT"
-          echo "Audit, high and critical: ${found:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - id: audit
+        run: node scripts/ci/audit.mjs lock
 
   # Every commit of the repository, not only the tree: a secret that a commit
   # added and a later one removed is still published. Go verifies the module
@@ -438,7 +439,18 @@ jobs:
   verdict:
     name: nightly verdict
     needs:
-      [fast, kit, atlas, sveltekit, geometry, visual, licenses, audit, gitleaks]
+      [
+        fast,
+        kit,
+        atlas,
+        sveltekit,
+        geometry,
+        visual,
+        licenses,
+        audit-apps,
+        audit,
+        gitleaks,
+      ]
     # After any result of those jobs, but not in a night that someone stopped:
     # that is no verdict on main either way. A job that ran into its time limit
     # ends "cancelled" too, and there this job runs, because the condition asks
@@ -459,6 +471,7 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           VISUAL: ${{ needs.visual.outputs.outcome }}
           AUDIT: ${{ needs.audit.outputs.found }}
+          AUDIT_APPS: ${{ needs.audit-apps.outputs.found }}
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -551,16 +564,17 @@ jobs:
           To check a fix before it lands: \`gh workflow run kit-nightly.yml --ref <branch> -f only=geometry\`. The next night whose sweep is green closes this issue." ||
               echo "::warning title=geometry::the sweep's issue could not be written (${geometry:-green})"
           fi
-          # Advice as well. A night that could not ask says so in the issue: an
-          # audit that is silent looks like a clean one.
+          # Advice as well, about the lockfile. A night that could not ask, for
+          # either half, says so here: a silent audit looks like a clean one.
           audit="${AUDIT:-the audit did not run to its end}"
           [ "$audit" != none ] || audit=""
+          case "$AUDIT_APPS" in *"could not be read") audit="${audit:+$audit; }$AUDIT_APPS" ;; esac
           file audit-red "The dependency audit is red" "$audit" \
-            "An advisory of level high or critical covers a version in \`pnpm-lock.yaml\`. This stops neither the merges nor a release: advisories come out without a change here. \`pnpm audit --audit-level high\` names the paths.
+            "An advisory of level high or critical covers a version in \`pnpm-lock.yaml\`. This stops neither the merges nor a release: advisories come out without a change here, and what a new app would install through the packages is audited apart and does turn the night red. \`node scripts/ci/audit.mjs lock\` asks again, \`pnpm audit --audit-level high\` names the paths.
 
-          - It reaches a published package: fix it first, and say so in the release entry.
           - A fixed version exists: lift that package in the lockfile, and nothing beside it. When a parent's range or an override holds it back, change \`pnpm.overrides\` in \`package.json\`.
-          - It cannot reach anyone here, or no fix exists: add its id to \`pnpm.auditConfig.ignoreGhsas\`, with the reason in the pull request.
+          - It cannot reach anyone here, or no fix exists: except it in \`scripts/ci/audit-exceptions.json\` with the reason and a day to look again, and in \`pnpm.auditConfig.ignoreGhsas\`.
+          - An exception is due: look again, then lift the package or set a new day.
 
           The next night without a finding closes this issue." ||
             echo "::warning title=audit::the audit's issue could not be written (${audit:-green})"
