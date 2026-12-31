@@ -94,7 +94,7 @@ describe("GroupedList: structure", () => {
     const rows = (g: HTMLElement) =>
       g.querySelector<HTMLElement>('[data-slot="list-group-rows"]')!;
     expect(rows(first!).hasAttribute("data-estimated")).toBe(true);
-    expect(rows(first!).style.getPropertyValue("--_rows")).toBe("40");
+    expect(rows(first!).style.getPropertyValue("--_group-rows")).toBe("40");
     expect(first!.hasAttribute("data-month-group")).toBe(true);
     expect(rows(second!).hasAttribute("data-estimated")).toBe(false);
     expect(second!.hasAttribute("data-month-group")).toBe(false);

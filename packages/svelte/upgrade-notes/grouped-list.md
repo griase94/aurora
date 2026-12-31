@@ -4,7 +4,7 @@
   month, letter or place, whose head stays in sight while its rows scroll. Nothing changes by itself.
 - Two heads: `head="tint"` (the default) keeps all groups in one surface, each under a tinted band;
   `head="card"` makes each group a card. Take one for all lists of an app.
-- Find lists that an app groups by hand: `grep -rniE "sticky[^\"'>]*top-|use:stuck|stuck\(|data-month-group|MonthGroup" src`.
+- Find lists that an app groups by hand: `grep -rniE "sticky[^\"'>]*top-|top-[^\"'>]*sticky|position: *sticky|use:stuck|stuck\(|data-month-group|MonthGroup" src`.
 - Decide: where such a head stands over rows of an `EntityList`, `GroupedList` can take the place of
   both. It stands around the rows instead of `EntityList`, and each row is an `EntityRow` with
   `role="listitem"`. A group of your own that works can stay.
@@ -17,8 +17,9 @@
   laid round corners over the pinned head (the list paints the page's ground there), its own `scrollend`
   or `IntersectionObserver` code that told a head it is pinned, and its group head. A pinned head outside a
   list keeps a plain `use:stuck` in place of such code.
-- On a page whose ground is a gradient, give it to `--au-page-ground` (outside an `AppShell`'s main, on
-  `html`; in it, on an element there): the strip and the corners at a pinned head show the same part of it.
+- On a page whose ground is a gradient or a colour of its own, name it with `--au-grouped-list-ground` on
+  an element around the list: the strip and the corners at a pinned head then show the same part of it.
+  Leave `--au-page-ground` on `html` a flat colour.
 - A test that expects the action's observer with a certain `rootMargin` sees another value now:
   `grep -rn "rootMargin" src tests`.
 - Check: a pinned head of your own after opening a link into the middle of the page.
@@ -34,7 +35,7 @@
     {
       "components": ["actions"],
       "look": "same",
-      "why": "The stuck action watches a wider area, so that a jump is seen. A pinned element looks as before."
+      "why": "At rest and pinned an element looks as before. After a jump past its edge, or when a bar above changed its height, it now has the pinned look it should have had: that was a fault."
     },
     {
       "components": ["app-shell"],

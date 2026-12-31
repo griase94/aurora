@@ -27,7 +27,9 @@ import {
  *   may say there how high it is (`--list-head-h`).
  * - `root`: the scroll container. Defaults to the nearest scrolling ancestor
  *   (an app shell's scroll pane), else the viewport.
- * - `onchange(stuck)`: fires once per change, never on an unchanged state.
+ * - `onchange(stuck)`: fires once per change, never on an unchanged state. If it
+ *   moves the line itself (a bar that gets lower once it is stuck), leave the
+ *   element's own place alone, or the two states follow each other for ever.
  *
  * The sentinel takes no space: 1px with a -1px margin in block flow, and in
  * a flex parent the negative margin also cancels the gap it adds. In a GRID
@@ -137,6 +139,8 @@ export function stuck(node: HTMLElement, options: StuckOptions = {}) {
           // Out of view: stuck only when it left past the sticky edge, not
           // when it simply has not been scrolled to yet.
           const r = entry.boundingClientRect;
+          // Not drawn (`display: none`): it has no place, on neither side.
+          if (r.width === 0 && r.height === 0) continue;
           set(edge === "top" ? r.bottom <= bounds.top : r.top >= bounds.bottom);
         }
       },

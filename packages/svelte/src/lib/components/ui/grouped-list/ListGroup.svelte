@@ -29,6 +29,7 @@
 	 * @component
 	 * ListGroup: one group of a GroupedList, a head over its rows.
 	 */
+	import { untrack } from "svelte";
 	import { stuck } from "../../../actions/stuck.js";
 	import { cn } from "../../../utils.js";
 	import { CONTROL_ROW_SCOPE } from "../_shared/control-size.js";
@@ -57,10 +58,19 @@
 	let head = $state<HTMLElement>();
 	/** The head's height, px: a row that gets focus stays clear of it. */
 	let height = $state(0);
+	let pin = $state.raw<ReturnType<typeof stuck>>();
 	$effect(() => {
 		if (!sticky || !head) return;
-		const pinned = stuck(head, { offset: list?.line });
-		return () => pinned.destroy();
+		const pinned = stuck(head, { offset: untrack(() => list?.line) });
+		pin = pinned;
+		return () => {
+			pin = undefined;
+			pinned.destroy();
+		};
+	});
+	// A new line moves the watch and keeps the state, so the pinned look does not blink.
+	$effect(() => {
+		pin?.update({ offset: list?.line });
 	});
 </script>
 
@@ -113,7 +123,7 @@
 		data-slot="list-group-rows"
 		data-ledger=""
 		data-estimated={estimatedRows === undefined ? undefined : ""}
-		style:--_rows={estimatedRows}
+		style:--_group-rows={estimatedRows}
 		class="rows"
 	>
 		{@render children?.()}
@@ -161,7 +171,6 @@
 			position: absolute;
 			inset: 0;
 			z-index: -2;
-			pointer-events: none;
 		}
 		.base,
 		.sheet {
@@ -299,7 +308,7 @@
 
 		.rows[data-estimated] {
 			content-visibility: auto;
-			contain-intrinsic-block-size: auto calc(var(--_rows) * 3.75rem);
+			contain-intrinsic-block-size: auto calc(var(--_group-rows) * 3.75rem);
 		}
 		/* A row reached with Tab is not left under the pinned head. */
 		.rows :global(:is(a, button, input, select, textarea, summary, [tabindex])) {

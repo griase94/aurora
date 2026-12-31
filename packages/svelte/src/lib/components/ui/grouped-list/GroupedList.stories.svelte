@@ -62,7 +62,7 @@
 			{ size: "card (default)", classes: "a surface of its own", guard: "on a page" },
 			{ size: "bare", classes: "no surface", guard: "to the edges of a phone; by itself in a Card, a sheet or a dialog" },
 		],
-		tokens: ["--au-grouped-list-gap", "--list-head-h", "--au-surface-raised", "--au-surface-sunken", "--au-radius-surface", "--card-pad"],
+		tokens: ["--au-grouped-list-gap", "--au-grouped-list-ground", "--list-head-h", "--au-surface-raised", "--au-surface-sunken", "--au-radius-surface", "--card-pad"],
 		related: ["Components/Data display/EntityList", "Components/Data display/ListHead", "Foundations/Pinned regions"],
 		guards: ["packages/svelte/src/lib/components/ui/grouped-list/GroupedList.test.ts"],
 		knownIssues: [],

@@ -254,6 +254,23 @@ describe("use:stuck", () => {
     }
   });
 
+  it("is not stuck because it is hidden", () => {
+    const { node } = mount();
+    stuck(node);
+    const io = observers[0]!;
+    const nowhere = {
+      isIntersecting: false,
+      rootBounds: ROOT,
+      boundingClientRect: { ...rect(0), bottom: 0, width: 0, height: 0 },
+    } as Partial<IntersectionObserverEntry>;
+    io.cb([visible]);
+    io.cb([nowhere]);
+    expect(node.hasAttribute("data-stuck")).toBe(false);
+    io.cb([pastTop]);
+    io.cb([nowhere]);
+    expect(node.hasAttribute("data-stuck")).toBe(true);
+  });
+
   it("ignores an entry from a detached sentinel", () => {
     const { node } = mount();
     stuck(node);

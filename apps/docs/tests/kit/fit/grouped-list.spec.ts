@@ -148,7 +148,10 @@ for (const head of HEADS)
           '[data-slot="list-group-head"]',
         )) {
           const r = h.getBoundingClientRect();
-          for (let py = Math.max(r.top, edge.top) + 1; py < r.bottom; py += 4)
+          // From the box's edge: a tap on the strip above the head reaches no row either.
+          const from =
+            scroller.contains(h) && r.top - edge.top < 12 ? edge.top : r.top;
+          for (let py = Math.max(from, edge.top) + 1; py < r.bottom; py += 4)
             for (let px = r.left + 2; px < r.right; px += 12) {
               const top = document.elementFromPoint(px, py);
               if (top?.closest('[data-slot="entity-row"]'))
@@ -168,6 +171,49 @@ for (const head of HEADS)
       ).toBeLessThanOrEqual(NOISE);
     }
   });
+
+for (const width of [390, 1440])
+  for (const head of HEADS)
+    test(`a gradient ground goes on around a pinned head in the shell's default frame (${head}, ${width})`, async ({
+      page,
+    }) => {
+      const ground =
+        "linear-gradient(135deg, #ffd6ec, #d9d2ff 45%, #9fd3ff 100%)";
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(
+        `${storyUrl(`${LIST}--on-a-page`)}&args=scrolled:!true;head:${head}`,
+      );
+      await page.addStyleTag({
+        content: `[data-slot="app-shell-main"] { background: ${ground} fixed 0 0 / 100vw 100dvh !important; }
+          [data-slot="app-shell-main"] > * { --au-grouped-list-ground: ${ground}; }`,
+      });
+      const pinned = page.locator('[data-slot="list-group-head"]').nth(1);
+      await expect(pinned).toHaveAttribute("data-stuck", "");
+      await page.waitForTimeout(300);
+      const list = page.locator('[data-slot="grouped-list"]');
+      const at = (await pinned.boundingBox())!;
+      // The strip above the head, and the tip of each upper corner under it.
+      const spots = [
+        { x: at.x, y: at.y - 7, width: at.width, height: 6 },
+        { x: at.x, y: at.y, width: 3, height: 3 },
+        { x: at.x + at.width - 3, y: at.y, width: 3, height: 3 },
+      ];
+      for (const [i, clip] of spots.entries()) {
+        const seen = await page.screenshot({ clip });
+        await list.evaluate((el) => {
+          (el as HTMLElement).style.visibility = "hidden";
+        });
+        const bare = await page.screenshot({ clip });
+        await list.evaluate((el) => {
+          (el as HTMLElement).style.visibility = "";
+        });
+        expect(
+          await furthest(page, seen, bare),
+          `spot ${i}`,
+        ).toBeLessThanOrEqual(NOISE);
+      }
+    });
 
 /** Marks the box the story's list scrolls in, as `Handover` marks its own. */
 const markBox = (page: Page) =>

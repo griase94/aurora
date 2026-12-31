@@ -41,7 +41,7 @@
       role: "group named by the label; per group a heading and a list named by it",
       focus: { en: "No key of its own. A focused row stays clear of the pinned head." },
     },
-    tokens: ["--au-grouped-list-gap", "--list-head-h", "--au-page-ground", "--au-surface-raised", "--au-surface-sunken", "--au-radius-surface"],
+    tokens: ["--au-grouped-list-gap", "--au-grouped-list-ground", "--list-head-h", "--au-page-ground", "--au-surface-raised", "--au-surface-sunken", "--au-radius-surface"],
   };
 </script>
 

@@ -172,10 +172,11 @@
 
 	@layer aurora.components {
 		/* Hook (R-THEME-1):
-		     --au-grouped-list-gap  the page's ground over a pinned head (8px) */
+		     --au-grouped-list-gap  the page's ground over a pinned head (8px)
+		     --au-grouped-list-ground  that ground, a colour or a gradient, where the page has one of its own */
 		.grouped-list {
 			/* What the page paints around the list. A pinned head shows it beside its round corners. */
-			--_page: var(--au-pinned-fill, var(--au-pinned-ground, var(--au-page-ground, var(--au-surface))));
+			--_page: var(--au-grouped-list-ground, var(--au-pinned-fill, var(--au-pinned-ground, var(--au-page-ground, var(--au-surface)))));
 			/* What the rows stand on, and what a pinned head paints behind itself. */
 			--_card: var(--au-surface-raised);
 			--_ground: var(--_card);
