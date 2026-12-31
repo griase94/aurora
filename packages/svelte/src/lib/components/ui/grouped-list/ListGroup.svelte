@@ -130,9 +130,9 @@
 			--_round: calc(var(--_radius) - var(--_inset));
 			position: relative;
 			min-inline-size: 0;
-			/* A head on its way out, its fade with it, ends where its group does. Beside
-			   the group the ground of a pinned head covers the surface's side lines. */
-			overflow: visible clip;
+			/* A head on its way out, its fade with it, ends where its group does,
+			   round corners included. */
+			overflow: clip;
 		}
 		.head {
 			position: relative;
@@ -186,9 +186,8 @@
 		}
 		.ground {
 			--au-pinned-fill: var(--_page);
-			--au-pinned-offset-x: calc(var(--_at-x, 0px) - 2px);
-			/* 2px over the surface's own line beside it. */
-			inset: calc(-1 * var(--_over, 0px)) -2px 50%;
+			/* To the surface's edge and no further: its shadow beside the head goes on. */
+			inset-block: calc(-1 * var(--_over, 0px)) 50%;
 		}
 		.sheet {
 			border-block-start-width: var(--_rim, 0px);
@@ -298,12 +297,6 @@
 			}
 		}
 
-		/* The group's round lower corners, for the fill of a row. */
-		.rows {
-			border-end-start-radius: inherit;
-			border-end-end-radius: inherit;
-			overflow: clip;
-		}
 		.rows[data-estimated] {
 			content-visibility: auto;
 			contain-intrinsic-block-size: auto calc(var(--_rows) * 3.75rem);
@@ -337,7 +330,7 @@
 			color: var(--au-ink-2);
 		}
 		:global([data-head="card"]) > .list-group {
-			--_inset: 0px;
+			--_inset: var(--_plate-in, 0px);
 			border-radius: var(--_radius);
 			background: var(--_card);
 			box-shadow: var(--_edge);
@@ -347,6 +340,10 @@
 			border-block-start-width: var(--_rim, 0px);
 			border-start-start-radius: var(--_base-round, var(--_radius));
 			border-start-end-radius: var(--_base-round, var(--_radius));
+		}
+		/* The pinned plate has a line of its own, and two would show as a darker one. */
+		:global([data-head="card"]) > .list-group > .head > .sheet {
+			border-color: transparent;
 		}
 		:global([data-head="card"]) > .list-group > .head > .plate {
 			min-block-size: 3.25rem;

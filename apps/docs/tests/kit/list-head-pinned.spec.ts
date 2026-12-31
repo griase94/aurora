@@ -341,12 +341,12 @@ const pinnedHeads = (page: Page) =>
       ),
     ]
       .filter((el) => el.checkVisibility())
-      // A month's head leaves a strip of the page's ground (4 px) over itself,
+      // A month's head leaves a strip of the page's ground (8 px) over itself,
       // and that strip begins at the line.
       .map(
         (el) =>
           el.getBoundingClientRect().top -
-          (el.matches('[data-slot="list-group-head"]') ? 4 : 0),
+          (el.matches('[data-slot="list-group-head"]') ? 8 : 0),
       )
       .filter((top) => top >= 0),
   );

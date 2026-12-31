@@ -171,7 +171,7 @@
 
 	@layer aurora.components {
 		/* Hook (R-THEME-1):
-		     --au-grouped-list-gap  the page's ground over a pinned head (4px) */
+		     --au-grouped-list-gap  the page's ground over a pinned head (8px) */
 		.grouped-list {
 			/* What the page paints around the list. A pinned head shows it beside its round corners. */
 			--_page: var(--au-pinned-fill, var(--au-pinned-ground, var(--au-page-ground, var(--au-surface))));
@@ -185,7 +185,7 @@
 			/* A pinned head cuts round corners out of the list's surface. */
 			--_cut: block;
 			--_rim: 1px;
-			--_over: var(--au-grouped-list-gap, 0.25rem);
+			--_over: var(--au-grouped-list-gap, 0.5rem);
 			/* What is pinned above: a ListHead or a bar of the app's, else the shell's own bar. */
 			--_pin: calc(var(--list-head-h, var(--au-app-shell-inset-top, 0px)) + var(--_over));
 			/* The same without the shell's bar, which the page's scroll padding keeps free already. */
@@ -211,6 +211,9 @@
 			--_frame: 0px;
 			/* No corner is cut, so the base itself covers the strip above a pinned head. */
 			--_base-top: calc(-1 * var(--_over));
+			/* A round plate does not touch the edges of what holds the list. */
+			--_plate-in: 0.25rem;
+			--_over: max(0px, var(--au-grouped-list-gap, 0.5rem) - 0.25rem);
 			--_base-round: 0px;
 		}
 		:global([data-slot="card"]) .grouped-list[data-variant] {

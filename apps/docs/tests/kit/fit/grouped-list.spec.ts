@@ -273,7 +273,7 @@ test("without a ListHead a head pins under the shell's bar", async ({
       .locator('[data-slot="list-group-head"]')
       .first()
       .evaluate((h) => parseFloat(getComputedStyle(h).top)),
-  ).toBe(60);
+  ).toBe(64);
 });
 
 test("a head is as high pinned as at rest, and no row moves", async ({
