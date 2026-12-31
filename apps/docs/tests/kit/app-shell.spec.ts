@@ -59,6 +59,7 @@ const PLAYGROUND = "components-page-frames-appshell--playground";
 const BANNER = "components-page-frames-appshell--banner-notice";
 const PENDING = "components-page-frames-appshell--pending";
 const SIDEBAR_FROM = "components-page-frames-appshell--sidebar-from";
+const RAIL_FROM = "components-page-frames-appshell--rail-from";
 const SELECTION_DOCK = "components-page-frames-appshell--selection-dock";
 const TOP = "components-page-frames-appshell--top-navigation";
 const BAR_LINE = "components-page-frames-appshell--bar-line";
@@ -1913,6 +1914,180 @@ test("a custom sidebarFrom moves the sidebar once the shell has measured itself"
     (await slot(page, "app-shell-nav-panel").boundingBox())!.width,
   ).toBeCloseTo(240, 0);
   await expect(slot(page, "app-shell-collapse-toggle")).toBeVisible();
+});
+
+test("railFrom=md keeps the whole phone form to 48rem", async ({ page }) => {
+  await page.goto(storyUrl(RAIL_FROM), { waitUntil: "load" });
+  const bar = slot(page, "app-shell-bottom-bar");
+  const pad = () =>
+    slot(page, "page-shell-column").evaluate(
+      (el) => getComputedStyle(el).paddingInlineStart,
+    );
+  for (const width of [700, 767]) {
+    await shellWide(page, width, 800);
+    await expect(shell(page)).toHaveAttribute("data-navigation", "bottom");
+    await expect(bar).toBeVisible();
+    await expect(bar.getByRole("button", { name: "New job" })).toBeVisible();
+    await expect(slot(page, "app-shell-nav-panel")).toBeHidden();
+    await expect(slot(page, "app-shell-command")).toHaveAttribute(
+      "data-icon-only",
+      "",
+    );
+    expect(
+      (await slot(page, "app-shell-main").boundingBox())!.width,
+    ).toBeCloseTo(width, 0);
+    // The centre action may stand above the bar: the inset clears it too.
+    const height =
+      (await bar.boundingBox())!.height +
+      parseFloat(await rootVar(page, "--fab-overhang"));
+    expect(
+      Math.abs(
+        parseFloat(await rootVar(page, "--au-app-shell-inset-bottom")) - height,
+      ),
+    ).toBeLessThanOrEqual(1);
+    // The page's gutter goes by its own width, and the bar's with it.
+    expect(await pad()).toBe("24px");
+    expect(
+      (await slot(page, "app-shell-topbar")
+        .locator('[data-slot="brand-mark"]')
+        .boundingBox())!.x,
+    ).toBeCloseTo(24, 0);
+    // `sheet` is `blend` here: no ground beside the page.
+    await expect(slot(page, "app-shell-column")).toHaveCSS(
+      "padding-inline-end",
+      "0px",
+    );
+  }
+  for (const width of [768, 800]) {
+    await shellWide(page, width, 800);
+    await expect(shell(page)).toHaveAttribute("data-navigation", "rail");
+    await expect(bar).toBeHidden();
+    await expect(slot(page, "app-shell-nav-panel")).toBeVisible();
+    await expect(slot(page, "app-shell-column")).toHaveCSS(
+      "padding-inline-end",
+      "12px",
+    );
+  }
+});
+
+test("railFrom=md is right before the shell has measured itself", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(RAIL_FROM), { waitUntil: "load" });
+  await shellWide(page, 1000);
+  const shown = await shell(page).evaluate((live) => {
+    const copy = live.cloneNode(true) as HTMLElement;
+    copy.removeAttribute("data-measured");
+    live.replaceWith(copy);
+    const drawn = (name: string) =>
+      copy.querySelector(`[data-slot="${name}"]`)!.getClientRects().length > 0;
+    return [700, 800].map((width) => {
+      copy.style.inlineSize = `${width}px`;
+      return [drawn("app-shell-bottom-bar"), drawn("app-shell-nav-panel")];
+    });
+  });
+  expect(shown).toEqual([
+    [true, false],
+    [false, true],
+  ]);
+});
+
+test("a length for railFrom ends the phone form between the presets, in both directions", async ({
+  page,
+}) => {
+  await page.goto(`${storyUrl(RAIL_FROM)}&args=railFrom:44rem`, {
+    waitUntil: "load",
+  });
+  const bar = slot(page, "app-shell-bottom-bar");
+  for (const width of [680, 720, 680, 720]) {
+    await shellWide(page, width);
+    const phone = width < 704;
+    await expect(shell(page)).toHaveAttribute(
+      "data-navigation",
+      phone ? "bottom" : "rail",
+    );
+    await expect(bar).toBeVisible({ visible: phone });
+    await expect(slot(page, "app-shell-nav-panel")).toBeVisible({
+      visible: !phone,
+    });
+    // The sheet's gap at the end is what the stylesheet gives from there on.
+    await expect(slot(page, "app-shell-column")).toHaveCSS(
+      "padding-inline-end",
+      phone ? "0px" : "12px",
+    );
+  }
+});
+
+test("railFrom above a custom sidebarFrom: the bar, then the sidebar, no rail", async ({
+  page,
+}) => {
+  await page.goto(`${storyUrl(RAIL_FROM)}&args=sidebarFrom:44rem`, {
+    waitUntil: "load",
+  });
+  await shellWide(page, 740);
+  await expect(shell(page)).toHaveAttribute("data-navigation", "bottom");
+  expect((await slot(page, "app-shell-main").boundingBox())!.width).toBeCloseTo(
+    740,
+    0,
+  );
+  await shellWide(page, 768);
+  await expect(shell(page)).toHaveAttribute("data-navigation", "sidebar");
+  await expect(slot(page, "app-shell-bottom-bar")).toBeHidden();
+  expect(
+    (await slot(page, "app-shell-nav-panel").boundingBox())!.width,
+  ).toBeCloseTo(240, 0);
+});
+
+for (const [pinned, args, width] of [
+  ["selection", "pinned:selection", 700],
+  ["actions", "pinned:actions", 700],
+  ["actions", "pinned:actions;railFrom:44rem", 680],
+] as const) {
+  test(`past 40rem what the page pins stands on the bottom bar: ${pinned} at ${width} px`, async ({
+    page,
+  }) => {
+    await page.goto(`${storyUrl(RAIL_FROM)}&args=${args}`, {
+      waitUntil: "load",
+    });
+    await shellWide(page, width);
+    await expect(shell(page)).toHaveAttribute("data-navigation", "bottom");
+    const buttons = slot(
+      page,
+      pinned === "selection" ? "selection-dock" : "sticky-action-bar",
+    ).locator("button");
+    await expect(buttons.first()).toBeVisible();
+    const bar = (await slot(page, "app-shell-bottom-bar").boundingBox())!;
+    await expect
+      .poll(async () => {
+        const boxes = await Promise.all(
+          (await buttons.all()).map((b) => b.boundingBox()),
+        );
+        return Math.max(...boxes.map((b) => b!.y + b!.height));
+      })
+      .toBeLessThanOrEqual(bar.y);
+  });
+}
+
+test("beside a scrollbar in a window of 48rem the action bar stays on the bottom bar", async ({
+  page,
+}) => {
+  await page.goto(`${storyUrl(RAIL_FROM)}&args=pinned:actions`, {
+    waitUntil: "load",
+  });
+  await page.setViewportSize({ width: 775, height: 800 });
+  // As wide a gap as a classic scrollbar takes, on any system.
+  await shell(page).evaluate((el) => (el.style.inlineSize = "760px"));
+  await expect(shell(page)).toHaveAttribute("data-navigation", "bottom");
+  const bar = (await slot(page, "app-shell-bottom-bar").boundingBox())!;
+  const actions = slot(page, "sticky-action-bar");
+  await expect
+    .poll(async () => {
+      const box = (await actions.boundingBox())!;
+      return Math.abs(box.y + box.height - bar.y);
+    })
+    .toBeLessThanOrEqual(1);
+  const overhang = parseFloat(await rootVar(page, "--fab-overhang"));
+  await expect(actions).toHaveCSS("padding-block-end", `${12 + overhang}px`);
 });
 
 test("first paint: the server's desktop markup fits a tablet's rail column", async ({
