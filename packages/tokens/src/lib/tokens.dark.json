@@ -2716,12 +2716,12 @@
     "au-open-on-tint": {
       "$description": "text on the open tint",
       "$type": "color",
-      "$value": "{sys.au-ink-3}",
+      "$value": "{sys.au-quiet-ink}",
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "var(--au-ink-3)"
+            "light": "var(--au-quiet-ink)"
           },
           "deprecatedAliases": ["--open-on-tint"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."

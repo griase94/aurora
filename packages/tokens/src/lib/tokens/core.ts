@@ -1737,9 +1737,15 @@ export const CORE_TOKENS: readonly TokenDef[] = [
       aliases: ["open-tint"],
     },
   ),
-  core("Open", "au-open-on-tint", "var(--au-ink-3)", "text on the open tint", {
-    aliases: ["open-on-tint"],
-  }),
+  core(
+    "Open",
+    "au-open-on-tint",
+    "var(--au-quiet-ink)",
+    "text on the open tint",
+    {
+      aliases: ["open-on-tint"],
+    },
+  ),
 
   // ── Charts: the substrate every chart shares ──
   core(

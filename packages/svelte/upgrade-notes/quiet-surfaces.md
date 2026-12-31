@@ -26,18 +26,22 @@
   (`light-dark(#4f6bb0, #a9b8e0)`). Left out, its quiet surfaces take the default brand's hue in every preset
   but `fixed`. Find: `grep -rnE "data-(aurora-brand|theme)=" src --include="*.css"`. A brand from `createBrand` has it once
   its stylesheet is written again.
-- Two cases look different with nothing set. A brand written by hand whose `--au-surface-hover` differs from
-  its `--au-surface-sunken`: `bg-muted` at rest now reads the sunken one. And a part of a page that sets one of them, or
+- Three cases look different with nothing set. A brand written by hand whose `--au-surface-hover` differs from
+  its `--au-surface-sunken`: `bg-muted` at rest now reads the sunken one. In the same brand a
+  `bg-secondary hover:bg-muted` keeps its fill under a pointer: take `quiet-pressable`, as above. And a part of a page that sets one of them, or
   `--au-ink-3`, for itself: its quiet surfaces keep the colours from outside. Put `data-aurora-quiet="fixed"` on that
-  element, and it has its own again. Find: `grep -rnE -e "--au-(surface-(hover|sunken)|ink-3):" src`.
+  element, and it has its own again. Find: `grep -rnE -e "--au-(surface-(hover|sunken)|ink-3)([\"']?\]?[[:space:]]*[:=]|[\"'][[:space:]]*,)" src`.
 - A `box-shadow` an app sets in `@layer base` on an element with one of these classes gives way. Set it with a utility.
 - `text-ink-500` and `text-muted-foreground` inside a quiet surface are a good half step stronger under every
-  preset but `fixed`. Text of your own that reads `--au-ink-3` stays as it is: read `--au-quiet-ink` there. Find:
+  preset but `fixed`: in an element with one of these classes, a neutral Callout, a card Disclosure inside a card or an overlay, and a neutral row of a Table. Text of your own that reads `--au-ink-3` stays as it is: read `--au-quiet-ink` there. Find:
   `grep -rnE -e "--(au-ink-3|ink-500|muted-foreground)\b" src`.
-- Tests: these classes and a neutral pill carry a box shadow now, transparent under `fixed`, and a browser gives
-  their colours as `color(srgb …)`, the same colour in another spelling. A test that expects `box-shadow: none` or
+- Tests: an element with one of these classes, a neutral Callout and a card Disclosure inside a card or an overlay carry a box shadow
+  now, transparent under `fixed`. A browser gives the colours of all quiet grounds, a neutral pill's too, as `color(srgb …)`, the same colour in another spelling. A test that expects `box-shadow: none` or
   `rgb(…)` on one of them, or on quiet text in it, fails. Find:
   `grep -rniE -A6 "getComputedStyle|toHaveCSS" src tests | grep -iE "box-?shadow|color"`.
+- `aurora-context` tells an app whose map of its design document has `--au-neutral-*`, `--au-open-*`, `--au-*-tint`, `--segment-*` or the old names
+  `--muted`, `--secondary` and `--accent` once that they have other values. Under `fixed` the colours are the same, only their spelling changed. Do: read
+  the section again, then `pnpm exec aurora-context read "<section>"`.
 - Check: a card with a well, a page with a colour, a neutral notice and a hovered row, in Light and Dark.
 
 ```json aurora-entry
@@ -56,6 +60,7 @@
         "side-nav",
         "bottom-nav",
         "page-shell",
+        "table",
         "toggletip"
       ],
       "look": "same",

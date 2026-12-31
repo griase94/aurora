@@ -175,6 +175,7 @@ function look(preset: Preset, id: string, mode: Mode) {
         ratio: ratio(`var(--${ink})`, under),
       }));
     const film = (under: string) => over("var(--au-quiet-film)", under);
+    const open = over("var(--au-open-tint)", ground);
     return {
       name,
       well,
@@ -197,6 +198,10 @@ function look(preset: Preset, id: string, mode: Mode) {
         ...inks("a well under the film", film(well.surface)),
         ...inks("a tile", tile.surface),
         ...inks("a tile under the film", film(tile.surface)),
+        {
+          where: `au-open-on-tint on the open tint, ${name}`,
+          ratio: ratio("var(--au-open-on-tint)", open),
+        },
         // Chosen, it has no film: quiet-surface.test.ts holds that.
         ...inks("a chosen tile", wash),
         // A row under a pointer keeps the third ink: held on the app's own page and card.
@@ -220,16 +225,20 @@ function look(preset: Preset, id: string, mode: Mode) {
 const lighter = (a: string, b: string) =>
   contrast(a, "#000000") >= contrast(b, "#000000");
 const show = (n: number) => n.toFixed(3);
-const told = (s: { fill: number; edge: number }) =>
-  s.fill >= LEAST.fill || s.edge >= LEAST.edge;
+/** `outline` has hardly a fill: its line alone has to be found. */
+const LINE = 1.4;
+const told = (s: { fill: number; edge: number }, preset: Preset) =>
+  preset === "outline"
+    ? s.edge >= LINE
+    : s.fill >= LEAST.fill || s.edge >= LEAST.edge;
 
 describe("quiet: a surface keeps its distance from its ground", () => {
   it.each(CASES)("%s, %s, %s: it is told from it", (preset, id, mode) => {
     const lost = look(preset, id, mode).flatMap(({ name, well, tile }) => [
-      ...(told(well)
+      ...(told(well, preset)
         ? []
         : [`well, ${name}: ${show(well.fill)}, edge ${show(well.edge)}`]),
-      ...(told(tile) || tile.stands
+      ...(told(tile, preset) || tile.stands
         ? []
         : [`tile, ${name}: ${show(tile.fill)}, edge ${show(tile.edge)}`]),
     ]);

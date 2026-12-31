@@ -356,7 +356,9 @@ test("a card inside a card has no frame of its own", async ({ page }) => {
         /(rgba?|oklab|oklch|color)\([^)]*\)/g,
       ),
     );
-  expect((layers ?? []).filter((c) => !/[/,] 0\)$/.test(c))).toEqual([]);
+  expect(
+    (layers ?? []).filter((c) => !/(\/ 0|^rgba\(.*, 0)\)$/.test(c)),
+  ).toEqual([]);
 });
 
 test("print shows a closed row's content, unless told not to", async ({

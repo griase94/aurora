@@ -198,6 +198,7 @@
     --accent: var(--au-quiet-hover); /* old */
     --pill-count: var(--au-pill-count); /* old */
     --neutral-edge: var(--au-neutral-edge); /* old */
+    --open-on-tint: var(--au-open-on-tint); /* old */
   }
 
   /* The old names of the roles an axis scope restates. */

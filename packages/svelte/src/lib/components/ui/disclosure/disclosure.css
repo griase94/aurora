@@ -441,6 +441,7 @@
     --_ground: color-mix(in oklab, var(--au-ink-1) 5%, transparent);
     --_pad: 1rem;
     --_after: 1rem;
+    --au-quiet-ink-here: var(--au-quiet-ink);
     --au-field-hero-ground: initial;
   }
 

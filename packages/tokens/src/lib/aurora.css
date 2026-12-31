@@ -1062,7 +1062,7 @@
       var(--au-quiet-ground)
     );
     /* text on the open tint */
-    --au-open-on-tint: var(--au-ink-3);
+    --au-open-on-tint: var(--au-quiet-ink);
 
     /* ── Charts ── */
     /* the ring that lifts a dot off its line */
@@ -2877,6 +2877,7 @@
         var(--au-quiet-fixed),
       var(--au-quiet-edge)
     );
+    --au-open-on-tint: var(--au-quiet-ink);
   }
 
   /* The roles that read a look axis, on every scope of it: a formula
@@ -3359,6 +3360,7 @@
     --accent: var(--au-quiet-hover); /* old */
     --pill-count: var(--au-pill-count); /* old */
     --neutral-edge: var(--au-neutral-edge); /* old */
+    --open-on-tint: var(--au-open-on-tint); /* old */
   }
 
   /* The old names of the roles an axis scope restates. */

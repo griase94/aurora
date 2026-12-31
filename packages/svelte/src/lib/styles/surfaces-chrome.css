@@ -274,6 +274,7 @@
   :where(
     [data-slot="callout"][data-tone="neutral"]:not([data-container="edge"])
   ) {
+    --au-quiet-ink-here: var(--au-quiet-ink);
     box-shadow: var(--au-quiet-elev);
   }
   :where(

@@ -771,7 +771,7 @@ only), `-sink`, `-layer`. A knob at 100% hides those after it, so a custom scope
 | `--au-quiet-elev`, `--au-quiet-tile-elev` | the depth without the edge, of a passive surface and of a tile |
 | `--au-quiet-frame` | the edge and the depth of a passive surface as one box shadow |
 | `--au-quiet-icon`, `--au-quiet-tile-icon` | the box round an icon in either: white in Light and a step up in Dark, tinted where the surface is nearly white itself |
-| `--au-quiet-hue` | the hue the others mix: `--au-quiet-source`, or the third ink where a brand has no value for it |
+| `--au-quiet-hue` | the hue the others mix: `--au-quiet-source`, or the third ink where no stylesheet on the page sets the slot |
 | `--au-quiet-ink` | quiet text on it: 60 % of the way from the third ink to the second, the third ink under `fixed` |
 | `--au-quiet-hover` | a row, a menu item or a ghost control under a pointer: a fill in every preset |
 | `--au-quiet-film`, `-film-press` | the layer `quiet-pressable` lays over its ground under a pointer and while it is held |

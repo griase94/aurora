@@ -4,6 +4,7 @@
  * bare fill behind a variant. Compiled the way an app compiles the kit, so what
  * is held here is the CSS a browser gets.
  */
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -201,5 +202,63 @@ describe("the utilities by name", () => {
     expect(block(".quiet-pressable")).toMatch(
       /@media \(hover: hover\) \{ &:hover/,
     );
+  });
+});
+
+/**
+ * The parts that paint a quiet ground themselves, without one of the classes: the
+ * quiet text in them steps up only where they say so.
+ */
+describe("a component with a quiet ground of its own", () => {
+  const UI = resolve(import.meta.dirname, "../components/ui");
+  const GROUND =
+    /--au-quiet-(?:ground|tile)\)|--(?:au-)?neutral-tint\)|tone === 'neutral'\) return '[^']*--tone-tint/;
+  /** What stands on it instead of quiet text. */
+  const OWN_INK: Record<string, string> = {
+    "avatar/Avatar.svelte": "initials and an icon in --au-neutral-on-tint",
+    "delta/Delta.svelte": "words in --au-neutral-on-tint",
+    "file-field/file-field.css": "a picture or an icon",
+    "kbd/Kbd.svelte": "a key in --au-ink-2",
+    "status-pill/StatusPill.svelte": "words in --au-ink-2 or --tone-on-tint",
+    "stepper/Stepper.svelte": "a sign in --au-ink-2",
+  };
+  const parts = readdirSync(UI, { recursive: true, encoding: "utf8" })
+    .filter(
+      (f) =>
+        /\.(svelte|css)$/.test(f) &&
+        !/\.(stories|showcase|test|demo)\.svelte$/.test(f),
+    )
+    .map((f) => ({ f, text: readFileSync(join(UI, f), "utf8") }));
+  const painters = parts.filter(({ text }) => GROUND.test(text));
+  /** The folder's own files, or the rule in surfaces-chrome.css that names the part. */
+  const inks = (f: string) => {
+    const folder = f.split("/")[0]!;
+    return (
+      parts.some(
+        (p) =>
+          p.f.startsWith(`${folder}/`) &&
+          p.text.includes("--au-quiet-ink-here: var(--au-quiet-ink)"),
+      ) ||
+      new RegExp(
+        `\\[data-slot="${folder}"\\][^{]*\\{[^}]*--au-quiet-ink-here: var\\(--au-quiet-ink\\)`,
+      ).test(css)
+    );
+  };
+
+  it("gives its quiet text the stronger ink, or has none", () => {
+    expect(painters.length).toBeGreaterThan(5);
+    const bare = painters.map(({ f }) => f).filter((f) => !inks(f));
+    expect(bare.sort()).toEqual(Object.keys(OWN_INK).sort());
+  });
+
+  it("a neutral notice, a disclosure in a card and a neutral table row do", () => {
+    for (const f of [
+      "callout/Callout.svelte",
+      "disclosure/Disclosure.svelte",
+      "table/Table.svelte",
+    ]) {
+      expect(painters.map((p) => p.f)).toContain(f);
+      expect(inks(f), f).toBe(true);
+    }
   });
 });
