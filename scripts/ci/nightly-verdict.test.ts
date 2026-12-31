@@ -233,7 +233,9 @@ describe("the kit nightly's verdict", () => {
     expect(red.calls).toContain("(audit-apps: `bits-ui 2` high GHSA-1)");
     expect(red.calls).toContain("turns red without a merge too");
     expect(red.calls).toContain('with `"apps": true`, the reason');
-    expect(verdict({ kit: "failure" }).calls).not.toContain("without a merge too");
+    expect(verdict({ kit: "failure" }).calls).not.toContain(
+      "without a merge too",
+    );
     expect(red.calls).not.toContain(
       "issue create --title The dependency audit",
     );
