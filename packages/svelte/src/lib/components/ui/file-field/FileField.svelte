@@ -507,18 +507,27 @@ browser's validation reach. Joins the nearest Field.
 		ref?.focus({ preventScroll: true });
 	}
 
+	/** The camera's own press is on its way through the input. */
+	let aiming = false;
+
 	/** The one input, pointed at the camera for this press. Android opens it only for pictures alone. */
 	function photo() {
 		if (!ref) return;
 		const input = ref;
 		input.accept = "image/*";
 		input.setAttribute("capture", capture === "user" ? "user" : "environment");
+		aiming = true;
 		input.click();
-		setTimeout(() => {
-			input.removeAttribute("capture");
-			if (accept) input.accept = accept;
-			else input.removeAttribute("accept");
-		});
+		aiming = false;
+		setTimeout(() => letGo(input));
+	}
+
+	/** The input takes any file again. Also before every other press: a quick one overtakes the timer. */
+	function letGo(input: HTMLInputElement) {
+		if (!input.hasAttribute("capture")) return;
+		input.removeAttribute("capture");
+		if (accept) input.accept = accept;
+		else input.removeAttribute("accept");
 	}
 
 	// ── Dropping one ────────────────────────────────────────────────────────
@@ -691,6 +700,10 @@ browser's validation reach. Joins the nearest Field.
 				readonly={undefined}
 				aria-invalid={bad ? "true" : undefined}
 				aria-describedby={describedBy}
+				onclickcapture={(e) => {
+					if (!aiming) letGo(e.currentTarget);
+					restProps.onclickcapture?.(e);
+				}}
 				onclick={(e) => {
 					onclick?.(e);
 					if (locked) e.preventDefault();
