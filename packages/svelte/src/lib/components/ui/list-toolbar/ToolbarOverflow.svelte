@@ -116,9 +116,8 @@
 </script>
 
 {#if visibility !== null && placement === 'row'}
-	<!-- The wide form: dropdown. The outer box says which form, the inner one
-	     the tier and nothing else, so no `block` of the first undoes the second. -->
-	<div class="max-md:hidden list-phone:hidden list-wide:block">
+	<!-- The wide form: dropdown. The outer box says which form, the inner one the tier. -->
+	<div class="list-phone:hidden">
 	<div class={visibility}>
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger
@@ -182,7 +181,7 @@
 {#if visibility !== null && placement === 'bar'}
 	<!-- The phone's form: bottom sheet. Everything is folded here; the trigger wears the
 	     row's dot and the sheet names each count beside its action. -->
-	<div class="md:hidden list-phone:block list-wide:hidden">
+	<div class="list-wide:hidden">
 		<Button
 			variant="ghost"
 			size="icon-toolbar"

@@ -135,15 +135,12 @@ export function inlineClass(tier: ActionTier): string {
 
 /**
  * {@link inlineClass} for the row of a list's head, where `md` is the head's
- * wide form: `list-wide:` sorts after the window's variants, so inside a head its
- * form answers and outside one the window does. The menu is portalled out of
+ * wide form: inside a head its form answers, outside one the window. The menu is portalled out of
  * the head and cannot ask it, so ToolbarOverflow leaves `md` out of the row's
  * menu: where the row is drawn, that action stands in it.
  */
 export function rowInlineClass(tier: ActionTier): string {
-  return tier === "md"
-    ? `${inlineClass(tier)} list-wide:block`
-    : inlineClass(tier);
+  return tier === "md" ? "list-phone:hidden" : inlineClass(tier);
 }
 
 /**

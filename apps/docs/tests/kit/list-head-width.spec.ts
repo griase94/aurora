@@ -1,8 +1,8 @@
 /**
- * The two forms of a list's parts (`narrowBy`). What makes a part narrow: the
- * window under 48rem, itself under 34rem (544px at the default text size), or
- * either of the two (the default). What is fixed to the window follows the
- * window at every value, a target the window and the pointer. Measured, because the unit tests have no layout.
+ * The two forms of a list's parts: the phone form under 34rem of the part's own
+ * width (544px at the default text size), else the wide one. What is fixed to the
+ * window follows the window in both, a target the window and the pointer.
+ * Measured, because the unit tests have no layout.
  */
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,17 +20,16 @@ const OWN_WIDTH = `${HEAD}--own-width`;
 const QUERY = "components-data-display-list-query-queryrow--playground";
 const QUERY_SELECTION =
   "components-data-display-list-query-queryrow--selection";
-/** The same page as QUERY with key figures, `narrowBy` and a selection as args. */
-const QUERY_NARROW = "components-data-display-list-query-queryrow--narrow-by";
+/** The same list as a whole page with key figures, a selection and tools as args. */
+const LIST_PAGE = "components-data-display-list-query-queryrow--list-page";
 const LINES_ALONE =
   "components-data-display-list-query-resultline--lines-alone";
 const STRIP = "components-data-display-statcardstrip--playground";
 const NESTED = `${HEAD}--nested-forms`;
-const BY_SELF = "narrowBy:self";
-/** The story of a selection whose `narrowBy` is an arg, and the args that start it. */
+/** The stories of a selection, and the args that start it. */
 const SELECTIONS = [
   [SELECTION, ""],
-  [QUERY_NARROW, "selecting:!true"],
+  [LIST_PAGE, "selecting:!true"],
 ] as const;
 
 async function open(
@@ -117,8 +116,7 @@ function form(page: Page, root = '[data-testid="list-head-scope"]') {
 }
 
 /** The rule, once for the tests. */
-const narrow = (by: string, self: number, window: number) =>
-  (by !== "self" && window < 768) || (by !== "window" && self < 544);
+const narrow = (self: number) => self < 544;
 
 const PHONE = { searchButton: 1, fields: 0 };
 const WIDE = { searchButton: 0, fields: 1, phoneSort: 0, folded: 0 };
@@ -188,38 +186,37 @@ for (const width of [390, 744, 768, 1440])
       });
   });
 
-test("by the window alone a head is no container and as wide as its content asks", async ({
+test("a head is a container and fills its box, also as a flex item", async ({
   page,
 }) => {
-  const seen = async (args: string) => {
-    await open(page, PLAIN, 1440, 900, args);
-    return page
-      .getByTestId("list-head-scope")
-      .first()
-      .evaluate((head) => {
-        const parent = head.parentElement!;
-        parent.style.cssText = "display: flex; max-width: none; width: 1400px";
-        return [
-          getComputedStyle(head).containerType,
-          head.getBoundingClientRect().width < 1400,
-        ];
-      });
-  };
-  expect(await seen("narrowBy:window")).toEqual(["normal", true]);
-  expect(await seen("")).toEqual(["inline-size", false]);
+  await open(page, PLAIN, 1440);
+  const seen = await page
+    .getByTestId("list-head-scope")
+    .first()
+    .evaluate((head) => {
+      const parent = head.parentElement!;
+      parent.style.cssText = "display: flex; max-width: none; width: 1400px";
+      return [
+        getComputedStyle(head).containerType,
+        head.getBoundingClientRect().width,
+      ];
+    });
+  expect(seen).toEqual(["inline-size", 1400]);
 });
 
 test("a container named in a part's class does not take its form away", async ({
   page,
 }) => {
-  await open(page, QUERY_NARROW, 1440);
+  await open(page, LIST_PAGE, 1440);
   await page.addStyleTag({
     content:
       "@layer utilities { .mine { container-type: inline-size; container-name: mine; } }",
   });
   await page.evaluate(() =>
     document
-      .querySelectorAll("[data-narrow-by], [data-kpis-narrow-by]")
+      .querySelectorAll(
+        '[data-list-measure="head"], [data-slot="query-row"], .kpi-cq',
+      )
       .forEach((el) => el.classList.add("mine")),
   );
   for (const px of [480, 720]) {
@@ -234,21 +231,19 @@ test("a container named in a part's class does not take its form away", async ({
 });
 
 for (const width of [390, 744, 767, 768, 1440])
-  test(`every head of a page has the form its narrowBy asks for at ${width}`, async ({
+  test(`every head of a page has the form of its own width at ${width}`, async ({
     page,
   }) => {
     await open(page, OWN_WIDTH, width);
     await settled(page);
-    for (const by of ["either", "window", "self"])
-      for (const px of [0, 400, 543, 544, 720]) {
-        const head = await form(
-          page,
-          `[data-testid="own-width-${by}-${px}"] [data-testid="list-head-scope"]`,
-        );
-        const phone = narrow(by, head.width, width);
-        expect(head, `${by} ${px}`).toMatchObject(phone ? PHONE : WIDE);
-        expect(head.overflow, `${by} ${px}`).toBeLessThanOrEqual(0);
-      }
+    for (const px of [0, 400, 543, 544, 720]) {
+      const head = await form(
+        page,
+        `[data-testid="own-width-${px}"] [data-testid="list-head-scope"]`,
+      );
+      expect(head, `${px}`).toMatchObject(narrow(head.width) ? PHONE : WIDE);
+      expect(head.overflow, `${px}`).toBeLessThanOrEqual(0);
+    }
   });
 
 for (const [width, height] of [
@@ -256,18 +251,18 @@ for (const [width, height] of [
   [744, 1133],
   [767, 900],
 ] as const)
-  test(`by default a full-width list keeps the phone form at ${width}`, async ({
+  test(`a list that fills a small tablet of ${width} has the wide form`, async ({
     page,
   }) => {
-    for (const id of [PLAIN, QUERY, QUERY_NARROW, IN_SHELL]) {
+    for (const id of [PLAIN, QUERY, LIST_PAGE, IN_SHELL]) {
       await open(page, id, width, height);
       const head = await form(page);
       expect(head.width, id).toBeGreaterThanOrEqual(544);
-      expect(head, id).toMatchObject(PHONE);
-      expect(head.overflow).toBeLessThanOrEqual(0);
+      expect(head, id).toMatchObject(WIDE);
+      expect(head.overflow, id).toBeLessThanOrEqual(0);
     }
     const bar = page.locator('[data-slot="list-head-bar"]').first();
-    expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe(
+    expect(await bar.evaluate((el) => getComputedStyle(el).position)).not.toBe(
       "sticky",
     );
   });
@@ -287,77 +282,58 @@ const strip = (page: Page, root = "body") =>
       };
     });
 
-for (const [args, width, expected] of [
-  ["", 744, { display: "grid", inRow: 2 }],
-  ["", 1440, { display: "flex", inRow: 4 }],
-  [BY_SELF, 390, { display: "grid", inRow: 2 }],
-  [BY_SELF, 744, { display: "flex", inRow: 4 }],
+for (const [width, expected] of [
+  [390, { display: "grid", inRow: 2 }],
+  [744, { display: "flex", inRow: 4 }],
+  [1440, { display: "flex", inRow: 4 }],
 ] as const)
-  test(`a strip alone at ${width}${args && ", by itself"}: ${expected.inRow} in a row`, async ({
+  test(`a strip alone at ${width}: ${expected.inRow} in a row`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(`${storyUrl(STRIP)}${args && `&args=${args}`}`);
+    await page.goto(storyUrl(STRIP));
     await page.locator(".kpi-cells").first().waitFor();
     expect(await strip(page)).toEqual(expected);
   });
 
-for (const [width, box] of [
-  [744, 0],
-  [1440, 0],
-  [1440, 480],
-] as const)
-  test(`the nearest head answers for what stands in it at ${width}${box ? `, ${box}px wide` : ""}`, async ({
+for (const width of [744, 1440])
+  test(`the nearest head answers for what stands in it at ${width}`, async ({
     page,
   }) => {
     await open(page, NESTED, width);
-    if (box)
-      await page.locator('[data-testid^="outer-"]').evaluateAll((all, px) => {
-        for (const el of all) (el as HTMLElement).style.width = `${px}px`;
-      }, box);
     await settled(page);
-    const values = ["either", "window", "self"];
-    for (const [outer, inner] of values.flatMap((o) =>
-      values.filter((i) => i !== o).map((i) => [o, i]),
-    )) {
-      const at = `[data-testid="outer-${outer}-${inner}"]`;
-      const nested = `${at} [data-testid="nested-${inner}"]`;
-      const phone = (by: string) => narrow(by, box || width, width);
-      // The outer head's own line: its nested head has tools of its own.
-      const own = await page.locator(at).evaluate((root) => {
-        const head = root.querySelector('[data-testid="list-head-scope"]')!;
-        const nearest = (el: Element) =>
-          el.parentElement!.closest('[data-testid="list-head-scope"]');
-        const drawn = (selector: string) =>
-          [...head.querySelectorAll(selector)].filter(
-            (el) => nearest(el) === head && el.getClientRects().length > 0,
-          ).length;
-        return {
-          searchButton: drawn('[data-testid="list-head-search"]'),
-          fields: drawn('[data-testid="member-search"]'),
-        };
-      });
-      expect(own, `${inner} in ${outer}`).toEqual({
-        searchButton: phone(outer!) ? 1 : 0,
-        fields: phone(outer!) ? 0 : 1,
-      });
-      expect(
-        await form(page, `${nested} [data-testid="list-head-scope"]`),
-      ).toMatchObject(phone(inner!) ? PHONE : WIDE);
-      // The outer head's strip has the other value by its own prop, the inner one follows its head.
-      const grid = { display: phone(inner!) ? "grid" : "flex" };
-      expect(await strip(page, at)).toMatchObject(grid);
-      expect(await strip(page, nested)).toMatchObject(grid);
-    }
+    const nested = '[data-testid="nested"]';
+    // The outer head's own line: its nested head has tools of its own.
+    const own = await page.getByTestId("outer").evaluate((root) => {
+      const head = root.querySelector('[data-testid="list-head-scope"]')!;
+      const drawn = (selector: string) =>
+        [...head.querySelectorAll(selector)].filter(
+          (el) =>
+            el.parentElement!.closest('[data-testid="list-head-scope"]') ===
+              head && el.getClientRects().length > 0,
+        ).length;
+      return {
+        searchButton: drawn('[data-testid="list-head-search"]'),
+        fields: drawn('[data-testid="member-search"]'),
+      };
+    });
+    expect(own).toEqual({ searchButton: 0, fields: 1 });
+    expect(
+      await form(page, `${nested} [data-testid="list-head-scope"]`),
+    ).toMatchObject(PHONE);
+    expect(await strip(page, '[data-testid="outer"]')).toMatchObject({
+      display: "flex",
+    });
+    expect(await strip(page, nested)).toMatchObject({ display: "grid" });
   });
 
-test("by itself a small tablet has the wide form, in the shell and in a card there", async ({
+test("a small tablet has the wide form in the shell and in a card there", async ({
   page,
 }) => {
-  await open(page, IN_SHELL, 744, 900, BY_SELF);
+  await open(page, IN_SHELL, 744);
   const inShell = await form(page);
   expect(inShell.width).toBeLessThan(744 - 80);
-  expect(inShell).toMatchObject({ ...WIDE });
+  expect(inShell).toMatchObject(WIDE);
   expect(inShell.act).toBeLessThan(0.4);
 
   await page
@@ -375,6 +351,74 @@ test("by itself a small tablet has the wide form, in the shell and in a card the
   expect(inCard.width).toBe(inShell.width - 34);
   expect(inCard).toMatchObject(WIDE);
 });
+
+/** Windows, and the box the head stands in where it does not fill one: tools of two lines. */
+const TWO_LINES = [
+  [576, 0],
+  [744, 0],
+  [1024, 896],
+] as const;
+
+for (const [width, px] of TWO_LINES)
+  test(`the search fills its line at ${width}`, async ({ page }) => {
+    const ends = async (id: string, args: string) => {
+      await open(page, id, width, 900, args);
+      if (px) await box(page, px);
+      await settled(page);
+      return page
+        .locator('[data-slot="toolbar-row"]')
+        .first()
+        .evaluate((row) => {
+          const r = (el: Element) => el.getBoundingClientRect();
+          const field = row.querySelector(
+            '[data-slot="search-field"], [data-testid="member-search"]',
+          )!;
+          const { top, bottom, right } = r(field);
+          // What stands behind it on its line, if anything does.
+          const next = [...row.querySelectorAll("button, a")]
+            .map(r)
+            .filter((b) => b.width && b.top < bottom && b.bottom > top)
+            .map((b) => b.left)
+            .filter((left) => left >= right - 1);
+          return Math.min(r(row).right, ...next) - right;
+        });
+    };
+    expect(await ends(LIST_PAGE, "tools:!true")).toBeLessThanOrEqual(1);
+    expect(await ends(LIST_PAGE, "tools:!false")).toBeLessThanOrEqual(1);
+    // Up to 8px stand between two groups of one line.
+    expect(await ends(PLAIN, "")).toBeLessThanOrEqual(8);
+  });
+
+for (const [width, px] of TWO_LINES)
+  test(`a selection stands next to the list at ${width}, and the list stays`, async ({
+    page,
+  }) => {
+    const seen = async (args: string) => {
+      await open(page, LIST_PAGE, width, 1133, args);
+      if (px) await box(page, px);
+      await settled(page);
+      return page.evaluate(() => {
+        const at = (selector: string) =>
+          [...document.querySelectorAll(selector)]
+            .map((el) => el.getBoundingClientRect())
+            .find((r) => r.height > 0);
+        const tools = at('[data-testid="list-query-row"]')!;
+        const next = at("[data-quick-phone]")!;
+        const own = [
+          '[data-slot="toolbar-row"] [data-slot="selection-head"]',
+          '[data-slot="toolbar-row"] [data-slot="selection-bar"]',
+        ]
+          .map(at)
+          .find(Boolean);
+        return {
+          gap: Math.round(next.top - (own ?? tools).bottom),
+          list: at('[data-slot="list-body"]')!.top,
+        };
+      });
+    };
+    const rest = await seen("filtered:!true");
+    expect(await seen("selecting:!true")).toEqual(rest);
+  });
 
 /** The selection's line, its bar, and whether the two leave no hole. */
 function selection(page: Page) {
@@ -406,10 +450,7 @@ for (const [id, width, args] of [
   ...[SELECTION, QUERY_SELECTION].flatMap((id) =>
     [390, 640, 744, 767].map((width) => [id, width, ""] as const),
   ),
-  ...SELECTIONS.map(
-    ([id, args]) =>
-      [id, 744, [args, BY_SELF].filter(Boolean).join(";")] as const,
-  ),
+  [LIST_PAGE, 744, "selecting:!true"] as const,
 ])
   test(`${id}: one line for the selection, and its foot on the window at ${width}${args && ` (${args})`}`, async ({
     page,
@@ -465,8 +506,8 @@ for (const [from, to] of [
       await box(page, to - 32);
       await hide(page, false);
     };
-    for (const id of [PLAIN, QUERY_NARROW]) {
-      await turn(id, BY_SELF);
+    for (const id of [PLAIN, LIST_PAGE]) {
+      await turn(id, "");
       expect(await form(page)).toMatchObject(to < 544 ? PHONE : WIDE);
       if (to < 544) {
         await page.getByTestId("list-head-search").click();
@@ -474,7 +515,7 @@ for (const [from, to] of [
       }
     }
     for (const [id, args] of SELECTIONS) {
-      await turn(id, [args, BY_SELF].filter(Boolean).join(";"));
+      await turn(id, args);
       expect(await said(page)).toMatchObject({ exits: 1, counts: 1, own: 1 });
       await expect(page.getByTestId("selection-exit")).toBeVisible();
     }
@@ -561,29 +602,21 @@ const said = (page: Page) =>
     };
   });
 
-for (const [width, by, px, frozen] of [
-  [1440, "either", 400, true],
-  [1440, "self", 400, true],
-  [1440, "window", 400, false],
-  [1440, "either", 720, false],
-  [744, "self", 700, false],
-  [390, "either", 390, true],
+for (const [width, px, frozen] of [
+  [1440, 400, true],
+  [1440, 720, false],
+  [744, 700, false],
+  [390, 390, true],
 ] as const)
-  test(`narrow by ${by}, in a head of ${px} at ${width} the views and the quick rows ${frozen ? "step aside for" : "stay with"} a selection`, async ({
+  test(`in a head of ${px} at ${width} the views and the quick rows ${frozen ? "step aside for" : "stay with"} a selection`, async ({
     page,
   }) => {
     const parts = page.locator('[data-slot="view-tabs"], [data-quick-phone]');
-    await open(page, QUERY_NARROW, width, 900, `narrowBy:${by}`);
+    await open(page, LIST_PAGE, width);
     await box(page, px);
     await expect(parts.first()).toBeVisible();
     await expect(parts.last()).toBeVisible();
-    await open(
-      page,
-      QUERY_NARROW,
-      width,
-      900,
-      `narrowBy:${by};selecting:!true`,
-    );
+    await open(page, LIST_PAGE, width, 900, "selecting:!true");
     await box(page, px);
     const drawn = await parts.evaluateAll((all) =>
       all.map((el) => el.getClientRects().length > 0),
@@ -626,25 +659,17 @@ for (const id of [SELECTION, QUERY_SELECTION]) {
   });
 }
 
-for (const [head, width, by, inRow] of [
-  [390, 390, "either", false],
-  [390, 390, "self", false],
-  [660, 700, "either", false],
-  [660, 700, "self", true],
-  [600, 767, "either", false],
-  [600, 767, "self", true],
+for (const [head, width, inRow] of [
+  [390, 390, false],
+  [520, 700, false],
+  [660, 700, true],
+  [600, 767, true],
 ] as const)
-  test(`narrow by ${by} a head of ${head} at ${width} draws the selection's controls in the ${inRow ? "row" : "title"}'s place`, async ({
+  test(`a head of ${head} at ${width} draws the selection's controls in the ${inRow ? "row" : "title"}'s place`, async ({
     page,
   }) => {
     for (const [id, args] of SELECTIONS) {
-      await open(
-        page,
-        id,
-        width,
-        900,
-        [args, `narrowBy:${by}`].filter(Boolean).join(";"),
-      );
+      await open(page, id, width, 900, args);
       await box(page, head);
       expect(await said(page)).toEqual({
         exits: 1,
@@ -666,7 +691,7 @@ test("the exit and select-all keep the focus when their line changes its place",
   page,
 }) => {
   for (const id of ["selection-exit", "selection-all-open"]) {
-    await open(page, SELECTION, 767, 900, BY_SELF);
+    await open(page, SELECTION, 767);
     await box(page, 700);
     for (const px of [420, 700]) {
       if (px === 420) await page.getByTestId(id).focus();
@@ -718,7 +743,6 @@ test("in a narrow head the list's count stands right under a bar in the flow", a
 test.describe("first paint", () => {
   test.use({ javaScriptEnabled: false });
   const BARS = ["sticky", "docked", "plain"] as const;
-  const FORMS = ["either", "window", "self"] as const;
   const html: Record<string, string> = {};
 
   test.beforeAll(async () => {
@@ -773,14 +797,10 @@ test.describe("first paint", () => {
           ),
       };
       /* eslint-enable @typescript-eslint/no-explicit-any */
-      for (const [name, narrowBy] of BARS.flatMap((b) =>
-        FORMS.map((f) => [b, f] as const),
-      ))
-        html[`${name} ${narrowBy}`] = render(ListHead, {
+      for (const name of BARS)
+        html[name] = render(ListHead, {
           props: {
             title: "Members",
-            // Unset is either: the default has to be right without a word.
-            narrowBy: narrowBy === "either" ? undefined : narrowBy,
             state: { resultCount: 3, totalCount: 20, onReset: noop },
             children: createRawSnippet(() => ({ render: () => "<p>Rows</p>" })),
             selectionBar: bars[name],
@@ -805,22 +825,15 @@ test.describe("first paint", () => {
   });
 
   for (const name of BARS)
-    for (const [head, width, own, title, narrowBy] of [
-      [390, 390, 1, false, "either"],
-      [400, 1440, 0, true, "either"],
-      [660, 700, 1, false, "either"],
-      [600, 767, 1, false, "either"],
-      [600, 768, 0, true, "either"],
-      [390, 390, 1, false, "self"],
-      [400, 1440, 0, true, "self"],
-      [660, 700, 1, true, "self"],
-      [600, 767, 1, true, "self"],
-      [600, 768, 0, true, "self"],
-      [390, 390, 1, false, "window"],
-      [400, 1440, 0, true, "window"],
-      [600, 767, 1, false, "window"],
+    for (const [head, width, own, title] of [
+      [390, 390, 1, false],
+      [400, 1440, 0, true],
+      [520, 700, 1, false],
+      [660, 700, 1, true],
+      [600, 767, 1, true],
+      [600, 768, 0, true],
     ] as const)
-      test(`narrow by ${narrowBy}, a ${name} bar, a head of ${head} at ${width}: the ${own ? "head" : "bar"} draws the exit before any script`, async ({
+      test(`a ${name} bar, a head of ${head} at ${width}: the ${own ? "head" : "bar"} draws the exit before any script`, async ({
         page,
       }) => {
         const styles = readdirSync(
@@ -833,7 +846,7 @@ test.describe("first paint", () => {
               .map((f) => `<link rel="stylesheet" href="/assets/${f}">`)
               .join(
                 "",
-              )}</head><body style="margin:0"><div style="width:${head}px">${html[`${name} ${narrowBy}`]}</div></body></html>`,
+              )}</head><body style="margin:0"><div style="width:${head}px">${html[name]}</div></body></html>`,
           }),
         );
         await page.setViewportSize({ width, height: 900 });
@@ -847,24 +860,23 @@ test.describe("first paint", () => {
         expect(s.exits + docked).toBe(name === "docked" ? own + 1 : 1);
         expect(s.titles).toEqual([title]);
         const band = page.getByTestId("toolbar-state");
-        const phone = narrow(narrowBy, head, width);
+        const phone = narrow(head);
         const aside = phone && (own === 1 || name === "docked");
         if (aside) await expect(band).toBeHidden();
         else await expect(band).toBeVisible();
       });
 });
 
-for (const [head, width, form, args] of [
-  [600, 700, "wide", BY_SELF],
-  [600, 700, "phone", ""],
-  [400, 1440, "phone", ""],
-  [400, 700, "phone", ""],
-  [600, 1440, "wide", ""],
+for (const [head, width, form] of [
+  [600, 700, "wide"],
+  [400, 1440, "phone"],
+  [400, 700, "phone"],
+  [600, 1440, "wide"],
 ] as const)
-  test(`a filter that hides its carriers by the window is there in a head of ${head} at ${width}${args && ` (${args})`}`, async ({
+  test(`a filter that hides its carriers by the window is there in a head of ${head} at ${width}`, async ({
     page,
   }) => {
-    await open(page, PLAIN, width, 900, args);
+    await open(page, PLAIN, width);
     const row = page
       .locator('[data-slot="toolbar-row"]')
       .getByRole("button", { name: "Filter", includeHidden: true })
@@ -1145,15 +1157,12 @@ test("a phone on its side: the wide form, nothing pinned, no sideways scroll", a
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
-for (const width of [320, 390, 544, 744])
+for (const width of [320, 390, 544, 576, 744])
   for (const [id, args] of [
     ...[PLAIN, SELECTION, QUERY, QUERY_SELECTION].map(
       (id) => [id, ""] as const,
     ),
-    [PLAIN, BY_SELF] as const,
-    ...SELECTIONS.map(
-      ([id, args]) => [id, [args, BY_SELF].filter(Boolean).join(";")] as const,
-    ),
+    [LIST_PAGE, "selecting:!true"] as const,
   ])
     test(`${id}: no sideways scroll at ${width}${args && ` (${args})`}`, async ({
       page,
@@ -1186,7 +1195,7 @@ test("with a mouse a tool is 40px high from a 48rem window, 44px under it", asyn
     expect(seen.length).toBeGreaterThan(1);
     expect(new Set(seen)).toEqual(new Set([40]));
   }
-  await open(page, PLAIN, 744, 900, BY_SELF);
+  await open(page, PLAIN, 744);
   const seen = await heights(page);
   expect(seen.length).toBeGreaterThan(1);
   expect(new Set(seen)).toEqual(new Set([44]));
@@ -1199,7 +1208,7 @@ test("with a mouse the search, the sort and the tools of a query row are one hei
     [744, 44],
     [1024, 40],
   ] as const) {
-    await open(page, QUERY_NARROW, width, 900, `${BY_SELF};tools:!true`);
+    await open(page, LIST_PAGE, width, 900, "tools:!true");
     const seen = await page
       .locator('[data-slot="query-row"]')
       .first()
@@ -1225,7 +1234,7 @@ test.describe("touch", () => {
     page,
   }) => {
     for (const width of [744, 1180]) {
-      await open(page, PLAIN, width, 900, BY_SELF);
+      await open(page, PLAIN, width);
       const seen = await heights(page);
       expect(seen.length).toBeGreaterThan(1);
       expect(Math.min(...seen)).toBeGreaterThanOrEqual(44);

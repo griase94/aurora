@@ -66,8 +66,6 @@
 		slashShortcut?: boolean;
 		/** A crowded row: a view switch before the search, two actions after the sort. */
 		tools?: boolean;
-		/** What the head asks for its phone form (ListHead's `narrowBy`). */
-		narrowBy?: 'either' | 'window' | 'self';
 		/** The selection's bar, the docs' composed one unless a story names another. */
 		selectionBar?: Component<BulkBarProps>;
 		/** A strip of key figures over the row. */
@@ -166,7 +164,6 @@
 		groupByMonth = false,
 		slashShortcut = false,
 		tools = false,
-		narrowBy,
 		selectionBar = BulkBar,
 		figures = false,
 		legacy = false
@@ -312,7 +309,6 @@
 		{:else}
 		<ListHead
 			title={setup.title}
-			{narrowBy}
 			kpi={figures ? keyFigures : undefined}
 			view={tools ? VIEW : undefined}
 			actions={tools ? ACTIONS : []}

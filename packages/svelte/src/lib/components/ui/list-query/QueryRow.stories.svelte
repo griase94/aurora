@@ -197,27 +197,25 @@
 </Story>
 
 <!--
-	A whole list page (head, key figures, query row, rows) at every value of
-	`narrowBy`. At full width `self` differs from the others in a window of 744 px, none at 1024.
+	A whole list page: head, key figures, query row, rows. On a small tablet (744 px)
+	it has the wide form, with the search over the filters and the figures in one row.
 -->
 <Story
-	name="Narrow by"
-	exportName="NarrowBy"
+	name="List page"
+	exportName="ListPage"
 	argTypes={{
-		narrowBy: { control: "inline-radio", options: ["either", "window", "self"], description: "The list head's `narrowBy`: the row in it follows." },
 		selecting: { control: "boolean", description: "Story arg, not a component prop: a selection runs." },
 		filtered: { control: "boolean", description: "Story arg, not a component prop: a filter is set." },
 		tools: { control: "boolean", description: "Story arg, not a component prop: a view switch and two actions." },
 	} as never}
-	args={{ narrowBy: "either", selecting: false, filtered: false, tools: true } as never}
+	args={{ selecting: false, filtered: false, tools: true } as never}
 >
 	{#snippet template(args)}
-		{@const a = args as unknown as { narrowBy: "either" | "window" | "self"; selecting: boolean; filtered: boolean; tools: boolean }}
+		{@const a = args as unknown as { selecting: boolean; filtered: boolean; tools: boolean }}
 		{#snippet body()}
 			{#key `${a.selecting} ${a.filtered}`}
 				<QueryScreen
 					kind="members"
-					narrowBy={a.narrowBy}
 					selectionBar={QuerySelectionBar}
 					figures
 					tools={a.tools}

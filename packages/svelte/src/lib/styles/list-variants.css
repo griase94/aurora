@@ -3,60 +3,21 @@
  * for the list head, the query row and the lines under them, `kpis-phone:` and
  * `kpis-wide:` for a strip of key figures.
  *
- * THE RULE, once. `narrowBy` says what makes a part narrow, which is what gives
- * it the phone form: the window under 48rem ("window"), itself under 34rem
- * ("self"), or "either" of the two (the default).
- *
- * Where the part's own width counts, its box says the answer by its container's
- * NAME (ui/_shared/list-forms.css): it is `list-handheld` where the window decides
- * for the phone form, and `list` where the part's own width does. With "window"
- * the box is no container for the form, so it and what an app puts in it are sized as
- * if there were none: there, and for a line that stands outside a list, the
- * window answers by itself. So one of them answers, and the server's markup is right
- * before any script runs.
- *
- * A container of another name does not stop a query on its way up: a head
- * inside another head's rows would get two answers where the two ask different
- * things. The `:not()` drops the outer one's answer where it can be another one. It
- * knows one change of `narrowBy` on the way down, not a second one inside that.
+ * THE RULE, once. A part has the phone form while it is under 34rem of its own
+ * width, and the wide form from there. Its box is a container (`list`, `kpis`:
+ * ui/_shared/list-forms.css), the nearest one answers, and the server's markup is
+ * right before any script runs. A line that stands in no head and no query row has
+ * no such box: it asks the window, under 48rem and from there.
  *
  * Variants only: no rule here reaches the cascade, so the file needs no layer.
  */
 
 @custom-variant list-phone {
   @container list (width < 34rem) {
-    @media (width >= 48rem) {
-      &:where(
-        :not(
-          [data-narrow-by]:not([data-narrow-by="window"])
-            [data-narrow-by="window"]
-            *
-        )
-      ) {
-        @slot;
-      }
-    }
-    @media (width < 48rem) {
-      @slot;
-    }
-  }
-  @container list-handheld (width >= 0) {
-    &:where(
-      :not(
-        [data-narrow-by]:not([data-narrow-by="self"]) [data-narrow-by="self"] *
-      )
-    ) {
-      @slot;
-    }
+    @slot;
   }
   @media (width < 48rem) {
-    &:where(:not([data-narrow-by] *), [data-narrow-by="window"] *):where(
-        :not(
-          [data-narrow-by="window"]
-            [data-narrow-by]:not([data-narrow-by="window"])
-            *
-        )
-      ) {
+    &:where(:not([data-list-measure="head"] *, [data-slot="query-row"] *)) {
       @slot;
     }
   }
@@ -64,29 +25,10 @@
 
 @custom-variant list-wide {
   @container list (width >= 34rem) {
-    @media (width >= 48rem) {
-      @slot;
-    }
-    @media (width < 48rem) {
-      &:where(
-        :not(
-          [data-narrow-by="self"]
-            [data-narrow-by]:not([data-narrow-by="self"])
-            *
-        )
-      ) {
-        @slot;
-      }
-    }
+    @slot;
   }
   @media (width >= 48rem) {
-    &:where(:not([data-narrow-by] *), [data-narrow-by="window"] *):where(
-        :not(
-          [data-narrow-by="window"]
-            [data-narrow-by]:not([data-narrow-by="window"])
-            *
-        )
-      ) {
+    &:where(:not([data-list-measure="head"] *, [data-slot="query-row"] *)) {
       @slot;
     }
   }
@@ -96,23 +38,10 @@
   @container kpis (width < 34rem) {
     @slot;
   }
-  @container kpis-handheld (width >= 0) {
-    @slot;
-  }
-  @media (width < 48rem) {
-    &:where([data-kpis-narrow-by="window"], [data-kpis-narrow-by="window"] *) {
-      @slot;
-    }
-  }
 }
 
 @custom-variant kpis-wide {
   @container kpis (width >= 34rem) {
     @slot;
-  }
-  @media (width >= 48rem) {
-    &:where([data-kpis-narrow-by="window"], [data-kpis-narrow-by="window"] *) {
-      @slot;
-    }
   }
 }

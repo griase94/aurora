@@ -2,7 +2,6 @@
 	import type { Snippet } from 'svelte';
 	import '../_shared/list-measure.css'; // the cap, --au-list-max-width
 	import '../_shared/list-forms.css'; // the frame as a container
-	import type { NarrowBy } from '../_shared/narrow-by.js';
 	/**
 	 * Layout axis: the strip couples to the rail.
 	 *
@@ -50,12 +49,6 @@
 		summary?: Snippet;
 		/** Accessible name when the strip is a meaningful group. */
 		label?: string;
-		/**
-		 * What decides between two columns (the phone form) and a row. Unset, the
-		 * strip follows the list head around it. What makes it narrow: the window under
-		 * 48rem, itself under 34rem, or `either` of the two (default).
-		 */
-		narrowBy?: NarrowBy;
 		/** Placed on the outer box. No container name: the strip has its own; name one on a box around it. */
 		class?: string;
 		[key: `data-${string}`]: string | undefined;
@@ -70,8 +63,8 @@
 	 *
 	 * The outer box is the container and fills its parent; `class` lands
 	 * on it. The plain classes are the row's, the phone form is what
-	 * `kpis-phone:` adds (what it asks: `narrowBy`, styles/list-variants.css): a
-	 * strip docked in a rail drops the container's NAMES, so the
+	 * `kpis-phone:` adds (a strip under 34rem, styles/list-variants.css): a
+	 * strip docked in a rail drops the container's NAME, so the
 	 * narrow column of a very wide window keeps the framed cards.
 	 *
 	 * Strip grammar (enforced by tests/unit/stat-card-strip-grammar.test.ts):
@@ -88,8 +81,6 @@
 	 * is money + count + ratio by design. What must not drift is how a number is
 	 * written, not which kind of number it is.
 	 */
-	import { useNarrowBy } from '../_shared/narrow-by.js';
-
 	let {
 		children,
 		orientation = 'horizontal',
@@ -98,11 +89,9 @@
 		collapsible = false,
 		summary,
 		label,
-		narrowBy: ownNarrowBy,
 		class: className,
 		...rest
 	}: StatCardStripProps = $props();
-	const narrowBy = useNarrowBy(() => ownNarrowBy);
 
 	let open = $state(false);
 	const panelId = $props.id();
@@ -128,31 +117,22 @@
 		'kpis-phone:[&>*:nth-child(odd):last-child]:[--figure-fit-basis:calc((100cqi-0.75rem)/2-var(--card-pad))]';
 
 	// An equal-width row that wraps once the cards would fall below a readable
-	// 160px, so a 5-up strip degrades to 4+1 instead of five slivers.
+	// 160px, so a 5-up strip degrades to 4+1 instead of five slivers. A small tablet
+	// has the row too, where 160px would break four figures 3+1: up to 45rem of the
+	// strip 120px do.
 	const ROW = 'flex flex-wrap gap-3 [&>*]:min-w-40 [&>*]:flex-1';
 
 	// In the phone form two columns.
-	const BASE = `${ROW} kpis-phone:grid kpis-phone:grid-cols-2 kpis-phone:[&>*]:min-w-0 ${FILL_ODD}`;
+	const BASE = `${ROW} kpis-phone:grid kpis-phone:grid-cols-2 kpis-phone:[&>*]:min-w-0 kpis-wide:@max-[45rem]/kpis:[&>*]:min-w-30 ${FILL_ODD}`;
 
 	/** `rail` additionally flips to a column at 2240px. */
 	const axis = $derived(orientation === 'rail' && 'rail:flex-col rail:[&>*]:flex-none');
 
-	/**
-	 * A strip that asks its own width has the row on a small tablet too, where 160px
-	 * would break four figures 3+1: up to 45rem its cards take 120px.
-	 */
-	const narrowCards = $derived(narrowBy() === 'self' && 'kpis-wide:@max-[45rem]/kpis:[&>*]:min-w-30');
-
 	/** The container, on the frame. A docked strip answers to no phone query: see above. */
 	const frame = $derived(['kpi-cq w-full min-w-0', orientation === 'rail' && 'rail:[--_kpis-box:none]']);
 
-	/**
-	 * The compact strip's one card. Where the window alone decides it is the outer box
-	 * itself, which then is no container and is as wide as its content asks; else a box
-	 * inside the container, because a container cannot ask itself.
-	 */
+	/** The compact strip's one card: a box inside the container, because a container cannot ask itself. */
 	const SURFACE = 'kpis-phone:overflow-clip kpis-phone:rounded-surface kpis-phone:bg-card kpis-phone:shadow-elev-1';
-	const byWindow = $derived(narrowBy() === 'window');
 
 	/**
 	 * In the phone form: ONE card with inset hairlines, not N cards with gaps. The
@@ -178,11 +158,10 @@
 		data-density="compact"
 		aria-label={label}
 		role={label ? 'group' : undefined}
-		class={[byWindow ? SURFACE : frame, className]}
-		data-kpis-narrow-by={narrowBy()}
+		class={[frame, className]}
 		{...rest}
 	>
-	<div class={[!byWindow && SURFACE]}>
+	<div class={SURFACE}>
 		<!-- Above the summary, with a hairline of its own — the plate's
 		     `.lkm-meter` (`listenkopf-v2-mobile.html:482`). The meter itself
 		     decides its inset: full-bleed runs the first segment into the card's
@@ -253,10 +232,10 @@
 				collapsible && !open && 'kpis-phone:invisible kpis-phone:grid-rows-[0fr]'
 			]}
 		>
-			<div class={['min-h-0 min-w-0 kpis-phone:overflow-clip', byWindow && 'kpi-cq']}>
+			<div class="min-h-0 min-w-0 kpis-phone:overflow-clip">
 				<div
 					data-testid="kpi-strip-cells"
-					class={['kpi-cells', COMPACT_CELLS, narrowCards, collapsible && 'kpis-phone:border-t kpis-phone:border-hairline']}
+					class={['kpi-cells', COMPACT_CELLS, collapsible && 'kpis-phone:border-t kpis-phone:border-hairline']}
 				>
 					{@render children()}
 				</div>
@@ -269,14 +248,14 @@
 	     style of its own. It is the outer element, so a caller's `class`
 	     (placement: col-span, self-*, order-*) lands here; the attributes
 	     stay on the strip itself. -->
-	<div data-list-measure="" class={[frame, className]} data-kpis-narrow-by={narrowBy()}>
+	<div data-list-measure="" class={[frame, className]}>
 		<div
 			data-slot="stat-card-strip"
 			data-orientation={orientation}
 			data-density="card"
 			aria-label={label}
 			role={label ? 'group' : undefined}
-			class={['kpi-cells', BASE, axis, narrowCards]}
+			class={['kpi-cells', BASE, axis]}
 			{...rest}
 		>
 			{@render children()}
@@ -294,7 +273,7 @@
 		   under a larger caption in the cards. One column then:
 		   every tile full width, the odd last tile no longer spans, its figure
 		   sized from its own width, and the compact dividers horizontal only. */
-		@container kpis-box (max-width: 17rem) {
+		@container kpis (max-width: 17rem) {
 			.kpi-cells {
 				grid-template-columns: minmax(0, 1fr);
 			}

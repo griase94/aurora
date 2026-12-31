@@ -13,7 +13,6 @@
 	import { TOOLBAR_BUTTON, PRIMARY_COMPACT, PRIMARY_LABEL } from "./toolbar-class.js";
 	import type { ToolbarAction } from "./tiers.js";
 	import { Button } from "../button/index.js";
-	import type { Snippet } from "svelte";
 	import { StatCard, StatCardStrip } from "../stat-card/index.js";
 	import { EntityList, EntityRow } from "../entity-row/index.js";
 	import { AppShell } from "../app-shell/index.js";
@@ -88,7 +87,6 @@
 		{ id: "members-select", label: "Auswählen", icon: CheckCheck, inlineFrom: "never", onclick: fn() },
 	];
 
-	const NARROW_BY = ["either", "window", "self"] as const;
 	const SEARCH = {
 		value: "",
 		placeholder: "Name oder E-Mail",
@@ -244,7 +242,6 @@
 				description:
 					"Row 1 or a line of its own — measured, not chosen: from 1280 up the row cannot hold five counted chips beside the search: at 1440 it stands at its 1136 cap and they still spill (ListHead.svelte:204-215).",
 			},
-			narrowBy: { control: "inline-radio", options: ["either", "window", "self"] },
 			rail: { control: "boolean" },
 			sticky: { control: "boolean" },
 			title: { control: "text" },
@@ -270,7 +267,6 @@
 		args: {
 			title: "Mitglieder",
 			lensFrom: "row",
-			narrowBy: "either",
 			rail: false,
 			sticky: true,
 			parts: ALL_PARTS,
@@ -657,11 +653,9 @@
 	</div>
 </Story>
 
-<Story name="Selection mode" exportName="SelectionMode">
-	{#snippet template(args)}
+<Story name="Selection mode" exportName="SelectionMode" asChild>
 	<ListHead
 		title="Mitglieder"
-		narrowBy={(args as { narrowBy?: "either" | "window" | "self" }).narrowBy}
 		meta={metaLine}
 		kpi={kpiStrip}
 		search={SEARCH}
@@ -691,7 +685,6 @@
 		}}
 		children={listBody}
 	/>
-	{/snippet}
 </Story>
 
 <!--
@@ -713,53 +706,43 @@
 </Story>
 
 <!--
-	The values of `narrowBy` over each other. What makes a head narrow: the window
-	under 48rem, itself under 34rem (544 px), or `either` of the two (default). So
-	`self` differs in a window under 768 px, and `window` in a narrow box of a wider one.
+	One head in boxes of several widths, in one window: under 34rem (544 px) of its own
+	width it has the phone form, from there the wide one.
 -->
 <Story name="Own width" exportName="OwnWidth" asChild>
 	<div class="flex flex-col gap-10">
 		{#each [0, 400, 543, 544, 720] as width (width)}
-			{#each NARROW_BY as narrowBy (narrowBy)}
-				<section>
-					<p class="mb-2 text-meta font-medium text-ink-500">{width ? `${width} px` : "The whole width"}, narrowBy="{narrowBy}"</p>
-					<div data-testid="own-width-{narrowBy}-{width}" class="max-w-full" style:width={width ? `${width}px` : undefined}>
-						<ListHead
-							title="Mitglieder"
-							{narrowBy}
-							meta={metaLine}
-							primary={primaryAction}
-							kpi={kpiStrip}
-							search={SEARCH}
-							lens={lensChips}
-							filter={filterTrigger}
-							sort={sortControl}
-							actions={ACTIONS}
-							children={listBody}
-						/>
-					</div>
-				</section>
-			{/each}
+			<section>
+				<p class="mb-2 text-meta font-medium text-ink-500">{width ? `${width} px` : "The whole width"}</p>
+				<div data-testid="own-width-{width}" class="max-w-full" style:width={width ? `${width}px` : undefined}>
+					<ListHead
+						title="Mitglieder"
+						meta={metaLine}
+						primary={primaryAction}
+						kpi={kpiStrip}
+						search={SEARCH}
+						lens={lensChips}
+						filter={filterTrigger}
+						sort={sortControl}
+						actions={ACTIONS}
+						children={listBody}
+					/>
+				</div>
+			</section>
 		{/each}
 	</div>
 </Story>
 
-<!-- Heads and strips inside a head of the other value: the nearest one answers. For the width spec. -->
+<!-- A narrow head in the rows of a wide one: the nearest one answers. For the width spec. -->
 <Story name="Nested forms" exportName="NestedForms" asChild>
-	{#snippet head(narrowBy: "either" | "window" | "self", kpi: Snippet, body: Snippet)}
-		<div data-testid="nested-{narrowBy}">
-			<ListHead title="Mitglieder" {narrowBy} {kpi} search={SEARCH} sort={sortControl} children={body} />
+	{#snippet strip()}<StatCardStrip children={kpiCards} />{/snippet}
+	{#snippet nested()}
+		<div data-testid="nested" class="max-w-full" style:width="400px">
+			<ListHead title="Mitglieder" kpi={strip} search={SEARCH} sort={sortControl} children={listBody} />
 		</div>
 	{/snippet}
-	<div class="flex flex-col gap-10">
-		{#each NARROW_BY.flatMap((o) => NARROW_BY.filter((i) => i !== o).map((i) => [o, i] as const)) as [outer, inner] (outer + inner)}
-			<section data-testid="outer-{outer}-{inner}">
-				{#snippet strip()}<StatCardStrip narrowBy={inner} children={kpiCards} />{/snippet}
-				{#snippet nestedStrip()}<StatCardStrip children={kpiCards} />{/snippet}
-				{#snippet nested()}{@render head(inner, nestedStrip, listBody)}{/snippet}
-				{@render head(outer, strip, nested)}
-			</section>
-		{/each}
+	<div data-testid="outer">
+		<ListHead title="Mitglieder" kpi={strip} search={SEARCH} sort={sortControl} children={nested} />
 	</div>
 </Story>
 
@@ -813,11 +796,11 @@
 	name="In a shell"
 	exportName="InShell"
 	parameters={{ layout: "fullscreen" }}
-	argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, selecting: { control: "boolean" }, sticky: { control: "boolean" }, way: { control: "boolean" }, narrowBy: { control: "inline-radio", options: ["either", "window", "self"] } } as never}
-	args={{ scroll: "document", titleInBar: "scrolled", selecting: false, sticky: true, way: false, narrowBy: "either" } as never}
+	argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, selecting: { control: "boolean" }, sticky: { control: "boolean" }, way: { control: "boolean" } } as never}
+	args={{ scroll: "document", titleInBar: "scrolled", selecting: false, sticky: true, way: false } as never}
 >
 	{#snippet template(args)}
-		{@const a = args as unknown as { scroll: "document" | "main"; titleInBar: "scrolled"; selecting: boolean; sticky: boolean; way: boolean; narrowBy: "either" | "window" | "self" }}
+		{@const a = args as unknown as { scroll: "document" | "main"; titleInBar: "scrolled"; selecting: boolean; sticky: boolean; way: boolean }}
 		<AuroraRoot brand={FIELD_BRAND}>
 			<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL} scroll={a.scroll} titleInBar={a.titleInBar} backInBar={a.way ? "scrolled" : "never"}>
 				<div class="px-4 py-6 sm:px-6 sm:[--au-page-pad:1.5rem]">
@@ -828,7 +811,6 @@
 						primary={primaryAction}
 						search={SEARCH}
 						lens={lensChips}
-						narrowBy={a.narrowBy}
 						sticky={a.sticky}
 						selectionBar={BulkBar}
 						selection={a.selecting ? SHELL_SELECTION : null}

@@ -26,7 +26,6 @@
     "viewport": 1
   },
   "list-query/ViewTabs.svelte": {
-    "threshold": 9,
-    "viewport": 3
+    "threshold": 9
   }
 }

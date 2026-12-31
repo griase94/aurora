@@ -1,58 +1,59 @@
-# A list in a narrow column has the phone form, and `narrowBy` says what makes it narrow
+# A list has the form its own width asks for, on a small tablet the wide one
 
-- With nothing set, a list that fills its window keeps its form: the phone form in a window under 768 px,
-  the wide one from there. New is a narrow part of a wide window: a `ListHead`, a `QueryRow` or a
-  `StatCardStrip` under 34rem (544 px) of its own width has the phone form there too. The head: icons on a
-  title line that pins, the act on a line of its own, the filters behind one button. The strip: two columns,
-  in `density="compact"` one card with hairlines.
-- `narrowBy` on these three says what makes it narrow: the window under 48rem, itself under 34rem, or
-  `either` of the two (default). `ResultLine`, `ListStateLine` and `ViewTabs` inside a head or a query row
-  follow it; outside one they ask the window, as before.
-- To keep a part as it was: `narrowBy="window"`. The window alone decides, the wide form takes as many lines
-  as it needs, and a head and a compact strip are no size containers: what this note says of their box, `class` and
-  children is not so there. What holds at every value says so.
-- With a selection a head in its phone form shows no views and no quick rows, now in a narrow column of a
-  wide window too: the bar stands under the title and the figures, with the count of the list under it.
-- Offered: `narrowBy="self"` asks the part's own 34rem and no window. A small tablet then has the wide form:
-  the search open, the sort and the filters beside it, the act as wide as its words, the key figures in one
-  row, nothing pinned.
-- With `narrowBy="self"` a selection in a window under 768 px has its exit, its count and "select all" in
-  the row's place where the head is in its wide form; by default they stand in the title's place, as before.
-- At every value: a `ListHead` without `query` whose tools take two lines keeps their room while a selection
-  runs, so the list does not move.
-- At every value: where the search and the filters of a `ListHead` take two lines, 16 px stand between them,
-  not 8. The name of a quick row stands on the first line of chips that wrap, not on the middle of them.
-- At every value: `data-stuck` stands on the head's title line only while it is pinned; it said so at every
-  width before.
-- Unless `narrowBy="window"`: the `class` of a `StatCardStrip` lands on the box around the cards in
-  `density="compact"` too, so it places the strip and no longer styles the card inside. To style the card,
-  write for the child, its ground with the form it has one in: `*:p-4 kpis-phone:*:bg-muted`.
-- Unless `narrowBy="window"`: the head and a strip in `density="compact"` fill their box, also as an item
-  of a flex row. In a box that takes its width from its content (`inline-flex`, `w-fit`, `max-content`, an
-  `auto` grid column) they have nothing to fill and collapse: give that box a width. A query row and a strip
-  of cards needed one before, and need it at every value.
+- Before, a `ListHead`, a `QueryRow` and a `StatCardStrip` asked the window: the phone form under 768 px, the
+  wide one from there. Now each asks its own width: the phone form under 34rem (544 px), the wide one from
+  there. A list that fills a window of 390, 1024 or 1440 px keeps its form.
+- New in a window from about 576 to 767 px (a small tablet): the wide form. The search stands open with the
+  sort and the filters, the act is as wide as its words, the key figures stand in one row, and the head
+  scrolls away with the page.
+- New in a narrow column of a wide window: the phone form. The head has icons on a title line that pins, the
+  act on a line of its own and the filters behind one button. The strip has two columns, in
+  `density="compact"` one card with hairlines.
+- The old forms at these widths cannot be kept. There is nothing to set, and a head in a narrow column needs
+  nothing.
+- `ResultLine`, `ListStateLine` and `ViewTabs` inside a head or a query row have its form; outside one they ask
+  the window, as before.
+- With a selection a head in its phone form shows no views and no quick rows, in a narrow column of a wide
+  window too: there the bar stands under the title and the figures, with the count of the list under it. In a
+  window under 768 px the head draws the exit, the count and "select all" as before: in the title's place in
+  the phone form, in the row's place in the wide one.
+- Over tools of two lines a selection stands on the last one, next to the list. A `ListHead` without `query`
+  keeps the room of both lines while a selection runs, so the list does not move.
+- In a query row of two lines the search fills the first.
+- Where the search and the filters of a `ListHead` take two lines, 16 px stand between them, not 8. The name of
+  a quick row stands on the first line of chips that wrap, not on the middle of them.
+- `data-stuck` stands on the head's title line only while it is pinned; it said so at every width before.
+- The `class` of a `StatCardStrip` lands on the box around the cards in `density="compact"` too, so it places
+  the strip and no longer styles the card inside. To style the card, write for the child, its ground with the
+  form it has one in: `*:p-4 kpis-phone:*:bg-muted`.
+- The head and a strip in `density="compact"` fill their box, also as an item of a flex row. In a box that takes
+  its width from its content (`inline-flex`, `w-fit`, `max-content`, an `auto` grid column) they have nothing to
+  fill and collapse: give that box a width. A query row and a strip of cards needed one before.
 - Find: `grep -rnE "<(ListHead|QueryRow|StatCardStrip)" src`, a style or a test that reads the pinned line,
-  `grep -rnE "list-head-bar|data-stuck" src tests e2e`, and in the snippets you pass to `filter`,
+  `grep -rnE "list-head-bar|data-stuck" src tests e2e`, a test of a small tablet,
+  `grep -rnE "width: ?(5[89]|6[0-9]|7[0-5])[0-9]\b" tests e2e`, and in the snippets you pass to `filter`,
   `sort`, `primary` and `lens`: `grep -rnE "max-md:|\bmd:" src`.
-- Unless `narrowBy="window"`: the head is a size container now, around your rows too. A container variant
-  without a name (`@lg:`, `@max-md:`) and a `cqi` length in its children resolve against the head where no
-  nearer container stands; before, it was a container further out (without one the variant never applied,
-  and `cqi` was the window). Name the container you mean, on a box around the part, never in the `class` of a
-  head, a query row or a strip: the part names its own container there.
+- The head is a size container now, around your rows too. A container variant without a name (`@lg:`,
+  `@max-md:`) and a `cqi` length in its children resolve against the head where no nearer container stands;
+  before, it was a container further out (without one the variant never applied, and `cqi` was the window). Name
+  the container you mean, on a box around the part, never in the `class` of a head, a query row or a strip: the
+  part names its own container there.
 - In browsers under the app frame's floor (Chrome 129, Firefox 133, Safari 18.4) a size container holds
   `position: fixed` content: there a fixed element inside the head, a selection's foot too, stands in the
   head's box and not on the window. Put your own beside the list, not in it.
 - Do: take `max-md:hidden` and `md:hidden` out of a `filter` or `sort` snippet: the head shows the one for
   its form. On the snippet's outermost element they are harmless now. Deeper inside, or written
-  `hidden md:flex`, they lose the filter in a head under 544 px in a wider window, and with `narrowBy="self"` in a
-  head from 544 px in a window under 768 px. A class that has to know the form asks `list-phone:` or
-  `list-wide:`, two variants of the library's stylesheet.
+  `hidden md:flex`, they lose the filter in a head whose form the window does not share. A class that has to
+  know the form asks `list-phone:` or `list-wide:`, two variants of the library's stylesheet.
 - `inlineClass` and `menuClass` still ask the window at every tier. A row of your own that uses them needs
   no change, inside a head too.
 - Do: take content widths off the box around a head or a strip, and padding, ground and corners off a
-  compact strip's `class`. A test of a list in a narrow column expects the phone form there.
-- Check: a list with filters and key figures in the narrowest column you give it in a 1440 px window, at
-  rest and with rows selected.
+  compact strip's `class`.
+- Do: change tests that expect the phone form in a window from 576 px: there the search is a field and no
+  button opens it, the filters are triggers, the title line does not pin, and there is no "Filter" button that
+  opens a sheet. A test of a list in a narrow column of a wide window expects the phone form.
+- Check: a list with filters and key figures at 744 px and in the narrowest column you give it in a 1440 px
+  window, at rest and with rows selected.
 
 ```json aurora-entry
 {
@@ -92,16 +93,35 @@
       "design": ["lists"]
     },
     {
+      "components": ["list-query", "list-toolbar"],
+      "look": "changed",
+      "was": "Over tools of two lines a selection stood on the first, with an empty line between it and the list.",
+      "now": "It stands on the last, next to the list. The list does not move.",
+      "keep": {
+        "css": ":root { --au-list-selection-align: flex-start; }"
+      },
+      "story": "components-data-display-list-query-queryrow--list-page",
+      "design": ["lists"]
+    },
+    {
+      "components": ["list-query"],
+      "look": "changed",
+      "was": "Where a query row takes two lines (up to 960 px of its own width) the search stopped at 352 px and left the rest of its line empty.",
+      "now": "The search fills its line.",
+      "keep": {
+        "css": "@container qr (34rem <= width < 60rem) { [data-slot=\"query-row\"] [data-testid=\"list-query-row\"] > [data-slot=\"search-field\"] { max-inline-size: 22rem; } }"
+      },
+      "story": "components-data-display-list-query-queryrow--list-page",
+      "design": ["lists"]
+    },
+    {
       "components": ["list-toolbar"],
       "look": "changed",
-      "was": "In a narrow column of a wide window a list head spread the search, the filters, the sort and the act over many lines. It was as wide as its content asked.",
-      "now": "Under 544 px of its own width it has the phone form: the filters stand behind one button, and in the docs' example, 400 px wide, the rows start about 290 px higher. It fills its box, which needs a width of its own, and is a size container for its rows.",
+      "was": "A list head took its form from the window. On a small tablet it had a phone's: icons on a pinned title line, the filters behind one button. In a narrow column of a wide window it spread its tools over many lines.",
+      "now": "From 544 px of its own width it has the wide form: the search, the filters and the sort stand open, and the head scrolls away. Under that it has the phone form, in a wide window too. It fills its box, which needs a width of its own, and is a size container for its rows.",
       "keep": {
-        "prop": {
-          "component": "ListHead",
-          "name": "narrowBy",
-          "value": "window"
-        }
+        "none": "defect",
+        "why": "A component answers to the width of its container, not to the window (DESIGN.md, C-RESP-1). The list's parts still asked the window: a head with room for its tools hid them, and one without room spread them over many lines."
       },
       "story": "components-data-display-listhead--own-width",
       "design": ["lists"]
@@ -109,29 +129,23 @@
     {
       "components": ["list-query"],
       "look": "changed",
-      "was": "In a narrow column of a wide window a query row showed the search, the filters and the sort on lines of their own.",
-      "now": "Under 544 px of its own width it has the phone form, the filters behind one button, about 50 px less at rest; with a selection the views and the quick rows step aside.",
+      "was": "A query row took its form from the window: on a small tablet the filters stood behind one button, in a narrow column of a wide window each group of tools on a line of its own.",
+      "now": "From 544 px of its own width the search, the filters and the sort stand open; under that the filters stand behind one button, and with a selection the views and the quick rows step aside.",
       "keep": {
-        "prop": {
-          "component": "QueryRow",
-          "name": "narrowBy",
-          "value": "window"
-        }
+        "none": "defect",
+        "why": "A component answers to the width of its container, not to the window (DESIGN.md, C-RESP-1). The list's parts still asked the window: a row with room for its filters hid them, and one without room spread them over many lines."
       },
-      "story": "components-data-display-list-query-queryrow--narrow-by",
+      "story": "components-data-display-list-query-queryrow--list-page",
       "design": ["lists"]
     },
     {
       "components": ["stat-card"],
       "look": "changed",
-      "was": "In a narrow column of a wide window the cards of a strip wrapped as they fitted, 2 + 2 or 3 + 1, and one under the other in the narrowest. The `class` of a compact strip styled its card.",
-      "now": "Under 544 px of its own width a strip has two columns; with `density=\"compact\"` it is one card with hairlines, in a 400 px column half as high. At every width the `class` of a compact strip places the box around that card, and the strip fills its box.",
+      "was": "A strip of key figures had two columns in every window under 768 px. In a narrow column of a wide window its cards wrapped as they fitted, 2 + 2 or 3 + 1. The `class` of a compact strip styled its card.",
+      "now": "From 544 px of its own width the cards stand in a row, four side by side on a small tablet; under that they have two columns, and with `density=\"compact\"` one card with hairlines. The `class` of a compact strip places the box around that card, and the strip fills its box.",
       "keep": {
-        "prop": {
-          "component": "StatCardStrip",
-          "name": "narrowBy",
-          "value": "window"
-        }
+        "none": "defect",
+        "why": "A component answers to the width of its container, not to the window (DESIGN.md, C-RESP-1). The list's parts still asked the window: a strip with room for a row broke it into two, and one without room broke it unevenly."
       },
       "story": "components-data-display-statcardstrip--playground",
       "design": ["lists"]
@@ -144,7 +158,7 @@
     {
       "components": ["_shared", "app-shell"],
       "look": "same",
-      "why": "The rules the entries above need: the two forms, the width of the head's box, and the frame's fade, which a pinned head line now takes from the bar in every window. A head that keeps the window's form looks as before."
+      "why": "The rules the entries above need: the two forms, the width of the head's box, and the frame's fade, which a pinned head line now takes from the bar in every window."
     }
   ]
 }

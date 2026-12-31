@@ -25,9 +25,8 @@
 
   /* ListHead is a container for its own width and is sized without its content:
      it fills its box, less a caller's margins, also as a flex or grid item.
-     `100%` is the fallback where `stretch` is unknown. Where the window alone
-     decides its form it is no container, and as wide as its content asks. */
-  [data-list-measure="head"]:where(:not([data-narrow-by="window"])) {
+     `100%` is the fallback where `stretch` is unknown. */
+  [data-list-measure="head"] {
     min-inline-size: 0;
     inline-size: 100%;
     inline-size: -webkit-fill-available;

@@ -55,8 +55,8 @@ const box = (page: Page, selector: string) =>
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
     });
 
-// At 700 the page is a sheet under a higher bar, and the head still pins.
-for (const width of [320, 390, 700, 744]) {
+// From 544px of its own the head has its wide form, which does not pin (below).
+for (const width of [320, 390, 560]) {
   test(`${IN_SHELL}: the head rests under the shell's bar at ${width}`, async ({
     page,
   }) => {
@@ -110,18 +110,11 @@ test(`${IN_SHELL}: a row focused backwards is not behind the head at 390`, async
   expect(kept).toBeGreaterThanOrEqual(head.bottom);
 });
 
-// By its own width the head of a small tablet is not the phone's either.
-for (const [width, args] of [
-  [768, ""],
-  [1440, ""],
-  [3440, ""],
-  [700, "narrowBy:self"],
-  [744, "narrowBy:self"],
-] as const) {
-  test(`${IN_SHELL}: the head scrolls away and no row stands behind the bar at ${width}${args && ` (${args})`}`, async ({
+for (const width of [700, 744, 768, 1440, 3440]) {
+  test(`${IN_SHELL}: the head scrolls away and no row stands behind the bar at ${width}`, async ({
     page,
   }) => {
-    await openArgs(page, args, width);
+    await open(page, IN_SHELL, width);
     await page.evaluate(() => window.scrollTo(0, 640));
     const shell = await box(page, '[data-slot="app-shell-topbar"]');
     const head = await box(page, '[data-slot="list-head-bar"]');
@@ -894,10 +887,13 @@ test(`${IN_BAR}: a shell of 390 in a window of 1440 has its whole bar covered`, 
   await expect.poll(() => barOpen(page)).toBe(0);
 });
 
-test(`${IN_BAR}: at 700 the line rests under the bar, with its meta`, async ({
+test(`${IN_BAR}: in a narrow column of a wider shell the line rests under the bar, with its meta`, async ({
   page,
 }) => {
   await openBar(page, "", 700);
+  await page
+    .getByTestId("list-head-scope")
+    .evaluate((head) => (head.style.maxWidth = "500px"));
   await scrollPage(page, 600);
   await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
   await expect(page.locator(LINE)).not.toHaveAttribute("data-takes-bar");

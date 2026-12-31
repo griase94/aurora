@@ -138,7 +138,7 @@
 
 {#if placement === 'row'}
 	<!-- The wide form: dropdown at the glyph. In a list's head the head's width decides, elsewhere the window. -->
-	<div class="max-md:hidden list-phone:hidden list-wide:block">
+	<div class="list-phone:hidden">
 	<DropdownMenu.Root>
 		{#if look !== 'glyph'}
 			<DropdownMenu.Trigger
@@ -205,7 +205,7 @@
 
 {#if placement === 'bar'}
 	<!-- The phone's form: the same options as a sheet. -->
-	<div class="md:hidden list-phone:block list-wide:hidden">
+	<div class="list-wide:hidden">
 	<Button
 		variant="ghost"
 		size="icon-toolbar"

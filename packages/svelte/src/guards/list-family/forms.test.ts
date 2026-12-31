@@ -28,21 +28,19 @@ describe("the forms of a list's parts", () => {
     const phone = variant(`${box}-phone`);
     const wide = variant(`${box}-wide`);
     expect(phone).toContain(`@container ${box} (width < ${rem}rem)`);
-    expect(phone).toContain(`@container ${box}-handheld (width >= 0)`);
     expect(wide).toContain(`@container ${box} (width >= ${rem}rem)`);
-    expect(wide).not.toContain("handheld");
-    // Where the window alone decides it answers by itself, on both sides of one step.
-    expect(phone).toMatch(/@media \(width < 48rem\) \{ &:where/);
-    expect(wide).toMatch(/@media \(width >= 48rem\) \{ &:where/);
   });
 
-  it("the window's step is one number, in the names and in the variants", () => {
-    const forms = css("components/ui/_shared/list-forms.css");
-    const names = forms.slice(0, forms.indexOf("@layer utilities"));
-    for (const sheet of [names, variants])
-      expect(new Set(sheet.match(/[\d.]+rem(?=\) \{)/g))).toEqual(
-        new Set(sheet === names ? ["48rem"] : ["48rem", `${rem}rem`]),
-      );
+  it("a line that stands alone asks the window, on both sides of one step", () => {
+    expect(variant("list-phone")).toMatch(
+      /@media \(width < 48rem\) \{ &:where/,
+    );
+    expect(variant("list-wide")).toMatch(
+      /@media \(width >= 48rem\) \{ &:where/,
+    );
+    // A strip of key figures is always its own box.
+    for (const name of ["kpis-phone", "kpis-wide"])
+      expect(variant(name)).not.toContain("@media");
   });
 
   it("no part asks its container for the form in its own words", () => {

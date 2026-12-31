@@ -7,7 +7,6 @@
 	import type { QueryRowProps } from '../list-query/QueryRow.svelte';
 	import type { SelectAllMatchingProps } from '../list-query/SelectAllMatching.svelte';
 	import type { ListQueryParts } from '../list-query/parts.js';
-	import type { NarrowBy } from '../_shared/narrow-by.js';
 
 	/**
 	 * The list's query: a `createListQuery` controller and what the
@@ -15,10 +14,10 @@
 	 * `--list-head-h`, SearchMode, the selection mode) and hands row 1 and
 	 * the state band to the QueryRow: search, facets, sort, views and the
 	 * ResultLine. ListHead owns `sort` and the phone's search placement, so
-	 * they are not part of this object; nor is `narrowBy`, which is the head's.
+	 * they are not part of this object.
 	 */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListHead is not generic over the row type; the controller's T only matters to the page.
-	export type ListHeadQuery = Omit<QueryRowProps<any>, 'phoneSearch' | 'sort' | 'lead' | 'tools' | 'narrowBy' | 'class'> & {
+	export type ListHeadQuery = Omit<QueryRowProps<any>, 'phoneSearch' | 'sort' | 'lead' | 'tools' | 'class'> & {
 		/**
 		 * The query layer's components (`LIST_QUERY_PARTS` from
 		 * `list-query/parts.js`). The page that queries hands them in, so
@@ -246,7 +245,7 @@
 		 * foot, and the title bar becomes „✕ · n ausgewählt · ☑ Alle offenen".
 		 *
 		 * The window says who draws those three: under 48rem the head, in the title's
-		 * place or, in the wide form (`narrowBy="self"`), in row 1; from 48rem the bar, and the
+		 * place or, in the wide form, in row 1; from 48rem the bar, and the
 		 * title stays.
 		 *
 		 * The lens row survives at both widths. The selection happens INSIDE the
@@ -282,13 +281,6 @@
 		 * Without an AppShell, with `sticky={false}` or in a box of its own that scrolls, "bar" does nothing.
 		 */
 		pinAt?: 'under-bar' | 'bar';
-		/**
-		 * What decides between the phone form and the wide one, for the head and the parts
-		 * inside it (query row, state line, key figures). What makes it narrow: the window
-		 * under 48rem, itself under 34rem, or `either` of the two (default). `"self"`
-		 * gives a small tablet the wide form, `"window"` a narrow column of a wide window.
-		 */
-		narrowBy?: NarrowBy;
 		/** The list itself: rows, empty state, pagination. */
 		children: Snippet;
 		/** Placed on the head's box. No container name: the head has its own; name one on a box around it. */
@@ -318,7 +310,7 @@
 		line: 'md:hidden',
 		joined:
 			// kit-api-allow C-RESP-1: the foot is fixed to the window
-			'md:list-phone:[[data-list-measure=head]:not(:has([data-slot=selection-dock]))_&]:-mt-4 md:list-phone:[[data-list-measure=head]:not(:has([data-slot=selection-dock]))_&]:[&>*:first-child]:rounded-t-none'
+			'md:list-phone:-mt-4 md:list-phone:[&>*:first-child]:rounded-t-none'
 	};
 	/** A docked bar stands under what follows it in the DOM, so that steps aside in the phone's form at every window. */
 	const DOCKED = 'list-phone:[[data-list-measure=head]:has([data-slot=selection-dock])_&]:hidden';
@@ -350,10 +342,10 @@
 	 *          L 44  [Alle][Offen 3][Überfällig 3] →
 	 *          S 44  [3 von 7 · Helfer:innen ....... Zurücksetzen]  card head
 	 *
-	 * TWO FORMS, and `narrowBy` says what decides (the rule and its variants,
-	 * `list-phone:` and `list-wide:`, stand in styles/list-variants.css). A column of
-	 * a laptop has the phone form unless the window alone decides; a small tablet has
-	 * it unless the head's own width does. The root is the
+	 * TWO FORMS, and the head's own width decides: the phone form under 34rem, else the
+	 * wide one (the rule and its variants, `list-phone:` and `list-wide:`, stand in
+	 * styles/list-variants.css). A narrow column of a laptop has the phone form, a
+	 * small tablet the wide one. The root is the
 	 * container, so what changes stands inside it, and its box has to be
 	 * given its width from outside. A container of this kind contains the inline
 	 * size only: the foot of a selection stays fixed to the window. (Before
@@ -361,7 +353,7 @@
 	 * box, the app shell's own included.) The query row asks the same container
 	 * and not itself, so the title bar and the row never both hold the search,
 	 * nor neither. Script follows the same answer (phone-form.ts) for what only
-	 * script can do. Heights follow the window and the pointer, at every value.
+	 * script can do. Heights follow the window and the pointer.
 	 *
 	 * THE ORDER IS THE KIT'S, not the page's. Hero → KPI → toolbar → list holds
 	 * for every consumer because it is written here once; the three booking
@@ -399,7 +391,6 @@
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
 	import { overflowClass } from './tiers.js'; import '../_shared/list-measure.css'; // the cap, --au-list-max-width
 	import '../_shared/list-forms.css'; // the root as a container, the carriers of a form
-	import { shareNarrowBy } from '../_shared/narrow-by.js';
 	import { watchBarPlace } from './bar-place.js';
 	import { watchPhoneForm } from './phone-form.js';
 	import { readPageAnchor } from '../_shared/page-anchor.js';
@@ -439,12 +430,10 @@
 		rail: railProp = false,
 		sticky = true,
 		pinAt = 'under-bar',
-		narrowBy = 'either',
 		children,
 		class: className,
 		messages: ownMessages,
 	}: ListHeadProps<S> = $props();
-	shareNarrowBy(() => narrowBy);
 	const lf = useListFormat(() => ownMessages);
 	const t = lf.messages;
 
@@ -573,6 +562,16 @@
 	let rootEl = $state<HTMLElement | null>(null);
 	let footH = $state(0);
 	const selecting = $derived(!!selection);
+	/**
+	 * Whether the bar is docked: the state band is away then (DOCKED), so the list's
+	 * card keeps its top corners. Asked here, because a `:has()` rule on the list's
+	 * first child, which has no name, would restyle the whole list with every change.
+	 */
+	let docked = $state(false);
+	$effect(() => {
+		void [handheld, phone]; // a bar may dock from a wider window only
+		docked = selecting && !!rootEl?.querySelector('[data-slot="selection-dock"]');
+	});
 	$effect(() => {
 		if (!selecting || !handheld || !rootEl || typeof ResizeObserver === 'undefined') return;
 		const bar = rootEl.querySelector<HTMLElement>('[data-slot="sticky-action-bar"]');
@@ -633,8 +632,7 @@
 	 * Whether the window is under 48rem. The WINDOW alone says who draws a
 	 * selection's exit, count and select-all: under 48rem the head, because the bar
 	 * is the window's foot; from there the bar. Where the head draws them is its
-	 * form's: the title's place in the phone form, line 1's in the wide one, which only
-	 * `narrowBy="self"` has in such a window.
+	 * form's: the title's place in the phone form, line 1's in the wide one.
 	 */
 	let handheld = $state(true);
 	/** Until script has measured, both places are there and the stylesheet shows the right one; then one is. */
@@ -1001,7 +999,7 @@
 
 <div
 	bind:this={rootEl}
-	data-testid="list-head-scope" data-list-measure="head" data-narrow-by={narrowBy}
+	data-testid="list-head-scope" data-list-measure="head"
 	class={[
 		'flex min-w-0 flex-col',
 		'[--list-head-h:var(--list-head-top)]',
@@ -1670,11 +1668,9 @@
 				<div
 					class={[
 						'contents',
+						// Over a row of two lines it stands on the last, next to the list (list-forms.css).
 						SelectionBar &&
-							[
-								'list-wide:flex list-wide:w-full list-wide:min-w-0 list-wide:items-center list-wide:[grid-area:1/1] list-wide:[&>*]:flex-1',
-								narrowBy === 'self' ? 'list-wide:self-center' : 'list-wide:self-start'
-							]
+							'list-wide:flex list-wide:w-full list-wide:min-w-0 list-wide:items-center list-wide:[align-self:var(--au-list-selection-align,flex-end)] list-wide:[grid-area:1/1] list-wide:[&>*]:flex-1'
 					]}
 				>
 					{@render selectionStand()}
@@ -1729,7 +1725,7 @@
 				data-slot="list-body"
 				class={[
 					'flex min-w-0 flex-col gap-4',
-					listState && (selection ? FOOT.joined : FORM.joined)
+					listState && (selection ? !docked && FOOT.joined : FORM.joined)
 				]}
 			>
 				{@render children()}

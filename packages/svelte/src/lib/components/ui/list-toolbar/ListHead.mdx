@@ -86,7 +86,7 @@ page — and where that stands in the source.
 | a page passes children | the list stands under hero, key figures and tools — the order belongs to the Kit, not the page | `ListHead.svelte:366` |
 | `state` is `null` | row 2 does not exist; it is not rendered empty | `ListHead.svelte:238`, `1686` |
 | `state` is set | row 1 still measures the same — everything whose width depends on the filter lives in row 2 | `ListStateLine.svelte:49` |
-| `selection` is set | in a window under 48rem the head draws the exit, the count and select-all, from there the bar does, in the title's place (with `narrowBy="self"` a head in its wide form has them in row 1). From 48rem the title stays, and the bar has row 1 (Δy 0 in the wide form). In the phone form the views and the quick rows step aside in every window: a selection freezes its scope. The state band steps aside where the bar is the window's foot under a head in its phone form, and there over a docked bar | `ListHead.svelte:244`, `1106` |
+| `selection` is set | in a window under 48rem the head draws the exit, the count and select-all, from there the bar does, in the title's place (a head in its wide form has them in row 1). From 48rem the title stays, and the bar has row 1 (Δy 0 in the wide form). In the phone form the views and the quick rows step aside in every window: a selection freezes its scope. The state band steps aside where the bar is the window's foot under a head in its phone form, and there over a docked bar | `ListHead.svelte:244`, `1106` |
 | `search.value` (or, with `query`, the draft) is not empty | the search mode is open, even without a click — a link to `?q=` shows the field that explains the short list | `ListHead.svelte:704-708` |
 | in the phone's form the search mode or a selection's line has the title's place | meta and key figures fold away and are invisible, not just collapsed | `ListHead.svelte:710-721`, `1426-1430` |
 | `filter` or `sort` is passed | the head calls the snippet twice, with `'row'` and `'bar'`; the caller renders exactly one carrier per placement | `ListHead.svelte:225-236` |
@@ -153,42 +153,31 @@ place, with the title and the tools; `meta` scrolls away with the page.
 
 <Canvas of={Stories.InBarPlace} sourceState="none" withToolbar={false} />
 
-### Phone or wide: `narrowBy`
+### Phone or wide: the head's own width
 
 The head has two forms. In the phone form one title line with icons pins, the act
 has a line of its own, the key figures are folded and the filters stand behind
 one button. In the wide form the search stands open with the filters and the sort
-beside it, the act is as wide as its words at the end of the title line, the
-figures are a row, and nothing pins.
+beside it or under it, the act is as wide as its words at the end of the title line,
+the figures are a row, and nothing pins.
 
-| `narrowBy` | the phone form | so |
-| --- | --- | --- |
-| `"either"` (default) | in a window under 48rem (768 px), and in a head under 34rem (544 px) | a small tablet has the phone form, and so has a narrow column of a wide window |
-| `"window"` | in a window under 48rem, whatever the head measures | a narrow column of a wide window keeps the wide form, its tools on several lines |
-| `"self"` | in a head under 34rem, whatever the window measures | a small tablet has the wide form, also beside a shell's rail |
+A head under 34rem (544 px) of its own width has the phone form, from there the wide
+one, whatever the window measures. So a small tablet has the wide form, also beside a
+shell's rail, and a narrow column of a wide window has the phone form. There is
+nothing to set. The query row and the state line inside a head follow it; a strip of
+key figures and a head inside the rows ask their own box, by the same rule.
 
-What makes it narrow: the window under 48rem, itself under 34rem, or `either` of
-the two (default). Leave it alone in most lists. Choose `"self"` where a small
-tablet should show the tools, and `"window"` where a column of a wide window
-should show them at any width. The query row, the state line and
-the key figures inside a head follow it; a strip may set its own. A head inside
-another head's rows starts again at its own value; a second change of value
-inside that one is not supported.
-
-```svelte
-<ListHead title="Invoices" narrowBy="self" {query} {kpi}>…</ListHead>
-```
-
-- The head and its query row change at the same width, also with larger text:
-  both steps follow the root's font size.
+- The head and its query row change at the same width, also with larger text: the
+  step follows the root's font size.
+- A line of the list that stands in no head and no query row (`ResultLine`,
+  `ListStateLine`, `ViewTabs`) asks the window: the phone form under 48rem.
 - What is fixed to the window still asks the window: the foot of a selection, the
   filter sheet, and `pinAt="bar"` (a 40rem shell).
 - An action's tiers `"lg"` and `"xl"` ask the window as well; `"md"` is the
   head's wide form.
 - Heights ask no form: 44 px in a window under 48rem and under a finger, 40 px otherwise.
 - The head fills its box. In a box that takes its width from its content
-  (`w-fit`, `inline-flex`) it has nothing to fill: give that box a width. Only with
-  `narrowBy="window"` is it as wide as its content.
+  (`w-fit`, `inline-flex`) it has nothing to fill: give that box a width.
 - Put no `@container/name` in the `class` of a head, a query row or a strip: the part names
   its own container there. Put it on a box around the part.
 - The head shows the carrier of its own form and hides the other, so a `filter`
@@ -196,11 +185,12 @@ inside that one is not supported.
   left on the snippet's outermost element is undone; deeper inside, or as
   `hidden md:flex`, it still asks the window and can hide the only filter there
   is. Take it out, or ask the form: `list-phone:hidden` and `list-wide:hidden` are
-  variants of the library's stylesheet, right at every value of `narrowBy`.
+  variants of the library's stylesheet.
 - Where the search and the filters take two lines, 16 px stand between them, and the
-  name of a quick row stands on the first line of chips that wrap. An app sets
-  `--au-list-line-gap` (a length) and `--au-list-quick-align` (`center` for the
-  middle of the lines) on `:root`.
+  name of a quick row stands on the first line of chips that wrap. A selection stands on
+  the last of the two lines, next to the list. An app sets `--au-list-line-gap` (a
+  length), `--au-list-quick-align` (`center` for the middle of the lines) and
+  `--au-list-selection-align` (`flex-start` for the first line) on `:root`.
 - A narrow head in a wide window pins its title line in its column. The shell's
   top bar then draws no soft edge at all, beside that column either: the bar's
   edge would wash over the pinned title.

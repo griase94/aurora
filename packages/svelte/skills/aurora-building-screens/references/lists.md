@@ -50,9 +50,10 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
    the list needs more than its size suggests.
    The head and the row have two forms: the phone form (icons on a pinned title line, filters
    behind one button, the act on its own line) and the wide one (the open search, the triggers,
-   the sort and the key figures in a row). `narrowBy` on the ListHead says what makes it narrow: the window
-   under 48rem, itself under 34rem (544 px), or `either` of the two (default). `"self"` is for a
-   small tablet that should show its tools, `"window"` for a narrow column that should keep them. Give the head its column and add no window breakpoint around or inside it: it shows the
+   the sort and the key figures in a row). The head's own width decides: the phone form under
+   34rem (544 px), whatever the window measures. So a small tablet has the wide form and a narrow
+   column of a laptop the phone one, and there is nothing to set. Give the head its column and add
+   no window breakpoint around or inside it: it shows the
    right one of a `filter` or `sort` snippet's two carriers by itself. A class of your own that
    has to know the form asks `list-phone:` or `list-wide:`, never `md:`. Look at the list at 390,
    744 and 1440 px.

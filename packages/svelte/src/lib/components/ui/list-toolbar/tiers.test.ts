@@ -97,10 +97,8 @@ describe("the exported pair and the head's own row", () => {
         expect(cls, tier).not.toContain("@");
   });
 
-  it("adds the head's width to `md` in the head's row, and to nothing else", () => {
-    expect(rowInlineClass("md")).toBe(
-      `${inlineClass("md")} list-wide:block`,
-    );
+  it("asks the head's width at `md` in the head's row, and to nothing else", () => {
+    expect(rowInlineClass("md")).toBe("list-phone:hidden");
     for (const tier of ["lg", "xl", "never"] as const)
       expect(rowInlineClass(tier)).toBe(inlineClass(tier));
   });

@@ -37,10 +37,8 @@ visualisation (Charts › StatTiles, a page of the app's product workshop, `pnpm
 
 | When | then | Source |
 | --- | --- | --- |
-| `narrowBy="either"` (default) | the phone form, two columns, in a window under 48rem and in a strip under 34rem; a row of equal widths where both are wider, each card at least 160 px, past that the row wraps | `StatCardStrip.svelte` |
-| `narrowBy="window"` | the window under 48rem alone: a strip in a narrow column of a wide window keeps the wrapping row | `StatCardStrip.svelte` |
-| `narrowBy="self"` | the strip's own 34rem alone: a small tablet has the row, with cards of at least 120 px up to 45rem, so four stand side by side | `StatCardStrip.svelte` |
-| the strip stands in a `ListHead` | it follows the head's `narrowBy`, unless it has its own | `StatCardStrip.svelte` |
+| the strip is under 34rem (544 px) of its own width | the phone form: two columns | `StatCardStrip.svelte` |
+| it is wider | a row of equal widths, each card at least 160 px (120 px up to 45rem, so four stand side by side on a small tablet); past that the row wraps | `StatCardStrip.svelte` |
 | `density="compact"` | it is ONE box with hairlines in the phone form and N cards in the wide one: one DOM, not two strips | `StatCardStrip.svelte:17-29` |
 | an odd number of tiles | the last takes the whole row: a last child at an odd position is by definition alone in its row; its figure still sizes from one column, so it matches its neighbours | `StatCardStrip.svelte:110-128` |
 | `collapsible` and folded | the cells are `visibility: hidden`, not merely folded to `0fr` — they are links and would otherwise run through the tab ring | `StatCardStrip.svelte:229-243` |
