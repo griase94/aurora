@@ -6,6 +6,9 @@
  *   row keeps that column free and is as tall as the others.
  * - From 30rem the amounts end on one edge and the statuses start on one,
  *   without a width from the app.
+ * - From 30rem the letters of a row stand 12px from its upper and lower edge,
+ *   status and amount stand on the name's line, and the arrow's tip on the
+ *   card's text edge.
  * - On a phone an amount stands beside the name's first line, also where the
  *   name begins with a word too long for the room: it is hyphenated.
  */
@@ -664,4 +667,357 @@ test("a list whose every row is replaced stays where it was scrolled", async ({
   expect(Math.abs(seen.to - Math.min(seen.from, seen.end))).toBeLessThanOrEqual(
     1,
   );
+});
+
+interface Space {
+  height: number;
+  /** The name's first line of letters below the row's upper edge. */
+  above: number;
+  /** The name's or the facts' last line above the row's lower edge. */
+  below: number;
+  lines: number;
+  /** How far under the name's middle the status and the amount stand. */
+  trail: number[];
+  /** The middle of what stands in the action's column, from the row's. */
+  action: number | null;
+  /** From the arrow's tip, or the menu's dots, out to the edge of the card's text. */
+  tip: number | null;
+}
+
+/** The room in the rows of a list, by their letters and not by their boxes. */
+const space = (list: Locator): Promise<Space[]> =>
+  list
+    .locator(
+      ':is([data-slot="entity-row"], [data-slot="skeleton-row"]) > [data-slot="entity-row-grid"]',
+    )
+    .evaluateAll((grids) =>
+      grids.map((grid) => {
+        const box = grid.getBoundingClientRect();
+        const style = getComputedStyle(grid);
+        const rtl = style.direction === "rtl";
+        const middle = (r: DOMRect) => (r.top + r.bottom) / 2;
+        const letters = (el: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return [...range.getClientRects()].filter((r) => r.width > 2);
+        };
+        const slot = (s: string) =>
+          grid.querySelector(`[data-slot="entity-row-${s}"]`);
+        const name = letters(slot("title")!.firstElementChild!);
+        const facts = [...(slot("meta")?.children ?? [])].flatMap(letters);
+        const all = [...name, ...facts];
+        const act = slot("act")?.firstElementChild?.getBoundingClientRect();
+        // The drawing's box is the path without its stroke; the round tip
+        // reaches half a stroke of 2/24 of the glyph further.
+        const svg = slot("act")?.querySelector("svg");
+        const path = svg
+          ?.querySelector("path, circle")
+          ?.getBoundingClientRect();
+        const pad = Number.parseFloat(style.paddingInlineEnd);
+        const stroke = svg
+          ? (svg.getBoundingClientRect().width / 48) *
+            Number.parseFloat(getComputedStyle(svg).strokeWidth)
+          : 0;
+        return {
+          height: box.height,
+          above: name.length ? name[0]!.top - box.top : 0,
+          below: all.length
+            ? box.bottom - Math.max(...all.map((r) => r.bottom))
+            : 0,
+          // Letters of two sizes on one line start a pixel or two apart.
+          lines: all
+            .map((r) => r.top)
+            .sort((a, b) => a - b)
+            .filter((top, i, tops) => i === 0 || top - tops[i - 1]! > 8).length,
+          trail: name.length
+            ? [...(slot("trail")?.children ?? [])].map(
+                (part) =>
+                  middle(part.getBoundingClientRect()) - middle(name[0]!),
+              )
+            : [],
+          action: act?.height ? middle(act) - middle(box) : null,
+          tip: path?.width
+            ? (rtl ? path.left - box.left : box.right - path.right) -
+              pad -
+              stroke
+            : null,
+        };
+      }),
+    );
+
+/** The list in a column of 44rem, where its rows stand on two lines. */
+async function stacked(page: Page, width: number) {
+  await open(page, `${ROW}--states`, width);
+  const list = page.locator('[data-slot="entity-list"]');
+  await list.evaluate((el) => {
+    el.parentElement!.style.width = "44rem";
+  });
+  await expect(list).toHaveAttribute("data-row-band", "off");
+  await settled(page);
+  return list;
+}
+
+/** What an app sets to keep the look the rows had before. */
+const KEPT =
+  "--au-row-air: 0px; --au-row-trail-shift: calc(1.25rem + var(--au-row-air, 0.1875rem) - 50%); --au-row-arrow-out: 0px;";
+
+for (const width of [744, 1024, 1440]) {
+  test(`rows of two and three lines have 12px above and below at ${width}`, async ({
+    page,
+  }) => {
+    const rows = await space(await stacked(page, width));
+    expect(rows).toHaveLength(6);
+    for (const row of rows) {
+      expect(Math.abs(row.above - 12)).toBeLessThanOrEqual(0.6);
+      expect(Math.abs(row.below - 12)).toBeLessThanOrEqual(0.6);
+      // The action keeps to the middle of the first two lines.
+      if (row.lines === 2 && row.action !== null)
+        expect(Math.abs(row.action)).toBeLessThan(1);
+      for (const under of row.trail) expect(Math.abs(under)).toBeLessThan(1);
+    }
+    expect(rows.at(-1)!.lines).toBe(3);
+    expect(rows.at(-1)!.height).toBeGreaterThan(rows[0]!.height + 15);
+  });
+}
+
+test("a row of one line stays 56px and in its middle, in both lists", async ({
+  page,
+}) => {
+  await open(page, `${ROW}--states`, 1440);
+  const band = await space(page.locator('[data-slot="entity-list"]'));
+  const list = await stacked(page, 1440);
+  await list.evaluate((el) => {
+    el.querySelector('[data-slot="entity-row-meta"]')!.remove();
+  });
+  const [alone] = await space(list);
+  for (const row of [...band, alone!]) {
+    expect(row.lines).toBe(1);
+    expect(Math.abs(row.height - 56)).toBeLessThan(0.5);
+    expect(Math.abs(row.above - row.below)).toBeLessThanOrEqual(1);
+    if (row.action !== null) expect(Math.abs(row.action)).toBeLessThan(0.5);
+    for (const under of row.trail) expect(Math.abs(under)).toBeLessThan(1);
+  }
+});
+
+for (const width of [744, 1440]) {
+  for (const dir of ["ltr", "rtl"]) {
+    test(`the arrow's tip ends on the card's text edge at ${width}, ${dir}`, async ({
+      page,
+    }) => {
+      await open(page, `${QUERY}--many`, width);
+      const list = page.getByTestId("demo-list");
+      await page.evaluate((d) => {
+        document.documentElement.dir = d;
+      }, dir);
+      await settled(page);
+      const tips = (await space(list)).flatMap((r) => r.tip ?? []);
+      expect(tips.length).toBeGreaterThan(3);
+      for (const tip of tips) expect(Math.abs(tip)).toBeLessThan(0.5);
+      // The arrow alone went out: the amounts keep the distance they had.
+      const before = await measure(list);
+      await page.evaluate(() => {
+        document.documentElement.style.setProperty("--au-row-arrow-out", "0px");
+      });
+      const kept = (await space(list)).flatMap((r) => r.tip ?? []);
+      expect(kept[0]).toBeCloseTo(width < 768 ? 11.33 : 9.33, 0);
+      expect(amountEnds(await measure(list))).toEqual(amountEnds(before));
+    });
+  }
+}
+
+for (const { width, touch } of [
+  { width: 744, touch: true },
+  { width: 1024, touch: true },
+  { width: 1440, touch: false },
+]) {
+  test.describe(`at ${width}${touch ? " under a finger" : ""}`, () => {
+    test.use({ hasTouch: touch });
+    for (const dir of ["ltr", "rtl"]) {
+      test(`arrows and menus of one list end on one edge, ${dir}`, async ({
+        page,
+      }) => {
+        const list = await stacked(page, width);
+        await page.evaluate((d) => {
+          document.documentElement.dir = d;
+        }, dir);
+        await settled(page);
+        const tips = (await space(list)).flatMap((r) => r.tip ?? []);
+        expect(tips).toHaveLength(5);
+        for (const tip of tips) expect(Math.abs(tip)).toBeLessThan(0.5);
+        const menu = await list
+          .locator('[data-slot="row-actions-trigger"]')
+          .evaluate((el) => {
+            const row = el.closest('[data-slot="entity-row"]')!;
+            const a = el.getBoundingClientRect();
+            const b = row.getBoundingClientRect();
+            return {
+              size: Math.min(a.width, a.height),
+              // The room of the focus ring stays inside the row.
+              room: Math.min(a.left - b.left, b.right - a.right),
+              scrolls:
+                document.documentElement.scrollWidth >
+                document.documentElement.clientWidth,
+            };
+          });
+        expect(menu.size).toBeGreaterThanOrEqual(touch ? 44 : 40);
+        expect(menu.room).toBeGreaterThanOrEqual(3.9);
+        expect(menu.scrolls).toBe(false);
+      });
+    }
+  });
+}
+
+test("in a card with 16px at the side nothing leaves the row", async ({
+  page,
+}) => {
+  const list = await stacked(page, 744);
+  const amounts = amountEnds(await measure(list));
+  await list.evaluate((el) => {
+    (el as HTMLElement).style.setProperty("--card-pad", "1rem");
+  });
+  await settled(page);
+  expect(spread(amountEnds(await measure(list)))).toBeLessThan(0.5);
+  expect(amounts).toHaveLength(5);
+  const out = await list
+    .locator('[data-slot="entity-row-chevron"], .row-menu-trigger')
+    .evaluateAll((cells) =>
+      cells.map(
+        (cell) =>
+          cell.getBoundingClientRect().right -
+          cell.closest('[data-slot="entity-row"]')!.getBoundingClientRect()
+            .right,
+      ),
+    );
+  expect(out).toHaveLength(5);
+  for (const past of out) expect(past).toBeLessThanOrEqual(-3.9);
+});
+
+for (const width of [744, 1440]) {
+  test(`a row whose facts write nothing stands on one line at ${width}`, async ({
+    page,
+  }) => {
+    const list = await stacked(page, width);
+    // One row without a meta, one with an empty one, as Svelte leaves it.
+    await list.evaluate((el) => {
+      const metas = el.querySelectorAll('[data-slot="entity-row-meta"]');
+      metas[0]!.remove();
+      metas[1]!.replaceChildren(document.createComment(""));
+    });
+    await settled(page);
+    for (const row of (await space(list)).slice(0, 2)) {
+      expect(Math.abs(row.above - row.below)).toBeLessThanOrEqual(1);
+      expect(Math.abs(row.height - (width < 768 ? 60 : 56))).toBeLessThan(0.5);
+      expect(Math.abs(row.action!)).toBeLessThan(0.5);
+      expect(row.trail).toHaveLength(2);
+      for (const under of row.trail) expect(Math.abs(under)).toBeLessThan(1);
+    }
+  });
+}
+
+test("an app's own row keeps a second line of another name", async ({
+  page,
+}) => {
+  const list = await stacked(page, 1440);
+  const gap = await list.evaluate((el) => {
+    const row = el.querySelector<HTMLElement>('[data-slot="entity-row"]')!;
+    row.dataset.slot = "own-row";
+    const meta = row.querySelector<HTMLElement>(
+      '[data-slot="entity-row-meta"]',
+    )!;
+    meta.removeAttribute("data-slot");
+    meta.style.gridArea = "meta";
+    return (
+      row.getBoundingClientRect().bottom - meta.getBoundingClientRect().bottom
+    );
+  });
+  expect(gap).toBeGreaterThan(7);
+});
+
+/** Sets the arguments of the story on the page. */
+const args = (page: Page, storyId: string, updatedArgs: object) =>
+  page.evaluate(
+    (event) => {
+      (
+        window as unknown as {
+          __STORYBOOK_ADDONS_CHANNEL__: {
+            emit: (name: string, event: object) => void;
+          };
+        }
+      ).__STORYBOOK_ADDONS_CHANNEL__.emit("updateStoryArgs", event);
+    },
+    { storyId, updatedArgs },
+  );
+
+test("a list that has loaded does not jump, and loads again as high", async ({
+  page,
+}) => {
+  const id = "components-data-display-entitylist--playground";
+  await open(page, id, 1440);
+  const rows = page.locator('[data-slot="entity-row"]');
+  const bones = page.locator('[data-slot="skeleton-row"]');
+  const height = (at: Locator) =>
+    at.first().evaluate((el) => el.getBoundingClientRect().height);
+  await args(page, id, { loading: true });
+  await bones.first().waitFor();
+  const loading = await height(bones);
+  await args(page, id, { loading: false });
+  await rows.first().waitFor();
+  await settled(page);
+  expect(Math.abs((await height(rows)) - loading)).toBeLessThan(0.6);
+
+  // The same list where its rows need two lines.
+  const list = page.locator('[data-slot="entity-list"]');
+  await expect(list).toHaveAttribute("data-row-band", "on");
+  await list.evaluate((el) => el.setAttribute("data-row-band", "off"));
+  const two = await height(rows);
+  expect(two).toBeGreaterThan(loading + 4);
+  await args(page, id, { loading: true });
+  await bones.first().waitFor();
+  expect(Math.abs((await height(bones)) - two)).toBeLessThan(0.6);
+});
+
+test("on a phone the three settings change nothing", async ({ page }) => {
+  await open(page, `${ROW}--states`, 390);
+  const list = page.locator('[data-slot="entity-list"]');
+  const now = await space(list);
+  const parts = await measure(list);
+  await page.addStyleTag({ content: `:root { ${KEPT} }` });
+  expect(await space(list)).toEqual(now);
+  expect(await measure(list)).toEqual(parts);
+  expect(now[0]!.above).toBeCloseTo(13, 0);
+});
+
+test("the look before can be kept, alone and with a list's own trail", async ({
+  page,
+}) => {
+  const list = await stacked(page, 1440);
+  // One row without facts, the last with a name on two lines.
+  await list.evaluate((el) => {
+    el.querySelectorAll('[data-slot="entity-row-meta"]')[4]!.remove();
+  });
+  await settled(page);
+  const now = await space(list);
+  // The recipe that keeps the trails from before the shared columns.
+  await page.addStyleTag({
+    content: `@layer aurora.components { [data-row-trail][data-row-trail] { --_row-trail-cols: auto; --_row-trail-before: auto; --_row-trail-last: end; --_row-trail-pill: -2; --_row-trail-pill-2: -3; --_row-trail-pill-3: -4; } }`,
+  });
+  const own = await space(list);
+  expect(own.map((r) => r.height)).toEqual(now.map((r) => r.height));
+  for (const under of own.flatMap((r) => r.trail))
+    expect(Math.abs(under)).toBeLessThan(1);
+  await page.addStyleTag({
+    content: `@layer aurora.components { :root { ${KEPT} } [data-slot="entity-row-grid"][data-slot] { grid-template-rows: none; --_row-side: initial; --_row-side-y: initial; } }`,
+  });
+  for (const [i, row] of (await space(list)).entries()) {
+    expect(row.above).toBeCloseTo(9, 0);
+    if (row.lines === 1) {
+      expect(row.below).toBeCloseTo(28, 0);
+      expect(row.height).toBeCloseTo(now[i]!.height, 0);
+      continue;
+    }
+    expect(row.below).toBeLessThan(10.5);
+    expect(row.height).toBeLessThan(now[i]!.height - 4);
+    // Between the name and the facts.
+    for (const under of row.trail) expect(under).toBeGreaterThan(7);
+  }
 });

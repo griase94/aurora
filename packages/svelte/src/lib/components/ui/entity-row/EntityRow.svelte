@@ -279,7 +279,7 @@
 					<span
 						aria-hidden="true"
 						data-slot="entity-row-chevron"
-						class="grid size-11 place-items-center text-ink-300 transition-colors duration-(--dur-fast) group-hover:text-primary-text md:size-10"
+						class="grid h-11 w-(--_row-arrow-w) place-items-center text-ink-300 transition-colors duration-(--dur-fast) group-hover:text-primary-text md:h-10"
 					>
 						<ChevronSlide size="md" />
 					</span>
