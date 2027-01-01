@@ -235,10 +235,9 @@ for (const [width, px, own] of [
   }) => {
     await open(page, LIST_PAGE, width, 900, `${KEPT};selecting:!true`);
     if (px) await box(page, px);
-    expect(await said(page)).toEqual({
-      exits: 1,
-      counts: 1,
-      all: 1,
+    // From a 48rem window the page's bar draws them, under names of its own.
+    expect(await said(page)).toMatchObject({
+      ...(own ? { exits: 1, counts: 1, all: 1 } : {}),
       own,
       titles: [own === 0],
     });
@@ -251,7 +250,7 @@ for (const [width, px, own] of [
         (await page.locator(selector).first().boundingBox())!.y;
       expect(
         Math.abs(
-          (await top('[data-slot="sticky-action-bar"]')) -
+          (await top('[data-slot="toolbar-row"] [data-slot="selection-bar"]')) -
             (await top('[data-testid="list-query-row"]')),
         ),
       ).toBeLessThanOrEqual(4);
