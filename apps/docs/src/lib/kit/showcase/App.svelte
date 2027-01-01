@@ -304,4 +304,4 @@
 <!-- Unmounted, not hidden, while a ToastSpecimen is on the page: sonner keeps
      one global list of toast heights, and a display:none Toaster measures every
      toast at 0 px, which collapses the specimen's expanded stack. -->
-{#if !toastSpecimen}<Toaster position="bottom-end" />{/if}
+{#if !toastSpecimen}<Toaster />{/if}

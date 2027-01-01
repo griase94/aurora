@@ -14,11 +14,13 @@ import Toaster, {
   physicalPosition,
   SECOND_TOASTER_WARNING,
   TOAST_BOTTOM_OFFSET,
+  TOAST_TOP_OFFSET,
 } from "./Toaster.svelte";
 import { toast as sonnerToast } from "svelte-sonner";
 import type { ToastFace } from "./face.js";
 import { besideColumn, followColumn } from "./place.js";
 import { followModal, roomOver, type ModalRoom } from "./modal-room.js";
+import { besideMenus, followMenus } from "./menu-room.js";
 import { HEARD_MS } from "./modal-speech.js";
 import { toast } from "./toast.js";
 import { undoToast } from "./undo-toast.js";
@@ -189,7 +191,7 @@ describe("<Toaster>", () => {
     expect(list()?.style.getPropertyValue("--offset-bottom")).toBe(TOAST_BOTTOM_OFFSET);
   });
 
-  describe("beside the page column", () => {
+  describe("the place by the page and the window", () => {
     /** happy-dom lays nothing out: a column that ends at `right` in a window `width` wide. */
     function page(right: number, width: number) {
       const column = document.createElement("div");
@@ -197,8 +199,149 @@ describe("<Toaster>", () => {
       column.getBoundingClientRect = () => ({ left: 240, right, width: right - 240 }) as DOMRect;
       document.body.append(column);
       vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(width);
+      vi.stubGlobal("innerWidth", width);
       return column;
     }
+    const at = () => `${list()?.dataset.yPosition} ${list()?.dataset.xPosition}`;
+
+    it.each([
+      ["one px short of a very wide window", 1568, 2239, "bottom right"],
+      ["a very wide window", 1568, 2240, "top right"],
+      ["an ultrawide", 1568, 3440, "top right"],
+      ["a page that ends right before the corner", 2180, 2560, "top right"],
+      ["a page that runs on into the corner", 2181, 2560, "bottom right"],
+    ])("without a position: %s", async (_name, right, width, expected) => {
+      stubMatchMedia();
+      const column = page(right, width);
+      render(Toaster);
+      toast("Placed");
+      await settle();
+      expect(at()).toBe(expected);
+      expect(inset()).toBe("24px");
+      column.remove();
+    });
+
+    it("holds its corner and its toasts while the page changes, and gives it back once", async () => {
+      stubMatchMedia();
+      const column = page(1568, 2560);
+      render(Toaster);
+      toast("Saved");
+      await settle();
+      const item = document.querySelector("[data-sonner-toast]");
+      const ends = async (right: number) => {
+        column.getBoundingClientRect = () => ({ left: 240, right, width: right - 240 }) as DOMRect;
+        window.dispatchEvent(new Event("resize"));
+        await settle();
+      };
+      await ends(2180);
+      expect(at()).toBe("top right");
+      expect(item?.isConnected).toBe(true);
+      // The next page has its main button in the corner.
+      await ends(2500);
+      expect(at()).toBe("bottom right");
+      await ends(1568);
+      expect(at()).toBe("bottom right");
+      column.remove();
+    });
+
+    it("lets go of a focused toast when its list goes with the corner", async () => {
+      stubMatchMedia();
+      const column = page(1568, 2560);
+      render(Toaster);
+      toast("Saved");
+      await settle();
+      list()!.focus();
+      await settle();
+      expect(list()?.hasAttribute("data-focus-hold")).toBe(true);
+      vi.stubGlobal("innerWidth", 1440);
+      window.dispatchEvent(new Event("resize"));
+      await settle();
+      expect(at()).toBe("bottom right");
+      expect(list()?.hasAttribute("data-focus-hold")).toBe(false);
+      expect(document.querySelector('[data-sonner-toast][data-expanded="true"]')).toBeNull();
+      column.remove();
+    });
+
+    it.each([
+      ["no menu", [], 0],
+      ["a menu in the corner", [{ near: 24, far: 224, top: 60, bottom: 200 }], 240],
+      ["a submenu beside it", [{ near: 220, far: 420, top: 90, bottom: 200 }, { near: 24, far: 224, top: 60, bottom: 200 }], 436],
+      ["a menu far from the corner", [{ near: 900, far: 1100, top: 60, bottom: 200 }], 0],
+      ["a menu below the stack", [{ near: 24, far: 224, top: 400, bottom: 600 }], 0],
+      ["a menu that leaves no room", [{ near: 24, far: 2300, top: 60, bottom: 200 }], 0],
+    ])("beside an open menu: %s", (_name, menus, end) => {
+      expect(besideMenus(menus, 92, 2560)).toBe(end);
+    });
+
+    it("starts from where the stack stands: a menu it is clear of moves nothing", () => {
+      const menu = { near: 24, far: 224, top: 60, bottom: 200 };
+      expect(besideMenus([menu], 92, 3440, 700)).toBe(0);
+      expect(besideMenus([{ ...menu, far: 800 }], 92, 3440, 700)).toBe(816);
+    });
+
+    it("steps aside for an open menu, not for a tooltip or a closed surface", async () => {
+      vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(2560);
+      const wrapper = document.createElement("div");
+      wrapper.setAttribute("data-bits-floating-content-wrapper", "");
+      wrapper.getBoundingClientRect = () => ({ left: 2336, right: 2536, top: 20, bottom: 200, width: 200 }) as DOMRect;
+      const surface = document.createElement("div");
+      wrapper.append(surface);
+      const ends: number[] = [];
+      const stop = followMenus(document.createElement("div"), "ltr", 24, (end) => ends.push(end));
+      surface.dataset.slot = "tooltip-content";
+      document.body.append(wrapper);
+      await settle();
+      expect(ends.at(-1)).toBe(0);
+      surface.dataset.slot = "dropdown-menu-content";
+      surface.dataset.state = "open";
+      await settle();
+      expect(ends.at(-1)).toBe(240);
+      surface.dataset.state = "closed";
+      await settle();
+      expect(ends.at(-1)).toBe(0);
+      stop();
+      wrapper.remove();
+    });
+
+    it("takes the top end corner of a very wide window without a PageShell, mirrored in RTL", async () => {
+      stubMatchMedia();
+      vi.stubGlobal("innerWidth", 3440);
+      const host = document.createElement("div");
+      host.setAttribute("dir", "rtl");
+      document.body.append(host);
+      render(Toaster, { target: host });
+      await settle();
+      toast("Alone");
+      await settle();
+      expect(at()).toBe("top left");
+      host.remove();
+    });
+
+    it.each([
+      [{ position: "bottom-end" }, "bottom right"],
+      [{ position: "bottom-center" }, "bottom center"],
+      [{ anchor: "window" }, "bottom right"],
+      [{ anchor: "page" }, "bottom right"],
+    ] as const)("keeps the app's own word on a very wide window: %o", async (props, expected) => {
+      stubMatchMedia();
+      const column = page(1568, 3440);
+      render(Toaster, { props });
+      toast("Named");
+      await settle();
+      expect(at()).toBe(expected);
+      if (props.anchor !== "page" && expected !== "bottom center") expect(inset()).toBe("24px");
+      column.remove();
+    });
+
+    it("stands under the shell's top bar, or an app's own inset", async () => {
+      stubMatchMedia();
+      render(Toaster, { props: { position: "top-end" } });
+      toast("Under the bar");
+      await settle();
+      expect(list()?.style.getPropertyValue("--offset-top")).toBe(TOAST_TOP_OFFSET);
+      expect(TOAST_TOP_OFFSET).toContain("var(--au-toast-inset-top, var(--_au-toast-bar, 0px))");
+    });
+
     const inset = () => list()?.style.getPropertyValue("--offset-right");
 
     it.each([
@@ -208,17 +351,17 @@ describe("<Toaster>", () => {
       ["a narrow form page at 1440", 1040, 1440, "24px"],
       ["a narrow form page at 1920", 1280, 1920, "24px"],
       ["the corner exactly a toast away", 1568, 2280, "356px"],
-    ])("%s", async (_name, right, width, expected) => {
+    ])("anchor=page: %s", async (_name, right, width, expected) => {
       stubMatchMedia();
       const column = page(right, width);
-      render(Toaster);
+      render(Toaster, { props: { anchor: "page" } });
       toast("Placed");
       await settle();
       expect(inset()).toBe(expected);
       column.remove();
     });
 
-    it("keeps the corner for anchor=window, a centred stack and a page without PageShell", async () => {
+    it("keeps the corner for anchor=window, and for anchor=page without a PageShell", async () => {
       stubMatchMedia();
       const column = page(1568, 3440);
       const first = render(Toaster, { props: { anchor: "window" } });
@@ -227,7 +370,7 @@ describe("<Toaster>", () => {
       expect(inset()).toBe("24px");
       first.unmount();
       column.remove();
-      render(Toaster);
+      render(Toaster, { props: { anchor: "page" } });
       toast("No page");
       await settle();
       expect(inset()).toBe("24px");
@@ -903,6 +1046,7 @@ describe("over an open modal", () => {
     ["where it is, clear of a bottom sheet in the middle", surface(side("bottom"), 640, 300, 80), atEnd, desktop, null],
     ["where it is, past the far side of a bottom sheet", surface(side("bottom"), 640, 300, 80), { ...atEnd, inset: 2100 }, { width: 3440, height: 1440 }, null],
     ["on a bottom sheet it would touch", surface(side("bottom"), 640, 300, 80), { ...atEnd, end: false }, desktop, { bottom: 300, end: 0 }],
+    ["at the top, beside a sheet at the same side", surface(side("end"), 384, 1440, 80), { ...atEnd, top: true }, { width: 3440, height: 1440 }, { bottom: 0, end: 400 }],
     ["where it is, over a centred dialog", surface({ slot: "dialog-content", presentation: "centered" }, 520, 400, 80), atEnd, desktop, null],
   ] as const)("the stack stands %s", (_, el, place, frame, room) => {
     expect(roomOver(el, place, frame)).toEqual(room);

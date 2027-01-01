@@ -154,22 +154,32 @@ room. Buttons that stand elsewhere in such a surface can be covered.
 
 ## 06 Sizes & canon
 
-**Placement.** Bottom centre and full width when the box is compact (the
-overlay family's `overlayPresentation().compact`), bottom end otherwise
-(`position`: `bottom-end`, `bottom-center`, `top-end`, `top-center`, logical,
-mirrored in RTL). `stacking="responsive"` shows the deck when compact and a
-list otherwise; `limit` (default 3) caps the toasts shown at once.
+**Placement.** The window's width decides, as long as the Toaster has no
+`position`:
 
-**On a very wide window** the corner is far from the work. An end corner
-therefore hangs on the page: once the corner is more than a toast's width away
-from the PageShell column, the stack stands right beside that column. Up to
-there it stays in the corner, so a usual desktop keeps one place for every
-page. `anchor="window"` keeps the
-window's corner at every width; `position="bottom-center"` takes the window's middle.
+| Window | Place |
+| --- | --- |
+| compact (the overlay family's `overlayPresentation().compact`) | bottom centre, full width |
+| up to 2240px | the bottom end corner |
+| from 2240px | the top end corner under AppShell's top bar, where the page leaves it free |
+
+A page's main button stands at its top end, so a toast must not lie there:
+where the PageShell column runs on into the corner, the stack stays at the bottom
+end on a very wide window too. The first toast decides, and the stack keeps its
+corner until the last one has left, unless the next page reaches
+under it or the window gets narrower than 2240px: then it moves down, and its timers
+start anew. While a menu is open in the corner, the stack stands beside it.
 
 <Canvas of={Stories.BesideThePage} sourceState="none" withToolbar={false} />
 
-**Inset.** The stack's bottom offset is the safe area (at least 1rem) plus
+`position` names a corner of your own (`bottom-end`, `bottom-center`, `top-end`,
+`top-center`, logical, mirrored in RTL), the same at every width; a compact box
+keeps the bottom centre. `stacking="responsive"` shows the deck when compact and a
+list otherwise; `limit` (default 3) caps the toasts shown at once.
+
+**Inset.** At the top the stack stands under what AppShell publishes as
+`--au-app-shell-inset-top` (its top bar and the banners); a top bar of your own
+sets `--au-toast-inset-top` to its height. The stack's bottom offset is the safe area (at least 1rem) plus
 `--au-toast-inset`. It defaults to `--au-app-shell-inset-bottom`, the bottom
 inset AppShell publishes, or to the height of what stands at the window's
 foot while that is taller: a docked SelectionBar, a StickyActionBar, a sticky
