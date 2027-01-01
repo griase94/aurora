@@ -1451,8 +1451,7 @@ the arrangement, the pointer the size of a target. Exceptions, each in one
 place:
 
 - The list family takes its widths from the scale in `list-query/layout.ts`; the
-  band for its phone form is `LIST_BANDS.compact`. A line of it that stands in no list
-  head and no query row asks the window under 48rem.
+  band for its phone form is `LIST_BANDS.compact`.
 - An overlay asks `overlayPresentation()` and has no query of its own:
   `compact` (the window under 40rem, or the box of an `OverlayScope`) for a
   dialog or a sheet, `sheet` for a surface with an anchor.
