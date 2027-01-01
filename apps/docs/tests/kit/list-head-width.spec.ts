@@ -186,6 +186,93 @@ for (const width of [390, 744, 768, 1440])
       });
   });
 
+/** The deprecated way back: main's form, by the window alone. */
+const KEPT = "narrowBy:window";
+
+for (const [width, px, expected] of [
+  [744, 0, PHONE],
+  [767, 0, PHONE],
+  [768, 0, WIDE],
+  [1440, 400, WIDE],
+  [390, 0, PHONE],
+] as const)
+  test(`narrowBy="window" at ${width}${px ? `, a column of ${px}px` : ""}: ${expected === PHONE ? "the phone form" : "the wide one"}, for what stands inside too`, async ({
+    page,
+  }) => {
+    await open(page, PLAIN, width, 900, KEPT);
+    if (px) await box(page, px);
+    expect(await form(page)).toMatchObject(expected);
+    await open(page, LIST_PAGE, width, 900, KEPT);
+    if (px) await box(page, px);
+    const head = await form(page);
+    expect(head).toMatchObject(expected);
+    expect([head.filterButton, head.triggers]).toEqual(
+      expected === PHONE ? [1, 0] : [0, 1],
+    );
+    expect((await strip(page)).display).toBe(
+      expected === PHONE ? "grid" : "flex",
+    );
+    expect(
+      await page
+        .getByTestId("list-head-scope")
+        .evaluate((el) => getComputedStyle(el).containerType),
+    ).toBe("normal");
+    // The old look as a whole: the search keeps its cap of 22rem.
+    if (expected === WIDE) {
+      const field = (await page
+        .locator('[data-slot="toolbar-row"] [data-slot="search-field"]')
+        .boundingBox())!;
+      expect(field.width).toBeLessThanOrEqual(352);
+    }
+  });
+
+for (const [width, px, own] of [
+  [744, 0, 1],
+  [1440, 400, 0],
+] as const)
+  test(`narrowBy="window": a selection at ${width}${px ? `, a column of ${px}px` : ""}`, async ({
+    page,
+  }) => {
+    await open(page, LIST_PAGE, width, 900, `${KEPT};selecting:!true`);
+    if (px) await box(page, px);
+    expect(await said(page)).toEqual({
+      exits: 1,
+      counts: 1,
+      all: 1,
+      own,
+      titles: [own === 0],
+    });
+    const parts = page.locator('[data-slot="view-tabs"], [data-quick-phone]');
+    if (own) await expect(parts.first()).toBeHidden();
+    else {
+      await expect(parts.first()).toBeVisible();
+      // Over tools of two lines it stands on the first, as it did.
+      const top = async (selector: string) =>
+        (await page.locator(selector).first().boundingBox())!.y;
+      expect(
+        Math.abs(
+          (await top('[data-slot="sticky-action-bar"]')) -
+            (await top('[data-testid="list-query-row"]')),
+        ),
+      ).toBeLessThanOrEqual(4);
+    }
+  });
+
+test('narrowBy="window" reaches a head in the rows, and stays inside the head that has it', async ({
+  page,
+}) => {
+  const nested = '[data-testid="nested"] [data-testid="list-head-scope"]';
+  await open(page, NESTED, 1440, 900, KEPT);
+  expect(await form(page, nested)).toMatchObject(WIDE);
+  expect((await strip(page, '[data-testid="nested"]')).display).toBe("flex");
+  // The head around it asks its own width: 720px are the wide form in any window.
+  await open(page, NESTED, 744, 900, "inner:window");
+  expect(await form(page, nested)).toMatchObject(PHONE);
+  expect((await strip(page, '[data-testid="outer"]')).display).toBe("flex");
+  await open(page, NESTED, 1440, 900, "inner:window");
+  expect(await form(page, nested)).toMatchObject(WIDE);
+});
+
 test("a head is a container and fills its box, also as a flex item", async ({
   page,
 }) => {

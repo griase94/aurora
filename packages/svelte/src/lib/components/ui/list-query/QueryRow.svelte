@@ -160,6 +160,12 @@
 		 * the failure in the list's place, the ResultLine only announces it.
 		 */
 		errorInBody?: boolean;
+		/**
+		 * `"window"` keeps the form the row had before: the phone form in a window under
+		 * 48rem, the wide one from there, at any width of the row. In a list head the row follows that head.
+		 * @deprecated Drop it; a row answers to its own width.
+		 */
+		narrowBy?: 'window';
 		/** Placed on the row's box. No container name: the row has its own; name one on a box around it. */
 		class?: string;
 	}
@@ -231,6 +237,7 @@
 	} from './row-model.js';
 	import { focusListSearch } from './focus-search.js';
 	import '../_shared/list-forms.css'; // the row as a container, a sort that hides its carriers by the window
+	import { useNarrowBy } from '../_shared/narrow-by.js';
 	import SearchField from './SearchField.svelte';
 	import FacetPopover from './FacetPopover.svelte';
 	import FacetTrigger from './FacetTrigger.svelte';
@@ -286,9 +293,11 @@
 		sumHidden = false,
 		errorInBody = false,
 		heads,
+		narrowBy: ownNarrowBy,
 		class: className,
 		messages: ownMessages,
 	}: QueryRowProps<T> = $props();
+	const narrowBy = useNarrowBy(() => ownNarrowBy);
 	const lf = useListFormat(() => ownMessages);
 	const t = lf.messages;
 
@@ -737,6 +746,7 @@
 	<div
 		class={cn('flex min-w-0 flex-col gap-2', className)}
 		data-slot="query-row"
+		data-narrow-by={narrowBy()}
 		data-anatomy={anatomy}
 		data-tier={tier}
 	>
@@ -813,9 +823,10 @@
 					// line instead of leaving the switch alone on one.
 					lead && 'basis-48',
 					facetsShown && oneLineField,
+					facetsShown && narrowBy() && 'list-wide:@max-[60rem]/qr:max-w-[22rem]',
 					// Before there are facets the field has the line to itself and sends the tools
 					// to one of their own; on a small tablet they share it, while 12rem are left for the field.
-					!facetsShown && tools && 'list-wide:@max-[45rem]/qr:basis-48',
+					!facetsShown && tools && !narrowBy() && 'list-wide:@max-[45rem]/qr:basis-48',
 					rail && 'rail:max-w-[25rem] rail:shrink-0 rail:basis-[25rem]',
 					!phoneSearch && 'list-phone:hidden'
 				)}
@@ -993,6 +1004,7 @@
 	<div
 		class={cn('flex min-w-0 flex-col gap-2', className)}
 		data-slot="query-row"
+		data-narrow-by={narrowBy()}
 		data-tier={tier}
 	>
 		<div

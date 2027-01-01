@@ -14,10 +14,10 @@
 	 * `--list-head-h`, SearchMode, the selection mode) and hands row 1 and
 	 * the state band to the QueryRow: search, facets, sort, views and the
 	 * ResultLine. ListHead owns `sort` and the phone's search placement, so
-	 * they are not part of this object.
+	 * they are not part of this object; nor is `narrowBy`, which is the head's.
 	 */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- ListHead is not generic over the row type; the controller's T only matters to the page.
-	export type ListHeadQuery = Omit<QueryRowProps<any>, 'phoneSearch' | 'sort' | 'lead' | 'tools' | 'class'> & {
+	export type ListHeadQuery = Omit<QueryRowProps<any>, 'phoneSearch' | 'sort' | 'lead' | 'tools' | 'narrowBy' | 'class'> & {
 		/**
 		 * The query layer's components (`LIST_QUERY_PARTS` from
 		 * `list-query/parts.js`). The page that queries hands them in, so
@@ -281,6 +281,12 @@
 		 * Without an AppShell, with `sticky={false}` or in a box of its own that scrolls, "bar" does nothing.
 		 */
 		pinAt?: 'under-bar' | 'bar';
+		/**
+		 * `"window"` keeps the form the head had before: the phone form in a window under
+		 * 48rem, the wide one from there, at any width of the head. What stands inside the head follows it.
+		 * @deprecated Drop it; a head answers to its own width.
+		 */
+		narrowBy?: 'window';
 		/** The list itself: rows, empty state, pagination. */
 		children: Snippet;
 		/** Placed on the head's box. No container name: the head has its own; name one on a box around it. */
@@ -391,6 +397,7 @@
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
 	import { overflowClass } from './tiers.js'; import '../_shared/list-measure.css'; // the cap, --au-list-max-width
 	import '../_shared/list-forms.css'; // the root as a container, the carriers of a form
+	import { useNarrowBy } from '../_shared/narrow-by.js';
 	import { watchBarPlace } from './bar-place.js';
 	import { watchPhoneForm } from './phone-form.js';
 	import { readPageAnchor } from '../_shared/page-anchor.js';
@@ -430,10 +437,12 @@
 		rail: railProp = false,
 		sticky = true,
 		pinAt = 'under-bar',
+		narrowBy: ownNarrowBy,
 		children,
 		class: className,
 		messages: ownMessages,
 	}: ListHeadProps<S> = $props();
+	const narrowBy = useNarrowBy(() => ownNarrowBy);
 	const lf = useListFormat(() => ownMessages);
 	const t = lf.messages;
 
@@ -566,10 +575,13 @@
 	 * Whether the bar is docked: the state band is away then (DOCKED), so the list's
 	 * card keeps its top corners. Asked here, because a `:has()` rule on the list's
 	 * first child, which has no name, would restyle the whole list with every change.
+	 * Asked once when a selection starts or ends and when the head's or the window's
+	 * form changes: a bar that docks later, while the selection runs, is not seen, and
+	 * the card keeps the corners it had.
 	 */
 	let docked = $state(false);
 	$effect(() => {
-		void [handheld, phone]; // a bar may dock from a wider window only
+		void [handheld, phone];
 		docked = selecting && !!rootEl?.querySelector('[data-slot="selection-dock"]');
 	});
 	$effect(() => {
@@ -999,7 +1011,7 @@
 
 <div
 	bind:this={rootEl}
-	data-testid="list-head-scope" data-list-measure="head"
+	data-testid="list-head-scope" data-list-measure="head" data-narrow-by={narrowBy()}
 	class={[
 		'flex min-w-0 flex-col',
 		'[--list-head-h:var(--list-head-top)]',

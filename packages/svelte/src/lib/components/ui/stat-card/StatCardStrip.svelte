@@ -49,6 +49,12 @@
 		summary?: Snippet;
 		/** Accessible name when the strip is a meaningful group. */
 		label?: string;
+		/**
+		 * `"window"` keeps the form the strip had before: two columns in a window under
+		 * 48rem, a row from there, at any width of the strip. In a list head the strip follows that head.
+		 * @deprecated Drop it; a strip answers to its own width.
+		 */
+		narrowBy?: 'window';
 		/** Placed on the outer box. No container name: the strip has its own; name one on a box around it. */
 		class?: string;
 		[key: `data-${string}`]: string | undefined;
@@ -81,6 +87,8 @@
 	 * is money + count + ratio by design. What must not drift is how a number is
 	 * written, not which kind of number it is.
 	 */
+	import { useNarrowBy } from '../_shared/narrow-by.js';
+
 	let {
 		children,
 		orientation = 'horizontal',
@@ -89,9 +97,11 @@
 		collapsible = false,
 		summary,
 		label,
+		narrowBy: ownNarrowBy,
 		class: className,
 		...rest
 	}: StatCardStripProps = $props();
+	const narrowBy = useNarrowBy(() => ownNarrowBy);
 
 	let open = $state(false);
 	const panelId = $props.id();
@@ -131,7 +141,10 @@
 	/** The container, on the frame. A docked strip answers to no phone query: see above. */
 	const frame = $derived(['kpi-cq w-full min-w-0', orientation === 'rail' && 'rail:[--_kpis-box:none]']);
 
-	/** The compact strip's one card: a box inside the container, because a container cannot ask itself. */
+	/**
+	 * The compact strip's one card: a box inside the container, because a container cannot ask
+	 * itself. By the window it is the outer box, which then is no container, as it was before.
+	 */
 	const SURFACE = 'kpis-phone:overflow-clip kpis-phone:rounded-surface kpis-phone:bg-card kpis-phone:shadow-elev-1';
 
 	/**
@@ -158,10 +171,11 @@
 		data-density="compact"
 		aria-label={label}
 		role={label ? 'group' : undefined}
-		class={[frame, className]}
+		class={[narrowBy() ? SURFACE : frame, className]}
+		data-kpis-narrow-by={narrowBy()}
 		{...rest}
 	>
-	<div class={SURFACE}>
+	<div class={[!narrowBy() && SURFACE]}>
 		<!-- Above the summary, with a hairline of its own — the plate's
 		     `.lkm-meter` (`listenkopf-v2-mobile.html:482`). The meter itself
 		     decides its inset: full-bleed runs the first segment into the card's
@@ -232,7 +246,7 @@
 				collapsible && !open && 'kpis-phone:invisible kpis-phone:grid-rows-[0fr]'
 			]}
 		>
-			<div class="min-h-0 min-w-0 kpis-phone:overflow-clip">
+			<div class={['min-h-0 min-w-0 kpis-phone:overflow-clip', narrowBy() && 'kpi-cq']}>
 				<div
 					data-testid="kpi-strip-cells"
 					class={['kpi-cells', COMPACT_CELLS, collapsible && 'kpis-phone:border-t kpis-phone:border-hairline']}
@@ -248,7 +262,7 @@
 	     style of its own. It is the outer element, so a caller's `class`
 	     (placement: col-span, self-*, order-*) lands here; the attributes
 	     stay on the strip itself. -->
-	<div data-list-measure="" class={[frame, className]}>
+	<div data-list-measure="" class={[frame, className]} data-kpis-narrow-by={narrowBy()}>
 		<div
 			data-slot="stat-card-strip"
 			data-orientation={orientation}
@@ -273,7 +287,7 @@
 		   under a larger caption in the cards. One column then:
 		   every tile full width, the odd last tile no longer spans, its figure
 		   sized from its own width, and the compact dividers horizontal only. */
-		@container kpis (max-width: 17rem) {
+		@container kpis-box (max-width: 17rem) {
 			.kpi-cells {
 				grid-template-columns: minmax(0, 1fr);
 			}

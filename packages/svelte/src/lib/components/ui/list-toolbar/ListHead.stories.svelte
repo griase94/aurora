@@ -189,19 +189,19 @@
 				date: "2026-09-15",
 				ruling:
 					"ListHead replaces PageHeader + ListToolbar on every list; the order hero → KPI → tools → list belongs to the Kit, not the page.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:323",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:329",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1295",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1307",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1684",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1696",
 			},
 			{
 				date: "2026-09-28",
@@ -242,6 +242,7 @@
 				description:
 					"Row 1 or a line of its own — measured, not chosen: from 1280 up the row cannot hold five counted chips beside the search: at 1440 it stands at its 1136 cap and they still spill (ListHead.svelte:203-214).",
 			},
+			narrowBy: { type: "string", control: false, table: { disable: true } }, // the deprecated way back, for the width spec
 			rail: { control: "boolean" },
 			sticky: { control: "boolean" },
 			title: { control: "text" },
@@ -734,16 +735,19 @@
 </Story>
 
 <!-- A narrow head in the rows of a wide one: the nearest one answers. For the width spec. -->
-<Story name="Nested forms" exportName="NestedForms" asChild>
+<Story name="Nested forms" exportName="NestedForms" argTypes={{ inner: { type: "string", control: false, table: { disable: true } } } as never}>
+	{#snippet template(args)}
+	{@const a = args as unknown as { narrowBy?: "window"; inner?: "window" }}
 	{#snippet strip()}<StatCardStrip children={kpiCards} />{/snippet}
 	{#snippet nested()}
 		<div data-testid="nested" class="max-w-full" style:width="400px">
-			<ListHead title="Mitglieder" kpi={strip} search={SEARCH} sort={sortControl} children={listBody} />
+			<ListHead title="Mitglieder" narrowBy={a.inner} kpi={strip} search={SEARCH} sort={sortControl} children={listBody} />
 		</div>
 	{/snippet}
 	<div data-testid="outer">
-		<ListHead title="Mitglieder" kpi={strip} search={SEARCH} sort={sortControl} children={nested} />
+		<ListHead title="Mitglieder" narrowBy={a.narrowBy} kpi={strip} search={SEARCH} sort={sortControl} children={nested} />
 	</div>
+	{/snippet}
 </Story>
 
 <!--
@@ -965,7 +969,7 @@
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:705) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:717) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>

@@ -38,9 +38,11 @@ describe("the forms of a list's parts", () => {
     expect(variant("list-wide")).toMatch(
       /@media \(width >= 48rem\) \{ &:where/,
     );
-    // A strip of key figures is always its own box.
+    // A strip of key figures is its own box, unless it is kept by the window.
     for (const name of ["kpis-phone", "kpis-wide"])
-      expect(variant(name)).not.toContain("@media");
+      expect(variant(name)).toMatch(
+        /@media \(width (?:<|>=) 48rem\) \{ &:where\(\[data-kpis-narrow-by\]/,
+      );
   });
 
   it("no part asks its container for the form in its own words", () => {

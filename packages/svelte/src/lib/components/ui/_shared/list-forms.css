@@ -3,7 +3,9 @@
 
    1. The part as a container: `list-phone:` and `list-wide:` ask it
    (styles/list-variants.css). A query row that a ListHead draws leaves the answer to
-   the head. A strip of key figures has a name of its own (`kpis-phone:`).
+   the head. A strip of key figures has a name of its own (`kpis-phone:`), and
+   `kpis-box` for what hangs on its width alone. With the deprecated
+   `narrowBy="window"` a part is no such container: the window answers by itself.
 
    2. The carrier of a form. ListHead and QueryRow draw a snippet once per form
    and show the one of the form they have.
@@ -39,12 +41,30 @@
   [data-list-measure="head"] {
     --_list-line-gap: var(--au-list-line-gap, 1rem);
   }
+
+  /* `narrowBy="window"` is the old look as a whole: these three too. */
+  [data-narrow-by] {
+    --au-list-line-gap: 0.5rem;
+    --au-list-quick-align: center;
+    --au-list-selection-align: flex-start;
+  }
+
+  /* One column for a very narrow strip was a phone's alone there. */
+  [data-kpis-narrow-by] {
+    --_kpis-box: none;
+  }
+
+  @media (width < 48rem) {
+    [data-kpis-narrow-by] {
+      --_kpis-box: kpis-box;
+    }
+  }
 }
 
 /* The containers. Their names win over one an app puts in `class`: without its own a part
    would show both forms. */
 @layer utilities {
-  [data-list-measure="head"][data-list-measure] {
+  [data-list-measure="head"][data-list-measure]:not([data-narrow-by]) {
     container: list / inline-size;
   }
 
@@ -52,12 +72,13 @@
     container: qr list / inline-size;
   }
 
-  [data-slot="toolbar-row"] > [data-slot="query-row"][data-slot] {
+  [data-slot="toolbar-row"] > [data-slot="query-row"][data-slot],
+  [data-slot="query-row"][data-narrow-by][data-narrow-by] {
     container-name: qr;
   }
 
   .kpi-cq.kpi-cq {
-    container: var(--_kpis-box, kpis) / inline-size;
+    container: var(--_kpis-box, kpis kpis-box) / inline-size;
   }
 
   /* The field beside the buttons above: its own height is a utility. */

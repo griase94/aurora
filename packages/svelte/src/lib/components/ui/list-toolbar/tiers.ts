@@ -170,7 +170,7 @@ export function hasOverflowAt(
 ): boolean {
   return actions.some((a) => {
     if (a.inlineFrom === "never") return true;
-    if (bp === "base") return true; // below md nothing is inline
+    if (bp === "base") return true; // in the phone form nothing is inline
     if (bp === "md") return a.inlineFrom === "lg" || a.inlineFrom === "xl";
     if (bp === "lg") return a.inlineFrom === "xl";
     return false; // ≥ xl everything but 'never' is inline
@@ -199,9 +199,9 @@ export function overflowClass(
 /**
  * The sum of the counts an action list carries.
  *
- * The ⋯ trigger uses it for the badge it wears BELOW md, where every action is
+ * The ⋯ trigger uses it for the badge it wears in the phone form, where every action is
  * collapsed and the number is the reason to open the menu at all („2 warten").
- * Above md the same information is a plain dot — see {@link overflowDotClass}.
+ * In the wide form the same information is a plain dot — see {@link overflowDotClass}.
  */
 export function overflowCount(actions: readonly ToolbarAction[]): number {
   return actions.reduce((sum, a) => sum + (a.count ?? 0), 0);

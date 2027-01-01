@@ -123,8 +123,8 @@
       "money-range-facet": viaTrigger,
       "flag-facet": viaTrigger,
       "filter-sheet": {
-        en: "Below md the facets move into one sheet behind „Filter (n)“: set the stage to 390 to see it.",
-        de: "Unter md wandern die Facetten in ein Sheet hinter „Filter (n)“: die Bühne auf 390 stellen, um es zu sehen.",
+        en: "In the phone form the facets move into one sheet behind „Filter (n)“: set the stage to 390 to see it.",
+        de: "In der Telefon-Form wandern die Facetten in ein Sheet hinter „Filter (n)“: die Bühne auf 390 stellen, um es zu sehen.",
       },
       "facet-rail": {
         en: "From 2240 px with `rail`, the facets dock beside the list; only the search stays in the row.",

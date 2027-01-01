@@ -204,6 +204,7 @@
 	name="List page"
 	exportName="ListPage"
 	argTypes={{
+		narrowBy: { type: "string", control: false, table: { disable: true } }, // the deprecated way back, for the width spec
 		selecting: { control: "boolean", description: "Story arg, not a component prop: a selection runs." },
 		filtered: { control: "boolean", description: "Story arg, not a component prop: a filter is set." },
 		tools: { control: "boolean", description: "Story arg, not a component prop: a view switch and two actions." },
@@ -211,11 +212,12 @@
 	args={{ selecting: false, filtered: false, tools: true } as never}
 >
 	{#snippet template(args)}
-		{@const a = args as unknown as { selecting: boolean; filtered: boolean; tools: boolean }}
+		{@const a = args as unknown as { narrowBy?: "window"; selecting: boolean; filtered: boolean; tools: boolean }}
 		{#snippet body()}
 			{#key `${a.selecting} ${a.filtered}`}
 				<QueryScreen
 					kind="members"
+					narrowBy={a.narrowBy}
 					selectionBar={QuerySelectionBar}
 					figures
 					tools={a.tools}

@@ -11,8 +11,15 @@
   `density="compact"` one card with hairlines.
 - The cards of a strip from 34 to 45rem wide may go down to 120 px, so five can stand in one row where they stood
   4 + 1.
-- The old forms at these widths cannot be kept. There is nothing to set, and a head in a narrow column needs
-  nothing.
+- To keep the old form for now, set `narrowBy="window"` on the `ListHead`, and on a `QueryRow` or a
+  `StatCardStrip` that stands in no head: the phone form in a window under 768 px, the wide one from there,
+  at any width of the part. What stands inside follows it, a head in the rows too. The upgrade command sets it.
+- `narrowBy` is deprecated from the start, with `"window"` as its only value: it is there for moving over, and
+  the next cleanup release takes it out. Take the new form list by list and drop the prop.
+- `narrowBy="window"` is the old look as a whole. It brings back the cap of the search, the place of a selection
+  on the first of two lines, the 8 px between the lines and the place of a quick row's name as well, without the
+  recipes of their own, and it makes the head no size container. Only the list that moved when a selection
+  started does not come back.
 - `ResultLine`, `ListStateLine` and `ViewTabs` inside a head or a query row have its form; outside one they ask
   the window, as before.
 - With a selection a head in its phone form shows no views and no quick rows, in a narrow column of a wide
@@ -33,7 +40,7 @@
   fill and collapse: give that box a width. A query row and a strip of cards needed one before.
 - Find: `grep -rnE "<(ListHead|QueryRow|StatCardStrip)" src`, a style or a test that reads the pinned line,
   `grep -rnE "list-head-bar|data-stuck" src tests e2e`, a test of a small tablet,
-  `grep -rnE "width: ?(5[89]|6[0-9]|7[0-5])[0-9]\b" tests e2e`, and in the snippets you pass to `filter`,
+  `grep -rnE "(57[6-9]|5[89][0-9]|6[0-9]{2}|7[0-5][0-9]|76[0-7])" tests e2e`, and in the snippets you pass to `filter`,
   `sort`, `primary` and `lens`: `grep -rnE "max-md:|\bmd:" src`.
 - The head is a size container now, around your rows too. A container variant without a name (`@lg:`,
   `@max-md:`) and a `cqi` length in its children resolve against the head where no nearer container stands;
@@ -47,8 +54,10 @@
   its form. On the snippet's outermost element they are harmless now. Deeper inside, or written
   `hidden md:flex`, they lose the filter in a head whose form the window does not share. A class that has to
   know the form asks `list-phone:` or `list-wide:`, two variants of the library's stylesheet.
-- `inlineClass` and `menuClass` still ask the window at every tier. A row of your own that uses them needs
-  no change, inside a head too.
+- `inlineClass` and `menuClass` still ask the window at every tier. A row of your own that uses the two
+  together needs no change, inside a head too. One that pairs `inlineClass("md")` with
+  `<ToolbarOverflow placement="row">` can lose an action in a window under 768 px: the overflow follows the head
+  and leaves `md` to the row, and the class hides it there. Use `<ToolbarActions>` for the actions of that row.
 - Do: take content widths off the box around a head or a strip, and padding, ground and corners off a
   compact strip's `class`.
 - Do: change tests that expect the phone form in a window from 576 px: there the search is a field and no
@@ -122,8 +131,11 @@
       "was": "A list head took its form from the window. On a small tablet it had a phone's: icons on a pinned title line, the filters behind one button. In a narrow column of a wide window it spread its tools over many lines.",
       "now": "From 544 px of its own width it has the wide form: the search, the filters and the sort stand open, and the head scrolls away. Under that it has the phone form, in a wide window too. It fills its box, which needs a width of its own, and is a size container for its rows.",
       "keep": {
-        "none": "defect",
-        "why": "A component answers to the width of its container, not to the window (DESIGN.md, C-RESP-1). The list's parts still asked the window: a head with room for its tools hid them, and one without room spread them over many lines."
+        "prop": {
+          "component": "ListHead",
+          "name": "narrowBy",
+          "value": "window"
+        }
       },
       "story": "components-data-display-listhead--own-width",
       "design": ["lists"]
@@ -134,8 +146,11 @@
       "was": "A query row took its form from the window: on a small tablet the filters stood behind one button, in a narrow column of a wide window each group of tools on a line of its own.",
       "now": "From 544 px of its own width the search, the filters and the sort stand open; under that the filters stand behind one button, and with a selection the views and the quick rows step aside.",
       "keep": {
-        "none": "defect",
-        "why": "A component answers to the width of its container, not to the window (DESIGN.md, C-RESP-1). The list's parts still asked the window: a row with room for its filters hid them, and one without room spread them over many lines."
+        "prop": {
+          "component": "QueryRow",
+          "name": "narrowBy",
+          "value": "window"
+        }
       },
       "story": "components-data-display-list-query-queryrow--list-page",
       "design": ["lists"]
@@ -143,11 +158,14 @@
     {
       "components": ["stat-card"],
       "look": "changed",
-      "was": "A strip of key figures had two columns in every window under 768 px. In a narrow column of a wide window its cards wrapped as they fitted, 2 + 2 or 3 + 1. The `class` of a compact strip styled its card.",
-      "now": "From 544 px of its own width the cards stand in a row, four side by side on a small tablet; under that they have two columns, and with `density=\"compact\"` one card with hairlines. The `class` of a compact strip places the box around that card, and the strip fills its box.",
+      "was": "A strip of key figures had two columns in every window under 768 px. In a narrow column of a wide window its cards wrapped as they fitted, 2 + 2 or 3 + 1. A card was at least 160 px wide, so in a strip of 34 to 45rem five stood 4 + 1. The `class` of a compact strip styled its card.",
+      "now": "From 544 px of its own width the cards stand in a row, four side by side on a small tablet. In a strip of 34 to 45rem a card may go down to 120 px, so five stand in one row; under that they have two columns, and with `density=\"compact\"` one card with hairlines. The `class` of a compact strip places the box around that card, and the strip fills its box.",
       "keep": {
-        "none": "defect",
-        "why": "A component answers to the width of its container, not to the window (DESIGN.md, C-RESP-1). The list's parts still asked the window: a strip with room for a row broke it into two, and one without room broke it unevenly."
+        "prop": {
+          "component": "StatCardStrip",
+          "name": "narrowBy",
+          "value": "window"
+        }
       },
       "story": "components-data-display-statcardstrip--playground",
       "design": ["lists"]
