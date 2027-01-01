@@ -4273,13 +4273,14 @@ function screenLines(): string[] {
   ];
 }
 
-/** The look axes in llms.txt: each attribute with its values, linked to the theming page. */
+/** The look axes in llms.txt: each attribute with the values it offers (a deprecated one is left out), linked to the theming page. */
 function lookAxisLines(base: string): string[] {
   return [
     "## Look axes",
     "",
     ...lookAxes.map(([, axis]) => {
       const values = [...axis.presets, "custom"]
+        .filter((p) => !axis.about[p]?.deprecated)
         .map((p) => `\`${p}\`${p === axis.default ? " (default)" : ""}`)
         .join(", ");
       return `- [${axis.attribute}](${base}/p/foundations-theming-and-brands.md): ${values}; on the root or any element, the nearest wins. Knobs: \`lookAxes\` in kit.json.`;

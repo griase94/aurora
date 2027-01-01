@@ -437,9 +437,9 @@
       "name": "Critical Button",
       "kind": "button",
       "refersTo": "button-critical",
-      "description": "A destructive commit: a fill in the tone, flat at the default depth.",
+      "description": "A destructive commit: a fill in the tone, raised in its own hue at the default depth.",
       "html": "<button type=\"button\" class=\"ds-btn-critical\">Delete record</button>",
-      "css": ".ds-btn-critical { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-critical-fill, #dc2626); color: var(--au-critical-on-fill, #ffffff); } .ds-btn-critical:hover { background: var(--au-critical-fill-hover, #b91c1c); } .ds-btn-critical:active { background: var(--au-critical-fill-hover, #b91c1c); } .ds-btn-critical:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-critical:active { scale: 0.98; } }"
+      "css": ".ds-btn-critical { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-critical-fill, #dc2626); color: var(--au-critical-on-fill, #ffffff); box-shadow: var(--au-button-critical-elev, inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(220 38 38 / 0.3), 0 5px 14px -6px rgb(220 38 38 / 0.36)); } .ds-btn-critical:hover { background: var(--au-critical-fill-hover, #b91c1c); box-shadow: var(--au-button-critical-elev-hover, inset 0 1px 0 rgb(255 255 255 / 0.22), 0 2px 4px rgb(220 38 38 / 0.34), 0 10px 22px -8px rgb(220 38 38 / 0.46)); } .ds-btn-critical:active { background: var(--au-critical-fill-hover, #b91c1c); box-shadow: var(--au-button-critical-press, 0 1px 1px rgb(220 38 38 / 0.34), inset 0 2px 5px -1px rgb(0 0 0 / 0.24)); } .ds-btn-critical:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-critical:active { scale: 0.98; } }"
     },
     {
       "name": "Field",
@@ -542,7 +542,7 @@
       },
       {
         "name": "The One Lit Action Rule",
-        "body": "A view has one primary button, and its depth is the system's signature, the same in every depth an app can choose. What stands beside it has the app's depth (`data-aurora-depth`), by default a contact shadow under the neutral button and nothing under critical and success. A dialog is a view of its own.",
+        "body": "A view has one primary button, and its depth is the system's signature, the same in every depth an app can choose. What stands beside it has the app's depth (`data-aurora-depth`), by default the primary's grammar in the own hue of critical and success, and a contact shadow under the neutral button. So a red or green commit stands where it is the one commit of its view; beside a primary it is quiet (a tint or an outline). A dialog is a view of its own.",
         "section": "elevation"
       },
       {

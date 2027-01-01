@@ -568,8 +568,8 @@ export const RENAMED_SLOTS: Readonly<Record<string, string>> = {
 /**
  * A primary button without lift: spread these over a brand's values
  * (`{ ...brand.values, ...FLAT_PRIMARY }`). Set `data-aurora-depth="flat"` with
- * it, then no button is raised: under the default a secondary button would have
- * a shadow and the primary none. The fill keeps its two colours; a brand that wants one
+ * it, then no button is raised: under the default the buttons beside it would be
+ * raised and the primary flat. The fill keeps its two colours; a brand that wants one
  * sets its partner to its fill. The glow of a selected pill
  * (`--au-glow-brand`) is a slot of its own and stays. The primary's completion
  * moment keeps its check and loses its glow, which is the hover shadow; set

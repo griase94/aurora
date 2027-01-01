@@ -185,16 +185,15 @@ out keeps the value of the scope around it, or the default's:
 
 ### Depth
 
-`data-aurora-depth` sets how far a button is raised off its ground. Each value
-adds one thing to the one before it.
+`data-aurora-depth` sets how far a button is raised off its ground.
 
-| Value     | What it is for                                                                                                                                  |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `flat`    | tone and line: of the buttons, only the primary is raised                                                                                       |
-| `soft`    | the default, and what a Button looks like without the attribute: a secondary one rests on a contact shadow, critical and success are flat fills |
-| `raised`  | `soft`, and critical and success are raised the way the primary is, with a lip and a drop in their own colour                                   |
-| `plastic` | `raised`, and a secondary Button is a key: a top light, a face and an underside                                                                 |
-| `custom`  | nothing is set: the element sets the knobs itself                                                                                               |
+| Value     | What it is for                                                                                                                                                                                                    |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flat`    | tone and line: of the buttons, only the primary is raised                                                                                                                                                         |
+| `raised`  | the default, and what a Button looks like without the attribute: critical and success are raised the way the primary is, with a lip and a drop in their own colour, and a secondary one rests on a contact shadow |
+| `custom`  | nothing is set: the element sets the knobs itself                                                                                                                                                                 |
+| `soft`    | deprecated: only the contact shadow under a secondary Button; critical and success are flat fills. Use `raised` or `flat`                                                                                         |
+| `plastic` | deprecated: `raised`, and a secondary Button is a key with a top light, a face and an underside. Use `raised`                                                                                                     |
 
 <Canvas of={Stories.Depth} sourceState="none" withToolbar={false} />
 <Controls of={Stories.Depth} />
@@ -207,7 +206,7 @@ part:
 ```html
 <html data-aurora-brand="aurora" data-aurora-depth="flat">
   …
-  <section data-aurora-depth="plastic">…</section>
+  <section data-aurora-depth="raised">…</section>
 </html>
 ```
 
@@ -231,12 +230,13 @@ out keeps the value of the scope around it, or the default's:
   built around, so it keeps its full depth in every value. A brand still moves
   it, through its own slots: `--au-button-primary-lip`, `-elev`, `-elev-hover`
   and `-press`.
-- **What `flat` is.** Secondary, critical and success buttons look as they did
-  before the axis.
-- **Which value.** `raised` looks like `soft` until a critical or success button
-  is on the screen; beside one, the primary leads by its fill, no longer by its
-  depth. `plastic` suits forms and panels. In a list toolbar a secondary Button
-  would be a key among toolbar buttons that stay outlines.
+- **Which value.** `raised` gives a commit in its own colour, a deletion or an
+  approval, the grammar of the primary; beside a primary, the primary leads by its fill
+  and no longer by its depth. `flat` is for an app of tone and line, where the
+  primary alone is raised.
+- **The deprecated values** work until a cleanup release. A custom scope keeps their
+  look: `soft` is `--au-depth-commit: 0%`, `--au-depth-contact: 100%` and
+  `--au-depth-key: 0%`, `plastic` is all three at `100%`.
 - **What has no depth.** The tinted, ghost and link looks; a primary with a fill of its own
   (`--au-button-fill`), which has no glow either; toolbar buttons, which wear the
   secondary's edge, and the sort button beside them, in every value. A
@@ -248,7 +248,7 @@ out keeps the value of the scope around it, or the default's:
 
 A brand takes the lift off its primary button with
 `FLAT_PRIMARY`. Set `data-aurora-depth="flat"` with it, then no button is raised:
-under the default a secondary button would have a shadow and the primary none.
+under the default the buttons beside it would be raised and the primary flat.
 It has a cost: the one action a screen is built around no longer stands out by
 depth, only by its colour. Two glows are separate. A selected pill keeps its own,
 the slot `--au-glow-brand`. The completion moment of the primary keeps its check

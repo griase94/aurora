@@ -108,7 +108,11 @@ const CASES = Object.keys(BRANDS).flatMap((brand) =>
 );
 
 describe.each(CASES)("$set, $brand brand", ({ brand, looks }) => {
-  const maps = brandTokenMaps(BRANDS[brand], TOKENS, looks);
+  // The fixture knows the red and green buttons flat, as the default depth had them then.
+  const maps = brandTokenMaps(BRANDS[brand], TOKENS, {
+    ...looks,
+    depth: "soft",
+  });
   it.each(["light", "dark"] as const)(
     "%s: every status and chart colour is what it was, but the ones named above",
     (mode) => {

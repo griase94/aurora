@@ -133,8 +133,13 @@ export interface LookAxis {
    * knobs itself.
    */
   presets: readonly string[];
-  /** Per preset: what it is for, and what it still guarantees. */
-  about: Readonly<Record<string, { for: string; promises: string }>>;
+  /**
+   * Per preset: what it is for, and what it still guarantees. `deprecated` names what
+   * to use instead; such a preset works until a cleanup release.
+   */
+  about: Readonly<
+    Record<string, { for: string; promises: string; deprecated?: string }>
+  >;
   /** The preset that applies outside every scope of the axis. */
   default: string;
   /** The preset every scope takes under `prefers-contrast: more`, if any. */
@@ -201,22 +206,26 @@ export const LOOK_AXES = {
           "Secondary, critical and success buttons paint no shadow; the primary keeps its depth unless the brand spreads `FLAT_PRIMARY`.",
       },
       soft: {
-        for: "The default: a secondary Button rests on a contact shadow; critical and success are flat fills.",
+        for: "A secondary Button rests on a contact shadow; critical and success are flat fills.",
         promises:
           "Only the secondary look gains a shadow; critical and success paint what `flat` paints.",
+        deprecated:
+          "Use `raised` or `flat`, or `custom` with `--au-depth-commit: 0%`, `--au-depth-contact: 100%` and `--au-depth-key: 0%`.",
       },
       raised: {
-        for: "Every filled commit is raised the way the primary is: critical and success wear a lip and a drop in their own colour.",
+        for: "The default: every filled commit is raised the way the primary is. Critical and success wear a lip and a drop in their own colour, a secondary Button rests on a contact shadow.",
         promises:
-          "Everything `soft` does; the primary, critical and success looks share one grammar. The axis gives depth only to what can be pressed.",
+          "The primary, critical and success looks share one grammar. The axis gives depth only to what can be pressed.",
       },
       plastic: {
         for: "A tactile look: a secondary Button is a key with a top light, a face and an underside.",
         promises:
           "Everything `raised` does; toolbar buttons, fields and surfaces are unchanged.",
+        deprecated:
+          "Use `raised`, or `custom` with `--au-depth-commit`, `--au-depth-contact` and `--au-depth-key` at `100%`.",
       },
     },
-    default: "soft",
+    default: "raised",
   },
   tones: {
     attribute: "data-aurora-tones",

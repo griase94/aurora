@@ -1193,6 +1193,15 @@ describe("look axes", () => {
         });
     };
 
+    it("raises by default, and offers no value it has deprecated", () => {
+      expect(LOOK_AXES.depth.default).toBe("raised");
+      expect(
+        Object.entries<{ deprecated?: string }>(LOOK_AXES.depth.about)
+          .filter(([, about]) => !about.deprecated)
+          .map(([preset]) => preset),
+      ).toEqual(["flat", "raised"]);
+    });
+
     it("moves these knobs", () => {
       expect(
         Object.fromEntries(knobsOf("depth").map((k) => [k.name, k.presets])),
