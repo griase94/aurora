@@ -290,7 +290,7 @@ describe("DateCalendar — plate v2 anatomy", () => {
 describe("DateCalendar — year select", () => {
   it("offers ten years back and one forward by default", () => {
     const { getByTestId } = render(DateCalendar, {
-      props: { value: "2026-05-15", onselect: vi.fn() },
+      props: { value: "2026-05-15", today: "2026-05-20", onselect: vi.fn() },
     });
     const options = Array.from(
       (getByTestId("date-calendar-year") as HTMLSelectElement).options,
