@@ -2,7 +2,7 @@
 	import type { StatusMessages } from '../skeleton/messages.js';
 	import { cn } from '../../../utils.js';
 	import { CARD_SURFACE } from '../card-class.js';
-	import { getContext, setContext, type Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import { Skeleton } from '../skeleton/index.js';
 	import type { EntityRowPhoneLayout } from './phone-layout.js';
 
@@ -65,17 +65,11 @@
 		class?: string;
 		'data-testid'?: string;
 	}
-
-	const VARIANT_KEY = Symbol('entity-list-variant');
-
-	/** The variant of the EntityList around a row, or undefined outside one. */
-	export function entityListVariant(): EntityListVariant | undefined {
-		return getContext<(() => EntityListVariant) | undefined>(VARIANT_KEY)?.();
-	}
 </script>
 
 <script lang="ts">
 	import { statusMessages } from '../skeleton/messages.js';
+	import { setEntityListVariant } from './list-variant.js';
 	import { setListPhoneLayout } from './phone-layout.js';
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { tick } from 'svelte';
@@ -110,7 +104,7 @@
 	}: EntityListProps = $props();
 	const t = useMessages(statusMessages, () => ownMessages);
 
-	setContext(VARIANT_KEY, () => variant);
+	setEntityListVariant(() => variant);
 	setListPhoneLayout(() => phoneLayout);
 
 	/**

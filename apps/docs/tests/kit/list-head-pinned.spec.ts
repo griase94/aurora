@@ -337,11 +337,17 @@ const pinnedHeads = (page: Page) =>
   page.evaluate(() =>
     [
       ...document.querySelectorAll(
-        ':is([data-month-group] > header, [data-slot="entity-list-header"])[data-stuck]',
+        ':is([data-slot="list-group-head"], [data-slot="entity-list-header"])[data-stuck]',
       ),
     ]
       .filter((el) => el.checkVisibility())
-      .map((el) => el.getBoundingClientRect().top)
+      // A month's head leaves a strip of the page's ground (8 px) over itself,
+      // and that strip begins at the line.
+      .map(
+        (el) =>
+          el.getBoundingClientRect().top -
+          (el.matches('[data-slot="list-group-head"]') ? 8 : 0),
+      )
       .filter((top) => top >= 0),
   );
 
@@ -541,10 +547,9 @@ for (const scroll of ["document", "main"]) {
           getComputedStyle(main).overflowY === "auto"
             ? main
             : document.scrollingElement!;
-        const list =
-          document.querySelector<HTMLElement>(
-            "[data-month-group]",
-          )!.parentElement!;
+        const list = document.querySelector<HTMLElement>(
+          '[data-slot="grouped-list"]',
+        )!;
         list.style.overflow = "hidden";
         list.style.height = "3000px";
         const over = box.scrollHeight - box.clientHeight - want;

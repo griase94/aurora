@@ -15,6 +15,7 @@
 	import { Button } from "../button/index.js";
 	import { StatCard, StatCardStrip } from "../stat-card/index.js";
 	import { EntityList, EntityRow } from "../entity-row/index.js";
+	import { GroupedList, ListGroup } from "../grouped-list/index.js";
 	import { AppShell } from "../app-shell/index.js";
 	import { Banner } from "../banner/index.js";
 	import { PageHeader } from "../page-header/index.js";
@@ -24,7 +25,6 @@
 	import { MultiselectChip } from "../multiselect-chip/index.js";
 	import { SelectionBar } from "../selection-bar/index.js";
 	import { Checkbox } from "../checkbox/index.js";
-	import MonthGroup from "$kit/stand-ins/MonthGroup.svelte";
 	import FilterChips from "../FilterChips.svelte";
 	import { formatMoney } from "../money/money.svelte";
 	import { statefulPushState, pageAt } from "$kit/fixtures/router.svelte.js";
@@ -887,13 +887,13 @@
 								{@render invoiceRows(months.flatMap((m) => m.rows), selecting)}
 							</EntityList>
 						{:else}
-							<div class="flex flex-col gap-4">
+							<GroupedList label="Invoices">
 								{#each months as m (m.month)}
-									<MonthGroup label={m.month} subtotalCents={m.rows.reduce((sum, r) => sum + r.cents, 0)}>
-										<EntityList label={m.month}>{@render invoiceRows(m.rows, selecting)}</EntityList>
-									</MonthGroup>
+									<ListGroup title={m.month} figure={formatMoney(m.rows.reduce((sum, r) => sum + r.cents, 0), "always")}>
+										{@render invoiceRows(m.rows, selecting)}
+									</ListGroup>
 								{/each}
-							</div>
+							</GroupedList>
 						{/if}
 						{#if selecting}
 							<SelectionBar placement="dock" count={picked.length} commitLabel="Send reminders" oncommit={stopPicking} onexit={stopPicking} />

@@ -1364,6 +1364,8 @@
     min-inline-size: 0;
     outline: none;
     background: var(--au-app-shell-main-surface, transparent);
+    /* What a pinned head shows beside its round corners. */
+    --au-page-ground: var(--au-app-shell-main-surface, var(--_ground));
   }
 
   /* As the scroller main is a tab stop, so it shows where focus is. */

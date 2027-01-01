@@ -1,0 +1,204 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+} from "$kit-blocks";
+import * as Stories from "./GroupedList.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+One long list, cut into groups by a word everyone knows. The head of the group one is reading
+stays in sight until the next one takes its place.
+
+| You want to …                                     | Use                                  |
+| ------------------------------------------------- | ------------------------------------ |
+| list rows by month, letter or place               | `GroupedList` with `ListGroup`       |
+| list rows of one kind without groups              | `EntityList`                         |
+| say what a group comes to                         | `figure` and `figureLabel`           |
+| act on a whole group                              | `actions`                            |
+| show a feed of a thousand rows                    | `estimatedRows` on every group       |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- `GroupedList` takes the place of `EntityList` around the rows. Never put an `EntityList`
+  inside a group.
+- A row is an `EntityRow` with `role="listitem"`, or a list item of your own.
+- On a page the list needs no `Card` around it, it brings its surface. Where it belongs to a card with a
+  title of its own, put it into a `Card` with `inset="none"`, and it draws none.
+- Group by what people look for, and name the group with that word.
+- Work the figure out yourself. The list adds nothing up.
+
+```svelte
+<GroupedList label="Bookings">
+  <ListGroup title="September 2026" description="8 bookings" figure="+€1,240.50" figureLabel="Net">
+    <EntityRow role="listitem" title="Brake pads" />
+  </ListGroup>
+</GroupedList>
+```
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- When a long list falls into groups that people know by one word: months, first letters, places.
+- When a group comes to a sum or a count that belongs to its name.
+
+**No**
+
+- Around rows without groups.
+- For groups of one row each: the heads then say more than the rows.
+- For column headings over the rows, or a table with group rows.
+
+**Instead**
+
+- Rows without groups → `EntityList`.
+- Several columns under column headings → `ui/table`.
+- Events in order of time, one story → `ui/timeline`.
+
+**Ask first**
+
+- Do people look for the group, or only for the row? Without the first, leave the groups out.
+- Does a group need its own sum? Then `figure`, with a `figureLabel` that says what it is.
+
+**Also called**
+
+- grouped list, month groups, sectioned list, letter index list
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### On a whole page
+
+<Canvas of={Stories.OnAPage} sourceState="none" withToolbar={false} />
+
+The head pins under a `ListHead`, and without one under the bar of the `AppShell`. A bar of your own
+sets `--list-head-h`, its height with all that is pinned above it, on an element around the list. In a
+box that scrolls by itself the head pins at the top of the box; a bar inside that box sets the property
+inside it too.
+
+On a phone, the list's own page shows the head under the pinned bar:
+
+<Canvas of={Stories.Pinned} sourceState="none" withToolbar={false} />
+
+### Heads
+
+<Canvas of={Stories.Heads} sourceState="none" withToolbar={false} />
+
+`head="tint"`, the default, keeps all groups in one surface, each under a rounded tinted band: months are
+found quickly, and the list stays one sheet. `head="card"` makes each group a card with a larger title and
+figure, for a page of few groups whose figures matter most. Take one of them for all lists of an app.
+
+### Card and bare
+
+<Canvas of={Stories.InACard} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.InASheet} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Bare} sourceState="none" withToolbar={false} />
+
+With `variant="card"`, the default, the list brings its surface.
+`variant="bare"` has none, for a
+list that runs to the edges of a phone. Inside a `Card`, a `Sheet`, a `Dialog` or a `Popover` the
+list is bare by itself, so there is never a frame in a frame.
+
+A pinned head paints the ground around the list beside its round corners. In an `AppShell` that is the
+shell's. A page with another
+ground, a gradient too, names it with `--au-grouped-list-ground` on an element around the list. A gradient
+fills the window and stands still, as the pinned bars take it.
+
+### Hand over
+
+<Canvas of={Stories.Handover} sourceState="none" withToolbar={false} />
+
+The next head pushes the last one up and off, and nothing of a row is read in or above it.
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+While `loading`, the list is busy and draws skeleton rows in place of its groups. Where nothing is
+there to group, draw no list: an `EmptyState` stands in its place, and a failure is a `Callout`.
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.LongWords} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+The head answers to its own width. A long title wraps, and the figure with it. Without an action,
+the figure ends on the line of the rows' amounts. Below 30rem of the head, only screen readers get `figureLabel`.
+
+For a long feed give every group `estimatedRows`, about as many rows as it draws: the browser then
+lays out rows only once they come near.
+
+## 07 Accessibility
+
+**Sets**: the list is a group named by `label`. Each group has a heading at `headingLevel`
+(2 by default), so a screen reader goes from group to group by headings, then the figure with its
+label, then the actions, then a list named by that heading. There is no landmark per group and no
+key of its own. A row that gets focus stays clear of the pinned head.
+
+**Expects**: a `label`, and rows that are list items.
+
+In forced colours a pinned head has an outline, every surface a border, and the rows keep their lines. In print the
+heads stay in their place. Under reduced motion nothing fades in or out.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The label says what the list holds: "Bookings".
+- A title is the group's own word: "September 2026", "M", "Workshop".
+- A description is a count or a few words, a figure label one or two words: "Net".
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`GroupedList`, the root:
+
+<KitProps of={Stories.Playground} />
+
+### ListGroup
+
+| Prop            | Type                | What it does                                                                      |
+| --------------- | ------------------- | --------------------------------------------------------------------------------- |
+| `title`         | `string` (required) | What the rows have in common: the group's heading.                                |
+| `description`   | `string`            | Quiet words after the title, such as a count.                                     |
+| `figure`        | `string \| Snippet` | What the group comes to, at the end of the head; a snippet for a `Money`.         |
+| `figureLabel`   | `string`            | What the figure is. In a narrow list only screen readers get it.                  |
+| `actions`       | `Snippet`           | One quiet action for the whole group, at the very end.                            |
+| `estimatedRows` | `number`            | About how many rows the group draws: rows off screen are then not laid out.       |
+| `children`      | `Snippet`           | The rows: `EntityRow` with `role="listitem"`, or list items of your own.          |
+
+It also takes `ref`, `class` and the attributes of a `div`.
+
+## 11 Tokens
+
+`--au-grouped-list-gap` is the strip of the page's ground above a pinned head. `--list-head-h` is
+where the head pins, `--au-grouped-list-ground` the ground it shows there and beside its round corners.
+
+<KitTokens />

@@ -124,7 +124,7 @@
 	import { entityRowMessages } from './messages.js';
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { ChevronSlide } from '../chevron-slide/index.js';
-	import { entityListVariant } from './EntityList.svelte';
+	import { entityListVariant } from './list-variant.js';
 	import { longWord, useEntityRowPhoneLayout } from './phone-layout.js';
 	import { registerRowFit } from './row-fit.js';
 
