@@ -1,7 +1,8 @@
 /**
  * How a page's title reaches the bar of the shell around it: the page's header
  * hands over its heading and its words, and the shell watches the heading leave
- * under its bar. Both happen in effects, so a server render says nothing.
+ * under its bar. Both happen in effects, so a server render says nothing but
+ * whether the bar takes a title: a header that leaves its own out asks first.
  * The header's way back travels with it (backInBar), and the shell hears the
  * two apart: a list's heading may be the page's title under a header that has
  * only the way back.
@@ -20,6 +21,8 @@ export interface PageHeading {
   title: string;
   /** The page names itself in sight right now (a list's pinned line): the bar shows no title. */
   held?: boolean;
+  /** The page does not draw it (titlePlacement="bar"): the bar shows the title at rest, and always. */
+  barOnly?: boolean;
 }
 
 /** The page's way back, and what the shell watches for it: the header's heading, or without one the link itself. */
@@ -32,8 +35,8 @@ export interface PageWay extends PageBack {
  * mounted for an exit transition keeps its way back in the bar until then, beside the next page's title.
  */
 export interface PageTitleClaim {
-  /** New words, or another way back, for the same heading: the bar goes from one title to the next, never through none. */
-  rename: (title: string, back?: PageBack) => void;
+  /** New words, another way back or another place for the same heading: the bar goes from one title to the next, never through none. */
+  rename: (title: string, back?: PageBack, barOnly?: boolean) => void;
   /** Holds the title out of the bar, or lets it back; its words and its place stay. */
   hold: (held: boolean) => void;
   /** Takes the title back. */
@@ -41,47 +44,83 @@ export interface PageTitleClaim {
 }
 
 /** Hands a heading to the shell. A header without a title hands over its back link as `el`, and no words. */
-export type HandPageTitle = (
-  el: HTMLElement,
-  title: string,
-  back?: PageBack,
-) => PageTitleClaim;
+export interface HandPageTitle {
+  (
+    el: HTMLElement,
+    title: string,
+    back?: PageBack,
+    barOnly?: boolean,
+  ): PageTitleClaim;
+  /**
+   * Whether the bar has a place for a title: only then may a page leave its own out. Reactive. A server can answer too,
+   * but knows no width: a narrow `sidebar` shell with a scope says no once it has measured itself.
+   */
+  takesTitle: () => boolean;
+}
 
 const KEY = Symbol("aurora-page-title");
 
 /**
  * The shell's side: `set` gets the heading that came last and, apart from it,
- * the way back that came last, each null when none is left. During a page change
+ * the way back that came last, each null when none is left. A title that stands
+ * in the bar only goes before every drawn one, whichever came last, because
+ * nothing else names its page; the arrow is then its page's own. Two of them at
+ * once are a page change: the last has the bar, and the one that leaves stays
+ * undrawn, so its content does not move. During a page change
  * the next page may come before the last one leaves, so a page only ever takes
  * back its own. A header without a title hands over its back link alone, which
  * is no heading; a heading without a way back leaves the way of another one.
  */
 export function providePageTitle(
   set: (heading: PageHeading | null, way: PageWay | null) => void,
+  takesTitle: () => boolean = () => true,
 ): void {
   const claims: { heading: PageHeading; way: PageWay | null }[] = [];
-  const wayOf = (under: HTMLElement, back?: PageBack) =>
-    back ? { ...back, under } : null;
-  const tell = () =>
-    set(
-      claims.findLast(({ heading, way }) => heading.el !== way?.el)?.heading ??
-        null,
-      claims.findLast(({ way }) => way)?.way ?? null,
+  /** A heading that is not drawn goes under nothing: there the link itself is watched. */
+  const wayOf = (el: HTMLElement, back?: PageBack, barOnly?: boolean) =>
+    back ? { ...back, under: barOnly ? back.el : el } : null;
+  const untitled = ({ heading, way }: (typeof claims)[number]) =>
+    heading.el === way?.el;
+  const tell = () => {
+    // One without words yet leaves the bar to the others.
+    const wordless = ({ heading }: (typeof claims)[number]) =>
+      !!heading.barOnly && heading.title === "";
+    const only = claims.findLast(
+      (claim) => claim.heading.barOnly && !wordless(claim),
     );
-  const hand: HandPageTitle = (el, title, back) => {
+    // Beside a bar-only title the arrow is its own, or that of a header without a title, never another title's.
+    const way = only
+      ? (only.way ?? claims.findLast(untitled)?.way)
+      : claims.findLast((claim) => claim.way)?.way;
+    set(
+      (
+        only ??
+        claims.findLast((claim) => !untitled(claim) && !wordless(claim))
+      )?.heading ?? null,
+      way ?? null,
+    );
+  };
+  const hand = (
+    el: HTMLElement,
+    title: string,
+    back?: PageBack,
+    barOnly = false,
+  ): PageTitleClaim => {
     const mine: (typeof claims)[number] = {
-      heading: { el, title },
-      way: wayOf(el, back),
+      heading: { el, title, barOnly },
+      way: wayOf(el, back, barOnly),
     };
     claims.push(mine);
     tell();
     return {
-      rename(next, way) {
+      rename(next, way, only = false) {
         const old = mine.way;
-        const sameWay = old?.el === way?.el && old?.href === way?.href;
-        if (mine.heading.title === next && sameWay) return;
-        mine.heading = { ...mine.heading, title: next };
-        if (!sameWay) mine.way = wayOf(el, way);
+        const samePlace = mine.heading.barOnly === only;
+        const sameWay =
+          samePlace && old?.el === way?.el && old?.href === way?.href;
+        if (mine.heading.title === next && samePlace && sameWay) return;
+        mine.heading = { ...mine.heading, title: next, barOnly: only };
+        if (!sameWay) mine.way = wayOf(el, way, only);
         tell();
       },
       hold(held) {
@@ -95,7 +134,7 @@ export function providePageTitle(
       },
     };
   };
-  setContext(KEY, hand);
+  setContext<HandPageTitle>(KEY, Object.assign(hand, { takesTitle }));
 }
 
 /** The page's side: the shell's hand-over function, if there is a shell. */
